@@ -47,3 +47,14 @@ func TestGetVerifiableService_NotFound(t *testing.T) {
 	_, err := f.keeper.GetVerifiableService(f.ctx, 42)
 	require.ErrorIs(t, err, types.ErrVerifiableServiceNotFound)
 }
+
+func TestGetVerifiableServiceCorporationID(t *testing.T) {
+	f := initFixture(t)
+	id := f.register(t, 7, vid1, "")
+
+	owner, err := f.keeper.GetVerifiableServiceCorporationID(f.ctx, id)
+	require.NoError(t, err)
+	require.Equal(t, uint64(7), owner)
+	_, err = f.keeper.GetVerifiableServiceCorporationID(f.ctx, id+1)
+	require.ErrorIs(t, err, types.ErrVerifiableServiceNotFound)
+}

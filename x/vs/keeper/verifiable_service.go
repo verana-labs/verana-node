@@ -31,6 +31,12 @@ func (k Keeper) GetVerifiableService(ctx context.Context, id uint64) (types.Veri
 	return r.VerifiableService(k.addressCodec, id)
 }
 
+// GetVerifiableServiceCorporationID returns the corporation that owns entry vsID.
+func (k Keeper) GetVerifiableServiceCorporationID(ctx context.Context, vsID uint64) (uint64, error) {
+	r, err := k.getRecord(ctx, vsID)
+	return r.CorporationId, err
+}
+
 func (k Keeper) getRecord(ctx context.Context, id uint64) (types.VerifiableServiceRecord, error) {
 	r, err := k.VerifiableServices.Get(ctx, id)
 	if errors.Is(err, collections.ErrNotFound) {
