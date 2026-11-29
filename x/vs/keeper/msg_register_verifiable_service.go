@@ -55,6 +55,18 @@ func (ms msgServer) RegisterVerifiableService(goCtx context.Context, msg *types.
 	if err != nil {
 		return nil, err
 	}
+	if len(msg.VsAccountMsgTypes) > 0 {
+		r, err := ms.getRecord(ctx, id)
+		if err != nil {
+			return nil, err
+		}
+		if err := ms.configure(ctx, co.Id, id, &r, account, msg.VsAccountConfig()); err != nil {
+			return nil, err
+		}
+		if err := ms.VerifiableServices.Set(ctx, id, r); err != nil {
+			return nil, err
+		}
+	}
 
 	ev := events.New(types.ModuleName, types.EventTypeRegisterVerifiableService).
 		Uint(types.AttributeKeyVsID, id).

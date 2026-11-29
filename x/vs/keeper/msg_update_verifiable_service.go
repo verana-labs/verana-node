@@ -12,8 +12,8 @@ import (
 	"github.com/verana-labs/verana-node/x/vs/types"
 )
 
-// UpdateVerifiableService implements [MOD-VS-MSG-2] Update Verifiable Service
-// without a VS account configuration: it sets vs_account and clears the
+// UpdateVerifiableService implements [MOD-VS-MSG-2] Update Verifiable Service: it
+// sets, replaces or clears the VS account of an entry together with its
 // configuration.
 func (ms msgServer) UpdateVerifiableService(goCtx context.Context, msg *types.MsgUpdateVerifiableService) (*types.MsgUpdateVerifiableServiceResponse, error) {
 	if err := msg.ValidateBasic(); err != nil {
@@ -40,8 +40,27 @@ func (ms msgServer) UpdateVerifiableService(goCtx context.Context, msg *types.Ms
 	}
 
 	accountChanged := !bytes.Equal(r.VsAccount, account)
-	if !accountChanged && len(r.MsgTypes) == 0 && r.Period == 0 && len(r.FeeSpendLimit) == 0 {
+	cfg := msg.VsAccountConfig()
+	unchanged, err := ms.sameConfig(ctx, msg.VsId, &r, cfg)
+	if err != nil {
+		return nil, err
+	}
+	if !accountChanged && unchanged {
 		return &types.MsgUpdateVerifiableServiceResponse{}, nil
+	}
+	// [MOD-VS-MSG-2-3] Revoke VS Account Authorization when the account or the
+	// configuration is cleared, else Set VS Account Authorization.
+	if len(account) == 0 || len(cfg.MsgTypes) == 0 {
+		view, err := r.View(ms.addressCodec, msg.VsId)
+		if err != nil {
+			return nil, err
+		}
+		if err := ms.deKeeper.RevokeVSAccountAuthorization(ctx, &view); err != nil {
+			return nil, err
+		}
+		r.SetConfig(detypes.VSAccountConfig{})
+	} else if err := ms.configure(ctx, co.Id, msg.VsId, &r, account, cfg); err != nil {
+		return nil, err
 	}
 	if accountChanged {
 		if len(r.VsAccount) > 0 {
@@ -56,9 +75,6 @@ func (ms msgServer) UpdateVerifiableService(goCtx context.Context, msg *types.Ms
 		}
 	}
 	r.VsAccount = account
-	r.MsgTypes = nil
-	r.Period = 0
-	r.FeeSpendLimit = nil
 	if err := ms.VerifiableServices.Set(ctx, msg.VsId, r); err != nil {
 		return nil, err
 	}

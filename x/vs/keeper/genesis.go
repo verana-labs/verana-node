@@ -32,6 +32,12 @@ func (k Keeper) InitGenesis(ctx context.Context, genState types.GenesisState) er
 			}
 		}
 	}
+	for i := range genState.VsAccountBudgets {
+		b := &genState.VsAccountBudgets[i]
+		if err := k.Budgets.Set(ctx, b.VsId, b.Record()); err != nil {
+			return err
+		}
+	}
 	if genState.NextVerifiableServiceId > 0 {
 		return k.NextID.Set(ctx, genState.NextVerifiableServiceId-1)
 	}
@@ -51,6 +57,13 @@ func (k Keeper) ExportGenesis(ctx context.Context) (*types.GenesisState, error) 
 			return true, err
 		}
 		gs.VerifiableServices = append(gs.VerifiableServices, vs)
+		return false, nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	err = k.Budgets.Walk(ctx, nil, func(id uint64, r types.VsAccountBudgetRecord) (bool, error) {
+		gs.VsAccountBudgets = append(gs.VsAccountBudgets, r.VsAccountBudget(id))
 		return false, nil
 	})
 	if err != nil {

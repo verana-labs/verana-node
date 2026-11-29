@@ -145,6 +145,10 @@ type debit struct {
 }
 
 type mockDelegation struct {
+	// sets and revokes record the VS account configuration calls.
+	sets       []setCall
+	revokes    []detypes.VerifiableServiceView
+	setErr     error
 	authz      map[delegateKey]bool
 	consumed   []consumed
 	debits     []debit
@@ -153,7 +157,26 @@ type mockDelegation struct {
 	sponsor    sdk.AccAddress
 }
 
+type setCall struct {
+	corporationID uint64
+	vs            detypes.VerifiableServiceView
+	cfg           detypes.VSAccountConfig
+}
+
 var errNotAuthorized = errors.New("not authorized")
+
+func (m *mockDelegation) SetVSAccountAuthorization(_ context.Context, corporationID uint64, vs *detypes.VerifiableServiceView, cfg detypes.VSAccountConfig) error {
+	if m.setErr != nil {
+		return m.setErr
+	}
+	m.sets = append(m.sets, setCall{corporationID, *vs, cfg})
+	return nil
+}
+
+func (m *mockDelegation) RevokeVSAccountAuthorization(_ context.Context, vs *detypes.VerifiableServiceView) error {
+	m.revokes = append(m.revokes, *vs)
+	return nil
+}
 
 func (m *mockDelegation) CheckDelegateAuthorization(_ context.Context, corporationID uint64, delegate string, _ detypes.MsgType, _ time.Time) error {
 	if !m.authz[delegateKey{corporationID, delegate}] {

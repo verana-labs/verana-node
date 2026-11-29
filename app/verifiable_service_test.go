@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	cstypes "github.com/verana-labs/verana-node/x/cs/types"
+	dekeeper "github.com/verana-labs/verana-node/x/de/keeper"
 	detypes "github.com/verana-labs/verana-node/x/de/types"
 	dstypes "github.com/verana-labs/verana-node/x/ds/types"
 	vskeeper "github.com/verana-labs/verana-node/x/vs/keeper"
@@ -78,4 +79,85 @@ func TestRegisterVerifiableService_App(t *testing.T) {
 		Corporation: e.corp.String(), Signer: e.corp.String(), VsId: resp.Id, VsAccount: delegate.String(),
 	})
 	require.ErrorIs(t, err, vstypes.ErrInvalidVsAccount)
+}
+
+// The VS account configuration of an entry through the wired keepers: the fee
+// allowance in x/de and x/feegrant, the budget in x/vs, AUTHZ-CHECK-3 on it,
+// and the exclusivity with delegate authorizations.
+func TestVSAccountAuthorization_App(t *testing.T) {
+	e := newFeeGranterEnv(t)
+	a := e.app
+	ctx := e.nextBlockCtx()
+	require.NoError(t, a.XrKeeper.ExchangeRates.Set(ctx, 77, xrtypes.ExchangeRateRecord{
+		BaseAssetType: cstypes.PricingAssetType_FIAT, BaseAsset: "USD",
+		QuoteAssetType: cstypes.PricingAssetType_COIN, QuoteAsset: "uvna",
+		Rate: 3, ValidityDuration: 3600, Updated: e.now.Unix(), Expires: e.now.Add(time.Hour).Unix(), State: true,
+	}))
+	ms := vskeeper.NewMsgServerImpl(a.VsKeeper)
+	corp := e.corp.String()
+	first, second := sdk.AccAddress([]byte("vs_account_first____")), sdk.AccAddress([]byte("vs_account_second___"))
+	digest := []detypes.MsgType{detypes.MsgType_MSG_TYPE_STORE_DIGEST}
+	fee, limit := sdk.NewCoins(sdk.NewInt64Coin("uvna", 5)), sdk.NewCoins(sdk.NewInt64Coin("uvna", 10))
+	period := time.Hour
+	allowance := func(grantee sdk.AccAddress) sdk.Coins {
+		fg, err := a.DeKeeper.FeeGrants.Get(ctx, collections.Join(uint64(4), grantee.String()))
+		if err != nil {
+			require.ErrorIs(t, err, collections.ErrNotFound)
+			_, err := a.FeeGrantKeeper.GetAllowance(ctx, e.corp, grantee)
+			require.Error(t, err)
+			return nil
+		}
+		_, err = a.FeeGrantKeeper.GetAllowance(ctx, e.corp, grantee)
+		require.NoError(t, err)
+		return fg.SpendLimit
+	}
+
+	resp, err := ms.RegisterVerifiableService(ctx, &vstypes.MsgRegisterVerifiableService{
+		Corporation: corp, Signer: corp, Vid: "did:web:svc.example", VsAccount: first.String(),
+		VsAccountMsgTypes: digest, VsAccountSpendLimit: limit, VsAccountPeriod: &period, VsAccountFeeSpendLimit: fee,
+	})
+	require.NoError(t, err)
+	require.Equal(t, fee, allowance(first))
+	budget, found, err := a.VsKeeper.GetVsAccountBudget(ctx, resp.Id)
+	require.NoError(t, err)
+	require.True(t, found)
+	require.Equal(t, limit, budget.RemainingSpend)
+	require.Equal(t, ctx.BlockTime().Add(period).Unix(), budget.Expiration.Unix())
+
+	// AUTHZ-CHECK-3 on the entry, then step 6 debits the budget kept in x/vs.
+	vs, err := a.VsKeeper.GetVerifiableService(ctx, resp.Id)
+	require.NoError(t, err)
+	view := detypes.VerifiableServiceView{Id: vs.Id, CorporationId: vs.CorporationId, VsAccount: vs.VsAccount, MsgTypes: vs.MsgTypes, Period: vs.Period, FeeSpendLimit: vs.FeeSpendLimit}
+	require.NoError(t, a.DeKeeper.CheckVSAccountAuthorization(ctx, 4, first.String(), nil, &view, detypes.MsgType_MSG_TYPE_STORE_DIGEST))
+	require.NoError(t, a.DeKeeper.ConsumeVSAccountSpend(ctx, resp.Id, sdk.NewCoins(sdk.NewInt64Coin("uvna", 4))))
+	got, err := vskeeper.NewQueryServerImpl(a.VsKeeper).GetVerifiableService(ctx, &vstypes.QueryGetVerifiableServiceRequest{Id: resp.Id})
+	require.NoError(t, err)
+	require.Equal(t, sdk.NewCoins(sdk.NewInt64Coin("uvna", 6)), got.Budget.RemainingSpend)
+
+	// The VS account cannot also be a delegate of the corporation.
+	_, err = dekeeper.NewMsgServerImpl(a.DeKeeper).GrantDelegateAuthorization(ctx, &detypes.MsgGrantDelegateAuthorization{
+		Corporation: corp, Signer: corp, Grantee: first.String(), MsgTypes: []detypes.MsgType{detypes.MsgType_MSG_TYPE_CREATE_ECOSYSTEM},
+	})
+	require.ErrorIs(t, err, detypes.ErrVSOperatorAuthzExists)
+
+	// Moving the entry to another account moves the contribution and keeps the budget.
+	update := &vstypes.MsgUpdateVerifiableService{
+		Corporation: corp, Signer: corp, VsId: resp.Id, VsAccount: second.String(),
+		VsAccountMsgTypes: digest, VsAccountSpendLimit: limit, VsAccountPeriod: &period, VsAccountFeeSpendLimit: fee,
+	}
+	_, err = ms.UpdateVerifiableService(ctx, update)
+	require.NoError(t, err)
+	require.Nil(t, allowance(first))
+	require.Equal(t, fee, allowance(second))
+	budget, _, err = a.VsKeeper.GetVsAccountBudget(ctx, resp.Id)
+	require.NoError(t, err)
+	require.Equal(t, sdk.NewCoins(sdk.NewInt64Coin("uvna", 6)), budget.RemainingSpend)
+
+	// Clearing the configuration revokes the allowance and deletes the budget.
+	_, err = ms.UpdateVerifiableService(ctx, &vstypes.MsgUpdateVerifiableService{Corporation: corp, Signer: corp, VsId: resp.Id, VsAccount: second.String()})
+	require.NoError(t, err)
+	require.Nil(t, allowance(second))
+	_, found, err = a.VsKeeper.GetVsAccountBudget(ctx, resp.Id)
+	require.NoError(t, err)
+	require.False(t, found)
 }

@@ -36,4 +36,5 @@ var (
 	ErrSponsorshipNotRaised        = errors.Register(ModuleName, 1125, "sponsorship terms can only be raised; revoke the sponsorship first")
 	ErrSponsorshipNotFound         = errors.Register(ModuleName, 1126, "sponsorship not found")
 	ErrNoFundingAccount            = errors.Register(ModuleName, 1127, "neither the active sponsor nor the corporation can pay")
+	ErrInvalidVSAccountConfig      = errors.Register(ModuleName, 1128, "invalid VS account configuration")
 )

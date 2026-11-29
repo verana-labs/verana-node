@@ -44,7 +44,6 @@ func TestGenesisState_Validate(t *testing.T) {
 	}{
 		{"valid", []types.VerifiableService{entry(1, 1, "did:x:a", acc1), entry(2, 1, "did:x:b", acc1), entry(3, 2, "did:x:c", "")}, 4, true},
 		{"valid configuration", []types.VerifiableService{configured(func(vs *types.VerifiableService) {
-			vs.Period = &hour
 			vs.FeeSpendLimit = sdk.NewCoins(sdk.NewInt64Coin("uvna", 1))
 		})}, 2, true},
 		{"id zero", []types.VerifiableService{entry(0, 1, "did:x:a", "")}, 2, false},
@@ -83,6 +82,55 @@ func TestGenesisState_Validate(t *testing.T) {
 				require.NoError(t, err)
 			} else {
 				require.Error(t, err)
+			}
+		})
+	}
+}
+
+func TestGenesisState_ValidateBudgets(t *testing.T) {
+	created := time.Unix(1, 0).UTC()
+	acc := sdk.AccAddress(make([]byte, 20)).String()
+	hour := time.Hour
+	end := created.Add(hour)
+	uvna := func(n int64) sdk.Coins { return sdk.NewCoins(sdk.NewInt64Coin("uvna", n)) }
+	entry := func(period *time.Duration, msgTypes ...detypes.MsgType) types.VerifiableService {
+		return types.VerifiableService{Id: 1, CorporationId: 1, Vid: "did:x:a", VsAccount: acc, MsgTypes: msgTypes, Period: period, Created: created}
+	}
+	digest := detypes.MsgType_MSG_TYPE_STORE_DIGEST
+	budget := func(mut func(*types.VsAccountBudget)) types.VsAccountBudget {
+		b := types.VsAccountBudget{VsId: 1, SpendLimit: uvna(10), RemainingSpend: uvna(4), Expiration: &end}
+		if mut != nil {
+			mut(&b)
+		}
+		return b
+	}
+	testCases := []struct {
+		name    string
+		entry   types.VerifiableService
+		budgets []types.VsAccountBudget
+		valid   bool
+	}{
+		{"period with budget", entry(&hour, digest), []types.VsAccountBudget{budget(nil)}, true},
+		{"budget without period", entry(nil, digest), []types.VsAccountBudget{budget(func(b *types.VsAccountBudget) { b.Expiration = nil })}, true},
+		{"period without budget", entry(&hour, digest), nil, false},
+		{"budget of an unknown entry", entry(nil, digest), []types.VsAccountBudget{budget(func(b *types.VsAccountBudget) { b.VsId, b.Expiration = 9, nil })}, false},
+		{"budget of an unconfigured entry", entry(nil), []types.VsAccountBudget{budget(func(b *types.VsAccountBudget) { b.Expiration = nil })}, false},
+		{"duplicate budget", entry(&hour, digest), []types.VsAccountBudget{budget(nil), budget(nil)}, false},
+		{"remaining above the limit", entry(&hour, digest), []types.VsAccountBudget{budget(func(b *types.VsAccountBudget) { b.RemainingSpend = uvna(11) })}, false},
+		{"empty spend limit", entry(&hour, digest), []types.VsAccountBudget{budget(func(b *types.VsAccountBudget) { b.SpendLimit, b.RemainingSpend = nil, nil })}, false},
+		{"expiration without period", entry(nil, digest), []types.VsAccountBudget{budget(nil)}, false},
+		{"period without expiration", entry(&hour, digest), []types.VsAccountBudget{budget(func(b *types.VsAccountBudget) { b.Expiration = nil })}, false},
+	}
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			gs := types.DefaultGenesis()
+			gs.VerifiableServices = []types.VerifiableService{tc.entry}
+			gs.VsAccountBudgets = tc.budgets
+			gs.NextVerifiableServiceId = 2
+			if tc.valid {
+				require.NoError(t, gs.Validate())
+			} else {
+				require.Error(t, gs.Validate())
 			}
 		})
 	}

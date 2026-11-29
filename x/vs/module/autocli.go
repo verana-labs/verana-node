@@ -50,20 +50,28 @@ func (am AppModule) AutoCLIOptions() *autocliv1.ModuleOptions {
 						{ProtoField: "vid"},
 					},
 					FlagOptions: map[string]*autocliv1.FlagOptions{
-						"vs_account": {Name: "vs-account", Usage: "account the service signs with"},
+						"vs_account":                 {Name: "vs-account", Usage: "account the service signs with"},
+						"vs_account_msg_types":       {Name: "vs-account-msg-types", Usage: "message types the VS account may execute (repeat the flag); triggers the configuration"},
+						"vs_account_spend_limit":     {Name: "vs-account-spend-limit", Usage: "operation budget of the entry"},
+						"vs_account_period":          {Name: "vs-account-period", Usage: "cycle of the operation budget, whole seconds"},
+						"vs_account_fee_spend_limit": {Name: "vs-account-fee-spend-limit", Usage: "the entry's contribution to the VS account's fee allowance"},
 					},
 				},
 				{
 					RpcMethod: "UpdateVerifiableService",
 					Use:       "update-verifiable-service [corporation] [vs-id]",
 					Short:     "Set, replace or clear the VS account of an entry",
-					Long:      "[MOD-VS-MSG-2] Without --vs-account the VS account is cleared. The signer (--from) is a delegate of the corporation, or its policy_address on the group-proposal path.",
+					Long:      "[MOD-VS-MSG-2] Without --vs-account the VS account is cleared, and without --vs-account-msg-types its configuration and budget. The signer (--from) is a delegate of the corporation, or its policy_address on the group-proposal path.",
 					PositionalArgs: []*autocliv1.PositionalArgDescriptor{
 						{ProtoField: "corporation"},
 						{ProtoField: "vs_id"},
 					},
 					FlagOptions: map[string]*autocliv1.FlagOptions{
-						"vs_account": {Name: "vs-account", Usage: "new VS account; omit to clear it"},
+						"vs_account":                 {Name: "vs-account", Usage: "new VS account; omit to clear it"},
+						"vs_account_msg_types":       {Name: "vs-account-msg-types", Usage: "message types the VS account may execute (repeat the flag); triggers the configuration"},
+						"vs_account_spend_limit":     {Name: "vs-account-spend-limit", Usage: "operation budget of the entry"},
+						"vs_account_period":          {Name: "vs-account-period", Usage: "cycle of the operation budget, whole seconds"},
+						"vs_account_fee_spend_limit": {Name: "vs-account-fee-spend-limit", Usage: "the entry's contribution to the VS account's fee allowance"},
 					},
 				},
 				{

@@ -17,4 +17,5 @@ message GenesisState {
   repeated VerifiableService verifiable_services = 2 [(gogoproto.nullable) = false];
   // next_verifiable_service_id is the id the next registration takes.
   uint64 next_verifiable_service_id = 3;
+  repeated VsAccountBudget vs_account_budgets = 4 [(gogoproto.nullable) = false];
 }

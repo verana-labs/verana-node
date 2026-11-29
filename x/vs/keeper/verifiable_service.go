@@ -5,6 +5,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"errors"
+	"slices"
 
 	"cosmossdk.io/collections"
 	errorsmod "cosmossdk.io/errors"
@@ -12,6 +13,7 @@ import (
 	sdk "github.com/cosmos/cosmos-sdk/types"
 
 	cstypes "github.com/verana-labs/verana-node/x/cs/types"
+	detypes "github.com/verana-labs/verana-node/x/de/types"
 	dstypes "github.com/verana-labs/verana-node/x/ds/types"
 	tdtypes "github.com/verana-labs/verana-node/x/td/types"
 	"github.com/verana-labs/verana-node/x/vs/types"
@@ -79,7 +81,7 @@ func (k Keeper) checkVsAccount(ctx context.Context, co types.CorporationView, ac
 	if delegated {
 		return errorsmod.Wrapf(types.ErrInvalidVsAccount, "%s holds a delegate authorization of corporation %d", account, co.Id)
 	}
-	owner, found, err := k.vsAccountOwner(ctx, account)
+	owner, found, err := k.VsAccountCorporation(ctx, account)
 	if err != nil {
 		return err
 	}
@@ -89,8 +91,8 @@ func (k Keeper) checkVsAccount(ctx context.Context, co types.CorporationView, ac
 	return nil
 }
 
-// vsAccountOwner returns the corporation account serves; one VS account serves one corporation.
-func (k Keeper) vsAccountOwner(ctx context.Context, account sdk.AccAddress) (uint64, bool, error) {
+// VsAccountCorporation returns the corporation account serves; one VS account serves one corporation.
+func (k Keeper) VsAccountCorporation(ctx context.Context, account sdk.AccAddress) (uint64, bool, error) {
 	iter, err := k.ByVsAccount.Iterate(ctx, collections.NewPrefixedPairRange[sdk.AccAddress, uint64](account))
 	if err != nil {
 		return 0, false, err
@@ -133,6 +135,36 @@ func (k Keeper) checkRegistration(ctx context.Context, co types.CorporationView,
 		return nil
 	}
 	return k.checkVsAccount(ctx, co, account)
+}
+
+// configure applies cfg to entry id through [MOD-DE-MSG-5] and writes it on r,
+// whose vs_account the caller sets to account.
+func (k Keeper) configure(ctx context.Context, corporationID, id uint64, r *types.VerifiableServiceRecord, account sdk.AccAddress, cfg detypes.VSAccountConfig) error {
+	view, err := r.View(k.addressCodec, id)
+	if err != nil {
+		return err
+	}
+	cfg.VsAccount = account.String()
+	if err := k.deKeeper.SetVSAccountAuthorization(ctx, corporationID, &view, cfg); err != nil {
+		return err
+	}
+	r.SetConfig(cfg)
+	return nil
+}
+
+// sameConfig reports whether cfg equals the configuration of entry id, its
+// budget's spend limit included.
+func (k Keeper) sameConfig(ctx context.Context, id uint64, r *types.VerifiableServiceRecord, cfg detypes.VSAccountConfig) (bool, error) {
+	var next types.VerifiableServiceRecord
+	next.SetConfig(cfg)
+	if !slices.Equal(r.MsgTypes, next.MsgTypes) || r.Period != next.Period || !r.FeeSpendLimit.Equal(next.FeeSpendLimit) {
+		return false, nil
+	}
+	b, _, err := k.GetVsAccountBudget(ctx, id)
+	if err != nil {
+		return false, err
+	}
+	return b.SpendLimit.Equal(cfg.SpendLimit), nil
 }
 
 // register pays deposit from payer to the distribution pool and creates the entry.

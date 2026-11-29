@@ -16,6 +16,7 @@ func TestGenesis(t *testing.T) {
 	f := initFixture(t)
 	created := time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)
 	period := 2 * time.Hour
+	cycleEnd := created.Add(period)
 	account := addr(3, false).String()
 	gs := types.GenesisState{
 		Params: types.NewParams(1, 2, time.Hour, time.Minute),
@@ -27,6 +28,9 @@ func TestGenesis(t *testing.T) {
 			{Id: 5, CorporationId: 8, Vid: "did:web:b.example", Created: created},
 		},
 		NextVerifiableServiceId: 6,
+		VsAccountBudgets: []types.VsAccountBudget{
+			{VsId: 2, SpendLimit: sdk.NewCoins(sdk.NewInt64Coin("uvna", 10)), RemainingSpend: sdk.NewCoins(sdk.NewInt64Coin("uvna", 4)), Expiration: &cycleEnd},
+		},
 	}
 	require.NoError(t, gs.Validate())
 	require.NoError(t, f.keeper.InitGenesis(f.ctx, gs))
@@ -40,6 +44,10 @@ func TestGenesis(t *testing.T) {
 	resp, err := qs.GetVerifiableService(f.ctx, &types.QueryGetVerifiableServiceRequest{Vid: "did:web:b.example"})
 	require.NoError(t, err)
 	require.Equal(t, uint64(5), resp.VerifiableService.Id)
+	require.Nil(t, resp.Budget)
+	resp, err = qs.GetVerifiableService(f.ctx, &types.QueryGetVerifiableServiceRequest{Id: 2})
+	require.NoError(t, err)
+	require.Equal(t, &gs.VsAccountBudgets[0], resp.Budget)
 	list, err := qs.ListVerifiableServices(f.ctx, &types.QueryListVerifiableServicesRequest{VsAccount: account})
 	require.NoError(t, err)
 	require.Len(t, list.VerifiableServices, 1)

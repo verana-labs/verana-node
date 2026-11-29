@@ -23,4 +23,5 @@ var (
 	// VerifiableServiceByVsAccountKey indexes (vs_account, vs_id).
 	VerifiableServiceByVsAccountKey = collections.NewPrefix(3)
 	NextVerifiableServiceIDKey      = collections.NewPrefix(4)
+	VsAccountBudgetKey              = collections.NewPrefix(5)
 )

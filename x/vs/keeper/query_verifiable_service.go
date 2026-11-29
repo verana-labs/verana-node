@@ -40,7 +40,15 @@ func (q queryServer) GetVerifiableService(ctx context.Context, req *types.QueryG
 	if err != nil {
 		return nil, status.Error(codes.Internal, err.Error())
 	}
-	return &types.QueryGetVerifiableServiceResponse{VerifiableService: vs}, nil
+	resp := &types.QueryGetVerifiableServiceResponse{VerifiableService: vs}
+	r, err := q.k.Budgets.Get(ctx, id)
+	if err == nil {
+		b := r.VsAccountBudget(id)
+		resp.Budget = &b
+	} else if !errors.Is(err, collections.ErrNotFound) {
+		return nil, status.Error(codes.Internal, err.Error())
+	}
+	return resp, nil
 }
 
 // ListVerifiableServices implements [MOD-VS-QRY-2] List Verifiable Services.
