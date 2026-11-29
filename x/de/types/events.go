@@ -38,6 +38,9 @@ const (
 	AttributeKeyExpiration        = "expiration"
 	AttributeKeyBudgetDeleted     = "budget_deleted"
 	AttributeKeyFeeAllowanceTotal = "fee_allowance_total"
+	// The former VS account of an entry that moved, and its fee allowance total.
+	AttributeKeyFormerVsAccount         = "former_vs_account"
+	AttributeKeyFormerFeeAllowanceTotal = "former_fee_allowance_total"
 
 	AttributeKeySponsorCorporationID   = "sponsor_corporation_id"
 	AttributeKeySponsoredCorporationID = "sponsored_corporation_id"

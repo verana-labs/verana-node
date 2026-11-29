@@ -174,7 +174,6 @@ func (m *mockGFKeeper) CheckDelegateCGFAcceptance(_ context.Context, corporation
 	return m.err
 }
 
-// memVsAccountBudgets is an in-memory VsAccountBudget store keyed by vs_id.
 type fixture struct {
 	ctx          context.Context
 	keeper       keeper.Keeper
@@ -258,9 +257,10 @@ func (m *mockVsKeeper) SetVsAccountBudget(_ context.Context, vsID uint64, b type
 	return nil
 }
 
-func (m *mockVsKeeper) RemoveVsAccountBudget(_ context.Context, vsID uint64) error {
+func (m *mockVsKeeper) RemoveVsAccountBudget(_ context.Context, vsID uint64) (bool, error) {
+	_, ok := m.budgets[vsID]
 	delete(m.budgets, vsID)
-	return nil
+	return ok, nil
 }
 
 func (m *mockVsKeeper) VsAccountCorporation(_ context.Context, account sdk.AccAddress) (uint64, bool, error) {

@@ -71,6 +71,7 @@ func TestUpdateVerifiableService_ClearsConfiguration(t *testing.T) {
 		Created:       f.ctx.BlockTime(),
 	}}
 	gs.NextVerifiableServiceId = 2
+	f.de.allowances[delegateKey{7, account.String()}] = gs.VerifiableServices[0].FeeSpendLimit
 	require.NoError(t, f.keeper.InitGenesis(f.ctx, *gs))
 
 	_, err := ms.UpdateVerifiableService(f.ctx, &types.MsgUpdateVerifiableService{
@@ -124,6 +125,14 @@ func TestUpdateVerifiableService_Configuration(t *testing.T) {
 	require.Equal(t, digest, vs.MsgTypes)
 	require.Equal(t, &period, vs.Period)
 	require.Equal(t, fee, vs.FeeSpendLimit)
+
+	// A changed spend limit alone is a change.
+	require.NoError(t, update(first.String(), func(m *types.MsgUpdateVerifiableService) {
+		configure(m)
+		m.VsAccountSpendLimit = sdk.NewCoins(sdk.NewInt64Coin("uvna", 10))
+	}))
+	require.Len(t, f.de.sets, 2)
+	f.de.sets = f.de.sets[:1]
 
 	// Changing the account goes through Set with the former configuration.
 	require.NoError(t, update(second.String(), configure))

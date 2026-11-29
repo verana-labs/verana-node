@@ -33,6 +33,7 @@ func TestGenesis(t *testing.T) {
 		},
 	}
 	require.NoError(t, gs.Validate())
+	f.de.allowances[delegateKey{7, account}] = sdk.NewCoins(sdk.NewInt64Coin("uvna", 3))
 	require.NoError(t, f.keeper.InitGenesis(f.ctx, gs))
 
 	got, err := f.keeper.ExportGenesis(f.ctx)
@@ -60,4 +61,44 @@ func TestGenesis_Default(t *testing.T) {
 	require.NoError(t, err)
 	require.Empty(t, got.VerifiableServices)
 	require.Equal(t, uint64(1), got.NextVerifiableServiceId)
+}
+
+// The imported VS accounts must agree with x/de: their fee allowance totals the
+// contributions of their entries, and none of them is a delegate.
+func TestGenesis_VsAccountsAgreeWithDelegation(t *testing.T) {
+	created := time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)
+	account := addr(3, false).String()
+	uvna := func(n int64) sdk.Coins { return sdk.NewCoins(sdk.NewInt64Coin("uvna", n)) }
+	entry := func(id uint64, vid string, fee sdk.Coins) types.VerifiableService {
+		return types.VerifiableService{Id: id, CorporationId: 7, Vid: vid, VsAccount: account, Created: created,
+			MsgTypes: []detypes.MsgType{detypes.MsgType_MSG_TYPE_STORE_DIGEST}, FeeSpendLimit: fee}
+	}
+	testCases := []struct {
+		name      string
+		allowance sdk.Coins
+		delegate  bool
+		valid     bool
+	}{
+		{"allowance totals the contributions", uvna(5), false, true},
+		{"allowance differs", uvna(7), false, false},
+		{"no allowance", nil, false, false},
+		{"VS account is a delegate", uvna(5), true, false},
+	}
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			f := initFixture(t)
+			gs := types.DefaultGenesis()
+			gs.VerifiableServices = []types.VerifiableService{entry(1, vid1, uvna(2)), entry(2, "did:web:b.example", uvna(3))}
+			gs.NextVerifiableServiceId = 3
+			require.NoError(t, gs.Validate())
+			f.de.allowances[delegateKey{7, account}] = tc.allowance
+			f.de.authz[delegateKey{7, account}] = tc.delegate
+			err := f.keeper.InitGenesis(f.ctx, *gs)
+			if tc.valid {
+				require.NoError(t, err)
+			} else {
+				require.ErrorIs(t, err, types.ErrInvalidVerifiableService)
+			}
+		})
+	}
 }

@@ -73,6 +73,8 @@ func validateBudgets(budgets []VsAccountBudget, entries map[uint64]*VerifiableSe
 			return fmt.Errorf("vs account budget %d: remaining_spend must stay within a valid spend_limit", b.VsId)
 		case (b.Expiration == nil) != (vs.Period == nil):
 			return fmt.Errorf("vs account budget %d: expiration is set if and only if the entry has a period", b.VsId)
+		case b.Expiration != nil && b.Expiration.Unix() <= 0:
+			return fmt.Errorf("vs account budget %d: expiration must be after the Unix epoch", b.VsId)
 		}
 		seen[b.VsId] = true
 	}

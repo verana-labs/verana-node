@@ -1,9 +1,13 @@
 package keeper
 
 import (
+	"cmp"
 	"context"
+	"slices"
+	"strings"
 
 	"cosmossdk.io/collections"
+	errorsmod "cosmossdk.io/errors"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 
 	"github.com/verana-labs/verana-node/x/vs/types"
@@ -37,6 +41,9 @@ func (k Keeper) InitGenesis(ctx context.Context, genState types.GenesisState) er
 		if err := k.Budgets.Set(ctx, b.VsId, b.Record()); err != nil {
 			return err
 		}
+	}
+	if err := k.checkVsAccounts(ctx, genState.VerifiableServices); err != nil {
+		return err
 	}
 	if genState.NextVerifiableServiceId > 0 {
 		return k.NextID.Set(ctx, genState.NextVerifiableServiceId-1)
@@ -75,4 +82,51 @@ func (k Keeper) ExportGenesis(ctx context.Context) (*types.GenesisState, error) 
 	}
 	gs.NextVerifiableServiceId = last + 1
 	return gs, nil
+}
+
+// checkVsAccounts checks the imported entries against MOD-DE, which x/vs follows
+// in genesis order: no VS account is a delegate of its corporation, and the fee
+// allowance of each VS account totals the contributions of its entries
+// [MOD-DE-MSG-5-5].
+func (k Keeper) checkVsAccounts(ctx context.Context, entries []types.VerifiableService) error {
+	type slot struct {
+		corporationID uint64
+		account       string
+	}
+	sums := make(map[slot]sdk.Coins)
+	var slots []slot
+	for i := range entries {
+		vs := &entries[i]
+		if vs.VsAccount == "" {
+			continue
+		}
+		account := sdk.MustAccAddressFromBech32(vs.VsAccount)
+		s := slot{vs.CorporationId, account.String()}
+		if _, ok := sums[s]; !ok {
+			slots = append(slots, s)
+			sums[s] = sdk.NewCoins()
+		}
+		sums[s] = sums[s].Add(vs.FeeSpendLimit...)
+	}
+	slices.SortFunc(slots, func(a, b slot) int {
+		return cmp.Or(cmp.Compare(a.corporationID, b.corporationID), strings.Compare(a.account, b.account))
+	})
+	for _, s := range slots {
+		delegated, err := k.deKeeper.HasDelegateAuthorization(ctx, s.corporationID, sdk.MustAccAddressFromBech32(s.account))
+		if err != nil {
+			return err
+		}
+		if delegated {
+			return errorsmod.Wrapf(types.ErrInvalidVerifiableService, "%s is both a VS account and a delegate of corporation %d", s.account, s.corporationID)
+		}
+		total, err := k.deKeeper.VSAccountFeeAllowance(ctx, s.corporationID, s.account)
+		if err != nil {
+			return err
+		}
+		if !total.Equal(sums[s]) {
+			return errorsmod.Wrapf(types.ErrInvalidVerifiableService,
+				"the fee allowance of corporation %d to %s is %s, its entries contribute %s", s.corporationID, s.account, total, sums[s])
+		}
+	}
+	return nil
 }

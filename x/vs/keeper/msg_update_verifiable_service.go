@@ -41,7 +41,7 @@ func (ms msgServer) UpdateVerifiableService(goCtx context.Context, msg *types.Ms
 
 	accountChanged := !bytes.Equal(r.VsAccount, account)
 	cfg := msg.VsAccountConfig()
-	unchanged, err := ms.sameConfig(ctx, msg.VsId, &r, cfg)
+	unchanged, err := ms.sameConfig(ctx, msg.VsId, &r, &cfg)
 	if err != nil {
 		return nil, err
 	}
@@ -58,8 +58,8 @@ func (ms msgServer) UpdateVerifiableService(goCtx context.Context, msg *types.Ms
 		if err := ms.deKeeper.RevokeVSAccountAuthorization(ctx, &view); err != nil {
 			return nil, err
 		}
-		r.SetConfig(detypes.VSAccountConfig{})
-	} else if err := ms.configure(ctx, co.Id, msg.VsId, &r, account, cfg); err != nil {
+		r.SetConfig(&detypes.VSAccountConfig{})
+	} else if err := ms.configure(ctx, co.Id, msg.VsId, &r, account, &cfg); err != nil {
 		return nil, err
 	}
 	if accountChanged {

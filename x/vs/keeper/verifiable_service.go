@@ -139,7 +139,7 @@ func (k Keeper) checkRegistration(ctx context.Context, co types.CorporationView,
 
 // configure applies cfg to entry id through [MOD-DE-MSG-5] and writes it on r,
 // whose vs_account the caller sets to account.
-func (k Keeper) configure(ctx context.Context, corporationID, id uint64, r *types.VerifiableServiceRecord, account sdk.AccAddress, cfg detypes.VSAccountConfig) error {
+func (k Keeper) configure(ctx context.Context, corporationID, id uint64, r *types.VerifiableServiceRecord, account sdk.AccAddress, cfg *detypes.VSAccountConfig) error {
 	view, err := r.View(k.addressCodec, id)
 	if err != nil {
 		return err
@@ -154,7 +154,7 @@ func (k Keeper) configure(ctx context.Context, corporationID, id uint64, r *type
 
 // sameConfig reports whether cfg equals the configuration of entry id, its
 // budget's spend limit included.
-func (k Keeper) sameConfig(ctx context.Context, id uint64, r *types.VerifiableServiceRecord, cfg detypes.VSAccountConfig) (bool, error) {
+func (k Keeper) sameConfig(ctx context.Context, id uint64, r *types.VerifiableServiceRecord, cfg *detypes.VSAccountConfig) (bool, error) {
 	var next types.VerifiableServiceRecord
 	next.SetConfig(cfg)
 	if !slices.Equal(r.MsgTypes, next.MsgTypes) || r.Period != next.Period || !r.FeeSpendLimit.Equal(next.FeeSpendLimit) {
@@ -167,8 +167,9 @@ func (k Keeper) sameConfig(ctx context.Context, id uint64, r *types.VerifiableSe
 	return b.SpendLimit.Equal(cfg.SpendLimit), nil
 }
 
-// register pays deposit from payer to the distribution pool and creates the entry.
-func (k Keeper) register(ctx context.Context, corporationID uint64, payer sdk.AccAddress, deposit math.Int, vid string, account sdk.AccAddress) (uint64, error) {
+// register pays deposit from payer to the distribution pool and creates the
+// entry, with the VS account configuration cfg when it is not nil.
+func (k Keeper) register(ctx context.Context, corporationID uint64, payer sdk.AccAddress, deposit math.Int, vid string, account sdk.AccAddress, cfg *detypes.VSAccountConfig) (uint64, error) {
 	if deposit.IsPositive() {
 		if err := k.bankKeeper.SendCoinsFromAccountToModule(ctx, payer, dstypes.ModuleName,
 			sdk.NewCoins(sdk.NewCoin(tdtypes.BondDenom, deposit))); err != nil {
@@ -185,6 +186,11 @@ func (k Keeper) register(ctx context.Context, corporationID uint64, payer sdk.Ac
 		Vid:           vid,
 		VsAccount:     account,
 		Created:       sdk.UnwrapSDKContext(ctx).BlockTime().Unix(),
+	}
+	if cfg != nil {
+		if err := k.configure(ctx, corporationID, id, &r, account, cfg); err != nil {
+			return 0, err
+		}
 	}
 	if err := k.VerifiableServices.Set(ctx, id, r); err != nil {
 		return 0, err
@@ -218,7 +224,7 @@ func (k Keeper) RegisterForCorporation(ctx context.Context, co types.Corporation
 	if err != nil {
 		return 0, math.Int{}, err
 	}
-	id, err := k.register(ctx, co.Id, payer, deposit, vid, account)
+	id, err := k.register(ctx, co.Id, payer, deposit, vid, account, nil)
 	return id, deposit, err
 }
 

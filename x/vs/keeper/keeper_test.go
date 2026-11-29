@@ -45,7 +45,7 @@ func initFixture(t *testing.T) *fixture {
 	f := &fixture{
 		addressCodec: addressCodec,
 		co:           &mockCorporations{byPolicy: map[string]types.CorporationView{}},
-		de:           &mockDelegation{authz: map[delegateKey]bool{}},
+		de:           &mockDelegation{authz: map[delegateKey]bool{}, allowances: map[delegateKey]sdk.Coins{}},
 		xr:           &mockExchangeRate{factor: 2},
 		bank:         &mockBank{},
 	}
@@ -146,9 +146,11 @@ type debit struct {
 
 type mockDelegation struct {
 	// sets and revokes record the VS account configuration calls.
-	sets       []setCall
-	revokes    []detypes.VerifiableServiceView
-	setErr     error
+	sets    []setCall
+	revokes []detypes.VerifiableServiceView
+	setErr  error
+	// allowances are the fee allowance totals by corporation and account.
+	allowances map[delegateKey]sdk.Coins
 	authz      map[delegateKey]bool
 	consumed   []consumed
 	debits     []debit
@@ -165,12 +167,16 @@ type setCall struct {
 
 var errNotAuthorized = errors.New("not authorized")
 
-func (m *mockDelegation) SetVSAccountAuthorization(_ context.Context, corporationID uint64, vs *detypes.VerifiableServiceView, cfg detypes.VSAccountConfig) error {
+func (m *mockDelegation) SetVSAccountAuthorization(_ context.Context, corporationID uint64, vs *detypes.VerifiableServiceView, cfg *detypes.VSAccountConfig) error {
 	if m.setErr != nil {
 		return m.setErr
 	}
-	m.sets = append(m.sets, setCall{corporationID, *vs, cfg})
+	m.sets = append(m.sets, setCall{corporationID, *vs, *cfg})
 	return nil
+}
+
+func (m *mockDelegation) VSAccountFeeAllowance(_ context.Context, corporationID uint64, account string) (sdk.Coins, error) {
+	return m.allowances[delegateKey{corporationID, account}], nil
 }
 
 func (m *mockDelegation) RevokeVSAccountAuthorization(_ context.Context, vs *detypes.VerifiableServiceView) error {

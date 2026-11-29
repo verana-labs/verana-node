@@ -91,7 +91,7 @@ func TestGenesisState_ValidateBudgets(t *testing.T) {
 	created := time.Unix(1, 0).UTC()
 	acc := sdk.AccAddress(make([]byte, 20)).String()
 	hour := time.Hour
-	end := created.Add(hour)
+	end, epoch := created.Add(hour), time.Unix(0, 0).UTC()
 	uvna := func(n int64) sdk.Coins { return sdk.NewCoins(sdk.NewInt64Coin("uvna", n)) }
 	entry := func(period *time.Duration, msgTypes ...detypes.MsgType) types.VerifiableService {
 		return types.VerifiableService{Id: 1, CorporationId: 1, Vid: "did:x:a", VsAccount: acc, MsgTypes: msgTypes, Period: period, Created: created}
@@ -120,6 +120,7 @@ func TestGenesisState_ValidateBudgets(t *testing.T) {
 		{"empty spend limit", entry(&hour, digest), []types.VsAccountBudget{budget(func(b *types.VsAccountBudget) { b.SpendLimit, b.RemainingSpend = nil, nil })}, false},
 		{"expiration without period", entry(nil, digest), []types.VsAccountBudget{budget(nil)}, false},
 		{"period without expiration", entry(&hour, digest), []types.VsAccountBudget{budget(func(b *types.VsAccountBudget) { b.Expiration = nil })}, false},
+		{"expiration at the Unix epoch", entry(&hour, digest), []types.VsAccountBudget{budget(func(b *types.VsAccountBudget) { b.Expiration = &epoch })}, false},
 	}
 	for _, tc := range testCases {
 		t.Run(tc.name, func(t *testing.T) {

@@ -27,7 +27,11 @@ func (k Keeper) SetVsAccountBudget(ctx context.Context, vsID uint64, b detypes.V
 	return k.Budgets.Set(ctx, vsID, types.BudgetRecord(b))
 }
 
-// RemoveVsAccountBudget deletes the VsAccountBudget of entry vsID, if any.
-func (k Keeper) RemoveVsAccountBudget(ctx context.Context, vsID uint64) error {
-	return k.Budgets.Remove(ctx, vsID)
+// RemoveVsAccountBudget deletes the VsAccountBudget of entry vsID and reports whether it existed.
+func (k Keeper) RemoveVsAccountBudget(ctx context.Context, vsID uint64) (bool, error) {
+	found, err := k.Budgets.Has(ctx, vsID)
+	if err != nil || !found {
+		return false, err
+	}
+	return true, k.Budgets.Remove(ctx, vsID)
 }

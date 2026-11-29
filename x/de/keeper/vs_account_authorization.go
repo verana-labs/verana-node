@@ -13,41 +13,44 @@ import (
 	"github.com/verana-labs/verana-node/x/de/types"
 )
 
+// allowanceChange is the fee allowance total of account after an adjustment.
+type allowanceChange struct {
+	account string
+	total   sdk.Coins
+}
+
 // SetVSAccountAuthorization implements [MOD-DE-MSG-5] for entry vs of
 // corporationID, as currently configured: it adjusts the fee allowance and the
-// operation budget by what cfg changes. The caller writes cfg on the entry.
-func (k Keeper) SetVSAccountAuthorization(ctx context.Context, corporationID uint64, vs *types.VerifiableServiceView, cfg types.VSAccountConfig) error {
+// operation budget by what cfg changes. The caller has run the checks it shares
+// with [MOD-VS-MSG-1-2-1] and writes cfg on the entry.
+func (k Keeper) SetVSAccountAuthorization(ctx context.Context, corporationID uint64, vs *types.VerifiableServiceView, cfg *types.VSAccountConfig) error {
 	account, err := sdk.AccAddressFromBech32(cfg.VsAccount)
 	if err != nil {
 		return errorsmod.Wrapf(types.ErrInvalidVSAccountConfig, "vs_account: %s", err)
 	}
-	if err := k.checkVSAccountConfig(ctx, corporationID, account, cfg); err != nil {
+	if err := k.checkVSAccountSlot(ctx, corporationID, account); err != nil {
 		return err
 	}
 
 	// [MOD-DE-MSG-5-4] Fee allowance, on the former account when the account changes.
-	sdkCtx := sdk.UnwrapSDKContext(ctx)
 	current := vs.FeeSpendLimit
-	var total sdk.Coins
-	adjusted := false
+	var changed, former *allowanceChange
 	if vs.VsAccount != "" && vs.VsAccount != account.String() {
 		if !current.Empty() {
-			if _, err := k.adjustVSAccountFeeAllowance(ctx, corporationID, vs.VsAccount, nil, current); err != nil {
+			if former, err = k.adjustVSAccountFeeAllowance(ctx, corporationID, vs.VsAccount, nil, current); err != nil {
 				return err
 			}
 		}
 		if !cfg.FeeSpendLimit.Empty() {
-			if total, err = k.adjustVSAccountFeeAllowance(ctx, corporationID, account.String(), cfg.FeeSpendLimit, nil); err != nil {
+			if changed, err = k.adjustVSAccountFeeAllowance(ctx, corporationID, account.String(), cfg.FeeSpendLimit, nil); err != nil {
 				return err
 			}
 		}
-		adjusted = !current.Empty() || !cfg.FeeSpendLimit.Empty()
 	} else if !cfg.FeeSpendLimit.Equal(current) {
 		add, sub := coinsDelta(cfg.FeeSpendLimit, current)
-		if total, err = k.adjustVSAccountFeeAllowance(ctx, corporationID, account.String(), add, sub); err != nil {
+		if changed, err = k.adjustVSAccountFeeAllowance(ctx, corporationID, account.String(), add, sub); err != nil {
 			return err
 		}
-		adjusted = true
 	}
 
 	// Operation budget: kept while the spend limit is unchanged.
@@ -55,15 +58,12 @@ func (k Keeper) SetVSAccountAuthorization(ctx context.Context, corporationID uin
 	if err != nil {
 		return err
 	}
-	expiration := cycleEnd(sdkCtx.BlockTime(), cfg.Period)
+	expiration := cycleEnd(sdk.UnwrapSDKContext(ctx).BlockTime(), cfg.Period)
 	deleted, written := false, false
 	switch {
 	case cfg.SpendLimit.Empty():
-		if found {
-			if err := k.vsRef.K.RemoveVsAccountBudget(ctx, vs.Id); err != nil {
-				return err
-			}
-			deleted = true
+		if deleted, err = k.vsRef.K.RemoveVsAccountBudget(ctx, vs.Id); err != nil {
+			return err
 		}
 	case !found || !budget.SpendLimit.Equal(cfg.SpendLimit):
 		budget = types.VsAccountBudget{SpendLimit: cfg.SpendLimit, RemainingSpend: cfg.SpendLimit, Expiration: expiration}
@@ -78,9 +78,12 @@ func (k Keeper) SetVSAccountAuthorization(ctx context.Context, corporationID uin
 		}
 	}
 
-	if adjusted || deleted || written {
+	if changed != nil || former != nil || deleted || written {
 		ev := events.New(types.ModuleName, types.EventTypeSetVSAccountAuthorization).Uint(events.AttrVsID, vs.Id)
-		emitVSAccountChange(sdkCtx, ev, written, budget.Expiration, deleted, adjusted, total)
+		if written {
+			ev.OptTime(types.AttributeKeyExpiration, budget.Expiration)
+		}
+		emitVSAccountChange(sdk.UnwrapSDKContext(ctx), ev, deleted, changed, former)
 	}
 	return nil
 }
@@ -92,37 +95,27 @@ func (k Keeper) RevokeVSAccountAuthorization(ctx context.Context, vs *types.Veri
 	if len(vs.MsgTypes) == 0 {
 		return nil
 	}
-	var total sdk.Coins
-	adjusted := !vs.FeeSpendLimit.Empty()
-	if adjusted {
+	var changed *allowanceChange
+	if !vs.FeeSpendLimit.Empty() {
 		var err error
-		if total, err = k.adjustVSAccountFeeAllowance(ctx, vs.CorporationId, vs.VsAccount, nil, vs.FeeSpendLimit); err != nil {
+		if changed, err = k.adjustVSAccountFeeAllowance(ctx, vs.CorporationId, vs.VsAccount, nil, vs.FeeSpendLimit); err != nil {
 			return err
 		}
 	}
-	_, found, err := k.vsRef.K.GetVsAccountBudget(ctx, vs.Id)
+	deleted, err := k.vsRef.K.RemoveVsAccountBudget(ctx, vs.Id)
 	if err != nil {
 		return err
 	}
-	if found {
-		if err := k.vsRef.K.RemoveVsAccountBudget(ctx, vs.Id); err != nil {
-			return err
-		}
+	if changed != nil || deleted {
+		ev := events.New(types.ModuleName, types.EventTypeRevokeVSAccountAuthorization).Uint(events.AttrVsID, vs.Id)
+		emitVSAccountChange(sdk.UnwrapSDKContext(ctx), ev, deleted, changed, nil)
 	}
-	ev := events.New(types.ModuleName, types.EventTypeRevokeVSAccountAuthorization).Uint(events.AttrVsID, vs.Id)
-	emitVSAccountChange(sdk.UnwrapSDKContext(ctx), ev, false, nil, found, adjusted, total)
 	return nil
 }
 
-// checkVSAccountConfig runs the basic checks of [MOD-DE-MSG-5-2].
-func (k Keeper) checkVSAccountConfig(ctx context.Context, corporationID uint64, account sdk.AccAddress, cfg types.VSAccountConfig) error {
-	co, err := k.corporationKeeper().ResolveCorporationByID(ctx, corporationID)
-	if err != nil {
-		return err
-	}
-	if types.IsOwnPolicyAddress(co.PolicyAddress, account.String()) {
-		return types.ErrOwnPolicyAddress
-	}
+// checkVSAccountSlot runs the checks of [MOD-DE-MSG-5-2] on the fee slot of
+// corporationID to account that only MOD-DE can see.
+func (k Keeper) checkVSAccountSlot(ctx context.Context, corporationID uint64, account sdk.AccAddress) error {
 	sponsored, found, err := k.corporationKeeper().GetCorporationByPolicyAddress(ctx, account.String())
 	if err != nil {
 		return err
@@ -131,19 +124,6 @@ func (k Keeper) checkVSAccountConfig(ctx context.Context, corporationID uint64, 
 		if has, err := k.Sponsorships.Has(ctx, collections.Join(corporationID, sponsored.Id)); err != nil || has {
 			return slotErr(err, "is the policy_address of a corporation it sponsors")
 		}
-	}
-	if err := cfg.Validate(); err != nil {
-		return err
-	}
-	if has, err := k.HasDelegateAuthorization(ctx, corporationID, account); err != nil || has {
-		return orErr(err, types.ErrDelegateAuthzExistsMutex)
-	}
-	owner, found, err := k.vsRef.K.VsAccountCorporation(ctx, account)
-	if err != nil {
-		return err
-	}
-	if found && owner != corporationID {
-		return errorsmod.Wrapf(types.ErrInvalidVSAccountConfig, "%s is the VS account of corporation %d", account, owner)
 	}
 	// The interim participant module keeps VS operator records on the same fee slot.
 	for _, spelling := range []string{account.String(), strings.ToUpper(account.String())} {
@@ -155,8 +135,8 @@ func (k Keeper) checkVSAccountConfig(ctx context.Context, corporationID uint64, 
 }
 
 // adjustVSAccountFeeAllowance implements [MOD-DE-MSG-5-5] with the signed delta
-// split per denom into add and sub; it returns the new total.
-func (k Keeper) adjustVSAccountFeeAllowance(ctx context.Context, corporationID uint64, account string, add, sub sdk.Coins) (sdk.Coins, error) {
+// split per denom into add and sub.
+func (k Keeper) adjustVSAccountFeeAllowance(ctx context.Context, corporationID uint64, account string, add, sub sdk.Coins) (*allowanceChange, error) {
 	fg, err := k.getFeeGrant(ctx, collections.Join(corporationID, account))
 	if err != nil {
 		return nil, err
@@ -169,34 +149,39 @@ func (k Keeper) adjustVSAccountFeeAllowance(ctx context.Context, corporationID u
 	if negative {
 		return nil, errorsmod.Wrapf(types.ErrInvalidVSAccountConfig, "fee allowance of %s would become negative", account)
 	}
+	change := &allowanceChange{account: account, total: total}
 	if total.Empty() {
-		return nil, k.RevokeFeeAllowance(ctx, corporationID, account)
+		return change, k.RevokeFeeAllowance(ctx, corporationID, account)
 	}
 	period, err := k.vsRef.K.VsAccountFeePeriod(ctx)
 	if err != nil {
 		return nil, err
 	}
 	reset := sdk.UnwrapSDKContext(ctx).BlockTime().Add(period)
-	return total, k.GrantFeeAllowance(ctx, corporationID, account, types.FeeAllowanceMsgTypes(), &reset, total, &period)
+	return change, k.GrantFeeAllowance(ctx, corporationID, account, types.FeeAllowanceMsgTypes(), &reset, total, &period)
 }
 
-// emitVSAccountChange emits the DE-5 or DE-6 event: the budget expiration or
-// its deletion, and the fee allowance total when the allowance changed.
-func emitVSAccountChange(ctx sdk.Context, ev *events.Event, written bool, expiration *time.Time, deleted, adjusted bool, total sdk.Coins) {
-	if written {
-		ev.OptTime(types.AttributeKeyExpiration, expiration)
-	}
+// emitVSAccountChange completes and emits the DE-5 or DE-6 event: the budget
+// deletion, and the total of every fee allowance the call adjusted.
+func emitVSAccountChange(ctx sdk.Context, ev *events.Event, deleted bool, changed, former *allowanceChange) {
 	if deleted {
 		ev.Bool(types.AttributeKeyBudgetDeleted, true)
 	}
-	if adjusted {
-		if total.Empty() {
-			ev.Str(types.AttributeKeyFeeAllowanceTotal, "0")
-		} else {
-			ev.Coins(types.AttributeKeyFeeAllowanceTotal, total)
-		}
+	if changed != nil {
+		ev.Str(types.AttributeKeyFeeAllowanceTotal, coinsOrZero(changed.total))
+	}
+	if former != nil {
+		ev.Str(types.AttributeKeyFormerVsAccount, former.account).
+			Str(types.AttributeKeyFormerFeeAllowanceTotal, coinsOrZero(former.total))
 	}
 	ev.Emit(ctx)
+}
+
+func coinsOrZero(c sdk.Coins) string {
+	if c.Empty() {
+		return "0"
+	}
+	return c.String()
 }
 
 // coinsDelta splits next − prev per denom into its positive and negative parts.
@@ -228,4 +213,24 @@ func orErr(err, otherwise error) error {
 		return err
 	}
 	return otherwise
+}
+
+// VSAccountFeeAllowance returns the spend limit of the FeeGrant of
+// corporationID to account, empty when there is none; it fails when the
+// FeeGrant has no on-chain allowance.
+func (k Keeper) VSAccountFeeAllowance(ctx context.Context, corporationID uint64, account string) (sdk.Coins, error) {
+	fg, err := k.getFeeGrant(ctx, collections.Join(corporationID, account))
+	if err != nil || fg == nil {
+		return nil, err
+	}
+	if fk := k.feegrantKeeper(); fk != nil {
+		granter, grantee, err := k.feeGrantAddrs(ctx, corporationID, account)
+		if err != nil {
+			return nil, err
+		}
+		if a, err := fk.GetAllowance(ctx, granter, grantee); err != nil || a == nil {
+			return nil, errorsmod.Wrapf(types.ErrInvalidVSAccountConfig, "the fee grant of corporation %d to %s has no on-chain allowance", corporationID, account)
+		}
+	}
+	return fg.SpendLimit, nil
 }

@@ -97,7 +97,7 @@ func (r *VerifiableServiceRecord) View(ac address.Codec, id uint64) (detypes.Ver
 }
 
 // SetConfig writes the VS account configuration of cfg on r; vs_account is left to the caller.
-func (r *VerifiableServiceRecord) SetConfig(cfg detypes.VSAccountConfig) {
+func (r *VerifiableServiceRecord) SetConfig(cfg *detypes.VSAccountConfig) {
 	r.MsgTypes, r.FeeSpendLimit, r.Period = cfg.MsgTypes, cfg.FeeSpendLimit, 0
 	if cfg.Period != nil {
 		r.Period = uint32(*cfg.Period / time.Second)

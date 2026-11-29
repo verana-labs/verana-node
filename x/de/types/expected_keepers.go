@@ -130,7 +130,8 @@ type VerifiableServiceKeeper interface {
 	VsAccountFeePeriod(ctx context.Context) (time.Duration, error)
 	GetVsAccountBudget(ctx context.Context, vsID uint64) (VsAccountBudget, bool, error)
 	SetVsAccountBudget(ctx context.Context, vsID uint64, budget VsAccountBudget) error
-	RemoveVsAccountBudget(ctx context.Context, vsID uint64) error
+	// RemoveVsAccountBudget deletes the budget of entry vsID and reports whether it existed.
+	RemoveVsAccountBudget(ctx context.Context, vsID uint64) (bool, error)
 	// VsAccountCorporation returns the corporation whose entries account is the VS account of.
 	VsAccountCorporation(ctx context.Context, account sdk.AccAddress) (uint64, bool, error)
 }
