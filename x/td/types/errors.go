@@ -24,5 +24,4 @@ var (
 	ErrNoChange                          = errors.Register(ModuleName, 1115, "nothing to change")
 	ErrParticipationOfAnotherCorporation = errors.Register(ModuleName, 1116, "participation belongs to another corporation")
 	ErrOpenNetworkDebt                   = errors.Register(ModuleName, 1117, "open network debt")
-	ErrEcosystemBarNotFound              = errors.Register(ModuleName, 1118, "ecosystem bar not found")
 )

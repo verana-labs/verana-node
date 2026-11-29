@@ -106,7 +106,7 @@ func (ms msgServer) executeStartParticipantVP(ctx sdk.Context, msg *types.MsgSta
 	validationFeesInDenom := fees
 	validationTrustDepositInDenom := deposit
 
-	if err := ms.spendTrustDeposit(ctx, msg.Corporation, validationTrustDepositInDenom); err != nil {
+	if err := ms.escrowTrustDeposit(ctx, msg.Corporation, validationTrustDepositInDenom); err != nil {
 		return 0, err
 	}
 

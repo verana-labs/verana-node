@@ -223,7 +223,7 @@ func (ms msgServer) executeRenewParticipantVP(ctx sdk.Context, participant types
 	if err != nil {
 		return err
 	}
-	if err := ms.spendTrustDeposit(ctx, corpAcct, deposit); err != nil {
+	if err := ms.escrowTrustDeposit(ctx, corpAcct, deposit); err != nil {
 		return err
 	}
 
@@ -632,7 +632,9 @@ func (ms msgServer) executeCancelParticipantVPLastRequest(ctx sdk.Context, parti
 		participant.OpCurrentFees = 0
 	}
 
-	// The deposit was spent to the distribution pool: nothing is released.
+	if err := ms.refundTrustDeposit(ctx, corpAcct, participant.OpCurrentDeposit); err != nil {
+		return err
+	}
 	participant.OpCurrentDeposit = 0
 
 	// Persist changes
@@ -1515,7 +1517,11 @@ func (ms msgServer) RepayParticipantSlashedTrustDeposit(goCtx context.Context, m
 		}
 	}
 
-	if err := ms.spendTrustDeposit(ctx, applicantCorpAcct, owed); err != nil {
+	applicantAddr, err := sdk.AccAddressFromBech32(applicantCorpAcct)
+	if err != nil {
+		return nil, fmt.Errorf("invalid corporation address: %w", err)
+	}
+	if err := ms.payPool(ctx, applicantAddr, owed); err != nil {
 		return nil, err
 	}
 

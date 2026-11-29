@@ -22,7 +22,7 @@ func DefaultGenesis() *GenesisState {
 }
 
 // Validate performs basic genesis state validation returning an error upon any
-// failure. The invariants that span x/vs and x/cs are checked at the app level.
+// failure.
 func (gs GenesisState) Validate() error {
 	if err := gs.Params.Validate(); err != nil {
 		return err
@@ -75,6 +75,7 @@ func (gs GenesisState) Validate() error {
 		}
 	}
 
+	listings := make(map[Participation]int, len(barred))
 	bars := make(map[[2]uint64]struct{}, len(gs.EcosystemBars))
 	for _, bar := range gs.EcosystemBars {
 		key := [2]uint64{bar.EcosystemId, bar.CorporationId}
@@ -97,6 +98,14 @@ func (gs GenesisState) Validate() error {
 			if isBarred, ok := barred[p]; !ok || !isBarred {
 				return fmt.Errorf("ecosystem bar (%d, %d) lists %s, which is not a barred participation trust deposit", bar.EcosystemId, bar.CorporationId, p.String())
 			}
+			if listings[p]++; listings[p] > 1 {
+				return fmt.Errorf("%s is listed by more than one ecosystem bar", p.String())
+			}
+		}
+	}
+	for _, d := range gs.ParticipationTrustDeposits {
+		if p := d.Participation(); d.Barred() && listings[p] == 0 {
+			return fmt.Errorf("barred participation trust deposit %s is listed by no ecosystem bar", p.String())
 		}
 	}
 

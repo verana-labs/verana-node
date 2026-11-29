@@ -19,6 +19,8 @@ const (
 	AttributeKeyExcluded           = "excluded"
 	AttributeKeyDebtTu             = "debt_tu"
 	AttributeKeyDebtFiat           = "debt_fiat"
+	AttributeKeyRepayAmount        = "repay_amount"
+	AttributeKeyFundingAccount     = "funding_account"
 	AttributeKeyBarChange          = "bar_change"
 	AttributeKeySigner             = "signer"
 	AttributeKeyPendingTuDecayRate = "pending_tu_decay_rate"

@@ -411,7 +411,7 @@ func (ms msgServer) executeCreateOrUpdateParticipantSession(ctx sdk.Context, msg
 
 		// Increase beneficiary trust deposit (native), funded by the payer.
 		if bf.payeeTrustDeposit > 0 {
-			if err := ms.spendTrustDepositFrom(ctx, authorityAddr, bf.payeeTrustDeposit); err != nil {
+			if err := ms.spendTrustDeposit(ctx, authorityAddr, participant.CorporationId, bf.payeeTrustDeposit); err != nil {
 				return err
 			}
 			participant.Deposit += bf.payeeTrustDeposit
@@ -422,7 +422,7 @@ func (ms msgServer) executeCreateOrUpdateParticipantSession(ctx sdk.Context, msg
 
 		// Increase payer's own trust deposit (native).
 		if bf.payerTrustDeposit > 0 {
-			if err := ms.spendTrustDeposit(ctx, msg.Corporation, bf.payerTrustDeposit); err != nil {
+			if err := ms.spendTrustDeposit(ctx, authorityAddr, payerParticipant.CorporationId, bf.payerTrustDeposit); err != nil {
 				return err
 			}
 			payerParticipant.Deposit += bf.payerTrustDeposit
@@ -500,7 +500,7 @@ func (ms msgServer) distributeAgentReward(ctx sdk.Context, payer sdk.AccAddress,
 	}
 
 	if agentTrustDeposit > 0 {
-		if err := ms.spendTrustDepositFrom(ctx, payer, agentTrustDeposit); err != nil {
+		if err := ms.spendTrustDeposit(ctx, payer, agentParticipant.CorporationId, agentTrustDeposit); err != nil {
 			return err
 		}
 		agentParticipant.Deposit += agentTrustDeposit

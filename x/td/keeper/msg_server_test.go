@@ -11,6 +11,7 @@ import (
 
 	keepertest "github.com/verana-labs/verana-node/testutil/keeper"
 	cotypes "github.com/verana-labs/verana-node/x/co/types"
+	detypes "github.com/verana-labs/verana-node/x/de/types"
 	dstypes "github.com/verana-labs/verana-node/x/ds/types"
 	"github.com/verana-labs/verana-node/x/td/keeper"
 	"github.com/verana-labs/verana-node/x/td/types"
@@ -55,6 +56,16 @@ func TestMsgSlashTrustDeposit(t *testing.T) {
 		require.Equal(t, "false", ev[0]["exclude"])
 		require.NotEmpty(t, ev[0]["now"])
 		require.Contains(t, ev[0]["msg"], `"percent":"0.400000000000000000"`)
+	})
+
+	t.Run("the cost basis follows the units actually removed", func(t *testing.T) {
+		k, ms, ctx := setup(t)
+		setTD(t, k, ctx, types.TrustDeposit{CorporationId: 7, Tu: dec("0.000000000000000003"), FiatCost: dec("3")})
+		_, err := ms.SlashTrustDeposit(ctx, slash(k, "0.5", false))
+		require.NoError(t, err)
+		td := getTD(t, k, ctx, 7)
+		require.Equal(t, dec("0.000000000000000001"), td.UnrepaidSlash)
+		require.Equal(t, dec("1"), td.UnrepaidFiat, "fiat_cost × tu_amount / tu, not fiat_cost × percent")
 	})
 
 	t.Run("percent 1 takes everything exactly and an exclusion sticks", func(t *testing.T) {
@@ -168,6 +179,7 @@ func TestMsgRepaySlash(t *testing.T) {
 		require.Equal(t, uint32(2), td.SlashCount)
 		require.True(t, td.Excluded)
 		require.Equal(t, []sdk.Coins{coins(11)}, m.Delegation.DebitCalls, "5.25 / 0.5 = 10.5, rounded up")
+		require.Equal(t, []detypes.MsgType{detypes.MsgType_MSG_TYPE_REPAY_SLASH}, m.Delegation.DebitMsgTypes)
 		require.Equal(t, []keepertest.TDSend{{From: funding, Module: dstypes.ModuleName, Coins: coins(11)}}, m.Bank.Sends)
 		require.Empty(t, m.Delegation.DelegateAuthCorpIDs, "no delegate authorization on the group path")
 		require.Empty(t, m.Delegation.DelegateSpendCalls)
@@ -177,6 +189,8 @@ func TestMsgRepaySlash(t *testing.T) {
 		require.Equal(t, "4.000000000000000000", ev[0]["debt_tu"])
 		require.Equal(t, "5.250000000000000000", ev[0]["debt_fiat"])
 		require.NotContains(t, ev[0], "vs_id")
+		require.Equal(t, "11", ev[0]["repay_amount"])
+		require.Equal(t, funding.String(), ev[0]["funding_account"])
 		require.Contains(t, ev[0], "msg")
 	})
 
@@ -218,6 +232,15 @@ func TestMsgRepaySlash(t *testing.T) {
 		require.Equal(t, "ISSUER", ev[0]["role"])
 		require.Equal(t, "31", ev[0]["ecosystem_id"])
 		require.Equal(t, types.BarChangeRemoved, ev[0]["bar_change"])
+		n := 0
+		for _, e := range ctx.EventManager().Events() {
+			for _, a := range e.Attributes {
+				if e.Type == types.EventTypeRepaySlash && a.Key == "corporation_id" {
+					n++
+				}
+			}
+		}
+		require.Equal(t, 1, n, "corporation_id once")
 	})
 
 	t.Run("an excluded participation stays barred after repayment", func(t *testing.T) {
@@ -242,6 +265,9 @@ func TestMsgRepaySlash(t *testing.T) {
 		require.Empty(t, m.Bank.Sends)
 		require.Empty(t, m.Delegation.DebitCalls)
 		require.Empty(t, m.Delegation.DelegateSpendCalls)
+		ev := eventAttrs(ctx, types.EventTypeRepaySlash)[0]
+		require.NotContains(t, ev, "repay_amount")
+		require.NotContains(t, ev, "funding_account")
 	})
 
 	other := sdk.AccAddress("other_corporation_policy_address").String()

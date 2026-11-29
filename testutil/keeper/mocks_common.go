@@ -25,6 +25,8 @@ func (MockExchangeRateKeeper) GetPrice(_ context.Context, _ cstypes.PricingAsset
 // pre-rename testutil/keeper/trustregistry.go.
 type MockTrustDepositKeeper struct {
 	BarredCorps map[uint64]bool
+	// Rate is trust_deposit_rate; 0 when nil.
+	Rate *math.LegacyDec
 }
 
 func (m *MockTrustDepositKeeper) CorporationBarred(_ context.Context, corpID uint64) (bool, error) {
@@ -32,8 +34,10 @@ func (m *MockTrustDepositKeeper) CorporationBarred(_ context.Context, corpID uin
 }
 
 func (m *MockTrustDepositKeeper) GetTrustDepositRate(_ sdk.Context) math.LegacyDec {
-	v, _ := math.LegacyNewDecFromStr("0")
-	return v
+	if m.Rate != nil {
+		return *m.Rate
+	}
+	return math.LegacyZeroDec()
 }
 
 func (m *MockTrustDepositKeeper) GetUserAgentRewardRate(_ sdk.Context) math.LegacyDec {
@@ -57,9 +61,10 @@ type MockDelegationKeeper struct {
 	DelegateSpendCalls []sdk.Coins
 
 	// DebitAccount is the funding account ResolveDebitAccount returns, DebitErr its error.
-	DebitAccount sdk.AccAddress
-	DebitErr     error
-	DebitCalls   []sdk.Coins
+	DebitAccount  sdk.AccAddress
+	DebitErr      error
+	DebitCalls    []sdk.Coins
+	DebitMsgTypes []detypes.MsgType
 
 	// Corporation ids received by CheckDelegateAuthorization and ConsumeDelegateSpend.
 	DelegateAuthCorpIDs  []uint64
@@ -126,8 +131,9 @@ func (m *MockDelegationKeeper) ConsumeDelegateSpend(_ context.Context, corporati
 	return m.ErrToReturn
 }
 
-func (m *MockDelegationKeeper) ResolveDebitAccount(_ context.Context, _ uint64, _ detypes.MsgType, totals sdk.Coins) (sdk.AccAddress, error) {
+func (m *MockDelegationKeeper) ResolveDebitAccount(_ context.Context, _ uint64, msgType detypes.MsgType, totals sdk.Coins) (sdk.AccAddress, error) {
 	m.DebitCalls = append(m.DebitCalls, totals)
+	m.DebitMsgTypes = append(m.DebitMsgTypes, msgType)
 	return m.DebitAccount, m.DebitErr
 }
 

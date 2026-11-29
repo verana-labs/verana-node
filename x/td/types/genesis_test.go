@@ -213,6 +213,24 @@ func TestGenesisState_Validate(t *testing.T) {
 			}),
 		},
 		{
+			desc:     "barred participation listed by no bar",
+			genState: ledgerGenesis(func(gs *types.GenesisState) { gs.EcosystemBars = nil }),
+		},
+		{
+			desc: "barred participation listed by two bars",
+			genState: ledgerGenesis(func(gs *types.GenesisState) {
+				gs.EcosystemBars = append(gs.EcosystemBars, types.EcosystemBar{EcosystemId: 5, CorporationId: 2, Participations: gs.EcosystemBars[0].Participations})
+			}),
+		},
+		{
+			desc: "deposit holding only a cost basis",
+			genState: ledgerGenesis(func(gs *types.GenesisState) {
+				gs.ParticipationTrustDeposits[1].Tu = math.LegacyZeroDec()
+				gs.ParticipationTrustDeposits[1].AccreditationIds = nil
+			}),
+			valid: true,
+		},
+		{
 			desc: "duplicate ecosystem bar",
 			genState: ledgerGenesis(func(gs *types.GenesisState) {
 				gs.EcosystemBars = append(gs.EcosystemBars, gs.EcosystemBars[0])

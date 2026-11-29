@@ -6158,26 +6158,27 @@ func TestRevokeParticipant_KeepsDeposit(t *testing.T) {
 		OpState: types.OnboardingState_PENDING, OpExp: &future, Deposit: 150, OpCurrentDeposit: 50,
 	}
 
-	t.Run("renewal deposit is not released when revoke follows cancel", func(t *testing.T) {
+	refund := keepertest.ModuleOutflow{Module: types.ModuleName, To: sdk.MustAccAddressFromBech32(owner), Coins: sdk.NewCoins(sdk.NewInt64Coin(types.BondDenom, 50))}
+	t.Run("renewal deposit is refunded once when revoke follows cancel", func(t *testing.T) {
 		id := create(pendingRenewal)
-		sends := len(bankKeeper.ModuleSends)
+		outflows := len(bankKeeper.ModuleOutflows)
 
 		require.NoError(t, cancel(id))
 		require.NoError(t, revoke(id))
 
-		require.Len(t, bankKeeper.ModuleSends, sends)
+		require.Equal(t, []keepertest.ModuleOutflow{refund}, bankKeeper.ModuleOutflows[outflows:])
 		require.Zero(t, get(id).OpCurrentDeposit)
 		require.Equal(t, uint64(150), get(id).Deposit)
 	})
 
-	t.Run("renewal deposit is not released when cancel follows revoke", func(t *testing.T) {
+	t.Run("renewal deposit is refunded once when cancel follows revoke", func(t *testing.T) {
 		id := create(pendingRenewal)
-		sends := len(bankKeeper.ModuleSends)
+		outflows := len(bankKeeper.ModuleOutflows)
 
 		require.NoError(t, revoke(id))
 		require.NoError(t, cancel(id))
 
-		require.Len(t, bankKeeper.ModuleSends, sends)
+		require.Equal(t, []keepertest.ModuleOutflow{refund}, bankKeeper.ModuleOutflows[outflows:])
 		p := get(id)
 		require.Equal(t, uint64(150), p.Deposit)
 		require.Zero(t, p.OpCurrentDeposit)

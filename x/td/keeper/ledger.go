@@ -10,6 +10,7 @@ import (
 	"cosmossdk.io/collections"
 	errorsmod "cosmossdk.io/errors"
 	"cosmossdk.io/math"
+	abci "github.com/cometbft/cometbft/abci/types"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 
 	"github.com/verana-labs/verana-node/util/events"
@@ -24,10 +25,14 @@ type BarChange struct {
 	Added         bool
 }
 
-// Attributes adds the bar change to the event of the calling method.
+// Attributes adds the bar change to the event of the calling method, with the
+// corporation unless the event already carries it.
 func (c *BarChange) Attributes(e *events.Event) *events.Event {
 	if c == nil {
 		return e
+	}
+	if !slices.ContainsFunc(e.Event().Attributes, func(a abci.EventAttribute) bool { return a.Key == events.AttrCorporationID }) {
+		e.Uint(events.AttrCorporationID, c.CorporationID)
 	}
 	change := types.BarChangeRemoved
 	if c.Added {

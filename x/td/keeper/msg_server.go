@@ -140,10 +140,11 @@ func (ms msgServer) RepaySlash(goCtx context.Context, msg *types.MsgRepaySlash) 
 		return nil, err
 	}
 
-	if amount := repayAmount(debtFiat, price); amount.IsPositive() {
+	amount := repayAmount(debtFiat, price)
+	var source sdk.AccAddress
+	if amount.IsPositive() {
 		coins := sdk.NewCoins(sdk.NewCoin(types.BondDenom, amount))
-		source, err := ms.delegationKeeper.ResolveDebitAccount(ctx, corporationID, msgType, coins)
-		if err != nil {
+		if source, err = ms.delegationKeeper.ResolveDebitAccount(ctx, corporationID, msgType, coins); err != nil {
 			return nil, err
 		}
 		if !group {
@@ -176,6 +177,9 @@ func (ms msgServer) RepaySlash(goCtx context.Context, msg *types.MsgRepaySlash) 
 		ev.Uint(events.AttrVsID, p.VsId).Uint(events.AttrSchemaID, p.SchemaId).Enum(events.AttrRole, p.Role)
 	}
 	ev.Dec(types.AttributeKeyDebtTu, debtTu).Dec(types.AttributeKeyDebtFiat, debtFiat).Time(events.AttrNow, ctx.BlockTime())
+	if amount.IsPositive() {
+		ev.Int(types.AttributeKeyRepayAmount, amount).Addr(types.AttributeKeyFundingAccount, source)
+	}
 	change.Attributes(ev)
 	if group {
 		if err := ev.Msg(ms.cdc, msg); err != nil {

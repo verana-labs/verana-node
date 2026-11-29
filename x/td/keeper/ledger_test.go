@@ -9,6 +9,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	keepertest "github.com/verana-labs/verana-node/testutil/keeper"
+	"github.com/verana-labs/verana-node/util/events"
 	dstypes "github.com/verana-labs/verana-node/x/ds/types"
 	"github.com/verana-labs/verana-node/x/td/keeper"
 	"github.com/verana-labs/verana-node/x/td/types"
@@ -193,6 +194,15 @@ func TestRecordEcosystemSlash(t *testing.T) {
 		return k, ctx
 	}
 
+	t.Run("an exclusion stays when a later slash does not exclude", func(t *testing.T) {
+		k, ctx := setup(t)
+		_, err := k.RecordEcosystemSlash(ctx, testParticipation, dec("1"), dec("1"), true)
+		require.NoError(t, err)
+		_, err = k.RecordEcosystemSlash(ctx, testParticipation, dec("1"), dec("1"), false)
+		require.NoError(t, err)
+		require.True(t, getDeposit(t, k, ctx, testParticipation).Excluded)
+	})
+
 	t.Run("moves the units into the participation debt and bars it", func(t *testing.T) {
 		k, ctx := setup(t)
 		change, err := k.RecordEcosystemSlash(ctx, testParticipation, dec("2"), dec("4"), false)
@@ -237,6 +247,7 @@ func TestRecordEcosystemSlash(t *testing.T) {
 		{name: "more units than the trust deposit", tu: "11", fiat: "1", error: types.ErrInsufficientTrustDeposit},
 		{name: "more cost than the trust deposit", tu: "1", fiat: "21", error: types.ErrInsufficientTrustDeposit},
 		{name: "more units than the participation", tu: "7", fiat: "1", error: types.ErrInsufficientTrustDeposit},
+		{name: "more cost than the participation", tu: "1", fiat: "13", error: types.ErrInsufficientTrustDeposit},
 		{
 			name: "open network debt",
 			edit: func(k keeper.Keeper, ctx sdk.Context) {
@@ -359,4 +370,39 @@ func TestBarredPredicates(t *testing.T) {
 	require.ErrorIs(t, err, types.ErrEcosystemBarred)
 	require.ErrorContains(t, err, "vs_id:11 schema_id:21 role:ISSUER")
 	require.NoError(t, k.CheckEcosystemBar(ctx, testEcosystemID+1, testCorpID))
+}
+
+func TestBarChangeAttributes(t *testing.T) {
+	change := &keeper.BarChange{EcosystemID: 5, CorporationID: 9, Added: true}
+	attrs := func(e *events.Event) map[string][]string {
+		out := map[string][]string{}
+		for _, a := range e.Event().Attributes {
+			out[a.Key] = append(out[a.Key], a.Value)
+		}
+		return out
+	}
+	got := attrs(change.Attributes(events.New(types.ModuleName, "set_participation_exclusion")))
+	require.Equal(t, []string{"9"}, got["corporation_id"])
+	require.Equal(t, []string{"5"}, got["ecosystem_id"])
+	require.Equal(t, []string{types.BarChangeAdded}, got["bar_change"])
+
+	got = attrs(change.Attributes(events.New(types.ModuleName, "repay_slash").Uint("corporation_id", 9)))
+	require.Equal(t, []string{"9"}, got["corporation_id"])
+
+	var none *keeper.BarChange
+	require.Empty(t, attrs(none.Attributes(events.New(types.ModuleName, "repay_slash")))["bar_change"])
+}
+
+func TestMintRoundingToZeroKeepsTheCostBasis(t *testing.T) {
+	k, ctx, m := setupLedger(t)
+	m.ExchangeRate.Rate, m.ExchangeRate.Scale = 1_000_000_000_000_000_000, 0 // P = 10^-18
+	require.NoError(t, k.AddParticipationAccreditation(ctx, testParticipation, 4))
+	tu, fiat, err := k.MintTrustUnits(ctx, testParticipation, sdk.AccAddress("payer_______________"), math.NewInt(1))
+	require.NoError(t, err)
+	require.True(t, tu.IsZero())
+	require.Equal(t, dec("0.000000000000000001"), fiat)
+
+	require.NoError(t, k.RemoveParticipationAccreditation(ctx, testParticipation, 4))
+	d := getDeposit(t, k, ctx, testParticipation)
+	require.Equal(t, fiat, d.FiatCost, "the deposit keeps its cost basis")
 }

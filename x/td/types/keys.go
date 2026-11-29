@@ -86,9 +86,10 @@ func (d ParticipationTrustDeposit) Barred() bool {
 	return d.UnrepaidSlash.IsPositive() || d.Excluded
 }
 
-// Empty reports a deposit with no entry, no trust units, no debt, no slash and no exclusion.
+// Empty reports a deposit with no entry, no trust units, no debt, no slash and no
+// exclusion. A cost basis left by a mint whose units rounded to 0 keeps it.
 func (d ParticipationTrustDeposit) Empty() bool {
-	return len(d.AccreditationIds) == 0 && d.Tu.IsZero() && d.UnrepaidSlash.IsZero() && d.SlashCount == 0 && !d.Excluded
+	return len(d.AccreditationIds) == 0 && d.Tu.IsZero() && d.FiatCost.IsZero() && d.UnrepaidSlash.IsZero() && d.SlashCount == 0 && !d.Excluded
 }
 
 // Barred reports a positive network debt or an exclusion.

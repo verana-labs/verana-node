@@ -86,7 +86,7 @@ func TestMsgUpdateParams(t *testing.T) {
 				p.TrustDepositRate = math.LegacyMustNewDecFromStr("0.1")
 				p.VuaRewardRate = math.LegacyMustNewDecFromStr("0.02")
 				p.NetworkGasPrice = math.LegacyMustNewDecFromStr("0.5")
-				p.MaxGasPerMsgType = []types.MaxGasEntry{{MsgTypeUrl: "/verana.td.v1.MsgRepaySlashedTrustDeposit", MaxGas: 200000}}
+				p.MaxGasPerMsgType = []types.MaxGasEntry{{MsgTypeUrl: "/verana.td.v1.MsgRepaySlash", MaxGas: 200000}}
 			})},
 		},
 	}

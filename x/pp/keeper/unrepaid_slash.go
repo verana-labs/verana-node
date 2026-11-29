@@ -39,7 +39,7 @@ func (ms msgServer) checkUnrepaidSlash(ctx sdk.Context, corporationId uint64, ec
 		return err
 	}
 	if barred {
-		return fmt.Errorf("corporation is barred by an unrepaid network slash or an exclusion: repay it via RepaySlash first")
+		return fmt.Errorf("corporation is barred by an unrepaid network slash or a network exclusion")
 	}
 	return nil
 }

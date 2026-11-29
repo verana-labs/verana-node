@@ -141,10 +141,16 @@ func (ms msgServer) executeSetParticipantVPToValidated(
 		}
 	}
 
-	// [MOD-PP-MSG-3-3] Increase validator participant trust deposit:
-	// use [MOD-TD-MSG-1] to increase by applicant_participant.op_current_deposit
+	// The applicant's escrowed deposit and the validator's matching one are spent to the pool.
 	if applicantParticipant.OpCurrentDeposit > 0 {
-		if err := ms.spendTrustDeposit(ctx, validatorCorpAcct, applicantParticipant.OpCurrentDeposit); err != nil {
+		if err := ms.spendEscrowedTrustDeposit(ctx, applicantParticipant.OpCurrentDeposit); err != nil {
+			return nil, err
+		}
+		validatorAddr, err := sdk.AccAddressFromBech32(validatorCorpAcct)
+		if err != nil {
+			return nil, fmt.Errorf("invalid validator address: %w", err)
+		}
+		if err := ms.spendTrustDeposit(ctx, validatorAddr, validatorParticipant.CorporationId, applicantParticipant.OpCurrentDeposit); err != nil {
 			return nil, err
 		}
 

@@ -1115,30 +1115,6 @@ func GetBlocksPerYear(client cosmosclient.Client, ctx context.Context) (uint64, 
 	return resp.Params.BlocksPerYear, nil
 }
 
-// GetDust gets the dust value from trust deposit module
-// Note: Dust is not exposed via query endpoint, so we default to zero
-// This matches the blockchain behavior where dust defaults to zero if not set
-func GetDust(client cosmosclient.Client, ctx context.Context) (math.LegacyDec, error) {
-	// Dust is stored internally in the keeper but not exposed via query
-	// Default to zero as per blockchain code: dust defaults to zero if not set
-	return math.LegacyZeroDec(), nil
-}
-
-// CalculateYieldAllowance calculates the yield allowance per block
-// allowance = dust + trust_deposit_balance * trust_deposit_max_yield_rate / blocks_per_year
-func CalculateYieldAllowance(
-	trustDepositBalance math.Int,
-	maxYieldRate math.LegacyDec,
-	blocksPerYear uint64,
-	dust math.LegacyDec,
-) math.LegacyDec {
-	trustDepositBalanceDec := math.LegacyNewDecFromInt(trustDepositBalance)
-	blocksPerYearDec := math.LegacyNewDec(int64(blocksPerYear))
-	perBlockYieldRate := maxYieldRate.Quo(blocksPerYearDec)
-	perBlockYield := trustDepositBalanceDec.Mul(perBlockYieldRate)
-	return dust.Add(perBlockYield)
-}
-
 // GetAllKnownTrustDeposits queries all known accounts and returns their trust deposits
 func GetAllKnownTrustDeposits(client cosmosclient.Client, ctx context.Context) ([]struct {
 	Address string

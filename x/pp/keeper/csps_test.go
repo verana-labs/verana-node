@@ -2,6 +2,7 @@ package keeper_test
 
 import (
 	"context"
+	"fmt"
 	"testing"
 	"time"
 
@@ -178,8 +179,9 @@ func (k *TrackingBankKeeper) GetTotalReceived(addr string) sdk.Coins {
 	return total
 }
 
-// TrackingTrustDepositKeeper serves the trust deposit rates.
+// TrackingTrustDepositKeeper serves the trust deposit rates and the barred corporations.
 type TrackingTrustDepositKeeper struct {
+	BarredCorps         map[uint64]bool
 	UserAgentRewardRate math.LegacyDec
 	WalletUARewardRate  math.LegacyDec
 	TrustDepositRate    math.LegacyDec
@@ -192,8 +194,8 @@ func NewTrackingTrustDepositKeeper(uaRate, wuaRate, tdRate string) *TrackingTrus
 	return &TrackingTrustDepositKeeper{UserAgentRewardRate: ua, WalletUARewardRate: wua, TrustDepositRate: td}
 }
 
-func (m *TrackingTrustDepositKeeper) CorporationBarred(_ context.Context, _ uint64) (bool, error) {
-	return false, nil
+func (m *TrackingTrustDepositKeeper) CorporationBarred(_ context.Context, id uint64) (bool, error) {
+	return m.BarredCorps[id], nil
 }
 
 func (m *TrackingTrustDepositKeeper) GetUserAgentRewardRate(ctx sdk.Context) math.LegacyDec {
@@ -1131,7 +1133,7 @@ func TestParticipantSession_NonNativeCoinPricing(t *testing.T) {
 // settled off-chain (no on-chain fee transfer), only the native trust deposit
 // is staked on-chain. trust_deposit_rate = 0.2, no agent rewards.
 func TestParticipantSession_FiatPricing(t *testing.T) {
-	k, ms, csKeeper, trkKeeper, bankKeeper, _, ctx := setupTrackingMsgServer(t, "0", "0", "0.2")
+	k, ms, csKeeper, trkKeeper, bankKeeper, tdKeeper, ctx := setupTrackingMsgServer(t, "0", "0", "0.2")
 	sdkCtx := sdk.UnwrapSDKContext(ctx)
 
 	creator := sdk.AccAddress([]byte("fiat_creator________")).String()
@@ -1147,10 +1149,11 @@ func TestParticipantSession_FiatPricing(t *testing.T) {
 	now := sdkCtx.BlockTime()
 	pastTime := now.Add(-1 * time.Hour)
 
+	ecosystemCorpID, creatorCorpID := trkKeeper.RegisterCorp(ecosystem), trkKeeper.RegisterCorp(creator)
 	ecosystemParticipant := types.Participant{
 		SchemaId:      1,
 		Role:          types.ParticipantRole_ECOSYSTEM,
-		CorporationId: trkKeeper.RegisterCorp(ecosystem),
+		CorporationId: ecosystemCorpID,
 		Created:       &now,
 		Modified:      &now,
 		OpState:       types.OnboardingState_VALIDATED,
@@ -1163,7 +1166,7 @@ func TestParticipantSession_FiatPricing(t *testing.T) {
 	issuerParticipant := types.Participant{
 		SchemaId:               1,
 		Role:                   types.ParticipantRole_ISSUER,
-		CorporationId:          trkKeeper.RegisterCorp(creator),
+		CorporationId:          creatorCorpID,
 		Created:                &now,
 		Modified:               &now,
 		ValidatorParticipantId: ecosystemParticipantID,
@@ -1186,6 +1189,17 @@ func TestParticipantSession_FiatPricing(t *testing.T) {
 	// fiat fee is off-chain: beneficiary receives nothing on-chain; deposit 100*0.2=20 uvna.
 	require.True(t, bankKeeper.GetTotalReceived(ecosystem).IsZero(), "fiat fees are settled off-chain")
 	require.Equal(t, []int64{20, 20}, bankKeeper.PoolSpends(creator), "beneficiary and payer trust deposits spent in native")
+
+	for _, barred := range []uint64{ecosystemCorpID, creatorCorpID} {
+		tdKeeper.BarredCorps = map[uint64]bool{barred: true}
+		_, err = ms.CreateOrUpdateParticipantSession(ctx, &types.MsgCreateOrUpdateParticipantSession{
+			Corporation:         creator,
+			Signer:              creator,
+			Id:                  uuid.New().String(),
+			IssuerParticipantId: issuerParticipantID,
+		})
+		require.ErrorContains(t, err, fmt.Sprintf("corporation %d is barred", barred))
+	}
 }
 
 // TestParticipantSession_DigestIssuanceOnly: the digest is stored in a
