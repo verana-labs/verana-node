@@ -7,6 +7,7 @@
 /* eslint-disable */
 import * as _m0 from "protobufjs/minimal";
 import { Params } from "./params";
+import { AccreditationRole, accreditationRoleFromJSON, accreditationRoleToJSON } from "./types";
 import Long = require("long");
 
 export const protobufPackage = "verana.td.v1";
@@ -30,65 +31,49 @@ export interface MsgUpdateParams {
 export interface MsgUpdateParamsResponse {
 }
 
-/**
- * MsgReclaimTrustDepositYield defines the request type
- * [MOD-TD-MSG-2] Reclaim Trust Deposit Yield
- */
-export interface MsgReclaimTrustDepositYield {
-  /** corporation is the group address that owns the trust deposit. */
-  corporation: string;
-  /**
-   * signer is a delegate authorized by corporation, or corporation itself
-   * on the group-proposal path.
-   */
-  signer: string;
-}
-
-/** MsgReclaimTrustDepositYieldResponse defines the response type */
-export interface MsgReclaimTrustDepositYieldResponse {
-  claimedAmount: number;
-}
-
-/**
- * MsgSlashTrustDeposit defines the message for slashing a corporation's trust deposit
- * This can only be executed by the governance module
- */
+/** MsgSlashTrustDeposit is executed through a council proposal. */
 export interface MsgSlashTrustDeposit {
   /** signer is the council account. */
   signer: string;
-  /** corporation_id is the registered Corporation id whose trust deposit will be slashed */
   corporationId: number;
-  /** deposit is the deposit amount to slash (in base denom) */
-  deposit: string;
-  /**
-   * reason for the slash. Implementation-defined: MOD-TD-MSG-5-1 defines no
-   * such parameter; it is recorded on the slash event only.
-   */
-  reason: string;
+  /** percent is the fraction of the trust deposit to slash, in (0, 1]. */
+  percent: string;
+  /** exclude also bars the corporation until the exclusion is lifted. */
+  exclude: boolean;
 }
 
-/** MsgSlashTrustDepositResponse defines the response for MsgSlashTrustDeposit */
+/** MsgSlashTrustDepositResponse is the response type of MsgSlashTrustDeposit. */
 export interface MsgSlashTrustDepositResponse {
 }
 
 /**
- * MsgRepaySlashedTrustDeposit defines the message for repaying a slashed trust deposit.
- * [MOD-TD-MSG-6] An authorized delegate, or the corporation itself through a
- * group proposal, CAN execute this.
+ * MsgRepaySlash repays a debt in full; vs_id, schema_id and role name a
+ * participation debt, all absent the network debt.
  */
-export interface MsgRepaySlashedTrustDeposit {
-  /** corporation is the group address that owns the slashed trust deposit. */
+export interface MsgRepaySlash {
+  /** corporation is the policy_address of the corporation that repays. */
   corporation: string;
-  /**
-   * signer is a delegate authorized by corporation, or corporation itself
-   * on the group-proposal path.
-   */
+  /** signer is a delegate of the corporation, or the corporation itself on the group path. */
   signer: string;
-  /** deposit is the repayment amount (must equal outstanding slashed amount). */
-  deposit: number;
+  vsId: number;
+  schemaId: number;
+  role: AccreditationRole;
 }
 
-export interface MsgRepaySlashedTrustDepositResponse {
+/** MsgRepaySlashResponse is the response type of MsgRepaySlash. */
+export interface MsgRepaySlashResponse {
+}
+
+/** MsgSetCorporationExclusion is executed through a council proposal. */
+export interface MsgSetCorporationExclusion {
+  /** signer is the council account. */
+  signer: string;
+  corporationId: number;
+  excluded: boolean;
+}
+
+/** MsgSetCorporationExclusionResponse is the response type of MsgSetCorporationExclusion. */
+export interface MsgSetCorporationExclusionResponse {
 }
 
 function createBaseMsgUpdateParams(): MsgUpdateParams {
@@ -210,143 +195,8 @@ export const MsgUpdateParamsResponse = {
   },
 };
 
-function createBaseMsgReclaimTrustDepositYield(): MsgReclaimTrustDepositYield {
-  return { corporation: "", signer: "" };
-}
-
-export const MsgReclaimTrustDepositYield = {
-  encode(message: MsgReclaimTrustDepositYield, writer: _m0.Writer = _m0.Writer.create()): _m0.Writer {
-    if (message.corporation !== "") {
-      writer.uint32(10).string(message.corporation);
-    }
-    if (message.signer !== "") {
-      writer.uint32(18).string(message.signer);
-    }
-    return writer;
-  },
-
-  decode(input: _m0.Reader | Uint8Array, length?: number): MsgReclaimTrustDepositYield {
-    const reader = input instanceof _m0.Reader ? input : _m0.Reader.create(input);
-    let end = length === undefined ? reader.len : reader.pos + length;
-    const message = createBaseMsgReclaimTrustDepositYield();
-    while (reader.pos < end) {
-      const tag = reader.uint32();
-      switch (tag >>> 3) {
-        case 1:
-          if (tag !== 10) {
-            break;
-          }
-
-          message.corporation = reader.string();
-          continue;
-        case 2:
-          if (tag !== 18) {
-            break;
-          }
-
-          message.signer = reader.string();
-          continue;
-      }
-      if ((tag & 7) === 4 || tag === 0) {
-        break;
-      }
-      reader.skipType(tag & 7);
-    }
-    return message;
-  },
-
-  fromJSON(object: any): MsgReclaimTrustDepositYield {
-    return {
-      corporation: isSet(object.corporation) ? globalThis.String(object.corporation) : "",
-      signer: isSet(object.signer) ? globalThis.String(object.signer) : "",
-    };
-  },
-
-  toJSON(message: MsgReclaimTrustDepositYield): unknown {
-    const obj: any = {};
-    if (message.corporation !== "") {
-      obj.corporation = message.corporation;
-    }
-    if (message.signer !== "") {
-      obj.signer = message.signer;
-    }
-    return obj;
-  },
-
-  create<I extends Exact<DeepPartial<MsgReclaimTrustDepositYield>, I>>(base?: I): MsgReclaimTrustDepositYield {
-    return MsgReclaimTrustDepositYield.fromPartial(base ?? ({} as any));
-  },
-  fromPartial<I extends Exact<DeepPartial<MsgReclaimTrustDepositYield>, I>>(object: I): MsgReclaimTrustDepositYield {
-    const message = createBaseMsgReclaimTrustDepositYield();
-    message.corporation = object.corporation ?? "";
-    message.signer = object.signer ?? "";
-    return message;
-  },
-};
-
-function createBaseMsgReclaimTrustDepositYieldResponse(): MsgReclaimTrustDepositYieldResponse {
-  return { claimedAmount: 0 };
-}
-
-export const MsgReclaimTrustDepositYieldResponse = {
-  encode(message: MsgReclaimTrustDepositYieldResponse, writer: _m0.Writer = _m0.Writer.create()): _m0.Writer {
-    if (message.claimedAmount !== 0) {
-      writer.uint32(8).uint64(message.claimedAmount);
-    }
-    return writer;
-  },
-
-  decode(input: _m0.Reader | Uint8Array, length?: number): MsgReclaimTrustDepositYieldResponse {
-    const reader = input instanceof _m0.Reader ? input : _m0.Reader.create(input);
-    let end = length === undefined ? reader.len : reader.pos + length;
-    const message = createBaseMsgReclaimTrustDepositYieldResponse();
-    while (reader.pos < end) {
-      const tag = reader.uint32();
-      switch (tag >>> 3) {
-        case 1:
-          if (tag !== 8) {
-            break;
-          }
-
-          message.claimedAmount = longToNumber(reader.uint64() as Long);
-          continue;
-      }
-      if ((tag & 7) === 4 || tag === 0) {
-        break;
-      }
-      reader.skipType(tag & 7);
-    }
-    return message;
-  },
-
-  fromJSON(object: any): MsgReclaimTrustDepositYieldResponse {
-    return { claimedAmount: isSet(object.claimedAmount) ? globalThis.Number(object.claimedAmount) : 0 };
-  },
-
-  toJSON(message: MsgReclaimTrustDepositYieldResponse): unknown {
-    const obj: any = {};
-    if (message.claimedAmount !== 0) {
-      obj.claimedAmount = Math.round(message.claimedAmount);
-    }
-    return obj;
-  },
-
-  create<I extends Exact<DeepPartial<MsgReclaimTrustDepositYieldResponse>, I>>(
-    base?: I,
-  ): MsgReclaimTrustDepositYieldResponse {
-    return MsgReclaimTrustDepositYieldResponse.fromPartial(base ?? ({} as any));
-  },
-  fromPartial<I extends Exact<DeepPartial<MsgReclaimTrustDepositYieldResponse>, I>>(
-    object: I,
-  ): MsgReclaimTrustDepositYieldResponse {
-    const message = createBaseMsgReclaimTrustDepositYieldResponse();
-    message.claimedAmount = object.claimedAmount ?? 0;
-    return message;
-  },
-};
-
 function createBaseMsgSlashTrustDeposit(): MsgSlashTrustDeposit {
-  return { signer: "", corporationId: 0, deposit: "", reason: "" };
+  return { signer: "", corporationId: 0, percent: "", exclude: false };
 }
 
 export const MsgSlashTrustDeposit = {
@@ -355,13 +205,13 @@ export const MsgSlashTrustDeposit = {
       writer.uint32(10).string(message.signer);
     }
     if (message.corporationId !== 0) {
-      writer.uint32(40).uint64(message.corporationId);
+      writer.uint32(16).uint64(message.corporationId);
     }
-    if (message.deposit !== "") {
-      writer.uint32(26).string(message.deposit);
+    if (message.percent !== "") {
+      writer.uint32(26).string(message.percent);
     }
-    if (message.reason !== "") {
-      writer.uint32(34).string(message.reason);
+    if (message.exclude !== false) {
+      writer.uint32(32).bool(message.exclude);
     }
     return writer;
   },
@@ -380,8 +230,8 @@ export const MsgSlashTrustDeposit = {
 
           message.signer = reader.string();
           continue;
-        case 5:
-          if (tag !== 40) {
+        case 2:
+          if (tag !== 16) {
             break;
           }
 
@@ -392,14 +242,14 @@ export const MsgSlashTrustDeposit = {
             break;
           }
 
-          message.deposit = reader.string();
+          message.percent = reader.string();
           continue;
         case 4:
-          if (tag !== 34) {
+          if (tag !== 32) {
             break;
           }
 
-          message.reason = reader.string();
+          message.exclude = reader.bool();
           continue;
       }
       if ((tag & 7) === 4 || tag === 0) {
@@ -414,8 +264,8 @@ export const MsgSlashTrustDeposit = {
     return {
       signer: isSet(object.signer) ? globalThis.String(object.signer) : "",
       corporationId: isSet(object.corporationId) ? globalThis.Number(object.corporationId) : 0,
-      deposit: isSet(object.deposit) ? globalThis.String(object.deposit) : "",
-      reason: isSet(object.reason) ? globalThis.String(object.reason) : "",
+      percent: isSet(object.percent) ? globalThis.String(object.percent) : "",
+      exclude: isSet(object.exclude) ? globalThis.Boolean(object.exclude) : false,
     };
   },
 
@@ -427,11 +277,11 @@ export const MsgSlashTrustDeposit = {
     if (message.corporationId !== 0) {
       obj.corporationId = Math.round(message.corporationId);
     }
-    if (message.deposit !== "") {
-      obj.deposit = message.deposit;
+    if (message.percent !== "") {
+      obj.percent = message.percent;
     }
-    if (message.reason !== "") {
-      obj.reason = message.reason;
+    if (message.exclude !== false) {
+      obj.exclude = message.exclude;
     }
     return obj;
   },
@@ -443,8 +293,8 @@ export const MsgSlashTrustDeposit = {
     const message = createBaseMsgSlashTrustDeposit();
     message.signer = object.signer ?? "";
     message.corporationId = object.corporationId ?? 0;
-    message.deposit = object.deposit ?? "";
-    message.reason = object.reason ?? "";
+    message.percent = object.percent ?? "";
+    message.exclude = object.exclude ?? false;
     return message;
   },
 };
@@ -492,28 +342,34 @@ export const MsgSlashTrustDepositResponse = {
   },
 };
 
-function createBaseMsgRepaySlashedTrustDeposit(): MsgRepaySlashedTrustDeposit {
-  return { corporation: "", signer: "", deposit: 0 };
+function createBaseMsgRepaySlash(): MsgRepaySlash {
+  return { corporation: "", signer: "", vsId: 0, schemaId: 0, role: 0 };
 }
 
-export const MsgRepaySlashedTrustDeposit = {
-  encode(message: MsgRepaySlashedTrustDeposit, writer: _m0.Writer = _m0.Writer.create()): _m0.Writer {
+export const MsgRepaySlash = {
+  encode(message: MsgRepaySlash, writer: _m0.Writer = _m0.Writer.create()): _m0.Writer {
     if (message.corporation !== "") {
       writer.uint32(10).string(message.corporation);
     }
     if (message.signer !== "") {
       writer.uint32(18).string(message.signer);
     }
-    if (message.deposit !== 0) {
-      writer.uint32(24).uint64(message.deposit);
+    if (message.vsId !== 0) {
+      writer.uint32(24).uint64(message.vsId);
+    }
+    if (message.schemaId !== 0) {
+      writer.uint32(32).uint64(message.schemaId);
+    }
+    if (message.role !== 0) {
+      writer.uint32(40).int32(message.role);
     }
     return writer;
   },
 
-  decode(input: _m0.Reader | Uint8Array, length?: number): MsgRepaySlashedTrustDeposit {
+  decode(input: _m0.Reader | Uint8Array, length?: number): MsgRepaySlash {
     const reader = input instanceof _m0.Reader ? input : _m0.Reader.create(input);
     let end = length === undefined ? reader.len : reader.pos + length;
-    const message = createBaseMsgRepaySlashedTrustDeposit();
+    const message = createBaseMsgRepaySlash();
     while (reader.pos < end) {
       const tag = reader.uint32();
       switch (tag >>> 3) {
@@ -536,7 +392,21 @@ export const MsgRepaySlashedTrustDeposit = {
             break;
           }
 
-          message.deposit = longToNumber(reader.uint64() as Long);
+          message.vsId = longToNumber(reader.uint64() as Long);
+          continue;
+        case 4:
+          if (tag !== 32) {
+            break;
+          }
+
+          message.schemaId = longToNumber(reader.uint64() as Long);
+          continue;
+        case 5:
+          if (tag !== 40) {
+            break;
+          }
+
+          message.role = reader.int32() as any;
           continue;
       }
       if ((tag & 7) === 4 || tag === 0) {
@@ -547,15 +417,17 @@ export const MsgRepaySlashedTrustDeposit = {
     return message;
   },
 
-  fromJSON(object: any): MsgRepaySlashedTrustDeposit {
+  fromJSON(object: any): MsgRepaySlash {
     return {
       corporation: isSet(object.corporation) ? globalThis.String(object.corporation) : "",
       signer: isSet(object.signer) ? globalThis.String(object.signer) : "",
-      deposit: isSet(object.deposit) ? globalThis.Number(object.deposit) : 0,
+      vsId: isSet(object.vsId) ? globalThis.Number(object.vsId) : 0,
+      schemaId: isSet(object.schemaId) ? globalThis.Number(object.schemaId) : 0,
+      role: isSet(object.role) ? accreditationRoleFromJSON(object.role) : 0,
     };
   },
 
-  toJSON(message: MsgRepaySlashedTrustDeposit): unknown {
+  toJSON(message: MsgRepaySlash): unknown {
     const obj: any = {};
     if (message.corporation !== "") {
       obj.corporation = message.corporation;
@@ -563,37 +435,45 @@ export const MsgRepaySlashedTrustDeposit = {
     if (message.signer !== "") {
       obj.signer = message.signer;
     }
-    if (message.deposit !== 0) {
-      obj.deposit = Math.round(message.deposit);
+    if (message.vsId !== 0) {
+      obj.vsId = Math.round(message.vsId);
+    }
+    if (message.schemaId !== 0) {
+      obj.schemaId = Math.round(message.schemaId);
+    }
+    if (message.role !== 0) {
+      obj.role = accreditationRoleToJSON(message.role);
     }
     return obj;
   },
 
-  create<I extends Exact<DeepPartial<MsgRepaySlashedTrustDeposit>, I>>(base?: I): MsgRepaySlashedTrustDeposit {
-    return MsgRepaySlashedTrustDeposit.fromPartial(base ?? ({} as any));
+  create<I extends Exact<DeepPartial<MsgRepaySlash>, I>>(base?: I): MsgRepaySlash {
+    return MsgRepaySlash.fromPartial(base ?? ({} as any));
   },
-  fromPartial<I extends Exact<DeepPartial<MsgRepaySlashedTrustDeposit>, I>>(object: I): MsgRepaySlashedTrustDeposit {
-    const message = createBaseMsgRepaySlashedTrustDeposit();
+  fromPartial<I extends Exact<DeepPartial<MsgRepaySlash>, I>>(object: I): MsgRepaySlash {
+    const message = createBaseMsgRepaySlash();
     message.corporation = object.corporation ?? "";
     message.signer = object.signer ?? "";
-    message.deposit = object.deposit ?? 0;
+    message.vsId = object.vsId ?? 0;
+    message.schemaId = object.schemaId ?? 0;
+    message.role = object.role ?? 0;
     return message;
   },
 };
 
-function createBaseMsgRepaySlashedTrustDepositResponse(): MsgRepaySlashedTrustDepositResponse {
+function createBaseMsgRepaySlashResponse(): MsgRepaySlashResponse {
   return {};
 }
 
-export const MsgRepaySlashedTrustDepositResponse = {
-  encode(_: MsgRepaySlashedTrustDepositResponse, writer: _m0.Writer = _m0.Writer.create()): _m0.Writer {
+export const MsgRepaySlashResponse = {
+  encode(_: MsgRepaySlashResponse, writer: _m0.Writer = _m0.Writer.create()): _m0.Writer {
     return writer;
   },
 
-  decode(input: _m0.Reader | Uint8Array, length?: number): MsgRepaySlashedTrustDepositResponse {
+  decode(input: _m0.Reader | Uint8Array, length?: number): MsgRepaySlashResponse {
     const reader = input instanceof _m0.Reader ? input : _m0.Reader.create(input);
     let end = length === undefined ? reader.len : reader.pos + length;
-    const message = createBaseMsgRepaySlashedTrustDepositResponse();
+    const message = createBaseMsgRepaySlashResponse();
     while (reader.pos < end) {
       const tag = reader.uint32();
       switch (tag >>> 3) {
@@ -606,24 +486,156 @@ export const MsgRepaySlashedTrustDepositResponse = {
     return message;
   },
 
-  fromJSON(_: any): MsgRepaySlashedTrustDepositResponse {
+  fromJSON(_: any): MsgRepaySlashResponse {
     return {};
   },
 
-  toJSON(_: MsgRepaySlashedTrustDepositResponse): unknown {
+  toJSON(_: MsgRepaySlashResponse): unknown {
     const obj: any = {};
     return obj;
   },
 
-  create<I extends Exact<DeepPartial<MsgRepaySlashedTrustDepositResponse>, I>>(
-    base?: I,
-  ): MsgRepaySlashedTrustDepositResponse {
-    return MsgRepaySlashedTrustDepositResponse.fromPartial(base ?? ({} as any));
+  create<I extends Exact<DeepPartial<MsgRepaySlashResponse>, I>>(base?: I): MsgRepaySlashResponse {
+    return MsgRepaySlashResponse.fromPartial(base ?? ({} as any));
   },
-  fromPartial<I extends Exact<DeepPartial<MsgRepaySlashedTrustDepositResponse>, I>>(
+  fromPartial<I extends Exact<DeepPartial<MsgRepaySlashResponse>, I>>(_: I): MsgRepaySlashResponse {
+    const message = createBaseMsgRepaySlashResponse();
+    return message;
+  },
+};
+
+function createBaseMsgSetCorporationExclusion(): MsgSetCorporationExclusion {
+  return { signer: "", corporationId: 0, excluded: false };
+}
+
+export const MsgSetCorporationExclusion = {
+  encode(message: MsgSetCorporationExclusion, writer: _m0.Writer = _m0.Writer.create()): _m0.Writer {
+    if (message.signer !== "") {
+      writer.uint32(10).string(message.signer);
+    }
+    if (message.corporationId !== 0) {
+      writer.uint32(16).uint64(message.corporationId);
+    }
+    if (message.excluded !== false) {
+      writer.uint32(24).bool(message.excluded);
+    }
+    return writer;
+  },
+
+  decode(input: _m0.Reader | Uint8Array, length?: number): MsgSetCorporationExclusion {
+    const reader = input instanceof _m0.Reader ? input : _m0.Reader.create(input);
+    let end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseMsgSetCorporationExclusion();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1:
+          if (tag !== 10) {
+            break;
+          }
+
+          message.signer = reader.string();
+          continue;
+        case 2:
+          if (tag !== 16) {
+            break;
+          }
+
+          message.corporationId = longToNumber(reader.uint64() as Long);
+          continue;
+        case 3:
+          if (tag !== 24) {
+            break;
+          }
+
+          message.excluded = reader.bool();
+          continue;
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skipType(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): MsgSetCorporationExclusion {
+    return {
+      signer: isSet(object.signer) ? globalThis.String(object.signer) : "",
+      corporationId: isSet(object.corporationId) ? globalThis.Number(object.corporationId) : 0,
+      excluded: isSet(object.excluded) ? globalThis.Boolean(object.excluded) : false,
+    };
+  },
+
+  toJSON(message: MsgSetCorporationExclusion): unknown {
+    const obj: any = {};
+    if (message.signer !== "") {
+      obj.signer = message.signer;
+    }
+    if (message.corporationId !== 0) {
+      obj.corporationId = Math.round(message.corporationId);
+    }
+    if (message.excluded !== false) {
+      obj.excluded = message.excluded;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<MsgSetCorporationExclusion>, I>>(base?: I): MsgSetCorporationExclusion {
+    return MsgSetCorporationExclusion.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<MsgSetCorporationExclusion>, I>>(object: I): MsgSetCorporationExclusion {
+    const message = createBaseMsgSetCorporationExclusion();
+    message.signer = object.signer ?? "";
+    message.corporationId = object.corporationId ?? 0;
+    message.excluded = object.excluded ?? false;
+    return message;
+  },
+};
+
+function createBaseMsgSetCorporationExclusionResponse(): MsgSetCorporationExclusionResponse {
+  return {};
+}
+
+export const MsgSetCorporationExclusionResponse = {
+  encode(_: MsgSetCorporationExclusionResponse, writer: _m0.Writer = _m0.Writer.create()): _m0.Writer {
+    return writer;
+  },
+
+  decode(input: _m0.Reader | Uint8Array, length?: number): MsgSetCorporationExclusionResponse {
+    const reader = input instanceof _m0.Reader ? input : _m0.Reader.create(input);
+    let end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseMsgSetCorporationExclusionResponse();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skipType(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(_: any): MsgSetCorporationExclusionResponse {
+    return {};
+  },
+
+  toJSON(_: MsgSetCorporationExclusionResponse): unknown {
+    const obj: any = {};
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<MsgSetCorporationExclusionResponse>, I>>(
+    base?: I,
+  ): MsgSetCorporationExclusionResponse {
+    return MsgSetCorporationExclusionResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<MsgSetCorporationExclusionResponse>, I>>(
     _: I,
-  ): MsgRepaySlashedTrustDepositResponse {
-    const message = createBaseMsgRepaySlashedTrustDepositResponse();
+  ): MsgSetCorporationExclusionResponse {
+    const message = createBaseMsgSetCorporationExclusionResponse();
     return message;
   },
 };
@@ -635,10 +647,12 @@ export interface Msg {
    * parameters. The authority defaults to the x/gov module account.
    */
   UpdateParams(request: MsgUpdateParams): Promise<MsgUpdateParamsResponse>;
-  ReclaimTrustDepositYield(request: MsgReclaimTrustDepositYield): Promise<MsgReclaimTrustDepositYieldResponse>;
-  /** SlashTrustDeposit defines a governance operation to slash a corporation's trust deposit */
+  /** SlashTrustDeposit slashes a corporation's trust deposit [MOD-TD-MSG-5]. */
   SlashTrustDeposit(request: MsgSlashTrustDeposit): Promise<MsgSlashTrustDepositResponse>;
-  RepaySlashedTrustDeposit(request: MsgRepaySlashedTrustDeposit): Promise<MsgRepaySlashedTrustDepositResponse>;
+  /** RepaySlash repays a participation debt or the network debt [MOD-TD-MSG-6]. */
+  RepaySlash(request: MsgRepaySlash): Promise<MsgRepaySlashResponse>;
+  /** SetCorporationExclusion sets or lifts the exclusion of a corporation [MOD-TD-MSG-8]. */
+  SetCorporationExclusion(request: MsgSetCorporationExclusion): Promise<MsgSetCorporationExclusionResponse>;
 }
 
 export const MsgServiceName = "verana.td.v1.Msg";
@@ -649,20 +663,14 @@ export class MsgClientImpl implements Msg {
     this.service = opts?.service || MsgServiceName;
     this.rpc = rpc;
     this.UpdateParams = this.UpdateParams.bind(this);
-    this.ReclaimTrustDepositYield = this.ReclaimTrustDepositYield.bind(this);
     this.SlashTrustDeposit = this.SlashTrustDeposit.bind(this);
-    this.RepaySlashedTrustDeposit = this.RepaySlashedTrustDeposit.bind(this);
+    this.RepaySlash = this.RepaySlash.bind(this);
+    this.SetCorporationExclusion = this.SetCorporationExclusion.bind(this);
   }
   UpdateParams(request: MsgUpdateParams): Promise<MsgUpdateParamsResponse> {
     const data = MsgUpdateParams.encode(request).finish();
     const promise = this.rpc.request(this.service, "UpdateParams", data);
     return promise.then((data) => MsgUpdateParamsResponse.decode(_m0.Reader.create(data)));
-  }
-
-  ReclaimTrustDepositYield(request: MsgReclaimTrustDepositYield): Promise<MsgReclaimTrustDepositYieldResponse> {
-    const data = MsgReclaimTrustDepositYield.encode(request).finish();
-    const promise = this.rpc.request(this.service, "ReclaimTrustDepositYield", data);
-    return promise.then((data) => MsgReclaimTrustDepositYieldResponse.decode(_m0.Reader.create(data)));
   }
 
   SlashTrustDeposit(request: MsgSlashTrustDeposit): Promise<MsgSlashTrustDepositResponse> {
@@ -671,10 +679,16 @@ export class MsgClientImpl implements Msg {
     return promise.then((data) => MsgSlashTrustDepositResponse.decode(_m0.Reader.create(data)));
   }
 
-  RepaySlashedTrustDeposit(request: MsgRepaySlashedTrustDeposit): Promise<MsgRepaySlashedTrustDepositResponse> {
-    const data = MsgRepaySlashedTrustDeposit.encode(request).finish();
-    const promise = this.rpc.request(this.service, "RepaySlashedTrustDeposit", data);
-    return promise.then((data) => MsgRepaySlashedTrustDepositResponse.decode(_m0.Reader.create(data)));
+  RepaySlash(request: MsgRepaySlash): Promise<MsgRepaySlashResponse> {
+    const data = MsgRepaySlash.encode(request).finish();
+    const promise = this.rpc.request(this.service, "RepaySlash", data);
+    return promise.then((data) => MsgRepaySlashResponse.decode(_m0.Reader.create(data)));
+  }
+
+  SetCorporationExclusion(request: MsgSetCorporationExclusion): Promise<MsgSetCorporationExclusionResponse> {
+    const data = MsgSetCorporationExclusion.encode(request).finish();
+    const promise = this.rpc.request(this.service, "SetCorporationExclusion", data);
+    return promise.then((data) => MsgSetCorporationExclusionResponse.decode(_m0.Reader.create(data)));
   }
 }
 

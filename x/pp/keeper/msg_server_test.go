@@ -13,6 +13,7 @@ import (
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	cstypes "github.com/verana-labs/verana-node/x/cs/types"
 	detypes "github.com/verana-labs/verana-node/x/de/types"
+	dstypes "github.com/verana-labs/verana-node/x/ds/types"
 
 	"github.com/stretchr/testify/require"
 
@@ -4592,7 +4593,7 @@ func TestSlashParticipantTrustDeposit_CumulativeBound(t *testing.T) {
 }
 
 func TestRepayParticipantSlashedTrustDeposit(t *testing.T) {
-	k, ms, csKeeper, trkKeeper, ctx, delKeeper, tdKeeper, bankKeeper := setupMsgServerWithTrustDeposit(t)
+	k, ms, csKeeper, trkKeeper, ctx, delKeeper, _, bankKeeper := setupMsgServerWithTrustDeposit(t)
 	_ = trkKeeper
 	sdkCtx := sdk.UnwrapSDKContext(ctx)
 
@@ -4793,7 +4794,7 @@ func TestRepayParticipantSlashedTrustDeposit(t *testing.T) {
 		cap := sdk.NewInt64Coin(types.BondDenom, 200)
 		bankKeeper.HasBalanceCap = &cap
 
-		adjustsBefore := len(tdKeeper.AdjustAmounts)
+		sendsBefore := len(bankKeeper.ModuleSends)
 		spendsBefore := len(delKeeper.DelegateSpendCalls)
 		resp, err := ms.RepayParticipantSlashedTrustDeposit(ctx, &types.MsgRepayParticipantSlashedTrustDeposit{
 			Corporation: authority, Signer: delegate, Id: applicantParticipantID,
@@ -4802,9 +4803,10 @@ func TestRepayParticipantSlashedTrustDeposit(t *testing.T) {
 		require.NotNil(t, resp)
 		bankKeeper.HasBalanceCap = nil
 
-		require.Equal(t, adjustsBefore+1, len(tdKeeper.AdjustAmounts))
-		require.Equal(t, int64(200), tdKeeper.AdjustAmounts[adjustsBefore],
+		require.Equal(t, sendsBefore+1, len(bankKeeper.ModuleSends))
+		require.Equal(t, sdk.NewCoins(sdk.NewInt64Coin(types.BondDenom, 200)), bankKeeper.ModuleSends[sendsBefore].Coins,
 			"transfer must be the outstanding amount")
+		require.Equal(t, dstypes.ModuleName, bankKeeper.ModuleSends[sendsBefore].Module)
 		require.Equal(t, spendsBefore+1, len(delKeeper.DelegateSpendCalls))
 		require.Equal(t, sdk.NewCoins(sdk.NewInt64Coin(types.BondDenom, 200)),
 			delKeeper.DelegateSpendCalls[spendsBefore], "delegate spend must be the outstanding amount")
@@ -6078,7 +6080,7 @@ func TestRevokeParticipant_RequiresActiveParticipant(t *testing.T) {
 
 // TestRevokeParticipant_KeepsDeposit tests [MOD-PP-MSG-9-3]: revoke leaves the deposit locked and slashable.
 func TestRevokeParticipant_KeepsDeposit(t *testing.T) {
-	k, ms, csKeeper, trkKeeper, ctx, _, tdKeeper, _ := setupMsgServerWithTrustDeposit(t)
+	k, ms, csKeeper, trkKeeper, ctx, _, _, bankKeeper := setupMsgServerWithTrustDeposit(t)
 	sdkCtx := sdk.UnwrapSDKContext(ctx).WithBlockTime(time.Date(2023, 1, 15, 0, 0, 0, 0, time.UTC))
 	ctx = sdkCtx
 
@@ -6125,11 +6127,11 @@ func TestRevokeParticipant_KeepsDeposit(t *testing.T) {
 
 	t.Run("revoke does not touch the trust deposit", func(t *testing.T) {
 		id := create(types.Participant{OpState: types.OnboardingState_VALIDATED, Deposit: 1000})
-		adjusts := len(tdKeeper.AdjustAmounts)
+		sends := len(bankKeeper.ModuleSends)
 
 		require.NoError(t, revoke(id))
 
-		require.Len(t, tdKeeper.AdjustAmounts, adjusts)
+		require.Len(t, bankKeeper.ModuleSends, sends)
 		p := get(id)
 		require.Equal(t, uint64(1000), p.Deposit)
 		require.Equal(t, now, *p.Revoked)
@@ -6156,25 +6158,27 @@ func TestRevokeParticipant_KeepsDeposit(t *testing.T) {
 		OpState: types.OnboardingState_PENDING, OpExp: &future, Deposit: 150, OpCurrentDeposit: 50,
 	}
 
+	refund := keepertest.ModuleOutflow{Module: types.ModuleName, To: sdk.MustAccAddressFromBech32(owner), Coins: sdk.NewCoins(sdk.NewInt64Coin(types.BondDenom, 50))}
 	t.Run("renewal deposit is refunded once when revoke follows cancel", func(t *testing.T) {
 		id := create(pendingRenewal)
-		adjusts := len(tdKeeper.AdjustAmounts)
+		outflows := len(bankKeeper.ModuleOutflows)
 
 		require.NoError(t, cancel(id))
 		require.NoError(t, revoke(id))
 
-		require.Equal(t, []int64{-50}, tdKeeper.AdjustAmounts[adjusts:])
+		require.Equal(t, []keepertest.ModuleOutflow{refund}, bankKeeper.ModuleOutflows[outflows:])
+		require.Zero(t, get(id).OpCurrentDeposit)
 		require.Equal(t, uint64(150), get(id).Deposit)
 	})
 
 	t.Run("renewal deposit is refunded once when cancel follows revoke", func(t *testing.T) {
 		id := create(pendingRenewal)
-		adjusts := len(tdKeeper.AdjustAmounts)
+		outflows := len(bankKeeper.ModuleOutflows)
 
 		require.NoError(t, revoke(id))
 		require.NoError(t, cancel(id))
 
-		require.Equal(t, []int64{-50}, tdKeeper.AdjustAmounts[adjusts:])
+		require.Equal(t, []keepertest.ModuleOutflow{refund}, bankKeeper.ModuleOutflows[outflows:])
 		p := get(id)
 		require.Equal(t, uint64(150), p.Deposit)
 		require.Zero(t, p.OpCurrentDeposit)
@@ -7534,19 +7538,18 @@ func TestStartParticipantOP_UnrepaidSlashGate(t *testing.T) {
 		require.Contains(t, err.Error(), "unrepaid slash on participant")
 	})
 
-	t.Run("unrepaid network slash blocks new OP", func(t *testing.T) {
+	t.Run("barred corporation blocks new OP", func(t *testing.T) {
 		slashed, err := k.GetParticipantByID(sdkCtx, slashedID)
 		require.NoError(t, err)
 		slashed.RepaidDeposit = 150
 		require.NoError(t, k.UpdateParticipant(sdkCtx, slashed))
 
-		tdKeeper.UnrepaidSlashCorps = map[uint64]bool{authorityCorpID: true}
+		tdKeeper.BarredCorps = map[uint64]bool{authorityCorpID: true}
 		_, err = startOP(authority, v1ID, "did:example:gate-c")
 		require.Error(t, err)
-		require.Contains(t, err.Error(), "trust deposit has an unrepaid slash")
-		require.Contains(t, err.Error(), "RepaySlashedTrustDeposit")
+		require.Contains(t, err.Error(), "corporation is barred")
 
-		tdKeeper.UnrepaidSlashCorps[authorityCorpID] = false
+		tdKeeper.BarredCorps[authorityCorpID] = false
 		resp, err := startOP(authority, v1ID, "did:example:gate-c")
 		require.NoError(t, err)
 		require.NotNil(t, resp)
@@ -7627,14 +7630,13 @@ func TestRenewParticipantOP_UnrepaidSlashGate(t *testing.T) {
 		resetApplicant()
 	})
 
-	t.Run("unrepaid network slash blocks renewal", func(t *testing.T) {
-		tdKeeper.UnrepaidSlashCorps = map[uint64]bool{authorityCorpID: true}
+	t.Run("barred corporation blocks renewal", func(t *testing.T) {
+		tdKeeper.BarredCorps = map[uint64]bool{authorityCorpID: true}
 		err := renew()
 		require.Error(t, err)
-		require.Contains(t, err.Error(), "trust deposit has an unrepaid slash")
-		require.Contains(t, err.Error(), "RepaySlashedTrustDeposit")
+		require.Contains(t, err.Error(), "corporation is barred")
 
-		tdKeeper.UnrepaidSlashCorps[authorityCorpID] = false
+		tdKeeper.BarredCorps[authorityCorpID] = false
 		require.NoError(t, renew())
 	})
 }
@@ -7709,14 +7711,13 @@ func TestSelfCreateParticipant_UnrepaidSlashGate(t *testing.T) {
 		require.NoError(t, k.UpdateParticipant(sdkCtx, created))
 	})
 
-	t.Run("unrepaid network slash blocks self-create", func(t *testing.T) {
-		tdKeeper.UnrepaidSlashCorps = map[uint64]bool{authorityCorpID: true}
+	t.Run("barred corporation blocks self-create", func(t *testing.T) {
+		tdKeeper.BarredCorps = map[uint64]bool{authorityCorpID: true}
 		_, err := selfCreate()
 		require.Error(t, err)
-		require.Contains(t, err.Error(), "trust deposit has an unrepaid slash")
-		require.Contains(t, err.Error(), "RepaySlashedTrustDeposit")
+		require.Contains(t, err.Error(), "corporation is barred")
 
-		tdKeeper.UnrepaidSlashCorps[authorityCorpID] = false
+		tdKeeper.BarredCorps[authorityCorpID] = false
 		resp, err := selfCreate()
 		require.NoError(t, err)
 		require.NotNil(t, resp)

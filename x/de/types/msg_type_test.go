@@ -108,7 +108,7 @@ func TestMsgTypeURL(t *testing.T) {
 		types.MsgType_MSG_TYPE_SLASH_PARTICIPATION_TRUST_DEPOSIT:            {"/verana.pp.v1.MsgSlashParticipantTrustDeposit"},
 		types.MsgType_MSG_TYPE_SELF_CREATE_ACCREDITATION:                    {"/verana.pp.v1.MsgSelfCreateParticipant"},
 		types.MsgType_MSG_TYPE_TRIGGER_RESOLVER:                             {"/verana.pp.v1.MsgTriggerResolver"},
-		types.MsgType_MSG_TYPE_REPAY_SLASH:                                  {"/verana.td.v1.MsgRepaySlashedTrustDeposit", "/verana.pp.v1.MsgRepayParticipantSlashedTrustDeposit"},
+		types.MsgType_MSG_TYPE_REPAY_SLASH:                                  {"/verana.td.v1.MsgRepaySlash", "/verana.pp.v1.MsgRepayParticipantSlashedTrustDeposit"},
 		types.MsgType_MSG_TYPE_GRANT_DELEGATE_AUTHORIZATION:                 {"/verana.de.v1.MsgGrantDelegateAuthorization"},
 		types.MsgType_MSG_TYPE_REVOKE_DELEGATE_AUTHORIZATION:                {"/verana.de.v1.MsgRevokeDelegateAuthorization"},
 		types.MsgType_MSG_TYPE_STORE_DIGEST:                                 {"/verana.di.v1.MsgStoreDigest"},
@@ -130,7 +130,7 @@ func TestMsgTypeURLs(t *testing.T) {
 	require.Equal(t, []string{
 		"/verana.pp.v1.MsgCreateOrUpdateParticipantSession",
 		"/verana.co.v1.MsgUpdateCorporation",
-		"/verana.td.v1.MsgRepaySlashedTrustDeposit",
+		"/verana.td.v1.MsgRepaySlash",
 		"/verana.pp.v1.MsgRepayParticipantSlashedTrustDeposit",
 	}, urls)
 

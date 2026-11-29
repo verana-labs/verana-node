@@ -231,6 +231,43 @@ func TestPayoutEpoch_Skipped(t *testing.T) {
 	}
 }
 
+func TestPayoutEpoch_BudgetBeyondLedgerRange(t *testing.T) {
+	tests := []struct {
+		name        string
+		nodeBudget  math.LegacyDec
+		epochBlocks uint64
+		validators  []string
+		pool, each  int64
+	}{
+		{"validator share", math.LegacyNewDecFromInt(math.NewIntWithDecimal(1, 76)), 100, []string{"val"}, 10_000, 10_000},
+		{"pro rata", math.LegacyNewDecFromInt(math.NewIntWithDecimal(5, 69)), 100, []string{"val"}, 1_000_000_000_000_000_000, 1_000_000_000_000_000_000},
+		{"validators total", math.LegacyNewDecFromInt(math.NewIntWithDecimal(5, 76)), 1, []string{"a", "b"}, 1000, 500},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			f := initFixture(t)
+			setBudgets(t, f, func(p *types.Params) { p.ValidatorNodeBudget = tc.nodeBudget })
+			counters := map[string]types.ValidatorBlocks{}
+			var vals []sdk.ValAddress
+			for _, seed := range tc.validators {
+				v, _ := f.addValidator(t, seed, 10)
+				vals = append(vals, v)
+				counters[v.String()] = types.ValidatorBlocks{SignedBlocks: tc.epochBlocks, MemberBlocks: tc.epochBlocks}
+			}
+			setBlocks(t, f, tc.epochBlocks, counters)
+			f.fundPool(tc.pool)
+
+			require.NoError(t, f.keeper.PayoutEpoch(f.ctx, 2))
+			for _, v := range vals {
+				requireAmount(t, tc.each, f.balance(sdk.AccAddress(v)))
+			}
+			requireAmount(t, 0, f.balance(poolAddr))
+			requireAmount(t, 0, f.bank.burned)
+			require.Equal(t, []string{"false"}, attrValues(closeEpochAttrs(t, f.ctx), types.AttributeKeySkipped))
+		})
+	}
+}
+
 func TestPayoutEpoch_Shortfall(t *testing.T) {
 	tests := []struct {
 		name                                      string

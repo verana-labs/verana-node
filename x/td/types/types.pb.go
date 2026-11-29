@@ -6,24 +6,17 @@ package types
 import (
 	cosmossdk_io_math "cosmossdk.io/math"
 	fmt "fmt"
-	_ "github.com/cosmos/cosmos-proto"
-	_ "github.com/cosmos/cosmos-sdk/types/msgservice"
-	_ "github.com/cosmos/cosmos-sdk/types/tx/amino"
 	_ "github.com/cosmos/gogoproto/gogoproto"
 	proto "github.com/cosmos/gogoproto/proto"
-	github_com_cosmos_gogoproto_types "github.com/cosmos/gogoproto/types"
-	_ "google.golang.org/protobuf/types/known/timestamppb"
 	io "io"
 	math "math"
 	math_bits "math/bits"
-	time "time"
 )
 
 // Reference imports to suppress errors if they are not otherwise used.
 var _ = proto.Marshal
 var _ = fmt.Errorf
 var _ = math.Inf
-var _ = time.Kitchen
 
 // This is a compile-time assertion to ensure that this generated file
 // is compatible with the proto package it is being compiled against.
@@ -31,20 +24,61 @@ var _ = time.Kitchen
 // proto package needs to be updated.
 const _ = proto.GoGoProtoPackageIsVersion3 // please upgrade the proto package
 
-// TrustDeposit represents a corporation's trust deposit
+// AccreditationRole is the role of a participation, the third component of its
+// ParticipationTrustDeposit key.
+type AccreditationRole int32
+
+const (
+	AccreditationRole_UNSPECIFIED      AccreditationRole = 0
+	AccreditationRole_ISSUER           AccreditationRole = 1
+	AccreditationRole_VERIFIER         AccreditationRole = 2
+	AccreditationRole_ISSUER_GRANTOR   AccreditationRole = 3
+	AccreditationRole_VERIFIER_GRANTOR AccreditationRole = 4
+	AccreditationRole_ECOSYSTEM        AccreditationRole = 5
+	AccreditationRole_HOLDER           AccreditationRole = 6
+)
+
+var AccreditationRole_name = map[int32]string{
+	0: "UNSPECIFIED",
+	1: "ISSUER",
+	2: "VERIFIER",
+	3: "ISSUER_GRANTOR",
+	4: "VERIFIER_GRANTOR",
+	5: "ECOSYSTEM",
+	6: "HOLDER",
+}
+
+var AccreditationRole_value = map[string]int32{
+	"UNSPECIFIED":      0,
+	"ISSUER":           1,
+	"VERIFIER":         2,
+	"ISSUER_GRANTOR":   3,
+	"VERIFIER_GRANTOR": 4,
+	"ECOSYSTEM":        5,
+	"HOLDER":           6,
+}
+
+func (x AccreditationRole) String() string {
+	return proto.EnumName(AccreditationRole_name, int32(x))
+}
+
+func (AccreditationRole) EnumDescriptor() ([]byte, []int) {
+	return fileDescriptor_ffd0c7b737037a10, []int{0}
+}
+
+// TrustDeposit is the trust unit ledger of a corporation.
 type TrustDeposit struct {
-	// Field 1 ("corporation", account string) and field 4 ("claimable") are
-	Share          cosmossdk_io_math.LegacyDec `protobuf:"bytes,2,opt,name=share,proto3,customtype=cosmossdk.io/math.LegacyDec" json:"share" yaml:"trust_deposit_share_value"`
-	Deposit        uint64                      `protobuf:"varint,3,opt,name=deposit,proto3" json:"deposit,omitempty"`
-	SlashedDeposit uint64                      `protobuf:"varint,5,opt,name=slashed_deposit,json=slashedDeposit,proto3" json:"slashed_deposit,omitempty"`
-	RepaidDeposit  uint64                      `protobuf:"varint,6,opt,name=repaid_deposit,json=repaidDeposit,proto3" json:"repaid_deposit,omitempty"`
-	LastSlashed    *time.Time                  `protobuf:"bytes,7,opt,name=last_slashed,json=lastSlashed,proto3,stdtime" json:"last_slashed,omitempty"`
-	LastRepaid     *time.Time                  `protobuf:"bytes,8,opt,name=last_repaid,json=lastRepaid,proto3,stdtime" json:"last_repaid,omitempty"`
-	SlashCount     uint64                      `protobuf:"varint,9,opt,name=slash_count,json=slashCount,proto3" json:"slash_count,omitempty"`
-	// corporation_id is the registered Corporation id that owns this trust deposit (primary key).
-	CorporationId uint64 `protobuf:"varint,10,opt,name=corporation_id,json=corporationId,proto3" json:"corporation_id,omitempty"`
-	// refunded is the amount eligible to be recycled/reclaimed (was "claimable").
-	Refunded uint64 `protobuf:"varint,11,opt,name=refunded,proto3" json:"refunded,omitempty"`
+	CorporationId uint64 `protobuf:"varint,1,opt,name=corporation_id,json=corporationId,proto3" json:"corporation_id,omitempty"`
+	// tu is the trust unit balance, less the network debt.
+	Tu cosmossdk_io_math.LegacyDec `protobuf:"bytes,2,opt,name=tu,proto3,customtype=cosmossdk.io/math.LegacyDec" json:"tu"`
+	// fiat_cost is the mint-time cost basis of tu, in main fiat currency.
+	FiatCost cosmossdk_io_math.LegacyDec `protobuf:"bytes,3,opt,name=fiat_cost,json=fiatCost,proto3,customtype=cosmossdk.io/math.LegacyDec" json:"fiat_cost"`
+	// unrepaid_slash is the trust units of the open network debt.
+	UnrepaidSlash cosmossdk_io_math.LegacyDec `protobuf:"bytes,4,opt,name=unrepaid_slash,json=unrepaidSlash,proto3,customtype=cosmossdk.io/math.LegacyDec" json:"unrepaid_slash"`
+	// unrepaid_fiat is the cost basis of unrepaid_slash, what its repayment costs.
+	UnrepaidFiat cosmossdk_io_math.LegacyDec `protobuf:"bytes,5,opt,name=unrepaid_fiat,json=unrepaidFiat,proto3,customtype=cosmossdk.io/math.LegacyDec" json:"unrepaid_fiat"`
+	SlashCount   uint32                      `protobuf:"varint,6,opt,name=slash_count,json=slashCount,proto3" json:"slash_count,omitempty"`
+	Excluded     bool                        `protobuf:"varint,7,opt,name=excluded,proto3" json:"excluded,omitempty"`
 }
 
 func (m *TrustDeposit) Reset()         { *m = TrustDeposit{} }
@@ -80,48 +114,6 @@ func (m *TrustDeposit) XXX_DiscardUnknown() {
 
 var xxx_messageInfo_TrustDeposit proto.InternalMessageInfo
 
-func (m *TrustDeposit) GetDeposit() uint64 {
-	if m != nil {
-		return m.Deposit
-	}
-	return 0
-}
-
-func (m *TrustDeposit) GetSlashedDeposit() uint64 {
-	if m != nil {
-		return m.SlashedDeposit
-	}
-	return 0
-}
-
-func (m *TrustDeposit) GetRepaidDeposit() uint64 {
-	if m != nil {
-		return m.RepaidDeposit
-	}
-	return 0
-}
-
-func (m *TrustDeposit) GetLastSlashed() *time.Time {
-	if m != nil {
-		return m.LastSlashed
-	}
-	return nil
-}
-
-func (m *TrustDeposit) GetLastRepaid() *time.Time {
-	if m != nil {
-		return m.LastRepaid
-	}
-	return nil
-}
-
-func (m *TrustDeposit) GetSlashCount() uint64 {
-	if m != nil {
-		return m.SlashCount
-	}
-	return 0
-}
-
 func (m *TrustDeposit) GetCorporationId() uint64 {
 	if m != nil {
 		return m.CorporationId
@@ -129,50 +121,520 @@ func (m *TrustDeposit) GetCorporationId() uint64 {
 	return 0
 }
 
-func (m *TrustDeposit) GetRefunded() uint64 {
+func (m *TrustDeposit) GetSlashCount() uint32 {
 	if m != nil {
-		return m.Refunded
+		return m.SlashCount
 	}
 	return 0
 }
 
+func (m *TrustDeposit) GetExcluded() bool {
+	if m != nil {
+		return m.Excluded
+	}
+	return false
+}
+
+// Participation is the key of a ParticipationTrustDeposit.
+type Participation struct {
+	VsId     uint64            `protobuf:"varint,1,opt,name=vs_id,json=vsId,proto3" json:"vs_id,omitempty"`
+	SchemaId uint64            `protobuf:"varint,2,opt,name=schema_id,json=schemaId,proto3" json:"schema_id,omitempty"`
+	Role     AccreditationRole `protobuf:"varint,3,opt,name=role,proto3,enum=verana.td.v1.AccreditationRole" json:"role,omitempty"`
+}
+
+func (m *Participation) Reset()         { *m = Participation{} }
+func (m *Participation) String() string { return proto.CompactTextString(m) }
+func (*Participation) ProtoMessage()    {}
+func (*Participation) Descriptor() ([]byte, []int) {
+	return fileDescriptor_ffd0c7b737037a10, []int{1}
+}
+func (m *Participation) XXX_Unmarshal(b []byte) error {
+	return m.Unmarshal(b)
+}
+func (m *Participation) XXX_Marshal(b []byte, deterministic bool) ([]byte, error) {
+	if deterministic {
+		return xxx_messageInfo_Participation.Marshal(b, m, deterministic)
+	} else {
+		b = b[:cap(b)]
+		n, err := m.MarshalToSizedBuffer(b)
+		if err != nil {
+			return nil, err
+		}
+		return b[:n], nil
+	}
+}
+func (m *Participation) XXX_Merge(src proto.Message) {
+	xxx_messageInfo_Participation.Merge(m, src)
+}
+func (m *Participation) XXX_Size() int {
+	return m.Size()
+}
+func (m *Participation) XXX_DiscardUnknown() {
+	xxx_messageInfo_Participation.DiscardUnknown(m)
+}
+
+var xxx_messageInfo_Participation proto.InternalMessageInfo
+
+func (m *Participation) GetVsId() uint64 {
+	if m != nil {
+		return m.VsId
+	}
+	return 0
+}
+
+func (m *Participation) GetSchemaId() uint64 {
+	if m != nil {
+		return m.SchemaId
+	}
+	return 0
+}
+
+func (m *Participation) GetRole() AccreditationRole {
+	if m != nil {
+		return m.Role
+	}
+	return AccreditationRole_UNSPECIFIED
+}
+
+// ParticipationTrustDeposit is the part of a corporation's trust deposit
+// attributed to one participation; the corporation owns vs_id.
+type ParticipationTrustDeposit struct {
+	VsId     uint64                      `protobuf:"varint,1,opt,name=vs_id,json=vsId,proto3" json:"vs_id,omitempty"`
+	SchemaId uint64                      `protobuf:"varint,2,opt,name=schema_id,json=schemaId,proto3" json:"schema_id,omitempty"`
+	Role     AccreditationRole           `protobuf:"varint,3,opt,name=role,proto3,enum=verana.td.v1.AccreditationRole" json:"role,omitempty"`
+	Tu       cosmossdk_io_math.LegacyDec `protobuf:"bytes,4,opt,name=tu,proto3,customtype=cosmossdk.io/math.LegacyDec" json:"tu"`
+	FiatCost cosmossdk_io_math.LegacyDec `protobuf:"bytes,5,opt,name=fiat_cost,json=fiatCost,proto3,customtype=cosmossdk.io/math.LegacyDec" json:"fiat_cost"`
+	// unrepaid_slash is the trust units of the open ecosystem debt.
+	UnrepaidSlash cosmossdk_io_math.LegacyDec `protobuf:"bytes,6,opt,name=unrepaid_slash,json=unrepaidSlash,proto3,customtype=cosmossdk.io/math.LegacyDec" json:"unrepaid_slash"`
+	UnrepaidFiat  cosmossdk_io_math.LegacyDec `protobuf:"bytes,7,opt,name=unrepaid_fiat,json=unrepaidFiat,proto3,customtype=cosmossdk.io/math.LegacyDec" json:"unrepaid_fiat"`
+	SlashCount    uint32                      `protobuf:"varint,8,opt,name=slash_count,json=slashCount,proto3" json:"slash_count,omitempty"`
+	Excluded      bool                        `protobuf:"varint,9,opt,name=excluded,proto3" json:"excluded,omitempty"`
+	// accreditation_ids are the current Accreditation entries of the participation.
+	AccreditationIds []uint64 `protobuf:"varint,10,rep,packed,name=accreditation_ids,json=accreditationIds,proto3" json:"accreditation_ids,omitempty"`
+}
+
+func (m *ParticipationTrustDeposit) Reset()         { *m = ParticipationTrustDeposit{} }
+func (m *ParticipationTrustDeposit) String() string { return proto.CompactTextString(m) }
+func (*ParticipationTrustDeposit) ProtoMessage()    {}
+func (*ParticipationTrustDeposit) Descriptor() ([]byte, []int) {
+	return fileDescriptor_ffd0c7b737037a10, []int{2}
+}
+func (m *ParticipationTrustDeposit) XXX_Unmarshal(b []byte) error {
+	return m.Unmarshal(b)
+}
+func (m *ParticipationTrustDeposit) XXX_Marshal(b []byte, deterministic bool) ([]byte, error) {
+	if deterministic {
+		return xxx_messageInfo_ParticipationTrustDeposit.Marshal(b, m, deterministic)
+	} else {
+		b = b[:cap(b)]
+		n, err := m.MarshalToSizedBuffer(b)
+		if err != nil {
+			return nil, err
+		}
+		return b[:n], nil
+	}
+}
+func (m *ParticipationTrustDeposit) XXX_Merge(src proto.Message) {
+	xxx_messageInfo_ParticipationTrustDeposit.Merge(m, src)
+}
+func (m *ParticipationTrustDeposit) XXX_Size() int {
+	return m.Size()
+}
+func (m *ParticipationTrustDeposit) XXX_DiscardUnknown() {
+	xxx_messageInfo_ParticipationTrustDeposit.DiscardUnknown(m)
+}
+
+var xxx_messageInfo_ParticipationTrustDeposit proto.InternalMessageInfo
+
+func (m *ParticipationTrustDeposit) GetVsId() uint64 {
+	if m != nil {
+		return m.VsId
+	}
+	return 0
+}
+
+func (m *ParticipationTrustDeposit) GetSchemaId() uint64 {
+	if m != nil {
+		return m.SchemaId
+	}
+	return 0
+}
+
+func (m *ParticipationTrustDeposit) GetRole() AccreditationRole {
+	if m != nil {
+		return m.Role
+	}
+	return AccreditationRole_UNSPECIFIED
+}
+
+func (m *ParticipationTrustDeposit) GetSlashCount() uint32 {
+	if m != nil {
+		return m.SlashCount
+	}
+	return 0
+}
+
+func (m *ParticipationTrustDeposit) GetExcluded() bool {
+	if m != nil {
+		return m.Excluded
+	}
+	return false
+}
+
+func (m *ParticipationTrustDeposit) GetAccreditationIds() []uint64 {
+	if m != nil {
+		return m.AccreditationIds
+	}
+	return nil
+}
+
+// EcosystemBar lists the barred participations of a corporation in an
+// ecosystem. It exists only while the list is not empty.
+type EcosystemBar struct {
+	EcosystemId    uint64          `protobuf:"varint,1,opt,name=ecosystem_id,json=ecosystemId,proto3" json:"ecosystem_id,omitempty"`
+	CorporationId  uint64          `protobuf:"varint,2,opt,name=corporation_id,json=corporationId,proto3" json:"corporation_id,omitempty"`
+	Participations []Participation `protobuf:"bytes,3,rep,name=participations,proto3" json:"participations"`
+}
+
+func (m *EcosystemBar) Reset()         { *m = EcosystemBar{} }
+func (m *EcosystemBar) String() string { return proto.CompactTextString(m) }
+func (*EcosystemBar) ProtoMessage()    {}
+func (*EcosystemBar) Descriptor() ([]byte, []int) {
+	return fileDescriptor_ffd0c7b737037a10, []int{3}
+}
+func (m *EcosystemBar) XXX_Unmarshal(b []byte) error {
+	return m.Unmarshal(b)
+}
+func (m *EcosystemBar) XXX_Marshal(b []byte, deterministic bool) ([]byte, error) {
+	if deterministic {
+		return xxx_messageInfo_EcosystemBar.Marshal(b, m, deterministic)
+	} else {
+		b = b[:cap(b)]
+		n, err := m.MarshalToSizedBuffer(b)
+		if err != nil {
+			return nil, err
+		}
+		return b[:n], nil
+	}
+}
+func (m *EcosystemBar) XXX_Merge(src proto.Message) {
+	xxx_messageInfo_EcosystemBar.Merge(m, src)
+}
+func (m *EcosystemBar) XXX_Size() int {
+	return m.Size()
+}
+func (m *EcosystemBar) XXX_DiscardUnknown() {
+	xxx_messageInfo_EcosystemBar.DiscardUnknown(m)
+}
+
+var xxx_messageInfo_EcosystemBar proto.InternalMessageInfo
+
+func (m *EcosystemBar) GetEcosystemId() uint64 {
+	if m != nil {
+		return m.EcosystemId
+	}
+	return 0
+}
+
+func (m *EcosystemBar) GetCorporationId() uint64 {
+	if m != nil {
+		return m.CorporationId
+	}
+	return 0
+}
+
+func (m *EcosystemBar) GetParticipations() []Participation {
+	if m != nil {
+		return m.Participations
+	}
+	return nil
+}
+
+// TrustDepositState is the stored value of a TrustDeposit: the key is not
+// repeated, ledger values are big-endian integers scaled by 10^18.
+type TrustDepositState struct {
+	Tu            []byte `protobuf:"bytes,1,opt,name=tu,proto3" json:"tu,omitempty"`
+	FiatCost      []byte `protobuf:"bytes,2,opt,name=fiat_cost,json=fiatCost,proto3" json:"fiat_cost,omitempty"`
+	UnrepaidSlash []byte `protobuf:"bytes,3,opt,name=unrepaid_slash,json=unrepaidSlash,proto3" json:"unrepaid_slash,omitempty"`
+	UnrepaidFiat  []byte `protobuf:"bytes,4,opt,name=unrepaid_fiat,json=unrepaidFiat,proto3" json:"unrepaid_fiat,omitempty"`
+	SlashCount    uint32 `protobuf:"varint,5,opt,name=slash_count,json=slashCount,proto3" json:"slash_count,omitempty"`
+	Excluded      bool   `protobuf:"varint,6,opt,name=excluded,proto3" json:"excluded,omitempty"`
+}
+
+func (m *TrustDepositState) Reset()         { *m = TrustDepositState{} }
+func (m *TrustDepositState) String() string { return proto.CompactTextString(m) }
+func (*TrustDepositState) ProtoMessage()    {}
+func (*TrustDepositState) Descriptor() ([]byte, []int) {
+	return fileDescriptor_ffd0c7b737037a10, []int{4}
+}
+func (m *TrustDepositState) XXX_Unmarshal(b []byte) error {
+	return m.Unmarshal(b)
+}
+func (m *TrustDepositState) XXX_Marshal(b []byte, deterministic bool) ([]byte, error) {
+	if deterministic {
+		return xxx_messageInfo_TrustDepositState.Marshal(b, m, deterministic)
+	} else {
+		b = b[:cap(b)]
+		n, err := m.MarshalToSizedBuffer(b)
+		if err != nil {
+			return nil, err
+		}
+		return b[:n], nil
+	}
+}
+func (m *TrustDepositState) XXX_Merge(src proto.Message) {
+	xxx_messageInfo_TrustDepositState.Merge(m, src)
+}
+func (m *TrustDepositState) XXX_Size() int {
+	return m.Size()
+}
+func (m *TrustDepositState) XXX_DiscardUnknown() {
+	xxx_messageInfo_TrustDepositState.DiscardUnknown(m)
+}
+
+var xxx_messageInfo_TrustDepositState proto.InternalMessageInfo
+
+func (m *TrustDepositState) GetTu() []byte {
+	if m != nil {
+		return m.Tu
+	}
+	return nil
+}
+
+func (m *TrustDepositState) GetFiatCost() []byte {
+	if m != nil {
+		return m.FiatCost
+	}
+	return nil
+}
+
+func (m *TrustDepositState) GetUnrepaidSlash() []byte {
+	if m != nil {
+		return m.UnrepaidSlash
+	}
+	return nil
+}
+
+func (m *TrustDepositState) GetUnrepaidFiat() []byte {
+	if m != nil {
+		return m.UnrepaidFiat
+	}
+	return nil
+}
+
+func (m *TrustDepositState) GetSlashCount() uint32 {
+	if m != nil {
+		return m.SlashCount
+	}
+	return 0
+}
+
+func (m *TrustDepositState) GetExcluded() bool {
+	if m != nil {
+		return m.Excluded
+	}
+	return false
+}
+
+// ParticipationTrustDepositState is the stored value of a ParticipationTrustDeposit.
+type ParticipationTrustDepositState struct {
+	Tu               []byte   `protobuf:"bytes,1,opt,name=tu,proto3" json:"tu,omitempty"`
+	FiatCost         []byte   `protobuf:"bytes,2,opt,name=fiat_cost,json=fiatCost,proto3" json:"fiat_cost,omitempty"`
+	UnrepaidSlash    []byte   `protobuf:"bytes,3,opt,name=unrepaid_slash,json=unrepaidSlash,proto3" json:"unrepaid_slash,omitempty"`
+	UnrepaidFiat     []byte   `protobuf:"bytes,4,opt,name=unrepaid_fiat,json=unrepaidFiat,proto3" json:"unrepaid_fiat,omitempty"`
+	SlashCount       uint32   `protobuf:"varint,5,opt,name=slash_count,json=slashCount,proto3" json:"slash_count,omitempty"`
+	Excluded         bool     `protobuf:"varint,6,opt,name=excluded,proto3" json:"excluded,omitempty"`
+	AccreditationIds []uint64 `protobuf:"varint,7,rep,packed,name=accreditation_ids,json=accreditationIds,proto3" json:"accreditation_ids,omitempty"`
+}
+
+func (m *ParticipationTrustDepositState) Reset()         { *m = ParticipationTrustDepositState{} }
+func (m *ParticipationTrustDepositState) String() string { return proto.CompactTextString(m) }
+func (*ParticipationTrustDepositState) ProtoMessage()    {}
+func (*ParticipationTrustDepositState) Descriptor() ([]byte, []int) {
+	return fileDescriptor_ffd0c7b737037a10, []int{5}
+}
+func (m *ParticipationTrustDepositState) XXX_Unmarshal(b []byte) error {
+	return m.Unmarshal(b)
+}
+func (m *ParticipationTrustDepositState) XXX_Marshal(b []byte, deterministic bool) ([]byte, error) {
+	if deterministic {
+		return xxx_messageInfo_ParticipationTrustDepositState.Marshal(b, m, deterministic)
+	} else {
+		b = b[:cap(b)]
+		n, err := m.MarshalToSizedBuffer(b)
+		if err != nil {
+			return nil, err
+		}
+		return b[:n], nil
+	}
+}
+func (m *ParticipationTrustDepositState) XXX_Merge(src proto.Message) {
+	xxx_messageInfo_ParticipationTrustDepositState.Merge(m, src)
+}
+func (m *ParticipationTrustDepositState) XXX_Size() int {
+	return m.Size()
+}
+func (m *ParticipationTrustDepositState) XXX_DiscardUnknown() {
+	xxx_messageInfo_ParticipationTrustDepositState.DiscardUnknown(m)
+}
+
+var xxx_messageInfo_ParticipationTrustDepositState proto.InternalMessageInfo
+
+func (m *ParticipationTrustDepositState) GetTu() []byte {
+	if m != nil {
+		return m.Tu
+	}
+	return nil
+}
+
+func (m *ParticipationTrustDepositState) GetFiatCost() []byte {
+	if m != nil {
+		return m.FiatCost
+	}
+	return nil
+}
+
+func (m *ParticipationTrustDepositState) GetUnrepaidSlash() []byte {
+	if m != nil {
+		return m.UnrepaidSlash
+	}
+	return nil
+}
+
+func (m *ParticipationTrustDepositState) GetUnrepaidFiat() []byte {
+	if m != nil {
+		return m.UnrepaidFiat
+	}
+	return nil
+}
+
+func (m *ParticipationTrustDepositState) GetSlashCount() uint32 {
+	if m != nil {
+		return m.SlashCount
+	}
+	return 0
+}
+
+func (m *ParticipationTrustDepositState) GetExcluded() bool {
+	if m != nil {
+		return m.Excluded
+	}
+	return false
+}
+
+func (m *ParticipationTrustDepositState) GetAccreditationIds() []uint64 {
+	if m != nil {
+		return m.AccreditationIds
+	}
+	return nil
+}
+
+// EcosystemBarState is the stored value of an EcosystemBar: the 17-byte keys of
+// the barred participations.
+type EcosystemBarState struct {
+	Participations [][]byte `protobuf:"bytes,1,rep,name=participations,proto3" json:"participations,omitempty"`
+}
+
+func (m *EcosystemBarState) Reset()         { *m = EcosystemBarState{} }
+func (m *EcosystemBarState) String() string { return proto.CompactTextString(m) }
+func (*EcosystemBarState) ProtoMessage()    {}
+func (*EcosystemBarState) Descriptor() ([]byte, []int) {
+	return fileDescriptor_ffd0c7b737037a10, []int{6}
+}
+func (m *EcosystemBarState) XXX_Unmarshal(b []byte) error {
+	return m.Unmarshal(b)
+}
+func (m *EcosystemBarState) XXX_Marshal(b []byte, deterministic bool) ([]byte, error) {
+	if deterministic {
+		return xxx_messageInfo_EcosystemBarState.Marshal(b, m, deterministic)
+	} else {
+		b = b[:cap(b)]
+		n, err := m.MarshalToSizedBuffer(b)
+		if err != nil {
+			return nil, err
+		}
+		return b[:n], nil
+	}
+}
+func (m *EcosystemBarState) XXX_Merge(src proto.Message) {
+	xxx_messageInfo_EcosystemBarState.Merge(m, src)
+}
+func (m *EcosystemBarState) XXX_Size() int {
+	return m.Size()
+}
+func (m *EcosystemBarState) XXX_DiscardUnknown() {
+	xxx_messageInfo_EcosystemBarState.DiscardUnknown(m)
+}
+
+var xxx_messageInfo_EcosystemBarState proto.InternalMessageInfo
+
+func (m *EcosystemBarState) GetParticipations() [][]byte {
+	if m != nil {
+		return m.Participations
+	}
+	return nil
+}
+
 func init() {
+	proto.RegisterEnum("verana.td.v1.AccreditationRole", AccreditationRole_name, AccreditationRole_value)
 	proto.RegisterType((*TrustDeposit)(nil), "verana.td.v1.TrustDeposit")
+	proto.RegisterType((*Participation)(nil), "verana.td.v1.Participation")
+	proto.RegisterType((*ParticipationTrustDeposit)(nil), "verana.td.v1.ParticipationTrustDeposit")
+	proto.RegisterType((*EcosystemBar)(nil), "verana.td.v1.EcosystemBar")
+	proto.RegisterType((*TrustDepositState)(nil), "verana.td.v1.TrustDepositState")
+	proto.RegisterType((*ParticipationTrustDepositState)(nil), "verana.td.v1.ParticipationTrustDepositState")
+	proto.RegisterType((*EcosystemBarState)(nil), "verana.td.v1.EcosystemBarState")
 }
 
 func init() { proto.RegisterFile("verana/td/v1/types.proto", fileDescriptor_ffd0c7b737037a10) }
 
 var fileDescriptor_ffd0c7b737037a10 = []byte{
-	// 456 bytes of a gzipped FileDescriptorProto
-	0x1f, 0x8b, 0x08, 0x00, 0x00, 0x00, 0x00, 0x00, 0x02, 0xff, 0x8c, 0x52, 0x4d, 0x8b, 0x13, 0x41,
-	0x10, 0xcd, 0xb8, 0xdf, 0x9d, 0xb8, 0xe2, 0x20, 0xd8, 0x46, 0x98, 0x09, 0x01, 0x31, 0x97, 0xed,
-	0x66, 0xf5, 0xe6, 0xcd, 0xec, 0xc2, 0x22, 0x78, 0x8a, 0x7b, 0x12, 0x64, 0xa8, 0x4c, 0xf7, 0x4e,
-	0x06, 0xa7, 0xa7, 0x86, 0xee, 0x9e, 0x60, 0xfe, 0xc5, 0xfe, 0x27, 0x2f, 0x7b, 0xcc, 0x51, 0x3c,
-	0x44, 0x49, 0xfe, 0x81, 0xbf, 0x40, 0xa6, 0x7b, 0xc6, 0x8f, 0xdb, 0x5e, 0x9a, 0x7e, 0xaf, 0xde,
-	0x7b, 0x54, 0x15, 0x45, 0xe8, 0x52, 0x6a, 0x28, 0x81, 0x5b, 0xc1, 0x97, 0xe7, 0xdc, 0xae, 0x2a,
-	0x69, 0x58, 0xa5, 0xd1, 0x62, 0x38, 0xf0, 0x15, 0x66, 0x05, 0x5b, 0x9e, 0x0f, 0x1f, 0x83, 0xca,
-	0x4b, 0xe4, 0xee, 0xf5, 0x82, 0xe1, 0xd3, 0x14, 0x8d, 0x42, 0xc3, 0x95, 0xc9, 0x1a, 0xaf, 0x32,
-	0x59, 0x5b, 0x78, 0xe6, 0x0b, 0x89, 0x43, 0xdc, 0x83, 0xb6, 0xf4, 0x24, 0xc3, 0x0c, 0x3d, 0xdf,
-	0xfc, 0x5a, 0x36, 0xce, 0x10, 0xb3, 0x42, 0x72, 0x87, 0xe6, 0xf5, 0x0d, 0xb7, 0xb9, 0x92, 0xc6,
-	0x82, 0xaa, 0xba, 0xc4, 0xff, 0xba, 0xac, 0x40, 0x83, 0x6a, 0x13, 0xc7, 0x5f, 0xf7, 0xc8, 0xe0,
-	0x5a, 0xd7, 0xc6, 0x5e, 0xca, 0x0a, 0x4d, 0x6e, 0xc3, 0x4f, 0xe4, 0xc0, 0x2c, 0x40, 0x4b, 0xfa,
-	0x60, 0x14, 0x4c, 0x4e, 0xa6, 0x57, 0x77, 0x9b, 0xb8, 0xf7, 0x7d, 0x13, 0x3f, 0xf7, 0x7d, 0x18,
-	0xf1, 0x99, 0xe5, 0xc8, 0x15, 0xd8, 0x05, 0x7b, 0x2f, 0x33, 0x48, 0x57, 0x97, 0x32, 0xfd, 0xb5,
-	0x89, 0x47, 0x2b, 0x50, 0xc5, 0x9b, 0xb1, 0x6d, 0x92, 0x12, 0xe1, 0xa3, 0x12, 0x97, 0x93, 0x2c,
-	0xa1, 0xa8, 0xe5, 0x78, 0xe6, 0x53, 0x43, 0x4a, 0x8e, 0xda, 0x32, 0xdd, 0x1b, 0x05, 0x93, 0xfd,
-	0x59, 0x07, 0xc3, 0x97, 0xe4, 0x91, 0x29, 0xc0, 0x2c, 0xa4, 0xe8, 0x02, 0xe8, 0x81, 0x53, 0x9c,
-	0xb6, 0x74, 0xd7, 0xe1, 0x0b, 0x72, 0xaa, 0x65, 0x05, 0xf9, 0x5f, 0xdd, 0xa1, 0xd3, 0x3d, 0xf4,
-	0x6c, 0x27, 0xbb, 0x20, 0x83, 0x02, 0x8c, 0x4d, 0x5a, 0x37, 0x3d, 0x1a, 0x05, 0x93, 0xfe, 0xab,
-	0x21, 0xf3, 0xcb, 0x62, 0xdd, 0xb2, 0xd8, 0x75, 0xb7, 0xac, 0xe9, 0xfe, 0xed, 0x8f, 0x38, 0x98,
-	0xf5, 0x1b, 0xd7, 0x07, 0x6f, 0x0a, 0xdf, 0x12, 0x07, 0x13, 0x1f, 0x4d, 0x8f, 0xef, 0x99, 0x41,
-	0x1a, 0xd3, 0xcc, 0x79, 0xc2, 0x98, 0xf4, 0x5d, 0x0b, 0x49, 0x8a, 0x75, 0x69, 0xe9, 0x89, 0xeb,
-	0x95, 0x38, 0xea, 0xa2, 0x61, 0x9a, 0x79, 0x52, 0xd4, 0x15, 0x6a, 0xb0, 0x39, 0x96, 0x49, 0x2e,
-	0x28, 0xf1, 0xf3, 0xfc, 0xc3, 0xbe, 0x13, 0xe1, 0x90, 0x1c, 0x6b, 0x79, 0x53, 0x97, 0x42, 0x0a,
-	0xda, 0x77, 0x82, 0x3f, 0x78, 0x7a, 0x75, 0xb7, 0x8d, 0x82, 0xf5, 0x36, 0x0a, 0x7e, 0x6e, 0xa3,
-	0xe0, 0x76, 0x17, 0xf5, 0xd6, 0xbb, 0xa8, 0xf7, 0x6d, 0x17, 0xf5, 0x3e, 0x9e, 0x65, 0xb9, 0x5d,
-	0xd4, 0x73, 0x96, 0xa2, 0xe2, 0xfe, 0x0a, 0xce, 0x0a, 0x98, 0x9b, 0xee, 0x5f, 0xa2, 0x90, 0xfc,
-	0x4b, 0x73, 0x18, 0xee, 0x76, 0xe7, 0x87, 0x6e, 0xa4, 0xd7, 0xbf, 0x03, 0x00, 0x00, 0xff, 0xff,
-	0x4d, 0x9a, 0x97, 0x8b, 0xd8, 0x02, 0x00, 0x00,
+	// 713 bytes of a gzipped FileDescriptorProto
+	0x1f, 0x8b, 0x08, 0x00, 0x00, 0x00, 0x00, 0x00, 0x02, 0xff, 0xd4, 0x95, 0xcb, 0x6e, 0xda, 0x4a,
+	0x18, 0xc7, 0xf1, 0x05, 0x02, 0x1f, 0x86, 0x63, 0xe6, 0x64, 0xe1, 0x13, 0x24, 0xe0, 0x10, 0xe5,
+	0x08, 0x9d, 0x2a, 0x46, 0x49, 0x96, 0xdd, 0x34, 0x80, 0x93, 0xb8, 0x4a, 0x93, 0xc8, 0x24, 0x95,
+	0xda, 0x0d, 0x9a, 0xd8, 0x53, 0xb0, 0x0a, 0x0c, 0xf2, 0x0c, 0x28, 0x59, 0xe7, 0x05, 0xfa, 0x0e,
+	0x7d, 0x99, 0x74, 0x97, 0x65, 0xd5, 0x45, 0x54, 0x25, 0x4f, 0xd1, 0x55, 0x2b, 0x0f, 0x85, 0x18,
+	0x72, 0x51, 0xa4, 0x46, 0x95, 0xba, 0xb3, 0xff, 0xdf, 0xc5, 0xe3, 0xef, 0xff, 0x9b, 0x19, 0x30,
+	0x46, 0x24, 0xc0, 0x7d, 0x5c, 0xe5, 0x5e, 0x75, 0xb4, 0x56, 0xe5, 0xa7, 0x03, 0xc2, 0xcc, 0x41,
+	0x40, 0x39, 0x45, 0xda, 0x38, 0x62, 0x72, 0xcf, 0x1c, 0xad, 0x2d, 0x2d, 0xb6, 0x69, 0x9b, 0x8a,
+	0x40, 0x35, 0x7c, 0x1a, 0xe7, 0x94, 0xbf, 0xcb, 0xa0, 0x1d, 0x06, 0x43, 0xc6, 0x1b, 0x64, 0x40,
+	0x99, 0xcf, 0xd1, 0x0a, 0x64, 0x5d, 0x1a, 0x0c, 0x68, 0x80, 0xb9, 0x4f, 0xfb, 0x2d, 0xdf, 0x33,
+	0xa4, 0x92, 0x54, 0x51, 0x9d, 0x4c, 0x44, 0xb5, 0x3d, 0xb4, 0x01, 0x32, 0x1f, 0x1a, 0x72, 0x49,
+	0xaa, 0xa4, 0x6a, 0xcb, 0xe7, 0x97, 0xc5, 0xd8, 0x97, 0xcb, 0x62, 0xde, 0xa5, 0xac, 0x47, 0x19,
+	0xf3, 0xde, 0x9b, 0x3e, 0xad, 0xf6, 0x30, 0xef, 0x98, 0xbb, 0xa4, 0x8d, 0xdd, 0xd3, 0x06, 0x71,
+	0x1d, 0x99, 0x0f, 0xd1, 0x0b, 0x48, 0xbd, 0xf3, 0x31, 0x6f, 0xb9, 0x94, 0x71, 0x43, 0x79, 0x7c,
+	0x6d, 0x32, 0xac, 0xaa, 0x53, 0xc6, 0xd1, 0x4b, 0xc8, 0x0e, 0xfb, 0x01, 0x19, 0x60, 0xdf, 0x6b,
+	0xb1, 0x2e, 0x66, 0x1d, 0x43, 0x7d, 0x7c, 0x9b, 0xcc, 0xa4, 0xb4, 0x19, 0x56, 0xa2, 0x1d, 0x98,
+	0x0a, 0xad, 0xf0, 0x03, 0x46, 0xfc, 0xf1, 0xad, 0xb4, 0x49, 0xe5, 0x96, 0x8f, 0x39, 0x2a, 0x42,
+	0x5a, 0x2c, 0xa6, 0xe5, 0xd2, 0x61, 0x9f, 0x1b, 0x89, 0x92, 0x54, 0xc9, 0x38, 0x20, 0xa4, 0x7a,
+	0xa8, 0xa0, 0x25, 0x48, 0x92, 0x13, 0xb7, 0x3b, 0xf4, 0x88, 0x67, 0x2c, 0x94, 0xa4, 0x4a, 0xd2,
+	0x99, 0xbe, 0x97, 0x47, 0x90, 0x39, 0xc0, 0x01, 0xf7, 0x5d, 0x7f, 0x20, 0x86, 0x8b, 0xfe, 0x86,
+	0xf8, 0x88, 0xdd, 0x0c, 0x5e, 0x1d, 0x31, 0xdb, 0x43, 0x79, 0x48, 0x31, 0xb7, 0x43, 0x7a, 0x38,
+	0x0c, 0xc8, 0x22, 0x90, 0x1c, 0x0b, 0xc2, 0x0c, 0x35, 0xa0, 0x5d, 0x22, 0x46, 0x9a, 0x5d, 0x2f,
+	0x9a, 0x51, 0xdf, 0xcd, 0x4d, 0xd7, 0x0d, 0x88, 0xe7, 0x73, 0xd1, 0xdc, 0xa1, 0x5d, 0xe2, 0x88,
+	0xe4, 0xf2, 0x37, 0x05, 0xfe, 0x99, 0xf9, 0xf0, 0x0c, 0x06, 0xbf, 0x67, 0x11, 0x3f, 0x31, 0x52,
+	0x7f, 0x01, 0xa3, 0xf8, 0xd3, 0x60, 0x94, 0x78, 0x3a, 0x8c, 0x16, 0x9e, 0x08, 0xa3, 0xe4, 0x83,
+	0x18, 0xa5, 0x66, 0x31, 0x42, 0xcf, 0x20, 0x87, 0xa3, 0x43, 0x6e, 0xf9, 0x1e, 0x33, 0xa0, 0xa4,
+	0x54, 0x54, 0x47, 0x9f, 0x09, 0xd8, 0x1e, 0x2b, 0x7f, 0x94, 0x40, 0xb3, 0x5c, 0xca, 0x4e, 0x19,
+	0x27, 0xbd, 0x1a, 0x0e, 0xd0, 0xbf, 0xa0, 0x91, 0xc9, 0xfb, 0x8d, 0xeb, 0xe9, 0xa9, 0x66, 0x7b,
+	0x77, 0x1c, 0x0c, 0xf2, 0x5d, 0x07, 0x83, 0x0d, 0xd9, 0x41, 0x94, 0x2a, 0x66, 0x28, 0x25, 0xa5,
+	0x92, 0x5e, 0xcf, 0xcf, 0x02, 0x31, 0x43, 0x5e, 0x4d, 0x0d, 0x87, 0xe5, 0xcc, 0x15, 0x96, 0x3f,
+	0x49, 0x90, 0x8b, 0x42, 0xd9, 0xe4, 0x98, 0x13, 0x94, 0x15, 0xc8, 0x84, 0x0b, 0xd4, 0x04, 0x0d,
+	0xf9, 0x28, 0x0d, 0xb2, 0x90, 0x6f, 0x8c, 0x5e, 0xb9, 0x65, 0xb4, 0x22, 0x32, 0xe6, 0x3c, 0x5c,
+	0x9e, 0xf7, 0x50, 0x15, 0x59, 0x0f, 0xda, 0x13, 0x7f, 0xd0, 0x9e, 0xc4, 0xdc, 0x2e, 0x3f, 0x93,
+	0xa1, 0x70, 0xef, 0x6e, 0xfb, 0x83, 0x7f, 0xec, 0x6e, 0xee, 0x16, 0xee, 0xe1, 0xee, 0x39, 0xe4,
+	0xa2, 0xd8, 0x8d, 0xff, 0xfb, 0xbf, 0x5b, 0xc4, 0x48, 0x25, 0xa5, 0xa2, 0xcd, 0xe3, 0xf0, 0xff,
+	0x99, 0x04, 0xb9, 0x5b, 0xe7, 0x08, 0xfa, 0x0b, 0xd2, 0x47, 0x7b, 0xcd, 0x03, 0xab, 0x6e, 0x6f,
+	0xd9, 0x56, 0x43, 0x8f, 0x21, 0x80, 0x84, 0xdd, 0x6c, 0x1e, 0x59, 0x8e, 0x2e, 0x21, 0x0d, 0x92,
+	0xaf, 0x2d, 0x27, 0x8c, 0x38, 0xba, 0x8c, 0x10, 0x64, 0xc7, 0x91, 0xd6, 0xb6, 0xb3, 0xb9, 0x77,
+	0xb8, 0xef, 0xe8, 0x0a, 0x5a, 0x04, 0x7d, 0x92, 0x31, 0x55, 0x55, 0x94, 0x81, 0x94, 0x55, 0xdf,
+	0x6f, 0xbe, 0x69, 0x1e, 0x5a, 0xaf, 0xf4, 0x78, 0xd8, 0x72, 0x67, 0x7f, 0xb7, 0x61, 0x39, 0x7a,
+	0xa2, 0xb6, 0x7d, 0x7e, 0x55, 0x90, 0x2e, 0xae, 0x0a, 0xd2, 0xd7, 0xab, 0x82, 0xf4, 0xe1, 0xba,
+	0x10, 0xbb, 0xb8, 0x2e, 0xc4, 0x3e, 0x5f, 0x17, 0x62, 0x6f, 0x57, 0xdb, 0x3e, 0xef, 0x0c, 0x8f,
+	0x4d, 0x97, 0xf6, 0xaa, 0x63, 0xd6, 0x57, 0xbb, 0xf8, 0x98, 0x4d, 0x9e, 0xfb, 0xd4, 0x23, 0xd5,
+	0x93, 0xf0, 0x9a, 0x16, 0x77, 0xf4, 0x71, 0x42, 0x5c, 0xc0, 0x1b, 0x3f, 0x02, 0x00, 0x00, 0xff,
+	0xff, 0xc2, 0x02, 0xe1, 0x9e, 0xc0, 0x07, 0x00, 0x00,
 }
 
 func (m *TrustDeposit) Marshal() (dAtA []byte, err error) {
@@ -195,66 +657,444 @@ func (m *TrustDeposit) MarshalToSizedBuffer(dAtA []byte) (int, error) {
 	_ = i
 	var l int
 	_ = l
-	if m.Refunded != 0 {
-		i = encodeVarintTypes(dAtA, i, uint64(m.Refunded))
+	if m.Excluded {
 		i--
-		dAtA[i] = 0x58
-	}
-	if m.CorporationId != 0 {
-		i = encodeVarintTypes(dAtA, i, uint64(m.CorporationId))
+		if m.Excluded {
+			dAtA[i] = 1
+		} else {
+			dAtA[i] = 0
+		}
 		i--
-		dAtA[i] = 0x50
+		dAtA[i] = 0x38
 	}
 	if m.SlashCount != 0 {
 		i = encodeVarintTypes(dAtA, i, uint64(m.SlashCount))
 		i--
-		dAtA[i] = 0x48
-	}
-	if m.LastRepaid != nil {
-		n1, err1 := github_com_cosmos_gogoproto_types.StdTimeMarshalTo(*m.LastRepaid, dAtA[i-github_com_cosmos_gogoproto_types.SizeOfStdTime(*m.LastRepaid):])
-		if err1 != nil {
-			return 0, err1
-		}
-		i -= n1
-		i = encodeVarintTypes(dAtA, i, uint64(n1))
-		i--
-		dAtA[i] = 0x42
-	}
-	if m.LastSlashed != nil {
-		n2, err2 := github_com_cosmos_gogoproto_types.StdTimeMarshalTo(*m.LastSlashed, dAtA[i-github_com_cosmos_gogoproto_types.SizeOfStdTime(*m.LastSlashed):])
-		if err2 != nil {
-			return 0, err2
-		}
-		i -= n2
-		i = encodeVarintTypes(dAtA, i, uint64(n2))
-		i--
-		dAtA[i] = 0x3a
-	}
-	if m.RepaidDeposit != 0 {
-		i = encodeVarintTypes(dAtA, i, uint64(m.RepaidDeposit))
-		i--
 		dAtA[i] = 0x30
 	}
-	if m.SlashedDeposit != 0 {
-		i = encodeVarintTypes(dAtA, i, uint64(m.SlashedDeposit))
-		i--
-		dAtA[i] = 0x28
-	}
-	if m.Deposit != 0 {
-		i = encodeVarintTypes(dAtA, i, uint64(m.Deposit))
-		i--
-		dAtA[i] = 0x18
-	}
 	{
-		size := m.Share.Size()
+		size := m.UnrepaidFiat.Size()
 		i -= size
-		if _, err := m.Share.MarshalTo(dAtA[i:]); err != nil {
+		if _, err := m.UnrepaidFiat.MarshalTo(dAtA[i:]); err != nil {
+			return 0, err
+		}
+		i = encodeVarintTypes(dAtA, i, uint64(size))
+	}
+	i--
+	dAtA[i] = 0x2a
+	{
+		size := m.UnrepaidSlash.Size()
+		i -= size
+		if _, err := m.UnrepaidSlash.MarshalTo(dAtA[i:]); err != nil {
+			return 0, err
+		}
+		i = encodeVarintTypes(dAtA, i, uint64(size))
+	}
+	i--
+	dAtA[i] = 0x22
+	{
+		size := m.FiatCost.Size()
+		i -= size
+		if _, err := m.FiatCost.MarshalTo(dAtA[i:]); err != nil {
+			return 0, err
+		}
+		i = encodeVarintTypes(dAtA, i, uint64(size))
+	}
+	i--
+	dAtA[i] = 0x1a
+	{
+		size := m.Tu.Size()
+		i -= size
+		if _, err := m.Tu.MarshalTo(dAtA[i:]); err != nil {
 			return 0, err
 		}
 		i = encodeVarintTypes(dAtA, i, uint64(size))
 	}
 	i--
 	dAtA[i] = 0x12
+	if m.CorporationId != 0 {
+		i = encodeVarintTypes(dAtA, i, uint64(m.CorporationId))
+		i--
+		dAtA[i] = 0x8
+	}
+	return len(dAtA) - i, nil
+}
+
+func (m *Participation) Marshal() (dAtA []byte, err error) {
+	size := m.Size()
+	dAtA = make([]byte, size)
+	n, err := m.MarshalToSizedBuffer(dAtA[:size])
+	if err != nil {
+		return nil, err
+	}
+	return dAtA[:n], nil
+}
+
+func (m *Participation) MarshalTo(dAtA []byte) (int, error) {
+	size := m.Size()
+	return m.MarshalToSizedBuffer(dAtA[:size])
+}
+
+func (m *Participation) MarshalToSizedBuffer(dAtA []byte) (int, error) {
+	i := len(dAtA)
+	_ = i
+	var l int
+	_ = l
+	if m.Role != 0 {
+		i = encodeVarintTypes(dAtA, i, uint64(m.Role))
+		i--
+		dAtA[i] = 0x18
+	}
+	if m.SchemaId != 0 {
+		i = encodeVarintTypes(dAtA, i, uint64(m.SchemaId))
+		i--
+		dAtA[i] = 0x10
+	}
+	if m.VsId != 0 {
+		i = encodeVarintTypes(dAtA, i, uint64(m.VsId))
+		i--
+		dAtA[i] = 0x8
+	}
+	return len(dAtA) - i, nil
+}
+
+func (m *ParticipationTrustDeposit) Marshal() (dAtA []byte, err error) {
+	size := m.Size()
+	dAtA = make([]byte, size)
+	n, err := m.MarshalToSizedBuffer(dAtA[:size])
+	if err != nil {
+		return nil, err
+	}
+	return dAtA[:n], nil
+}
+
+func (m *ParticipationTrustDeposit) MarshalTo(dAtA []byte) (int, error) {
+	size := m.Size()
+	return m.MarshalToSizedBuffer(dAtA[:size])
+}
+
+func (m *ParticipationTrustDeposit) MarshalToSizedBuffer(dAtA []byte) (int, error) {
+	i := len(dAtA)
+	_ = i
+	var l int
+	_ = l
+	if len(m.AccreditationIds) > 0 {
+		dAtA2 := make([]byte, len(m.AccreditationIds)*10)
+		var j1 int
+		for _, num := range m.AccreditationIds {
+			for num >= 1<<7 {
+				dAtA2[j1] = uint8(uint64(num)&0x7f | 0x80)
+				num >>= 7
+				j1++
+			}
+			dAtA2[j1] = uint8(num)
+			j1++
+		}
+		i -= j1
+		copy(dAtA[i:], dAtA2[:j1])
+		i = encodeVarintTypes(dAtA, i, uint64(j1))
+		i--
+		dAtA[i] = 0x52
+	}
+	if m.Excluded {
+		i--
+		if m.Excluded {
+			dAtA[i] = 1
+		} else {
+			dAtA[i] = 0
+		}
+		i--
+		dAtA[i] = 0x48
+	}
+	if m.SlashCount != 0 {
+		i = encodeVarintTypes(dAtA, i, uint64(m.SlashCount))
+		i--
+		dAtA[i] = 0x40
+	}
+	{
+		size := m.UnrepaidFiat.Size()
+		i -= size
+		if _, err := m.UnrepaidFiat.MarshalTo(dAtA[i:]); err != nil {
+			return 0, err
+		}
+		i = encodeVarintTypes(dAtA, i, uint64(size))
+	}
+	i--
+	dAtA[i] = 0x3a
+	{
+		size := m.UnrepaidSlash.Size()
+		i -= size
+		if _, err := m.UnrepaidSlash.MarshalTo(dAtA[i:]); err != nil {
+			return 0, err
+		}
+		i = encodeVarintTypes(dAtA, i, uint64(size))
+	}
+	i--
+	dAtA[i] = 0x32
+	{
+		size := m.FiatCost.Size()
+		i -= size
+		if _, err := m.FiatCost.MarshalTo(dAtA[i:]); err != nil {
+			return 0, err
+		}
+		i = encodeVarintTypes(dAtA, i, uint64(size))
+	}
+	i--
+	dAtA[i] = 0x2a
+	{
+		size := m.Tu.Size()
+		i -= size
+		if _, err := m.Tu.MarshalTo(dAtA[i:]); err != nil {
+			return 0, err
+		}
+		i = encodeVarintTypes(dAtA, i, uint64(size))
+	}
+	i--
+	dAtA[i] = 0x22
+	if m.Role != 0 {
+		i = encodeVarintTypes(dAtA, i, uint64(m.Role))
+		i--
+		dAtA[i] = 0x18
+	}
+	if m.SchemaId != 0 {
+		i = encodeVarintTypes(dAtA, i, uint64(m.SchemaId))
+		i--
+		dAtA[i] = 0x10
+	}
+	if m.VsId != 0 {
+		i = encodeVarintTypes(dAtA, i, uint64(m.VsId))
+		i--
+		dAtA[i] = 0x8
+	}
+	return len(dAtA) - i, nil
+}
+
+func (m *EcosystemBar) Marshal() (dAtA []byte, err error) {
+	size := m.Size()
+	dAtA = make([]byte, size)
+	n, err := m.MarshalToSizedBuffer(dAtA[:size])
+	if err != nil {
+		return nil, err
+	}
+	return dAtA[:n], nil
+}
+
+func (m *EcosystemBar) MarshalTo(dAtA []byte) (int, error) {
+	size := m.Size()
+	return m.MarshalToSizedBuffer(dAtA[:size])
+}
+
+func (m *EcosystemBar) MarshalToSizedBuffer(dAtA []byte) (int, error) {
+	i := len(dAtA)
+	_ = i
+	var l int
+	_ = l
+	if len(m.Participations) > 0 {
+		for iNdEx := len(m.Participations) - 1; iNdEx >= 0; iNdEx-- {
+			{
+				size, err := m.Participations[iNdEx].MarshalToSizedBuffer(dAtA[:i])
+				if err != nil {
+					return 0, err
+				}
+				i -= size
+				i = encodeVarintTypes(dAtA, i, uint64(size))
+			}
+			i--
+			dAtA[i] = 0x1a
+		}
+	}
+	if m.CorporationId != 0 {
+		i = encodeVarintTypes(dAtA, i, uint64(m.CorporationId))
+		i--
+		dAtA[i] = 0x10
+	}
+	if m.EcosystemId != 0 {
+		i = encodeVarintTypes(dAtA, i, uint64(m.EcosystemId))
+		i--
+		dAtA[i] = 0x8
+	}
+	return len(dAtA) - i, nil
+}
+
+func (m *TrustDepositState) Marshal() (dAtA []byte, err error) {
+	size := m.Size()
+	dAtA = make([]byte, size)
+	n, err := m.MarshalToSizedBuffer(dAtA[:size])
+	if err != nil {
+		return nil, err
+	}
+	return dAtA[:n], nil
+}
+
+func (m *TrustDepositState) MarshalTo(dAtA []byte) (int, error) {
+	size := m.Size()
+	return m.MarshalToSizedBuffer(dAtA[:size])
+}
+
+func (m *TrustDepositState) MarshalToSizedBuffer(dAtA []byte) (int, error) {
+	i := len(dAtA)
+	_ = i
+	var l int
+	_ = l
+	if m.Excluded {
+		i--
+		if m.Excluded {
+			dAtA[i] = 1
+		} else {
+			dAtA[i] = 0
+		}
+		i--
+		dAtA[i] = 0x30
+	}
+	if m.SlashCount != 0 {
+		i = encodeVarintTypes(dAtA, i, uint64(m.SlashCount))
+		i--
+		dAtA[i] = 0x28
+	}
+	if len(m.UnrepaidFiat) > 0 {
+		i -= len(m.UnrepaidFiat)
+		copy(dAtA[i:], m.UnrepaidFiat)
+		i = encodeVarintTypes(dAtA, i, uint64(len(m.UnrepaidFiat)))
+		i--
+		dAtA[i] = 0x22
+	}
+	if len(m.UnrepaidSlash) > 0 {
+		i -= len(m.UnrepaidSlash)
+		copy(dAtA[i:], m.UnrepaidSlash)
+		i = encodeVarintTypes(dAtA, i, uint64(len(m.UnrepaidSlash)))
+		i--
+		dAtA[i] = 0x1a
+	}
+	if len(m.FiatCost) > 0 {
+		i -= len(m.FiatCost)
+		copy(dAtA[i:], m.FiatCost)
+		i = encodeVarintTypes(dAtA, i, uint64(len(m.FiatCost)))
+		i--
+		dAtA[i] = 0x12
+	}
+	if len(m.Tu) > 0 {
+		i -= len(m.Tu)
+		copy(dAtA[i:], m.Tu)
+		i = encodeVarintTypes(dAtA, i, uint64(len(m.Tu)))
+		i--
+		dAtA[i] = 0xa
+	}
+	return len(dAtA) - i, nil
+}
+
+func (m *ParticipationTrustDepositState) Marshal() (dAtA []byte, err error) {
+	size := m.Size()
+	dAtA = make([]byte, size)
+	n, err := m.MarshalToSizedBuffer(dAtA[:size])
+	if err != nil {
+		return nil, err
+	}
+	return dAtA[:n], nil
+}
+
+func (m *ParticipationTrustDepositState) MarshalTo(dAtA []byte) (int, error) {
+	size := m.Size()
+	return m.MarshalToSizedBuffer(dAtA[:size])
+}
+
+func (m *ParticipationTrustDepositState) MarshalToSizedBuffer(dAtA []byte) (int, error) {
+	i := len(dAtA)
+	_ = i
+	var l int
+	_ = l
+	if len(m.AccreditationIds) > 0 {
+		dAtA4 := make([]byte, len(m.AccreditationIds)*10)
+		var j3 int
+		for _, num := range m.AccreditationIds {
+			for num >= 1<<7 {
+				dAtA4[j3] = uint8(uint64(num)&0x7f | 0x80)
+				num >>= 7
+				j3++
+			}
+			dAtA4[j3] = uint8(num)
+			j3++
+		}
+		i -= j3
+		copy(dAtA[i:], dAtA4[:j3])
+		i = encodeVarintTypes(dAtA, i, uint64(j3))
+		i--
+		dAtA[i] = 0x3a
+	}
+	if m.Excluded {
+		i--
+		if m.Excluded {
+			dAtA[i] = 1
+		} else {
+			dAtA[i] = 0
+		}
+		i--
+		dAtA[i] = 0x30
+	}
+	if m.SlashCount != 0 {
+		i = encodeVarintTypes(dAtA, i, uint64(m.SlashCount))
+		i--
+		dAtA[i] = 0x28
+	}
+	if len(m.UnrepaidFiat) > 0 {
+		i -= len(m.UnrepaidFiat)
+		copy(dAtA[i:], m.UnrepaidFiat)
+		i = encodeVarintTypes(dAtA, i, uint64(len(m.UnrepaidFiat)))
+		i--
+		dAtA[i] = 0x22
+	}
+	if len(m.UnrepaidSlash) > 0 {
+		i -= len(m.UnrepaidSlash)
+		copy(dAtA[i:], m.UnrepaidSlash)
+		i = encodeVarintTypes(dAtA, i, uint64(len(m.UnrepaidSlash)))
+		i--
+		dAtA[i] = 0x1a
+	}
+	if len(m.FiatCost) > 0 {
+		i -= len(m.FiatCost)
+		copy(dAtA[i:], m.FiatCost)
+		i = encodeVarintTypes(dAtA, i, uint64(len(m.FiatCost)))
+		i--
+		dAtA[i] = 0x12
+	}
+	if len(m.Tu) > 0 {
+		i -= len(m.Tu)
+		copy(dAtA[i:], m.Tu)
+		i = encodeVarintTypes(dAtA, i, uint64(len(m.Tu)))
+		i--
+		dAtA[i] = 0xa
+	}
+	return len(dAtA) - i, nil
+}
+
+func (m *EcosystemBarState) Marshal() (dAtA []byte, err error) {
+	size := m.Size()
+	dAtA = make([]byte, size)
+	n, err := m.MarshalToSizedBuffer(dAtA[:size])
+	if err != nil {
+		return nil, err
+	}
+	return dAtA[:n], nil
+}
+
+func (m *EcosystemBarState) MarshalTo(dAtA []byte) (int, error) {
+	size := m.Size()
+	return m.MarshalToSizedBuffer(dAtA[:size])
+}
+
+func (m *EcosystemBarState) MarshalToSizedBuffer(dAtA []byte) (int, error) {
+	i := len(dAtA)
+	_ = i
+	var l int
+	_ = l
+	if len(m.Participations) > 0 {
+		for iNdEx := len(m.Participations) - 1; iNdEx >= 0; iNdEx-- {
+			i -= len(m.Participations[iNdEx])
+			copy(dAtA[i:], m.Participations[iNdEx])
+			i = encodeVarintTypes(dAtA, i, uint64(len(m.Participations[iNdEx])))
+			i--
+			dAtA[i] = 0xa
+		}
+	}
 	return len(dAtA) - i, nil
 }
 
@@ -275,33 +1115,184 @@ func (m *TrustDeposit) Size() (n int) {
 	}
 	var l int
 	_ = l
-	l = m.Share.Size()
+	if m.CorporationId != 0 {
+		n += 1 + sovTypes(uint64(m.CorporationId))
+	}
+	l = m.Tu.Size()
 	n += 1 + l + sovTypes(uint64(l))
-	if m.Deposit != 0 {
-		n += 1 + sovTypes(uint64(m.Deposit))
+	l = m.FiatCost.Size()
+	n += 1 + l + sovTypes(uint64(l))
+	l = m.UnrepaidSlash.Size()
+	n += 1 + l + sovTypes(uint64(l))
+	l = m.UnrepaidFiat.Size()
+	n += 1 + l + sovTypes(uint64(l))
+	if m.SlashCount != 0 {
+		n += 1 + sovTypes(uint64(m.SlashCount))
 	}
-	if m.SlashedDeposit != 0 {
-		n += 1 + sovTypes(uint64(m.SlashedDeposit))
+	if m.Excluded {
+		n += 2
 	}
-	if m.RepaidDeposit != 0 {
-		n += 1 + sovTypes(uint64(m.RepaidDeposit))
+	return n
+}
+
+func (m *Participation) Size() (n int) {
+	if m == nil {
+		return 0
 	}
-	if m.LastSlashed != nil {
-		l = github_com_cosmos_gogoproto_types.SizeOfStdTime(*m.LastSlashed)
+	var l int
+	_ = l
+	if m.VsId != 0 {
+		n += 1 + sovTypes(uint64(m.VsId))
+	}
+	if m.SchemaId != 0 {
+		n += 1 + sovTypes(uint64(m.SchemaId))
+	}
+	if m.Role != 0 {
+		n += 1 + sovTypes(uint64(m.Role))
+	}
+	return n
+}
+
+func (m *ParticipationTrustDeposit) Size() (n int) {
+	if m == nil {
+		return 0
+	}
+	var l int
+	_ = l
+	if m.VsId != 0 {
+		n += 1 + sovTypes(uint64(m.VsId))
+	}
+	if m.SchemaId != 0 {
+		n += 1 + sovTypes(uint64(m.SchemaId))
+	}
+	if m.Role != 0 {
+		n += 1 + sovTypes(uint64(m.Role))
+	}
+	l = m.Tu.Size()
+	n += 1 + l + sovTypes(uint64(l))
+	l = m.FiatCost.Size()
+	n += 1 + l + sovTypes(uint64(l))
+	l = m.UnrepaidSlash.Size()
+	n += 1 + l + sovTypes(uint64(l))
+	l = m.UnrepaidFiat.Size()
+	n += 1 + l + sovTypes(uint64(l))
+	if m.SlashCount != 0 {
+		n += 1 + sovTypes(uint64(m.SlashCount))
+	}
+	if m.Excluded {
+		n += 2
+	}
+	if len(m.AccreditationIds) > 0 {
+		l = 0
+		for _, e := range m.AccreditationIds {
+			l += sovTypes(uint64(e))
+		}
+		n += 1 + sovTypes(uint64(l)) + l
+	}
+	return n
+}
+
+func (m *EcosystemBar) Size() (n int) {
+	if m == nil {
+		return 0
+	}
+	var l int
+	_ = l
+	if m.EcosystemId != 0 {
+		n += 1 + sovTypes(uint64(m.EcosystemId))
+	}
+	if m.CorporationId != 0 {
+		n += 1 + sovTypes(uint64(m.CorporationId))
+	}
+	if len(m.Participations) > 0 {
+		for _, e := range m.Participations {
+			l = e.Size()
+			n += 1 + l + sovTypes(uint64(l))
+		}
+	}
+	return n
+}
+
+func (m *TrustDepositState) Size() (n int) {
+	if m == nil {
+		return 0
+	}
+	var l int
+	_ = l
+	l = len(m.Tu)
+	if l > 0 {
 		n += 1 + l + sovTypes(uint64(l))
 	}
-	if m.LastRepaid != nil {
-		l = github_com_cosmos_gogoproto_types.SizeOfStdTime(*m.LastRepaid)
+	l = len(m.FiatCost)
+	if l > 0 {
+		n += 1 + l + sovTypes(uint64(l))
+	}
+	l = len(m.UnrepaidSlash)
+	if l > 0 {
+		n += 1 + l + sovTypes(uint64(l))
+	}
+	l = len(m.UnrepaidFiat)
+	if l > 0 {
 		n += 1 + l + sovTypes(uint64(l))
 	}
 	if m.SlashCount != 0 {
 		n += 1 + sovTypes(uint64(m.SlashCount))
 	}
-	if m.CorporationId != 0 {
-		n += 1 + sovTypes(uint64(m.CorporationId))
+	if m.Excluded {
+		n += 2
 	}
-	if m.Refunded != 0 {
-		n += 1 + sovTypes(uint64(m.Refunded))
+	return n
+}
+
+func (m *ParticipationTrustDepositState) Size() (n int) {
+	if m == nil {
+		return 0
+	}
+	var l int
+	_ = l
+	l = len(m.Tu)
+	if l > 0 {
+		n += 1 + l + sovTypes(uint64(l))
+	}
+	l = len(m.FiatCost)
+	if l > 0 {
+		n += 1 + l + sovTypes(uint64(l))
+	}
+	l = len(m.UnrepaidSlash)
+	if l > 0 {
+		n += 1 + l + sovTypes(uint64(l))
+	}
+	l = len(m.UnrepaidFiat)
+	if l > 0 {
+		n += 1 + l + sovTypes(uint64(l))
+	}
+	if m.SlashCount != 0 {
+		n += 1 + sovTypes(uint64(m.SlashCount))
+	}
+	if m.Excluded {
+		n += 2
+	}
+	if len(m.AccreditationIds) > 0 {
+		l = 0
+		for _, e := range m.AccreditationIds {
+			l += sovTypes(uint64(e))
+		}
+		n += 1 + sovTypes(uint64(l)) + l
+	}
+	return n
+}
+
+func (m *EcosystemBarState) Size() (n int) {
+	if m == nil {
+		return 0
+	}
+	var l int
+	_ = l
+	if len(m.Participations) > 0 {
+		for _, b := range m.Participations {
+			l = len(b)
+			n += 1 + l + sovTypes(uint64(l))
+		}
 	}
 	return n
 }
@@ -341,9 +1332,28 @@ func (m *TrustDeposit) Unmarshal(dAtA []byte) error {
 			return fmt.Errorf("proto: TrustDeposit: illegal tag %d (wire type %d)", fieldNum, wire)
 		}
 		switch fieldNum {
+		case 1:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field CorporationId", wireType)
+			}
+			m.CorporationId = 0
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowTypes
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				m.CorporationId |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
 		case 2:
 			if wireType != 2 {
-				return fmt.Errorf("proto: wrong wireType = %d for field Share", wireType)
+				return fmt.Errorf("proto: wrong wireType = %d for field Tu", wireType)
 			}
 			var stringLen uint64
 			for shift := uint(0); ; shift += 7 {
@@ -371,15 +1381,15 @@ func (m *TrustDeposit) Unmarshal(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if err := m.Share.Unmarshal(dAtA[iNdEx:postIndex]); err != nil {
+			if err := m.Tu.Unmarshal(dAtA[iNdEx:postIndex]); err != nil {
 				return err
 			}
 			iNdEx = postIndex
 		case 3:
-			if wireType != 0 {
-				return fmt.Errorf("proto: wrong wireType = %d for field Deposit", wireType)
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field FiatCost", wireType)
 			}
-			m.Deposit = 0
+			var stringLen uint64
 			for shift := uint(0); ; shift += 7 {
 				if shift >= 64 {
 					return ErrIntOverflowTypes
@@ -389,16 +1399,65 @@ func (m *TrustDeposit) Unmarshal(dAtA []byte) error {
 				}
 				b := dAtA[iNdEx]
 				iNdEx++
-				m.Deposit |= uint64(b&0x7F) << shift
+				stringLen |= uint64(b&0x7F) << shift
 				if b < 0x80 {
 					break
 				}
 			}
+			intStringLen := int(stringLen)
+			if intStringLen < 0 {
+				return ErrInvalidLengthTypes
+			}
+			postIndex := iNdEx + intStringLen
+			if postIndex < 0 {
+				return ErrInvalidLengthTypes
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			if err := m.FiatCost.Unmarshal(dAtA[iNdEx:postIndex]); err != nil {
+				return err
+			}
+			iNdEx = postIndex
+		case 4:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field UnrepaidSlash", wireType)
+			}
+			var stringLen uint64
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowTypes
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				stringLen |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			intStringLen := int(stringLen)
+			if intStringLen < 0 {
+				return ErrInvalidLengthTypes
+			}
+			postIndex := iNdEx + intStringLen
+			if postIndex < 0 {
+				return ErrInvalidLengthTypes
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			if err := m.UnrepaidSlash.Unmarshal(dAtA[iNdEx:postIndex]); err != nil {
+				return err
+			}
+			iNdEx = postIndex
 		case 5:
-			if wireType != 0 {
-				return fmt.Errorf("proto: wrong wireType = %d for field SlashedDeposit", wireType)
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field UnrepaidFiat", wireType)
 			}
-			m.SlashedDeposit = 0
+			var stringLen uint64
 			for shift := uint(0); ; shift += 7 {
 				if shift >= 64 {
 					return ErrIntOverflowTypes
@@ -408,103 +1467,27 @@ func (m *TrustDeposit) Unmarshal(dAtA []byte) error {
 				}
 				b := dAtA[iNdEx]
 				iNdEx++
-				m.SlashedDeposit |= uint64(b&0x7F) << shift
+				stringLen |= uint64(b&0x7F) << shift
 				if b < 0x80 {
 					break
 				}
 			}
+			intStringLen := int(stringLen)
+			if intStringLen < 0 {
+				return ErrInvalidLengthTypes
+			}
+			postIndex := iNdEx + intStringLen
+			if postIndex < 0 {
+				return ErrInvalidLengthTypes
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			if err := m.UnrepaidFiat.Unmarshal(dAtA[iNdEx:postIndex]); err != nil {
+				return err
+			}
+			iNdEx = postIndex
 		case 6:
-			if wireType != 0 {
-				return fmt.Errorf("proto: wrong wireType = %d for field RepaidDeposit", wireType)
-			}
-			m.RepaidDeposit = 0
-			for shift := uint(0); ; shift += 7 {
-				if shift >= 64 {
-					return ErrIntOverflowTypes
-				}
-				if iNdEx >= l {
-					return io.ErrUnexpectedEOF
-				}
-				b := dAtA[iNdEx]
-				iNdEx++
-				m.RepaidDeposit |= uint64(b&0x7F) << shift
-				if b < 0x80 {
-					break
-				}
-			}
-		case 7:
-			if wireType != 2 {
-				return fmt.Errorf("proto: wrong wireType = %d for field LastSlashed", wireType)
-			}
-			var msglen int
-			for shift := uint(0); ; shift += 7 {
-				if shift >= 64 {
-					return ErrIntOverflowTypes
-				}
-				if iNdEx >= l {
-					return io.ErrUnexpectedEOF
-				}
-				b := dAtA[iNdEx]
-				iNdEx++
-				msglen |= int(b&0x7F) << shift
-				if b < 0x80 {
-					break
-				}
-			}
-			if msglen < 0 {
-				return ErrInvalidLengthTypes
-			}
-			postIndex := iNdEx + msglen
-			if postIndex < 0 {
-				return ErrInvalidLengthTypes
-			}
-			if postIndex > l {
-				return io.ErrUnexpectedEOF
-			}
-			if m.LastSlashed == nil {
-				m.LastSlashed = new(time.Time)
-			}
-			if err := github_com_cosmos_gogoproto_types.StdTimeUnmarshal(m.LastSlashed, dAtA[iNdEx:postIndex]); err != nil {
-				return err
-			}
-			iNdEx = postIndex
-		case 8:
-			if wireType != 2 {
-				return fmt.Errorf("proto: wrong wireType = %d for field LastRepaid", wireType)
-			}
-			var msglen int
-			for shift := uint(0); ; shift += 7 {
-				if shift >= 64 {
-					return ErrIntOverflowTypes
-				}
-				if iNdEx >= l {
-					return io.ErrUnexpectedEOF
-				}
-				b := dAtA[iNdEx]
-				iNdEx++
-				msglen |= int(b&0x7F) << shift
-				if b < 0x80 {
-					break
-				}
-			}
-			if msglen < 0 {
-				return ErrInvalidLengthTypes
-			}
-			postIndex := iNdEx + msglen
-			if postIndex < 0 {
-				return ErrInvalidLengthTypes
-			}
-			if postIndex > l {
-				return io.ErrUnexpectedEOF
-			}
-			if m.LastRepaid == nil {
-				m.LastRepaid = new(time.Time)
-			}
-			if err := github_com_cosmos_gogoproto_types.StdTimeUnmarshal(m.LastRepaid, dAtA[iNdEx:postIndex]); err != nil {
-				return err
-			}
-			iNdEx = postIndex
-		case 9:
 			if wireType != 0 {
 				return fmt.Errorf("proto: wrong wireType = %d for field SlashCount", wireType)
 			}
@@ -518,12 +1501,566 @@ func (m *TrustDeposit) Unmarshal(dAtA []byte) error {
 				}
 				b := dAtA[iNdEx]
 				iNdEx++
-				m.SlashCount |= uint64(b&0x7F) << shift
+				m.SlashCount |= uint32(b&0x7F) << shift
 				if b < 0x80 {
 					break
 				}
 			}
+		case 7:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field Excluded", wireType)
+			}
+			var v int
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowTypes
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				v |= int(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			m.Excluded = bool(v != 0)
+		default:
+			iNdEx = preIndex
+			skippy, err := skipTypes(dAtA[iNdEx:])
+			if err != nil {
+				return err
+			}
+			if (skippy < 0) || (iNdEx+skippy) < 0 {
+				return ErrInvalidLengthTypes
+			}
+			if (iNdEx + skippy) > l {
+				return io.ErrUnexpectedEOF
+			}
+			iNdEx += skippy
+		}
+	}
+
+	if iNdEx > l {
+		return io.ErrUnexpectedEOF
+	}
+	return nil
+}
+func (m *Participation) Unmarshal(dAtA []byte) error {
+	l := len(dAtA)
+	iNdEx := 0
+	for iNdEx < l {
+		preIndex := iNdEx
+		var wire uint64
+		for shift := uint(0); ; shift += 7 {
+			if shift >= 64 {
+				return ErrIntOverflowTypes
+			}
+			if iNdEx >= l {
+				return io.ErrUnexpectedEOF
+			}
+			b := dAtA[iNdEx]
+			iNdEx++
+			wire |= uint64(b&0x7F) << shift
+			if b < 0x80 {
+				break
+			}
+		}
+		fieldNum := int32(wire >> 3)
+		wireType := int(wire & 0x7)
+		if wireType == 4 {
+			return fmt.Errorf("proto: Participation: wiretype end group for non-group")
+		}
+		if fieldNum <= 0 {
+			return fmt.Errorf("proto: Participation: illegal tag %d (wire type %d)", fieldNum, wire)
+		}
+		switch fieldNum {
+		case 1:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field VsId", wireType)
+			}
+			m.VsId = 0
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowTypes
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				m.VsId |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+		case 2:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field SchemaId", wireType)
+			}
+			m.SchemaId = 0
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowTypes
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				m.SchemaId |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+		case 3:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field Role", wireType)
+			}
+			m.Role = 0
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowTypes
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				m.Role |= AccreditationRole(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+		default:
+			iNdEx = preIndex
+			skippy, err := skipTypes(dAtA[iNdEx:])
+			if err != nil {
+				return err
+			}
+			if (skippy < 0) || (iNdEx+skippy) < 0 {
+				return ErrInvalidLengthTypes
+			}
+			if (iNdEx + skippy) > l {
+				return io.ErrUnexpectedEOF
+			}
+			iNdEx += skippy
+		}
+	}
+
+	if iNdEx > l {
+		return io.ErrUnexpectedEOF
+	}
+	return nil
+}
+func (m *ParticipationTrustDeposit) Unmarshal(dAtA []byte) error {
+	l := len(dAtA)
+	iNdEx := 0
+	for iNdEx < l {
+		preIndex := iNdEx
+		var wire uint64
+		for shift := uint(0); ; shift += 7 {
+			if shift >= 64 {
+				return ErrIntOverflowTypes
+			}
+			if iNdEx >= l {
+				return io.ErrUnexpectedEOF
+			}
+			b := dAtA[iNdEx]
+			iNdEx++
+			wire |= uint64(b&0x7F) << shift
+			if b < 0x80 {
+				break
+			}
+		}
+		fieldNum := int32(wire >> 3)
+		wireType := int(wire & 0x7)
+		if wireType == 4 {
+			return fmt.Errorf("proto: ParticipationTrustDeposit: wiretype end group for non-group")
+		}
+		if fieldNum <= 0 {
+			return fmt.Errorf("proto: ParticipationTrustDeposit: illegal tag %d (wire type %d)", fieldNum, wire)
+		}
+		switch fieldNum {
+		case 1:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field VsId", wireType)
+			}
+			m.VsId = 0
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowTypes
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				m.VsId |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+		case 2:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field SchemaId", wireType)
+			}
+			m.SchemaId = 0
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowTypes
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				m.SchemaId |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+		case 3:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field Role", wireType)
+			}
+			m.Role = 0
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowTypes
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				m.Role |= AccreditationRole(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+		case 4:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field Tu", wireType)
+			}
+			var stringLen uint64
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowTypes
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				stringLen |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			intStringLen := int(stringLen)
+			if intStringLen < 0 {
+				return ErrInvalidLengthTypes
+			}
+			postIndex := iNdEx + intStringLen
+			if postIndex < 0 {
+				return ErrInvalidLengthTypes
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			if err := m.Tu.Unmarshal(dAtA[iNdEx:postIndex]); err != nil {
+				return err
+			}
+			iNdEx = postIndex
+		case 5:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field FiatCost", wireType)
+			}
+			var stringLen uint64
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowTypes
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				stringLen |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			intStringLen := int(stringLen)
+			if intStringLen < 0 {
+				return ErrInvalidLengthTypes
+			}
+			postIndex := iNdEx + intStringLen
+			if postIndex < 0 {
+				return ErrInvalidLengthTypes
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			if err := m.FiatCost.Unmarshal(dAtA[iNdEx:postIndex]); err != nil {
+				return err
+			}
+			iNdEx = postIndex
+		case 6:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field UnrepaidSlash", wireType)
+			}
+			var stringLen uint64
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowTypes
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				stringLen |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			intStringLen := int(stringLen)
+			if intStringLen < 0 {
+				return ErrInvalidLengthTypes
+			}
+			postIndex := iNdEx + intStringLen
+			if postIndex < 0 {
+				return ErrInvalidLengthTypes
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			if err := m.UnrepaidSlash.Unmarshal(dAtA[iNdEx:postIndex]); err != nil {
+				return err
+			}
+			iNdEx = postIndex
+		case 7:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field UnrepaidFiat", wireType)
+			}
+			var stringLen uint64
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowTypes
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				stringLen |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			intStringLen := int(stringLen)
+			if intStringLen < 0 {
+				return ErrInvalidLengthTypes
+			}
+			postIndex := iNdEx + intStringLen
+			if postIndex < 0 {
+				return ErrInvalidLengthTypes
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			if err := m.UnrepaidFiat.Unmarshal(dAtA[iNdEx:postIndex]); err != nil {
+				return err
+			}
+			iNdEx = postIndex
+		case 8:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field SlashCount", wireType)
+			}
+			m.SlashCount = 0
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowTypes
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				m.SlashCount |= uint32(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+		case 9:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field Excluded", wireType)
+			}
+			var v int
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowTypes
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				v |= int(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			m.Excluded = bool(v != 0)
 		case 10:
+			if wireType == 0 {
+				var v uint64
+				for shift := uint(0); ; shift += 7 {
+					if shift >= 64 {
+						return ErrIntOverflowTypes
+					}
+					if iNdEx >= l {
+						return io.ErrUnexpectedEOF
+					}
+					b := dAtA[iNdEx]
+					iNdEx++
+					v |= uint64(b&0x7F) << shift
+					if b < 0x80 {
+						break
+					}
+				}
+				m.AccreditationIds = append(m.AccreditationIds, v)
+			} else if wireType == 2 {
+				var packedLen int
+				for shift := uint(0); ; shift += 7 {
+					if shift >= 64 {
+						return ErrIntOverflowTypes
+					}
+					if iNdEx >= l {
+						return io.ErrUnexpectedEOF
+					}
+					b := dAtA[iNdEx]
+					iNdEx++
+					packedLen |= int(b&0x7F) << shift
+					if b < 0x80 {
+						break
+					}
+				}
+				if packedLen < 0 {
+					return ErrInvalidLengthTypes
+				}
+				postIndex := iNdEx + packedLen
+				if postIndex < 0 {
+					return ErrInvalidLengthTypes
+				}
+				if postIndex > l {
+					return io.ErrUnexpectedEOF
+				}
+				var elementCount int
+				var count int
+				for _, integer := range dAtA[iNdEx:postIndex] {
+					if integer < 128 {
+						count++
+					}
+				}
+				elementCount = count
+				if elementCount != 0 && len(m.AccreditationIds) == 0 {
+					m.AccreditationIds = make([]uint64, 0, elementCount)
+				}
+				for iNdEx < postIndex {
+					var v uint64
+					for shift := uint(0); ; shift += 7 {
+						if shift >= 64 {
+							return ErrIntOverflowTypes
+						}
+						if iNdEx >= l {
+							return io.ErrUnexpectedEOF
+						}
+						b := dAtA[iNdEx]
+						iNdEx++
+						v |= uint64(b&0x7F) << shift
+						if b < 0x80 {
+							break
+						}
+					}
+					m.AccreditationIds = append(m.AccreditationIds, v)
+				}
+			} else {
+				return fmt.Errorf("proto: wrong wireType = %d for field AccreditationIds", wireType)
+			}
+		default:
+			iNdEx = preIndex
+			skippy, err := skipTypes(dAtA[iNdEx:])
+			if err != nil {
+				return err
+			}
+			if (skippy < 0) || (iNdEx+skippy) < 0 {
+				return ErrInvalidLengthTypes
+			}
+			if (iNdEx + skippy) > l {
+				return io.ErrUnexpectedEOF
+			}
+			iNdEx += skippy
+		}
+	}
+
+	if iNdEx > l {
+		return io.ErrUnexpectedEOF
+	}
+	return nil
+}
+func (m *EcosystemBar) Unmarshal(dAtA []byte) error {
+	l := len(dAtA)
+	iNdEx := 0
+	for iNdEx < l {
+		preIndex := iNdEx
+		var wire uint64
+		for shift := uint(0); ; shift += 7 {
+			if shift >= 64 {
+				return ErrIntOverflowTypes
+			}
+			if iNdEx >= l {
+				return io.ErrUnexpectedEOF
+			}
+			b := dAtA[iNdEx]
+			iNdEx++
+			wire |= uint64(b&0x7F) << shift
+			if b < 0x80 {
+				break
+			}
+		}
+		fieldNum := int32(wire >> 3)
+		wireType := int(wire & 0x7)
+		if wireType == 4 {
+			return fmt.Errorf("proto: EcosystemBar: wiretype end group for non-group")
+		}
+		if fieldNum <= 0 {
+			return fmt.Errorf("proto: EcosystemBar: illegal tag %d (wire type %d)", fieldNum, wire)
+		}
+		switch fieldNum {
+		case 1:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field EcosystemId", wireType)
+			}
+			m.EcosystemId = 0
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowTypes
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				m.EcosystemId |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+		case 2:
 			if wireType != 0 {
 				return fmt.Errorf("proto: wrong wireType = %d for field CorporationId", wireType)
 			}
@@ -542,11 +2079,11 @@ func (m *TrustDeposit) Unmarshal(dAtA []byte) error {
 					break
 				}
 			}
-		case 11:
-			if wireType != 0 {
-				return fmt.Errorf("proto: wrong wireType = %d for field Refunded", wireType)
+		case 3:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field Participations", wireType)
 			}
-			m.Refunded = 0
+			var msglen int
 			for shift := uint(0); ; shift += 7 {
 				if shift >= 64 {
 					return ErrIntOverflowTypes
@@ -556,11 +2093,634 @@ func (m *TrustDeposit) Unmarshal(dAtA []byte) error {
 				}
 				b := dAtA[iNdEx]
 				iNdEx++
-				m.Refunded |= uint64(b&0x7F) << shift
+				msglen |= int(b&0x7F) << shift
 				if b < 0x80 {
 					break
 				}
 			}
+			if msglen < 0 {
+				return ErrInvalidLengthTypes
+			}
+			postIndex := iNdEx + msglen
+			if postIndex < 0 {
+				return ErrInvalidLengthTypes
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			m.Participations = append(m.Participations, Participation{})
+			if err := m.Participations[len(m.Participations)-1].Unmarshal(dAtA[iNdEx:postIndex]); err != nil {
+				return err
+			}
+			iNdEx = postIndex
+		default:
+			iNdEx = preIndex
+			skippy, err := skipTypes(dAtA[iNdEx:])
+			if err != nil {
+				return err
+			}
+			if (skippy < 0) || (iNdEx+skippy) < 0 {
+				return ErrInvalidLengthTypes
+			}
+			if (iNdEx + skippy) > l {
+				return io.ErrUnexpectedEOF
+			}
+			iNdEx += skippy
+		}
+	}
+
+	if iNdEx > l {
+		return io.ErrUnexpectedEOF
+	}
+	return nil
+}
+func (m *TrustDepositState) Unmarshal(dAtA []byte) error {
+	l := len(dAtA)
+	iNdEx := 0
+	for iNdEx < l {
+		preIndex := iNdEx
+		var wire uint64
+		for shift := uint(0); ; shift += 7 {
+			if shift >= 64 {
+				return ErrIntOverflowTypes
+			}
+			if iNdEx >= l {
+				return io.ErrUnexpectedEOF
+			}
+			b := dAtA[iNdEx]
+			iNdEx++
+			wire |= uint64(b&0x7F) << shift
+			if b < 0x80 {
+				break
+			}
+		}
+		fieldNum := int32(wire >> 3)
+		wireType := int(wire & 0x7)
+		if wireType == 4 {
+			return fmt.Errorf("proto: TrustDepositState: wiretype end group for non-group")
+		}
+		if fieldNum <= 0 {
+			return fmt.Errorf("proto: TrustDepositState: illegal tag %d (wire type %d)", fieldNum, wire)
+		}
+		switch fieldNum {
+		case 1:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field Tu", wireType)
+			}
+			var byteLen int
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowTypes
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				byteLen |= int(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			if byteLen < 0 {
+				return ErrInvalidLengthTypes
+			}
+			postIndex := iNdEx + byteLen
+			if postIndex < 0 {
+				return ErrInvalidLengthTypes
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			m.Tu = append(m.Tu[:0], dAtA[iNdEx:postIndex]...)
+			if m.Tu == nil {
+				m.Tu = []byte{}
+			}
+			iNdEx = postIndex
+		case 2:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field FiatCost", wireType)
+			}
+			var byteLen int
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowTypes
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				byteLen |= int(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			if byteLen < 0 {
+				return ErrInvalidLengthTypes
+			}
+			postIndex := iNdEx + byteLen
+			if postIndex < 0 {
+				return ErrInvalidLengthTypes
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			m.FiatCost = append(m.FiatCost[:0], dAtA[iNdEx:postIndex]...)
+			if m.FiatCost == nil {
+				m.FiatCost = []byte{}
+			}
+			iNdEx = postIndex
+		case 3:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field UnrepaidSlash", wireType)
+			}
+			var byteLen int
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowTypes
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				byteLen |= int(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			if byteLen < 0 {
+				return ErrInvalidLengthTypes
+			}
+			postIndex := iNdEx + byteLen
+			if postIndex < 0 {
+				return ErrInvalidLengthTypes
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			m.UnrepaidSlash = append(m.UnrepaidSlash[:0], dAtA[iNdEx:postIndex]...)
+			if m.UnrepaidSlash == nil {
+				m.UnrepaidSlash = []byte{}
+			}
+			iNdEx = postIndex
+		case 4:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field UnrepaidFiat", wireType)
+			}
+			var byteLen int
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowTypes
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				byteLen |= int(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			if byteLen < 0 {
+				return ErrInvalidLengthTypes
+			}
+			postIndex := iNdEx + byteLen
+			if postIndex < 0 {
+				return ErrInvalidLengthTypes
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			m.UnrepaidFiat = append(m.UnrepaidFiat[:0], dAtA[iNdEx:postIndex]...)
+			if m.UnrepaidFiat == nil {
+				m.UnrepaidFiat = []byte{}
+			}
+			iNdEx = postIndex
+		case 5:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field SlashCount", wireType)
+			}
+			m.SlashCount = 0
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowTypes
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				m.SlashCount |= uint32(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+		case 6:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field Excluded", wireType)
+			}
+			var v int
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowTypes
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				v |= int(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			m.Excluded = bool(v != 0)
+		default:
+			iNdEx = preIndex
+			skippy, err := skipTypes(dAtA[iNdEx:])
+			if err != nil {
+				return err
+			}
+			if (skippy < 0) || (iNdEx+skippy) < 0 {
+				return ErrInvalidLengthTypes
+			}
+			if (iNdEx + skippy) > l {
+				return io.ErrUnexpectedEOF
+			}
+			iNdEx += skippy
+		}
+	}
+
+	if iNdEx > l {
+		return io.ErrUnexpectedEOF
+	}
+	return nil
+}
+func (m *ParticipationTrustDepositState) Unmarshal(dAtA []byte) error {
+	l := len(dAtA)
+	iNdEx := 0
+	for iNdEx < l {
+		preIndex := iNdEx
+		var wire uint64
+		for shift := uint(0); ; shift += 7 {
+			if shift >= 64 {
+				return ErrIntOverflowTypes
+			}
+			if iNdEx >= l {
+				return io.ErrUnexpectedEOF
+			}
+			b := dAtA[iNdEx]
+			iNdEx++
+			wire |= uint64(b&0x7F) << shift
+			if b < 0x80 {
+				break
+			}
+		}
+		fieldNum := int32(wire >> 3)
+		wireType := int(wire & 0x7)
+		if wireType == 4 {
+			return fmt.Errorf("proto: ParticipationTrustDepositState: wiretype end group for non-group")
+		}
+		if fieldNum <= 0 {
+			return fmt.Errorf("proto: ParticipationTrustDepositState: illegal tag %d (wire type %d)", fieldNum, wire)
+		}
+		switch fieldNum {
+		case 1:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field Tu", wireType)
+			}
+			var byteLen int
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowTypes
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				byteLen |= int(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			if byteLen < 0 {
+				return ErrInvalidLengthTypes
+			}
+			postIndex := iNdEx + byteLen
+			if postIndex < 0 {
+				return ErrInvalidLengthTypes
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			m.Tu = append(m.Tu[:0], dAtA[iNdEx:postIndex]...)
+			if m.Tu == nil {
+				m.Tu = []byte{}
+			}
+			iNdEx = postIndex
+		case 2:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field FiatCost", wireType)
+			}
+			var byteLen int
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowTypes
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				byteLen |= int(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			if byteLen < 0 {
+				return ErrInvalidLengthTypes
+			}
+			postIndex := iNdEx + byteLen
+			if postIndex < 0 {
+				return ErrInvalidLengthTypes
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			m.FiatCost = append(m.FiatCost[:0], dAtA[iNdEx:postIndex]...)
+			if m.FiatCost == nil {
+				m.FiatCost = []byte{}
+			}
+			iNdEx = postIndex
+		case 3:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field UnrepaidSlash", wireType)
+			}
+			var byteLen int
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowTypes
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				byteLen |= int(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			if byteLen < 0 {
+				return ErrInvalidLengthTypes
+			}
+			postIndex := iNdEx + byteLen
+			if postIndex < 0 {
+				return ErrInvalidLengthTypes
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			m.UnrepaidSlash = append(m.UnrepaidSlash[:0], dAtA[iNdEx:postIndex]...)
+			if m.UnrepaidSlash == nil {
+				m.UnrepaidSlash = []byte{}
+			}
+			iNdEx = postIndex
+		case 4:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field UnrepaidFiat", wireType)
+			}
+			var byteLen int
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowTypes
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				byteLen |= int(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			if byteLen < 0 {
+				return ErrInvalidLengthTypes
+			}
+			postIndex := iNdEx + byteLen
+			if postIndex < 0 {
+				return ErrInvalidLengthTypes
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			m.UnrepaidFiat = append(m.UnrepaidFiat[:0], dAtA[iNdEx:postIndex]...)
+			if m.UnrepaidFiat == nil {
+				m.UnrepaidFiat = []byte{}
+			}
+			iNdEx = postIndex
+		case 5:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field SlashCount", wireType)
+			}
+			m.SlashCount = 0
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowTypes
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				m.SlashCount |= uint32(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+		case 6:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field Excluded", wireType)
+			}
+			var v int
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowTypes
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				v |= int(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			m.Excluded = bool(v != 0)
+		case 7:
+			if wireType == 0 {
+				var v uint64
+				for shift := uint(0); ; shift += 7 {
+					if shift >= 64 {
+						return ErrIntOverflowTypes
+					}
+					if iNdEx >= l {
+						return io.ErrUnexpectedEOF
+					}
+					b := dAtA[iNdEx]
+					iNdEx++
+					v |= uint64(b&0x7F) << shift
+					if b < 0x80 {
+						break
+					}
+				}
+				m.AccreditationIds = append(m.AccreditationIds, v)
+			} else if wireType == 2 {
+				var packedLen int
+				for shift := uint(0); ; shift += 7 {
+					if shift >= 64 {
+						return ErrIntOverflowTypes
+					}
+					if iNdEx >= l {
+						return io.ErrUnexpectedEOF
+					}
+					b := dAtA[iNdEx]
+					iNdEx++
+					packedLen |= int(b&0x7F) << shift
+					if b < 0x80 {
+						break
+					}
+				}
+				if packedLen < 0 {
+					return ErrInvalidLengthTypes
+				}
+				postIndex := iNdEx + packedLen
+				if postIndex < 0 {
+					return ErrInvalidLengthTypes
+				}
+				if postIndex > l {
+					return io.ErrUnexpectedEOF
+				}
+				var elementCount int
+				var count int
+				for _, integer := range dAtA[iNdEx:postIndex] {
+					if integer < 128 {
+						count++
+					}
+				}
+				elementCount = count
+				if elementCount != 0 && len(m.AccreditationIds) == 0 {
+					m.AccreditationIds = make([]uint64, 0, elementCount)
+				}
+				for iNdEx < postIndex {
+					var v uint64
+					for shift := uint(0); ; shift += 7 {
+						if shift >= 64 {
+							return ErrIntOverflowTypes
+						}
+						if iNdEx >= l {
+							return io.ErrUnexpectedEOF
+						}
+						b := dAtA[iNdEx]
+						iNdEx++
+						v |= uint64(b&0x7F) << shift
+						if b < 0x80 {
+							break
+						}
+					}
+					m.AccreditationIds = append(m.AccreditationIds, v)
+				}
+			} else {
+				return fmt.Errorf("proto: wrong wireType = %d for field AccreditationIds", wireType)
+			}
+		default:
+			iNdEx = preIndex
+			skippy, err := skipTypes(dAtA[iNdEx:])
+			if err != nil {
+				return err
+			}
+			if (skippy < 0) || (iNdEx+skippy) < 0 {
+				return ErrInvalidLengthTypes
+			}
+			if (iNdEx + skippy) > l {
+				return io.ErrUnexpectedEOF
+			}
+			iNdEx += skippy
+		}
+	}
+
+	if iNdEx > l {
+		return io.ErrUnexpectedEOF
+	}
+	return nil
+}
+func (m *EcosystemBarState) Unmarshal(dAtA []byte) error {
+	l := len(dAtA)
+	iNdEx := 0
+	for iNdEx < l {
+		preIndex := iNdEx
+		var wire uint64
+		for shift := uint(0); ; shift += 7 {
+			if shift >= 64 {
+				return ErrIntOverflowTypes
+			}
+			if iNdEx >= l {
+				return io.ErrUnexpectedEOF
+			}
+			b := dAtA[iNdEx]
+			iNdEx++
+			wire |= uint64(b&0x7F) << shift
+			if b < 0x80 {
+				break
+			}
+		}
+		fieldNum := int32(wire >> 3)
+		wireType := int(wire & 0x7)
+		if wireType == 4 {
+			return fmt.Errorf("proto: EcosystemBarState: wiretype end group for non-group")
+		}
+		if fieldNum <= 0 {
+			return fmt.Errorf("proto: EcosystemBarState: illegal tag %d (wire type %d)", fieldNum, wire)
+		}
+		switch fieldNum {
+		case 1:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field Participations", wireType)
+			}
+			var byteLen int
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowTypes
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				byteLen |= int(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			if byteLen < 0 {
+				return ErrInvalidLengthTypes
+			}
+			postIndex := iNdEx + byteLen
+			if postIndex < 0 {
+				return ErrInvalidLengthTypes
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			m.Participations = append(m.Participations, make([]byte, postIndex-iNdEx))
+			copy(m.Participations[len(m.Participations)-1], dAtA[iNdEx:postIndex])
+			iNdEx = postIndex
 		default:
 			iNdEx = preIndex
 			skippy, err := skipTypes(dAtA[iNdEx:])

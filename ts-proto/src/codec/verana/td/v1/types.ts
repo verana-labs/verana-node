@@ -6,69 +6,194 @@
 
 /* eslint-disable */
 import * as _m0 from "protobufjs/minimal";
-import { Timestamp } from "../../../google/protobuf/timestamp";
 import Long = require("long");
 
 export const protobufPackage = "verana.td.v1";
 
-/** TrustDeposit represents a corporation's trust deposit */
+/**
+ * AccreditationRole is the role of a participation, the third component of its
+ * ParticipationTrustDeposit key.
+ */
+export enum AccreditationRole {
+  UNSPECIFIED = 0,
+  ISSUER = 1,
+  VERIFIER = 2,
+  ISSUER_GRANTOR = 3,
+  VERIFIER_GRANTOR = 4,
+  ECOSYSTEM = 5,
+  HOLDER = 6,
+  UNRECOGNIZED = -1,
+}
+
+export function accreditationRoleFromJSON(object: any): AccreditationRole {
+  switch (object) {
+    case 0:
+    case "UNSPECIFIED":
+      return AccreditationRole.UNSPECIFIED;
+    case 1:
+    case "ISSUER":
+      return AccreditationRole.ISSUER;
+    case 2:
+    case "VERIFIER":
+      return AccreditationRole.VERIFIER;
+    case 3:
+    case "ISSUER_GRANTOR":
+      return AccreditationRole.ISSUER_GRANTOR;
+    case 4:
+    case "VERIFIER_GRANTOR":
+      return AccreditationRole.VERIFIER_GRANTOR;
+    case 5:
+    case "ECOSYSTEM":
+      return AccreditationRole.ECOSYSTEM;
+    case 6:
+    case "HOLDER":
+      return AccreditationRole.HOLDER;
+    case -1:
+    case "UNRECOGNIZED":
+    default:
+      return AccreditationRole.UNRECOGNIZED;
+  }
+}
+
+export function accreditationRoleToJSON(object: AccreditationRole): string {
+  switch (object) {
+    case AccreditationRole.UNSPECIFIED:
+      return "UNSPECIFIED";
+    case AccreditationRole.ISSUER:
+      return "ISSUER";
+    case AccreditationRole.VERIFIER:
+      return "VERIFIER";
+    case AccreditationRole.ISSUER_GRANTOR:
+      return "ISSUER_GRANTOR";
+    case AccreditationRole.VERIFIER_GRANTOR:
+      return "VERIFIER_GRANTOR";
+    case AccreditationRole.ECOSYSTEM:
+      return "ECOSYSTEM";
+    case AccreditationRole.HOLDER:
+      return "HOLDER";
+    case AccreditationRole.UNRECOGNIZED:
+    default:
+      return "UNRECOGNIZED";
+  }
+}
+
+/** TrustDeposit is the trust unit ledger of a corporation. */
 export interface TrustDeposit {
-  /** Field 1 ("corporation", account string) and field 4 ("claimable") are */
-  share: string;
-  deposit: number;
-  slashedDeposit: number;
-  repaidDeposit: number;
-  lastSlashed: Date | undefined;
-  lastRepaid: Date | undefined;
-  slashCount: number;
-  /** corporation_id is the registered Corporation id that owns this trust deposit (primary key). */
   corporationId: number;
-  /** refunded is the amount eligible to be recycled/reclaimed (was "claimable"). */
-  refunded: number;
+  /** tu is the trust unit balance, less the network debt. */
+  tu: string;
+  /** fiat_cost is the mint-time cost basis of tu, in main fiat currency. */
+  fiatCost: string;
+  /** unrepaid_slash is the trust units of the open network debt. */
+  unrepaidSlash: string;
+  /** unrepaid_fiat is the cost basis of unrepaid_slash, what its repayment costs. */
+  unrepaidFiat: string;
+  slashCount: number;
+  excluded: boolean;
+}
+
+/** Participation is the key of a ParticipationTrustDeposit. */
+export interface Participation {
+  vsId: number;
+  schemaId: number;
+  role: AccreditationRole;
+}
+
+/**
+ * ParticipationTrustDeposit is the part of a corporation's trust deposit
+ * attributed to one participation; the corporation owns vs_id.
+ */
+export interface ParticipationTrustDeposit {
+  vsId: number;
+  schemaId: number;
+  role: AccreditationRole;
+  tu: string;
+  fiatCost: string;
+  /** unrepaid_slash is the trust units of the open ecosystem debt. */
+  unrepaidSlash: string;
+  unrepaidFiat: string;
+  slashCount: number;
+  excluded: boolean;
+  /** accreditation_ids are the current Accreditation entries of the participation. */
+  accreditationIds: number[];
+}
+
+/**
+ * EcosystemBar lists the barred participations of a corporation in an
+ * ecosystem. It exists only while the list is not empty.
+ */
+export interface EcosystemBar {
+  ecosystemId: number;
+  corporationId: number;
+  participations: Participation[];
+}
+
+/**
+ * TrustDepositState is the stored value of a TrustDeposit: the key is not
+ * repeated, ledger values are big-endian integers scaled by 10^18.
+ */
+export interface TrustDepositState {
+  tu: Uint8Array;
+  fiatCost: Uint8Array;
+  unrepaidSlash: Uint8Array;
+  unrepaidFiat: Uint8Array;
+  slashCount: number;
+  excluded: boolean;
+}
+
+/** ParticipationTrustDepositState is the stored value of a ParticipationTrustDeposit. */
+export interface ParticipationTrustDepositState {
+  tu: Uint8Array;
+  fiatCost: Uint8Array;
+  unrepaidSlash: Uint8Array;
+  unrepaidFiat: Uint8Array;
+  slashCount: number;
+  excluded: boolean;
+  accreditationIds: number[];
+}
+
+/**
+ * EcosystemBarState is the stored value of an EcosystemBar: the 17-byte keys of
+ * the barred participations.
+ */
+export interface EcosystemBarState {
+  participations: Uint8Array[];
 }
 
 function createBaseTrustDeposit(): TrustDeposit {
   return {
-    share: "",
-    deposit: 0,
-    slashedDeposit: 0,
-    repaidDeposit: 0,
-    lastSlashed: undefined,
-    lastRepaid: undefined,
-    slashCount: 0,
     corporationId: 0,
-    refunded: 0,
+    tu: "",
+    fiatCost: "",
+    unrepaidSlash: "",
+    unrepaidFiat: "",
+    slashCount: 0,
+    excluded: false,
   };
 }
 
 export const TrustDeposit = {
   encode(message: TrustDeposit, writer: _m0.Writer = _m0.Writer.create()): _m0.Writer {
-    if (message.share !== "") {
-      writer.uint32(18).string(message.share);
+    if (message.corporationId !== 0) {
+      writer.uint32(8).uint64(message.corporationId);
     }
-    if (message.deposit !== 0) {
-      writer.uint32(24).uint64(message.deposit);
+    if (message.tu !== "") {
+      writer.uint32(18).string(message.tu);
     }
-    if (message.slashedDeposit !== 0) {
-      writer.uint32(40).uint64(message.slashedDeposit);
+    if (message.fiatCost !== "") {
+      writer.uint32(26).string(message.fiatCost);
     }
-    if (message.repaidDeposit !== 0) {
-      writer.uint32(48).uint64(message.repaidDeposit);
+    if (message.unrepaidSlash !== "") {
+      writer.uint32(34).string(message.unrepaidSlash);
     }
-    if (message.lastSlashed !== undefined) {
-      Timestamp.encode(toTimestamp(message.lastSlashed), writer.uint32(58).fork()).ldelim();
-    }
-    if (message.lastRepaid !== undefined) {
-      Timestamp.encode(toTimestamp(message.lastRepaid), writer.uint32(66).fork()).ldelim();
+    if (message.unrepaidFiat !== "") {
+      writer.uint32(42).string(message.unrepaidFiat);
     }
     if (message.slashCount !== 0) {
-      writer.uint32(72).uint64(message.slashCount);
+      writer.uint32(48).uint32(message.slashCount);
     }
-    if (message.corporationId !== 0) {
-      writer.uint32(80).uint64(message.corporationId);
-    }
-    if (message.refunded !== 0) {
-      writer.uint32(88).uint64(message.refunded);
+    if (message.excluded !== false) {
+      writer.uint32(56).bool(message.excluded);
     }
     return writer;
   },
@@ -80,68 +205,54 @@ export const TrustDeposit = {
     while (reader.pos < end) {
       const tag = reader.uint32();
       switch (tag >>> 3) {
+        case 1:
+          if (tag !== 8) {
+            break;
+          }
+
+          message.corporationId = longToNumber(reader.uint64() as Long);
+          continue;
         case 2:
           if (tag !== 18) {
             break;
           }
 
-          message.share = reader.string();
+          message.tu = reader.string();
           continue;
         case 3:
-          if (tag !== 24) {
+          if (tag !== 26) {
             break;
           }
 
-          message.deposit = longToNumber(reader.uint64() as Long);
+          message.fiatCost = reader.string();
+          continue;
+        case 4:
+          if (tag !== 34) {
+            break;
+          }
+
+          message.unrepaidSlash = reader.string();
           continue;
         case 5:
-          if (tag !== 40) {
+          if (tag !== 42) {
             break;
           }
 
-          message.slashedDeposit = longToNumber(reader.uint64() as Long);
+          message.unrepaidFiat = reader.string();
           continue;
         case 6:
           if (tag !== 48) {
             break;
           }
 
-          message.repaidDeposit = longToNumber(reader.uint64() as Long);
+          message.slashCount = reader.uint32();
           continue;
         case 7:
-          if (tag !== 58) {
+          if (tag !== 56) {
             break;
           }
 
-          message.lastSlashed = fromTimestamp(Timestamp.decode(reader, reader.uint32()));
-          continue;
-        case 8:
-          if (tag !== 66) {
-            break;
-          }
-
-          message.lastRepaid = fromTimestamp(Timestamp.decode(reader, reader.uint32()));
-          continue;
-        case 9:
-          if (tag !== 72) {
-            break;
-          }
-
-          message.slashCount = longToNumber(reader.uint64() as Long);
-          continue;
-        case 10:
-          if (tag !== 80) {
-            break;
-          }
-
-          message.corporationId = longToNumber(reader.uint64() as Long);
-          continue;
-        case 11:
-          if (tag !== 88) {
-            break;
-          }
-
-          message.refunded = longToNumber(reader.uint64() as Long);
+          message.excluded = reader.bool();
           continue;
       }
       if ((tag & 7) === 4 || tag === 0) {
@@ -154,46 +265,38 @@ export const TrustDeposit = {
 
   fromJSON(object: any): TrustDeposit {
     return {
-      share: isSet(object.share) ? globalThis.String(object.share) : "",
-      deposit: isSet(object.deposit) ? globalThis.Number(object.deposit) : 0,
-      slashedDeposit: isSet(object.slashedDeposit) ? globalThis.Number(object.slashedDeposit) : 0,
-      repaidDeposit: isSet(object.repaidDeposit) ? globalThis.Number(object.repaidDeposit) : 0,
-      lastSlashed: isSet(object.lastSlashed) ? fromJsonTimestamp(object.lastSlashed) : undefined,
-      lastRepaid: isSet(object.lastRepaid) ? fromJsonTimestamp(object.lastRepaid) : undefined,
-      slashCount: isSet(object.slashCount) ? globalThis.Number(object.slashCount) : 0,
       corporationId: isSet(object.corporationId) ? globalThis.Number(object.corporationId) : 0,
-      refunded: isSet(object.refunded) ? globalThis.Number(object.refunded) : 0,
+      tu: isSet(object.tu) ? globalThis.String(object.tu) : "",
+      fiatCost: isSet(object.fiatCost) ? globalThis.String(object.fiatCost) : "",
+      unrepaidSlash: isSet(object.unrepaidSlash) ? globalThis.String(object.unrepaidSlash) : "",
+      unrepaidFiat: isSet(object.unrepaidFiat) ? globalThis.String(object.unrepaidFiat) : "",
+      slashCount: isSet(object.slashCount) ? globalThis.Number(object.slashCount) : 0,
+      excluded: isSet(object.excluded) ? globalThis.Boolean(object.excluded) : false,
     };
   },
 
   toJSON(message: TrustDeposit): unknown {
     const obj: any = {};
-    if (message.share !== "") {
-      obj.share = message.share;
+    if (message.corporationId !== 0) {
+      obj.corporationId = Math.round(message.corporationId);
     }
-    if (message.deposit !== 0) {
-      obj.deposit = Math.round(message.deposit);
+    if (message.tu !== "") {
+      obj.tu = message.tu;
     }
-    if (message.slashedDeposit !== 0) {
-      obj.slashedDeposit = Math.round(message.slashedDeposit);
+    if (message.fiatCost !== "") {
+      obj.fiatCost = message.fiatCost;
     }
-    if (message.repaidDeposit !== 0) {
-      obj.repaidDeposit = Math.round(message.repaidDeposit);
+    if (message.unrepaidSlash !== "") {
+      obj.unrepaidSlash = message.unrepaidSlash;
     }
-    if (message.lastSlashed !== undefined) {
-      obj.lastSlashed = message.lastSlashed.toISOString();
-    }
-    if (message.lastRepaid !== undefined) {
-      obj.lastRepaid = message.lastRepaid.toISOString();
+    if (message.unrepaidFiat !== "") {
+      obj.unrepaidFiat = message.unrepaidFiat;
     }
     if (message.slashCount !== 0) {
       obj.slashCount = Math.round(message.slashCount);
     }
-    if (message.corporationId !== 0) {
-      obj.corporationId = Math.round(message.corporationId);
-    }
-    if (message.refunded !== 0) {
-      obj.refunded = Math.round(message.refunded);
+    if (message.excluded !== false) {
+      obj.excluded = message.excluded;
     }
     return obj;
   },
@@ -203,18 +306,815 @@ export const TrustDeposit = {
   },
   fromPartial<I extends Exact<DeepPartial<TrustDeposit>, I>>(object: I): TrustDeposit {
     const message = createBaseTrustDeposit();
-    message.share = object.share ?? "";
-    message.deposit = object.deposit ?? 0;
-    message.slashedDeposit = object.slashedDeposit ?? 0;
-    message.repaidDeposit = object.repaidDeposit ?? 0;
-    message.lastSlashed = object.lastSlashed ?? undefined;
-    message.lastRepaid = object.lastRepaid ?? undefined;
-    message.slashCount = object.slashCount ?? 0;
     message.corporationId = object.corporationId ?? 0;
-    message.refunded = object.refunded ?? 0;
+    message.tu = object.tu ?? "";
+    message.fiatCost = object.fiatCost ?? "";
+    message.unrepaidSlash = object.unrepaidSlash ?? "";
+    message.unrepaidFiat = object.unrepaidFiat ?? "";
+    message.slashCount = object.slashCount ?? 0;
+    message.excluded = object.excluded ?? false;
     return message;
   },
 };
+
+function createBaseParticipation(): Participation {
+  return { vsId: 0, schemaId: 0, role: 0 };
+}
+
+export const Participation = {
+  encode(message: Participation, writer: _m0.Writer = _m0.Writer.create()): _m0.Writer {
+    if (message.vsId !== 0) {
+      writer.uint32(8).uint64(message.vsId);
+    }
+    if (message.schemaId !== 0) {
+      writer.uint32(16).uint64(message.schemaId);
+    }
+    if (message.role !== 0) {
+      writer.uint32(24).int32(message.role);
+    }
+    return writer;
+  },
+
+  decode(input: _m0.Reader | Uint8Array, length?: number): Participation {
+    const reader = input instanceof _m0.Reader ? input : _m0.Reader.create(input);
+    let end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseParticipation();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1:
+          if (tag !== 8) {
+            break;
+          }
+
+          message.vsId = longToNumber(reader.uint64() as Long);
+          continue;
+        case 2:
+          if (tag !== 16) {
+            break;
+          }
+
+          message.schemaId = longToNumber(reader.uint64() as Long);
+          continue;
+        case 3:
+          if (tag !== 24) {
+            break;
+          }
+
+          message.role = reader.int32() as any;
+          continue;
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skipType(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): Participation {
+    return {
+      vsId: isSet(object.vsId) ? globalThis.Number(object.vsId) : 0,
+      schemaId: isSet(object.schemaId) ? globalThis.Number(object.schemaId) : 0,
+      role: isSet(object.role) ? accreditationRoleFromJSON(object.role) : 0,
+    };
+  },
+
+  toJSON(message: Participation): unknown {
+    const obj: any = {};
+    if (message.vsId !== 0) {
+      obj.vsId = Math.round(message.vsId);
+    }
+    if (message.schemaId !== 0) {
+      obj.schemaId = Math.round(message.schemaId);
+    }
+    if (message.role !== 0) {
+      obj.role = accreditationRoleToJSON(message.role);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<Participation>, I>>(base?: I): Participation {
+    return Participation.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<Participation>, I>>(object: I): Participation {
+    const message = createBaseParticipation();
+    message.vsId = object.vsId ?? 0;
+    message.schemaId = object.schemaId ?? 0;
+    message.role = object.role ?? 0;
+    return message;
+  },
+};
+
+function createBaseParticipationTrustDeposit(): ParticipationTrustDeposit {
+  return {
+    vsId: 0,
+    schemaId: 0,
+    role: 0,
+    tu: "",
+    fiatCost: "",
+    unrepaidSlash: "",
+    unrepaidFiat: "",
+    slashCount: 0,
+    excluded: false,
+    accreditationIds: [],
+  };
+}
+
+export const ParticipationTrustDeposit = {
+  encode(message: ParticipationTrustDeposit, writer: _m0.Writer = _m0.Writer.create()): _m0.Writer {
+    if (message.vsId !== 0) {
+      writer.uint32(8).uint64(message.vsId);
+    }
+    if (message.schemaId !== 0) {
+      writer.uint32(16).uint64(message.schemaId);
+    }
+    if (message.role !== 0) {
+      writer.uint32(24).int32(message.role);
+    }
+    if (message.tu !== "") {
+      writer.uint32(34).string(message.tu);
+    }
+    if (message.fiatCost !== "") {
+      writer.uint32(42).string(message.fiatCost);
+    }
+    if (message.unrepaidSlash !== "") {
+      writer.uint32(50).string(message.unrepaidSlash);
+    }
+    if (message.unrepaidFiat !== "") {
+      writer.uint32(58).string(message.unrepaidFiat);
+    }
+    if (message.slashCount !== 0) {
+      writer.uint32(64).uint32(message.slashCount);
+    }
+    if (message.excluded !== false) {
+      writer.uint32(72).bool(message.excluded);
+    }
+    writer.uint32(82).fork();
+    for (const v of message.accreditationIds) {
+      writer.uint64(v);
+    }
+    writer.ldelim();
+    return writer;
+  },
+
+  decode(input: _m0.Reader | Uint8Array, length?: number): ParticipationTrustDeposit {
+    const reader = input instanceof _m0.Reader ? input : _m0.Reader.create(input);
+    let end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseParticipationTrustDeposit();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1:
+          if (tag !== 8) {
+            break;
+          }
+
+          message.vsId = longToNumber(reader.uint64() as Long);
+          continue;
+        case 2:
+          if (tag !== 16) {
+            break;
+          }
+
+          message.schemaId = longToNumber(reader.uint64() as Long);
+          continue;
+        case 3:
+          if (tag !== 24) {
+            break;
+          }
+
+          message.role = reader.int32() as any;
+          continue;
+        case 4:
+          if (tag !== 34) {
+            break;
+          }
+
+          message.tu = reader.string();
+          continue;
+        case 5:
+          if (tag !== 42) {
+            break;
+          }
+
+          message.fiatCost = reader.string();
+          continue;
+        case 6:
+          if (tag !== 50) {
+            break;
+          }
+
+          message.unrepaidSlash = reader.string();
+          continue;
+        case 7:
+          if (tag !== 58) {
+            break;
+          }
+
+          message.unrepaidFiat = reader.string();
+          continue;
+        case 8:
+          if (tag !== 64) {
+            break;
+          }
+
+          message.slashCount = reader.uint32();
+          continue;
+        case 9:
+          if (tag !== 72) {
+            break;
+          }
+
+          message.excluded = reader.bool();
+          continue;
+        case 10:
+          if (tag === 80) {
+            message.accreditationIds.push(longToNumber(reader.uint64() as Long));
+
+            continue;
+          }
+
+          if (tag === 82) {
+            const end2 = reader.uint32() + reader.pos;
+            while (reader.pos < end2) {
+              message.accreditationIds.push(longToNumber(reader.uint64() as Long));
+            }
+
+            continue;
+          }
+
+          break;
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skipType(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): ParticipationTrustDeposit {
+    return {
+      vsId: isSet(object.vsId) ? globalThis.Number(object.vsId) : 0,
+      schemaId: isSet(object.schemaId) ? globalThis.Number(object.schemaId) : 0,
+      role: isSet(object.role) ? accreditationRoleFromJSON(object.role) : 0,
+      tu: isSet(object.tu) ? globalThis.String(object.tu) : "",
+      fiatCost: isSet(object.fiatCost) ? globalThis.String(object.fiatCost) : "",
+      unrepaidSlash: isSet(object.unrepaidSlash) ? globalThis.String(object.unrepaidSlash) : "",
+      unrepaidFiat: isSet(object.unrepaidFiat) ? globalThis.String(object.unrepaidFiat) : "",
+      slashCount: isSet(object.slashCount) ? globalThis.Number(object.slashCount) : 0,
+      excluded: isSet(object.excluded) ? globalThis.Boolean(object.excluded) : false,
+      accreditationIds: globalThis.Array.isArray(object?.accreditationIds)
+        ? object.accreditationIds.map((e: any) => globalThis.Number(e))
+        : [],
+    };
+  },
+
+  toJSON(message: ParticipationTrustDeposit): unknown {
+    const obj: any = {};
+    if (message.vsId !== 0) {
+      obj.vsId = Math.round(message.vsId);
+    }
+    if (message.schemaId !== 0) {
+      obj.schemaId = Math.round(message.schemaId);
+    }
+    if (message.role !== 0) {
+      obj.role = accreditationRoleToJSON(message.role);
+    }
+    if (message.tu !== "") {
+      obj.tu = message.tu;
+    }
+    if (message.fiatCost !== "") {
+      obj.fiatCost = message.fiatCost;
+    }
+    if (message.unrepaidSlash !== "") {
+      obj.unrepaidSlash = message.unrepaidSlash;
+    }
+    if (message.unrepaidFiat !== "") {
+      obj.unrepaidFiat = message.unrepaidFiat;
+    }
+    if (message.slashCount !== 0) {
+      obj.slashCount = Math.round(message.slashCount);
+    }
+    if (message.excluded !== false) {
+      obj.excluded = message.excluded;
+    }
+    if (message.accreditationIds?.length) {
+      obj.accreditationIds = message.accreditationIds.map((e) => Math.round(e));
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<ParticipationTrustDeposit>, I>>(base?: I): ParticipationTrustDeposit {
+    return ParticipationTrustDeposit.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<ParticipationTrustDeposit>, I>>(object: I): ParticipationTrustDeposit {
+    const message = createBaseParticipationTrustDeposit();
+    message.vsId = object.vsId ?? 0;
+    message.schemaId = object.schemaId ?? 0;
+    message.role = object.role ?? 0;
+    message.tu = object.tu ?? "";
+    message.fiatCost = object.fiatCost ?? "";
+    message.unrepaidSlash = object.unrepaidSlash ?? "";
+    message.unrepaidFiat = object.unrepaidFiat ?? "";
+    message.slashCount = object.slashCount ?? 0;
+    message.excluded = object.excluded ?? false;
+    message.accreditationIds = object.accreditationIds?.map((e) => e) || [];
+    return message;
+  },
+};
+
+function createBaseEcosystemBar(): EcosystemBar {
+  return { ecosystemId: 0, corporationId: 0, participations: [] };
+}
+
+export const EcosystemBar = {
+  encode(message: EcosystemBar, writer: _m0.Writer = _m0.Writer.create()): _m0.Writer {
+    if (message.ecosystemId !== 0) {
+      writer.uint32(8).uint64(message.ecosystemId);
+    }
+    if (message.corporationId !== 0) {
+      writer.uint32(16).uint64(message.corporationId);
+    }
+    for (const v of message.participations) {
+      Participation.encode(v!, writer.uint32(26).fork()).ldelim();
+    }
+    return writer;
+  },
+
+  decode(input: _m0.Reader | Uint8Array, length?: number): EcosystemBar {
+    const reader = input instanceof _m0.Reader ? input : _m0.Reader.create(input);
+    let end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseEcosystemBar();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1:
+          if (tag !== 8) {
+            break;
+          }
+
+          message.ecosystemId = longToNumber(reader.uint64() as Long);
+          continue;
+        case 2:
+          if (tag !== 16) {
+            break;
+          }
+
+          message.corporationId = longToNumber(reader.uint64() as Long);
+          continue;
+        case 3:
+          if (tag !== 26) {
+            break;
+          }
+
+          message.participations.push(Participation.decode(reader, reader.uint32()));
+          continue;
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skipType(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): EcosystemBar {
+    return {
+      ecosystemId: isSet(object.ecosystemId) ? globalThis.Number(object.ecosystemId) : 0,
+      corporationId: isSet(object.corporationId) ? globalThis.Number(object.corporationId) : 0,
+      participations: globalThis.Array.isArray(object?.participations)
+        ? object.participations.map((e: any) => Participation.fromJSON(e))
+        : [],
+    };
+  },
+
+  toJSON(message: EcosystemBar): unknown {
+    const obj: any = {};
+    if (message.ecosystemId !== 0) {
+      obj.ecosystemId = Math.round(message.ecosystemId);
+    }
+    if (message.corporationId !== 0) {
+      obj.corporationId = Math.round(message.corporationId);
+    }
+    if (message.participations?.length) {
+      obj.participations = message.participations.map((e) => Participation.toJSON(e));
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<EcosystemBar>, I>>(base?: I): EcosystemBar {
+    return EcosystemBar.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<EcosystemBar>, I>>(object: I): EcosystemBar {
+    const message = createBaseEcosystemBar();
+    message.ecosystemId = object.ecosystemId ?? 0;
+    message.corporationId = object.corporationId ?? 0;
+    message.participations = object.participations?.map((e) => Participation.fromPartial(e)) || [];
+    return message;
+  },
+};
+
+function createBaseTrustDepositState(): TrustDepositState {
+  return {
+    tu: new Uint8Array(0),
+    fiatCost: new Uint8Array(0),
+    unrepaidSlash: new Uint8Array(0),
+    unrepaidFiat: new Uint8Array(0),
+    slashCount: 0,
+    excluded: false,
+  };
+}
+
+export const TrustDepositState = {
+  encode(message: TrustDepositState, writer: _m0.Writer = _m0.Writer.create()): _m0.Writer {
+    if (message.tu.length !== 0) {
+      writer.uint32(10).bytes(message.tu);
+    }
+    if (message.fiatCost.length !== 0) {
+      writer.uint32(18).bytes(message.fiatCost);
+    }
+    if (message.unrepaidSlash.length !== 0) {
+      writer.uint32(26).bytes(message.unrepaidSlash);
+    }
+    if (message.unrepaidFiat.length !== 0) {
+      writer.uint32(34).bytes(message.unrepaidFiat);
+    }
+    if (message.slashCount !== 0) {
+      writer.uint32(40).uint32(message.slashCount);
+    }
+    if (message.excluded !== false) {
+      writer.uint32(48).bool(message.excluded);
+    }
+    return writer;
+  },
+
+  decode(input: _m0.Reader | Uint8Array, length?: number): TrustDepositState {
+    const reader = input instanceof _m0.Reader ? input : _m0.Reader.create(input);
+    let end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseTrustDepositState();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1:
+          if (tag !== 10) {
+            break;
+          }
+
+          message.tu = reader.bytes();
+          continue;
+        case 2:
+          if (tag !== 18) {
+            break;
+          }
+
+          message.fiatCost = reader.bytes();
+          continue;
+        case 3:
+          if (tag !== 26) {
+            break;
+          }
+
+          message.unrepaidSlash = reader.bytes();
+          continue;
+        case 4:
+          if (tag !== 34) {
+            break;
+          }
+
+          message.unrepaidFiat = reader.bytes();
+          continue;
+        case 5:
+          if (tag !== 40) {
+            break;
+          }
+
+          message.slashCount = reader.uint32();
+          continue;
+        case 6:
+          if (tag !== 48) {
+            break;
+          }
+
+          message.excluded = reader.bool();
+          continue;
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skipType(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): TrustDepositState {
+    return {
+      tu: isSet(object.tu) ? bytesFromBase64(object.tu) : new Uint8Array(0),
+      fiatCost: isSet(object.fiatCost) ? bytesFromBase64(object.fiatCost) : new Uint8Array(0),
+      unrepaidSlash: isSet(object.unrepaidSlash) ? bytesFromBase64(object.unrepaidSlash) : new Uint8Array(0),
+      unrepaidFiat: isSet(object.unrepaidFiat) ? bytesFromBase64(object.unrepaidFiat) : new Uint8Array(0),
+      slashCount: isSet(object.slashCount) ? globalThis.Number(object.slashCount) : 0,
+      excluded: isSet(object.excluded) ? globalThis.Boolean(object.excluded) : false,
+    };
+  },
+
+  toJSON(message: TrustDepositState): unknown {
+    const obj: any = {};
+    if (message.tu.length !== 0) {
+      obj.tu = base64FromBytes(message.tu);
+    }
+    if (message.fiatCost.length !== 0) {
+      obj.fiatCost = base64FromBytes(message.fiatCost);
+    }
+    if (message.unrepaidSlash.length !== 0) {
+      obj.unrepaidSlash = base64FromBytes(message.unrepaidSlash);
+    }
+    if (message.unrepaidFiat.length !== 0) {
+      obj.unrepaidFiat = base64FromBytes(message.unrepaidFiat);
+    }
+    if (message.slashCount !== 0) {
+      obj.slashCount = Math.round(message.slashCount);
+    }
+    if (message.excluded !== false) {
+      obj.excluded = message.excluded;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<TrustDepositState>, I>>(base?: I): TrustDepositState {
+    return TrustDepositState.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<TrustDepositState>, I>>(object: I): TrustDepositState {
+    const message = createBaseTrustDepositState();
+    message.tu = object.tu ?? new Uint8Array(0);
+    message.fiatCost = object.fiatCost ?? new Uint8Array(0);
+    message.unrepaidSlash = object.unrepaidSlash ?? new Uint8Array(0);
+    message.unrepaidFiat = object.unrepaidFiat ?? new Uint8Array(0);
+    message.slashCount = object.slashCount ?? 0;
+    message.excluded = object.excluded ?? false;
+    return message;
+  },
+};
+
+function createBaseParticipationTrustDepositState(): ParticipationTrustDepositState {
+  return {
+    tu: new Uint8Array(0),
+    fiatCost: new Uint8Array(0),
+    unrepaidSlash: new Uint8Array(0),
+    unrepaidFiat: new Uint8Array(0),
+    slashCount: 0,
+    excluded: false,
+    accreditationIds: [],
+  };
+}
+
+export const ParticipationTrustDepositState = {
+  encode(message: ParticipationTrustDepositState, writer: _m0.Writer = _m0.Writer.create()): _m0.Writer {
+    if (message.tu.length !== 0) {
+      writer.uint32(10).bytes(message.tu);
+    }
+    if (message.fiatCost.length !== 0) {
+      writer.uint32(18).bytes(message.fiatCost);
+    }
+    if (message.unrepaidSlash.length !== 0) {
+      writer.uint32(26).bytes(message.unrepaidSlash);
+    }
+    if (message.unrepaidFiat.length !== 0) {
+      writer.uint32(34).bytes(message.unrepaidFiat);
+    }
+    if (message.slashCount !== 0) {
+      writer.uint32(40).uint32(message.slashCount);
+    }
+    if (message.excluded !== false) {
+      writer.uint32(48).bool(message.excluded);
+    }
+    writer.uint32(58).fork();
+    for (const v of message.accreditationIds) {
+      writer.uint64(v);
+    }
+    writer.ldelim();
+    return writer;
+  },
+
+  decode(input: _m0.Reader | Uint8Array, length?: number): ParticipationTrustDepositState {
+    const reader = input instanceof _m0.Reader ? input : _m0.Reader.create(input);
+    let end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseParticipationTrustDepositState();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1:
+          if (tag !== 10) {
+            break;
+          }
+
+          message.tu = reader.bytes();
+          continue;
+        case 2:
+          if (tag !== 18) {
+            break;
+          }
+
+          message.fiatCost = reader.bytes();
+          continue;
+        case 3:
+          if (tag !== 26) {
+            break;
+          }
+
+          message.unrepaidSlash = reader.bytes();
+          continue;
+        case 4:
+          if (tag !== 34) {
+            break;
+          }
+
+          message.unrepaidFiat = reader.bytes();
+          continue;
+        case 5:
+          if (tag !== 40) {
+            break;
+          }
+
+          message.slashCount = reader.uint32();
+          continue;
+        case 6:
+          if (tag !== 48) {
+            break;
+          }
+
+          message.excluded = reader.bool();
+          continue;
+        case 7:
+          if (tag === 56) {
+            message.accreditationIds.push(longToNumber(reader.uint64() as Long));
+
+            continue;
+          }
+
+          if (tag === 58) {
+            const end2 = reader.uint32() + reader.pos;
+            while (reader.pos < end2) {
+              message.accreditationIds.push(longToNumber(reader.uint64() as Long));
+            }
+
+            continue;
+          }
+
+          break;
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skipType(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): ParticipationTrustDepositState {
+    return {
+      tu: isSet(object.tu) ? bytesFromBase64(object.tu) : new Uint8Array(0),
+      fiatCost: isSet(object.fiatCost) ? bytesFromBase64(object.fiatCost) : new Uint8Array(0),
+      unrepaidSlash: isSet(object.unrepaidSlash) ? bytesFromBase64(object.unrepaidSlash) : new Uint8Array(0),
+      unrepaidFiat: isSet(object.unrepaidFiat) ? bytesFromBase64(object.unrepaidFiat) : new Uint8Array(0),
+      slashCount: isSet(object.slashCount) ? globalThis.Number(object.slashCount) : 0,
+      excluded: isSet(object.excluded) ? globalThis.Boolean(object.excluded) : false,
+      accreditationIds: globalThis.Array.isArray(object?.accreditationIds)
+        ? object.accreditationIds.map((e: any) => globalThis.Number(e))
+        : [],
+    };
+  },
+
+  toJSON(message: ParticipationTrustDepositState): unknown {
+    const obj: any = {};
+    if (message.tu.length !== 0) {
+      obj.tu = base64FromBytes(message.tu);
+    }
+    if (message.fiatCost.length !== 0) {
+      obj.fiatCost = base64FromBytes(message.fiatCost);
+    }
+    if (message.unrepaidSlash.length !== 0) {
+      obj.unrepaidSlash = base64FromBytes(message.unrepaidSlash);
+    }
+    if (message.unrepaidFiat.length !== 0) {
+      obj.unrepaidFiat = base64FromBytes(message.unrepaidFiat);
+    }
+    if (message.slashCount !== 0) {
+      obj.slashCount = Math.round(message.slashCount);
+    }
+    if (message.excluded !== false) {
+      obj.excluded = message.excluded;
+    }
+    if (message.accreditationIds?.length) {
+      obj.accreditationIds = message.accreditationIds.map((e) => Math.round(e));
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<ParticipationTrustDepositState>, I>>(base?: I): ParticipationTrustDepositState {
+    return ParticipationTrustDepositState.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<ParticipationTrustDepositState>, I>>(
+    object: I,
+  ): ParticipationTrustDepositState {
+    const message = createBaseParticipationTrustDepositState();
+    message.tu = object.tu ?? new Uint8Array(0);
+    message.fiatCost = object.fiatCost ?? new Uint8Array(0);
+    message.unrepaidSlash = object.unrepaidSlash ?? new Uint8Array(0);
+    message.unrepaidFiat = object.unrepaidFiat ?? new Uint8Array(0);
+    message.slashCount = object.slashCount ?? 0;
+    message.excluded = object.excluded ?? false;
+    message.accreditationIds = object.accreditationIds?.map((e) => e) || [];
+    return message;
+  },
+};
+
+function createBaseEcosystemBarState(): EcosystemBarState {
+  return { participations: [] };
+}
+
+export const EcosystemBarState = {
+  encode(message: EcosystemBarState, writer: _m0.Writer = _m0.Writer.create()): _m0.Writer {
+    for (const v of message.participations) {
+      writer.uint32(10).bytes(v!);
+    }
+    return writer;
+  },
+
+  decode(input: _m0.Reader | Uint8Array, length?: number): EcosystemBarState {
+    const reader = input instanceof _m0.Reader ? input : _m0.Reader.create(input);
+    let end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseEcosystemBarState();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1:
+          if (tag !== 10) {
+            break;
+          }
+
+          message.participations.push(reader.bytes());
+          continue;
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skipType(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): EcosystemBarState {
+    return {
+      participations: globalThis.Array.isArray(object?.participations)
+        ? object.participations.map((e: any) => bytesFromBase64(e))
+        : [],
+    };
+  },
+
+  toJSON(message: EcosystemBarState): unknown {
+    const obj: any = {};
+    if (message.participations?.length) {
+      obj.participations = message.participations.map((e) => base64FromBytes(e));
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<EcosystemBarState>, I>>(base?: I): EcosystemBarState {
+    return EcosystemBarState.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<EcosystemBarState>, I>>(object: I): EcosystemBarState {
+    const message = createBaseEcosystemBarState();
+    message.participations = object.participations?.map((e) => e) || [];
+    return message;
+  },
+};
+
+function bytesFromBase64(b64: string): Uint8Array {
+  if ((globalThis as any).Buffer) {
+    return Uint8Array.from(globalThis.Buffer.from(b64, "base64"));
+  } else {
+    const bin = globalThis.atob(b64);
+    const arr = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; ++i) {
+      arr[i] = bin.charCodeAt(i);
+    }
+    return arr;
+  }
+}
+
+function base64FromBytes(arr: Uint8Array): string {
+  if ((globalThis as any).Buffer) {
+    return globalThis.Buffer.from(arr).toString("base64");
+  } else {
+    const bin: string[] = [];
+    arr.forEach((byte) => {
+      bin.push(globalThis.String.fromCharCode(byte));
+    });
+    return globalThis.btoa(bin.join(""));
+  }
+}
 
 type Builtin = Date | Function | Uint8Array | string | number | boolean | undefined;
 
@@ -227,28 +1127,6 @@ export type DeepPartial<T> = T extends Builtin ? T
 type KeysOfUnion<T> = T extends T ? keyof T : never;
 export type Exact<P, I extends P> = P extends Builtin ? P
   : P & { [K in keyof P]: Exact<P[K], I[K]> } & { [K in Exclude<keyof I, KeysOfUnion<P>>]: never };
-
-function toTimestamp(date: Date): Timestamp {
-  const seconds = Math.trunc(date.getTime() / 1_000);
-  const nanos = (date.getTime() % 1_000) * 1_000_000;
-  return { seconds, nanos };
-}
-
-function fromTimestamp(t: Timestamp): Date {
-  let millis = (t.seconds || 0) * 1_000;
-  millis += (t.nanos || 0) / 1_000_000;
-  return new globalThis.Date(millis);
-}
-
-function fromJsonTimestamp(o: any): Date {
-  if (o instanceof globalThis.Date) {
-    return o;
-  } else if (typeof o === "string") {
-    return new globalThis.Date(o);
-  } else {
-    return fromTimestamp(Timestamp.fromJSON(o));
-  }
-}
 
 function longToNumber(long: Long): number {
   if (long.gt(globalThis.Number.MAX_SAFE_INTEGER)) {

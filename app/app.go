@@ -306,6 +306,8 @@ func New(
 	app.DsKeeper.SetTrustDepositKeeper(app.TrustdepositKeeper)
 	// MOD-VS prices the registration deposit in main_fiat_currency.
 	app.VsKeeper.SetTrustDepositKeeper(app.TrustdepositKeeper)
+	// MOD-TD reads the ecosystem of a participation's schema from MOD-CS (BAR-CHECK-2).
+	app.TrustdepositKeeper.SetCredentialSchemaKeeper(app.CredentialschemaKeeper)
 
 	// add to default baseapp options
 	// enable optimistic execution

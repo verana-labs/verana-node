@@ -19,8 +19,10 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	Query_Params_FullMethodName          = "/verana.td.v1.Query/Params"
-	Query_GetTrustDeposit_FullMethodName = "/verana.td.v1.Query/GetTrustDeposit"
+	Query_Params_FullMethodName                       = "/verana.td.v1.Query/Params"
+	Query_GetTrustDeposit_FullMethodName              = "/verana.td.v1.Query/GetTrustDeposit"
+	Query_GetParticipationTrustDeposit_FullMethodName = "/verana.td.v1.Query/GetParticipationTrustDeposit"
+	Query_GetEcosystemBar_FullMethodName              = "/verana.td.v1.Query/GetEcosystemBar"
 )
 
 // QueryClient is the client API for Query service.
@@ -31,7 +33,12 @@ const (
 type QueryClient interface {
 	// Parameters queries the parameters of the module.
 	Params(ctx context.Context, in *QueryParamsRequest, opts ...grpc.CallOption) (*QueryParamsResponse, error)
+	// GetTrustDeposit returns a corporation's trust deposit with the current tu_peg_value [MOD-TD-QRY-1].
 	GetTrustDeposit(ctx context.Context, in *QueryGetTrustDepositRequest, opts ...grpc.CallOption) (*QueryGetTrustDepositResponse, error)
+	// GetParticipationTrustDeposit returns a participation's deposit with the current tu_peg_value [MOD-TD-QRY-4].
+	GetParticipationTrustDeposit(ctx context.Context, in *QueryGetParticipationTrustDepositRequest, opts ...grpc.CallOption) (*QueryGetParticipationTrustDepositResponse, error)
+	// GetEcosystemBar returns the barred participations of a corporation in an ecosystem [MOD-TD-QRY-5].
+	GetEcosystemBar(ctx context.Context, in *QueryGetEcosystemBarRequest, opts ...grpc.CallOption) (*QueryGetEcosystemBarResponse, error)
 }
 
 type queryClient struct {
@@ -62,6 +69,26 @@ func (c *queryClient) GetTrustDeposit(ctx context.Context, in *QueryGetTrustDepo
 	return out, nil
 }
 
+func (c *queryClient) GetParticipationTrustDeposit(ctx context.Context, in *QueryGetParticipationTrustDepositRequest, opts ...grpc.CallOption) (*QueryGetParticipationTrustDepositResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(QueryGetParticipationTrustDepositResponse)
+	err := c.cc.Invoke(ctx, Query_GetParticipationTrustDeposit_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *queryClient) GetEcosystemBar(ctx context.Context, in *QueryGetEcosystemBarRequest, opts ...grpc.CallOption) (*QueryGetEcosystemBarResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(QueryGetEcosystemBarResponse)
+	err := c.cc.Invoke(ctx, Query_GetEcosystemBar_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // QueryServer is the server API for Query service.
 // All implementations must embed UnimplementedQueryServer
 // for forward compatibility.
@@ -70,7 +97,12 @@ func (c *queryClient) GetTrustDeposit(ctx context.Context, in *QueryGetTrustDepo
 type QueryServer interface {
 	// Parameters queries the parameters of the module.
 	Params(context.Context, *QueryParamsRequest) (*QueryParamsResponse, error)
+	// GetTrustDeposit returns a corporation's trust deposit with the current tu_peg_value [MOD-TD-QRY-1].
 	GetTrustDeposit(context.Context, *QueryGetTrustDepositRequest) (*QueryGetTrustDepositResponse, error)
+	// GetParticipationTrustDeposit returns a participation's deposit with the current tu_peg_value [MOD-TD-QRY-4].
+	GetParticipationTrustDeposit(context.Context, *QueryGetParticipationTrustDepositRequest) (*QueryGetParticipationTrustDepositResponse, error)
+	// GetEcosystemBar returns the barred participations of a corporation in an ecosystem [MOD-TD-QRY-5].
+	GetEcosystemBar(context.Context, *QueryGetEcosystemBarRequest) (*QueryGetEcosystemBarResponse, error)
 	mustEmbedUnimplementedQueryServer()
 }
 
@@ -86,6 +118,12 @@ func (UnimplementedQueryServer) Params(context.Context, *QueryParamsRequest) (*Q
 }
 func (UnimplementedQueryServer) GetTrustDeposit(context.Context, *QueryGetTrustDepositRequest) (*QueryGetTrustDepositResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method GetTrustDeposit not implemented")
+}
+func (UnimplementedQueryServer) GetParticipationTrustDeposit(context.Context, *QueryGetParticipationTrustDepositRequest) (*QueryGetParticipationTrustDepositResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetParticipationTrustDeposit not implemented")
+}
+func (UnimplementedQueryServer) GetEcosystemBar(context.Context, *QueryGetEcosystemBarRequest) (*QueryGetEcosystemBarResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetEcosystemBar not implemented")
 }
 func (UnimplementedQueryServer) mustEmbedUnimplementedQueryServer() {}
 func (UnimplementedQueryServer) testEmbeddedByValue()               {}
@@ -144,6 +182,42 @@ func _Query_GetTrustDeposit_Handler(srv interface{}, ctx context.Context, dec fu
 	return interceptor(ctx, in, info, handler)
 }
 
+func _Query_GetParticipationTrustDeposit_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(QueryGetParticipationTrustDepositRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(QueryServer).GetParticipationTrustDeposit(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Query_GetParticipationTrustDeposit_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(QueryServer).GetParticipationTrustDeposit(ctx, req.(*QueryGetParticipationTrustDepositRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Query_GetEcosystemBar_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(QueryGetEcosystemBarRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(QueryServer).GetEcosystemBar(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Query_GetEcosystemBar_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(QueryServer).GetEcosystemBar(ctx, req.(*QueryGetEcosystemBarRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // Query_ServiceDesc is the grpc.ServiceDesc for Query service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -158,6 +232,14 @@ var Query_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetTrustDeposit",
 			Handler:    _Query_GetTrustDeposit_Handler,
+		},
+		{
+			MethodName: "GetParticipationTrustDeposit",
+			Handler:    _Query_GetParticipationTrustDeposit_Handler,
+		},
+		{
+			MethodName: "GetEcosystemBar",
+			Handler:    _Query_GetEcosystemBar_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},
