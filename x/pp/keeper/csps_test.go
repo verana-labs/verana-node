@@ -23,6 +23,7 @@ import (
 	keepertest "github.com/verana-labs/verana-node/testutil/keeper"
 	cotypes "github.com/verana-labs/verana-node/x/co/types"
 	cstypes "github.com/verana-labs/verana-node/x/cs/types"
+	dstypes "github.com/verana-labs/verana-node/x/ds/types"
 	ectypes "github.com/verana-labs/verana-node/x/ec/types"
 	"github.com/verana-labs/verana-node/x/pp/keeper"
 	"github.com/verana-labs/verana-node/x/pp/types"
@@ -177,48 +178,21 @@ func (k *TrackingBankKeeper) GetTotalReceived(addr string) sdk.Coins {
 	return total
 }
 
-// TrackingTrustDepositKeeper tracks trust deposit changes
+// TrackingTrustDepositKeeper serves the trust deposit rates.
 type TrackingTrustDepositKeeper struct {
-	TrustDeposits       map[string]int64
-	AdjustmentLog       []TrustDepositAdjustment
-	OnBehalfLog         []TrustDepositOnBehalfAdjustment
 	UserAgentRewardRate math.LegacyDec
 	WalletUARewardRate  math.LegacyDec
 	TrustDepositRate    math.LegacyDec
-	bankKeeper          *TrackingBankKeeper // reference for on-behalf coin tracking
 }
 
-type TrustDepositAdjustment struct {
-	Account string
-	Amount  int64
-}
-
-type TrustDepositOnBehalfAdjustment struct {
-	Account string
-	Funder  sdk.AccAddress
-	Amount  int64
-}
-
-func NewTrackingTrustDepositKeeper(uaRate, wuaRate, tdRate string, bankKeeper *TrackingBankKeeper) *TrackingTrustDepositKeeper {
+func NewTrackingTrustDepositKeeper(uaRate, wuaRate, tdRate string) *TrackingTrustDepositKeeper {
 	ua, _ := math.LegacyNewDecFromStr(uaRate)
 	wua, _ := math.LegacyNewDecFromStr(wuaRate)
 	td, _ := math.LegacyNewDecFromStr(tdRate)
-	return &TrackingTrustDepositKeeper{
-		TrustDeposits:       make(map[string]int64),
-		AdjustmentLog:       make([]TrustDepositAdjustment, 0),
-		OnBehalfLog:         make([]TrustDepositOnBehalfAdjustment, 0),
-		UserAgentRewardRate: ua,
-		WalletUARewardRate:  wua,
-		TrustDepositRate:    td,
-		bankKeeper:          bankKeeper,
-	}
+	return &TrackingTrustDepositKeeper{UserAgentRewardRate: ua, WalletUARewardRate: wua, TrustDepositRate: td}
 }
 
-func (m *TrackingTrustDepositKeeper) BurnEcosystemSlashedTrustDeposit(ctx sdk.Context, account string, amount uint64) error {
-	return nil
-}
-
-func (m *TrackingTrustDepositKeeper) HasUnrepaidSlash(_ sdk.Context, _ uint64) (bool, error) {
+func (m *TrackingTrustDepositKeeper) CorporationBarred(_ context.Context, _ uint64) (bool, error) {
 	return false, nil
 }
 
@@ -234,49 +208,15 @@ func (m *TrackingTrustDepositKeeper) GetTrustDepositRate(ctx sdk.Context) math.L
 	return m.TrustDepositRate
 }
 
-func (m *TrackingTrustDepositKeeper) AdjustTrustDeposit(ctx sdk.Context, account string, augend int64, _ string) error {
-	m.TrustDeposits[account] += augend
-	m.AdjustmentLog = append(m.AdjustmentLog, TrustDepositAdjustment{Account: account, Amount: augend})
-	return nil
-}
-
-func (m *TrackingTrustDepositKeeper) AdjustTrustDepositOnBehalf(ctx sdk.Context, account string, funder sdk.AccAddress, amount int64) error {
-	// Mirror real implementation: deduct from funder via SendCoinsFromAccountToModule
-	if m.bankKeeper != nil {
-		err := m.bankKeeper.SendCoinsFromAccountToModule(ctx, funder, "td", sdk.NewCoins(sdk.NewInt64Coin(types.BondDenom, amount)))
-		if err != nil {
-			return err
+// PoolSpends lists the native amounts addr spent to the distribution pool, in order.
+func (k *TrackingBankKeeper) PoolSpends(addr string) []int64 {
+	var spends []int64
+	for _, r := range k.ModuleTransferLog {
+		if r.ToModule == dstypes.ModuleName && r.From == addr {
+			spends = append(spends, r.Amount.AmountOf(types.BondDenom).Int64())
 		}
 	}
-	m.TrustDeposits[account] += amount
-	m.OnBehalfLog = append(m.OnBehalfLog, TrustDepositOnBehalfAdjustment{Account: account, Funder: funder, Amount: amount})
-	return nil
-}
-
-func (m *TrackingTrustDepositKeeper) GetTotalAdjustment(account string) int64 {
-	total := int64(0)
-	for _, adj := range m.AdjustmentLog {
-		if adj.Account == account {
-			total += adj.Amount
-		}
-	}
-	for _, adj := range m.OnBehalfLog {
-		if adj.Account == account {
-			total += adj.Amount
-		}
-	}
-	return total
-}
-
-// GetTotalOnBehalfFunded returns the total amount funded on behalf of an account (by third parties)
-func (m *TrackingTrustDepositKeeper) GetTotalOnBehalfFunded(account string) int64 {
-	total := int64(0)
-	for _, adj := range m.OnBehalfLog {
-		if adj.Account == account {
-			total += adj.Amount
-		}
-	}
-	return total
+	return spends
 }
 
 // TrackingCredentialSchemaKeeper for test setup
@@ -462,7 +402,7 @@ func setupTrackingMsgServerWithDigest(t testing.TB, uaRate, wuaRate, tdRate stri
 	ekKeeper := NewTrackingEcosystemKeeper()
 	coKeeper := NewTrackingCorporationKeeper(ekKeeper)
 	bankKeeper := NewTrackingBankKeeper()
-	tdKeeper := NewTrackingTrustDepositKeeper(uaRate, wuaRate, tdRate, bankKeeper)
+	tdKeeper := NewTrackingTrustDepositKeeper(uaRate, wuaRate, tdRate)
 
 	k := keeper.NewKeeper(
 		cdc,
@@ -502,7 +442,7 @@ func TestAgentRewardsDistribution(t *testing.T) {
 	// - user_agent_reward_rate = 10% (0.1)
 	// - wallet_user_agent_reward_rate = 5% (0.05)
 	// - trust_deposit_rate = 20% (0.2)
-	k, ms, csKeeper, trkKeeper, bankKeeper, tdKeeper, ctx := setupTrackingMsgServer(t,
+	k, ms, csKeeper, trkKeeper, bankKeeper, _, ctx := setupTrackingMsgServer(t,
 		"0.1",  // user_agent_reward_rate
 		"0.05", // wallet_user_agent_reward_rate
 		"0.2",  // trust_deposit_rate
@@ -695,32 +635,8 @@ func TestAgentRewardsDistribution(t *testing.T) {
 			"Wallet agent should receive only direct reward")
 	})
 
-	t.Run("Verify trust deposit updates", func(t *testing.T) {
-		// Ecosystem TD should increase by 20
-		ecosystemTD := tdKeeper.GetTotalAdjustment(ecosystem)
-		require.Equal(t, ecosystemToTD, ecosystemTD,
-			"Ecosystem trust deposit should increase")
-
-		// Grantor TD should increase by 10
-		grantorTD := tdKeeper.GetTotalAdjustment(grantor)
-		require.Equal(t, grantorToTD, grantorTD,
-			"Grantor trust deposit should increase")
-
-		// Creator (executor) TD should also increase (by sum of beneficiary TD amounts)
-		creatorTD := tdKeeper.GetTotalAdjustment(creator)
-		expectedCreatorTD := ecosystemToTD + grantorToTD // 20 + 10 = 30
-		require.Equal(t, expectedCreatorTD, creatorTD,
-			"Creator trust deposit should increase by sum of beneficiary TD contributions")
-
-		// Agent TD should increase by 3
-		agentTD := tdKeeper.GetTotalAdjustment(agent)
-		require.Equal(t, uaToTD, agentTD,
-			"Agent trust deposit should increase")
-
-		// Wallet Agent TD should increase by 1
-		walletAgentTD := tdKeeper.GetTotalAdjustment(walletAgent)
-		require.Equal(t, wuaToTD, walletAgentTD,
-			"Wallet agent trust deposit should increase")
+	t.Run("Verify trust deposits are spent to the pool by the payer", func(t *testing.T) {
+		require.Equal(t, []int64{grantorToTD, grantorToTD, ecosystemToTD, ecosystemToTD, uaToTD, wuaToTD}, bankKeeper.PoolSpends(creator))
 	})
 
 	t.Run("Verify total deducted equals total distributed", func(t *testing.T) {
@@ -778,7 +694,7 @@ func TestAgentRewardsDistribution(t *testing.T) {
 
 // TestAgentRewardsWithZeroFees tests that no distributions happen when beneficiary fees are zero
 func TestAgentRewardsWithZeroFees(t *testing.T) {
-	k, ms, csKeeper, trkKeeper, bankKeeper, tdKeeper, ctx := setupTrackingMsgServer(t,
+	k, ms, csKeeper, trkKeeper, bankKeeper, _, ctx := setupTrackingMsgServer(t,
 		"0.1",  // user_agent_reward_rate
 		"0.05", // wallet_user_agent_reward_rate
 		"0.2",  // trust_deposit_rate
@@ -889,12 +805,11 @@ func TestAgentRewardsWithZeroFees(t *testing.T) {
 	// No transfers should have occurred
 	require.Equal(t, 0, len(bankKeeper.TransferLog), "No direct transfers should occur with zero fees")
 	require.Equal(t, 0, len(bankKeeper.ModuleTransferLog), "No module transfers should occur with zero fees")
-	require.Equal(t, 0, len(tdKeeper.AdjustmentLog), "No TD adjustments should occur with zero fees")
 }
 
 // TestAgentRewardsWithDiscount tests fee distribution with discounts applied
 func TestAgentRewardsWithDiscount(t *testing.T) {
-	k, ms, csKeeper, trkKeeper, bankKeeper, tdKeeper, ctx := setupTrackingMsgServer(t,
+	k, ms, csKeeper, trkKeeper, bankKeeper, _, ctx := setupTrackingMsgServer(t,
 		"0.1",  // user_agent_reward_rate
 		"0.05", // wallet_user_agent_reward_rate
 		"0.2",  // trust_deposit_rate
@@ -1024,13 +939,8 @@ func TestAgentRewardsWithDiscount(t *testing.T) {
 		require.Equal(t, int64(4), agentReceived.AmountOf(types.BondDenom).Int64(),
 			"Agent should receive 4 direct reward")
 
-		ecosystemTD := tdKeeper.GetTotalAdjustment(ecosystem)
-		require.Equal(t, int64(10), ecosystemTD,
-			"Ecosystem TD should increase by 10")
-
-		agentTD := tdKeeper.GetTotalAdjustment(agent)
-		require.Equal(t, int64(1), agentTD,
-			"Agent TD should increase by 1")
+		require.Equal(t, []int64{10, 10, 1}, bankKeeper.PoolSpends(creator),
+			"beneficiary, payer and agent trust deposits are spent to the pool by the payer")
 	})
 }
 
@@ -1153,7 +1063,7 @@ func TestParticipantSession_VSToVS_NoAgents(t *testing.T) {
 // coin while the trust deposit is staked in the native denom (converted via
 // getPrice). trust_deposit_rate = 0.2, no agent rewards.
 func TestParticipantSession_NonNativeCoinPricing(t *testing.T) {
-	k, ms, csKeeper, trkKeeper, bankKeeper, tdKeeper, ctx := setupTrackingMsgServer(t, "0", "0", "0.2")
+	k, ms, csKeeper, trkKeeper, bankKeeper, _, ctx := setupTrackingMsgServer(t, "0", "0", "0.2")
 	sdkCtx := sdk.UnwrapSDKContext(ctx)
 
 	const pricingCoin = "uusdc"
@@ -1214,15 +1124,14 @@ func TestParticipantSession_NonNativeCoinPricing(t *testing.T) {
 	received := bankKeeper.GetTotalReceived(ecosystem)
 	require.Equal(t, int64(80), received.AmountOf(pricingCoin).Int64(), "beneficiary fees settle in the pricing coin")
 	require.True(t, received.AmountOf(types.BondDenom).IsZero(), "no native fee transfer when priced in another coin")
-	require.Equal(t, int64(20), tdKeeper.GetTotalAdjustment(ecosystem), "beneficiary trust deposit staked in native")
-	require.Equal(t, int64(20), tdKeeper.GetTotalAdjustment(creator), "payer trust deposit staked in native")
+	require.Equal(t, []int64{20, 20}, bankKeeper.PoolSpends(creator), "beneficiary and payer trust deposits spent in native")
 }
 
 // TestParticipantSession_FiatPricing covers a schema priced in fiat: fees are
 // settled off-chain (no on-chain fee transfer), only the native trust deposit
 // is staked on-chain. trust_deposit_rate = 0.2, no agent rewards.
 func TestParticipantSession_FiatPricing(t *testing.T) {
-	k, ms, csKeeper, trkKeeper, bankKeeper, tdKeeper, ctx := setupTrackingMsgServer(t, "0", "0", "0.2")
+	k, ms, csKeeper, trkKeeper, bankKeeper, _, ctx := setupTrackingMsgServer(t, "0", "0", "0.2")
 	sdkCtx := sdk.UnwrapSDKContext(ctx)
 
 	creator := sdk.AccAddress([]byte("fiat_creator________")).String()
@@ -1276,8 +1185,7 @@ func TestParticipantSession_FiatPricing(t *testing.T) {
 
 	// fiat fee is off-chain: beneficiary receives nothing on-chain; deposit 100*0.2=20 uvna.
 	require.True(t, bankKeeper.GetTotalReceived(ecosystem).IsZero(), "fiat fees are settled off-chain")
-	require.Equal(t, int64(20), tdKeeper.GetTotalAdjustment(ecosystem), "beneficiary trust deposit staked in native")
-	require.Equal(t, int64(20), tdKeeper.GetTotalAdjustment(creator), "payer trust deposit staked in native")
+	require.Equal(t, []int64{20, 20}, bankKeeper.PoolSpends(creator), "beneficiary and payer trust deposits spent in native")
 }
 
 // TestParticipantSession_DigestIssuanceOnly: the digest is stored in a
@@ -1366,7 +1274,7 @@ func TestParticipantSession_DigestIssuanceOnly(t *testing.T) {
 // TestParticipantSession_CrossSchemaIssuer: a verification that references an
 // issuer entry of another schema MUST abort, for a new session and for an update.
 func TestParticipantSession_CrossSchemaIssuer(t *testing.T) {
-	k, ms, csKeeper, trkKeeper, bankKeeper, tdKeeper, ctx := setupTrackingMsgServer(t, "0", "0", "0.2")
+	k, ms, csKeeper, trkKeeper, bankKeeper, _, ctx := setupTrackingMsgServer(t, "0", "0", "0.2")
 	sdkCtx := sdk.UnwrapSDKContext(ctx)
 
 	const pricingCoin = "uusdc"
@@ -1446,7 +1354,6 @@ func TestParticipantSession_CrossSchemaIssuer(t *testing.T) {
 
 		require.Len(t, bankKeeper.TransferLog, transfers)
 		require.Len(t, bankKeeper.ModuleTransferLog, moduleTransfers)
-		require.Zero(t, tdKeeper.GetTotalAdjustment(corp))
 		require.Len(t, sdkCtx.EventManager().Events(), events)
 		has, err := k.ParticipantSession.Has(sdkCtx, sessionID)
 		require.NoError(t, err)
@@ -1575,7 +1482,7 @@ func TestParticipantSession_SameSchemaIssuer(t *testing.T) {
 // TestParticipantSession_CrossCorporationIssuer: a verification may reference
 // the issuer entry of another corporation, which is paid as a beneficiary.
 func TestParticipantSession_CrossCorporationIssuer(t *testing.T) {
-	k, ms, csKeeper, trkKeeper, bankKeeper, tdKeeper, ctx := setupTrackingMsgServer(t, "0", "0", "0.2")
+	k, ms, csKeeper, trkKeeper, bankKeeper, _, ctx := setupTrackingMsgServer(t, "0", "0", "0.2")
 	sdkCtx := sdk.UnwrapSDKContext(ctx)
 
 	verifierCorp := sdk.AccAddress([]byte("xc_verifier_corp____")).String()
@@ -1630,9 +1537,7 @@ func TestParticipantSession_CrossCorporationIssuer(t *testing.T) {
 	// issuer fee 10 and root fee 20: payees get 8 and 16, deposits 2 and 4.
 	require.Equal(t, int64(8), bankKeeper.GetTotalReceived(issuerCorp).AmountOf(types.BondDenom).Int64())
 	require.Equal(t, int64(16), bankKeeper.GetTotalReceived(ecosystem).AmountOf(types.BondDenom).Int64())
-	require.Equal(t, int64(2), tdKeeper.GetTotalAdjustment(issuerCorp))
-	require.Equal(t, int64(4), tdKeeper.GetTotalAdjustment(ecosystem))
-	require.Equal(t, int64(6), tdKeeper.GetTotalAdjustment(verifierCorp))
+	require.Equal(t, []int64{4, 4, 2, 2}, bankKeeper.PoolSpends(verifierCorp))
 
 	// only the verifier's corporation pays
 	require.True(t, bankKeeper.GetTotalDeducted(issuerCorp).IsZero())

@@ -223,15 +223,8 @@ func (ms msgServer) executeRenewParticipantVP(ctx sdk.Context, participant types
 	if err != nil {
 		return err
 	}
-	// Increment trust deposit if deposit is greater than 0
-	if deposit > 0 {
-		depositI64, err := uint64ToInt64(deposit, "renew_deposit")
-		if err != nil {
-			return err
-		}
-		if err := ms.trustDeposit.AdjustTrustDeposit(ctx, corpAcct, depositI64, "renew_participant_deposit"); err != nil {
-			return fmt.Errorf("failed to increase trust deposit: %w", err)
-		}
+	if err := ms.spendTrustDeposit(ctx, corpAcct, deposit); err != nil {
+		return err
 	}
 
 	// Send validation fees to escrow account if greater than 0
@@ -639,25 +632,8 @@ func (ms msgServer) executeCancelParticipantVPLastRequest(ctx sdk.Context, parti
 		participant.OpCurrentFees = 0
 	}
 
-	// Handle current deposit if any
-	if participant.OpCurrentDeposit > 0 {
-		currentDepositI64, err := uint64ToInt64(participant.OpCurrentDeposit, "op_current_deposit")
-		if err != nil {
-			return err
-		}
-		// Use AdjustTrustDeposit to reduce trust deposit with negative value
-		// to move funds from deposit to claimable
-		if err := ms.trustDeposit.AdjustTrustDeposit(
-			ctx,
-			corpAcct,
-			-currentDepositI64, // Negative value to reduce deposit and increase claimable
-			"participant_deactivate_release_deposit",
-		); err != nil {
-			return fmt.Errorf("failed to adjust trust deposit: %w", err)
-		}
-
-		participant.OpCurrentDeposit = 0
-	}
+	// The deposit was spent to the distribution pool: nothing is released.
+	participant.OpCurrentDeposit = 0
 
 	// Persist changes
 	return ms.Keeper.UpdateParticipant(ctx, participant)
@@ -1472,15 +1448,6 @@ func (ms msgServer) executeSlashParticipantTrustDeposit(ctx sdk.Context, applica
 	// set applicant_participant.slashed_deposit to applicant_participant.slashed_deposit + amount
 	applicantParticipant.SlashedDeposit = applicantParticipant.SlashedDeposit + amount
 
-	// use MOD-TD-MSG-7 to burn the slashed amount from the trust deposit of applicant_participant.authority
-	corpAcct, err := ms.corpAccountFromID(ctx, applicantParticipant.CorporationId)
-	if err != nil {
-		return err
-	}
-	if err := ms.trustDeposit.BurnEcosystemSlashedTrustDeposit(ctx, corpAcct, amount); err != nil {
-		return fmt.Errorf("failed to burn trust deposit: %w", err)
-	}
-
 	// Update participant
 	if err := ms.Keeper.UpdateParticipant(ctx, applicantParticipant); err != nil {
 		return fmt.Errorf("failed to update participant: %w", err)
@@ -1548,9 +1515,8 @@ func (ms msgServer) RepayParticipantSlashedTrustDeposit(goCtx context.Context, m
 		}
 	}
 
-	// [MOD-PP-MSG-13-3] transfer the outstanding amount to the corporation's trust deposit.
-	if err := ms.trustDeposit.AdjustTrustDeposit(ctx, applicantCorpAcct, owedI64, "participant_repay_slashed_deposit"); err != nil {
-		return nil, fmt.Errorf("failed to adjust trust deposit: %w", err)
+	if err := ms.spendTrustDeposit(ctx, applicantCorpAcct, owed); err != nil {
+		return nil, err
 	}
 
 	applicantParticipant.Repaid = &now

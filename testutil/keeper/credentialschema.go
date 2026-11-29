@@ -28,6 +28,9 @@ import (
 type MockBankKeeper struct {
 	bankBalances map[string]sdk.Coins
 
+	// ModuleSends records the transfers to module accounts.
+	ModuleSends []ModuleSend
+
 	// HasBalanceCap, when set, makes HasBalance succeed only for amounts up to
 	// the cap. Nil keeps the default always-true behavior.
 	HasBalanceCap *sdk.Coin
@@ -75,7 +78,15 @@ func NewMockBankKeeper() *MockBankKeeper {
 }
 
 func (k *MockBankKeeper) SendCoinsFromAccountToModule(ctx context.Context, senderAddr sdk.AccAddress, recipientAddr string, amt sdk.Coins) error {
+	k.ModuleSends = append(k.ModuleSends, ModuleSend{From: senderAddr, Module: recipientAddr, Coins: amt})
 	return nil
+}
+
+// ModuleSend is one transfer to a module account recorded by MockBankKeeper.
+type ModuleSend struct {
+	From   sdk.AccAddress
+	Module string
+	Coins  sdk.Coins
 }
 
 // MockEcosystemKeeper is a mock implementation of types.EcosystemKeeper.

@@ -72,13 +72,10 @@ type CorporationKeeper interface {
 
 // TrustDepositKeeper defines the expected interface for the Trust Deposit module.
 type TrustDepositKeeper interface {
-	AdjustTrustDeposit(ctx sdk.Context, account string, augend int64, reason string) error
-	AdjustTrustDepositOnBehalf(ctx sdk.Context, account string, funder sdk.AccAddress, amount int64) error
 	GetTrustDepositRate(ctx sdk.Context) math.LegacyDec
 	GetUserAgentRewardRate(ctx sdk.Context) math.LegacyDec
 	GetWalletUserAgentRewardRate(ctx sdk.Context) math.LegacyDec
-	BurnEcosystemSlashedTrustDeposit(ctx sdk.Context, account string, amount uint64) error
-	HasUnrepaidSlash(ctx sdk.Context, corporationID uint64) (bool, error)
+	CorporationBarred(ctx context.Context, corporationID uint64) (bool, error)
 }
 
 // DigestKeeper defines the expected interface for the Digest (DI) module.

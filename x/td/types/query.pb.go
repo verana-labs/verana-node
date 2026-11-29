@@ -5,8 +5,8 @@ package types
 
 import (
 	context "context"
+	cosmossdk_io_math "cosmossdk.io/math"
 	fmt "fmt"
-	_ "github.com/cosmos/cosmos-sdk/types/query"
 	_ "github.com/cosmos/cosmos-sdk/types/tx/amino"
 	_ "github.com/cosmos/gogoproto/gogoproto"
 	grpc1 "github.com/cosmos/gogoproto/grpc"
@@ -115,8 +115,9 @@ func (m *QueryParamsResponse) GetParams() Params {
 }
 
 // QueryGetTrustDepositRequest is request type for the GetTrustDeposit RPC method
+// QueryGetTrustDepositRequest is the request type for Query/GetTrustDeposit.
 type QueryGetTrustDepositRequest struct {
-	CorporationId uint64 `protobuf:"varint,2,opt,name=corporation_id,json=corporationId,proto3" json:"corporation_id,omitempty"`
+	CorporationId uint64 `protobuf:"varint,1,opt,name=corporation_id,json=corporationId,proto3" json:"corporation_id,omitempty"`
 }
 
 func (m *QueryGetTrustDepositRequest) Reset()         { *m = QueryGetTrustDepositRequest{} }
@@ -159,9 +160,10 @@ func (m *QueryGetTrustDepositRequest) GetCorporationId() uint64 {
 	return 0
 }
 
-// QueryGetTrustDepositResponse is response type for the GetTrustDeposit RPC method
+// QueryGetTrustDepositResponse is the response type for Query/GetTrustDeposit.
 type QueryGetTrustDepositResponse struct {
-	TrustDeposit TrustDeposit `protobuf:"bytes,1,opt,name=trust_deposit,json=trustDeposit,proto3" json:"trust_deposit"`
+	TrustDeposit TrustDeposit                `protobuf:"bytes,1,opt,name=trust_deposit,json=trustDeposit,proto3" json:"trust_deposit"`
+	TuPegValue   cosmossdk_io_math.LegacyDec `protobuf:"bytes,2,opt,name=tu_peg_value,json=tuPegValue,proto3,customtype=cosmossdk.io/math.LegacyDec" json:"tu_peg_value"`
 }
 
 func (m *QueryGetTrustDepositResponse) Reset()         { *m = QueryGetTrustDepositResponse{} }
@@ -204,45 +206,276 @@ func (m *QueryGetTrustDepositResponse) GetTrustDeposit() TrustDeposit {
 	return TrustDeposit{}
 }
 
+// QueryGetParticipationTrustDepositRequest is the request type for Query/GetParticipationTrustDeposit.
+type QueryGetParticipationTrustDepositRequest struct {
+	VsId     uint64            `protobuf:"varint,1,opt,name=vs_id,json=vsId,proto3" json:"vs_id,omitempty"`
+	SchemaId uint64            `protobuf:"varint,2,opt,name=schema_id,json=schemaId,proto3" json:"schema_id,omitempty"`
+	Role     AccreditationRole `protobuf:"varint,3,opt,name=role,proto3,enum=verana.td.v1.AccreditationRole" json:"role,omitempty"`
+}
+
+func (m *QueryGetParticipationTrustDepositRequest) Reset() {
+	*m = QueryGetParticipationTrustDepositRequest{}
+}
+func (m *QueryGetParticipationTrustDepositRequest) String() string { return proto.CompactTextString(m) }
+func (*QueryGetParticipationTrustDepositRequest) ProtoMessage()    {}
+func (*QueryGetParticipationTrustDepositRequest) Descriptor() ([]byte, []int) {
+	return fileDescriptor_1e3f9fbb2238b25c, []int{4}
+}
+func (m *QueryGetParticipationTrustDepositRequest) XXX_Unmarshal(b []byte) error {
+	return m.Unmarshal(b)
+}
+func (m *QueryGetParticipationTrustDepositRequest) XXX_Marshal(b []byte, deterministic bool) ([]byte, error) {
+	if deterministic {
+		return xxx_messageInfo_QueryGetParticipationTrustDepositRequest.Marshal(b, m, deterministic)
+	} else {
+		b = b[:cap(b)]
+		n, err := m.MarshalToSizedBuffer(b)
+		if err != nil {
+			return nil, err
+		}
+		return b[:n], nil
+	}
+}
+func (m *QueryGetParticipationTrustDepositRequest) XXX_Merge(src proto.Message) {
+	xxx_messageInfo_QueryGetParticipationTrustDepositRequest.Merge(m, src)
+}
+func (m *QueryGetParticipationTrustDepositRequest) XXX_Size() int {
+	return m.Size()
+}
+func (m *QueryGetParticipationTrustDepositRequest) XXX_DiscardUnknown() {
+	xxx_messageInfo_QueryGetParticipationTrustDepositRequest.DiscardUnknown(m)
+}
+
+var xxx_messageInfo_QueryGetParticipationTrustDepositRequest proto.InternalMessageInfo
+
+func (m *QueryGetParticipationTrustDepositRequest) GetVsId() uint64 {
+	if m != nil {
+		return m.VsId
+	}
+	return 0
+}
+
+func (m *QueryGetParticipationTrustDepositRequest) GetSchemaId() uint64 {
+	if m != nil {
+		return m.SchemaId
+	}
+	return 0
+}
+
+func (m *QueryGetParticipationTrustDepositRequest) GetRole() AccreditationRole {
+	if m != nil {
+		return m.Role
+	}
+	return AccreditationRole_UNSPECIFIED
+}
+
+// QueryGetParticipationTrustDepositResponse is the response type for Query/GetParticipationTrustDeposit.
+type QueryGetParticipationTrustDepositResponse struct {
+	ParticipationTrustDeposit ParticipationTrustDeposit   `protobuf:"bytes,1,opt,name=participation_trust_deposit,json=participationTrustDeposit,proto3" json:"participation_trust_deposit"`
+	TuPegValue                cosmossdk_io_math.LegacyDec `protobuf:"bytes,2,opt,name=tu_peg_value,json=tuPegValue,proto3,customtype=cosmossdk.io/math.LegacyDec" json:"tu_peg_value"`
+}
+
+func (m *QueryGetParticipationTrustDepositResponse) Reset() {
+	*m = QueryGetParticipationTrustDepositResponse{}
+}
+func (m *QueryGetParticipationTrustDepositResponse) String() string {
+	return proto.CompactTextString(m)
+}
+func (*QueryGetParticipationTrustDepositResponse) ProtoMessage() {}
+func (*QueryGetParticipationTrustDepositResponse) Descriptor() ([]byte, []int) {
+	return fileDescriptor_1e3f9fbb2238b25c, []int{5}
+}
+func (m *QueryGetParticipationTrustDepositResponse) XXX_Unmarshal(b []byte) error {
+	return m.Unmarshal(b)
+}
+func (m *QueryGetParticipationTrustDepositResponse) XXX_Marshal(b []byte, deterministic bool) ([]byte, error) {
+	if deterministic {
+		return xxx_messageInfo_QueryGetParticipationTrustDepositResponse.Marshal(b, m, deterministic)
+	} else {
+		b = b[:cap(b)]
+		n, err := m.MarshalToSizedBuffer(b)
+		if err != nil {
+			return nil, err
+		}
+		return b[:n], nil
+	}
+}
+func (m *QueryGetParticipationTrustDepositResponse) XXX_Merge(src proto.Message) {
+	xxx_messageInfo_QueryGetParticipationTrustDepositResponse.Merge(m, src)
+}
+func (m *QueryGetParticipationTrustDepositResponse) XXX_Size() int {
+	return m.Size()
+}
+func (m *QueryGetParticipationTrustDepositResponse) XXX_DiscardUnknown() {
+	xxx_messageInfo_QueryGetParticipationTrustDepositResponse.DiscardUnknown(m)
+}
+
+var xxx_messageInfo_QueryGetParticipationTrustDepositResponse proto.InternalMessageInfo
+
+func (m *QueryGetParticipationTrustDepositResponse) GetParticipationTrustDeposit() ParticipationTrustDeposit {
+	if m != nil {
+		return m.ParticipationTrustDeposit
+	}
+	return ParticipationTrustDeposit{}
+}
+
+// QueryGetEcosystemBarRequest is the request type for Query/GetEcosystemBar.
+type QueryGetEcosystemBarRequest struct {
+	EcosystemId   uint64 `protobuf:"varint,1,opt,name=ecosystem_id,json=ecosystemId,proto3" json:"ecosystem_id,omitempty"`
+	CorporationId uint64 `protobuf:"varint,2,opt,name=corporation_id,json=corporationId,proto3" json:"corporation_id,omitempty"`
+}
+
+func (m *QueryGetEcosystemBarRequest) Reset()         { *m = QueryGetEcosystemBarRequest{} }
+func (m *QueryGetEcosystemBarRequest) String() string { return proto.CompactTextString(m) }
+func (*QueryGetEcosystemBarRequest) ProtoMessage()    {}
+func (*QueryGetEcosystemBarRequest) Descriptor() ([]byte, []int) {
+	return fileDescriptor_1e3f9fbb2238b25c, []int{6}
+}
+func (m *QueryGetEcosystemBarRequest) XXX_Unmarshal(b []byte) error {
+	return m.Unmarshal(b)
+}
+func (m *QueryGetEcosystemBarRequest) XXX_Marshal(b []byte, deterministic bool) ([]byte, error) {
+	if deterministic {
+		return xxx_messageInfo_QueryGetEcosystemBarRequest.Marshal(b, m, deterministic)
+	} else {
+		b = b[:cap(b)]
+		n, err := m.MarshalToSizedBuffer(b)
+		if err != nil {
+			return nil, err
+		}
+		return b[:n], nil
+	}
+}
+func (m *QueryGetEcosystemBarRequest) XXX_Merge(src proto.Message) {
+	xxx_messageInfo_QueryGetEcosystemBarRequest.Merge(m, src)
+}
+func (m *QueryGetEcosystemBarRequest) XXX_Size() int {
+	return m.Size()
+}
+func (m *QueryGetEcosystemBarRequest) XXX_DiscardUnknown() {
+	xxx_messageInfo_QueryGetEcosystemBarRequest.DiscardUnknown(m)
+}
+
+var xxx_messageInfo_QueryGetEcosystemBarRequest proto.InternalMessageInfo
+
+func (m *QueryGetEcosystemBarRequest) GetEcosystemId() uint64 {
+	if m != nil {
+		return m.EcosystemId
+	}
+	return 0
+}
+
+func (m *QueryGetEcosystemBarRequest) GetCorporationId() uint64 {
+	if m != nil {
+		return m.CorporationId
+	}
+	return 0
+}
+
+// QueryGetEcosystemBarResponse is the response type for Query/GetEcosystemBar.
+type QueryGetEcosystemBarResponse struct {
+	EcosystemBar EcosystemBar `protobuf:"bytes,1,opt,name=ecosystem_bar,json=ecosystemBar,proto3" json:"ecosystem_bar"`
+}
+
+func (m *QueryGetEcosystemBarResponse) Reset()         { *m = QueryGetEcosystemBarResponse{} }
+func (m *QueryGetEcosystemBarResponse) String() string { return proto.CompactTextString(m) }
+func (*QueryGetEcosystemBarResponse) ProtoMessage()    {}
+func (*QueryGetEcosystemBarResponse) Descriptor() ([]byte, []int) {
+	return fileDescriptor_1e3f9fbb2238b25c, []int{7}
+}
+func (m *QueryGetEcosystemBarResponse) XXX_Unmarshal(b []byte) error {
+	return m.Unmarshal(b)
+}
+func (m *QueryGetEcosystemBarResponse) XXX_Marshal(b []byte, deterministic bool) ([]byte, error) {
+	if deterministic {
+		return xxx_messageInfo_QueryGetEcosystemBarResponse.Marshal(b, m, deterministic)
+	} else {
+		b = b[:cap(b)]
+		n, err := m.MarshalToSizedBuffer(b)
+		if err != nil {
+			return nil, err
+		}
+		return b[:n], nil
+	}
+}
+func (m *QueryGetEcosystemBarResponse) XXX_Merge(src proto.Message) {
+	xxx_messageInfo_QueryGetEcosystemBarResponse.Merge(m, src)
+}
+func (m *QueryGetEcosystemBarResponse) XXX_Size() int {
+	return m.Size()
+}
+func (m *QueryGetEcosystemBarResponse) XXX_DiscardUnknown() {
+	xxx_messageInfo_QueryGetEcosystemBarResponse.DiscardUnknown(m)
+}
+
+var xxx_messageInfo_QueryGetEcosystemBarResponse proto.InternalMessageInfo
+
+func (m *QueryGetEcosystemBarResponse) GetEcosystemBar() EcosystemBar {
+	if m != nil {
+		return m.EcosystemBar
+	}
+	return EcosystemBar{}
+}
+
 func init() {
 	proto.RegisterType((*QueryParamsRequest)(nil), "verana.td.v1.QueryParamsRequest")
 	proto.RegisterType((*QueryParamsResponse)(nil), "verana.td.v1.QueryParamsResponse")
 	proto.RegisterType((*QueryGetTrustDepositRequest)(nil), "verana.td.v1.QueryGetTrustDepositRequest")
 	proto.RegisterType((*QueryGetTrustDepositResponse)(nil), "verana.td.v1.QueryGetTrustDepositResponse")
+	proto.RegisterType((*QueryGetParticipationTrustDepositRequest)(nil), "verana.td.v1.QueryGetParticipationTrustDepositRequest")
+	proto.RegisterType((*QueryGetParticipationTrustDepositResponse)(nil), "verana.td.v1.QueryGetParticipationTrustDepositResponse")
+	proto.RegisterType((*QueryGetEcosystemBarRequest)(nil), "verana.td.v1.QueryGetEcosystemBarRequest")
+	proto.RegisterType((*QueryGetEcosystemBarResponse)(nil), "verana.td.v1.QueryGetEcosystemBarResponse")
 }
 
 func init() { proto.RegisterFile("verana/td/v1/query.proto", fileDescriptor_1e3f9fbb2238b25c) }
 
 var fileDescriptor_1e3f9fbb2238b25c = []byte{
-	// 443 bytes of a gzipped FileDescriptorProto
-	0x1f, 0x8b, 0x08, 0x00, 0x00, 0x00, 0x00, 0x00, 0x02, 0xff, 0x8c, 0x92, 0x41, 0x6b, 0xd4, 0x40,
-	0x14, 0xc7, 0x33, 0xa5, 0x2e, 0x38, 0x76, 0x2d, 0x8e, 0x2b, 0xac, 0x69, 0x8d, 0x6b, 0x44, 0xa8,
-	0x0b, 0xcd, 0x90, 0x7a, 0xf0, 0xbe, 0x54, 0x8a, 0x17, 0xd1, 0xe0, 0xc9, 0x4b, 0x99, 0x6c, 0x86,
-	0x18, 0x68, 0xe6, 0x4d, 0x33, 0x93, 0x60, 0x11, 0x2f, 0xde, 0x05, 0xc1, 0x2f, 0xe1, 0xd1, 0x8f,
-	0xd1, 0x63, 0xc1, 0x8b, 0x27, 0x91, 0x5d, 0xc1, 0x4f, 0x21, 0x48, 0x66, 0x66, 0x21, 0xd1, 0x45,
-	0x7a, 0x09, 0x8f, 0xf7, 0xfe, 0xef, 0xff, 0x7e, 0xef, 0x65, 0xf0, 0xb8, 0xe1, 0x15, 0x13, 0x8c,
-	0xea, 0x8c, 0x36, 0x31, 0x3d, 0xad, 0x79, 0x75, 0x16, 0xc9, 0x0a, 0x34, 0x90, 0x2d, 0x5b, 0x89,
-	0x74, 0x16, 0x35, 0xb1, 0x7f, 0x83, 0x95, 0x85, 0x00, 0x6a, 0xbe, 0x56, 0xe0, 0x4f, 0xe7, 0xa0,
-	0x4a, 0x50, 0x34, 0x65, 0x8a, 0xdb, 0x4e, 0xda, 0xc4, 0x29, 0xd7, 0x2c, 0xa6, 0x92, 0xe5, 0x85,
-	0x60, 0xba, 0x00, 0xe1, 0xb4, 0xa3, 0x1c, 0x72, 0x30, 0x21, 0x6d, 0x23, 0x97, 0xdd, 0xcd, 0x01,
-	0xf2, 0x13, 0x4e, 0x99, 0x2c, 0x28, 0x13, 0x02, 0xb4, 0x69, 0x51, 0xae, 0x7a, 0xbb, 0x87, 0x26,
-	0x59, 0xc5, 0xca, 0x55, 0xa9, 0x4f, 0xad, 0xcf, 0x24, 0x77, 0x95, 0x70, 0x84, 0xc9, 0x8b, 0x16,
-	0xe5, 0xb9, 0x91, 0x27, 0xfc, 0xb4, 0xe6, 0x4a, 0x87, 0xcf, 0xf0, 0xcd, 0x5e, 0x56, 0x49, 0x10,
-	0x8a, 0x93, 0xc7, 0x78, 0x60, 0x6d, 0xc7, 0x68, 0x82, 0xf6, 0xae, 0x1d, 0x8c, 0xa2, 0xee, 0xce,
-	0x91, 0x55, 0xcf, 0xae, 0x9e, 0x7f, 0xbf, 0xeb, 0x7d, 0xfe, 0xf5, 0x65, 0x8a, 0x12, 0x27, 0x0f,
-	0x0f, 0xf1, 0x8e, 0xf1, 0x3b, 0xe2, 0xfa, 0x65, 0x55, 0x2b, 0x7d, 0xc8, 0x25, 0xa8, 0x42, 0xbb,
-	0x71, 0xe4, 0x01, 0xbe, 0x3e, 0x87, 0x4a, 0x42, 0x65, 0xf6, 0x39, 0x2e, 0xb2, 0xf1, 0xc6, 0x04,
-	0xed, 0x6d, 0x26, 0xc3, 0x4e, 0xf6, 0x69, 0x16, 0x72, 0xbc, 0xbb, 0xde, 0xc5, 0xe1, 0x3d, 0xc1,
-	0x43, 0xdd, 0xe6, 0x8f, 0x33, 0x5b, 0x70, 0x94, 0x7e, 0x9f, 0xb2, 0xdb, 0x3a, 0xdb, 0x6c, 0x59,
-	0x93, 0x2d, 0xdd, 0xc9, 0x1d, 0xfc, 0x46, 0xf8, 0x8a, 0x99, 0x43, 0x32, 0x3c, 0xb0, 0x3b, 0x91,
-	0x49, 0xdf, 0xe3, 0xdf, 0x93, 0xf9, 0xf7, 0xfe, 0xa3, 0xb0, 0x7c, 0xe1, 0xad, 0xf7, 0x5f, 0x7f,
-	0x7e, 0xda, 0xd8, 0x26, 0xc3, 0xde, 0x2f, 0x22, 0x1f, 0x10, 0xde, 0xfe, 0x6b, 0x25, 0xf2, 0x70,
-	0x8d, 0xdb, 0xfa, 0xe3, 0xf9, 0xd3, 0xcb, 0x48, 0x1d, 0xc1, 0x7d, 0x43, 0x70, 0x87, 0xec, 0x38,
-	0x82, 0x9c, 0x6b, 0xfa, 0xb6, 0x7f, 0xfa, 0x77, 0xb3, 0xa3, 0xf3, 0x45, 0x80, 0x2e, 0x16, 0x01,
-	0xfa, 0xb1, 0x08, 0xd0, 0xc7, 0x65, 0xe0, 0x5d, 0x2c, 0x03, 0xef, 0xdb, 0x32, 0xf0, 0x5e, 0xed,
-	0xe7, 0x85, 0x7e, 0x5d, 0xa7, 0xd1, 0x1c, 0x4a, 0x6a, 0x87, 0xee, 0x9f, 0xb0, 0x54, 0xad, 0x62,
-	0x01, 0x19, 0xa7, 0x6f, 0x5a, 0x6b, 0xf3, 0xc2, 0xd2, 0x81, 0x79, 0x62, 0x8f, 0xfe, 0x04, 0x00,
-	0x00, 0xff, 0xff, 0xe4, 0x69, 0xb8, 0xf4, 0x34, 0x03, 0x00, 0x00,
+	// 698 bytes of a gzipped FileDescriptorProto
+	0x1f, 0x8b, 0x08, 0x00, 0x00, 0x00, 0x00, 0x00, 0x02, 0xff, 0xac, 0x55, 0x51, 0x6b, 0x13, 0x4d,
+	0x14, 0xcd, 0xe4, 0x4b, 0xcb, 0xd7, 0x69, 0xda, 0xea, 0x34, 0x4a, 0xba, 0xa9, 0x69, 0xba, 0x45,
+	0x4c, 0x0b, 0xdd, 0xa5, 0x2d, 0xd8, 0x67, 0x43, 0x4b, 0x09, 0x88, 0xd4, 0x45, 0x7c, 0xf0, 0x25,
+	0x4c, 0x76, 0x87, 0xed, 0x62, 0x76, 0x67, 0x3b, 0x33, 0x1b, 0x0c, 0x22, 0x88, 0xef, 0x82, 0xe2,
+	0x9f, 0x10, 0x14, 0xf1, 0x67, 0xf4, 0xb1, 0xe0, 0x8b, 0xf8, 0x50, 0xb4, 0x15, 0xfc, 0x1b, 0xb2,
+	0xb3, 0x13, 0xb3, 0x6b, 0x37, 0xb5, 0x82, 0x2f, 0x61, 0xb8, 0xf7, 0xcc, 0xbd, 0xe7, 0x9e, 0x9c,
+	0xbb, 0x03, 0xab, 0x7d, 0xc2, 0x70, 0x80, 0x4d, 0xe1, 0x98, 0xfd, 0x0d, 0xf3, 0x30, 0x22, 0x6c,
+	0x60, 0x84, 0x8c, 0x0a, 0x8a, 0xca, 0x49, 0xc6, 0x10, 0x8e, 0xd1, 0xdf, 0xd0, 0xae, 0x62, 0xdf,
+	0x0b, 0xa8, 0x29, 0x7f, 0x13, 0x80, 0x56, 0x71, 0xa9, 0x4b, 0xe5, 0xd1, 0x8c, 0x4f, 0x2a, 0xba,
+	0xe8, 0x52, 0xea, 0xf6, 0x88, 0x89, 0x43, 0xcf, 0xc4, 0x41, 0x40, 0x05, 0x16, 0x1e, 0x0d, 0xb8,
+	0xca, 0x2e, 0x64, 0xda, 0x85, 0x98, 0x61, 0x7f, 0x98, 0xca, 0x32, 0x11, 0x83, 0x90, 0xa8, 0x8c,
+	0x5e, 0x81, 0xe8, 0x7e, 0x4c, 0x6c, 0x5f, 0xc2, 0x2d, 0x72, 0x18, 0x11, 0x2e, 0xf4, 0x7b, 0x70,
+	0x3e, 0x13, 0xe5, 0x21, 0x0d, 0x38, 0x41, 0xdb, 0x70, 0x32, 0x29, 0x5b, 0x05, 0x0d, 0xd0, 0x9c,
+	0xde, 0xac, 0x18, 0xe9, 0x39, 0x8c, 0x04, 0xdd, 0x9a, 0x3a, 0x3a, 0x59, 0x2a, 0xbc, 0xfd, 0xf1,
+	0x71, 0x0d, 0x58, 0x0a, 0xae, 0xef, 0xc0, 0x9a, 0xac, 0xb7, 0x47, 0xc4, 0x03, 0x16, 0x71, 0xb1,
+	0x43, 0x42, 0xca, 0x3d, 0xa1, 0xda, 0xa1, 0x9b, 0x70, 0xd6, 0xa6, 0x2c, 0xa4, 0x4c, 0xce, 0xd3,
+	0xf1, 0x1c, 0x59, 0xbf, 0x64, 0xcd, 0xa4, 0xa2, 0x6d, 0x47, 0x7f, 0x0f, 0xe0, 0x62, 0x7e, 0x19,
+	0xc5, 0x6f, 0x17, 0xce, 0x88, 0x38, 0xde, 0x71, 0x92, 0x84, 0xa2, 0xa9, 0x65, 0x69, 0xa6, 0xaf,
+	0xb6, 0x4a, 0x31, 0x59, 0xab, 0x2c, 0x52, 0x31, 0xb4, 0x0b, 0xcb, 0x22, 0xea, 0x84, 0xc4, 0xed,
+	0xf4, 0x71, 0x2f, 0x22, 0xd5, 0x62, 0x03, 0x34, 0xa7, 0x5a, 0x2b, 0x31, 0xf2, 0xcb, 0xc9, 0x52,
+	0xcd, 0xa6, 0xdc, 0xa7, 0x9c, 0x3b, 0x8f, 0x0d, 0x8f, 0x9a, 0x3e, 0x16, 0x07, 0xc6, 0x5d, 0xe2,
+	0x62, 0x7b, 0xb0, 0x43, 0x6c, 0x0b, 0x8a, 0x68, 0x9f, 0xb8, 0x0f, 0xe3, 0x6b, 0xfa, 0x6b, 0x00,
+	0x9b, 0x43, 0xba, 0xfb, 0x98, 0x09, 0xcf, 0xf6, 0x42, 0x39, 0x4a, 0x9e, 0x04, 0xf3, 0x70, 0xa2,
+	0xcf, 0x47, 0x93, 0x97, 0xfa, 0xbc, 0xed, 0xa0, 0x1a, 0x9c, 0xe2, 0xf6, 0x01, 0xf1, 0x71, 0x9c,
+	0x28, 0xca, 0xc4, 0xff, 0x49, 0xa0, 0xed, 0xa0, 0x2d, 0x58, 0x62, 0xb4, 0x47, 0xaa, 0xff, 0x35,
+	0x40, 0x73, 0x76, 0x73, 0x29, 0x3b, 0xe3, 0x1d, 0xdb, 0x66, 0xc4, 0xf1, 0x12, 0x83, 0x58, 0xb4,
+	0x47, 0x2c, 0x09, 0xd6, 0xbf, 0x01, 0xb8, 0x7a, 0x09, 0x4e, 0x4a, 0x4f, 0x1f, 0xd6, 0xc2, 0x34,
+	0xa8, 0x93, 0xa7, 0xee, 0xad, 0x73, 0x26, 0xc8, 0xaf, 0xaa, 0xa4, 0x5e, 0x08, 0xc7, 0x01, 0xfe,
+	0x95, 0xee, 0xee, 0xc8, 0x6c, 0xbb, 0x36, 0xe5, 0x03, 0x2e, 0x88, 0xdf, 0xc2, 0x6c, 0xa8, 0xf4,
+	0x32, 0x2c, 0x93, 0x61, 0x78, 0x24, 0xf8, 0xf4, 0xaf, 0x58, 0xdb, 0xc9, 0xf1, 0x63, 0x31, 0xcf,
+	0x8f, 0x64, 0x64, 0xc7, 0x6c, 0xa3, 0x91, 0x1d, 0x47, 0x9d, 0xba, 0x98, 0xe5, 0xdb, 0x31, 0x7d,
+	0x75, 0x68, 0x47, 0x92, 0x8a, 0x6d, 0x7e, 0x28, 0xc1, 0x09, 0xd9, 0x07, 0x39, 0x70, 0x32, 0xd9,
+	0x31, 0xd4, 0xc8, 0xd6, 0x38, 0xbf, 0xc2, 0xda, 0xf2, 0x05, 0x88, 0x84, 0x9f, 0x7e, 0xed, 0xc5,
+	0xa7, 0xef, 0x6f, 0x8a, 0x73, 0x68, 0x26, 0xf3, 0xc9, 0x40, 0x2f, 0x01, 0x9c, 0xfb, 0x6d, 0xc3,
+	0xd0, 0x6a, 0x4e, 0xb5, 0xfc, 0x65, 0xd6, 0xd6, 0x2e, 0x03, 0x55, 0x0c, 0x56, 0x24, 0x83, 0x1b,
+	0xa8, 0xa6, 0x18, 0xb8, 0x44, 0x98, 0x4f, 0xb3, 0xd2, 0x3f, 0x43, 0xef, 0x00, 0x5c, 0xbc, 0xc8,
+	0xae, 0xe8, 0x76, 0x7e, 0xc7, 0x3f, 0xed, 0x9c, 0xb6, 0xfd, 0xd7, 0xf7, 0x14, 0x6d, 0x4d, 0xd2,
+	0xae, 0x20, 0xa4, 0x68, 0xab, 0x85, 0x88, 0xe9, 0xa3, 0xe7, 0x89, 0x7a, 0xe9, 0x7f, 0x75, 0x9c,
+	0x7a, 0x39, 0xee, 0x1c, 0xa7, 0x5e, 0x9e, 0xbf, 0xf4, 0xeb, 0x92, 0xc6, 0x15, 0x34, 0xab, 0x68,
+	0x74, 0x31, 0x8b, 0x29, 0xb4, 0xf6, 0x8e, 0x4e, 0xeb, 0xe0, 0xf8, 0xb4, 0x0e, 0xbe, 0x9e, 0xd6,
+	0xc1, 0xab, 0xb3, 0x7a, 0xe1, 0xf8, 0xac, 0x5e, 0xf8, 0x7c, 0x56, 0x2f, 0x3c, 0x5a, 0x77, 0x3d,
+	0x71, 0x10, 0x75, 0x0d, 0x9b, 0xfa, 0x66, 0xd2, 0x67, 0xbd, 0x87, 0xbb, 0x7c, 0x78, 0x0e, 0xa8,
+	0x43, 0xcc, 0x27, 0x71, 0x35, 0xf9, 0x44, 0x74, 0x27, 0xe5, 0x1b, 0xb1, 0xf5, 0x33, 0x00, 0x00,
+	0xff, 0xff, 0x51, 0x84, 0x13, 0xe5, 0xc9, 0x06, 0x00, 0x00,
 }
 
 // Reference imports to suppress errors if they are not otherwise used.
@@ -259,7 +492,12 @@ const _ = grpc.SupportPackageIsVersion4
 type QueryClient interface {
 	// Parameters queries the parameters of the module.
 	Params(ctx context.Context, in *QueryParamsRequest, opts ...grpc.CallOption) (*QueryParamsResponse, error)
+	// GetTrustDeposit returns a corporation's trust deposit with the current tu_peg_value [MOD-TD-QRY-1].
 	GetTrustDeposit(ctx context.Context, in *QueryGetTrustDepositRequest, opts ...grpc.CallOption) (*QueryGetTrustDepositResponse, error)
+	// GetParticipationTrustDeposit returns a participation's deposit with the current tu_peg_value [MOD-TD-QRY-4].
+	GetParticipationTrustDeposit(ctx context.Context, in *QueryGetParticipationTrustDepositRequest, opts ...grpc.CallOption) (*QueryGetParticipationTrustDepositResponse, error)
+	// GetEcosystemBar returns the barred participations of a corporation in an ecosystem [MOD-TD-QRY-5].
+	GetEcosystemBar(ctx context.Context, in *QueryGetEcosystemBarRequest, opts ...grpc.CallOption) (*QueryGetEcosystemBarResponse, error)
 }
 
 type queryClient struct {
@@ -288,11 +526,34 @@ func (c *queryClient) GetTrustDeposit(ctx context.Context, in *QueryGetTrustDepo
 	return out, nil
 }
 
+func (c *queryClient) GetParticipationTrustDeposit(ctx context.Context, in *QueryGetParticipationTrustDepositRequest, opts ...grpc.CallOption) (*QueryGetParticipationTrustDepositResponse, error) {
+	out := new(QueryGetParticipationTrustDepositResponse)
+	err := c.cc.Invoke(ctx, "/verana.td.v1.Query/GetParticipationTrustDeposit", in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *queryClient) GetEcosystemBar(ctx context.Context, in *QueryGetEcosystemBarRequest, opts ...grpc.CallOption) (*QueryGetEcosystemBarResponse, error) {
+	out := new(QueryGetEcosystemBarResponse)
+	err := c.cc.Invoke(ctx, "/verana.td.v1.Query/GetEcosystemBar", in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // QueryServer is the server API for Query service.
 type QueryServer interface {
 	// Parameters queries the parameters of the module.
 	Params(context.Context, *QueryParamsRequest) (*QueryParamsResponse, error)
+	// GetTrustDeposit returns a corporation's trust deposit with the current tu_peg_value [MOD-TD-QRY-1].
 	GetTrustDeposit(context.Context, *QueryGetTrustDepositRequest) (*QueryGetTrustDepositResponse, error)
+	// GetParticipationTrustDeposit returns a participation's deposit with the current tu_peg_value [MOD-TD-QRY-4].
+	GetParticipationTrustDeposit(context.Context, *QueryGetParticipationTrustDepositRequest) (*QueryGetParticipationTrustDepositResponse, error)
+	// GetEcosystemBar returns the barred participations of a corporation in an ecosystem [MOD-TD-QRY-5].
+	GetEcosystemBar(context.Context, *QueryGetEcosystemBarRequest) (*QueryGetEcosystemBarResponse, error)
 }
 
 // UnimplementedQueryServer can be embedded to have forward compatible implementations.
@@ -304,6 +565,12 @@ func (*UnimplementedQueryServer) Params(ctx context.Context, req *QueryParamsReq
 }
 func (*UnimplementedQueryServer) GetTrustDeposit(ctx context.Context, req *QueryGetTrustDepositRequest) (*QueryGetTrustDepositResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method GetTrustDeposit not implemented")
+}
+func (*UnimplementedQueryServer) GetParticipationTrustDeposit(ctx context.Context, req *QueryGetParticipationTrustDepositRequest) (*QueryGetParticipationTrustDepositResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetParticipationTrustDeposit not implemented")
+}
+func (*UnimplementedQueryServer) GetEcosystemBar(ctx context.Context, req *QueryGetEcosystemBarRequest) (*QueryGetEcosystemBarResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetEcosystemBar not implemented")
 }
 
 func RegisterQueryServer(s grpc1.Server, srv QueryServer) {
@@ -346,6 +613,42 @@ func _Query_GetTrustDeposit_Handler(srv interface{}, ctx context.Context, dec fu
 	return interceptor(ctx, in, info, handler)
 }
 
+func _Query_GetParticipationTrustDeposit_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(QueryGetParticipationTrustDepositRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(QueryServer).GetParticipationTrustDeposit(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: "/verana.td.v1.Query/GetParticipationTrustDeposit",
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(QueryServer).GetParticipationTrustDeposit(ctx, req.(*QueryGetParticipationTrustDepositRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Query_GetEcosystemBar_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(QueryGetEcosystemBarRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(QueryServer).GetEcosystemBar(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: "/verana.td.v1.Query/GetEcosystemBar",
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(QueryServer).GetEcosystemBar(ctx, req.(*QueryGetEcosystemBarRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 var Query_serviceDesc = _Query_serviceDesc
 var _Query_serviceDesc = grpc.ServiceDesc{
 	ServiceName: "verana.td.v1.Query",
@@ -358,6 +661,14 @@ var _Query_serviceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetTrustDeposit",
 			Handler:    _Query_GetTrustDeposit_Handler,
+		},
+		{
+			MethodName: "GetParticipationTrustDeposit",
+			Handler:    _Query_GetParticipationTrustDeposit_Handler,
+		},
+		{
+			MethodName: "GetEcosystemBar",
+			Handler:    _Query_GetEcosystemBar_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},
@@ -443,7 +754,7 @@ func (m *QueryGetTrustDepositRequest) MarshalToSizedBuffer(dAtA []byte) (int, er
 	if m.CorporationId != 0 {
 		i = encodeVarintQuery(dAtA, i, uint64(m.CorporationId))
 		i--
-		dAtA[i] = 0x10
+		dAtA[i] = 0x8
 	}
 	return len(dAtA) - i, nil
 }
@@ -469,7 +780,164 @@ func (m *QueryGetTrustDepositResponse) MarshalToSizedBuffer(dAtA []byte) (int, e
 	var l int
 	_ = l
 	{
+		size := m.TuPegValue.Size()
+		i -= size
+		if _, err := m.TuPegValue.MarshalTo(dAtA[i:]); err != nil {
+			return 0, err
+		}
+		i = encodeVarintQuery(dAtA, i, uint64(size))
+	}
+	i--
+	dAtA[i] = 0x12
+	{
 		size, err := m.TrustDeposit.MarshalToSizedBuffer(dAtA[:i])
+		if err != nil {
+			return 0, err
+		}
+		i -= size
+		i = encodeVarintQuery(dAtA, i, uint64(size))
+	}
+	i--
+	dAtA[i] = 0xa
+	return len(dAtA) - i, nil
+}
+
+func (m *QueryGetParticipationTrustDepositRequest) Marshal() (dAtA []byte, err error) {
+	size := m.Size()
+	dAtA = make([]byte, size)
+	n, err := m.MarshalToSizedBuffer(dAtA[:size])
+	if err != nil {
+		return nil, err
+	}
+	return dAtA[:n], nil
+}
+
+func (m *QueryGetParticipationTrustDepositRequest) MarshalTo(dAtA []byte) (int, error) {
+	size := m.Size()
+	return m.MarshalToSizedBuffer(dAtA[:size])
+}
+
+func (m *QueryGetParticipationTrustDepositRequest) MarshalToSizedBuffer(dAtA []byte) (int, error) {
+	i := len(dAtA)
+	_ = i
+	var l int
+	_ = l
+	if m.Role != 0 {
+		i = encodeVarintQuery(dAtA, i, uint64(m.Role))
+		i--
+		dAtA[i] = 0x18
+	}
+	if m.SchemaId != 0 {
+		i = encodeVarintQuery(dAtA, i, uint64(m.SchemaId))
+		i--
+		dAtA[i] = 0x10
+	}
+	if m.VsId != 0 {
+		i = encodeVarintQuery(dAtA, i, uint64(m.VsId))
+		i--
+		dAtA[i] = 0x8
+	}
+	return len(dAtA) - i, nil
+}
+
+func (m *QueryGetParticipationTrustDepositResponse) Marshal() (dAtA []byte, err error) {
+	size := m.Size()
+	dAtA = make([]byte, size)
+	n, err := m.MarshalToSizedBuffer(dAtA[:size])
+	if err != nil {
+		return nil, err
+	}
+	return dAtA[:n], nil
+}
+
+func (m *QueryGetParticipationTrustDepositResponse) MarshalTo(dAtA []byte) (int, error) {
+	size := m.Size()
+	return m.MarshalToSizedBuffer(dAtA[:size])
+}
+
+func (m *QueryGetParticipationTrustDepositResponse) MarshalToSizedBuffer(dAtA []byte) (int, error) {
+	i := len(dAtA)
+	_ = i
+	var l int
+	_ = l
+	{
+		size := m.TuPegValue.Size()
+		i -= size
+		if _, err := m.TuPegValue.MarshalTo(dAtA[i:]); err != nil {
+			return 0, err
+		}
+		i = encodeVarintQuery(dAtA, i, uint64(size))
+	}
+	i--
+	dAtA[i] = 0x12
+	{
+		size, err := m.ParticipationTrustDeposit.MarshalToSizedBuffer(dAtA[:i])
+		if err != nil {
+			return 0, err
+		}
+		i -= size
+		i = encodeVarintQuery(dAtA, i, uint64(size))
+	}
+	i--
+	dAtA[i] = 0xa
+	return len(dAtA) - i, nil
+}
+
+func (m *QueryGetEcosystemBarRequest) Marshal() (dAtA []byte, err error) {
+	size := m.Size()
+	dAtA = make([]byte, size)
+	n, err := m.MarshalToSizedBuffer(dAtA[:size])
+	if err != nil {
+		return nil, err
+	}
+	return dAtA[:n], nil
+}
+
+func (m *QueryGetEcosystemBarRequest) MarshalTo(dAtA []byte) (int, error) {
+	size := m.Size()
+	return m.MarshalToSizedBuffer(dAtA[:size])
+}
+
+func (m *QueryGetEcosystemBarRequest) MarshalToSizedBuffer(dAtA []byte) (int, error) {
+	i := len(dAtA)
+	_ = i
+	var l int
+	_ = l
+	if m.CorporationId != 0 {
+		i = encodeVarintQuery(dAtA, i, uint64(m.CorporationId))
+		i--
+		dAtA[i] = 0x10
+	}
+	if m.EcosystemId != 0 {
+		i = encodeVarintQuery(dAtA, i, uint64(m.EcosystemId))
+		i--
+		dAtA[i] = 0x8
+	}
+	return len(dAtA) - i, nil
+}
+
+func (m *QueryGetEcosystemBarResponse) Marshal() (dAtA []byte, err error) {
+	size := m.Size()
+	dAtA = make([]byte, size)
+	n, err := m.MarshalToSizedBuffer(dAtA[:size])
+	if err != nil {
+		return nil, err
+	}
+	return dAtA[:n], nil
+}
+
+func (m *QueryGetEcosystemBarResponse) MarshalTo(dAtA []byte) (int, error) {
+	size := m.Size()
+	return m.MarshalToSizedBuffer(dAtA[:size])
+}
+
+func (m *QueryGetEcosystemBarResponse) MarshalToSizedBuffer(dAtA []byte) (int, error) {
+	i := len(dAtA)
+	_ = i
+	var l int
+	_ = l
+	{
+		size, err := m.EcosystemBar.MarshalToSizedBuffer(dAtA[:i])
 		if err != nil {
 			return 0, err
 		}
@@ -531,6 +999,65 @@ func (m *QueryGetTrustDepositResponse) Size() (n int) {
 	var l int
 	_ = l
 	l = m.TrustDeposit.Size()
+	n += 1 + l + sovQuery(uint64(l))
+	l = m.TuPegValue.Size()
+	n += 1 + l + sovQuery(uint64(l))
+	return n
+}
+
+func (m *QueryGetParticipationTrustDepositRequest) Size() (n int) {
+	if m == nil {
+		return 0
+	}
+	var l int
+	_ = l
+	if m.VsId != 0 {
+		n += 1 + sovQuery(uint64(m.VsId))
+	}
+	if m.SchemaId != 0 {
+		n += 1 + sovQuery(uint64(m.SchemaId))
+	}
+	if m.Role != 0 {
+		n += 1 + sovQuery(uint64(m.Role))
+	}
+	return n
+}
+
+func (m *QueryGetParticipationTrustDepositResponse) Size() (n int) {
+	if m == nil {
+		return 0
+	}
+	var l int
+	_ = l
+	l = m.ParticipationTrustDeposit.Size()
+	n += 1 + l + sovQuery(uint64(l))
+	l = m.TuPegValue.Size()
+	n += 1 + l + sovQuery(uint64(l))
+	return n
+}
+
+func (m *QueryGetEcosystemBarRequest) Size() (n int) {
+	if m == nil {
+		return 0
+	}
+	var l int
+	_ = l
+	if m.EcosystemId != 0 {
+		n += 1 + sovQuery(uint64(m.EcosystemId))
+	}
+	if m.CorporationId != 0 {
+		n += 1 + sovQuery(uint64(m.CorporationId))
+	}
+	return n
+}
+
+func (m *QueryGetEcosystemBarResponse) Size() (n int) {
+	if m == nil {
+		return 0
+	}
+	var l int
+	_ = l
+	l = m.EcosystemBar.Size()
 	n += 1 + l + sovQuery(uint64(l))
 	return n
 }
@@ -703,7 +1230,7 @@ func (m *QueryGetTrustDepositRequest) Unmarshal(dAtA []byte) error {
 			return fmt.Errorf("proto: QueryGetTrustDepositRequest: illegal tag %d (wire type %d)", fieldNum, wire)
 		}
 		switch fieldNum {
-		case 2:
+		case 1:
 			if wireType != 0 {
 				return fmt.Errorf("proto: wrong wireType = %d for field CorporationId", wireType)
 			}
@@ -802,6 +1329,435 @@ func (m *QueryGetTrustDepositResponse) Unmarshal(dAtA []byte) error {
 				return io.ErrUnexpectedEOF
 			}
 			if err := m.TrustDeposit.Unmarshal(dAtA[iNdEx:postIndex]); err != nil {
+				return err
+			}
+			iNdEx = postIndex
+		case 2:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field TuPegValue", wireType)
+			}
+			var stringLen uint64
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowQuery
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				stringLen |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			intStringLen := int(stringLen)
+			if intStringLen < 0 {
+				return ErrInvalidLengthQuery
+			}
+			postIndex := iNdEx + intStringLen
+			if postIndex < 0 {
+				return ErrInvalidLengthQuery
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			if err := m.TuPegValue.Unmarshal(dAtA[iNdEx:postIndex]); err != nil {
+				return err
+			}
+			iNdEx = postIndex
+		default:
+			iNdEx = preIndex
+			skippy, err := skipQuery(dAtA[iNdEx:])
+			if err != nil {
+				return err
+			}
+			if (skippy < 0) || (iNdEx+skippy) < 0 {
+				return ErrInvalidLengthQuery
+			}
+			if (iNdEx + skippy) > l {
+				return io.ErrUnexpectedEOF
+			}
+			iNdEx += skippy
+		}
+	}
+
+	if iNdEx > l {
+		return io.ErrUnexpectedEOF
+	}
+	return nil
+}
+func (m *QueryGetParticipationTrustDepositRequest) Unmarshal(dAtA []byte) error {
+	l := len(dAtA)
+	iNdEx := 0
+	for iNdEx < l {
+		preIndex := iNdEx
+		var wire uint64
+		for shift := uint(0); ; shift += 7 {
+			if shift >= 64 {
+				return ErrIntOverflowQuery
+			}
+			if iNdEx >= l {
+				return io.ErrUnexpectedEOF
+			}
+			b := dAtA[iNdEx]
+			iNdEx++
+			wire |= uint64(b&0x7F) << shift
+			if b < 0x80 {
+				break
+			}
+		}
+		fieldNum := int32(wire >> 3)
+		wireType := int(wire & 0x7)
+		if wireType == 4 {
+			return fmt.Errorf("proto: QueryGetParticipationTrustDepositRequest: wiretype end group for non-group")
+		}
+		if fieldNum <= 0 {
+			return fmt.Errorf("proto: QueryGetParticipationTrustDepositRequest: illegal tag %d (wire type %d)", fieldNum, wire)
+		}
+		switch fieldNum {
+		case 1:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field VsId", wireType)
+			}
+			m.VsId = 0
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowQuery
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				m.VsId |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+		case 2:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field SchemaId", wireType)
+			}
+			m.SchemaId = 0
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowQuery
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				m.SchemaId |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+		case 3:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field Role", wireType)
+			}
+			m.Role = 0
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowQuery
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				m.Role |= AccreditationRole(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+		default:
+			iNdEx = preIndex
+			skippy, err := skipQuery(dAtA[iNdEx:])
+			if err != nil {
+				return err
+			}
+			if (skippy < 0) || (iNdEx+skippy) < 0 {
+				return ErrInvalidLengthQuery
+			}
+			if (iNdEx + skippy) > l {
+				return io.ErrUnexpectedEOF
+			}
+			iNdEx += skippy
+		}
+	}
+
+	if iNdEx > l {
+		return io.ErrUnexpectedEOF
+	}
+	return nil
+}
+func (m *QueryGetParticipationTrustDepositResponse) Unmarshal(dAtA []byte) error {
+	l := len(dAtA)
+	iNdEx := 0
+	for iNdEx < l {
+		preIndex := iNdEx
+		var wire uint64
+		for shift := uint(0); ; shift += 7 {
+			if shift >= 64 {
+				return ErrIntOverflowQuery
+			}
+			if iNdEx >= l {
+				return io.ErrUnexpectedEOF
+			}
+			b := dAtA[iNdEx]
+			iNdEx++
+			wire |= uint64(b&0x7F) << shift
+			if b < 0x80 {
+				break
+			}
+		}
+		fieldNum := int32(wire >> 3)
+		wireType := int(wire & 0x7)
+		if wireType == 4 {
+			return fmt.Errorf("proto: QueryGetParticipationTrustDepositResponse: wiretype end group for non-group")
+		}
+		if fieldNum <= 0 {
+			return fmt.Errorf("proto: QueryGetParticipationTrustDepositResponse: illegal tag %d (wire type %d)", fieldNum, wire)
+		}
+		switch fieldNum {
+		case 1:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field ParticipationTrustDeposit", wireType)
+			}
+			var msglen int
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowQuery
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				msglen |= int(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			if msglen < 0 {
+				return ErrInvalidLengthQuery
+			}
+			postIndex := iNdEx + msglen
+			if postIndex < 0 {
+				return ErrInvalidLengthQuery
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			if err := m.ParticipationTrustDeposit.Unmarshal(dAtA[iNdEx:postIndex]); err != nil {
+				return err
+			}
+			iNdEx = postIndex
+		case 2:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field TuPegValue", wireType)
+			}
+			var stringLen uint64
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowQuery
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				stringLen |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			intStringLen := int(stringLen)
+			if intStringLen < 0 {
+				return ErrInvalidLengthQuery
+			}
+			postIndex := iNdEx + intStringLen
+			if postIndex < 0 {
+				return ErrInvalidLengthQuery
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			if err := m.TuPegValue.Unmarshal(dAtA[iNdEx:postIndex]); err != nil {
+				return err
+			}
+			iNdEx = postIndex
+		default:
+			iNdEx = preIndex
+			skippy, err := skipQuery(dAtA[iNdEx:])
+			if err != nil {
+				return err
+			}
+			if (skippy < 0) || (iNdEx+skippy) < 0 {
+				return ErrInvalidLengthQuery
+			}
+			if (iNdEx + skippy) > l {
+				return io.ErrUnexpectedEOF
+			}
+			iNdEx += skippy
+		}
+	}
+
+	if iNdEx > l {
+		return io.ErrUnexpectedEOF
+	}
+	return nil
+}
+func (m *QueryGetEcosystemBarRequest) Unmarshal(dAtA []byte) error {
+	l := len(dAtA)
+	iNdEx := 0
+	for iNdEx < l {
+		preIndex := iNdEx
+		var wire uint64
+		for shift := uint(0); ; shift += 7 {
+			if shift >= 64 {
+				return ErrIntOverflowQuery
+			}
+			if iNdEx >= l {
+				return io.ErrUnexpectedEOF
+			}
+			b := dAtA[iNdEx]
+			iNdEx++
+			wire |= uint64(b&0x7F) << shift
+			if b < 0x80 {
+				break
+			}
+		}
+		fieldNum := int32(wire >> 3)
+		wireType := int(wire & 0x7)
+		if wireType == 4 {
+			return fmt.Errorf("proto: QueryGetEcosystemBarRequest: wiretype end group for non-group")
+		}
+		if fieldNum <= 0 {
+			return fmt.Errorf("proto: QueryGetEcosystemBarRequest: illegal tag %d (wire type %d)", fieldNum, wire)
+		}
+		switch fieldNum {
+		case 1:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field EcosystemId", wireType)
+			}
+			m.EcosystemId = 0
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowQuery
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				m.EcosystemId |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+		case 2:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field CorporationId", wireType)
+			}
+			m.CorporationId = 0
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowQuery
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				m.CorporationId |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+		default:
+			iNdEx = preIndex
+			skippy, err := skipQuery(dAtA[iNdEx:])
+			if err != nil {
+				return err
+			}
+			if (skippy < 0) || (iNdEx+skippy) < 0 {
+				return ErrInvalidLengthQuery
+			}
+			if (iNdEx + skippy) > l {
+				return io.ErrUnexpectedEOF
+			}
+			iNdEx += skippy
+		}
+	}
+
+	if iNdEx > l {
+		return io.ErrUnexpectedEOF
+	}
+	return nil
+}
+func (m *QueryGetEcosystemBarResponse) Unmarshal(dAtA []byte) error {
+	l := len(dAtA)
+	iNdEx := 0
+	for iNdEx < l {
+		preIndex := iNdEx
+		var wire uint64
+		for shift := uint(0); ; shift += 7 {
+			if shift >= 64 {
+				return ErrIntOverflowQuery
+			}
+			if iNdEx >= l {
+				return io.ErrUnexpectedEOF
+			}
+			b := dAtA[iNdEx]
+			iNdEx++
+			wire |= uint64(b&0x7F) << shift
+			if b < 0x80 {
+				break
+			}
+		}
+		fieldNum := int32(wire >> 3)
+		wireType := int(wire & 0x7)
+		if wireType == 4 {
+			return fmt.Errorf("proto: QueryGetEcosystemBarResponse: wiretype end group for non-group")
+		}
+		if fieldNum <= 0 {
+			return fmt.Errorf("proto: QueryGetEcosystemBarResponse: illegal tag %d (wire type %d)", fieldNum, wire)
+		}
+		switch fieldNum {
+		case 1:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field EcosystemBar", wireType)
+			}
+			var msglen int
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowQuery
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				msglen |= int(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			if msglen < 0 {
+				return ErrInvalidLengthQuery
+			}
+			postIndex := iNdEx + msglen
+			if postIndex < 0 {
+				return ErrInvalidLengthQuery
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			if err := m.EcosystemBar.Unmarshal(dAtA[iNdEx:postIndex]); err != nil {
 				return err
 			}
 			iNdEx = postIndex

@@ -63,3 +63,48 @@ func TestU64Value_Invalid(t *testing.T) {
 		require.Error(t, err, "%x", bz)
 	}
 }
+
+func TestLedgerEntryValues(t *testing.T) {
+	dec := math.LegacyMustNewDecFromStr
+	td := types.TrustDeposit{Tu: dec("1000"), FiatCost: dec("0.000000000000000001"), UnrepaidSlash: dec("99.9"), UnrepaidFiat: math.LegacyZeroDec(), SlashCount: 2, Excluded: true}
+	bz, err := types.TrustDepositValue.Encode(td)
+	require.NoError(t, err)
+	got, err := types.TrustDepositValue.Decode(bz)
+	require.NoError(t, err)
+	require.Equal(t, td, got)
+
+	d := types.ParticipationTrustDeposit{Tu: math.LegacyZeroDec(), FiatCost: math.LegacyZeroDec(), UnrepaidSlash: dec("3"), UnrepaidFiat: dec("4.5"), SlashCount: 1, AccreditationIds: []uint64{3, 9}}
+	bz, err = types.ParticipationTrustDepositValue.Encode(d)
+	require.NoError(t, err)
+	gotD, err := types.ParticipationTrustDepositValue.Decode(bz)
+	require.NoError(t, err)
+	require.Equal(t, d, gotD)
+
+	bar := types.EcosystemBar{Participations: []types.Participation{{VsId: 1, SchemaId: 2, Role: types.AccreditationRole_HOLDER}, {VsId: 3, SchemaId: 4, Role: types.AccreditationRole_ISSUER}}}
+	bz, err = types.EcosystemBarValue.Encode(bar)
+	require.NoError(t, err)
+	require.Len(t, bz, 2*(2+17))
+	gotBar, err := types.EcosystemBarValue.Decode(bz)
+	require.NoError(t, err)
+	require.Equal(t, bar, gotBar)
+
+	zero := types.TrustDeposit{Tu: math.LegacyZeroDec(), FiatCost: math.LegacyZeroDec(), UnrepaidSlash: math.LegacyZeroDec(), UnrepaidFiat: math.LegacyZeroDec()}
+	bz, err = types.TrustDepositValue.Encode(zero)
+	require.NoError(t, err)
+	require.Empty(t, bz)
+
+	td.Tu = math.LegacyNewDec(-1)
+	_, err = types.TrustDepositValue.Encode(td)
+	require.Error(t, err)
+}
+
+func TestParticipationKey(t *testing.T) {
+	p := types.Participation{VsId: 1<<40 + 7, SchemaId: 2, Role: types.AccreditationRole_VERIFIER_GRANTOR}
+	k := p.Key()
+	require.Len(t, k, 17)
+	got, err := types.ParseParticipationKey(k)
+	require.NoError(t, err)
+	require.Equal(t, p, got)
+	_, err = types.ParseParticipationKey(k[:16])
+	require.Error(t, err)
+}

@@ -127,127 +127,22 @@ func (m *MsgUpdateParamsResponse) XXX_DiscardUnknown() {
 
 var xxx_messageInfo_MsgUpdateParamsResponse proto.InternalMessageInfo
 
-// MsgReclaimTrustDepositYield defines the request type
-// [MOD-TD-MSG-2] Reclaim Trust Deposit Yield
-type MsgReclaimTrustDepositYield struct {
-	// corporation is the group address that owns the trust deposit.
-	Corporation string `protobuf:"bytes,1,opt,name=corporation,proto3" json:"corporation,omitempty"`
-	// signer is a delegate authorized by corporation, or corporation itself
-	// on the group-proposal path.
-	Signer string `protobuf:"bytes,2,opt,name=signer,proto3" json:"signer,omitempty"`
-}
-
-func (m *MsgReclaimTrustDepositYield) Reset()         { *m = MsgReclaimTrustDepositYield{} }
-func (m *MsgReclaimTrustDepositYield) String() string { return proto.CompactTextString(m) }
-func (*MsgReclaimTrustDepositYield) ProtoMessage()    {}
-func (*MsgReclaimTrustDepositYield) Descriptor() ([]byte, []int) {
-	return fileDescriptor_ae13ffc8589bdf17, []int{2}
-}
-func (m *MsgReclaimTrustDepositYield) XXX_Unmarshal(b []byte) error {
-	return m.Unmarshal(b)
-}
-func (m *MsgReclaimTrustDepositYield) XXX_Marshal(b []byte, deterministic bool) ([]byte, error) {
-	if deterministic {
-		return xxx_messageInfo_MsgReclaimTrustDepositYield.Marshal(b, m, deterministic)
-	} else {
-		b = b[:cap(b)]
-		n, err := m.MarshalToSizedBuffer(b)
-		if err != nil {
-			return nil, err
-		}
-		return b[:n], nil
-	}
-}
-func (m *MsgReclaimTrustDepositYield) XXX_Merge(src proto.Message) {
-	xxx_messageInfo_MsgReclaimTrustDepositYield.Merge(m, src)
-}
-func (m *MsgReclaimTrustDepositYield) XXX_Size() int {
-	return m.Size()
-}
-func (m *MsgReclaimTrustDepositYield) XXX_DiscardUnknown() {
-	xxx_messageInfo_MsgReclaimTrustDepositYield.DiscardUnknown(m)
-}
-
-var xxx_messageInfo_MsgReclaimTrustDepositYield proto.InternalMessageInfo
-
-func (m *MsgReclaimTrustDepositYield) GetCorporation() string {
-	if m != nil {
-		return m.Corporation
-	}
-	return ""
-}
-
-func (m *MsgReclaimTrustDepositYield) GetSigner() string {
-	if m != nil {
-		return m.Signer
-	}
-	return ""
-}
-
-// MsgReclaimTrustDepositYieldResponse defines the response type
-type MsgReclaimTrustDepositYieldResponse struct {
-	ClaimedAmount uint64 `protobuf:"varint,1,opt,name=claimed_amount,json=claimedAmount,proto3" json:"claimed_amount,omitempty"`
-}
-
-func (m *MsgReclaimTrustDepositYieldResponse) Reset()         { *m = MsgReclaimTrustDepositYieldResponse{} }
-func (m *MsgReclaimTrustDepositYieldResponse) String() string { return proto.CompactTextString(m) }
-func (*MsgReclaimTrustDepositYieldResponse) ProtoMessage()    {}
-func (*MsgReclaimTrustDepositYieldResponse) Descriptor() ([]byte, []int) {
-	return fileDescriptor_ae13ffc8589bdf17, []int{3}
-}
-func (m *MsgReclaimTrustDepositYieldResponse) XXX_Unmarshal(b []byte) error {
-	return m.Unmarshal(b)
-}
-func (m *MsgReclaimTrustDepositYieldResponse) XXX_Marshal(b []byte, deterministic bool) ([]byte, error) {
-	if deterministic {
-		return xxx_messageInfo_MsgReclaimTrustDepositYieldResponse.Marshal(b, m, deterministic)
-	} else {
-		b = b[:cap(b)]
-		n, err := m.MarshalToSizedBuffer(b)
-		if err != nil {
-			return nil, err
-		}
-		return b[:n], nil
-	}
-}
-func (m *MsgReclaimTrustDepositYieldResponse) XXX_Merge(src proto.Message) {
-	xxx_messageInfo_MsgReclaimTrustDepositYieldResponse.Merge(m, src)
-}
-func (m *MsgReclaimTrustDepositYieldResponse) XXX_Size() int {
-	return m.Size()
-}
-func (m *MsgReclaimTrustDepositYieldResponse) XXX_DiscardUnknown() {
-	xxx_messageInfo_MsgReclaimTrustDepositYieldResponse.DiscardUnknown(m)
-}
-
-var xxx_messageInfo_MsgReclaimTrustDepositYieldResponse proto.InternalMessageInfo
-
-func (m *MsgReclaimTrustDepositYieldResponse) GetClaimedAmount() uint64 {
-	if m != nil {
-		return m.ClaimedAmount
-	}
-	return 0
-}
-
-// MsgSlashTrustDeposit defines the message for slashing a corporation's trust deposit
-// This can only be executed by the governance module
+// MsgSlashTrustDeposit is executed through a council proposal.
 type MsgSlashTrustDeposit struct {
 	// signer is the council account.
-	Signer string `protobuf:"bytes,1,opt,name=signer,proto3" json:"signer,omitempty"`
-	// corporation_id is the registered Corporation id whose trust deposit will be slashed
-	CorporationId uint64 `protobuf:"varint,5,opt,name=corporation_id,json=corporationId,proto3" json:"corporation_id,omitempty"`
-	// deposit is the deposit amount to slash (in base denom)
-	Deposit cosmossdk_io_math.Int `protobuf:"bytes,3,opt,name=deposit,proto3,customtype=cosmossdk.io/math.Int" json:"deposit"`
-	// reason for the slash. Implementation-defined: MOD-TD-MSG-5-1 defines no
-	// such parameter; it is recorded on the slash event only.
-	Reason string `protobuf:"bytes,4,opt,name=reason,proto3" json:"reason,omitempty"`
+	Signer        string `protobuf:"bytes,1,opt,name=signer,proto3" json:"signer,omitempty"`
+	CorporationId uint64 `protobuf:"varint,2,opt,name=corporation_id,json=corporationId,proto3" json:"corporation_id,omitempty"`
+	// percent is the fraction of the trust deposit to slash, in (0, 1].
+	Percent cosmossdk_io_math.LegacyDec `protobuf:"bytes,3,opt,name=percent,proto3,customtype=cosmossdk.io/math.LegacyDec" json:"percent"`
+	// exclude also bars the corporation until the exclusion is lifted.
+	Exclude bool `protobuf:"varint,4,opt,name=exclude,proto3" json:"exclude,omitempty"`
 }
 
 func (m *MsgSlashTrustDeposit) Reset()         { *m = MsgSlashTrustDeposit{} }
 func (m *MsgSlashTrustDeposit) String() string { return proto.CompactTextString(m) }
 func (*MsgSlashTrustDeposit) ProtoMessage()    {}
 func (*MsgSlashTrustDeposit) Descriptor() ([]byte, []int) {
-	return fileDescriptor_ae13ffc8589bdf17, []int{4}
+	return fileDescriptor_ae13ffc8589bdf17, []int{2}
 }
 func (m *MsgSlashTrustDeposit) XXX_Unmarshal(b []byte) error {
 	return m.Unmarshal(b)
@@ -290,14 +185,14 @@ func (m *MsgSlashTrustDeposit) GetCorporationId() uint64 {
 	return 0
 }
 
-func (m *MsgSlashTrustDeposit) GetReason() string {
+func (m *MsgSlashTrustDeposit) GetExclude() bool {
 	if m != nil {
-		return m.Reason
+		return m.Exclude
 	}
-	return ""
+	return false
 }
 
-// MsgSlashTrustDepositResponse defines the response for MsgSlashTrustDeposit
+// MsgSlashTrustDepositResponse is the response type of MsgSlashTrustDeposit.
 type MsgSlashTrustDepositResponse struct {
 }
 
@@ -305,7 +200,7 @@ func (m *MsgSlashTrustDepositResponse) Reset()         { *m = MsgSlashTrustDepos
 func (m *MsgSlashTrustDepositResponse) String() string { return proto.CompactTextString(m) }
 func (*MsgSlashTrustDepositResponse) ProtoMessage()    {}
 func (*MsgSlashTrustDepositResponse) Descriptor() ([]byte, []int) {
-	return fileDescriptor_ae13ffc8589bdf17, []int{5}
+	return fileDescriptor_ae13ffc8589bdf17, []int{3}
 }
 func (m *MsgSlashTrustDepositResponse) XXX_Unmarshal(b []byte) error {
 	return m.Unmarshal(b)
@@ -334,31 +229,30 @@ func (m *MsgSlashTrustDepositResponse) XXX_DiscardUnknown() {
 
 var xxx_messageInfo_MsgSlashTrustDepositResponse proto.InternalMessageInfo
 
-// MsgRepaySlashedTrustDeposit defines the message for repaying a slashed trust deposit.
-// [MOD-TD-MSG-6] An authorized delegate, or the corporation itself through a
-// group proposal, CAN execute this.
-type MsgRepaySlashedTrustDeposit struct {
-	// corporation is the group address that owns the slashed trust deposit.
+// MsgRepaySlash repays a debt in full; vs_id, schema_id and role name a
+// participation debt, all absent the network debt.
+type MsgRepaySlash struct {
+	// corporation is the policy_address of the corporation that repays.
 	Corporation string `protobuf:"bytes,1,opt,name=corporation,proto3" json:"corporation,omitempty"`
-	// signer is a delegate authorized by corporation, or corporation itself
-	// on the group-proposal path.
-	Signer string `protobuf:"bytes,2,opt,name=signer,proto3" json:"signer,omitempty"`
-	// deposit is the repayment amount (must equal outstanding slashed amount).
-	Deposit uint64 `protobuf:"varint,3,opt,name=deposit,proto3" json:"deposit,omitempty"`
+	// signer is a delegate of the corporation, or the corporation itself on the group path.
+	Signer   string            `protobuf:"bytes,2,opt,name=signer,proto3" json:"signer,omitempty"`
+	VsId     uint64            `protobuf:"varint,3,opt,name=vs_id,json=vsId,proto3" json:"vs_id,omitempty"`
+	SchemaId uint64            `protobuf:"varint,4,opt,name=schema_id,json=schemaId,proto3" json:"schema_id,omitempty"`
+	Role     AccreditationRole `protobuf:"varint,5,opt,name=role,proto3,enum=verana.td.v1.AccreditationRole" json:"role,omitempty"`
 }
 
-func (m *MsgRepaySlashedTrustDeposit) Reset()         { *m = MsgRepaySlashedTrustDeposit{} }
-func (m *MsgRepaySlashedTrustDeposit) String() string { return proto.CompactTextString(m) }
-func (*MsgRepaySlashedTrustDeposit) ProtoMessage()    {}
-func (*MsgRepaySlashedTrustDeposit) Descriptor() ([]byte, []int) {
-	return fileDescriptor_ae13ffc8589bdf17, []int{6}
+func (m *MsgRepaySlash) Reset()         { *m = MsgRepaySlash{} }
+func (m *MsgRepaySlash) String() string { return proto.CompactTextString(m) }
+func (*MsgRepaySlash) ProtoMessage()    {}
+func (*MsgRepaySlash) Descriptor() ([]byte, []int) {
+	return fileDescriptor_ae13ffc8589bdf17, []int{4}
 }
-func (m *MsgRepaySlashedTrustDeposit) XXX_Unmarshal(b []byte) error {
+func (m *MsgRepaySlash) XXX_Unmarshal(b []byte) error {
 	return m.Unmarshal(b)
 }
-func (m *MsgRepaySlashedTrustDeposit) XXX_Marshal(b []byte, deterministic bool) ([]byte, error) {
+func (m *MsgRepaySlash) XXX_Marshal(b []byte, deterministic bool) ([]byte, error) {
 	if deterministic {
-		return xxx_messageInfo_MsgRepaySlashedTrustDeposit.Marshal(b, m, deterministic)
+		return xxx_messageInfo_MsgRepaySlash.Marshal(b, m, deterministic)
 	} else {
 		b = b[:cap(b)]
 		n, err := m.MarshalToSizedBuffer(b)
@@ -368,54 +262,69 @@ func (m *MsgRepaySlashedTrustDeposit) XXX_Marshal(b []byte, deterministic bool) 
 		return b[:n], nil
 	}
 }
-func (m *MsgRepaySlashedTrustDeposit) XXX_Merge(src proto.Message) {
-	xxx_messageInfo_MsgRepaySlashedTrustDeposit.Merge(m, src)
+func (m *MsgRepaySlash) XXX_Merge(src proto.Message) {
+	xxx_messageInfo_MsgRepaySlash.Merge(m, src)
 }
-func (m *MsgRepaySlashedTrustDeposit) XXX_Size() int {
+func (m *MsgRepaySlash) XXX_Size() int {
 	return m.Size()
 }
-func (m *MsgRepaySlashedTrustDeposit) XXX_DiscardUnknown() {
-	xxx_messageInfo_MsgRepaySlashedTrustDeposit.DiscardUnknown(m)
+func (m *MsgRepaySlash) XXX_DiscardUnknown() {
+	xxx_messageInfo_MsgRepaySlash.DiscardUnknown(m)
 }
 
-var xxx_messageInfo_MsgRepaySlashedTrustDeposit proto.InternalMessageInfo
+var xxx_messageInfo_MsgRepaySlash proto.InternalMessageInfo
 
-func (m *MsgRepaySlashedTrustDeposit) GetCorporation() string {
+func (m *MsgRepaySlash) GetCorporation() string {
 	if m != nil {
 		return m.Corporation
 	}
 	return ""
 }
 
-func (m *MsgRepaySlashedTrustDeposit) GetSigner() string {
+func (m *MsgRepaySlash) GetSigner() string {
 	if m != nil {
 		return m.Signer
 	}
 	return ""
 }
 
-func (m *MsgRepaySlashedTrustDeposit) GetDeposit() uint64 {
+func (m *MsgRepaySlash) GetVsId() uint64 {
 	if m != nil {
-		return m.Deposit
+		return m.VsId
 	}
 	return 0
 }
 
-type MsgRepaySlashedTrustDepositResponse struct {
+func (m *MsgRepaySlash) GetSchemaId() uint64 {
+	if m != nil {
+		return m.SchemaId
+	}
+	return 0
 }
 
-func (m *MsgRepaySlashedTrustDepositResponse) Reset()         { *m = MsgRepaySlashedTrustDepositResponse{} }
-func (m *MsgRepaySlashedTrustDepositResponse) String() string { return proto.CompactTextString(m) }
-func (*MsgRepaySlashedTrustDepositResponse) ProtoMessage()    {}
-func (*MsgRepaySlashedTrustDepositResponse) Descriptor() ([]byte, []int) {
-	return fileDescriptor_ae13ffc8589bdf17, []int{7}
+func (m *MsgRepaySlash) GetRole() AccreditationRole {
+	if m != nil {
+		return m.Role
+	}
+	return AccreditationRole_UNSPECIFIED
 }
-func (m *MsgRepaySlashedTrustDepositResponse) XXX_Unmarshal(b []byte) error {
+
+// MsgRepaySlashResponse is the response type of MsgRepaySlash.
+type MsgRepaySlashResponse struct {
+}
+
+func (m *MsgRepaySlashResponse) Reset()         { *m = MsgRepaySlashResponse{} }
+func (m *MsgRepaySlashResponse) String() string { return proto.CompactTextString(m) }
+func (*MsgRepaySlashResponse) ProtoMessage()    {}
+func (*MsgRepaySlashResponse) Descriptor() ([]byte, []int) {
+	return fileDescriptor_ae13ffc8589bdf17, []int{5}
+}
+func (m *MsgRepaySlashResponse) XXX_Unmarshal(b []byte) error {
 	return m.Unmarshal(b)
 }
-func (m *MsgRepaySlashedTrustDepositResponse) XXX_Marshal(b []byte, deterministic bool) ([]byte, error) {
+func (m *MsgRepaySlashResponse) XXX_Marshal(b []byte, deterministic bool) ([]byte, error) {
 	if deterministic {
-		return xxx_messageInfo_MsgRepaySlashedTrustDepositResponse.Marshal(b, m, deterministic)
+		return xxx_messageInfo_MsgRepaySlashResponse.Marshal(b, m, deterministic)
 	} else {
 		b = b[:cap(b)]
 		n, err := m.MarshalToSizedBuffer(b)
@@ -425,72 +334,175 @@ func (m *MsgRepaySlashedTrustDepositResponse) XXX_Marshal(b []byte, deterministi
 		return b[:n], nil
 	}
 }
-func (m *MsgRepaySlashedTrustDepositResponse) XXX_Merge(src proto.Message) {
-	xxx_messageInfo_MsgRepaySlashedTrustDepositResponse.Merge(m, src)
+func (m *MsgRepaySlashResponse) XXX_Merge(src proto.Message) {
+	xxx_messageInfo_MsgRepaySlashResponse.Merge(m, src)
 }
-func (m *MsgRepaySlashedTrustDepositResponse) XXX_Size() int {
+func (m *MsgRepaySlashResponse) XXX_Size() int {
 	return m.Size()
 }
-func (m *MsgRepaySlashedTrustDepositResponse) XXX_DiscardUnknown() {
-	xxx_messageInfo_MsgRepaySlashedTrustDepositResponse.DiscardUnknown(m)
+func (m *MsgRepaySlashResponse) XXX_DiscardUnknown() {
+	xxx_messageInfo_MsgRepaySlashResponse.DiscardUnknown(m)
 }
 
-var xxx_messageInfo_MsgRepaySlashedTrustDepositResponse proto.InternalMessageInfo
+var xxx_messageInfo_MsgRepaySlashResponse proto.InternalMessageInfo
+
+// MsgSetCorporationExclusion is executed through a council proposal.
+type MsgSetCorporationExclusion struct {
+	// signer is the council account.
+	Signer        string `protobuf:"bytes,1,opt,name=signer,proto3" json:"signer,omitempty"`
+	CorporationId uint64 `protobuf:"varint,2,opt,name=corporation_id,json=corporationId,proto3" json:"corporation_id,omitempty"`
+	Excluded      bool   `protobuf:"varint,3,opt,name=excluded,proto3" json:"excluded,omitempty"`
+}
+
+func (m *MsgSetCorporationExclusion) Reset()         { *m = MsgSetCorporationExclusion{} }
+func (m *MsgSetCorporationExclusion) String() string { return proto.CompactTextString(m) }
+func (*MsgSetCorporationExclusion) ProtoMessage()    {}
+func (*MsgSetCorporationExclusion) Descriptor() ([]byte, []int) {
+	return fileDescriptor_ae13ffc8589bdf17, []int{6}
+}
+func (m *MsgSetCorporationExclusion) XXX_Unmarshal(b []byte) error {
+	return m.Unmarshal(b)
+}
+func (m *MsgSetCorporationExclusion) XXX_Marshal(b []byte, deterministic bool) ([]byte, error) {
+	if deterministic {
+		return xxx_messageInfo_MsgSetCorporationExclusion.Marshal(b, m, deterministic)
+	} else {
+		b = b[:cap(b)]
+		n, err := m.MarshalToSizedBuffer(b)
+		if err != nil {
+			return nil, err
+		}
+		return b[:n], nil
+	}
+}
+func (m *MsgSetCorporationExclusion) XXX_Merge(src proto.Message) {
+	xxx_messageInfo_MsgSetCorporationExclusion.Merge(m, src)
+}
+func (m *MsgSetCorporationExclusion) XXX_Size() int {
+	return m.Size()
+}
+func (m *MsgSetCorporationExclusion) XXX_DiscardUnknown() {
+	xxx_messageInfo_MsgSetCorporationExclusion.DiscardUnknown(m)
+}
+
+var xxx_messageInfo_MsgSetCorporationExclusion proto.InternalMessageInfo
+
+func (m *MsgSetCorporationExclusion) GetSigner() string {
+	if m != nil {
+		return m.Signer
+	}
+	return ""
+}
+
+func (m *MsgSetCorporationExclusion) GetCorporationId() uint64 {
+	if m != nil {
+		return m.CorporationId
+	}
+	return 0
+}
+
+func (m *MsgSetCorporationExclusion) GetExcluded() bool {
+	if m != nil {
+		return m.Excluded
+	}
+	return false
+}
+
+// MsgSetCorporationExclusionResponse is the response type of MsgSetCorporationExclusion.
+type MsgSetCorporationExclusionResponse struct {
+}
+
+func (m *MsgSetCorporationExclusionResponse) Reset()         { *m = MsgSetCorporationExclusionResponse{} }
+func (m *MsgSetCorporationExclusionResponse) String() string { return proto.CompactTextString(m) }
+func (*MsgSetCorporationExclusionResponse) ProtoMessage()    {}
+func (*MsgSetCorporationExclusionResponse) Descriptor() ([]byte, []int) {
+	return fileDescriptor_ae13ffc8589bdf17, []int{7}
+}
+func (m *MsgSetCorporationExclusionResponse) XXX_Unmarshal(b []byte) error {
+	return m.Unmarshal(b)
+}
+func (m *MsgSetCorporationExclusionResponse) XXX_Marshal(b []byte, deterministic bool) ([]byte, error) {
+	if deterministic {
+		return xxx_messageInfo_MsgSetCorporationExclusionResponse.Marshal(b, m, deterministic)
+	} else {
+		b = b[:cap(b)]
+		n, err := m.MarshalToSizedBuffer(b)
+		if err != nil {
+			return nil, err
+		}
+		return b[:n], nil
+	}
+}
+func (m *MsgSetCorporationExclusionResponse) XXX_Merge(src proto.Message) {
+	xxx_messageInfo_MsgSetCorporationExclusionResponse.Merge(m, src)
+}
+func (m *MsgSetCorporationExclusionResponse) XXX_Size() int {
+	return m.Size()
+}
+func (m *MsgSetCorporationExclusionResponse) XXX_DiscardUnknown() {
+	xxx_messageInfo_MsgSetCorporationExclusionResponse.DiscardUnknown(m)
+}
+
+var xxx_messageInfo_MsgSetCorporationExclusionResponse proto.InternalMessageInfo
 
 func init() {
 	proto.RegisterType((*MsgUpdateParams)(nil), "verana.td.v1.MsgUpdateParams")
 	proto.RegisterType((*MsgUpdateParamsResponse)(nil), "verana.td.v1.MsgUpdateParamsResponse")
-	proto.RegisterType((*MsgReclaimTrustDepositYield)(nil), "verana.td.v1.MsgReclaimTrustDepositYield")
-	proto.RegisterType((*MsgReclaimTrustDepositYieldResponse)(nil), "verana.td.v1.MsgReclaimTrustDepositYieldResponse")
 	proto.RegisterType((*MsgSlashTrustDeposit)(nil), "verana.td.v1.MsgSlashTrustDeposit")
 	proto.RegisterType((*MsgSlashTrustDepositResponse)(nil), "verana.td.v1.MsgSlashTrustDepositResponse")
-	proto.RegisterType((*MsgRepaySlashedTrustDeposit)(nil), "verana.td.v1.MsgRepaySlashedTrustDeposit")
-	proto.RegisterType((*MsgRepaySlashedTrustDepositResponse)(nil), "verana.td.v1.MsgRepaySlashedTrustDepositResponse")
+	proto.RegisterType((*MsgRepaySlash)(nil), "verana.td.v1.MsgRepaySlash")
+	proto.RegisterType((*MsgRepaySlashResponse)(nil), "verana.td.v1.MsgRepaySlashResponse")
+	proto.RegisterType((*MsgSetCorporationExclusion)(nil), "verana.td.v1.MsgSetCorporationExclusion")
+	proto.RegisterType((*MsgSetCorporationExclusionResponse)(nil), "verana.td.v1.MsgSetCorporationExclusionResponse")
 }
 
 func init() { proto.RegisterFile("verana/td/v1/tx.proto", fileDescriptor_ae13ffc8589bdf17) }
 
 var fileDescriptor_ae13ffc8589bdf17 = []byte{
-	// 626 bytes of a gzipped FileDescriptorProto
-	0x1f, 0x8b, 0x08, 0x00, 0x00, 0x00, 0x00, 0x00, 0x02, 0xff, 0xbc, 0x55, 0xbf, 0x6f, 0xd3, 0x40,
-	0x14, 0x8e, 0xfb, 0x23, 0xa8, 0xd7, 0x02, 0xaa, 0x95, 0x52, 0xd7, 0xa5, 0x6e, 0x65, 0x54, 0x51,
-	0x82, 0x62, 0x37, 0x65, 0x88, 0x94, 0xad, 0x11, 0x12, 0xaa, 0x44, 0x24, 0xe4, 0x96, 0x01, 0x96,
-	0xe8, 0x92, 0x3b, 0x39, 0x16, 0xb1, 0xcf, 0xf2, 0x5d, 0xa2, 0x74, 0x43, 0x8c, 0x4c, 0xfc, 0x19,
-	0xb0, 0x65, 0x60, 0x63, 0x65, 0xe8, 0x58, 0x31, 0x21, 0x86, 0x08, 0x25, 0x43, 0x76, 0xfe, 0x02,
-	0x64, 0xfb, 0x9c, 0xc6, 0x8e, 0x93, 0x46, 0x0c, 0x2c, 0xd1, 0xdd, 0x7b, 0xdf, 0xbd, 0xf7, 0xbe,
-	0xef, 0xbe, 0x8b, 0xc1, 0x56, 0x07, 0x7b, 0xd0, 0x81, 0x3a, 0x43, 0x7a, 0xa7, 0xa8, 0xb3, 0xae,
-	0xe6, 0x7a, 0x84, 0x11, 0x71, 0x23, 0x0c, 0x6b, 0x0c, 0x69, 0x9d, 0xa2, 0xbc, 0x09, 0x6d, 0xcb,
-	0x21, 0x7a, 0xf0, 0x1b, 0x02, 0xe4, 0xed, 0x06, 0xa1, 0x36, 0xa1, 0xba, 0x4d, 0x4d, 0xff, 0xa0,
-	0x4d, 0x4d, 0x9e, 0xd8, 0x09, 0x13, 0xb5, 0x60, 0xa7, 0x87, 0x1b, 0x9e, 0xca, 0x99, 0xc4, 0x24,
-	0x61, 0xdc, 0x5f, 0x45, 0x07, 0x62, 0x13, 0xb8, 0xd0, 0x83, 0x36, 0x3f, 0xa0, 0x7e, 0x11, 0xc0,
-	0xfd, 0x2a, 0x35, 0x5f, 0xbb, 0x08, 0x32, 0xfc, 0x2a, 0xc8, 0x88, 0xc7, 0x20, 0x4b, 0x2d, 0xd3,
-	0xc1, 0x9e, 0x24, 0x1c, 0x08, 0x47, 0x6b, 0x15, 0xe9, 0xc7, 0xd7, 0x42, 0x8e, 0xb7, 0x39, 0x45,
-	0xc8, 0xc3, 0x94, 0x9e, 0x33, 0xcf, 0x72, 0x4c, 0x83, 0xe3, 0xc4, 0x12, 0xc8, 0x86, 0x55, 0xa5,
-	0xa5, 0x03, 0xe1, 0x68, 0xfd, 0x24, 0xa7, 0x4d, 0x92, 0xd3, 0xc2, 0xba, 0x95, 0xb5, 0xab, 0xfe,
-	0x7e, 0xe6, 0xf3, 0xa8, 0x97, 0x17, 0x0c, 0x0e, 0x2f, 0x3f, 0xfd, 0x30, 0xea, 0xe5, 0x79, 0x95,
-	0x8f, 0xa3, 0x5e, 0x7e, 0x97, 0x4f, 0xda, 0xf5, 0x67, 0x4d, 0xcc, 0xa5, 0xee, 0x80, 0xed, 0x44,
-	0xc8, 0xc0, 0xd4, 0x25, 0x0e, 0xc5, 0xea, 0x77, 0x01, 0xec, 0x56, 0xa9, 0x69, 0xe0, 0x46, 0x0b,
-	0x5a, 0xf6, 0x85, 0xd7, 0xa6, 0xec, 0x39, 0x76, 0x09, 0xb5, 0xd8, 0x1b, 0x0b, 0xb7, 0x90, 0x58,
-	0x06, 0xeb, 0x0d, 0xe2, 0xb9, 0xc4, 0x83, 0xcc, 0x22, 0xce, 0xad, 0xbc, 0x26, 0xc1, 0x13, 0x72,
-	0x2c, 0x2d, 0x26, 0x47, 0xb9, 0x94, 0x60, 0xf5, 0x38, 0xc1, 0x6a, 0xd6, 0x98, 0xea, 0x4b, 0xf0,
-	0x68, 0x4e, 0x3a, 0x62, 0x2b, 0x1e, 0x82, 0x7b, 0x01, 0x02, 0xa3, 0x1a, 0xb4, 0x49, 0xdb, 0x61,
-	0x01, 0xa1, 0x15, 0xe3, 0x2e, 0x8f, 0x9e, 0x06, 0x41, 0xf5, 0x8f, 0x00, 0x72, 0x55, 0x6a, 0x9e,
-	0xb7, 0x20, 0x6d, 0x4e, 0x16, 0xfb, 0x87, 0x0b, 0xf6, 0x3b, 0xde, 0x48, 0x52, 0xb3, 0x90, 0xb4,
-	0xca, 0x3b, 0xde, 0x44, 0xcf, 0x90, 0x58, 0x02, 0x77, 0x50, 0xd8, 0x43, 0x5a, 0x0e, 0x2a, 0xef,
-	0xf9, 0x57, 0xfe, 0xab, 0xbf, 0xbf, 0x15, 0x56, 0xa7, 0xe8, 0x9d, 0x66, 0x11, 0xdd, 0x86, 0xac,
-	0xa9, 0x9d, 0x39, 0xcc, 0x88, 0xd0, 0xe2, 0x03, 0x90, 0xf5, 0x30, 0xa4, 0xc4, 0x91, 0x56, 0xfc,
-	0x73, 0x06, 0xdf, 0x95, 0x8f, 0x13, 0x4a, 0x1e, 0x24, 0x94, 0x9c, 0xe2, 0xa6, 0x2a, 0xe0, 0x61,
-	0x5a, 0x7c, 0xec, 0x94, 0x7e, 0xe4, 0x14, 0x17, 0x5e, 0x06, 0x28, 0x8c, 0x62, 0xda, 0xfc, 0x57,
-	0xa7, 0x88, 0x52, 0x5c, 0xb0, 0x95, 0xb1, 0x22, 0x0b, 0x78, 0x28, 0x9d, 0x80, 0x7a, 0xc8, 0x3d,
-	0x94, 0x9e, 0x8e, 0x74, 0x38, 0xf9, 0xb6, 0x0c, 0x96, 0xab, 0xd4, 0x14, 0x2f, 0xc0, 0x46, 0xec,
-	0xf1, 0xef, 0xc5, 0x9f, 0x6e, 0xe2, 0xc1, 0xc9, 0x87, 0x73, 0xd3, 0x63, 0x87, 0x76, 0x81, 0x34,
-	0xf3, 0x2d, 0x3e, 0x99, 0x2a, 0x31, 0x0b, 0x2a, 0x17, 0x17, 0x86, 0x8e, 0x3b, 0x37, 0xc0, 0xe6,
-	0xb4, 0xe1, 0xd5, 0xa9, 0x3a, 0x53, 0x18, 0x39, 0x7f, 0x3b, 0x26, 0x4e, 0x6f, 0x86, 0x81, 0xd2,
-	0xe8, 0xa5, 0x43, 0x53, 0xe9, 0xcd, 0xbf, 0x36, 0x79, 0xf5, 0xbd, 0xff, 0xff, 0x59, 0x79, 0x71,
-	0x35, 0x50, 0x84, 0xeb, 0x81, 0x22, 0xfc, 0x1e, 0x28, 0xc2, 0xa7, 0xa1, 0x92, 0xb9, 0x1e, 0x2a,
-	0x99, 0x9f, 0x43, 0x25, 0xf3, 0xb6, 0x60, 0x5a, 0xac, 0xd9, 0xae, 0x6b, 0x0d, 0x62, 0xeb, 0x61,
-	0xf5, 0x42, 0x0b, 0xd6, 0x69, 0xb4, 0x76, 0x08, 0xc2, 0xa1, 0x87, 0xd8, 0xa5, 0x8b, 0x69, 0x3d,
-	0x1b, 0x7c, 0x06, 0x9e, 0xfd, 0x0d, 0x00, 0x00, 0xff, 0xff, 0x56, 0xa0, 0xac, 0xf4, 0xa5, 0x06,
+	// 690 bytes of a gzipped FileDescriptorProto
+	0x1f, 0x8b, 0x08, 0x00, 0x00, 0x00, 0x00, 0x00, 0x02, 0xff, 0xac, 0x54, 0x4b, 0x6f, 0xd3, 0x40,
+	0x10, 0x8e, 0x9b, 0xb4, 0x4d, 0xa7, 0x0f, 0x54, 0x93, 0x2a, 0xae, 0x03, 0x6e, 0xe4, 0x52, 0x14,
+	0x82, 0x6a, 0xf7, 0x21, 0x81, 0x14, 0x89, 0x43, 0x4b, 0x11, 0xaa, 0x44, 0x10, 0x72, 0xcb, 0x85,
+	0x4b, 0xb5, 0xf5, 0xae, 0x1c, 0x8b, 0xd8, 0x6b, 0x79, 0x37, 0x51, 0x7b, 0x43, 0x1c, 0x39, 0x00,
+	0x3f, 0x03, 0x6e, 0x3d, 0xf0, 0x23, 0xca, 0xad, 0xe2, 0x84, 0x38, 0x54, 0xa8, 0x3d, 0xf4, 0x3f,
+	0x70, 0x42, 0x7e, 0xa5, 0xb1, 0xd3, 0x97, 0x10, 0x17, 0xcb, 0x3b, 0xdf, 0x37, 0xb3, 0xf3, 0x7d,
+	0x1e, 0x0f, 0xcc, 0x74, 0x89, 0x8f, 0x5c, 0xa4, 0x73, 0xac, 0x77, 0x97, 0x75, 0xbe, 0xa7, 0x79,
+	0x3e, 0xe5, 0x54, 0x9c, 0x88, 0xc2, 0x1a, 0xc7, 0x5a, 0x77, 0x59, 0x9e, 0x46, 0x8e, 0xed, 0x52,
+	0x3d, 0x7c, 0x46, 0x04, 0xb9, 0x6c, 0x52, 0xe6, 0x50, 0xa6, 0x3b, 0xcc, 0x0a, 0x12, 0x1d, 0x66,
+	0xc5, 0xc0, 0x6c, 0x04, 0xec, 0x84, 0x27, 0x3d, 0x3a, 0xc4, 0x50, 0xc9, 0xa2, 0x16, 0x8d, 0xe2,
+	0xc1, 0x5b, 0x92, 0x90, 0xea, 0xc0, 0x43, 0x3e, 0x72, 0x92, 0x04, 0x29, 0xdd, 0xdc, 0xbe, 0x47,
+	0x62, 0x44, 0xfd, 0x2a, 0xc0, 0xad, 0x26, 0xb3, 0x5e, 0x7b, 0x18, 0x71, 0xf2, 0x2a, 0xcc, 0x11,
+	0x97, 0x60, 0x84, 0xd9, 0x96, 0x4b, 0x7c, 0x49, 0xa8, 0x0a, 0xb5, 0xb1, 0x75, 0xe9, 0xc7, 0xb7,
+	0xc5, 0x52, 0xdc, 0xc0, 0x1a, 0xc6, 0x3e, 0x61, 0x6c, 0x8b, 0xfb, 0xb6, 0x6b, 0x19, 0x31, 0x4f,
+	0x7c, 0x0c, 0x23, 0xd1, 0x7d, 0xd2, 0x50, 0x55, 0xa8, 0x8d, 0xaf, 0x94, 0xb4, 0x7e, 0xd9, 0x5a,
+	0x54, 0x77, 0x7d, 0xec, 0xf0, 0x78, 0x2e, 0xf7, 0xe5, 0xec, 0xa0, 0x2e, 0x18, 0x31, 0xbd, 0xf1,
+	0xf0, 0xfd, 0xd9, 0x41, 0x3d, 0xae, 0xf2, 0xe1, 0xec, 0xa0, 0x5e, 0x89, 0x1b, 0xdd, 0x0b, 0x5a,
+	0xcd, 0xf4, 0xa5, 0xce, 0x42, 0x39, 0x13, 0x32, 0x08, 0xf3, 0xa8, 0xcb, 0x88, 0xfa, 0x47, 0x80,
+	0x52, 0x93, 0x59, 0x5b, 0x6d, 0xc4, 0x5a, 0xdb, 0x7e, 0x87, 0xf1, 0x0d, 0xe2, 0x51, 0x66, 0xf3,
+	0x7f, 0xd0, 0xb2, 0x00, 0x53, 0x26, 0xf5, 0x3d, 0xea, 0x23, 0x6e, 0x53, 0x77, 0xc7, 0xc6, 0xa1,
+	0xa6, 0x82, 0x31, 0xd9, 0x17, 0xdd, 0xc4, 0xe2, 0x13, 0x18, 0xf5, 0x88, 0x6f, 0x12, 0x97, 0x4b,
+	0xf9, 0xb0, 0xf2, 0x7c, 0xa0, 0xee, 0xd7, 0xf1, 0x5c, 0x25, 0xaa, 0xce, 0xf0, 0x5b, 0xcd, 0xa6,
+	0xba, 0x83, 0x78, 0x4b, 0x7b, 0x41, 0x2c, 0x64, 0xee, 0x6f, 0x10, 0xd3, 0x48, 0x72, 0x44, 0x09,
+	0x46, 0xc9, 0x9e, 0xd9, 0xee, 0x60, 0x22, 0x15, 0xaa, 0x42, 0xad, 0x68, 0x24, 0xc7, 0xc6, 0x52,
+	0xc6, 0x92, 0x6a, 0xc6, 0x92, 0x01, 0x8d, 0xaa, 0x02, 0x77, 0x2e, 0x8a, 0xf7, 0xcc, 0xf9, 0x34,
+	0x04, 0x93, 0x4d, 0x66, 0x19, 0xc4, 0x43, 0xfb, 0x21, 0x4b, 0x6c, 0xc0, 0x78, 0x9f, 0x9a, 0x6b,
+	0xad, 0xe9, 0x27, 0xf7, 0x39, 0x3a, 0x74, 0x43, 0x47, 0x6f, 0xc3, 0x70, 0x97, 0x05, 0x46, 0xe6,
+	0x43, 0x23, 0x0b, 0x5d, 0xb6, 0x89, 0xc5, 0x0a, 0x8c, 0x31, 0xb3, 0x45, 0x1c, 0x14, 0x00, 0x85,
+	0x10, 0x28, 0x46, 0x81, 0x4d, 0x2c, 0xae, 0x42, 0xc1, 0xa7, 0x6d, 0x22, 0x0d, 0x57, 0x85, 0xda,
+	0xd4, 0xca, 0x5c, 0x7a, 0x9a, 0xd6, 0x4c, 0xd3, 0x27, 0xd8, 0xe6, 0x61, 0x3b, 0x06, 0x6d, 0x13,
+	0x23, 0x24, 0x37, 0x1e, 0x64, 0x8c, 0x9b, 0xcd, 0x18, 0x77, 0xae, 0x5f, 0x2d, 0xc3, 0x4c, 0x2a,
+	0xd0, 0xb3, 0xea, 0xbb, 0x00, 0x72, 0xe0, 0x25, 0xe1, 0x4f, 0xcf, 0x25, 0x3f, 0x0b, 0xbe, 0x0c,
+	0x4b, 0x6b, 0xff, 0xcf, 0xd3, 0x24, 0x43, 0x31, 0xfe, 0xfe, 0x91, 0x4b, 0x45, 0xa3, 0x77, 0x6e,
+	0x3c, 0xca, 0xe8, 0xba, 0x9f, 0x1d, 0x88, 0x8b, 0x9b, 0x55, 0xef, 0x81, 0x7a, 0x39, 0x9a, 0x28,
+	0x5e, 0xf9, 0x98, 0x87, 0x7c, 0x93, 0x59, 0xe2, 0x36, 0x4c, 0xa4, 0x96, 0xc0, 0xdd, 0xb4, 0xe9,
+	0x99, 0x1f, 0x4f, 0x5e, 0xb8, 0x12, 0x4e, 0xaa, 0x8b, 0x26, 0x4c, 0x0f, 0xfe, 0x93, 0xea, 0x40,
+	0xee, 0x00, 0x47, 0xae, 0x5f, 0xcf, 0xe9, 0x5d, 0xf2, 0x12, 0xa0, 0x6f, 0xb6, 0x2b, 0x03, 0x99,
+	0xe7, 0xa0, 0x3c, 0x7f, 0x05, 0xd8, 0xab, 0xd7, 0x81, 0xf2, 0x65, 0x03, 0x50, 0x1b, 0x6c, 0xeb,
+	0x62, 0xa6, 0xbc, 0x74, 0x53, 0x66, 0x72, 0xad, 0x3c, 0xfc, 0x2e, 0x58, 0x8d, 0xeb, 0xcf, 0x0f,
+	0x4f, 0x14, 0xe1, 0xe8, 0x44, 0x11, 0x7e, 0x9f, 0x28, 0xc2, 0xe7, 0x53, 0x25, 0x77, 0x74, 0xaa,
+	0xe4, 0x7e, 0x9e, 0x2a, 0xb9, 0x37, 0x8b, 0x96, 0xcd, 0x5b, 0x9d, 0x5d, 0xcd, 0xa4, 0x8e, 0x1e,
+	0x15, 0x5f, 0x6c, 0xa3, 0x5d, 0x96, 0xbc, 0xbb, 0x14, 0x93, 0x68, 0x28, 0xc2, 0x05, 0xbf, 0x3b,
+	0x12, 0x6e, 0xf8, 0xd5, 0xbf, 0x01, 0x00, 0x00, 0xff, 0xff, 0xd3, 0xb7, 0xd5, 0x9d, 0x9a, 0x06,
 	0x00, 0x00,
 }
 
@@ -509,10 +521,12 @@ type MsgClient interface {
 	// UpdateParams defines a (governance) operation for updating the module
 	// parameters. The authority defaults to the x/gov module account.
 	UpdateParams(ctx context.Context, in *MsgUpdateParams, opts ...grpc.CallOption) (*MsgUpdateParamsResponse, error)
-	ReclaimTrustDepositYield(ctx context.Context, in *MsgReclaimTrustDepositYield, opts ...grpc.CallOption) (*MsgReclaimTrustDepositYieldResponse, error)
-	// SlashTrustDeposit defines a governance operation to slash a corporation's trust deposit
+	// SlashTrustDeposit slashes a corporation's trust deposit [MOD-TD-MSG-5].
 	SlashTrustDeposit(ctx context.Context, in *MsgSlashTrustDeposit, opts ...grpc.CallOption) (*MsgSlashTrustDepositResponse, error)
-	RepaySlashedTrustDeposit(ctx context.Context, in *MsgRepaySlashedTrustDeposit, opts ...grpc.CallOption) (*MsgRepaySlashedTrustDepositResponse, error)
+	// RepaySlash repays a participation debt or the network debt [MOD-TD-MSG-6].
+	RepaySlash(ctx context.Context, in *MsgRepaySlash, opts ...grpc.CallOption) (*MsgRepaySlashResponse, error)
+	// SetCorporationExclusion sets or lifts the exclusion of a corporation [MOD-TD-MSG-8].
+	SetCorporationExclusion(ctx context.Context, in *MsgSetCorporationExclusion, opts ...grpc.CallOption) (*MsgSetCorporationExclusionResponse, error)
 }
 
 type msgClient struct {
@@ -532,15 +546,6 @@ func (c *msgClient) UpdateParams(ctx context.Context, in *MsgUpdateParams, opts 
 	return out, nil
 }
 
-func (c *msgClient) ReclaimTrustDepositYield(ctx context.Context, in *MsgReclaimTrustDepositYield, opts ...grpc.CallOption) (*MsgReclaimTrustDepositYieldResponse, error) {
-	out := new(MsgReclaimTrustDepositYieldResponse)
-	err := c.cc.Invoke(ctx, "/verana.td.v1.Msg/ReclaimTrustDepositYield", in, out, opts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
 func (c *msgClient) SlashTrustDeposit(ctx context.Context, in *MsgSlashTrustDeposit, opts ...grpc.CallOption) (*MsgSlashTrustDepositResponse, error) {
 	out := new(MsgSlashTrustDepositResponse)
 	err := c.cc.Invoke(ctx, "/verana.td.v1.Msg/SlashTrustDeposit", in, out, opts...)
@@ -550,9 +555,18 @@ func (c *msgClient) SlashTrustDeposit(ctx context.Context, in *MsgSlashTrustDepo
 	return out, nil
 }
 
-func (c *msgClient) RepaySlashedTrustDeposit(ctx context.Context, in *MsgRepaySlashedTrustDeposit, opts ...grpc.CallOption) (*MsgRepaySlashedTrustDepositResponse, error) {
-	out := new(MsgRepaySlashedTrustDepositResponse)
-	err := c.cc.Invoke(ctx, "/verana.td.v1.Msg/RepaySlashedTrustDeposit", in, out, opts...)
+func (c *msgClient) RepaySlash(ctx context.Context, in *MsgRepaySlash, opts ...grpc.CallOption) (*MsgRepaySlashResponse, error) {
+	out := new(MsgRepaySlashResponse)
+	err := c.cc.Invoke(ctx, "/verana.td.v1.Msg/RepaySlash", in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *msgClient) SetCorporationExclusion(ctx context.Context, in *MsgSetCorporationExclusion, opts ...grpc.CallOption) (*MsgSetCorporationExclusionResponse, error) {
+	out := new(MsgSetCorporationExclusionResponse)
+	err := c.cc.Invoke(ctx, "/verana.td.v1.Msg/SetCorporationExclusion", in, out, opts...)
 	if err != nil {
 		return nil, err
 	}
@@ -564,10 +578,12 @@ type MsgServer interface {
 	// UpdateParams defines a (governance) operation for updating the module
 	// parameters. The authority defaults to the x/gov module account.
 	UpdateParams(context.Context, *MsgUpdateParams) (*MsgUpdateParamsResponse, error)
-	ReclaimTrustDepositYield(context.Context, *MsgReclaimTrustDepositYield) (*MsgReclaimTrustDepositYieldResponse, error)
-	// SlashTrustDeposit defines a governance operation to slash a corporation's trust deposit
+	// SlashTrustDeposit slashes a corporation's trust deposit [MOD-TD-MSG-5].
 	SlashTrustDeposit(context.Context, *MsgSlashTrustDeposit) (*MsgSlashTrustDepositResponse, error)
-	RepaySlashedTrustDeposit(context.Context, *MsgRepaySlashedTrustDeposit) (*MsgRepaySlashedTrustDepositResponse, error)
+	// RepaySlash repays a participation debt or the network debt [MOD-TD-MSG-6].
+	RepaySlash(context.Context, *MsgRepaySlash) (*MsgRepaySlashResponse, error)
+	// SetCorporationExclusion sets or lifts the exclusion of a corporation [MOD-TD-MSG-8].
+	SetCorporationExclusion(context.Context, *MsgSetCorporationExclusion) (*MsgSetCorporationExclusionResponse, error)
 }
 
 // UnimplementedMsgServer can be embedded to have forward compatible implementations.
@@ -577,14 +593,14 @@ type UnimplementedMsgServer struct {
 func (*UnimplementedMsgServer) UpdateParams(ctx context.Context, req *MsgUpdateParams) (*MsgUpdateParamsResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method UpdateParams not implemented")
 }
-func (*UnimplementedMsgServer) ReclaimTrustDepositYield(ctx context.Context, req *MsgReclaimTrustDepositYield) (*MsgReclaimTrustDepositYieldResponse, error) {
-	return nil, status.Errorf(codes.Unimplemented, "method ReclaimTrustDepositYield not implemented")
-}
 func (*UnimplementedMsgServer) SlashTrustDeposit(ctx context.Context, req *MsgSlashTrustDeposit) (*MsgSlashTrustDepositResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method SlashTrustDeposit not implemented")
 }
-func (*UnimplementedMsgServer) RepaySlashedTrustDeposit(ctx context.Context, req *MsgRepaySlashedTrustDeposit) (*MsgRepaySlashedTrustDepositResponse, error) {
-	return nil, status.Errorf(codes.Unimplemented, "method RepaySlashedTrustDeposit not implemented")
+func (*UnimplementedMsgServer) RepaySlash(ctx context.Context, req *MsgRepaySlash) (*MsgRepaySlashResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method RepaySlash not implemented")
+}
+func (*UnimplementedMsgServer) SetCorporationExclusion(ctx context.Context, req *MsgSetCorporationExclusion) (*MsgSetCorporationExclusionResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method SetCorporationExclusion not implemented")
 }
 
 func RegisterMsgServer(s grpc1.Server, srv MsgServer) {
@@ -609,24 +625,6 @@ func _Msg_UpdateParams_Handler(srv interface{}, ctx context.Context, dec func(in
 	return interceptor(ctx, in, info, handler)
 }
 
-func _Msg_ReclaimTrustDepositYield_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(MsgReclaimTrustDepositYield)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(MsgServer).ReclaimTrustDepositYield(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: "/verana.td.v1.Msg/ReclaimTrustDepositYield",
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(MsgServer).ReclaimTrustDepositYield(ctx, req.(*MsgReclaimTrustDepositYield))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
 func _Msg_SlashTrustDeposit_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(MsgSlashTrustDeposit)
 	if err := dec(in); err != nil {
@@ -645,20 +643,38 @@ func _Msg_SlashTrustDeposit_Handler(srv interface{}, ctx context.Context, dec fu
 	return interceptor(ctx, in, info, handler)
 }
 
-func _Msg_RepaySlashedTrustDeposit_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(MsgRepaySlashedTrustDeposit)
+func _Msg_RepaySlash_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(MsgRepaySlash)
 	if err := dec(in); err != nil {
 		return nil, err
 	}
 	if interceptor == nil {
-		return srv.(MsgServer).RepaySlashedTrustDeposit(ctx, in)
+		return srv.(MsgServer).RepaySlash(ctx, in)
 	}
 	info := &grpc.UnaryServerInfo{
 		Server:     srv,
-		FullMethod: "/verana.td.v1.Msg/RepaySlashedTrustDeposit",
+		FullMethod: "/verana.td.v1.Msg/RepaySlash",
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(MsgServer).RepaySlashedTrustDeposit(ctx, req.(*MsgRepaySlashedTrustDeposit))
+		return srv.(MsgServer).RepaySlash(ctx, req.(*MsgRepaySlash))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Msg_SetCorporationExclusion_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(MsgSetCorporationExclusion)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MsgServer).SetCorporationExclusion(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: "/verana.td.v1.Msg/SetCorporationExclusion",
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MsgServer).SetCorporationExclusion(ctx, req.(*MsgSetCorporationExclusion))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -673,16 +689,16 @@ var _Msg_serviceDesc = grpc.ServiceDesc{
 			Handler:    _Msg_UpdateParams_Handler,
 		},
 		{
-			MethodName: "ReclaimTrustDepositYield",
-			Handler:    _Msg_ReclaimTrustDepositYield_Handler,
-		},
-		{
 			MethodName: "SlashTrustDeposit",
 			Handler:    _Msg_SlashTrustDeposit_Handler,
 		},
 		{
-			MethodName: "RepaySlashedTrustDeposit",
-			Handler:    _Msg_RepaySlashedTrustDeposit_Handler,
+			MethodName: "RepaySlash",
+			Handler:    _Msg_RepaySlash_Handler,
+		},
+		{
+			MethodName: "SetCorporationExclusion",
+			Handler:    _Msg_SetCorporationExclusion_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},
@@ -752,71 +768,6 @@ func (m *MsgUpdateParamsResponse) MarshalToSizedBuffer(dAtA []byte) (int, error)
 	return len(dAtA) - i, nil
 }
 
-func (m *MsgReclaimTrustDepositYield) Marshal() (dAtA []byte, err error) {
-	size := m.Size()
-	dAtA = make([]byte, size)
-	n, err := m.MarshalToSizedBuffer(dAtA[:size])
-	if err != nil {
-		return nil, err
-	}
-	return dAtA[:n], nil
-}
-
-func (m *MsgReclaimTrustDepositYield) MarshalTo(dAtA []byte) (int, error) {
-	size := m.Size()
-	return m.MarshalToSizedBuffer(dAtA[:size])
-}
-
-func (m *MsgReclaimTrustDepositYield) MarshalToSizedBuffer(dAtA []byte) (int, error) {
-	i := len(dAtA)
-	_ = i
-	var l int
-	_ = l
-	if len(m.Signer) > 0 {
-		i -= len(m.Signer)
-		copy(dAtA[i:], m.Signer)
-		i = encodeVarintTx(dAtA, i, uint64(len(m.Signer)))
-		i--
-		dAtA[i] = 0x12
-	}
-	if len(m.Corporation) > 0 {
-		i -= len(m.Corporation)
-		copy(dAtA[i:], m.Corporation)
-		i = encodeVarintTx(dAtA, i, uint64(len(m.Corporation)))
-		i--
-		dAtA[i] = 0xa
-	}
-	return len(dAtA) - i, nil
-}
-
-func (m *MsgReclaimTrustDepositYieldResponse) Marshal() (dAtA []byte, err error) {
-	size := m.Size()
-	dAtA = make([]byte, size)
-	n, err := m.MarshalToSizedBuffer(dAtA[:size])
-	if err != nil {
-		return nil, err
-	}
-	return dAtA[:n], nil
-}
-
-func (m *MsgReclaimTrustDepositYieldResponse) MarshalTo(dAtA []byte) (int, error) {
-	size := m.Size()
-	return m.MarshalToSizedBuffer(dAtA[:size])
-}
-
-func (m *MsgReclaimTrustDepositYieldResponse) MarshalToSizedBuffer(dAtA []byte) (int, error) {
-	i := len(dAtA)
-	_ = i
-	var l int
-	_ = l
-	if m.ClaimedAmount != 0 {
-		i = encodeVarintTx(dAtA, i, uint64(m.ClaimedAmount))
-		i--
-		dAtA[i] = 0x8
-	}
-	return len(dAtA) - i, nil
-}
-
 func (m *MsgSlashTrustDeposit) Marshal() (dAtA []byte, err error) {
 	size := m.Size()
 	dAtA = make([]byte, size)
@@ -837,28 +788,31 @@ func (m *MsgSlashTrustDeposit) MarshalToSizedBuffer(dAtA []byte) (int, error) {
 	_ = i
 	var l int
 	_ = l
-	if m.CorporationId != 0 {
-		i = encodeVarintTx(dAtA, i, uint64(m.CorporationId))
+	if m.Exclude {
 		i--
-		dAtA[i] = 0x28
-	}
-	if len(m.Reason) > 0 {
-		i -= len(m.Reason)
-		copy(dAtA[i:], m.Reason)
-		i = encodeVarintTx(dAtA, i, uint64(len(m.Reason)))
+		if m.Exclude {
+			dAtA[i] = 1
+		} else {
+			dAtA[i] = 0
+		}
 		i--
-		dAtA[i] = 0x22
+		dAtA[i] = 0x20
 	}
 	{
-		size := m.Deposit.Size()
+		size := m.Percent.Size()
 		i -= size
-		if _, err := m.Deposit.MarshalTo(dAtA[i:]); err != nil {
+		if _, err := m.Percent.MarshalTo(dAtA[i:]); err != nil {
 			return 0, err
 		}
 		i = encodeVarintTx(dAtA, i, uint64(size))
 	}
 	i--
 	dAtA[i] = 0x1a
+	if m.CorporationId != 0 {
+		i = encodeVarintTx(dAtA, i, uint64(m.CorporationId))
+		i--
+		dAtA[i] = 0x10
+	}
 	if len(m.Signer) > 0 {
 		i -= len(m.Signer)
 		copy(dAtA[i:], m.Signer)
@@ -892,7 +846,7 @@ func (m *MsgSlashTrustDepositResponse) MarshalToSizedBuffer(dAtA []byte) (int, e
 	return len(dAtA) - i, nil
 }
 
-func (m *MsgRepaySlashedTrustDeposit) Marshal() (dAtA []byte, err error) {
+func (m *MsgRepaySlash) Marshal() (dAtA []byte, err error) {
 	size := m.Size()
 	dAtA = make([]byte, size)
 	n, err := m.MarshalToSizedBuffer(dAtA[:size])
@@ -902,18 +856,28 @@ func (m *MsgRepaySlashedTrustDeposit) Marshal() (dAtA []byte, err error) {
 	return dAtA[:n], nil
 }
 
-func (m *MsgRepaySlashedTrustDeposit) MarshalTo(dAtA []byte) (int, error) {
+func (m *MsgRepaySlash) MarshalTo(dAtA []byte) (int, error) {
 	size := m.Size()
 	return m.MarshalToSizedBuffer(dAtA[:size])
 }
 
-func (m *MsgRepaySlashedTrustDeposit) MarshalToSizedBuffer(dAtA []byte) (int, error) {
+func (m *MsgRepaySlash) MarshalToSizedBuffer(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	_ = i
 	var l int
 	_ = l
-	if m.Deposit != 0 {
-		i = encodeVarintTx(dAtA, i, uint64(m.Deposit))
+	if m.Role != 0 {
+		i = encodeVarintTx(dAtA, i, uint64(m.Role))
+		i--
+		dAtA[i] = 0x28
+	}
+	if m.SchemaId != 0 {
+		i = encodeVarintTx(dAtA, i, uint64(m.SchemaId))
+		i--
+		dAtA[i] = 0x20
+	}
+	if m.VsId != 0 {
+		i = encodeVarintTx(dAtA, i, uint64(m.VsId))
 		i--
 		dAtA[i] = 0x18
 	}
@@ -934,7 +898,7 @@ func (m *MsgRepaySlashedTrustDeposit) MarshalToSizedBuffer(dAtA []byte) (int, er
 	return len(dAtA) - i, nil
 }
 
-func (m *MsgRepaySlashedTrustDepositResponse) Marshal() (dAtA []byte, err error) {
+func (m *MsgRepaySlashResponse) Marshal() (dAtA []byte, err error) {
 	size := m.Size()
 	dAtA = make([]byte, size)
 	n, err := m.MarshalToSizedBuffer(dAtA[:size])
@@ -944,12 +908,80 @@ func (m *MsgRepaySlashedTrustDepositResponse) Marshal() (dAtA []byte, err error)
 	return dAtA[:n], nil
 }
 
-func (m *MsgRepaySlashedTrustDepositResponse) MarshalTo(dAtA []byte) (int, error) {
+func (m *MsgRepaySlashResponse) MarshalTo(dAtA []byte) (int, error) {
 	size := m.Size()
 	return m.MarshalToSizedBuffer(dAtA[:size])
 }
 
-func (m *MsgRepaySlashedTrustDepositResponse) MarshalToSizedBuffer(dAtA []byte) (int, error) {
+func (m *MsgRepaySlashResponse) MarshalToSizedBuffer(dAtA []byte) (int, error) {
+	i := len(dAtA)
+	_ = i
+	var l int
+	_ = l
+	return len(dAtA) - i, nil
+}
+
+func (m *MsgSetCorporationExclusion) Marshal() (dAtA []byte, err error) {
+	size := m.Size()
+	dAtA = make([]byte, size)
+	n, err := m.MarshalToSizedBuffer(dAtA[:size])
+	if err != nil {
+		return nil, err
+	}
+	return dAtA[:n], nil
+}
+
+func (m *MsgSetCorporationExclusion) MarshalTo(dAtA []byte) (int, error) {
+	size := m.Size()
+	return m.MarshalToSizedBuffer(dAtA[:size])
+}
+
+func (m *MsgSetCorporationExclusion) MarshalToSizedBuffer(dAtA []byte) (int, error) {
+	i := len(dAtA)
+	_ = i
+	var l int
+	_ = l
+	if m.Excluded {
+		i--
+		if m.Excluded {
+			dAtA[i] = 1
+		} else {
+			dAtA[i] = 0
+		}
+		i--
+		dAtA[i] = 0x18
+	}
+	if m.CorporationId != 0 {
+		i = encodeVarintTx(dAtA, i, uint64(m.CorporationId))
+		i--
+		dAtA[i] = 0x10
+	}
+	if len(m.Signer) > 0 {
+		i -= len(m.Signer)
+		copy(dAtA[i:], m.Signer)
+		i = encodeVarintTx(dAtA, i, uint64(len(m.Signer)))
+		i--
+		dAtA[i] = 0xa
+	}
+	return len(dAtA) - i, nil
+}
+
+func (m *MsgSetCorporationExclusionResponse) Marshal() (dAtA []byte, err error) {
+	size := m.Size()
+	dAtA = make([]byte, size)
+	n, err := m.MarshalToSizedBuffer(dAtA[:size])
+	if err != nil {
+		return nil, err
+	}
+	return dAtA[:n], nil
+}
+
+func (m *MsgSetCorporationExclusionResponse) MarshalTo(dAtA []byte) (int, error) {
+	size := m.Size()
+	return m.MarshalToSizedBuffer(dAtA[:size])
+}
+
+func (m *MsgSetCorporationExclusionResponse) MarshalToSizedBuffer(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	_ = i
 	var l int
@@ -992,35 +1024,6 @@ func (m *MsgUpdateParamsResponse) Size() (n int) {
 	return n
 }
 
-func (m *MsgReclaimTrustDepositYield) Size() (n int) {
-	if m == nil {
-		return 0
-	}
-	var l int
-	_ = l
-	l = len(m.Corporation)
-	if l > 0 {
-		n += 1 + l + sovTx(uint64(l))
-	}
-	l = len(m.Signer)
-	if l > 0 {
-		n += 1 + l + sovTx(uint64(l))
-	}
-	return n
-}
-
-func (m *MsgReclaimTrustDepositYieldResponse) Size() (n int) {
-	if m == nil {
-		return 0
-	}
-	var l int
-	_ = l
-	if m.ClaimedAmount != 0 {
-		n += 1 + sovTx(uint64(m.ClaimedAmount))
-	}
-	return n
-}
-
 func (m *MsgSlashTrustDeposit) Size() (n int) {
 	if m == nil {
 		return 0
@@ -1031,14 +1034,13 @@ func (m *MsgSlashTrustDeposit) Size() (n int) {
 	if l > 0 {
 		n += 1 + l + sovTx(uint64(l))
 	}
-	l = m.Deposit.Size()
-	n += 1 + l + sovTx(uint64(l))
-	l = len(m.Reason)
-	if l > 0 {
-		n += 1 + l + sovTx(uint64(l))
-	}
 	if m.CorporationId != 0 {
 		n += 1 + sovTx(uint64(m.CorporationId))
+	}
+	l = m.Percent.Size()
+	n += 1 + l + sovTx(uint64(l))
+	if m.Exclude {
+		n += 2
 	}
 	return n
 }
@@ -1052,7 +1054,7 @@ func (m *MsgSlashTrustDepositResponse) Size() (n int) {
 	return n
 }
 
-func (m *MsgRepaySlashedTrustDeposit) Size() (n int) {
+func (m *MsgRepaySlash) Size() (n int) {
 	if m == nil {
 		return 0
 	}
@@ -1066,13 +1068,47 @@ func (m *MsgRepaySlashedTrustDeposit) Size() (n int) {
 	if l > 0 {
 		n += 1 + l + sovTx(uint64(l))
 	}
-	if m.Deposit != 0 {
-		n += 1 + sovTx(uint64(m.Deposit))
+	if m.VsId != 0 {
+		n += 1 + sovTx(uint64(m.VsId))
+	}
+	if m.SchemaId != 0 {
+		n += 1 + sovTx(uint64(m.SchemaId))
+	}
+	if m.Role != 0 {
+		n += 1 + sovTx(uint64(m.Role))
 	}
 	return n
 }
 
-func (m *MsgRepaySlashedTrustDepositResponse) Size() (n int) {
+func (m *MsgRepaySlashResponse) Size() (n int) {
+	if m == nil {
+		return 0
+	}
+	var l int
+	_ = l
+	return n
+}
+
+func (m *MsgSetCorporationExclusion) Size() (n int) {
+	if m == nil {
+		return 0
+	}
+	var l int
+	_ = l
+	l = len(m.Signer)
+	if l > 0 {
+		n += 1 + l + sovTx(uint64(l))
+	}
+	if m.CorporationId != 0 {
+		n += 1 + sovTx(uint64(m.CorporationId))
+	}
+	if m.Excluded {
+		n += 2
+	}
+	return n
+}
+
+func (m *MsgSetCorporationExclusionResponse) Size() (n int) {
 	if m == nil {
 		return 0
 	}
@@ -1252,189 +1288,6 @@ func (m *MsgUpdateParamsResponse) Unmarshal(dAtA []byte) error {
 	}
 	return nil
 }
-func (m *MsgReclaimTrustDepositYield) Unmarshal(dAtA []byte) error {
-	l := len(dAtA)
-	iNdEx := 0
-	for iNdEx < l {
-		preIndex := iNdEx
-		var wire uint64
-		for shift := uint(0); ; shift += 7 {
-			if shift >= 64 {
-				return ErrIntOverflowTx
-			}
-			if iNdEx >= l {
-				return io.ErrUnexpectedEOF
-			}
-			b := dAtA[iNdEx]
-			iNdEx++
-			wire |= uint64(b&0x7F) << shift
-			if b < 0x80 {
-				break
-			}
-		}
-		fieldNum := int32(wire >> 3)
-		wireType := int(wire & 0x7)
-		if wireType == 4 {
-			return fmt.Errorf("proto: MsgReclaimTrustDepositYield: wiretype end group for non-group")
-		}
-		if fieldNum <= 0 {
-			return fmt.Errorf("proto: MsgReclaimTrustDepositYield: illegal tag %d (wire type %d)", fieldNum, wire)
-		}
-		switch fieldNum {
-		case 1:
-			if wireType != 2 {
-				return fmt.Errorf("proto: wrong wireType = %d for field Corporation", wireType)
-			}
-			var stringLen uint64
-			for shift := uint(0); ; shift += 7 {
-				if shift >= 64 {
-					return ErrIntOverflowTx
-				}
-				if iNdEx >= l {
-					return io.ErrUnexpectedEOF
-				}
-				b := dAtA[iNdEx]
-				iNdEx++
-				stringLen |= uint64(b&0x7F) << shift
-				if b < 0x80 {
-					break
-				}
-			}
-			intStringLen := int(stringLen)
-			if intStringLen < 0 {
-				return ErrInvalidLengthTx
-			}
-			postIndex := iNdEx + intStringLen
-			if postIndex < 0 {
-				return ErrInvalidLengthTx
-			}
-			if postIndex > l {
-				return io.ErrUnexpectedEOF
-			}
-			m.Corporation = string(dAtA[iNdEx:postIndex])
-			iNdEx = postIndex
-		case 2:
-			if wireType != 2 {
-				return fmt.Errorf("proto: wrong wireType = %d for field Signer", wireType)
-			}
-			var stringLen uint64
-			for shift := uint(0); ; shift += 7 {
-				if shift >= 64 {
-					return ErrIntOverflowTx
-				}
-				if iNdEx >= l {
-					return io.ErrUnexpectedEOF
-				}
-				b := dAtA[iNdEx]
-				iNdEx++
-				stringLen |= uint64(b&0x7F) << shift
-				if b < 0x80 {
-					break
-				}
-			}
-			intStringLen := int(stringLen)
-			if intStringLen < 0 {
-				return ErrInvalidLengthTx
-			}
-			postIndex := iNdEx + intStringLen
-			if postIndex < 0 {
-				return ErrInvalidLengthTx
-			}
-			if postIndex > l {
-				return io.ErrUnexpectedEOF
-			}
-			m.Signer = string(dAtA[iNdEx:postIndex])
-			iNdEx = postIndex
-		default:
-			iNdEx = preIndex
-			skippy, err := skipTx(dAtA[iNdEx:])
-			if err != nil {
-				return err
-			}
-			if (skippy < 0) || (iNdEx+skippy) < 0 {
-				return ErrInvalidLengthTx
-			}
-			if (iNdEx + skippy) > l {
-				return io.ErrUnexpectedEOF
-			}
-			iNdEx += skippy
-		}
-	}
-
-	if iNdEx > l {
-		return io.ErrUnexpectedEOF
-	}
-	return nil
-}
-func (m *MsgReclaimTrustDepositYieldResponse) Unmarshal(dAtA []byte) error {
-	l := len(dAtA)
-	iNdEx := 0
-	for iNdEx < l {
-		preIndex := iNdEx
-		var wire uint64
-		for shift := uint(0); ; shift += 7 {
-			if shift >= 64 {
-				return ErrIntOverflowTx
-			}
-			if iNdEx >= l {
-				return io.ErrUnexpectedEOF
-			}
-			b := dAtA[iNdEx]
-			iNdEx++
-			wire |= uint64(b&0x7F) << shift
-			if b < 0x80 {
-				break
-			}
-		}
-		fieldNum := int32(wire >> 3)
-		wireType := int(wire & 0x7)
-		if wireType == 4 {
-			return fmt.Errorf("proto: MsgReclaimTrustDepositYieldResponse: wiretype end group for non-group")
-		}
-		if fieldNum <= 0 {
-			return fmt.Errorf("proto: MsgReclaimTrustDepositYieldResponse: illegal tag %d (wire type %d)", fieldNum, wire)
-		}
-		switch fieldNum {
-		case 1:
-			if wireType != 0 {
-				return fmt.Errorf("proto: wrong wireType = %d for field ClaimedAmount", wireType)
-			}
-			m.ClaimedAmount = 0
-			for shift := uint(0); ; shift += 7 {
-				if shift >= 64 {
-					return ErrIntOverflowTx
-				}
-				if iNdEx >= l {
-					return io.ErrUnexpectedEOF
-				}
-				b := dAtA[iNdEx]
-				iNdEx++
-				m.ClaimedAmount |= uint64(b&0x7F) << shift
-				if b < 0x80 {
-					break
-				}
-			}
-		default:
-			iNdEx = preIndex
-			skippy, err := skipTx(dAtA[iNdEx:])
-			if err != nil {
-				return err
-			}
-			if (skippy < 0) || (iNdEx+skippy) < 0 {
-				return ErrInvalidLengthTx
-			}
-			if (iNdEx + skippy) > l {
-				return io.ErrUnexpectedEOF
-			}
-			iNdEx += skippy
-		}
-	}
-
-	if iNdEx > l {
-		return io.ErrUnexpectedEOF
-	}
-	return nil
-}
 func (m *MsgSlashTrustDeposit) Unmarshal(dAtA []byte) error {
 	l := len(dAtA)
 	iNdEx := 0
@@ -1496,73 +1349,7 @@ func (m *MsgSlashTrustDeposit) Unmarshal(dAtA []byte) error {
 			}
 			m.Signer = string(dAtA[iNdEx:postIndex])
 			iNdEx = postIndex
-		case 3:
-			if wireType != 2 {
-				return fmt.Errorf("proto: wrong wireType = %d for field Deposit", wireType)
-			}
-			var stringLen uint64
-			for shift := uint(0); ; shift += 7 {
-				if shift >= 64 {
-					return ErrIntOverflowTx
-				}
-				if iNdEx >= l {
-					return io.ErrUnexpectedEOF
-				}
-				b := dAtA[iNdEx]
-				iNdEx++
-				stringLen |= uint64(b&0x7F) << shift
-				if b < 0x80 {
-					break
-				}
-			}
-			intStringLen := int(stringLen)
-			if intStringLen < 0 {
-				return ErrInvalidLengthTx
-			}
-			postIndex := iNdEx + intStringLen
-			if postIndex < 0 {
-				return ErrInvalidLengthTx
-			}
-			if postIndex > l {
-				return io.ErrUnexpectedEOF
-			}
-			if err := m.Deposit.Unmarshal(dAtA[iNdEx:postIndex]); err != nil {
-				return err
-			}
-			iNdEx = postIndex
-		case 4:
-			if wireType != 2 {
-				return fmt.Errorf("proto: wrong wireType = %d for field Reason", wireType)
-			}
-			var stringLen uint64
-			for shift := uint(0); ; shift += 7 {
-				if shift >= 64 {
-					return ErrIntOverflowTx
-				}
-				if iNdEx >= l {
-					return io.ErrUnexpectedEOF
-				}
-				b := dAtA[iNdEx]
-				iNdEx++
-				stringLen |= uint64(b&0x7F) << shift
-				if b < 0x80 {
-					break
-				}
-			}
-			intStringLen := int(stringLen)
-			if intStringLen < 0 {
-				return ErrInvalidLengthTx
-			}
-			postIndex := iNdEx + intStringLen
-			if postIndex < 0 {
-				return ErrInvalidLengthTx
-			}
-			if postIndex > l {
-				return io.ErrUnexpectedEOF
-			}
-			m.Reason = string(dAtA[iNdEx:postIndex])
-			iNdEx = postIndex
-		case 5:
+		case 2:
 			if wireType != 0 {
 				return fmt.Errorf("proto: wrong wireType = %d for field CorporationId", wireType)
 			}
@@ -1581,6 +1368,60 @@ func (m *MsgSlashTrustDeposit) Unmarshal(dAtA []byte) error {
 					break
 				}
 			}
+		case 3:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field Percent", wireType)
+			}
+			var stringLen uint64
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowTx
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				stringLen |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			intStringLen := int(stringLen)
+			if intStringLen < 0 {
+				return ErrInvalidLengthTx
+			}
+			postIndex := iNdEx + intStringLen
+			if postIndex < 0 {
+				return ErrInvalidLengthTx
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			if err := m.Percent.Unmarshal(dAtA[iNdEx:postIndex]); err != nil {
+				return err
+			}
+			iNdEx = postIndex
+		case 4:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field Exclude", wireType)
+			}
+			var v int
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowTx
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				v |= int(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			m.Exclude = bool(v != 0)
 		default:
 			iNdEx = preIndex
 			skippy, err := skipTx(dAtA[iNdEx:])
@@ -1652,7 +1493,7 @@ func (m *MsgSlashTrustDepositResponse) Unmarshal(dAtA []byte) error {
 	}
 	return nil
 }
-func (m *MsgRepaySlashedTrustDeposit) Unmarshal(dAtA []byte) error {
+func (m *MsgRepaySlash) Unmarshal(dAtA []byte) error {
 	l := len(dAtA)
 	iNdEx := 0
 	for iNdEx < l {
@@ -1675,10 +1516,10 @@ func (m *MsgRepaySlashedTrustDeposit) Unmarshal(dAtA []byte) error {
 		fieldNum := int32(wire >> 3)
 		wireType := int(wire & 0x7)
 		if wireType == 4 {
-			return fmt.Errorf("proto: MsgRepaySlashedTrustDeposit: wiretype end group for non-group")
+			return fmt.Errorf("proto: MsgRepaySlash: wiretype end group for non-group")
 		}
 		if fieldNum <= 0 {
-			return fmt.Errorf("proto: MsgRepaySlashedTrustDeposit: illegal tag %d (wire type %d)", fieldNum, wire)
+			return fmt.Errorf("proto: MsgRepaySlash: illegal tag %d (wire type %d)", fieldNum, wire)
 		}
 		switch fieldNum {
 		case 1:
@@ -1747,9 +1588,9 @@ func (m *MsgRepaySlashedTrustDeposit) Unmarshal(dAtA []byte) error {
 			iNdEx = postIndex
 		case 3:
 			if wireType != 0 {
-				return fmt.Errorf("proto: wrong wireType = %d for field Deposit", wireType)
+				return fmt.Errorf("proto: wrong wireType = %d for field VsId", wireType)
 			}
-			m.Deposit = 0
+			m.VsId = 0
 			for shift := uint(0); ; shift += 7 {
 				if shift >= 64 {
 					return ErrIntOverflowTx
@@ -1759,7 +1600,45 @@ func (m *MsgRepaySlashedTrustDeposit) Unmarshal(dAtA []byte) error {
 				}
 				b := dAtA[iNdEx]
 				iNdEx++
-				m.Deposit |= uint64(b&0x7F) << shift
+				m.VsId |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+		case 4:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field SchemaId", wireType)
+			}
+			m.SchemaId = 0
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowTx
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				m.SchemaId |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+		case 5:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field Role", wireType)
+			}
+			m.Role = 0
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowTx
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				m.Role |= AccreditationRole(b&0x7F) << shift
 				if b < 0x80 {
 					break
 				}
@@ -1785,7 +1664,7 @@ func (m *MsgRepaySlashedTrustDeposit) Unmarshal(dAtA []byte) error {
 	}
 	return nil
 }
-func (m *MsgRepaySlashedTrustDepositResponse) Unmarshal(dAtA []byte) error {
+func (m *MsgRepaySlashResponse) Unmarshal(dAtA []byte) error {
 	l := len(dAtA)
 	iNdEx := 0
 	for iNdEx < l {
@@ -1808,10 +1687,181 @@ func (m *MsgRepaySlashedTrustDepositResponse) Unmarshal(dAtA []byte) error {
 		fieldNum := int32(wire >> 3)
 		wireType := int(wire & 0x7)
 		if wireType == 4 {
-			return fmt.Errorf("proto: MsgRepaySlashedTrustDepositResponse: wiretype end group for non-group")
+			return fmt.Errorf("proto: MsgRepaySlashResponse: wiretype end group for non-group")
 		}
 		if fieldNum <= 0 {
-			return fmt.Errorf("proto: MsgRepaySlashedTrustDepositResponse: illegal tag %d (wire type %d)", fieldNum, wire)
+			return fmt.Errorf("proto: MsgRepaySlashResponse: illegal tag %d (wire type %d)", fieldNum, wire)
+		}
+		switch fieldNum {
+		default:
+			iNdEx = preIndex
+			skippy, err := skipTx(dAtA[iNdEx:])
+			if err != nil {
+				return err
+			}
+			if (skippy < 0) || (iNdEx+skippy) < 0 {
+				return ErrInvalidLengthTx
+			}
+			if (iNdEx + skippy) > l {
+				return io.ErrUnexpectedEOF
+			}
+			iNdEx += skippy
+		}
+	}
+
+	if iNdEx > l {
+		return io.ErrUnexpectedEOF
+	}
+	return nil
+}
+func (m *MsgSetCorporationExclusion) Unmarshal(dAtA []byte) error {
+	l := len(dAtA)
+	iNdEx := 0
+	for iNdEx < l {
+		preIndex := iNdEx
+		var wire uint64
+		for shift := uint(0); ; shift += 7 {
+			if shift >= 64 {
+				return ErrIntOverflowTx
+			}
+			if iNdEx >= l {
+				return io.ErrUnexpectedEOF
+			}
+			b := dAtA[iNdEx]
+			iNdEx++
+			wire |= uint64(b&0x7F) << shift
+			if b < 0x80 {
+				break
+			}
+		}
+		fieldNum := int32(wire >> 3)
+		wireType := int(wire & 0x7)
+		if wireType == 4 {
+			return fmt.Errorf("proto: MsgSetCorporationExclusion: wiretype end group for non-group")
+		}
+		if fieldNum <= 0 {
+			return fmt.Errorf("proto: MsgSetCorporationExclusion: illegal tag %d (wire type %d)", fieldNum, wire)
+		}
+		switch fieldNum {
+		case 1:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field Signer", wireType)
+			}
+			var stringLen uint64
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowTx
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				stringLen |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			intStringLen := int(stringLen)
+			if intStringLen < 0 {
+				return ErrInvalidLengthTx
+			}
+			postIndex := iNdEx + intStringLen
+			if postIndex < 0 {
+				return ErrInvalidLengthTx
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			m.Signer = string(dAtA[iNdEx:postIndex])
+			iNdEx = postIndex
+		case 2:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field CorporationId", wireType)
+			}
+			m.CorporationId = 0
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowTx
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				m.CorporationId |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+		case 3:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field Excluded", wireType)
+			}
+			var v int
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowTx
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				v |= int(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			m.Excluded = bool(v != 0)
+		default:
+			iNdEx = preIndex
+			skippy, err := skipTx(dAtA[iNdEx:])
+			if err != nil {
+				return err
+			}
+			if (skippy < 0) || (iNdEx+skippy) < 0 {
+				return ErrInvalidLengthTx
+			}
+			if (iNdEx + skippy) > l {
+				return io.ErrUnexpectedEOF
+			}
+			iNdEx += skippy
+		}
+	}
+
+	if iNdEx > l {
+		return io.ErrUnexpectedEOF
+	}
+	return nil
+}
+func (m *MsgSetCorporationExclusionResponse) Unmarshal(dAtA []byte) error {
+	l := len(dAtA)
+	iNdEx := 0
+	for iNdEx < l {
+		preIndex := iNdEx
+		var wire uint64
+		for shift := uint(0); ; shift += 7 {
+			if shift >= 64 {
+				return ErrIntOverflowTx
+			}
+			if iNdEx >= l {
+				return io.ErrUnexpectedEOF
+			}
+			b := dAtA[iNdEx]
+			iNdEx++
+			wire |= uint64(b&0x7F) << shift
+			if b < 0x80 {
+				break
+			}
+		}
+		fieldNum := int32(wire >> 3)
+		wireType := int(wire & 0x7)
+		if wireType == 4 {
+			return fmt.Errorf("proto: MsgSetCorporationExclusionResponse: wiretype end group for non-group")
+		}
+		if fieldNum <= 0 {
+			return fmt.Errorf("proto: MsgSetCorporationExclusionResponse: illegal tag %d (wire type %d)", fieldNum, wire)
 		}
 		switch fieldNum {
 		default:
