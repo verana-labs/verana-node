@@ -106,15 +106,8 @@ func (ms msgServer) executeStartParticipantVP(ctx sdk.Context, msg *types.MsgSta
 	validationFeesInDenom := fees
 	validationTrustDepositInDenom := deposit
 
-	// [MOD-PP-MSG-1-3] Use [MOD-TD-MSG-1] to increase trust deposit
-	if validationTrustDepositInDenom > 0 {
-		tdI64, err := uint64ToInt64(validationTrustDepositInDenom, "validation_trust_deposit")
-		if err != nil {
-			return 0, err
-		}
-		if err := ms.trustDeposit.AdjustTrustDeposit(ctx, msg.Corporation, tdI64, "start_participant_vp_deposit"); err != nil {
-			return 0, fmt.Errorf("failed to increase trust deposit: %w", err)
-		}
+	if err := ms.escrowTrustDeposit(ctx, msg.Corporation, validationTrustDepositInDenom); err != nil {
+		return 0, err
 	}
 
 	// Send validation fees to escrow account if greater than 0

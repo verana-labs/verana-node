@@ -2,11 +2,13 @@ package keeper_test
 
 import (
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/require"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
+	"github.com/verana-labs/verana-node/x/ec/keeper"
 	"github.com/verana-labs/verana-node/x/ec/types"
 )
 
@@ -22,6 +24,27 @@ func TestGetEcosystem_Happy(t *testing.T) {
 	require.Equal(t, uint32(1), f.gf.listArgs.activeVersion)
 	require.True(t, f.gf.listArgs.activeOnly)
 	require.Equal(t, "en", f.gf.listArgs.preferredLang)
+
+	// an activation's deadline is returned
+	deadline := blockTime.Add(30 * 24 * time.Hour)
+	require.NoError(t, keeper.NewEcAsGFEcosystemKeeper(f.k).SetEcosystemActiveVersion(f.ctx, 1, 2, deadline))
+	resp, err = f.qs.GetEcosystem(f.ctx, &types.QueryGetEcosystemRequest{Id: 1})
+	require.NoError(t, err)
+	require.Equal(t, deadline, *resp.Ecosystem.AcceptanceDeadline)
+}
+
+// [MOD-ES-QRY-1] the documents fall back to the ecosystem's own language.
+func TestGetEcosystem_PassesEcosystemLanguage(t *testing.T) {
+	f := newFixture(t)
+	msg := validCreateMsg()
+	msg.Language = "fr"
+	_, err := f.ms.CreateEcosystem(f.ctx, msg)
+	require.NoError(t, err)
+
+	_, err = f.qs.GetEcosystem(f.ctx, &types.QueryGetEcosystemRequest{Id: 1, PreferredLanguage: "de"})
+	require.NoError(t, err)
+	require.Equal(t, "fr", f.gf.listArgs.language)
+	require.Equal(t, "de", f.gf.listArgs.preferredLang)
 }
 
 func TestGetEcosystem_Errors(t *testing.T) {

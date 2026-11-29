@@ -28,6 +28,8 @@ import (
 
 	"github.com/ignite/cli/v28/ignite/pkg/cosmosaccount"
 	"github.com/ignite/cli/v28/ignite/pkg/cosmosclient"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 
 	cschema "github.com/verana-labs/verana-node/x/cs/types"
 	permtypes "github.com/verana-labs/verana-node/x/pp/types"
@@ -434,127 +436,6 @@ func GetTrustDepositAtHeight(client cosmosclient.Client, ctx context.Context, ac
 	return &resp.TrustDeposit, nil
 }
 
-// ReclaimTrustDepositYield reclaims trust deposit yield
-func ReclaimTrustDepositYield(client cosmosclient.Client, ctx context.Context, creator cosmosaccount.Account) (string, error) {
-	_, _, err := ReclaimTrustDepositYieldWithResponse(client, ctx, creator)
-	if err != nil {
-		return "", err
-	}
-	return "success", nil
-}
-
-// ReclaimTrustDepositYieldWithResponse reclaims trust deposit yield and returns the response
-// Returns the claimed amount and the block height where the transaction was executed
-func ReclaimTrustDepositYieldWithResponse(client cosmosclient.Client, ctx context.Context,
-	creator cosmosaccount.Account) (*tdtypes.MsgReclaimTrustDepositYieldResponse, int64, error) {
-	creatorAddr, err := creator.Address(addressPrefix)
-	if err != nil {
-		return nil, 0, fmt.Errorf("failed to get creator address: %v", err)
-	}
-
-	msg := tdtypes.MsgReclaimTrustDepositYield{
-		Corporation: creatorAddr,
-		Signer:      creatorAddr,
-	}
-
-	txResp, err := client.BroadcastTx(ctx, creator, &msg)
-	if err != nil {
-		return nil, 0, fmt.Errorf("failed to broadcast reclaim trust deposit yield: %v", err)
-	}
-
-	// Print response from broadcasting a transaction
-	fmt.Print("ReclaimTrustDepositYield:\n\n")
-	fmt.Println(txResp)
-
-	// Check if the transaction was successful
-	if txResp.TxResponse.Code != 0 {
-		return nil, 0, fmt.Errorf("transaction failed with code %d: %s",
-			txResp.TxResponse.Code, txResp.TxResponse.RawLog)
-	}
-
-	// Extract block height from transaction response
-	blockHeight := txResp.TxResponse.Height
-
-	// Extract the response from events
-	// Event type can be either "verana.td.v1.EventReclaimTrustDepositYield" or "reclaim_trust_deposit_yield"
-	claimedAmount := uint64(0)
-	for _, event := range txResp.TxResponse.Events {
-		if event.Type == "verana.td.v1.EventReclaimTrustDepositYield" || event.Type == "reclaim_trust_deposit_yield" {
-			for _, attr := range event.Attributes {
-				if attr.Key == "claimed_yield" {
-					if val, parseErr := strconv.ParseUint(attr.Value, 10, 64); parseErr == nil {
-						claimedAmount = val
-					}
-				}
-			}
-		}
-	}
-
-	response := &tdtypes.MsgReclaimTrustDepositYieldResponse{
-		ClaimedAmount: claimedAmount,
-	}
-
-	return response, blockHeight, nil
-}
-
-// RepaySlashedTrustDeposit broadcasts MsgRepaySlashedTrustDeposit on behalf of authority via delegate.
-func RepaySlashedTrustDeposit(client cosmosclient.Client, ctx context.Context, delegateAccount cosmosaccount.Account, authorityAddr string, amount uint64) (string, error) {
-	delegateAddr, err := delegateAccount.Address(addressPrefix)
-	if err != nil {
-		return "", fmt.Errorf("failed to get delegate address: %v", err)
-	}
-
-	msg := tdtypes.MsgRepaySlashedTrustDeposit{
-		Corporation: authorityAddr,
-		Signer:      delegateAddr,
-		Deposit:     amount,
-	}
-
-	txResp, err := client.BroadcastTx(ctx, delegateAccount, &msg)
-	if err != nil {
-		return "", fmt.Errorf("failed to broadcast repay slashed trust deposit: %v", err)
-	}
-
-	fmt.Print("RepaySlashedTrustDeposit:\n\n")
-	fmt.Println(txResp)
-
-	if txResp.TxResponse.Code != 0 {
-		return "", fmt.Errorf("transaction failed with code %d: %s",
-			txResp.TxResponse.Code, txResp.TxResponse.RawLog)
-	}
-
-	return "success", nil
-}
-
-// ReclaimTrustDepositYieldWithAuthority broadcasts MsgReclaimTrustDepositYield with authority/delegate pattern.
-func ReclaimTrustDepositYieldWithAuthority(client cosmosclient.Client, ctx context.Context, delegateAccount cosmosaccount.Account, authorityAddr string) (*tdtypes.MsgReclaimTrustDepositYieldResponse, error) {
-	delegateAddr, err := delegateAccount.Address(addressPrefix)
-	if err != nil {
-		return nil, fmt.Errorf("failed to get delegate address: %v", err)
-	}
-
-	msg := tdtypes.MsgReclaimTrustDepositYield{
-		Corporation: authorityAddr,
-		Signer:      delegateAddr,
-	}
-
-	txResp, err := client.BroadcastTx(ctx, delegateAccount, &msg)
-	if err != nil {
-		return nil, fmt.Errorf("failed to broadcast reclaim trust deposit yield: %v", err)
-	}
-
-	fmt.Print("ReclaimTrustDepositYieldWithAuthority:\n\n")
-	fmt.Println(txResp)
-
-	if txResp.TxResponse.Code != 0 {
-		return nil, fmt.Errorf("transaction failed with code %d: %s",
-			txResp.TxResponse.Code, txResp.TxResponse.RawLog)
-	}
-
-	resp := &tdtypes.MsgReclaimTrustDepositYieldResponse{}
-	return resp, nil
-}
-
 // GetTrustDepositParams gets the trust deposit module parameters
 func GetTrustDepositParams(client cosmosclient.Client, ctx context.Context) (*tdtypes.Params, error) {
 	return GetTrustDepositParamsAtHeight(client, ctx, 0)
@@ -653,41 +534,6 @@ func GetBankBalanceAtHeight(client cosmosclient.Client, ctx context.Context, add
 	return *resp.Balance, nil
 }
 
-// VerifyTrustDepositClaimable verifies a trust deposit has been made claimable
-func VerifyTrustDepositClaimable(client cosmosclient.Client, ctx context.Context, account cosmosaccount.Account, initialDeposit uint64) bool {
-	trustDeposit, err := GetTrustDeposit(client, ctx, account)
-	if err != nil {
-		fmt.Printf("❌ Trust deposit verification failed: %v\n", err)
-		return false
-	}
-
-	if initialDeposit > 0 && trustDeposit.Refunded == 0 {
-		fmt.Printf("❌ Trust deposit verification failed: Initial deposit was %d but claimable deposit is 0\n", initialDeposit)
-		return false
-	}
-
-	fmt.Printf("✅ Verified trust deposit is claimable: %d\n", trustDeposit.Refunded)
-	return true
-}
-
-// VerifyTrustDepositReclaimed verifies a trust deposit has been reclaimed
-func VerifyTrustDepositReclaimed(client cosmosclient.Client, ctx context.Context, account cosmosaccount.Account, beforeClaimable uint64) bool {
-	trustDeposit, err := GetTrustDeposit(client, ctx, account)
-	if err != nil {
-		fmt.Printf("❌ Trust deposit reclaim verification failed: %v\n", err)
-		return false
-	}
-
-	if trustDeposit.Refunded >= beforeClaimable {
-		fmt.Printf("❌ Trust deposit reclaim verification failed: Claimable amount not reduced. Before: %d, After: %d\n",
-			beforeClaimable, trustDeposit.Refunded)
-		return false
-	}
-
-	fmt.Printf("✅ Verified trust deposit was successfully reclaimed. New claimable amount: %d\n", trustDeposit.Refunded)
-	return true
-}
-
 // AddGovernanceFrameworkDocument adds a new governance framework document to an ecosystem
 func AddGovernanceFrameworkDocument(
 	client cosmosclient.Client,
@@ -745,9 +591,10 @@ func IncreaseActiveGovernanceFrameworkVersion(
 	// Create the complete message with authority and delegate addresses
 	// For v4 spec, authority and delegate are both the creator's address
 	msgWithCreator := gftypes.MsgIncreaseActiveGovernanceFrameworkVersion{
-		Corporation: creatorAddr,
-		Signer:      creatorAddr,
-		EcosystemId: msg.EcosystemId,
+		Corporation:     creatorAddr,
+		Signer:          creatorAddr,
+		EcosystemId:     msg.EcosystemId,
+		AcceptanceGrace: gftypes.DefaultGfAcceptanceGraceMin,
 	}
 
 	txResp, err := client.BroadcastTx(ctx, creator, &msgWithCreator)
@@ -1221,14 +1068,6 @@ func VerifyPermissionSession(client cosmosclient.Client, ctx context.Context, se
 	return true
 }
 
-// GetYieldIntermediatePoolAddress gets the Yield Intermediate Pool module account address
-func GetYieldIntermediatePoolAddress(client cosmosclient.Client, ctx context.Context) (string, error) {
-	// The Yield Intermediate Pool is a module account with name "yield_intermediate_pool"
-	// Derive it as the module account (this matches the blockchain code)
-	yipModuleAddr := authtypes.NewModuleAddress("yield_intermediate_pool")
-	return yipModuleAddr.String(), nil
-}
-
 // GetTrustDepositModuleAddress gets the Trust Deposit module account address
 func GetTrustDepositModuleAddress(client cosmosclient.Client, ctx context.Context) (string, error) {
 	// The Trust Deposit module account address
@@ -1250,30 +1089,6 @@ func GetBlocksPerYear(client cosmosclient.Client, ctx context.Context) (uint64, 
 		return 0, fmt.Errorf("failed to query mint parameters: %v", err)
 	}
 	return resp.Params.BlocksPerYear, nil
-}
-
-// GetDust gets the dust value from trust deposit module
-// Note: Dust is not exposed via query endpoint, so we default to zero
-// This matches the blockchain behavior where dust defaults to zero if not set
-func GetDust(client cosmosclient.Client, ctx context.Context) (math.LegacyDec, error) {
-	// Dust is stored internally in the keeper but not exposed via query
-	// Default to zero as per blockchain code: dust defaults to zero if not set
-	return math.LegacyZeroDec(), nil
-}
-
-// CalculateYieldAllowance calculates the yield allowance per block
-// allowance = dust + trust_deposit_balance * trust_deposit_max_yield_rate / blocks_per_year
-func CalculateYieldAllowance(
-	trustDepositBalance math.Int,
-	maxYieldRate math.LegacyDec,
-	blocksPerYear uint64,
-	dust math.LegacyDec,
-) math.LegacyDec {
-	trustDepositBalanceDec := math.LegacyNewDecFromInt(trustDepositBalance)
-	blocksPerYearDec := math.LegacyNewDec(int64(blocksPerYear))
-	perBlockYieldRate := maxYieldRate.Quo(blocksPerYearDec)
-	perBlockYield := trustDepositBalanceDec.Mul(perBlockYieldRate)
-	return dust.Add(perBlockYield)
 }
 
 // GetAllKnownTrustDeposits queries all known accounts and returns their trust deposits
@@ -2246,6 +2061,49 @@ func submitGrantOpAuthzViaGroup(
 	fmt.Println("    - Waiting for proposal execution to complete...")
 	time.Sleep(1 * time.Second)
 	fmt.Printf("✅ Granted delegate authorization for %s via group proposal\n", grantMsg.Grantee)
+	return AcceptCorporationGovernanceFramework(client, ctx, policyAddr, grantMsg.Grantee)
+}
+
+// AcceptCorporationGovernanceFramework has a delegate accept the version in
+// force of the governance framework of the corporation at policyAddr, without
+// which GF-CHECK-2 refuses its authorization. A re-grant keeps the acceptance,
+// so a delegate that already accepted that version sends nothing; a delegate
+// not in the keyring cannot sign and is skipped.
+func AcceptCorporationGovernanceFramework(client cosmosclient.Client, ctx context.Context, policyAddr, delegateAddr string) error {
+	delegate, err := client.AccountRegistry.GetByAddress(delegateAddr)
+	if err != nil {
+		fmt.Printf("    - %s is not in the keyring, skipping its governance framework acceptance\n", delegateAddr)
+		return nil
+	}
+	corpID, err := ResolveCorporationIDByAddress(client, ctx, policyAddr)
+	if err != nil {
+		return err
+	}
+	co, err := QueryCorporation(client, ctx, corpID)
+	if err != nil {
+		return err
+	}
+	authz, err := detypes.NewQueryClient(client.Context()).GetDelegateAuthorization(ctx, &detypes.QueryGetDelegateAuthorizationRequest{
+		CorporationId: corpID, Delegate: delegateAddr,
+	})
+	if err != nil && status.Code(err) != codes.NotFound {
+		return err
+	}
+	if err == nil && authz.DelegateAuthorization.AcceptedCgfVersion == co.Corporation.ActiveVersion {
+		return nil
+	}
+	txResp, err := client.BroadcastTx(ctx, delegate, &gftypes.MsgAcceptCorporationGovernanceFramework{
+		Signer:        delegateAddr,
+		CorporationId: corpID,
+		Version:       co.Corporation.ActiveVersion,
+	})
+	if err != nil {
+		return fmt.Errorf("failed to accept the governance framework of corporation %d: %w", corpID, err)
+	}
+	if txResp.TxResponse.Code != 0 {
+		return fmt.Errorf("accepting the governance framework of corporation %d failed with code %d: %s", corpID, txResp.TxResponse.Code, txResp.TxResponse.RawLog)
+	}
+	fmt.Printf("✅ %s accepted version %d of the governance framework of corporation %d\n", delegateAddr, co.Corporation.ActiveVersion, corpID)
 	return nil
 }
 
@@ -2405,9 +2263,10 @@ func IncreaseActiveGFVersionWithAuthority(
 	}
 
 	msg := &gftypes.MsgIncreaseActiveGovernanceFrameworkVersion{
-		Corporation: authority,
-		Signer:      delegateAddr,
-		EcosystemId: ecosystemID,
+		Corporation:     authority,
+		Signer:          delegateAddr,
+		EcosystemId:     ecosystemID,
+		AcceptanceGrace: gftypes.DefaultGfAcceptanceGraceMin,
 	}
 
 	txResp, err := client.BroadcastTx(ctx, delegateAccount, msg)

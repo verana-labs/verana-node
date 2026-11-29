@@ -2,6 +2,7 @@ package keeper_test
 
 import (
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/require"
 
@@ -33,9 +34,20 @@ func TestEcAsGFEcosystemKeeper_SetEcosystemActiveVersion(t *testing.T) {
 	f := withEcosystem(t)
 	adapter := keeper.NewEcAsGFEcosystemKeeper(f.k)
 
-	require.NoError(t, adapter.SetEcosystemActiveVersion(f.ctx, 1, 5))
+	deadline := blockTime.Add(30 * 24 * time.Hour)
+	require.NoError(t, adapter.SetEcosystemActiveVersion(f.ctx, 1, 5, deadline))
 	ec, err := f.k.GetEcosystem(f.ctx, 1)
 	require.NoError(t, err)
 	require.Equal(t, uint32(5), ec.ActiveVersion)
-	require.ErrorIs(t, adapter.SetEcosystemActiveVersion(f.ctx, 999, 5), types.ErrEcosystemNotFound)
+	require.Equal(t, deadline, *ec.AcceptanceDeadline)
+
+	// a later activation replaces the deadline, later or earlier, and the view carries it
+	for _, d := range []time.Time{deadline.Add(time.Hour), deadline.Add(-time.Hour)} {
+		require.NoError(t, adapter.SetEcosystemActiveVersion(f.ctx, 1, 6, d))
+		view, ok := adapter.GetEcosystemView(f.ctx, 1)
+		require.True(t, ok)
+		require.Equal(t, uint32(6), view.ActiveVersion)
+		require.Equal(t, d, *view.AcceptanceDeadline)
+	}
+	require.ErrorIs(t, adapter.SetEcosystemActiveVersion(f.ctx, 999, 5, deadline), types.ErrEcosystemNotFound)
 }

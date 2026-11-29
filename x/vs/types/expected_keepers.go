@@ -37,9 +37,10 @@ type ExchangeRateKeeper interface {
 	GetPrice(ctx context.Context, baseAssetType cstypes.PricingAssetType, baseAsset string, quoteAssetType cstypes.PricingAssetType, quoteAsset string, amount math.Int) (math.Int, error)
 }
 
-// TrustDepositKeeper serves main_fiat_currency; wired after construction.
+// TrustDepositKeeper serves main_fiat_currency and the barred predicate; wired after construction.
 type TrustDepositKeeper interface {
 	MainFiatCurrency(ctx context.Context) string
+	CorporationBarred(ctx context.Context, corporationID uint64) (bool, error)
 }
 
 // BankKeeper moves the registration deposit to the distribution pool.

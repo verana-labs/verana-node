@@ -28,6 +28,25 @@ func (am AppModule) AutoCLIOptions() *autocliv1.ModuleOptions {
 						},
 					},
 				},
+				{
+					RpcMethod: "GetParticipationTrustDeposit",
+					Use:       "get-participation-trust-deposit [vs-id] [schema-id] [role]",
+					Short:     "Query the trust deposit of a participation",
+					PositionalArgs: []*autocliv1.PositionalArgDescriptor{
+						{ProtoField: "vs_id"},
+						{ProtoField: "schema_id"},
+						{ProtoField: "role"},
+					},
+				},
+				{
+					RpcMethod: "GetEcosystemBar",
+					Use:       "get-ecosystem-bar [ecosystem-id] [corporation-id]",
+					Short:     "Query the barred participations of a corporation in an ecosystem",
+					PositionalArgs: []*autocliv1.PositionalArgDescriptor{
+						{ProtoField: "ecosystem_id"},
+						{ProtoField: "corporation_id"},
+					},
+				},
 				// this line is used by ignite scaffolding # autocli/query
 			},
 		},
@@ -40,22 +59,20 @@ func (am AppModule) AutoCLIOptions() *autocliv1.ModuleOptions {
 					Skip:      true, // skipped because authority gated
 				},
 				{
-					RpcMethod: "ReclaimTrustDepositYield",
-					Use:       "reclaim-yield [corporation]",
-					Short:     "Reclaim earned interest from trust deposits",
-					Long:      "Reclaim any available interest earned from trust deposits. The interest is calculated based on share value and current deposit amount.",
-					PositionalArgs: []*autocliv1.PositionalArgDescriptor{
-						{ProtoField: "corporation"},
-					},
+					RpcMethod: "SlashTrustDeposit",
+					Skip:      true, // skipped because authority gated
 				},
 				{
-					RpcMethod: "RepaySlashedTrustDeposit",
-					Use:       "repay-slashed-td [corporation] [deposit]",
-					Short:     "Repay slashed trust deposit",
-					Long:      "Repay the outstanding slashed trust deposit. The deposit must exactly match the outstanding slashed amount.",
+					RpcMethod: "SetCorporationExclusion",
+					Skip:      true, // skipped because authority gated
+				},
+				{
+					RpcMethod: "RepaySlash",
+					Use:       "repay-slash [corporation]",
+					Short:     "Repay a slash debt in full",
+					Long:      "Repay the network debt of the corporation, or with --vs-id, --schema-id and --role the debt of one of its participations, at the current rate.",
 					PositionalArgs: []*autocliv1.PositionalArgDescriptor{
 						{ProtoField: "corporation"},
-						{ProtoField: "deposit"},
 					},
 				},
 				// this line is used by ignite scaffolding # autocli/tx

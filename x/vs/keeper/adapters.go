@@ -18,7 +18,12 @@ func (StubCorporationKeeper) ResolveSigner(_ context.Context, corporation, _ str
 	return types.CorporationView{}, false, errors.New("corporation keeper not wired: cannot resolve " + corporation)
 }
 
-// StubTrustDepositKeeper is the pre-wiring default: no main fiat currency, so pricing fails.
+// StubTrustDepositKeeper is the pre-wiring default: no main fiat currency and no
+// barred predicate, so registration fails.
 type StubTrustDepositKeeper struct{}
 
 func (StubTrustDepositKeeper) MainFiatCurrency(context.Context) string { return "" }
+
+func (StubTrustDepositKeeper) CorporationBarred(context.Context, uint64) (bool, error) {
+	return false, errors.New("trust deposit keeper not wired")
+}

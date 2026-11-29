@@ -25,13 +25,15 @@ var msgTypeURLs = map[MsgType][]string{
 	MsgType_MSG_TYPE_SLASH_PARTICIPATION_TRUST_DEPOSIT:            {"/verana.pp.v1.MsgSlashParticipantTrustDeposit"},
 	MsgType_MSG_TYPE_SELF_CREATE_ACCREDITATION:                    {"/verana.pp.v1.MsgSelfCreateParticipant"},
 	MsgType_MSG_TYPE_TRIGGER_RESOLVER:                             {"/verana.pp.v1.MsgTriggerResolver"},
-	MsgType_MSG_TYPE_REPAY_SLASH:                                  {"/verana.td.v1.MsgRepaySlashedTrustDeposit", "/verana.pp.v1.MsgRepayParticipantSlashedTrustDeposit"},
+	MsgType_MSG_TYPE_REPAY_SLASH:                                  {"/verana.td.v1.MsgRepaySlash", "/verana.pp.v1.MsgRepayParticipantSlashedTrustDeposit"},
 	MsgType_MSG_TYPE_GRANT_DELEGATE_AUTHORIZATION:                 {"/verana.de.v1.MsgGrantDelegateAuthorization"},
 	MsgType_MSG_TYPE_REVOKE_DELEGATE_AUTHORIZATION:                {"/verana.de.v1.MsgRevokeDelegateAuthorization"},
 	MsgType_MSG_TYPE_STORE_DIGEST:                                 {"/verana.di.v1.MsgStoreDigest"},
 	MsgType_MSG_TYPE_REGISTER_VERIFIABLE_SERVICE:                  {"/verana.vs.v1.MsgRegisterVerifiableService"},
 	MsgType_MSG_TYPE_UPDATE_VERIFIABLE_SERVICE:                    {"/verana.vs.v1.MsgUpdateVerifiableService"},
 	MsgType_MSG_TYPE_REVOKE_SPONSORSHIP:                           {"/verana.de.v1.MsgRevokeSponsorship"},
+	MsgType_MSG_TYPE_ACCEPT_GOVERNANCE_FRAMEWORK_VERSION:          {"/verana.gf.v1.MsgAcceptGovernanceFrameworkVersion"},
+	MsgType_MSG_TYPE_ACCEPT_CORPORATION_GOVERNANCE_FRAMEWORK:      {"/verana.gf.v1.MsgAcceptCorporationGovernanceFramework"},
 	MsgType_MSG_TYPE_RECORD_CREDENTIAL_PRESENTATION:               {"/verana.pp.v1.MsgCreateOrUpdateParticipantSession"},
 }
 
@@ -67,8 +69,7 @@ var (
 		MsgType_MSG_TYPE_RECORD_CREDENTIAL_PRESENTATION,
 		MsgType_MSG_TYPE_ACCEPT_CORPORATION_GOVERNANCE_FRAMEWORK,
 	)
-	// FeeGrantMsgTypes: the delegable values plus AcceptCorporationGovernanceFramework,
-	// which ValidateMsgTypes accepts once its message (MOD-GF-MSG-4) exists.
+	// FeeGrantMsgTypes: the delegable values plus AcceptCorporationGovernanceFramework.
 	FeeGrantMsgTypes          = allMsgTypesExcept()
 	VerifiableServiceMsgTypes = newMsgTypeSet(
 		MsgType_MSG_TYPE_VALIDATE_ONBOARDING,

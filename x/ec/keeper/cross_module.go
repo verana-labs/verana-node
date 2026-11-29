@@ -2,6 +2,7 @@ package keeper
 
 import (
 	"context"
+	"time"
 
 	cokeeper "github.com/verana-labs/verana-node/x/co/keeper"
 	"github.com/verana-labs/verana-node/x/ec/types"
@@ -13,9 +14,6 @@ import (
 // operations: GetEcosystemView (read shape including CorporationID for
 // subject-controller checks) and SetEcosystemActiveVersion (called from
 // MOD-GF MSG-2 to bump ec.active_version after IncreaseActiveGFVersion).
-//
-// Replaces the interim TRAsEcosystemKeeper which returned CorporationID=0;
-// EC natively has the uint64 FK so the controller check now functions.
 type EcAsGFEcosystemKeeper struct {
 	k Keeper
 }
@@ -32,19 +30,21 @@ func (a EcAsGFEcosystemKeeper) GetEcosystemView(ctx context.Context, ecosystemID
 		return gftypes.EcosystemView{}, false
 	}
 	return gftypes.EcosystemView{
-		Id:            ec.Id,
-		CorporationID: corporationID,
-		Language:      ec.Language,
-		ActiveVersion: ec.ActiveVersion,
+		Id:                 ec.Id,
+		CorporationID:      corporationID,
+		Language:           ec.Language,
+		ActiveVersion:      ec.ActiveVersion,
+		AcceptanceDeadline: ec.AcceptanceDeadline,
 	}, true
 }
 
-func (a EcAsGFEcosystemKeeper) SetEcosystemActiveVersion(ctx context.Context, ecosystemID uint64, newVersion uint32) error {
+func (a EcAsGFEcosystemKeeper) SetEcosystemActiveVersion(ctx context.Context, ecosystemID uint64, newVersion uint32, acceptanceDeadline time.Time) error {
 	ec, err := a.k.GetEcosystem(ctx, ecosystemID)
 	if err != nil {
 		return err
 	}
 	ec.ActiveVersion = newVersion
+	ec.AcceptanceDeadline = &acceptanceDeadline
 	return a.k.setEcosystem(ctx, &ec)
 }
 

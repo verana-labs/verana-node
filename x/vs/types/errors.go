@@ -18,4 +18,5 @@ var (
 	ErrInvalidTransition         = errors.Register(ModuleName, 1107, "invalid transition")
 	ErrInvalidRequest            = errors.Register(ModuleName, 1108, "invalid request")
 	ErrInvalidVerifiableService  = errors.Register(ModuleName, 1109, "invalid verifiable service")
+	ErrCorporationBarred         = errors.Register(ModuleName, 1110, "corporation is barred")
 )

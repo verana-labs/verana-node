@@ -7,6 +7,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	keepertest "github.com/verana-labs/verana-node/testutil/keeper"
+	"github.com/verana-labs/verana-node/x/gf/keeper"
 	"github.com/verana-labs/verana-node/x/gf/types"
 )
 
@@ -38,7 +39,7 @@ func TestCreateInitialGFVersionForCorporation_SetsActiveSince(t *testing.T) {
 	require.Equal(t, 1, count)
 
 	// ListVersionsByCorporation propagates the same value to the response shape.
-	versions, err := k.ListVersionsByCorporation(ctx, 42, 1, false, "")
+	versions, err := k.ListVersionsByCorporation(ctx, 42, "en", 1, false, "")
 	require.NoError(t, err)
 	require.Len(t, versions, 1)
 	require.NotNil(t, versions[0].ActiveSince)
@@ -97,7 +98,7 @@ func TestCreateInitialGFVersionForEcosystem_SetsActiveSince(t *testing.T) {
 	require.Equal(t, 1, count)
 
 	// ListVersionsByEcosystem propagates the same value to the response shape.
-	versions, err := k.ListVersionsByEcosystem(ctx, 7, 1, false, "")
+	versions, err := k.ListVersionsByEcosystem(ctx, 7, "en", 1, false, "")
 	require.NoError(t, err)
 	require.Len(t, versions, 1)
 	require.NotNil(t, versions[0].ActiveSince)
@@ -121,4 +122,24 @@ func TestCreateInitialGFVersionForEcosystem_RejectsZeroEcosystemID(t *testing.T)
 	k, ctx := keepertest.GfKeeperWithDelegation(t, mockDelegation{}, &mockEcosystem{}, &mockCorporation{})
 	_, _, err := k.CreateInitialGFVersionForEcosystem(ctx, 0, "en", "https://x", "sha256-aGVsbG8=")
 	require.ErrorIs(t, err, types.ErrInvalidSubject)
+}
+
+// [MOD-ES-QRY-1] an ecosystem's documents fall back to its own language before the earliest.
+func TestListVersionsByEcosystem_EcosystemLanguageFallback(t *testing.T) {
+	corp := &mockCorporation{view: types.CorporationView{Id: 1, PolicyAddress: testCorp, Language: "en"}, found: true}
+	eco := &mockEcosystem{view: types.EcosystemView{Id: 7, CorporationID: 1, Language: "fr"}, found: true}
+	k, ctx := keepertest.GfKeeperWithDelegation(t, mockDelegation{}, eco, corp)
+	ms := keeper.NewMsgServerImpl(k)
+	for _, lang := range []string{"en", "fr"} {
+		msg := validMsg(testCorp, testDelegate, 7, 1)
+		msg.DocLanguage = lang
+		_, err := ms.AddGovernanceFrameworkDocument(ctx, msg)
+		require.NoError(t, err)
+	}
+
+	versions, err := k.ListVersionsByEcosystem(ctx, 7, "fr", 1, false, "de")
+	require.NoError(t, err)
+	require.Len(t, versions, 1)
+	require.Len(t, versions[0].Documents, 1)
+	require.Equal(t, "fr", versions[0].Documents[0].Language)
 }

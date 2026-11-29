@@ -46,31 +46,20 @@ func InitGenesis(ctx sdk.Context, k keeper.Keeper, genState types.GenesisState) 
 		}
 	}
 
-	// Initialize dust
-	if genState.Dust != "" {
-		if err := k.Dust.Set(ctx, genState.Dust); err != nil {
-			panic(fmt.Sprintf("failed to set dust: %s", err))
+	for _, td := range genState.TrustDeposits {
+		if err := k.TrustDeposit.Set(ctx, td.CorporationId, td); err != nil {
+			panic(fmt.Sprintf("failed to set trust deposit for corporation_id %d: %s", td.CorporationId, err))
 		}
 	}
-
-	// Initialize trust deposits (keyed by corporation_id)
-	for _, td := range genState.TrustDeposits {
-		// Create trust deposit entry
-		trustDeposit := types.TrustDeposit{
-			CorporationId:  td.CorporationId,
-			Share:          td.Share,
-			Deposit:        td.Deposit,
-			Refunded:       td.Refunded,
-			SlashedDeposit: td.SlashedDeposit,
-			RepaidDeposit:  td.RepaidDeposit,
-			LastSlashed:    td.LastSlashed,
-			LastRepaid:     td.LastRepaid,
-			SlashCount:     td.SlashCount,
+	for _, d := range genState.ParticipationTrustDeposits {
+		p := d.Participation()
+		if err := k.ParticipationTrustDeposit.Set(ctx, p.Key(), d); err != nil {
+			panic(fmt.Sprintf("failed to set participation trust deposit %s: %s", p.String(), err))
 		}
-
-		// Store the trust deposit
-		if err := k.TrustDeposit.Set(ctx, td.CorporationId, trustDeposit); err != nil {
-			panic(fmt.Sprintf("failed to set trust deposit for corporation_id %d: %s", td.CorporationId, err))
+	}
+	for _, bar := range genState.EcosystemBars {
+		if err := k.EcosystemBar.Set(ctx, collections.Join(bar.EcosystemId, bar.CorporationId), bar); err != nil {
+			panic(fmt.Sprintf("failed to set ecosystem bar (%d, %d): %s", bar.EcosystemId, bar.CorporationId, err))
 		}
 	}
 }
@@ -80,33 +69,30 @@ func ExportGenesis(ctx sdk.Context, k keeper.Keeper) *types.GenesisState {
 	genesis := types.DefaultGenesis()
 	genesis.Params = k.GetParams(ctx)
 
-	// Export trust deposits
-	var trustDeposits []types.TrustDepositRecord
-
-	// Use a callback to gather all trust deposits in deterministic order
-	// The Walk function should iterate over keys in lexicographical order
-	if err := k.TrustDeposit.Walk(ctx, nil, func(key uint64, value types.TrustDeposit) (bool, error) {
-		trustDeposits = append(trustDeposits, types.TrustDepositRecord{
-			CorporationId:  value.CorporationId,
-			Share:          value.Share,
-			Deposit:        value.Deposit,
-			Refunded:       value.Refunded,
-			SlashedDeposit: value.SlashedDeposit,
-			RepaidDeposit:  value.RepaidDeposit,
-			LastSlashed:    value.LastSlashed,
-			LastRepaid:     value.LastRepaid,
-			SlashCount:     value.SlashCount,
-		})
-		return false, nil // Continue iteration
+	if err := k.TrustDeposit.Walk(ctx, nil, func(id uint64, td types.TrustDeposit) (bool, error) {
+		td.CorporationId = id
+		genesis.TrustDeposits = append(genesis.TrustDeposits, td)
+		return false, nil
 	}); err != nil {
 		panic(fmt.Errorf("failed to export trust deposits: %w", err))
 	}
-
-	genesis.TrustDeposits = trustDeposits
-
-	// Export dust
-	if dust, err := k.Dust.Get(ctx); err == nil {
-		genesis.Dust = dust
+	if err := k.ParticipationTrustDeposit.Walk(ctx, nil, func(key []byte, d types.ParticipationTrustDeposit) (bool, error) {
+		p, err := types.ParseParticipationKey(key)
+		if err != nil {
+			return true, err
+		}
+		d.VsId, d.SchemaId, d.Role = p.VsId, p.SchemaId, p.Role
+		genesis.ParticipationTrustDeposits = append(genesis.ParticipationTrustDeposits, d)
+		return false, nil
+	}); err != nil {
+		panic(fmt.Errorf("failed to export participation trust deposits: %w", err))
+	}
+	if err := k.EcosystemBar.Walk(ctx, nil, func(key collections.Pair[uint64, uint64], bar types.EcosystemBar) (bool, error) {
+		bar.EcosystemId, bar.CorporationId = key.K1(), key.K2()
+		genesis.EcosystemBars = append(genesis.EcosystemBars, bar)
+		return false, nil
+	}); err != nil {
+		panic(fmt.Errorf("failed to export ecosystem bars: %w", err))
 	}
 
 	pending, found, err := k.GetPendingTuDecayRate(ctx)
