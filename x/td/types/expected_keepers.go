@@ -59,6 +59,8 @@ type CorporationKeeper interface {
 type ExchangeRateKeeper interface {
 	// GenesisRate returns rate and rate_scale of the entry; it fails while the entry is disabled or expired.
 	GenesisRate(ctx context.Context) (uint64, uint32, error)
+	// LastGenesisRate returns rate and rate_scale of the entry, even if disabled or expired.
+	LastGenesisRate(ctx context.Context) (uint64, uint32, error)
 }
 
 // DistributionKeeper performs steps (1) and (2) of an epoch boundary: the signed-block ratios and the payout or its skip.

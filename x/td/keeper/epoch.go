@@ -57,6 +57,10 @@ func (k Keeper) closeEpoch(ctx sdk.Context, epoch uint64) error {
 	if err != nil {
 		return err
 	}
+	gasPrice, err := k.recomputeNetworkGasPriceNative(ctx)
+	if err != nil {
+		return err
+	}
 	if err := k.LastClosedEpoch.Set(ctx, epoch); err != nil {
 		return err
 	}
@@ -65,6 +69,7 @@ func (k Keeper) closeEpoch(ctx sdk.Context, epoch uint64) error {
 		Dec(types.AttributeKeyTuPegValue, peg).
 		Dec(types.AttributeKeyTuDecayRate, rate).
 		Dec(types.AttributeKeyPendingTuDecayRate, applied).
+		Dec(types.AttributeKeyNetworkGasPriceNative, gasPrice).
 		Emit(ctx)
 	return nil
 }

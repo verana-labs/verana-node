@@ -31,6 +31,7 @@ import (
 	detypes "github.com/verana-labs/verana-node/x/de/types"
 	poatypes "github.com/verana-labs/verana-node/x/poa/types"
 	pptypes "github.com/verana-labs/verana-node/x/pp/types"
+	tdtypes "github.com/verana-labs/verana-node/x/td/types"
 )
 
 const feeGranterChainID = "verana-test-1"
@@ -81,6 +82,7 @@ func newFeeGranterEnv(t *testing.T) *feeGranterEnv {
 		spec.Corporations = append(spec.Corporations, gc)
 	}
 	require.NoError(t, SetGenesisCouncil(a.AppCodec(), gen, spec, e.now))
+	setGenesisExchangeRate(a.AppCodec(), gen, e.now)
 	state, err := cmtjson.MarshalIndent(gen, "", " ")
 	require.NoError(t, err)
 
@@ -117,6 +119,13 @@ func newFeeGranterEnv(t *testing.T) *feeGranterEnv {
 		}
 		require.NoError(t, a.DeKeeper.GrantVSOperatorAuthorization(ctx, corp.Id, e.opAddr().String(), rec))
 	}
+	// The env's fee-granted message types fit their gas cap.
+	tdParams := a.TrustdepositKeeper.GetParams(ctx)
+	tdParams.MaxGasPerMsgType = nil
+	for _, m := range []sdk.Msg{&banktypes.MsgSend{}, &pptypes.MsgTriggerResolver{}, &authz.MsgExec{}} {
+		tdParams.MaxGasPerMsgType = append(tdParams.MaxGasPerMsgType, tdtypes.MaxGasEntry{MsgTypeUrl: sdk.MsgTypeURL(m), MaxGas: envGas})
+	}
+	require.NoError(t, a.TrustdepositKeeper.SetParams(ctx, tdParams))
 	// A plain allowance from corp to exec (for MsgExec) and from other to op.
 	require.NoError(t, a.FeeGrantKeeper.GrantAllowance(ctx, e.corp, e.execAddr(), &feegrant.BasicAllowance{}))
 	require.NoError(t, a.FeeGrantKeeper.GrantAllowance(ctx, e.other, e.opAddr(), &feegrant.BasicAllowance{}))
@@ -152,8 +161,19 @@ func (e *feeGranterEnv) trigger(pid uint64) *pptypes.MsgTriggerResolver {
 	return &pptypes.MsgTriggerResolver{Corporation: e.corp.String(), Signer: e.opAddr().String(), Id: pid}
 }
 
-// signedTx signs msgs with signer, paying 1000uvna through granter when set.
+// Every env tx declares envGas and twice its required fee; envFee, at the 0.25 uvna gas price of the env genesis, is deducted.
+const (
+	envGas = 400_000
+	envFee = envGas / 4
+)
+
+// signedTx signs msgs with signer, paying through granter when set.
 func (e *feeGranterEnv) signedTx(t *testing.T, signer cryptotypes.PrivKey, granter sdk.AccAddress, msgs ...sdk.Msg) []byte {
+	t.Helper()
+	return e.signedTxWith(t, signer, granter, envGas, sdk.NewCoins(sdk.NewInt64Coin("uvna", 2*envFee)), msgs...)
+}
+
+func (e *feeGranterEnv) signedTxWith(t *testing.T, signer cryptotypes.PrivKey, granter sdk.AccAddress, gas uint64, fee sdk.Coins, msgs ...sdk.Msg) []byte {
 	t.Helper()
 	txCfg := e.app.TxConfig()
 	acc := e.app.AccountKeeper.GetAccount(e.app.NewContext(true), sdk.AccAddress(signer.PubKey().Address()))
@@ -162,8 +182,8 @@ func (e *feeGranterEnv) signedTx(t *testing.T, signer cryptotypes.PrivKey, grant
 
 	b := txCfg.NewTxBuilder()
 	require.NoError(t, b.SetMsgs(msgs...))
-	b.SetGasLimit(1 << 40)
-	b.SetFeeAmount(sdk.NewCoins(sdk.NewInt64Coin("uvna", 1000)))
+	b.SetGasLimit(gas)
+	b.SetFeeAmount(fee)
 	if granter != nil {
 		b.SetFeeGranter(granter)
 	}
@@ -243,7 +263,7 @@ func TestVSOperatorFeeGrantCheckUsesTxFeeGranter(t *testing.T) {
 			_, _, simErr := e.app.Simulate(bz)
 			before := e.uvna(tc.payer)
 			res := e.finalize(t, bz)[0]
-			require.Equal(t, before-1000, e.uvna(tc.payer), "fee payer")
+			require.Equal(t, before-envFee, e.uvna(tc.payer), "fee payer")
 			if tc.errLog == "" {
 				require.NoError(t, simErr)
 				require.Zero(t, res.Code, res.Log)

@@ -28,6 +28,12 @@ func (am AppModule) AutoCLIOptions() *autocliv1.ModuleOptions {
 						},
 					},
 				},
+				{
+					RpcMethod: "GetNetworkGasPrice",
+					Use:       "gas-price",
+					Short:     "Query the network gas price and the gas caps of fee-granted transactions",
+					Long:      "Returns network_gas_price, network_gas_price_native of the current epoch, the epoch and its end, and max_gas_per_msg_type. The fee of a transaction is its gas limit times network_gas_price_native, rounded up, in uvna.",
+				},
 				// this line is used by ignite scaffolding # autocli/query
 			},
 		},

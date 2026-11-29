@@ -3,14 +3,13 @@ package ante
 import (
 	"context"
 	"fmt"
-	"math"
 
 	errorsmod "cosmossdk.io/errors"
-	sdkmath "cosmossdk.io/math"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	sdkerrors "github.com/cosmos/cosmos-sdk/types/errors"
 	"github.com/cosmos/cosmos-sdk/x/auth/ante"
-	authtypes "github.com/cosmos/cosmos-sdk/x/auth/types"
+
+	dstypes "github.com/verana-labs/verana-node/x/ds/types"
 )
 
 type AccountKeeper interface {
@@ -28,7 +27,8 @@ type FeeSponsorKeeper interface {
 	FeeSponsor(ctx context.Context, granter sdk.AccAddress) (sdk.AccAddress, error)
 }
 
-// DeductFeeDecorator is the SDK fee decorator plus the sponsored-fees rule.
+// DeductFeeDecorator is the SDK fee decorator with the sponsored-fees rule; it deducts the fee
+// returned by its fee checker and routes it to the distribution pool.
 type DeductFeeDecorator struct {
 	ak       AccountKeeper
 	bk       BankKeeper
@@ -38,9 +38,6 @@ type DeductFeeDecorator struct {
 }
 
 func NewDeductFeeDecorator(ak AccountKeeper, bk BankKeeper, fk ante.FeegrantKeeper, sponsors FeeSponsorKeeper, tfc ante.TxFeeChecker) DeductFeeDecorator {
-	if tfc == nil {
-		tfc = checkTxFeeWithValidatorMinGasPrices
-	}
 	return DeductFeeDecorator{ak: ak, bk: bk, fk: fk, sponsors: sponsors, checkFee: tfc}
 }
 
@@ -73,8 +70,8 @@ func (d DeductFeeDecorator) AnteHandle(ctx sdk.Context, tx sdk.Tx, simulate bool
 
 // deductFee debits fee and returns the account that paid it.
 func (d DeductFeeDecorator) deductFee(ctx sdk.Context, feeTx sdk.FeeTx, fee sdk.Coins) (sdk.AccAddress, error) {
-	if d.ak.GetModuleAddress(authtypes.FeeCollectorName) == nil {
-		return nil, fmt.Errorf("fee collector module account (%s) has not been set", authtypes.FeeCollectorName)
+	if d.ak.GetModuleAddress(dstypes.ModuleName) == nil {
+		return nil, fmt.Errorf("distribution pool module account (%s) has not been set", dstypes.ModuleName)
 	}
 	payer := sdk.AccAddress(feeTx.FeePayer())
 	granter := sdk.AccAddress(feeTx.FeeGranter())
@@ -119,38 +116,8 @@ func (d DeductFeeDecorator) debit(ctx sdk.Context, addr sdk.AccAddress, fee sdk.
 	if !fee.IsValid() {
 		return errorsmod.Wrapf(sdkerrors.ErrInsufficientFee, "invalid fee amount: %s", fee)
 	}
-	if err := d.bk.SendCoinsFromAccountToModule(ctx, addr, authtypes.FeeCollectorName, fee); err != nil {
+	if err := d.bk.SendCoinsFromAccountToModule(ctx, addr, dstypes.ModuleName, fee); err != nil {
 		return errorsmod.Wrap(sdkerrors.ErrInsufficientFunds, err.Error())
 	}
 	return nil
-}
-
-// checkTxFeeWithValidatorMinGasPrices is the SDK default fee checker.
-func checkTxFeeWithValidatorMinGasPrices(ctx sdk.Context, tx sdk.Tx) (sdk.Coins, int64, error) {
-	feeTx, ok := tx.(sdk.FeeTx)
-	if !ok {
-		return nil, 0, errorsmod.Wrap(sdkerrors.ErrTxDecode, "Tx must be a FeeTx")
-	}
-	fee, gas := feeTx.GetFee(), feeTx.GetGas()
-	if ctx.IsCheckTx() && !ctx.MinGasPrices().IsZero() {
-		glDec := sdkmath.LegacyNewDec(int64(gas))
-		required := make(sdk.Coins, len(ctx.MinGasPrices()))
-		for i, gp := range ctx.MinGasPrices() {
-			required[i] = sdk.NewCoin(gp.Denom, gp.Amount.Mul(glDec).Ceil().RoundInt())
-		}
-		if !fee.IsAnyGTE(required) {
-			return nil, 0, errorsmod.Wrapf(sdkerrors.ErrInsufficientFee, "insufficient fees; got: %s required: %s", fee, required)
-		}
-	}
-	var priority int64
-	for _, c := range fee {
-		p := int64(math.MaxInt64)
-		if gp := c.Amount.QuoRaw(int64(gas)); gp.IsInt64() {
-			p = gp.Int64()
-		}
-		if priority == 0 || p < priority {
-			priority = p
-		}
-	}
-	return fee, priority, nil
 }

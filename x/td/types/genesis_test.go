@@ -65,6 +65,21 @@ func TestGenesisState_Validate(t *testing.T) {
 			valid: false,
 		},
 		{
+			desc:     "exported gas price",
+			genState: &types.GenesisState{Params: types.DefaultParams(), TuPegValue: types.DefaultTuPegValueGenesis, NetworkGasPriceNative: pending("0.000000000000000001")},
+			valid:    true,
+		},
+		{
+			desc:     "zero gas price",
+			genState: &types.GenesisState{Params: types.DefaultParams(), TuPegValue: types.DefaultTuPegValueGenesis, NetworkGasPriceNative: pending("0")},
+			valid:    false,
+		},
+		{
+			desc:     "negative gas price",
+			genState: &types.GenesisState{Params: types.DefaultParams(), TuPegValue: types.DefaultTuPegValueGenesis, NetworkGasPriceNative: pending("-0.25")},
+			valid:    false,
+		},
+		{
 			desc: "pending decay rate in range",
 			genState: &types.GenesisState{
 				Params:             types.DefaultParams(),

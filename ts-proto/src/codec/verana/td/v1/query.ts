@@ -6,7 +6,8 @@
 
 /* eslint-disable */
 import * as _m0 from "protobufjs/minimal";
-import { Params } from "./params";
+import { Timestamp } from "../../../google/protobuf/timestamp";
+import { MaxGasEntry, Params } from "./params";
 import { TrustDeposit } from "./types";
 import Long = require("long");
 
@@ -30,6 +31,26 @@ export interface QueryGetTrustDepositRequest {
 /** QueryGetTrustDepositResponse is response type for the GetTrustDeposit RPC method */
 export interface QueryGetTrustDepositResponse {
   trustDeposit: TrustDeposit | undefined;
+}
+
+/** QueryGetNetworkGasPriceRequest is request type for the GetNetworkGasPrice RPC method. */
+export interface QueryGetNetworkGasPriceRequest {
+}
+
+/** QueryGetNetworkGasPriceResponse is response type for the GetNetworkGasPrice RPC method. */
+export interface QueryGetNetworkGasPriceResponse {
+  /** network_gas_price is the price of one unit of gas in main fiat currency. */
+  networkGasPrice: string;
+  /** network_gas_price_native is the price of one unit of gas in native denom base units for the current epoch. */
+  networkGasPriceNative: string;
+  /** epoch is the current epoch number. */
+  epoch: number;
+  /** epoch_ends is the start of the next epoch, after which network_gas_price_native may change. */
+  epochEnds:
+    | Date
+    | undefined;
+  /** max_gas_per_msg_type is the gas cap per message type of a fee-granted transaction. */
+  maxGasPerMsgType: MaxGasEntry[];
 }
 
 function createBaseQueryParamsRequest(): QueryParamsRequest {
@@ -250,11 +271,179 @@ export const QueryGetTrustDepositResponse = {
   },
 };
 
+function createBaseQueryGetNetworkGasPriceRequest(): QueryGetNetworkGasPriceRequest {
+  return {};
+}
+
+export const QueryGetNetworkGasPriceRequest = {
+  encode(_: QueryGetNetworkGasPriceRequest, writer: _m0.Writer = _m0.Writer.create()): _m0.Writer {
+    return writer;
+  },
+
+  decode(input: _m0.Reader | Uint8Array, length?: number): QueryGetNetworkGasPriceRequest {
+    const reader = input instanceof _m0.Reader ? input : _m0.Reader.create(input);
+    let end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseQueryGetNetworkGasPriceRequest();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skipType(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(_: any): QueryGetNetworkGasPriceRequest {
+    return {};
+  },
+
+  toJSON(_: QueryGetNetworkGasPriceRequest): unknown {
+    const obj: any = {};
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<QueryGetNetworkGasPriceRequest>, I>>(base?: I): QueryGetNetworkGasPriceRequest {
+    return QueryGetNetworkGasPriceRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<QueryGetNetworkGasPriceRequest>, I>>(_: I): QueryGetNetworkGasPriceRequest {
+    const message = createBaseQueryGetNetworkGasPriceRequest();
+    return message;
+  },
+};
+
+function createBaseQueryGetNetworkGasPriceResponse(): QueryGetNetworkGasPriceResponse {
+  return { networkGasPrice: "", networkGasPriceNative: "", epoch: 0, epochEnds: undefined, maxGasPerMsgType: [] };
+}
+
+export const QueryGetNetworkGasPriceResponse = {
+  encode(message: QueryGetNetworkGasPriceResponse, writer: _m0.Writer = _m0.Writer.create()): _m0.Writer {
+    if (message.networkGasPrice !== "") {
+      writer.uint32(10).string(message.networkGasPrice);
+    }
+    if (message.networkGasPriceNative !== "") {
+      writer.uint32(18).string(message.networkGasPriceNative);
+    }
+    if (message.epoch !== 0) {
+      writer.uint32(24).uint64(message.epoch);
+    }
+    if (message.epochEnds !== undefined) {
+      Timestamp.encode(toTimestamp(message.epochEnds), writer.uint32(34).fork()).ldelim();
+    }
+    for (const v of message.maxGasPerMsgType) {
+      MaxGasEntry.encode(v!, writer.uint32(42).fork()).ldelim();
+    }
+    return writer;
+  },
+
+  decode(input: _m0.Reader | Uint8Array, length?: number): QueryGetNetworkGasPriceResponse {
+    const reader = input instanceof _m0.Reader ? input : _m0.Reader.create(input);
+    let end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseQueryGetNetworkGasPriceResponse();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1:
+          if (tag !== 10) {
+            break;
+          }
+
+          message.networkGasPrice = reader.string();
+          continue;
+        case 2:
+          if (tag !== 18) {
+            break;
+          }
+
+          message.networkGasPriceNative = reader.string();
+          continue;
+        case 3:
+          if (tag !== 24) {
+            break;
+          }
+
+          message.epoch = longToNumber(reader.uint64() as Long);
+          continue;
+        case 4:
+          if (tag !== 34) {
+            break;
+          }
+
+          message.epochEnds = fromTimestamp(Timestamp.decode(reader, reader.uint32()));
+          continue;
+        case 5:
+          if (tag !== 42) {
+            break;
+          }
+
+          message.maxGasPerMsgType.push(MaxGasEntry.decode(reader, reader.uint32()));
+          continue;
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skipType(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): QueryGetNetworkGasPriceResponse {
+    return {
+      networkGasPrice: isSet(object.networkGasPrice) ? globalThis.String(object.networkGasPrice) : "",
+      networkGasPriceNative: isSet(object.networkGasPriceNative) ? globalThis.String(object.networkGasPriceNative) : "",
+      epoch: isSet(object.epoch) ? globalThis.Number(object.epoch) : 0,
+      epochEnds: isSet(object.epochEnds) ? fromJsonTimestamp(object.epochEnds) : undefined,
+      maxGasPerMsgType: globalThis.Array.isArray(object?.maxGasPerMsgType)
+        ? object.maxGasPerMsgType.map((e: any) => MaxGasEntry.fromJSON(e))
+        : [],
+    };
+  },
+
+  toJSON(message: QueryGetNetworkGasPriceResponse): unknown {
+    const obj: any = {};
+    if (message.networkGasPrice !== "") {
+      obj.networkGasPrice = message.networkGasPrice;
+    }
+    if (message.networkGasPriceNative !== "") {
+      obj.networkGasPriceNative = message.networkGasPriceNative;
+    }
+    if (message.epoch !== 0) {
+      obj.epoch = Math.round(message.epoch);
+    }
+    if (message.epochEnds !== undefined) {
+      obj.epochEnds = message.epochEnds.toISOString();
+    }
+    if (message.maxGasPerMsgType?.length) {
+      obj.maxGasPerMsgType = message.maxGasPerMsgType.map((e) => MaxGasEntry.toJSON(e));
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<QueryGetNetworkGasPriceResponse>, I>>(base?: I): QueryGetNetworkGasPriceResponse {
+    return QueryGetNetworkGasPriceResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<QueryGetNetworkGasPriceResponse>, I>>(
+    object: I,
+  ): QueryGetNetworkGasPriceResponse {
+    const message = createBaseQueryGetNetworkGasPriceResponse();
+    message.networkGasPrice = object.networkGasPrice ?? "";
+    message.networkGasPriceNative = object.networkGasPriceNative ?? "";
+    message.epoch = object.epoch ?? 0;
+    message.epochEnds = object.epochEnds ?? undefined;
+    message.maxGasPerMsgType = object.maxGasPerMsgType?.map((e) => MaxGasEntry.fromPartial(e)) || [];
+    return message;
+  },
+};
+
 /** Query defines the gRPC querier service. */
 export interface Query {
   /** Parameters queries the parameters of the module. */
   Params(request: QueryParamsRequest): Promise<QueryParamsResponse>;
   GetTrustDeposit(request: QueryGetTrustDepositRequest): Promise<QueryGetTrustDepositResponse>;
+  /** GetNetworkGasPrice returns the network gas price in force and the gas caps of fee-granted transactions. */
+  GetNetworkGasPrice(request: QueryGetNetworkGasPriceRequest): Promise<QueryGetNetworkGasPriceResponse>;
 }
 
 export const QueryServiceName = "verana.td.v1.Query";
@@ -266,6 +455,7 @@ export class QueryClientImpl implements Query {
     this.rpc = rpc;
     this.Params = this.Params.bind(this);
     this.GetTrustDeposit = this.GetTrustDeposit.bind(this);
+    this.GetNetworkGasPrice = this.GetNetworkGasPrice.bind(this);
   }
   Params(request: QueryParamsRequest): Promise<QueryParamsResponse> {
     const data = QueryParamsRequest.encode(request).finish();
@@ -277,6 +467,12 @@ export class QueryClientImpl implements Query {
     const data = QueryGetTrustDepositRequest.encode(request).finish();
     const promise = this.rpc.request(this.service, "GetTrustDeposit", data);
     return promise.then((data) => QueryGetTrustDepositResponse.decode(_m0.Reader.create(data)));
+  }
+
+  GetNetworkGasPrice(request: QueryGetNetworkGasPriceRequest): Promise<QueryGetNetworkGasPriceResponse> {
+    const data = QueryGetNetworkGasPriceRequest.encode(request).finish();
+    const promise = this.rpc.request(this.service, "GetNetworkGasPrice", data);
+    return promise.then((data) => QueryGetNetworkGasPriceResponse.decode(_m0.Reader.create(data)));
   }
 }
 
@@ -295,6 +491,28 @@ export type DeepPartial<T> = T extends Builtin ? T
 type KeysOfUnion<T> = T extends T ? keyof T : never;
 export type Exact<P, I extends P> = P extends Builtin ? P
   : P & { [K in keyof P]: Exact<P[K], I[K]> } & { [K in Exclude<keyof I, KeysOfUnion<P>>]: never };
+
+function toTimestamp(date: Date): Timestamp {
+  const seconds = Math.trunc(date.getTime() / 1_000);
+  const nanos = (date.getTime() % 1_000) * 1_000_000;
+  return { seconds, nanos };
+}
+
+function fromTimestamp(t: Timestamp): Date {
+  let millis = (t.seconds || 0) * 1_000;
+  millis += (t.nanos || 0) / 1_000_000;
+  return new globalThis.Date(millis);
+}
+
+function fromJsonTimestamp(o: any): Date {
+  if (o instanceof globalThis.Date) {
+    return o;
+  } else if (typeof o === "string") {
+    return new globalThis.Date(o);
+  } else {
+    return fromTimestamp(Timestamp.fromJSON(o));
+  }
+}
 
 function longToNumber(long: Long): number {
   if (long.gt(globalThis.Number.MAX_SAFE_INTEGER)) {

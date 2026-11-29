@@ -29,7 +29,14 @@ export interface GenesisState {
     | Date
     | undefined;
   /** last_closed_epoch is null when no epoch is closed. */
-  lastClosedEpoch: number | undefined;
+  lastClosedEpoch:
+    | number
+    | undefined;
+  /**
+   * network_gas_price_native is the gas price of the current epoch in native denom base units;
+   * null at the first genesis, where it is computed from network_gas_price and the genesis exchange rate.
+   */
+  networkGasPriceNative: string;
 }
 
 /** TrustDepositRecord defines a trust deposit entry for genesis state */
@@ -57,6 +64,7 @@ function createBaseGenesisState(): GenesisState {
     tuPegValue: "",
     epochOrigin: undefined,
     lastClosedEpoch: undefined,
+    networkGasPriceNative: "",
   };
 }
 
@@ -82,6 +90,9 @@ export const GenesisState = {
     }
     if (message.lastClosedEpoch !== undefined) {
       UInt64Value.encode({ value: message.lastClosedEpoch! }, writer.uint32(58).fork()).ldelim();
+    }
+    if (message.networkGasPriceNative !== "") {
+      writer.uint32(66).string(message.networkGasPriceNative);
     }
     return writer;
   },
@@ -142,6 +153,13 @@ export const GenesisState = {
 
           message.lastClosedEpoch = UInt64Value.decode(reader, reader.uint32()).value;
           continue;
+        case 8:
+          if (tag !== 66) {
+            break;
+          }
+
+          message.networkGasPriceNative = reader.string();
+          continue;
       }
       if ((tag & 7) === 4 || tag === 0) {
         break;
@@ -162,6 +180,7 @@ export const GenesisState = {
       tuPegValue: isSet(object.tuPegValue) ? globalThis.String(object.tuPegValue) : "",
       epochOrigin: isSet(object.epochOrigin) ? fromJsonTimestamp(object.epochOrigin) : undefined,
       lastClosedEpoch: isSet(object.lastClosedEpoch) ? Number(object.lastClosedEpoch) : undefined,
+      networkGasPriceNative: isSet(object.networkGasPriceNative) ? globalThis.String(object.networkGasPriceNative) : "",
     };
   },
 
@@ -188,6 +207,9 @@ export const GenesisState = {
     if (message.lastClosedEpoch !== undefined) {
       obj.lastClosedEpoch = message.lastClosedEpoch;
     }
+    if (message.networkGasPriceNative !== "") {
+      obj.networkGasPriceNative = message.networkGasPriceNative;
+    }
     return obj;
   },
 
@@ -205,6 +227,7 @@ export const GenesisState = {
     message.tuPegValue = object.tuPegValue ?? "";
     message.epochOrigin = object.epochOrigin ?? undefined;
     message.lastClosedEpoch = object.lastClosedEpoch ?? undefined;
+    message.networkGasPriceNative = object.networkGasPriceNative ?? "";
     return message;
   },
 };

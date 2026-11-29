@@ -23,8 +23,8 @@ var (
 	DefaultTuPegValueGenesis = math.LegacyNewDec(100)
 	DefaultTuDecayRate       = math.LegacyMustNewDecFromStr("0.001")
 	DefaultVuaRewardRate     = math.LegacyMustNewDecFromStr("0.05")
-	// placeholder; the governance framework defines the network gas price
-	DefaultNetworkGasPrice = math.LegacyMustNewDecFromStr("0.00001")
+	// 0.25 uvna per unit of gas at 1 minor unit of fiat = 10^6 uvna; the governance framework sets the genesis value
+	DefaultNetworkGasPrice = math.LegacyMustNewDecFromStr("0.00000025")
 
 	MaxTuDecayRate = math.LegacyMustNewDecFromStr("0.01")
 
@@ -67,7 +67,7 @@ func DefaultParams() Params {
 		DefaultVuaRewardRate,
 		DefaultVnaTotalSupply,
 		DefaultNetworkGasPrice,
-		nil,
+		DefaultMaxGasPerMsgType(),
 	)
 }
 

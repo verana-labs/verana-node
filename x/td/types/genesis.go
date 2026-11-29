@@ -32,6 +32,9 @@ func (gs GenesisState) Validate() error {
 	if err := gs.validateTuIndex(); err != nil {
 		return err
 	}
+	if p := gs.NetworkGasPriceNative; p != nil && (p.IsNil() || !p.IsPositive()) {
+		return fmt.Errorf("network_gas_price_native must be positive: %s", decString(*p))
+	}
 
 	// Check for duplicate corporation_ids in trust deposits
 	corporationSet := make(map[uint64]struct{}, len(gs.TrustDeposits))

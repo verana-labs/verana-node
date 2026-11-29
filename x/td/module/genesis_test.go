@@ -36,6 +36,8 @@ func TestGenesis(t *testing.T) {
 	trustdeposit.InitGenesis(ctx, k, genesisState)
 	got := trustdeposit.ExportGenesis(ctx, k)
 	require.NotNil(t, got)
+	// [NET-FEE-1] the first genesis prices gas at the genesis exchange rate
+	require.Equal(t, math.LegacyMustNewDecFromStr("0.25"), *got.NetworkGasPriceNative)
 
 	// Use nullify to ignore fields that are updated by the keeper (timestamps, etc.)
 	nullify.Fill(&genesisState)
@@ -102,6 +104,29 @@ func TestEmptyGenesis(t *testing.T) {
 
 	require.Equal(t, genesisState.Params, exported.Params)
 	require.Empty(t, exported.TrustDeposits)
+}
+
+// [NET-FEE-1] a first genesis without a usable genesis exchange rate cannot price gas.
+func TestInitGenesisRequiresGenesisExchangeRate(t *testing.T) {
+	gs := types.GenesisState{Params: types.DefaultParams(), TuPegValue: types.DefaultTuPegValueGenesis}
+	k, ctx, xr, _ := keepertest.TrustdepositKeeperWithIndex(t)
+	xr.Rate, xr.Err = 1_000_000, types.ErrInvalidParams
+	require.PanicsWithError(t, "the genesis exchange rate entry is required to compute network_gas_price_native: invalid parameters", func() {
+		trustdeposit.InitGenesis(ctx, k, gs)
+	})
+	// 0.00000025 × 1 / 10^12 rounds to 0 at 18 decimals
+	xr.Rate, xr.Scale, xr.Err = 1, 12, nil
+	require.Panics(t, func() { trustdeposit.InitGenesis(ctx, k, gs) })
+}
+
+// [TUG] an exported genesis carries network_gas_price_native unchanged, whatever the rate now.
+func TestInitGenesisKeepsExportedNetworkGasPriceNative(t *testing.T) {
+	price := math.LegacyMustNewDecFromStr("0.123456789012345678")
+	gs := types.GenesisState{Params: types.DefaultParams(), TuPegValue: types.DefaultTuPegValueGenesis, NetworkGasPriceNative: &price}
+	k, ctx, xr, _ := keepertest.TrustdepositKeeperWithIndex(t)
+	xr.Rate = 7
+	trustdeposit.InitGenesis(ctx, k, gs)
+	require.Equal(t, price, *trustdeposit.ExportGenesis(ctx, k).NetworkGasPriceNative)
 }
 
 // TestImportExportGenesisWithTrustDeposits tests that import/export preserves state

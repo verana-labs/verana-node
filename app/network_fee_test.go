@@ -1,0 +1,106 @@
+package app
+
+import (
+	"testing"
+
+	abci "github.com/cometbft/cometbft/abci/types"
+	sdk "github.com/cosmos/cosmos-sdk/types"
+	sdkerrors "github.com/cosmos/cosmos-sdk/types/errors"
+	authtypes "github.com/cosmos/cosmos-sdk/x/auth/types"
+	banktypes "github.com/cosmos/cosmos-sdk/x/bank/types"
+	"github.com/stretchr/testify/require"
+
+	dstypes "github.com/verana-labs/verana-node/x/ds/types"
+	tdtypes "github.com/verana-labs/verana-node/x/td/types"
+)
+
+func uvnaCoins(n int64) sdk.Coins { return sdk.NewCoins(sdk.NewInt64Coin("uvna", n)) }
+
+// NET-FEE-2 through the real ante chain: the required fee is deducted, never the declared excess, and goes to the pool.
+func TestNetworkFee_RequiredFeeToPool(t *testing.T) {
+	e := newFeeGranterEnv(t)
+	pool := authtypes.NewModuleAddress(dstypes.ModuleName)
+	send := &banktypes.MsgSend{FromAddress: e.opAddr().String(), ToAddress: e.other.String(), Amount: uvnaCoins(1)}
+	payer0, pool0 := e.uvna(e.opAddr()), e.uvna(pool)
+
+	res := e.finalize(t, e.signedTxWith(t, e.op, nil, envGas, uvnaCoins(10*envFee), send))[0]
+	require.Zero(t, res.Code, res.Log)
+	require.Equal(t, payer0-envFee-1, e.uvna(e.opAddr()))
+	require.Equal(t, pool0+envFee, e.uvna(pool))
+	require.Zero(t, e.uvna(authtypes.NewModuleAddress(authtypes.FeeCollectorName)))
+}
+
+// A fee below the required fee, or in another denom, is rejected at admission and at execution, with no deduction.
+func TestNetworkFee_RejectsShortOrForeignFee(t *testing.T) {
+	e := newFeeGranterEnv(t)
+	send := &banktypes.MsgSend{FromAddress: e.opAddr().String(), ToAddress: e.other.String(), Amount: uvnaCoins(1)}
+	for _, tc := range []struct {
+		name string
+		fee  sdk.Coins
+		code uint32
+	}{
+		{"one below", uvnaCoins(envFee - 1), sdkerrors.ErrInsufficientFee.ABCICode()},
+		{"foreign denom", sdk.NewCoins(sdk.NewInt64Coin(sdk.DefaultBondDenom, 10*envFee)), sdkerrors.ErrInvalidCoins.ABCICode()},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			bz := e.signedTxWith(t, e.op, nil, envGas, tc.fee, send)
+			check, err := e.app.CheckTx(&abci.RequestCheckTx{Tx: bz, Type: abci.CheckTxType_New})
+			require.NoError(t, err)
+			require.Equal(t, tc.code, check.Code, check.Log)
+			payer0 := e.uvna(e.opAddr())
+			res := e.finalize(t, bz)[0]
+			require.Equal(t, tc.code, res.Code, res.Log)
+			require.Equal(t, payer0, e.uvna(e.opAddr()))
+		})
+	}
+}
+
+// NET-FEE-3: a fee-granted tx over the gas cap of its messages is refused before any deduction or allowance use.
+func TestNetworkFee_GasCapOfGrantedTx(t *testing.T) {
+	e := newFeeGranterEnv(t)
+	send := &banktypes.MsgSend{FromAddress: e.opAddr().String(), ToAddress: e.corp.String(), Amount: uvnaCoins(1)}
+	multi := &banktypes.MsgMultiSend{
+		Inputs:  []banktypes.Input{{Address: e.opAddr().String(), Coins: uvnaCoins(1)}},
+		Outputs: []banktypes.Output{{Address: e.corp.String(), Coins: uvnaCoins(1)}},
+	}
+	granter0, payer0 := e.uvna(e.other), e.uvna(e.opAddr())
+
+	over := e.signedTxWith(t, e.op, e.other, envGas+1, uvnaCoins(envGas), send)
+	res := e.finalize(t, over)[0]
+	require.Equal(t, sdkerrors.ErrInvalidGasLimit.ABCICode(), res.Code, res.Log)
+	require.Contains(t, res.Log, "gas cap of a fee-granted transaction")
+	require.Equal(t, granter0, e.uvna(e.other))
+
+	unlisted := e.signedTxWith(t, e.op, e.other, envGas, uvnaCoins(envFee), multi)
+	res = e.finalize(t, unlisted)[0]
+	require.Equal(t, sdkerrors.ErrInvalidGasLimit.ABCICode(), res.Code, res.Log)
+
+	// the same gas paid by the signer itself has no cap
+	self := e.signedTxWith(t, e.op, nil, envGas+1, uvnaCoins(envGas), send)
+	res = e.finalize(t, self)[0]
+	require.Zero(t, res.Code, res.Log)
+	require.Equal(t, payer0-int64(envGas+1+3)/4-1, e.uvna(e.opAddr()))
+
+	within := e.signedTxWith(t, e.op, e.other, envGas, uvnaCoins(envFee), send)
+	res = e.finalize(t, within)[0]
+	require.Zero(t, res.Code, res.Log)
+	require.Equal(t, granter0-envFee, e.uvna(e.other))
+}
+
+// The default max_gas_per_msg_type lists every VPR message and the group messages a corporation runs.
+func TestDefaultMaxGasPerMsgTypeListsEveryVPRMessage(t *testing.T) {
+	e := newFeeGranterEnv(t)
+	listed := make(map[string]bool)
+	for _, m := range tdtypes.DefaultMaxGasPerMsgType() {
+		listed[m.MsgTypeUrl] = true
+	}
+	for _, url := range e.app.InterfaceRegistry().ListImplementations(sdk.MsgInterfaceProtoName) {
+		if len(url) > 8 && url[:8] == "/verana." {
+			require.True(t, listed[url], url)
+		}
+	}
+	for _, url := range []string{"MsgSubmitProposal", "MsgVote", "MsgExec", "MsgWithdrawProposal", "MsgUpdateGroupMembers"} {
+		require.True(t, listed["/cosmos.group.v1."+url], url)
+	}
+	require.NoError(t, tdtypes.DefaultParams().Validate())
+}
