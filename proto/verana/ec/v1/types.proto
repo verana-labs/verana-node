@@ -33,9 +33,8 @@ message Ecosystem {
   google.protobuf.Timestamp acceptance_deadline = 9 [(gogoproto.stdtime) = true];
 }
 
-// EcosystemWithVersions is the query response shape (MOD-ES-QRY-1 /
-// MOD-ES-QRY-2) including nested governance framework versions and documents
-// pulled from the x/gf module.
+// EcosystemWithVersions is the MOD-ES-QRY-1 response shape, with the nested
+// governance framework versions and documents of x/gf.
 message EcosystemWithVersions {
   reserved 2, 3, 5;
   reserved "did", "corporation_id", "modified";

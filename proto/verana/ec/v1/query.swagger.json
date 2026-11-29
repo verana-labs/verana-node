@@ -150,7 +150,7 @@
           "format": "date-time"
         }
       },
-      "description": "EcosystemWithVersions is the query response shape (MOD-ES-QRY-1 /\nMOD-ES-QRY-2) including nested governance framework versions and documents\npulled from the x/gf module."
+      "description": "EcosystemWithVersions is the MOD-ES-QRY-1 response shape, with the nested\ngovernance framework versions and documents of x/gf."
     },
     "verana.ec.v1.Params": {
       "type": "object",

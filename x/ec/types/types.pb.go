@@ -130,9 +130,8 @@ func (m *Ecosystem) GetAcceptanceDeadline() *time.Time {
 	return nil
 }
 
-// EcosystemWithVersions is the query response shape (MOD-ES-QRY-1 /
-// MOD-ES-QRY-2) including nested governance framework versions and documents
-// pulled from the x/gf module.
+// EcosystemWithVersions is the MOD-ES-QRY-1 response shape, with the nested
+// governance framework versions and documents of x/gf.
 type EcosystemWithVersions struct {
 	Id                 uint64                                     `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
 	VsId               uint64                                     `protobuf:"varint,11,opt,name=vs_id,json=vsId,proto3" json:"vs_id,omitempty"`
