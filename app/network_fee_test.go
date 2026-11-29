@@ -70,13 +70,22 @@ func TestNetworkFee_GasCapOfGrantedTx(t *testing.T) {
 		Inputs:  []banktypes.Input{{Address: e.opAddr().String(), Coins: uvnaCoins(1)}},
 		Outputs: []banktypes.Output{{Address: e.corp.String(), Coins: uvnaCoins(1)}},
 	}
-	granter0, payer0 := e.uvna(e.other), e.uvna(e.opAddr())
+	ctx := e.nextBlockCtx()
+	require.NoError(t, e.app.FeeGrantKeeper.UpdateAllowance(ctx, e.other, e.opAddr(), &feegrant.BasicAllowance{SpendLimit: uvnaCoins(10 * envFee)}))
+	e.finalize(t)
+	allowance := func() feegrant.FeeAllowanceI {
+		a, err := e.app.FeeGrantKeeper.GetAllowance(e.app.NewContext(true), e.other, e.opAddr())
+		require.NoError(t, err)
+		return a
+	}
+	granter0, payer0, allowance0 := e.uvna(e.other), e.uvna(e.opAddr()), allowance()
 
 	over := e.signedTxWith(t, e.op, e.other, envGas+1, uvnaCoins(envGas), send)
 	res := e.finalize(t, over)[0]
 	require.Equal(t, sdkerrors.ErrInvalidGasLimit.ABCICode(), res.Code, res.Log)
 	require.Contains(t, res.Log, "gas cap of a fee-granted transaction")
 	require.Equal(t, granter0, e.uvna(e.other))
+	require.Equal(t, allowance0, allowance(), "the allowance is not drawn")
 
 	unlisted := e.signedTxWith(t, e.op, e.other, envGas, uvnaCoins(envFee), multi)
 	res = e.finalize(t, unlisted)[0]
@@ -193,7 +202,15 @@ func TestNetworkFee_SponsoredTxFitsDefaultCap(t *testing.T) {
 	e.finalize(t)
 
 	limit := a.TrustdepositKeeper.GasCap(e.app.NewContext(true), []sdk.Msg{e.trigger(e.feePID)})
-	sponsor0 := e.uvna(sponsor)
+	sponsor0, corp0 := e.uvna(sponsor), e.uvna(e.corp)
+	over := e.finalize(t, e.signedTxWith(t, e.op, e.corp, limit+1, uvnaCoins(int64(limit/4+1)), e.trigger(e.feePID)))[0]
+	require.Equal(t, sdkerrors.ErrInvalidGasLimit.ABCICode(), over.Code, over.Log)
+	require.Equal(t, sponsor0, e.uvna(sponsor))
+	require.Equal(t, corp0, e.uvna(e.corp))
+	got, err := a.FeeGrantKeeper.GetAllowance(e.app.NewContext(true), sponsor, e.corp)
+	require.NoError(t, err)
+	require.Equal(t, allowance.Allowance, got.(*feegrant.AllowedMsgAllowance).Allowance, "neither allowance is drawn over the cap")
+
 	res := e.finalize(t, e.signedTxWith(t, e.op, e.corp, limit, uvnaCoins(int64(limit/4)), e.trigger(e.feePID)))[0]
 	require.Zero(t, res.Code, res.Log)
 	require.Equal(t, sponsor0-int64(limit/4), e.uvna(sponsor), "the sponsor paid")
