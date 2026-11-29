@@ -115,6 +115,8 @@ func TestMsgTypeURL(t *testing.T) {
 		types.MsgType_MSG_TYPE_REGISTER_VERIFIABLE_SERVICE:                  {"/verana.vs.v1.MsgRegisterVerifiableService"},
 		types.MsgType_MSG_TYPE_UPDATE_VERIFIABLE_SERVICE:                    {"/verana.vs.v1.MsgUpdateVerifiableService"},
 		types.MsgType_MSG_TYPE_REVOKE_SPONSORSHIP:                           {"/verana.de.v1.MsgRevokeSponsorship"},
+		types.MsgType_MSG_TYPE_ACCEPT_GOVERNANCE_FRAMEWORK_VERSION:          {"/verana.gf.v1.MsgAcceptGovernanceFrameworkVersion"},
+		types.MsgType_MSG_TYPE_ACCEPT_CORPORATION_GOVERNANCE_FRAMEWORK:      {"/verana.gf.v1.MsgAcceptCorporationGovernanceFramework"},
 		types.MsgType_MSG_TYPE_RECORD_CREDENTIAL_PRESENTATION:               {"/verana.pp.v1.MsgCreateOrUpdateParticipantSession"},
 	}
 	for n := range types.MsgType_name {
@@ -158,7 +160,8 @@ func TestValidateMsgTypes(t *testing.T) {
 		{"sponsorship ok", msgTypes(2, 10, 11, 17, 21, 32), types.SponsorshipMsgTypes, true},
 		{"sponsorship other value", msgTypes(12), types.SponsorshipMsgTypes, false},
 		{"permitted but no message yet", msgTypes(25), types.VerifiableServiceMsgTypes, false},
-		{"cgf acceptance has no message yet", msgTypes(31), types.FeeGrantMsgTypes, false},
+		{"cgf acceptance in a fee grant", msgTypes(31), types.FeeGrantMsgTypes, true},
+		{"gf acceptance delegable", msgTypes(30), types.DelegateAuthorizationMsgTypes, true},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

@@ -38,7 +38,7 @@ func TestSponsoredFees(t *testing.T) {
 			a := e.app
 			ctx := e.nextBlockCtx()
 			require.NoError(t, a.BankKeeper.SendCoins(ctx, e.other, sponsor, sdk.NewCoins(sdk.NewInt64Coin("uvna", tc.sponsorBal))))
-			sp := cotypes.Corporation{Id: 9, PolicyAddress: sponsor.String(), Did: "did:example:sponsor"}
+			sp := cotypes.Corporation{Id: 9, PolicyAddress: sponsor.String(), Did: "did:example:sponsor", AcceptedNgfVersion: 1}
 			require.NoError(t, a.CoKeeper.Corporation.Set(ctx, sp.Id, sp))
 			require.NoError(t, a.CoKeeper.CorporationByPolicyAddr.Set(ctx, sp.PolicyAddress, sp.Id))
 			corp, err := a.CoKeeper.GetCorporationByPolicyAddress(ctx, e.corp.String())
@@ -83,7 +83,7 @@ func TestGrantSponsorship_AllowanceFilter(t *testing.T) {
 	a := e.app
 	ctx := e.nextBlockCtx()
 	sponsor := sdk.AccAddress([]byte("sponsor_policy______"))
-	sp := cotypes.Corporation{Id: 9, PolicyAddress: sponsor.String(), Did: "did:example:sponsor"}
+	sp := cotypes.Corporation{Id: 9, PolicyAddress: sponsor.String(), Did: "did:example:sponsor", AcceptedNgfVersion: 1}
 	require.NoError(t, a.CoKeeper.Corporation.Set(ctx, sp.Id, sp))
 	require.NoError(t, a.CoKeeper.CorporationByPolicyAddr.Set(ctx, sp.PolicyAddress, sp.Id))
 	params := a.TrustdepositKeeper.GetParams(ctx)
