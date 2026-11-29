@@ -53,7 +53,9 @@ func (k Keeper) recomputeNetworkGasPriceNative(ctx context.Context) (sdkmath.Leg
 		return sdkmath.LegacyDec{}, err
 	}
 	target := gasPriceNative(k.GetParams(ctx).NetworkGasPrice, rate, scale)
-	next := sdkmath.LegacyMinDec(sdkmath.LegacyMaxDec(target, current.QuoInt64(2)), current.MulInt64(2))
+	// half rounds up, so a positive price never reaches 0
+	floor := current.QuoRoundUp(sdkmath.LegacyNewDec(2))
+	next := sdkmath.LegacyMinDec(sdkmath.LegacyMaxDec(target, floor), current.MulInt64(2))
 	return next, k.NetworkGasPriceNative.Set(ctx, next)
 }
 

@@ -229,3 +229,21 @@ func TestInitNetworkGasPriceNative(t *testing.T) {
 	require.NoError(t, k.InitNetworkGasPriceNative(ctx))
 	requireGasPrice(t, ctx, k, "0.25")
 }
+
+// A target that rounds to 0 halves the price down to one ledger unit, never to 0, and it climbs back.
+func TestEpochBoundary_GasPriceNeverReachesZero(t *testing.T) {
+	k, ctx, xr, _ := setupIndex(t)
+	// 0.00000025 × 3 / 10^18 rounds to 0
+	xr.Rate, xr.Scale = 3, 18
+	ctx = blockAt(ctx, 70*day)
+	require.NoError(t, k.ProcessEpochBoundaries(ctx))
+	requireGasPrice(t, ctx, k, "0.000000000000000001")
+	fee, _, err := k.CheckTxFee(ctx, feeTx{gas: 10_000_000, fee: uvna(1), payer: feePayer})
+	require.NoError(t, err)
+	require.Equal(t, uvna(1), fee)
+
+	xr.Rate, xr.Scale = 1_000_000, 0
+	ctx = blockAt(ctx, 200*day)
+	require.NoError(t, k.ProcessEpochBoundaries(ctx))
+	requireGasPrice(t, ctx, k, "0.25")
+}
