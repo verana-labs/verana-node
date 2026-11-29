@@ -108,11 +108,10 @@ var (
 		gfmoduletypes.ModuleName,
 		credentialschemamoduletypes.ModuleName,
 		participantmoduletypes.ModuleName,
-		// the genesis exchange rate prices the first epoch's gas in x/td
-		xrmoduletypes.ModuleName,
 		trustdepositmoduletypes.ModuleName,
 		demoduletypes.ModuleName,
 		dimoduletypes.ModuleName,
+		xrmoduletypes.ModuleName,
 		vsmoduletypes.ModuleName,
 		dsmoduletypes.ModuleName,
 		poamoduletypes.ModuleName,

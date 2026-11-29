@@ -1,6 +1,7 @@
 package app
 
 import (
+	"encoding/json"
 	"fmt"
 	goruntime "runtime"
 	"testing"
@@ -51,6 +52,16 @@ type feeGranterEnv struct {
 // HOLDER participants sharing one vs_operator. Only feePID enables corp-paid fees.
 func newFeeGranterEnv(t *testing.T) *feeGranterEnv {
 	t.Helper()
+	e, gen := newFeeGranterGenesis(t)
+	require.NoError(t, e.initChain(gen))
+	e.finalize(t)
+	e.seed(t)
+	return e
+}
+
+// newFeeGranterGenesis builds the app and its genesis: funded accounts, a council and the genesis exchange rate.
+func newFeeGranterGenesis(t *testing.T) (*feeGranterEnv, map[string]json.RawMessage) {
+	t.Helper()
 	opts := simtestutil.AppOptionsMap{flags.FlagHome: t.TempDir(), server.FlagInvCheckPeriod: uint(0)}
 	a, err := New(log.NewNopLogger(), dbm.NewMemDB(), true, opts, baseapp.SetChainID(feeGranterChainID))
 	require.NoError(t, err)
@@ -83,18 +94,27 @@ func newFeeGranterEnv(t *testing.T) *feeGranterEnv {
 	}
 	require.NoError(t, SetGenesisCouncil(a.AppCodec(), gen, spec, e.now))
 	setGenesisExchangeRate(a.AppCodec(), gen, e.now)
-	state, err := cmtjson.MarshalIndent(gen, "", " ")
-	require.NoError(t, err)
+	return e, gen
+}
 
+func (e *feeGranterEnv) initChain(gen map[string]json.RawMessage) error {
+	state, err := cmtjson.MarshalIndent(gen, "", " ")
+	if err != nil {
+		return err
+	}
 	params := *simtestutil.DefaultConsensusParams
 	params.Block = &cmtproto.BlockParams{MaxBytes: 22020096, MaxGas: -1}
 	params.Authority = nil
-	_, err = a.InitChain(&abci.RequestInitChain{
+	_, err = e.app.InitChain(&abci.RequestInitChain{
 		ChainId: feeGranterChainID, Time: e.now, ConsensusParams: &params, AppStateBytes: state,
 	})
-	require.NoError(t, err)
-	e.finalize(t)
+	return err
+}
 
+// seed registers the corporation, its participants, authorizations and fee allowances.
+func (e *feeGranterEnv) seed(t *testing.T) {
+	t.Helper()
+	a := e.app
 	ctx := e.nextBlockCtx()
 	corp := cotypes.Corporation{Id: 4, PolicyAddress: e.corp.String(), Did: "did:example:corp"}
 	require.NoError(t, a.CoKeeper.Corporation.Set(ctx, corp.Id, corp))
@@ -132,7 +152,6 @@ func newFeeGranterEnv(t *testing.T) *feeGranterEnv {
 	require.NoError(t, a.AuthzKeeper.SaveGrant(ctx, e.execAddr(), e.opAddr(),
 		authz.NewGenericAuthorization(sdk.MsgTypeURL(&pptypes.MsgTriggerResolver{})), nil))
 	e.finalize(t)
-	return e
 }
 
 func (e *feeGranterEnv) opAddr() sdk.AccAddress   { return sdk.AccAddress(e.op.PubKey().Address()) }

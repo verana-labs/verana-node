@@ -24,9 +24,12 @@ func gasPriceNative(price sdkmath.LegacyDec, rate uint64, scale uint32) sdkmath.
 	return price.MulInt(sdkmath.NewIntFromUint64(rate)).QuoInt(sdkmath.NewIntWithDecimal(1, int(scale)))
 }
 
-// InitNetworkGasPriceNative sets the gas price of the first epoch from the genesis values of
-// network_gas_price and of the genesis exchange rate entry.
+// InitNetworkGasPriceNative sets the gas price of the first epoch from the genesis values of network_gas_price
+// and of the genesis exchange rate entry, unless the genesis carried it. It runs once every module is loaded.
 func (k Keeper) InitNetworkGasPriceNative(ctx context.Context) error {
+	if set, err := k.NetworkGasPriceNative.Has(ctx); err != nil || set {
+		return err
+	}
 	rate, scale, err := k.xrKeeper.GenesisRate(ctx)
 	if err != nil {
 		return fmt.Errorf("the genesis exchange rate entry is required to compute network_gas_price_native: %w", err)

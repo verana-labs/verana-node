@@ -1,6 +1,7 @@
 package app
 
 import (
+	"fmt"
 	"testing"
 
 	abci "github.com/cometbft/cometbft/abci/types"
@@ -12,6 +13,7 @@ import (
 
 	dstypes "github.com/verana-labs/verana-node/x/ds/types"
 	tdtypes "github.com/verana-labs/verana-node/x/td/types"
+	xrtypes "github.com/verana-labs/verana-node/x/xr/types"
 )
 
 func uvnaCoins(n int64) sdk.Coins { return sdk.NewCoins(sdk.NewInt64Coin("uvna", n)) }
@@ -103,4 +105,41 @@ func TestDefaultMaxGasPerMsgTypeListsEveryVPRMessage(t *testing.T) {
 		require.True(t, listed["/cosmos.group.v1."+url], url)
 	}
 	require.NoError(t, tdtypes.DefaultParams().Validate())
+}
+
+// [XRG] the genesis feeder of the genesis pair needs max_deviation_bps, and without the genesis entry no gas price
+// exists: InitChain refuses both.
+func TestInitChain_GenesisExchangeRate(t *testing.T) {
+	cases := []struct {
+		name   string
+		mutate func(e *feeGranterEnv, xg *xrtypes.GenesisState)
+		err    string
+	}{
+		{"feeder without max_deviation_bps", func(e *feeGranterEnv, xg *xrtypes.GenesisState) {
+			xg.ExchangeRateAuthorizations = []xrtypes.ExchangeRateAuthorization{{XrId: 1, Feeder: e.opAddr().String(), Expiration: e.now.AddDate(1, 0, 0)}}
+		}, "needs max_deviation_bps"},
+		{"no genesis exchange rate", func(_ *feeGranterEnv, xg *xrtypes.GenesisState) {
+			*xg = *xrtypes.DefaultGenesis()
+		}, "the genesis exchange rate entry is required"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			e, gen := newFeeGranterGenesis(t)
+			var xg xrtypes.GenesisState
+			e.app.AppCodec().MustUnmarshalJSON(gen[xrtypes.ModuleName], &xg)
+			tc.mutate(e, &xg)
+			require.NoError(t, xg.Validate())
+			gen[xrtypes.ModuleName] = e.app.AppCodec().MustMarshalJSON(&xg)
+			// module InitGenesis panics, the app's own genesis steps return errors
+			err := func() (err error) {
+				defer func() {
+					if r := recover(); r != nil {
+						err = fmt.Errorf("%v", r)
+					}
+				}()
+				return e.initChain(gen)
+			}()
+			require.ErrorContains(t, err, tc.err)
+		})
+	}
 }

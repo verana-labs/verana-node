@@ -46,13 +46,11 @@ func InitGenesis(ctx sdk.Context, k keeper.Keeper, genState types.GenesisState) 
 		}
 	}
 
-	// [TUG] an exported genesis carries the gas price; the first one computes it
+	// [TUG] an exported genesis carries the gas price; the app prices the first one once x/xr is loaded
 	if genState.NetworkGasPriceNative != nil {
 		if err := k.NetworkGasPriceNative.Set(ctx, *genState.NetworkGasPriceNative); err != nil {
 			panic(fmt.Sprintf("failed to set network_gas_price_native: %s", err))
 		}
-	} else if err := k.InitNetworkGasPriceNative(ctx); err != nil {
-		panic(err)
 	}
 
 	// Initialize dust

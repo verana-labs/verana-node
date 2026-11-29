@@ -209,3 +209,23 @@ func TestGetNetworkGasPrice(t *testing.T) {
 	require.Equal(t, epochOrigin.Add(2*day), res.EpochEnds)
 	require.Equal(t, math.LegacyMustNewDecFromStr("0.3"), res.NetworkGasPriceNative)
 }
+
+// [NET-FEE-1] the first genesis prices gas at the genesis exchange rate; an exported price is kept.
+func TestInitNetworkGasPriceNative(t *testing.T) {
+	k, ctx, xr, _ := setupIndex(t)
+	require.NoError(t, k.NetworkGasPriceNative.Remove(ctx))
+
+	xr.Rate, xr.Err = 1_000_000, types.ErrInvalidParams
+	require.ErrorContains(t, k.InitNetworkGasPriceNative(ctx), "the genesis exchange rate entry is required")
+	// 0.00000025 × 1 / 10^12 rounds to 0 at 18 decimals
+	xr.Rate, xr.Scale, xr.Err = 1, 12, nil
+	require.ErrorContains(t, k.InitNetworkGasPriceNative(ctx), "rounds to 0")
+
+	xr.Rate, xr.Scale = 1_000_000, 0
+	require.NoError(t, k.InitNetworkGasPriceNative(ctx))
+	requireGasPrice(t, ctx, k, "0.25")
+
+	xr.Rate = 7
+	require.NoError(t, k.InitNetworkGasPriceNative(ctx))
+	requireGasPrice(t, ctx, k, "0.25")
+}
