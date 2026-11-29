@@ -781,3 +781,20 @@ func TestSetGenesisCouncil_AddsBondToNotBondedPool(t *testing.T) {
 	require.Equal(t, sdk.ValAddress(corps[0].policy).String(), staking.Validators[0].OperatorAddress)
 	require.Equal(t, math.LegacyNewDecFromInt(sdk.DefaultPowerReduction), staking.Delegations[0].Shares)
 }
+
+func TestInitChain_CreatesDistributionPoolAccount(t *testing.T) {
+	a := newTestApp(t)
+	gs, corps := councilGenesis(t, a, 3)
+	require.NoError(t, initChain(t, a, gs))
+	(&liveChain{app: a, now: time.Unix(0, 0).UTC()}).block(t)
+
+	ctx := a.NewContext(true)
+	pool := authtypes.NewModuleAddress(dstypes.ModuleName)
+	acc, ok := a.AccountKeeper.GetAccount(ctx, pool).(sdk.ModuleAccountI)
+	require.True(t, ok)
+	require.True(t, acc.HasPermission(authtypes.Burner))
+
+	coins := sdk.NewCoins(sdk.NewInt64Coin(sdk.DefaultBondDenom, 1))
+	require.NoError(t, a.BankKeeper.SendCoins(ctx, corps[0].member(), pool, coins))
+	require.NoError(t, a.BankKeeper.BurnCoins(ctx, dstypes.ModuleName, coins))
+}
