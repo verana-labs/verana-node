@@ -7,6 +7,8 @@ import (
 	"cosmossdk.io/collections"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	authtypes "github.com/cosmos/cosmos-sdk/x/auth/types"
+	"github.com/cosmos/cosmos-sdk/x/feegrant"
+	feegrantkeeper "github.com/cosmos/cosmos-sdk/x/feegrant/keeper"
 	"github.com/stretchr/testify/require"
 
 	"cosmossdk.io/math"
@@ -227,4 +229,45 @@ func TestVSAccountAuthorization_App(t *testing.T) {
 	_, found, err = a.VsKeeper.GetVsAccountBudget(ctx, resp.Id)
 	require.NoError(t, err)
 	require.False(t, found)
+}
+
+// A genesis exported from a reachable state imports again: an unconfigured VS
+// account whose fee slot holds another allowance, and a VS account allowance the
+// corporation revoked directly in x/feegrant.
+func TestVSAccountGenesisRoundTrip_App(t *testing.T) {
+	e := newFeeGranterEnv(t)
+	a := e.app
+	ctx := e.nextBlockCtx()
+	require.NoError(t, a.XrKeeper.ExchangeRates.Set(ctx, 77, xrtypes.ExchangeRateRecord{
+		BaseAssetType: cstypes.PricingAssetType_FIAT, BaseAsset: "USD",
+		QuoteAssetType: cstypes.PricingAssetType_COIN, QuoteAsset: "uvna",
+		Rate: 3, ValidityDuration: 3600, Updated: e.now.Unix(), Expires: e.now.Add(time.Hour).Unix(), State: true,
+	}))
+	ms := vskeeper.NewMsgServerImpl(a.VsKeeper)
+	corp := e.corp.String()
+	operator, configured := sdk.AccAddress([]byte("interim_vs_operator_")), sdk.AccAddress([]byte("configured_account__"))
+	fee := sdk.NewCoins(sdk.NewInt64Coin("uvna", 5))
+	period := time.Hour
+
+	// (a) The slot holds the fee grant of an interim VS operator, as its record recompute leaves it.
+	reset := ctx.BlockTime().Add(period)
+	require.NoError(t, a.DeKeeper.GrantFeeAllowance(ctx, 4, operator.String(), []detypes.MsgType{detypes.MsgType_MSG_TYPE_RECORD_CREDENTIAL_ISSUANCE}, &reset, fee, &period))
+	_, err := ms.RegisterVerifiableService(ctx, &vstypes.MsgRegisterVerifiableService{
+		Corporation: corp, Signer: corp, Vid: "did:web:unconfigured.example", VsAccount: operator.String(),
+	})
+	require.NoError(t, err)
+
+	// (b) A configured VS account whose x/feegrant allowance the corporation revoked itself.
+	_, err = ms.RegisterVerifiableService(ctx, &vstypes.MsgRegisterVerifiableService{
+		Corporation: corp, Signer: corp, Vid: "did:web:configured.example", VsAccount: configured.String(),
+		VsAccountMsgTypes: []detypes.MsgType{detypes.MsgType_MSG_TYPE_STORE_DIGEST}, VsAccountFeeSpendLimit: fee,
+	})
+	require.NoError(t, err)
+	_, err = feegrantkeeper.NewMsgServerImpl(a.FeeGrantKeeper).RevokeAllowance(ctx, &feegrant.MsgRevokeAllowance{Granter: corp, Grantee: configured.String()})
+	require.NoError(t, err)
+
+	gs, err := a.VsKeeper.ExportGenesis(ctx)
+	require.NoError(t, err)
+	require.NoError(t, gs.Validate())
+	require.NoError(t, a.VsKeeper.InitGenesis(ctx, *gs))
 }

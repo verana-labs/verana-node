@@ -216,21 +216,12 @@ func orErr(err, otherwise error) error {
 }
 
 // VSAccountFeeAllowance returns the spend limit of the FeeGrant of
-// corporationID to account, empty when there is none; it fails when the
-// FeeGrant has no on-chain allowance.
+// corporationID to account, the running total of [MOD-DE-MSG-5-5]; empty when
+// there is none. The x/feegrant allowance itself may be gone (MOD-DE-MSG-1-4).
 func (k Keeper) VSAccountFeeAllowance(ctx context.Context, corporationID uint64, account string) (sdk.Coins, error) {
 	fg, err := k.getFeeGrant(ctx, collections.Join(corporationID, account))
 	if err != nil || fg == nil {
 		return nil, err
-	}
-	if fk := k.feegrantKeeper(); fk != nil {
-		granter, grantee, err := k.feeGrantAddrs(ctx, corporationID, account)
-		if err != nil {
-			return nil, err
-		}
-		if a, err := fk.GetAllowance(ctx, granter, grantee); err != nil || a == nil {
-			return nil, errorsmod.Wrapf(types.ErrInvalidVSAccountConfig, "the fee grant of corporation %d to %s has no on-chain allowance", corporationID, account)
-		}
 	}
 	return fg.SpendLimit, nil
 }

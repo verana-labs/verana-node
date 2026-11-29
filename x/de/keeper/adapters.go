@@ -95,7 +95,7 @@ type vsKeeperRef struct {
 	K types.VerifiableServiceKeeper
 }
 
-// StubVerifiableServiceKeeper is the pre-wiring default: no entry exists.
+// StubVerifiableServiceKeeper is the pre-wiring default: reads find nothing, everything else fails.
 type StubVerifiableServiceKeeper struct{}
 
 func (StubVerifiableServiceKeeper) VsAccountFeePeriod(context.Context) (time.Duration, error) {

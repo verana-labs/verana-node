@@ -101,6 +101,7 @@ func TestSetVSAccountAuthorization_FeeAllowance(t *testing.T) {
 	cfgB2 := vsConfig(first, uvna(6).Add(atom(1)...))
 	require.NoError(t, f.setVSAccount(f.ctx, configuredEntry(2, cfgB), cfgB2))
 	require.Equal(t, uvna(11).Add(atom(1)...), f.feeAllowanceTotal(t, first))
+	require.NotContains(t, lastEvent(ctx, types.EventTypeSetVSAccountAuthorization), types.AttributeKeyFormerVsAccount)
 
 	// Unchanged values touch nothing and emit nothing.
 	ctx = ctx.WithEventManager(sdk.NewEventManager())
@@ -219,10 +220,11 @@ func TestVSAccountFeeAllowance(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, uvna(5), total)
 
-	// A FeeGrant without its on-chain allowance is refused.
+	// The running total stays with the FeeGrant when the on-chain allowance is revoked directly.
 	require.NoError(t, f.feegrants.RevokeAllowance(f.ctx, sdk.MustAccAddressFromBech32(corpPolicyAddr(testCorpID)), sdk.MustAccAddressFromBech32(account)))
-	_, err = f.keeper.VSAccountFeeAllowance(f.ctx, testCorpID, account)
-	require.ErrorIs(t, err, types.ErrInvalidVSAccountConfig)
+	total, err = f.keeper.VSAccountFeeAllowance(f.ctx, testCorpID, account)
+	require.NoError(t, err)
+	require.Equal(t, uvna(5), total)
 }
 
 func TestVSAccountExclusivity(t *testing.T) {

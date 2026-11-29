@@ -73,22 +73,32 @@ func TestGenesis_VsAccountsAgreeWithDelegation(t *testing.T) {
 		return types.VerifiableService{Id: id, CorporationId: 7, Vid: vid, VsAccount: account, Created: created,
 			MsgTypes: []detypes.MsgType{detypes.MsgType_MSG_TYPE_STORE_DIGEST}, FeeSpendLimit: fee}
 	}
+	unconfigured := func(vs types.VerifiableService) types.VerifiableService {
+		vs.MsgTypes, vs.FeeSpendLimit = nil, nil
+		return vs
+	}
 	testCases := []struct {
 		name      string
+		entries   []types.VerifiableService
 		allowance sdk.Coins
 		delegate  bool
 		valid     bool
 	}{
-		{"allowance totals the contributions", uvna(5), false, true},
-		{"allowance differs", uvna(7), false, false},
-		{"no allowance", nil, false, false},
-		{"VS account is a delegate", uvna(5), true, false},
+		{"allowance totals the contributions", nil, uvna(5), false, true},
+		{"allowance differs", nil, uvna(7), false, false},
+		{"no allowance", nil, nil, false, false},
+		{"VS account is a delegate", nil, uvna(5), true, false},
+		{"unconfigured entries leave the slot to another holder", []types.VerifiableService{unconfigured(entry(1, vid1, nil))}, uvna(5), false, true},
+		{"an unconfigured VS account is still not a delegate", []types.VerifiableService{unconfigured(entry(1, vid1, nil))}, nil, true, false},
 	}
 	for _, tc := range testCases {
 		t.Run(tc.name, func(t *testing.T) {
 			f := initFixture(t)
 			gs := types.DefaultGenesis()
 			gs.VerifiableServices = []types.VerifiableService{entry(1, vid1, uvna(2)), entry(2, "did:web:b.example", uvna(3))}
+			if tc.entries != nil {
+				gs.VerifiableServices = tc.entries
+			}
 			gs.NextVerifiableServiceId = 3
 			require.NoError(t, gs.Validate())
 			f.de.allowances[delegateKey{7, account}] = tc.allowance
