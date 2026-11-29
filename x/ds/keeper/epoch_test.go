@@ -231,6 +231,33 @@ func TestPayoutEpoch_Skipped(t *testing.T) {
 	}
 }
 
+func TestPayoutEpoch_OverflowCarriesPoolForward(t *testing.T) {
+	tests := []struct {
+		name       string
+		nodeBudget math.LegacyDec
+		pool       int64
+	}{
+		{"validator share", math.LegacyNewDecFromInt(math.NewIntWithDecimal(1, 76)), 10_000},
+		{"pro rata", math.LegacyNewDecFromInt(math.NewIntWithDecimal(5, 69)), 1_000_000_000_000_000_000},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			f := initFixture(t)
+			setBudgets(t, f, func(p *types.Params) { p.ValidatorNodeBudget = tc.nodeBudget })
+			val, _ := f.addValidator(t, "val", 10)
+			setBlocks(t, f, 100, map[string]types.ValidatorBlocks{val.String(): {SignedBlocks: 100, MemberBlocks: 100}})
+			f.fundPool(tc.pool)
+
+			require.NoError(t, f.keeper.PayoutEpoch(f.ctx, 2))
+			requireAmount(t, tc.pool, f.balance(poolAddr))
+			requireAmount(t, 0, f.balance(sdk.AccAddress(val)))
+			requireAmount(t, 0, f.bank.burned)
+			requireCountersReset(t, f)
+			require.Equal(t, []string{"true"}, attrValues(closeEpochAttrs(t, f.ctx), types.AttributeKeySkipped))
+		})
+	}
+}
+
 func TestPayoutEpoch_Shortfall(t *testing.T) {
 	tests := []struct {
 		name                                      string
