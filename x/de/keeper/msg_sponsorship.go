@@ -48,6 +48,7 @@ func (ms msgServer) GrantSponsorship(goCtx context.Context, msg *types.MsgGrantS
 		return nil, err
 	}
 	if found {
+		resetDueCycle(&current, now)
 		if err := checkRaiseOnly(&current, msg); err != nil {
 			return nil, err
 		}
