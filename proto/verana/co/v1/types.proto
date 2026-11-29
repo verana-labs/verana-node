@@ -32,6 +32,11 @@ message Corporation {
   // sponsor_corporation_id is the elected sponsor; 0 when the corporation
   // funds itself.
   uint64 sponsor_corporation_id = 8;
+  // accepted_ngf_version is the network governance framework version accepted.
+  uint32 accepted_ngf_version = 9;
+  // acceptance_deadline ends the grace period of the last activation of the
+  // corporation's governance framework.
+  google.protobuf.Timestamp acceptance_deadline = 10 [(gogoproto.stdtime) = true];
 }
 
 // CorporationWithGF is the query response shape including nested governance
@@ -60,4 +65,6 @@ message CorporationWithGF {
   // sponsor_corporation_id is the elected sponsor; 0 when the corporation
   // funds itself.
   uint64 sponsor_corporation_id = 9;
+  uint32 accepted_ngf_version = 10;
+  google.protobuf.Timestamp acceptance_deadline = 11 [(gogoproto.stdtime) = true];
 }

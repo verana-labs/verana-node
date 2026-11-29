@@ -22,7 +22,7 @@ func (q querier) GetCorporation(goCtx context.Context, req *types.QueryGetCorpor
 	if err != nil {
 		return nil, status.Errorf(codes.NotFound, "corporation %d not found", req.CorporationId)
 	}
-	versions, err := q.gfKeeper.ListVersionsByCorporation(goCtx, co.Id, co.ActiveVersion, req.ActiveGfOnly, req.PreferredLanguage)
+	versions, err := q.gfKeeper.ListVersionsByCorporation(goCtx, co.Id, co.Language, co.ActiveVersion, req.ActiveGfOnly, req.PreferredLanguage)
 	if err != nil {
 		return nil, status.Errorf(codes.Internal, "list gf versions: %v", err)
 	}
@@ -37,6 +37,8 @@ func (q querier) GetCorporation(goCtx context.Context, req *types.QueryGetCorpor
 			ActiveVersion:        co.ActiveVersion,
 			Versions:             versions,
 			SponsorCorporationId: co.SponsorCorporationId,
+			AcceptedNgfVersion:   co.AcceptedNgfVersion,
+			AcceptanceDeadline:   co.AcceptanceDeadline,
 		},
 	}, nil
 }
@@ -71,7 +73,7 @@ func (q querier) ListCorporations(goCtx context.Context, req *types.QueryListCor
 
 	out := make([]types.CorporationWithGF, 0, len(corps))
 	for _, co := range corps {
-		versions, err := q.gfKeeper.ListVersionsByCorporation(goCtx, co.Id, co.ActiveVersion, req.ActiveGfOnly, req.PreferredLanguage)
+		versions, err := q.gfKeeper.ListVersionsByCorporation(goCtx, co.Id, co.Language, co.ActiveVersion, req.ActiveGfOnly, req.PreferredLanguage)
 		if err != nil {
 			return nil, status.Errorf(codes.Internal, "list gf versions for co %d: %v", co.Id, err)
 		}
@@ -85,6 +87,8 @@ func (q querier) ListCorporations(goCtx context.Context, req *types.QueryListCor
 			ActiveVersion:        co.ActiveVersion,
 			Versions:             versions,
 			SponsorCorporationId: co.SponsorCorporationId,
+			AcceptedNgfVersion:   co.AcceptedNgfVersion,
+			AcceptanceDeadline:   co.AcceptanceDeadline,
 		})
 	}
 	return &types.QueryListCorporationsResponse{Corporations: out}, nil
