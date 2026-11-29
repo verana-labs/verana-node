@@ -3,6 +3,7 @@ package keeper
 import (
 	"context"
 	"errors"
+	"math/big"
 
 	"cosmossdk.io/collections"
 	"cosmossdk.io/core/comet"
@@ -119,22 +120,17 @@ func (k Keeper) PayoutEpoch(ctx context.Context, epoch uint64) error {
 
 	pool := k.bank.GetBalance(ctx, authtypes.NewModuleAddress(types.ModuleName), denom).Amount
 	dues := make([]math.Int, len(blocks))
-	total := math.ZeroInt()
+	// big.Int: the sum and the pro-rata product may exceed the 256-bit range, the shares never do
+	total := new(big.Int)
 	for i, b := range blocks {
-		if dues[i], err = validatorPayout(nodeBudget, b, epochBlocks, params); err != nil {
-			return skip()
-		}
-		if total, err = total.SafeAdd(dues[i]); err != nil {
-			return skip()
-		}
+		dues[i] = validatorPayout(nodeBudget, b, epochBlocks, params)
+		total.Add(total, dues[i].BigInt())
 	}
 	// a pool short of the validators' total is shared pro rata
-	if total.GT(pool) {
+	if total.Cmp(pool.BigInt()) > 0 {
 		for i := range dues {
-			if dues[i], err = dues[i].SafeMul(pool); err != nil {
-				return skip()
-			}
-			dues[i] = dues[i].Quo(total)
+			share := new(big.Int).Mul(dues[i].BigInt(), pool.BigInt())
+			dues[i] = math.NewIntFromBigInt(share.Quo(share, total))
 		}
 	}
 	ev.Bool(types.AttributeKeySkipped, false)
@@ -178,25 +174,21 @@ func (k Keeper) PayoutEpoch(ctx context.Context, epoch uint64) error {
 
 // validatorPayout is the budget pro-rated to the validator's share of the
 // epoch, docked by its signed-block ratio.
-func validatorPayout(budget math.Int, b types.ValidatorBlocks, epochBlocks uint64, p types.Params) (math.Int, error) {
+func validatorPayout(budget math.Int, b types.ValidatorBlocks, epochBlocks uint64, p types.Params) math.Int {
 	ratio := math.LegacyNewDecFromInt(math.NewIntFromUint64(b.SignedBlocks)).QuoTruncate(math.LegacyNewDecFromInt(math.NewIntFromUint64(b.MemberBlocks)))
 	var factor math.LegacyDec
 	switch {
 	case ratio.GTE(p.ValidatorTargetUptime):
 		factor = math.LegacyOneDec()
 	case ratio.LT(p.ValidatorMinUptime):
-		return math.ZeroInt(), nil
+		return math.ZeroInt()
 	default:
 		factor = ratio.Sub(p.ValidatorMinUptime).QuoTruncate(p.ValidatorTargetUptime.Sub(p.ValidatorMinUptime))
 	}
-	share, err := budget.SafeMul(math.NewIntFromUint64(b.MemberBlocks))
-	if err != nil {
-		return math.Int{}, err
-	}
-	return math.LegacyNewDecFromInt(share).
-		QuoTruncate(math.LegacyNewDecFromInt(math.NewIntFromUint64(epochBlocks))).
-		MulTruncate(factor).
-		TruncateInt(), nil
+	// budget × member_blocks / epoch_blocks at 18 decimals, truncated as LegacyDec.QuoTruncate does
+	share := new(big.Int).Mul(budget.BigInt(), new(big.Int).SetUint64(b.MemberBlocks))
+	share.Mul(share, math.LegacyOneDec().BigInt()).Quo(share, new(big.Int).SetUint64(epochBlocks))
+	return math.LegacyNewDecFromBigIntWithPrec(share, math.LegacyPrecision).MulTruncate(factor).TruncateInt()
 }
 
 // toNative converts a budget in minor units of the main fiat currency through Get Price.
