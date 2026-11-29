@@ -304,6 +304,8 @@ func New(
 	app.XrKeeper.SetTrustDepositKeeper(app.TrustdepositKeeper)
 	// Wire MOD-TD into the distribution module (main_fiat_currency); x/td calls its epoch payout.
 	app.DsKeeper.SetTrustDepositKeeper(app.TrustdepositKeeper)
+	// MOD-VS prices the registration deposit in main_fiat_currency.
+	app.VsKeeper.SetTrustDepositKeeper(app.TrustdepositKeeper)
 
 	// add to default baseapp options
 	// enable optimistic execution

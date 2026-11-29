@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"testing"
 
+	"cosmossdk.io/core/address"
 	"cosmossdk.io/log/v2"
 	cmtproto "github.com/cometbft/cometbft/proto/tendermint/types"
 	dbm "github.com/cosmos/cosmos-db"
@@ -27,6 +28,8 @@ import (
 	detypes "github.com/verana-labs/verana-node/x/de/types"
 	gfkeeper "github.com/verana-labs/verana-node/x/gf/keeper"
 	gftypes "github.com/verana-labs/verana-node/x/gf/types"
+	vskeeper "github.com/verana-labs/verana-node/x/vs/keeper"
+	vstypes "github.com/verana-labs/verana-node/x/vs/types"
 )
 
 func TestAppModuleBasic_TrivialMethods(t *testing.T) {
@@ -73,6 +76,7 @@ func TestAppModule_InitExportGenesis(t *testing.T) {
 		GroupKeeper:      groupkeeper.Keeper{},
 		GFKeeper:         gfkeeper.NewKeeper(cdc, runtime.NewKVStoreService(gfStoreKey), log.NewNopLogger(), authority, stubGFDelegation{}),
 		DeKeeper:         dekeeper.NewKeeper(runtime.NewKVStoreService(deStoreKey), cdc, addrCodec, authtypes.NewModuleAddress(govtypes.ModuleName), nil),
+		VsKeeper:         newVsKeeper(cdc, addrCodec),
 	}
 	out := co.ProvideModule(in)
 	require.NotNil(t, out.Module)
@@ -115,6 +119,13 @@ func TestProvideModule_CustomAuthority(t *testing.T) {
 		GroupKeeper:      groupkeeper.Keeper{},
 		GFKeeper:         gfk,
 		DeKeeper:         dek,
+		VsKeeper:         newVsKeeper(cdc, addrCodec),
 	})
 	require.Equal(t, custom, out.CoKeeper.GetAuthority(), "explicit Authority must override gov default")
+}
+
+// newVsKeeper builds the MOD-VS keeper MOD-CO wires itself into.
+func newVsKeeper(cdc codec.Codec, addrCodec address.Codec) vskeeper.Keeper {
+	return vskeeper.NewKeeper(runtime.NewKVStoreService(storetypes.NewKVStoreKey(vstypes.StoreKey)), cdc, addrCodec,
+		authtypes.NewModuleAddress(govtypes.ModuleName), nil, nil, nil)
 }

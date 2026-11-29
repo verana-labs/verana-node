@@ -4,7 +4,6 @@ import (
 	"testing"
 	"time"
 
-	sdk "github.com/cosmos/cosmos-sdk/types"
 	"github.com/stretchr/testify/require"
 
 	"github.com/verana-labs/verana-node/x/vs/keeper"
@@ -61,7 +60,7 @@ func TestMsgUpdateParams(t *testing.T) {
 	}
 }
 
-func TestMsgUpdateParams_EmitsParamValues(t *testing.T) {
+func TestMsgUpdateParams_EmitsMsg(t *testing.T) {
 	f := initFixture(t)
 	ms := keeper.NewMsgServerImpl(f.keeper)
 	authority := f.authority(t)
@@ -69,21 +68,11 @@ func TestMsgUpdateParams_EmitsParamValues(t *testing.T) {
 	_, err := ms.UpdateParams(f.ctx, &types.MsgUpdateParams{Signer: authority, Params: types.NewParams(500, 10000, time.Hour, 2*time.Hour)})
 	require.NoError(t, err)
 
-	attrs := map[string]string{}
-	for _, ev := range sdk.UnwrapSDKContext(f.ctx).EventManager().Events() {
-		if ev.Type == types.EventTypeUpdateParams {
-			for _, a := range ev.Attributes {
-				attrs[a.Key] = a.Value
-			}
-		}
-	}
-	require.Equal(t, map[string]string{
-		types.AttributeKeySigner:      authority,
-		"vs_registration_deposit":     "500",
-		"ecosystem_creation_deposit":  "10000",
-		"vid_rotation_max_transition": "1h0m0s",
-		"vs_account_fee_period":       "2h0m0s",
-	}, attrs)
+	attrs, ok := f.event(types.EventTypeUpdateModuleParameters)
+	require.True(t, ok)
+	require.Equal(t, types.ModuleName, attrs["module"])
+	require.Contains(t, attrs["msg"], `"vs_registration_deposit":"500"`)
+	require.Contains(t, attrs["msg"], authority)
 }
 
 func TestVsAccountFeePeriod(t *testing.T) {

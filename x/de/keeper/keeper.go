@@ -215,6 +215,11 @@ func (k Keeper) getDelegateAuthorization(ctx context.Context, corporationID uint
 	return da, true, nil
 }
 
+// HasDelegateAuthorization reports whether corporationID authorizes delegate.
+func (k Keeper) HasDelegateAuthorization(ctx context.Context, corporationID uint64, delegate sdk.AccAddress) (bool, error) {
+	return k.DelegateAuthorizations.Has(ctx, collections.Join(corporationID, delegate))
+}
+
 // setDelegateAuthorization stores da under its key, without the key fields.
 func (k Keeper) setDelegateAuthorization(ctx context.Context, da types.DelegateAuthorization) error {
 	addr, err := sdk.AccAddressFromBech32(da.Delegate)

@@ -5,6 +5,7 @@ import "amino/amino.proto";
 import "cosmos/msg/v1/msg.proto";
 import "cosmos_proto/cosmos.proto";
 import "gogoproto/gogo.proto";
+import "google/protobuf/duration.proto";
 import "verana/vs/v1/params.proto";
 
 option go_package = "github.com/verana-labs/verana-node/x/vs/types";
@@ -15,6 +16,15 @@ service Msg {
 
   // [MOD-VS-MSG-4] Update Module Parameters, executed through a council proposal.
   rpc UpdateParams(MsgUpdateParams) returns (MsgUpdateParamsResponse);
+
+  // RegisterVerifiableService registers a VID owned by the corporation [MOD-VS-MSG-1].
+  rpc RegisterVerifiableService(MsgRegisterVerifiableService) returns (MsgRegisterVerifiableServiceResponse);
+
+  // UpdateVerifiableService sets, replaces or clears the VS account of an entry [MOD-VS-MSG-2].
+  rpc UpdateVerifiableService(MsgUpdateVerifiableService) returns (MsgUpdateVerifiableServiceResponse);
+
+  // RotateVerifiableIdentifier replaces the identifier string of an entry [MOD-VS-MSG-3].
+  rpc RotateVerifiableIdentifier(MsgRotateVerifiableIdentifier) returns (MsgRotateVerifiableIdentifierResponse);
 }
 
 // MsgUpdateParams is the Msg/UpdateParams request type.
@@ -35,3 +45,64 @@ message MsgUpdateParams {
 // MsgUpdateParamsResponse defines the response structure for executing a
 // MsgUpdateParams message.
 message MsgUpdateParamsResponse {}
+
+// MsgRegisterVerifiableService registers a VID for corporation. On the
+// group-proposal path `signer` equals `corporation`.
+message MsgRegisterVerifiableService {
+  option (cosmos.msg.v1.signer) = "signer";
+  option (amino.name) = "verana/x/vs/MsgRegisterVS";
+
+  // corporation is the policy_address of the owner corporation.
+  string corporation = 1 [(cosmos_proto.scalar) = "cosmos.AddressString"];
+  // signer is a delegate authorized by corporation, or corporation itself
+  // on the group-proposal path.
+  string signer = 2 [(cosmos_proto.scalar) = "cosmos.AddressString"];
+  // vid is the identifier to register.
+  string vid = 3;
+  // vs_account is the account the service signs with; empty for none.
+  string vs_account = 4 [(cosmos_proto.scalar) = "cosmos.AddressString"];
+}
+
+// MsgRegisterVerifiableServiceResponse returns the id of the registered entry.
+message MsgRegisterVerifiableServiceResponse {
+  uint64 id = 1;
+}
+
+// MsgUpdateVerifiableService sets, replaces or clears the VS account of an
+// entry of corporation. On the group-proposal path `signer` equals `corporation`.
+message MsgUpdateVerifiableService {
+  option (cosmos.msg.v1.signer) = "signer";
+  option (amino.name) = "verana/x/vs/MsgUpdateVerifiableService";
+
+  // corporation is the policy_address of the owner corporation.
+  string corporation = 1 [(cosmos_proto.scalar) = "cosmos.AddressString"];
+  // signer is a delegate authorized by corporation, or corporation itself
+  // on the group-proposal path.
+  string signer = 2 [(cosmos_proto.scalar) = "cosmos.AddressString"];
+  uint64 vs_id = 3;
+  // vs_account is the new VS account; empty clears it.
+  string vs_account = 4 [(cosmos_proto.scalar) = "cosmos.AddressString"];
+}
+
+// MsgUpdateVerifiableServiceResponse defines the response for MsgUpdateVerifiableService.
+message MsgUpdateVerifiableServiceResponse {}
+
+// MsgRotateVerifiableIdentifier replaces the identifier string of an entry.
+// Not delegable: signer is the owner's policy_address, executed through a
+// group proposal.
+message MsgRotateVerifiableIdentifier {
+  option (cosmos.msg.v1.signer) = "signer";
+  option (amino.name) = "verana/x/vs/MsgRotateVID";
+
+  // signer is the policy_address of the owner corporation.
+  string signer = 1 [(cosmos_proto.scalar) = "cosmos.AddressString"];
+  uint64 vs_id = 2;
+  // vid is the new identifier string.
+  string vid = 3;
+  // transition is the window during which the former string stays acceptable;
+  // defaults to vid_rotation_max_transition, 0 ends it at once.
+  google.protobuf.Duration transition = 4 [(gogoproto.stdduration) = true];
+}
+
+// MsgRotateVerifiableIdentifierResponse defines the response for MsgRotateVerifiableIdentifier.
+message MsgRotateVerifiableIdentifierResponse {}

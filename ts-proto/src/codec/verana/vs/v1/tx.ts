@@ -6,7 +6,9 @@
 
 /* eslint-disable */
 import * as _m0 from "protobufjs/minimal";
+import { Duration } from "../../../google/protobuf/duration";
 import { Params } from "./params";
+import Long = require("long");
 
 export const protobufPackage = "verana.vs.v1";
 
@@ -23,6 +25,72 @@ export interface MsgUpdateParams {
  * MsgUpdateParams message.
  */
 export interface MsgUpdateParamsResponse {
+}
+
+/**
+ * MsgRegisterVerifiableService registers a VID for corporation. On the
+ * group-proposal path `signer` equals `corporation`.
+ */
+export interface MsgRegisterVerifiableService {
+  /** corporation is the policy_address of the owner corporation. */
+  corporation: string;
+  /**
+   * signer is a delegate authorized by corporation, or corporation itself
+   * on the group-proposal path.
+   */
+  signer: string;
+  /** vid is the identifier to register. */
+  vid: string;
+  /** vs_account is the account the service signs with; empty for none. */
+  vsAccount: string;
+}
+
+/** MsgRegisterVerifiableServiceResponse returns the id of the registered entry. */
+export interface MsgRegisterVerifiableServiceResponse {
+  id: number;
+}
+
+/**
+ * MsgUpdateVerifiableService sets, replaces or clears the VS account of an
+ * entry of corporation. On the group-proposal path `signer` equals `corporation`.
+ */
+export interface MsgUpdateVerifiableService {
+  /** corporation is the policy_address of the owner corporation. */
+  corporation: string;
+  /**
+   * signer is a delegate authorized by corporation, or corporation itself
+   * on the group-proposal path.
+   */
+  signer: string;
+  vsId: number;
+  /** vs_account is the new VS account; empty clears it. */
+  vsAccount: string;
+}
+
+/** MsgUpdateVerifiableServiceResponse defines the response for MsgUpdateVerifiableService. */
+export interface MsgUpdateVerifiableServiceResponse {
+}
+
+/**
+ * MsgRotateVerifiableIdentifier replaces the identifier string of an entry.
+ * Not delegable: signer is the owner's policy_address, executed through a
+ * group proposal.
+ */
+export interface MsgRotateVerifiableIdentifier {
+  /** signer is the policy_address of the owner corporation. */
+  signer: string;
+  vsId: number;
+  /** vid is the new identifier string. */
+  vid: string;
+  /**
+   * transition is the window during which the former string stays acceptable;
+   * defaults to vid_rotation_max_transition, 0 ends it at once.
+   */
+  transition: Duration | undefined;
+}
+
+/** MsgRotateVerifiableIdentifierResponse defines the response for MsgRotateVerifiableIdentifier. */
+export interface MsgRotateVerifiableIdentifierResponse {
 }
 
 function createBaseMsgUpdateParams(): MsgUpdateParams {
@@ -144,10 +212,487 @@ export const MsgUpdateParamsResponse = {
   },
 };
 
+function createBaseMsgRegisterVerifiableService(): MsgRegisterVerifiableService {
+  return { corporation: "", signer: "", vid: "", vsAccount: "" };
+}
+
+export const MsgRegisterVerifiableService = {
+  encode(message: MsgRegisterVerifiableService, writer: _m0.Writer = _m0.Writer.create()): _m0.Writer {
+    if (message.corporation !== "") {
+      writer.uint32(10).string(message.corporation);
+    }
+    if (message.signer !== "") {
+      writer.uint32(18).string(message.signer);
+    }
+    if (message.vid !== "") {
+      writer.uint32(26).string(message.vid);
+    }
+    if (message.vsAccount !== "") {
+      writer.uint32(34).string(message.vsAccount);
+    }
+    return writer;
+  },
+
+  decode(input: _m0.Reader | Uint8Array, length?: number): MsgRegisterVerifiableService {
+    const reader = input instanceof _m0.Reader ? input : _m0.Reader.create(input);
+    let end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseMsgRegisterVerifiableService();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1:
+          if (tag !== 10) {
+            break;
+          }
+
+          message.corporation = reader.string();
+          continue;
+        case 2:
+          if (tag !== 18) {
+            break;
+          }
+
+          message.signer = reader.string();
+          continue;
+        case 3:
+          if (tag !== 26) {
+            break;
+          }
+
+          message.vid = reader.string();
+          continue;
+        case 4:
+          if (tag !== 34) {
+            break;
+          }
+
+          message.vsAccount = reader.string();
+          continue;
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skipType(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): MsgRegisterVerifiableService {
+    return {
+      corporation: isSet(object.corporation) ? globalThis.String(object.corporation) : "",
+      signer: isSet(object.signer) ? globalThis.String(object.signer) : "",
+      vid: isSet(object.vid) ? globalThis.String(object.vid) : "",
+      vsAccount: isSet(object.vsAccount) ? globalThis.String(object.vsAccount) : "",
+    };
+  },
+
+  toJSON(message: MsgRegisterVerifiableService): unknown {
+    const obj: any = {};
+    if (message.corporation !== "") {
+      obj.corporation = message.corporation;
+    }
+    if (message.signer !== "") {
+      obj.signer = message.signer;
+    }
+    if (message.vid !== "") {
+      obj.vid = message.vid;
+    }
+    if (message.vsAccount !== "") {
+      obj.vsAccount = message.vsAccount;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<MsgRegisterVerifiableService>, I>>(base?: I): MsgRegisterVerifiableService {
+    return MsgRegisterVerifiableService.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<MsgRegisterVerifiableService>, I>>(object: I): MsgRegisterVerifiableService {
+    const message = createBaseMsgRegisterVerifiableService();
+    message.corporation = object.corporation ?? "";
+    message.signer = object.signer ?? "";
+    message.vid = object.vid ?? "";
+    message.vsAccount = object.vsAccount ?? "";
+    return message;
+  },
+};
+
+function createBaseMsgRegisterVerifiableServiceResponse(): MsgRegisterVerifiableServiceResponse {
+  return { id: 0 };
+}
+
+export const MsgRegisterVerifiableServiceResponse = {
+  encode(message: MsgRegisterVerifiableServiceResponse, writer: _m0.Writer = _m0.Writer.create()): _m0.Writer {
+    if (message.id !== 0) {
+      writer.uint32(8).uint64(message.id);
+    }
+    return writer;
+  },
+
+  decode(input: _m0.Reader | Uint8Array, length?: number): MsgRegisterVerifiableServiceResponse {
+    const reader = input instanceof _m0.Reader ? input : _m0.Reader.create(input);
+    let end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseMsgRegisterVerifiableServiceResponse();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1:
+          if (tag !== 8) {
+            break;
+          }
+
+          message.id = longToNumber(reader.uint64() as Long);
+          continue;
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skipType(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): MsgRegisterVerifiableServiceResponse {
+    return { id: isSet(object.id) ? globalThis.Number(object.id) : 0 };
+  },
+
+  toJSON(message: MsgRegisterVerifiableServiceResponse): unknown {
+    const obj: any = {};
+    if (message.id !== 0) {
+      obj.id = Math.round(message.id);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<MsgRegisterVerifiableServiceResponse>, I>>(
+    base?: I,
+  ): MsgRegisterVerifiableServiceResponse {
+    return MsgRegisterVerifiableServiceResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<MsgRegisterVerifiableServiceResponse>, I>>(
+    object: I,
+  ): MsgRegisterVerifiableServiceResponse {
+    const message = createBaseMsgRegisterVerifiableServiceResponse();
+    message.id = object.id ?? 0;
+    return message;
+  },
+};
+
+function createBaseMsgUpdateVerifiableService(): MsgUpdateVerifiableService {
+  return { corporation: "", signer: "", vsId: 0, vsAccount: "" };
+}
+
+export const MsgUpdateVerifiableService = {
+  encode(message: MsgUpdateVerifiableService, writer: _m0.Writer = _m0.Writer.create()): _m0.Writer {
+    if (message.corporation !== "") {
+      writer.uint32(10).string(message.corporation);
+    }
+    if (message.signer !== "") {
+      writer.uint32(18).string(message.signer);
+    }
+    if (message.vsId !== 0) {
+      writer.uint32(24).uint64(message.vsId);
+    }
+    if (message.vsAccount !== "") {
+      writer.uint32(34).string(message.vsAccount);
+    }
+    return writer;
+  },
+
+  decode(input: _m0.Reader | Uint8Array, length?: number): MsgUpdateVerifiableService {
+    const reader = input instanceof _m0.Reader ? input : _m0.Reader.create(input);
+    let end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseMsgUpdateVerifiableService();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1:
+          if (tag !== 10) {
+            break;
+          }
+
+          message.corporation = reader.string();
+          continue;
+        case 2:
+          if (tag !== 18) {
+            break;
+          }
+
+          message.signer = reader.string();
+          continue;
+        case 3:
+          if (tag !== 24) {
+            break;
+          }
+
+          message.vsId = longToNumber(reader.uint64() as Long);
+          continue;
+        case 4:
+          if (tag !== 34) {
+            break;
+          }
+
+          message.vsAccount = reader.string();
+          continue;
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skipType(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): MsgUpdateVerifiableService {
+    return {
+      corporation: isSet(object.corporation) ? globalThis.String(object.corporation) : "",
+      signer: isSet(object.signer) ? globalThis.String(object.signer) : "",
+      vsId: isSet(object.vsId) ? globalThis.Number(object.vsId) : 0,
+      vsAccount: isSet(object.vsAccount) ? globalThis.String(object.vsAccount) : "",
+    };
+  },
+
+  toJSON(message: MsgUpdateVerifiableService): unknown {
+    const obj: any = {};
+    if (message.corporation !== "") {
+      obj.corporation = message.corporation;
+    }
+    if (message.signer !== "") {
+      obj.signer = message.signer;
+    }
+    if (message.vsId !== 0) {
+      obj.vsId = Math.round(message.vsId);
+    }
+    if (message.vsAccount !== "") {
+      obj.vsAccount = message.vsAccount;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<MsgUpdateVerifiableService>, I>>(base?: I): MsgUpdateVerifiableService {
+    return MsgUpdateVerifiableService.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<MsgUpdateVerifiableService>, I>>(object: I): MsgUpdateVerifiableService {
+    const message = createBaseMsgUpdateVerifiableService();
+    message.corporation = object.corporation ?? "";
+    message.signer = object.signer ?? "";
+    message.vsId = object.vsId ?? 0;
+    message.vsAccount = object.vsAccount ?? "";
+    return message;
+  },
+};
+
+function createBaseMsgUpdateVerifiableServiceResponse(): MsgUpdateVerifiableServiceResponse {
+  return {};
+}
+
+export const MsgUpdateVerifiableServiceResponse = {
+  encode(_: MsgUpdateVerifiableServiceResponse, writer: _m0.Writer = _m0.Writer.create()): _m0.Writer {
+    return writer;
+  },
+
+  decode(input: _m0.Reader | Uint8Array, length?: number): MsgUpdateVerifiableServiceResponse {
+    const reader = input instanceof _m0.Reader ? input : _m0.Reader.create(input);
+    let end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseMsgUpdateVerifiableServiceResponse();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skipType(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(_: any): MsgUpdateVerifiableServiceResponse {
+    return {};
+  },
+
+  toJSON(_: MsgUpdateVerifiableServiceResponse): unknown {
+    const obj: any = {};
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<MsgUpdateVerifiableServiceResponse>, I>>(
+    base?: I,
+  ): MsgUpdateVerifiableServiceResponse {
+    return MsgUpdateVerifiableServiceResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<MsgUpdateVerifiableServiceResponse>, I>>(
+    _: I,
+  ): MsgUpdateVerifiableServiceResponse {
+    const message = createBaseMsgUpdateVerifiableServiceResponse();
+    return message;
+  },
+};
+
+function createBaseMsgRotateVerifiableIdentifier(): MsgRotateVerifiableIdentifier {
+  return { signer: "", vsId: 0, vid: "", transition: undefined };
+}
+
+export const MsgRotateVerifiableIdentifier = {
+  encode(message: MsgRotateVerifiableIdentifier, writer: _m0.Writer = _m0.Writer.create()): _m0.Writer {
+    if (message.signer !== "") {
+      writer.uint32(10).string(message.signer);
+    }
+    if (message.vsId !== 0) {
+      writer.uint32(16).uint64(message.vsId);
+    }
+    if (message.vid !== "") {
+      writer.uint32(26).string(message.vid);
+    }
+    if (message.transition !== undefined) {
+      Duration.encode(message.transition, writer.uint32(34).fork()).ldelim();
+    }
+    return writer;
+  },
+
+  decode(input: _m0.Reader | Uint8Array, length?: number): MsgRotateVerifiableIdentifier {
+    const reader = input instanceof _m0.Reader ? input : _m0.Reader.create(input);
+    let end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseMsgRotateVerifiableIdentifier();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1:
+          if (tag !== 10) {
+            break;
+          }
+
+          message.signer = reader.string();
+          continue;
+        case 2:
+          if (tag !== 16) {
+            break;
+          }
+
+          message.vsId = longToNumber(reader.uint64() as Long);
+          continue;
+        case 3:
+          if (tag !== 26) {
+            break;
+          }
+
+          message.vid = reader.string();
+          continue;
+        case 4:
+          if (tag !== 34) {
+            break;
+          }
+
+          message.transition = Duration.decode(reader, reader.uint32());
+          continue;
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skipType(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): MsgRotateVerifiableIdentifier {
+    return {
+      signer: isSet(object.signer) ? globalThis.String(object.signer) : "",
+      vsId: isSet(object.vsId) ? globalThis.Number(object.vsId) : 0,
+      vid: isSet(object.vid) ? globalThis.String(object.vid) : "",
+      transition: isSet(object.transition) ? Duration.fromJSON(object.transition) : undefined,
+    };
+  },
+
+  toJSON(message: MsgRotateVerifiableIdentifier): unknown {
+    const obj: any = {};
+    if (message.signer !== "") {
+      obj.signer = message.signer;
+    }
+    if (message.vsId !== 0) {
+      obj.vsId = Math.round(message.vsId);
+    }
+    if (message.vid !== "") {
+      obj.vid = message.vid;
+    }
+    if (message.transition !== undefined) {
+      obj.transition = Duration.toJSON(message.transition);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<MsgRotateVerifiableIdentifier>, I>>(base?: I): MsgRotateVerifiableIdentifier {
+    return MsgRotateVerifiableIdentifier.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<MsgRotateVerifiableIdentifier>, I>>(
+    object: I,
+  ): MsgRotateVerifiableIdentifier {
+    const message = createBaseMsgRotateVerifiableIdentifier();
+    message.signer = object.signer ?? "";
+    message.vsId = object.vsId ?? 0;
+    message.vid = object.vid ?? "";
+    message.transition = (object.transition !== undefined && object.transition !== null)
+      ? Duration.fromPartial(object.transition)
+      : undefined;
+    return message;
+  },
+};
+
+function createBaseMsgRotateVerifiableIdentifierResponse(): MsgRotateVerifiableIdentifierResponse {
+  return {};
+}
+
+export const MsgRotateVerifiableIdentifierResponse = {
+  encode(_: MsgRotateVerifiableIdentifierResponse, writer: _m0.Writer = _m0.Writer.create()): _m0.Writer {
+    return writer;
+  },
+
+  decode(input: _m0.Reader | Uint8Array, length?: number): MsgRotateVerifiableIdentifierResponse {
+    const reader = input instanceof _m0.Reader ? input : _m0.Reader.create(input);
+    let end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseMsgRotateVerifiableIdentifierResponse();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skipType(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(_: any): MsgRotateVerifiableIdentifierResponse {
+    return {};
+  },
+
+  toJSON(_: MsgRotateVerifiableIdentifierResponse): unknown {
+    const obj: any = {};
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<MsgRotateVerifiableIdentifierResponse>, I>>(
+    base?: I,
+  ): MsgRotateVerifiableIdentifierResponse {
+    return MsgRotateVerifiableIdentifierResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<MsgRotateVerifiableIdentifierResponse>, I>>(
+    _: I,
+  ): MsgRotateVerifiableIdentifierResponse {
+    const message = createBaseMsgRotateVerifiableIdentifierResponse();
+    return message;
+  },
+};
+
 /** Msg defines the Msg service. */
 export interface Msg {
   /** [MOD-VS-MSG-4] Update Module Parameters, executed through a council proposal. */
   UpdateParams(request: MsgUpdateParams): Promise<MsgUpdateParamsResponse>;
+  /** RegisterVerifiableService registers a VID owned by the corporation [MOD-VS-MSG-1]. */
+  RegisterVerifiableService(request: MsgRegisterVerifiableService): Promise<MsgRegisterVerifiableServiceResponse>;
+  /** UpdateVerifiableService sets, replaces or clears the VS account of an entry [MOD-VS-MSG-2]. */
+  UpdateVerifiableService(request: MsgUpdateVerifiableService): Promise<MsgUpdateVerifiableServiceResponse>;
+  /** RotateVerifiableIdentifier replaces the identifier string of an entry [MOD-VS-MSG-3]. */
+  RotateVerifiableIdentifier(request: MsgRotateVerifiableIdentifier): Promise<MsgRotateVerifiableIdentifierResponse>;
 }
 
 export const MsgServiceName = "verana.vs.v1.Msg";
@@ -158,11 +703,32 @@ export class MsgClientImpl implements Msg {
     this.service = opts?.service || MsgServiceName;
     this.rpc = rpc;
     this.UpdateParams = this.UpdateParams.bind(this);
+    this.RegisterVerifiableService = this.RegisterVerifiableService.bind(this);
+    this.UpdateVerifiableService = this.UpdateVerifiableService.bind(this);
+    this.RotateVerifiableIdentifier = this.RotateVerifiableIdentifier.bind(this);
   }
   UpdateParams(request: MsgUpdateParams): Promise<MsgUpdateParamsResponse> {
     const data = MsgUpdateParams.encode(request).finish();
     const promise = this.rpc.request(this.service, "UpdateParams", data);
     return promise.then((data) => MsgUpdateParamsResponse.decode(_m0.Reader.create(data)));
+  }
+
+  RegisterVerifiableService(request: MsgRegisterVerifiableService): Promise<MsgRegisterVerifiableServiceResponse> {
+    const data = MsgRegisterVerifiableService.encode(request).finish();
+    const promise = this.rpc.request(this.service, "RegisterVerifiableService", data);
+    return promise.then((data) => MsgRegisterVerifiableServiceResponse.decode(_m0.Reader.create(data)));
+  }
+
+  UpdateVerifiableService(request: MsgUpdateVerifiableService): Promise<MsgUpdateVerifiableServiceResponse> {
+    const data = MsgUpdateVerifiableService.encode(request).finish();
+    const promise = this.rpc.request(this.service, "UpdateVerifiableService", data);
+    return promise.then((data) => MsgUpdateVerifiableServiceResponse.decode(_m0.Reader.create(data)));
+  }
+
+  RotateVerifiableIdentifier(request: MsgRotateVerifiableIdentifier): Promise<MsgRotateVerifiableIdentifierResponse> {
+    const data = MsgRotateVerifiableIdentifier.encode(request).finish();
+    const promise = this.rpc.request(this.service, "RotateVerifiableIdentifier", data);
+    return promise.then((data) => MsgRotateVerifiableIdentifierResponse.decode(_m0.Reader.create(data)));
   }
 }
 
@@ -181,6 +747,21 @@ export type DeepPartial<T> = T extends Builtin ? T
 type KeysOfUnion<T> = T extends T ? keyof T : never;
 export type Exact<P, I extends P> = P extends Builtin ? P
   : P & { [K in keyof P]: Exact<P[K], I[K]> } & { [K in Exclude<keyof I, KeysOfUnion<P>>]: never };
+
+function longToNumber(long: Long): number {
+  if (long.gt(globalThis.Number.MAX_SAFE_INTEGER)) {
+    throw new globalThis.Error("Value is larger than Number.MAX_SAFE_INTEGER");
+  }
+  if (long.lt(globalThis.Number.MIN_SAFE_INTEGER)) {
+    throw new globalThis.Error("Value is smaller than Number.MIN_SAFE_INTEGER");
+  }
+  return long.toNumber();
+}
+
+if (_m0.util.Long !== Long) {
+  _m0.util.Long = Long as any;
+  _m0.configure();
+}
 
 function isSet(value: any): boolean {
   return value !== null && value !== undefined;

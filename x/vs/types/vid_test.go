@@ -1,0 +1,39 @@
+package types_test
+
+import (
+	"strings"
+	"testing"
+
+	"github.com/stretchr/testify/require"
+
+	"github.com/verana-labs/verana-node/x/vs/types"
+)
+
+func TestValidateVid(t *testing.T) {
+	for _, vid := range []string{
+		"did:web:example.com",
+		"did:webvh:QmHash:example.com%3A8080:path",
+		"https://example.com/a/b?c=d#frag",
+		"https://[2001:db8::1]:8443/x",
+		"urn:uuid:6e8bc430-9c3a-11d9-9669-0800200c9a66",
+		"did:x:" + strings.Repeat("a", 506),
+	} {
+		require.NoError(t, types.ValidateVid(vid), vid)
+	}
+	for _, vid := range []string{
+		"",
+		"did:x:" + strings.Repeat("a", 507),
+		"example.com",
+		":no-scheme",
+		"1did:web:x",
+		"did:web:ex ample",
+		"did:web:<x>",
+		"did:web:x%2",
+		"did:web:x%zz",
+		"https://x/#a#b",
+		"did:web:x/[y]",
+		"did:web:x\n",
+	} {
+		require.ErrorIs(t, types.ValidateVid(vid), types.ErrInvalidVid, vid)
+	}
+}

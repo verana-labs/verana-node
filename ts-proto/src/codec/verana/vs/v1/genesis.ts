@@ -7,22 +7,33 @@
 /* eslint-disable */
 import * as _m0 from "protobufjs/minimal";
 import { Params } from "./params";
+import { VerifiableService } from "./types";
+import Long = require("long");
 
 export const protobufPackage = "verana.vs.v1";
 
 /** GenesisState defines the vs module's genesis state. */
 export interface GenesisState {
   params: Params | undefined;
+  verifiableServices: VerifiableService[];
+  /** next_verifiable_service_id is the id the next registration takes. */
+  nextVerifiableServiceId: number;
 }
 
 function createBaseGenesisState(): GenesisState {
-  return { params: undefined };
+  return { params: undefined, verifiableServices: [], nextVerifiableServiceId: 0 };
 }
 
 export const GenesisState = {
   encode(message: GenesisState, writer: _m0.Writer = _m0.Writer.create()): _m0.Writer {
     if (message.params !== undefined) {
       Params.encode(message.params, writer.uint32(10).fork()).ldelim();
+    }
+    for (const v of message.verifiableServices) {
+      VerifiableService.encode(v!, writer.uint32(18).fork()).ldelim();
+    }
+    if (message.nextVerifiableServiceId !== 0) {
+      writer.uint32(24).uint64(message.nextVerifiableServiceId);
     }
     return writer;
   },
@@ -41,6 +52,20 @@ export const GenesisState = {
 
           message.params = Params.decode(reader, reader.uint32());
           continue;
+        case 2:
+          if (tag !== 18) {
+            break;
+          }
+
+          message.verifiableServices.push(VerifiableService.decode(reader, reader.uint32()));
+          continue;
+        case 3:
+          if (tag !== 24) {
+            break;
+          }
+
+          message.nextVerifiableServiceId = longToNumber(reader.uint64() as Long);
+          continue;
       }
       if ((tag & 7) === 4 || tag === 0) {
         break;
@@ -51,13 +76,27 @@ export const GenesisState = {
   },
 
   fromJSON(object: any): GenesisState {
-    return { params: isSet(object.params) ? Params.fromJSON(object.params) : undefined };
+    return {
+      params: isSet(object.params) ? Params.fromJSON(object.params) : undefined,
+      verifiableServices: globalThis.Array.isArray(object?.verifiableServices)
+        ? object.verifiableServices.map((e: any) => VerifiableService.fromJSON(e))
+        : [],
+      nextVerifiableServiceId: isSet(object.nextVerifiableServiceId)
+        ? globalThis.Number(object.nextVerifiableServiceId)
+        : 0,
+    };
   },
 
   toJSON(message: GenesisState): unknown {
     const obj: any = {};
     if (message.params !== undefined) {
       obj.params = Params.toJSON(message.params);
+    }
+    if (message.verifiableServices?.length) {
+      obj.verifiableServices = message.verifiableServices.map((e) => VerifiableService.toJSON(e));
+    }
+    if (message.nextVerifiableServiceId !== 0) {
+      obj.nextVerifiableServiceId = Math.round(message.nextVerifiableServiceId);
     }
     return obj;
   },
@@ -70,6 +109,8 @@ export const GenesisState = {
     message.params = (object.params !== undefined && object.params !== null)
       ? Params.fromPartial(object.params)
       : undefined;
+    message.verifiableServices = object.verifiableServices?.map((e) => VerifiableService.fromPartial(e)) || [];
+    message.nextVerifiableServiceId = object.nextVerifiableServiceId ?? 0;
     return message;
   },
 };
@@ -85,6 +126,21 @@ export type DeepPartial<T> = T extends Builtin ? T
 type KeysOfUnion<T> = T extends T ? keyof T : never;
 export type Exact<P, I extends P> = P extends Builtin ? P
   : P & { [K in keyof P]: Exact<P[K], I[K]> } & { [K in Exclude<keyof I, KeysOfUnion<P>>]: never };
+
+function longToNumber(long: Long): number {
+  if (long.gt(globalThis.Number.MAX_SAFE_INTEGER)) {
+    throw new globalThis.Error("Value is larger than Number.MAX_SAFE_INTEGER");
+  }
+  if (long.lt(globalThis.Number.MIN_SAFE_INTEGER)) {
+    throw new globalThis.Error("Value is smaller than Number.MIN_SAFE_INTEGER");
+  }
+  return long.toNumber();
+}
+
+if (_m0.util.Long !== Long) {
+  _m0.util.Long = Long as any;
+  _m0.configure();
+}
 
 function isSet(value: any): boolean {
   return value !== null && value !== undefined;

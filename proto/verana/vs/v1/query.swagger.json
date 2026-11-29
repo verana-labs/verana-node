@@ -16,6 +16,83 @@
     "application/json"
   ],
   "paths": {
+    "/vs/v1/get": {
+      "get": {
+        "summary": "GetVerifiableService returns the entry with the given id or current vid [MOD-VS-QRY-1].",
+        "operationId": "Query_GetVerifiableService",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/verana.vs.v1.QueryGetVerifiableServiceResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/google.rpc.Status"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "query",
+            "required": false,
+            "type": "string",
+            "format": "uint64"
+          },
+          {
+            "name": "vid",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          }
+        ],
+        "tags": [
+          "Query"
+        ]
+      }
+    },
+    "/vs/v1/list": {
+      "get": {
+        "summary": "ListVerifiableServices lists the entries of a VS account, ordered by id [MOD-VS-QRY-2].",
+        "operationId": "Query_ListVerifiableServices",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/verana.vs.v1.QueryListVerifiableServicesResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/google.rpc.Status"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "vs_account",
+            "in": "query",
+            "required": false,
+            "type": "string"
+          },
+          {
+            "name": "response_max_size",
+            "description": "response_max_size is between 1 and 1,024; 64 when 0.",
+            "in": "query",
+            "required": false,
+            "type": "integer",
+            "format": "int64"
+          }
+        ],
+        "tags": [
+          "Query"
+        ]
+      }
+    },
     "/vs/v1/params": {
       "get": {
         "summary": "[MOD-VS-QRY-3] List Module Parameters.",
@@ -41,6 +118,18 @@
     }
   },
   "definitions": {
+    "cosmos.base.v1beta1.Coin": {
+      "type": "object",
+      "properties": {
+        "denom": {
+          "type": "string"
+        },
+        "amount": {
+          "type": "string"
+        }
+      },
+      "description": "Coin defines a token with a denomination and an amount.\n\nNOTE: The amount field is an Int which implements the custom method\nsignatures required by gogoproto."
+    },
     "google.protobuf.Any": {
       "type": "object",
       "properties": {
@@ -69,6 +158,46 @@
         }
       }
     },
+    "verana.de.v1.MsgType": {
+      "type": "string",
+      "enum": [
+        "MSG_TYPE_UNSPECIFIED",
+        "MSG_TYPE_UPDATE_CORPORATION",
+        "MSG_TYPE_CREATE_ECOSYSTEM",
+        "MSG_TYPE_UPDATE_ECOSYSTEM",
+        "MSG_TYPE_ARCHIVE_ECOSYSTEM",
+        "MSG_TYPE_ADD_GOVERNANCE_FRAMEWORK_DOCUMENT",
+        "MSG_TYPE_INCREASE_ACTIVE_GOVERNANCE_FRAMEWORK_VERSION",
+        "MSG_TYPE_CREATE_CREDENTIAL_SCHEMA",
+        "MSG_TYPE_UPDATE_CREDENTIAL_SCHEMA",
+        "MSG_TYPE_ARCHIVE_CREDENTIAL_SCHEMA",
+        "MSG_TYPE_START_ONBOARDING",
+        "MSG_TYPE_RENEW_ONBOARDING",
+        "MSG_TYPE_VALIDATE_ONBOARDING",
+        "MSG_TYPE_WITHDRAW_ONBOARDING_REQUEST",
+        "MSG_TYPE_CREATE_ROOT_ACCREDITATION",
+        "MSG_TYPE_SET_ACCREDITATION_EFFECTIVE_UNTIL",
+        "MSG_TYPE_REVOKE_ACCREDITATION",
+        "MSG_TYPE_RECORD_CREDENTIAL_ISSUANCE",
+        "MSG_TYPE_SLASH_PARTICIPATION_TRUST_DEPOSIT",
+        "MSG_TYPE_SELF_CREATE_ACCREDITATION",
+        "MSG_TYPE_TRIGGER_RESOLVER",
+        "MSG_TYPE_REPAY_SLASH",
+        "MSG_TYPE_GRANT_DELEGATE_AUTHORIZATION",
+        "MSG_TYPE_REVOKE_DELEGATE_AUTHORIZATION",
+        "MSG_TYPE_STORE_DIGEST",
+        "MSG_TYPE_REVOKE_DIGEST",
+        "MSG_TYPE_REGISTER_VERIFIABLE_SERVICE",
+        "MSG_TYPE_UPDATE_VERIFIABLE_SERVICE",
+        "MSG_TYPE_SET_PARTICIPATION_EXCLUSION",
+        "MSG_TYPE_REVOKE_SPONSORSHIP",
+        "MSG_TYPE_ACCEPT_GOVERNANCE_FRAMEWORK_VERSION",
+        "MSG_TYPE_ACCEPT_CORPORATION_GOVERNANCE_FRAMEWORK",
+        "MSG_TYPE_RECORD_CREDENTIAL_PRESENTATION"
+      ],
+      "default": "MSG_TYPE_UNSPECIFIED",
+      "description": "MsgType enumerates the delegable messages of the VPR. Numbers are stable and\nonly ever appended to."
+    },
     "verana.vs.v1.Params": {
       "type": "object",
       "properties": {
@@ -91,6 +220,28 @@
       },
       "description": "Params holds the Verifiable Service and Delegation groups of GlobalVariables."
     },
+    "verana.vs.v1.QueryGetVerifiableServiceResponse": {
+      "type": "object",
+      "properties": {
+        "verifiable_service": {
+          "$ref": "#/definitions/verana.vs.v1.VerifiableService"
+        }
+      },
+      "description": "QueryGetVerifiableServiceResponse returns the matching entry."
+    },
+    "verana.vs.v1.QueryListVerifiableServicesResponse": {
+      "type": "object",
+      "properties": {
+        "verifiable_services": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/verana.vs.v1.VerifiableService"
+          }
+        }
+      },
+      "description": "QueryListVerifiableServicesResponse returns the entries ordered by id."
+    },
     "verana.vs.v1.QueryParamsResponse": {
       "type": "object",
       "properties": {
@@ -99,6 +250,52 @@
         }
       },
       "description": "QueryParamsResponse is response type for the Query/Params RPC method."
+    },
+    "verana.vs.v1.VerifiableService": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uint64"
+        },
+        "corporation_id": {
+          "type": "string",
+          "format": "uint64",
+          "description": "corporation_id is the owner corporation, set at registration and never changed."
+        },
+        "vid": {
+          "type": "string",
+          "description": "vid is the current identifier string, unique among current values."
+        },
+        "vs_account": {
+          "type": "string",
+          "description": "vs_account is the account the service signs with; empty when none is set."
+        },
+        "msg_types": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/verana.de.v1.MsgType"
+          },
+          "description": "msg_types are the delegable message types vs_account may execute for the owner."
+        },
+        "period": {
+          "type": "string",
+          "description": "period is the cycle of the entry's operation budget."
+        },
+        "fee_spend_limit": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/cosmos.base.v1beta1.Coin"
+          },
+          "description": "fee_spend_limit is the entry's contribution to the fee allowance of vs_account."
+        },
+        "created": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "description": "VerifiableService registers a VID: its owner corporation, the account its\nservice signs with and that account's configuration."
     }
   }
 }

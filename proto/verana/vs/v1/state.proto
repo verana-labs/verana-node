@@ -1,0 +1,23 @@
+syntax = "proto3";
+package verana.vs.v1;
+
+import "cosmos/base/v1beta1/coin.proto";
+import "gogoproto/gogo.proto";
+import "verana/de/v1/msg_type.proto";
+
+option go_package = "github.com/verana-labs/verana-node/x/vs/types";
+
+// VerifiableServiceRecord is the stored VerifiableService, keyed by id; times in
+// Unix seconds, durations in seconds, vs_account as raw address bytes.
+message VerifiableServiceRecord {
+  uint64 corporation_id = 1;
+  string vid = 2;
+  bytes vs_account = 3;
+  repeated verana.de.v1.MsgType msg_types = 4;
+  uint32 period = 5;
+  repeated cosmos.base.v1beta1.Coin fee_spend_limit = 6 [
+    (gogoproto.nullable) = false,
+    (gogoproto.castrepeated) = "github.com/cosmos/cosmos-sdk/types.Coins"
+  ];
+  int64 created = 7;
+}

@@ -11,6 +11,7 @@ import (
 	"github.com/verana-labs/verana-node/x/co/types"
 	detypes "github.com/verana-labs/verana-node/x/de/types"
 	gftypes "github.com/verana-labs/verana-node/x/gf/types"
+	vstypes "github.com/verana-labs/verana-node/x/vs/types"
 )
 
 // CoAsGFCorporationKeeper adapts the MOD-CO keeper to MOD-GF's CorporationKeeper
@@ -142,4 +143,33 @@ func (a CoAsGFCorporationKeeper) SetActiveVersion(ctx context.Context, corporati
 	co.ActiveVersion = newVersion
 	co.Modified = sdk.UnwrapSDKContext(ctx).BlockTime()
 	return a.k.Corporation.Set(ctx, co.Id, co)
+}
+
+// CoAsVSCorporationKeeper adapts the MOD-CO keeper to MOD-VS's CorporationKeeper
+// interface; wired via vsKeeper.SetCorporationKeeper, as MOD-CO registers the
+// identifier of the corporations it creates through MOD-VS.
+type CoAsVSCorporationKeeper struct {
+	k Keeper
+}
+
+func NewCoAsVSCorporationKeeper(k Keeper) vstypes.CorporationKeeper {
+	return CoAsVSCorporationKeeper{k: k}
+}
+
+// ResolveCorporationByPolicyAddress backs MOD-VS AUTHZ-CHECK-5.
+func (a CoAsVSCorporationKeeper) ResolveCorporationByPolicyAddress(ctx context.Context, policyAddress string) (vstypes.CorporationView, error) {
+	co, err := a.k.ResolveCorporationByPolicyAddress(ctx, policyAddress)
+	if err != nil {
+		return vstypes.CorporationView{}, err
+	}
+	return vstypes.CorporationView{Id: co.Id, PolicyAddress: co.PolicyAddress}, nil
+}
+
+// ResolveSigner backs the MOD-VS group-proposal path.
+func (a CoAsVSCorporationKeeper) ResolveSigner(ctx context.Context, corporation, signer string) (vstypes.CorporationView, bool, error) {
+	co, group, err := a.k.ResolveSigner(ctx, corporation, signer)
+	if err != nil {
+		return vstypes.CorporationView{}, false, err
+	}
+	return vstypes.CorporationView{Id: co.Id, PolicyAddress: co.PolicyAddress}, group, nil
 }

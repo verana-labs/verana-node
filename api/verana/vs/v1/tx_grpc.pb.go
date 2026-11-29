@@ -19,7 +19,10 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	Msg_UpdateParams_FullMethodName = "/verana.vs.v1.Msg/UpdateParams"
+	Msg_UpdateParams_FullMethodName               = "/verana.vs.v1.Msg/UpdateParams"
+	Msg_RegisterVerifiableService_FullMethodName  = "/verana.vs.v1.Msg/RegisterVerifiableService"
+	Msg_UpdateVerifiableService_FullMethodName    = "/verana.vs.v1.Msg/UpdateVerifiableService"
+	Msg_RotateVerifiableIdentifier_FullMethodName = "/verana.vs.v1.Msg/RotateVerifiableIdentifier"
 )
 
 // MsgClient is the client API for Msg service.
@@ -30,6 +33,12 @@ const (
 type MsgClient interface {
 	// [MOD-VS-MSG-4] Update Module Parameters, executed through a council proposal.
 	UpdateParams(ctx context.Context, in *MsgUpdateParams, opts ...grpc.CallOption) (*MsgUpdateParamsResponse, error)
+	// RegisterVerifiableService registers a VID owned by the corporation [MOD-VS-MSG-1].
+	RegisterVerifiableService(ctx context.Context, in *MsgRegisterVerifiableService, opts ...grpc.CallOption) (*MsgRegisterVerifiableServiceResponse, error)
+	// UpdateVerifiableService sets, replaces or clears the VS account of an entry [MOD-VS-MSG-2].
+	UpdateVerifiableService(ctx context.Context, in *MsgUpdateVerifiableService, opts ...grpc.CallOption) (*MsgUpdateVerifiableServiceResponse, error)
+	// RotateVerifiableIdentifier replaces the identifier string of an entry [MOD-VS-MSG-3].
+	RotateVerifiableIdentifier(ctx context.Context, in *MsgRotateVerifiableIdentifier, opts ...grpc.CallOption) (*MsgRotateVerifiableIdentifierResponse, error)
 }
 
 type msgClient struct {
@@ -50,6 +59,36 @@ func (c *msgClient) UpdateParams(ctx context.Context, in *MsgUpdateParams, opts 
 	return out, nil
 }
 
+func (c *msgClient) RegisterVerifiableService(ctx context.Context, in *MsgRegisterVerifiableService, opts ...grpc.CallOption) (*MsgRegisterVerifiableServiceResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(MsgRegisterVerifiableServiceResponse)
+	err := c.cc.Invoke(ctx, Msg_RegisterVerifiableService_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *msgClient) UpdateVerifiableService(ctx context.Context, in *MsgUpdateVerifiableService, opts ...grpc.CallOption) (*MsgUpdateVerifiableServiceResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(MsgUpdateVerifiableServiceResponse)
+	err := c.cc.Invoke(ctx, Msg_UpdateVerifiableService_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *msgClient) RotateVerifiableIdentifier(ctx context.Context, in *MsgRotateVerifiableIdentifier, opts ...grpc.CallOption) (*MsgRotateVerifiableIdentifierResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(MsgRotateVerifiableIdentifierResponse)
+	err := c.cc.Invoke(ctx, Msg_RotateVerifiableIdentifier_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // MsgServer is the server API for Msg service.
 // All implementations must embed UnimplementedMsgServer
 // for forward compatibility.
@@ -58,6 +97,12 @@ func (c *msgClient) UpdateParams(ctx context.Context, in *MsgUpdateParams, opts 
 type MsgServer interface {
 	// [MOD-VS-MSG-4] Update Module Parameters, executed through a council proposal.
 	UpdateParams(context.Context, *MsgUpdateParams) (*MsgUpdateParamsResponse, error)
+	// RegisterVerifiableService registers a VID owned by the corporation [MOD-VS-MSG-1].
+	RegisterVerifiableService(context.Context, *MsgRegisterVerifiableService) (*MsgRegisterVerifiableServiceResponse, error)
+	// UpdateVerifiableService sets, replaces or clears the VS account of an entry [MOD-VS-MSG-2].
+	UpdateVerifiableService(context.Context, *MsgUpdateVerifiableService) (*MsgUpdateVerifiableServiceResponse, error)
+	// RotateVerifiableIdentifier replaces the identifier string of an entry [MOD-VS-MSG-3].
+	RotateVerifiableIdentifier(context.Context, *MsgRotateVerifiableIdentifier) (*MsgRotateVerifiableIdentifierResponse, error)
 	mustEmbedUnimplementedMsgServer()
 }
 
@@ -70,6 +115,15 @@ type UnimplementedMsgServer struct{}
 
 func (UnimplementedMsgServer) UpdateParams(context.Context, *MsgUpdateParams) (*MsgUpdateParamsResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method UpdateParams not implemented")
+}
+func (UnimplementedMsgServer) RegisterVerifiableService(context.Context, *MsgRegisterVerifiableService) (*MsgRegisterVerifiableServiceResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method RegisterVerifiableService not implemented")
+}
+func (UnimplementedMsgServer) UpdateVerifiableService(context.Context, *MsgUpdateVerifiableService) (*MsgUpdateVerifiableServiceResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method UpdateVerifiableService not implemented")
+}
+func (UnimplementedMsgServer) RotateVerifiableIdentifier(context.Context, *MsgRotateVerifiableIdentifier) (*MsgRotateVerifiableIdentifierResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method RotateVerifiableIdentifier not implemented")
 }
 func (UnimplementedMsgServer) mustEmbedUnimplementedMsgServer() {}
 func (UnimplementedMsgServer) testEmbeddedByValue()             {}
@@ -110,6 +164,60 @@ func _Msg_UpdateParams_Handler(srv interface{}, ctx context.Context, dec func(in
 	return interceptor(ctx, in, info, handler)
 }
 
+func _Msg_RegisterVerifiableService_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(MsgRegisterVerifiableService)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MsgServer).RegisterVerifiableService(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Msg_RegisterVerifiableService_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MsgServer).RegisterVerifiableService(ctx, req.(*MsgRegisterVerifiableService))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Msg_UpdateVerifiableService_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(MsgUpdateVerifiableService)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MsgServer).UpdateVerifiableService(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Msg_UpdateVerifiableService_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MsgServer).UpdateVerifiableService(ctx, req.(*MsgUpdateVerifiableService))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Msg_RotateVerifiableIdentifier_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(MsgRotateVerifiableIdentifier)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MsgServer).RotateVerifiableIdentifier(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Msg_RotateVerifiableIdentifier_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MsgServer).RotateVerifiableIdentifier(ctx, req.(*MsgRotateVerifiableIdentifier))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // Msg_ServiceDesc is the grpc.ServiceDesc for Msg service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -120,6 +228,18 @@ var Msg_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "UpdateParams",
 			Handler:    _Msg_UpdateParams_Handler,
+		},
+		{
+			MethodName: "RegisterVerifiableService",
+			Handler:    _Msg_RegisterVerifiableService_Handler,
+		},
+		{
+			MethodName: "UpdateVerifiableService",
+			Handler:    _Msg_UpdateVerifiableService_Handler,
+		},
+		{
+			MethodName: "RotateVerifiableIdentifier",
+			Handler:    _Msg_RotateVerifiableIdentifier_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

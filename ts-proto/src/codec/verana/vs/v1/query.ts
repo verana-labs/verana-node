@@ -7,6 +7,8 @@
 /* eslint-disable */
 import * as _m0 from "protobufjs/minimal";
 import { Params } from "./params";
+import { VerifiableService } from "./types";
+import Long = require("long");
 
 export const protobufPackage = "verana.vs.v1";
 
@@ -17,6 +19,29 @@ export interface QueryParamsRequest {
 /** QueryParamsResponse is response type for the Query/Params RPC method. */
 export interface QueryParamsResponse {
   params: Params | undefined;
+}
+
+/** QueryGetVerifiableServiceRequest takes exactly one of id and vid. */
+export interface QueryGetVerifiableServiceRequest {
+  id: number;
+  vid: string;
+}
+
+/** QueryGetVerifiableServiceResponse returns the matching entry. */
+export interface QueryGetVerifiableServiceResponse {
+  verifiableService: VerifiableService | undefined;
+}
+
+/** QueryListVerifiableServicesRequest lists the entries whose vs_account is the given account. */
+export interface QueryListVerifiableServicesRequest {
+  vsAccount: string;
+  /** response_max_size is between 1 and 1,024; 64 when 0. */
+  responseMaxSize: number;
+}
+
+/** QueryListVerifiableServicesResponse returns the entries ordered by id. */
+export interface QueryListVerifiableServicesResponse {
+  verifiableServices: VerifiableService[];
 }
 
 function createBaseQueryParamsRequest(): QueryParamsRequest {
@@ -121,10 +146,302 @@ export const QueryParamsResponse = {
   },
 };
 
+function createBaseQueryGetVerifiableServiceRequest(): QueryGetVerifiableServiceRequest {
+  return { id: 0, vid: "" };
+}
+
+export const QueryGetVerifiableServiceRequest = {
+  encode(message: QueryGetVerifiableServiceRequest, writer: _m0.Writer = _m0.Writer.create()): _m0.Writer {
+    if (message.id !== 0) {
+      writer.uint32(8).uint64(message.id);
+    }
+    if (message.vid !== "") {
+      writer.uint32(18).string(message.vid);
+    }
+    return writer;
+  },
+
+  decode(input: _m0.Reader | Uint8Array, length?: number): QueryGetVerifiableServiceRequest {
+    const reader = input instanceof _m0.Reader ? input : _m0.Reader.create(input);
+    let end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseQueryGetVerifiableServiceRequest();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1:
+          if (tag !== 8) {
+            break;
+          }
+
+          message.id = longToNumber(reader.uint64() as Long);
+          continue;
+        case 2:
+          if (tag !== 18) {
+            break;
+          }
+
+          message.vid = reader.string();
+          continue;
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skipType(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): QueryGetVerifiableServiceRequest {
+    return {
+      id: isSet(object.id) ? globalThis.Number(object.id) : 0,
+      vid: isSet(object.vid) ? globalThis.String(object.vid) : "",
+    };
+  },
+
+  toJSON(message: QueryGetVerifiableServiceRequest): unknown {
+    const obj: any = {};
+    if (message.id !== 0) {
+      obj.id = Math.round(message.id);
+    }
+    if (message.vid !== "") {
+      obj.vid = message.vid;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<QueryGetVerifiableServiceRequest>, I>>(
+    base?: I,
+  ): QueryGetVerifiableServiceRequest {
+    return QueryGetVerifiableServiceRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<QueryGetVerifiableServiceRequest>, I>>(
+    object: I,
+  ): QueryGetVerifiableServiceRequest {
+    const message = createBaseQueryGetVerifiableServiceRequest();
+    message.id = object.id ?? 0;
+    message.vid = object.vid ?? "";
+    return message;
+  },
+};
+
+function createBaseQueryGetVerifiableServiceResponse(): QueryGetVerifiableServiceResponse {
+  return { verifiableService: undefined };
+}
+
+export const QueryGetVerifiableServiceResponse = {
+  encode(message: QueryGetVerifiableServiceResponse, writer: _m0.Writer = _m0.Writer.create()): _m0.Writer {
+    if (message.verifiableService !== undefined) {
+      VerifiableService.encode(message.verifiableService, writer.uint32(10).fork()).ldelim();
+    }
+    return writer;
+  },
+
+  decode(input: _m0.Reader | Uint8Array, length?: number): QueryGetVerifiableServiceResponse {
+    const reader = input instanceof _m0.Reader ? input : _m0.Reader.create(input);
+    let end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseQueryGetVerifiableServiceResponse();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1:
+          if (tag !== 10) {
+            break;
+          }
+
+          message.verifiableService = VerifiableService.decode(reader, reader.uint32());
+          continue;
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skipType(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): QueryGetVerifiableServiceResponse {
+    return {
+      verifiableService: isSet(object.verifiableService)
+        ? VerifiableService.fromJSON(object.verifiableService)
+        : undefined,
+    };
+  },
+
+  toJSON(message: QueryGetVerifiableServiceResponse): unknown {
+    const obj: any = {};
+    if (message.verifiableService !== undefined) {
+      obj.verifiableService = VerifiableService.toJSON(message.verifiableService);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<QueryGetVerifiableServiceResponse>, I>>(
+    base?: I,
+  ): QueryGetVerifiableServiceResponse {
+    return QueryGetVerifiableServiceResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<QueryGetVerifiableServiceResponse>, I>>(
+    object: I,
+  ): QueryGetVerifiableServiceResponse {
+    const message = createBaseQueryGetVerifiableServiceResponse();
+    message.verifiableService = (object.verifiableService !== undefined && object.verifiableService !== null)
+      ? VerifiableService.fromPartial(object.verifiableService)
+      : undefined;
+    return message;
+  },
+};
+
+function createBaseQueryListVerifiableServicesRequest(): QueryListVerifiableServicesRequest {
+  return { vsAccount: "", responseMaxSize: 0 };
+}
+
+export const QueryListVerifiableServicesRequest = {
+  encode(message: QueryListVerifiableServicesRequest, writer: _m0.Writer = _m0.Writer.create()): _m0.Writer {
+    if (message.vsAccount !== "") {
+      writer.uint32(10).string(message.vsAccount);
+    }
+    if (message.responseMaxSize !== 0) {
+      writer.uint32(16).uint32(message.responseMaxSize);
+    }
+    return writer;
+  },
+
+  decode(input: _m0.Reader | Uint8Array, length?: number): QueryListVerifiableServicesRequest {
+    const reader = input instanceof _m0.Reader ? input : _m0.Reader.create(input);
+    let end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseQueryListVerifiableServicesRequest();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1:
+          if (tag !== 10) {
+            break;
+          }
+
+          message.vsAccount = reader.string();
+          continue;
+        case 2:
+          if (tag !== 16) {
+            break;
+          }
+
+          message.responseMaxSize = reader.uint32();
+          continue;
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skipType(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): QueryListVerifiableServicesRequest {
+    return {
+      vsAccount: isSet(object.vsAccount) ? globalThis.String(object.vsAccount) : "",
+      responseMaxSize: isSet(object.responseMaxSize) ? globalThis.Number(object.responseMaxSize) : 0,
+    };
+  },
+
+  toJSON(message: QueryListVerifiableServicesRequest): unknown {
+    const obj: any = {};
+    if (message.vsAccount !== "") {
+      obj.vsAccount = message.vsAccount;
+    }
+    if (message.responseMaxSize !== 0) {
+      obj.responseMaxSize = Math.round(message.responseMaxSize);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<QueryListVerifiableServicesRequest>, I>>(
+    base?: I,
+  ): QueryListVerifiableServicesRequest {
+    return QueryListVerifiableServicesRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<QueryListVerifiableServicesRequest>, I>>(
+    object: I,
+  ): QueryListVerifiableServicesRequest {
+    const message = createBaseQueryListVerifiableServicesRequest();
+    message.vsAccount = object.vsAccount ?? "";
+    message.responseMaxSize = object.responseMaxSize ?? 0;
+    return message;
+  },
+};
+
+function createBaseQueryListVerifiableServicesResponse(): QueryListVerifiableServicesResponse {
+  return { verifiableServices: [] };
+}
+
+export const QueryListVerifiableServicesResponse = {
+  encode(message: QueryListVerifiableServicesResponse, writer: _m0.Writer = _m0.Writer.create()): _m0.Writer {
+    for (const v of message.verifiableServices) {
+      VerifiableService.encode(v!, writer.uint32(10).fork()).ldelim();
+    }
+    return writer;
+  },
+
+  decode(input: _m0.Reader | Uint8Array, length?: number): QueryListVerifiableServicesResponse {
+    const reader = input instanceof _m0.Reader ? input : _m0.Reader.create(input);
+    let end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseQueryListVerifiableServicesResponse();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1:
+          if (tag !== 10) {
+            break;
+          }
+
+          message.verifiableServices.push(VerifiableService.decode(reader, reader.uint32()));
+          continue;
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skipType(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): QueryListVerifiableServicesResponse {
+    return {
+      verifiableServices: globalThis.Array.isArray(object?.verifiableServices)
+        ? object.verifiableServices.map((e: any) => VerifiableService.fromJSON(e))
+        : [],
+    };
+  },
+
+  toJSON(message: QueryListVerifiableServicesResponse): unknown {
+    const obj: any = {};
+    if (message.verifiableServices?.length) {
+      obj.verifiableServices = message.verifiableServices.map((e) => VerifiableService.toJSON(e));
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<QueryListVerifiableServicesResponse>, I>>(
+    base?: I,
+  ): QueryListVerifiableServicesResponse {
+    return QueryListVerifiableServicesResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<QueryListVerifiableServicesResponse>, I>>(
+    object: I,
+  ): QueryListVerifiableServicesResponse {
+    const message = createBaseQueryListVerifiableServicesResponse();
+    message.verifiableServices = object.verifiableServices?.map((e) => VerifiableService.fromPartial(e)) || [];
+    return message;
+  },
+};
+
 /** Query defines the gRPC querier service. */
 export interface Query {
   /** [MOD-VS-QRY-3] List Module Parameters. */
   Params(request: QueryParamsRequest): Promise<QueryParamsResponse>;
+  /** GetVerifiableService returns the entry with the given id or current vid [MOD-VS-QRY-1]. */
+  GetVerifiableService(request: QueryGetVerifiableServiceRequest): Promise<QueryGetVerifiableServiceResponse>;
+  /** ListVerifiableServices lists the entries of a VS account, ordered by id [MOD-VS-QRY-2]. */
+  ListVerifiableServices(request: QueryListVerifiableServicesRequest): Promise<QueryListVerifiableServicesResponse>;
 }
 
 export const QueryServiceName = "verana.vs.v1.Query";
@@ -135,11 +452,25 @@ export class QueryClientImpl implements Query {
     this.service = opts?.service || QueryServiceName;
     this.rpc = rpc;
     this.Params = this.Params.bind(this);
+    this.GetVerifiableService = this.GetVerifiableService.bind(this);
+    this.ListVerifiableServices = this.ListVerifiableServices.bind(this);
   }
   Params(request: QueryParamsRequest): Promise<QueryParamsResponse> {
     const data = QueryParamsRequest.encode(request).finish();
     const promise = this.rpc.request(this.service, "Params", data);
     return promise.then((data) => QueryParamsResponse.decode(_m0.Reader.create(data)));
+  }
+
+  GetVerifiableService(request: QueryGetVerifiableServiceRequest): Promise<QueryGetVerifiableServiceResponse> {
+    const data = QueryGetVerifiableServiceRequest.encode(request).finish();
+    const promise = this.rpc.request(this.service, "GetVerifiableService", data);
+    return promise.then((data) => QueryGetVerifiableServiceResponse.decode(_m0.Reader.create(data)));
+  }
+
+  ListVerifiableServices(request: QueryListVerifiableServicesRequest): Promise<QueryListVerifiableServicesResponse> {
+    const data = QueryListVerifiableServicesRequest.encode(request).finish();
+    const promise = this.rpc.request(this.service, "ListVerifiableServices", data);
+    return promise.then((data) => QueryListVerifiableServicesResponse.decode(_m0.Reader.create(data)));
   }
 }
 
@@ -158,6 +489,21 @@ export type DeepPartial<T> = T extends Builtin ? T
 type KeysOfUnion<T> = T extends T ? keyof T : never;
 export type Exact<P, I extends P> = P extends Builtin ? P
   : P & { [K in keyof P]: Exact<P[K], I[K]> } & { [K in Exclude<keyof I, KeysOfUnion<P>>]: never };
+
+function longToNumber(long: Long): number {
+  if (long.gt(globalThis.Number.MAX_SAFE_INTEGER)) {
+    throw new globalThis.Error("Value is larger than Number.MAX_SAFE_INTEGER");
+  }
+  if (long.lt(globalThis.Number.MIN_SAFE_INTEGER)) {
+    throw new globalThis.Error("Value is smaller than Number.MIN_SAFE_INTEGER");
+  }
+  return long.toNumber();
+}
+
+if (_m0.util.Long !== Long) {
+  _m0.util.Long = Long as any;
+  _m0.configure();
+}
 
 function isSet(value: any): boolean {
   return value !== null && value !== undefined;
