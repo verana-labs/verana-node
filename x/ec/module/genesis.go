@@ -11,8 +11,7 @@ import (
 	"github.com/verana-labs/verana-node/x/ec/types"
 )
 
-// InitGenesis loads Ecosystem entries + the (did, corp_id) consistency index
-// + counters. GFV/GFD belong to x/gf and are loaded by that module.
+// InitGenesis loads Ecosystem entries and counters. GFV/GFD belong to x/gf.
 func InitGenesis(ctx sdk.Context, k keeper.Keeper, gs types.GenesisState) {
 	if err := k.SetParams(ctx, gs.Params); err != nil {
 		panic(fmt.Sprintf("set params: %s", err))

@@ -13,12 +13,8 @@ import Long = require("long");
 export const protobufPackage = "verana.ec.v1";
 
 /**
- * Ecosystem is the VPR-level entity introduced in spec v4-rc2 as the
- * replacement for the legacy Trust Registry concept. An Ecosystem is
- * identified by its uint64 `id` and controlled by the Corporation referenced
- * via `corporation_id`. Per-Ecosystem DID uniqueness is NOT enforced; the
- * `(did, corporation_id)` consistency invariant is enforced instead — see
- * MOD-ES-MSG-1-2-1 and MOD-ES-MSG-2-2-1.
+ * Ecosystem is identified by its `id`; its corporation is the owner of the
+ * VerifiableService entry `vs_id`, which several ecosystems may share.
  *
  * active_version is uint32 (spec literally says "int"); version numbers are
  * always >= 1 and this matches the MOD-GF version type.
@@ -50,8 +46,8 @@ export interface EcosystemWithVersions {
   archived: boolean;
   language: string;
   activeVersion: number;
-  acceptanceDeadline: Date | undefined;
   versions: GovernanceFrameworkVersionWithDocs[];
+  acceptanceDeadline: Date | undefined;
 }
 
 function createBaseEcosystem(): Ecosystem {
@@ -219,8 +215,8 @@ function createBaseEcosystemWithVersions(): EcosystemWithVersions {
     archived: false,
     language: "",
     activeVersion: 0,
-    acceptanceDeadline: undefined,
     versions: [],
+    acceptanceDeadline: undefined,
   };
 }
 
@@ -230,7 +226,7 @@ export const EcosystemWithVersions = {
       writer.uint32(8).uint64(message.id);
     }
     if (message.vsId !== 0) {
-      writer.uint32(80).uint64(message.vsId);
+      writer.uint32(88).uint64(message.vsId);
     }
     if (message.created !== undefined) {
       Timestamp.encode(toTimestamp(message.created), writer.uint32(34).fork()).ldelim();
@@ -244,11 +240,11 @@ export const EcosystemWithVersions = {
     if (message.activeVersion !== 0) {
       writer.uint32(64).uint32(message.activeVersion);
     }
-    if (message.acceptanceDeadline !== undefined) {
-      Timestamp.encode(toTimestamp(message.acceptanceDeadline), writer.uint32(90).fork()).ldelim();
-    }
     for (const v of message.versions) {
       GovernanceFrameworkVersionWithDocs.encode(v!, writer.uint32(74).fork()).ldelim();
+    }
+    if (message.acceptanceDeadline !== undefined) {
+      Timestamp.encode(toTimestamp(message.acceptanceDeadline), writer.uint32(82).fork()).ldelim();
     }
     return writer;
   },
@@ -267,8 +263,8 @@ export const EcosystemWithVersions = {
 
           message.id = longToNumber(reader.uint64() as Long);
           continue;
-        case 10:
-          if (tag !== 80) {
+        case 11:
+          if (tag !== 88) {
             break;
           }
 
@@ -302,19 +298,19 @@ export const EcosystemWithVersions = {
 
           message.activeVersion = reader.uint32();
           continue;
-        case 11:
-          if (tag !== 90) {
-            break;
-          }
-
-          message.acceptanceDeadline = fromTimestamp(Timestamp.decode(reader, reader.uint32()));
-          continue;
         case 9:
           if (tag !== 74) {
             break;
           }
 
           message.versions.push(GovernanceFrameworkVersionWithDocs.decode(reader, reader.uint32()));
+          continue;
+        case 10:
+          if (tag !== 82) {
+            break;
+          }
+
+          message.acceptanceDeadline = fromTimestamp(Timestamp.decode(reader, reader.uint32()));
           continue;
       }
       if ((tag & 7) === 4 || tag === 0) {
@@ -333,10 +329,10 @@ export const EcosystemWithVersions = {
       archived: isSet(object.archived) ? globalThis.Boolean(object.archived) : false,
       language: isSet(object.language) ? globalThis.String(object.language) : "",
       activeVersion: isSet(object.activeVersion) ? globalThis.Number(object.activeVersion) : 0,
-      acceptanceDeadline: isSet(object.acceptanceDeadline) ? fromJsonTimestamp(object.acceptanceDeadline) : undefined,
       versions: globalThis.Array.isArray(object?.versions)
         ? object.versions.map((e: any) => GovernanceFrameworkVersionWithDocs.fromJSON(e))
         : [],
+      acceptanceDeadline: isSet(object.acceptanceDeadline) ? fromJsonTimestamp(object.acceptanceDeadline) : undefined,
     };
   },
 
@@ -360,11 +356,11 @@ export const EcosystemWithVersions = {
     if (message.activeVersion !== 0) {
       obj.activeVersion = Math.round(message.activeVersion);
     }
-    if (message.acceptanceDeadline !== undefined) {
-      obj.acceptanceDeadline = message.acceptanceDeadline.toISOString();
-    }
     if (message.versions?.length) {
       obj.versions = message.versions.map((e) => GovernanceFrameworkVersionWithDocs.toJSON(e));
+    }
+    if (message.acceptanceDeadline !== undefined) {
+      obj.acceptanceDeadline = message.acceptanceDeadline.toISOString();
     }
     return obj;
   },
@@ -380,8 +376,8 @@ export const EcosystemWithVersions = {
     message.archived = object.archived ?? false;
     message.language = object.language ?? "";
     message.activeVersion = object.activeVersion ?? 0;
-    message.acceptanceDeadline = object.acceptanceDeadline ?? undefined;
     message.versions = object.versions?.map((e) => GovernanceFrameworkVersionWithDocs.fromPartial(e)) || [];
+    message.acceptanceDeadline = object.acceptanceDeadline ?? undefined;
     return message;
   },
 };

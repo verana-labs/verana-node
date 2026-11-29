@@ -57,18 +57,20 @@ func (ms msgServer) CreateEcosystem(goCtx context.Context, msg *types.MsgCreateE
 		return nil, err
 	}
 	totals := sdk.NewCoins(sdk.NewCoin(tdtypes.BondDenom, deposit))
+	var payer sdk.AccAddress
 	if !totals.IsZero() {
-		payer, err := ms.delegationKeeper.ResolveDebitAccount(ctx, co.Id, msgType, totals)
-		if err != nil {
-			return nil, err
-		}
-		if err := ms.bankKeeper.SendCoinsFromAccountToModule(ctx, payer, dstypes.ModuleName, totals); err != nil {
+		if payer, err = ms.delegationKeeper.ResolveDebitAccount(ctx, co.Id, msgType, totals); err != nil {
 			return nil, err
 		}
 	}
 	// AUTHZ-CHECK-1 step 3: the deposit is the consumed amount of a delegate.
 	if !group {
 		if err := ms.delegationKeeper.ConsumeDelegateSpend(ctx, co.Id, msg.Signer, msgType, now, totals); err != nil {
+			return nil, err
+		}
+	}
+	if !totals.IsZero() {
+		if err := ms.bankKeeper.SendCoinsFromAccountToModule(ctx, payer, dstypes.ModuleName, totals); err != nil {
 			return nil, err
 		}
 	}

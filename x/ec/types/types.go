@@ -7,9 +7,7 @@ import (
 	"github.com/verana-labs/verana-node/util/validation"
 )
 
-// MsgCreateEcosystem.ValidateBasic implements MOD-ES-MSG-1-2-1 stateless
-// preconditions: signer bech32, delegate bech32, did syntax, BCP-47 language,
-// http(s) doc_url, SRI-formatted doc_digest_sri.
+// MsgCreateEcosystem.ValidateBasic implements the stateless checks of MOD-ES-MSG-1-2-1.
 func (m *MsgCreateEcosystem) ValidateBasic() error {
 	if _, err := sdk.AccAddressFromBech32(m.Corporation); err != nil {
 		return errors.Wrapf(sdkerrors.ErrInvalidAddress, "corporation: %s", err)
@@ -41,8 +39,7 @@ func (m *MsgCreateEcosystem) ValidateBasic() error {
 	return nil
 }
 
-// MsgUpdateEcosystem.ValidateBasic implements MOD-ES-MSG-2-2-1 stateless
-// preconditions: signer bech32, delegate bech32, id>0, did syntax.
+// MsgUpdateEcosystem.ValidateBasic implements the stateless checks of MOD-ES-MSG-2-2-1.
 func (m *MsgUpdateEcosystem) ValidateBasic() error {
 	if _, err := sdk.AccAddressFromBech32(m.Corporation); err != nil {
 		return errors.Wrapf(sdkerrors.ErrInvalidAddress, "corporation: %s", err)

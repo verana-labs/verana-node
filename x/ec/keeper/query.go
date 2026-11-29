@@ -36,11 +36,6 @@ func (qs queryServer) GetEcosystem(ctx context.Context, req *types.QueryGetEcosy
 	return &types.QueryGetEcosystemResponse{Ecosystem: *out}, nil
 }
 
-// ListEcosystems implements MOD-ES-QRY-2. Default ordering when
-// modified_after is unset is by `id` ASC (cheap, stable, deterministic);
-// when modified_after is set, results are sorted by `modified` DESC per
-// spec MSG-2-3.
-
 // Params implements MOD-ES-QRY-3.
 func (qs queryServer) Params(ctx context.Context, _ *types.QueryParamsRequest) (*types.QueryParamsResponse, error) {
 	params, err := qs.k.Params.Get(ctx)

@@ -22,5 +22,3 @@ func PrettyJSON(client cosmosclient.Client, protoObj proto.Message) string {
 	}
 	return prettyJSON.String()
 }
-
-// IsDidUsed checks if a DID is already used in the registry

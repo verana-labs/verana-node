@@ -105,7 +105,7 @@
         "parameters": [
           {
             "name": "body",
-            "description": "MsgUpdateEcosystem implements MOD-ES-MSG-2. Only `did` is mutable.",
+            "description": "MsgUpdateEcosystem implements MOD-ES-MSG-2: it moves the ecosystem to another identifier entry.",
             "in": "body",
             "required": true,
             "schema": {
@@ -265,7 +265,7 @@
           "description": "transition is the window during which the former identifier stays acceptable;\ndefaults to vid_rotation_max_transition, 0 ends it at once."
         }
       },
-      "description": "MsgUpdateEcosystem implements MOD-ES-MSG-2. Only `did` is mutable."
+      "description": "MsgUpdateEcosystem implements MOD-ES-MSG-2: it moves the ecosystem to another identifier entry."
     },
     "verana.ec.v1.MsgUpdateEcosystemResponse": {
       "type": "object"

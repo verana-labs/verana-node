@@ -497,9 +497,6 @@ export async function fundAccount(
 }
 
 /**
- * Generates a unique DID for testing.
- */
-/**
  * Registers a VerifiableService entry for `corporation`, signed by `signer`, and returns its vs_id.
  */
 export async function registerVerifiableService(
@@ -525,6 +522,9 @@ export async function registerVerifiableService(
   throw new Error("vs_id not found in register_verifiable_service events");
 }
 
+/**
+ * Generates a unique DID for testing.
+ */
 export function generateUniqueDID(): string {
   const timestamp = Date.now();
   const random = Math.random().toString(36).substring(2, 8);

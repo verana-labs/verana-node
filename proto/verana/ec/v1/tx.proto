@@ -64,7 +64,7 @@ message MsgCreateEcosystemResponse {
   uint64 ecosystem_id = 1;
 }
 
-// MsgUpdateEcosystem implements MOD-ES-MSG-2. Only `did` is mutable.
+// MsgUpdateEcosystem implements MOD-ES-MSG-2: it moves the ecosystem to another identifier entry.
 message MsgUpdateEcosystem {
   option (cosmos.msg.v1.signer) = "signer";
   option (amino.name) = "verana/x/ec/MsgUpdateEcosystem";

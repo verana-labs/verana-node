@@ -59,8 +59,6 @@ func TestUpdateCorporation_AllowsDIDOwnedBySelf(t *testing.T) {
 	require.NoError(t, err)
 }
 
-// Creating a corporation whose did is already claimed by any ec/pp entry aborts.
-
 // The participant leg of the create-time cross-check.
 func TestCreateCorporation_RejectsDIDOwnedByForeignParticipant(t *testing.T) {
 	grp := &mockGroup{policy: tkPolicy}

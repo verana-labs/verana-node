@@ -24,10 +24,6 @@ func QueryEcosystem(client cosmosclient.Client, ctx context.Context, trID uint64
 	})
 }
 
-// ListTrustRegistries lists all ecosystems (kept for backward-compat; use ListEcosystems for new code).
-
-// ListEcosystems lists ecosystems, optionally filtered by corporation.
-
 // QueryCorporation fetches a corporation by its id.
 func QueryCorporation(client cosmosclient.Client, ctx context.Context, corpID uint64) (*cotypes.QueryGetCorporationResponse, error) {
 	qc := cotypes.NewQueryClient(client.Context())

@@ -260,7 +260,7 @@ func (m *MsgCreateEcosystemResponse) GetEcosystemId() uint64 {
 	return 0
 }
 
-// MsgUpdateEcosystem implements MOD-ES-MSG-2. Only `did` is mutable.
+// MsgUpdateEcosystem implements MOD-ES-MSG-2: it moves the ecosystem to another identifier entry.
 type MsgUpdateEcosystem struct {
 	Corporation string `protobuf:"bytes,1,opt,name=corporation,proto3" json:"corporation,omitempty"`
 	// signer is a delegate authorized by corporation, or corporation itself

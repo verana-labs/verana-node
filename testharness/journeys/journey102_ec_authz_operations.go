@@ -50,10 +50,21 @@ func RunEcosystemAuthzOperationsJourney(ctx context.Context, client cosmosclient
 	// =========================================================================
 	fmt.Println("\n=== TEST 1: CreateEcosystem ===")
 
+	// The delegate may register service entries throughout, so each (a) step fails at its own message.
+	err := lib.GrantDelegateAuthorizationViaGroup(
+		client, ctx, adminAccount, member1Account,
+		policyAddr, delegateAddr, delegateAddr,
+		[]detypes.MsgType{detypes.MsgType_MSG_TYPE_REGISTER_VERIFIABLE_SERVICE},
+	)
+	if err != nil {
+		return fmt.Errorf("granting RegisterVerifiableService failed: %w", err)
+	}
+	waitForTx("grant RegisterVerifiableService auth")
+
 	// 1a: Try WITHOUT authorization (expect failure)
 	fmt.Println("\n--- Step 1a: Delegate tries CreateEcosystem without auth (expect failure) ---")
 	did := lib.GenerateUniqueDID(client, ctx)
-	_, err := lib.CreateEcosystemWithAuthority(
+	_, err = lib.CreateEcosystemWithAuthority(
 		client, ctx, delegateAccount, policyAddr,
 		did,
 		"https://example.com/governance-framework.pdf",
@@ -62,6 +73,9 @@ func RunEcosystemAuthzOperationsJourney(ctx context.Context, client cosmosclient
 	)
 	if err := expectAuthorizationError("Step 1a", err); err != nil {
 		return err
+	}
+	if !strings.Contains(err.Error(), "CreateEcosystem") {
+		return fmt.Errorf("step 1a failed before CreateEcosystem: %w", err)
 	}
 	waitForTx("CreateEcosystem rejection")
 
@@ -125,7 +139,7 @@ func RunEcosystemAuthzOperationsJourney(ctx context.Context, client cosmosclient
 	err = lib.GrantDelegateAuthorizationViaGroup(
 		client, ctx, adminAccount, member1Account,
 		policyAddr, delegateAddr, delegateAddr,
-		[]detypes.MsgType{detypes.MsgType_MSG_TYPE_ADD_GOVERNANCE_FRAMEWORK_DOCUMENT},
+		[]detypes.MsgType{detypes.MsgType_MSG_TYPE_ADD_GOVERNANCE_FRAMEWORK_DOCUMENT, detypes.MsgType_MSG_TYPE_REGISTER_VERIFIABLE_SERVICE},
 	)
 	if err != nil {
 		return fmt.Errorf("step 2b failed: %w", err)
@@ -168,7 +182,7 @@ func RunEcosystemAuthzOperationsJourney(ctx context.Context, client cosmosclient
 	err = lib.GrantDelegateAuthorizationViaGroup(
 		client, ctx, adminAccount, member1Account,
 		policyAddr, delegateAddr, delegateAddr,
-		[]detypes.MsgType{detypes.MsgType_MSG_TYPE_INCREASE_ACTIVE_GOVERNANCE_FRAMEWORK_VERSION},
+		[]detypes.MsgType{detypes.MsgType_MSG_TYPE_INCREASE_ACTIVE_GOVERNANCE_FRAMEWORK_VERSION, detypes.MsgType_MSG_TYPE_REGISTER_VERIFIABLE_SERVICE},
 	)
 	if err != nil {
 		return fmt.Errorf("step 3b failed: %w", err)
@@ -208,6 +222,9 @@ func RunEcosystemAuthzOperationsJourney(ctx context.Context, client cosmosclient
 	)
 	if err := expectAuthorizationError("Step 4a", err); err != nil {
 		return err
+	}
+	if !strings.Contains(err.Error(), "UpdateEcosystem") {
+		return fmt.Errorf("step 4a failed before UpdateEcosystem: %w", err)
 	}
 	waitForTx("UpdateEcosystem rejection")
 
@@ -263,7 +280,7 @@ func RunEcosystemAuthzOperationsJourney(ctx context.Context, client cosmosclient
 	err = lib.GrantDelegateAuthorizationViaGroup(
 		client, ctx, adminAccount, member1Account,
 		policyAddr, delegateAddr, delegateAddr,
-		[]detypes.MsgType{detypes.MsgType_MSG_TYPE_ARCHIVE_ECOSYSTEM},
+		[]detypes.MsgType{detypes.MsgType_MSG_TYPE_ARCHIVE_ECOSYSTEM, detypes.MsgType_MSG_TYPE_REGISTER_VERIFIABLE_SERVICE},
 	)
 	if err != nil {
 		return fmt.Errorf("step 5b failed: %w", err)

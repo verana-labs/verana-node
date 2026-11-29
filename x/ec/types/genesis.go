@@ -15,12 +15,7 @@ func DefaultGenesis() *GenesisState {
 	}
 }
 
-// Validate enforces at-rest invariants for the EC module:
-//   - per-entry shape (id, corporation_id, language, timestamps);
-//   - duplicate-id rejection;
-//   - per-Ecosystem (did, corporation_id) consistency invariant
-//     (MOD-ES entity spec);
-//   - counter sanity (>= max(ecosystem.id)).
+// Validate checks each entry's shape, duplicate ids and the id counter.
 //
 // GFV/GFD live in x/gf and MUST NOT be exported from this module's genesis.
 func (gs GenesisState) Validate() error {
@@ -50,8 +45,8 @@ func (gs GenesisState) Validate() error {
 		if ec.Created.IsZero() || !wholeSeconds(ec.Created) {
 			return errors.Wrapf(ErrInvalidTimestamp, "ecosystem %d: created must be set in whole seconds", ec.Id)
 		}
-		if ec.AcceptanceDeadline != nil && !wholeSeconds(*ec.AcceptanceDeadline) {
-			return errors.Wrapf(ErrInvalidTimestamp, "ecosystem %d: acceptance_deadline must be in whole seconds", ec.Id)
+		if ec.AcceptanceDeadline != nil && (ec.AcceptanceDeadline.Unix() <= 0 || !wholeSeconds(*ec.AcceptanceDeadline)) {
+			return errors.Wrapf(ErrInvalidTimestamp, "ecosystem %d: acceptance_deadline must be after the Unix epoch, in whole seconds", ec.Id)
 		}
 		if ec.ActiveVersion == 0 {
 			return errors.Wrapf(ErrInvalidSubject, "ecosystem %d: active_version must be >= 1", ec.Id)

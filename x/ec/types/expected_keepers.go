@@ -18,8 +18,7 @@ type AccountKeeper interface {
 	GetAccount(context.Context, sdk.AccAddress) sdk.AccountI
 }
 
-// BankKeeper defines the expected interface for the Bank module
-// (sim-only — keeper code doesn't depend on it).
+// BankKeeper pays the creation deposit into the distribution pool.
 type BankKeeper interface {
 	SpendableCoins(context.Context, sdk.AccAddress) sdk.Coins
 	SendCoinsFromAccountToModule(ctx context.Context, senderAddr sdk.AccAddress, recipientModule string, amt sdk.Coins) error
@@ -48,9 +47,7 @@ type CorporationView struct {
 	ActiveVersion uint32
 }
 
-// CorporationKeeper backs AUTHZ-CHECK-5 for MOD-ES messages: resolve the
-// signing `corporation` policy_address to the Corporation entry, and produce
-// its uint64 id for `ecosystem.corporation_id` writes / ownership checks.
+// CorporationKeeper backs AUTHZ-CHECK-5 for MOD-ES messages.
 type CorporationKeeper interface {
 	ResolveCorporationByPolicyAddress(ctx context.Context, policyAddress string) (CorporationView, error)
 	ResolveSigner(ctx context.Context, corporation, signer string) (CorporationView, bool, error)
@@ -60,7 +57,7 @@ type CorporationKeeper interface {
 // GFKeeper is the cross-module surface MOD-ES needs from MOD-GF:
 //   - CreateInitialGFVersionForEcosystem seeds v1 GFV+GFD for a new Ecosystem
 //     (called from MSG-1 execution).
-//   - ListVersionsByEcosystem returns nested GFV+GFD for QRY-1 / QRY-2.
+//   - ListVersionsByEcosystem returns nested GFV+GFD for QRY-1.
 //
 // SetEcosystemActiveVersion is the OPPOSITE direction — MOD-GF calls it via
 // the gftypes.EcosystemKeeper interface that x/ec provides; it's not on this

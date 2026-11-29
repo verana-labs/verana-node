@@ -38,19 +38,21 @@ func TestGenesis_Validate_Rejects(t *testing.T) {
 		return e
 	}
 	fraction := time.Unix(200, 5).UTC()
+	epoch := time.Unix(0, 0).UTC()
 	cases := map[string]struct {
 		gs   types.GenesisState
 		want error
 	}{
-		"id zero":                            {genesisOf(validEco(0, 1)), types.ErrInvalidSubject},
-		"dup id":                             {genesisOf(validEco(1, 1), validEco(1, 2)), types.ErrInvalidSubject},
-		"zero vs_id":                         {genesisOf(validEco(1, 0)), types.ErrInvalidSubject},
-		"bad lang":                           {genesisOf(mut(func(e *types.Ecosystem) { e.Language = "!!" })), types.ErrInvalidLanguage},
-		"zero created":                       {genesisOf(mut(func(e *types.Ecosystem) { e.Created = time.Time{} })), types.ErrInvalidTimestamp},
-		"created below a second":             {genesisOf(mut(func(e *types.Ecosystem) { e.Created = fraction })), types.ErrInvalidTimestamp},
-		"acceptance_deadline below a second": {genesisOf(mut(func(e *types.Ecosystem) { e.AcceptanceDeadline = &fraction })), types.ErrInvalidTimestamp},
-		"zero active_version":                {genesisOf(mut(func(e *types.Ecosystem) { e.ActiveVersion = 0 })), types.ErrInvalidSubject},
-		"unknown counter type":               {types.GenesisState{Params: types.DefaultParams(), Counters: []types.Counter{{EntityType: "tr", Value: 1}}}, types.ErrInvalidSubject},
+		"id zero":                               {genesisOf(validEco(0, 1)), types.ErrInvalidSubject},
+		"dup id":                                {genesisOf(validEco(1, 1), validEco(1, 2)), types.ErrInvalidSubject},
+		"zero vs_id":                            {genesisOf(validEco(1, 0)), types.ErrInvalidSubject},
+		"bad lang":                              {genesisOf(mut(func(e *types.Ecosystem) { e.Language = "!!" })), types.ErrInvalidLanguage},
+		"zero created":                          {genesisOf(mut(func(e *types.Ecosystem) { e.Created = time.Time{} })), types.ErrInvalidTimestamp},
+		"created below a second":                {genesisOf(mut(func(e *types.Ecosystem) { e.Created = fraction })), types.ErrInvalidTimestamp},
+		"acceptance_deadline below a second":    {genesisOf(mut(func(e *types.Ecosystem) { e.AcceptanceDeadline = &fraction })), types.ErrInvalidTimestamp},
+		"acceptance_deadline at the Unix epoch": {genesisOf(mut(func(e *types.Ecosystem) { e.AcceptanceDeadline = &epoch })), types.ErrInvalidTimestamp},
+		"zero active_version":                   {genesisOf(mut(func(e *types.Ecosystem) { e.ActiveVersion = 0 })), types.ErrInvalidSubject},
+		"unknown counter type":                  {types.GenesisState{Params: types.DefaultParams(), Counters: []types.Counter{{EntityType: "tr", Value: 1}}}, types.ErrInvalidSubject},
 		"ec counter below max id": {types.GenesisState{
 			Params:     types.DefaultParams(),
 			Ecosystems: []types.Ecosystem{validEco(5, 1)},

@@ -46,7 +46,7 @@ export interface MsgCreateEcosystemResponse {
   ecosystemId: number;
 }
 
-/** MsgUpdateEcosystem implements MOD-ES-MSG-2. Only `did` is mutable. */
+/** MsgUpdateEcosystem implements MOD-ES-MSG-2: it moves the ecosystem to another identifier entry. */
 export interface MsgUpdateEcosystem {
   corporation: string;
   /**

@@ -36,11 +36,6 @@ func SendBankTransaction(client cosmosclient.Client, ctx context.Context, fromAd
 	return nil
 }
 
-// CreateEcosystem creates a new ecosystem.
-// Spec draft 13: MsgCreateEcosystem seeds the ecosystem, an active v1
-// governance framework version, AND the initial GF document from docURL +
-// docHash in the ecosystem's default language.
-
 // CreateCredentialSchema creates a new credential schema
 func CreateCredentialSchema(client cosmosclient.Client, ctx context.Context, creator cosmosaccount.Account, override cschema.MsgCreateCredentialSchema) (string, error) {
 	creatorAddr, err := creator.Address(addressPrefix)

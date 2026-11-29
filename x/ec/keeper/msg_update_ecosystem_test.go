@@ -39,12 +39,19 @@ func TestUpdateEcosystem_Happy(t *testing.T) {
 }
 
 func TestUpdateEcosystem_Transition(t *testing.T) {
-	for _, d := range []time.Duration{0, time.Hour} {
+	for _, d := range []time.Duration{0, time.Hour, 180 * 24 * time.Hour} {
 		f := withEcosystem(t)
 		_, err := f.ms.UpdateEcosystem(f.ctx, updateMsg(3, &d))
 		require.NoError(t, err)
 		require.Equal(t, blockTime.Add(d).Format(time.RFC3339), eventAttrs(f.ctx, types.EventTypeUpdateEcosystem)["transition_until"])
 	}
+}
+
+func TestUpdateEcosystem_SameIdentifierStillChecksTransition(t *testing.T) {
+	f := withEcosystem(t)
+	over := f.vs.maxTransition + time.Second
+	_, err := f.ms.UpdateEcosystem(f.ctx, updateMsg(1, &over))
+	require.ErrorIs(t, err, types.ErrInvalidTransition)
 }
 
 func TestUpdateEcosystem_SameIdentifierIsNoOp(t *testing.T) {

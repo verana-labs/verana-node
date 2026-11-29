@@ -74,8 +74,6 @@ func GenerateUniqueDID(client cosmosclient.Client, ctx context.Context) string {
 	return baseDid + uniqueID
 }
 
-// CreateNewEcosystem creates a new ecosystem and returns its ID
-
 // CreateSimpleCredentialSchema creates a credential schema and returns its ID
 func CreateSimpleCredentialSchema(
 	client cosmosclient.Client,

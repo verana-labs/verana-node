@@ -5,22 +5,7 @@ import (
 
 	cokeeper "github.com/verana-labs/verana-node/x/co/keeper"
 	"github.com/verana-labs/verana-node/x/cs/types"
-	eckeeper "github.com/verana-labs/verana-node/x/ec/keeper"
 )
-
-// EcAsCSEcosystemKeeper adapts x/ec keeper to cstypes.EcosystemKeeper. The
-// MOD-CS Ecosystem interface only needs GetEcosystem; ec keeper has it.
-type EcAsCSEcosystemKeeper struct {
-	k eckeeper.Keeper
-}
-
-func NewEcAsCSEcosystemKeeper(k eckeeper.Keeper) types.EcosystemKeeper {
-	return EcAsCSEcosystemKeeper{k: k}
-}
-
-func (a EcAsCSEcosystemKeeper) EcosystemCorporationID(ctx context.Context, id uint64) (uint64, error) {
-	return a.k.EcosystemCorporationID(ctx, id)
-}
 
 // CoAsCSCorporationKeeper adapts x/co keeper to cstypes.CorporationKeeper.
 // MOD-CS only needs Id + PolicyAddress for its ownership-chain check.

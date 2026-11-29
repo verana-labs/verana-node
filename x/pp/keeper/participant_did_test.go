@@ -58,9 +58,6 @@ func TestStartParticipantOP_DIDCorporationConsistency(t *testing.T) {
 	require.NoError(t, err)
 }
 
-// Cross-type: a participant may not claim a did owned by another corporation's
-// ECOSYSTEM (no participant shares it), per the global DID ownership invariant.
-
 func TestCreateRootParticipant_DIDCorporationConsistency(t *testing.T) {
 	k, ms, csKeeper, trkKeeper, ctx := setupMsgServer(t)
 	sdkCtx := sdk.UnwrapSDKContext(ctx).WithBlockTime(time.Date(2023, 1, 15, 0, 0, 0, 0, time.UTC))
@@ -157,12 +154,6 @@ func TestSelfCreateParticipant_DIDCorporationConsistency(t *testing.T) {
 	})
 	require.NoError(t, err)
 }
-
-// Cross-type: CreateRootParticipant may not claim a did owned by another
-// corporation's ecosystem (no participant shares it).
-
-// Cross-type: SelfCreateParticipant may not claim a did owned by another
-// corporation's ecosystem.
 
 // The corporation leg of assertNoForeignDIDOwnerPP: rejects a did owned by a
 // foreign Corporation.did. Uses ParticipantKeeper directly to reach the corp
