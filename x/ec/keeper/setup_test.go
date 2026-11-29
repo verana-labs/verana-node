@@ -2,6 +2,7 @@ package keeper_test
 
 import (
 	"testing"
+	"time"
 
 	"cosmossdk.io/log/v2"
 	cmtproto "github.com/cometbft/cometbft/proto/tendermint/types"
@@ -20,33 +21,76 @@ import (
 	"github.com/verana-labs/verana-node/x/ec/types"
 )
 
-// ecKeeper builds an in-memory x/ec keeper wired against the provided
-// cross-module mocks. Mirrors keepertest.CoKeeper from MOD-CO. Block time
-// defaults to 2026-06-01T12:00:00Z; tests can override via ctx.WithBlockTime.
-func ecKeeper(t testing.TB, del types.DelegationKeeper, co types.CorporationKeeper, gf types.GFKeeper) (keeper.Keeper, sdk.Context) {
-	t.Helper()
-	storeKey := storetypes.NewKVStoreKey(types.StoreKey)
+// Valid bech32 fixtures (deterministically generated from labels).
+const (
+	tkCorp  = "cosmos14wcc52lpsxwuxxhqjxrhvuumhm0xr6z247un93" // corp-test-1
+	tkCorpB = "cosmos1lyfknrsmxhlr7rflvuz6x7jjjpnx4s5uywj78f" // corp-test-2
+	tkOp    = "cosmos1fvz0kp4jfseea3zyduu78dd5yqcwrarwtxthjn" // delegate-test
+)
 
+var blockTime = time.Date(2026, 6, 1, 12, 0, 0, 0, time.UTC)
+
+type fixture struct {
+	k    keeper.Keeper
+	ms   types.MsgServer
+	qs   types.QueryServer
+	ctx  sdk.Context
+	del  *mockDelegation
+	co   *mockCorporation
+	gf   *mockGF
+	vs   *mockVS
+	bank *mockBank
+}
+
+// newFixture registers corporations 1 (tkCorp) and 2 (tkCorpB); each owns the service entry of its own id.
+func newFixture(t testing.TB) *fixture {
+	t.Helper()
+	f := &fixture{del: &mockDelegation{}, co: newMockCorporation(), gf: &mockGF{}, vs: newMockVS(), bank: &mockBank{}}
+	f.co.register(tkCorp, 1)
+	f.co.register(tkCorpB, 2)
+	f.vs.owners[1] = 1
+	f.vs.owners[2] = 2
+
+	storeKey := storetypes.NewKVStoreKey(types.StoreKey)
 	db := dbm.NewMemDB()
 	stateStore := store.NewCommitMultiStore(db, log.NewNopLogger())
 	stateStore.MountStoreWithDB(storeKey, storetypes.StoreTypeIAVL, db)
 	require.NoError(t, stateStore.LoadLatestVersion())
 
-	registry := codectypes.NewInterfaceRegistry()
-	cdc := codec.NewProtoCodec(registry)
+	cdc := codec.NewProtoCodec(codectypes.NewInterfaceRegistry())
 	authority := authtypes.NewModuleAddress(govtypes.ModuleName).String()
+	f.k = keeper.NewKeeper(cdc, runtime.NewKVStoreService(storeKey), log.NewNopLogger(), authority,
+		f.bank, f.del, f.co, f.gf, f.vs)
+	f.ctx = sdk.NewContext(stateStore, cmtproto.Header{}, false, log.NewNopLogger()).
+		WithBlockTime(blockTime).WithEventManager(sdk.NewEventManager())
+	require.NoError(t, f.k.SetParams(f.ctx, types.DefaultParams()))
+	f.ms = keeper.NewMsgServerImpl(f.k)
+	f.qs = keeper.NewQueryServerImpl(f.k)
+	return f
+}
 
-	k := keeper.NewKeeper(
-		cdc,
-		runtime.NewKVStoreService(storeKey),
-		log.NewNopLogger(),
-		authority,
-		del,
-		co,
-		gf,
-	)
+func validCreateMsg() *types.MsgCreateEcosystem {
+	return &types.MsgCreateEcosystem{
+		Corporation:  tkCorp,
+		Signer:       tkOp,
+		VsId:         1,
+		Language:     "en",
+		DocUrl:       "https://example.com/ec.pdf",
+		DocDigestSri: "sha256-aGVsbG8=",
+	}
+}
 
-	ctx := sdk.NewContext(stateStore, cmtproto.Header{}, false, log.NewNopLogger())
-	require.NoError(t, k.SetParams(ctx, types.DefaultParams()))
-	return k, ctx
+// eventAttrs returns the attributes of the last event of type typ, or nil.
+func eventAttrs(ctx sdk.Context, typ string) map[string]string {
+	var out map[string]string
+	for _, e := range ctx.EventManager().Events() {
+		if e.Type != typ {
+			continue
+		}
+		out = map[string]string{}
+		for _, a := range e.Attributes {
+			out[a.Key] = a.Value
+		}
+	}
+	return out
 }

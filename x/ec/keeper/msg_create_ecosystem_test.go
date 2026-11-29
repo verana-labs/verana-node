@@ -1,171 +1,125 @@
 package keeper_test
 
 import (
+	"errors"
 	"testing"
-	"time"
 
+	"cosmossdk.io/math"
+	sdk "github.com/cosmos/cosmos-sdk/types"
 	"github.com/stretchr/testify/require"
 
-	cotypes "github.com/verana-labs/verana-node/x/co/types"
-	"github.com/verana-labs/verana-node/x/ec/keeper"
+	detypes "github.com/verana-labs/verana-node/x/de/types"
+	dstypes "github.com/verana-labs/verana-node/x/ds/types"
 	"github.com/verana-labs/verana-node/x/ec/types"
+	tdtypes "github.com/verana-labs/verana-node/x/td/types"
+	vstypes "github.com/verana-labs/verana-node/x/vs/types"
 )
-
-// Valid bech32 fixtures (deterministically generated from labels).
-const (
-	tkCorp  = "cosmos14wcc52lpsxwuxxhqjxrhvuumhm0xr6z247un93" // corp-test-1
-	tkCorpB = "cosmos1lyfknrsmxhlr7rflvuz6x7jjjpnx4s5uywj78f" // corp-test-2
-	tkOp    = "cosmos1fvz0kp4jfseea3zyduu78dd5yqcwrarwtxthjn" // delegate-test
-)
-
-func validCreateMsg(t *testing.T) *types.MsgCreateEcosystem {
-	t.Helper()
-	return &types.MsgCreateEcosystem{
-		Corporation:  tkCorp,
-		Signer:       tkOp,
-		Did:          "did:example:ec1",
-		Language:     "en",
-		DocUrl:       "https://example.com/ec.pdf",
-		DocDigestSri: "sha256-aGVsbG8=",
-	}
-}
 
 func TestCreateEcosystem_Happy(t *testing.T) {
-	co := newMockCorporation()
-	co.register(tkCorp, 1)
-	gf := &mockGF{}
-	k, ctx := ecKeeper(t, &mockDelegation{}, co, gf)
-	ms := keeper.NewMsgServerImpl(k)
-	blockTime := time.Date(2026, 6, 1, 12, 0, 0, 0, time.UTC)
-	ctx = ctx.WithBlockTime(blockTime)
+	f := newFixture(t)
 
-	resp, err := ms.CreateEcosystem(ctx, validCreateMsg(t))
+	resp, err := f.ms.CreateEcosystem(f.ctx, validCreateMsg())
 	require.NoError(t, err)
 	require.Equal(t, uint64(1), resp.EcosystemId)
 
-	// Ecosystem row persisted with correct shape.
-	ec, err := k.Ecosystem.Get(ctx, 1)
+	ec, err := f.k.GetEcosystem(f.ctx, 1)
 	require.NoError(t, err)
-	require.Equal(t, uint64(1), ec.CorporationId)
-	require.Equal(t, "did:example:ec1", ec.Did)
-	require.False(t, ec.Archived)
-	require.Equal(t, uint32(1), ec.ActiveVersion)
-	require.Equal(t, blockTime, ec.Created)
-	require.Equal(t, blockTime, ec.Modified, "Modified MUST equal Created at creation")
+	require.Equal(t, types.Ecosystem{Id: 1, VsId: 1, Created: blockTime, Language: "en", ActiveVersion: 1}, ec)
+	owner, err := f.k.EcosystemCorporationID(f.ctx, 1)
+	require.NoError(t, err)
+	require.Equal(t, uint64(1), owner)
 
-	// GF seed was called with the right args (MOD-ES-MSG-1-3).
-	require.Equal(t, 1, gf.createCalls)
-	require.Equal(t, uint64(1), gf.createArgs.ecID)
-	require.Equal(t, "en", gf.createArgs.language)
-	require.Equal(t, "https://example.com/ec.pdf", gf.createArgs.docURL)
+	require.Equal(t, 1, f.gf.createCalls)
+	require.Equal(t, uint64(1), f.gf.createArgs.ecID)
+	require.Equal(t, "https://example.com/ec.pdf", f.gf.createArgs.docURL)
+	require.Equal(t, "sha256-aGVsbG8=", f.gf.createArgs.docDigestSRI)
 
-	// create_ecosystem event emitted with correct attributes.
-	var found bool
-	for _, e := range ctx.EventManager().Events() {
-		if e.Type == types.EventTypeCreateEcosystem {
-			found = true
-			attrs := map[string]string{}
-			for _, a := range e.Attributes {
-				attrs[a.Key] = a.Value
-			}
-			require.Equal(t, "1", attrs[types.AttributeKeyEcosystemID])
-			require.Equal(t, "1", attrs[types.AttributeKeyCorporationID])
-			require.Equal(t, "did:example:ec1", attrs[types.AttributeKeyDID])
-			require.Equal(t, "en", attrs[types.AttributeKeyLanguage])
-		}
-	}
-	require.True(t, found, "create_ecosystem event must be emitted")
+	// a zero deposit debits nothing
+	require.Zero(t, f.del.debitCalls)
+	require.Nil(t, f.bank.sent)
+	require.Equal(t, 1, f.del.spendCalls)
+	require.True(t, f.del.spent.IsZero())
+
+	require.Equal(t, map[string]string{
+		"module": types.ModuleName, "ecosystem_id": "1", "gfv_id": "11", "gfd_id": "21",
+		"deposit": "0", "now": "2026-06-01T12:00:00Z",
+	}, eventAttrs(f.ctx, types.EventTypeCreateEcosystem))
 }
 
-func TestCreateEcosystem_ValidateBasicShortCircuits(t *testing.T) {
-	k, ctx := ecKeeper(t, &mockDelegation{}, newMockCorporation(), &mockGF{})
-	ms := keeper.NewMsgServerImpl(k)
-	_, err := ms.CreateEcosystem(ctx, &types.MsgCreateEcosystem{}) // empty: ValidateBasic fails
-	require.Error(t, err)
+func TestCreateEcosystem_DepositToPool(t *testing.T) {
+	f := newFixture(t)
+	f.vs.deposit = math.NewInt(500)
+	f.del.payer = sdk.AccAddress("sponsor_policy______")
+
+	_, err := f.ms.CreateEcosystem(f.ctx, validCreateMsg())
+	require.NoError(t, err)
+
+	deposit := sdk.NewCoins(sdk.NewInt64Coin(tdtypes.BondDenom, 500))
+	require.Equal(t, detypes.MsgType_MSG_TYPE_CREATE_ECOSYSTEM, f.del.debitMsgType)
+	require.Equal(t, deposit, f.del.debitTotals)
+	require.Equal(t, f.del.payer, f.bank.from)
+	require.Equal(t, dstypes.ModuleName, f.bank.module)
+	require.Equal(t, deposit, f.bank.sent)
+	require.Equal(t, detypes.MsgType_MSG_TYPE_CREATE_ECOSYSTEM, f.del.spendMsgType)
+	require.Equal(t, deposit, f.del.spent)
+	require.Equal(t, "500", eventAttrs(f.ctx, types.EventTypeCreateEcosystem)["deposit"])
 }
 
-func TestCreateEcosystem_AuthzDenied(t *testing.T) {
-	del := &mockDelegation{err: errAuthDenied}
-	co := newMockCorporation()
-	co.register(tkCorp, 1)
-	k, ctx := ecKeeper(t, del, co, &mockGF{})
-	ms := keeper.NewMsgServerImpl(k)
-
-	_, err := ms.CreateEcosystem(ctx, validCreateMsg(t))
-	require.ErrorIs(t, err, errAuthDenied)
-	require.Equal(t, 1, del.calls)
-}
-
-// On the group-proposal path the corporation acts alone: no AUTHZ-CHECK-1.
 func TestCreateEcosystem_GroupPath(t *testing.T) {
-	del := &mockDelegation{err: errAuthDenied}
-	co := newMockCorporation()
-	co.register(tkCorp, 1)
-	k, ctx := ecKeeper(t, del, co, &mockGF{})
-	msg := validCreateMsg(t)
+	f := newFixture(t)
+	f.vs.deposit = math.NewInt(500)
+	msg := validCreateMsg()
 	msg.Signer = tkCorp
 
-	_, err := keeper.NewMsgServerImpl(k).CreateEcosystem(ctx, msg)
+	_, err := f.ms.CreateEcosystem(f.ctx, msg)
 	require.NoError(t, err)
-	require.Zero(t, del.calls)
+	require.Zero(t, f.del.calls)
+	require.Zero(t, f.del.spendCalls)
+	require.Equal(t, 1, f.del.debitCalls)
+	require.Contains(t, eventAttrs(f.ctx, types.EventTypeCreateEcosystem)["msg"], `"vs_id":"1"`)
 }
 
-// TestCreateEcosystem_CorporationNotRegistered pins AUTHZ-CHECK-5: signer must
-// be the policy_address of an existing Corporation.
-func TestCreateEcosystem_CorporationNotRegistered(t *testing.T) {
-	del := &mockDelegation{}
-	k, ctx := ecKeeper(t, del, newMockCorporation(), &mockGF{})
-	ms := keeper.NewMsgServerImpl(k)
-	_, err := ms.CreateEcosystem(ctx, validCreateMsg(t))
-	require.ErrorIs(t, err, cotypes.ErrCorporationNotRegistered)
-	require.Zero(t, del.calls, "AUTHZ-CHECK-5 runs before AUTHZ-CHECK-1")
+func TestCreateEcosystem_SharedIdentifier(t *testing.T) {
+	f := newFixture(t)
+	for want := uint64(1); want <= 2; want++ {
+		resp, err := f.ms.CreateEcosystem(f.ctx, validCreateMsg())
+		require.NoError(t, err)
+		require.Equal(t, want, resp.EcosystemId)
+	}
 }
 
-// AUTHZ-CHECK-1 receives the corporation id AUTHZ-CHECK-5 resolved.
-func TestCreateEcosystem_AuthzCheck1GetsResolvedID(t *testing.T) {
-	del := &mockDelegation{}
-	co := newMockCorporation()
-	co.register(tkCorp, 7)
-	k, ctx := ecKeeper(t, del, co, &mockGF{})
-	_, err := keeper.NewMsgServerImpl(k).CreateEcosystem(ctx, validCreateMsg(t))
-	require.NoError(t, err)
-	require.Equal(t, uint64(7), del.gotCorpID)
-}
-
-// TestCreateEcosystem_DIDConsistency pins MOD-ES-MSG-1-2-1: existing
-// Ecosystem with same did MUST share corporation_id (NOT unique-per-did).
-func TestCreateEcosystem_DIDConsistency(t *testing.T) {
-	co := newMockCorporation()
-	co.register(tkCorp, 1)
-	co.register(tkCorpB, 2)
-	gf := &mockGF{}
-	k, ctx := ecKeeper(t, &mockDelegation{}, co, gf)
-	ms := keeper.NewMsgServerImpl(k)
-
-	// Same corp can create multiple ecosystems sharing one DID.
-	resp1, err := ms.CreateEcosystem(ctx, validCreateMsg(t))
-	require.NoError(t, err)
-	require.Equal(t, uint64(1), resp1.EcosystemId)
-	resp2, err := ms.CreateEcosystem(ctx, validCreateMsg(t)) // SAME did, SAME corp
-	require.NoError(t, err, "same did across same-corp ecosystems is allowed")
-	require.Equal(t, uint64(2), resp2.EcosystemId)
-
-	// Different corp using the same DID must be rejected.
-	msgB := validCreateMsg(t)
-	msgB.Corporation = tkCorpB
-	_, err = ms.CreateEcosystem(ctx, msgB)
-	require.ErrorIs(t, err, types.ErrDIDOwnershipConflict)
-}
-
-// TestCreateEcosystem_GFSeedFailureBubblesUp pins that gf failure propagates;
-// in production the Cosmos SDK tx machinery rolls back the whole tx.
-func TestCreateEcosystem_GFSeedFailureBubblesUp(t *testing.T) {
-	co := newMockCorporation()
-	co.register(tkCorp, 1)
-	gf := &mockGF{createErr: errAuthDenied}
-	k, ctx := ecKeeper(t, &mockDelegation{}, co, gf)
-	ms := keeper.NewMsgServerImpl(k)
-	_, err := ms.CreateEcosystem(ctx, validCreateMsg(t))
-	require.Error(t, err)
-	require.Contains(t, err.Error(), "authorization denied")
+func TestCreateEcosystem_Refused(t *testing.T) {
+	errStale := errors.New("genesis exchange rate expired")
+	tests := []struct {
+		name    string
+		mutate  func(*fixture, *types.MsgCreateEcosystem)
+		wantErr error
+	}{
+		{"missing vs_id", func(_ *fixture, m *types.MsgCreateEcosystem) { m.VsId = 0 }, types.ErrInvalidSubject},
+		{"bad language", func(_ *fixture, m *types.MsgCreateEcosystem) { m.Language = "not a tag" }, types.ErrInvalidLanguage},
+		{"corporation not registered", func(_ *fixture, m *types.MsgCreateEcosystem) { m.Corporation = tkOp }, nil},
+		{"delegate not authorized", func(f *fixture, _ *types.MsgCreateEcosystem) { f.del.err = errAuthDenied }, errAuthDenied},
+		{"service entry not found", func(_ *fixture, m *types.MsgCreateEcosystem) { m.VsId = 9 }, vstypes.ErrVerifiableServiceNotFound},
+		{"service entry of another corporation", func(_ *fixture, m *types.MsgCreateEcosystem) { m.VsId = 2 }, types.ErrVerifiableServiceNotOwned},
+		{"no valid exchange rate", func(f *fixture, _ *types.MsgCreateEcosystem) { f.vs.depositErr = errStale }, errStale},
+		{"no funding account can pay", func(f *fixture, _ *types.MsgCreateEcosystem) {
+			f.vs.deposit = math.NewInt(500)
+			f.del.debitErr = errors.New("insufficient funds")
+		}, nil},
+		{"delegate spend limit", func(f *fixture, _ *types.MsgCreateEcosystem) { f.del.spendErr = errors.New("spend limit") }, nil},
+		{"governance framework seed fails", func(f *fixture, _ *types.MsgCreateEcosystem) { f.gf.createErr = errors.New("gf") }, nil},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			f := newFixture(t)
+			msg := validCreateMsg()
+			tc.mutate(f, msg)
+			_, err := f.ms.CreateEcosystem(f.ctx, msg)
+			require.Error(t, err)
+			if tc.wantErr != nil {
+				require.ErrorIs(t, err, tc.wantErr)
+			}
+			require.Nil(t, eventAttrs(f.ctx, types.EventTypeCreateEcosystem))
+		})
+	}
 }

@@ -60,64 +60,6 @@
         ]
       }
     },
-    "/ec/v1/list": {
-      "get": {
-        "summary": "[MOD-ES-QRY-2] List Ecosystems, optionally filtered.",
-        "operationId": "Query_ListEcosystems",
-        "responses": {
-          "200": {
-            "description": "A successful response.",
-            "schema": {
-              "$ref": "#/definitions/verana.ec.v1.QueryListEcosystemsResponse"
-            }
-          },
-          "default": {
-            "description": "An unexpected error response.",
-            "schema": {
-              "$ref": "#/definitions/google.rpc.Status"
-            }
-          }
-        },
-        "parameters": [
-          {
-            "name": "corporation_id",
-            "in": "query",
-            "required": false,
-            "type": "string",
-            "format": "uint64"
-          },
-          {
-            "name": "modified_after",
-            "in": "query",
-            "required": false,
-            "type": "string",
-            "format": "date-time"
-          },
-          {
-            "name": "active_gf_only",
-            "in": "query",
-            "required": false,
-            "type": "boolean"
-          },
-          {
-            "name": "preferred_language",
-            "in": "query",
-            "required": false,
-            "type": "string"
-          },
-          {
-            "name": "response_max_size",
-            "in": "query",
-            "required": false,
-            "type": "integer",
-            "format": "int64"
-          }
-        ],
-        "tags": [
-          "Query"
-        ]
-      }
-    },
     "/ec/v1/params": {
       "get": {
         "summary": "[MOD-ES-QRY-3] List Module Parameters.",
@@ -178,18 +120,11 @@
           "type": "string",
           "format": "uint64"
         },
-        "did": {
-          "type": "string"
-        },
-        "corporation_id": {
+        "vs_id": {
           "type": "string",
           "format": "uint64"
         },
         "created": {
-          "type": "string",
-          "format": "date-time"
-        },
-        "modified": {
           "type": "string",
           "format": "date-time"
         },
@@ -202,6 +137,10 @@
         "active_version": {
           "type": "integer",
           "format": "int64"
+        },
+        "acceptance_deadline": {
+          "type": "string",
+          "format": "date-time"
         },
         "versions": {
           "type": "array",
@@ -222,18 +161,6 @@
       "properties": {
         "ecosystem": {
           "$ref": "#/definitions/verana.ec.v1.EcosystemWithVersions"
-        }
-      }
-    },
-    "verana.ec.v1.QueryListEcosystemsResponse": {
-      "type": "object",
-      "properties": {
-        "ecosystems": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "$ref": "#/definitions/verana.ec.v1.EcosystemWithVersions"
-          }
         }
       }
     },

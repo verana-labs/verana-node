@@ -8,7 +8,6 @@ import (
 
 	credentialschematypes "github.com/verana-labs/verana-node/x/cs/types"
 	detypes "github.com/verana-labs/verana-node/x/de/types"
-	ectypes "github.com/verana-labs/verana-node/x/ec/types"
 
 	sdk "github.com/cosmos/cosmos-sdk/types"
 )
@@ -38,11 +37,9 @@ type CredentialSchemaKeeper interface {
 	GetCredentialSchemaById(ctx sdk.Context, id uint64) (credentialschematypes.CredentialSchema, error)
 }
 
-// EcosystemKeeper defines the expected ecosystem keeper: x/pp reads the
-// Ecosystem row (ec.CorporationId) to authorize CredentialSchema owners.
+// EcosystemKeeper resolves ecosystem.corporation_id to authorize CredentialSchema owners.
 type EcosystemKeeper interface {
-	GetEcosystem(ctx context.Context, id uint64) (ectypes.Ecosystem, error)
-	ResolveDIDOwner(ctx context.Context, did string) (uint64, bool, error)
+	EcosystemCorporationID(ctx context.Context, id uint64) (uint64, error)
 }
 
 // ExchangeRateKeeper exposes x/xr price conversion. [MOD-PP fee model] uses it

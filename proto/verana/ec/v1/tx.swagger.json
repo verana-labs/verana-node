@@ -86,7 +86,7 @@
     },
     "/verana.ec.v1.Msg/UpdateEcosystem": {
       "post": {
-        "summary": "[MOD-ES-MSG-2] Update Ecosystem (rotate did).",
+        "summary": "[MOD-ES-MSG-2] Update Ecosystem: change the identifier entry.",
         "operationId": "Msg_UpdateEcosystem",
         "responses": {
           "200": {
@@ -215,8 +215,10 @@
           "type": "string",
           "description": "signer is a delegate authorized by corporation, or corporation itself\non the group-proposal path."
         },
-        "did": {
-          "type": "string"
+        "vs_id": {
+          "type": "string",
+          "format": "uint64",
+          "description": "vs_id is the VerifiableService entry of the ecosystem's identifier, owned by corporation."
         },
         "language": {
           "type": "string"
@@ -253,8 +255,14 @@
           "type": "string",
           "format": "uint64"
         },
-        "did": {
-          "type": "string"
+        "vs_id": {
+          "type": "string",
+          "format": "uint64",
+          "description": "vs_id is the VerifiableService entry that becomes the ecosystem's identifier."
+        },
+        "transition": {
+          "type": "string",
+          "description": "transition is the window during which the former identifier stays acceptable;\ndefaults to vid_rotation_max_transition, 0 ends it at once."
         }
       },
       "description": "MsgUpdateEcosystem implements MOD-ES-MSG-2. Only `did` is mutable."

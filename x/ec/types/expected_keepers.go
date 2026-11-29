@@ -4,6 +4,8 @@ import (
 	"context"
 	"time"
 
+	"cosmossdk.io/math"
+
 	sdk "github.com/cosmos/cosmos-sdk/types"
 
 	detypes "github.com/verana-labs/verana-node/x/de/types"
@@ -20,12 +22,22 @@ type AccountKeeper interface {
 // (sim-only — keeper code doesn't depend on it).
 type BankKeeper interface {
 	SpendableCoins(context.Context, sdk.AccAddress) sdk.Coins
+	SendCoinsFromAccountToModule(ctx context.Context, senderAddr sdk.AccAddress, recipientModule string, amt sdk.Coins) error
 }
 
 // DelegationKeeper backs AUTHZ-CHECK for delegable Msgs in x/ec.
 // Method signature matches x/de keeper exactly so depinject can auto-wire it.
 type DelegationKeeper interface {
 	CheckDelegateAuthorization(ctx context.Context, corporationID uint64, delegate string, msgType detypes.MsgType, now time.Time) error
+	ConsumeDelegateSpend(ctx context.Context, corporationID uint64, delegate string, msgType detypes.MsgType, now time.Time, amount sdk.Coins) error
+	ResolveDebitAccount(ctx context.Context, corporationID uint64, msgType detypes.MsgType, totals sdk.Coins) (sdk.AccAddress, error)
+}
+
+// VerifiableServiceKeeper provides the ecosystem's identifier entry and the deposit parameters of x/vs.
+type VerifiableServiceKeeper interface {
+	GetVerifiableServiceCorporationID(ctx context.Context, vsID uint64) (uint64, error)
+	EcosystemCreationDeposit(ctx context.Context) (math.Int, error)
+	VidRotationMaxTransition(ctx context.Context) (time.Duration, error)
 }
 
 // CorporationView is the read shape MOD-ES needs about a Corporation subject.
@@ -43,9 +55,6 @@ type CorporationKeeper interface {
 	ResolveCorporationByPolicyAddress(ctx context.Context, policyAddress string) (CorporationView, error)
 	ResolveSigner(ctx context.Context, corporation, signer string) (CorporationView, bool, error)
 	GetByID(ctx context.Context, corporationID uint64) (CorporationView, bool)
-	// ResolveDIDOwner reports the corporation whose own `did` equals `did`,
-	// for the global DID ownership invariant.
-	ResolveDIDOwner(ctx context.Context, did string) (uint64, bool, error)
 }
 
 // GFKeeper is the cross-module surface MOD-ES needs from MOD-GF:
@@ -57,6 +66,6 @@ type CorporationKeeper interface {
 // the gftypes.EcosystemKeeper interface that x/ec provides; it's not on this
 // interface.
 type GFKeeper interface {
-	CreateInitialGFVersionForEcosystem(ctx context.Context, ecosystemID uint64, language, docURL, docDigestSRI string) error
+	CreateInitialGFVersionForEcosystem(ctx context.Context, ecosystemID uint64, language, docURL, docDigestSRI string) (gfvID, gfdID uint64, err error)
 	ListVersionsByEcosystem(ctx context.Context, ecosystemID uint64, activeVersion uint32, activeOnly bool, preferredLang string) ([]gftypes.GovernanceFrameworkVersionWithDocs, error)
 }

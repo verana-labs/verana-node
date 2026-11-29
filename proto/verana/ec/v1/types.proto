@@ -19,40 +19,41 @@ option go_package = "github.com/verana-labs/verana-node/x/ec/types";
 // active_version is uint32 (spec literally says "int"); version numbers are
 // always >= 1 and this matches the MOD-GF version type.
 message Ecosystem {
+  reserved 2, 3, 5;
+  reserved "did", "corporation_id", "modified";
+
   uint64 id = 1;
-  string did = 2;
-  uint64 corporation_id = 3;
+  // vs_id is the VerifiableService entry of the ecosystem's identifier.
+  uint64 vs_id = 10;
   google.protobuf.Timestamp created = 4 [
-    (gogoproto.nullable) = false,
-    (gogoproto.stdtime) = true
-  ];
-  google.protobuf.Timestamp modified = 5 [
     (gogoproto.nullable) = false,
     (gogoproto.stdtime) = true
   ];
   bool archived = 6;
   string language = 7;
   uint32 active_version = 8;
+  // acceptance_deadline ends the grace period of the last activation of the
+  // ecosystem's governance framework.
+  google.protobuf.Timestamp acceptance_deadline = 9 [(gogoproto.stdtime) = true];
 }
 
 // EcosystemWithVersions is the query response shape (MOD-ES-QRY-1 /
 // MOD-ES-QRY-2) including nested governance framework versions and documents
 // pulled from the x/gf module.
 message EcosystemWithVersions {
+  reserved 2, 3, 5;
+  reserved "did", "corporation_id", "modified";
+
   uint64 id = 1;
-  string did = 2;
-  uint64 corporation_id = 3;
+  uint64 vs_id = 10;
   google.protobuf.Timestamp created = 4 [
-    (gogoproto.nullable) = false,
-    (gogoproto.stdtime) = true
-  ];
-  google.protobuf.Timestamp modified = 5 [
     (gogoproto.nullable) = false,
     (gogoproto.stdtime) = true
   ];
   bool archived = 6;
   string language = 7;
   uint32 active_version = 8;
+  google.protobuf.Timestamp acceptance_deadline = 11 [(gogoproto.stdtime) = true];
   repeated verana.gf.v1.GovernanceFrameworkVersionWithDocs versions = 9 [
     (gogoproto.nullable) = false,
     (amino.dont_omitempty) = true

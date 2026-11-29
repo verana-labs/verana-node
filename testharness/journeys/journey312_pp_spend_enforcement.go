@@ -65,6 +65,7 @@ func RunPermissionSpendEnforcementJourney(ctx context.Context, client cosmosclie
 
 	baseMsgTypes := []detypes.MsgType{
 		detypes.MsgType_MSG_TYPE_CREATE_ECOSYSTEM,
+		detypes.MsgType_MSG_TYPE_REGISTER_VERIFIABLE_SERVICE,
 		detypes.MsgType_MSG_TYPE_CREATE_CREDENTIAL_SCHEMA,
 		detypes.MsgType_MSG_TYPE_CREATE_ROOT_ACCREDITATION,
 		detypes.MsgType_MSG_TYPE_START_ONBOARDING,

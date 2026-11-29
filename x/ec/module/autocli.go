@@ -24,18 +24,6 @@ func (am AppModule) AutoCLIOptions() *autocliv1.ModuleOptions {
 						"preferred_language": {Name: "preferred-language", DefaultValue: "", Usage: "Preferred document language"},
 					},
 				},
-				{
-					RpcMethod: "ListEcosystems",
-					Use:       "list-ecosystems",
-					Short:     "List ecosystems with optional filters",
-					FlagOptions: map[string]*autocliv1.FlagOptions{
-						"corporation_id":     {Name: "corporation-id", DefaultValue: "0", Usage: "Filter by controlling corporation id"},
-						"modified_after":     {Name: "modified-after", DefaultValue: "", Usage: "Filter by modified time (RFC3339)"},
-						"active_gf_only":     {Name: "active-gf-only", DefaultValue: "false", Usage: "Include only the active GF version"},
-						"preferred_language": {Name: "preferred-language", DefaultValue: "", Usage: "Preferred document language"},
-						"response_max_size":  {Name: "response-max-size", DefaultValue: "64", Usage: "Max results (1-1024)"},
-					},
-				},
 				{RpcMethod: "Params", Use: "params", Short: "Get the current module parameters"},
 			},
 		},
@@ -45,12 +33,12 @@ func (am AppModule) AutoCLIOptions() *autocliv1.ModuleOptions {
 			RpcCommandOptions: []*autocliv1.RpcCommandOptions{
 				{
 					RpcMethod: "CreateEcosystem",
-					Use:       "create-ecosystem [corporation] [did] [language] [doc-url] [doc-digest-sri]",
+					Use:       "create-ecosystem [corporation] [vs-id] [language] [doc-url] [doc-digest-sri]",
 					Short:     "Create a new ecosystem on behalf of a corporation",
 					Long:      "Create a new Ecosystem. The transaction is signed by `signer` on behalf of `corporation` (the policy_address of the controlling Corporation). The doc_url and doc_digest_sri seed v1 of the Ecosystem's Governance Framework.",
 					PositionalArgs: []*autocliv1.PositionalArgDescriptor{
 						{ProtoField: "corporation"},
-						{ProtoField: "did"},
+						{ProtoField: "vs_id"},
 						{ProtoField: "language"},
 						{ProtoField: "doc_url"},
 						{ProtoField: "doc_digest_sri"},
@@ -58,12 +46,13 @@ func (am AppModule) AutoCLIOptions() *autocliv1.ModuleOptions {
 				},
 				{
 					RpcMethod: "UpdateEcosystem",
-					Use:       "update-ecosystem [corporation] [id] [did]",
-					Short:     "Rotate an ecosystem's DID",
+					Use:       "update-ecosystem [corporation] [id] [vs-id]",
+					Short:     "Move an ecosystem to another identifier entry of its corporation",
+					Long:      "[MOD-ES-MSG-2] --transition defaults to vid_rotation_max_transition; 0s ends the former identifier at once.",
 					PositionalArgs: []*autocliv1.PositionalArgDescriptor{
 						{ProtoField: "corporation"},
 						{ProtoField: "id"},
-						{ProtoField: "did"},
+						{ProtoField: "vs_id"},
 					},
 				},
 				{

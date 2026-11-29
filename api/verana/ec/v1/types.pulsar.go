@@ -18,28 +18,26 @@ import (
 )
 
 var (
-	md_Ecosystem                protoreflect.MessageDescriptor
-	fd_Ecosystem_id             protoreflect.FieldDescriptor
-	fd_Ecosystem_did            protoreflect.FieldDescriptor
-	fd_Ecosystem_corporation_id protoreflect.FieldDescriptor
-	fd_Ecosystem_created        protoreflect.FieldDescriptor
-	fd_Ecosystem_modified       protoreflect.FieldDescriptor
-	fd_Ecosystem_archived       protoreflect.FieldDescriptor
-	fd_Ecosystem_language       protoreflect.FieldDescriptor
-	fd_Ecosystem_active_version protoreflect.FieldDescriptor
+	md_Ecosystem                     protoreflect.MessageDescriptor
+	fd_Ecosystem_id                  protoreflect.FieldDescriptor
+	fd_Ecosystem_vs_id               protoreflect.FieldDescriptor
+	fd_Ecosystem_created             protoreflect.FieldDescriptor
+	fd_Ecosystem_archived            protoreflect.FieldDescriptor
+	fd_Ecosystem_language            protoreflect.FieldDescriptor
+	fd_Ecosystem_active_version      protoreflect.FieldDescriptor
+	fd_Ecosystem_acceptance_deadline protoreflect.FieldDescriptor
 )
 
 func init() {
 	file_verana_ec_v1_types_proto_init()
 	md_Ecosystem = File_verana_ec_v1_types_proto.Messages().ByName("Ecosystem")
 	fd_Ecosystem_id = md_Ecosystem.Fields().ByName("id")
-	fd_Ecosystem_did = md_Ecosystem.Fields().ByName("did")
-	fd_Ecosystem_corporation_id = md_Ecosystem.Fields().ByName("corporation_id")
+	fd_Ecosystem_vs_id = md_Ecosystem.Fields().ByName("vs_id")
 	fd_Ecosystem_created = md_Ecosystem.Fields().ByName("created")
-	fd_Ecosystem_modified = md_Ecosystem.Fields().ByName("modified")
 	fd_Ecosystem_archived = md_Ecosystem.Fields().ByName("archived")
 	fd_Ecosystem_language = md_Ecosystem.Fields().ByName("language")
 	fd_Ecosystem_active_version = md_Ecosystem.Fields().ByName("active_version")
+	fd_Ecosystem_acceptance_deadline = md_Ecosystem.Fields().ByName("acceptance_deadline")
 }
 
 var _ protoreflect.Message = (*fastReflection_Ecosystem)(nil)
@@ -113,27 +111,15 @@ func (x *fastReflection_Ecosystem) Range(f func(protoreflect.FieldDescriptor, pr
 			return
 		}
 	}
-	if x.Did != "" {
-		value := protoreflect.ValueOfString(x.Did)
-		if !f(fd_Ecosystem_did, value) {
-			return
-		}
-	}
-	if x.CorporationId != uint64(0) {
-		value := protoreflect.ValueOfUint64(x.CorporationId)
-		if !f(fd_Ecosystem_corporation_id, value) {
+	if x.VsId != uint64(0) {
+		value := protoreflect.ValueOfUint64(x.VsId)
+		if !f(fd_Ecosystem_vs_id, value) {
 			return
 		}
 	}
 	if x.Created != nil {
 		value := protoreflect.ValueOfMessage(x.Created.ProtoReflect())
 		if !f(fd_Ecosystem_created, value) {
-			return
-		}
-	}
-	if x.Modified != nil {
-		value := protoreflect.ValueOfMessage(x.Modified.ProtoReflect())
-		if !f(fd_Ecosystem_modified, value) {
 			return
 		}
 	}
@@ -155,6 +141,12 @@ func (x *fastReflection_Ecosystem) Range(f func(protoreflect.FieldDescriptor, pr
 			return
 		}
 	}
+	if x.AcceptanceDeadline != nil {
+		value := protoreflect.ValueOfMessage(x.AcceptanceDeadline.ProtoReflect())
+		if !f(fd_Ecosystem_acceptance_deadline, value) {
+			return
+		}
+	}
 }
 
 // Has reports whether a field is populated.
@@ -172,20 +164,18 @@ func (x *fastReflection_Ecosystem) Has(fd protoreflect.FieldDescriptor) bool {
 	switch fd.FullName() {
 	case "verana.ec.v1.Ecosystem.id":
 		return x.Id != uint64(0)
-	case "verana.ec.v1.Ecosystem.did":
-		return x.Did != ""
-	case "verana.ec.v1.Ecosystem.corporation_id":
-		return x.CorporationId != uint64(0)
+	case "verana.ec.v1.Ecosystem.vs_id":
+		return x.VsId != uint64(0)
 	case "verana.ec.v1.Ecosystem.created":
 		return x.Created != nil
-	case "verana.ec.v1.Ecosystem.modified":
-		return x.Modified != nil
 	case "verana.ec.v1.Ecosystem.archived":
 		return x.Archived != false
 	case "verana.ec.v1.Ecosystem.language":
 		return x.Language != ""
 	case "verana.ec.v1.Ecosystem.active_version":
 		return x.ActiveVersion != uint32(0)
+	case "verana.ec.v1.Ecosystem.acceptance_deadline":
+		return x.AcceptanceDeadline != nil
 	default:
 		if fd.IsExtension() {
 			panic(fmt.Errorf("proto3 declared messages do not support extensions: verana.ec.v1.Ecosystem"))
@@ -204,20 +194,18 @@ func (x *fastReflection_Ecosystem) Clear(fd protoreflect.FieldDescriptor) {
 	switch fd.FullName() {
 	case "verana.ec.v1.Ecosystem.id":
 		x.Id = uint64(0)
-	case "verana.ec.v1.Ecosystem.did":
-		x.Did = ""
-	case "verana.ec.v1.Ecosystem.corporation_id":
-		x.CorporationId = uint64(0)
+	case "verana.ec.v1.Ecosystem.vs_id":
+		x.VsId = uint64(0)
 	case "verana.ec.v1.Ecosystem.created":
 		x.Created = nil
-	case "verana.ec.v1.Ecosystem.modified":
-		x.Modified = nil
 	case "verana.ec.v1.Ecosystem.archived":
 		x.Archived = false
 	case "verana.ec.v1.Ecosystem.language":
 		x.Language = ""
 	case "verana.ec.v1.Ecosystem.active_version":
 		x.ActiveVersion = uint32(0)
+	case "verana.ec.v1.Ecosystem.acceptance_deadline":
+		x.AcceptanceDeadline = nil
 	default:
 		if fd.IsExtension() {
 			panic(fmt.Errorf("proto3 declared messages do not support extensions: verana.ec.v1.Ecosystem"))
@@ -237,17 +225,11 @@ func (x *fastReflection_Ecosystem) Get(descriptor protoreflect.FieldDescriptor) 
 	case "verana.ec.v1.Ecosystem.id":
 		value := x.Id
 		return protoreflect.ValueOfUint64(value)
-	case "verana.ec.v1.Ecosystem.did":
-		value := x.Did
-		return protoreflect.ValueOfString(value)
-	case "verana.ec.v1.Ecosystem.corporation_id":
-		value := x.CorporationId
+	case "verana.ec.v1.Ecosystem.vs_id":
+		value := x.VsId
 		return protoreflect.ValueOfUint64(value)
 	case "verana.ec.v1.Ecosystem.created":
 		value := x.Created
-		return protoreflect.ValueOfMessage(value.ProtoReflect())
-	case "verana.ec.v1.Ecosystem.modified":
-		value := x.Modified
 		return protoreflect.ValueOfMessage(value.ProtoReflect())
 	case "verana.ec.v1.Ecosystem.archived":
 		value := x.Archived
@@ -258,6 +240,9 @@ func (x *fastReflection_Ecosystem) Get(descriptor protoreflect.FieldDescriptor) 
 	case "verana.ec.v1.Ecosystem.active_version":
 		value := x.ActiveVersion
 		return protoreflect.ValueOfUint32(value)
+	case "verana.ec.v1.Ecosystem.acceptance_deadline":
+		value := x.AcceptanceDeadline
+		return protoreflect.ValueOfMessage(value.ProtoReflect())
 	default:
 		if descriptor.IsExtension() {
 			panic(fmt.Errorf("proto3 declared messages do not support extensions: verana.ec.v1.Ecosystem"))
@@ -280,20 +265,18 @@ func (x *fastReflection_Ecosystem) Set(fd protoreflect.FieldDescriptor, value pr
 	switch fd.FullName() {
 	case "verana.ec.v1.Ecosystem.id":
 		x.Id = value.Uint()
-	case "verana.ec.v1.Ecosystem.did":
-		x.Did = value.Interface().(string)
-	case "verana.ec.v1.Ecosystem.corporation_id":
-		x.CorporationId = value.Uint()
+	case "verana.ec.v1.Ecosystem.vs_id":
+		x.VsId = value.Uint()
 	case "verana.ec.v1.Ecosystem.created":
 		x.Created = value.Message().Interface().(*timestamppb.Timestamp)
-	case "verana.ec.v1.Ecosystem.modified":
-		x.Modified = value.Message().Interface().(*timestamppb.Timestamp)
 	case "verana.ec.v1.Ecosystem.archived":
 		x.Archived = value.Bool()
 	case "verana.ec.v1.Ecosystem.language":
 		x.Language = value.Interface().(string)
 	case "verana.ec.v1.Ecosystem.active_version":
 		x.ActiveVersion = uint32(value.Uint())
+	case "verana.ec.v1.Ecosystem.acceptance_deadline":
+		x.AcceptanceDeadline = value.Message().Interface().(*timestamppb.Timestamp)
 	default:
 		if fd.IsExtension() {
 			panic(fmt.Errorf("proto3 declared messages do not support extensions: verana.ec.v1.Ecosystem"))
@@ -319,17 +302,15 @@ func (x *fastReflection_Ecosystem) Mutable(fd protoreflect.FieldDescriptor) prot
 			x.Created = new(timestamppb.Timestamp)
 		}
 		return protoreflect.ValueOfMessage(x.Created.ProtoReflect())
-	case "verana.ec.v1.Ecosystem.modified":
-		if x.Modified == nil {
-			x.Modified = new(timestamppb.Timestamp)
+	case "verana.ec.v1.Ecosystem.acceptance_deadline":
+		if x.AcceptanceDeadline == nil {
+			x.AcceptanceDeadline = new(timestamppb.Timestamp)
 		}
-		return protoreflect.ValueOfMessage(x.Modified.ProtoReflect())
+		return protoreflect.ValueOfMessage(x.AcceptanceDeadline.ProtoReflect())
 	case "verana.ec.v1.Ecosystem.id":
 		panic(fmt.Errorf("field id of message verana.ec.v1.Ecosystem is not mutable"))
-	case "verana.ec.v1.Ecosystem.did":
-		panic(fmt.Errorf("field did of message verana.ec.v1.Ecosystem is not mutable"))
-	case "verana.ec.v1.Ecosystem.corporation_id":
-		panic(fmt.Errorf("field corporation_id of message verana.ec.v1.Ecosystem is not mutable"))
+	case "verana.ec.v1.Ecosystem.vs_id":
+		panic(fmt.Errorf("field vs_id of message verana.ec.v1.Ecosystem is not mutable"))
 	case "verana.ec.v1.Ecosystem.archived":
 		panic(fmt.Errorf("field archived of message verana.ec.v1.Ecosystem is not mutable"))
 	case "verana.ec.v1.Ecosystem.language":
@@ -351,14 +332,9 @@ func (x *fastReflection_Ecosystem) NewField(fd protoreflect.FieldDescriptor) pro
 	switch fd.FullName() {
 	case "verana.ec.v1.Ecosystem.id":
 		return protoreflect.ValueOfUint64(uint64(0))
-	case "verana.ec.v1.Ecosystem.did":
-		return protoreflect.ValueOfString("")
-	case "verana.ec.v1.Ecosystem.corporation_id":
+	case "verana.ec.v1.Ecosystem.vs_id":
 		return protoreflect.ValueOfUint64(uint64(0))
 	case "verana.ec.v1.Ecosystem.created":
-		m := new(timestamppb.Timestamp)
-		return protoreflect.ValueOfMessage(m.ProtoReflect())
-	case "verana.ec.v1.Ecosystem.modified":
 		m := new(timestamppb.Timestamp)
 		return protoreflect.ValueOfMessage(m.ProtoReflect())
 	case "verana.ec.v1.Ecosystem.archived":
@@ -367,6 +343,9 @@ func (x *fastReflection_Ecosystem) NewField(fd protoreflect.FieldDescriptor) pro
 		return protoreflect.ValueOfString("")
 	case "verana.ec.v1.Ecosystem.active_version":
 		return protoreflect.ValueOfUint32(uint32(0))
+	case "verana.ec.v1.Ecosystem.acceptance_deadline":
+		m := new(timestamppb.Timestamp)
+		return protoreflect.ValueOfMessage(m.ProtoReflect())
 	default:
 		if fd.IsExtension() {
 			panic(fmt.Errorf("proto3 declared messages do not support extensions: verana.ec.v1.Ecosystem"))
@@ -439,19 +418,11 @@ func (x *fastReflection_Ecosystem) ProtoMethods() *protoiface.Methods {
 		if x.Id != 0 {
 			n += 1 + runtime.Sov(uint64(x.Id))
 		}
-		l = len(x.Did)
-		if l > 0 {
-			n += 1 + l + runtime.Sov(uint64(l))
-		}
-		if x.CorporationId != 0 {
-			n += 1 + runtime.Sov(uint64(x.CorporationId))
+		if x.VsId != 0 {
+			n += 1 + runtime.Sov(uint64(x.VsId))
 		}
 		if x.Created != nil {
 			l = options.Size(x.Created)
-			n += 1 + l + runtime.Sov(uint64(l))
-		}
-		if x.Modified != nil {
-			l = options.Size(x.Modified)
 			n += 1 + l + runtime.Sov(uint64(l))
 		}
 		if x.Archived {
@@ -463,6 +434,10 @@ func (x *fastReflection_Ecosystem) ProtoMethods() *protoiface.Methods {
 		}
 		if x.ActiveVersion != 0 {
 			n += 1 + runtime.Sov(uint64(x.ActiveVersion))
+		}
+		if x.AcceptanceDeadline != nil {
+			l = options.Size(x.AcceptanceDeadline)
+			n += 1 + l + runtime.Sov(uint64(l))
 		}
 		if x.unknownFields != nil {
 			n += len(x.unknownFields)
@@ -493,6 +468,25 @@ func (x *fastReflection_Ecosystem) ProtoMethods() *protoiface.Methods {
 			i -= len(x.unknownFields)
 			copy(dAtA[i:], x.unknownFields)
 		}
+		if x.VsId != 0 {
+			i = runtime.EncodeVarint(dAtA, i, uint64(x.VsId))
+			i--
+			dAtA[i] = 0x50
+		}
+		if x.AcceptanceDeadline != nil {
+			encoded, err := options.Marshal(x.AcceptanceDeadline)
+			if err != nil {
+				return protoiface.MarshalOutput{
+					NoUnkeyedLiterals: input.NoUnkeyedLiterals,
+					Buf:               input.Buf,
+				}, err
+			}
+			i -= len(encoded)
+			copy(dAtA[i:], encoded)
+			i = runtime.EncodeVarint(dAtA, i, uint64(len(encoded)))
+			i--
+			dAtA[i] = 0x4a
+		}
 		if x.ActiveVersion != 0 {
 			i = runtime.EncodeVarint(dAtA, i, uint64(x.ActiveVersion))
 			i--
@@ -515,20 +509,6 @@ func (x *fastReflection_Ecosystem) ProtoMethods() *protoiface.Methods {
 			i--
 			dAtA[i] = 0x30
 		}
-		if x.Modified != nil {
-			encoded, err := options.Marshal(x.Modified)
-			if err != nil {
-				return protoiface.MarshalOutput{
-					NoUnkeyedLiterals: input.NoUnkeyedLiterals,
-					Buf:               input.Buf,
-				}, err
-			}
-			i -= len(encoded)
-			copy(dAtA[i:], encoded)
-			i = runtime.EncodeVarint(dAtA, i, uint64(len(encoded)))
-			i--
-			dAtA[i] = 0x2a
-		}
 		if x.Created != nil {
 			encoded, err := options.Marshal(x.Created)
 			if err != nil {
@@ -542,18 +522,6 @@ func (x *fastReflection_Ecosystem) ProtoMethods() *protoiface.Methods {
 			i = runtime.EncodeVarint(dAtA, i, uint64(len(encoded)))
 			i--
 			dAtA[i] = 0x22
-		}
-		if x.CorporationId != 0 {
-			i = runtime.EncodeVarint(dAtA, i, uint64(x.CorporationId))
-			i--
-			dAtA[i] = 0x18
-		}
-		if len(x.Did) > 0 {
-			i -= len(x.Did)
-			copy(dAtA[i:], x.Did)
-			i = runtime.EncodeVarint(dAtA, i, uint64(len(x.Did)))
-			i--
-			dAtA[i] = 0x12
 		}
 		if x.Id != 0 {
 			i = runtime.EncodeVarint(dAtA, i, uint64(x.Id))
@@ -628,43 +596,11 @@ func (x *fastReflection_Ecosystem) ProtoMethods() *protoiface.Methods {
 						break
 					}
 				}
-			case 2:
-				if wireType != 2 {
-					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, fmt.Errorf("proto: wrong wireType = %d for field Did", wireType)
-				}
-				var stringLen uint64
-				for shift := uint(0); ; shift += 7 {
-					if shift >= 64 {
-						return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, runtime.ErrIntOverflow
-					}
-					if iNdEx >= l {
-						return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, io.ErrUnexpectedEOF
-					}
-					b := dAtA[iNdEx]
-					iNdEx++
-					stringLen |= uint64(b&0x7F) << shift
-					if b < 0x80 {
-						break
-					}
-				}
-				intStringLen := int(stringLen)
-				if intStringLen < 0 {
-					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, runtime.ErrInvalidLength
-				}
-				postIndex := iNdEx + intStringLen
-				if postIndex < 0 {
-					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, runtime.ErrInvalidLength
-				}
-				if postIndex > l {
-					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, io.ErrUnexpectedEOF
-				}
-				x.Did = string(dAtA[iNdEx:postIndex])
-				iNdEx = postIndex
-			case 3:
+			case 10:
 				if wireType != 0 {
-					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, fmt.Errorf("proto: wrong wireType = %d for field CorporationId", wireType)
+					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, fmt.Errorf("proto: wrong wireType = %d for field VsId", wireType)
 				}
-				x.CorporationId = 0
+				x.VsId = 0
 				for shift := uint(0); ; shift += 7 {
 					if shift >= 64 {
 						return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, runtime.ErrIntOverflow
@@ -674,7 +610,7 @@ func (x *fastReflection_Ecosystem) ProtoMethods() *protoiface.Methods {
 					}
 					b := dAtA[iNdEx]
 					iNdEx++
-					x.CorporationId |= uint64(b&0x7F) << shift
+					x.VsId |= uint64(b&0x7F) << shift
 					if b < 0x80 {
 						break
 					}
@@ -712,42 +648,6 @@ func (x *fastReflection_Ecosystem) ProtoMethods() *protoiface.Methods {
 					x.Created = &timestamppb.Timestamp{}
 				}
 				if err := options.Unmarshal(dAtA[iNdEx:postIndex], x.Created); err != nil {
-					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, err
-				}
-				iNdEx = postIndex
-			case 5:
-				if wireType != 2 {
-					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, fmt.Errorf("proto: wrong wireType = %d for field Modified", wireType)
-				}
-				var msglen int
-				for shift := uint(0); ; shift += 7 {
-					if shift >= 64 {
-						return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, runtime.ErrIntOverflow
-					}
-					if iNdEx >= l {
-						return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, io.ErrUnexpectedEOF
-					}
-					b := dAtA[iNdEx]
-					iNdEx++
-					msglen |= int(b&0x7F) << shift
-					if b < 0x80 {
-						break
-					}
-				}
-				if msglen < 0 {
-					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, runtime.ErrInvalidLength
-				}
-				postIndex := iNdEx + msglen
-				if postIndex < 0 {
-					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, runtime.ErrInvalidLength
-				}
-				if postIndex > l {
-					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, io.ErrUnexpectedEOF
-				}
-				if x.Modified == nil {
-					x.Modified = &timestamppb.Timestamp{}
-				}
-				if err := options.Unmarshal(dAtA[iNdEx:postIndex], x.Modified); err != nil {
 					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, err
 				}
 				iNdEx = postIndex
@@ -822,6 +722,42 @@ func (x *fastReflection_Ecosystem) ProtoMethods() *protoiface.Methods {
 						break
 					}
 				}
+			case 9:
+				if wireType != 2 {
+					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, fmt.Errorf("proto: wrong wireType = %d for field AcceptanceDeadline", wireType)
+				}
+				var msglen int
+				for shift := uint(0); ; shift += 7 {
+					if shift >= 64 {
+						return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, runtime.ErrIntOverflow
+					}
+					if iNdEx >= l {
+						return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, io.ErrUnexpectedEOF
+					}
+					b := dAtA[iNdEx]
+					iNdEx++
+					msglen |= int(b&0x7F) << shift
+					if b < 0x80 {
+						break
+					}
+				}
+				if msglen < 0 {
+					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, runtime.ErrInvalidLength
+				}
+				postIndex := iNdEx + msglen
+				if postIndex < 0 {
+					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, runtime.ErrInvalidLength
+				}
+				if postIndex > l {
+					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, io.ErrUnexpectedEOF
+				}
+				if x.AcceptanceDeadline == nil {
+					x.AcceptanceDeadline = &timestamppb.Timestamp{}
+				}
+				if err := options.Unmarshal(dAtA[iNdEx:postIndex], x.AcceptanceDeadline); err != nil {
+					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, err
+				}
+				iNdEx = postIndex
 			default:
 				iNdEx = preIndex
 				skippy, err := runtime.Skip(dAtA[iNdEx:])
@@ -909,29 +845,27 @@ func (x *_EcosystemWithVersions_9_list) IsValid() bool {
 }
 
 var (
-	md_EcosystemWithVersions                protoreflect.MessageDescriptor
-	fd_EcosystemWithVersions_id             protoreflect.FieldDescriptor
-	fd_EcosystemWithVersions_did            protoreflect.FieldDescriptor
-	fd_EcosystemWithVersions_corporation_id protoreflect.FieldDescriptor
-	fd_EcosystemWithVersions_created        protoreflect.FieldDescriptor
-	fd_EcosystemWithVersions_modified       protoreflect.FieldDescriptor
-	fd_EcosystemWithVersions_archived       protoreflect.FieldDescriptor
-	fd_EcosystemWithVersions_language       protoreflect.FieldDescriptor
-	fd_EcosystemWithVersions_active_version protoreflect.FieldDescriptor
-	fd_EcosystemWithVersions_versions       protoreflect.FieldDescriptor
+	md_EcosystemWithVersions                     protoreflect.MessageDescriptor
+	fd_EcosystemWithVersions_id                  protoreflect.FieldDescriptor
+	fd_EcosystemWithVersions_vs_id               protoreflect.FieldDescriptor
+	fd_EcosystemWithVersions_created             protoreflect.FieldDescriptor
+	fd_EcosystemWithVersions_archived            protoreflect.FieldDescriptor
+	fd_EcosystemWithVersions_language            protoreflect.FieldDescriptor
+	fd_EcosystemWithVersions_active_version      protoreflect.FieldDescriptor
+	fd_EcosystemWithVersions_acceptance_deadline protoreflect.FieldDescriptor
+	fd_EcosystemWithVersions_versions            protoreflect.FieldDescriptor
 )
 
 func init() {
 	file_verana_ec_v1_types_proto_init()
 	md_EcosystemWithVersions = File_verana_ec_v1_types_proto.Messages().ByName("EcosystemWithVersions")
 	fd_EcosystemWithVersions_id = md_EcosystemWithVersions.Fields().ByName("id")
-	fd_EcosystemWithVersions_did = md_EcosystemWithVersions.Fields().ByName("did")
-	fd_EcosystemWithVersions_corporation_id = md_EcosystemWithVersions.Fields().ByName("corporation_id")
+	fd_EcosystemWithVersions_vs_id = md_EcosystemWithVersions.Fields().ByName("vs_id")
 	fd_EcosystemWithVersions_created = md_EcosystemWithVersions.Fields().ByName("created")
-	fd_EcosystemWithVersions_modified = md_EcosystemWithVersions.Fields().ByName("modified")
 	fd_EcosystemWithVersions_archived = md_EcosystemWithVersions.Fields().ByName("archived")
 	fd_EcosystemWithVersions_language = md_EcosystemWithVersions.Fields().ByName("language")
 	fd_EcosystemWithVersions_active_version = md_EcosystemWithVersions.Fields().ByName("active_version")
+	fd_EcosystemWithVersions_acceptance_deadline = md_EcosystemWithVersions.Fields().ByName("acceptance_deadline")
 	fd_EcosystemWithVersions_versions = md_EcosystemWithVersions.Fields().ByName("versions")
 }
 
@@ -1006,27 +940,15 @@ func (x *fastReflection_EcosystemWithVersions) Range(f func(protoreflect.FieldDe
 			return
 		}
 	}
-	if x.Did != "" {
-		value := protoreflect.ValueOfString(x.Did)
-		if !f(fd_EcosystemWithVersions_did, value) {
-			return
-		}
-	}
-	if x.CorporationId != uint64(0) {
-		value := protoreflect.ValueOfUint64(x.CorporationId)
-		if !f(fd_EcosystemWithVersions_corporation_id, value) {
+	if x.VsId != uint64(0) {
+		value := protoreflect.ValueOfUint64(x.VsId)
+		if !f(fd_EcosystemWithVersions_vs_id, value) {
 			return
 		}
 	}
 	if x.Created != nil {
 		value := protoreflect.ValueOfMessage(x.Created.ProtoReflect())
 		if !f(fd_EcosystemWithVersions_created, value) {
-			return
-		}
-	}
-	if x.Modified != nil {
-		value := protoreflect.ValueOfMessage(x.Modified.ProtoReflect())
-		if !f(fd_EcosystemWithVersions_modified, value) {
 			return
 		}
 	}
@@ -1045,6 +967,12 @@ func (x *fastReflection_EcosystemWithVersions) Range(f func(protoreflect.FieldDe
 	if x.ActiveVersion != uint32(0) {
 		value := protoreflect.ValueOfUint32(x.ActiveVersion)
 		if !f(fd_EcosystemWithVersions_active_version, value) {
+			return
+		}
+	}
+	if x.AcceptanceDeadline != nil {
+		value := protoreflect.ValueOfMessage(x.AcceptanceDeadline.ProtoReflect())
+		if !f(fd_EcosystemWithVersions_acceptance_deadline, value) {
 			return
 		}
 	}
@@ -1071,20 +999,18 @@ func (x *fastReflection_EcosystemWithVersions) Has(fd protoreflect.FieldDescript
 	switch fd.FullName() {
 	case "verana.ec.v1.EcosystemWithVersions.id":
 		return x.Id != uint64(0)
-	case "verana.ec.v1.EcosystemWithVersions.did":
-		return x.Did != ""
-	case "verana.ec.v1.EcosystemWithVersions.corporation_id":
-		return x.CorporationId != uint64(0)
+	case "verana.ec.v1.EcosystemWithVersions.vs_id":
+		return x.VsId != uint64(0)
 	case "verana.ec.v1.EcosystemWithVersions.created":
 		return x.Created != nil
-	case "verana.ec.v1.EcosystemWithVersions.modified":
-		return x.Modified != nil
 	case "verana.ec.v1.EcosystemWithVersions.archived":
 		return x.Archived != false
 	case "verana.ec.v1.EcosystemWithVersions.language":
 		return x.Language != ""
 	case "verana.ec.v1.EcosystemWithVersions.active_version":
 		return x.ActiveVersion != uint32(0)
+	case "verana.ec.v1.EcosystemWithVersions.acceptance_deadline":
+		return x.AcceptanceDeadline != nil
 	case "verana.ec.v1.EcosystemWithVersions.versions":
 		return len(x.Versions) != 0
 	default:
@@ -1105,20 +1031,18 @@ func (x *fastReflection_EcosystemWithVersions) Clear(fd protoreflect.FieldDescri
 	switch fd.FullName() {
 	case "verana.ec.v1.EcosystemWithVersions.id":
 		x.Id = uint64(0)
-	case "verana.ec.v1.EcosystemWithVersions.did":
-		x.Did = ""
-	case "verana.ec.v1.EcosystemWithVersions.corporation_id":
-		x.CorporationId = uint64(0)
+	case "verana.ec.v1.EcosystemWithVersions.vs_id":
+		x.VsId = uint64(0)
 	case "verana.ec.v1.EcosystemWithVersions.created":
 		x.Created = nil
-	case "verana.ec.v1.EcosystemWithVersions.modified":
-		x.Modified = nil
 	case "verana.ec.v1.EcosystemWithVersions.archived":
 		x.Archived = false
 	case "verana.ec.v1.EcosystemWithVersions.language":
 		x.Language = ""
 	case "verana.ec.v1.EcosystemWithVersions.active_version":
 		x.ActiveVersion = uint32(0)
+	case "verana.ec.v1.EcosystemWithVersions.acceptance_deadline":
+		x.AcceptanceDeadline = nil
 	case "verana.ec.v1.EcosystemWithVersions.versions":
 		x.Versions = nil
 	default:
@@ -1140,17 +1064,11 @@ func (x *fastReflection_EcosystemWithVersions) Get(descriptor protoreflect.Field
 	case "verana.ec.v1.EcosystemWithVersions.id":
 		value := x.Id
 		return protoreflect.ValueOfUint64(value)
-	case "verana.ec.v1.EcosystemWithVersions.did":
-		value := x.Did
-		return protoreflect.ValueOfString(value)
-	case "verana.ec.v1.EcosystemWithVersions.corporation_id":
-		value := x.CorporationId
+	case "verana.ec.v1.EcosystemWithVersions.vs_id":
+		value := x.VsId
 		return protoreflect.ValueOfUint64(value)
 	case "verana.ec.v1.EcosystemWithVersions.created":
 		value := x.Created
-		return protoreflect.ValueOfMessage(value.ProtoReflect())
-	case "verana.ec.v1.EcosystemWithVersions.modified":
-		value := x.Modified
 		return protoreflect.ValueOfMessage(value.ProtoReflect())
 	case "verana.ec.v1.EcosystemWithVersions.archived":
 		value := x.Archived
@@ -1161,6 +1079,9 @@ func (x *fastReflection_EcosystemWithVersions) Get(descriptor protoreflect.Field
 	case "verana.ec.v1.EcosystemWithVersions.active_version":
 		value := x.ActiveVersion
 		return protoreflect.ValueOfUint32(value)
+	case "verana.ec.v1.EcosystemWithVersions.acceptance_deadline":
+		value := x.AcceptanceDeadline
+		return protoreflect.ValueOfMessage(value.ProtoReflect())
 	case "verana.ec.v1.EcosystemWithVersions.versions":
 		if len(x.Versions) == 0 {
 			return protoreflect.ValueOfList(&_EcosystemWithVersions_9_list{})
@@ -1189,20 +1110,18 @@ func (x *fastReflection_EcosystemWithVersions) Set(fd protoreflect.FieldDescript
 	switch fd.FullName() {
 	case "verana.ec.v1.EcosystemWithVersions.id":
 		x.Id = value.Uint()
-	case "verana.ec.v1.EcosystemWithVersions.did":
-		x.Did = value.Interface().(string)
-	case "verana.ec.v1.EcosystemWithVersions.corporation_id":
-		x.CorporationId = value.Uint()
+	case "verana.ec.v1.EcosystemWithVersions.vs_id":
+		x.VsId = value.Uint()
 	case "verana.ec.v1.EcosystemWithVersions.created":
 		x.Created = value.Message().Interface().(*timestamppb.Timestamp)
-	case "verana.ec.v1.EcosystemWithVersions.modified":
-		x.Modified = value.Message().Interface().(*timestamppb.Timestamp)
 	case "verana.ec.v1.EcosystemWithVersions.archived":
 		x.Archived = value.Bool()
 	case "verana.ec.v1.EcosystemWithVersions.language":
 		x.Language = value.Interface().(string)
 	case "verana.ec.v1.EcosystemWithVersions.active_version":
 		x.ActiveVersion = uint32(value.Uint())
+	case "verana.ec.v1.EcosystemWithVersions.acceptance_deadline":
+		x.AcceptanceDeadline = value.Message().Interface().(*timestamppb.Timestamp)
 	case "verana.ec.v1.EcosystemWithVersions.versions":
 		lv := value.List()
 		clv := lv.(*_EcosystemWithVersions_9_list)
@@ -1232,11 +1151,11 @@ func (x *fastReflection_EcosystemWithVersions) Mutable(fd protoreflect.FieldDesc
 			x.Created = new(timestamppb.Timestamp)
 		}
 		return protoreflect.ValueOfMessage(x.Created.ProtoReflect())
-	case "verana.ec.v1.EcosystemWithVersions.modified":
-		if x.Modified == nil {
-			x.Modified = new(timestamppb.Timestamp)
+	case "verana.ec.v1.EcosystemWithVersions.acceptance_deadline":
+		if x.AcceptanceDeadline == nil {
+			x.AcceptanceDeadline = new(timestamppb.Timestamp)
 		}
-		return protoreflect.ValueOfMessage(x.Modified.ProtoReflect())
+		return protoreflect.ValueOfMessage(x.AcceptanceDeadline.ProtoReflect())
 	case "verana.ec.v1.EcosystemWithVersions.versions":
 		if x.Versions == nil {
 			x.Versions = []*v1.GovernanceFrameworkVersionWithDocs{}
@@ -1245,10 +1164,8 @@ func (x *fastReflection_EcosystemWithVersions) Mutable(fd protoreflect.FieldDesc
 		return protoreflect.ValueOfList(value)
 	case "verana.ec.v1.EcosystemWithVersions.id":
 		panic(fmt.Errorf("field id of message verana.ec.v1.EcosystemWithVersions is not mutable"))
-	case "verana.ec.v1.EcosystemWithVersions.did":
-		panic(fmt.Errorf("field did of message verana.ec.v1.EcosystemWithVersions is not mutable"))
-	case "verana.ec.v1.EcosystemWithVersions.corporation_id":
-		panic(fmt.Errorf("field corporation_id of message verana.ec.v1.EcosystemWithVersions is not mutable"))
+	case "verana.ec.v1.EcosystemWithVersions.vs_id":
+		panic(fmt.Errorf("field vs_id of message verana.ec.v1.EcosystemWithVersions is not mutable"))
 	case "verana.ec.v1.EcosystemWithVersions.archived":
 		panic(fmt.Errorf("field archived of message verana.ec.v1.EcosystemWithVersions is not mutable"))
 	case "verana.ec.v1.EcosystemWithVersions.language":
@@ -1270,14 +1187,9 @@ func (x *fastReflection_EcosystemWithVersions) NewField(fd protoreflect.FieldDes
 	switch fd.FullName() {
 	case "verana.ec.v1.EcosystemWithVersions.id":
 		return protoreflect.ValueOfUint64(uint64(0))
-	case "verana.ec.v1.EcosystemWithVersions.did":
-		return protoreflect.ValueOfString("")
-	case "verana.ec.v1.EcosystemWithVersions.corporation_id":
+	case "verana.ec.v1.EcosystemWithVersions.vs_id":
 		return protoreflect.ValueOfUint64(uint64(0))
 	case "verana.ec.v1.EcosystemWithVersions.created":
-		m := new(timestamppb.Timestamp)
-		return protoreflect.ValueOfMessage(m.ProtoReflect())
-	case "verana.ec.v1.EcosystemWithVersions.modified":
 		m := new(timestamppb.Timestamp)
 		return protoreflect.ValueOfMessage(m.ProtoReflect())
 	case "verana.ec.v1.EcosystemWithVersions.archived":
@@ -1286,6 +1198,9 @@ func (x *fastReflection_EcosystemWithVersions) NewField(fd protoreflect.FieldDes
 		return protoreflect.ValueOfString("")
 	case "verana.ec.v1.EcosystemWithVersions.active_version":
 		return protoreflect.ValueOfUint32(uint32(0))
+	case "verana.ec.v1.EcosystemWithVersions.acceptance_deadline":
+		m := new(timestamppb.Timestamp)
+		return protoreflect.ValueOfMessage(m.ProtoReflect())
 	case "verana.ec.v1.EcosystemWithVersions.versions":
 		list := []*v1.GovernanceFrameworkVersionWithDocs{}
 		return protoreflect.ValueOfList(&_EcosystemWithVersions_9_list{list: &list})
@@ -1361,19 +1276,11 @@ func (x *fastReflection_EcosystemWithVersions) ProtoMethods() *protoiface.Method
 		if x.Id != 0 {
 			n += 1 + runtime.Sov(uint64(x.Id))
 		}
-		l = len(x.Did)
-		if l > 0 {
-			n += 1 + l + runtime.Sov(uint64(l))
-		}
-		if x.CorporationId != 0 {
-			n += 1 + runtime.Sov(uint64(x.CorporationId))
+		if x.VsId != 0 {
+			n += 1 + runtime.Sov(uint64(x.VsId))
 		}
 		if x.Created != nil {
 			l = options.Size(x.Created)
-			n += 1 + l + runtime.Sov(uint64(l))
-		}
-		if x.Modified != nil {
-			l = options.Size(x.Modified)
 			n += 1 + l + runtime.Sov(uint64(l))
 		}
 		if x.Archived {
@@ -1385,6 +1292,10 @@ func (x *fastReflection_EcosystemWithVersions) ProtoMethods() *protoiface.Method
 		}
 		if x.ActiveVersion != 0 {
 			n += 1 + runtime.Sov(uint64(x.ActiveVersion))
+		}
+		if x.AcceptanceDeadline != nil {
+			l = options.Size(x.AcceptanceDeadline)
+			n += 1 + l + runtime.Sov(uint64(l))
 		}
 		if len(x.Versions) > 0 {
 			for _, e := range x.Versions {
@@ -1420,6 +1331,25 @@ func (x *fastReflection_EcosystemWithVersions) ProtoMethods() *protoiface.Method
 		if x.unknownFields != nil {
 			i -= len(x.unknownFields)
 			copy(dAtA[i:], x.unknownFields)
+		}
+		if x.AcceptanceDeadline != nil {
+			encoded, err := options.Marshal(x.AcceptanceDeadline)
+			if err != nil {
+				return protoiface.MarshalOutput{
+					NoUnkeyedLiterals: input.NoUnkeyedLiterals,
+					Buf:               input.Buf,
+				}, err
+			}
+			i -= len(encoded)
+			copy(dAtA[i:], encoded)
+			i = runtime.EncodeVarint(dAtA, i, uint64(len(encoded)))
+			i--
+			dAtA[i] = 0x5a
+		}
+		if x.VsId != 0 {
+			i = runtime.EncodeVarint(dAtA, i, uint64(x.VsId))
+			i--
+			dAtA[i] = 0x50
 		}
 		if len(x.Versions) > 0 {
 			for iNdEx := len(x.Versions) - 1; iNdEx >= 0; iNdEx-- {
@@ -1459,20 +1389,6 @@ func (x *fastReflection_EcosystemWithVersions) ProtoMethods() *protoiface.Method
 			i--
 			dAtA[i] = 0x30
 		}
-		if x.Modified != nil {
-			encoded, err := options.Marshal(x.Modified)
-			if err != nil {
-				return protoiface.MarshalOutput{
-					NoUnkeyedLiterals: input.NoUnkeyedLiterals,
-					Buf:               input.Buf,
-				}, err
-			}
-			i -= len(encoded)
-			copy(dAtA[i:], encoded)
-			i = runtime.EncodeVarint(dAtA, i, uint64(len(encoded)))
-			i--
-			dAtA[i] = 0x2a
-		}
 		if x.Created != nil {
 			encoded, err := options.Marshal(x.Created)
 			if err != nil {
@@ -1486,18 +1402,6 @@ func (x *fastReflection_EcosystemWithVersions) ProtoMethods() *protoiface.Method
 			i = runtime.EncodeVarint(dAtA, i, uint64(len(encoded)))
 			i--
 			dAtA[i] = 0x22
-		}
-		if x.CorporationId != 0 {
-			i = runtime.EncodeVarint(dAtA, i, uint64(x.CorporationId))
-			i--
-			dAtA[i] = 0x18
-		}
-		if len(x.Did) > 0 {
-			i -= len(x.Did)
-			copy(dAtA[i:], x.Did)
-			i = runtime.EncodeVarint(dAtA, i, uint64(len(x.Did)))
-			i--
-			dAtA[i] = 0x12
 		}
 		if x.Id != 0 {
 			i = runtime.EncodeVarint(dAtA, i, uint64(x.Id))
@@ -1572,43 +1476,11 @@ func (x *fastReflection_EcosystemWithVersions) ProtoMethods() *protoiface.Method
 						break
 					}
 				}
-			case 2:
-				if wireType != 2 {
-					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, fmt.Errorf("proto: wrong wireType = %d for field Did", wireType)
-				}
-				var stringLen uint64
-				for shift := uint(0); ; shift += 7 {
-					if shift >= 64 {
-						return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, runtime.ErrIntOverflow
-					}
-					if iNdEx >= l {
-						return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, io.ErrUnexpectedEOF
-					}
-					b := dAtA[iNdEx]
-					iNdEx++
-					stringLen |= uint64(b&0x7F) << shift
-					if b < 0x80 {
-						break
-					}
-				}
-				intStringLen := int(stringLen)
-				if intStringLen < 0 {
-					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, runtime.ErrInvalidLength
-				}
-				postIndex := iNdEx + intStringLen
-				if postIndex < 0 {
-					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, runtime.ErrInvalidLength
-				}
-				if postIndex > l {
-					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, io.ErrUnexpectedEOF
-				}
-				x.Did = string(dAtA[iNdEx:postIndex])
-				iNdEx = postIndex
-			case 3:
+			case 10:
 				if wireType != 0 {
-					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, fmt.Errorf("proto: wrong wireType = %d for field CorporationId", wireType)
+					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, fmt.Errorf("proto: wrong wireType = %d for field VsId", wireType)
 				}
-				x.CorporationId = 0
+				x.VsId = 0
 				for shift := uint(0); ; shift += 7 {
 					if shift >= 64 {
 						return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, runtime.ErrIntOverflow
@@ -1618,7 +1490,7 @@ func (x *fastReflection_EcosystemWithVersions) ProtoMethods() *protoiface.Method
 					}
 					b := dAtA[iNdEx]
 					iNdEx++
-					x.CorporationId |= uint64(b&0x7F) << shift
+					x.VsId |= uint64(b&0x7F) << shift
 					if b < 0x80 {
 						break
 					}
@@ -1656,42 +1528,6 @@ func (x *fastReflection_EcosystemWithVersions) ProtoMethods() *protoiface.Method
 					x.Created = &timestamppb.Timestamp{}
 				}
 				if err := options.Unmarshal(dAtA[iNdEx:postIndex], x.Created); err != nil {
-					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, err
-				}
-				iNdEx = postIndex
-			case 5:
-				if wireType != 2 {
-					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, fmt.Errorf("proto: wrong wireType = %d for field Modified", wireType)
-				}
-				var msglen int
-				for shift := uint(0); ; shift += 7 {
-					if shift >= 64 {
-						return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, runtime.ErrIntOverflow
-					}
-					if iNdEx >= l {
-						return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, io.ErrUnexpectedEOF
-					}
-					b := dAtA[iNdEx]
-					iNdEx++
-					msglen |= int(b&0x7F) << shift
-					if b < 0x80 {
-						break
-					}
-				}
-				if msglen < 0 {
-					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, runtime.ErrInvalidLength
-				}
-				postIndex := iNdEx + msglen
-				if postIndex < 0 {
-					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, runtime.ErrInvalidLength
-				}
-				if postIndex > l {
-					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, io.ErrUnexpectedEOF
-				}
-				if x.Modified == nil {
-					x.Modified = &timestamppb.Timestamp{}
-				}
-				if err := options.Unmarshal(dAtA[iNdEx:postIndex], x.Modified); err != nil {
 					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, err
 				}
 				iNdEx = postIndex
@@ -1766,6 +1602,42 @@ func (x *fastReflection_EcosystemWithVersions) ProtoMethods() *protoiface.Method
 						break
 					}
 				}
+			case 11:
+				if wireType != 2 {
+					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, fmt.Errorf("proto: wrong wireType = %d for field AcceptanceDeadline", wireType)
+				}
+				var msglen int
+				for shift := uint(0); ; shift += 7 {
+					if shift >= 64 {
+						return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, runtime.ErrIntOverflow
+					}
+					if iNdEx >= l {
+						return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, io.ErrUnexpectedEOF
+					}
+					b := dAtA[iNdEx]
+					iNdEx++
+					msglen |= int(b&0x7F) << shift
+					if b < 0x80 {
+						break
+					}
+				}
+				if msglen < 0 {
+					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, runtime.ErrInvalidLength
+				}
+				postIndex := iNdEx + msglen
+				if postIndex < 0 {
+					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, runtime.ErrInvalidLength
+				}
+				if postIndex > l {
+					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, io.ErrUnexpectedEOF
+				}
+				if x.AcceptanceDeadline == nil {
+					x.AcceptanceDeadline = &timestamppb.Timestamp{}
+				}
+				if err := options.Unmarshal(dAtA[iNdEx:postIndex], x.AcceptanceDeadline); err != nil {
+					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, err
+				}
+				iNdEx = postIndex
 			case 9:
 				if wireType != 2 {
 					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, fmt.Errorf("proto: wrong wireType = %d for field Versions", wireType)
@@ -1862,14 +1734,16 @@ type Ecosystem struct {
 	sizeCache     protoimpl.SizeCache
 	unknownFields protoimpl.UnknownFields
 
-	Id            uint64                 `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
-	Did           string                 `protobuf:"bytes,2,opt,name=did,proto3" json:"did,omitempty"`
-	CorporationId uint64                 `protobuf:"varint,3,opt,name=corporation_id,json=corporationId,proto3" json:"corporation_id,omitempty"`
+	Id uint64 `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
+	// vs_id is the VerifiableService entry of the ecosystem's identifier.
+	VsId          uint64                 `protobuf:"varint,10,opt,name=vs_id,json=vsId,proto3" json:"vs_id,omitempty"`
 	Created       *timestamppb.Timestamp `protobuf:"bytes,4,opt,name=created,proto3" json:"created,omitempty"`
-	Modified      *timestamppb.Timestamp `protobuf:"bytes,5,opt,name=modified,proto3" json:"modified,omitempty"`
 	Archived      bool                   `protobuf:"varint,6,opt,name=archived,proto3" json:"archived,omitempty"`
 	Language      string                 `protobuf:"bytes,7,opt,name=language,proto3" json:"language,omitempty"`
 	ActiveVersion uint32                 `protobuf:"varint,8,opt,name=active_version,json=activeVersion,proto3" json:"active_version,omitempty"`
+	// acceptance_deadline ends the grace period of the last activation of the
+	// ecosystem's governance framework.
+	AcceptanceDeadline *timestamppb.Timestamp `protobuf:"bytes,9,opt,name=acceptance_deadline,json=acceptanceDeadline,proto3" json:"acceptance_deadline,omitempty"`
 }
 
 func (x *Ecosystem) Reset() {
@@ -1899,16 +1773,9 @@ func (x *Ecosystem) GetId() uint64 {
 	return 0
 }
 
-func (x *Ecosystem) GetDid() string {
+func (x *Ecosystem) GetVsId() uint64 {
 	if x != nil {
-		return x.Did
-	}
-	return ""
-}
-
-func (x *Ecosystem) GetCorporationId() uint64 {
-	if x != nil {
-		return x.CorporationId
+		return x.VsId
 	}
 	return 0
 }
@@ -1916,13 +1783,6 @@ func (x *Ecosystem) GetCorporationId() uint64 {
 func (x *Ecosystem) GetCreated() *timestamppb.Timestamp {
 	if x != nil {
 		return x.Created
-	}
-	return nil
-}
-
-func (x *Ecosystem) GetModified() *timestamppb.Timestamp {
-	if x != nil {
-		return x.Modified
 	}
 	return nil
 }
@@ -1948,6 +1808,13 @@ func (x *Ecosystem) GetActiveVersion() uint32 {
 	return 0
 }
 
+func (x *Ecosystem) GetAcceptanceDeadline() *timestamppb.Timestamp {
+	if x != nil {
+		return x.AcceptanceDeadline
+	}
+	return nil
+}
+
 // EcosystemWithVersions is the query response shape (MOD-ES-QRY-1 /
 // MOD-ES-QRY-2) including nested governance framework versions and documents
 // pulled from the x/gf module.
@@ -1956,15 +1823,14 @@ type EcosystemWithVersions struct {
 	sizeCache     protoimpl.SizeCache
 	unknownFields protoimpl.UnknownFields
 
-	Id            uint64                                   `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
-	Did           string                                   `protobuf:"bytes,2,opt,name=did,proto3" json:"did,omitempty"`
-	CorporationId uint64                                   `protobuf:"varint,3,opt,name=corporation_id,json=corporationId,proto3" json:"corporation_id,omitempty"`
-	Created       *timestamppb.Timestamp                   `protobuf:"bytes,4,opt,name=created,proto3" json:"created,omitempty"`
-	Modified      *timestamppb.Timestamp                   `protobuf:"bytes,5,opt,name=modified,proto3" json:"modified,omitempty"`
-	Archived      bool                                     `protobuf:"varint,6,opt,name=archived,proto3" json:"archived,omitempty"`
-	Language      string                                   `protobuf:"bytes,7,opt,name=language,proto3" json:"language,omitempty"`
-	ActiveVersion uint32                                   `protobuf:"varint,8,opt,name=active_version,json=activeVersion,proto3" json:"active_version,omitempty"`
-	Versions      []*v1.GovernanceFrameworkVersionWithDocs `protobuf:"bytes,9,rep,name=versions,proto3" json:"versions,omitempty"`
+	Id                 uint64                                   `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
+	VsId               uint64                                   `protobuf:"varint,10,opt,name=vs_id,json=vsId,proto3" json:"vs_id,omitempty"`
+	Created            *timestamppb.Timestamp                   `protobuf:"bytes,4,opt,name=created,proto3" json:"created,omitempty"`
+	Archived           bool                                     `protobuf:"varint,6,opt,name=archived,proto3" json:"archived,omitempty"`
+	Language           string                                   `protobuf:"bytes,7,opt,name=language,proto3" json:"language,omitempty"`
+	ActiveVersion      uint32                                   `protobuf:"varint,8,opt,name=active_version,json=activeVersion,proto3" json:"active_version,omitempty"`
+	AcceptanceDeadline *timestamppb.Timestamp                   `protobuf:"bytes,11,opt,name=acceptance_deadline,json=acceptanceDeadline,proto3" json:"acceptance_deadline,omitempty"`
+	Versions           []*v1.GovernanceFrameworkVersionWithDocs `protobuf:"bytes,9,rep,name=versions,proto3" json:"versions,omitempty"`
 }
 
 func (x *EcosystemWithVersions) Reset() {
@@ -1994,16 +1860,9 @@ func (x *EcosystemWithVersions) GetId() uint64 {
 	return 0
 }
 
-func (x *EcosystemWithVersions) GetDid() string {
+func (x *EcosystemWithVersions) GetVsId() uint64 {
 	if x != nil {
-		return x.Did
-	}
-	return ""
-}
-
-func (x *EcosystemWithVersions) GetCorporationId() uint64 {
-	if x != nil {
-		return x.CorporationId
+		return x.VsId
 	}
 	return 0
 }
@@ -2011,13 +1870,6 @@ func (x *EcosystemWithVersions) GetCorporationId() uint64 {
 func (x *EcosystemWithVersions) GetCreated() *timestamppb.Timestamp {
 	if x != nil {
 		return x.Created
-	}
-	return nil
-}
-
-func (x *EcosystemWithVersions) GetModified() *timestamppb.Timestamp {
-	if x != nil {
-		return x.Modified
 	}
 	return nil
 }
@@ -2043,6 +1895,13 @@ func (x *EcosystemWithVersions) GetActiveVersion() uint32 {
 	return 0
 }
 
+func (x *EcosystemWithVersions) GetAcceptanceDeadline() *timestamppb.Timestamp {
+	if x != nil {
+		return x.AcceptanceDeadline
+	}
+	return nil
+}
+
 func (x *EcosystemWithVersions) GetVersions() []*v1.GovernanceFrameworkVersionWithDocs {
 	if x != nil {
 		return x.Versions
@@ -2063,64 +1922,67 @@ var file_verana_ec_v1_types_proto_rawDesc = []byte{
 	0x6f, 0x67, 0x6c, 0x65, 0x2f, 0x70, 0x72, 0x6f, 0x74, 0x6f, 0x62, 0x75, 0x66, 0x2f, 0x74, 0x69,
 	0x6d, 0x65, 0x73, 0x74, 0x61, 0x6d, 0x70, 0x2e, 0x70, 0x72, 0x6f, 0x74, 0x6f, 0x1a, 0x18, 0x76,
 	0x65, 0x72, 0x61, 0x6e, 0x61, 0x2f, 0x67, 0x66, 0x2f, 0x76, 0x31, 0x2f, 0x74, 0x79, 0x70, 0x65,
-	0x73, 0x2e, 0x70, 0x72, 0x6f, 0x74, 0x6f, 0x22, 0xb5, 0x02, 0x0a, 0x09, 0x45, 0x63, 0x6f, 0x73,
+	0x73, 0x2e, 0x70, 0x72, 0x6f, 0x74, 0x6f, 0x22, 0xd3, 0x02, 0x0a, 0x09, 0x45, 0x63, 0x6f, 0x73,
 	0x79, 0x73, 0x74, 0x65, 0x6d, 0x12, 0x0e, 0x0a, 0x02, 0x69, 0x64, 0x18, 0x01, 0x20, 0x01, 0x28,
-	0x04, 0x52, 0x02, 0x69, 0x64, 0x12, 0x10, 0x0a, 0x03, 0x64, 0x69, 0x64, 0x18, 0x02, 0x20, 0x01,
-	0x28, 0x09, 0x52, 0x03, 0x64, 0x69, 0x64, 0x12, 0x25, 0x0a, 0x0e, 0x63, 0x6f, 0x72, 0x70, 0x6f,
-	0x72, 0x61, 0x74, 0x69, 0x6f, 0x6e, 0x5f, 0x69, 0x64, 0x18, 0x03, 0x20, 0x01, 0x28, 0x04, 0x52,
-	0x0d, 0x63, 0x6f, 0x72, 0x70, 0x6f, 0x72, 0x61, 0x74, 0x69, 0x6f, 0x6e, 0x49, 0x64, 0x12, 0x3e,
-	0x0a, 0x07, 0x63, 0x72, 0x65, 0x61, 0x74, 0x65, 0x64, 0x18, 0x04, 0x20, 0x01, 0x28, 0x0b, 0x32,
-	0x1a, 0x2e, 0x67, 0x6f, 0x6f, 0x67, 0x6c, 0x65, 0x2e, 0x70, 0x72, 0x6f, 0x74, 0x6f, 0x62, 0x75,
-	0x66, 0x2e, 0x54, 0x69, 0x6d, 0x65, 0x73, 0x74, 0x61, 0x6d, 0x70, 0x42, 0x08, 0xc8, 0xde, 0x1f,
-	0x00, 0x90, 0xdf, 0x1f, 0x01, 0x52, 0x07, 0x63, 0x72, 0x65, 0x61, 0x74, 0x65, 0x64, 0x12, 0x40,
-	0x0a, 0x08, 0x6d, 0x6f, 0x64, 0x69, 0x66, 0x69, 0x65, 0x64, 0x18, 0x05, 0x20, 0x01, 0x28, 0x0b,
-	0x32, 0x1a, 0x2e, 0x67, 0x6f, 0x6f, 0x67, 0x6c, 0x65, 0x2e, 0x70, 0x72, 0x6f, 0x74, 0x6f, 0x62,
-	0x75, 0x66, 0x2e, 0x54, 0x69, 0x6d, 0x65, 0x73, 0x74, 0x61, 0x6d, 0x70, 0x42, 0x08, 0xc8, 0xde,
-	0x1f, 0x00, 0x90, 0xdf, 0x1f, 0x01, 0x52, 0x08, 0x6d, 0x6f, 0x64, 0x69, 0x66, 0x69, 0x65, 0x64,
-	0x12, 0x1a, 0x0a, 0x08, 0x61, 0x72, 0x63, 0x68, 0x69, 0x76, 0x65, 0x64, 0x18, 0x06, 0x20, 0x01,
-	0x28, 0x08, 0x52, 0x08, 0x61, 0x72, 0x63, 0x68, 0x69, 0x76, 0x65, 0x64, 0x12, 0x1a, 0x0a, 0x08,
-	0x6c, 0x61, 0x6e, 0x67, 0x75, 0x61, 0x67, 0x65, 0x18, 0x07, 0x20, 0x01, 0x28, 0x09, 0x52, 0x08,
-	0x6c, 0x61, 0x6e, 0x67, 0x75, 0x61, 0x67, 0x65, 0x12, 0x25, 0x0a, 0x0e, 0x61, 0x63, 0x74, 0x69,
-	0x76, 0x65, 0x5f, 0x76, 0x65, 0x72, 0x73, 0x69, 0x6f, 0x6e, 0x18, 0x08, 0x20, 0x01, 0x28, 0x0d,
-	0x52, 0x0d, 0x61, 0x63, 0x74, 0x69, 0x76, 0x65, 0x56, 0x65, 0x72, 0x73, 0x69, 0x6f, 0x6e, 0x22,
-	0x9a, 0x03, 0x0a, 0x15, 0x45, 0x63, 0x6f, 0x73, 0x79, 0x73, 0x74, 0x65, 0x6d, 0x57, 0x69, 0x74,
-	0x68, 0x56, 0x65, 0x72, 0x73, 0x69, 0x6f, 0x6e, 0x73, 0x12, 0x0e, 0x0a, 0x02, 0x69, 0x64, 0x18,
-	0x01, 0x20, 0x01, 0x28, 0x04, 0x52, 0x02, 0x69, 0x64, 0x12, 0x10, 0x0a, 0x03, 0x64, 0x69, 0x64,
-	0x18, 0x02, 0x20, 0x01, 0x28, 0x09, 0x52, 0x03, 0x64, 0x69, 0x64, 0x12, 0x25, 0x0a, 0x0e, 0x63,
-	0x6f, 0x72, 0x70, 0x6f, 0x72, 0x61, 0x74, 0x69, 0x6f, 0x6e, 0x5f, 0x69, 0x64, 0x18, 0x03, 0x20,
-	0x01, 0x28, 0x04, 0x52, 0x0d, 0x63, 0x6f, 0x72, 0x70, 0x6f, 0x72, 0x61, 0x74, 0x69, 0x6f, 0x6e,
-	0x49, 0x64, 0x12, 0x3e, 0x0a, 0x07, 0x63, 0x72, 0x65, 0x61, 0x74, 0x65, 0x64, 0x18, 0x04, 0x20,
-	0x01, 0x28, 0x0b, 0x32, 0x1a, 0x2e, 0x67, 0x6f, 0x6f, 0x67, 0x6c, 0x65, 0x2e, 0x70, 0x72, 0x6f,
-	0x74, 0x6f, 0x62, 0x75, 0x66, 0x2e, 0x54, 0x69, 0x6d, 0x65, 0x73, 0x74, 0x61, 0x6d, 0x70, 0x42,
-	0x08, 0xc8, 0xde, 0x1f, 0x00, 0x90, 0xdf, 0x1f, 0x01, 0x52, 0x07, 0x63, 0x72, 0x65, 0x61, 0x74,
-	0x65, 0x64, 0x12, 0x40, 0x0a, 0x08, 0x6d, 0x6f, 0x64, 0x69, 0x66, 0x69, 0x65, 0x64, 0x18, 0x05,
-	0x20, 0x01, 0x28, 0x0b, 0x32, 0x1a, 0x2e, 0x67, 0x6f, 0x6f, 0x67, 0x6c, 0x65, 0x2e, 0x70, 0x72,
-	0x6f, 0x74, 0x6f, 0x62, 0x75, 0x66, 0x2e, 0x54, 0x69, 0x6d, 0x65, 0x73, 0x74, 0x61, 0x6d, 0x70,
-	0x42, 0x08, 0xc8, 0xde, 0x1f, 0x00, 0x90, 0xdf, 0x1f, 0x01, 0x52, 0x08, 0x6d, 0x6f, 0x64, 0x69,
-	0x66, 0x69, 0x65, 0x64, 0x12, 0x1a, 0x0a, 0x08, 0x61, 0x72, 0x63, 0x68, 0x69, 0x76, 0x65, 0x64,
-	0x18, 0x06, 0x20, 0x01, 0x28, 0x08, 0x52, 0x08, 0x61, 0x72, 0x63, 0x68, 0x69, 0x76, 0x65, 0x64,
-	0x12, 0x1a, 0x0a, 0x08, 0x6c, 0x61, 0x6e, 0x67, 0x75, 0x61, 0x67, 0x65, 0x18, 0x07, 0x20, 0x01,
-	0x28, 0x09, 0x52, 0x08, 0x6c, 0x61, 0x6e, 0x67, 0x75, 0x61, 0x67, 0x65, 0x12, 0x25, 0x0a, 0x0e,
-	0x61, 0x63, 0x74, 0x69, 0x76, 0x65, 0x5f, 0x76, 0x65, 0x72, 0x73, 0x69, 0x6f, 0x6e, 0x18, 0x08,
-	0x20, 0x01, 0x28, 0x0d, 0x52, 0x0d, 0x61, 0x63, 0x74, 0x69, 0x76, 0x65, 0x56, 0x65, 0x72, 0x73,
-	0x69, 0x6f, 0x6e, 0x12, 0x57, 0x0a, 0x08, 0x76, 0x65, 0x72, 0x73, 0x69, 0x6f, 0x6e, 0x73, 0x18,
-	0x09, 0x20, 0x03, 0x28, 0x0b, 0x32, 0x30, 0x2e, 0x76, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x2e, 0x67,
-	0x66, 0x2e, 0x76, 0x31, 0x2e, 0x47, 0x6f, 0x76, 0x65, 0x72, 0x6e, 0x61, 0x6e, 0x63, 0x65, 0x46,
-	0x72, 0x61, 0x6d, 0x65, 0x77, 0x6f, 0x72, 0x6b, 0x56, 0x65, 0x72, 0x73, 0x69, 0x6f, 0x6e, 0x57,
-	0x69, 0x74, 0x68, 0x44, 0x6f, 0x63, 0x73, 0x42, 0x09, 0xc8, 0xde, 0x1f, 0x00, 0xa8, 0xe7, 0xb0,
-	0x2a, 0x01, 0x52, 0x08, 0x76, 0x65, 0x72, 0x73, 0x69, 0x6f, 0x6e, 0x73, 0x42, 0xaa, 0x01, 0x0a,
-	0x10, 0x63, 0x6f, 0x6d, 0x2e, 0x76, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x2e, 0x65, 0x63, 0x2e, 0x76,
-	0x31, 0x42, 0x0a, 0x54, 0x79, 0x70, 0x65, 0x73, 0x50, 0x72, 0x6f, 0x74, 0x6f, 0x50, 0x01, 0x5a,
-	0x38, 0x67, 0x69, 0x74, 0x68, 0x75, 0x62, 0x2e, 0x63, 0x6f, 0x6d, 0x2f, 0x76, 0x65, 0x72, 0x61,
-	0x6e, 0x61, 0x2d, 0x6c, 0x61, 0x62, 0x73, 0x2f, 0x76, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x2d, 0x6e,
-	0x6f, 0x64, 0x65, 0x2f, 0x61, 0x70, 0x69, 0x2f, 0x76, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x2f, 0x65,
-	0x63, 0x2f, 0x76, 0x31, 0x3b, 0x65, 0x63, 0x76, 0x31, 0xa2, 0x02, 0x03, 0x56, 0x45, 0x58, 0xaa,
-	0x02, 0x0c, 0x56, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x2e, 0x45, 0x63, 0x2e, 0x56, 0x31, 0xca, 0x02,
-	0x0c, 0x56, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x5c, 0x45, 0x63, 0x5c, 0x56, 0x31, 0xe2, 0x02, 0x18,
-	0x56, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x5c, 0x45, 0x63, 0x5c, 0x56, 0x31, 0x5c, 0x47, 0x50, 0x42,
-	0x4d, 0x65, 0x74, 0x61, 0x64, 0x61, 0x74, 0x61, 0xea, 0x02, 0x0e, 0x56, 0x65, 0x72, 0x61, 0x6e,
-	0x61, 0x3a, 0x3a, 0x45, 0x63, 0x3a, 0x3a, 0x56, 0x31, 0x62, 0x06, 0x70, 0x72, 0x6f, 0x74, 0x6f,
-	0x33,
+	0x04, 0x52, 0x02, 0x69, 0x64, 0x12, 0x13, 0x0a, 0x05, 0x76, 0x73, 0x5f, 0x69, 0x64, 0x18, 0x0a,
+	0x20, 0x01, 0x28, 0x04, 0x52, 0x04, 0x76, 0x73, 0x49, 0x64, 0x12, 0x3e, 0x0a, 0x07, 0x63, 0x72,
+	0x65, 0x61, 0x74, 0x65, 0x64, 0x18, 0x04, 0x20, 0x01, 0x28, 0x0b, 0x32, 0x1a, 0x2e, 0x67, 0x6f,
+	0x6f, 0x67, 0x6c, 0x65, 0x2e, 0x70, 0x72, 0x6f, 0x74, 0x6f, 0x62, 0x75, 0x66, 0x2e, 0x54, 0x69,
+	0x6d, 0x65, 0x73, 0x74, 0x61, 0x6d, 0x70, 0x42, 0x08, 0xc8, 0xde, 0x1f, 0x00, 0x90, 0xdf, 0x1f,
+	0x01, 0x52, 0x07, 0x63, 0x72, 0x65, 0x61, 0x74, 0x65, 0x64, 0x12, 0x1a, 0x0a, 0x08, 0x61, 0x72,
+	0x63, 0x68, 0x69, 0x76, 0x65, 0x64, 0x18, 0x06, 0x20, 0x01, 0x28, 0x08, 0x52, 0x08, 0x61, 0x72,
+	0x63, 0x68, 0x69, 0x76, 0x65, 0x64, 0x12, 0x1a, 0x0a, 0x08, 0x6c, 0x61, 0x6e, 0x67, 0x75, 0x61,
+	0x67, 0x65, 0x18, 0x07, 0x20, 0x01, 0x28, 0x09, 0x52, 0x08, 0x6c, 0x61, 0x6e, 0x67, 0x75, 0x61,
+	0x67, 0x65, 0x12, 0x25, 0x0a, 0x0e, 0x61, 0x63, 0x74, 0x69, 0x76, 0x65, 0x5f, 0x76, 0x65, 0x72,
+	0x73, 0x69, 0x6f, 0x6e, 0x18, 0x08, 0x20, 0x01, 0x28, 0x0d, 0x52, 0x0d, 0x61, 0x63, 0x74, 0x69,
+	0x76, 0x65, 0x56, 0x65, 0x72, 0x73, 0x69, 0x6f, 0x6e, 0x12, 0x51, 0x0a, 0x13, 0x61, 0x63, 0x63,
+	0x65, 0x70, 0x74, 0x61, 0x6e, 0x63, 0x65, 0x5f, 0x64, 0x65, 0x61, 0x64, 0x6c, 0x69, 0x6e, 0x65,
+	0x18, 0x09, 0x20, 0x01, 0x28, 0x0b, 0x32, 0x1a, 0x2e, 0x67, 0x6f, 0x6f, 0x67, 0x6c, 0x65, 0x2e,
+	0x70, 0x72, 0x6f, 0x74, 0x6f, 0x62, 0x75, 0x66, 0x2e, 0x54, 0x69, 0x6d, 0x65, 0x73, 0x74, 0x61,
+	0x6d, 0x70, 0x42, 0x04, 0x90, 0xdf, 0x1f, 0x01, 0x52, 0x12, 0x61, 0x63, 0x63, 0x65, 0x70, 0x74,
+	0x61, 0x6e, 0x63, 0x65, 0x44, 0x65, 0x61, 0x64, 0x6c, 0x69, 0x6e, 0x65, 0x4a, 0x04, 0x08, 0x02,
+	0x10, 0x03, 0x4a, 0x04, 0x08, 0x03, 0x10, 0x04, 0x4a, 0x04, 0x08, 0x05, 0x10, 0x06, 0x52, 0x03,
+	0x64, 0x69, 0x64, 0x52, 0x0e, 0x63, 0x6f, 0x72, 0x70, 0x6f, 0x72, 0x61, 0x74, 0x69, 0x6f, 0x6e,
+	0x5f, 0x69, 0x64, 0x52, 0x08, 0x6d, 0x6f, 0x64, 0x69, 0x66, 0x69, 0x65, 0x64, 0x22, 0xb8, 0x03,
+	0x0a, 0x15, 0x45, 0x63, 0x6f, 0x73, 0x79, 0x73, 0x74, 0x65, 0x6d, 0x57, 0x69, 0x74, 0x68, 0x56,
+	0x65, 0x72, 0x73, 0x69, 0x6f, 0x6e, 0x73, 0x12, 0x0e, 0x0a, 0x02, 0x69, 0x64, 0x18, 0x01, 0x20,
+	0x01, 0x28, 0x04, 0x52, 0x02, 0x69, 0x64, 0x12, 0x13, 0x0a, 0x05, 0x76, 0x73, 0x5f, 0x69, 0x64,
+	0x18, 0x0a, 0x20, 0x01, 0x28, 0x04, 0x52, 0x04, 0x76, 0x73, 0x49, 0x64, 0x12, 0x3e, 0x0a, 0x07,
+	0x63, 0x72, 0x65, 0x61, 0x74, 0x65, 0x64, 0x18, 0x04, 0x20, 0x01, 0x28, 0x0b, 0x32, 0x1a, 0x2e,
+	0x67, 0x6f, 0x6f, 0x67, 0x6c, 0x65, 0x2e, 0x70, 0x72, 0x6f, 0x74, 0x6f, 0x62, 0x75, 0x66, 0x2e,
+	0x54, 0x69, 0x6d, 0x65, 0x73, 0x74, 0x61, 0x6d, 0x70, 0x42, 0x08, 0xc8, 0xde, 0x1f, 0x00, 0x90,
+	0xdf, 0x1f, 0x01, 0x52, 0x07, 0x63, 0x72, 0x65, 0x61, 0x74, 0x65, 0x64, 0x12, 0x1a, 0x0a, 0x08,
+	0x61, 0x72, 0x63, 0x68, 0x69, 0x76, 0x65, 0x64, 0x18, 0x06, 0x20, 0x01, 0x28, 0x08, 0x52, 0x08,
+	0x61, 0x72, 0x63, 0x68, 0x69, 0x76, 0x65, 0x64, 0x12, 0x1a, 0x0a, 0x08, 0x6c, 0x61, 0x6e, 0x67,
+	0x75, 0x61, 0x67, 0x65, 0x18, 0x07, 0x20, 0x01, 0x28, 0x09, 0x52, 0x08, 0x6c, 0x61, 0x6e, 0x67,
+	0x75, 0x61, 0x67, 0x65, 0x12, 0x25, 0x0a, 0x0e, 0x61, 0x63, 0x74, 0x69, 0x76, 0x65, 0x5f, 0x76,
+	0x65, 0x72, 0x73, 0x69, 0x6f, 0x6e, 0x18, 0x08, 0x20, 0x01, 0x28, 0x0d, 0x52, 0x0d, 0x61, 0x63,
+	0x74, 0x69, 0x76, 0x65, 0x56, 0x65, 0x72, 0x73, 0x69, 0x6f, 0x6e, 0x12, 0x51, 0x0a, 0x13, 0x61,
+	0x63, 0x63, 0x65, 0x70, 0x74, 0x61, 0x6e, 0x63, 0x65, 0x5f, 0x64, 0x65, 0x61, 0x64, 0x6c, 0x69,
+	0x6e, 0x65, 0x18, 0x0b, 0x20, 0x01, 0x28, 0x0b, 0x32, 0x1a, 0x2e, 0x67, 0x6f, 0x6f, 0x67, 0x6c,
+	0x65, 0x2e, 0x70, 0x72, 0x6f, 0x74, 0x6f, 0x62, 0x75, 0x66, 0x2e, 0x54, 0x69, 0x6d, 0x65, 0x73,
+	0x74, 0x61, 0x6d, 0x70, 0x42, 0x04, 0x90, 0xdf, 0x1f, 0x01, 0x52, 0x12, 0x61, 0x63, 0x63, 0x65,
+	0x70, 0x74, 0x61, 0x6e, 0x63, 0x65, 0x44, 0x65, 0x61, 0x64, 0x6c, 0x69, 0x6e, 0x65, 0x12, 0x57,
+	0x0a, 0x08, 0x76, 0x65, 0x72, 0x73, 0x69, 0x6f, 0x6e, 0x73, 0x18, 0x09, 0x20, 0x03, 0x28, 0x0b,
+	0x32, 0x30, 0x2e, 0x76, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x2e, 0x67, 0x66, 0x2e, 0x76, 0x31, 0x2e,
+	0x47, 0x6f, 0x76, 0x65, 0x72, 0x6e, 0x61, 0x6e, 0x63, 0x65, 0x46, 0x72, 0x61, 0x6d, 0x65, 0x77,
+	0x6f, 0x72, 0x6b, 0x56, 0x65, 0x72, 0x73, 0x69, 0x6f, 0x6e, 0x57, 0x69, 0x74, 0x68, 0x44, 0x6f,
+	0x63, 0x73, 0x42, 0x09, 0xc8, 0xde, 0x1f, 0x00, 0xa8, 0xe7, 0xb0, 0x2a, 0x01, 0x52, 0x08, 0x76,
+	0x65, 0x72, 0x73, 0x69, 0x6f, 0x6e, 0x73, 0x4a, 0x04, 0x08, 0x02, 0x10, 0x03, 0x4a, 0x04, 0x08,
+	0x03, 0x10, 0x04, 0x4a, 0x04, 0x08, 0x05, 0x10, 0x06, 0x52, 0x03, 0x64, 0x69, 0x64, 0x52, 0x0e,
+	0x63, 0x6f, 0x72, 0x70, 0x6f, 0x72, 0x61, 0x74, 0x69, 0x6f, 0x6e, 0x5f, 0x69, 0x64, 0x52, 0x08,
+	0x6d, 0x6f, 0x64, 0x69, 0x66, 0x69, 0x65, 0x64, 0x42, 0xaa, 0x01, 0x0a, 0x10, 0x63, 0x6f, 0x6d,
+	0x2e, 0x76, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x2e, 0x65, 0x63, 0x2e, 0x76, 0x31, 0x42, 0x0a, 0x54,
+	0x79, 0x70, 0x65, 0x73, 0x50, 0x72, 0x6f, 0x74, 0x6f, 0x50, 0x01, 0x5a, 0x38, 0x67, 0x69, 0x74,
+	0x68, 0x75, 0x62, 0x2e, 0x63, 0x6f, 0x6d, 0x2f, 0x76, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x2d, 0x6c,
+	0x61, 0x62, 0x73, 0x2f, 0x76, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x2d, 0x6e, 0x6f, 0x64, 0x65, 0x2f,
+	0x61, 0x70, 0x69, 0x2f, 0x76, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x2f, 0x65, 0x63, 0x2f, 0x76, 0x31,
+	0x3b, 0x65, 0x63, 0x76, 0x31, 0xa2, 0x02, 0x03, 0x56, 0x45, 0x58, 0xaa, 0x02, 0x0c, 0x56, 0x65,
+	0x72, 0x61, 0x6e, 0x61, 0x2e, 0x45, 0x63, 0x2e, 0x56, 0x31, 0xca, 0x02, 0x0c, 0x56, 0x65, 0x72,
+	0x61, 0x6e, 0x61, 0x5c, 0x45, 0x63, 0x5c, 0x56, 0x31, 0xe2, 0x02, 0x18, 0x56, 0x65, 0x72, 0x61,
+	0x6e, 0x61, 0x5c, 0x45, 0x63, 0x5c, 0x56, 0x31, 0x5c, 0x47, 0x50, 0x42, 0x4d, 0x65, 0x74, 0x61,
+	0x64, 0x61, 0x74, 0x61, 0xea, 0x02, 0x0e, 0x56, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x3a, 0x3a, 0x45,
+	0x63, 0x3a, 0x3a, 0x56, 0x31, 0x62, 0x06, 0x70, 0x72, 0x6f, 0x74, 0x6f, 0x33,
 }
 
 var (
@@ -2144,9 +2006,9 @@ var file_verana_ec_v1_types_proto_goTypes = []interface{}{
 }
 var file_verana_ec_v1_types_proto_depIdxs = []int32{
 	2, // 0: verana.ec.v1.Ecosystem.created:type_name -> google.protobuf.Timestamp
-	2, // 1: verana.ec.v1.Ecosystem.modified:type_name -> google.protobuf.Timestamp
+	2, // 1: verana.ec.v1.Ecosystem.acceptance_deadline:type_name -> google.protobuf.Timestamp
 	2, // 2: verana.ec.v1.EcosystemWithVersions.created:type_name -> google.protobuf.Timestamp
-	2, // 3: verana.ec.v1.EcosystemWithVersions.modified:type_name -> google.protobuf.Timestamp
+	2, // 3: verana.ec.v1.EcosystemWithVersions.acceptance_deadline:type_name -> google.protobuf.Timestamp
 	3, // 4: verana.ec.v1.EcosystemWithVersions.versions:type_name -> verana.gf.v1.GovernanceFrameworkVersionWithDocs
 	5, // [5:5] is the sub-list for method output_type
 	5, // [5:5] is the sub-list for method input_type

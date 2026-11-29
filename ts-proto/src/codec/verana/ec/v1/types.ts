@@ -25,13 +25,17 @@ export const protobufPackage = "verana.ec.v1";
  */
 export interface Ecosystem {
   id: number;
-  did: string;
-  corporationId: number;
+  /** vs_id is the VerifiableService entry of the ecosystem's identifier. */
+  vsId: number;
   created: Date | undefined;
-  modified: Date | undefined;
   archived: boolean;
   language: string;
   activeVersion: number;
+  /**
+   * acceptance_deadline ends the grace period of the last activation of the
+   * ecosystem's governance framework.
+   */
+  acceptanceDeadline: Date | undefined;
 }
 
 /**
@@ -41,26 +45,24 @@ export interface Ecosystem {
  */
 export interface EcosystemWithVersions {
   id: number;
-  did: string;
-  corporationId: number;
+  vsId: number;
   created: Date | undefined;
-  modified: Date | undefined;
   archived: boolean;
   language: string;
   activeVersion: number;
+  acceptanceDeadline: Date | undefined;
   versions: GovernanceFrameworkVersionWithDocs[];
 }
 
 function createBaseEcosystem(): Ecosystem {
   return {
     id: 0,
-    did: "",
-    corporationId: 0,
+    vsId: 0,
     created: undefined,
-    modified: undefined,
     archived: false,
     language: "",
     activeVersion: 0,
+    acceptanceDeadline: undefined,
   };
 }
 
@@ -69,17 +71,11 @@ export const Ecosystem = {
     if (message.id !== 0) {
       writer.uint32(8).uint64(message.id);
     }
-    if (message.did !== "") {
-      writer.uint32(18).string(message.did);
-    }
-    if (message.corporationId !== 0) {
-      writer.uint32(24).uint64(message.corporationId);
+    if (message.vsId !== 0) {
+      writer.uint32(80).uint64(message.vsId);
     }
     if (message.created !== undefined) {
       Timestamp.encode(toTimestamp(message.created), writer.uint32(34).fork()).ldelim();
-    }
-    if (message.modified !== undefined) {
-      Timestamp.encode(toTimestamp(message.modified), writer.uint32(42).fork()).ldelim();
     }
     if (message.archived !== false) {
       writer.uint32(48).bool(message.archived);
@@ -89,6 +85,9 @@ export const Ecosystem = {
     }
     if (message.activeVersion !== 0) {
       writer.uint32(64).uint32(message.activeVersion);
+    }
+    if (message.acceptanceDeadline !== undefined) {
+      Timestamp.encode(toTimestamp(message.acceptanceDeadline), writer.uint32(74).fork()).ldelim();
     }
     return writer;
   },
@@ -107,19 +106,12 @@ export const Ecosystem = {
 
           message.id = longToNumber(reader.uint64() as Long);
           continue;
-        case 2:
-          if (tag !== 18) {
+        case 10:
+          if (tag !== 80) {
             break;
           }
 
-          message.did = reader.string();
-          continue;
-        case 3:
-          if (tag !== 24) {
-            break;
-          }
-
-          message.corporationId = longToNumber(reader.uint64() as Long);
+          message.vsId = longToNumber(reader.uint64() as Long);
           continue;
         case 4:
           if (tag !== 34) {
@@ -127,190 +119,6 @@ export const Ecosystem = {
           }
 
           message.created = fromTimestamp(Timestamp.decode(reader, reader.uint32()));
-          continue;
-        case 5:
-          if (tag !== 42) {
-            break;
-          }
-
-          message.modified = fromTimestamp(Timestamp.decode(reader, reader.uint32()));
-          continue;
-        case 6:
-          if (tag !== 48) {
-            break;
-          }
-
-          message.archived = reader.bool();
-          continue;
-        case 7:
-          if (tag !== 58) {
-            break;
-          }
-
-          message.language = reader.string();
-          continue;
-        case 8:
-          if (tag !== 64) {
-            break;
-          }
-
-          message.activeVersion = reader.uint32();
-          continue;
-      }
-      if ((tag & 7) === 4 || tag === 0) {
-        break;
-      }
-      reader.skipType(tag & 7);
-    }
-    return message;
-  },
-
-  fromJSON(object: any): Ecosystem {
-    return {
-      id: isSet(object.id) ? globalThis.Number(object.id) : 0,
-      did: isSet(object.did) ? globalThis.String(object.did) : "",
-      corporationId: isSet(object.corporationId) ? globalThis.Number(object.corporationId) : 0,
-      created: isSet(object.created) ? fromJsonTimestamp(object.created) : undefined,
-      modified: isSet(object.modified) ? fromJsonTimestamp(object.modified) : undefined,
-      archived: isSet(object.archived) ? globalThis.Boolean(object.archived) : false,
-      language: isSet(object.language) ? globalThis.String(object.language) : "",
-      activeVersion: isSet(object.activeVersion) ? globalThis.Number(object.activeVersion) : 0,
-    };
-  },
-
-  toJSON(message: Ecosystem): unknown {
-    const obj: any = {};
-    if (message.id !== 0) {
-      obj.id = Math.round(message.id);
-    }
-    if (message.did !== "") {
-      obj.did = message.did;
-    }
-    if (message.corporationId !== 0) {
-      obj.corporationId = Math.round(message.corporationId);
-    }
-    if (message.created !== undefined) {
-      obj.created = message.created.toISOString();
-    }
-    if (message.modified !== undefined) {
-      obj.modified = message.modified.toISOString();
-    }
-    if (message.archived !== false) {
-      obj.archived = message.archived;
-    }
-    if (message.language !== "") {
-      obj.language = message.language;
-    }
-    if (message.activeVersion !== 0) {
-      obj.activeVersion = Math.round(message.activeVersion);
-    }
-    return obj;
-  },
-
-  create<I extends Exact<DeepPartial<Ecosystem>, I>>(base?: I): Ecosystem {
-    return Ecosystem.fromPartial(base ?? ({} as any));
-  },
-  fromPartial<I extends Exact<DeepPartial<Ecosystem>, I>>(object: I): Ecosystem {
-    const message = createBaseEcosystem();
-    message.id = object.id ?? 0;
-    message.did = object.did ?? "";
-    message.corporationId = object.corporationId ?? 0;
-    message.created = object.created ?? undefined;
-    message.modified = object.modified ?? undefined;
-    message.archived = object.archived ?? false;
-    message.language = object.language ?? "";
-    message.activeVersion = object.activeVersion ?? 0;
-    return message;
-  },
-};
-
-function createBaseEcosystemWithVersions(): EcosystemWithVersions {
-  return {
-    id: 0,
-    did: "",
-    corporationId: 0,
-    created: undefined,
-    modified: undefined,
-    archived: false,
-    language: "",
-    activeVersion: 0,
-    versions: [],
-  };
-}
-
-export const EcosystemWithVersions = {
-  encode(message: EcosystemWithVersions, writer: _m0.Writer = _m0.Writer.create()): _m0.Writer {
-    if (message.id !== 0) {
-      writer.uint32(8).uint64(message.id);
-    }
-    if (message.did !== "") {
-      writer.uint32(18).string(message.did);
-    }
-    if (message.corporationId !== 0) {
-      writer.uint32(24).uint64(message.corporationId);
-    }
-    if (message.created !== undefined) {
-      Timestamp.encode(toTimestamp(message.created), writer.uint32(34).fork()).ldelim();
-    }
-    if (message.modified !== undefined) {
-      Timestamp.encode(toTimestamp(message.modified), writer.uint32(42).fork()).ldelim();
-    }
-    if (message.archived !== false) {
-      writer.uint32(48).bool(message.archived);
-    }
-    if (message.language !== "") {
-      writer.uint32(58).string(message.language);
-    }
-    if (message.activeVersion !== 0) {
-      writer.uint32(64).uint32(message.activeVersion);
-    }
-    for (const v of message.versions) {
-      GovernanceFrameworkVersionWithDocs.encode(v!, writer.uint32(74).fork()).ldelim();
-    }
-    return writer;
-  },
-
-  decode(input: _m0.Reader | Uint8Array, length?: number): EcosystemWithVersions {
-    const reader = input instanceof _m0.Reader ? input : _m0.Reader.create(input);
-    let end = length === undefined ? reader.len : reader.pos + length;
-    const message = createBaseEcosystemWithVersions();
-    while (reader.pos < end) {
-      const tag = reader.uint32();
-      switch (tag >>> 3) {
-        case 1:
-          if (tag !== 8) {
-            break;
-          }
-
-          message.id = longToNumber(reader.uint64() as Long);
-          continue;
-        case 2:
-          if (tag !== 18) {
-            break;
-          }
-
-          message.did = reader.string();
-          continue;
-        case 3:
-          if (tag !== 24) {
-            break;
-          }
-
-          message.corporationId = longToNumber(reader.uint64() as Long);
-          continue;
-        case 4:
-          if (tag !== 34) {
-            break;
-          }
-
-          message.created = fromTimestamp(Timestamp.decode(reader, reader.uint32()));
-          continue;
-        case 5:
-          if (tag !== 42) {
-            break;
-          }
-
-          message.modified = fromTimestamp(Timestamp.decode(reader, reader.uint32()));
           continue;
         case 6:
           if (tag !== 48) {
@@ -338,6 +146,174 @@ export const EcosystemWithVersions = {
             break;
           }
 
+          message.acceptanceDeadline = fromTimestamp(Timestamp.decode(reader, reader.uint32()));
+          continue;
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skipType(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): Ecosystem {
+    return {
+      id: isSet(object.id) ? globalThis.Number(object.id) : 0,
+      vsId: isSet(object.vsId) ? globalThis.Number(object.vsId) : 0,
+      created: isSet(object.created) ? fromJsonTimestamp(object.created) : undefined,
+      archived: isSet(object.archived) ? globalThis.Boolean(object.archived) : false,
+      language: isSet(object.language) ? globalThis.String(object.language) : "",
+      activeVersion: isSet(object.activeVersion) ? globalThis.Number(object.activeVersion) : 0,
+      acceptanceDeadline: isSet(object.acceptanceDeadline) ? fromJsonTimestamp(object.acceptanceDeadline) : undefined,
+    };
+  },
+
+  toJSON(message: Ecosystem): unknown {
+    const obj: any = {};
+    if (message.id !== 0) {
+      obj.id = Math.round(message.id);
+    }
+    if (message.vsId !== 0) {
+      obj.vsId = Math.round(message.vsId);
+    }
+    if (message.created !== undefined) {
+      obj.created = message.created.toISOString();
+    }
+    if (message.archived !== false) {
+      obj.archived = message.archived;
+    }
+    if (message.language !== "") {
+      obj.language = message.language;
+    }
+    if (message.activeVersion !== 0) {
+      obj.activeVersion = Math.round(message.activeVersion);
+    }
+    if (message.acceptanceDeadline !== undefined) {
+      obj.acceptanceDeadline = message.acceptanceDeadline.toISOString();
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<Ecosystem>, I>>(base?: I): Ecosystem {
+    return Ecosystem.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<Ecosystem>, I>>(object: I): Ecosystem {
+    const message = createBaseEcosystem();
+    message.id = object.id ?? 0;
+    message.vsId = object.vsId ?? 0;
+    message.created = object.created ?? undefined;
+    message.archived = object.archived ?? false;
+    message.language = object.language ?? "";
+    message.activeVersion = object.activeVersion ?? 0;
+    message.acceptanceDeadline = object.acceptanceDeadline ?? undefined;
+    return message;
+  },
+};
+
+function createBaseEcosystemWithVersions(): EcosystemWithVersions {
+  return {
+    id: 0,
+    vsId: 0,
+    created: undefined,
+    archived: false,
+    language: "",
+    activeVersion: 0,
+    acceptanceDeadline: undefined,
+    versions: [],
+  };
+}
+
+export const EcosystemWithVersions = {
+  encode(message: EcosystemWithVersions, writer: _m0.Writer = _m0.Writer.create()): _m0.Writer {
+    if (message.id !== 0) {
+      writer.uint32(8).uint64(message.id);
+    }
+    if (message.vsId !== 0) {
+      writer.uint32(80).uint64(message.vsId);
+    }
+    if (message.created !== undefined) {
+      Timestamp.encode(toTimestamp(message.created), writer.uint32(34).fork()).ldelim();
+    }
+    if (message.archived !== false) {
+      writer.uint32(48).bool(message.archived);
+    }
+    if (message.language !== "") {
+      writer.uint32(58).string(message.language);
+    }
+    if (message.activeVersion !== 0) {
+      writer.uint32(64).uint32(message.activeVersion);
+    }
+    if (message.acceptanceDeadline !== undefined) {
+      Timestamp.encode(toTimestamp(message.acceptanceDeadline), writer.uint32(90).fork()).ldelim();
+    }
+    for (const v of message.versions) {
+      GovernanceFrameworkVersionWithDocs.encode(v!, writer.uint32(74).fork()).ldelim();
+    }
+    return writer;
+  },
+
+  decode(input: _m0.Reader | Uint8Array, length?: number): EcosystemWithVersions {
+    const reader = input instanceof _m0.Reader ? input : _m0.Reader.create(input);
+    let end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseEcosystemWithVersions();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1:
+          if (tag !== 8) {
+            break;
+          }
+
+          message.id = longToNumber(reader.uint64() as Long);
+          continue;
+        case 10:
+          if (tag !== 80) {
+            break;
+          }
+
+          message.vsId = longToNumber(reader.uint64() as Long);
+          continue;
+        case 4:
+          if (tag !== 34) {
+            break;
+          }
+
+          message.created = fromTimestamp(Timestamp.decode(reader, reader.uint32()));
+          continue;
+        case 6:
+          if (tag !== 48) {
+            break;
+          }
+
+          message.archived = reader.bool();
+          continue;
+        case 7:
+          if (tag !== 58) {
+            break;
+          }
+
+          message.language = reader.string();
+          continue;
+        case 8:
+          if (tag !== 64) {
+            break;
+          }
+
+          message.activeVersion = reader.uint32();
+          continue;
+        case 11:
+          if (tag !== 90) {
+            break;
+          }
+
+          message.acceptanceDeadline = fromTimestamp(Timestamp.decode(reader, reader.uint32()));
+          continue;
+        case 9:
+          if (tag !== 74) {
+            break;
+          }
+
           message.versions.push(GovernanceFrameworkVersionWithDocs.decode(reader, reader.uint32()));
           continue;
       }
@@ -352,13 +328,12 @@ export const EcosystemWithVersions = {
   fromJSON(object: any): EcosystemWithVersions {
     return {
       id: isSet(object.id) ? globalThis.Number(object.id) : 0,
-      did: isSet(object.did) ? globalThis.String(object.did) : "",
-      corporationId: isSet(object.corporationId) ? globalThis.Number(object.corporationId) : 0,
+      vsId: isSet(object.vsId) ? globalThis.Number(object.vsId) : 0,
       created: isSet(object.created) ? fromJsonTimestamp(object.created) : undefined,
-      modified: isSet(object.modified) ? fromJsonTimestamp(object.modified) : undefined,
       archived: isSet(object.archived) ? globalThis.Boolean(object.archived) : false,
       language: isSet(object.language) ? globalThis.String(object.language) : "",
       activeVersion: isSet(object.activeVersion) ? globalThis.Number(object.activeVersion) : 0,
+      acceptanceDeadline: isSet(object.acceptanceDeadline) ? fromJsonTimestamp(object.acceptanceDeadline) : undefined,
       versions: globalThis.Array.isArray(object?.versions)
         ? object.versions.map((e: any) => GovernanceFrameworkVersionWithDocs.fromJSON(e))
         : [],
@@ -370,17 +345,11 @@ export const EcosystemWithVersions = {
     if (message.id !== 0) {
       obj.id = Math.round(message.id);
     }
-    if (message.did !== "") {
-      obj.did = message.did;
-    }
-    if (message.corporationId !== 0) {
-      obj.corporationId = Math.round(message.corporationId);
+    if (message.vsId !== 0) {
+      obj.vsId = Math.round(message.vsId);
     }
     if (message.created !== undefined) {
       obj.created = message.created.toISOString();
-    }
-    if (message.modified !== undefined) {
-      obj.modified = message.modified.toISOString();
     }
     if (message.archived !== false) {
       obj.archived = message.archived;
@@ -390,6 +359,9 @@ export const EcosystemWithVersions = {
     }
     if (message.activeVersion !== 0) {
       obj.activeVersion = Math.round(message.activeVersion);
+    }
+    if (message.acceptanceDeadline !== undefined) {
+      obj.acceptanceDeadline = message.acceptanceDeadline.toISOString();
     }
     if (message.versions?.length) {
       obj.versions = message.versions.map((e) => GovernanceFrameworkVersionWithDocs.toJSON(e));
@@ -403,13 +375,12 @@ export const EcosystemWithVersions = {
   fromPartial<I extends Exact<DeepPartial<EcosystemWithVersions>, I>>(object: I): EcosystemWithVersions {
     const message = createBaseEcosystemWithVersions();
     message.id = object.id ?? 0;
-    message.did = object.did ?? "";
-    message.corporationId = object.corporationId ?? 0;
+    message.vsId = object.vsId ?? 0;
     message.created = object.created ?? undefined;
-    message.modified = object.modified ?? undefined;
     message.archived = object.archived ?? false;
     message.language = object.language ?? "";
     message.activeVersion = object.activeVersion ?? 0;
+    message.acceptanceDeadline = object.acceptanceDeadline ?? undefined;
     message.versions = object.versions?.map((e) => GovernanceFrameworkVersionWithDocs.fromPartial(e)) || [];
     return message;
   },

@@ -5,6 +5,7 @@ import "amino/amino.proto";
 import "cosmos/msg/v1/msg.proto";
 import "cosmos_proto/cosmos.proto";
 import "gogoproto/gogo.proto";
+import "google/protobuf/duration.proto";
 import "verana/ec/v1/params.proto";
 
 option go_package = "github.com/verana-labs/verana-node/x/ec/types";
@@ -19,7 +20,7 @@ service Msg {
 
   // [MOD-ES-MSG-1] Create New Ecosystem.
   rpc CreateEcosystem(MsgCreateEcosystem) returns (MsgCreateEcosystemResponse);
-  // [MOD-ES-MSG-2] Update Ecosystem (rotate did).
+  // [MOD-ES-MSG-2] Update Ecosystem: change the identifier entry.
   rpc UpdateEcosystem(MsgUpdateEcosystem) returns (MsgUpdateEcosystemResponse);
   // [MOD-ES-MSG-3] Archive/unarchive Ecosystem.
   rpc ArchiveEcosystem(MsgArchiveEcosystem) returns (MsgArchiveEcosystemResponse);
@@ -52,7 +53,8 @@ message MsgCreateEcosystem {
   // signer is a delegate authorized by corporation, or corporation itself
   // on the group-proposal path.
   string signer = 2 [(cosmos_proto.scalar) = "cosmos.AddressString"];
-  string did = 3;
+  // vs_id is the VerifiableService entry of the ecosystem's identifier, owned by corporation.
+  uint64 vs_id = 3;
   string language = 4;
   string doc_url = 5;
   string doc_digest_sri = 6;
@@ -72,7 +74,11 @@ message MsgUpdateEcosystem {
   // on the group-proposal path.
   string signer = 2 [(cosmos_proto.scalar) = "cosmos.AddressString"];
   uint64 id = 3;
-  string did = 4;
+  // vs_id is the VerifiableService entry that becomes the ecosystem's identifier.
+  uint64 vs_id = 4;
+  // transition is the window during which the former identifier stays acceptable;
+  // defaults to vid_rotation_max_transition, 0 ends it at once.
+  google.protobuf.Duration transition = 5 [(gogoproto.stdduration) = true];
 }
 
 message MsgUpdateEcosystemResponse {}

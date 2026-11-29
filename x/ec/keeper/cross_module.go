@@ -2,10 +2,6 @@ package keeper
 
 import (
 	"context"
-	"fmt"
-
-	"cosmossdk.io/collections"
-	sdk "github.com/cosmos/cosmos-sdk/types"
 
 	cokeeper "github.com/verana-labs/verana-node/x/co/keeper"
 	"github.com/verana-labs/verana-node/x/ec/types"
@@ -27,33 +23,29 @@ type EcAsGFEcosystemKeeper struct {
 func NewEcAsGFEcosystemKeeper(k Keeper) gftypes.EcosystemKeeper { return EcAsGFEcosystemKeeper{k: k} }
 
 func (a EcAsGFEcosystemKeeper) GetEcosystemView(ctx context.Context, ecosystemID uint64) (gftypes.EcosystemView, bool) {
-	ec, err := a.k.Ecosystem.Get(ctx, ecosystemID)
+	ec, err := a.k.GetEcosystem(ctx, ecosystemID)
+	if err != nil {
+		return gftypes.EcosystemView{}, false
+	}
+	corporationID, err := a.k.vsKeeper.GetVerifiableServiceCorporationID(ctx, ec.VsId)
 	if err != nil {
 		return gftypes.EcosystemView{}, false
 	}
 	return gftypes.EcosystemView{
 		Id:            ec.Id,
-		CorporationID: ec.CorporationId,
+		CorporationID: corporationID,
 		Language:      ec.Language,
 		ActiveVersion: ec.ActiveVersion,
 	}, true
 }
 
 func (a EcAsGFEcosystemKeeper) SetEcosystemActiveVersion(ctx context.Context, ecosystemID uint64, newVersion uint32) error {
-	ec, err := a.k.Ecosystem.Get(ctx, ecosystemID)
+	ec, err := a.k.GetEcosystem(ctx, ecosystemID)
 	if err != nil {
-		if cerrIsNotFound(err) {
-			return fmt.Errorf("ecosystem %d not found: %w", ecosystemID, err)
-		}
-		return fmt.Errorf("get ecosystem %d: %w", ecosystemID, err)
+		return err
 	}
 	ec.ActiveVersion = newVersion
-	ec.Modified = sdk.UnwrapSDKContext(ctx).BlockTime()
-	return a.k.Ecosystem.Set(ctx, ec.Id, ec)
-}
-
-func cerrIsNotFound(err error) bool {
-	return err != nil && (err == collections.ErrNotFound || err.Error() == collections.ErrNotFound.Error())
+	return a.k.setEcosystem(ctx, &ec)
 }
 
 // CoAsECCorporationKeeper adapts x/co keeper to ectypes.CorporationKeeper
@@ -106,18 +98,4 @@ func (a CoAsECCorporationKeeper) GetByID(ctx context.Context, corporationID uint
 		Language:      co.Language,
 		ActiveVersion: co.ActiveVersion,
 	}, true
-}
-
-// ResolveDIDOwner forwards to the co keeper for MOD-ES's cross-type DID check.
-func (a CoAsECCorporationKeeper) ResolveDIDOwner(ctx context.Context, did string) (uint64, bool, error) {
-	return a.k.ResolveDIDOwner(ctx, did)
-}
-
-// EcAsDIDOwnerResolver adapts the ec keeper for co.SetEcosystemDIDResolver.
-type EcAsDIDOwnerResolver struct{ k Keeper }
-
-func NewEcAsDIDOwnerResolver(k Keeper) EcAsDIDOwnerResolver { return EcAsDIDOwnerResolver{k: k} }
-
-func (a EcAsDIDOwnerResolver) ResolveDIDOwner(ctx context.Context, did string) (uint64, bool, error) {
-	return a.k.ResolveDIDOwner(ctx, did)
 }

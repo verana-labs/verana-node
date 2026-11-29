@@ -17,11 +17,8 @@ func (m *MsgCreateEcosystem) ValidateBasic() error {
 	if _, err := sdk.AccAddressFromBech32(m.Signer); err != nil {
 		return errors.Wrapf(sdkerrors.ErrInvalidAddress, "signer: %s", err)
 	}
-	if m.Did == "" {
-		return errors.Wrap(ErrInvalidDID, "did is required")
-	}
-	if !validation.IsValidDID(m.Did) {
-		return errors.Wrap(ErrInvalidDID, "did syntax invalid")
+	if m.VsId == 0 {
+		return errors.Wrap(ErrInvalidSubject, "vs_id is required")
 	}
 	if m.Language == "" {
 		return errors.Wrap(ErrInvalidLanguage, "language is required")
@@ -56,11 +53,11 @@ func (m *MsgUpdateEcosystem) ValidateBasic() error {
 	if m.Id == 0 {
 		return errors.Wrap(ErrInvalidSubject, "id is required")
 	}
-	if m.Did == "" {
-		return errors.Wrap(ErrInvalidDID, "did is required")
+	if m.VsId == 0 {
+		return errors.Wrap(ErrInvalidSubject, "vs_id is required")
 	}
-	if !validation.IsValidDID(m.Did) {
-		return errors.Wrap(ErrInvalidDID, "did syntax invalid")
+	if m.Transition != nil && *m.Transition < 0 {
+		return errors.Wrap(ErrInvalidTransition, "transition must not be negative")
 	}
 	return nil
 }

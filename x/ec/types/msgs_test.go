@@ -2,6 +2,7 @@ package types_test
 
 import (
 	"testing"
+	"time"
 
 	sdkerrors "github.com/cosmos/cosmos-sdk/types/errors"
 	"github.com/stretchr/testify/require"
@@ -27,7 +28,7 @@ func TestMsgCreateEcosystem_ValidateBasic(t *testing.T) {
 		return &types.MsgCreateEcosystem{
 			Corporation:  tCorp,
 			Signer:       tDelegate,
-			Did:          "did:example:1",
+			VsId:         1,
 			Language:     "en",
 			DocUrl:       "https://example.com/ec.pdf",
 			DocDigestSri: "sha256-aGVsbG8=",
@@ -44,8 +45,7 @@ func TestMsgCreateEcosystem_ValidateBasic(t *testing.T) {
 		{"bad bech32 corp", func(m *types.MsgCreateEcosystem) { m.Corporation = "cosmos1corp" }, sdkerrors.ErrInvalidAddress},
 		{"empty delegate", func(m *types.MsgCreateEcosystem) { m.Signer = "" }, sdkerrors.ErrInvalidAddress},
 		{"bad bech32 delegate", func(m *types.MsgCreateEcosystem) { m.Signer = "cosmos1op" }, sdkerrors.ErrInvalidAddress},
-		{"empty did", func(m *types.MsgCreateEcosystem) { m.Did = "" }, types.ErrInvalidDID},
-		{"bad did", func(m *types.MsgCreateEcosystem) { m.Did = "not-a-did" }, types.ErrInvalidDID},
+		{"missing vs_id", func(m *types.MsgCreateEcosystem) { m.VsId = 0 }, types.ErrInvalidSubject},
 		{"empty lang", func(m *types.MsgCreateEcosystem) { m.Language = "" }, types.ErrInvalidLanguage},
 		{"bad lang", func(m *types.MsgCreateEcosystem) { m.Language = "x!!" }, types.ErrInvalidLanguage},
 		{"empty url", func(m *types.MsgCreateEcosystem) { m.DocUrl = "" }, types.ErrInvalidURL},
@@ -66,7 +66,7 @@ func TestMsgCreateEcosystem_ValidateBasic(t *testing.T) {
 
 func TestMsgUpdateEcosystem_ValidateBasic(t *testing.T) {
 	base := func() *types.MsgUpdateEcosystem {
-		return &types.MsgUpdateEcosystem{Corporation: tCorp, Signer: tDelegate, Id: 1, Did: "did:example:rotated"}
+		return &types.MsgUpdateEcosystem{Corporation: tCorp, Signer: tDelegate, Id: 1, VsId: 2}
 	}
 	require.NoError(t, base().ValidateBasic())
 
@@ -79,8 +79,8 @@ func TestMsgUpdateEcosystem_ValidateBasic(t *testing.T) {
 		{"bad bech32 corp", func(m *types.MsgUpdateEcosystem) { m.Corporation = "cosmos1corp" }, sdkerrors.ErrInvalidAddress},
 		{"empty delegate", func(m *types.MsgUpdateEcosystem) { m.Signer = "" }, sdkerrors.ErrInvalidAddress},
 		{"id zero", func(m *types.MsgUpdateEcosystem) { m.Id = 0 }, types.ErrInvalidSubject},
-		{"empty did", func(m *types.MsgUpdateEcosystem) { m.Did = "" }, types.ErrInvalidDID},
-		{"bad did", func(m *types.MsgUpdateEcosystem) { m.Did = "not-a-did" }, types.ErrInvalidDID},
+		{"missing vs_id", func(m *types.MsgUpdateEcosystem) { m.VsId = 0 }, types.ErrInvalidSubject},
+		{"negative transition", func(m *types.MsgUpdateEcosystem) { d := -time.Second; m.Transition = &d }, types.ErrInvalidTransition},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

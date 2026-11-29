@@ -146,6 +146,7 @@ async function main() {
 
   const allCsMsgTypes = [
     MsgType.MSG_TYPE_CREATE_ECOSYSTEM,            // needed so delegate can create the EC for CS tests
+    MsgType.MSG_TYPE_REGISTER_VERIFIABLE_SERVICE,
     MsgType.MSG_TYPE_CREATE_CREDENTIAL_SCHEMA,
     MsgType.MSG_TYPE_UPDATE_CREDENTIAL_SCHEMA,
     MsgType.MSG_TYPE_ARCHIVE_CREDENTIAL_SCHEMA,

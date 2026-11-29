@@ -1,8 +1,6 @@
 package ecosystem_test
 
 import (
-	"context"
-	"errors"
 	"testing"
 	"time"
 
@@ -19,39 +17,10 @@ import (
 	govtypes "github.com/cosmos/cosmos-sdk/x/gov/types"
 	"github.com/stretchr/testify/require"
 
-	detypes "github.com/verana-labs/verana-node/x/de/types"
 	"github.com/verana-labs/verana-node/x/ec/keeper"
 	ecosystem "github.com/verana-labs/verana-node/x/ec/module"
 	"github.com/verana-labs/verana-node/x/ec/types"
-	gftypes "github.com/verana-labs/verana-node/x/gf/types"
 )
-
-type genStub struct{}
-
-func (genStub) CheckDelegateAuthorization(_ context.Context, _ uint64, _ string, _ detypes.MsgType, _ time.Time) error {
-	return nil
-}
-func (genStub) ResolveCorporationByPolicyAddress(_ context.Context, _ string) (types.CorporationView, error) {
-	return types.CorporationView{}, errors.New("corporation not registered")
-}
-
-func (m genStub) ResolveSigner(ctx context.Context, corporation, signer string) (types.CorporationView, bool, error) {
-	v, err := m.ResolveCorporationByPolicyAddress(ctx, corporation)
-	return v, err == nil && signer == corporation, err
-}
-func (genStub) ResolveDIDOwner(_ context.Context, _ string) (uint64, bool, error) {
-	return 0, false, nil
-}
-
-func (genStub) GetByID(_ context.Context, _ uint64) (types.CorporationView, bool) {
-	return types.CorporationView{}, false
-}
-func (genStub) CreateInitialGFVersionForEcosystem(_ context.Context, _ uint64, _, _, _ string) error {
-	return nil
-}
-func (genStub) ListVersionsByEcosystem(_ context.Context, _ uint64, _ uint32, _ bool, _ string) ([]gftypes.GovernanceFrameworkVersionWithDocs, error) {
-	return nil, nil
-}
 
 func newKeeper(t *testing.T) (keeper.Keeper, sdk.Context) {
 	t.Helper()
@@ -63,8 +32,7 @@ func newKeeper(t *testing.T) (keeper.Keeper, sdk.Context) {
 	registry := codectypes.NewInterfaceRegistry()
 	cdc := codec.NewProtoCodec(registry)
 	authority := authtypes.NewModuleAddress(govtypes.ModuleName).String()
-	stub := genStub{}
-	k := keeper.NewKeeper(cdc, runtime.NewKVStoreService(storeKey), log.NewNopLogger(), authority, stub, stub, stub)
+	k := keeper.NewKeeper(cdc, runtime.NewKVStoreService(storeKey), log.NewNopLogger(), authority, nil, nil, nil, nil, nil)
 	ctx := sdk.NewContext(stateStore, cmtproto.Header{}, false, log.NewNopLogger())
 	return k, ctx
 }
@@ -76,11 +44,12 @@ func TestGenesis_RoundTrip(t *testing.T) {
 	k, ctx := newKeeper(t)
 
 	now := time.Date(2026, 6, 1, 0, 0, 0, 0, time.UTC)
+	deadline := now.Add(30 * 24 * time.Hour)
 	gs := &types.GenesisState{
 		Params: types.DefaultParams(),
 		Ecosystems: []types.Ecosystem{
-			{Id: 1, Did: "did:example:1", CorporationId: 10, Created: now, Modified: now, Language: "en", ActiveVersion: 1},
-			{Id: 2, Did: "did:example:2", CorporationId: 10, Created: now, Modified: now, Language: "en", ActiveVersion: 1, Archived: true},
+			{Id: 1, VsId: 3, Created: now, Language: "en", ActiveVersion: 1},
+			{Id: 2, VsId: 3, Created: now, Language: "en", ActiveVersion: 2, Archived: true, AcceptanceDeadline: &deadline},
 		},
 		Counters: []types.Counter{{EntityType: "ec", Value: 2}},
 	}

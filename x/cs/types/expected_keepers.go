@@ -7,7 +7,6 @@ import (
 	sdk "github.com/cosmos/cosmos-sdk/types"
 
 	detypes "github.com/verana-labs/verana-node/x/de/types"
-	ectypes "github.com/verana-labs/verana-node/x/ec/types"
 )
 
 // AccountKeeper defines the expected interface for the Account module.
@@ -27,19 +26,9 @@ type ParamSubspace interface {
 	Set(context.Context, []byte, interface{})
 }
 
-// EcosystemKeeper is the cross-module surface MOD-CS needs from MOD-ES:
-// fetch the Ecosystem row that owns a CredentialSchema (by ecosystem_id) so
-// the ownership check can compare ec.CorporationId against the resolved
-// signing corporation. Replaces the legacy TrustRegistryKeeper.
+// EcosystemKeeper resolves ecosystem.corporation_id for the schema ownership checks.
 type EcosystemKeeper interface {
-	Ecosystem
-}
-
-// Ecosystem is the read shape MOD-CS needs from MOD-ES. Method names are
-// expressed on EcosystemKeeper above; this nested-interface form keeps the
-// imported types out of the public method signature in autodiscovery tools.
-type Ecosystem interface {
-	GetEcosystem(ctx context.Context, id uint64) (ectypes.Ecosystem, error)
+	EcosystemCorporationID(ctx context.Context, id uint64) (uint64, error)
 }
 
 // CorporationView is the read shape MOD-CS needs about a Corporation subject.

@@ -111,6 +111,7 @@ async function main() {
   const allMsgTypes = [
     // EC messages (for creating prerequisite Ecosystems)
     MsgType.MSG_TYPE_CREATE_ECOSYSTEM,
+    MsgType.MSG_TYPE_REGISTER_VERIFIABLE_SERVICE,
     MsgType.MSG_TYPE_UPDATE_ECOSYSTEM,
     MsgType.MSG_TYPE_ARCHIVE_ECOSYSTEM,
     // GF messages (moved from verana.tr.v1 to verana.gf.v1 in v4-rc2)

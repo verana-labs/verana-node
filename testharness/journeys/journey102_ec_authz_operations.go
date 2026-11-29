@@ -70,7 +70,7 @@ func RunEcosystemAuthzOperationsJourney(ctx context.Context, client cosmosclient
 	err = lib.GrantDelegateAuthorizationViaGroup(
 		client, ctx, adminAccount, member1Account,
 		policyAddr, delegateAddr, delegateAddr,
-		[]detypes.MsgType{detypes.MsgType_MSG_TYPE_CREATE_ECOSYSTEM},
+		[]detypes.MsgType{detypes.MsgType_MSG_TYPE_CREATE_ECOSYSTEM, detypes.MsgType_MSG_TYPE_REGISTER_VERIFIABLE_SERVICE},
 	)
 	if err != nil {
 		return fmt.Errorf("step 1b failed: %w", err)

@@ -31,7 +31,6 @@ type Keeper struct {
 	gfKeeper         types.GFKeeper
 
 	// ec/pp DID resolvers, wired post-construction (co is a depinject leaf).
-	ecDIDRef *didOwnerRef
 	ppDIDRef *didOwnerRef
 }
 
@@ -64,7 +63,6 @@ func NewKeeper(
 		groupKeeper:      groupKeeper,
 		gfKeeper:         gfKeeper,
 
-		ecDIDRef: &didOwnerRef{R: stubDIDOwnerResolver{}},
 		ppDIDRef: &didOwnerRef{R: stubDIDOwnerResolver{}},
 	}
 

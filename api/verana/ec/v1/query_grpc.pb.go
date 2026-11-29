@@ -19,9 +19,8 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	Query_Params_FullMethodName         = "/verana.ec.v1.Query/Params"
-	Query_GetEcosystem_FullMethodName   = "/verana.ec.v1.Query/GetEcosystem"
-	Query_ListEcosystems_FullMethodName = "/verana.ec.v1.Query/ListEcosystems"
+	Query_Params_FullMethodName       = "/verana.ec.v1.Query/Params"
+	Query_GetEcosystem_FullMethodName = "/verana.ec.v1.Query/GetEcosystem"
 )
 
 // QueryClient is the client API for Query service.
@@ -34,8 +33,6 @@ type QueryClient interface {
 	Params(ctx context.Context, in *QueryParamsRequest, opts ...grpc.CallOption) (*QueryParamsResponse, error)
 	// [MOD-ES-QRY-1] Get Ecosystem by id, with nested GF version + document data.
 	GetEcosystem(ctx context.Context, in *QueryGetEcosystemRequest, opts ...grpc.CallOption) (*QueryGetEcosystemResponse, error)
-	// [MOD-ES-QRY-2] List Ecosystems, optionally filtered.
-	ListEcosystems(ctx context.Context, in *QueryListEcosystemsRequest, opts ...grpc.CallOption) (*QueryListEcosystemsResponse, error)
 }
 
 type queryClient struct {
@@ -66,16 +63,6 @@ func (c *queryClient) GetEcosystem(ctx context.Context, in *QueryGetEcosystemReq
 	return out, nil
 }
 
-func (c *queryClient) ListEcosystems(ctx context.Context, in *QueryListEcosystemsRequest, opts ...grpc.CallOption) (*QueryListEcosystemsResponse, error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(QueryListEcosystemsResponse)
-	err := c.cc.Invoke(ctx, Query_ListEcosystems_FullMethodName, in, out, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
 // QueryServer is the server API for Query service.
 // All implementations must embed UnimplementedQueryServer
 // for forward compatibility.
@@ -86,8 +73,6 @@ type QueryServer interface {
 	Params(context.Context, *QueryParamsRequest) (*QueryParamsResponse, error)
 	// [MOD-ES-QRY-1] Get Ecosystem by id, with nested GF version + document data.
 	GetEcosystem(context.Context, *QueryGetEcosystemRequest) (*QueryGetEcosystemResponse, error)
-	// [MOD-ES-QRY-2] List Ecosystems, optionally filtered.
-	ListEcosystems(context.Context, *QueryListEcosystemsRequest) (*QueryListEcosystemsResponse, error)
 	mustEmbedUnimplementedQueryServer()
 }
 
@@ -103,9 +88,6 @@ func (UnimplementedQueryServer) Params(context.Context, *QueryParamsRequest) (*Q
 }
 func (UnimplementedQueryServer) GetEcosystem(context.Context, *QueryGetEcosystemRequest) (*QueryGetEcosystemResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method GetEcosystem not implemented")
-}
-func (UnimplementedQueryServer) ListEcosystems(context.Context, *QueryListEcosystemsRequest) (*QueryListEcosystemsResponse, error) {
-	return nil, status.Errorf(codes.Unimplemented, "method ListEcosystems not implemented")
 }
 func (UnimplementedQueryServer) mustEmbedUnimplementedQueryServer() {}
 func (UnimplementedQueryServer) testEmbeddedByValue()               {}
@@ -164,24 +146,6 @@ func _Query_GetEcosystem_Handler(srv interface{}, ctx context.Context, dec func(
 	return interceptor(ctx, in, info, handler)
 }
 
-func _Query_ListEcosystems_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(QueryListEcosystemsRequest)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(QueryServer).ListEcosystems(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: Query_ListEcosystems_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(QueryServer).ListEcosystems(ctx, req.(*QueryListEcosystemsRequest))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
 // Query_ServiceDesc is the grpc.ServiceDesc for Query service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -196,10 +160,6 @@ var Query_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetEcosystem",
 			Handler:    _Query_GetEcosystem_Handler,
-		},
-		{
-			MethodName: "ListEcosystems",
-			Handler:    _Query_ListEcosystems_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

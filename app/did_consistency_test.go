@@ -12,7 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	cotypes "github.com/verana-labs/verana-node/x/co/types"
-	ectypes "github.com/verana-labs/verana-node/x/ec/types"
+	pptypes "github.com/verana-labs/verana-node/x/pp/types"
 )
 
 func TestAssertGenesisDIDConsistency(t *testing.T) {
@@ -27,10 +27,10 @@ func TestAssertGenesisDIDConsistency(t *testing.T) {
 	// Clean state passes.
 	require.NoError(t, a.assertGenesisDIDConsistency(ctx))
 
-	// Corporation 1 and an ecosystem of corporation 2 both claim the same did,
-	// with no participant involved: this cross-type conflict must be rejected.
+	// Corporation 1 and a participant of corporation 2 both claim the same did:
+	// this cross-type conflict must be rejected.
 	require.NoError(t, a.CoKeeper.Corporation.Set(ctx, 1, cotypes.Corporation{Id: 1, Did: "did:dup"}))
-	require.NoError(t, a.EcosystemKeeper.Ecosystem.Set(ctx, 5, ectypes.Ecosystem{Id: 5, Did: "did:dup", CorporationId: 2}))
+	require.NoError(t, a.ParticipantKeeper.Participant.Set(ctx, 5, pptypes.Participant{Id: 5, Did: "did:dup", CorporationId: 2}))
 
 	err = a.assertGenesisDIDConsistency(ctx)
 	require.Error(t, err)

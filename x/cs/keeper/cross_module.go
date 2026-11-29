@@ -6,7 +6,6 @@ import (
 	cokeeper "github.com/verana-labs/verana-node/x/co/keeper"
 	"github.com/verana-labs/verana-node/x/cs/types"
 	eckeeper "github.com/verana-labs/verana-node/x/ec/keeper"
-	ectypes "github.com/verana-labs/verana-node/x/ec/types"
 )
 
 // EcAsCSEcosystemKeeper adapts x/ec keeper to cstypes.EcosystemKeeper. The
@@ -19,8 +18,8 @@ func NewEcAsCSEcosystemKeeper(k eckeeper.Keeper) types.EcosystemKeeper {
 	return EcAsCSEcosystemKeeper{k: k}
 }
 
-func (a EcAsCSEcosystemKeeper) GetEcosystem(ctx context.Context, id uint64) (ectypes.Ecosystem, error) {
-	return a.k.GetEcosystem(ctx, id)
+func (a EcAsCSEcosystemKeeper) EcosystemCorporationID(ctx context.Context, id uint64) (uint64, error) {
+	return a.k.EcosystemCorporationID(ctx, id)
 }
 
 // CoAsCSCorporationKeeper adapts x/co keeper to cstypes.CorporationKeeper.

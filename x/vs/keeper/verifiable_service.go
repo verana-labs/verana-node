@@ -5,6 +5,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"errors"
+	"time"
 
 	"cosmossdk.io/collections"
 	errorsmod "cosmossdk.io/errors"
@@ -29,6 +30,15 @@ func (k Keeper) GetVerifiableService(ctx context.Context, id uint64) (types.Veri
 		return types.VerifiableService{}, err
 	}
 	return r.VerifiableService(k.addressCodec, id)
+}
+
+// GetVerifiableServiceCorporationID returns the corporation that owns entry vsID.
+func (k Keeper) GetVerifiableServiceCorporationID(ctx context.Context, vsID uint64) (uint64, error) {
+	r, err := k.getRecord(ctx, vsID)
+	if err != nil {
+		return 0, err
+	}
+	return r.CorporationId, nil
 }
 
 func (k Keeper) getRecord(ctx context.Context, id uint64) (types.VerifiableServiceRecord, error) {
@@ -117,11 +127,34 @@ func (k Keeper) registrationDeposit(ctx context.Context) (math.Int, error) {
 	if err != nil {
 		return math.Int{}, err
 	}
+	return k.nativeDeposit(ctx, params.VsRegistrationDeposit)
+}
+
+// EcosystemCreationDeposit is the native value of ecosystem_creation_deposit at the block rate.
+func (k Keeper) EcosystemCreationDeposit(ctx context.Context) (math.Int, error) {
+	params, err := k.Params.Get(ctx)
+	if err != nil {
+		return math.Int{}, err
+	}
+	return k.nativeDeposit(ctx, params.EcosystemCreationDeposit)
+}
+
+// VidRotationMaxTransition is the longest transition an identifier change may grant.
+func (k Keeper) VidRotationMaxTransition(ctx context.Context) (time.Duration, error) {
+	params, err := k.Params.Get(ctx)
+	if err != nil {
+		return 0, err
+	}
+	return params.VidRotationMaxTransition, nil
+}
+
+// nativeDeposit prices a deposit in main fiat minor units, refusing a stale or disabled genesis rate.
+func (k Keeper) nativeDeposit(ctx context.Context, fiat uint64) (math.Int, error) {
 	if _, _, err := k.xrKeeper.GenesisRate(ctx); err != nil {
 		return math.Int{}, errorsmod.Wrap(err, "genesis exchange rate")
 	}
 	return k.xrKeeper.GetPrice(ctx, cstypes.PricingAssetType_FIAT, k.tdRef.K.MainFiatCurrency(ctx),
-		cstypes.PricingAssetType_COIN, tdtypes.BondDenom, math.NewIntFromUint64(params.VsRegistrationDeposit))
+		cstypes.PricingAssetType_COIN, tdtypes.BondDenom, math.NewIntFromUint64(fiat))
 }
 
 // checkRegistration runs the checks a new entry of co needs.

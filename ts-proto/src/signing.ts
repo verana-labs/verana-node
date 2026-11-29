@@ -50,6 +50,7 @@ import {
   MsgSetExchangeRateState,
   MsgUpdateExchangeRate,
 } from "./codec/verana/xr/v1/tx";
+import { MsgRegisterVerifiableService } from "./codec/verana/vs/v1/tx";
 import {
   MsgCreateCorporationAminoConverter,
   MsgUpdateCorporationAminoConverter,
@@ -99,6 +100,7 @@ import {
   MsgSetExchangeRateStateAminoConverter,
   MsgUpdateExchangeRateAminoConverter,
 } from "./amino-converter/xr";
+import { MsgRegisterVerifiableServiceAminoConverter } from "./amino-converter/vs";
 
 export const veranaTypeUrls = {
   MsgCreateCorporation: "/verana.co.v1.MsgCreateCorporation",
@@ -134,6 +136,7 @@ export const veranaTypeUrls = {
   MsgSetExchangeRateState: "/verana.xr.v1.MsgSetExchangeRateState",
   MsgGrantExchangeRateAuthorization: "/verana.xr.v1.MsgGrantExchangeRateAuthorization",
   MsgRevokeExchangeRateAuthorization: "/verana.xr.v1.MsgRevokeExchangeRateAuthorization",
+  MsgRegisterVerifiableService: "/verana.vs.v1.MsgRegisterVerifiableService",
 } as const;
 
 export const typeUrls = veranaTypeUrls;
@@ -172,6 +175,7 @@ export const veranaRegistryTypes: ReadonlyArray<[string, GeneratedType]> = [
   [veranaTypeUrls.MsgSetExchangeRateState, MsgSetExchangeRateState as GeneratedType],
   [veranaTypeUrls.MsgGrantExchangeRateAuthorization, MsgGrantExchangeRateAuthorization as GeneratedType],
   [veranaTypeUrls.MsgRevokeExchangeRateAuthorization, MsgRevokeExchangeRateAuthorization as GeneratedType],
+  [veranaTypeUrls.MsgRegisterVerifiableService, MsgRegisterVerifiableService as GeneratedType],
 ];
 
 export function createVeranaRegistry(): Registry {
@@ -222,6 +226,7 @@ export function createVeranaAminoTypes(): AminoTypes {
     [veranaTypeUrls.MsgSetExchangeRateState]: MsgSetExchangeRateStateAminoConverter,
     [veranaTypeUrls.MsgGrantExchangeRateAuthorization]: MsgGrantExchangeRateAuthorizationAminoConverter,
     [veranaTypeUrls.MsgRevokeExchangeRateAuthorization]: MsgRevokeExchangeRateAuthorizationAminoConverter,
+    [veranaTypeUrls.MsgRegisterVerifiableService]: MsgRegisterVerifiableServiceAminoConverter,
   });
   return aminoTypesRef;
 }

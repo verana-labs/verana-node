@@ -6,7 +6,6 @@
 
 /* eslint-disable */
 import * as _m0 from "protobufjs/minimal";
-import { Timestamp } from "../../../google/protobuf/timestamp";
 import { Params } from "./params";
 import { EcosystemWithVersions } from "./types";
 import Long = require("long");
@@ -28,18 +27,6 @@ export interface QueryGetEcosystemRequest {
 
 export interface QueryGetEcosystemResponse {
   ecosystem: EcosystemWithVersions | undefined;
-}
-
-export interface QueryListEcosystemsRequest {
-  corporationId: number;
-  modifiedAfter: Date | undefined;
-  activeGfOnly: boolean;
-  preferredLanguage: string;
-  responseMaxSize: number;
-}
-
-export interface QueryListEcosystemsResponse {
-  ecosystems: EcosystemWithVersions[];
 }
 
 function createBaseQueryParamsRequest(): QueryParamsRequest {
@@ -292,194 +279,12 @@ export const QueryGetEcosystemResponse = {
   },
 };
 
-function createBaseQueryListEcosystemsRequest(): QueryListEcosystemsRequest {
-  return { corporationId: 0, modifiedAfter: undefined, activeGfOnly: false, preferredLanguage: "", responseMaxSize: 0 };
-}
-
-export const QueryListEcosystemsRequest = {
-  encode(message: QueryListEcosystemsRequest, writer: _m0.Writer = _m0.Writer.create()): _m0.Writer {
-    if (message.corporationId !== 0) {
-      writer.uint32(8).uint64(message.corporationId);
-    }
-    if (message.modifiedAfter !== undefined) {
-      Timestamp.encode(toTimestamp(message.modifiedAfter), writer.uint32(18).fork()).ldelim();
-    }
-    if (message.activeGfOnly !== false) {
-      writer.uint32(24).bool(message.activeGfOnly);
-    }
-    if (message.preferredLanguage !== "") {
-      writer.uint32(34).string(message.preferredLanguage);
-    }
-    if (message.responseMaxSize !== 0) {
-      writer.uint32(40).uint32(message.responseMaxSize);
-    }
-    return writer;
-  },
-
-  decode(input: _m0.Reader | Uint8Array, length?: number): QueryListEcosystemsRequest {
-    const reader = input instanceof _m0.Reader ? input : _m0.Reader.create(input);
-    let end = length === undefined ? reader.len : reader.pos + length;
-    const message = createBaseQueryListEcosystemsRequest();
-    while (reader.pos < end) {
-      const tag = reader.uint32();
-      switch (tag >>> 3) {
-        case 1:
-          if (tag !== 8) {
-            break;
-          }
-
-          message.corporationId = longToNumber(reader.uint64() as Long);
-          continue;
-        case 2:
-          if (tag !== 18) {
-            break;
-          }
-
-          message.modifiedAfter = fromTimestamp(Timestamp.decode(reader, reader.uint32()));
-          continue;
-        case 3:
-          if (tag !== 24) {
-            break;
-          }
-
-          message.activeGfOnly = reader.bool();
-          continue;
-        case 4:
-          if (tag !== 34) {
-            break;
-          }
-
-          message.preferredLanguage = reader.string();
-          continue;
-        case 5:
-          if (tag !== 40) {
-            break;
-          }
-
-          message.responseMaxSize = reader.uint32();
-          continue;
-      }
-      if ((tag & 7) === 4 || tag === 0) {
-        break;
-      }
-      reader.skipType(tag & 7);
-    }
-    return message;
-  },
-
-  fromJSON(object: any): QueryListEcosystemsRequest {
-    return {
-      corporationId: isSet(object.corporationId) ? globalThis.Number(object.corporationId) : 0,
-      modifiedAfter: isSet(object.modifiedAfter) ? fromJsonTimestamp(object.modifiedAfter) : undefined,
-      activeGfOnly: isSet(object.activeGfOnly) ? globalThis.Boolean(object.activeGfOnly) : false,
-      preferredLanguage: isSet(object.preferredLanguage) ? globalThis.String(object.preferredLanguage) : "",
-      responseMaxSize: isSet(object.responseMaxSize) ? globalThis.Number(object.responseMaxSize) : 0,
-    };
-  },
-
-  toJSON(message: QueryListEcosystemsRequest): unknown {
-    const obj: any = {};
-    if (message.corporationId !== 0) {
-      obj.corporationId = Math.round(message.corporationId);
-    }
-    if (message.modifiedAfter !== undefined) {
-      obj.modifiedAfter = message.modifiedAfter.toISOString();
-    }
-    if (message.activeGfOnly !== false) {
-      obj.activeGfOnly = message.activeGfOnly;
-    }
-    if (message.preferredLanguage !== "") {
-      obj.preferredLanguage = message.preferredLanguage;
-    }
-    if (message.responseMaxSize !== 0) {
-      obj.responseMaxSize = Math.round(message.responseMaxSize);
-    }
-    return obj;
-  },
-
-  create<I extends Exact<DeepPartial<QueryListEcosystemsRequest>, I>>(base?: I): QueryListEcosystemsRequest {
-    return QueryListEcosystemsRequest.fromPartial(base ?? ({} as any));
-  },
-  fromPartial<I extends Exact<DeepPartial<QueryListEcosystemsRequest>, I>>(object: I): QueryListEcosystemsRequest {
-    const message = createBaseQueryListEcosystemsRequest();
-    message.corporationId = object.corporationId ?? 0;
-    message.modifiedAfter = object.modifiedAfter ?? undefined;
-    message.activeGfOnly = object.activeGfOnly ?? false;
-    message.preferredLanguage = object.preferredLanguage ?? "";
-    message.responseMaxSize = object.responseMaxSize ?? 0;
-    return message;
-  },
-};
-
-function createBaseQueryListEcosystemsResponse(): QueryListEcosystemsResponse {
-  return { ecosystems: [] };
-}
-
-export const QueryListEcosystemsResponse = {
-  encode(message: QueryListEcosystemsResponse, writer: _m0.Writer = _m0.Writer.create()): _m0.Writer {
-    for (const v of message.ecosystems) {
-      EcosystemWithVersions.encode(v!, writer.uint32(10).fork()).ldelim();
-    }
-    return writer;
-  },
-
-  decode(input: _m0.Reader | Uint8Array, length?: number): QueryListEcosystemsResponse {
-    const reader = input instanceof _m0.Reader ? input : _m0.Reader.create(input);
-    let end = length === undefined ? reader.len : reader.pos + length;
-    const message = createBaseQueryListEcosystemsResponse();
-    while (reader.pos < end) {
-      const tag = reader.uint32();
-      switch (tag >>> 3) {
-        case 1:
-          if (tag !== 10) {
-            break;
-          }
-
-          message.ecosystems.push(EcosystemWithVersions.decode(reader, reader.uint32()));
-          continue;
-      }
-      if ((tag & 7) === 4 || tag === 0) {
-        break;
-      }
-      reader.skipType(tag & 7);
-    }
-    return message;
-  },
-
-  fromJSON(object: any): QueryListEcosystemsResponse {
-    return {
-      ecosystems: globalThis.Array.isArray(object?.ecosystems)
-        ? object.ecosystems.map((e: any) => EcosystemWithVersions.fromJSON(e))
-        : [],
-    };
-  },
-
-  toJSON(message: QueryListEcosystemsResponse): unknown {
-    const obj: any = {};
-    if (message.ecosystems?.length) {
-      obj.ecosystems = message.ecosystems.map((e) => EcosystemWithVersions.toJSON(e));
-    }
-    return obj;
-  },
-
-  create<I extends Exact<DeepPartial<QueryListEcosystemsResponse>, I>>(base?: I): QueryListEcosystemsResponse {
-    return QueryListEcosystemsResponse.fromPartial(base ?? ({} as any));
-  },
-  fromPartial<I extends Exact<DeepPartial<QueryListEcosystemsResponse>, I>>(object: I): QueryListEcosystemsResponse {
-    const message = createBaseQueryListEcosystemsResponse();
-    message.ecosystems = object.ecosystems?.map((e) => EcosystemWithVersions.fromPartial(e)) || [];
-    return message;
-  },
-};
-
 /** Query defines the gRPC querier service. */
 export interface Query {
   /** [MOD-ES-QRY-3] List Module Parameters. */
   Params(request: QueryParamsRequest): Promise<QueryParamsResponse>;
   /** [MOD-ES-QRY-1] Get Ecosystem by id, with nested GF version + document data. */
   GetEcosystem(request: QueryGetEcosystemRequest): Promise<QueryGetEcosystemResponse>;
-  /** [MOD-ES-QRY-2] List Ecosystems, optionally filtered. */
-  ListEcosystems(request: QueryListEcosystemsRequest): Promise<QueryListEcosystemsResponse>;
 }
 
 export const QueryServiceName = "verana.ec.v1.Query";
@@ -491,7 +296,6 @@ export class QueryClientImpl implements Query {
     this.rpc = rpc;
     this.Params = this.Params.bind(this);
     this.GetEcosystem = this.GetEcosystem.bind(this);
-    this.ListEcosystems = this.ListEcosystems.bind(this);
   }
   Params(request: QueryParamsRequest): Promise<QueryParamsResponse> {
     const data = QueryParamsRequest.encode(request).finish();
@@ -503,12 +307,6 @@ export class QueryClientImpl implements Query {
     const data = QueryGetEcosystemRequest.encode(request).finish();
     const promise = this.rpc.request(this.service, "GetEcosystem", data);
     return promise.then((data) => QueryGetEcosystemResponse.decode(_m0.Reader.create(data)));
-  }
-
-  ListEcosystems(request: QueryListEcosystemsRequest): Promise<QueryListEcosystemsResponse> {
-    const data = QueryListEcosystemsRequest.encode(request).finish();
-    const promise = this.rpc.request(this.service, "ListEcosystems", data);
-    return promise.then((data) => QueryListEcosystemsResponse.decode(_m0.Reader.create(data)));
   }
 }
 
@@ -527,28 +325,6 @@ export type DeepPartial<T> = T extends Builtin ? T
 type KeysOfUnion<T> = T extends T ? keyof T : never;
 export type Exact<P, I extends P> = P extends Builtin ? P
   : P & { [K in keyof P]: Exact<P[K], I[K]> } & { [K in Exclude<keyof I, KeysOfUnion<P>>]: never };
-
-function toTimestamp(date: Date): Timestamp {
-  const seconds = Math.trunc(date.getTime() / 1_000);
-  const nanos = (date.getTime() % 1_000) * 1_000_000;
-  return { seconds, nanos };
-}
-
-function fromTimestamp(t: Timestamp): Date {
-  let millis = (t.seconds || 0) * 1_000;
-  millis += (t.nanos || 0) / 1_000_000;
-  return new globalThis.Date(millis);
-}
-
-function fromJsonTimestamp(o: any): Date {
-  if (o instanceof globalThis.Date) {
-    return o;
-  } else if (typeof o === "string") {
-    return new globalThis.Date(o);
-  } else {
-    return fromTimestamp(Timestamp.fromJSON(o));
-  }
-}
 
 function longToNumber(long: Long): number {
   if (long.gt(globalThis.Number.MAX_SAFE_INTEGER)) {

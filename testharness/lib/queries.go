@@ -13,6 +13,7 @@ import (
 	cschema "github.com/verana-labs/verana-node/x/cs/types"
 	ectypes "github.com/verana-labs/verana-node/x/ec/types"
 	gftypes "github.com/verana-labs/verana-node/x/gf/types"
+	vstypes "github.com/verana-labs/verana-node/x/vs/types"
 )
 
 // QueryEcosystem gets an ecosystem by ID
@@ -24,18 +25,8 @@ func QueryEcosystem(client cosmosclient.Client, ctx context.Context, trID uint64
 }
 
 // ListTrustRegistries lists all ecosystems (kept for backward-compat; use ListEcosystems for new code).
-func ListTrustRegistries(client cosmosclient.Client, ctx context.Context, responseMaxSize uint32) (*ectypes.QueryListEcosystemsResponse, error) {
-	return ListEcosystems(client, ctx, 0, responseMaxSize)
-}
 
 // ListEcosystems lists ecosystems, optionally filtered by corporation.
-func ListEcosystems(client cosmosclient.Client, ctx context.Context, corporationID uint64, responseMaxSize uint32) (*ectypes.QueryListEcosystemsResponse, error) {
-	queryClient := ectypes.NewQueryClient(client.Context())
-	return queryClient.ListEcosystems(ctx, &ectypes.QueryListEcosystemsRequest{
-		CorporationId:   corporationID,
-		ResponseMaxSize: responseMaxSize,
-	})
-}
 
 // QueryCorporation fetches a corporation by its id.
 func QueryCorporation(client cosmosclient.Client, ctx context.Context, corpID uint64) (*cotypes.QueryGetCorporationResponse, error) {
@@ -117,22 +108,22 @@ func ListParticipants(client cosmosclient.Client, ctx context.Context) ([]permty
 }
 
 // VerifyEcosystem verifies an ecosystem exists with expected properties
-func VerifyEcosystem(client cosmosclient.Client, ctx context.Context, trID uint64, expectedDID string) bool {
+func VerifyEcosystem(client cosmosclient.Client, ctx context.Context, trID uint64, expectedVid string) bool {
 	resp, err := QueryEcosystem(client, ctx, trID)
 	if err != nil {
 		fmt.Printf("❌ Ecosystem verification failed: %v\n", err)
 		return false
 	}
-
-	// Verify DID matches what we expect
-	if resp.Ecosystem.Did != expectedDID {
-		fmt.Printf("❌ Ecosystem verification failed: Expected DID %s, got %s\n",
-			expectedDID, resp.Ecosystem.Did)
+	vs, err := vstypes.NewQueryClient(client.Context()).GetVerifiableService(ctx, &vstypes.QueryGetVerifiableServiceRequest{Id: resp.Ecosystem.VsId})
+	if err != nil {
+		fmt.Printf("❌ Ecosystem verification failed: service entry %d: %v\n", resp.Ecosystem.VsId, err)
 		return false
 	}
-
-	fmt.Printf("✅ Verified Ecosystem ID %d exists with expected DID %s\n",
-		trID, resp.Ecosystem.Did)
+	if vs.VerifiableService.Vid != expectedVid {
+		fmt.Printf("❌ Ecosystem verification failed: Expected identifier %s, got %s\n", expectedVid, vs.VerifiableService.Vid)
+		return false
+	}
+	fmt.Printf("✅ Verified Ecosystem ID %d is identified by %s (vs_id %d)\n", trID, expectedVid, resp.Ecosystem.VsId)
 	return true
 }
 

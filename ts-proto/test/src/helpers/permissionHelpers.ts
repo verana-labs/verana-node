@@ -16,7 +16,7 @@ import { MsgCreateCredentialSchema, OptionalUInt32 } from "../../../src/codec/ve
 import { IssuerOnboardingMode, VerifierOnboardingMode, HolderOnboardingMode, PricingAssetType } from "../../../src/codec/verana/cs/v1/types";
 import { ParticipantRole, OptionalUInt64 } from "../../../src/codec/verana/pp/v1/types";
 // Note: We use Date objects directly, not Timestamp objects
-import { calculateFeeWithSimulation, generateUniqueDID, signAndBroadcastWithRetry, waitForPermissionToBecomeEffective, createQueryClient } from "./client";
+import { calculateFeeWithSimulation, generateUniqueDID, registerVerifiableService, signAndBroadcastWithRetry, waitForPermissionToBecomeEffective, createQueryClient } from "./client";
 
 // Note: The generated protobuf code expects Date objects directly, not Timestamp objects.
 // The toTimestamp conversion happens automatically during encoding in the generated code.
@@ -310,8 +310,8 @@ export async function createSchemaForTest(
     typeUrl: typeUrls.MsgCreateEcosystem,
     value: MsgCreateEcosystem.fromPartial({
       corporation: address,
-      signer: "",
-      did: did,
+      signer: address,
+      vsId: await registerVerifiableService(client, address, address, did),
       language: "en",
       docUrl: "http://example-ecosystem.com/doc-v1",
       docDigestSri: "sha384-MzNNbQTWCSUSi0bbz7dbua+RcENv7C6FvlmYJ1Y+I727HsPOHdzwELMYO9Mz68M26",
@@ -540,12 +540,13 @@ export async function createECWithDelegate(
   delegate: string,
 ): Promise<{ ecId: number; did: string }> {
   const did = generateUniqueDID();
+  const vsId = await registerVerifiableService(client, delegate, corporation, did);
   const msg = {
     typeUrl: typeUrls.MsgCreateEcosystem,
     value: MsgCreateEcosystem.fromPartial({
       corporation,
       signer: delegate,
-      did,
+      vsId,
       language: "en",
       docUrl: "http://perm-test-ecosystem.com/doc-v1",
       docDigestSri: "sha384-MzNNbQTWCSUSi0bbz7dbua+RcENv7C6FvlmYJ1Y+I727HsPOHdzwELMYO9Mz68M26",

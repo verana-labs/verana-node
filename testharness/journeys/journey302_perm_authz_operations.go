@@ -48,6 +48,7 @@ func RunPermissionAuthzOperationsJourney(ctx context.Context, client cosmosclien
 	// are in-place replacements, so each later test grant re-includes this set.
 	prereqMsgTypes := []detypes.MsgType{
 		detypes.MsgType_MSG_TYPE_CREATE_ECOSYSTEM,
+		detypes.MsgType_MSG_TYPE_REGISTER_VERIFIABLE_SERVICE,
 		detypes.MsgType_MSG_TYPE_CREATE_CREDENTIAL_SCHEMA,
 		detypes.MsgType_MSG_TYPE_VALIDATE_ONBOARDING,
 		detypes.MsgType_MSG_TYPE_CREATE_ROOT_ACCREDITATION,
