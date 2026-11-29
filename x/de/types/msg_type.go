@@ -32,6 +32,8 @@ var msgTypeURLs = map[MsgType][]string{
 	MsgType_MSG_TYPE_REGISTER_VERIFIABLE_SERVICE:                  {"/verana.vs.v1.MsgRegisterVerifiableService"},
 	MsgType_MSG_TYPE_UPDATE_VERIFIABLE_SERVICE:                    {"/verana.vs.v1.MsgUpdateVerifiableService"},
 	MsgType_MSG_TYPE_REVOKE_SPONSORSHIP:                           {"/verana.de.v1.MsgRevokeSponsorship"},
+	MsgType_MSG_TYPE_ACCEPT_GOVERNANCE_FRAMEWORK_VERSION:          {"/verana.gf.v1.MsgAcceptGovernanceFrameworkVersion"},
+	MsgType_MSG_TYPE_ACCEPT_CORPORATION_GOVERNANCE_FRAMEWORK:      {"/verana.gf.v1.MsgAcceptCorporationGovernanceFramework"},
 	MsgType_MSG_TYPE_RECORD_CREDENTIAL_PRESENTATION:               {"/verana.pp.v1.MsgCreateOrUpdateParticipantSession"},
 }
 
@@ -67,8 +69,7 @@ var (
 		MsgType_MSG_TYPE_RECORD_CREDENTIAL_PRESENTATION,
 		MsgType_MSG_TYPE_ACCEPT_CORPORATION_GOVERNANCE_FRAMEWORK,
 	)
-	// FeeGrantMsgTypes: the delegable values plus AcceptCorporationGovernanceFramework,
-	// which ValidateMsgTypes accepts once its message (MOD-GF-MSG-4) exists.
+	// FeeGrantMsgTypes: the delegable values plus AcceptCorporationGovernanceFramework.
 	FeeGrantMsgTypes          = allMsgTypesExcept()
 	VerifiableServiceMsgTypes = newMsgTypeSet(
 		MsgType_MSG_TYPE_VALIDATE_ONBOARDING,
