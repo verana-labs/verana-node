@@ -1,0 +1,99 @@
+package app
+
+import (
+	"testing"
+	"time"
+
+	cdctypes "github.com/cosmos/cosmos-sdk/codec/types"
+	sdk "github.com/cosmos/cosmos-sdk/types"
+	authtypes "github.com/cosmos/cosmos-sdk/x/auth/types"
+	"github.com/stretchr/testify/require"
+	"github.com/verana-labs/cosmos-group"
+
+	cokeeper "github.com/verana-labs/verana-node/x/co/keeper"
+	cotypes "github.com/verana-labs/verana-node/x/co/types"
+	cstypes "github.com/verana-labs/verana-node/x/cs/types"
+	dekeeper "github.com/verana-labs/verana-node/x/de/keeper"
+	detypes "github.com/verana-labs/verana-node/x/de/types"
+	dstypes "github.com/verana-labs/verana-node/x/ds/types"
+	vskeeper "github.com/verana-labs/verana-node/x/vs/keeper"
+	vstypes "github.com/verana-labs/verana-node/x/vs/types"
+	xrtypes "github.com/verana-labs/verana-node/x/xr/types"
+)
+
+// Create Corporation, Set Sponsor, a sponsored deposit and Update Corporation
+// through the wired keepers.
+func TestCorporationLifecycle_App(t *testing.T) {
+	e := newFeeGranterEnv(t)
+	a := e.app
+	ctx := e.nextBlockCtx()
+	require.NoError(t, a.XrKeeper.ExchangeRates.Set(ctx, 77, xrtypes.ExchangeRateRecord{
+		BaseAssetType: cstypes.PricingAssetType_FIAT, BaseAsset: "USD",
+		QuoteAssetType: cstypes.PricingAssetType_COIN, QuoteAsset: "uvna",
+		Rate: 3, ValidityDuration: 3600, Updated: e.now.Unix(), Expires: e.now.Add(time.Hour).Unix(), State: true,
+	}))
+	params, err := a.VsKeeper.Params.Get(ctx)
+	require.NoError(t, err)
+	params.VsRegistrationDeposit = 10
+	require.NoError(t, a.VsKeeper.Params.Set(ctx, params))
+	// the environment writes corporation 4 directly
+	require.NoError(t, a.CoKeeper.Counter.Set(ctx, "co", 4))
+	ngf, err := a.GfKeeper.NetworkGFVersionInForce(ctx)
+	require.NoError(t, err)
+	pool := authtypes.NewModuleAddress(dstypes.ModuleName)
+	balance := func(addr sdk.AccAddress) int64 { return a.BankKeeper.GetBalance(ctx, addr, "uvna").Amount.Int64() }
+	policy, err := cdctypes.NewAnyWithValue(&group.ThresholdDecisionPolicy{Threshold: "1", Windows: &group.DecisionPolicyWindows{VotingPeriod: time.Hour}})
+	require.NoError(t, err)
+	create := &cotypes.MsgCreateCorporation{
+		Signer: e.other.String(), Members: []cotypes.Member{{Address: e.opAddr().String(), Weight: "1"}}, DecisionPolicy: policy,
+		Vid: "did:web:new.example", Language: "en", DocUrl: "https://example.com/cgf.pdf", DocDigestSri: "sha256-aGVsbG8=", NgfVersion: ngf + 1,
+	}
+	cms := cokeeper.NewMsgServerImpl(a.CoKeeper)
+
+	_, err = cms.CreateCorporation(ctx, create)
+	require.ErrorIs(t, err, cotypes.ErrNgfVersionNotInForce)
+
+	// The signer pays the registration deposit of the corporation's own entry.
+	create.NgfVersion = ngf
+	signerBefore, poolBefore := balance(e.other), balance(pool)
+	resp, err := cms.CreateCorporation(ctx, create)
+	require.NoError(t, err)
+	require.Equal(t, signerBefore-30, balance(e.other))
+	require.Equal(t, poolBefore+30, balance(pool))
+	vs, err := a.VsKeeper.GetVerifiableService(ctx, resp.VsId)
+	require.NoError(t, err)
+	require.Equal(t, resp.CorporationId, vs.CorporationId)
+	require.Equal(t, create.Vid, vs.Vid)
+	co, err := a.CoKeeper.GetCorporationByPolicyAddress(ctx, resp.PolicyAddress)
+	require.NoError(t, err)
+	require.Equal(t, resp.VsId, co.VsId)
+	require.Equal(t, ngf, co.AcceptedNgfVersion)
+
+	// Corporation 4 sponsors the new corporation, which elects it through its group.
+	_, err = cms.SetSponsor(ctx, &cotypes.MsgSetSponsor{Signer: resp.PolicyAddress, SponsorCorporationId: 4})
+	require.ErrorIs(t, err, cotypes.ErrInvalidSponsor)
+	_, err = dekeeper.NewMsgServerImpl(a.DeKeeper).GrantSponsorship(ctx, &detypes.MsgGrantSponsorship{Signer: e.corp.String(), SponsoredCorporationId: resp.CorporationId})
+	require.NoError(t, err)
+	_, err = cms.SetSponsor(ctx, &cotypes.MsgSetSponsor{Signer: resp.PolicyAddress, SponsorCorporationId: 4})
+	require.NoError(t, err)
+
+	// Its next deposit is paid by its sponsor.
+	corpAddr := sdk.MustAccAddressFromBech32(resp.PolicyAddress)
+	sponsorBefore, ownBefore := balance(e.corp), balance(corpAddr)
+	reg, err := vskeeper.NewMsgServerImpl(a.VsKeeper).RegisterVerifiableService(ctx, &vstypes.MsgRegisterVerifiableService{
+		Corporation: resp.PolicyAddress, Signer: resp.PolicyAddress, Vid: "did:web:second.new.example",
+	})
+	require.NoError(t, err)
+	require.Equal(t, sponsorBefore-30, balance(e.corp))
+	require.Equal(t, ownBefore, balance(corpAddr))
+
+	// Update Corporation points it at its new entry, never at another corporation's.
+	_, err = cms.UpdateCorporation(ctx, &cotypes.MsgUpdateCorporation{Corporation: resp.PolicyAddress, Signer: resp.PolicyAddress, VsId: 1})
+	require.ErrorIs(t, err, cotypes.ErrVerifiableServiceNotOwned)
+	_, err = cms.UpdateCorporation(ctx, &cotypes.MsgUpdateCorporation{Corporation: resp.PolicyAddress, Signer: resp.PolicyAddress, VsId: reg.Id})
+	require.NoError(t, err)
+	co, err = a.CoKeeper.GetCorporation(ctx, resp.CorporationId)
+	require.NoError(t, err)
+	require.Equal(t, reg.Id, co.VsId)
+	require.Equal(t, uint64(4), co.SponsorCorporationId)
+}

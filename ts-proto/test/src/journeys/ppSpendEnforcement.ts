@@ -37,7 +37,7 @@ import { ParticipantRole, OptionalUInt64 } from "../../../src/codec/verana/pp/v1
 import { MsgStartParticipantOP } from "../../../src/codec/verana/pp/v1/tx";
 import { MsgGrantDelegateAuthorization } from "../../../src/codec/verana/de/v1/tx";
 import { QueryClientImpl } from "../../../src/codec/verana/de/v1/query";
-import { QueryClientImpl as CoQueryClientImpl, QueryListCorporationsRequest } from "../../../src/codec/verana/co/v1/query";
+import { QueryClientImpl as CoQueryClientImpl } from "../../../src/codec/verana/co/v1/query";
 import { getPermAuthzSetup } from "../helpers/journeyResults";
 import { createPermPrerequisites, createRootPermWithDelegate, createCSWithDelegate } from "../helpers/permissionHelpers";
 import { MsgSubmitProposal, MsgVote, Exec } from "cosmjs-types/cosmos/group/v1/tx";
@@ -152,11 +152,14 @@ async function queryRemainingSpend(corporation: string, delegate: string): Promi
   try {
     const queryClient = new QueryClient(cometClient as any);
     const rpc = createProtobufRpcClient(queryClient);
-    const { corporations } = await new CoQueryClientImpl(rpc).ListCorporations(
-      QueryListCorporationsRequest.fromPartial({ responseMaxSize: 1024 }),
-    );
-    const corp = corporations.find((c) => c.policyAddress === corporation);
-    if (!corp) throw new Error(`No corporation found for ${corporation}`);
+    // Listing is an indexer function: read corporations by id until one matches.
+    const co = new CoQueryClientImpl(rpc);
+    let corp;
+    for (let id = 1; !corp; id++) {
+      const r = await co.GetCorporation({ corporationId: id, activeGfOnly: false, preferredLanguage: "" }).catch(() => undefined);
+      if (!r) throw new Error(`No corporation found for ${corporation}`);
+      if (r.corporation?.policyAddress === corporation) corp = r.corporation;
+    }
     const de = new QueryClientImpl(rpc);
     const resp = await de.GetDelegateAuthorization({ corporationId: corp.id, delegate });
     const coin = resp.delegateAuthorization?.remainingSpend.find((c) => c.denom === config.denom);

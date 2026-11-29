@@ -177,6 +177,40 @@ func TestResolveDebitAccount_CycleReset(t *testing.T) {
 	require.Equal(t, now.Add(period), *s.Expiration)
 }
 
+func TestSponsorshipLive(t *testing.T) {
+	f, _, ctx := setupMsgServer(t)
+	now := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
+	ctx = ctx.WithBlockTime(now)
+	past, future, period := now.Add(-time.Minute), now.Add(time.Minute), time.Hour
+	tests := []struct {
+		name string
+		s    *types.Sponsorship
+		live bool
+	}{
+		{"none", nil, false},
+		{"no expiration", &types.Sponsorship{}, true},
+		{"expires later", &types.Sponsorship{Expiration: &future}, true},
+		{"expired", &types.Sponsorship{Expiration: &past}, false},
+		{"cycle ended but renews", &types.Sponsorship{Expiration: &past, Period: &period, SpendLimit: uvna(1)}, true},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			require.NoError(t, f.keeper.Sponsorships.Clear(ctx, nil))
+			if tc.s != nil {
+				s := *tc.s
+				s.SponsorCorporationId, s.SponsoredCorporationId = sponsorID, sponsoredID
+				setSponsorship(t, f, ctx, s)
+			}
+			live, err := f.keeper.SponsorshipLive(ctx, sponsorID, sponsoredID)
+			require.NoError(t, err)
+			require.Equal(t, tc.live, live)
+			live, err = f.keeper.SponsorshipLive(ctx, sponsoredID, sponsorID)
+			require.NoError(t, err)
+			require.False(t, live, "the pair is directed")
+		})
+	}
+}
+
 func TestResolveCreditAccount(t *testing.T) {
 	now := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
 	past := now.Add(-time.Hour)

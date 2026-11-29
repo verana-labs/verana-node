@@ -102,7 +102,7 @@ async function main() {
   console.log("Step 3: Building MsgCreateCorporation...");
   const vid = generateUniqueDID();
   const lcdEndpoint = process.env.VERANA_LCD_ENDPOINT || "http://localhost:1317";
-  const gfParams = await (await fetch(`${lcdEndpoint}/gf/v1/params`)).json();
+  const gfParams: any = await (await fetch(`${lcdEndpoint}/gf/v1/params`)).json();
   const ngfVersion = Number(gfParams.ngf_version);
   // Use cosmjs-types ThresholdDecisionPolicy directly (transitive dep via
   // @cosmjs/stargate). The chain decodes `decision_policy.value` against its
