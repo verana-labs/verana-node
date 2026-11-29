@@ -65,7 +65,7 @@ func (ms msgServer) UpdateVerifiableService(goCtx context.Context, msg *types.Ms
 
 	ev := events.New(types.ModuleName, types.EventTypeUpdateVerifiableService).
 		Uint(types.AttributeKeyVsID, msg.VsId).
-		Str(types.AttributeKeyVsAccount, msg.VsAccount).
+		Addr(types.AttributeKeyVsAccount, account).
 		Time(types.AttributeKeyNow, ctx.BlockTime())
 	if group {
 		if err := ev.Msg(ms.cdc, msg); err != nil {

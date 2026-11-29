@@ -1,6 +1,7 @@
 package keeper_test
 
 import (
+	"strings"
 	"testing"
 	"time"
 
@@ -114,6 +115,22 @@ func TestUpdateVerifiableService_Refused(t *testing.T) {
 	require.NoError(t, err)
 	attrs, _ := f.event(types.EventTypeUpdateVerifiableService)
 	require.NotContains(t, attrs, "msg")
+}
+
+func TestUpdateVerifiableService_EventCarriesCanonicalVsAccount(t *testing.T) {
+	f := initFixture(t)
+	ms := keeper.NewMsgServerImpl(f.keeper)
+	corp := f.corporation(7, 1)
+	id := f.register(t, 7, vid1, "")
+	account := addr(3, false).String()
+
+	_, err := ms.UpdateVerifiableService(f.ctx, &types.MsgUpdateVerifiableService{
+		Corporation: corp, Signer: corp, VsId: id, VsAccount: strings.ToUpper(account),
+	})
+	require.NoError(t, err)
+	attrs, ok := f.event(types.EventTypeUpdateVerifiableService)
+	require.True(t, ok)
+	require.Equal(t, account, attrs["vs_account"])
 }
 
 func (f *fixture) requireIndexed(t *testing.T, account sdk.AccAddress, id uint64, want bool) {

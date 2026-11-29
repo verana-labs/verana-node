@@ -239,3 +239,21 @@ func (f *fixture) register(t *testing.T, corporationID uint64, vid, vsAccount st
 	require.NoError(t, err)
 	return id
 }
+
+func TestRegisterVerifiableService_EventCarriesCanonicalVsAccount(t *testing.T) {
+	f := initFixture(t)
+	ms := keeper.NewMsgServerImpl(f.keeper)
+	corp := f.corporation(7, 1)
+	account := addr(3, false).String()
+
+	_, err := ms.RegisterVerifiableService(f.ctx, &types.MsgRegisterVerifiableService{
+		Corporation: corp, Signer: corp, Vid: vid1, VsAccount: strings.ToUpper(account),
+	})
+	require.NoError(t, err)
+	attrs, ok := f.event(types.EventTypeRegisterVerifiableService)
+	require.True(t, ok)
+	require.Equal(t, account, attrs["vs_account"])
+	vs, err := f.keeper.GetVerifiableService(f.ctx, 1)
+	require.NoError(t, err)
+	require.Equal(t, account, vs.VsAccount)
+}

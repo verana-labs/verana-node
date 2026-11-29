@@ -60,7 +60,7 @@ func (ms msgServer) RegisterVerifiableService(goCtx context.Context, msg *types.
 		Uint(types.AttributeKeyVsID, id).
 		Str(types.AttributeKeyVid, msg.Vid).
 		Uint(types.AttributeKeyCorporationID, co.Id).
-		Str(types.AttributeKeyVsAccount, msg.VsAccount).
+		Addr(types.AttributeKeyVsAccount, account).
 		Int(types.AttributeKeyDeposit, deposit).
 		Time(types.AttributeKeyNow, now)
 	if group {
