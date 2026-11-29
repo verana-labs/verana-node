@@ -2,6 +2,7 @@ package keeper_test
 
 import (
 	"errors"
+	"strings"
 	"testing"
 	"time"
 
@@ -62,11 +63,15 @@ func TestResolveSigner(t *testing.T) {
 	require.True(t, group)
 	require.Equal(t, uint64(1), co.Id)
 
+	_, group, err = k.ResolveSigner(ctx, tkPolicy, strings.ToUpper(tkPolicy))
+	require.NoError(t, err)
+	require.True(t, group)
+
 	co, group, err = k.ResolveSigner(ctx, tkPolicy, tkOp)
 	require.NoError(t, err)
 	require.False(t, group)
 	require.Equal(t, uint64(1), co.Id)
-	require.Equal(t, 2, gf.ngfCalls)
+	require.Equal(t, 3, gf.ngfCalls)
 
 	_, _, err = k.ResolveSigner(ctx, tkCorp, tkCorp)
 	require.ErrorIs(t, err, types.ErrCorporationNotRegistered)
@@ -99,7 +104,7 @@ func TestAuthzCheck5_AdaptersRunGFCheck1(t *testing.T) {
 	require.NoError(t, err)
 	gf.ngfErr = errors.New("not accepted")
 
-	_, err = keeper.NewCoAsGFCorporationKeeper(k).ResolveCorporationByPolicyAddress(ctx, tkPolicy)
+	_, _, err = keeper.NewCoAsGFCorporationKeeper(k).ResolveSigner(ctx, tkPolicy, tkPolicy)
 	require.ErrorIs(t, err, gf.ngfErr)
 	_, err = keeper.NewCoAsDeCorporationKeeper(k).ResolveCorporationByPolicyAddress(ctx, tkPolicy)
 	require.ErrorIs(t, err, gf.ngfErr)
