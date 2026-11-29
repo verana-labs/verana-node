@@ -17,6 +17,5 @@ var (
 	ErrInvalidVsAccount          = errors.Register(ModuleName, 1106, "invalid vs_account")
 	ErrInvalidTransition         = errors.Register(ModuleName, 1107, "invalid transition")
 	ErrInvalidRequest            = errors.Register(ModuleName, 1108, "invalid request")
-	ErrExchangeRateNotUsable     = errors.Register(ModuleName, 1109, "genesis exchange rate is disabled or expired")
-	ErrInvalidVerifiableService  = errors.Register(ModuleName, 1110, "invalid verifiable service")
+	ErrInvalidVerifiableService  = errors.Register(ModuleName, 1109, "invalid verifiable service")
 )
