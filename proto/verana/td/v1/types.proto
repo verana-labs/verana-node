@@ -1,32 +1,117 @@
 syntax = "proto3";
 package verana.td.v1;
 
-import "amino/amino.proto";
-import "cosmos/msg/v1/msg.proto";
-import "cosmos_proto/cosmos.proto";
 import "gogoproto/gogo.proto";
-import "google/protobuf/timestamp.proto";
-import "verana/td/v1/params.proto";
 
 option go_package = "github.com/verana-labs/verana-node/x/td/types";
 
-// TrustDeposit represents a corporation's trust deposit
-message TrustDeposit {
-  // Field 1 ("corporation", account string) and field 4 ("claimable") are
-  string share = 2 [
-    (gogoproto.customtype) = "cosmossdk.io/math.LegacyDec",
-    (gogoproto.moretags) = "yaml:\"trust_deposit_share_value\"",
-    (gogoproto.nullable) = false
-  ];
-  uint64 deposit = 3;
-  uint64 slashed_deposit = 5;
-  uint64 repaid_deposit = 6;
-  google.protobuf.Timestamp last_slashed = 7 [(gogoproto.stdtime) = true];
-  google.protobuf.Timestamp last_repaid = 8 [(gogoproto.stdtime) = true];
-  uint64 slash_count = 9;
-  // corporation_id is the registered Corporation id that owns this trust deposit (primary key).
-  uint64 corporation_id = 10;
-  // refunded is the amount eligible to be recycled/reclaimed (was "claimable").
-  uint64 refunded = 11;
+// AccreditationRole is the role of a participation, the third component of its
+// ParticipationTrustDeposit key.
+enum AccreditationRole {
+  UNSPECIFIED = 0;
+  ISSUER = 1;
+  VERIFIER = 2;
+  ISSUER_GRANTOR = 3;
+  VERIFIER_GRANTOR = 4;
+  ECOSYSTEM = 5;
+  HOLDER = 6;
 }
 
+// TrustDeposit is the trust unit ledger of a corporation.
+message TrustDeposit {
+  uint64 corporation_id = 1;
+  // tu is the trust unit balance, less the network debt.
+  string tu = 2 [
+    (gogoproto.customtype) = "cosmossdk.io/math.LegacyDec",
+    (gogoproto.nullable) = false
+  ];
+  // fiat_cost is the mint-time cost basis of tu, in main fiat currency.
+  string fiat_cost = 3 [
+    (gogoproto.customtype) = "cosmossdk.io/math.LegacyDec",
+    (gogoproto.nullable) = false
+  ];
+  // unrepaid_slash is the trust units of the open network debt.
+  string unrepaid_slash = 4 [
+    (gogoproto.customtype) = "cosmossdk.io/math.LegacyDec",
+    (gogoproto.nullable) = false
+  ];
+  // unrepaid_fiat is the cost basis of unrepaid_slash, what its repayment costs.
+  string unrepaid_fiat = 5 [
+    (gogoproto.customtype) = "cosmossdk.io/math.LegacyDec",
+    (gogoproto.nullable) = false
+  ];
+  uint32 slash_count = 6;
+  bool excluded = 7;
+}
+
+// Participation is the key of a ParticipationTrustDeposit.
+message Participation {
+  uint64 vs_id = 1;
+  uint64 schema_id = 2;
+  AccreditationRole role = 3;
+}
+
+// ParticipationTrustDeposit is the part of a corporation's trust deposit
+// attributed to one participation; the corporation owns vs_id.
+message ParticipationTrustDeposit {
+  uint64 vs_id = 1;
+  uint64 schema_id = 2;
+  AccreditationRole role = 3;
+  string tu = 4 [
+    (gogoproto.customtype) = "cosmossdk.io/math.LegacyDec",
+    (gogoproto.nullable) = false
+  ];
+  string fiat_cost = 5 [
+    (gogoproto.customtype) = "cosmossdk.io/math.LegacyDec",
+    (gogoproto.nullable) = false
+  ];
+  // unrepaid_slash is the trust units of the open ecosystem debt.
+  string unrepaid_slash = 6 [
+    (gogoproto.customtype) = "cosmossdk.io/math.LegacyDec",
+    (gogoproto.nullable) = false
+  ];
+  string unrepaid_fiat = 7 [
+    (gogoproto.customtype) = "cosmossdk.io/math.LegacyDec",
+    (gogoproto.nullable) = false
+  ];
+  uint32 slash_count = 8;
+  bool excluded = 9;
+  // accreditation_ids are the current Accreditation entries of the participation.
+  repeated uint64 accreditation_ids = 10;
+}
+
+// EcosystemBar lists the barred participations of a corporation in an
+// ecosystem. It exists only while the list is not empty.
+message EcosystemBar {
+  uint64 ecosystem_id = 1;
+  uint64 corporation_id = 2;
+  repeated Participation participations = 3 [(gogoproto.nullable) = false];
+}
+
+// TrustDepositState is the stored value of a TrustDeposit: the key is not
+// repeated, ledger values are big-endian integers scaled by 10^18.
+message TrustDepositState {
+  bytes tu = 1;
+  bytes fiat_cost = 2;
+  bytes unrepaid_slash = 3;
+  bytes unrepaid_fiat = 4;
+  uint32 slash_count = 5;
+  bool excluded = 6;
+}
+
+// ParticipationTrustDepositState is the stored value of a ParticipationTrustDeposit.
+message ParticipationTrustDepositState {
+  bytes tu = 1;
+  bytes fiat_cost = 2;
+  bytes unrepaid_slash = 3;
+  bytes unrepaid_fiat = 4;
+  uint32 slash_count = 5;
+  bool excluded = 6;
+  repeated uint64 accreditation_ids = 7;
+}
+
+// EcosystemBarState is the stored value of an EcosystemBar: the 17-byte keys of
+// the barred participations.
+message EcosystemBarState {
+  repeated bytes participations = 1;
+}

@@ -48,6 +48,7 @@ func (ms msgServer) GrantSponsorship(goCtx context.Context, msg *types.MsgGrantS
 		return nil, err
 	}
 	if found {
+		resetDueCycle(&current, now)
 		if err := checkRaiseOnly(&current, msg); err != nil {
 			return nil, err
 		}
@@ -230,8 +231,11 @@ func checkRaiseOnly(cur *types.Sponsorship, msg *types.MsgGrantSponsorship) erro
 	if !raisedLimit(cur.SpendLimit, msg.SpendLimit) {
 		return notRaised("spend_limit must be absent or at least the current one")
 	}
-	if msg.Expiration != nil && (cur.Expiration == nil || !msg.Expiration.After(*cur.Expiration)) {
-		return notRaised("expiration must be absent or later than the current one")
+	if msg.Expiration != nil && cur.Expiration == nil {
+		return notRaised("expiration cannot be set on a sponsorship without one")
+	}
+	if msg.Expiration != nil && !msg.Expiration.After(*cur.Expiration) {
+		return notRaised("expiration must be absent or later than " + cur.Expiration.UTC().Format(time.RFC3339Nano))
 	}
 	if cur.CoversFees && !msg.CoversFees {
 		return notRaised("covers_fees cannot be withdrawn")

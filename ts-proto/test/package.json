@@ -32,8 +32,6 @@
     "test:perm-repay": "npx tsx src/journeys/permRepayPermissionSlashedTrustDeposit.ts",
     "test:perm-trigger-resolver": "npx tsx src/journeys/ppTriggerResolver.ts",
     "test:perm-spend-enforcement": "npx tsx src/journeys/ppSpendEnforcement.ts",
-    "test:td-reclaim-yield": "npx tsx src/journeys/tdReclaimTrustDepositYield.ts",
-    "test:td-repay-slashed": "npx tsx src/journeys/tdRepaySlashedTrustDeposit.ts",
     "test:co-ec-gf": "npx tsx src/journeys/runCoEcGf.ts",
     "test:all": "npx tsx src/journeys/runAll.ts"
   },

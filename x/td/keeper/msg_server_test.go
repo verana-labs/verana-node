@@ -2,1103 +2,422 @@ package keeper_test
 
 import (
 	"context"
-	"fmt"
+	"errors"
 	"testing"
 
 	"cosmossdk.io/math"
 	sdk "github.com/cosmos/cosmos-sdk/types"
-	authtypes "github.com/cosmos/cosmos-sdk/x/auth/types"
-	govtypes "github.com/cosmos/cosmos-sdk/x/gov/types"
 	"github.com/stretchr/testify/require"
 
 	keepertest "github.com/verana-labs/verana-node/testutil/keeper"
+	cotypes "github.com/verana-labs/verana-node/x/co/types"
+	detypes "github.com/verana-labs/verana-node/x/de/types"
+	dstypes "github.com/verana-labs/verana-node/x/ds/types"
 	"github.com/verana-labs/verana-node/x/td/keeper"
 	"github.com/verana-labs/verana-node/x/td/types"
 )
 
-func setupMsgServer(t testing.TB) (keeper.Keeper, types.MsgServer, context.Context, *keepertest.MockTDCorporationKeeper) {
-	k, ctx, _, coKeeper := keepertest.TrustdepositKeeperWithCorp(t)
-	return k, keeper.NewMsgServerImpl(k), ctx, coKeeper
+func setupMsgServer(t testing.TB) (keeper.Keeper, types.MsgServer, context.Context, *keepertest.TDMocks) {
+	k, ctx, m := keepertest.TrustdepositKeeperWithMocks(t)
+	return k, keeper.NewMsgServerImpl(k), ctx, m
 }
-
-func TestMsgServer(t *testing.T) {
-	k, ms, ctx, _ := setupMsgServer(t)
-	require.NotNil(t, ms)
-	require.NotNil(t, ctx)
-	require.NotEmpty(t, k)
-}
-
-// [MOD-TD-MSG-2] void in v5: refused before any check.
-func TestMsgReclaimTrustDepositYield(t *testing.T) {
-	_, ms, ctx, _ := setupMsgServer(t)
-	addr := sdk.AccAddress([]byte("test_address")).String()
-	_, err := ms.ReclaimTrustDepositYield(ctx, &types.MsgReclaimTrustDepositYield{Corporation: addr, Signer: addr})
-	require.ErrorIs(t, err, types.ErrMsgVoid)
-}
-
-func TestAdjustTrustDeposit(t *testing.T) {
-	k, _, ctx, coKeeper := setupMsgServer(t)
-	sdkCtx := sdk.UnwrapSDKContext(ctx)
-	// Create test account
-	testAddr := sdk.AccAddress([]byte("test_address"))
-	testAccString := testAddr.String()
-	corpID := coKeeper.IDFor(testAccString)
-
-	// Test cases
-	testCases := []struct {
-		name      string
-		account   string
-		augend    int64
-		setup     func() // Setup function to prepare the test state
-		expErr    bool
-		expErrMsg string
-		check     func() // Function to check state after execution
-	}{
-		{
-			name:      "Invalid account address",
-			account:   "invalid_address",
-			augend:    100,
-			expErr:    true,
-			expErrMsg: "invalid account address",
-		},
-		{
-			name:      "Zero augend",
-			account:   testAccString,
-			augend:    0,
-			expErr:    true,
-			expErrMsg: "augend must be non-zero",
-		},
-		{
-			name:      "Decrease non-existent trust deposit",
-			account:   testAccString,
-			augend:    -100,
-			expErr:    true,
-			expErrMsg: "cannot decrease non-existent trust deposit",
-		},
-		{
-			name:    "Successful decrease",
-			account: testAccString,
-			augend:  -100,
-			setup: func() {
-				// Create a trust deposit
-				td := types.TrustDeposit{
-					CorporationId: corpID,
-					Share:         math.LegacyNewDec(1000),
-					Deposit:       1000,
-					Refunded:      200,
-				}
-				err := k.TrustDeposit.Set(ctx, corpID, td)
-				require.NoError(t, err)
-			},
-			expErr: false,
-			check: func() {
-				// Verify trust deposit was updated correctly
-				td, err := k.TrustDeposit.Get(ctx, corpID)
-				require.NoError(t, err)
-				require.Equal(t, uint64(300), td.Refunded)                                                           // 200 + 100 = 300
-				require.Equal(t, uint64(1000), td.Deposit)                                                           // Unchanged
-				require.True(t, td.Share.Equal(math.LegacyNewDec(1000)), "expected 1000, got %s", td.Share.String()) // Unchanged
-			},
-		},
-		{
-			name:    "Decrease with claimable exceeding deposit",
-			account: testAccString,
-			augend:  -900,
-			setup: func() {
-				// Create a trust deposit
-				td := types.TrustDeposit{
-					CorporationId: corpID,
-					Share:         math.LegacyNewDec(1000),
-					Deposit:       1000,
-					Refunded:      200,
-				}
-				err := k.TrustDeposit.Set(ctx, corpID, td)
-				require.NoError(t, err)
-			},
-			expErr:    true,
-			expErrMsg: "refunded after adjustment would exceed deposit",
-		},
-		{
-			name:    "Increase using claimable",
-			account: testAccString,
-			augend:  50,
-			setup: func() {
-				// Create a trust deposit with claimable amount
-				td := types.TrustDeposit{
-					CorporationId: corpID,
-					Share:         math.LegacyNewDec(1000),
-					Deposit:       1000,
-					Refunded:      300,
-				}
-				err := k.TrustDeposit.Set(ctx, corpID, td)
-				require.NoError(t, err)
-			},
-			expErr: false,
-			check: func() {
-				// Verify trust deposit was updated correctly
-				td, err := k.TrustDeposit.Get(ctx, corpID)
-				require.NoError(t, err)
-				require.Equal(t, uint64(250), td.Refunded)                                                           // 300 - 50 = 250
-				require.Equal(t, uint64(1000), td.Deposit)                                                           // Unchanged
-				require.True(t, td.Share.Equal(math.LegacyNewDec(1000)), "expected 1000, got %s", td.Share.String()) // Unchanged
-			},
-		},
-	}
-
-	for _, tc := range testCases {
-		t.Run(tc.name, func(t *testing.T) {
-			if tc.setup != nil {
-				tc.setup()
-			}
-
-			err := k.AdjustTrustDeposit(sdkCtx, tc.account, tc.augend, "test")
-
-			if tc.expErr {
-				require.Error(t, err)
-				if tc.expErrMsg != "" {
-					require.Contains(t, err.Error(), tc.expErrMsg)
-				}
-			} else {
-				require.NoError(t, err)
-
-				if tc.check != nil {
-					tc.check()
-				}
-			}
-		})
-	}
-}
-
-func TestUtilityFunctions(t *testing.T) {
-	k, _, ctx, _ := setupMsgServer(t)
-	sdkCtx := sdk.UnwrapSDKContext(ctx)
-
-	// Test ShareToAmount
-	t.Run("ShareToAmount", func(t *testing.T) {
-		testCases := []struct {
-			share      math.LegacyDec
-			shareValue math.LegacyDec
-			expected   uint64
-		}{
-			{
-				share:      math.LegacyNewDec(100),
-				shareValue: math.LegacyNewDec(1),
-				expected:   100,
-			},
-			{
-				share:      math.LegacyNewDec(100),
-				shareValue: math.LegacyMustNewDecFromStr("1.5"),
-				expected:   150,
-			},
-			{
-				share:      math.LegacyNewDec(0),
-				shareValue: math.LegacyNewDec(1),
-				expected:   0,
-			},
-		}
-
-		for _, tc := range testCases {
-			result := k.ShareToAmount(tc.share, tc.shareValue)
-			require.Equal(t, tc.expected, result)
-		}
-	})
-
-	// Test AmountToShare
-	t.Run("AmountToShare", func(t *testing.T) {
-		testCases := []struct {
-			amount     uint64
-			shareValue math.LegacyDec
-			expected   math.LegacyDec
-		}{
-			{
-				amount:     100,
-				shareValue: math.LegacyNewDec(1),
-				expected:   math.LegacyNewDec(100),
-			},
-			{
-				amount:     150,
-				shareValue: math.LegacyMustNewDecFromStr("1.5"),
-				expected:   math.LegacyNewDec(100), // 150/1.5 = 100
-			},
-			{
-				amount:     0,
-				shareValue: math.LegacyNewDec(1),
-				expected:   math.LegacyNewDec(0),
-			},
-			{
-				amount:     100,
-				shareValue: math.LegacyNewDec(0),
-				expected:   math.LegacyZeroDec(), // Division by zero prevention
-			},
-		}
-
-		for _, tc := range testCases {
-			result := k.AmountToShare(tc.amount, tc.shareValue)
-			require.True(t, result.Equal(tc.expected), "expected %s, got %s", tc.expected.String(), result.String())
-		}
-	})
-
-	// Test parameter getters
-	t.Run("Parameter getters", func(t *testing.T) {
-		params := defaultTestParams()
-		params.VuaRewardRate = math.LegacyMustNewDecFromStr("0.3")
-		require.NoError(t, k.SetParams(ctx, params))
-
-		require.Equal(t, params.TrustDepositRate, k.GetTrustDepositRate(sdkCtx))
-		require.Equal(t, params.VuaRewardRate, k.GetUserAgentRewardRate(sdkCtx))
-		require.Equal(t, params.VuaRewardRate, k.GetWalletUserAgentRewardRate(sdkCtx))
-
-		require.Equal(t, math.LegacyOneDec(), k.GetTrustDepositShareValue(sdkCtx))
-		require.NoError(t, k.SetTrustDepositShareValue(sdkCtx, math.LegacyMustNewDecFromStr("1.5")))
-		require.Equal(t, math.LegacyMustNewDecFromStr("1.5"), k.GetTrustDepositShareValue(sdkCtx))
-	})
-}
-
-// govAuthority returns the governance module address string used as the keeper's authority.
-func govAuthority() string {
-	return authtypes.NewModuleAddress(govtypes.ModuleName).String()
-}
-
-func defaultTestParams() types.Params {
-	p := types.DefaultParams()
-	p.TrustDepositRate = math.LegacyMustNewDecFromStr("0.2")
-	return p
-}
-
-func setupMsgServerWithDelegation(t testing.TB) (keeper.Keeper, types.MsgServer, context.Context, *keepertest.MockDelegationKeeper, *keepertest.MockTDCorporationKeeper) {
-	k, ctx, dk, coKeeper := keepertest.TrustdepositKeeperWithCorp(t)
-	return k, keeper.NewMsgServerImpl(k), ctx, dk, coKeeper
-}
-
-// ============================================================================
-// TestMsgSlashTrustDeposit
-// ============================================================================
 
 func TestMsgSlashTrustDeposit(t *testing.T) {
-	k, ms, ctx, coKeeper := setupMsgServer(t)
-
-	testAddr := sdk.AccAddress([]byte("slash_target_addr_1"))
-	testAccString := testAddr.String()
-	corpID := coKeeper.IDFor(testAccString)
-
-	testCases := []struct {
-		name      string
-		setup     func()
-		msg       *types.MsgSlashTrustDeposit
-		expErr    bool
-		expErrMsg string
-		check     func()
-	}{
-		{
-			name: "Invalid authority",
-			msg: &types.MsgSlashTrustDeposit{
-				Signer:        "verana1invalidauthority",
-				CorporationId: corpID,
-				Deposit:       math.NewInt(100),
-			},
-			expErr:    true,
-			expErrMsg: "invalid signer",
-		},
-		{
-			name: "Zero amount",
-			msg: &types.MsgSlashTrustDeposit{
-				Signer:        govAuthority(),
-				CorporationId: corpID,
-				Deposit:       math.NewInt(0),
-			},
-			expErr:    true,
-			expErrMsg: "deposit must be greater than 0",
-		},
-		{
-			name: "Negative amount",
-			msg: &types.MsgSlashTrustDeposit{
-				Signer:        govAuthority(),
-				CorporationId: corpID,
-				Deposit:       math.NewInt(-100),
-			},
-			expErr:    true,
-			expErrMsg: "deposit must be greater than 0",
-		},
-		{
-			name: "Trust deposit not found",
-			msg: &types.MsgSlashTrustDeposit{
-				Signer:        govAuthority(),
-				CorporationId: 999, // no trust deposit for this id
-				Deposit:       math.NewInt(100),
-			},
-			expErr:    true,
-			expErrMsg: "trust deposit not found",
-		},
-		{
-			name: "Insufficient trust deposit",
-			setup: func() {
-				err := k.SetParams(ctx, defaultTestParams())
-				require.NoError(t, err)
-				td := types.TrustDeposit{
-					CorporationId: corpID,
-					Share:         math.LegacyNewDec(100),
-					Deposit:       100,
-				}
-				err = k.TrustDeposit.Set(ctx, corpID, td)
-				require.NoError(t, err)
-			},
-			msg: &types.MsgSlashTrustDeposit{
-				Signer:        govAuthority(),
-				CorporationId: corpID,
-				Deposit:       math.NewInt(200),
-			},
-			expErr:    true,
-			expErrMsg: "insufficient trust deposit",
-		},
-		{
-			name: "Successful slash",
-			setup: func() {
-				err := k.SetParams(ctx, defaultTestParams())
-				require.NoError(t, err)
-				td := types.TrustDeposit{
-					CorporationId: corpID,
-					Share:         math.LegacyNewDec(1000),
-					Deposit:       1000,
-				}
-				err = k.TrustDeposit.Set(ctx, corpID, td)
-				require.NoError(t, err)
-			},
-			msg: &types.MsgSlashTrustDeposit{
-				Signer:        govAuthority(),
-				CorporationId: corpID,
-				Deposit:       math.NewInt(300),
-			},
-			expErr: false,
-			check: func() {
-				td, err := k.TrustDeposit.Get(ctx, corpID)
-				require.NoError(t, err)
-				require.Equal(t, uint64(700), td.Deposit)
-				require.Equal(t, uint64(300), td.SlashedDeposit)
-				require.Equal(t, uint64(1), td.SlashCount)
-				require.NotNil(t, td.LastSlashed)
-				// share reduced by 300/1.0 = 300
-				expectedShare := math.LegacyNewDec(700)
-				require.True(t, td.Share.Equal(expectedShare), "expected %s, got %s", expectedShare, td.Share)
-			},
-		},
-		{
-			name: "Multiple slashes accumulate",
-			setup: func() {
-				err := k.SetParams(ctx, defaultTestParams())
-				require.NoError(t, err)
-				td := types.TrustDeposit{
-					CorporationId:  corpID,
-					Share:          math.LegacyNewDec(1000),
-					Deposit:        1000,
-					SlashedDeposit: 200,
-					SlashCount:     1,
-				}
-				err = k.TrustDeposit.Set(ctx, corpID, td)
-				require.NoError(t, err)
-			},
-			msg: &types.MsgSlashTrustDeposit{
-				Signer:        govAuthority(),
-				CorporationId: corpID,
-				Deposit:       math.NewInt(100),
-			},
-			expErr: false,
-			check: func() {
-				td, err := k.TrustDeposit.Get(ctx, corpID)
-				require.NoError(t, err)
-				require.Equal(t, uint64(900), td.Deposit)
-				require.Equal(t, uint64(300), td.SlashedDeposit) // 200 + 100
-				require.Equal(t, uint64(2), td.SlashCount)       // 1 + 1
-			},
-		},
-		{
-			name: "Slash exact deposit amount",
-			setup: func() {
-				err := k.SetParams(ctx, defaultTestParams())
-				require.NoError(t, err)
-				td := types.TrustDeposit{
-					CorporationId: corpID,
-					Share:         math.LegacyNewDec(500),
-					Deposit:       500,
-				}
-				err = k.TrustDeposit.Set(ctx, corpID, td)
-				require.NoError(t, err)
-			},
-			msg: &types.MsgSlashTrustDeposit{
-				Signer:        govAuthority(),
-				CorporationId: corpID,
-				Deposit:       math.NewInt(500),
-			},
-			expErr: false,
-			check: func() {
-				td, err := k.TrustDeposit.Get(ctx, corpID)
-				require.NoError(t, err)
-				require.Equal(t, uint64(0), td.Deposit)
-				require.Equal(t, uint64(500), td.SlashedDeposit)
-				require.True(t, td.Share.Equal(math.LegacyZeroDec()), "expected 0, got %s", td.Share)
-			},
-		},
+	setup := func(t *testing.T) (keeper.Keeper, types.MsgServer, sdk.Context) {
+		k, ms, goCtx, _ := setupMsgServer(t)
+		ctx := sdk.UnwrapSDKContext(goCtx)
+		setTD(t, k, ctx, types.TrustDeposit{CorporationId: 7, Tu: dec("10"), FiatCost: dec("12.5")})
+		setDeposit(t, k, ctx, types.ParticipationTrustDeposit{VsId: 1, SchemaId: 1, Role: types.AccreditationRole_ISSUER, Tu: dec("10"), FiatCost: dec("12.5")})
+		return k, ms, ctx
+	}
+	slash := func(k keeper.Keeper, percent string, exclude bool) *types.MsgSlashTrustDeposit {
+		return &types.MsgSlashTrustDeposit{Signer: k.GetAuthority(), CorporationId: 7, Percent: dec(percent), Exclude: exclude}
 	}
 
-	for _, tc := range testCases {
-		t.Run(tc.name, func(t *testing.T) {
-			if tc.setup != nil {
-				tc.setup()
-			}
-			_, err := ms.SlashTrustDeposit(ctx, tc.msg)
-			if tc.expErr {
-				require.Error(t, err)
-				if tc.expErrMsg != "" {
-					require.Contains(t, err.Error(), tc.expErrMsg)
-				}
-			} else {
-				require.NoError(t, err)
-				if tc.check != nil {
-					tc.check()
-				}
-			}
-		})
-	}
-}
-
-// ============================================================================
-// TestMsgRepaySlashedTrustDeposit
-// ============================================================================
-
-func TestMsgRepaySlashedTrustDeposit(t *testing.T) {
-	k, ms, ctx, coKeeper := setupMsgServer(t)
-
-	testAddr := sdk.AccAddress([]byte("repay_target_addr_1"))
-	testAccString := testAddr.String()
-	corpID := coKeeper.IDFor(testAccString)
-
-	testCases := []struct {
-		name      string
-		setup     func()
-		msg       *types.MsgRepaySlashedTrustDeposit
-		expErr    bool
-		expErrMsg string
-		check     func()
-	}{
-		{
-			name: "Trust deposit not found",
-			msg: &types.MsgRepaySlashedTrustDeposit{
-				Corporation: sdk.AccAddress([]byte("nonexistent_addr__")).String(),
-				Signer:      testAccString,
-				Deposit:     100,
-			},
-			expErr:    true,
-			expErrMsg: "trust deposit entry not found",
-		},
-		{
-			name: "Amount not equal to outstanding slash",
-			setup: func() {
-				err := k.SetParams(ctx, defaultTestParams())
-				require.NoError(t, err)
-				td := types.TrustDeposit{
-					CorporationId:  corpID,
-					Share:          math.LegacyNewDec(700),
-					Deposit:        700,
-					SlashedDeposit: 300,
-					RepaidDeposit:  0,
-				}
-				err = k.TrustDeposit.Set(ctx, corpID, td)
-				require.NoError(t, err)
-			},
-			msg: &types.MsgRepaySlashedTrustDeposit{
-				Corporation: testAccString,
-				Signer:      testAccString,
-				Deposit:     200, // outstanding is 300
-			},
-			expErr:    true,
-			expErrMsg: "deposit must exactly equal outstanding slashed amount",
-		},
-		{
-			name: "Successful repay",
-			setup: func() {
-				err := k.SetParams(ctx, defaultTestParams())
-				require.NoError(t, err)
-				td := types.TrustDeposit{
-					CorporationId:  corpID,
-					Share:          math.LegacyNewDec(700),
-					Deposit:        700,
-					SlashedDeposit: 300,
-					RepaidDeposit:  0,
-					SlashCount:     1,
-				}
-				err = k.TrustDeposit.Set(ctx, corpID, td)
-				require.NoError(t, err)
-			},
-			msg: &types.MsgRepaySlashedTrustDeposit{
-				Corporation: testAccString,
-				Signer:      testAccString,
-				Deposit:     300,
-			},
-			expErr: false,
-			check: func() {
-				td, err := k.TrustDeposit.Get(ctx, corpID)
-				require.NoError(t, err)
-				require.Equal(t, uint64(1000), td.Deposit) // 700 + 300
-				// [MOD-TD-MSG-6-3] slashed_deposit cumulative; repaid_deposit accumulates.
-				require.Equal(t, uint64(300), td.RepaidDeposit)
-				require.Equal(t, uint64(300), td.SlashedDeposit)
-				require.NotNil(t, td.LastRepaid)
-				// share increased by 300/1.0 = 300
-				expectedShare := math.LegacyNewDec(1000) // 700 + 300
-				require.True(t, td.Share.Equal(expectedShare), "expected %s, got %s", expectedShare, td.Share)
-			},
-		},
-		{
-			name: "Partial repay after prior repay",
-			setup: func() {
-				err := k.SetParams(ctx, defaultTestParams())
-				require.NoError(t, err)
-				// slashed_deposit cumulative (500 total: 200 repaid + 300 outstanding).
-				td := types.TrustDeposit{
-					CorporationId:  corpID,
-					Share:          math.LegacyNewDec(800),
-					Deposit:        800,
-					SlashedDeposit: 500,
-					RepaidDeposit:  200,
-					SlashCount:     2,
-				}
-				err = k.TrustDeposit.Set(ctx, corpID, td)
-				require.NoError(t, err)
-			},
-			msg: &types.MsgRepaySlashedTrustDeposit{
-				Corporation: testAccString,
-				Signer:      testAccString,
-				Deposit:     300, // clears the remaining outstanding slash
-			},
-			expErr: false,
-			check: func() {
-				td, err := k.TrustDeposit.Get(ctx, corpID)
-				require.NoError(t, err)
-				require.Equal(t, uint64(1100), td.Deposit)       // 800 + 300
-				require.Equal(t, uint64(500), td.RepaidDeposit)  // 200 + 300
-				require.Equal(t, uint64(500), td.SlashedDeposit) // cumulative
-			},
-		},
-		{
-			name: "AUTHZ succeeds with authorized delegate",
-			setup: func() {
-				err := k.SetParams(ctx, defaultTestParams())
-				require.NoError(t, err)
-				td := types.TrustDeposit{
-					CorporationId:  corpID,
-					Share:          math.LegacyNewDec(900),
-					Deposit:        900,
-					SlashedDeposit: 100,
-					RepaidDeposit:  0,
-				}
-				err = k.TrustDeposit.Set(ctx, corpID, td)
-				require.NoError(t, err)
-			},
-			msg: &types.MsgRepaySlashedTrustDeposit{
-				Corporation: testAccString,
-				Signer:      sdk.AccAddress([]byte("different_delegate")).String(),
-				Deposit:     100,
-			},
-			expErr: false,
-		},
-	}
-
-	for _, tc := range testCases {
-		t.Run(tc.name, func(t *testing.T) {
-			if tc.setup != nil {
-				tc.setup()
-			}
-			_, err := ms.RepaySlashedTrustDeposit(ctx, tc.msg)
-			if tc.expErr {
-				require.Error(t, err)
-				if tc.expErrMsg != "" {
-					require.Contains(t, err.Error(), tc.expErrMsg)
-				}
-			} else {
-				require.NoError(t, err)
-				if tc.check != nil {
-					tc.check()
-				}
-			}
-		})
-	}
-}
-
-// ============================================================================
-// TestMsgRepaySlashedTrustDepositAuthz
-// ============================================================================
-
-func TestMsgRepaySlashedTrustDepositAuthz(t *testing.T) {
-	k, ms, ctx, dk, coKeeper := setupMsgServerWithDelegation(t)
-
-	testAddr := sdk.AccAddress([]byte("authz_repay_addr__1"))
-	testAccString := testAddr.String()
-	corpID := coKeeper.IDFor(testAccString)
-	delegateAddr := sdk.AccAddress([]byte("authz_delegate_ad1")).String()
-
-	t.Run("Authorization check fails", func(t *testing.T) {
-		err := k.SetParams(ctx, defaultTestParams())
-		require.NoError(t, err)
-		td := types.TrustDeposit{
-			CorporationId:  corpID,
-			Share:          math.LegacyNewDec(700),
-			Deposit:        700,
-			SlashedDeposit: 300,
-			RepaidDeposit:  0,
-		}
-		err = k.TrustDeposit.Set(ctx, corpID, td)
+	t.Run("records the debt at its mint-time cost", func(t *testing.T) {
+		k, ms, ctx := setup(t)
+		_, err := ms.SlashTrustDeposit(ctx, slash(k, "0.4", false))
 		require.NoError(t, err)
 
-		dk.ErrToReturn = fmt.Errorf("mock: delegate not authorized")
-		_, err = ms.RepaySlashedTrustDeposit(ctx, &types.MsgRepaySlashedTrustDeposit{
-			Corporation: testAccString,
-			Signer:      delegateAddr,
-			Deposit:     300,
-		})
-		require.Error(t, err)
-		require.Contains(t, err.Error(), "authorization check failed")
+		td := getTD(t, k, ctx, 7)
+		require.Equal(t, dec("6"), td.Tu)
+		require.Equal(t, dec("7.5"), td.FiatCost)
+		require.Equal(t, dec("4"), td.UnrepaidSlash)
+		require.Equal(t, dec("5"), td.UnrepaidFiat)
+		require.Equal(t, uint32(1), td.SlashCount)
+		require.False(t, td.Excluded)
+		require.Equal(t, dec("10"), getDeposit(t, k, ctx, types.Participation{VsId: 1, SchemaId: 1, Role: types.AccreditationRole_ISSUER}).Tu, "parts untouched")
+
+		ev := eventAttrs(ctx, types.EventTypeSlashTrustDeposit)
+		require.Len(t, ev, 1)
+		require.Equal(t, "7", ev[0]["corporation_id"])
+		require.Equal(t, "4.000000000000000000", ev[0]["tu_amount"])
+		require.Equal(t, "5.000000000000000000", ev[0]["fiat_amount"])
+		require.Equal(t, "false", ev[0]["exclude"])
+		require.NotEmpty(t, ev[0]["now"])
+		require.Contains(t, ev[0]["msg"], `"percent":"0.400000000000000000"`)
 	})
 
-	t.Run("Authorization check succeeds", func(t *testing.T) {
-		err := k.SetParams(ctx, defaultTestParams())
+	t.Run("the cost basis follows the units actually removed", func(t *testing.T) {
+		k, ms, ctx := setup(t)
+		setTD(t, k, ctx, types.TrustDeposit{CorporationId: 7, Tu: dec("0.000000000000000003"), FiatCost: dec("3")})
+		_, err := ms.SlashTrustDeposit(ctx, slash(k, "0.5", false))
 		require.NoError(t, err)
-		td := types.TrustDeposit{
-			CorporationId:  corpID,
-			Share:          math.LegacyNewDec(700),
-			Deposit:        700,
-			SlashedDeposit: 300,
-			RepaidDeposit:  0,
-		}
-		err = k.TrustDeposit.Set(ctx, corpID, td)
-		require.NoError(t, err)
+		td := getTD(t, k, ctx, 7)
+		require.Equal(t, dec("0.000000000000000001"), td.UnrepaidSlash)
+		require.Equal(t, dec("1"), td.UnrepaidFiat, "fiat_cost × tu_amount / tu, not fiat_cost × percent")
+	})
 
-		dk.ErrToReturn = nil
-		_, err = ms.RepaySlashedTrustDeposit(ctx, &types.MsgRepaySlashedTrustDeposit{
-			Corporation: testAccString,
-			Signer:      delegateAddr,
-			Deposit:     300,
-		})
+	t.Run("percent 1 takes everything exactly and an exclusion sticks", func(t *testing.T) {
+		k, ms, ctx := setup(t)
+		_, err := ms.SlashTrustDeposit(ctx, slash(k, "0.333333333333333333", true))
 		require.NoError(t, err)
+		td := getTD(t, k, ctx, 7)
+		require.Equal(t, dec("3.33333333333333333"), td.UnrepaidSlash)
+		require.Equal(t, dec("4.166666666666666662"), td.UnrepaidFiat)
+
+		_, err = ms.SlashTrustDeposit(ctx, slash(k, "1", false))
+		require.NoError(t, err)
+		td = getTD(t, k, ctx, 7)
+		require.True(t, td.Tu.IsZero())
+		require.True(t, td.FiatCost.IsZero())
+		require.Equal(t, dec("10"), td.UnrepaidSlash)
+		require.Equal(t, dec("12.5"), td.UnrepaidFiat)
+		require.Equal(t, uint32(2), td.SlashCount)
+		require.True(t, td.Excluded, "a later slash without exclude keeps it")
+	})
+
+	for _, tc := range []struct {
+		name  string
+		msg   func(k keeper.Keeper) *types.MsgSlashTrustDeposit
+		edit  func(t *testing.T, k keeper.Keeper, ctx sdk.Context)
+		error error
+	}{
+		{
+			name: "signer is not the council",
+			msg: func(k keeper.Keeper) *types.MsgSlashTrustDeposit {
+				m := slash(k, "0.5", false)
+				m.Signer = sdk.AccAddress("not_the_council_____").String()
+				return m
+			},
+			error: types.ErrInvalidSigner,
+		},
+		{
+			name: "no trust deposit",
+			msg: func(k keeper.Keeper) *types.MsgSlashTrustDeposit {
+				m := slash(k, "0.5", false)
+				m.CorporationId = 8
+				return m
+			},
+			error: types.ErrTrustDepositNotFound,
+		},
+		{
+			name: "no trust units",
+			msg:  func(k keeper.Keeper) *types.MsgSlashTrustDeposit { return slash(k, "0.5", false) },
+			edit: func(t *testing.T, k keeper.Keeper, ctx sdk.Context) {
+				setTD(t, k, ctx, types.TrustDeposit{CorporationId: 7, Excluded: true})
+			},
+			error: types.ErrInsufficientTrustDeposit,
+		},
+		{
+			name: "slashed units round to 0",
+			msg:  func(k keeper.Keeper) *types.MsgSlashTrustDeposit { return slash(k, "0.5", false) },
+			edit: func(t *testing.T, k keeper.Keeper, ctx sdk.Context) {
+				setTD(t, k, ctx, types.TrustDeposit{CorporationId: 7, Tu: dec("0.000000000000000001"), FiatCost: dec("1")})
+			},
+			error: types.ErrInvalidAmount,
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			k, ms, ctx := setup(t)
+			if tc.edit != nil {
+				tc.edit(t, k, ctx)
+			}
+			_, err := ms.SlashTrustDeposit(ctx, tc.msg(k))
+			require.ErrorIs(t, err, tc.error)
+			require.Empty(t, eventAttrs(ctx, types.EventTypeSlashTrustDeposit))
+		})
+	}
+
+	t.Run("percent outside (0, 1] is refused", func(t *testing.T) {
+		k, _, _ := setup(t)
+		for _, p := range []string{"0", "-0.1", "1.000000000000000001"} {
+			require.Error(t, slash(k, p, false).ValidateBasic(), p)
+		}
+		require.NoError(t, slash(k, "1", false).ValidateBasic())
 	})
 }
 
-// ============================================================================
-// TestBurnEcosystemSlashedTrustDeposit
-// ============================================================================
+func TestMsgRepaySlash(t *testing.T) {
+	corp := sdk.AccAddress("corporation_policy_address______").String()
+	delegate := sdk.AccAddress("delegate____________").String()
+	funding := sdk.AccAddress("funding_account_____")
+	setup := func(t *testing.T) (keeper.Keeper, types.MsgServer, sdk.Context, *keepertest.TDMocks, uint64) {
+		k, ms, goCtx, m := setupMsgServer(t)
+		ctx := sdk.UnwrapSDKContext(goCtx)
+		id := m.Corporation.IDFor(corp)
+		m.Service.Owners[testVsID] = id
+		m.Schema.Ecosystems[testSchemaID] = testEcosystemID
+		m.Delegation.DebitAccount = funding
+		m.ExchangeRate.Rate, m.ExchangeRate.Scale = 2, 0 // P = 0.5
+		return k, ms, ctx, m, id
+	}
+	coins := func(n int64) sdk.Coins { return sdk.NewCoins(sdk.NewInt64Coin(types.BondDenom, n)) }
 
-func TestBurnEcosystemSlashedTrustDeposit(t *testing.T) {
-	k, _, ctx, coKeeper := setupMsgServer(t)
-	sdkCtx := sdk.UnwrapSDKContext(ctx)
+	t.Run("repays the network debt in full through the group path", func(t *testing.T) {
+		k, ms, ctx, m, id := setup(t)
+		setTD(t, k, ctx, types.TrustDeposit{CorporationId: id, Tu: dec("6"), FiatCost: dec("7.5"), UnrepaidSlash: dec("4"), UnrepaidFiat: dec("5.25"), SlashCount: 2, Excluded: true})
 
-	testAddr := sdk.AccAddress([]byte("burn_eco_target_ad1"))
-	testAccString := testAddr.String()
-	corpID := coKeeper.IDFor(testAccString)
+		_, err := ms.RepaySlash(ctx, &types.MsgRepaySlash{Corporation: corp, Signer: corp})
+		require.NoError(t, err)
 
-	testCases := []struct {
-		name      string
-		account   string
-		amount    uint64
-		setup     func()
-		expErr    bool
-		expErrMsg string
-		check     func()
+		td := getTD(t, k, ctx, id)
+		require.Equal(t, dec("10"), td.Tu)
+		require.Equal(t, dec("12.75"), td.FiatCost)
+		require.True(t, td.UnrepaidSlash.IsZero())
+		require.True(t, td.UnrepaidFiat.IsZero())
+		require.Equal(t, uint32(2), td.SlashCount)
+		require.True(t, td.Excluded)
+		require.Equal(t, []sdk.Coins{coins(11)}, m.Delegation.DebitCalls, "5.25 / 0.5 = 10.5, rounded up")
+		require.Equal(t, []detypes.MsgType{detypes.MsgType_MSG_TYPE_REPAY_SLASH}, m.Delegation.DebitMsgTypes)
+		require.Equal(t, []keepertest.TDSend{{From: funding, Module: dstypes.ModuleName, Coins: coins(11)}}, m.Bank.Sends)
+		require.Empty(t, m.Delegation.DelegateAuthCorpIDs, "no delegate authorization on the group path")
+		require.Empty(t, m.Delegation.DelegateSpendCalls)
+
+		ev := eventAttrs(ctx, types.EventTypeRepaySlash)
+		require.Len(t, ev, 1)
+		require.Equal(t, "4.000000000000000000", ev[0]["debt_tu"])
+		require.Equal(t, "5.250000000000000000", ev[0]["debt_fiat"])
+		require.NotContains(t, ev[0], "vs_id")
+		require.Equal(t, "11", ev[0]["repay_amount"])
+		require.Equal(t, funding.String(), ev[0]["funding_account"])
+		require.Contains(t, ev[0], "msg")
+	})
+
+	t.Run("a delegate repays within its spend limit", func(t *testing.T) {
+		k, ms, ctx, m, id := setup(t)
+		setTD(t, k, ctx, types.TrustDeposit{CorporationId: id, UnrepaidSlash: dec("1"), UnrepaidFiat: dec("2"), SlashCount: 1})
+
+		_, err := ms.RepaySlash(ctx, &types.MsgRepaySlash{Corporation: corp, Signer: delegate})
+		require.NoError(t, err)
+		require.Equal(t, []uint64{id}, m.Delegation.DelegateAuthCorpIDs)
+		require.Equal(t, []sdk.Coins{coins(4)}, m.Delegation.DelegateSpendCalls)
+		require.NotContains(t, eventAttrs(ctx, types.EventTypeRepaySlash)[0], "msg")
+	})
+
+	t.Run("repays a participation debt and lifts the bar", func(t *testing.T) {
+		k, ms, ctx, m, id := setup(t)
+		setTD(t, k, ctx, types.TrustDeposit{CorporationId: id, Tu: dec("8"), FiatCost: dec("16")})
+		setDeposit(t, k, ctx, types.ParticipationTrustDeposit{VsId: testVsID, SchemaId: testSchemaID, Role: types.AccreditationRole_ISSUER, Tu: dec("8"), FiatCost: dec("16"), AccreditationIds: []uint64{4}})
+		_, err := k.RecordEcosystemSlash(ctx, testParticipation, dec("2"), dec("4"), false)
+		require.NoError(t, err)
+
+		_, err = ms.RepaySlash(ctx, &types.MsgRepaySlash{Corporation: corp, Signer: corp, VsId: testVsID, SchemaId: testSchemaID, Role: types.AccreditationRole_ISSUER})
+		require.NoError(t, err)
+
+		d := getDeposit(t, k, ctx, testParticipation)
+		require.Equal(t, dec("8"), d.Tu)
+		require.Equal(t, dec("16"), d.FiatCost)
+		require.True(t, d.UnrepaidSlash.IsZero())
+		require.Equal(t, uint32(1), d.SlashCount)
+		td := getTD(t, k, ctx, id)
+		require.Equal(t, dec("8"), td.Tu)
+		require.Equal(t, dec("16"), td.FiatCost)
+		require.NoError(t, k.CheckEcosystemBar(ctx, testEcosystemID, id))
+		require.Equal(t, []keepertest.TDSend{{From: funding, Module: dstypes.ModuleName, Coins: coins(8)}}, m.Bank.Sends)
+
+		ev := eventAttrs(ctx, types.EventTypeRepaySlash)
+		require.Len(t, ev, 1)
+		require.Equal(t, "11", ev[0]["vs_id"])
+		require.Equal(t, "ISSUER", ev[0]["role"])
+		require.Equal(t, "31", ev[0]["ecosystem_id"])
+		require.Equal(t, types.BarChangeRemoved, ev[0]["bar_change"])
+		n := 0
+		for _, e := range ctx.EventManager().Events() {
+			for _, a := range e.Attributes {
+				if e.Type == types.EventTypeRepaySlash && a.Key == "corporation_id" {
+					n++
+				}
+			}
+		}
+		require.Equal(t, 1, n, "corporation_id once")
+	})
+
+	t.Run("an excluded participation stays barred after repayment", func(t *testing.T) {
+		k, ms, ctx, _, id := setup(t)
+		setTD(t, k, ctx, types.TrustDeposit{CorporationId: id, Tu: dec("8"), FiatCost: dec("16")})
+		setDeposit(t, k, ctx, types.ParticipationTrustDeposit{VsId: testVsID, SchemaId: testSchemaID, Role: types.AccreditationRole_ISSUER, Tu: dec("8"), FiatCost: dec("16")})
+		_, err := k.RecordEcosystemSlash(ctx, testParticipation, dec("2"), dec("4"), true)
+		require.NoError(t, err)
+
+		_, err = ms.RepaySlash(ctx, &types.MsgRepaySlash{Corporation: corp, Signer: corp, VsId: testVsID, SchemaId: testSchemaID, Role: types.AccreditationRole_ISSUER})
+		require.NoError(t, err)
+		require.ErrorIs(t, k.CheckEcosystemBar(ctx, testEcosystemID, id), types.ErrEcosystemBarred)
+		require.NotContains(t, eventAttrs(ctx, types.EventTypeRepaySlash)[0], "bar_change")
+	})
+
+	t.Run("a debt whose cost basis is 0 is cleared without a transfer", func(t *testing.T) {
+		k, ms, ctx, m, id := setup(t)
+		setTD(t, k, ctx, types.TrustDeposit{CorporationId: id, UnrepaidSlash: dec("0.000000000000000001"), SlashCount: 1})
+		_, err := ms.RepaySlash(ctx, &types.MsgRepaySlash{Corporation: corp, Signer: delegate})
+		require.NoError(t, err)
+		require.True(t, getTD(t, k, ctx, id).UnrepaidSlash.IsZero())
+		require.Empty(t, m.Bank.Sends)
+		require.Empty(t, m.Delegation.DebitCalls)
+		require.Empty(t, m.Delegation.DelegateSpendCalls)
+		ev := eventAttrs(ctx, types.EventTypeRepaySlash)[0]
+		require.NotContains(t, ev, "repay_amount")
+		require.NotContains(t, ev, "funding_account")
+	})
+
+	other := sdk.AccAddress("other_corporation_policy_address").String()
+	for _, tc := range []struct {
+		name  string
+		msg   *types.MsgRepaySlash
+		edit  func(t *testing.T, k keeper.Keeper, ctx sdk.Context, m *keepertest.TDMocks, id uint64)
+		error error
 	}{
 		{
-			name:      "Empty account",
-			account:   "",
-			amount:    100,
-			expErr:    true,
-			expErrMsg: "account cannot be empty",
-		},
-		{
-			name:      "Zero amount",
-			account:   testAccString,
-			amount:    0,
-			expErr:    true,
-			expErrMsg: "deposit must be greater than 0",
-		},
-		{
-			name:      "Trust deposit not found",
-			account:   sdk.AccAddress([]byte("nonexistent_burn_a1")).String(),
-			amount:    100,
-			expErr:    true,
-			expErrMsg: "trust deposit entry not found",
-		},
-		{
-			name:    "Amount exceeds deposit",
-			account: testAccString,
-			amount:  200,
-			setup: func() {
-				err := k.SetParams(ctx, defaultTestParams())
-				require.NoError(t, err)
-				td := types.TrustDeposit{
-					CorporationId: corpID,
-					Share:         math.LegacyNewDec(100),
-					Deposit:       100,
-				}
-				err = k.TrustDeposit.Set(ctx, corpID, td)
-				require.NoError(t, err)
+			name: "unregistered corporation",
+			msg:  &types.MsgRepaySlash{Corporation: corp, Signer: corp},
+			edit: func(t *testing.T, _ keeper.Keeper, _ sdk.Context, m *keepertest.TDMocks, _ uint64) {
+				m.Corporation.Unregistered[corp] = true
 			},
-			expErr:    true,
-			expErrMsg: "amount exceeds available deposit",
+			error: cotypes.ErrCorporationNotRegistered,
 		},
 		{
-			name:    "Zero share value in params",
-			account: testAccString,
-			amount:  50,
-			setup: func() {
-				params := defaultTestParams()
-				require.NoError(t, k.SetTrustDepositShareValue(ctx, math.LegacyMustNewDecFromStr("0")))
-				err := k.SetParams(ctx, params)
-				require.NoError(t, err)
-				td := types.TrustDeposit{
-					CorporationId: corpID,
-					Share:         math.LegacyNewDec(100),
-					Deposit:       100,
-				}
-				err = k.TrustDeposit.Set(ctx, corpID, td)
-				require.NoError(t, err)
-			},
-			expErr:    true,
-			expErrMsg: "trust deposit share value cannot be zero",
-		},
-		{
-			name:    "Successful burn",
-			account: testAccString,
-			amount:  300,
-			setup: func() {
-				err := k.SetParams(ctx, defaultTestParams())
-				require.NoError(t, err)
-				td := types.TrustDeposit{
-					CorporationId: corpID,
-					Share:         math.LegacyNewDec(1000),
-					Deposit:       1000,
-				}
-				err = k.TrustDeposit.Set(ctx, corpID, td)
-				require.NoError(t, err)
-			},
-			expErr: false,
-			check: func() {
-				td, err := k.TrustDeposit.Get(ctx, corpID)
-				require.NoError(t, err)
-				require.Equal(t, uint64(700), td.Deposit)
-				expectedShare := math.LegacyNewDec(700) // 1000 - 300/1.0
-				require.True(t, td.Share.Equal(expectedShare), "expected %s, got %s", expectedShare, td.Share)
+			name: "delegate without authorization",
+			msg:  &types.MsgRepaySlash{Corporation: corp, Signer: delegate},
+			edit: func(t *testing.T, k keeper.Keeper, ctx sdk.Context, m *keepertest.TDMocks, id uint64) {
+				setTD(t, k, ctx, types.TrustDeposit{CorporationId: id, UnrepaidSlash: dec("1"), UnrepaidFiat: dec("1"), SlashCount: 1})
+				m.Delegation.DelegateAuthErr = errors.New("not authorized")
 			},
 		},
 		{
-			name:    "Burn entire deposit",
-			account: testAccString,
-			amount:  500,
-			setup: func() {
-				err := k.SetParams(ctx, defaultTestParams())
-				require.NoError(t, err)
-				td := types.TrustDeposit{
-					CorporationId: corpID,
-					Share:         math.LegacyNewDec(500),
-					Deposit:       500,
-				}
-				err = k.TrustDeposit.Set(ctx, corpID, td)
-				require.NoError(t, err)
+			name: "no network debt",
+			msg:  &types.MsgRepaySlash{Corporation: corp, Signer: corp},
+			edit: func(t *testing.T, k keeper.Keeper, ctx sdk.Context, _ *keepertest.TDMocks, id uint64) {
+				setTD(t, k, ctx, types.TrustDeposit{CorporationId: id, Excluded: true})
 			},
-			expErr: false,
-			check: func() {
-				td, err := k.TrustDeposit.Get(ctx, corpID)
-				require.NoError(t, err)
-				require.Equal(t, uint64(0), td.Deposit)
-				require.True(t, td.Share.Equal(math.LegacyZeroDec()) || !td.Share.IsNegative(),
-					"share should be zero or non-negative, got %s", td.Share)
+			error: types.ErrNoDebt,
+		},
+		{
+			name:  "no participation trust deposit",
+			msg:   &types.MsgRepaySlash{Corporation: corp, Signer: corp, VsId: testVsID, SchemaId: testSchemaID, Role: types.AccreditationRole_ISSUER},
+			error: types.ErrParticipationTrustDepositNotFound,
+		},
+		{
+			name: "participation without debt",
+			msg:  &types.MsgRepaySlash{Corporation: corp, Signer: corp, VsId: testVsID, SchemaId: testSchemaID, Role: types.AccreditationRole_ISSUER},
+			edit: func(t *testing.T, k keeper.Keeper, ctx sdk.Context, _ *keepertest.TDMocks, id uint64) {
+				setTD(t, k, ctx, types.TrustDeposit{CorporationId: id, Tu: dec("1"), FiatCost: dec("1")})
+				setDeposit(t, k, ctx, types.ParticipationTrustDeposit{VsId: testVsID, SchemaId: testSchemaID, Role: types.AccreditationRole_ISSUER, Tu: dec("1"), FiatCost: dec("1")})
+			},
+			error: types.ErrNoDebt,
+		},
+		{
+			name: "participation of another corporation",
+			msg:  &types.MsgRepaySlash{Corporation: other, Signer: other, VsId: testVsID, SchemaId: testSchemaID, Role: types.AccreditationRole_ISSUER},
+			edit: func(t *testing.T, k keeper.Keeper, ctx sdk.Context, _ *keepertest.TDMocks, _ uint64) {
+				setDeposit(t, k, ctx, types.ParticipationTrustDeposit{VsId: testVsID, SchemaId: testSchemaID, Role: types.AccreditationRole_ISSUER, UnrepaidSlash: dec("1"), UnrepaidFiat: dec("1"), SlashCount: 1})
+			},
+			error: types.ErrParticipationOfAnotherCorporation,
+		},
+		{
+			name: "exchange rate unavailable",
+			msg:  &types.MsgRepaySlash{Corporation: corp, Signer: corp},
+			edit: func(t *testing.T, k keeper.Keeper, ctx sdk.Context, m *keepertest.TDMocks, id uint64) {
+				setTD(t, k, ctx, types.TrustDeposit{CorporationId: id, UnrepaidSlash: dec("1"), UnrepaidFiat: dec("1"), SlashCount: 1})
+				m.ExchangeRate.Err = errors.New("rate disabled")
 			},
 		},
 		{
-			name:    "Does NOT update SlashedDeposit or SlashCount",
-			account: testAccString,
-			amount:  100,
-			setup: func() {
-				err := k.SetParams(ctx, defaultTestParams())
-				require.NoError(t, err)
-				td := types.TrustDeposit{
-					CorporationId:  corpID,
-					Share:          math.LegacyNewDec(1000),
-					Deposit:        1000,
-					SlashedDeposit: 50,
-					SlashCount:     2,
-				}
-				err = k.TrustDeposit.Set(ctx, corpID, td)
-				require.NoError(t, err)
-			},
-			expErr: false,
-			check: func() {
-				td, err := k.TrustDeposit.Get(ctx, corpID)
-				require.NoError(t, err)
-				require.Equal(t, uint64(50), td.SlashedDeposit, "SlashedDeposit should be unchanged")
-				require.Equal(t, uint64(2), td.SlashCount, "SlashCount should be unchanged")
+			name: "no funding account can pay",
+			msg:  &types.MsgRepaySlash{Corporation: corp, Signer: corp},
+			edit: func(t *testing.T, k keeper.Keeper, ctx sdk.Context, m *keepertest.TDMocks, id uint64) {
+				setTD(t, k, ctx, types.TrustDeposit{CorporationId: id, UnrepaidSlash: dec("1"), UnrepaidFiat: dec("1"), SlashCount: 1})
+				m.Delegation.DebitErr = errors.New("neither the active sponsor nor the corporation can pay")
 			},
 		},
-	}
-
-	for _, tc := range testCases {
+	} {
 		t.Run(tc.name, func(t *testing.T) {
-			require.NoError(t, k.ShareValue.Remove(sdkCtx))
-			if tc.setup != nil {
-				tc.setup()
+			k, ms, ctx, m, id := setup(t)
+			if tc.edit != nil {
+				tc.edit(t, k, ctx, m, id)
 			}
-			err := k.BurnEcosystemSlashedTrustDeposit(sdkCtx, tc.account, tc.amount)
-			if tc.expErr {
-				require.Error(t, err)
-				if tc.expErrMsg != "" {
-					require.Contains(t, err.Error(), tc.expErrMsg)
-				}
-			} else {
-				require.NoError(t, err)
-				if tc.check != nil {
-					tc.check()
-				}
+			_, err := ms.RepaySlash(ctx, tc.msg)
+			require.Error(t, err)
+			if tc.error != nil {
+				require.ErrorIs(t, err, tc.error)
 			}
+			require.Empty(t, m.Bank.Sends)
+			require.Empty(t, eventAttrs(ctx, types.EventTypeRepaySlash))
 		})
 	}
+
+	t.Run("participation fields are all present or all absent", func(t *testing.T) {
+		require.Error(t, (&types.MsgRepaySlash{Corporation: corp, Signer: corp, VsId: testVsID}).ValidateBasic())
+		require.Error(t, (&types.MsgRepaySlash{Corporation: corp, Signer: corp, VsId: testVsID, SchemaId: testSchemaID, Role: 7}).ValidateBasic())
+		require.NoError(t, (&types.MsgRepaySlash{Corporation: corp, Signer: corp}).ValidateBasic())
+	})
 }
 
-// ============================================================================
-// TestAdjustTrustDepositOnBehalf
-// ============================================================================
-
-func TestAdjustTrustDepositOnBehalf(t *testing.T) {
-	k, _, ctx, coKeeper := setupMsgServer(t)
-	sdkCtx := sdk.UnwrapSDKContext(ctx)
-
-	testAddr := sdk.AccAddress([]byte("onbehalf_target_ad1"))
-	testAccString := testAddr.String()
-	corpID := coKeeper.IDFor(testAccString)
-	funder := sdk.AccAddress([]byte("funder_address_0001"))
-
-	testCases := []struct {
-		name      string
-		account   string
-		funder    sdk.AccAddress
-		amount    int64
-		setup     func()
-		expErr    bool
-		expErrMsg string
-		check     func()
-	}{
-		{
-			name:      "Negative amount",
-			account:   testAccString,
-			funder:    funder,
-			amount:    -100,
-			expErr:    true,
-			expErrMsg: "amount must be positive",
-		},
-		{
-			name:      "Zero amount",
-			account:   testAccString,
-			funder:    funder,
-			amount:    0,
-			expErr:    true,
-			expErrMsg: "amount must be positive",
-		},
-		{
-			name:      "Empty account",
-			account:   "",
-			funder:    funder,
-			amount:    100,
-			expErr:    true,
-			expErrMsg: "account cannot be empty",
-		},
-		{
-			name:    "New TD created on behalf",
-			account: testAccString,
-			funder:  funder,
-			amount:  500,
-			setup: func() {
-				err := k.SetParams(ctx, defaultTestParams())
-				require.NoError(t, err)
-				// Ensure no existing TD
-				_ = k.TrustDeposit.Remove(ctx, corpID)
-			},
-			expErr: false,
-			check: func() {
-				td, err := k.TrustDeposit.Get(ctx, corpID)
-				require.NoError(t, err)
-				require.Equal(t, uint64(500), td.Deposit)
-				require.Equal(t, uint64(0), td.Refunded)
-				expectedShare := math.LegacyNewDec(500) // 500/1.0
-				require.True(t, td.Share.Equal(expectedShare), "expected %s, got %s", expectedShare, td.Share)
-			},
-		},
-		{
-			name:    "Existing TD increased on behalf recycles refunded first",
-			account: testAccString,
-			funder:  funder,
-			amount:  200,
-			setup: func() {
-				err := k.SetParams(ctx, defaultTestParams())
-				require.NoError(t, err)
-				td := types.TrustDeposit{
-					CorporationId: corpID,
-					Share:         math.LegacyNewDec(1000),
-					Deposit:       1000,
-					Refunded:      100,
-				}
-				err = k.TrustDeposit.Set(ctx, corpID, td)
-				require.NoError(t, err)
-			},
-			expErr: false,
-			check: func() {
-				td, err := k.TrustDeposit.Get(ctx, corpID)
-				require.NoError(t, err)
-				// 100 refunded is reused; funder adds only the 100 shortfall.
-				require.Equal(t, uint64(1100), td.Deposit)
-				require.Equal(t, uint64(0), td.Refunded)
-				expectedShare := math.LegacyNewDec(1100) // 1000 + 100/1.0
-				require.True(t, td.Share.Equal(expectedShare), "expected %s, got %s", expectedShare, td.Share)
-			},
-		},
-		{
-			name:    "Refunded fully covers on-behalf increase (no transfer)",
-			account: testAccString,
-			funder:  funder,
-			amount:  150,
-			setup: func() {
-				err := k.SetParams(ctx, defaultTestParams())
-				require.NoError(t, err)
-				td := types.TrustDeposit{
-					CorporationId: corpID,
-					Share:         math.LegacyNewDec(1000),
-					Deposit:       1000,
-					Refunded:      400,
-				}
-				err = k.TrustDeposit.Set(ctx, corpID, td)
-				require.NoError(t, err)
-			},
-			expErr: false,
-			check: func() {
-				td, err := k.TrustDeposit.Get(ctx, corpID)
-				require.NoError(t, err)
-				// Fully covered by refunded: deposit/share unchanged, refunded drops by 150.
-				require.Equal(t, uint64(1000), td.Deposit)
-				require.Equal(t, uint64(250), td.Refunded)
-				require.True(t, td.Share.Equal(math.LegacyNewDec(1000)))
-			},
-		},
-		{
-			name:    "Slashed and unrepaid TD blocked",
-			account: testAccString,
-			funder:  funder,
-			amount:  100,
-			setup: func() {
-				err := k.SetParams(ctx, defaultTestParams())
-				require.NoError(t, err)
-				td := types.TrustDeposit{
-					CorporationId:  corpID,
-					Share:          math.LegacyNewDec(700),
-					Deposit:        700,
-					SlashedDeposit: 300,
-					RepaidDeposit:  0,
-				}
-				err = k.TrustDeposit.Set(ctx, corpID, td)
-				require.NoError(t, err)
-			},
-			expErr:    true,
-			expErrMsg: "trust deposit has been slashed and not repaid",
-		},
-		{
-			name:    "Slashed but fully repaid TD allowed",
-			account: testAccString,
-			funder:  funder,
-			amount:  100,
-			setup: func() {
-				err := k.SetParams(ctx, defaultTestParams())
-				require.NoError(t, err)
-				td := types.TrustDeposit{
-					CorporationId:  corpID,
-					Share:          math.LegacyNewDec(1000),
-					Deposit:        1000,
-					SlashedDeposit: 300,
-					RepaidDeposit:  300,
-				}
-				err = k.TrustDeposit.Set(ctx, corpID, td)
-				require.NoError(t, err)
-			},
-			expErr: false,
-			check: func() {
-				td, err := k.TrustDeposit.Get(ctx, corpID)
-				require.NoError(t, err)
-				require.Equal(t, uint64(1100), td.Deposit) // 1000 + 100
-			},
-		},
+func TestMsgSetCorporationExclusion(t *testing.T) {
+	k, ms, goCtx, m := setupMsgServer(t)
+	ctx := sdk.UnwrapSDKContext(goCtx)
+	set := func(id uint64, excluded bool) error {
+		_, err := ms.SetCorporationExclusion(ctx, &types.MsgSetCorporationExclusion{Signer: k.GetAuthority(), CorporationId: id, Excluded: excluded})
+		return err
 	}
 
-	for _, tc := range testCases {
-		t.Run(tc.name, func(t *testing.T) {
-			if tc.setup != nil {
-				tc.setup()
-			}
-			err := k.AdjustTrustDepositOnBehalf(sdkCtx, tc.account, tc.funder, tc.amount)
-			if tc.expErr {
-				require.Error(t, err)
-				if tc.expErrMsg != "" {
-					require.Contains(t, err.Error(), tc.expErrMsg)
-				}
-			} else {
-				require.NoError(t, err)
-				if tc.check != nil {
-					tc.check()
-				}
-			}
-		})
-	}
+	require.ErrorIs(t, set(3, false), types.ErrNoChange, "nothing to lift without a trust deposit")
+	require.NoError(t, set(3, true))
+	td := getTD(t, k, ctx, 3)
+	require.True(t, td.Excluded)
+	require.True(t, td.Tu.IsZero())
+	require.ErrorIs(t, set(3, true), types.ErrNoChange)
+	ev := eventAttrs(ctx, types.EventTypeSetCorporationExclusion)
+	require.Len(t, ev, 1)
+	require.Equal(t, "3", ev[0]["corporation_id"])
+	require.Equal(t, "true", ev[0]["excluded"])
+	require.Contains(t, ev[0], "msg")
+
+	require.NoError(t, set(3, false))
+	require.False(t, getTD(t, k, ctx, 3).Excluded)
+
+	m.Corporation.Missing = map[uint64]bool{4: true}
+	require.ErrorIs(t, set(4, true), types.ErrCorporationNotFound)
+	_, err := ms.SetCorporationExclusion(ctx, &types.MsgSetCorporationExclusion{Signer: sdk.AccAddress("not_the_council_____").String(), CorporationId: 3, Excluded: true})
+	require.ErrorIs(t, err, types.ErrInvalidSigner)
 }
 
-// ============================================================================
-// Additional edge cases for existing tests
-// ============================================================================
-
-func TestAdjustTrustDepositSlashedGuard(t *testing.T) {
-	k, _, ctx, coKeeper := setupMsgServer(t)
-	sdkCtx := sdk.UnwrapSDKContext(ctx)
-
-	testAddr := sdk.AccAddress([]byte("adjust_slash_guard"))
-	testAccString := testAddr.String()
-	corpID := coKeeper.IDFor(testAccString)
-
-	err := k.SetParams(ctx, defaultTestParams())
+func TestQueries(t *testing.T) {
+	k, ctx, _ := setupLedger(t)
+	_, _, err := k.MintTrustUnits(ctx, testParticipation, sdk.AccAddress("payer_______________"), math.NewInt(50))
 	require.NoError(t, err)
 
-	td := types.TrustDeposit{
-		CorporationId:  corpID,
-		Share:          math.LegacyNewDec(700),
-		Deposit:        700,
-		SlashedDeposit: 300,
-		RepaidDeposit:  0,
-	}
-	err = k.TrustDeposit.Set(ctx, corpID, td)
+	td, err := k.GetTrustDeposit(ctx, &types.QueryGetTrustDepositRequest{CorporationId: testCorpID})
 	require.NoError(t, err)
+	require.Equal(t, testCorpID, td.TrustDeposit.CorporationId)
+	require.Equal(t, dec("0.5"), td.TrustDeposit.Tu)
+	require.Equal(t, types.DefaultTuPegValueGenesis, td.TuPegValue)
+	_, err = k.GetTrustDeposit(ctx, &types.QueryGetTrustDepositRequest{CorporationId: 2})
+	require.ErrorContains(t, err, "NotFound")
 
-	err = k.AdjustTrustDeposit(sdkCtx, testAccString, 100, "test")
-	require.Error(t, err)
-	require.Contains(t, err.Error(), "slashed and not fully repaid")
-}
-
-func TestHasUnrepaidSlash(t *testing.T) {
-	k, ctx, _, coKeeper := keepertest.TrustdepositKeeperWithCorp(t)
-	corpID := coKeeper.IDFor("verana1hasunrepaidslashcorp")
-
-	has, err := k.HasUnrepaidSlash(ctx, corpID)
+	d, err := k.GetParticipationTrustDeposit(ctx, &types.QueryGetParticipationTrustDepositRequest{VsId: testVsID, SchemaId: testSchemaID, Role: types.AccreditationRole_ISSUER})
 	require.NoError(t, err)
-	require.False(t, has, "missing trust deposit entry must mean no unrepaid slash")
+	require.Equal(t, testParticipation, d.ParticipationTrustDeposit.Participation())
+	require.Equal(t, dec("50"), d.ParticipationTrustDeposit.FiatCost)
+	_, err = k.GetParticipationTrustDeposit(ctx, &types.QueryGetParticipationTrustDepositRequest{VsId: testVsID, SchemaId: testSchemaID})
+	require.ErrorContains(t, err, "InvalidArgument")
+	_, err = k.GetParticipationTrustDeposit(ctx, &types.QueryGetParticipationTrustDepositRequest{VsId: testVsID, SchemaId: testSchemaID, Role: types.AccreditationRole_HOLDER})
+	require.ErrorContains(t, err, "NotFound")
 
-	require.NoError(t, k.TrustDeposit.Set(ctx, corpID, types.TrustDeposit{
-		CorporationId: corpID, SlashedDeposit: 100, RepaidDeposit: 40,
-	}))
-	has, err = k.HasUnrepaidSlash(ctx, corpID)
+	_, err = k.GetEcosystemBar(ctx, &types.QueryGetEcosystemBarRequest{EcosystemId: testEcosystemID, CorporationId: testCorpID})
+	require.ErrorContains(t, err, "NotFound")
+	_, err = k.SetParticipationExclusion(ctx, testParticipation, true)
 	require.NoError(t, err)
-	require.True(t, has)
-
-	require.NoError(t, k.TrustDeposit.Set(ctx, corpID, types.TrustDeposit{
-		CorporationId: corpID, SlashedDeposit: 100, RepaidDeposit: 100,
-	}))
-	has, err = k.HasUnrepaidSlash(ctx, corpID)
+	bar, err := k.GetEcosystemBar(ctx, &types.QueryGetEcosystemBarRequest{EcosystemId: testEcosystemID, CorporationId: testCorpID})
 	require.NoError(t, err)
-	require.False(t, has)
+	require.Equal(t, types.EcosystemBar{EcosystemId: testEcosystemID, CorporationId: testCorpID, Participations: []types.Participation{testParticipation}}, bar.EcosystemBar)
 }

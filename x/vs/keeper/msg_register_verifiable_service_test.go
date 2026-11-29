@@ -176,6 +176,14 @@ func TestRegisterVerifiableService_Refused(t *testing.T) {
 			err: types.ErrInvalidVsAccount,
 		},
 		{
+			name:  "barred corporation",
+			setup: func(f *fixture) { f.td.barred[7] = true },
+			msg: func(corp string) *types.MsgRegisterVerifiableService {
+				return &types.MsgRegisterVerifiableService{Corporation: corp, Signer: corp, Vid: vid1}
+			},
+			err: types.ErrCorporationBarred,
+		},
+		{
 			name:  "no funding account",
 			setup: func(f *fixture) { f.de.debitErr = errors.New("no funding account") },
 			msg: func(corp string) *types.MsgRegisterVerifiableService {

@@ -9,10 +9,14 @@ import (
 	authtypes "github.com/cosmos/cosmos-sdk/x/auth/types"
 	"github.com/stretchr/testify/require"
 
+	"cosmossdk.io/math"
+
 	cstypes "github.com/verana-labs/verana-node/x/cs/types"
 	dekeeper "github.com/verana-labs/verana-node/x/de/keeper"
 	detypes "github.com/verana-labs/verana-node/x/de/types"
 	dstypes "github.com/verana-labs/verana-node/x/ds/types"
+	tdkeeper "github.com/verana-labs/verana-node/x/td/keeper"
+	tdtypes "github.com/verana-labs/verana-node/x/td/types"
 	vskeeper "github.com/verana-labs/verana-node/x/vs/keeper"
 	vstypes "github.com/verana-labs/verana-node/x/vs/types"
 	xrtypes "github.com/verana-labs/verana-node/x/xr/types"
@@ -79,6 +83,69 @@ func TestRegisterVerifiableService_App(t *testing.T) {
 		Corporation: e.corp.String(), Signer: e.corp.String(), VsId: resp.Id, VsAccount: delegate.String(),
 	})
 	require.ErrorIs(t, err, vstypes.ErrInvalidVsAccount)
+}
+
+// x/td finds the corporation of a participation through its x/vs entry, and
+// x/vs refuses to register a service entry for a barred corporation.
+func TestTrustDepositThroughVerifiableService_App(t *testing.T) {
+	e := newFeeGranterEnv(t)
+	a := e.app
+	ctx := e.nextBlockCtx()
+	require.NoError(t, a.XrKeeper.ExchangeRates.Set(ctx, 77, xrtypes.ExchangeRateRecord{
+		BaseAssetType: cstypes.PricingAssetType_FIAT, BaseAsset: "USD",
+		QuoteAssetType: cstypes.PricingAssetType_COIN, QuoteAsset: "uvna",
+		Rate: 3, ValidityDuration: 3600, Updated: e.now.Unix(), Expires: e.now.Add(time.Hour).Unix(), State: true,
+	}))
+	ms := vskeeper.NewMsgServerImpl(a.VsKeeper)
+	corp := e.corp.String()
+	resp, err := ms.RegisterVerifiableService(ctx, &vstypes.MsgRegisterVerifiableService{Corporation: corp, Signer: corp, Vid: "did:web:td.example"})
+	require.NoError(t, err)
+	require.NoError(t, a.CredentialschemaKeeper.SetCredentialSchema(ctx, cstypes.CredentialSchema{Id: 11, EcosystemId: 5}))
+	zero := math.LegacyZeroDec()
+
+	// Exclusion resolves the corporation through the service entry.
+	issuer := tdtypes.Participation{VsId: resp.Id, SchemaId: 11, Role: tdtypes.AccreditationRole_ISSUER}
+	change, err := a.TrustdepositKeeper.SetParticipationExclusion(ctx, issuer, true)
+	require.NoError(t, err)
+	require.Equal(t, &tdkeeper.BarChange{EcosystemID: 5, CorporationID: 4, Added: true}, change)
+	require.ErrorIs(t, a.TrustdepositKeeper.CheckEcosystemBar(ctx, 5, 4), tdtypes.ErrEcosystemBarred)
+	_, err = a.TrustdepositKeeper.SetParticipationExclusion(ctx, tdtypes.Participation{VsId: resp.Id + 1, SchemaId: 11, Role: tdtypes.AccreditationRole_ISSUER}, true)
+	require.ErrorIs(t, err, vstypes.ErrVerifiableServiceNotFound)
+
+	// A participation debt is repaid by the corporation that owns the entry.
+	verifier := tdtypes.Participation{VsId: resp.Id, SchemaId: 11, Role: tdtypes.AccreditationRole_VERIFIER}
+	require.NoError(t, a.TrustdepositKeeper.TrustDeposit.Set(ctx, 4, tdtypes.TrustDeposit{
+		CorporationId: 4, Tu: math.LegacyNewDec(10), FiatCost: math.LegacyNewDec(10), UnrepaidSlash: zero, UnrepaidFiat: zero,
+	}))
+	require.NoError(t, a.TrustdepositKeeper.ParticipationTrustDeposit.Set(ctx, verifier.Key(), tdtypes.ParticipationTrustDeposit{
+		VsId: verifier.VsId, SchemaId: verifier.SchemaId, Role: verifier.Role,
+		Tu: zero, FiatCost: zero, UnrepaidSlash: math.LegacyNewDec(2), UnrepaidFiat: math.LegacyNewDec(2), SlashCount: 1,
+	}))
+	repay := &tdtypes.MsgRepaySlash{Corporation: corp, Signer: corp, VsId: verifier.VsId, SchemaId: verifier.SchemaId, Role: verifier.Role}
+	_, err = tdkeeper.NewMsgServerImpl(a.TrustdepositKeeper).RepaySlash(ctx, repay)
+	require.NoError(t, err)
+	barred, err := a.TrustdepositKeeper.ParticipationBarred(ctx, verifier)
+	require.NoError(t, err)
+	require.False(t, barred)
+
+	// An entry of another corporation is not repaid for it.
+	other, _, err := a.VsKeeper.RegisterForCorporation(ctx, vstypes.CorporationView{Id: 9, PolicyAddress: e.other.String()}, e.other, "did:web:other.example", "")
+	require.NoError(t, err)
+	holder := tdtypes.Participation{VsId: other, SchemaId: 11, Role: tdtypes.AccreditationRole_HOLDER}
+	require.NoError(t, a.TrustdepositKeeper.ParticipationTrustDeposit.Set(ctx, holder.Key(), tdtypes.ParticipationTrustDeposit{
+		VsId: holder.VsId, SchemaId: holder.SchemaId, Role: holder.Role,
+		Tu: zero, FiatCost: zero, UnrepaidSlash: math.LegacyNewDec(1), UnrepaidFiat: math.LegacyNewDec(1), SlashCount: 1,
+	}))
+	repay.VsId, repay.Role = holder.VsId, holder.Role
+	_, err = tdkeeper.NewMsgServerImpl(a.TrustdepositKeeper).RepaySlash(ctx, repay)
+	require.ErrorIs(t, err, tdtypes.ErrParticipationOfAnotherCorporation)
+
+	// A barred corporation registers no service entry.
+	require.NoError(t, a.TrustdepositKeeper.TrustDeposit.Set(ctx, 4, tdtypes.TrustDeposit{
+		CorporationId: 4, Tu: zero, FiatCost: zero, UnrepaidSlash: zero, UnrepaidFiat: zero, Excluded: true,
+	}))
+	_, err = ms.RegisterVerifiableService(ctx, &vstypes.MsgRegisterVerifiableService{Corporation: corp, Signer: corp, Vid: "did:web:barred.example"})
+	require.ErrorIs(t, err, vstypes.ErrCorporationBarred)
 }
 
 // The VS account configuration of an entry through the wired keepers: the fee

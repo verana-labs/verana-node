@@ -31,6 +31,7 @@ type fixture struct {
 	de           *mockDelegation
 	xr           *mockExchangeRate
 	bank         *mockBank
+	td           *mockTrustDeposit
 }
 
 func initFixture(t *testing.T) *fixture {
@@ -48,11 +49,12 @@ func initFixture(t *testing.T) *fixture {
 		de:           &mockDelegation{authz: map[delegateKey]bool{}, allowances: map[delegateKey]sdk.Coins{}},
 		xr:           &mockExchangeRate{factor: 2},
 		bank:         &mockBank{},
+		td:           &mockTrustDeposit{barred: map[uint64]bool{}},
 	}
 	f.keeper = keeper.NewKeeper(runtime.NewKVStoreService(storeKey), encCfg.Codec, addressCodec,
 		authtypes.NewModuleAddress("council"), f.bank, f.de, f.xr)
 	f.keeper.SetCorporationKeeper(f.co)
-	f.keeper.SetTrustDepositKeeper(mockTrustDeposit{})
+	f.keeper.SetTrustDepositKeeper(f.td)
 	gs := types.DefaultGenesis()
 	gs.Params.VsRegistrationDeposit = 50
 	if err := f.keeper.InitGenesis(ctx, *gs); err != nil {
@@ -227,9 +229,15 @@ func (m *mockExchangeRate) GetPrice(_ context.Context, baseType cstypes.PricingA
 	return amount.MulRaw(m.factor), nil
 }
 
-type mockTrustDeposit struct{}
+type mockTrustDeposit struct {
+	barred map[uint64]bool
+}
 
-func (mockTrustDeposit) MainFiatCurrency(context.Context) string { return "USD" }
+func (*mockTrustDeposit) MainFiatCurrency(context.Context) string { return "USD" }
+
+func (m *mockTrustDeposit) CorporationBarred(_ context.Context, corporationID uint64) (bool, error) {
+	return m.barred[corporationID], nil
+}
 
 type send struct {
 	from   sdk.AccAddress

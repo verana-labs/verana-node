@@ -9,7 +9,7 @@ import * as _m0 from "protobufjs/minimal";
 import { Timestamp } from "../../../google/protobuf/timestamp";
 import { UInt64Value } from "../../../google/protobuf/wrappers";
 import { Params } from "./params";
-import Long = require("long");
+import { EcosystemBar, ParticipationTrustDeposit, TrustDeposit } from "./types";
 
 export const protobufPackage = "verana.td.v1";
 
@@ -17,9 +17,8 @@ export const protobufPackage = "verana.td.v1";
 export interface GenesisState {
   /** params defines all the parameters of the module. */
   params: Params | undefined;
-  trustDeposits: TrustDepositRecord[];
-  /** dust is the accumulated fractional yield carried forward */
-  dust: string;
+  trustDeposits: TrustDeposit[];
+  participationTrustDeposits: ParticipationTrustDeposit[];
   /** pending_tu_decay_rate is the tu_decay_rate applied at the next epoch boundary; null when none. */
   pendingTuDecayRate: string;
   /** tu_peg_value is the trust unit index; tu_peg_value_genesis until an epoch is closed. */
@@ -30,33 +29,19 @@ export interface GenesisState {
     | undefined;
   /** last_closed_epoch is null when no epoch is closed. */
   lastClosedEpoch: number | undefined;
-}
-
-/** TrustDepositRecord defines a trust deposit entry for genesis state */
-export interface TrustDepositRecord {
-  share: string;
-  deposit: number;
-  /** corporation_id is the registered Corporation id that owns this trust deposit. */
-  corporationId: number;
-  /** refunded is the amount eligible to be recycled/reclaimed (was "claimable"). */
-  refunded: number;
-  /** cumulative slash accounting (MUST persist across genesis; gate the slash-unpaid invariant). */
-  slashedDeposit: number;
-  repaidDeposit: number;
-  lastSlashed: Date | undefined;
-  lastRepaid: Date | undefined;
-  slashCount: number;
+  ecosystemBars: EcosystemBar[];
 }
 
 function createBaseGenesisState(): GenesisState {
   return {
     params: undefined,
     trustDeposits: [],
-    dust: "",
+    participationTrustDeposits: [],
     pendingTuDecayRate: "",
     tuPegValue: "",
     epochOrigin: undefined,
     lastClosedEpoch: undefined,
+    ecosystemBars: [],
   };
 }
 
@@ -66,10 +51,10 @@ export const GenesisState = {
       Params.encode(message.params, writer.uint32(10).fork()).ldelim();
     }
     for (const v of message.trustDeposits) {
-      TrustDepositRecord.encode(v!, writer.uint32(18).fork()).ldelim();
+      TrustDeposit.encode(v!, writer.uint32(18).fork()).ldelim();
     }
-    if (message.dust !== "") {
-      writer.uint32(26).string(message.dust);
+    for (const v of message.participationTrustDeposits) {
+      ParticipationTrustDeposit.encode(v!, writer.uint32(26).fork()).ldelim();
     }
     if (message.pendingTuDecayRate !== "") {
       writer.uint32(34).string(message.pendingTuDecayRate);
@@ -82,6 +67,9 @@ export const GenesisState = {
     }
     if (message.lastClosedEpoch !== undefined) {
       UInt64Value.encode({ value: message.lastClosedEpoch! }, writer.uint32(58).fork()).ldelim();
+    }
+    for (const v of message.ecosystemBars) {
+      EcosystemBar.encode(v!, writer.uint32(66).fork()).ldelim();
     }
     return writer;
   },
@@ -105,14 +93,14 @@ export const GenesisState = {
             break;
           }
 
-          message.trustDeposits.push(TrustDepositRecord.decode(reader, reader.uint32()));
+          message.trustDeposits.push(TrustDeposit.decode(reader, reader.uint32()));
           continue;
         case 3:
           if (tag !== 26) {
             break;
           }
 
-          message.dust = reader.string();
+          message.participationTrustDeposits.push(ParticipationTrustDeposit.decode(reader, reader.uint32()));
           continue;
         case 4:
           if (tag !== 34) {
@@ -142,6 +130,13 @@ export const GenesisState = {
 
           message.lastClosedEpoch = UInt64Value.decode(reader, reader.uint32()).value;
           continue;
+        case 8:
+          if (tag !== 66) {
+            break;
+          }
+
+          message.ecosystemBars.push(EcosystemBar.decode(reader, reader.uint32()));
+          continue;
       }
       if ((tag & 7) === 4 || tag === 0) {
         break;
@@ -155,13 +150,18 @@ export const GenesisState = {
     return {
       params: isSet(object.params) ? Params.fromJSON(object.params) : undefined,
       trustDeposits: globalThis.Array.isArray(object?.trustDeposits)
-        ? object.trustDeposits.map((e: any) => TrustDepositRecord.fromJSON(e))
+        ? object.trustDeposits.map((e: any) => TrustDeposit.fromJSON(e))
         : [],
-      dust: isSet(object.dust) ? globalThis.String(object.dust) : "",
+      participationTrustDeposits: globalThis.Array.isArray(object?.participationTrustDeposits)
+        ? object.participationTrustDeposits.map((e: any) => ParticipationTrustDeposit.fromJSON(e))
+        : [],
       pendingTuDecayRate: isSet(object.pendingTuDecayRate) ? globalThis.String(object.pendingTuDecayRate) : "",
       tuPegValue: isSet(object.tuPegValue) ? globalThis.String(object.tuPegValue) : "",
       epochOrigin: isSet(object.epochOrigin) ? fromJsonTimestamp(object.epochOrigin) : undefined,
       lastClosedEpoch: isSet(object.lastClosedEpoch) ? Number(object.lastClosedEpoch) : undefined,
+      ecosystemBars: globalThis.Array.isArray(object?.ecosystemBars)
+        ? object.ecosystemBars.map((e: any) => EcosystemBar.fromJSON(e))
+        : [],
     };
   },
 
@@ -171,10 +171,12 @@ export const GenesisState = {
       obj.params = Params.toJSON(message.params);
     }
     if (message.trustDeposits?.length) {
-      obj.trustDeposits = message.trustDeposits.map((e) => TrustDepositRecord.toJSON(e));
+      obj.trustDeposits = message.trustDeposits.map((e) => TrustDeposit.toJSON(e));
     }
-    if (message.dust !== "") {
-      obj.dust = message.dust;
+    if (message.participationTrustDeposits?.length) {
+      obj.participationTrustDeposits = message.participationTrustDeposits.map((e) =>
+        ParticipationTrustDeposit.toJSON(e)
+      );
     }
     if (message.pendingTuDecayRate !== "") {
       obj.pendingTuDecayRate = message.pendingTuDecayRate;
@@ -188,6 +190,9 @@ export const GenesisState = {
     if (message.lastClosedEpoch !== undefined) {
       obj.lastClosedEpoch = message.lastClosedEpoch;
     }
+    if (message.ecosystemBars?.length) {
+      obj.ecosystemBars = message.ecosystemBars.map((e) => EcosystemBar.toJSON(e));
+    }
     return obj;
   },
 
@@ -199,201 +204,14 @@ export const GenesisState = {
     message.params = (object.params !== undefined && object.params !== null)
       ? Params.fromPartial(object.params)
       : undefined;
-    message.trustDeposits = object.trustDeposits?.map((e) => TrustDepositRecord.fromPartial(e)) || [];
-    message.dust = object.dust ?? "";
+    message.trustDeposits = object.trustDeposits?.map((e) => TrustDeposit.fromPartial(e)) || [];
+    message.participationTrustDeposits =
+      object.participationTrustDeposits?.map((e) => ParticipationTrustDeposit.fromPartial(e)) || [];
     message.pendingTuDecayRate = object.pendingTuDecayRate ?? "";
     message.tuPegValue = object.tuPegValue ?? "";
     message.epochOrigin = object.epochOrigin ?? undefined;
     message.lastClosedEpoch = object.lastClosedEpoch ?? undefined;
-    return message;
-  },
-};
-
-function createBaseTrustDepositRecord(): TrustDepositRecord {
-  return {
-    share: "",
-    deposit: 0,
-    corporationId: 0,
-    refunded: 0,
-    slashedDeposit: 0,
-    repaidDeposit: 0,
-    lastSlashed: undefined,
-    lastRepaid: undefined,
-    slashCount: 0,
-  };
-}
-
-export const TrustDepositRecord = {
-  encode(message: TrustDepositRecord, writer: _m0.Writer = _m0.Writer.create()): _m0.Writer {
-    if (message.share !== "") {
-      writer.uint32(18).string(message.share);
-    }
-    if (message.deposit !== 0) {
-      writer.uint32(24).uint64(message.deposit);
-    }
-    if (message.corporationId !== 0) {
-      writer.uint32(40).uint64(message.corporationId);
-    }
-    if (message.refunded !== 0) {
-      writer.uint32(48).uint64(message.refunded);
-    }
-    if (message.slashedDeposit !== 0) {
-      writer.uint32(56).uint64(message.slashedDeposit);
-    }
-    if (message.repaidDeposit !== 0) {
-      writer.uint32(64).uint64(message.repaidDeposit);
-    }
-    if (message.lastSlashed !== undefined) {
-      Timestamp.encode(toTimestamp(message.lastSlashed), writer.uint32(74).fork()).ldelim();
-    }
-    if (message.lastRepaid !== undefined) {
-      Timestamp.encode(toTimestamp(message.lastRepaid), writer.uint32(82).fork()).ldelim();
-    }
-    if (message.slashCount !== 0) {
-      writer.uint32(88).uint64(message.slashCount);
-    }
-    return writer;
-  },
-
-  decode(input: _m0.Reader | Uint8Array, length?: number): TrustDepositRecord {
-    const reader = input instanceof _m0.Reader ? input : _m0.Reader.create(input);
-    let end = length === undefined ? reader.len : reader.pos + length;
-    const message = createBaseTrustDepositRecord();
-    while (reader.pos < end) {
-      const tag = reader.uint32();
-      switch (tag >>> 3) {
-        case 2:
-          if (tag !== 18) {
-            break;
-          }
-
-          message.share = reader.string();
-          continue;
-        case 3:
-          if (tag !== 24) {
-            break;
-          }
-
-          message.deposit = longToNumber(reader.uint64() as Long);
-          continue;
-        case 5:
-          if (tag !== 40) {
-            break;
-          }
-
-          message.corporationId = longToNumber(reader.uint64() as Long);
-          continue;
-        case 6:
-          if (tag !== 48) {
-            break;
-          }
-
-          message.refunded = longToNumber(reader.uint64() as Long);
-          continue;
-        case 7:
-          if (tag !== 56) {
-            break;
-          }
-
-          message.slashedDeposit = longToNumber(reader.uint64() as Long);
-          continue;
-        case 8:
-          if (tag !== 64) {
-            break;
-          }
-
-          message.repaidDeposit = longToNumber(reader.uint64() as Long);
-          continue;
-        case 9:
-          if (tag !== 74) {
-            break;
-          }
-
-          message.lastSlashed = fromTimestamp(Timestamp.decode(reader, reader.uint32()));
-          continue;
-        case 10:
-          if (tag !== 82) {
-            break;
-          }
-
-          message.lastRepaid = fromTimestamp(Timestamp.decode(reader, reader.uint32()));
-          continue;
-        case 11:
-          if (tag !== 88) {
-            break;
-          }
-
-          message.slashCount = longToNumber(reader.uint64() as Long);
-          continue;
-      }
-      if ((tag & 7) === 4 || tag === 0) {
-        break;
-      }
-      reader.skipType(tag & 7);
-    }
-    return message;
-  },
-
-  fromJSON(object: any): TrustDepositRecord {
-    return {
-      share: isSet(object.share) ? globalThis.String(object.share) : "",
-      deposit: isSet(object.deposit) ? globalThis.Number(object.deposit) : 0,
-      corporationId: isSet(object.corporationId) ? globalThis.Number(object.corporationId) : 0,
-      refunded: isSet(object.refunded) ? globalThis.Number(object.refunded) : 0,
-      slashedDeposit: isSet(object.slashedDeposit) ? globalThis.Number(object.slashedDeposit) : 0,
-      repaidDeposit: isSet(object.repaidDeposit) ? globalThis.Number(object.repaidDeposit) : 0,
-      lastSlashed: isSet(object.lastSlashed) ? fromJsonTimestamp(object.lastSlashed) : undefined,
-      lastRepaid: isSet(object.lastRepaid) ? fromJsonTimestamp(object.lastRepaid) : undefined,
-      slashCount: isSet(object.slashCount) ? globalThis.Number(object.slashCount) : 0,
-    };
-  },
-
-  toJSON(message: TrustDepositRecord): unknown {
-    const obj: any = {};
-    if (message.share !== "") {
-      obj.share = message.share;
-    }
-    if (message.deposit !== 0) {
-      obj.deposit = Math.round(message.deposit);
-    }
-    if (message.corporationId !== 0) {
-      obj.corporationId = Math.round(message.corporationId);
-    }
-    if (message.refunded !== 0) {
-      obj.refunded = Math.round(message.refunded);
-    }
-    if (message.slashedDeposit !== 0) {
-      obj.slashedDeposit = Math.round(message.slashedDeposit);
-    }
-    if (message.repaidDeposit !== 0) {
-      obj.repaidDeposit = Math.round(message.repaidDeposit);
-    }
-    if (message.lastSlashed !== undefined) {
-      obj.lastSlashed = message.lastSlashed.toISOString();
-    }
-    if (message.lastRepaid !== undefined) {
-      obj.lastRepaid = message.lastRepaid.toISOString();
-    }
-    if (message.slashCount !== 0) {
-      obj.slashCount = Math.round(message.slashCount);
-    }
-    return obj;
-  },
-
-  create<I extends Exact<DeepPartial<TrustDepositRecord>, I>>(base?: I): TrustDepositRecord {
-    return TrustDepositRecord.fromPartial(base ?? ({} as any));
-  },
-  fromPartial<I extends Exact<DeepPartial<TrustDepositRecord>, I>>(object: I): TrustDepositRecord {
-    const message = createBaseTrustDepositRecord();
-    message.share = object.share ?? "";
-    message.deposit = object.deposit ?? 0;
-    message.corporationId = object.corporationId ?? 0;
-    message.refunded = object.refunded ?? 0;
-    message.slashedDeposit = object.slashedDeposit ?? 0;
-    message.repaidDeposit = object.repaidDeposit ?? 0;
-    message.lastSlashed = object.lastSlashed ?? undefined;
-    message.lastRepaid = object.lastRepaid ?? undefined;
-    message.slashCount = object.slashCount ?? 0;
+    message.ecosystemBars = object.ecosystemBars?.map((e) => EcosystemBar.fromPartial(e)) || [];
     return message;
   },
 };
@@ -430,21 +248,6 @@ function fromJsonTimestamp(o: any): Date {
   } else {
     return fromTimestamp(Timestamp.fromJSON(o));
   }
-}
-
-function longToNumber(long: Long): number {
-  if (long.gt(globalThis.Number.MAX_SAFE_INTEGER)) {
-    throw new globalThis.Error("Value is larger than Number.MAX_SAFE_INTEGER");
-  }
-  if (long.lt(globalThis.Number.MIN_SAFE_INTEGER)) {
-    throw new globalThis.Error("Value is smaller than Number.MIN_SAFE_INTEGER");
-  }
-  return long.toNumber();
-}
-
-if (_m0.util.Long !== Long) {
-  _m0.util.Long = Long as any;
-  _m0.configure();
 }
 
 function isSet(value: any): boolean {

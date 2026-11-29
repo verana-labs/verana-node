@@ -34,12 +34,12 @@ func (ms msgServer) checkUnrepaidSlash(ctx sdk.Context, corporationId uint64, ec
 	if found {
 		return fmt.Errorf("corporation has an unrepaid slash on participant %d in this ecosystem: repay it via RepayParticipantSlashedTrustDeposit first", blockedID)
 	}
-	hasNetworkSlash, err := ms.trustDeposit.HasUnrepaidSlash(ctx, corporationId)
+	barred, err := ms.trustDeposit.CorporationBarred(ctx, corporationId)
 	if err != nil {
 		return err
 	}
-	if hasNetworkSlash {
-		return fmt.Errorf("corporation trust deposit has an unrepaid slash: repay it via RepaySlashedTrustDeposit first")
+	if barred {
+		return fmt.Errorf("corporation is barred by an unrepaid network slash or a network exclusion")
 	}
 	return nil
 }

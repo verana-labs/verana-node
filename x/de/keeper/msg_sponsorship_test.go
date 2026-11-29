@@ -306,6 +306,76 @@ func TestGrantSponsorship_Raise(t *testing.T) {
 	require.False(t, hasNow)
 }
 
+func TestGrantSponsorship_RaiseAfterCycleEnd(t *testing.T) {
+	f, ms, ctx := setupMsgServer(t)
+	now := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
+	ctx = ctx.WithBlockTime(now)
+	created, ended, period := now.Add(-48*time.Hour), now.Add(-time.Hour), 24*time.Hour
+	setSponsorship(t, f, ctx, types.Sponsorship{
+		SponsorCorporationId: testCorpID, SponsoredCorporationId: sponsoredID,
+		SpendLimit: uvna(100), RemainingSpend: uvna(10), Period: &period, Expiration: &ended, Created: created,
+	})
+
+	tooEarly := now.Add(period - time.Minute)
+	_, err := ms.GrantSponsorship(ctx, grantMsg(func(m *types.MsgGrantSponsorship) {
+		m.SpendLimit, m.Period, m.Expiration = uvna(150), &period, &tooEarly
+	}))
+	require.ErrorIs(t, err, types.ErrSponsorshipNotRaised)
+
+	require.ErrorContains(t, err, now.Add(period).Format(time.RFC3339Nano))
+	s := getSponsorshipOf(t, f, ctx, testCorpID)
+	require.Equal(t, uvna(10), s.RemainingSpend)
+	require.Equal(t, &ended, s.Expiration)
+
+	later := now.Add(2 * period)
+	_, err = ms.GrantSponsorship(ctx, grantMsg(func(m *types.MsgGrantSponsorship) {
+		m.SpendLimit, m.Period, m.Expiration = uvna(150), &period, &later
+	}))
+	require.NoError(t, err)
+	s = getSponsorshipOf(t, f, ctx, testCorpID)
+	require.Equal(t, uvna(150), s.RemainingSpend)
+	require.Equal(t, &later, s.Expiration)
+}
+
+func TestGrantSponsorship_RaiseAtCycleBoundary(t *testing.T) {
+	f, ms, ctx := setupMsgServer(t)
+	now := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
+	ctx = ctx.WithBlockTime(now)
+	period := 24 * time.Hour
+	setSponsorship(t, f, ctx, types.Sponsorship{
+		SponsorCorporationId: testCorpID, SponsoredCorporationId: sponsoredID,
+		SpendLimit: uvna(100), RemainingSpend: uvna(10), Period: &period, Expiration: &now, Created: now.Add(-period),
+	})
+
+	cycleEnd, after := now.Add(period), now.Add(period+time.Nanosecond)
+	_, err := ms.GrantSponsorship(ctx, grantMsg(func(m *types.MsgGrantSponsorship) {
+		m.SpendLimit, m.Period, m.Expiration = uvna(100), &period, &cycleEnd
+	}))
+	require.ErrorIs(t, err, types.ErrSponsorshipNotRaised)
+	_, err = ms.GrantSponsorship(ctx, grantMsg(func(m *types.MsgGrantSponsorship) {
+		m.SpendLimit, m.Period, m.Expiration = uvna(100), &period, &after
+	}))
+	require.NoError(t, err)
+	require.Equal(t, uvna(100), getSponsorshipOf(t, f, ctx, testCorpID).RemainingSpend)
+}
+
+func TestGrantSponsorship_RaiseWithoutPeriodKeepsBalance(t *testing.T) {
+	f, ms, ctx := setupMsgServer(t)
+	now := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
+	ctx = ctx.WithBlockTime(now)
+	ended, later := now.Add(-time.Hour), now.Add(time.Hour)
+	setSponsorship(t, f, ctx, types.Sponsorship{
+		SponsorCorporationId: testCorpID, SponsoredCorporationId: sponsoredID,
+		SpendLimit: uvna(100), RemainingSpend: uvna(10), Expiration: &ended, Created: now.Add(-48 * time.Hour),
+	})
+
+	_, err := ms.GrantSponsorship(ctx, grantMsg(func(m *types.MsgGrantSponsorship) {
+		m.SpendLimit, m.Expiration = uvna(150), &later
+	}))
+	require.NoError(t, err)
+	require.Equal(t, uvna(60), getSponsorshipOf(t, f, ctx, testCorpID).RemainingSpend)
+}
+
 func TestGrantSponsorship_RaiseToCoverFees(t *testing.T) {
 	f, ms, ctx := setupMsgServer(t)
 	setSponsorship(t, f, ctx, types.Sponsorship{SponsorCorporationId: testCorpID, SponsoredCorporationId: sponsoredID})

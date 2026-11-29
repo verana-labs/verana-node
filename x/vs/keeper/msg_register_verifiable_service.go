@@ -3,6 +3,7 @@ package keeper
 import (
 	"context"
 
+	errorsmod "cosmossdk.io/errors"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 
 	"github.com/verana-labs/verana-node/util/events"
@@ -23,6 +24,13 @@ func (ms msgServer) RegisterVerifiableService(goCtx context.Context, msg *types.
 	co, group, err := ms.authorize(ctx, msg.Corporation, msg.Signer, msgType)
 	if err != nil {
 		return nil, err
+	}
+	barred, err := ms.tdRef.K.CorporationBarred(ctx, co.Id)
+	if err != nil {
+		return nil, err
+	}
+	if barred {
+		return nil, errorsmod.Wrapf(types.ErrCorporationBarred, "corporation %d has an unrepaid slash or is excluded", co.Id)
 	}
 	account, err := ms.optionalAccount(msg.VsAccount)
 	if err != nil {

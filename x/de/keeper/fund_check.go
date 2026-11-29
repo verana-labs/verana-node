@@ -102,12 +102,7 @@ func (k Keeper) activeSponsor(ctx context.Context, co types.CorporationView) (ty
 	if !sponsorshipLive(&s, now) {
 		return types.CorporationView{}, types.Sponsorship{}, false, nil
 	}
-	if s.Period != nil && !s.Expiration.After(now) {
-		if len(s.SpendLimit) > 0 {
-			s.RemainingSpend = s.SpendLimit
-		}
-		next := now.Add(*s.Period)
-		s.Expiration = &next
+	if resetDueCycle(&s, now) {
 		if err := k.Sponsorships.Set(ctx, key, s); err != nil {
 			return types.CorporationView{}, types.Sponsorship{}, false, err
 		}
@@ -117,6 +112,19 @@ func (k Keeper) activeSponsor(ctx context.Context, co types.CorporationView) (ty
 		return types.CorporationView{}, types.Sponsorship{}, false, err
 	}
 	return sp, s, true, nil
+}
+
+// resetDueCycle starts a new cycle when the current one has ended [FUND-CHECK].
+func resetDueCycle(s *types.Sponsorship, now time.Time) bool {
+	if s.Period == nil || s.Expiration.After(now) {
+		return false
+	}
+	if len(s.SpendLimit) > 0 {
+		s.RemainingSpend = s.SpendLimit
+	}
+	next := now.Add(*s.Period)
+	s.Expiration = &next
+	return true
 }
 
 // sponsorshipLive is the expiry part of the active-sponsor test.

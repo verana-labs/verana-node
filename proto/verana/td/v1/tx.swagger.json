@@ -16,14 +16,15 @@
     "application/json"
   ],
   "paths": {
-    "/verana.td.v1.Msg/ReclaimTrustDepositYield": {
+    "/verana.td.v1.Msg/RepaySlash": {
       "post": {
-        "operationId": "Msg_ReclaimTrustDepositYield",
+        "summary": "RepaySlash repays a participation debt or the network debt [MOD-TD-MSG-6].",
+        "operationId": "Msg_RepaySlash",
         "responses": {
           "200": {
             "description": "A successful response.",
             "schema": {
-              "$ref": "#/definitions/verana.td.v1.MsgReclaimTrustDepositYieldResponse"
+              "$ref": "#/definitions/verana.td.v1.MsgRepaySlashResponse"
             }
           },
           "default": {
@@ -36,10 +37,11 @@
         "parameters": [
           {
             "name": "body",
+            "description": "MsgRepaySlash repays a debt in full; vs_id, schema_id and role name a\nparticipation debt, all absent the network debt.",
             "in": "body",
             "required": true,
             "schema": {
-              "$ref": "#/definitions/verana.td.v1.MsgReclaimTrustDepositYield"
+              "$ref": "#/definitions/verana.td.v1.MsgRepaySlash"
             }
           }
         ],
@@ -48,14 +50,15 @@
         ]
       }
     },
-    "/verana.td.v1.Msg/RepaySlashedTrustDeposit": {
+    "/verana.td.v1.Msg/SetCorporationExclusion": {
       "post": {
-        "operationId": "Msg_RepaySlashedTrustDeposit",
+        "summary": "SetCorporationExclusion sets or lifts the exclusion of a corporation [MOD-TD-MSG-8].",
+        "operationId": "Msg_SetCorporationExclusion",
         "responses": {
           "200": {
             "description": "A successful response.",
             "schema": {
-              "$ref": "#/definitions/verana.td.v1.MsgRepaySlashedTrustDepositResponse"
+              "$ref": "#/definitions/verana.td.v1.MsgSetCorporationExclusionResponse"
             }
           },
           "default": {
@@ -68,11 +71,11 @@
         "parameters": [
           {
             "name": "body",
-            "description": "MsgRepaySlashedTrustDeposit defines the message for repaying a slashed trust deposit.\n[MOD-TD-MSG-6] An authorized delegate, or the corporation itself through a\ngroup proposal, CAN execute this.",
+            "description": "MsgSetCorporationExclusion is executed through a council proposal.",
             "in": "body",
             "required": true,
             "schema": {
-              "$ref": "#/definitions/verana.td.v1.MsgRepaySlashedTrustDeposit"
+              "$ref": "#/definitions/verana.td.v1.MsgSetCorporationExclusion"
             }
           }
         ],
@@ -83,7 +86,7 @@
     },
     "/verana.td.v1.Msg/SlashTrustDeposit": {
       "post": {
-        "summary": "SlashTrustDeposit defines a governance operation to slash a corporation's trust deposit",
+        "summary": "SlashTrustDeposit slashes a corporation's trust deposit [MOD-TD-MSG-5].",
         "operationId": "Msg_SlashTrustDeposit",
         "responses": {
           "200": {
@@ -102,6 +105,7 @@
         "parameters": [
           {
             "name": "body",
+            "description": "MsgSlashTrustDeposit is executed through a council proposal.",
             "in": "body",
             "required": true,
             "schema": {
@@ -178,6 +182,20 @@
         }
       }
     },
+    "verana.td.v1.AccreditationRole": {
+      "type": "string",
+      "enum": [
+        "UNSPECIFIED",
+        "ISSUER",
+        "VERIFIER",
+        "ISSUER_GRANTOR",
+        "VERIFIER_GRANTOR",
+        "ECOSYSTEM",
+        "HOLDER"
+      ],
+      "default": "UNSPECIFIED",
+      "description": "AccreditationRole is the role of a participation, the third component of its\nParticipationTrustDeposit key."
+    },
     "verana.td.v1.MaxGasEntry": {
       "type": "object",
       "properties": {
@@ -191,51 +209,55 @@
       },
       "description": "MaxGasEntry is one entry of the max_gas_per_msg_type map."
     },
-    "verana.td.v1.MsgReclaimTrustDepositYield": {
+    "verana.td.v1.MsgRepaySlash": {
       "type": "object",
       "properties": {
         "corporation": {
           "type": "string",
-          "description": "corporation is the group address that owns the trust deposit."
+          "description": "corporation is the policy_address of the corporation that repays."
         },
         "signer": {
           "type": "string",
-          "description": "signer is a delegate authorized by corporation, or corporation itself\non the group-proposal path."
-        }
-      },
-      "title": "MsgReclaimTrustDepositYield defines the request type\n[MOD-TD-MSG-2] Reclaim Trust Deposit Yield"
-    },
-    "verana.td.v1.MsgReclaimTrustDepositYieldResponse": {
-      "type": "object",
-      "properties": {
-        "claimed_amount": {
+          "description": "signer is a delegate of the corporation, or the corporation itself on the group path."
+        },
+        "vs_id": {
           "type": "string",
           "format": "uint64"
+        },
+        "schema_id": {
+          "type": "string",
+          "format": "uint64"
+        },
+        "role": {
+          "$ref": "#/definitions/verana.td.v1.AccreditationRole"
         }
       },
-      "title": "MsgReclaimTrustDepositYieldResponse defines the response type"
+      "description": "MsgRepaySlash repays a debt in full; vs_id, schema_id and role name a\nparticipation debt, all absent the network debt."
     },
-    "verana.td.v1.MsgRepaySlashedTrustDeposit": {
+    "verana.td.v1.MsgRepaySlashResponse": {
+      "type": "object",
+      "description": "MsgRepaySlashResponse is the response type of MsgRepaySlash."
+    },
+    "verana.td.v1.MsgSetCorporationExclusion": {
       "type": "object",
       "properties": {
-        "corporation": {
-          "type": "string",
-          "description": "corporation is the group address that owns the slashed trust deposit."
-        },
         "signer": {
           "type": "string",
-          "description": "signer is a delegate authorized by corporation, or corporation itself\non the group-proposal path."
+          "description": "signer is the council account."
         },
-        "deposit": {
+        "corporation_id": {
           "type": "string",
-          "format": "uint64",
-          "description": "deposit is the repayment amount (must equal outstanding slashed amount)."
+          "format": "uint64"
+        },
+        "excluded": {
+          "type": "boolean"
         }
       },
-      "description": "MsgRepaySlashedTrustDeposit defines the message for repaying a slashed trust deposit.\n[MOD-TD-MSG-6] An authorized delegate, or the corporation itself through a\ngroup proposal, CAN execute this."
+      "description": "MsgSetCorporationExclusion is executed through a council proposal."
     },
-    "verana.td.v1.MsgRepaySlashedTrustDepositResponse": {
-      "type": "object"
+    "verana.td.v1.MsgSetCorporationExclusionResponse": {
+      "type": "object",
+      "description": "MsgSetCorporationExclusionResponse is the response type of MsgSetCorporationExclusion."
     },
     "verana.td.v1.MsgSlashTrustDeposit": {
       "type": "object",
@@ -246,23 +268,22 @@
         },
         "corporation_id": {
           "type": "string",
-          "format": "uint64",
-          "title": "corporation_id is the registered Corporation id whose trust deposit will be slashed"
+          "format": "uint64"
         },
-        "deposit": {
+        "percent": {
           "type": "string",
-          "title": "deposit is the deposit amount to slash (in base denom)"
+          "description": "percent is the fraction of the trust deposit to slash, in (0, 1]."
         },
-        "reason": {
-          "type": "string",
-          "description": "reason for the slash. Implementation-defined: MOD-TD-MSG-5-1 defines no\nsuch parameter; it is recorded on the slash event only."
+        "exclude": {
+          "type": "boolean",
+          "description": "exclude also bars the corporation until the exclusion is lifted."
         }
       },
-      "title": "MsgSlashTrustDeposit defines the message for slashing a corporation's trust deposit\nThis can only be executed by the governance module"
+      "description": "MsgSlashTrustDeposit is executed through a council proposal."
     },
     "verana.td.v1.MsgSlashTrustDepositResponse": {
       "type": "object",
-      "title": "MsgSlashTrustDepositResponse defines the response for MsgSlashTrustDeposit"
+      "description": "MsgSlashTrustDepositResponse is the response type of MsgSlashTrustDeposit."
     },
     "verana.td.v1.MsgUpdateParams": {
       "type": "object",
