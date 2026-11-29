@@ -101,9 +101,6 @@ if [ $? -ne 0 ]; then
     exit 1
 fi
 
-# Set minimum-gas-prices to 0uvna (allows 0 fees for accurate balance tracking)
-log "Setting minimum gas prices to 0uvna (allows 0 fees for simulations)..."
-sedi 's/^minimum-gas-prices = .*/minimum-gas-prices = "0uvna"/' "$APP_TOML_PATH"
 
 # Configure ports in app.toml
 sedi "s/:1317/:$API_PORT/" "$APP_TOML_PATH"
@@ -214,14 +211,9 @@ log "Council: corporations of cooluser, council_member1, council_member2 (2 of 3
 log "Ballot: 30s, min execution: 0s"
 log ""
 log "Next steps:"
-log "  1. Set FEES=0 environment variable for accurate balance tracking:"
-log "     export FEES=0uvna"
-log "  2. Start the chain: veranad start"
-log "  3. Run proposal setup: go run cmd/main.go 20"
-log "  4. Run simulations: go run cmd/main.go 21 (or 22)"
-log ""
-log "Note: FEES=0uvna is required to accurately track balances after reclaiming"
-log "      (otherwise 750000uvna per transaction makes tracking difficult)"
+log "  1. Start the chain: veranad start"
+log "  2. Run proposal setup: go run cmd/main.go 20"
+log "  3. Run simulations: go run cmd/main.go 21 (or 22)"
 log "=========================================="
 
 # Start the chain
