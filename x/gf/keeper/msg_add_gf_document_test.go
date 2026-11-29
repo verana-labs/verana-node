@@ -66,16 +66,11 @@ type mockCorporation struct {
 	setFn func(uint64, uint32) error
 }
 
-func (m *mockCorporation) ResolveCorporationByPolicyAddress(_ context.Context, _ string) (types.CorporationView, error) {
+func (m *mockCorporation) ResolveSigner(_ context.Context, corporation, signer string) (types.CorporationView, bool, error) {
 	if !m.found {
-		return types.CorporationView{}, cotypes.ErrCorporationNotRegistered
+		return types.CorporationView{}, false, cotypes.ErrCorporationNotRegistered
 	}
-	return m.view, nil
-}
-
-func (m *mockCorporation) ResolveSigner(ctx context.Context, corporation, signer string) (types.CorporationView, bool, error) {
-	v, err := m.ResolveCorporationByPolicyAddress(ctx, corporation)
-	return v, err == nil && signer == corporation, err
+	return m.view, signer == corporation, nil
 }
 func (m *mockCorporation) GetByID(_ context.Context, _ uint64) (types.CorporationView, bool) {
 	return m.view, m.found

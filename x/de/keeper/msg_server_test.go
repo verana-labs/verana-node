@@ -189,12 +189,14 @@ func TestGrantDelegateAuthorization_DelegatePath(t *testing.T) {
 	})
 	require.NoError(t, err)
 
-	// A delegate does not grant to itself.
-	_, err = ms.GrantDelegateAuthorization(ctx, &types.MsgGrantDelegateAuthorization{
-		Corporation: corporation, Signer: delegate, Grantee: delegate,
-		MsgTypes: []types.MsgType{mtEcosystem},
-	})
-	require.ErrorContains(t, err, "grantee must not be the signer")
+	// A delegate does not grant to itself, in any spelling.
+	for _, self := range []string{delegate, strings.ToUpper(delegate)} {
+		_, err = ms.GrantDelegateAuthorization(ctx, &types.MsgGrantDelegateAuthorization{
+			Corporation: corporation, Signer: delegate, Grantee: self,
+			MsgTypes: []types.MsgType{mtEcosystem},
+		})
+		require.ErrorContains(t, err, "grantee must not be the signer")
+	}
 
 	// An unauthorized delegate is rejected by AUTHZ-CHECK-1.
 	stranger := acc("stranger____________")
