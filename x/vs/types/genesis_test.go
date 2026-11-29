@@ -1,6 +1,8 @@
 package types_test
 
 import (
+	"math"
+	"strings"
 	"testing"
 	"time"
 
@@ -22,6 +24,8 @@ func TestGenesisState_Validate(t *testing.T) {
 	acc1 := sdk.AccAddress(make([]byte, 20)).String()
 	acc2 := sdk.AccAddress(append(make([]byte, 19), 1)).String()
 	hour, zero := time.Hour, time.Duration(0)
+	halfSecond, oneAndHalf := 500*time.Millisecond, 1500*time.Millisecond
+	tooLong := (math.MaxUint32 + 1) * time.Second
 	entry := func(id, corp uint64, vid, account string) types.VerifiableService {
 		return types.VerifiableService{Id: id, CorporationId: corp, Vid: vid, VsAccount: account, Created: created}
 	}
@@ -50,6 +54,7 @@ func TestGenesisState_Validate(t *testing.T) {
 		{"duplicate vid", []types.VerifiableService{entry(1, 1, "did:x:a", ""), entry(2, 2, "did:x:a", "")}, 3, false},
 		{"invalid vid", []types.VerifiableService{entry(1, 1, "no scheme", "")}, 2, false},
 		{"vs_account serves two corporations", []types.VerifiableService{entry(1, 1, "did:x:a", acc2), entry(2, 2, "did:x:b", acc2)}, 3, false},
+		{"vs_account serves two corporations in another spelling", []types.VerifiableService{entry(1, 1, "did:x:a", acc2), entry(2, 2, "did:x:b", strings.ToUpper(acc2))}, 3, false},
 		{"invalid vs_account", []types.VerifiableService{entry(1, 1, "did:x:a", "bad")}, 2, false},
 		{"missing created", []types.VerifiableService{{Id: 1, CorporationId: 1, Vid: "did:x:a"}}, 2, false},
 		{"configuration without vs_account", []types.VerifiableService{configured(func(vs *types.VerifiableService) { vs.VsAccount = "" })}, 2, false},
@@ -61,6 +66,9 @@ func TestGenesisState_Validate(t *testing.T) {
 			vs.MsgTypes = []detypes.MsgType{detypes.MsgType_MSG_TYPE_UPDATE_CORPORATION}
 		})}, 2, false},
 		{"zero period", []types.VerifiableService{configured(func(vs *types.VerifiableService) { vs.Period = &zero })}, 2, false},
+		{"sub-second period", []types.VerifiableService{configured(func(vs *types.VerifiableService) { vs.Period = &halfSecond })}, 2, false},
+		{"fractional period", []types.VerifiableService{configured(func(vs *types.VerifiableService) { vs.Period = &oneAndHalf })}, 2, false},
+		{"period beyond uint32 seconds", []types.VerifiableService{configured(func(vs *types.VerifiableService) { vs.Period = &tooLong })}, 2, false},
 		{"zero fee spend limit", []types.VerifiableService{configured(func(vs *types.VerifiableService) {
 			vs.FeeSpendLimit = sdk.Coins{sdk.NewInt64Coin("uvna", 0)}
 		})}, 2, false},

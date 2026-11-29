@@ -3,6 +3,8 @@ package types
 import (
 	"crypto/sha256"
 	"fmt"
+	"math"
+	"time"
 
 	sdk "github.com/cosmos/cosmos-sdk/types"
 
@@ -44,10 +46,11 @@ func (gs GenesisState) Validate() error {
 		}
 		vids[h] = true
 		if vs.VsAccount != "" {
-			if owner, ok := owners[vs.VsAccount]; ok && owner != vs.CorporationId {
+			key := string(sdk.MustAccAddressFromBech32(vs.VsAccount))
+			if owner, ok := owners[key]; ok && owner != vs.CorporationId {
 				return fmt.Errorf("vs_account %s serves corporations %d and %d", vs.VsAccount, owner, vs.CorporationId)
 			}
-			owners[vs.VsAccount] = vs.CorporationId
+			owners[key] = vs.CorporationId
 		}
 	}
 	return nil
@@ -81,8 +84,8 @@ func (vs *VerifiableService) validate() error {
 	if err := detypes.ValidateMsgTypes(vs.MsgTypes, detypes.VerifiableServiceMsgTypes); err != nil {
 		return err
 	}
-	if vs.Period != nil && *vs.Period <= 0 {
-		return fmt.Errorf("%w: period must be positive", ErrInvalidVerifiableService)
+	if vs.Period != nil && (*vs.Period <= 0 || *vs.Period%time.Second != 0 || *vs.Period/time.Second > math.MaxUint32) {
+		return fmt.Errorf("%w: period must be a positive whole number of seconds that fits uint32", ErrInvalidVerifiableService)
 	}
 	if !vs.FeeSpendLimit.IsValid() {
 		return fmt.Errorf("%w: fee_spend_limit amounts must be positive", ErrInvalidVerifiableService)
