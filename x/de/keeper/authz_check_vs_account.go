@@ -3,11 +3,9 @@ package keeper
 import (
 	"bytes"
 	"context"
-	"errors"
 	"fmt"
 	"slices"
 
-	"cosmossdk.io/collections"
 	errorsmod "cosmossdk.io/errors"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 
@@ -45,7 +43,7 @@ func (k Keeper) CheckVSAccountAuthorization(
 	if vs.Period == nil {
 		return nil
 	}
-	budget, found, err := k.getVsAccountBudget(ctx, vs.Id)
+	budget, found, err := k.vsRef.K.GetVsAccountBudget(ctx, vs.Id)
 	if err != nil || !found {
 		return err
 	}
@@ -56,7 +54,7 @@ func (k Keeper) CheckVSAccountAuthorization(
 	budget.RemainingSpend = budget.SpendLimit
 	next := now.Add(*vs.Period)
 	budget.Expiration = &next
-	return k.vsBudgetRef.S.Set(ctx, vs.Id, budget)
+	return k.vsRef.K.SetVsAccountBudget(ctx, vs.Id, budget)
 }
 
 // ConsumeVSAccountSpend implements [AUTHZ-CHECK-3] step 6: when entry vsID has a
@@ -67,7 +65,7 @@ func (k Keeper) ConsumeVSAccountSpend(ctx context.Context, vsID uint64, amount s
 	if amount.IsZero() {
 		return nil
 	}
-	budget, found, err := k.getVsAccountBudget(ctx, vsID)
+	budget, found, err := k.vsRef.K.GetVsAccountBudget(ctx, vsID)
 	if err != nil || !found {
 		return err
 	}
@@ -80,7 +78,7 @@ func (k Keeper) ConsumeVSAccountSpend(ctx context.Context, vsID uint64, amount s
 			types.ErrAuthzSpendLimitExceeded, amount.String(), budget.RemainingSpend.String())
 	}
 	budget.RemainingSpend = budget.RemainingSpend.Sub(amount...)
-	return k.vsBudgetRef.S.Set(ctx, vsID, budget)
+	return k.vsRef.K.SetVsAccountBudget(ctx, vsID, budget)
 }
 
 // CheckVSAccountFeeGrant implements [AUTHZ-CHECK-4]: when the transaction fee
@@ -102,15 +100,4 @@ func (k Keeper) CheckVSAccountFeeGrant(ctx context.Context, corporation string, 
 		return errorsmod.Wrapf(types.ErrVSAccountFeeGrantNotEnabled, "entry %d", vs.Id)
 	}
 	return nil
-}
-
-func (k Keeper) getVsAccountBudget(ctx context.Context, vsID uint64) (types.VsAccountBudget, bool, error) {
-	budget, err := k.vsBudgetRef.S.Get(ctx, vsID)
-	if errors.Is(err, collections.ErrNotFound) {
-		return types.VsAccountBudget{}, false, nil
-	}
-	if err != nil {
-		return types.VsAccountBudget{}, false, err
-	}
-	return budget, true, nil
 }

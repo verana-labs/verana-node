@@ -91,6 +91,10 @@ func (k Keeper) GrantVSOperatorAuthorization(
 	if hasOA {
 		return types.ErrDelegateAuthzExistsMutex
 	}
+	// The VS account of a service entry holds the same fee slot.
+	if owner, found, err := k.vsRef.K.VsAccountCorporation(ctx, vsOperatorAddr); err != nil || (found && owner == corporationID) {
+		return orErr(err, types.ErrVSOperatorAuthzExists)
+	}
 
 	// Single-corp constraint: no other VSOperatorAuthorization may exist where
 	// vs_operator == vsOperator AND corporation_id != corporationID.

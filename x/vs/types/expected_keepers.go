@@ -23,12 +23,17 @@ type CorporationKeeper interface {
 	ResolveSigner(ctx context.Context, corporation, signer string) (CorporationView, bool, error)
 }
 
-// DelegationKeeper backs AUTHZ-CHECK-1 and FUND-CHECK-1.
+// DelegationKeeper backs AUTHZ-CHECK-1, FUND-CHECK-1 and the VS account
+// configuration [MOD-DE-MSG-5], [MOD-DE-MSG-6].
 type DelegationKeeper interface {
 	CheckDelegateAuthorization(ctx context.Context, corporationID uint64, delegate string, msgType detypes.MsgType, now time.Time) error
 	ConsumeDelegateSpend(ctx context.Context, corporationID uint64, delegate string, msgType detypes.MsgType, now time.Time, amount sdk.Coins) error
 	HasDelegateAuthorization(ctx context.Context, corporationID uint64, delegate sdk.AccAddress) (bool, error)
 	ResolveDebitAccount(ctx context.Context, corporationID uint64, msgType detypes.MsgType, totals sdk.Coins) (sdk.AccAddress, error)
+	SetVSAccountAuthorization(ctx context.Context, corporationID uint64, vs *detypes.VerifiableServiceView, cfg *detypes.VSAccountConfig) error
+	RevokeVSAccountAuthorization(ctx context.Context, vs *detypes.VerifiableServiceView) error
+	// VSAccountFeeAllowance returns the total of the corporation's fee allowance to account.
+	VSAccountFeeAllowance(ctx context.Context, corporationID uint64, account string) (sdk.Coins, error)
 }
 
 // ExchangeRateKeeper prices the registration deposit [MOD-XR-QRY-3].

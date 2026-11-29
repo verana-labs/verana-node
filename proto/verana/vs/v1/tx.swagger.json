@@ -154,6 +154,18 @@
     }
   },
   "definitions": {
+    "cosmos.base.v1beta1.Coin": {
+      "type": "object",
+      "properties": {
+        "denom": {
+          "type": "string"
+        },
+        "amount": {
+          "type": "string"
+        }
+      },
+      "description": "Coin defines a token with a denomination and an amount.\n\nNOTE: The amount field is an Int which implements the custom method\nsignatures required by gogoproto."
+    },
     "google.protobuf.Any": {
       "type": "object",
       "properties": {
@@ -182,6 +194,46 @@
         }
       }
     },
+    "verana.de.v1.MsgType": {
+      "type": "string",
+      "enum": [
+        "MSG_TYPE_UNSPECIFIED",
+        "MSG_TYPE_UPDATE_CORPORATION",
+        "MSG_TYPE_CREATE_ECOSYSTEM",
+        "MSG_TYPE_UPDATE_ECOSYSTEM",
+        "MSG_TYPE_ARCHIVE_ECOSYSTEM",
+        "MSG_TYPE_ADD_GOVERNANCE_FRAMEWORK_DOCUMENT",
+        "MSG_TYPE_INCREASE_ACTIVE_GOVERNANCE_FRAMEWORK_VERSION",
+        "MSG_TYPE_CREATE_CREDENTIAL_SCHEMA",
+        "MSG_TYPE_UPDATE_CREDENTIAL_SCHEMA",
+        "MSG_TYPE_ARCHIVE_CREDENTIAL_SCHEMA",
+        "MSG_TYPE_START_ONBOARDING",
+        "MSG_TYPE_RENEW_ONBOARDING",
+        "MSG_TYPE_VALIDATE_ONBOARDING",
+        "MSG_TYPE_WITHDRAW_ONBOARDING_REQUEST",
+        "MSG_TYPE_CREATE_ROOT_ACCREDITATION",
+        "MSG_TYPE_SET_ACCREDITATION_EFFECTIVE_UNTIL",
+        "MSG_TYPE_REVOKE_ACCREDITATION",
+        "MSG_TYPE_RECORD_CREDENTIAL_ISSUANCE",
+        "MSG_TYPE_SLASH_PARTICIPATION_TRUST_DEPOSIT",
+        "MSG_TYPE_SELF_CREATE_ACCREDITATION",
+        "MSG_TYPE_TRIGGER_RESOLVER",
+        "MSG_TYPE_REPAY_SLASH",
+        "MSG_TYPE_GRANT_DELEGATE_AUTHORIZATION",
+        "MSG_TYPE_REVOKE_DELEGATE_AUTHORIZATION",
+        "MSG_TYPE_STORE_DIGEST",
+        "MSG_TYPE_REVOKE_DIGEST",
+        "MSG_TYPE_REGISTER_VERIFIABLE_SERVICE",
+        "MSG_TYPE_UPDATE_VERIFIABLE_SERVICE",
+        "MSG_TYPE_SET_PARTICIPATION_EXCLUSION",
+        "MSG_TYPE_REVOKE_SPONSORSHIP",
+        "MSG_TYPE_ACCEPT_GOVERNANCE_FRAMEWORK_VERSION",
+        "MSG_TYPE_ACCEPT_CORPORATION_GOVERNANCE_FRAMEWORK",
+        "MSG_TYPE_RECORD_CREDENTIAL_PRESENTATION"
+      ],
+      "default": "MSG_TYPE_UNSPECIFIED",
+      "description": "MsgType enumerates the delegable messages of the VPR. Numbers are stable and\nonly ever appended to."
+    },
     "verana.vs.v1.MsgRegisterVerifiableService": {
       "type": "object",
       "properties": {
@@ -200,6 +252,33 @@
         "vs_account": {
           "type": "string",
           "description": "vs_account is the account the service signs with; empty for none."
+        },
+        "vs_account_msg_types": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/verana.de.v1.MsgType"
+          },
+          "description": "vs_account_msg_types is the VS account configuration trigger: the message\ntypes vs_account may execute for corporation on this entry."
+        },
+        "vs_account_spend_limit": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/cosmos.base.v1beta1.Coin"
+          },
+          "description": "vs_account_spend_limit is the operation budget of the entry."
+        },
+        "vs_account_fee_spend_limit": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/cosmos.base.v1beta1.Coin"
+          },
+          "description": "vs_account_fee_spend_limit is the entry's contribution to the fee\nallowance of vs_account."
+        },
+        "vs_account_period": {
+          "type": "string",
+          "description": "vs_account_period is the cycle of the operation budget."
         }
       },
       "description": "MsgRegisterVerifiableService registers a VID for corporation. On the\ngroup-proposal path `signer` equals `corporation`."
@@ -276,6 +355,33 @@
         "vs_account": {
           "type": "string",
           "description": "vs_account is the new VS account; empty clears it."
+        },
+        "vs_account_msg_types": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/verana.de.v1.MsgType"
+          },
+          "description": "vs_account_msg_types is the VS account configuration trigger: the message\ntypes vs_account may execute for corporation on this entry."
+        },
+        "vs_account_spend_limit": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/cosmos.base.v1beta1.Coin"
+          },
+          "description": "vs_account_spend_limit is the operation budget of the entry."
+        },
+        "vs_account_fee_spend_limit": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/cosmos.base.v1beta1.Coin"
+          },
+          "description": "vs_account_fee_spend_limit is the entry's contribution to the fee\nallowance of vs_account."
+        },
+        "vs_account_period": {
+          "type": "string",
+          "description": "vs_account_period is the cycle of the operation budget."
         }
       },
       "description": "MsgUpdateVerifiableService sets, replaces or clears the VS account of an\nentry of corporation. On the group-proposal path `signer` equals `corporation`."

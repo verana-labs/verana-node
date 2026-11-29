@@ -190,6 +190,13 @@ func (k Keeper) checkSponsorshipSlot(ctx context.Context, co, sponsored types.Co
 		return slotErr(err, "is the grantee of a fee grant of the sponsor")
 	}
 	if has, err := k.VSOAByCorpOp.Has(ctx, slot); err != nil || has {
+		return slotErr(err, "is a VS operator of the sponsor")
+	}
+	sponsoredAddr, err := sdk.AccAddressFromBech32(sponsored.PolicyAddress)
+	if err != nil {
+		return err
+	}
+	if owner, found, err := k.vsRef.K.VsAccountCorporation(ctx, sponsoredAddr); err != nil || (found && owner == co.Id) {
 		return slotErr(err, "is a VS account of the sponsor")
 	}
 	if ownsSlot {

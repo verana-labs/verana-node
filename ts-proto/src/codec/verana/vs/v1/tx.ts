@@ -6,7 +6,9 @@
 
 /* eslint-disable */
 import * as _m0 from "protobufjs/minimal";
+import { Coin } from "../../../cosmos/base/v1beta1/coin";
 import { Duration } from "../../../google/protobuf/duration";
+import { MsgType, msgTypeFromJSON, msgTypeToJSON } from "../../de/v1/msg_type";
 import { Params } from "./params";
 import Long = require("long");
 
@@ -43,6 +45,20 @@ export interface MsgRegisterVerifiableService {
   vid: string;
   /** vs_account is the account the service signs with; empty for none. */
   vsAccount: string;
+  /**
+   * vs_account_msg_types is the VS account configuration trigger: the message
+   * types vs_account may execute for corporation on this entry.
+   */
+  vsAccountMsgTypes: MsgType[];
+  /** vs_account_spend_limit is the operation budget of the entry. */
+  vsAccountSpendLimit: Coin[];
+  /**
+   * vs_account_fee_spend_limit is the entry's contribution to the fee
+   * allowance of vs_account.
+   */
+  vsAccountFeeSpendLimit: Coin[];
+  /** vs_account_period is the cycle of the operation budget. */
+  vsAccountPeriod: Duration | undefined;
 }
 
 /** MsgRegisterVerifiableServiceResponse returns the id of the registered entry. */
@@ -65,6 +81,20 @@ export interface MsgUpdateVerifiableService {
   vsId: number;
   /** vs_account is the new VS account; empty clears it. */
   vsAccount: string;
+  /**
+   * vs_account_msg_types is the VS account configuration trigger: the message
+   * types vs_account may execute for corporation on this entry.
+   */
+  vsAccountMsgTypes: MsgType[];
+  /** vs_account_spend_limit is the operation budget of the entry. */
+  vsAccountSpendLimit: Coin[];
+  /**
+   * vs_account_fee_spend_limit is the entry's contribution to the fee
+   * allowance of vs_account.
+   */
+  vsAccountFeeSpendLimit: Coin[];
+  /** vs_account_period is the cycle of the operation budget. */
+  vsAccountPeriod: Duration | undefined;
 }
 
 /** MsgUpdateVerifiableServiceResponse defines the response for MsgUpdateVerifiableService. */
@@ -213,7 +243,16 @@ export const MsgUpdateParamsResponse = {
 };
 
 function createBaseMsgRegisterVerifiableService(): MsgRegisterVerifiableService {
-  return { corporation: "", signer: "", vid: "", vsAccount: "" };
+  return {
+    corporation: "",
+    signer: "",
+    vid: "",
+    vsAccount: "",
+    vsAccountMsgTypes: [],
+    vsAccountSpendLimit: [],
+    vsAccountFeeSpendLimit: [],
+    vsAccountPeriod: undefined,
+  };
 }
 
 export const MsgRegisterVerifiableService = {
@@ -229,6 +268,20 @@ export const MsgRegisterVerifiableService = {
     }
     if (message.vsAccount !== "") {
       writer.uint32(34).string(message.vsAccount);
+    }
+    writer.uint32(42).fork();
+    for (const v of message.vsAccountMsgTypes) {
+      writer.int32(v);
+    }
+    writer.ldelim();
+    for (const v of message.vsAccountSpendLimit) {
+      Coin.encode(v!, writer.uint32(50).fork()).ldelim();
+    }
+    for (const v of message.vsAccountFeeSpendLimit) {
+      Coin.encode(v!, writer.uint32(58).fork()).ldelim();
+    }
+    if (message.vsAccountPeriod !== undefined) {
+      Duration.encode(message.vsAccountPeriod, writer.uint32(66).fork()).ldelim();
     }
     return writer;
   },
@@ -268,6 +321,44 @@ export const MsgRegisterVerifiableService = {
 
           message.vsAccount = reader.string();
           continue;
+        case 5:
+          if (tag === 40) {
+            message.vsAccountMsgTypes.push(reader.int32() as any);
+
+            continue;
+          }
+
+          if (tag === 42) {
+            const end2 = reader.uint32() + reader.pos;
+            while (reader.pos < end2) {
+              message.vsAccountMsgTypes.push(reader.int32() as any);
+            }
+
+            continue;
+          }
+
+          break;
+        case 6:
+          if (tag !== 50) {
+            break;
+          }
+
+          message.vsAccountSpendLimit.push(Coin.decode(reader, reader.uint32()));
+          continue;
+        case 7:
+          if (tag !== 58) {
+            break;
+          }
+
+          message.vsAccountFeeSpendLimit.push(Coin.decode(reader, reader.uint32()));
+          continue;
+        case 8:
+          if (tag !== 66) {
+            break;
+          }
+
+          message.vsAccountPeriod = Duration.decode(reader, reader.uint32());
+          continue;
       }
       if ((tag & 7) === 4 || tag === 0) {
         break;
@@ -283,6 +374,16 @@ export const MsgRegisterVerifiableService = {
       signer: isSet(object.signer) ? globalThis.String(object.signer) : "",
       vid: isSet(object.vid) ? globalThis.String(object.vid) : "",
       vsAccount: isSet(object.vsAccount) ? globalThis.String(object.vsAccount) : "",
+      vsAccountMsgTypes: globalThis.Array.isArray(object?.vsAccountMsgTypes)
+        ? object.vsAccountMsgTypes.map((e: any) => msgTypeFromJSON(e))
+        : [],
+      vsAccountSpendLimit: globalThis.Array.isArray(object?.vsAccountSpendLimit)
+        ? object.vsAccountSpendLimit.map((e: any) => Coin.fromJSON(e))
+        : [],
+      vsAccountFeeSpendLimit: globalThis.Array.isArray(object?.vsAccountFeeSpendLimit)
+        ? object.vsAccountFeeSpendLimit.map((e: any) => Coin.fromJSON(e))
+        : [],
+      vsAccountPeriod: isSet(object.vsAccountPeriod) ? Duration.fromJSON(object.vsAccountPeriod) : undefined,
     };
   },
 
@@ -300,6 +401,18 @@ export const MsgRegisterVerifiableService = {
     if (message.vsAccount !== "") {
       obj.vsAccount = message.vsAccount;
     }
+    if (message.vsAccountMsgTypes?.length) {
+      obj.vsAccountMsgTypes = message.vsAccountMsgTypes.map((e) => msgTypeToJSON(e));
+    }
+    if (message.vsAccountSpendLimit?.length) {
+      obj.vsAccountSpendLimit = message.vsAccountSpendLimit.map((e) => Coin.toJSON(e));
+    }
+    if (message.vsAccountFeeSpendLimit?.length) {
+      obj.vsAccountFeeSpendLimit = message.vsAccountFeeSpendLimit.map((e) => Coin.toJSON(e));
+    }
+    if (message.vsAccountPeriod !== undefined) {
+      obj.vsAccountPeriod = Duration.toJSON(message.vsAccountPeriod);
+    }
     return obj;
   },
 
@@ -312,6 +425,12 @@ export const MsgRegisterVerifiableService = {
     message.signer = object.signer ?? "";
     message.vid = object.vid ?? "";
     message.vsAccount = object.vsAccount ?? "";
+    message.vsAccountMsgTypes = object.vsAccountMsgTypes?.map((e) => e) || [];
+    message.vsAccountSpendLimit = object.vsAccountSpendLimit?.map((e) => Coin.fromPartial(e)) || [];
+    message.vsAccountFeeSpendLimit = object.vsAccountFeeSpendLimit?.map((e) => Coin.fromPartial(e)) || [];
+    message.vsAccountPeriod = (object.vsAccountPeriod !== undefined && object.vsAccountPeriod !== null)
+      ? Duration.fromPartial(object.vsAccountPeriod)
+      : undefined;
     return message;
   },
 };
@@ -378,7 +497,16 @@ export const MsgRegisterVerifiableServiceResponse = {
 };
 
 function createBaseMsgUpdateVerifiableService(): MsgUpdateVerifiableService {
-  return { corporation: "", signer: "", vsId: 0, vsAccount: "" };
+  return {
+    corporation: "",
+    signer: "",
+    vsId: 0,
+    vsAccount: "",
+    vsAccountMsgTypes: [],
+    vsAccountSpendLimit: [],
+    vsAccountFeeSpendLimit: [],
+    vsAccountPeriod: undefined,
+  };
 }
 
 export const MsgUpdateVerifiableService = {
@@ -394,6 +522,20 @@ export const MsgUpdateVerifiableService = {
     }
     if (message.vsAccount !== "") {
       writer.uint32(34).string(message.vsAccount);
+    }
+    writer.uint32(42).fork();
+    for (const v of message.vsAccountMsgTypes) {
+      writer.int32(v);
+    }
+    writer.ldelim();
+    for (const v of message.vsAccountSpendLimit) {
+      Coin.encode(v!, writer.uint32(50).fork()).ldelim();
+    }
+    for (const v of message.vsAccountFeeSpendLimit) {
+      Coin.encode(v!, writer.uint32(58).fork()).ldelim();
+    }
+    if (message.vsAccountPeriod !== undefined) {
+      Duration.encode(message.vsAccountPeriod, writer.uint32(66).fork()).ldelim();
     }
     return writer;
   },
@@ -433,6 +575,44 @@ export const MsgUpdateVerifiableService = {
 
           message.vsAccount = reader.string();
           continue;
+        case 5:
+          if (tag === 40) {
+            message.vsAccountMsgTypes.push(reader.int32() as any);
+
+            continue;
+          }
+
+          if (tag === 42) {
+            const end2 = reader.uint32() + reader.pos;
+            while (reader.pos < end2) {
+              message.vsAccountMsgTypes.push(reader.int32() as any);
+            }
+
+            continue;
+          }
+
+          break;
+        case 6:
+          if (tag !== 50) {
+            break;
+          }
+
+          message.vsAccountSpendLimit.push(Coin.decode(reader, reader.uint32()));
+          continue;
+        case 7:
+          if (tag !== 58) {
+            break;
+          }
+
+          message.vsAccountFeeSpendLimit.push(Coin.decode(reader, reader.uint32()));
+          continue;
+        case 8:
+          if (tag !== 66) {
+            break;
+          }
+
+          message.vsAccountPeriod = Duration.decode(reader, reader.uint32());
+          continue;
       }
       if ((tag & 7) === 4 || tag === 0) {
         break;
@@ -448,6 +628,16 @@ export const MsgUpdateVerifiableService = {
       signer: isSet(object.signer) ? globalThis.String(object.signer) : "",
       vsId: isSet(object.vsId) ? globalThis.Number(object.vsId) : 0,
       vsAccount: isSet(object.vsAccount) ? globalThis.String(object.vsAccount) : "",
+      vsAccountMsgTypes: globalThis.Array.isArray(object?.vsAccountMsgTypes)
+        ? object.vsAccountMsgTypes.map((e: any) => msgTypeFromJSON(e))
+        : [],
+      vsAccountSpendLimit: globalThis.Array.isArray(object?.vsAccountSpendLimit)
+        ? object.vsAccountSpendLimit.map((e: any) => Coin.fromJSON(e))
+        : [],
+      vsAccountFeeSpendLimit: globalThis.Array.isArray(object?.vsAccountFeeSpendLimit)
+        ? object.vsAccountFeeSpendLimit.map((e: any) => Coin.fromJSON(e))
+        : [],
+      vsAccountPeriod: isSet(object.vsAccountPeriod) ? Duration.fromJSON(object.vsAccountPeriod) : undefined,
     };
   },
 
@@ -465,6 +655,18 @@ export const MsgUpdateVerifiableService = {
     if (message.vsAccount !== "") {
       obj.vsAccount = message.vsAccount;
     }
+    if (message.vsAccountMsgTypes?.length) {
+      obj.vsAccountMsgTypes = message.vsAccountMsgTypes.map((e) => msgTypeToJSON(e));
+    }
+    if (message.vsAccountSpendLimit?.length) {
+      obj.vsAccountSpendLimit = message.vsAccountSpendLimit.map((e) => Coin.toJSON(e));
+    }
+    if (message.vsAccountFeeSpendLimit?.length) {
+      obj.vsAccountFeeSpendLimit = message.vsAccountFeeSpendLimit.map((e) => Coin.toJSON(e));
+    }
+    if (message.vsAccountPeriod !== undefined) {
+      obj.vsAccountPeriod = Duration.toJSON(message.vsAccountPeriod);
+    }
     return obj;
   },
 
@@ -477,6 +679,12 @@ export const MsgUpdateVerifiableService = {
     message.signer = object.signer ?? "";
     message.vsId = object.vsId ?? 0;
     message.vsAccount = object.vsAccount ?? "";
+    message.vsAccountMsgTypes = object.vsAccountMsgTypes?.map((e) => e) || [];
+    message.vsAccountSpendLimit = object.vsAccountSpendLimit?.map((e) => Coin.fromPartial(e)) || [];
+    message.vsAccountFeeSpendLimit = object.vsAccountFeeSpendLimit?.map((e) => Coin.fromPartial(e)) || [];
+    message.vsAccountPeriod = (object.vsAccountPeriod !== undefined && object.vsAccountPeriod !== null)
+      ? Duration.fromPartial(object.vsAccountPeriod)
+      : undefined;
     return message;
   },
 };
