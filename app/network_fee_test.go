@@ -4,13 +4,18 @@ import (
 	"fmt"
 	"testing"
 
+	"cosmossdk.io/collections"
+
 	abci "github.com/cometbft/cometbft/abci/types"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	sdkerrors "github.com/cosmos/cosmos-sdk/types/errors"
 	authtypes "github.com/cosmos/cosmos-sdk/x/auth/types"
 	banktypes "github.com/cosmos/cosmos-sdk/x/bank/types"
+	"github.com/cosmos/cosmos-sdk/x/feegrant"
 	"github.com/stretchr/testify/require"
 
+	cotypes "github.com/verana-labs/verana-node/x/co/types"
+	detypes "github.com/verana-labs/verana-node/x/de/types"
 	dstypes "github.com/verana-labs/verana-node/x/ds/types"
 	tdtypes "github.com/verana-labs/verana-node/x/td/types"
 	xrtypes "github.com/verana-labs/verana-node/x/xr/types"
@@ -157,4 +162,40 @@ func TestNetworkFee_SimulationMatchesDelivery(t *testing.T) {
 		require.Zero(t, res.Code, res.Log)
 		require.Equal(t, int64(gi.GasUsed), res.GasUsed, "granter %v", granter)
 	}
+}
+
+// The default caps cover the costliest fee path: a sponsored Trigger Resolver, whose sponsor allowance has the
+// MOD-DE-MSG-10 shape (a filter of every max_gas_per_msg_type key), runs at its default cap.
+func TestNetworkFee_SponsoredTxFitsDefaultCap(t *testing.T) {
+	e := newFeeGranterEnv(t)
+	a := e.app
+	ctx := e.nextBlockCtx()
+	p := a.TrustdepositKeeper.GetParams(ctx)
+	p.MaxGasPerMsgType = tdtypes.DefaultMaxGasPerMsgType()
+	require.NoError(t, a.TrustdepositKeeper.SetParams(ctx, p))
+	sponsor := sdk.AccAddress([]byte("sponsor_policy______"))
+	require.NoError(t, a.BankKeeper.SendCoins(ctx, e.other, sponsor, uvnaCoins(1e9)))
+	sp := cotypes.Corporation{Id: 9, PolicyAddress: sponsor.String(), Did: "did:example:sponsor"}
+	require.NoError(t, a.CoKeeper.Corporation.Set(ctx, sp.Id, sp))
+	require.NoError(t, a.CoKeeper.CorporationByPolicyAddr.Set(ctx, sp.PolicyAddress, sp.Id))
+	corp, err := a.CoKeeper.GetCorporationByPolicyAddress(ctx, e.corp.String())
+	require.NoError(t, err)
+	corp.SponsorCorporationId = sp.Id
+	require.NoError(t, a.CoKeeper.Corporation.Set(ctx, corp.Id, corp))
+	require.NoError(t, a.DeKeeper.Sponsorships.Set(ctx, collections.Join(sp.Id, corp.Id), detypes.Sponsorship{
+		SponsorCorporationId: sp.Id, SponsoredCorporationId: corp.Id, CoversFees: true,
+	}))
+	urls, err := a.TrustdepositKeeper.MaxGasMsgTypeURLs(ctx)
+	require.NoError(t, err)
+	allowance, err := feegrant.NewAllowedMsgAllowance(&feegrant.BasicAllowance{SpendLimit: uvnaCoins(1e9)}, urls)
+	require.NoError(t, err)
+	require.NoError(t, a.FeeGrantKeeper.GrantAllowance(ctx, sponsor, e.corp, allowance))
+	e.finalize(t)
+
+	limit := a.TrustdepositKeeper.GasCap(e.app.NewContext(true), []sdk.Msg{e.trigger(e.feePID)})
+	sponsor0 := e.uvna(sponsor)
+	res := e.finalize(t, e.signedTxWith(t, e.op, e.corp, limit, uvnaCoins(int64(limit/4)), e.trigger(e.feePID)))[0]
+	require.Zero(t, res.Code, res.Log)
+	require.Equal(t, sponsor0-int64(limit/4), e.uvna(sponsor), "the sponsor paid")
+	t.Logf("sponsored Trigger Resolver: %d gas used of its %d cap", res.GasUsed, limit)
 }
