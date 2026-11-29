@@ -3,6 +3,7 @@ package keeper
 import (
 	"context"
 	"errors"
+	"math/big"
 
 	"cosmossdk.io/collections"
 	"cosmossdk.io/core/comet"
@@ -91,13 +92,15 @@ func (k Keeper) PayoutEpoch(ctx context.Context, epoch uint64) error {
 	ev := events.New(types.ModuleName, types.EventTypeCloseEpoch).
 		Uint(types.AttributeKeyEpoch, epoch).
 		Uint(types.AttributeKeyEpochBlocks, epochBlocks)
-	if epochBlocks == 0 {
+	skip := func() error {
 		ev.Bool(types.AttributeKeySkipped, true).Emit(sdkCtx)
 		return nil
 	}
+	if epochBlocks == 0 {
+		return skip()
+	}
 	if _, _, err := k.xr.GenesisRate(ctx); err != nil {
-		ev.Bool(types.AttributeKeySkipped, true).Emit(sdkCtx)
-		return nil
+		return skip()
 	}
 
 	params, err := k.Params.Get(ctx)
@@ -110,26 +113,30 @@ func (k Keeper) PayoutEpoch(ctx context.Context, epoch uint64) error {
 	for i, b := range []math.LegacyDec{params.ValidatorNodeBudget, params.CouncilBudget, params.FoundationBudget} {
 		budgets[i], err = k.toNative(ctx, fiat, denom, b)
 		if err != nil {
-			ev.Bool(types.AttributeKeySkipped, true).Emit(sdkCtx)
-			return nil
+			return skip()
 		}
 	}
 	nodeBudget, councilBudget, foundationBudget := budgets[0], budgets[1], budgets[2]
-	ev.Bool(types.AttributeKeySkipped, false)
 
 	pool := k.bank.GetBalance(ctx, authtypes.NewModuleAddress(types.ModuleName), denom).Amount
 	dues := make([]math.Int, len(blocks))
-	total := math.ZeroInt()
+	// big.Int: the sum and the pro-rata product may exceed the 256-bit range, the shares never do
+	total := new(big.Int)
 	for i, b := range blocks {
 		dues[i] = validatorPayout(nodeBudget, b, epochBlocks, params)
-		total = total.Add(dues[i])
+		total.Add(total, dues[i].BigInt())
 	}
+	// a pool short of the validators' total is shared pro rata
+	if total.Cmp(pool.BigInt()) > 0 {
+		for i := range dues {
+			share := new(big.Int).Mul(dues[i].BigInt(), pool.BigInt())
+			dues[i] = math.NewIntFromBigInt(share.Quo(share, total))
+		}
+	}
+	ev.Bool(types.AttributeKeySkipped, false)
+
 	paid := math.ZeroInt()
 	for i, addr := range addrs {
-		// a pool short of the validators' total is shared pro rata
-		if total.GT(pool) {
-			dues[i] = dues[i].Mul(pool).Quo(total)
-		}
 		if err := k.pay(ctx, sdk.AccAddress(addr), denom, dues[i]); err != nil {
 			return err
 		}
@@ -178,10 +185,10 @@ func validatorPayout(budget math.Int, b types.ValidatorBlocks, epochBlocks uint6
 	default:
 		factor = ratio.Sub(p.ValidatorMinUptime).QuoTruncate(p.ValidatorTargetUptime.Sub(p.ValidatorMinUptime))
 	}
-	return math.LegacyNewDecFromInt(budget.Mul(math.NewIntFromUint64(b.MemberBlocks))).
-		QuoTruncate(math.LegacyNewDecFromInt(math.NewIntFromUint64(epochBlocks))).
-		MulTruncate(factor).
-		TruncateInt()
+	// budget × member_blocks / epoch_blocks at 18 decimals, truncated as LegacyDec.QuoTruncate does
+	share := new(big.Int).Mul(budget.BigInt(), new(big.Int).SetUint64(b.MemberBlocks))
+	share.Mul(share, math.LegacyOneDec().BigInt()).Quo(share, new(big.Int).SetUint64(epochBlocks))
+	return math.LegacyNewDecFromBigIntWithPrec(share, math.LegacyPrecision).MulTruncate(factor).TruncateInt()
 }
 
 // toNative converts a budget in minor units of the main fiat currency through Get Price.

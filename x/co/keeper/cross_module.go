@@ -24,15 +24,6 @@ func NewCoAsGFCorporationKeeper(k Keeper) gftypes.CorporationKeeper {
 	return CoAsGFCorporationKeeper{k: k}
 }
 
-// ResolveCorporationByPolicyAddress backs MOD-GF AUTHZ-CHECK-5.
-func (a CoAsGFCorporationKeeper) ResolveCorporationByPolicyAddress(ctx context.Context, policyAddress string) (gftypes.CorporationView, error) {
-	co, err := a.k.ResolveCorporationByPolicyAddress(ctx, policyAddress)
-	if err != nil {
-		return gftypes.CorporationView{}, err
-	}
-	return gfCorporationView(&co), nil
-}
-
 // ResolveSigner backs the MOD-GF group-proposal path.
 func (a CoAsGFCorporationKeeper) ResolveSigner(ctx context.Context, corporation, signer string) (gftypes.CorporationView, bool, error) {
 	co, group, err := a.k.ResolveSigner(ctx, corporation, signer)
