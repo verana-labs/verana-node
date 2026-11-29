@@ -49,11 +49,9 @@ type CorporationView struct {
 }
 
 // CorporationKeeper is the minimum surface MOD-GF needs for:
-//   - AUTHZ-CHECK-5 resolution: ResolveCorporationByPolicyAddress takes the
-//     signing account (= policy_address), returns the registered Corporation
-//     (its id, language, active_version) after GF-CHECK-1, and MUST be called at
-//     the entry of every delegable MOD-GF Msg. ResolveSigner does the same for
-//     the message's corporation and reports the group-proposal path.
+//   - AUTHZ-CHECK-5 resolution: ResolveSigner returns the registered
+//     Corporation of the message's corporation account after GF-CHECK-1, and
+//     whether the signer is that account (the group-proposal path).
 //   - Subject lookups by id: GetByID returns a Corporation by its uint64 id (used
 //     by the query layer for the active_only filter).
 //   - GetCorporationByPolicyAddress is AUTHZ-CHECK-5 without GF-CHECK-1, for
@@ -63,7 +61,6 @@ type CorporationView struct {
 //   - SetAcceptedNgfVersion records the corporation's acceptance of the network
 //     governance framework (MOD-GF-MSG-3-3).
 type CorporationKeeper interface {
-	ResolveCorporationByPolicyAddress(ctx context.Context, policyAddress string) (CorporationView, error)
 	ResolveSigner(ctx context.Context, corporation, signer string) (CorporationView, bool, error)
 	GetCorporationByPolicyAddress(ctx context.Context, policyAddress string) (CorporationView, error)
 	GetByID(ctx context.Context, corporationID uint64) (CorporationView, bool)

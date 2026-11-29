@@ -12,7 +12,7 @@ import (
 )
 
 func TestCoAsGFCorporationKeeper(t *testing.T) {
-	grp := &mockGroup{policy: "cosmos1corp"}
+	grp := &mockGroup{policy: tkPolicy}
 	k, ctx := keepertest.CoKeeper(t, &mockDelegation{}, grp, &mockGF{})
 	ms := keeper.NewMsgServerImpl(k)
 	_, err := ms.CreateCorporation(ctx, validCreateMsg(t))
@@ -20,20 +20,21 @@ func TestCoAsGFCorporationKeeper(t *testing.T) {
 
 	adapter := keeper.NewCoAsGFCorporationKeeper(k)
 
-	// ResolveCorporationByPolicyAddress hit.
-	view, err := adapter.ResolveCorporationByPolicyAddress(ctx, "cosmos1corp")
+	// ResolveSigner hit, group path.
+	view, group, err := adapter.ResolveSigner(ctx, tkPolicy, tkPolicy)
 	require.NoError(t, err)
+	require.True(t, group)
 	require.Equal(t, uint64(1), view.Id)
 	require.Equal(t, uint32(1), view.ActiveVersion)
 
 	// Miss.
-	_, err = adapter.ResolveCorporationByPolicyAddress(ctx, "cosmos1nobody")
+	_, _, err = adapter.ResolveSigner(ctx, "cosmos1nobody", tkOp)
 	require.ErrorIs(t, err, types.ErrCorporationNotRegistered)
 
 	// GetByID hit + miss.
 	view, ok := adapter.GetByID(ctx, 1)
 	require.True(t, ok)
-	require.Equal(t, "cosmos1corp", view.PolicyAddress)
+	require.Equal(t, tkPolicy, view.PolicyAddress)
 	_, ok = adapter.GetByID(ctx, 999)
 	require.False(t, ok)
 
@@ -69,15 +70,15 @@ func TestCoAsGFCorporationKeeper(t *testing.T) {
 // GetCorporationByPolicyAddress is AUTHZ-CHECK-5 without GF-CHECK-1.
 func TestCoAsGFCorporationKeeper_GetCorporationByPolicyAddressSkipsGFCheck1(t *testing.T) {
 	gf := &mockGF{}
-	k, ctx := keepertest.CoKeeper(t, &mockDelegation{}, &mockGroup{policy: "cosmos1corp"}, gf)
+	k, ctx := keepertest.CoKeeper(t, &mockDelegation{}, &mockGroup{policy: tkPolicy}, gf)
 	_, err := keeper.NewMsgServerImpl(k).CreateCorporation(ctx, validCreateMsg(t))
 	require.NoError(t, err)
 	adapter := keeper.NewCoAsGFCorporationKeeper(k)
 
 	gf.ngfErr = errAuthDenied
-	_, err = adapter.ResolveCorporationByPolicyAddress(ctx, "cosmos1corp")
+	_, _, err = adapter.ResolveSigner(ctx, tkPolicy, tkPolicy)
 	require.ErrorIs(t, err, errAuthDenied)
-	view, err := adapter.GetCorporationByPolicyAddress(ctx, "cosmos1corp")
+	view, err := adapter.GetCorporationByPolicyAddress(ctx, tkPolicy)
 	require.NoError(t, err)
 	require.Equal(t, uint64(1), view.Id)
 	_, err = adapter.GetCorporationByPolicyAddress(ctx, "cosmos1nobody")

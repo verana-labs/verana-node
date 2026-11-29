@@ -19,10 +19,6 @@ func NewStubCorporationKeeper() gftypes.CorporationKeeper {
 	return StubCorporationKeeper{}
 }
 
-func (StubCorporationKeeper) ResolveCorporationByPolicyAddress(_ context.Context, policyAddress string) (gftypes.CorporationView, error) {
-	return gftypes.CorporationView{}, errors.New("corporation keeper not wired: cannot resolve " + policyAddress)
-}
-
 func (StubCorporationKeeper) ResolveSigner(_ context.Context, corporation, _ string) (gftypes.CorporationView, bool, error) {
 	return gftypes.CorporationView{}, false, errors.New("corporation keeper not wired: cannot resolve " + corporation)
 }

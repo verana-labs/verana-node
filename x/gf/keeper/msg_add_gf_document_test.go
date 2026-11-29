@@ -87,30 +87,26 @@ type mockCorporation struct {
 	found    bool
 	setFn    func(uint64, uint32) error
 	deadline time.Time
-	// gfCheck1Err fails GF-CHECK-1, which only ResolveCorporationByPolicyAddress runs.
+	// gfCheck1Err fails GF-CHECK-1, which only ResolveSigner runs.
 	gfCheck1Err error
 	acceptedNgf uint32
 }
 
-func (m *mockCorporation) ResolveCorporationByPolicyAddress(_ context.Context, _ string) (types.CorporationView, error) {
+func (m *mockCorporation) ResolveSigner(_ context.Context, corporation, signer string) (types.CorporationView, bool, error) {
 	if !m.found {
-		return types.CorporationView{}, cotypes.ErrCorporationNotRegistered
+		return types.CorporationView{}, false, cotypes.ErrCorporationNotRegistered
 	}
 	if m.gfCheck1Err != nil {
-		return types.CorporationView{}, m.gfCheck1Err
+		return types.CorporationView{}, false, m.gfCheck1Err
 	}
-	return m.view, nil
+	return m.view, signer == corporation, nil
 }
+
 func (m *mockCorporation) GetCorporationByPolicyAddress(_ context.Context, _ string) (types.CorporationView, error) {
 	if !m.found {
 		return types.CorporationView{}, cotypes.ErrCorporationNotRegistered
 	}
 	return m.view, nil
-}
-
-func (m *mockCorporation) ResolveSigner(ctx context.Context, corporation, signer string) (types.CorporationView, bool, error) {
-	v, err := m.ResolveCorporationByPolicyAddress(ctx, corporation)
-	return v, err == nil && signer == corporation, err
 }
 func (m *mockCorporation) GetByID(_ context.Context, _ uint64) (types.CorporationView, bool) {
 	return m.view, m.found

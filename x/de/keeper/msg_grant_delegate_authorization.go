@@ -51,8 +51,16 @@ func (ms msgServer) GrantDelegateAuthorization(goCtx context.Context, msg *types
 		return nil, types.ErrOwnPolicyAddress
 	}
 
-	// A delegate does not grant an authorization to itself.
-	if msg.Grantee == msg.Signer {
+	// A delegate does not grant an authorization to itself, in any spelling.
+	grantee, err := sdk.AccAddressFromBech32(msg.Grantee)
+	if err != nil {
+		return nil, fmt.Errorf("invalid grantee address: %w", err)
+	}
+	signer, err := sdk.AccAddressFromBech32(msg.Signer)
+	if err != nil {
+		return nil, fmt.Errorf("invalid signer address: %w", err)
+	}
+	if grantee.Equals(signer) {
 		return nil, fmt.Errorf("grantee must not be the signer")
 	}
 
