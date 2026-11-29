@@ -91,10 +91,10 @@ export const Corporation = {
       writer.uint32(56).uint32(message.activeVersion);
     }
     if (message.acceptedNgfVersion !== 0) {
-      writer.uint32(64).uint32(message.acceptedNgfVersion);
+      writer.uint32(72).uint32(message.acceptedNgfVersion);
     }
     if (message.acceptanceDeadline !== undefined) {
-      Timestamp.encode(toTimestamp(message.acceptanceDeadline), writer.uint32(74).fork()).ldelim();
+      Timestamp.encode(toTimestamp(message.acceptanceDeadline), writer.uint32(82).fork()).ldelim();
     }
     return writer;
   },
@@ -155,15 +155,15 @@ export const Corporation = {
 
           message.activeVersion = reader.uint32();
           continue;
-        case 8:
-          if (tag !== 64) {
+        case 9:
+          if (tag !== 72) {
             break;
           }
 
           message.acceptedNgfVersion = reader.uint32();
           continue;
-        case 9:
-          if (tag !== 74) {
+        case 10:
+          if (tag !== 82) {
             break;
           }
 
@@ -284,10 +284,10 @@ export const CorporationWithGF = {
       GovernanceFrameworkVersionWithDocs.encode(v!, writer.uint32(66).fork()).ldelim();
     }
     if (message.acceptedNgfVersion !== 0) {
-      writer.uint32(72).uint32(message.acceptedNgfVersion);
+      writer.uint32(80).uint32(message.acceptedNgfVersion);
     }
     if (message.acceptanceDeadline !== undefined) {
-      Timestamp.encode(toTimestamp(message.acceptanceDeadline), writer.uint32(82).fork()).ldelim();
+      Timestamp.encode(toTimestamp(message.acceptanceDeadline), writer.uint32(90).fork()).ldelim();
     }
     return writer;
   },
@@ -355,15 +355,15 @@ export const CorporationWithGF = {
 
           message.versions.push(GovernanceFrameworkVersionWithDocs.decode(reader, reader.uint32()));
           continue;
-        case 9:
-          if (tag !== 72) {
+        case 10:
+          if (tag !== 80) {
             break;
           }
 
           message.acceptedNgfVersion = reader.uint32();
           continue;
-        case 10:
-          if (tag !== 82) {
+        case 11:
+          if (tag !== 90) {
             break;
           }
 
