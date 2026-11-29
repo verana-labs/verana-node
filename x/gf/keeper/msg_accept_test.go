@@ -1,6 +1,7 @@
 package keeper_test
 
 import (
+	"strings"
 	"testing"
 	"time"
 
@@ -55,14 +56,16 @@ func TestAcceptNetworkGovernanceFramework(t *testing.T) {
 	})
 
 	t.Run("the group path needs no delegate authorization and carries the message", func(t *testing.T) {
-		del := &recordingDelegation{}
-		c := corp()
-		k, ctx := networkKeeper(t, del, &mockEcosystem{}, c)
-		_, err := keeper.NewMsgServerImpl(k).AcceptGovernanceFrameworkVersion(ctx, acceptMsg(testCorp, 0, true, 1))
-		require.NoError(t, err)
-		require.Zero(t, del.calls)
-		require.Equal(t, uint32(1), c.acceptedNgf)
-		require.Contains(t, eventAttrs(ctx, types.EventTypeAcceptGovernanceFrameworkVersion)["msg"], `"network":true`)
+		for _, signer := range []string{testCorp, strings.ToUpper(testCorp)} {
+			del := &recordingDelegation{}
+			c := corp()
+			k, ctx := networkKeeper(t, del, &mockEcosystem{}, c)
+			_, err := keeper.NewMsgServerImpl(k).AcceptGovernanceFrameworkVersion(ctx, acceptMsg(signer, 0, true, 1))
+			require.NoError(t, err)
+			require.Zero(t, del.calls)
+			require.Equal(t, uint32(1), c.acceptedNgf)
+			require.Contains(t, eventAttrs(ctx, types.EventTypeAcceptGovernanceFrameworkVersion)["msg"], `"network":true`)
+		}
 	})
 
 	t.Run("only the version in force can be accepted", func(t *testing.T) {

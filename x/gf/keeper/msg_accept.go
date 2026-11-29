@@ -27,7 +27,7 @@ func (ms msgServer) AcceptGovernanceFrameworkVersion(goCtx context.Context, msg 
 	)
 	if msg.Network {
 		coView, err = ms.corporationKeeper().GetCorporationByPolicyAddress(ctx, msg.Corporation)
-		group = msg.Signer == msg.Corporation
+		group = detypes.IsOwnPolicyAddress(coView.PolicyAddress, msg.Signer)
 	} else {
 		coView, group, err = ms.corporationKeeper().ResolveSigner(ctx, msg.Corporation, msg.Signer)
 	}
