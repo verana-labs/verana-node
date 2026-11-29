@@ -34,8 +34,8 @@ func (a CoAsTDCorporationKeeper) HasCorporation(ctx context.Context, id uint64) 
 	return a.k.Corporation.Has(ctx, id)
 }
 
-// noVerifiableServiceKeeper stands for x/vs until its service entries exist:
-// no VerifiableService entry exists, so every lookup aborts as the spec requires.
+// noVerifiableServiceKeeper is the pre-wiring default until SetVerifiableServiceKeeper
+// wires x/vs: every lookup aborts.
 type noVerifiableServiceKeeper struct{}
 
 func (noVerifiableServiceKeeper) GetVerifiableServiceCorporationID(_ context.Context, vsID uint64) (uint64, error) {
