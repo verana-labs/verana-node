@@ -109,22 +109,30 @@ func ListParticipants(client cosmosclient.Client, ctx context.Context) ([]permty
 
 // VerifyEcosystem verifies an ecosystem exists with expected properties
 func VerifyEcosystem(client cosmosclient.Client, ctx context.Context, trID uint64, expectedVid string) bool {
-	resp, err := QueryEcosystem(client, ctx, trID)
+	vid, err := EcosystemVid(client, ctx, trID)
 	if err != nil {
 		fmt.Printf("❌ Ecosystem verification failed: %v\n", err)
 		return false
 	}
+	if vid != expectedVid {
+		fmt.Printf("❌ Ecosystem verification failed: Expected identifier %s, got %s\n", expectedVid, vid)
+		return false
+	}
+	fmt.Printf("✅ Verified Ecosystem ID %d is identified by %s\n", trID, expectedVid)
+	return true
+}
+
+// EcosystemVid returns the identifier of the service entry an ecosystem points to.
+func EcosystemVid(client cosmosclient.Client, ctx context.Context, trID uint64) (string, error) {
+	resp, err := QueryEcosystem(client, ctx, trID)
+	if err != nil {
+		return "", err
+	}
 	vs, err := vstypes.NewQueryClient(client.Context()).GetVerifiableService(ctx, &vstypes.QueryGetVerifiableServiceRequest{Id: resp.Ecosystem.VsId})
 	if err != nil {
-		fmt.Printf("❌ Ecosystem verification failed: service entry %d: %v\n", resp.Ecosystem.VsId, err)
-		return false
+		return "", fmt.Errorf("service entry %d: %w", resp.Ecosystem.VsId, err)
 	}
-	if vs.VerifiableService.Vid != expectedVid {
-		fmt.Printf("❌ Ecosystem verification failed: Expected identifier %s, got %s\n", expectedVid, vs.VerifiableService.Vid)
-		return false
-	}
-	fmt.Printf("✅ Verified Ecosystem ID %d is identified by %s (vs_id %d)\n", trID, expectedVid, resp.Ecosystem.VsId)
-	return true
+	return vs.VerifiableService.Vid, nil
 }
 
 // VerifyCredentialSchema verifies a credential schema exists with expected properties
