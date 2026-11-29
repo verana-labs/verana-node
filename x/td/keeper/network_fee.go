@@ -61,33 +61,42 @@ func (k Keeper) recomputeNetworkGasPriceNative(ctx context.Context) (sdkmath.Leg
 
 // CheckTxFee is the fee checker of NET-FEE-2 and NET-FEE-3: the declared fee must cover the required fee in
 // native denom, a fee-granted transaction must stay within the gas cap of its messages, and the fee to
-// deduct is the required fee. Validators apply no local minimum gas price.
-func (k Keeper) CheckTxFee(ctx sdk.Context, tx sdk.Tx) (sdk.Coins, int64, error) {
-	feeTx, ok := tx.(sdk.FeeTx)
-	if !ok {
-		return nil, 0, errorsmod.Wrap(sdkerrors.ErrTxDecode, "Tx must be a FeeTx")
-	}
+// deduct is the required fee. Validators apply no local minimum gas price. Simulation does the same reads and
+// deducts the required fee, at least one base unit so that the debit is charged at gas 0, but rejects nothing.
+func (k Keeper) CheckTxFee(ctx sdk.Context, feeTx sdk.FeeTx, simulate bool) (sdk.Coins, error) {
 	price, err := k.NetworkGasPriceNative.Get(ctx)
 	if err != nil {
-		return nil, 0, errorsmod.Wrap(err, "network_gas_price_native")
+		return nil, errorsmod.Wrap(err, "network_gas_price_native")
 	}
 	gas := feeTx.GetGas()
 	required := sdk.NewCoins(sdk.NewCoin(types.BondDenom, price.MulInt(sdkmath.NewIntFromUint64(gas)).Ceil().TruncateInt()))
-	fee := feeTx.GetFee()
+	if simulate && required.IsZero() {
+		required = sdk.NewCoins(sdk.NewInt64Coin(types.BondDenom, 1))
+	}
+	if !simulate {
+		if err := checkDeclaredFee(feeTx.GetFee(), required); err != nil {
+			return nil, err
+		}
+	}
+	if granter := feeTx.FeeGranter(); len(granter) > 0 && !bytes.Equal(granter, feeTx.FeePayer()) {
+		if limit := k.GasCap(ctx, feeTx.GetMsgs()); gas > limit && !simulate {
+			return nil, errorsmod.Wrapf(sdkerrors.ErrInvalidGasLimit, "gas limit %d exceeds %d, the gas cap of a fee-granted transaction", gas, limit)
+		}
+	}
+	return required, nil
+}
+
+// checkDeclaredFee requires a declared fee in native denom only, covering the required fee.
+func checkDeclaredFee(fee, required sdk.Coins) error {
 	for _, c := range fee {
 		if c.Denom != types.BondDenom {
-			return nil, 0, errorsmod.Wrapf(sdkerrors.ErrInvalidCoins, "network fees are paid in %s only: %s", types.BondDenom, fee)
+			return errorsmod.Wrapf(sdkerrors.ErrInvalidCoins, "network fees are paid in %s only: %s", types.BondDenom, fee)
 		}
 	}
 	if !fee.IsAllGTE(required) {
-		return nil, 0, errorsmod.Wrapf(sdkerrors.ErrInsufficientFee, "insufficient fee; got: %s required: %s", fee, required)
+		return errorsmod.Wrapf(sdkerrors.ErrInsufficientFee, "insufficient fee; got: %s required: %s", fee, required)
 	}
-	if granter := feeTx.FeeGranter(); len(granter) > 0 && !bytes.Equal(granter, feeTx.FeePayer()) {
-		if limit := k.GasCap(ctx, feeTx.GetMsgs()); gas > limit {
-			return nil, 0, errorsmod.Wrapf(sdkerrors.ErrInvalidGasLimit, "gas limit %d exceeds %d, the gas cap of a fee-granted transaction", gas, limit)
-		}
-	}
-	return required, 0, nil
+	return nil
 }
 
 // GasCap is the sum of max_gas_per_msg_type over msgs, a type absent from the map counting as 0.

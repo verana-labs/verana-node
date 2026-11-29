@@ -27,6 +27,10 @@ type FeeSponsorKeeper interface {
 	FeeSponsor(ctx context.Context, granter sdk.AccAddress) (sdk.AccAddress, error)
 }
 
+// TxFeeChecker returns the fee to deduct. In simulation it does the same reads and returns the same fee,
+// but rejects nothing, so that simulated gas matches delivery.
+type TxFeeChecker func(ctx sdk.Context, tx sdk.FeeTx, simulate bool) (sdk.Coins, error)
+
 // DeductFeeDecorator is the SDK fee decorator with the sponsored-fees rule; it deducts the fee
 // returned by its fee checker and routes it to the distribution pool.
 type DeductFeeDecorator struct {
@@ -34,10 +38,10 @@ type DeductFeeDecorator struct {
 	bk       BankKeeper
 	fk       ante.FeegrantKeeper
 	sponsors FeeSponsorKeeper
-	checkFee ante.TxFeeChecker
+	checkFee TxFeeChecker
 }
 
-func NewDeductFeeDecorator(ak AccountKeeper, bk BankKeeper, fk ante.FeegrantKeeper, sponsors FeeSponsorKeeper, tfc ante.TxFeeChecker) DeductFeeDecorator {
+func NewDeductFeeDecorator(ak AccountKeeper, bk BankKeeper, fk ante.FeegrantKeeper, sponsors FeeSponsorKeeper, tfc TxFeeChecker) DeductFeeDecorator {
 	return DeductFeeDecorator{ak: ak, bk: bk, fk: fk, sponsors: sponsors, checkFee: tfc}
 }
 
@@ -50,12 +54,9 @@ func (d DeductFeeDecorator) AnteHandle(ctx sdk.Context, tx sdk.Tx, simulate bool
 		return ctx, errorsmod.Wrap(sdkerrors.ErrInvalidGasLimit, "must provide positive gas")
 	}
 
-	fee, priority := feeTx.GetFee(), int64(0)
-	if !simulate {
-		var err error
-		if fee, priority, err = d.checkFee(ctx, tx); err != nil {
-			return ctx, err
-		}
+	fee, err := d.checkFee(ctx, feeTx, simulate)
+	if err != nil {
+		return ctx, err
 	}
 	payer, err := d.deductFee(ctx, feeTx, fee)
 	if err != nil {
@@ -65,7 +66,7 @@ func (d DeductFeeDecorator) AnteHandle(ctx sdk.Context, tx sdk.Tx, simulate bool
 		sdk.NewAttribute(sdk.AttributeKeyFee, fee.String()),
 		sdk.NewAttribute(sdk.AttributeKeyFeePayer, payer.String()),
 	))
-	return next(ctx.WithPriority(priority), tx, simulate)
+	return next(ctx, tx, simulate)
 }
 
 // deductFee debits fee and returns the account that paid it.

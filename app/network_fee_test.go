@@ -143,3 +143,18 @@ func TestInitChain_GenesisExchangeRate(t *testing.T) {
 		})
 	}
 }
+
+// NET-FEE-2 "simulation is unaffected": simulating a transaction charges what its delivery charges, the fee
+// checker's reads and the fee debit included, on the own and the fee-granted paths alike.
+func TestNetworkFee_SimulationMatchesDelivery(t *testing.T) {
+	e := newFeeGranterEnv(t)
+	send := &banktypes.MsgSend{FromAddress: e.execAddr().String(), ToAddress: e.other.String(), Amount: uvnaCoins(1)}
+	for _, granter := range []sdk.AccAddress{nil, e.corp} {
+		bz := e.signedTxWith(t, e.exec, granter, envGas, uvnaCoins(envFee), send)
+		gi, _, err := e.app.Simulate(bz)
+		require.NoError(t, err)
+		res := e.finalize(t, bz)[0]
+		require.Zero(t, res.Code, res.Log)
+		require.Equal(t, int64(gi.GasUsed), res.GasUsed, "granter %v", granter)
+	}
+}

@@ -76,16 +76,30 @@ func TestCheckTxFee(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			k, ctx := setupFees(t)
 			ctx = ctx.WithIsCheckTx(!tc.deliver)
-			fee, priority, err := k.CheckTxFee(ctx, tc.tx)
+			fee, err := k.CheckTxFee(ctx, tc.tx, false)
 			if tc.err != nil {
 				require.ErrorIs(t, err, tc.err)
+				// simulation rejects nothing and still returns the fee to deduct
+				fee, err = k.CheckTxFee(ctx, tc.tx, true)
+				require.NoError(t, err)
+				require.False(t, fee.IsZero())
 				return
 			}
 			require.NoError(t, err)
 			require.Equal(t, tc.want, fee)
-			require.Zero(t, priority)
+			sim, err := k.CheckTxFee(ctx, tc.tx, true)
+			require.NoError(t, err)
+			require.Equal(t, tc.want, sim)
 		})
 	}
+}
+
+// A simulation at gas 0 still deducts one base unit, so the debit is charged as at delivery.
+func TestCheckTxFeeSimulationAtZeroGas(t *testing.T) {
+	k, ctx := setupFees(t)
+	fee, err := k.CheckTxFee(ctx, feeTx{payer: feePayer, granter: feeGranter, msgs: []sdk.Msg{sendMsg}}, true)
+	require.NoError(t, err)
+	require.Equal(t, uvna(1), fee)
 }
 
 // Validators apply no local minimum gas price, higher or lower.
@@ -96,7 +110,7 @@ func TestCheckTxFeeIgnoresMinGasPrices(t *testing.T) {
 	for _, p := range []string{"1uvna", "0.0001uvna", "5stake"} {
 		prices, err := sdk.ParseDecCoins(p)
 		require.NoError(t, err)
-		fee, _, err := k.CheckTxFee(ctx.WithMinGasPrices(prices), tx)
+		fee, err := k.CheckTxFee(ctx.WithMinGasPrices(prices), tx, false)
 		require.NoError(t, err, p)
 		require.Equal(t, uvna(250), fee)
 	}
@@ -238,7 +252,7 @@ func TestEpochBoundary_GasPriceNeverReachesZero(t *testing.T) {
 	ctx = blockAt(ctx, 70*day)
 	require.NoError(t, k.ProcessEpochBoundaries(ctx))
 	requireGasPrice(t, ctx, k, "0.000000000000000001")
-	fee, _, err := k.CheckTxFee(ctx, feeTx{gas: 10_000_000, fee: uvna(1), payer: feePayer})
+	fee, err := k.CheckTxFee(ctx, feeTx{gas: 10_000_000, fee: uvna(1), payer: feePayer}, false)
 	require.NoError(t, err)
 	require.Equal(t, uvna(1), fee)
 
