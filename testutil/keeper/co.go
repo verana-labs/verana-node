@@ -1,9 +1,12 @@
 package keeper
 
 import (
+	"context"
 	"testing"
 
+	errorsmod "cosmossdk.io/errors"
 	"cosmossdk.io/log/v2"
+	"cosmossdk.io/math"
 	cmtproto "github.com/cometbft/cometbft/proto/tendermint/types"
 	dbm "github.com/cosmos/cosmos-db"
 	"github.com/cosmos/cosmos-sdk/codec"
@@ -18,6 +21,7 @@ import (
 
 	"github.com/verana-labs/verana-node/x/co/keeper"
 	"github.com/verana-labs/verana-node/x/co/types"
+	vstypes "github.com/verana-labs/verana-node/x/vs/types"
 )
 
 // CoKeeper returns a MOD-CO keeper wired with caller-supplied delegation,
@@ -28,6 +32,17 @@ func CoKeeper(
 	del types.DelegationKeeper,
 	grp types.GroupKeeper,
 	gf types.GFKeeper,
+) (keeper.Keeper, sdk.Context) {
+	return CoKeeperWithVS(t, del, grp, gf, NewVerifiableServiceFake())
+}
+
+// CoKeeperWithVS is CoKeeper with a caller-supplied MOD-VS keeper.
+func CoKeeperWithVS(
+	t testing.TB,
+	del types.DelegationKeeper,
+	grp types.GroupKeeper,
+	gf types.GFKeeper,
+	vs types.VerifiableServiceKeeper,
 ) (keeper.Keeper, sdk.Context) {
 	storeKey := storetypes.NewKVStoreKey(types.StoreKey)
 	db := dbm.NewMemDB()
@@ -47,8 +62,40 @@ func CoKeeper(
 		del,
 		grp,
 		gf,
+		vs,
 	)
 	ctx := sdk.NewContext(stateStore, cmtproto.Header{}, false, log.NewNopLogger())
 	require.NoError(t, k.SetParams(ctx, types.DefaultParams()))
 	return k, ctx
+}
+
+// VerifiableServiceFake registers MOD-VS entries in memory: ids from 1, owner
+// by id, and a fixed deposit.
+type VerifiableServiceFake struct {
+	Owners  map[uint64]uint64
+	Vids    map[uint64]string
+	Payers  map[uint64]sdk.AccAddress
+	Deposit math.Int
+	Err     error
+}
+
+func NewVerifiableServiceFake() *VerifiableServiceFake {
+	return &VerifiableServiceFake{Owners: map[uint64]uint64{}, Vids: map[uint64]string{}, Payers: map[uint64]sdk.AccAddress{}, Deposit: math.ZeroInt()}
+}
+
+func (f *VerifiableServiceFake) RegisterForCorporation(_ context.Context, co vstypes.CorporationView, payer sdk.AccAddress, vid, _ string) (uint64, math.Int, error) {
+	if f.Err != nil {
+		return 0, math.Int{}, f.Err
+	}
+	id := uint64(len(f.Owners) + 1)
+	f.Owners[id], f.Vids[id], f.Payers[id] = co.Id, vid, payer
+	return id, f.Deposit, nil
+}
+
+func (f *VerifiableServiceFake) GetVerifiableServiceCorporationID(_ context.Context, vsID uint64) (uint64, error) {
+	owner, ok := f.Owners[vsID]
+	if !ok {
+		return 0, errorsmod.Wrapf(vstypes.ErrVerifiableServiceNotFound, "VerifiableService[%d]", vsID)
+	}
+	return owner, nil
 }

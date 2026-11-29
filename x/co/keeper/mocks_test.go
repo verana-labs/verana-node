@@ -18,6 +18,12 @@ type mockDelegation struct {
 	err       error
 	calls     int
 	gotCorpID uint64
+	// sponsorships holds the live (sponsor, sponsored) pairs.
+	sponsorships map[[2]uint64]bool
+}
+
+func (m *mockDelegation) SponsorshipLive(_ context.Context, sponsorID, sponsoredID uint64) (bool, error) {
+	return m.sponsorships[[2]uint64{sponsorID, sponsoredID}], nil
 }
 
 func (m *mockDelegation) CheckDelegateAuthorization(_ context.Context, corporationID uint64, _ string, _ detypes.MsgType, _ time.Time) error {
@@ -27,7 +33,7 @@ func (m *mockDelegation) CheckDelegateAuthorization(_ context.Context, corporati
 }
 
 // mockGroup simulates x/group's CreateGroupWithPolicy. The default zero value
-// returns ("cosmos1policy", nil); set policy/err to override.
+// returns (tkPolicy, nil); set policy/err to override.
 type mockGroup struct {
 	policy   string
 	groupID  uint64
@@ -44,7 +50,7 @@ func (m *mockGroup) CreateGroupWithPolicy(_ context.Context, req *group.MsgCreat
 	}
 	addr := m.policy
 	if addr == "" {
-		addr = "cosmos1policy"
+		addr = tkPolicy
 	}
 	gid := m.groupID
 	if gid == 0 {
@@ -98,13 +104,14 @@ func (m *mockGF) CheckNetworkGFAcceptance(_ context.Context, co gftypes.Corporat
 	return m.ngfErr
 }
 
-func (m *mockGF) CreateInitialGFVersionForCorporation(_ context.Context, corpID uint64, language, docURL, docDigestSRI string) error {
+// CreateInitialGFVersionForCorporation returns gfv id 10 and gfd id 20.
+func (m *mockGF) CreateInitialGFVersionForCorporation(_ context.Context, corpID uint64, language, docURL, docDigestSRI string) (uint64, uint64, error) {
 	m.createCalls++
 	m.createArgs.corpID = corpID
 	m.createArgs.language = language
 	m.createArgs.docURL = docURL
 	m.createArgs.docDigestSRI = docDigestSRI
-	return m.createErr
+	return 10, 20, m.createErr
 }
 
 func (m *mockGF) ListVersionsByCorporation(_ context.Context, corpID uint64, language string, activeVersion uint32, activeOnly bool, preferredLang string) ([]gftypes.GovernanceFrameworkVersionWithDocs, error) {

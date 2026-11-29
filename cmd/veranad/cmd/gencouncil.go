@@ -32,7 +32,7 @@ const (
 
 type councilFile struct {
 	Corporations []struct {
-		Did                string   `json:"did"`
+		Vid                string   `json:"vid"`
 		Language           string   `json:"language"`
 		Members            []string `json:"members"`
 		Threshold          string   `json:"threshold"`
@@ -103,16 +103,16 @@ The council is a self-administered 2/3 group of the corporations' policy address
 			spec.MaxValidators, _ = cmd.Flags().GetUint32(flagMaxValidators)
 			spec.UnbondingTime, _ = cmd.Flags().GetDuration(flagUnbondingTime)
 			for _, c := range file.Corporations {
-				gc := app.GenesisCorporation{Did: c.Did, Language: c.Language, Threshold: c.Threshold}
+				gc := app.GenesisCorporation{Vid: c.Vid, Language: c.Language, Threshold: c.Threshold}
 				if gc.VotingPeriod, err = optionalDuration(c.VotingPeriod); err != nil {
-					return fmt.Errorf("corporation %s: voting_period: %w", c.Did, err)
+					return fmt.Errorf("corporation %s: voting_period: %w", c.Vid, err)
 				}
 				if gc.MinExecutionPeriod, err = optionalDuration(c.MinExecutionPeriod); err != nil {
-					return fmt.Errorf("corporation %s: min_execution_period: %w", c.Did, err)
+					return fmt.Errorf("corporation %s: min_execution_period: %w", c.Vid, err)
 				}
 				if c.Funds != "" {
 					if gc.Funds, err = sdk.ParseCoinsNormalized(c.Funds); err != nil {
-						return fmt.Errorf("corporation %s: funds: %w", c.Did, err)
+						return fmt.Errorf("corporation %s: funds: %w", c.Vid, err)
 					}
 				}
 				for _, m := range c.Members {
@@ -125,7 +125,7 @@ The council is a self-administered 2/3 group of the corporations' policy address
 				if c.Validator != nil {
 					var pk cryptotypes.PubKey
 					if err := cdc.UnmarshalInterfaceJSON(c.Validator.PubKey, &pk); err != nil {
-						return fmt.Errorf("corporation %s: validator pubkey: %w", c.Did, err)
+						return fmt.Errorf("corporation %s: validator pubkey: %w", c.Vid, err)
 					}
 					gc.Validator = &app.GenesisValidator{Moniker: c.Validator.Moniker, PubKey: pk}
 				}
@@ -151,7 +151,7 @@ The council is a self-administered 2/3 group of the corporations' policy address
 			out := cmd.OutOrStdout()
 			fmt.Fprintf(out, "council %s\n", app.CouncilAuthority)
 			for i, c := range spec.Corporations {
-				fmt.Fprintf(out, "corporation %s %s\n", c.Did, poatypes.GroupPolicyAddress(uint64(i+2)))
+				fmt.Fprintf(out, "corporation %s %s\n", c.Vid, poatypes.GroupPolicyAddress(uint64(i+2)))
 			}
 			return nil
 		},

@@ -4,10 +4,13 @@ import (
 	"context"
 	"time"
 
+	"cosmossdk.io/math"
+	sdk "github.com/cosmos/cosmos-sdk/types"
 	"github.com/verana-labs/cosmos-group"
 
 	detypes "github.com/verana-labs/verana-node/x/de/types"
 	gftypes "github.com/verana-labs/verana-node/x/gf/types"
+	vstypes "github.com/verana-labs/verana-node/x/vs/types"
 )
 
 // DelegationKeeper is the minimum surface MOD-CO needs from x/de for
@@ -16,6 +19,15 @@ import (
 // concrete type satisfies this interface and depinject can auto-wire it.
 type DelegationKeeper interface {
 	CheckDelegateAuthorization(ctx context.Context, corporationID uint64, delegate string, msgType detypes.MsgType, now time.Time) error
+	// SponsorshipLive reports whether a non-expired Sponsorship from sponsor to sponsored exists.
+	SponsorshipLive(ctx context.Context, sponsorID, sponsoredID uint64) (bool, error)
+}
+
+// VerifiableServiceKeeper registers the corporation's own identifier and
+// resolves the owner of a service entry.
+type VerifiableServiceKeeper interface {
+	RegisterForCorporation(ctx context.Context, co vstypes.CorporationView, payer sdk.AccAddress, vid, vsAccount string) (uint64, math.Int, error)
+	GetVerifiableServiceCorporationID(ctx context.Context, vsID uint64) (uint64, error)
 }
 
 // GroupKeeper is the minimum surface MOD-CO needs from x/group for MSG-1.
@@ -38,7 +50,7 @@ type GroupKeeper interface {
 // interface is the read direction (MOD-CO calling MOD-GF) and has no cycle
 // concern.
 type GFKeeper interface {
-	CreateInitialGFVersionForCorporation(ctx context.Context, corpID uint64, language, docURL, docDigestSRI string) error
+	CreateInitialGFVersionForCorporation(ctx context.Context, corpID uint64, language, docURL, docDigestSRI string) (gfvID, gfdID uint64, err error)
 	ListVersionsByCorporation(ctx context.Context, corpID uint64, language string, activeVersion uint32, activeOnly bool, preferredLang string) ([]gftypes.GovernanceFrameworkVersionWithDocs, error)
 	// CheckNetworkGFAcceptance runs GF-CHECK-1 for a resolved corporation.
 	CheckNetworkGFAcceptance(ctx context.Context, co gftypes.CorporationView, now time.Time) error

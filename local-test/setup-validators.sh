@@ -333,7 +333,7 @@ for i in {1..5}; do
     docker run --rm -v $(pwd)/validator1:/root/.verana $DOCKER_IMAGE add-genesis-account "$wallet" 10000000000000000000uvna --keyring-backend test
     pubkey=$(docker run --rm -v "$(pwd)/$validator:/root/.verana" $DOCKER_IMAGE comet show-validator)
     [ "$i" -ne 1 ] && echo ',' >> "$COUNCIL_FILE"
-    echo "{\"did\":\"did:example:council-$i\",\"language\":\"en\",\"members\":[\"$wallet\"],\"funds\":\"10000000uvna\",\"validator\":{\"moniker\":\"$validator\",\"pubkey\":$pubkey}}" >> "$COUNCIL_FILE"
+    echo "{\"vid\":\"did:example:council-$i\",\"language\":\"en\",\"members\":[\"$wallet\"],\"funds\":\"10000000uvna\",\"validator\":{\"moniker\":\"$validator\",\"pubkey\":$pubkey}}" >> "$COUNCIL_FILE"
 done
 echo ']}' >> "$COUNCIL_FILE"
 

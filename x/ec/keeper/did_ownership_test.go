@@ -64,15 +64,3 @@ func TestUpdateEcosystem_RejectsDIDOwnedByForeignParticipant(t *testing.T) {
 	})
 	require.ErrorIs(t, err, types.ErrDIDOwnershipConflict)
 }
-
-// The corporation leg of assertNoForeignDIDOwnerES (fails if that branch is removed).
-func TestCreateEcosystem_RejectsDIDOwnedByForeignCorporation(t *testing.T) {
-	co := newMockCorporation()
-	co.register(tkCorp, 1)
-	co.registerDID("did:example:ec1", 2) // corp 2 owns this as its Corporation.did
-	k, ctx := ecKeeper(t, &mockDelegation{}, co, &mockGF{})
-	ms := keeper.NewMsgServerImpl(k)
-
-	_, err := ms.CreateEcosystem(ctx, validCreateMsg(t)) // did:example:ec1, signer corp 1
-	require.ErrorIs(t, err, types.ErrDIDOwnershipConflict)
-}

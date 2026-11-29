@@ -17,6 +17,10 @@ func (stubDelegation) CheckDelegateAuthorization(_ context.Context, _ uint64, _ 
 	return nil
 }
 
+func (stubDelegation) SponsorshipLive(context.Context, uint64, uint64) (bool, error) {
+	return false, nil
+}
+
 type stubGroup struct{}
 
 func (stubGroup) CreateGroupWithPolicy(_ context.Context, _ *group.MsgCreateGroupWithPolicy) (*group.MsgCreateGroupWithPolicyResponse, error) {
@@ -25,8 +29,8 @@ func (stubGroup) CreateGroupWithPolicy(_ context.Context, _ *group.MsgCreateGrou
 
 type stubGF struct{}
 
-func (stubGF) CreateInitialGFVersionForCorporation(_ context.Context, _ uint64, _, _, _ string) error {
-	return nil
+func (stubGF) CreateInitialGFVersionForCorporation(_ context.Context, _ uint64, _, _, _ string) (uint64, uint64, error) {
+	return 1, 1, nil
 }
 func (stubGF) ListVersionsByCorporation(_ context.Context, _ uint64, _ string, _ uint32, _ bool, _ string) ([]gftypes.GovernanceFrameworkVersionWithDocs, error) {
 	return nil, nil

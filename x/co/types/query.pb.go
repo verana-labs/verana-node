@@ -6,28 +6,23 @@ package types
 import (
 	context "context"
 	fmt "fmt"
-	_ "github.com/cosmos/cosmos-proto"
 	_ "github.com/cosmos/cosmos-sdk/types/tx/amino"
 	_ "github.com/cosmos/gogoproto/gogoproto"
 	grpc1 "github.com/cosmos/gogoproto/grpc"
 	proto "github.com/cosmos/gogoproto/proto"
-	github_com_cosmos_gogoproto_types "github.com/cosmos/gogoproto/types"
 	_ "google.golang.org/genproto/googleapis/api/annotations"
 	grpc "google.golang.org/grpc"
 	codes "google.golang.org/grpc/codes"
 	status "google.golang.org/grpc/status"
-	_ "google.golang.org/protobuf/types/known/timestamppb"
 	io "io"
 	math "math"
 	math_bits "math/bits"
-	time "time"
 )
 
 // Reference imports to suppress errors if they are not otherwise used.
 var _ = proto.Marshal
 var _ = fmt.Errorf
 var _ = math.Inf
-var _ = time.Kitchen
 
 // This is a compile-time assertion to ensure that this generated file
 // is compatible with the proto package it is being compiled against.
@@ -219,170 +214,46 @@ func (m *QueryGetCorporationResponse) GetCorporation() CorporationWithGF {
 	return CorporationWithGF{}
 }
 
-type QueryListCorporationsRequest struct {
-	ModifiedAfter     *time.Time `protobuf:"bytes,1,opt,name=modified_after,json=modifiedAfter,proto3,stdtime" json:"modified_after,omitempty"`
-	ActiveGfOnly      bool       `protobuf:"varint,2,opt,name=active_gf_only,json=activeGfOnly,proto3" json:"active_gf_only,omitempty"`
-	PreferredLanguage string     `protobuf:"bytes,3,opt,name=preferred_language,json=preferredLanguage,proto3" json:"preferred_language,omitempty"`
-	ResponseMaxSize   uint32     `protobuf:"varint,4,opt,name=response_max_size,json=responseMaxSize,proto3" json:"response_max_size,omitempty"`
-}
-
-func (m *QueryListCorporationsRequest) Reset()         { *m = QueryListCorporationsRequest{} }
-func (m *QueryListCorporationsRequest) String() string { return proto.CompactTextString(m) }
-func (*QueryListCorporationsRequest) ProtoMessage()    {}
-func (*QueryListCorporationsRequest) Descriptor() ([]byte, []int) {
-	return fileDescriptor_64a4c9067816dc1e, []int{4}
-}
-func (m *QueryListCorporationsRequest) XXX_Unmarshal(b []byte) error {
-	return m.Unmarshal(b)
-}
-func (m *QueryListCorporationsRequest) XXX_Marshal(b []byte, deterministic bool) ([]byte, error) {
-	if deterministic {
-		return xxx_messageInfo_QueryListCorporationsRequest.Marshal(b, m, deterministic)
-	} else {
-		b = b[:cap(b)]
-		n, err := m.MarshalToSizedBuffer(b)
-		if err != nil {
-			return nil, err
-		}
-		return b[:n], nil
-	}
-}
-func (m *QueryListCorporationsRequest) XXX_Merge(src proto.Message) {
-	xxx_messageInfo_QueryListCorporationsRequest.Merge(m, src)
-}
-func (m *QueryListCorporationsRequest) XXX_Size() int {
-	return m.Size()
-}
-func (m *QueryListCorporationsRequest) XXX_DiscardUnknown() {
-	xxx_messageInfo_QueryListCorporationsRequest.DiscardUnknown(m)
-}
-
-var xxx_messageInfo_QueryListCorporationsRequest proto.InternalMessageInfo
-
-func (m *QueryListCorporationsRequest) GetModifiedAfter() *time.Time {
-	if m != nil {
-		return m.ModifiedAfter
-	}
-	return nil
-}
-
-func (m *QueryListCorporationsRequest) GetActiveGfOnly() bool {
-	if m != nil {
-		return m.ActiveGfOnly
-	}
-	return false
-}
-
-func (m *QueryListCorporationsRequest) GetPreferredLanguage() string {
-	if m != nil {
-		return m.PreferredLanguage
-	}
-	return ""
-}
-
-func (m *QueryListCorporationsRequest) GetResponseMaxSize() uint32 {
-	if m != nil {
-		return m.ResponseMaxSize
-	}
-	return 0
-}
-
-type QueryListCorporationsResponse struct {
-	Corporations []CorporationWithGF `protobuf:"bytes,1,rep,name=corporations,proto3" json:"corporations"`
-}
-
-func (m *QueryListCorporationsResponse) Reset()         { *m = QueryListCorporationsResponse{} }
-func (m *QueryListCorporationsResponse) String() string { return proto.CompactTextString(m) }
-func (*QueryListCorporationsResponse) ProtoMessage()    {}
-func (*QueryListCorporationsResponse) Descriptor() ([]byte, []int) {
-	return fileDescriptor_64a4c9067816dc1e, []int{5}
-}
-func (m *QueryListCorporationsResponse) XXX_Unmarshal(b []byte) error {
-	return m.Unmarshal(b)
-}
-func (m *QueryListCorporationsResponse) XXX_Marshal(b []byte, deterministic bool) ([]byte, error) {
-	if deterministic {
-		return xxx_messageInfo_QueryListCorporationsResponse.Marshal(b, m, deterministic)
-	} else {
-		b = b[:cap(b)]
-		n, err := m.MarshalToSizedBuffer(b)
-		if err != nil {
-			return nil, err
-		}
-		return b[:n], nil
-	}
-}
-func (m *QueryListCorporationsResponse) XXX_Merge(src proto.Message) {
-	xxx_messageInfo_QueryListCorporationsResponse.Merge(m, src)
-}
-func (m *QueryListCorporationsResponse) XXX_Size() int {
-	return m.Size()
-}
-func (m *QueryListCorporationsResponse) XXX_DiscardUnknown() {
-	xxx_messageInfo_QueryListCorporationsResponse.DiscardUnknown(m)
-}
-
-var xxx_messageInfo_QueryListCorporationsResponse proto.InternalMessageInfo
-
-func (m *QueryListCorporationsResponse) GetCorporations() []CorporationWithGF {
-	if m != nil {
-		return m.Corporations
-	}
-	return nil
-}
-
 func init() {
 	proto.RegisterType((*QueryParamsRequest)(nil), "verana.co.v1.QueryParamsRequest")
 	proto.RegisterType((*QueryParamsResponse)(nil), "verana.co.v1.QueryParamsResponse")
 	proto.RegisterType((*QueryGetCorporationRequest)(nil), "verana.co.v1.QueryGetCorporationRequest")
 	proto.RegisterType((*QueryGetCorporationResponse)(nil), "verana.co.v1.QueryGetCorporationResponse")
-	proto.RegisterType((*QueryListCorporationsRequest)(nil), "verana.co.v1.QueryListCorporationsRequest")
-	proto.RegisterType((*QueryListCorporationsResponse)(nil), "verana.co.v1.QueryListCorporationsResponse")
 }
 
 func init() { proto.RegisterFile("verana/co/v1/query.proto", fileDescriptor_64a4c9067816dc1e) }
 
 var fileDescriptor_64a4c9067816dc1e = []byte{
-	// 623 bytes of a gzipped FileDescriptorProto
-	0x1f, 0x8b, 0x08, 0x00, 0x00, 0x00, 0x00, 0x00, 0x02, 0xff, 0xb4, 0x54, 0xcf, 0x6e, 0xd3, 0x30,
-	0x1c, 0xae, 0xb7, 0x31, 0x31, 0xaf, 0xed, 0x98, 0x57, 0xa4, 0x12, 0x46, 0x5a, 0x22, 0x90, 0x4a,
-	0x51, 0x13, 0x6d, 0x1c, 0x38, 0x53, 0x24, 0x2a, 0xa4, 0x32, 0x20, 0x20, 0x21, 0x71, 0x89, 0xdc,
-	0xc4, 0xc9, 0x2c, 0x92, 0x38, 0x4b, 0xdc, 0xaa, 0xdd, 0x09, 0xf1, 0x04, 0x93, 0xb8, 0xf0, 0x08,
-	0x1c, 0x79, 0x8c, 0x1d, 0x27, 0x71, 0xe1, 0x04, 0xa8, 0x45, 0x02, 0x89, 0x97, 0x40, 0x75, 0x1c,
-	0x48, 0xa0, 0x43, 0xe3, 0xc0, 0xa5, 0xb2, 0x7f, 0xff, 0xbe, 0xdf, 0xf7, 0xf9, 0x6b, 0x60, 0x7d,
-	0x44, 0x62, 0x1c, 0x62, 0xc3, 0x66, 0xc6, 0x68, 0xc7, 0x38, 0x18, 0x92, 0x78, 0xa2, 0x47, 0x31,
-	0xe3, 0x0c, 0x95, 0xd3, 0x8c, 0x6e, 0x33, 0x7d, 0xb4, 0xa3, 0x6c, 0xe2, 0x80, 0x86, 0xcc, 0x10,
-	0xbf, 0x69, 0x81, 0x72, 0xc9, 0x66, 0x49, 0xc0, 0x12, 0x4b, 0xdc, 0x8c, 0xf4, 0x22, 0x53, 0x35,
-	0x8f, 0x79, 0x2c, 0x8d, 0xcf, 0x4f, 0x32, 0xba, 0xed, 0x31, 0xe6, 0xf9, 0xc4, 0xc0, 0x11, 0x35,
-	0x70, 0x18, 0x32, 0x8e, 0x39, 0x65, 0x61, 0xd6, 0xd3, 0x90, 0x59, 0x71, 0x1b, 0x0c, 0x5d, 0x83,
-	0xd3, 0x80, 0x24, 0x1c, 0x07, 0x51, 0x86, 0x57, 0x58, 0x35, 0xc2, 0x31, 0x0e, 0xb2, 0xde, 0x22,
-	0x0b, 0x3e, 0x89, 0x88, 0xcc, 0x68, 0x35, 0x88, 0x1e, 0xcf, 0x49, 0x3d, 0x12, 0xe5, 0x26, 0x39,
-	0x18, 0x92, 0x84, 0x6b, 0x7b, 0x70, 0xab, 0x10, 0x4d, 0x22, 0x16, 0x26, 0x04, 0xdd, 0x86, 0xab,
-	0xe9, 0xd8, 0x3a, 0x68, 0x82, 0xd6, 0xfa, 0x6e, 0x4d, 0xcf, 0x6b, 0xa0, 0xa7, 0xd5, 0xdd, 0xb5,
-	0xe3, 0x8f, 0x8d, 0xd2, 0xdb, 0xaf, 0xef, 0xda, 0xc0, 0x94, 0xe5, 0xda, 0x1b, 0x00, 0x15, 0x31,
-	0xb0, 0x47, 0xf8, 0x5d, 0x16, 0x47, 0x2c, 0x16, 0xd4, 0x24, 0x1c, 0xba, 0x0e, 0xab, 0xf6, 0xaf,
-	0xa8, 0x45, 0x1d, 0x31, 0x7f, 0xc5, 0xac, 0xe4, 0xa2, 0xf7, 0x1d, 0x74, 0x0d, 0x56, 0xb1, 0xcd,
-	0xe9, 0x88, 0x58, 0x9e, 0x6b, 0xb1, 0xd0, 0x9f, 0xd4, 0x97, 0x9a, 0xa0, 0x75, 0xde, 0x2c, 0xa7,
-	0xd1, 0x9e, 0xfb, 0x30, 0xf4, 0x27, 0xa8, 0x03, 0x51, 0x14, 0x13, 0x97, 0xc4, 0x31, 0x71, 0x2c,
-	0x1f, 0x87, 0xde, 0x10, 0x7b, 0xa4, 0xbe, 0xdc, 0x04, 0xad, 0x35, 0x73, 0xf3, 0x67, 0xa6, 0x2f,
-	0x13, 0xda, 0x0b, 0x78, 0x79, 0xe1, 0x66, 0x92, 0x72, 0x1f, 0xae, 0xe7, 0x96, 0x90, 0xbc, 0x1b,
-	0x45, 0xde, 0xb9, 0xbe, 0x67, 0x94, 0xef, 0xf7, 0xee, 0xe5, 0x25, 0xc8, 0xb7, 0x6b, 0xdf, 0x00,
-	0xdc, 0x16, 0x68, 0x7d, 0x9a, 0xe4, 0xe1, 0x32, 0xe1, 0x51, 0x0f, 0x56, 0x03, 0xe6, 0x50, 0x97,
-	0x12, 0xc7, 0xc2, 0x2e, 0x27, 0xb1, 0x44, 0x54, 0xf4, 0xf4, 0xf5, 0xf5, 0xec, 0xf5, 0xf5, 0xa7,
-	0xd9, 0xeb, 0x77, 0x57, 0x8e, 0x3e, 0x35, 0x80, 0x59, 0xc9, 0xfa, 0xee, 0xcc, 0xdb, 0xfe, 0x8b,
-	0x56, 0xa8, 0x0d, 0x37, 0x63, 0x29, 0x8c, 0x15, 0xe0, 0xb1, 0x95, 0xd0, 0x43, 0x52, 0x5f, 0x69,
-	0x82, 0x56, 0xc5, 0xdc, 0xc8, 0x12, 0x0f, 0xf0, 0xf8, 0x09, 0x3d, 0x24, 0x1a, 0x83, 0x57, 0x4e,
-	0x61, 0x2a, 0x95, 0xdd, 0x83, 0xe5, 0x9c, 0x34, 0x73, 0x4b, 0x2d, 0xff, 0xa3, 0xb4, 0x85, 0xfe,
-	0xdd, 0xef, 0x4b, 0xf0, 0x9c, 0x40, 0x44, 0x0e, 0x5c, 0x4d, 0xad, 0x88, 0x9a, 0xc5, 0x69, 0x7f,
-	0x3a, 0x5d, 0xb9, 0xfa, 0x97, 0x8a, 0x74, 0x51, 0xed, 0xe2, 0xab, 0xf7, 0x5f, 0x5e, 0x2f, 0x6d,
-	0xa0, 0x4a, 0xe1, 0x9f, 0x85, 0x26, 0xb0, 0x5a, 0xf4, 0x0c, 0x6a, 0x2d, 0x98, 0xb5, 0xd0, 0xf0,
-	0xca, 0x8d, 0x33, 0x54, 0x4a, 0x74, 0x24, 0xd0, 0xcb, 0x08, 0x4a, 0x74, 0x8f, 0x70, 0xf4, 0x12,
-	0xc0, 0x0b, 0xbf, 0xeb, 0x8a, 0xda, 0x0b, 0x66, 0x9e, 0x62, 0x33, 0xe5, 0xe6, 0x99, 0x6a, 0xe5,
-	0x06, 0x5b, 0x62, 0x83, 0x0a, 0x5a, 0x97, 0x1b, 0xf8, 0x34, 0xe1, 0xdd, 0xde, 0xf1, 0x54, 0x05,
-	0x27, 0x53, 0x15, 0x7c, 0x9e, 0xaa, 0xe0, 0x68, 0xa6, 0x96, 0x4e, 0x66, 0x6a, 0xe9, 0xc3, 0x4c,
-	0x2d, 0x3d, 0xef, 0x78, 0x94, 0xef, 0x0f, 0x07, 0xba, 0xcd, 0x02, 0x23, 0x45, 0xe9, 0xf8, 0x78,
-	0x90, 0x64, 0xe7, 0x90, 0x39, 0xc4, 0x18, 0xcf, 0x47, 0x89, 0xcf, 0xd0, 0x60, 0x55, 0x38, 0xfa,
-	0xd6, 0x8f, 0x00, 0x00, 0x00, 0xff, 0xff, 0x14, 0x70, 0xe8, 0x35, 0x69, 0x05, 0x00, 0x00,
+	// 459 bytes of a gzipped FileDescriptorProto
+	0x1f, 0x8b, 0x08, 0x00, 0x00, 0x00, 0x00, 0x00, 0x02, 0xff, 0x8c, 0x52, 0xcf, 0x8b, 0x13, 0x31,
+	0x14, 0x6e, 0x56, 0x2d, 0x6e, 0xb6, 0x5b, 0xd9, 0x58, 0xa1, 0x8e, 0x32, 0x5b, 0x07, 0x85, 0x2a,
+	0x74, 0xc2, 0xae, 0x07, 0xef, 0x2b, 0x58, 0x84, 0xc5, 0x1f, 0x73, 0x11, 0xbc, 0x94, 0x74, 0x26,
+	0xcd, 0x0e, 0x4e, 0xf3, 0x66, 0x33, 0x69, 0x71, 0xae, 0xfe, 0x05, 0x82, 0x17, 0xff, 0x04, 0x8f,
+	0xfe, 0x19, 0x7b, 0x5c, 0xf0, 0xe2, 0x49, 0xa4, 0x15, 0xf4, 0xcf, 0x90, 0x26, 0xa9, 0xce, 0x60,
+	0x91, 0xbd, 0x84, 0xc7, 0xfb, 0xbe, 0x7c, 0xdf, 0xf7, 0xf2, 0x82, 0xbb, 0x73, 0xae, 0x98, 0x64,
+	0x34, 0x06, 0x3a, 0x3f, 0xa0, 0xa7, 0x33, 0xae, 0xca, 0x30, 0x57, 0xa0, 0x81, 0xb4, 0x2c, 0x12,
+	0xc6, 0x10, 0xce, 0x0f, 0xbc, 0x3d, 0x36, 0x4d, 0x25, 0x50, 0x73, 0x5a, 0x82, 0xd7, 0x11, 0x20,
+	0xc0, 0x94, 0x74, 0x55, 0xb9, 0xee, 0x6d, 0x01, 0x20, 0x32, 0x4e, 0x59, 0x9e, 0x52, 0x26, 0x25,
+	0x68, 0xa6, 0x53, 0x90, 0x85, 0x43, 0x6f, 0xd6, 0xec, 0x72, 0xa6, 0xd8, 0x74, 0x0d, 0xd5, 0x93,
+	0xe8, 0x32, 0xe7, 0x0e, 0x09, 0x3a, 0x98, 0xbc, 0x5c, 0x05, 0x7b, 0x61, 0xe8, 0x11, 0x3f, 0x9d,
+	0xf1, 0x42, 0x07, 0xcf, 0xf0, 0xf5, 0x5a, 0xb7, 0xc8, 0x41, 0x16, 0x9c, 0x3c, 0xc2, 0x4d, 0x2b,
+	0xdb, 0x45, 0x3d, 0xd4, 0xdf, 0x39, 0xec, 0x84, 0xd5, 0x39, 0x42, 0xcb, 0x3e, 0xda, 0x3e, 0xfb,
+	0xb6, 0xdf, 0xf8, 0xf4, 0xf3, 0xf3, 0x03, 0x14, 0x39, 0x7a, 0xf0, 0x11, 0x61, 0xcf, 0x08, 0x0e,
+	0xb9, 0x7e, 0x0c, 0x2a, 0x07, 0x65, 0x92, 0x3b, 0x3b, 0x72, 0x0f, 0xb7, 0xe3, 0xbf, 0xdd, 0x51,
+	0x9a, 0x18, 0xfd, 0xcb, 0xd1, 0x6e, 0xa5, 0xfb, 0x34, 0x21, 0x77, 0x71, 0x9b, 0xc5, 0x3a, 0x9d,
+	0xf3, 0x91, 0x98, 0x8c, 0x40, 0x66, 0x65, 0x77, 0xab, 0x87, 0xfa, 0x57, 0xa3, 0x96, 0xed, 0x0e,
+	0x27, 0xcf, 0x65, 0x56, 0x92, 0x01, 0x26, 0xb9, 0xe2, 0x13, 0xae, 0x14, 0x4f, 0x46, 0x19, 0x93,
+	0x62, 0xc6, 0x04, 0xef, 0x5e, 0xea, 0xa1, 0xfe, 0x76, 0xb4, 0xf7, 0x07, 0x39, 0x76, 0x40, 0xf0,
+	0x06, 0xdf, 0xda, 0x98, 0xcc, 0x8d, 0x7c, 0x8c, 0x77, 0x2a, 0x21, 0xdc, 0xdc, 0xfb, 0xf5, 0xb9,
+	0x2b, 0xf7, 0x5e, 0xa5, 0xfa, 0x64, 0xf8, 0xa4, 0xfa, 0x04, 0xd5, 0xeb, 0x87, 0xbf, 0x10, 0xbe,
+	0x62, 0xdc, 0x48, 0x82, 0x9b, 0xf6, 0xb9, 0x48, 0xaf, 0x2e, 0xf6, 0xef, 0x36, 0xbc, 0x3b, 0xff,
+	0x61, 0xd8, 0x98, 0xc1, 0x8d, 0x77, 0x5f, 0x7e, 0x7c, 0xd8, 0xba, 0x46, 0x76, 0x6b, 0xdb, 0x27,
+	0x25, 0x6e, 0xd7, 0xe7, 0x22, 0xfd, 0x0d, 0x5a, 0x1b, 0x97, 0xe2, 0xdd, 0xbf, 0x00, 0xd3, 0xb9,
+	0x13, 0xe3, 0xde, 0x22, 0xd8, 0xb9, 0x0b, 0xae, 0x8f, 0x86, 0x67, 0x0b, 0x1f, 0x9d, 0x2f, 0x7c,
+	0xf4, 0x7d, 0xe1, 0xa3, 0xf7, 0x4b, 0xbf, 0x71, 0xbe, 0xf4, 0x1b, 0x5f, 0x97, 0x7e, 0xe3, 0xf5,
+	0x40, 0xa4, 0xfa, 0x64, 0x36, 0x0e, 0x63, 0x98, 0x52, 0x6b, 0x31, 0xc8, 0xd8, 0xb8, 0x58, 0xd7,
+	0x12, 0x12, 0x4e, 0xdf, 0xae, 0x94, 0xcc, 0x3f, 0x1d, 0x37, 0xcd, 0x47, 0x7d, 0xf8, 0x3b, 0x00,
+	0x00, 0xff, 0xff, 0x87, 0xb9, 0x67, 0x1f, 0x4e, 0x03, 0x00, 0x00,
 }
 
 // Reference imports to suppress errors if they are not otherwise used.
@@ -401,9 +272,6 @@ type QueryClient interface {
 	Params(ctx context.Context, in *QueryParamsRequest, opts ...grpc.CallOption) (*QueryParamsResponse, error)
 	// [MOD-CO-QRY-1] Get Corporation by id, with nested GF version + document data.
 	GetCorporation(ctx context.Context, in *QueryGetCorporationRequest, opts ...grpc.CallOption) (*QueryGetCorporationResponse, error)
-	// [MOD-CO-QRY-2] List Corporations, optionally filtered by modified_after,
-	// with nested GF data per corporation. Ordered by `modified` descending.
-	ListCorporations(ctx context.Context, in *QueryListCorporationsRequest, opts ...grpc.CallOption) (*QueryListCorporationsResponse, error)
 }
 
 type queryClient struct {
@@ -432,24 +300,12 @@ func (c *queryClient) GetCorporation(ctx context.Context, in *QueryGetCorporatio
 	return out, nil
 }
 
-func (c *queryClient) ListCorporations(ctx context.Context, in *QueryListCorporationsRequest, opts ...grpc.CallOption) (*QueryListCorporationsResponse, error) {
-	out := new(QueryListCorporationsResponse)
-	err := c.cc.Invoke(ctx, "/verana.co.v1.Query/ListCorporations", in, out, opts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
 // QueryServer is the server API for Query service.
 type QueryServer interface {
 	// Params returns the total set of module parameters.
 	Params(context.Context, *QueryParamsRequest) (*QueryParamsResponse, error)
 	// [MOD-CO-QRY-1] Get Corporation by id, with nested GF version + document data.
 	GetCorporation(context.Context, *QueryGetCorporationRequest) (*QueryGetCorporationResponse, error)
-	// [MOD-CO-QRY-2] List Corporations, optionally filtered by modified_after,
-	// with nested GF data per corporation. Ordered by `modified` descending.
-	ListCorporations(context.Context, *QueryListCorporationsRequest) (*QueryListCorporationsResponse, error)
 }
 
 // UnimplementedQueryServer can be embedded to have forward compatible implementations.
@@ -461,9 +317,6 @@ func (*UnimplementedQueryServer) Params(ctx context.Context, req *QueryParamsReq
 }
 func (*UnimplementedQueryServer) GetCorporation(ctx context.Context, req *QueryGetCorporationRequest) (*QueryGetCorporationResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method GetCorporation not implemented")
-}
-func (*UnimplementedQueryServer) ListCorporations(ctx context.Context, req *QueryListCorporationsRequest) (*QueryListCorporationsResponse, error) {
-	return nil, status.Errorf(codes.Unimplemented, "method ListCorporations not implemented")
 }
 
 func RegisterQueryServer(s grpc1.Server, srv QueryServer) {
@@ -506,24 +359,6 @@ func _Query_GetCorporation_Handler(srv interface{}, ctx context.Context, dec fun
 	return interceptor(ctx, in, info, handler)
 }
 
-func _Query_ListCorporations_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(QueryListCorporationsRequest)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(QueryServer).ListCorporations(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: "/verana.co.v1.Query/ListCorporations",
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(QueryServer).ListCorporations(ctx, req.(*QueryListCorporationsRequest))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
 var Query_serviceDesc = _Query_serviceDesc
 var _Query_serviceDesc = grpc.ServiceDesc{
 	ServiceName: "verana.co.v1.Query",
@@ -536,10 +371,6 @@ var _Query_serviceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetCorporation",
 			Handler:    _Query_GetCorporation_Handler,
-		},
-		{
-			MethodName: "ListCorporations",
-			Handler:    _Query_ListCorporations_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},
@@ -680,98 +511,6 @@ func (m *QueryGetCorporationResponse) MarshalToSizedBuffer(dAtA []byte) (int, er
 	return len(dAtA) - i, nil
 }
 
-func (m *QueryListCorporationsRequest) Marshal() (dAtA []byte, err error) {
-	size := m.Size()
-	dAtA = make([]byte, size)
-	n, err := m.MarshalToSizedBuffer(dAtA[:size])
-	if err != nil {
-		return nil, err
-	}
-	return dAtA[:n], nil
-}
-
-func (m *QueryListCorporationsRequest) MarshalTo(dAtA []byte) (int, error) {
-	size := m.Size()
-	return m.MarshalToSizedBuffer(dAtA[:size])
-}
-
-func (m *QueryListCorporationsRequest) MarshalToSizedBuffer(dAtA []byte) (int, error) {
-	i := len(dAtA)
-	_ = i
-	var l int
-	_ = l
-	if m.ResponseMaxSize != 0 {
-		i = encodeVarintQuery(dAtA, i, uint64(m.ResponseMaxSize))
-		i--
-		dAtA[i] = 0x20
-	}
-	if len(m.PreferredLanguage) > 0 {
-		i -= len(m.PreferredLanguage)
-		copy(dAtA[i:], m.PreferredLanguage)
-		i = encodeVarintQuery(dAtA, i, uint64(len(m.PreferredLanguage)))
-		i--
-		dAtA[i] = 0x1a
-	}
-	if m.ActiveGfOnly {
-		i--
-		if m.ActiveGfOnly {
-			dAtA[i] = 1
-		} else {
-			dAtA[i] = 0
-		}
-		i--
-		dAtA[i] = 0x10
-	}
-	if m.ModifiedAfter != nil {
-		n3, err3 := github_com_cosmos_gogoproto_types.StdTimeMarshalTo(*m.ModifiedAfter, dAtA[i-github_com_cosmos_gogoproto_types.SizeOfStdTime(*m.ModifiedAfter):])
-		if err3 != nil {
-			return 0, err3
-		}
-		i -= n3
-		i = encodeVarintQuery(dAtA, i, uint64(n3))
-		i--
-		dAtA[i] = 0xa
-	}
-	return len(dAtA) - i, nil
-}
-
-func (m *QueryListCorporationsResponse) Marshal() (dAtA []byte, err error) {
-	size := m.Size()
-	dAtA = make([]byte, size)
-	n, err := m.MarshalToSizedBuffer(dAtA[:size])
-	if err != nil {
-		return nil, err
-	}
-	return dAtA[:n], nil
-}
-
-func (m *QueryListCorporationsResponse) MarshalTo(dAtA []byte) (int, error) {
-	size := m.Size()
-	return m.MarshalToSizedBuffer(dAtA[:size])
-}
-
-func (m *QueryListCorporationsResponse) MarshalToSizedBuffer(dAtA []byte) (int, error) {
-	i := len(dAtA)
-	_ = i
-	var l int
-	_ = l
-	if len(m.Corporations) > 0 {
-		for iNdEx := len(m.Corporations) - 1; iNdEx >= 0; iNdEx-- {
-			{
-				size, err := m.Corporations[iNdEx].MarshalToSizedBuffer(dAtA[:i])
-				if err != nil {
-					return 0, err
-				}
-				i -= size
-				i = encodeVarintQuery(dAtA, i, uint64(size))
-			}
-			i--
-			dAtA[i] = 0xa
-		}
-	}
-	return len(dAtA) - i, nil
-}
-
 func encodeVarintQuery(dAtA []byte, offset int, v uint64) int {
 	offset -= sovQuery(v)
 	base := offset
@@ -830,44 +569,6 @@ func (m *QueryGetCorporationResponse) Size() (n int) {
 	_ = l
 	l = m.Corporation.Size()
 	n += 1 + l + sovQuery(uint64(l))
-	return n
-}
-
-func (m *QueryListCorporationsRequest) Size() (n int) {
-	if m == nil {
-		return 0
-	}
-	var l int
-	_ = l
-	if m.ModifiedAfter != nil {
-		l = github_com_cosmos_gogoproto_types.SizeOfStdTime(*m.ModifiedAfter)
-		n += 1 + l + sovQuery(uint64(l))
-	}
-	if m.ActiveGfOnly {
-		n += 2
-	}
-	l = len(m.PreferredLanguage)
-	if l > 0 {
-		n += 1 + l + sovQuery(uint64(l))
-	}
-	if m.ResponseMaxSize != 0 {
-		n += 1 + sovQuery(uint64(m.ResponseMaxSize))
-	}
-	return n
-}
-
-func (m *QueryListCorporationsResponse) Size() (n int) {
-	if m == nil {
-		return 0
-	}
-	var l int
-	_ = l
-	if len(m.Corporations) > 0 {
-		for _, e := range m.Corporations {
-			l = e.Size()
-			n += 1 + l + sovQuery(uint64(l))
-		}
-	}
 	return n
 }
 
@@ -1190,247 +891,6 @@ func (m *QueryGetCorporationResponse) Unmarshal(dAtA []byte) error {
 				return io.ErrUnexpectedEOF
 			}
 			if err := m.Corporation.Unmarshal(dAtA[iNdEx:postIndex]); err != nil {
-				return err
-			}
-			iNdEx = postIndex
-		default:
-			iNdEx = preIndex
-			skippy, err := skipQuery(dAtA[iNdEx:])
-			if err != nil {
-				return err
-			}
-			if (skippy < 0) || (iNdEx+skippy) < 0 {
-				return ErrInvalidLengthQuery
-			}
-			if (iNdEx + skippy) > l {
-				return io.ErrUnexpectedEOF
-			}
-			iNdEx += skippy
-		}
-	}
-
-	if iNdEx > l {
-		return io.ErrUnexpectedEOF
-	}
-	return nil
-}
-func (m *QueryListCorporationsRequest) Unmarshal(dAtA []byte) error {
-	l := len(dAtA)
-	iNdEx := 0
-	for iNdEx < l {
-		preIndex := iNdEx
-		var wire uint64
-		for shift := uint(0); ; shift += 7 {
-			if shift >= 64 {
-				return ErrIntOverflowQuery
-			}
-			if iNdEx >= l {
-				return io.ErrUnexpectedEOF
-			}
-			b := dAtA[iNdEx]
-			iNdEx++
-			wire |= uint64(b&0x7F) << shift
-			if b < 0x80 {
-				break
-			}
-		}
-		fieldNum := int32(wire >> 3)
-		wireType := int(wire & 0x7)
-		if wireType == 4 {
-			return fmt.Errorf("proto: QueryListCorporationsRequest: wiretype end group for non-group")
-		}
-		if fieldNum <= 0 {
-			return fmt.Errorf("proto: QueryListCorporationsRequest: illegal tag %d (wire type %d)", fieldNum, wire)
-		}
-		switch fieldNum {
-		case 1:
-			if wireType != 2 {
-				return fmt.Errorf("proto: wrong wireType = %d for field ModifiedAfter", wireType)
-			}
-			var msglen int
-			for shift := uint(0); ; shift += 7 {
-				if shift >= 64 {
-					return ErrIntOverflowQuery
-				}
-				if iNdEx >= l {
-					return io.ErrUnexpectedEOF
-				}
-				b := dAtA[iNdEx]
-				iNdEx++
-				msglen |= int(b&0x7F) << shift
-				if b < 0x80 {
-					break
-				}
-			}
-			if msglen < 0 {
-				return ErrInvalidLengthQuery
-			}
-			postIndex := iNdEx + msglen
-			if postIndex < 0 {
-				return ErrInvalidLengthQuery
-			}
-			if postIndex > l {
-				return io.ErrUnexpectedEOF
-			}
-			if m.ModifiedAfter == nil {
-				m.ModifiedAfter = new(time.Time)
-			}
-			if err := github_com_cosmos_gogoproto_types.StdTimeUnmarshal(m.ModifiedAfter, dAtA[iNdEx:postIndex]); err != nil {
-				return err
-			}
-			iNdEx = postIndex
-		case 2:
-			if wireType != 0 {
-				return fmt.Errorf("proto: wrong wireType = %d for field ActiveGfOnly", wireType)
-			}
-			var v int
-			for shift := uint(0); ; shift += 7 {
-				if shift >= 64 {
-					return ErrIntOverflowQuery
-				}
-				if iNdEx >= l {
-					return io.ErrUnexpectedEOF
-				}
-				b := dAtA[iNdEx]
-				iNdEx++
-				v |= int(b&0x7F) << shift
-				if b < 0x80 {
-					break
-				}
-			}
-			m.ActiveGfOnly = bool(v != 0)
-		case 3:
-			if wireType != 2 {
-				return fmt.Errorf("proto: wrong wireType = %d for field PreferredLanguage", wireType)
-			}
-			var stringLen uint64
-			for shift := uint(0); ; shift += 7 {
-				if shift >= 64 {
-					return ErrIntOverflowQuery
-				}
-				if iNdEx >= l {
-					return io.ErrUnexpectedEOF
-				}
-				b := dAtA[iNdEx]
-				iNdEx++
-				stringLen |= uint64(b&0x7F) << shift
-				if b < 0x80 {
-					break
-				}
-			}
-			intStringLen := int(stringLen)
-			if intStringLen < 0 {
-				return ErrInvalidLengthQuery
-			}
-			postIndex := iNdEx + intStringLen
-			if postIndex < 0 {
-				return ErrInvalidLengthQuery
-			}
-			if postIndex > l {
-				return io.ErrUnexpectedEOF
-			}
-			m.PreferredLanguage = string(dAtA[iNdEx:postIndex])
-			iNdEx = postIndex
-		case 4:
-			if wireType != 0 {
-				return fmt.Errorf("proto: wrong wireType = %d for field ResponseMaxSize", wireType)
-			}
-			m.ResponseMaxSize = 0
-			for shift := uint(0); ; shift += 7 {
-				if shift >= 64 {
-					return ErrIntOverflowQuery
-				}
-				if iNdEx >= l {
-					return io.ErrUnexpectedEOF
-				}
-				b := dAtA[iNdEx]
-				iNdEx++
-				m.ResponseMaxSize |= uint32(b&0x7F) << shift
-				if b < 0x80 {
-					break
-				}
-			}
-		default:
-			iNdEx = preIndex
-			skippy, err := skipQuery(dAtA[iNdEx:])
-			if err != nil {
-				return err
-			}
-			if (skippy < 0) || (iNdEx+skippy) < 0 {
-				return ErrInvalidLengthQuery
-			}
-			if (iNdEx + skippy) > l {
-				return io.ErrUnexpectedEOF
-			}
-			iNdEx += skippy
-		}
-	}
-
-	if iNdEx > l {
-		return io.ErrUnexpectedEOF
-	}
-	return nil
-}
-func (m *QueryListCorporationsResponse) Unmarshal(dAtA []byte) error {
-	l := len(dAtA)
-	iNdEx := 0
-	for iNdEx < l {
-		preIndex := iNdEx
-		var wire uint64
-		for shift := uint(0); ; shift += 7 {
-			if shift >= 64 {
-				return ErrIntOverflowQuery
-			}
-			if iNdEx >= l {
-				return io.ErrUnexpectedEOF
-			}
-			b := dAtA[iNdEx]
-			iNdEx++
-			wire |= uint64(b&0x7F) << shift
-			if b < 0x80 {
-				break
-			}
-		}
-		fieldNum := int32(wire >> 3)
-		wireType := int(wire & 0x7)
-		if wireType == 4 {
-			return fmt.Errorf("proto: QueryListCorporationsResponse: wiretype end group for non-group")
-		}
-		if fieldNum <= 0 {
-			return fmt.Errorf("proto: QueryListCorporationsResponse: illegal tag %d (wire type %d)", fieldNum, wire)
-		}
-		switch fieldNum {
-		case 1:
-			if wireType != 2 {
-				return fmt.Errorf("proto: wrong wireType = %d for field Corporations", wireType)
-			}
-			var msglen int
-			for shift := uint(0); ; shift += 7 {
-				if shift >= 64 {
-					return ErrIntOverflowQuery
-				}
-				if iNdEx >= l {
-					return io.ErrUnexpectedEOF
-				}
-				b := dAtA[iNdEx]
-				iNdEx++
-				msglen |= int(b&0x7F) << shift
-				if b < 0x80 {
-					break
-				}
-			}
-			if msglen < 0 {
-				return ErrInvalidLengthQuery
-			}
-			postIndex := iNdEx + msglen
-			if postIndex < 0 {
-				return ErrInvalidLengthQuery
-			}
-			if postIndex > l {
-				return io.ErrUnexpectedEOF
-			}
-			m.Corporations = append(m.Corporations, CorporationWithGF{})
-			if err := m.Corporations[len(m.Corporations)-1].Unmarshal(dAtA[iNdEx:postIndex]); err != nil {
 				return err
 			}
 			iNdEx = postIndex

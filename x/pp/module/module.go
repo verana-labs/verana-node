@@ -241,8 +241,7 @@ func ProvideModule(in ModuleInputs) ModuleOutputs {
 		in.DelegationKeeper,
 		in.DigestKeeper,
 	)
-	// Cycle break: inject pp's DID resolver into co and ec.
-	in.CoKeeper.SetParticipantDIDResolver(keeper.NewPpAsDIDOwnerResolver(k))
+	// Cycle break: inject pp's DID resolver into ec.
 	in.EcKeeper.SetParticipantDIDResolver(keeper.NewPpAsDIDOwnerResolver(k))
 
 	m := NewAppModule(

@@ -56,9 +56,9 @@ COUNCIL_FILE="$HOME_DIR/config/council.json"
 PUBKEY=$($BINARY comet show-validator)
 cat > "$COUNCIL_FILE" <<EOF
 {"corporations":[
- {"did":"did:example:council-1","language":"en","members":["$VALIDATOR_NAME"],"funds":"10000000uvna","validator":{"moniker":"$MONIKER","pubkey":$PUBKEY}},
- {"did":"did:example:council-2","language":"en","members":["council_member1"],"funds":"10000000uvna"},
- {"did":"did:example:council-3","language":"en","members":["council_member2"],"funds":"10000000uvna"}]}
+ {"vid":"did:example:council-1","language":"en","members":["$VALIDATOR_NAME"],"funds":"10000000uvna","validator":{"moniker":"$MONIKER","pubkey":$PUBKEY}},
+ {"vid":"did:example:council-2","language":"en","members":["council_member1"],"funds":"10000000uvna"},
+ {"vid":"did:example:council-3","language":"en","members":["council_member2"],"funds":"10000000uvna"}]}
 EOF
 $BINARY genesis add-council "$COUNCIL_FILE" \
     --voting-period "${COUNCIL_VOTING_PERIOD:-30s}" \

@@ -153,7 +153,6 @@ func (k *MockParticipantEcosystemKeeper) RegisterCorp(addr string) uint64 {
 type MockParticipantCorporationKeeper struct {
 	corporationByPolicyAddr map[string]types.CorporationView
 	policyAddrByID          map[uint64]string
-	corpDIDs                map[string]uint64 // Corporation.did -> corp id
 	// Unregistered lists the accounts AUTHZ-CHECK-5 rejects.
 	Unregistered map[string]bool
 }
@@ -162,14 +161,8 @@ func NewMockParticipantCorporationKeeper(ekKeeper *MockParticipantEcosystemKeepe
 	return &MockParticipantCorporationKeeper{
 		corporationByPolicyAddr: ekKeeper.corporationByPolicyAddr,
 		policyAddrByID:          make(map[uint64]string),
-		corpDIDs:                make(map[string]uint64),
 		Unregistered:            make(map[string]bool),
 	}
-}
-
-// RegisterCorpDID records that `did` is the own did of corporation `corpID`.
-func (k *MockParticipantCorporationKeeper) RegisterCorpDID(did string, corpID uint64) {
-	k.corpDIDs[did] = corpID
 }
 
 func (k *MockParticipantCorporationKeeper) ResolveCorporationByPolicyAddress(_ context.Context, policyAddress string) (types.CorporationView, error) {
@@ -196,16 +189,6 @@ func (k *MockParticipantCorporationKeeper) ResolveCorporationByPolicyAddress(_ c
 func (k *MockParticipantCorporationKeeper) ResolveSigner(ctx context.Context, corporation, signer string) (types.CorporationView, bool, error) {
 	v, err := k.ResolveCorporationByPolicyAddress(ctx, corporation)
 	return v, err == nil && signer == corporation, err
-}
-
-// ResolveDIDOwner reports the corporation whose own did equals `did`, for the
-// corporation leg of the DID ownership invariant. Empty unless a test registers
-// a corp did via RegisterCorpDID.
-func (k *MockParticipantCorporationKeeper) ResolveDIDOwner(_ context.Context, did string) (uint64, bool, error) {
-	if id, ok := k.corpDIDs[did]; ok {
-		return id, true, nil
-	}
-	return 0, false, nil
 }
 
 // ResolveByID reverses corporation_id → policy_address for fund-flow helpers.

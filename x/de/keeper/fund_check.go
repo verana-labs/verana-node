@@ -127,6 +127,19 @@ func resetDueCycle(s *types.Sponsorship, now time.Time) bool {
 	return true
 }
 
+// SponsorshipLive reports whether a non-expired Sponsorship from sponsor to
+// sponsored exists [MOD-CO-MSG-4-2-1].
+func (k Keeper) SponsorshipLive(ctx context.Context, sponsorID, sponsoredID uint64) (bool, error) {
+	s, err := k.Sponsorships.Get(ctx, collections.Join(sponsorID, sponsoredID))
+	if errors.Is(err, collections.ErrNotFound) {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	return sponsorshipLive(&s, sdk.UnwrapSDKContext(ctx).BlockTime()), nil
+}
+
 // sponsorshipLive is the expiry part of the active-sponsor test.
 func sponsorshipLive(s *types.Sponsorship, now time.Time) bool {
 	return s.Period != nil || s.Expiration == nil || s.Expiration.After(now)

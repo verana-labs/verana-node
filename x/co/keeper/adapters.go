@@ -36,7 +36,7 @@ func NewGFKeeperAdapter(k gfkeeper.Keeper) types.GFKeeper {
 	return GFKeeperAdapter{k: k}
 }
 
-func (a GFKeeperAdapter) CreateInitialGFVersionForCorporation(ctx context.Context, corpID uint64, language, docURL, docDigestSRI string) error {
+func (a GFKeeperAdapter) CreateInitialGFVersionForCorporation(ctx context.Context, corpID uint64, language, docURL, docDigestSRI string) (uint64, uint64, error) {
 	return a.k.CreateInitialGFVersionForCorporation(ctx, corpID, language, docURL, docDigestSRI)
 }
 

@@ -160,8 +160,8 @@ func newSelfGrantEnv(t *testing.T) selfGrantEnv {
 		des: dekeeper.NewMsgServerImpl(a.DeKeeper),
 	}
 	for id, addr := range map[uint64]sdk.AccAddress{1: e.pE, 2: e.pX} {
-		require.NoError(t, a.CoKeeper.Corporation.Set(ctx, id, cotypes.Corporation{Id: id, PolicyAddress: addr.String(), Did: "did:example:corp" + string(rune('a'+id)), ActiveVersion: 1, AcceptedNgfVersion: 1}))
-		require.NoError(t, a.CoKeeper.CorporationByPolicyAddr.Set(ctx, addr.String(), id))
+		require.NoError(t, a.CoKeeper.SetCorporation(ctx, cotypes.Corporation{Id: id, PolicyAddress: addr.String(), ActiveVersion: 1, AcceptedNgfVersion: 1}))
+		require.NoError(t, a.CoKeeper.CorporationByPolicyAddr.Set(ctx, addr, id))
 	}
 	require.NoError(t, a.CredentialschemaKeeper.CredentialSchema.Set(ctx, 1, cstypes.CredentialSchema{
 		Id: 1, EcosystemId: 1, IssuerOnboardingMode: cstypes.IssuerOnboardingMode_ISSUER_ONBOARDING_MODE_OPEN,

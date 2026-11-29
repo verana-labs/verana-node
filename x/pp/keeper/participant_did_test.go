@@ -7,9 +7,7 @@ import (
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	"github.com/stretchr/testify/require"
 
-	keepertest "github.com/verana-labs/verana-node/testutil/keeper"
 	cstypes "github.com/verana-labs/verana-node/x/cs/types"
-	"github.com/verana-labs/verana-node/x/pp/keeper"
 	"github.com/verana-labs/verana-node/x/pp/types"
 )
 
@@ -247,34 +245,6 @@ func TestSelfCreateParticipant_RejectsDIDOwnedByForeignEcosystem(t *testing.T) {
 		Corporation: corpA, Signer: corpA, Role: types.ParticipantRole_ISSUER,
 		ValidatorParticipantId: validatorID, Did: sharedDID,
 		EffectiveFrom: &future, EffectiveUntil: &farFuture,
-	})
-	require.ErrorIs(t, err, types.ErrDIDOwnershipConflict)
-}
-
-// The corporation leg of assertNoForeignDIDOwnerPP: rejects a did owned by a
-// foreign Corporation.did. Uses ParticipantKeeper directly to reach the corp
-// mock (setupMsgServer* discards it). Fails if that branch is removed.
-func TestStartParticipantOP_RejectsDIDOwnedByForeignCorporation(t *testing.T) {
-	k, csKeeper, trkKeeper, coKeeper, ctx, delKeeper := keepertest.ParticipantKeeper(t)
-	ms := keeper.NewMsgServerImpl(k)
-	sdkCtx := ctx.WithBlockTime(time.Date(2024, 6, 1, 0, 0, 0, 0, time.UTC))
-	now := sdkCtx.BlockTime()
-	past := now.Add(-1 * time.Hour)
-
-	corpA := sdk.AccAddress([]byte("did_corp_leg_corp_a_")).String()
-	csKeeper.CreateMockCredentialSchema(1,
-		cstypes.IssuerOnboardingMode_ISSUER_ONBOARDING_MODE_GRANTOR_ONBOARDING_PROCESS,
-		cstypes.VerifierOnboardingMode_VERIFIER_ONBOARDING_MODE_GRANTOR_ONBOARDING_PROCESS)
-	validatorID := vsoaValidator(t, k, sdkCtx, trkKeeper, corpA, now, past)
-
-	// A Corporation (id 99) owns sharedDID as its own did.
-	sharedDID := "did:example:corp-owned"
-	coKeeper.RegisterCorpDID(sharedDID, 99)
-	delKeeper.Reset()
-
-	_, err := ms.StartParticipantOP(sdkCtx, &types.MsgStartParticipantOP{
-		Corporation: corpA, Signer: corpA, Role: types.ParticipantRole_ISSUER,
-		ValidatorParticipantId: validatorID, Did: sharedDID,
 	})
 	require.ErrorIs(t, err, types.ErrDIDOwnershipConflict)
 }

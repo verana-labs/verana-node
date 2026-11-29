@@ -68,7 +68,6 @@ type CorporationKeeper interface {
 	ResolveCorporationByPolicyAddress(ctx context.Context, policyAddress string) (CorporationView, error)
 	ResolveSigner(ctx context.Context, corporation, signer string) (CorporationView, bool, error)
 	ResolveByID(ctx context.Context, id uint64) (CorporationView, bool)
-	ResolveDIDOwner(ctx context.Context, did string) (uint64, bool, error)
 }
 
 // TrustDepositKeeper defines the expected interface for the Trust Deposit module.

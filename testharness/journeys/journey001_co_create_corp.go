@@ -126,11 +126,16 @@ func RunCorpCreateJourney(ctx context.Context, client cosmosclient.Client) error
 	if err != nil {
 		return fmt.Errorf("step 4 query failed: %w", err)
 	}
-	if corpResp.Corporation.Did != corpDID {
-		return fmt.Errorf("step 4 verification failed: expected DID %s, got %s", corpDID, corpResp.Corporation.Did)
+	vsResp, err := lib.QueryVerifiableService(client, ctx, corpResp.Corporation.VsId)
+	if err != nil {
+		return fmt.Errorf("step 4 service entry query failed: %w", err)
 	}
-	fmt.Printf("✅ Step 4: Verified Corp A ID=%d DID=%s language=%s\n",
-		corpID, corpResp.Corporation.Did, corpResp.Corporation.Language)
+	if vsResp.VerifiableService.Vid != corpDID || vsResp.VerifiableService.CorporationId != corpID {
+		return fmt.Errorf("step 4 verification failed: expected entry %s of corporation %d, got %s of %d",
+			corpDID, corpID, vsResp.VerifiableService.Vid, vsResp.VerifiableService.CorporationId)
+	}
+	fmt.Printf("✅ Step 4: Verified Corp A ID=%d vs_id=%d vid=%s language=%s\n",
+		corpID, corpResp.Corporation.VsId, vsResp.VerifiableService.Vid, corpResp.Corporation.Language)
 
 	// =========================================================================
 	// Step 5: Bootstrap delegate authorization [MOD-DE-MSG-1] — Delegate="" path

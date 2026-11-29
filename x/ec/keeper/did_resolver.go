@@ -43,9 +43,9 @@ func (k Keeper) ResolveDIDOwner(ctx context.Context, did string) (uint64, bool, 
 	return 0, false, nil
 }
 
-// assertNoForeignDIDOwnerES aborts if a Participant (other module) or the
-// Corporation.did owner binds `did` under a corporation other than selfCorpID.
-// Sibling ecosystems are already covered by assertDIDConsistent.
+// assertNoForeignDIDOwnerES aborts if a Participant (other module) binds `did`
+// under a corporation other than selfCorpID. Sibling ecosystems are already
+// covered by assertDIDConsistent.
 func (k Keeper) assertNoForeignDIDOwnerES(ctx context.Context, did string, selfCorpID uint64) error {
 	if did == "" {
 		return nil
@@ -55,12 +55,6 @@ func (k Keeper) assertNoForeignDIDOwnerES(ctx context.Context, did string, selfC
 		return err
 	} else if found && owner != selfCorpID {
 		return errorsmod.Wrapf(types.ErrDIDOwnershipConflict, "did %q owned by corporation %d (participant)", did, owner)
-	}
-	// Corporation.did side (via the existing co keeper interface).
-	if owner, found, err := k.coKeeper.ResolveDIDOwner(ctx, did); err != nil {
-		return err
-	} else if found && owner != selfCorpID {
-		return errorsmod.Wrapf(types.ErrDIDOwnershipConflict, "did %q owned by corporation %d (corporation)", did, owner)
 	}
 	return nil
 }

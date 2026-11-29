@@ -6,9 +6,6 @@ import (
 	"fmt"
 	"time"
 
-	"cosmossdk.io/collections"
-	sdk "github.com/cosmos/cosmos-sdk/types"
-
 	"github.com/verana-labs/verana-node/x/co/types"
 	detypes "github.com/verana-labs/verana-node/x/de/types"
 	gftypes "github.com/verana-labs/verana-node/x/gf/types"
@@ -45,7 +42,7 @@ func (a CoAsGFCorporationKeeper) GetCorporationByPolicyAddress(ctx context.Conte
 }
 
 func (a CoAsGFCorporationKeeper) GetByID(ctx context.Context, corporationID uint64) (gftypes.CorporationView, bool) {
-	co, err := a.k.Corporation.Get(ctx, corporationID)
+	co, err := a.k.GetCorporation(ctx, corporationID)
 	if err != nil {
 		return gftypes.CorporationView{}, false
 	}
@@ -98,7 +95,7 @@ func (a CoAsDeCorporationKeeper) ResolveSigner(ctx context.Context, corporation,
 // ResolveCorporationByID resolves a corporation_id to its policy_address, used by
 // MOD-DE-MSG-1 to set the x/feegrant granter.
 func (a CoAsDeCorporationKeeper) ResolveCorporationByID(ctx context.Context, id uint64) (detypes.CorporationView, error) {
-	co, err := a.k.Corporation.Get(ctx, id)
+	co, err := a.k.GetCorporation(ctx, id)
 	if err != nil {
 		return detypes.CorporationView{}, err
 	}
@@ -106,14 +103,10 @@ func (a CoAsDeCorporationKeeper) ResolveCorporationByID(ctx context.Context, id 
 }
 
 func (a CoAsDeCorporationKeeper) GetCorporationByPolicyAddress(ctx context.Context, policyAddress string) (detypes.CorporationView, bool, error) {
-	id, err := a.k.CorporationByPolicyAddr.Get(ctx, policyAddress)
-	if stderrors.Is(err, collections.ErrNotFound) {
+	co, err := a.k.GetCorporationByPolicyAddress(ctx, policyAddress)
+	if stderrors.Is(err, types.ErrCorporationNotRegistered) {
 		return detypes.CorporationView{}, false, nil
 	}
-	if err != nil {
-		return detypes.CorporationView{}, false, err
-	}
-	co, err := a.k.Corporation.Get(ctx, id)
 	if err != nil {
 		return detypes.CorporationView{}, false, err
 	}
@@ -122,7 +115,7 @@ func (a CoAsDeCorporationKeeper) GetCorporationByPolicyAddress(ctx context.Conte
 
 // ClearSponsor is called by MOD-DE-MSG-11 (Revoke Sponsorship).
 func (a CoAsDeCorporationKeeper) ClearSponsor(ctx context.Context, corporationID, sponsorID uint64) (bool, error) {
-	co, err := a.k.Corporation.Get(ctx, corporationID)
+	co, err := a.k.GetCorporation(ctx, corporationID)
 	if err != nil {
 		return false, fmt.Errorf("corporation %d not found: %w", corporationID, err)
 	}
@@ -130,7 +123,7 @@ func (a CoAsDeCorporationKeeper) ClearSponsor(ctx context.Context, corporationID
 		return false, nil
 	}
 	co.SponsorCorporationId = 0
-	return true, a.k.Corporation.Set(ctx, co.Id, co)
+	return true, a.k.SetCorporation(ctx, co)
 }
 
 func deCorporationView(co *types.Corporation) detypes.CorporationView {
@@ -139,24 +132,23 @@ func deCorporationView(co *types.Corporation) detypes.CorporationView {
 
 // SetActiveVersion is called by MOD-GF MSG-2 (IncreaseActiveGovernanceFrameworkVersion).
 func (a CoAsGFCorporationKeeper) SetActiveVersion(ctx context.Context, corporationID uint64, newVersion uint32, acceptanceDeadline time.Time) error {
-	co, err := a.k.Corporation.Get(ctx, corporationID)
+	co, err := a.k.GetCorporation(ctx, corporationID)
 	if err != nil {
 		return fmt.Errorf("corporation %d not found: %w", corporationID, err)
 	}
 	co.ActiveVersion = newVersion
 	co.AcceptanceDeadline = &acceptanceDeadline
-	co.Modified = sdk.UnwrapSDKContext(ctx).BlockTime()
-	return a.k.Corporation.Set(ctx, co.Id, co)
+	return a.k.SetCorporation(ctx, co)
 }
 
 // SetAcceptedNgfVersion is called by MOD-GF MSG-3 (AcceptGovernanceFrameworkVersion).
 func (a CoAsGFCorporationKeeper) SetAcceptedNgfVersion(ctx context.Context, corporationID uint64, version uint32) error {
-	co, err := a.k.Corporation.Get(ctx, corporationID)
+	co, err := a.k.GetCorporation(ctx, corporationID)
 	if err != nil {
 		return fmt.Errorf("corporation %d not found: %w", corporationID, err)
 	}
 	co.AcceptedNgfVersion = version
-	return a.k.Corporation.Set(ctx, co.Id, co)
+	return a.k.SetCorporation(ctx, co)
 }
 
 // CoAsVSCorporationKeeper adapts the MOD-CO keeper to MOD-VS's CorporationKeeper

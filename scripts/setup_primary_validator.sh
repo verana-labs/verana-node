@@ -119,9 +119,9 @@ PUBKEY=$($BINARY comet show-validator)
         i=$((i + 1))
         [ $i -gt 1 ] && echo ','
         if [ $i -eq 1 ]; then
-            echo "{\"did\":\"did:example:council-$i\",\"language\":\"en\",\"members\":[\"$key\"],\"funds\":\"10000000uvna\",\"validator\":{\"moniker\":\"$MONIKER\",\"pubkey\":$PUBKEY}}"
+            echo "{\"vid\":\"did:example:council-$i\",\"language\":\"en\",\"members\":[\"$key\"],\"funds\":\"10000000uvna\",\"validator\":{\"moniker\":\"$MONIKER\",\"pubkey\":$PUBKEY}}"
         else
-            echo "{\"did\":\"did:example:council-$i\",\"language\":\"en\",\"members\":[\"$key\"],\"funds\":\"10000000uvna\"}"
+            echo "{\"vid\":\"did:example:council-$i\",\"language\":\"en\",\"members\":[\"$key\"],\"funds\":\"10000000uvna\"}"
         fi
     done
     echo ']}'

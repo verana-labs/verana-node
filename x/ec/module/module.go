@@ -191,9 +191,6 @@ func ProvideModule(in ModuleInputs) ModuleOutputs {
 	// by-value copies so this propagates to the msg server / query server.
 	in.GFKeeper.SetEcosystemKeeper(keeper.NewEcAsGFEcosystemKeeper(k))
 
-	// Cycle break: inject ec's DID resolver into co.
-	in.CoKeeper.SetEcosystemDIDResolver(keeper.NewEcAsDIDOwnerResolver(k))
-
 	m := NewAppModule(in.Cdc, k, in.AccountKeeper, in.BankKeeper)
 	return ModuleOutputs{EcosystemKeeper: k, Module: m}
 }

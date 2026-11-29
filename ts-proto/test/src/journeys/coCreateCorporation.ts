@@ -100,7 +100,10 @@ async function main() {
   // Members list: just the signer with weight "1" (single-member threshold "1"
   // group, voting period 1s — adequate for end-to-end transactional tests).
   console.log("Step 3: Building MsgCreateCorporation...");
-  const did = generateUniqueDID();
+  const vid = generateUniqueDID();
+  const lcdEndpoint = process.env.VERANA_LCD_ENDPOINT || "http://localhost:1317";
+  const gfParams = await (await fetch(`${lcdEndpoint}/gf/v1/params`)).json();
+  const ngfVersion = Number(gfParams.ngf_version);
   // Use cosmjs-types ThresholdDecisionPolicy directly (transitive dep via
   // @cosmjs/stargate). The chain decodes `decision_policy.value` against its
   // interface registry; using the canonical cosmos-sdk proto descriptor
@@ -132,7 +135,8 @@ async function main() {
         typeUrl: "/cosmos.group.v1.ThresholdDecisionPolicy",
         value: decisionPolicyBytes,
       }),
-      did,
+      vid,
+      ngfVersion,
       language: "en",
       docUrl: "http://ts-proto-test-corporation.com/cgf-v1",
       docDigestSri: "sha384-MzNNbQTWCSUSi0bbz7dbua+RcENv7C6FvlmYJ1Y+I727HsPOHdzwELMYO9Mz68M26",
@@ -140,7 +144,7 @@ async function main() {
   };
 
   console.log(`  Signer: ${signerAccount.address}`);
-  console.log(`  DID:    ${did}`);
+  console.log(`  VID:    ${vid}  NGF version: ${ngfVersion}`);
   console.log();
 
   // Step 4: Broadcast

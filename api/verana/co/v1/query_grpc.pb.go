@@ -19,9 +19,8 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	Query_Params_FullMethodName           = "/verana.co.v1.Query/Params"
-	Query_GetCorporation_FullMethodName   = "/verana.co.v1.Query/GetCorporation"
-	Query_ListCorporations_FullMethodName = "/verana.co.v1.Query/ListCorporations"
+	Query_Params_FullMethodName         = "/verana.co.v1.Query/Params"
+	Query_GetCorporation_FullMethodName = "/verana.co.v1.Query/GetCorporation"
 )
 
 // QueryClient is the client API for Query service.
@@ -34,9 +33,6 @@ type QueryClient interface {
 	Params(ctx context.Context, in *QueryParamsRequest, opts ...grpc.CallOption) (*QueryParamsResponse, error)
 	// [MOD-CO-QRY-1] Get Corporation by id, with nested GF version + document data.
 	GetCorporation(ctx context.Context, in *QueryGetCorporationRequest, opts ...grpc.CallOption) (*QueryGetCorporationResponse, error)
-	// [MOD-CO-QRY-2] List Corporations, optionally filtered by modified_after,
-	// with nested GF data per corporation. Ordered by `modified` descending.
-	ListCorporations(ctx context.Context, in *QueryListCorporationsRequest, opts ...grpc.CallOption) (*QueryListCorporationsResponse, error)
 }
 
 type queryClient struct {
@@ -67,16 +63,6 @@ func (c *queryClient) GetCorporation(ctx context.Context, in *QueryGetCorporatio
 	return out, nil
 }
 
-func (c *queryClient) ListCorporations(ctx context.Context, in *QueryListCorporationsRequest, opts ...grpc.CallOption) (*QueryListCorporationsResponse, error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(QueryListCorporationsResponse)
-	err := c.cc.Invoke(ctx, Query_ListCorporations_FullMethodName, in, out, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
 // QueryServer is the server API for Query service.
 // All implementations must embed UnimplementedQueryServer
 // for forward compatibility.
@@ -87,9 +73,6 @@ type QueryServer interface {
 	Params(context.Context, *QueryParamsRequest) (*QueryParamsResponse, error)
 	// [MOD-CO-QRY-1] Get Corporation by id, with nested GF version + document data.
 	GetCorporation(context.Context, *QueryGetCorporationRequest) (*QueryGetCorporationResponse, error)
-	// [MOD-CO-QRY-2] List Corporations, optionally filtered by modified_after,
-	// with nested GF data per corporation. Ordered by `modified` descending.
-	ListCorporations(context.Context, *QueryListCorporationsRequest) (*QueryListCorporationsResponse, error)
 	mustEmbedUnimplementedQueryServer()
 }
 
@@ -105,9 +88,6 @@ func (UnimplementedQueryServer) Params(context.Context, *QueryParamsRequest) (*Q
 }
 func (UnimplementedQueryServer) GetCorporation(context.Context, *QueryGetCorporationRequest) (*QueryGetCorporationResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method GetCorporation not implemented")
-}
-func (UnimplementedQueryServer) ListCorporations(context.Context, *QueryListCorporationsRequest) (*QueryListCorporationsResponse, error) {
-	return nil, status.Errorf(codes.Unimplemented, "method ListCorporations not implemented")
 }
 func (UnimplementedQueryServer) mustEmbedUnimplementedQueryServer() {}
 func (UnimplementedQueryServer) testEmbeddedByValue()               {}
@@ -166,24 +146,6 @@ func _Query_GetCorporation_Handler(srv interface{}, ctx context.Context, dec fun
 	return interceptor(ctx, in, info, handler)
 }
 
-func _Query_ListCorporations_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(QueryListCorporationsRequest)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(QueryServer).ListCorporations(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: Query_ListCorporations_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(QueryServer).ListCorporations(ctx, req.(*QueryListCorporationsRequest))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
 // Query_ServiceDesc is the grpc.ServiceDesc for Query service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -198,10 +160,6 @@ var Query_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetCorporation",
 			Handler:    _Query_GetCorporation_Handler,
-		},
-		{
-			MethodName: "ListCorporations",
-			Handler:    _Query_ListCorporations_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

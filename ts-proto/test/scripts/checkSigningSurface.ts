@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { createVeranaAminoTypes, createVeranaRegistry, veranaTypeUrls } from "../../src/signing";
+import { MsgCreateCorporation, MsgSetSponsor, MsgUpdateCorporation } from "../../src/codec/verana/co/v1/tx";
 import { MsgGrantDelegateAuthorization } from "../../src/codec/verana/de/v1/tx";
 import {
   MsgAcceptCorporationGovernanceFramework,
@@ -24,6 +25,8 @@ const amino = createVeranaAminoTypes() as any;
 
 const requiredMappings = [
   "MsgCreateCorporation",
+  "MsgUpdateCorporation",
+  "MsgSetSponsor",
   "MsgCreateEcosystem",
   "MsgAddGovernanceFrameworkDocument",
   "MsgAcceptGovernanceFrameworkVersion",
@@ -136,6 +139,31 @@ for (const [typeUrl, aminoType, msg, want] of gfCases) {
   assert.equal(converter.aminoType, aminoType);
   assert.deepEqual(converter.toAmino(msg), want, typeUrl);
 }
+
+const coCreateConverter = amino.register[veranaTypeUrls.MsgCreateCorporation];
+const coCreateAmino = coCreateConverter.toAmino(MsgCreateCorporation.fromPartial({
+  signer: "verana1signer000000000000000000000000000000000",
+  vid: "did:example:corp",
+  vsAccount: "verana1vsaccount00000000000000000000000000000",
+  ngfVersion: 2,
+  language: "en",
+}));
+assert.equal(coCreateAmino.vid, "did:example:corp");
+assert.equal(coCreateAmino.ngf_version, 2);
+assert.equal(coCreateConverter.fromAmino(coCreateAmino).vsAccount, "verana1vsaccount00000000000000000000000000000");
+
+const coUpdateConverter = amino.register[veranaTypeUrls.MsgUpdateCorporation];
+const coUpdateAmino = coUpdateConverter.toAmino(MsgUpdateCorporation.fromPartial({
+  corporation: "verana1corp0000000000000000000000000000000000",
+  signer: "verana1delegate0000000000000000000000000000000",
+  vsId: 7,
+}));
+assert.equal(coUpdateAmino.vs_id, "7");
+assert.equal(Number(coUpdateConverter.fromAmino(coUpdateAmino).vsId), 7);
+
+const coSponsorConverter = amino.register[veranaTypeUrls.MsgSetSponsor];
+assert.equal(coSponsorConverter.toAmino(MsgSetSponsor.fromPartial({ signer: "verana1corp0000000000000000000000000000000000" })).sponsor_corporation_id, undefined);
+assert.equal(coSponsorConverter.toAmino(MsgSetSponsor.fromPartial({ signer: "verana1corp0000000000000000000000000000000000", sponsorCorporationId: 3 })).sponsor_corporation_id, "3");
 
 const diConverter = amino.register[veranaTypeUrls.MsgStoreDigest];
 const diMsg = MsgStoreDigest.fromPartial({

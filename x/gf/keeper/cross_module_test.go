@@ -20,13 +20,17 @@ func TestCreateInitialGFVersionForCorporation_SetsActiveSince(t *testing.T) {
 	blockTime := time.Date(2026, 6, 1, 12, 0, 0, 0, time.UTC)
 	ctx = ctx.WithBlockTime(blockTime)
 
-	err := k.CreateInitialGFVersionForCorporation(ctx, 42, "en", "https://x.example/c.pdf", "sha256-aGVsbG8=")
+	gfvID, gfdID, err := k.CreateInitialGFVersionForCorporation(ctx, 42, "en", "https://x.example/c.pdf", "sha256-aGVsbG8=")
 	require.NoError(t, err)
+	gfd, err := k.GFDocument.Get(ctx, gfdID)
+	require.NoError(t, err)
+	require.Equal(t, gfvID, gfd.GfvId)
 
 	// Direct lookup: the only GFV must be born active.
 	count := 0
 	require.NoError(t, k.GFVersion.Walk(ctx, nil, func(_ uint64, gfv types.GovernanceFrameworkVersion) (bool, error) {
 		count++
+		require.Equal(t, gfvID, gfv.Id)
 		require.Equal(t, uint64(42), gfv.CorporationId)
 		require.Zero(t, gfv.EcosystemId)
 		require.Equal(t, uint32(1), gfv.Version)
@@ -51,8 +55,9 @@ func TestCreateInitialGFVersionForCorporation_SetsActiveSince(t *testing.T) {
 // any second call is a bug in the caller.
 func TestCreateInitialGFVersionForCorporation_RejectsDoubleSeed(t *testing.T) {
 	k, ctx := keepertest.GfKeeperWithDelegation(t, mockDelegation{}, &mockEcosystem{}, &mockCorporation{})
-	require.NoError(t, k.CreateInitialGFVersionForCorporation(ctx, 1, "en", "https://x", "sha256-aGVsbG8="))
-	err := k.CreateInitialGFVersionForCorporation(ctx, 1, "en", "https://x", "sha256-aGVsbG8=")
+	_, _, err := k.CreateInitialGFVersionForCorporation(ctx, 1, "en", "https://x", "sha256-aGVsbG8=")
+	require.NoError(t, err)
+	_, _, err = k.CreateInitialGFVersionForCorporation(ctx, 1, "en", "https://x", "sha256-aGVsbG8=")
 	require.ErrorIs(t, err, types.ErrInvalidVersion)
 }
 
@@ -61,7 +66,7 @@ func TestCreateInitialGFVersionForCorporation_RejectsDoubleSeed(t *testing.T) {
 // but spec mandates Corporation.id >= 1 so zero indicates a caller bug).
 func TestCreateInitialGFVersionForCorporation_RejectsZeroCorpID(t *testing.T) {
 	k, ctx := keepertest.GfKeeperWithDelegation(t, mockDelegation{}, &mockEcosystem{}, &mockCorporation{})
-	err := k.CreateInitialGFVersionForCorporation(ctx, 0, "en", "https://x", "sha256-aGVsbG8=")
+	_, _, err := k.CreateInitialGFVersionForCorporation(ctx, 0, "en", "https://x", "sha256-aGVsbG8=")
 	require.ErrorIs(t, err, types.ErrInvalidSubject)
 }
 

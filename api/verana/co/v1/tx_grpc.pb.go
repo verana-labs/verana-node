@@ -22,6 +22,7 @@ const (
 	Msg_UpdateParams_FullMethodName      = "/verana.co.v1.Msg/UpdateParams"
 	Msg_CreateCorporation_FullMethodName = "/verana.co.v1.Msg/CreateCorporation"
 	Msg_UpdateCorporation_FullMethodName = "/verana.co.v1.Msg/UpdateCorporation"
+	Msg_SetSponsor_FullMethodName        = "/verana.co.v1.Msg/SetSponsor"
 )
 
 // MsgClient is the client API for Msg service.
@@ -33,13 +34,15 @@ type MsgClient interface {
 	// UpdateParams defines a (governance) operation for updating the module
 	// parameters. The authority defaults to the x/gov module account.
 	UpdateParams(ctx context.Context, in *MsgUpdateParams, opts ...grpc.CallOption) (*MsgUpdateParamsResponse, error)
-	// [MOD-CO-MSG-1] Create New Corporation — atomically create an x/group
-	// group + group policy and register the resulting policy_address as a new
-	// Corporation VPR entry.
+	// [MOD-CO-MSG-1] Create Corporation: atomically create an x/group group and
+	// group policy, register the resulting policy_address as a new Corporation
+	// and register its identifier as a VerifiableService entry.
 	CreateCorporation(ctx context.Context, in *MsgCreateCorporation, opts ...grpc.CallOption) (*MsgCreateCorporationResponse, error)
-	// [MOD-CO-MSG-2] Update Corporation — rotate the DID of an existing
-	// Corporation.
+	// [MOD-CO-MSG-2] Update Corporation: point the Corporation at another of its
+	// VerifiableService entries.
 	UpdateCorporation(ctx context.Context, in *MsgUpdateCorporation, opts ...grpc.CallOption) (*MsgUpdateCorporationResponse, error)
+	// [MOD-CO-MSG-4] Set Sponsor: elect a sponsor or clear the election.
+	SetSponsor(ctx context.Context, in *MsgSetSponsor, opts ...grpc.CallOption) (*MsgSetSponsorResponse, error)
 }
 
 type msgClient struct {
@@ -80,6 +83,16 @@ func (c *msgClient) UpdateCorporation(ctx context.Context, in *MsgUpdateCorporat
 	return out, nil
 }
 
+func (c *msgClient) SetSponsor(ctx context.Context, in *MsgSetSponsor, opts ...grpc.CallOption) (*MsgSetSponsorResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(MsgSetSponsorResponse)
+	err := c.cc.Invoke(ctx, Msg_SetSponsor_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // MsgServer is the server API for Msg service.
 // All implementations must embed UnimplementedMsgServer
 // for forward compatibility.
@@ -89,13 +102,15 @@ type MsgServer interface {
 	// UpdateParams defines a (governance) operation for updating the module
 	// parameters. The authority defaults to the x/gov module account.
 	UpdateParams(context.Context, *MsgUpdateParams) (*MsgUpdateParamsResponse, error)
-	// [MOD-CO-MSG-1] Create New Corporation — atomically create an x/group
-	// group + group policy and register the resulting policy_address as a new
-	// Corporation VPR entry.
+	// [MOD-CO-MSG-1] Create Corporation: atomically create an x/group group and
+	// group policy, register the resulting policy_address as a new Corporation
+	// and register its identifier as a VerifiableService entry.
 	CreateCorporation(context.Context, *MsgCreateCorporation) (*MsgCreateCorporationResponse, error)
-	// [MOD-CO-MSG-2] Update Corporation — rotate the DID of an existing
-	// Corporation.
+	// [MOD-CO-MSG-2] Update Corporation: point the Corporation at another of its
+	// VerifiableService entries.
 	UpdateCorporation(context.Context, *MsgUpdateCorporation) (*MsgUpdateCorporationResponse, error)
+	// [MOD-CO-MSG-4] Set Sponsor: elect a sponsor or clear the election.
+	SetSponsor(context.Context, *MsgSetSponsor) (*MsgSetSponsorResponse, error)
 	mustEmbedUnimplementedMsgServer()
 }
 
@@ -114,6 +129,9 @@ func (UnimplementedMsgServer) CreateCorporation(context.Context, *MsgCreateCorpo
 }
 func (UnimplementedMsgServer) UpdateCorporation(context.Context, *MsgUpdateCorporation) (*MsgUpdateCorporationResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method UpdateCorporation not implemented")
+}
+func (UnimplementedMsgServer) SetSponsor(context.Context, *MsgSetSponsor) (*MsgSetSponsorResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method SetSponsor not implemented")
 }
 func (UnimplementedMsgServer) mustEmbedUnimplementedMsgServer() {}
 func (UnimplementedMsgServer) testEmbeddedByValue()             {}
@@ -190,6 +208,24 @@ func _Msg_UpdateCorporation_Handler(srv interface{}, ctx context.Context, dec fu
 	return interceptor(ctx, in, info, handler)
 }
 
+func _Msg_SetSponsor_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(MsgSetSponsor)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MsgServer).SetSponsor(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Msg_SetSponsor_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MsgServer).SetSponsor(ctx, req.(*MsgSetSponsor))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // Msg_ServiceDesc is the grpc.ServiceDesc for Msg service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -208,6 +244,10 @@ var Msg_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "UpdateCorporation",
 			Handler:    _Msg_UpdateCorporation_Handler,
+		},
+		{
+			MethodName: "SetSponsor",
+			Handler:    _Msg_SetSponsor_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},
