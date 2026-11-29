@@ -811,7 +811,7 @@ func TestAgentRewardsWithZeroFees(t *testing.T) {
 
 // TestAgentRewardsWithDiscount tests fee distribution with discounts applied
 func TestAgentRewardsWithDiscount(t *testing.T) {
-	k, ms, csKeeper, trkKeeper, bankKeeper, _, ctx := setupTrackingMsgServer(t,
+	k, ms, csKeeper, trkKeeper, bankKeeper, tdKeeper, ctx := setupTrackingMsgServer(t,
 		"0.1",  // user_agent_reward_rate
 		"0.05", // wallet_user_agent_reward_rate
 		"0.2",  // trust_deposit_rate
@@ -877,10 +877,11 @@ func TestAgentRewardsWithDiscount(t *testing.T) {
 	issuerParticipantID, err := k.CreateParticipant(sdkCtx, issuerParticipant)
 	require.NoError(t, err)
 
+	agentCorpID := trkKeeper.RegisterCorp(agent)
 	agentParticipant := types.Participant{
 		SchemaId:               1,
 		Role:                   types.ParticipantRole_ISSUER,
-		CorporationId:          trkKeeper.RegisterCorp(agent),
+		CorporationId:          agentCorpID,
 		Created:                &now,
 		Adjusted:               &now,
 		Modified:               &now,
@@ -943,6 +944,13 @@ func TestAgentRewardsWithDiscount(t *testing.T) {
 
 		require.Equal(t, []int64{10, 10, 1}, bankKeeper.PoolSpends(creator),
 			"beneficiary, payer and agent trust deposits are spent to the pool by the payer")
+	})
+
+	t.Run("a barred agent corporation refuses the session", func(t *testing.T) {
+		tdKeeper.BarredCorps = map[uint64]bool{agentCorpID: true}
+		msg.Id = uuid.New().String()
+		_, err := ms.CreateOrUpdateParticipantSession(ctx, msg)
+		require.ErrorContains(t, err, fmt.Sprintf("corporation %d is barred", agentCorpID))
 	})
 }
 
