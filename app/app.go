@@ -300,6 +300,10 @@ func New(
 	app.DeKeeper.SetVerifiableServiceKeeper(app.VsKeeper)
 	// Wire MOD-TD into MOD-DE (max_gas_per_msg_type, the sponsorship fee allowance filter).
 	app.DeKeeper.SetNetworkFeeKeeper(app.TrustdepositKeeper)
+	// MOD-XR reads main_fiat_currency from MOD-TD.
+	app.XrKeeper.SetTrustDepositKeeper(app.TrustdepositKeeper)
+	// Wire MOD-TD into the distribution module (main_fiat_currency); x/td calls its epoch payout.
+	app.DsKeeper.SetTrustDepositKeeper(app.TrustdepositKeeper)
 
 	// add to default baseapp options
 	// enable optimistic execution
