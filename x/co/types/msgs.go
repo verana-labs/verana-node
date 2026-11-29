@@ -8,6 +8,7 @@ import (
 	sdkerrors "github.com/cosmos/cosmos-sdk/types/errors"
 	"github.com/verana-labs/cosmos-group"
 	"github.com/verana-labs/verana-node/util/validation"
+	detypes "github.com/verana-labs/verana-node/x/de/types"
 	vstypes "github.com/verana-labs/verana-node/x/vs/types"
 )
 
@@ -82,6 +83,9 @@ func (m *MsgCreateCorporation) ValidateBasic() error {
 	if m.NgfVersion == 0 {
 		return errors.Wrap(ErrNgfVersionNotInForce, "ngf_version is required")
 	}
+	if err := vstypes.ValidateVsAccountGroup(m.VsAccountConfig()); err != nil {
+		return err
+	}
 	if m.Language == "" {
 		return errors.Wrap(ErrInvalidLanguage, "language is required")
 	}
@@ -101,6 +105,14 @@ func (m *MsgCreateCorporation) ValidateBasic() error {
 		return errors.Wrap(ErrInvalidDigestSRI, m.DocDigestSri)
 	}
 	return nil
+}
+
+// VsAccountConfig returns the VS account configuration group of m.
+func (m *MsgCreateCorporation) VsAccountConfig() detypes.VSAccountConfig {
+	return detypes.VSAccountConfig{
+		VsAccount: m.VsAccount, MsgTypes: m.VsAccountMsgTypes, SpendLimit: m.VsAccountSpendLimit,
+		Period: m.VsAccountPeriod, FeeSpendLimit: m.VsAccountFeeSpendLimit,
+	}
 }
 
 // ValidateBasic on MsgUpdateCorporation — MOD-CO-MSG-2.

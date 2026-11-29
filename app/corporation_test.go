@@ -97,3 +97,41 @@ func TestCorporationLifecycle_App(t *testing.T) {
 	require.Equal(t, reg.Id, co.VsId)
 	require.Equal(t, uint64(4), co.SponsorCorporationId)
 }
+
+// Create Corporation with a VS account configuration sets it on the new entry
+// through MOD-DE-MSG-5: the budget and the fee allowance from the new policy.
+func TestCreateCorporation_VsAccountConfig_App(t *testing.T) {
+	e := newFeeGranterEnv(t)
+	a := e.app
+	ctx := e.nextBlockCtx()
+	require.NoError(t, a.XrKeeper.ExchangeRates.Set(ctx, 77, xrtypes.ExchangeRateRecord{
+		BaseAssetType: cstypes.PricingAssetType_FIAT, BaseAsset: "USD",
+		QuoteAssetType: cstypes.PricingAssetType_COIN, QuoteAsset: "uvna",
+		Rate: 3, ValidityDuration: 3600, Updated: e.now.Unix(), Expires: e.now.Add(time.Hour).Unix(), State: true,
+	}))
+	require.NoError(t, a.CoKeeper.Counter.Set(ctx, "co", 4))
+	ngf, err := a.GfKeeper.NetworkGFVersionInForce(ctx)
+	require.NoError(t, err)
+	policy, err := cdctypes.NewAnyWithValue(&group.ThresholdDecisionPolicy{Threshold: "1", Windows: &group.DecisionPolicyWindows{VotingPeriod: time.Hour}})
+	require.NoError(t, err)
+	account := sdk.AccAddress([]byte("vs_account_new______"))
+	resp, err := cokeeper.NewMsgServerImpl(a.CoKeeper).CreateCorporation(ctx, &cotypes.MsgCreateCorporation{
+		Signer: e.other.String(), Members: []cotypes.Member{{Address: e.opAddr().String(), Weight: "1"}}, DecisionPolicy: policy,
+		Vid: "did:web:configured.example", Language: "en", DocUrl: "https://example.com/cgf.pdf", DocDigestSri: "sha256-aGVsbG8=", NgfVersion: ngf,
+		VsAccount: account.String(), VsAccountMsgTypes: []detypes.MsgType{detypes.MsgType_MSG_TYPE_TRIGGER_RESOLVER},
+		VsAccountSpendLimit: sdk.NewCoins(sdk.NewInt64Coin("uvna", 70)), VsAccountFeeSpendLimit: sdk.NewCoins(sdk.NewInt64Coin("uvna", 40)),
+	})
+	require.NoError(t, err)
+
+	vs, err := a.VsKeeper.GetVerifiableService(ctx, resp.VsId)
+	require.NoError(t, err)
+	require.Equal(t, account.String(), vs.VsAccount)
+	require.Equal(t, []detypes.MsgType{detypes.MsgType_MSG_TYPE_TRIGGER_RESOLVER}, vs.MsgTypes)
+	budget, found, err := a.VsKeeper.GetVsAccountBudget(ctx, resp.VsId)
+	require.NoError(t, err)
+	require.True(t, found)
+	require.Equal(t, sdk.NewCoins(sdk.NewInt64Coin("uvna", 70)), budget.SpendLimit)
+	allowance, err := a.FeeGrantKeeper.GetAllowance(ctx, sdk.MustAccAddressFromBech32(resp.PolicyAddress), account)
+	require.NoError(t, err)
+	require.NotNil(t, allowance)
+}

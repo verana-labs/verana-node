@@ -15,6 +15,7 @@ import (
 	keepertest "github.com/verana-labs/verana-node/testutil/keeper"
 	"github.com/verana-labs/verana-node/x/co/keeper"
 	"github.com/verana-labs/verana-node/x/co/types"
+	detypes "github.com/verana-labs/verana-node/x/de/types"
 )
 
 func anyDecisionPolicy(t *testing.T) *cdctypes.Any {
@@ -168,6 +169,23 @@ func TestCreateCorporation_VsAccountRegistered(t *testing.T) {
 	_, err := keeper.NewMsgServerImpl(k).CreateCorporation(ctx, msg)
 	require.NoError(t, err)
 	require.Equal(t, uint64(1), vs.Owners[1])
+	require.Empty(t, vs.Configs, "no configuration without vs_account_msg_types")
+}
+
+// The VS account configuration is set on the new entry once the corporation exists.
+func TestCreateCorporation_VsAccountConfig(t *testing.T) {
+	vs := keepertest.NewVerifiableServiceFake()
+	k, ctx := keepertest.CoKeeperWithVS(t, &mockDelegation{}, &mockGroup{policy: tkPolicy}, &mockGF{}, vs)
+	period := time.Hour
+	msg := validCreateMsg(t)
+	msg.VsAccount = tkOp
+	msg.VsAccountMsgTypes = []detypes.MsgType{detypes.MsgType_MSG_TYPE_TRIGGER_RESOLVER}
+	msg.VsAccountSpendLimit = sdk.NewCoins(sdk.NewInt64Coin("uvna", 7))
+	msg.VsAccountPeriod = &period
+	msg.VsAccountFeeSpendLimit = sdk.NewCoins(sdk.NewInt64Coin("uvna", 3))
+	_, err := keeper.NewMsgServerImpl(k).CreateCorporation(ctx, msg)
+	require.NoError(t, err)
+	require.Equal(t, msg.VsAccountConfig(), vs.Configs[1])
 }
 
 // A registration refused by MOD-VS (used vid, foreign VS account, stale rate) aborts the creation.

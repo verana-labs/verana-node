@@ -212,6 +212,19 @@ func (k Keeper) register(ctx context.Context, corporationID uint64, payer sdk.Ac
 	return id, nil
 }
 
+// ConfigureForCorporation sets the VS account configuration of the entry a
+// corporation being created registered [MOD-CO-MSG-1-3], once it exists.
+func (k Keeper) ConfigureForCorporation(ctx context.Context, corporationID, vsID uint64, cfg detypes.VSAccountConfig) error {
+	r, err := k.VerifiableServices.Get(ctx, vsID)
+	if err != nil {
+		return err
+	}
+	if err := k.configure(ctx, corporationID, vsID, &r, r.VsAccount, &cfg); err != nil {
+		return err
+	}
+	return k.VerifiableServices.Set(ctx, vsID, r)
+}
+
 // RegisterForCorporation registers the identifier of a corporation being created
 // [MOD-CO-MSG-1-3]: the deposit is paid by payer, and the caller's event carries
 // the entry. It returns the entry id and the native deposit.

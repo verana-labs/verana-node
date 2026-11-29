@@ -28,6 +28,7 @@ type DelegationKeeper interface {
 type VerifiableServiceKeeper interface {
 	RegisterForCorporation(ctx context.Context, co vstypes.CorporationView, payer sdk.AccAddress, vid, vsAccount string) (uint64, math.Int, error)
 	GetVerifiableServiceCorporationID(ctx context.Context, vsID uint64) (uint64, error)
+	ConfigureForCorporation(ctx context.Context, corporationID, vsID uint64, cfg detypes.VSAccountConfig) error
 }
 
 // GroupKeeper is the minimum surface MOD-CO needs from x/group for MSG-1.

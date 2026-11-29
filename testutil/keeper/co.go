@@ -21,6 +21,7 @@ import (
 
 	"github.com/verana-labs/verana-node/x/co/keeper"
 	"github.com/verana-labs/verana-node/x/co/types"
+	detypes "github.com/verana-labs/verana-node/x/de/types"
 	vstypes "github.com/verana-labs/verana-node/x/vs/types"
 )
 
@@ -75,12 +76,13 @@ type VerifiableServiceFake struct {
 	Owners  map[uint64]uint64
 	Vids    map[uint64]string
 	Payers  map[uint64]sdk.AccAddress
+	Configs map[uint64]detypes.VSAccountConfig
 	Deposit math.Int
 	Err     error
 }
 
 func NewVerifiableServiceFake() *VerifiableServiceFake {
-	return &VerifiableServiceFake{Owners: map[uint64]uint64{}, Vids: map[uint64]string{}, Payers: map[uint64]sdk.AccAddress{}, Deposit: math.ZeroInt()}
+	return &VerifiableServiceFake{Owners: map[uint64]uint64{}, Vids: map[uint64]string{}, Payers: map[uint64]sdk.AccAddress{}, Configs: map[uint64]detypes.VSAccountConfig{}, Deposit: math.ZeroInt()}
 }
 
 func (f *VerifiableServiceFake) RegisterForCorporation(_ context.Context, co vstypes.CorporationView, payer sdk.AccAddress, vid, _ string) (uint64, math.Int, error) {
@@ -98,4 +100,12 @@ func (f *VerifiableServiceFake) GetVerifiableServiceCorporationID(_ context.Cont
 		return 0, errorsmod.Wrapf(vstypes.ErrVerifiableServiceNotFound, "VerifiableService[%d]", vsID)
 	}
 	return owner, nil
+}
+
+func (f *VerifiableServiceFake) ConfigureForCorporation(_ context.Context, corporationID, vsID uint64, cfg detypes.VSAccountConfig) error {
+	if f.Owners[vsID] != corporationID {
+		return errorsmod.Wrapf(vstypes.ErrVerifiableServiceNotFound, "VerifiableService[%d]", vsID)
+	}
+	f.Configs[vsID] = cfg
+	return nil
 }

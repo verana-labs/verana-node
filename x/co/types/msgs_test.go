@@ -3,13 +3,16 @@ package types_test
 import (
 	"strings"
 	"testing"
+	"time"
 
 	cdctypes "github.com/cosmos/cosmos-sdk/codec/types"
+	sdk "github.com/cosmos/cosmos-sdk/types"
 	sdkerrors "github.com/cosmos/cosmos-sdk/types/errors"
 	"github.com/stretchr/testify/require"
 	group "github.com/verana-labs/cosmos-group"
 
 	"github.com/verana-labs/verana-node/x/co/types"
+	detypes "github.com/verana-labs/verana-node/x/de/types"
 	vstypes "github.com/verana-labs/verana-node/x/vs/types"
 )
 
@@ -80,6 +83,19 @@ func TestMsgCreateCorporation_ValidateBasic(t *testing.T) {
 		}, vstypes.ErrInvalidVid},
 		{"malformed vs_account", func(m *types.MsgCreateCorporation) { m.VsAccount = "cosmos1vs" }, sdkerrors.ErrInvalidAddress},
 		{"no ngf_version", func(m *types.MsgCreateCorporation) { m.NgfVersion = 0 }, types.ErrNgfVersionNotInForce},
+		{"vs_account parameter without msg types", func(m *types.MsgCreateCorporation) {
+			m.VsAccount, m.VsAccountFeeSpendLimit = tDelegate, sdk.NewCoins(sdk.NewInt64Coin("uvna", 1))
+		}, vstypes.ErrInvalidRequest},
+		{"msg types without vs_account", func(m *types.MsgCreateCorporation) {
+			m.VsAccountMsgTypes = []detypes.MsgType{detypes.MsgType_MSG_TYPE_TRIGGER_RESOLVER}
+		}, vstypes.ErrInvalidRequest},
+		{"msg type not permitted", func(m *types.MsgCreateCorporation) {
+			m.VsAccount, m.VsAccountMsgTypes = tDelegate, []detypes.MsgType{detypes.MsgType_MSG_TYPE_CREATE_ECOSYSTEM}
+		}, nil},
+		{"period without spend limit", func(m *types.MsgCreateCorporation) {
+			p := time.Hour
+			m.VsAccount, m.VsAccountMsgTypes, m.VsAccountPeriod = tDelegate, []detypes.MsgType{detypes.MsgType_MSG_TYPE_TRIGGER_RESOLVER}, &p
+		}, nil},
 		{"empty lang", func(m *types.MsgCreateCorporation) { m.Language = "" }, types.ErrInvalidLanguage},
 		{"bad lang", func(m *types.MsgCreateCorporation) { m.Language = "x!!" }, types.ErrInvalidLanguage},
 		{"empty url", func(m *types.MsgCreateCorporation) { m.DocUrl = "" }, types.ErrInvalidURL},

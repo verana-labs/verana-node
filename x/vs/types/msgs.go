@@ -34,7 +34,7 @@ func (m *MsgRegisterVerifiableService) ValidateBasic() error {
 	if err := ValidateVid(m.Vid); err != nil {
 		return err
 	}
-	return validateVsAccountGroup(m.VsAccountConfig())
+	return ValidateVsAccountGroup(m.VsAccountConfig())
 }
 
 // VsAccountConfig returns the VS account configuration group of m.
@@ -59,7 +59,7 @@ func (m *MsgUpdateVerifiableService) ValidateBasic() error {
 	if err := validateAddress("vs_account", m.VsAccount, true); err != nil {
 		return err
 	}
-	return validateVsAccountGroup(m.VsAccountConfig())
+	return ValidateVsAccountGroup(m.VsAccountConfig())
 }
 
 // VsAccountConfig returns the VS account configuration group of m.
@@ -70,9 +70,9 @@ func (m *MsgUpdateVerifiableService) VsAccountConfig() detypes.VSAccountConfig {
 	}
 }
 
-// validateVsAccountGroup runs the VS Account Authorization parameter checks of
+// ValidateVsAccountGroup runs the VS Account Authorization parameter checks of
 // [MOD-VS-MSG-1-2-1]: vs_account_msg_types triggers the group and needs vs_account.
-func validateVsAccountGroup(cfg detypes.VSAccountConfig) error {
+func ValidateVsAccountGroup(cfg detypes.VSAccountConfig) error {
 	if len(cfg.MsgTypes) == 0 {
 		if !cfg.SpendLimit.Empty() || !cfg.FeeSpendLimit.Empty() || cfg.Period != nil {
 			return errorsmod.Wrap(ErrInvalidRequest, "vs_account parameters require vs_account_msg_types")

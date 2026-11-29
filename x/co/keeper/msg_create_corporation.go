@@ -95,6 +95,12 @@ func (ms msgServer) CreateCorporation(goCtx context.Context, msg *types.MsgCreat
 	if err != nil {
 		return nil, fmt.Errorf("seed initial GF version: %w", err)
 	}
+	// [MOD-DE-MSG-5] the entry's VS account configuration, once the corporation exists.
+	if len(msg.VsAccountMsgTypes) > 0 {
+		if err := ms.vsKeeper.ConfigureForCorporation(ctx, coID, vsID, msg.VsAccountConfig()); err != nil {
+			return nil, err
+		}
+	}
 
 	events.New(types.ModuleName, types.EventTypeCreateCorporation).
 		Uint(events.AttrCorporationID, coID).
