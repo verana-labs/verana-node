@@ -46,7 +46,7 @@ func TestMsgUpdateParams(t *testing.T) {
 			require.Equal(t, tc.input.Params, after)
 			evs := ctx.EventManager().Events()
 			require.Len(t, evs, 1)
-			require.Equal(t, types.EventTypeUpdateModuleParameters, evs[0].Type)
+			require.Equal(t, "update_accreditation_module_parameters", evs[0].Type)
 			attrs := map[string]string{}
 			for _, a := range evs[0].Attributes {
 				attrs[a.Key] = a.Value

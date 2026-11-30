@@ -33,7 +33,7 @@ type Keeper struct {
 	Params         collections.Item[types.Params]
 	Accreditations collections.Map[uint64, types.AccreditationRecord]
 	NextID         collections.Sequence
-	ExpiryQueue    collections.KeySet[collections.Pair[int64, uint64]]
+	ExpiryQueue    collections.KeySet[collections.Pair[uint64, uint64]]
 }
 
 func NewKeeper(
@@ -78,7 +78,7 @@ func NewKeeper(
 			collections.Uint64Key, codec.CollValue[types.AccreditationRecord](cdc)),
 		NextID: collections.NewSequence(sb, types.NextAccreditationIDKey, "next_accreditation_id"),
 		ExpiryQueue: collections.NewKeySet(sb, types.ExpiryQueueKey, "expiry_queue",
-			collections.PairKeyCodec(collections.Int64Key, collections.Uint64Key)),
+			collections.PairKeyCodec(collections.Uint64Key, collections.Uint64Key)),
 	}
 
 	schema, err := sb.Build()

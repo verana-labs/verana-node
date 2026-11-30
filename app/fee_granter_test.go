@@ -21,7 +21,6 @@ import (
 	"github.com/cosmos/cosmos-sdk/types/tx/signing"
 	authsign "github.com/cosmos/cosmos-sdk/x/auth/signing"
 	authtypes "github.com/cosmos/cosmos-sdk/x/auth/types"
-	"github.com/cosmos/cosmos-sdk/x/authz"
 	banktypes "github.com/cosmos/cosmos-sdk/x/bank/types"
 	"github.com/cosmos/cosmos-sdk/x/feegrant"
 	"github.com/stretchr/testify/require"
@@ -158,9 +157,4 @@ func (e *feeGranterEnv) signedTx(t *testing.T, signer cryptotypes.PrivKey, grant
 
 func (e *feeGranterEnv) uvna(addr sdk.AccAddress) int64 {
 	return e.app.BankKeeper.GetBalance(e.app.NewContext(true), addr, "uvna").Amount.Int64()
-}
-
-func execMsg(e *feeGranterEnv, msgs ...sdk.Msg) sdk.Msg {
-	m := authz.NewMsgExec(e.execAddr(), msgs)
-	return &m
 }

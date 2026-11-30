@@ -2,7 +2,7 @@ package types
 
 const (
 	EventTypeExpireAccreditation            = "expire_accreditation"
-	EventTypeUpdateModuleParameters         = "update_module_parameters"
+	EventTypeUpdateModuleParameters         = "update_accreditation_module_parameters"
 	EventTypeStartOnboarding                = "start_onboarding"
 	EventTypeRenewOnboarding                = "renew_onboarding"
 	EventTypeValidateOnboarding             = "validate_onboarding"

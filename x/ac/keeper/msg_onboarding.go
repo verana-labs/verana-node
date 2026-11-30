@@ -255,11 +255,8 @@ func (ms msgServer) ValidateOnboarding(goCtx context.Context, msg *types.MsgVali
 	}
 	var digest []byte
 	if msg.OnboardingSummaryDigest != "" {
-		if digest, err = types.ParseDigestSRI(msg.OnboardingSummaryDigest); err != nil {
+		if digest, err = types.ParseDigestSRI(msg.OnboardingSummaryDigest, cs.DigestAlgorithm); err != nil {
 			return nil, errorsmod.Wrap(types.ErrInvalidOnboarding, err.Error())
-		}
-		if types.DigestSRI(cs.DigestAlgorithm, digest) != msg.OnboardingSummaryDigest {
-			return nil, errorsmod.Wrapf(types.ErrInvalidOnboarding, "onboarding_summary_digest must use the %s algorithm of schema %d", cs.DigestAlgorithm, cs.Id)
 		}
 	}
 	issuanceDiscount, err := types.RateValue(msg.IssuanceFeeDiscount)
@@ -419,7 +416,7 @@ func (ms msgServer) WithdrawOnboardingRequest(goCtx context.Context, msg *types.
 	funder := a.OnboardingFundingAccount
 	outcome := types.OutcomeDeleted
 	if a.EffectiveFrom == 0 {
-		err = ms.DeleteAccreditation(ctx, msg.Id)
+		_, err = ms.DeleteAccreditation(ctx, msg.Id)
 	} else {
 		a.OnboardingState = types.OnboardingState_VALIDATED
 		a.OnboardingLastStateChange = now.Unix()
@@ -428,7 +425,7 @@ func (ms msgServer) WithdrawOnboardingRequest(goCtx context.Context, msg *types.
 		a.OnboardingFundingAccount = nil
 		if a.EffectiveUntil != 0 && a.EffectiveUntil <= now.Unix() {
 			if err = ms.SetAccreditation(ctx, msg.Id, a); err == nil {
-				err = ms.DeleteAccreditation(ctx, msg.Id)
+				_, err = ms.DeleteAccreditation(ctx, msg.Id)
 			}
 		} else {
 			outcome = types.OutcomeValidated

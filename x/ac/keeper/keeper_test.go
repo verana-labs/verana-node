@@ -35,6 +35,7 @@ var testNow = time.Date(2026, 11, 29, 10, 0, 0, 0, time.UTC)
 
 type fixture struct {
 	ctx          sdk.Context
+	storeKey     *storetypes.KVStoreKey
 	keeper       keeper.Keeper
 	addressCodec address.Codec
 	td           *mockTrustDeposit
@@ -59,6 +60,7 @@ func initFixture(t *testing.T) *fixture {
 		WithBlockTime(testNow)
 
 	f := &fixture{
+		storeKey:     storeKey,
 		addressCodec: addressCodec,
 		td: &mockTrustDeposit{
 			ids: map[tdtypes.Participation][]uint64{}, barredP: map[tdtypes.Participation]bool{}, barredCo: map[uint64]bool{},
@@ -111,8 +113,8 @@ func (f *fixture) add(t *testing.T, r types.AccreditationRecord) uint64 {
 func (f *fixture) queue(t *testing.T) [][2]uint64 {
 	t.Helper()
 	var out [][2]uint64
-	require.NoError(t, f.keeper.ExpiryQueue.Walk(f.ctx, nil, func(k collections.Pair[int64, uint64]) (bool, error) {
-		out = append(out, [2]uint64{uint64(k.K1()), k.K2()})
+	require.NoError(t, f.keeper.ExpiryQueue.Walk(f.ctx, nil, func(k collections.Pair[uint64, uint64]) (bool, error) {
+		out = append(out, [2]uint64{k.K1(), k.K2()})
 		return false, nil
 	}))
 	return out

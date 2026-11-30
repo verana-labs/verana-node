@@ -3,6 +3,7 @@ package types
 import (
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 
 	"cosmossdk.io/core/address"
@@ -57,11 +58,21 @@ func (a *Accreditation) validate(ac address.Codec) error {
 	if a.EffectiveFrom == nil && a.OnboardingState != OnboardingState_PENDING {
 		return errors.New("effective_from is null only while the initial onboarding is pending")
 	}
+	if a.EffectiveFrom == nil && a.EffectiveUntil != nil {
+		return errors.New("effective_until is set only with effective_from")
+	}
 	if a.EffectiveFrom != nil && a.EffectiveUntil != nil && !a.EffectiveUntil.After(*a.EffectiveFrom) {
 		return errors.New("effective_until must be after effective_from")
 	}
-	if a.Role == tdtypes.AccreditationRole_ECOSYSTEM && a.ValidatorAccreditationId != 0 {
-		return errors.New("a root entry has no validator")
+	root := a.Role == tdtypes.AccreditationRole_ECOSYSTEM
+	if root != (a.ValidatorAccreditationId == 0) {
+		return errors.New("a root entry has no validator and every other entry has one")
+	}
+	if root && a.OnboardingState == OnboardingState_PENDING {
+		return errors.New("a root entry is never pending")
+	}
+	if a.OnboardingState == OnboardingState_VALIDATED && (a.OnboardingFees != 0 || a.OnboardingDeposit != 0 || a.OnboardingFundingAccount != "") {
+		return errors.New("a validated entry holds no onboarding fees, deposit or funding account")
 	}
 	for name, t := range map[string]*time.Time{
 		"created": &a.Created, "effective_from": a.EffectiveFrom, "effective_until": a.EffectiveUntil,
@@ -71,6 +82,7 @@ func (a *Accreditation) validate(ac address.Codec) error {
 			return fmt.Errorf("%s must be a whole second after the Unix epoch", name)
 		}
 	}
-	_, err := a.Record(ac)
+	alg, _, _ := strings.Cut(a.OnboardingSummaryDigest, "-")
+	_, err := a.Record(ac, alg)
 	return err
 }
