@@ -286,6 +286,29 @@ func TestRenewOnboarding(t *testing.T) {
 	require.Equal(t, "200uvna", lastEvent(f.ctx, types.EventTypeRenewOnboarding)[types.AttributeKeyOnboardingDeposit])
 }
 
+func TestRenewOnboarding_DelegateConsumesTheEscrow(t *testing.T) {
+	f, ms, rootID := onboardingWorld(t)
+	r := validated(2, obSchema, tdtypes.AccreditationRole_ISSUER, unixAt(time.Hour))
+	r.ValidatorAccreditationId = rootID
+	id := f.add(t, r)
+	f.ob.delegates[delegate.String()+detypes.MsgType_MSG_TYPE_RENEW_ONBOARDING.String()] = true
+	_, err := ms.RenewOnboarding(f.ctx, &types.MsgRenewOnboarding{Corporation: applicantCorp.String(), Signer: delegate.String(), Id: id})
+	require.NoError(t, err)
+	require.Equal(t, []sdk.Coins{sdk.NewCoins(sdk.NewInt64Coin("uvna", 1200))}, f.ob.consumed)
+}
+
+func TestRenewOnboarding_ValidatorBarredInTheEcosystem(t *testing.T) {
+	f, ms, rootID := onboardingWorld(t)
+	r := validated(2, obSchema, tdtypes.AccreditationRole_ISSUER, unixAt(time.Hour))
+	r.ValidatorAccreditationId = rootID
+	id := f.add(t, r)
+	f.ob.controllers[obEcosystem] = 30
+	f.td.ecosystemBars[[2]uint64{obEcosystem, 10}] = true
+	_, err := ms.RenewOnboarding(f.ctx, &types.MsgRenewOnboarding{Corporation: applicantCorp.String(), Signer: applicantCorp.String(), Id: id})
+	require.ErrorIs(t, err, tdtypes.ErrEcosystemBarred)
+	require.True(t, f.ob.balance(escrowAddr).IsZero())
+}
+
 func TestRenewOnboarding_Refused(t *testing.T) {
 	tests := []struct {
 		name  string
@@ -389,6 +412,46 @@ func TestValidateOnboarding_Settlement(t *testing.T) {
 	}
 }
 
+// Under native pricing the validator's deposit-bound portion of 999uvna at rate
+// 0.2 rounds down to 199.
+func TestValidateOnboarding_NativeRounding(t *testing.T) {
+	f, ms, rootID := onboardingWorld(t)
+	root, err := f.keeper.GetAccreditation(f.ctx, rootID)
+	require.NoError(t, err)
+	root.ValidationFees = 999
+	require.NoError(t, f.keeper.SetAccreditation(f.ctx, rootID, root))
+	resp, err := ms.StartOnboarding(f.ctx, startMsg(rootID))
+	require.NoError(t, err)
+	before := f.ob.balance(validatorCorp)
+	_, err = ms.ValidateOnboarding(f.ctx, validateMsg(resp.Id))
+	require.NoError(t, err)
+	require.Equal(t, before.Add(sdk.NewInt64Coin("uvna", 800)), f.ob.balance(validatorCorp))
+	require.Equal(t, math.NewInt(199), f.td.mints[0].amount)
+	require.Equal(t, math.NewInt(199), f.td.mints[1].amount)
+}
+
+func TestValidateOnboarding_GrantorCapsTheIssuerDiscount(t *testing.T) {
+	f, ms, rootID := onboardingWorld(t)
+	cs := f.cs.schemas[obSchema]
+	cs.IssuerOnboardingMode = cstypes.IssuerOnboardingMode_ISSUER_ONBOARDING_MODE_GRANTOR_ONBOARDING_PROCESS
+	f.cs.schemas[obSchema] = cs
+	grantor := validated(1, obSchema, tdtypes.AccreditationRole_ISSUER_GRANTOR, 0)
+	grantor.ValidatorAccreditationId = rootID
+	limit, err := types.RateValue(math.LegacyMustNewDecFromStr("0.3"))
+	require.NoError(t, err)
+	grantor.IssuanceFeeDiscount = limit
+	resp, err := ms.StartOnboarding(f.ctx, startMsg(f.add(t, grantor)))
+	require.NoError(t, err)
+
+	msg := validateMsg(resp.Id)
+	msg.IssuanceFeeDiscount = math.LegacyMustNewDecFromStr("0.4")
+	_, err = ms.ValidateOnboarding(f.ctx, msg)
+	require.ErrorIs(t, err, types.ErrInvalidOnboarding)
+	msg.IssuanceFeeDiscount = math.LegacyMustNewDecFromStr("0.3")
+	_, err = ms.ValidateOnboarding(f.ctx, msg)
+	require.NoError(t, err)
+}
+
 func TestValidateOnboarding_Renewal(t *testing.T) {
 	f, ms, rootID := onboardingWorld(t)
 	r := validated(2, obSchema, tdtypes.AccreditationRole_ISSUER, unixAt(time.Hour))
@@ -401,6 +464,10 @@ func TestValidateOnboarding_Renewal(t *testing.T) {
 	_, err = ms.ValidateOnboarding(f.ctx, msg)
 	require.ErrorIs(t, err, types.ErrInvalidOnboarding)
 	msg.IssuanceFees = 7
+	msg.IssuanceFeeDiscount = math.LegacyMustNewDecFromStr("0.5")
+	_, err = ms.ValidateOnboarding(f.ctx, msg)
+	require.ErrorIs(t, err, types.ErrInvalidOnboarding)
+	msg.IssuanceFeeDiscount = math.LegacyZeroDec()
 	early := testNow.Add(30 * time.Minute)
 	msg.EffectiveUntil = &early
 	_, err = ms.ValidateOnboarding(f.ctx, msg)
@@ -448,6 +515,11 @@ func TestValidateOnboarding_Refused(t *testing.T) {
 		{"sibling effective under the validator", func(f *fixture, _ *types.MsgValidateOnboarding) {
 			r := validated(2, obSchema, tdtypes.AccreditationRole_ISSUER, unixAt(time.Hour))
 			r.ValidatorAccreditationId = 1
+			f.add(t, r)
+		}, types.ErrOnboardingOverlap},
+		{"sibling starting within the written window", func(f *fixture, _ *types.MsgValidateOnboarding) {
+			r := validated(2, obSchema, tdtypes.AccreditationRole_ISSUER, unixAt(48*time.Hour))
+			r.ValidatorAccreditationId, r.EffectiveFrom = 1, unixAt(24*time.Hour)
 			f.add(t, r)
 		}, types.ErrOnboardingOverlap},
 	}
@@ -513,6 +585,21 @@ func TestWithdrawOnboardingRequest(t *testing.T) {
 	require.Equal(t, types.OutcomeDeleted, ev[types.AttributeKeyOutcome])
 	require.Equal(t, "1000uvna", ev[types.AttributeKeyOnboardingFees])
 	require.Equal(t, "200uvna", ev[types.AttributeKeyOnboardingDeposit])
+}
+
+func TestWithdrawOnboardingRequest_OtherCoin(t *testing.T) {
+	f, ms, rootID := onboardingWorld(t)
+	cs := f.cs.schemas[obSchema]
+	cs.PricingAssetType, cs.PricingAsset = cstypes.PricingAssetType_COIN, "uatom"
+	f.cs.schemas[obSchema] = cs
+	resp, err := ms.StartOnboarding(f.ctx, startMsg(rootID))
+	require.NoError(t, err)
+	funds := f.ob.balance(applicantCorp)
+	_, err = ms.WithdrawOnboardingRequest(f.ctx, &types.MsgWithdrawOnboardingRequest{Corporation: applicantCorp.String(), Signer: applicantCorp.String(), Id: resp.Id})
+	require.NoError(t, err)
+	require.Equal(t, funds.Add(sdk.NewInt64Coin("uatom", 800), sdk.NewInt64Coin("uvna", 1200)), f.ob.balance(applicantCorp))
+	require.True(t, f.ob.balance(escrowAddr).IsZero())
+	require.Equal(t, "800uatom", lastEvent(f.ctx, types.EventTypeWithdrawOnboardingRequest)[types.AttributeKeyOnboardingFees])
 }
 
 func TestWithdrawOnboardingRequest_Renewal(t *testing.T) {
