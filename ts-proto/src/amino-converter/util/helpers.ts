@@ -93,3 +93,19 @@ export const aminoToDuration = (
     nanos: total.mod(NANOS_PER_SECOND).toNumber(),
   };
 };
+
+// bytes fields are base64 in amino JSON; empty is omitted.
+export const bytesToAmino = (b?: Uint8Array | null) => {
+  if (b == null || b.length === 0) return undefined;
+  if ((globalThis as any).Buffer) return globalThis.Buffer.from(b).toString("base64");
+  let bin = "";
+  b.forEach((c) => (bin += String.fromCharCode(c)));
+  return globalThis.btoa(bin);
+};
+
+export const aminoToBytes = (s?: string | null): Uint8Array => {
+  if (!s) return new Uint8Array();
+  if ((globalThis as any).Buffer) return Uint8Array.from(globalThis.Buffer.from(s, "base64"));
+  const bin = globalThis.atob(s);
+  return Uint8Array.from(bin, (c) => c.charCodeAt(0));
+};

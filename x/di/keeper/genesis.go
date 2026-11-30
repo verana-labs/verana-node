@@ -2,35 +2,35 @@ package keeper
 
 import (
 	"context"
-	"fmt"
+
+	"cosmossdk.io/collections"
 
 	"github.com/verana-labs/verana-node/x/di/types"
 )
 
-// InitGenesis initializes the module's state from a provided genesis state.
+// InitGenesis stores the entries and rebuilds the expiry queue.
 func (k Keeper) InitGenesis(ctx context.Context, genState types.GenesisState) error {
-	for _, digest := range genState.Digests {
-		if err := k.Digests.Set(ctx, digest.Digest, digest); err != nil {
-			return fmt.Errorf("failed to set digest %s: %w", digest.Digest, err)
+	for i := range genState.Digests {
+		d := &genState.Digests[i]
+		r := d.Record()
+		if err := k.Digests.Set(ctx, d.Digest, r); err != nil {
+			return err
+		}
+		if r.Expires != 0 {
+			if err := k.ExpiryQueue.Set(ctx, collections.Join(r.Expires, d.Digest)); err != nil {
+				return err
+			}
 		}
 	}
-
 	return nil
 }
 
 // ExportGenesis returns the module's exported genesis.
 func (k Keeper) ExportGenesis(ctx context.Context) (*types.GenesisState, error) {
-	genesis := types.DefaultGenesis()
-
-	var digests []types.Digest
-	err := k.Digests.Walk(ctx, nil, func(key string, digest types.Digest) (bool, error) {
-		digests = append(digests, digest)
+	gs := types.DefaultGenesis()
+	err := k.Digests.Walk(ctx, nil, func(digest []byte, r types.DigestRecord) (bool, error) {
+		gs.Digests = append(gs.Digests, r.Digest(digest))
 		return false, nil
 	})
-	if err != nil {
-		return nil, fmt.Errorf("failed to export digests: %w", err)
-	}
-	genesis.Digests = digests
-
-	return genesis, nil
+	return gs, err
 }

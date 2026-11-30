@@ -10,5 +10,9 @@ const (
 	StoreKey = ModuleName
 )
 
-// DigestsKey is the prefix for the Digests collection.
-var DigestsKey = collections.NewPrefix("d_di")
+var (
+	// DigestKey prefixes the Digest entries, keyed by their raw bytes.
+	DigestKey = collections.NewPrefix(1)
+	// ExpiryQueueKey prefixes the expiry queue: expires (Unix seconds) ‖ digest.
+	ExpiryQueueKey = collections.NewPrefix(2)
+)

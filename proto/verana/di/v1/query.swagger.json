@@ -18,7 +18,7 @@
   "paths": {
     "/di/v1/get": {
       "get": {
-        "summary": "[MOD-DI-QRY-1] GetDigest returns a stored digest. The digest is a\nquery-string parameter (not a path segment) so base64 (/, +, =) is safe.",
+        "summary": "[MOD-DI-QRY-1] GetDigest returns a digest entry. The digest is a base64\nquery-string parameter.",
         "operationId": "Query_GetDigest",
         "responses": {
           "200": {
@@ -37,10 +37,11 @@
         "parameters": [
           {
             "name": "digest",
-            "description": "digest is the digest string to look up.",
+            "description": "digest is the raw digest to look up.",
             "in": "query",
             "required": false,
-            "type": "string"
+            "type": "string",
+            "format": "byte"
           }
         ],
         "tags": [
@@ -78,27 +79,47 @@
         }
       }
     },
-    "verana.di.v1.DigestInfo": {
+    "verana.di.v1.Digest": {
       "type": "object",
       "properties": {
         "digest": {
           "type": "string",
-          "description": "digest is the digest string."
+          "format": "byte",
+          "description": "digest is the raw digest, 48 (sha384) or 64 (sha512) bytes."
+        },
+        "vs_id": {
+          "type": "string",
+          "format": "uint64",
+          "description": "vs_id is the verifiable service entry under which the digest was anchored."
+        },
+        "schema_id": {
+          "type": "string",
+          "format": "uint64",
+          "description": "schema_id is the credential schema of an issuance; 0 for a direct notarization."
         },
         "created": {
           "type": "string",
           "format": "date-time",
-          "description": "created is the timestamp when the digest was stored."
+          "description": "created is the block time the digest was first stored."
+        },
+        "revoked": {
+          "type": "string",
+          "format": "date-time",
+          "description": "revoked is the block time of the revocation; absent when not revoked."
+        },
+        "expires": {
+          "type": "string",
+          "format": "date-time",
+          "description": "expires is the block time after which the entry is deleted; absent keeps it."
         }
       },
-      "description": "DigestInfo is the stored digest record returned by queries."
+      "description": "Digest is a digest anchored under a verifiable service entry, whose\ncorporation owns it."
     },
     "verana.di.v1.QueryGetDigestResponse": {
       "type": "object",
       "properties": {
         "digest": {
-          "$ref": "#/definitions/verana.di.v1.DigestInfo",
-          "description": "digest is the stored digest entry."
+          "$ref": "#/definitions/verana.di.v1.Digest"
         }
       },
       "description": "QueryGetDigestResponse is the response type for the Query/GetDigest RPC method."

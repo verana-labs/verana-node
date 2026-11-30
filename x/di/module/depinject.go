@@ -43,10 +43,14 @@ type ModuleInputs struct {
 	Cdc          codec.Codec
 	AddressCodec address.Codec
 
-	AuthKeeper        types.AuthKeeper
-	BankKeeper        types.BankKeeper
-	DelegationKeeper  types.DelegationKeeper
-	CorporationKeeper types.CorporationKeeper
+	AuthKeeper              types.AuthKeeper
+	BankKeeper              types.BankKeeper
+	DelegationKeeper        types.DelegationKeeper
+	CorporationKeeper       types.CorporationKeeper
+	VerifiableServiceKeeper types.VerifiableServiceKeeper
+	TrustDepositKeeper      types.TrustDepositKeeper
+	CredentialSchemaKeeper  types.CredentialSchemaKeeper
+	EcosystemKeeper         types.EcosystemKeeper
 }
 
 type ModuleOutputs struct {
@@ -68,6 +72,10 @@ func ProvideModule(in ModuleInputs) ModuleOutputs {
 		authority,
 		in.DelegationKeeper,
 		in.CorporationKeeper,
+		in.VerifiableServiceKeeper,
+		in.TrustDepositKeeper,
+		in.CredentialSchemaKeeper,
+		in.EcosystemKeeper,
 	)
 	m := NewAppModule(in.Cdc, k, in.AuthKeeper, in.BankKeeper)
 

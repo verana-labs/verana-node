@@ -17,6 +17,7 @@ const requiredRegistry = [
   "MsgRepaySlash",
   "MsgGrantDelegateAuthorization",
   "MsgStoreDigest",
+  "MsgRevokeDigest",
   "MsgCreateExchangeRate",
 ];
 

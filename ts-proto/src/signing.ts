@@ -14,7 +14,7 @@ import {
   MsgGrantDelegateAuthorization,
   MsgRevokeDelegateAuthorization,
 } from "./codec/verana/de/v1/tx";
-import { MsgStoreDigest } from "./codec/verana/di/v1/tx";
+import { MsgRevokeDigest, MsgStoreDigest } from "./codec/verana/di/v1/tx";
 import {
   MsgArchiveEcosystem,
   MsgCreateEcosystem,
@@ -52,7 +52,7 @@ import {
   MsgGrantDelegateAuthorizationAminoConverter,
   MsgRevokeDelegateAuthorizationAminoConverter,
 } from "./amino-converter/de";
-import { MsgStoreDigestAminoConverter } from "./amino-converter/di";
+import { MsgRevokeDigestAminoConverter, MsgStoreDigestAminoConverter } from "./amino-converter/di";
 import {
   MsgArchiveEcosystemAminoConverter,
   MsgCreateEcosystemAminoConverter,
@@ -97,6 +97,7 @@ export const veranaTypeUrls = {
   MsgGrantDelegateAuthorization: "/verana.de.v1.MsgGrantDelegateAuthorization",
   MsgRevokeDelegateAuthorization: "/verana.de.v1.MsgRevokeDelegateAuthorization",
   MsgStoreDigest: "/verana.di.v1.MsgStoreDigest",
+  MsgRevokeDigest: "/verana.di.v1.MsgRevokeDigest",
   MsgCreateExchangeRate: "/verana.xr.v1.MsgCreateExchangeRate",
   MsgUpdateExchangeRate: "/verana.xr.v1.MsgUpdateExchangeRate",
   MsgSetExchangeRateState: "/verana.xr.v1.MsgSetExchangeRateState",
@@ -126,6 +127,7 @@ export const veranaRegistryTypes: ReadonlyArray<[string, GeneratedType]> = [
   [veranaTypeUrls.MsgGrantDelegateAuthorization, MsgGrantDelegateAuthorization as GeneratedType],
   [veranaTypeUrls.MsgRevokeDelegateAuthorization, MsgRevokeDelegateAuthorization as GeneratedType],
   [veranaTypeUrls.MsgStoreDigest, MsgStoreDigest as GeneratedType],
+  [veranaTypeUrls.MsgRevokeDigest, MsgRevokeDigest as GeneratedType],
   [veranaTypeUrls.MsgCreateExchangeRate, MsgCreateExchangeRate as GeneratedType],
   [veranaTypeUrls.MsgUpdateExchangeRate, MsgUpdateExchangeRate as GeneratedType],
   [veranaTypeUrls.MsgSetExchangeRateState, MsgSetExchangeRateState as GeneratedType],
@@ -167,6 +169,7 @@ export function createVeranaAminoTypes(): AminoTypes {
     [veranaTypeUrls.MsgGrantDelegateAuthorization]: MsgGrantDelegateAuthorizationAminoConverter,
     [veranaTypeUrls.MsgRevokeDelegateAuthorization]: MsgRevokeDelegateAuthorizationAminoConverter,
     [veranaTypeUrls.MsgStoreDigest]: MsgStoreDigestAminoConverter,
+    [veranaTypeUrls.MsgRevokeDigest]: MsgRevokeDigestAminoConverter,
     [veranaTypeUrls.MsgCreateExchangeRate]: MsgCreateExchangeRateAminoConverter,
     [veranaTypeUrls.MsgUpdateExchangeRate]: MsgUpdateExchangeRateAminoConverter,
     [veranaTypeUrls.MsgSetExchangeRateState]: MsgSetExchangeRateStateAminoConverter,

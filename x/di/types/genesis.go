@@ -1,29 +1,50 @@
 package types
 
-import "fmt"
+import (
+	"fmt"
+	"time"
+)
 
 // DefaultGenesis returns the default genesis state
 func DefaultGenesis() *GenesisState {
-	return &GenesisState{
-		Digests: []Digest{},
-	}
+	return &GenesisState{Digests: []Digest{}}
 }
 
-// Validate performs basic genesis state validation returning an error upon any
-// failure.
+// Validate checks every entry and that no digest appears twice.
 func (gs GenesisState) Validate() error {
 	seen := make(map[string]struct{}, len(gs.Digests))
-	for _, d := range gs.Digests {
-		if err := ValidateDigestString(d.Digest); err != nil {
-			return err
+	for i := range gs.Digests {
+		d := &gs.Digests[i]
+		if err := ValidateDigest(d.Digest); err != nil {
+			return fmt.Errorf("digest %d: %w", i, err)
 		}
-		if d.Created.IsZero() {
-			return fmt.Errorf("created timestamp is required for digest %s", d.Digest)
+		if _, dup := seen[string(d.Digest)]; dup {
+			return fmt.Errorf("digest %d: duplicate", i)
 		}
-		if _, dup := seen[d.Digest]; dup {
-			return fmt.Errorf("duplicate digest found: %s", d.Digest)
+		seen[string(d.Digest)] = struct{}{}
+		if d.VsId == 0 {
+			return fmt.Errorf("digest %d: vs_id is required", i)
 		}
-		seen[d.Digest] = struct{}{}
+		if !wholeSecond(&d.Created) || d.Created.Unix() <= 0 {
+			return fmt.Errorf("digest %d: created must be a whole second after the epoch", i)
+		}
+		if err := optSecond("revoked", d.Revoked); err != nil {
+			return fmt.Errorf("digest %d: %w", i, err)
+		}
+		if err := optSecond("expires", d.Expires); err != nil {
+			return fmt.Errorf("digest %d: %w", i, err)
+		}
+	}
+	return nil
+}
+
+func wholeSecond(t *time.Time) bool {
+	return t.Nanosecond() == 0
+}
+
+func optSecond(name string, t *time.Time) error {
+	if t != nil && (!wholeSecond(t) || t.Unix() <= 0) {
+		return fmt.Errorf("%s must be a whole second after the epoch", name)
 	}
 	return nil
 }

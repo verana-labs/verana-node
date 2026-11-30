@@ -1,15 +1,10 @@
 package types
 
 const (
-	EventTypeStoreDigest = "store_digest"
+	EventTypeStoreDigest  = "store_digest"
+	EventTypeRevokeDigest = "revoke_digest"
+	EventTypeExpireDigest = "expire_digest"
 
-	AttributeKeyCorporation = "corporation"
-	AttributeKeySigner      = "signer"
-	AttributeKeyDigest      = "digest"
-	AttributeKeySource      = "source"
-	AttributeKeyTimestamp   = "timestamp"
-
-	// AttributeValueSourceMsg / SourceModuleCall distinguish the two entry points.
-	AttributeValueSourceMsg        = "msg"
-	AttributeValueSourceModuleCall = "module_call"
+	AttributeKeyDigest  = "digest"
+	AttributeKeyExpires = "expires"
 )
