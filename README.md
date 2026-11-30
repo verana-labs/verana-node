@@ -280,6 +280,9 @@ EOF
 # (defaults: 1, the council's --voting-period, 0); it can change them later by its own proposal.
 veranad genesis add-council council.json --keyring-backend test
 
+# Seed the genesis exchange rate (fed by alice): without it no fee or deposit can be computed
+python3 scripts/add_genesis_exchange_rate.py ~/.verana/config/genesis.json $(veranad keys show alice -a --keyring-backend test)
+
 # Start the chain
 veranad start
 ```
