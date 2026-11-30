@@ -77,19 +77,6 @@ func validateMsg(id uint64) *types.MsgValidateOnboarding {
 	}
 }
 
-func lastEvent(ctx sdk.Context, typ string) map[string]string {
-	var out map[string]string
-	for _, e := range ctx.EventManager().Events() {
-		if e.Type == typ {
-			out = map[string]string{}
-			for _, a := range e.Attributes {
-				out[a.Key] = a.Value
-			}
-		}
-	}
-	return out
-}
-
 func TestStartOnboarding(t *testing.T) {
 	f, ms, rootID := onboardingWorld(t)
 	resp, err := ms.StartOnboarding(f.ctx, startMsg(rootID))

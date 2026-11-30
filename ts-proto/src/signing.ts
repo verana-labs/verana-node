@@ -3,6 +3,10 @@ import { AminoTypes, defaultRegistryTypes, createDefaultAminoConverters } from "
 import { createGroupAminoConverters } from "./amino-converter/group";
 import {
   MsgRenewOnboarding,
+  MsgCreateRootAccreditation,
+  MsgRevokeAccreditation,
+  MsgSelfCreateAccreditation,
+  MsgSetAccreditationEffectiveUntil,
   MsgSetParticipationExclusion,
   MsgSlashParticipationTrustDeposit,
   MsgStartOnboarding,
@@ -12,6 +16,10 @@ import {
 } from "./codec/verana/ac/v1/tx";
 import {
   MsgRenewOnboardingAminoConverter,
+  MsgCreateRootAccreditationAminoConverter,
+  MsgRevokeAccreditationAminoConverter,
+  MsgSelfCreateAccreditationAminoConverter,
+  MsgSetAccreditationEffectiveUntilAminoConverter,
   MsgSetParticipationExclusionAminoConverter,
   MsgSlashParticipationTrustDepositAminoConverter,
   MsgStartOnboardingAminoConverter,
@@ -128,6 +136,10 @@ export const veranaTypeUrls = {
   MsgRenewOnboarding: "/verana.ac.v1.MsgRenewOnboarding",
   MsgValidateOnboarding: "/verana.ac.v1.MsgValidateOnboarding",
   MsgWithdrawOnboardingRequest: "/verana.ac.v1.MsgWithdrawOnboardingRequest",
+  MsgCreateRootAccreditation: "/verana.ac.v1.MsgCreateRootAccreditation",
+  MsgSetAccreditationEffectiveUntil: "/verana.ac.v1.MsgSetAccreditationEffectiveUntil",
+  MsgRevokeAccreditation: "/verana.ac.v1.MsgRevokeAccreditation",
+  MsgSelfCreateAccreditation: "/verana.ac.v1.MsgSelfCreateAccreditation",
 } as const;
 
 export const typeUrls = veranaTypeUrls;
@@ -164,6 +176,10 @@ export const veranaRegistryTypes: ReadonlyArray<[string, GeneratedType]> = [
   [veranaTypeUrls.MsgRenewOnboarding, MsgRenewOnboarding as GeneratedType],
   [veranaTypeUrls.MsgValidateOnboarding, MsgValidateOnboarding as GeneratedType],
   [veranaTypeUrls.MsgWithdrawOnboardingRequest, MsgWithdrawOnboardingRequest as GeneratedType],
+  [veranaTypeUrls.MsgCreateRootAccreditation, MsgCreateRootAccreditation as GeneratedType],
+  [veranaTypeUrls.MsgSetAccreditationEffectiveUntil, MsgSetAccreditationEffectiveUntil as GeneratedType],
+  [veranaTypeUrls.MsgRevokeAccreditation, MsgRevokeAccreditation as GeneratedType],
+  [veranaTypeUrls.MsgSelfCreateAccreditation, MsgSelfCreateAccreditation as GeneratedType],
 ];
 
 export function createVeranaRegistry(): Registry {
@@ -212,6 +228,10 @@ export function createVeranaAminoTypes(): AminoTypes {
     [veranaTypeUrls.MsgRenewOnboarding]: MsgRenewOnboardingAminoConverter,
     [veranaTypeUrls.MsgValidateOnboarding]: MsgValidateOnboardingAminoConverter,
     [veranaTypeUrls.MsgWithdrawOnboardingRequest]: MsgWithdrawOnboardingRequestAminoConverter,
+    [veranaTypeUrls.MsgCreateRootAccreditation]: MsgCreateRootAccreditationAminoConverter,
+    [veranaTypeUrls.MsgSetAccreditationEffectiveUntil]: MsgSetAccreditationEffectiveUntilAminoConverter,
+    [veranaTypeUrls.MsgRevokeAccreditation]: MsgRevokeAccreditationAminoConverter,
+    [veranaTypeUrls.MsgSelfCreateAccreditation]: MsgSelfCreateAccreditationAminoConverter,
   });
   return aminoTypesRef;
 }

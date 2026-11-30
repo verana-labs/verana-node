@@ -11,6 +11,9 @@ const (
 	EventTypeSlashParticipationTrustDeposit = "slash_participation_trust_deposit"
 	EventTypeSetParticipationExclusion      = "set_participation_exclusion"
 	EventTypeTriggerResolver                = "trigger_resolver"
+	EventTypeCreateRootAccreditation        = "create_root_accreditation"
+	EventTypeSetAccreditationEffectiveUntil = "set_accreditation_effective_until"
+	EventTypeSelfCreateAccreditation        = "self_create_accreditation"
 
 	AttributeKeyEffectiveFrom            = "effective_from"
 	AttributeKeyEffectiveUntil           = "effective_until"

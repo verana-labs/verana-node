@@ -16,6 +16,40 @@
     "application/json"
   ],
   "paths": {
+    "/verana.ac.v1.Msg/CreateRootAccreditation": {
+      "post": {
+        "summary": "CreateRootAccreditation is [MOD-AC-MSG-7].",
+        "operationId": "Msg_CreateRootAccreditation",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/verana.ac.v1.MsgCreateRootAccreditationResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/google.rpc.Status"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "body",
+            "description": "MsgCreateRootAccreditation creates the root ECOSYSTEM entry of a schema.",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/verana.ac.v1.MsgCreateRootAccreditation"
+            }
+          }
+        ],
+        "tags": [
+          "Msg"
+        ]
+      }
+    },
     "/verana.ac.v1.Msg/RenewOnboarding": {
       "post": {
         "summary": "RenewOnboarding is [MOD-AC-MSG-2].",
@@ -42,6 +76,108 @@
             "required": true,
             "schema": {
               "$ref": "#/definitions/verana.ac.v1.MsgRenewOnboarding"
+            }
+          }
+        ],
+        "tags": [
+          "Msg"
+        ]
+      }
+    },
+    "/verana.ac.v1.Msg/RevokeAccreditation": {
+      "post": {
+        "summary": "RevokeAccreditation is [MOD-AC-MSG-9].",
+        "operationId": "Msg_RevokeAccreditation",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/verana.ac.v1.MsgRevokeAccreditationResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/google.rpc.Status"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "body",
+            "description": "MsgRevokeAccreditation deletes a validated entry.",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/verana.ac.v1.MsgRevokeAccreditation"
+            }
+          }
+        ],
+        "tags": [
+          "Msg"
+        ]
+      }
+    },
+    "/verana.ac.v1.Msg/SelfCreateAccreditation": {
+      "post": {
+        "summary": "SelfCreateAccreditation is [MOD-AC-MSG-14].",
+        "operationId": "Msg_SelfCreateAccreditation",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/verana.ac.v1.MsgSelfCreateAccreditationResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/google.rpc.Status"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "body",
+            "description": "MsgSelfCreateAccreditation creates an ISSUER or VERIFIER entry under a root\nof a schema whose mode allows self-creation.",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/verana.ac.v1.MsgSelfCreateAccreditation"
+            }
+          }
+        ],
+        "tags": [
+          "Msg"
+        ]
+      }
+    },
+    "/verana.ac.v1.Msg/SetAccreditationEffectiveUntil": {
+      "post": {
+        "summary": "SetAccreditationEffectiveUntil is [MOD-AC-MSG-8].",
+        "operationId": "Msg_SetAccreditationEffectiveUntil",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/verana.ac.v1.MsgSetAccreditationEffectiveUntilResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/google.rpc.Status"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "body",
+            "description": "MsgSetAccreditationEffectiveUntil sets the end of an entry's window.",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/verana.ac.v1.MsgSetAccreditationEffectiveUntil"
             }
           }
         ],
@@ -318,6 +454,59 @@
         }
       }
     },
+    "verana.ac.v1.MsgCreateRootAccreditation": {
+      "type": "object",
+      "properties": {
+        "corporation": {
+          "type": "string",
+          "title": "corporation is the group account on whose behalf this message is executed"
+        },
+        "signer": {
+          "type": "string",
+          "description": "signer is a delegate authorized by corporation, or corporation itself\non the group-proposal path."
+        },
+        "schema_id": {
+          "type": "string",
+          "format": "uint64"
+        },
+        "vs_id": {
+          "type": "string",
+          "format": "uint64"
+        },
+        "effective_from": {
+          "type": "string",
+          "format": "date-time",
+          "description": "effective_from defaults to the block time."
+        },
+        "effective_until": {
+          "type": "string",
+          "format": "date-time",
+          "description": "effective_until is null for an entry that does not expire."
+        },
+        "validation_fees": {
+          "type": "string",
+          "format": "uint64"
+        },
+        "issuance_fees": {
+          "type": "string",
+          "format": "uint64"
+        },
+        "verification_fees": {
+          "type": "string",
+          "format": "uint64"
+        }
+      },
+      "description": "MsgCreateRootAccreditation creates the root ECOSYSTEM entry of a schema."
+    },
+    "verana.ac.v1.MsgCreateRootAccreditationResponse": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uint64"
+        }
+      }
+    },
     "verana.ac.v1.MsgRenewOnboarding": {
       "type": "object",
       "properties": {
@@ -335,6 +524,104 @@
       "description": "MsgRenewOnboarding reopens the onboarding process of a validated entry under\nthe same validator."
     },
     "verana.ac.v1.MsgRenewOnboardingResponse": {
+      "type": "object"
+    },
+    "verana.ac.v1.MsgRevokeAccreditation": {
+      "type": "object",
+      "properties": {
+        "corporation": {
+          "type": "string",
+          "title": "corporation is the group account on whose behalf this message is executed"
+        },
+        "signer": {
+          "type": "string",
+          "description": "signer is a delegate authorized by corporation, or corporation itself\non the group-proposal path."
+        },
+        "id": {
+          "type": "string",
+          "format": "uint64"
+        }
+      },
+      "description": "MsgRevokeAccreditation deletes a validated entry."
+    },
+    "verana.ac.v1.MsgRevokeAccreditationResponse": {
+      "type": "object"
+    },
+    "verana.ac.v1.MsgSelfCreateAccreditation": {
+      "type": "object",
+      "properties": {
+        "corporation": {
+          "type": "string",
+          "title": "corporation is the group account on whose behalf this message is executed"
+        },
+        "signer": {
+          "type": "string",
+          "description": "signer is a delegate authorized by corporation, or corporation itself\non the group-proposal path."
+        },
+        "role": {
+          "$ref": "#/definitions/verana.td.v1.AccreditationRole"
+        },
+        "validator_accreditation_id": {
+          "type": "string",
+          "format": "uint64"
+        },
+        "vs_id": {
+          "type": "string",
+          "format": "uint64"
+        },
+        "effective_from": {
+          "type": "string",
+          "format": "date-time",
+          "description": "effective_from defaults to the block time."
+        },
+        "effective_until": {
+          "type": "string",
+          "format": "date-time",
+          "description": "effective_until is null for an entry that does not expire."
+        },
+        "verification_fees": {
+          "type": "string",
+          "format": "uint64"
+        },
+        "validation_fees": {
+          "type": "string",
+          "format": "uint64"
+        }
+      },
+      "description": "MsgSelfCreateAccreditation creates an ISSUER or VERIFIER entry under a root\nof a schema whose mode allows self-creation."
+    },
+    "verana.ac.v1.MsgSelfCreateAccreditationResponse": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uint64"
+        }
+      }
+    },
+    "verana.ac.v1.MsgSetAccreditationEffectiveUntil": {
+      "type": "object",
+      "properties": {
+        "corporation": {
+          "type": "string",
+          "title": "corporation is the group account on whose behalf this message is executed"
+        },
+        "signer": {
+          "type": "string",
+          "description": "signer is a delegate authorized by corporation, or corporation itself\non the group-proposal path."
+        },
+        "id": {
+          "type": "string",
+          "format": "uint64"
+        },
+        "effective_until": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "description": "MsgSetAccreditationEffectiveUntil sets the end of an entry's window."
+    },
+    "verana.ac.v1.MsgSetAccreditationEffectiveUntilResponse": {
       "type": "object"
     },
     "verana.ac.v1.MsgSetParticipationExclusion": {

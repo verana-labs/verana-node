@@ -14,6 +14,10 @@ func RegisterLegacyAminoCodec(cdc *codec.LegacyAmino) {
 	legacy.RegisterAminoMsg(cdc, &MsgRenewOnboarding{}, "verana/x/ac/MsgRenewOnboarding")
 	legacy.RegisterAminoMsg(cdc, &MsgValidateOnboarding{}, "verana/x/ac/MsgValidateOnboarding")
 	legacy.RegisterAminoMsg(cdc, &MsgWithdrawOnboardingRequest{}, "verana/x/ac/MsgWithdrawOnboarding")
+	legacy.RegisterAminoMsg(cdc, &MsgCreateRootAccreditation{}, "verana/x/ac/MsgCreateRootAccreditation")
+	legacy.RegisterAminoMsg(cdc, &MsgSetAccreditationEffectiveUntil{}, "verana/x/ac/MsgSetEffectiveUntil")
+	legacy.RegisterAminoMsg(cdc, &MsgRevokeAccreditation{}, "verana/x/ac/MsgRevokeAccreditation")
+	legacy.RegisterAminoMsg(cdc, &MsgSelfCreateAccreditation{}, "verana/x/ac/MsgSelfCreateAccreditation")
 	legacy.RegisterAminoMsg(cdc, &MsgSlashParticipationTrustDeposit{}, "verana/x/ac/MsgSlashParticipation")
 	legacy.RegisterAminoMsg(cdc, &MsgSetParticipationExclusion{}, "verana/x/ac/MsgSetExclusion")
 	legacy.RegisterAminoMsg(cdc, &MsgTriggerResolver{}, "verana/x/ac/MsgTriggerResolver")
@@ -26,6 +30,10 @@ func RegisterInterfaces(registrar codectypes.InterfaceRegistry) {
 		&MsgRenewOnboarding{},
 		&MsgValidateOnboarding{},
 		&MsgWithdrawOnboardingRequest{},
+		&MsgCreateRootAccreditation{},
+		&MsgSetAccreditationEffectiveUntil{},
+		&MsgRevokeAccreditation{},
+		&MsgSelfCreateAccreditation{},
 		&MsgSlashParticipationTrustDeposit{},
 		&MsgSetParticipationExclusion{},
 		&MsgTriggerResolver{},

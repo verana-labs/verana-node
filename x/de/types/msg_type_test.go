@@ -113,6 +113,10 @@ func TestMsgTypeURL(t *testing.T) {
 		types.MsgType_MSG_TYPE_REVOKE_SPONSORSHIP:                           {"/verana.de.v1.MsgRevokeSponsorship"},
 		types.MsgType_MSG_TYPE_ACCEPT_GOVERNANCE_FRAMEWORK_VERSION:          {"/verana.gf.v1.MsgAcceptGovernanceFrameworkVersion"},
 		types.MsgType_MSG_TYPE_ACCEPT_CORPORATION_GOVERNANCE_FRAMEWORK:      {"/verana.gf.v1.MsgAcceptCorporationGovernanceFramework"},
+		types.MsgType_MSG_TYPE_CREATE_ROOT_ACCREDITATION:                    {"/verana.ac.v1.MsgCreateRootAccreditation"},
+		types.MsgType_MSG_TYPE_SET_ACCREDITATION_EFFECTIVE_UNTIL:            {"/verana.ac.v1.MsgSetAccreditationEffectiveUntil"},
+		types.MsgType_MSG_TYPE_REVOKE_ACCREDITATION:                         {"/verana.ac.v1.MsgRevokeAccreditation"},
+		types.MsgType_MSG_TYPE_SELF_CREATE_ACCREDITATION:                    {"/verana.ac.v1.MsgSelfCreateAccreditation"},
 	}
 	for n := range types.MsgType_name {
 		mt := types.MsgType(n)

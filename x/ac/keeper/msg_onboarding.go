@@ -27,11 +27,11 @@ func (ms msgServer) StartOnboarding(goCtx context.Context, msg *types.MsgStartOn
 	if err != nil {
 		return nil, err
 	}
-	cs, err := ms.schema(ctx, validator.SchemaId)
+	cs, controller, err := ms.schemaContext(ctx, validator.SchemaId)
 	if err != nil {
 		return nil, err
 	}
-	if err := ms.checkEcosystem(ctx, &cs, co.Id); err != nil {
+	if err := ms.ecosystemChecks(ctx, &cs, controller, co.Id); err != nil {
 		return nil, err
 	}
 	if msg.VuaRewardRate != nil {
@@ -52,7 +52,7 @@ func (ms msgServer) StartOnboarding(goCtx context.Context, msg *types.MsgStartOn
 	if err != nil {
 		return nil, err
 	}
-	if err := ms.checkEcosystemBar(ctx, cs.EcosystemId, validatorCorporationID); err != nil {
+	if err := ms.checkEcosystemBar(ctx, &cs, controller, validatorCorporationID); err != nil {
 		return nil, err
 	}
 	if err := checkRoleMode(msg.Role, validator.Role, &cs); err != nil {
@@ -138,11 +138,11 @@ func (ms msgServer) RenewOnboarding(goCtx context.Context, msg *types.MsgRenewOn
 	if err != nil {
 		return nil, err
 	}
-	cs, err := ms.schema(ctx, a.SchemaId)
+	cs, controller, err := ms.schemaContext(ctx, a.SchemaId)
 	if err != nil {
 		return nil, err
 	}
-	if err := ms.checkEcosystem(ctx, &cs, co.Id); err != nil {
+	if err := ms.ecosystemChecks(ctx, &cs, controller, co.Id); err != nil {
 		return nil, err
 	}
 	if a.OnboardingState != types.OnboardingState_VALIDATED {
@@ -172,7 +172,7 @@ func (ms msgServer) RenewOnboarding(goCtx context.Context, msg *types.MsgRenewOn
 	if err != nil {
 		return nil, err
 	}
-	if err := ms.checkEcosystemBar(ctx, cs.EcosystemId, validatorCorporationID); err != nil {
+	if err := ms.checkEcosystemBar(ctx, &cs, controller, validatorCorporationID); err != nil {
 		return nil, err
 	}
 	if err := checkRoleMode(a.Role, validator.Role, &cs); err != nil {
@@ -234,11 +234,11 @@ func (ms msgServer) ValidateOnboarding(goCtx context.Context, msg *types.MsgVali
 	if err != nil {
 		return nil, err
 	}
-	cs, err := ms.schema(ctx, a.SchemaId)
+	cs, controller, err := ms.schemaContext(ctx, a.SchemaId)
 	if err != nil {
 		return nil, err
 	}
-	if err := ms.checkEcosystem(ctx, &cs, co.Id); err != nil {
+	if err := ms.ecosystemChecks(ctx, &cs, controller, co.Id); err != nil {
 		return nil, err
 	}
 	if a.OnboardingState != types.OnboardingState_PENDING {
@@ -290,7 +290,7 @@ func (ms msgServer) ValidateOnboarding(goCtx context.Context, msg *types.MsgVali
 	if err := ms.checkNotBarred(ctx, applicantCorporationID, a.Participation()); err != nil {
 		return nil, err
 	}
-	if err := ms.checkEcosystemBar(ctx, cs.EcosystemId, applicantCorporationID); err != nil {
+	if err := ms.checkEcosystemBar(ctx, &cs, controller, applicantCorporationID); err != nil {
 		return nil, err
 	}
 

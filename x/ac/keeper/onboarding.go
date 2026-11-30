@@ -21,48 +21,12 @@ import (
 
 const day = int64(24 * time.Hour / time.Second)
 
-func (k Keeper) schema(ctx sdk.Context, id uint64) (cstypes.CredentialSchema, error) {
-	return k.cs.GetCredentialSchemaById(ctx, id)
-}
-
-// checkEcosystem runs [GF-CHECK-3] and then [BAR-CHECK-1] for corporationID
-// acting under cs.
-func (k Keeper) checkEcosystem(ctx sdk.Context, cs *cstypes.CredentialSchema, corporationID uint64) error {
-	if err := k.gf.CheckEcosystemGFAcceptance(ctx, cs.EcosystemId, corporationID, ctx.BlockTime()); err != nil {
-		return err
-	}
-	return k.checkEcosystemBar(ctx, cs.EcosystemId, corporationID)
-}
-
-// checkEcosystemBar is [BAR-CHECK-1]; the controller of the ecosystem is exempt.
-func (k Keeper) checkEcosystemBar(ctx context.Context, ecosystemID, corporationID uint64) error {
-	controller, err := k.ec.EcosystemCorporationID(ctx, ecosystemID)
-	if err != nil {
-		return err
-	}
-	if controller == corporationID {
+// checkEcosystemBar is [BAR-CHECK-1] alone; the controller of the ecosystem is exempt.
+func (k Keeper) checkEcosystemBar(ctx context.Context, cs *cstypes.CredentialSchema, controller, coID uint64) error {
+	if coID == controller {
 		return nil
 	}
-	return k.td.CheckEcosystemBar(ctx, ecosystemID, corporationID)
-}
-
-// checkNotBarred refuses a barred corporation or participation.
-func (k Keeper) checkNotBarred(ctx context.Context, corporationID uint64, p tdtypes.Participation) error {
-	barred, err := k.td.CorporationBarred(ctx, corporationID)
-	if err != nil {
-		return err
-	}
-	if barred {
-		return errorsmod.Wrapf(types.ErrBarred, "corporation %d", corporationID)
-	}
-	barred, err = k.td.ParticipationBarred(ctx, p)
-	if err != nil {
-		return err
-	}
-	if barred {
-		return errorsmod.Wrapf(types.ErrBarred, "participation %s", p.String())
-	}
-	return nil
+	return k.td.CheckEcosystemBar(ctx, cs.EcosystemId, coID)
 }
 
 // activeValidator returns the corporation of validator entry id, v, which MUST

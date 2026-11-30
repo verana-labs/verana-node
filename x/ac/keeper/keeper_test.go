@@ -85,7 +85,7 @@ func initFixture(t *testing.T) *fixture {
 		cdc:          encCfg.Codec,
 	}
 	f.keeper = keeper.NewKeeper(f.storeService, f.cdc, addressCodec,
-		authtypes.NewModuleAddress("council"), f.td, f.cs, f.vs, f.co, f.de, f.ec, f.bank, f.auth, f.ob, f.ob)
+		authtypes.NewModuleAddress("council"), f.td, f.cs, f.vs, f.co, f.de, f.ec, f.bank, f.auth, mockGF{}, f.ob)
 	require.NoError(t, f.keeper.InitGenesis(ctx, *types.DefaultGenesis()))
 	f.ctx = ctx
 	return f
