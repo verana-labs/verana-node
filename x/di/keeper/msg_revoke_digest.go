@@ -47,11 +47,7 @@ func (k Keeper) authoritySet(ctx sdk.Context, d *types.DigestRecord, now time.Ti
 		for found && !seen[id] {
 			seen[id] = true
 			if a.Active {
-				vs, err := k.vs.GetVerifiableService(ctx, a.VsId)
-				if err != nil {
-					return nil, err
-				}
-				set[id] = authorityEntry{vsID: a.VsId, corporationID: vs.CorporationId}
+				set[id] = authorityEntry{vsID: a.VsId, corporationID: a.CorporationId}
 			}
 			if id = a.ValidatorAccreditationId; id == 0 {
 				break
@@ -108,13 +104,16 @@ func (ms msgServer) RevokeDigest(goCtx context.Context, msg *types.MsgRevokeDige
 	if err != nil {
 		return nil, err
 	}
-	set, err := ms.authoritySet(ctx, &d, now)
-	if err != nil {
-		return nil, err
-	}
 	owner, err := ms.vs.GetVerifiableService(ctx, d.VsId)
 	if err != nil {
 		return nil, err
+	}
+	// The authority set matters only for an accreditation context or a corporation other than the owner.
+	var set map[uint64]authorityEntry
+	if msg.AccreditationId != 0 || co.Id != owner.CorporationId {
+		if set, err = ms.authoritySet(ctx, &d, now); err != nil {
+			return nil, err
+		}
 	}
 
 	switch {
@@ -138,11 +137,8 @@ func (ms msgServer) RevokeDigest(goCtx context.Context, msg *types.MsgRevokeDige
 		if err := ms.authorizeVSAccount(ctx, co, signer, perm, &vs, detypes.MsgType_MSG_TYPE_REVOKE_DIGEST); err != nil {
 			return nil, err
 		}
-	case !group && isVSAccount(&owner, signer):
-		// VS account of the anchoring entry.
-		if owner.CorporationId != co.Id {
-			return nil, errorsmod.Wrapf(types.ErrRevokeNotAuthorized, "entry %d is not of corporation %d", owner.Id, co.Id)
-		}
+	case !group && owner.CorporationId == co.Id && isVSAccount(&owner, signer):
+		// The owner's VS account of the anchoring entry.
 		if err := ms.authorizeVSAccount(ctx, co, signer, nil, &owner, detypes.MsgType_MSG_TYPE_REVOKE_DIGEST); err != nil {
 			return nil, err
 		}

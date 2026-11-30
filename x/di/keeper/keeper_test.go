@@ -132,6 +132,7 @@ func (m mockAC) AccreditationContext(_ context.Context, id uint64, _ time.Time) 
 
 type fixture struct {
 	ctx          sdk.Context
+	storeKey     *storetypes.KVStoreKey
 	keeper       keeper.Keeper
 	ms           types.MsgServer
 	addressCodec address.Codec
@@ -154,7 +155,7 @@ func initFixture(t *testing.T) *fixture {
 	ctx := testutil.DefaultContextWithDB(t, storeKey, storetypes.NewTransientStoreKey("transient_test")).Ctx.WithBlockTime(now)
 
 	f := &fixture{
-		ctx: ctx, addressCodec: addressCodec, now: now,
+		ctx: ctx, storeKey: storeKey, addressCodec: addressCodec, now: now,
 		de: &mockDE{authz: map[daKey]bool{}},
 		// Entry 10 of corporation A has a VS account allowed to store and revoke.
 		vs: mockVS{

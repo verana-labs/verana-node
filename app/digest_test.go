@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"cosmossdk.io/collections"
+	"cosmossdk.io/math"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	"github.com/stretchr/testify/require"
 
@@ -101,6 +102,37 @@ func TestDigest_App(t *testing.T) {
 	revoke := &ditypes.MsgRevokeDigest{Corporation: other, Signer: other, Digest: d3}
 	_, err = ms.RevokeDigest(ctx.WithBlockTime(e.now.Add(time.Minute)), revoke)
 	require.ErrorIs(t, err, ditypes.ErrRevokeNotAuthorized)
+
+	// A barred grantor confers nothing either.
+	grantorP := tdtypes.Participation{VsId: otherVS, SchemaId: 11, Role: tdtypes.AccreditationRole_ISSUER_GRANTOR}
+	clean, err := a.TrustdepositKeeper.ParticipationTrustDeposit.Get(ctx, grantorP.Key())
+	require.NoError(t, err)
+	barred := clean
+	barred.UnrepaidSlash, barred.UnrepaidFiat, barred.SlashCount = math.LegacyNewDec(1), math.LegacyNewDec(1), 1
+	require.NoError(t, a.TrustdepositKeeper.ParticipationTrustDeposit.Set(ctx, grantorP.Key(), barred))
+	_, err = ms.RevokeDigest(ctx, revoke)
+	require.ErrorIs(t, err, ditypes.ErrRevokeNotAuthorized)
+	require.NoError(t, a.TrustdepositKeeper.ParticipationTrustDeposit.Set(ctx, grantorP.Key(), clean))
+
+	// An issuer entry with no effective_from does not lead to its active grantor.
+	pending := sdk.AccAddress([]byte("pending_grantor_____")).String()
+	require.NoError(t, a.CoKeeper.Corporation.Set(ctx, 8, cotypes.Corporation{Id: 8, PolicyAddress: pending, AcceptedNgfVersion: 1}))
+	require.NoError(t, a.CoKeeper.CorporationByPolicyAddr.Set(ctx, pending, 8))
+	pendingVS, _, err := a.VsKeeper.RegisterForCorporation(ctx, vstypes.CorporationView{Id: 8, PolicyAddress: pending}, e.other, "did:web:pending.example", "")
+	require.NoError(t, err)
+	pendingGrantor, err := a.AcKeeper.AddAccreditation(ctx, actypes.AccreditationRecord{
+		SchemaId: 11, Role: tdtypes.AccreditationRole_ISSUER_GRANTOR, VsId: pendingVS, EffectiveFrom: from,
+		OnboardingState: actypes.OnboardingState_VALIDATED,
+	})
+	require.NoError(t, err)
+	_, err = a.AcKeeper.AddAccreditation(ctx, actypes.AccreditationRecord{
+		SchemaId: 11, Role: tdtypes.AccreditationRole_ISSUER, VsId: vsID,
+		ValidatorAccreditationId: pendingGrantor, OnboardingState: actypes.OnboardingState_PENDING,
+	})
+	require.NoError(t, err)
+	_, err = ms.RevokeDigest(ctx, &ditypes.MsgRevokeDigest{Corporation: pending, Signer: pending, Digest: d3})
+	require.ErrorIs(t, err, ditypes.ErrRevokeNotAuthorized)
+
 	_, err = ms.RevokeDigest(ctx, revoke)
 	require.NoError(t, err)
 	got, err := a.DiKeeper.Digests.Get(ctx, d3)

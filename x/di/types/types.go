@@ -34,9 +34,6 @@ func (msg *MsgStoreDigest) ValidateBasic() error {
 	if msg.VsId == 0 {
 		return fmt.Errorf("vs_id is required")
 	}
-	if msg.Expires != nil && msg.Expires.Nanosecond() != 0 {
-		return errorsmod.Wrap(ErrInvalidExpires, "expires must be a whole second")
-	}
 	return ValidateDigest(msg.Digest)
 }
 

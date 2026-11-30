@@ -1,10 +1,12 @@
 package keeper_test
 
 import (
+	"encoding/binary"
 	"testing"
 	"time"
 
 	"cosmossdk.io/collections"
+	storetypes "github.com/cosmos/cosmos-sdk/store/v2/types"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -16,7 +18,7 @@ import (
 func queueLen(t *testing.T, f *fixture) int {
 	t.Helper()
 	n := 0
-	require.NoError(t, f.keeper.ExpiryQueue.Walk(f.ctx, nil, func(collections.Pair[int64, []byte]) (bool, error) {
+	require.NoError(t, f.keeper.ExpiryQueue.Walk(f.ctx, nil, func(collections.Pair[uint64, []byte]) (bool, error) {
 		n++
 		return false, nil
 	}))
@@ -100,4 +102,20 @@ func TestGenesis(t *testing.T) {
 	g.ctx = g.ctx.WithBlockTime(exp)
 	require.NoError(t, g.keeper.SweepExpired(g.ctx))
 	require.Equal(t, 0, queueLen(t, g))
+}
+
+func TestExpiryQueueKeyIsBigEndian(t *testing.T) {
+	f := initFixture(t)
+	exp := f.now.Add(time.Hour)
+	_, err := f.ms.StoreDigest(f.ctx, storeMsg(corpA, digest(1), 10, &exp))
+	require.NoError(t, err)
+
+	want := binary.BigEndian.AppendUint64(append([]byte{}, types.ExpiryQueueKey.Bytes()...), uint64(exp.Unix()))
+	want = append(want, digest(1)...)
+	it := storetypes.KVStorePrefixIterator(f.ctx.KVStore(f.storeKey), types.ExpiryQueueKey.Bytes())
+	defer it.Close()
+	require.True(t, it.Valid())
+	require.Equal(t, want, it.Key())
+	it.Next()
+	require.False(t, it.Valid())
 }

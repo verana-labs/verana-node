@@ -47,15 +47,17 @@ func (ms msgServer) StoreDigest(goCtx context.Context, msg *types.MsgStoreDigest
 	}
 
 	// [MOD-DI-MSG-1-3] An existing digest is an idempotent no-op.
-	created, err := ms.storeDigest(ctx, msg.Digest, types.NewDigestRecord(msg.VsId, 0, now, msg.Expires))
+	r := types.NewDigestRecord(msg.VsId, 0, now, msg.Expires)
+	created, err := ms.storeDigest(ctx, msg.Digest, r)
 	if err != nil || !created {
 		return &types.MsgStoreDigestResponse{}, err
 	}
 
+	stored := r.Digest(msg.Digest)
 	ev := events.New(types.ModuleName, types.EventTypeStoreDigest).
 		Bytes(types.AttributeKeyDigest, msg.Digest).
 		Uint(events.AttrVsID, msg.VsId).
-		OptTime(types.AttributeKeyExpires, msg.Expires).
+		OptTime(types.AttributeKeyExpires, stored.Expires).
 		Time(events.AttrNow, now)
 	if group {
 		if err := ev.Msg(ms.cdc, msg); err != nil {

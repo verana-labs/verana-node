@@ -32,7 +32,7 @@ func (k Keeper) storeDigest(ctx context.Context, digest []byte, r types.DigestRe
 		return false, err
 	}
 	if r.Expires != 0 {
-		if err := k.ExpiryQueue.Set(ctx, collections.Join(r.Expires, digest)); err != nil {
+		if err := k.ExpiryQueue.Set(ctx, collections.Join(uint64(r.Expires), digest)); err != nil {
 			return false, err
 		}
 	}
@@ -45,6 +45,9 @@ func (k Keeper) storeDigest(ctx context.Context, digest []byte, r types.DigestRe
 func (k Keeper) StoreCredentialDigest(ctx context.Context, digest []byte, vsID, schemaID uint64, expires time.Time) error {
 	if err := types.ValidateDigest(digest); err != nil {
 		return err
+	}
+	if schemaID == 0 {
+		return errorsmod.Wrap(types.ErrInvalidDigest, "a credential digest needs its schema")
 	}
 	now := sdk.UnwrapSDKContext(ctx).BlockTime()
 	_, err := k.storeDigest(ctx, digest, types.NewDigestRecord(vsID, schemaID, now, &expires))
@@ -68,7 +71,7 @@ func (k Keeper) DigestAnchor(ctx context.Context, digest []byte) (vsID, schemaID
 // not later than the block time ([Digests Module]).
 func (k Keeper) SweepExpired(ctx context.Context) error {
 	sdkCtx := sdk.UnwrapSDKContext(ctx)
-	due, err := k.ExpiryQueue.Iterate(ctx, collections.NewPrefixUntilPairRange[int64, []byte](sdkCtx.BlockTime().Unix()))
+	due, err := k.ExpiryQueue.Iterate(ctx, collections.NewPrefixUntilPairRange[uint64, []byte](uint64(sdkCtx.BlockTime().Unix())))
 	if err != nil {
 		return err
 	}

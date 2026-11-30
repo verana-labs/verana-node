@@ -30,7 +30,7 @@ type Keeper struct {
 
 	Schema      collections.Schema
 	Digests     collections.Map[[]byte, types.DigestRecord]
-	ExpiryQueue collections.KeySet[collections.Pair[int64, []byte]]
+	ExpiryQueue collections.KeySet[collections.Pair[uint64, []byte]]
 }
 
 func NewKeeper(
@@ -66,7 +66,7 @@ func NewKeeper(
 		Digests: collections.NewMap(sb, types.DigestKey, "digests",
 			collections.BytesKey, codec.CollValue[types.DigestRecord](cdc)),
 		ExpiryQueue: collections.NewKeySet(sb, types.ExpiryQueueKey, "expiry_queue",
-			collections.PairKeyCodec(collections.Int64Key, collections.BytesKey)),
+			collections.PairKeyCodec(collections.Uint64Key, collections.BytesKey)),
 	}
 
 	schema, err := sb.Build()

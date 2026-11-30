@@ -1,6 +1,8 @@
 package keeper_test
 
 import (
+	"context"
+	"errors"
 	"testing"
 	"time"
 
@@ -25,11 +27,11 @@ func credentialFixture(t *testing.T) *fixture {
 	f := initFixture(t)
 	require.NoError(t, f.keeper.StoreCredentialDigest(f.ctx, digest(9), 10, 7, f.now.Add(time.Hour)))
 	f.td[tdtypes.Participation{VsId: 10, SchemaId: 7, Role: tdtypes.AccreditationRole_ISSUER}] = []uint64{100, 101}
-	f.ac[100] = types.AccreditationContext{VsId: 10, EffectiveFromSet: true, ValidatorAccreditationId: 200, Active: true}
-	f.ac[101] = types.AccreditationContext{VsId: 10, ValidatorAccreditationId: 300}
-	f.ac[200] = types.AccreditationContext{VsId: 20, EffectiveFromSet: true, ValidatorAccreditationId: 201, Active: true}
-	f.ac[201] = types.AccreditationContext{VsId: 30, EffectiveFromSet: true}
-	f.ac[300] = types.AccreditationContext{VsId: 40, EffectiveFromSet: true, Active: true}
+	f.ac[100] = types.AccreditationContext{VsId: 10, CorporationId: 1, EffectiveFromSet: true, ValidatorAccreditationId: 200, Active: true}
+	f.ac[101] = types.AccreditationContext{VsId: 10, CorporationId: 1, ValidatorAccreditationId: 300}
+	f.ac[200] = types.AccreditationContext{VsId: 20, CorporationId: 2, EffectiveFromSet: true, ValidatorAccreditationId: 201, Active: true}
+	f.ac[201] = types.AccreditationContext{VsId: 30, CorporationId: 3, EffectiveFromSet: true}
+	f.ac[300] = types.AccreditationContext{VsId: 40, CorporationId: 5, EffectiveFromSet: true, Active: true}
 	return f
 }
 
@@ -138,7 +140,7 @@ func TestRevokeDigest_AuthoritySetEdges(t *testing.T) {
 	// No participation: only the owner and the ecosystem controller.
 	f := initFixture(t)
 	require.NoError(t, f.keeper.StoreCredentialDigest(f.ctx, digest(9), 10, 7, f.now.Add(time.Hour)))
-	f.ac[200] = types.AccreditationContext{VsId: 20, EffectiveFromSet: true, Active: true}
+	f.ac[200] = types.AccreditationContext{VsId: 20, CorporationId: 2, EffectiveFromSet: true, Active: true}
 	_, err := f.ms.RevokeDigest(f.ctx, revokeMsg(corpB, corpB, digest(9), 0))
 	require.ErrorIs(t, err, types.ErrRevokeNotAuthorized)
 	_, err = f.ms.RevokeDigest(f.ctx, revokeMsg(corpE, corpE, digest(9), 0))
@@ -146,9 +148,9 @@ func TestRevokeDigest_AuthoritySetEdges(t *testing.T) {
 
 	// The walk stops at a missing entry, and an inactive entry still leads to its ancestors.
 	f = credentialFixture(t)
-	f.ac[100] = types.AccreditationContext{VsId: 10, EffectiveFromSet: true, ValidatorAccreditationId: 201, Active: true}
-	f.ac[201] = types.AccreditationContext{VsId: 30, EffectiveFromSet: true, ValidatorAccreditationId: 200}
-	f.ac[200] = types.AccreditationContext{VsId: 20, EffectiveFromSet: true, ValidatorAccreditationId: 999, Active: true}
+	f.ac[100] = types.AccreditationContext{VsId: 10, CorporationId: 1, EffectiveFromSet: true, ValidatorAccreditationId: 201, Active: true}
+	f.ac[201] = types.AccreditationContext{VsId: 30, CorporationId: 3, EffectiveFromSet: true, ValidatorAccreditationId: 200}
+	f.ac[200] = types.AccreditationContext{VsId: 20, CorporationId: 2, EffectiveFromSet: true, ValidatorAccreditationId: 999, Active: true}
 	_, err = f.ms.RevokeDigest(f.ctx, revokeMsg(corpB, corpB, digest(9), 0))
 	require.NoError(t, err)
 }
@@ -175,4 +177,30 @@ func TestRevokeDigest_Refused(t *testing.T) {
 	require.NoError(t, err)
 	_, err = f.ms.RevokeDigest(f.ctx, revokeMsg(corpA, vsAccount, digest(2), 0))
 	require.ErrorIs(t, err, detypes.ErrVSAccountNotAuthorized)
+}
+
+func TestRevokeDigest_OwnerVSAccountForAnotherCorporation(t *testing.T) {
+	// The owner's VS account signing for the ecosystem controller is its delegate.
+	f := credentialFixture(t)
+	f.allow(4, vsAccount, detypes.MsgType_MSG_TYPE_REVOKE_DIGEST)
+	_, err := f.ms.RevokeDigest(f.ctx, revokeMsg(corpE, vsAccount, digest(9), 0))
+	require.NoError(t, err)
+	require.NotZero(t, revoked(t, f, digest(9)))
+}
+
+var errACCalled = errors.New("accreditation keeper called")
+
+type failingAC struct{}
+
+func (failingAC) AccreditationContext(context.Context, uint64, time.Time) (types.AccreditationContext, bool, error) {
+	return types.AccreditationContext{}, false, errACCalled
+}
+
+func TestRevokeDigest_OwnerSkipsAuthoritySet(t *testing.T) {
+	f := credentialFixture(t)
+	f.keeper.SetAccreditationKeeper(failingAC{})
+	_, err := f.ms.RevokeDigest(f.ctx, revokeMsg(corpB, corpB, digest(9), 0))
+	require.ErrorIs(t, err, errACCalled)
+	_, err = f.ms.RevokeDigest(f.ctx, revokeMsg(corpA, corpA, digest(9), 0))
+	require.NoError(t, err)
 }

@@ -13,6 +13,6 @@ const (
 var (
 	// DigestKey prefixes the Digest entries, keyed by their raw bytes.
 	DigestKey = collections.NewPrefix(1)
-	// ExpiryQueueKey prefixes the expiry queue: expires (Unix seconds) ‖ digest.
+	// ExpiryQueueKey prefixes the expiry queue: expires (Unix seconds, 8 BE) ‖ digest.
 	ExpiryQueueKey = collections.NewPrefix(2)
 )

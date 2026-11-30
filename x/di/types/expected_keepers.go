@@ -66,6 +66,7 @@ type EcosystemKeeper interface {
 // AccreditationContext is what Revoke Digest reads of an Accreditation entry.
 type AccreditationContext struct {
 	VsId                     uint64
+	CorporationId            uint64
 	EffectiveFromSet         bool
 	ValidatorAccreditationId uint64
 	Active                   bool

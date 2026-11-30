@@ -17,7 +17,7 @@ func (k Keeper) InitGenesis(ctx context.Context, genState types.GenesisState) er
 			return err
 		}
 		if r.Expires != 0 {
-			if err := k.ExpiryQueue.Set(ctx, collections.Join(r.Expires, d.Digest)); err != nil {
+			if err := k.ExpiryQueue.Set(ctx, collections.Join(uint64(r.Expires), d.Digest)); err != nil {
 				return err
 			}
 		}

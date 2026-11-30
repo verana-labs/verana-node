@@ -35,7 +35,7 @@ func TestStoreDigest_Paths(t *testing.T) {
 	require.Equal(t, "10", ev["vs_id"])
 	require.Equal(t, exp.Format(time.RFC3339), ev[types.AttributeKeyExpires])
 	require.Contains(t, ev["msg"], `"vs_id":"10"`)
-	has, err := f.keeper.ExpiryQueue.Has(f.ctx, collections.Join(exp.Unix(), digest(1)))
+	has, err := f.keeper.ExpiryQueue.Has(f.ctx, collections.Join(uint64(exp.Unix()), digest(1)))
 	require.NoError(t, err)
 	require.True(t, has)
 
@@ -102,7 +102,7 @@ func TestStoreDigest_ExistingIsNoOp(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, types.DigestRecord{VsId: 10, Created: f.now.Unix(), Expires: exp.Unix()}, got)
 	require.Nil(t, lastEvent(f.ctx, types.EventTypeStoreDigest))
-	has, err := f.keeper.ExpiryQueue.Has(f.ctx, collections.Join(later.Unix(), digest(1)))
+	has, err := f.keeper.ExpiryQueue.Has(f.ctx, collections.Join(uint64(later.Unix()), digest(1)))
 	require.NoError(t, err)
 	require.False(t, has)
 }
@@ -119,7 +119,7 @@ func TestMsgStoreDigest_ValidateBasic(t *testing.T) {
 		{"absent digest", storeMsg(corpA, nil, 10, nil), "48 or 64 bytes"},
 		{"sha256 size", storeMsg(corpA, make([]byte, 32), 10, nil), "48 or 64 bytes"},
 		{"no vs_id", storeMsg(corpA, digest(1), 0, nil), "vs_id"},
-		{"fractional expires", storeMsg(corpA, digest(1), 10, &frac), "whole second"},
+		{"fractional expires", storeMsg(corpA, digest(1), 10, &frac), ""},
 		{"bad corporation", &types.MsgStoreDigest{Corporation: "x", Signer: corpA, Digest: digest(1), VsId: 10}, "corporation"},
 	}
 	for _, tc := range tests {
@@ -159,4 +159,22 @@ func TestStoreCredentialDigest(t *testing.T) {
 	require.NoError(t, err)
 	require.False(t, found)
 	require.ErrorIs(t, f.keeper.StoreCredentialDigest(f.ctx, make([]byte, 32), 10, 7, exp), types.ErrInvalidDigest)
+	require.ErrorIs(t, f.keeper.StoreCredentialDigest(f.ctx, digest(3), 10, 0, exp), types.ErrInvalidDigest)
+}
+
+func TestStoreDigest_FractionalExpires(t *testing.T) {
+	f := initFixture(t)
+	exp := f.now.Add(time.Hour + 500*time.Millisecond)
+	_, err := f.ms.StoreDigest(f.ctx, storeMsg(corpA, digest(1), 10, &exp))
+	require.NoError(t, err)
+
+	// Rounded up to the next second, in the record, the queue and the event.
+	ceil := time.Unix(exp.Unix()+1, 0).UTC()
+	got, err := f.keeper.Digests.Get(f.ctx, digest(1))
+	require.NoError(t, err)
+	require.Equal(t, ceil.Unix(), got.Expires)
+	has, err := f.keeper.ExpiryQueue.Has(f.ctx, collections.Join(uint64(ceil.Unix()), digest(1)))
+	require.NoError(t, err)
+	require.True(t, has)
+	require.Equal(t, ceil.Format(time.RFC3339), lastEvent(f.ctx, types.EventTypeStoreDigest)[types.AttributeKeyExpires])
 }
