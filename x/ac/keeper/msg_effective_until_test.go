@@ -24,6 +24,7 @@ func TestSetAccreditationEffectiveUntil_Root(t *testing.T) {
 
 	require.ErrorIs(t, f.setUntil(member, id, at(time.Hour)), types.ErrNotAuthorized)
 	require.ErrorIs(t, f.setUntil(controller, id, at(-time.Hour)), types.ErrInvalidWindow)
+	require.ErrorIs(t, f.setUntil(controller, id, at(0)), types.ErrInvalidWindow)
 	require.NoError(t, f.setUntil(controller, id, at(time.Hour)))
 
 	r, err := f.k.GetAccreditation(f.ctx, id)
@@ -127,6 +128,31 @@ func TestSetAccreditationEffectiveUntil_SiblingOverlap(t *testing.T) {
 
 	require.ErrorIs(t, f.setUntil(member, first, at(3*time.Hour)), types.ErrOverlap)
 	require.NoError(t, f.setUntil(member, first, at(2*time.Hour)))
+}
+
+func TestSetAccreditationEffectiveUntil_SiblingFilters(t *testing.T) {
+	f := initMsgFixture(t)
+	f.cs.full[schemaID] = withIssuerMode(f.cs.full[schemaID], cstypes.IssuerOnboardingMode_ISSUER_ONBOARDING_MODE_GRANTOR_ONBOARDING_PROCESS)
+	g1, err := f.k.AddAccreditation(f.ctx, validated(2, schemaID, tdtypes.AccreditationRole_ISSUER_GRANTOR, 0))
+	require.NoError(t, err)
+	g2, err := f.k.AddAccreditation(f.ctx, validated(4, schemaID, tdtypes.AccreditationRole_ISSUER_GRANTOR, 0))
+	require.NoError(t, err)
+	issuer := validated(3, schemaID, tdtypes.AccreditationRole_ISSUER, at(time.Hour).Unix())
+	issuer.ValidatorAccreditationId = g1
+	id, err := f.k.AddAccreditation(f.ctx, issuer)
+	require.NoError(t, err)
+	// a validated sibling under another validator
+	sibling := validated(3, schemaID, tdtypes.AccreditationRole_ISSUER, 0)
+	sibling.ValidatorAccreditationId, sibling.EffectiveFrom = g2, at(2*time.Hour).Unix()
+	_, err = f.k.AddAccreditation(f.ctx, sibling)
+	require.NoError(t, err)
+	// a never-validated sibling under the same validator
+	pending := validated(3, schemaID, tdtypes.AccreditationRole_ISSUER, 0)
+	pending.ValidatorAccreditationId, pending.EffectiveFrom, pending.OnboardingState = g1, 0, types.OnboardingState_PENDING
+	_, err = f.k.AddAccreditation(f.ctx, pending)
+	require.NoError(t, err)
+
+	require.NoError(t, f.setUntil(member, id, at(3*time.Hour)))
 }
 
 func withIssuerMode(cs cstypes.CredentialSchema, m cstypes.IssuerOnboardingMode) cstypes.CredentialSchema {

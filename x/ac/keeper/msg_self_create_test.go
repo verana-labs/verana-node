@@ -113,6 +113,14 @@ func TestSelfCreateAccreditation_Refused(t *testing.T) {
 	}
 }
 
+func TestSelfCreateAccreditation_StartsAtValidatorEnd(t *testing.T) {
+	f := initMsgFixture(t)
+	root := f.root(t, nil, at(24*time.Hour))
+	_, err := f.selfCreate(tdtypes.AccreditationRole_ISSUER, root, 2, at(24*time.Hour), at(25*time.Hour))
+	require.ErrorIs(t, err, types.ErrInvalidWindow)
+	require.ErrorContains(t, err, "effective_from must fall in the validator's window")
+}
+
 func TestSelfCreateAccreditation_ValidatorNotRoot(t *testing.T) {
 	f := initMsgFixture(t)
 	root := f.root(t, nil, nil)
@@ -139,6 +147,19 @@ func TestSelfCreateAccreditation_Bounds(t *testing.T) {
 	// an expired entry awaiting the sweep does not count
 	f.ctx = f.ctx.WithBlockTime(testNow.Add(time.Hour))
 	_, err = f.selfCreate(tdtypes.AccreditationRole_ISSUER, root, 2, at(2*time.Hour), at(3*time.Hour))
+	require.NoError(t, err)
+}
+
+func TestSelfCreateAccreditation_BoundIsPerValidator(t *testing.T) {
+	f := initMsgFixture(t)
+	a := f.root(t, nil, at(time.Hour))
+	b := f.root(t, at(time.Hour), nil)
+	_, err := f.selfCreate(tdtypes.AccreditationRole_ISSUER, a, 2, nil, at(time.Hour))
+	require.NoError(t, err)
+	_, err = f.selfCreate(tdtypes.AccreditationRole_ISSUER, b, 2, at(time.Hour), at(2*time.Hour))
+	require.NoError(t, err)
+	// the entry under a does not count against b
+	_, err = f.selfCreate(tdtypes.AccreditationRole_ISSUER, b, 2, at(2*time.Hour), at(3*time.Hour))
 	require.NoError(t, err)
 }
 
