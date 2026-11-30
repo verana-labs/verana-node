@@ -103,8 +103,8 @@ func (k Keeper) authorizeTrigger(ctx sdk.Context, co types.CorporationView, grou
 		delegateErr = delegated
 	} else {
 		// Path 3.
-		matched, err := k.activeAncestor(ctx, msg.Id, perm, ctx.BlockTime(), func(id uint64, v *types.AccreditationRecord, owner uint64) (bool, error) {
-			if owner != co.Id {
+		matched, err := k.activeAncestor(ctx, msg.Id, perm, ctx.BlockTime(), func(id uint64, v *types.AccreditationRecord, corporationID uint64) (bool, error) {
+			if corporationID != co.Id {
 				return false, nil
 			}
 			if delegated == nil {
