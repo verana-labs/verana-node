@@ -47,7 +47,8 @@ Verana is composed of the following Cosmos SDK modules (spec v4-rc2):
 > **This section is temporary.** It reflects module readiness for the current devnet
 > bring-up against spec v4-rc2 and will be removed as the remaining v4-rc2 PRs merge.
 
-All nine modules are wired into the chain, so every transaction is submittable on devnet.
+All nine modules are wired into the chain, so every transaction is submittable on devnet,
+except the Accreditation (`x/ac`) messages, which are not wired yet.
 What differs is how far each module has been aligned with the v4-rc2 entity model:
 
 **Built to the v4-rc2 entity model (current devnet focus)**

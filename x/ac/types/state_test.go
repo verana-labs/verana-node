@@ -66,6 +66,8 @@ func TestParseDigestSRI(t *testing.T) {
 		"sha512":            {sha512, "sha512", 64},
 		"sha512 for sha384": {sha512, "sha384", 0},
 		"sha384 for sha512": {sha384, "sha512", 0},
+		"sha256 prefix":     {types.DigestSRI("sha256", bytes.Repeat([]byte{1}, 48)), "sha384", 0},
+		"upper-case prefix": {types.DigestSRI("SHA384", bytes.Repeat([]byte{1}, 48)), "sha384", 0},
 		"sha256":            {types.DigestSRI("sha256", bytes.Repeat([]byte{1}, 32)), "sha256", 0},
 		"no algorithm":      {"abc", "sha384", 0},
 		"not base64":        {"sha384-***", "sha384", 0},
