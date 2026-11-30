@@ -2,12 +2,16 @@ package keeper
 
 import (
 	"context"
+	"errors"
 	"time"
 
+	"cosmossdk.io/collections"
+	errorsmod "cosmossdk.io/errors"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 
 	"github.com/verana-labs/verana-node/x/ac/types"
 	detypes "github.com/verana-labs/verana-node/x/de/types"
+	gftypes "github.com/verana-labs/verana-node/x/gf/types"
 	vstypes "github.com/verana-labs/verana-node/x/vs/types"
 )
 
@@ -32,8 +36,11 @@ func (k Keeper) activeAncestor(ctx context.Context, self uint64, r *types.Accred
 	for id := r.ValidatorAccreditationId; id != 0 && !seen[id]; {
 		seen[id] = true
 		v, err := k.Accreditations.Get(ctx, id)
-		if err != nil {
+		if errors.Is(err, collections.ErrNotFound) {
 			return false, nil
+		}
+		if err != nil {
+			return false, err
 		}
 		active, err := k.IsActive(ctx, &v, now)
 		if err != nil {
@@ -51,6 +58,23 @@ func (k Keeper) activeAncestor(ctx context.Context, self uint64, r *types.Accred
 		id = v.ValidatorAccreditationId
 	}
 	return false, nil
+}
+
+// vsAccountAuthorized runs AUTHZ-CHECK-3 and AUTHZ-CHECK-4 for signer as the VS
+// account of vs, acting for corporationID.
+func (k Keeper) vsAccountAuthorized(ctx context.Context, corporationID uint64, corporation, signer string, perm *detypes.AccreditationView, vs *detypes.VerifiableServiceView, msgType detypes.MsgType) error {
+	if err := k.de.CheckVSAccountAuthorization(ctx, corporationID, signer, perm, vs, msgType); err != nil {
+		return err
+	}
+	return k.de.CheckVSAccountFeeGrant(ctx, corporation, vs)
+}
+
+// refused reports whether err is an authorization check refusing the signer,
+// as opposed to a failure.
+func refused(err error) bool {
+	return errorsmod.IsOf(err, detypes.ErrAuthzNotFound, detypes.ErrAuthzExpired, detypes.ErrAuthzMsgTypeNotFound,
+		detypes.ErrAccreditationNotActive, detypes.ErrVSAccountNotAuthorized, detypes.ErrVSAccountFeeGrantNotEnabled,
+		gftypes.ErrGFNotAccepted)
 }
 
 func vsView(vs *vstypes.VerifiableService) *detypes.VerifiableServiceView {

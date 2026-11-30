@@ -10,7 +10,6 @@ import (
 // accreditation_ids and the schemas' root_accreditation_ids come with their own
 // modules' genesis; a summary digest takes the digest algorithm of its schema.
 func (k Keeper) InitGenesis(ctx context.Context, genState types.GenesisState) error {
-	// the escrow account exists from genesis, so a plain send cannot leave a base account at its address
 	k.auth.GetModuleAccount(ctx, types.ModuleName)
 	if err := k.Params.Set(ctx, genState.Params); err != nil {
 		return err

@@ -112,7 +112,10 @@ func (k msgServer) SlashParticipationTrustDeposit(goCtx context.Context, msg *ty
 // entry of the participation.
 func (k Keeper) validatorAncestorOf(ctx sdk.Context, d *tdtypes.ParticipationTrustDeposit, ecosystemID, corporationID uint64) (bool, error) {
 	if err := k.td.CheckEcosystemBar(ctx, ecosystemID, corporationID); err != nil {
-		return false, nil
+		if errorsmod.IsOf(err, tdtypes.ErrEcosystemBarred) {
+			return false, nil
+		}
+		return false, err
 	}
 	for _, id := range d.AccreditationIds {
 		r, err := k.GetAccreditation(ctx, id)

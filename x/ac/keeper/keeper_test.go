@@ -11,6 +11,7 @@ import (
 	"cosmossdk.io/collections"
 	"cosmossdk.io/core/address"
 	corestore "cosmossdk.io/core/store"
+	errorsmod "cosmossdk.io/errors"
 	"cosmossdk.io/math"
 	"github.com/cosmos/cosmos-sdk/codec"
 	addresscodec "github.com/cosmos/cosmos-sdk/codec/address"
@@ -48,6 +49,7 @@ type fixture struct {
 	ob           *onboardingMocks
 	storeService corestore.KVStoreService
 	cdc          codec.Codec
+	auth         *mockAccounts
 }
 
 func initFixture(t *testing.T) *fixture {
@@ -77,12 +79,13 @@ func initFixture(t *testing.T) *fixture {
 		de:           &mockDelegation{delegates: map[uint64]map[string]bool{}},
 		ec:           mockEcosystems{},
 		bank:         &mockBank{},
+		auth:         &mockAccounts{},
 		ob:           newOnboardingMocks(),
 		storeService: runtime.NewKVStoreService(storeKey),
 		cdc:          encCfg.Codec,
 	}
 	f.keeper = keeper.NewKeeper(f.storeService, f.cdc, addressCodec,
-		authtypes.NewModuleAddress("council"), f.td, f.cs, f.vs, f.co, f.de, f.ec, f.bank, f.ob, f.ob, f.ob)
+		authtypes.NewModuleAddress("council"), f.td, f.cs, f.vs, f.co, f.de, f.ec, f.bank, f.auth, f.ob, f.ob)
 	require.NoError(t, f.keeper.InitGenesis(ctx, *types.DefaultGenesis()))
 	f.ctx = ctx
 	return f
@@ -139,6 +142,7 @@ type mockTrustDeposit struct {
 	deposits      map[tdtypes.Participation]tdtypes.ParticipationTrustDeposit
 	networkDebt   map[uint64]bool
 	ecosystemBars map[[2]uint64]bool
+	barErr        error
 	slashes       []slashCall
 	exclusions    []tdtypes.ParticipationTrustDeposit
 	mints         []mint
@@ -171,6 +175,9 @@ func (m *mockTrustDeposit) OpenNetworkDebt(_ context.Context, id uint64) (bool, 
 }
 
 func (m *mockTrustDeposit) CheckEcosystemBar(_ context.Context, ecosystemID, corporationID uint64) error {
+	if m.barErr != nil {
+		return m.barErr
+	}
 	if m.ecosystemBars[[2]uint64{ecosystemID, corporationID}] {
 		return tdtypes.ErrEcosystemBarred
 	}
@@ -325,6 +332,7 @@ func (mockCorporations) ResolveSigner(_ context.Context, corporation, signer str
 type mockDelegation struct {
 	delegates   map[uint64]map[string]bool
 	checked     []detypes.MsgType
+	delegateErr error
 	feeGrantErr error
 }
 
@@ -337,15 +345,18 @@ func (m *mockDelegation) grant(corporationID uint64, delegate string) {
 
 func (m *mockDelegation) CheckDelegateAuthorization(_ context.Context, corporationID uint64, delegate string, mt detypes.MsgType, _ time.Time) error {
 	m.checked = append(m.checked, mt)
+	if m.delegateErr != nil {
+		return m.delegateErr
+	}
 	if !m.delegates[corporationID][delegate] {
-		return errors.New("delegate authorization not found")
+		return errorsmod.Wrapf(detypes.ErrAuthzNotFound, "delegate %s", delegate)
 	}
 	return nil
 }
 
 func (m *mockDelegation) CheckVSAccountAuthorization(_ context.Context, corporationID uint64, signer string, perm *detypes.AccreditationView, vs *detypes.VerifiableServiceView, mt detypes.MsgType) error {
 	if perm != nil && !perm.Active || vs.CorporationId != corporationID || vs.VsAccount == "" || vs.VsAccount != signer || !slices.Contains(vs.MsgTypes, mt) {
-		return errors.New("not the VS account")
+		return errorsmod.Wrapf(detypes.ErrVSAccountNotAuthorized, "%s", signer)
 	}
 	return nil
 }
@@ -366,12 +377,24 @@ func (m mockEcosystems) EcosystemCorporationID(_ context.Context, id uint64) (ui
 }
 
 // mockBank records the escrow refunds.
-type mockBank struct{ sent []sdk.Coins }
+type sendCall struct {
+	to  sdk.AccAddress
+	amt sdk.Coins
+}
 
-func (m *mockBank) SendCoinsFromModuleToAccount(_ context.Context, module string, _ sdk.AccAddress, amt sdk.Coins) error {
+type mockBank struct{ sent []sendCall }
+
+func (m *mockBank) SendCoinsFromModuleToAccount(_ context.Context, module string, to sdk.AccAddress, amt sdk.Coins) error {
 	if module != types.ModuleName {
 		return errors.New("unexpected module " + module)
 	}
-	m.sent = append(m.sent, amt)
+	m.sent = append(m.sent, sendCall{to: to, amt: amt})
 	return nil
+}
+
+type mockAccounts struct{ created []string }
+
+func (m *mockAccounts) GetModuleAccount(_ context.Context, name string) sdk.ModuleAccountI {
+	m.created = append(m.created, name)
+	return authtypes.NewEmptyModuleAccount(name)
 }
