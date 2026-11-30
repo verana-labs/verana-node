@@ -26,6 +26,11 @@ func init() {
 	)
 }
 
+// ProvideCorporationKeeperForAC supplies the MOD-AC CorporationKeeper from the x/co keeper.
+func ProvideCorporationKeeperForAC(co cokeeper.Keeper) types.CorporationKeeper {
+	return keeper.NewCoAsACCorporationKeeper(co)
+}
+
 type ModuleInputs struct {
 	depinject.In
 
@@ -34,15 +39,14 @@ type ModuleInputs struct {
 	Cdc          codec.Codec
 	AddressCodec address.Codec
 
-	TrustDepositKeeper      types.TrustDepositKeeper
-	CredentialSchemaKeeper  types.CredentialSchemaKeeper
-	VerifiableServiceKeeper types.VerifiableServiceKeeper
-
+	TrustDepositKeeper        types.TrustDepositKeeper
+	CredentialSchemaKeeper    types.CredentialSchemaKeeper
+	VerifiableServiceKeeper   types.VerifiableServiceKeeper
 	CorporationKeeper         types.CorporationKeeper
 	DelegationKeeper          types.DelegationKeeper
-	GovernanceFrameworkKeeper types.GovernanceFrameworkKeeper
 	EcosystemKeeper           types.EcosystemKeeper
 	BankKeeper                types.BankKeeper
+	GovernanceFrameworkKeeper types.GovernanceFrameworkKeeper
 }
 
 type ModuleOutputs struct {
@@ -58,20 +62,9 @@ func ProvideModule(in ModuleInputs) ModuleOutputs {
 	}
 	authority := authtypes.NewModuleAddressOrBech32Address(in.Config.Authority)
 	k := keeper.NewKeeper(in.StoreService, in.Cdc, in.AddressCodec, authority,
-		in.TrustDepositKeeper, in.CredentialSchemaKeeper, in.VerifiableServiceKeeper)
-	k.SetMsgKeepers(keeper.MsgKeepers{
-		Corporation: in.CorporationKeeper,
-		Delegation:  in.DelegationKeeper,
-		GF:          in.GovernanceFrameworkKeeper,
-		Ecosystem:   in.EcosystemKeeper,
-		Bank:        in.BankKeeper,
-	})
+		in.TrustDepositKeeper, in.CredentialSchemaKeeper, in.VerifiableServiceKeeper,
+		in.CorporationKeeper, in.DelegationKeeper, in.EcosystemKeeper, in.BankKeeper, in.GovernanceFrameworkKeeper)
 	m := NewAppModule(in.Cdc, k)
 
 	return ModuleOutputs{AcKeeper: k, Module: m}
-}
-
-// ProvideCorporationKeeperForAC supplies the AUTHZ-CHECK-5 surface from the x/co keeper.
-func ProvideCorporationKeeperForAC(co cokeeper.Keeper) types.CorporationKeeper {
-	return keeper.NewCoAsACCorporationKeeper(co)
 }

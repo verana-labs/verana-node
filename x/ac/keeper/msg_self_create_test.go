@@ -16,7 +16,7 @@ func TestSelfCreateAccreditation(t *testing.T) {
 	f := initMsgFixture(t)
 	root := f.root(t, nil, at(24*time.Hour))
 	res, err := f.ms.SelfCreateAccreditation(f.ctx, &types.MsgSelfCreateAccreditation{
-		Corporation: corp(member), Signer: corp(member), Role: tdtypes.AccreditationRole_ISSUER,
+		Corporation: corpAddr(member), Signer: corpAddr(member), Role: tdtypes.AccreditationRole_ISSUER,
 		ValidatorAccreditationId: root, VsId: 2, EffectiveUntil: at(12 * time.Hour), VerificationFees: 7, ValidationFees: 8,
 	})
 	require.NoError(t, err)
@@ -38,7 +38,7 @@ func TestSelfCreateAccreditation(t *testing.T) {
 	// a VERIFIER under a CREDENTIAL schema, on the delegate path
 	f.allow(member, detypes.MsgType_MSG_TYPE_SELF_CREATE_ACCREDITATION)
 	_, err = f.ms.SelfCreateAccreditation(f.ctx, &types.MsgSelfCreateAccreditation{
-		Corporation: corp(member), Signer: delegateFor, Role: tdtypes.AccreditationRole_VERIFIER,
+		Corporation: corpAddr(member), Signer: delegateFor, Role: tdtypes.AccreditationRole_VERIFIER,
 		ValidatorAccreditationId: root, VsId: 2, EffectiveUntil: at(time.Hour),
 	})
 	require.NoError(t, err)
@@ -67,7 +67,7 @@ func TestSelfCreateAccreditation_Refused(t *testing.T) {
 	}{
 		{name: "unknown validator", validator: func(uint64) uint64 { return 99 }, err: types.ErrAccreditationNotFound},
 		{name: "governance framework not accepted", setup: func(f *msgFixture, _ uint64) { delete(f.gf, [2]uint64{ecoID, member}) }},
-		{name: "ecosystem bar", setup: func(f *msgFixture, _ uint64) { f.td.bars[[2]uint64{ecoID, member}] = true }, err: tdtypes.ErrEcosystemBarred},
+		{name: "ecosystem bar", setup: func(f *msgFixture, _ uint64) { f.td.ecosystemBars[[2]uint64{ecoID, member}] = true }, err: tdtypes.ErrEcosystemBarred},
 		{name: "validator expired", setup: func(f *msgFixture, _ uint64) { f.ctx = f.ctx.WithBlockTime(testNow.Add(25 * time.Hour)) }, err: types.ErrInvalidValidator},
 		{name: "service of another corporation", vsID: 3, err: types.ErrServiceNotOwned},
 		{name: "starts before the validator", from: at(-time.Hour), err: types.ErrInvalidWindow},

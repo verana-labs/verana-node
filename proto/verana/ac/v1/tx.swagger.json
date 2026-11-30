@@ -152,6 +152,108 @@
         ]
       }
     },
+    "/verana.ac.v1.Msg/SetParticipationExclusion": {
+      "post": {
+        "summary": "SetParticipationExclusion is [MOD-AC-MSG-13].",
+        "operationId": "Msg_SetParticipationExclusion",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/verana.ac.v1.MsgSetParticipationExclusionResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/google.rpc.Status"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "body",
+            "description": "MsgSetParticipationExclusion sets or lifts the exclusion of the participation (vs_id, schema_id, role).",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/verana.ac.v1.MsgSetParticipationExclusion"
+            }
+          }
+        ],
+        "tags": [
+          "Msg"
+        ]
+      }
+    },
+    "/verana.ac.v1.Msg/SlashParticipationTrustDeposit": {
+      "post": {
+        "summary": "SlashParticipationTrustDeposit is [MOD-AC-MSG-12].",
+        "operationId": "Msg_SlashParticipationTrustDeposit",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/verana.ac.v1.MsgSlashParticipationTrustDepositResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/google.rpc.Status"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "body",
+            "description": "MsgSlashParticipationTrustDeposit slashes the participation (vs_id, schema_id, role).",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/verana.ac.v1.MsgSlashParticipationTrustDeposit"
+            }
+          }
+        ],
+        "tags": [
+          "Msg"
+        ]
+      }
+    },
+    "/verana.ac.v1.Msg/TriggerResolver": {
+      "post": {
+        "summary": "TriggerResolver is [MOD-AC-MSG-15]; it only emits an event.",
+        "operationId": "Msg_TriggerResolver",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/verana.ac.v1.MsgTriggerResolverResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/google.rpc.Status"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "body",
+            "description": "MsgTriggerResolver asks for a trust resolution of a service entry, by vs_id or\nthrough its accreditation id; exactly one of the two is set.",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/verana.ac.v1.MsgTriggerResolver"
+            }
+          }
+        ],
+        "tags": [
+          "Msg"
+        ]
+      }
+    },
     "/verana.ac.v1.Msg/UpdateParams": {
       "post": {
         "summary": "UpdateParams is [MOD-AC-MSG-11], executed through a governance proposal.",
@@ -366,6 +468,101 @@
     },
     "verana.ac.v1.MsgSetAccreditationEffectiveUntilResponse": {
       "type": "object"
+    },
+    "verana.ac.v1.MsgSetParticipationExclusion": {
+      "type": "object",
+      "properties": {
+        "corporation": {
+          "type": "string",
+          "description": "corporation is the policy_address of the ecosystem controller."
+        },
+        "signer": {
+          "type": "string",
+          "description": "signer is a delegate of the corporation, or the corporation itself on the group path."
+        },
+        "vs_id": {
+          "type": "string",
+          "format": "uint64"
+        },
+        "schema_id": {
+          "type": "string",
+          "format": "uint64"
+        },
+        "role": {
+          "$ref": "#/definitions/verana.td.v1.AccreditationRole"
+        },
+        "excluded": {
+          "type": "boolean"
+        }
+      },
+      "description": "MsgSetParticipationExclusion sets or lifts the exclusion of the participation (vs_id, schema_id, role)."
+    },
+    "verana.ac.v1.MsgSetParticipationExclusionResponse": {
+      "type": "object",
+      "description": "MsgSetParticipationExclusionResponse is the response type of MsgSetParticipationExclusion."
+    },
+    "verana.ac.v1.MsgSlashParticipationTrustDeposit": {
+      "type": "object",
+      "properties": {
+        "corporation": {
+          "type": "string",
+          "description": "corporation is the policy_address of the validator ancestor or ecosystem controller."
+        },
+        "signer": {
+          "type": "string",
+          "description": "signer is a delegate of the corporation, or the corporation itself on the group path."
+        },
+        "vs_id": {
+          "type": "string",
+          "format": "uint64"
+        },
+        "schema_id": {
+          "type": "string",
+          "format": "uint64"
+        },
+        "role": {
+          "$ref": "#/definitions/verana.td.v1.AccreditationRole"
+        },
+        "percent": {
+          "type": "string",
+          "description": "percent is the fraction of the participation's trust units to slash, in (0, 1]."
+        },
+        "exclude": {
+          "type": "boolean",
+          "description": "exclude also excludes the participation; the ecosystem controller only."
+        }
+      },
+      "description": "MsgSlashParticipationTrustDeposit slashes the participation (vs_id, schema_id, role)."
+    },
+    "verana.ac.v1.MsgSlashParticipationTrustDepositResponse": {
+      "type": "object",
+      "description": "MsgSlashParticipationTrustDepositResponse is the response type of MsgSlashParticipationTrustDeposit."
+    },
+    "verana.ac.v1.MsgTriggerResolver": {
+      "type": "object",
+      "properties": {
+        "corporation": {
+          "type": "string",
+          "description": "corporation is the policy_address of the corporation the signer acts for."
+        },
+        "signer": {
+          "type": "string",
+          "description": "signer is a delegate, a VS account, or the corporation itself on the group path."
+        },
+        "vs_id": {
+          "type": "string",
+          "format": "uint64"
+        },
+        "id": {
+          "type": "string",
+          "format": "uint64"
+        }
+      },
+      "description": "MsgTriggerResolver asks for a trust resolution of a service entry, by vs_id or\nthrough its accreditation id; exactly one of the two is set."
+    },
+    "verana.ac.v1.MsgTriggerResolverResponse": {
+      "type": "object",
+      "description": "MsgTriggerResolverResponse is the response type of MsgTriggerResolver."
     },
     "verana.ac.v1.MsgUpdateParams": {
       "type": "object",

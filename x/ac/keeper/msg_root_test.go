@@ -14,7 +14,7 @@ import (
 func TestCreateRootAccreditation(t *testing.T) {
 	f := initMsgFixture(t)
 	res, err := f.ms.CreateRootAccreditation(f.ctx, &types.MsgCreateRootAccreditation{
-		Corporation: corp(controller), Signer: corp(controller), SchemaId: schemaID, VsId: 1,
+		Corporation: corpAddr(controller), Signer: corpAddr(controller), SchemaId: schemaID, VsId: 1,
 		EffectiveUntil: at(24 * time.Hour), ValidationFees: 3, IssuanceFees: 4, VerificationFees: 5,
 	})
 	require.NoError(t, err)
@@ -41,7 +41,7 @@ func TestCreateRootAccreditation(t *testing.T) {
 
 func TestCreateRootAccreditation_DelegatePath(t *testing.T) {
 	f := initMsgFixture(t)
-	msg := &types.MsgCreateRootAccreditation{Corporation: corp(controller), Signer: delegateFor, SchemaId: schemaID, VsId: 1, EffectiveFrom: at(time.Hour)}
+	msg := &types.MsgCreateRootAccreditation{Corporation: corpAddr(controller), Signer: delegateFor, SchemaId: schemaID, VsId: 1, EffectiveFrom: at(time.Hour)}
 	_, err := f.ms.CreateRootAccreditation(f.ctx, msg)
 	require.ErrorIs(t, err, detypes.ErrAuthzNotFound)
 	require.Equal(t, detypes.MsgType_MSG_TYPE_CREATE_ROOT_ACCREDITATION, f.de.last)
@@ -68,10 +68,10 @@ func TestCreateRootAccreditation_Refused(t *testing.T) {
 			m.EffectiveFrom, m.EffectiveUntil = at(time.Hour), at(time.Hour)
 		}, types.ErrInvalidWindow},
 		{"not the controller", nil, func(m *types.MsgCreateRootAccreditation) {
-			m.Corporation, m.Signer, m.VsId = corp(member), corp(member), 2
+			m.Corporation, m.Signer, m.VsId = corpAddr(member), corpAddr(member), 2
 		}, types.ErrNotEcosystemController},
 		{"governance framework not accepted", nil, func(m *types.MsgCreateRootAccreditation) {
-			m.Corporation, m.Signer, m.VsId = corp(other), corp(other), 3
+			m.Corporation, m.Signer, m.VsId = corpAddr(other), corpAddr(other), 3
 		}, nil},
 		{"barred corporation", func(f *msgFixture) { f.td.barredCo[controller] = true }, nil, types.ErrBarred},
 		{"barred participation", func(f *msgFixture) {
@@ -84,7 +84,7 @@ func TestCreateRootAccreditation_Refused(t *testing.T) {
 			if tc.setup != nil {
 				tc.setup(f)
 			}
-			msg := &types.MsgCreateRootAccreditation{Corporation: corp(controller), Signer: corp(controller), SchemaId: schemaID, VsId: 1}
+			msg := &types.MsgCreateRootAccreditation{Corporation: corpAddr(controller), Signer: corpAddr(controller), SchemaId: schemaID, VsId: 1}
 			if tc.edit != nil {
 				tc.edit(msg)
 			}
@@ -103,21 +103,21 @@ func TestCreateRootAccreditation_Overlap(t *testing.T) {
 	f.root(t, nil, at(24*time.Hour))
 
 	_, err := f.ms.CreateRootAccreditation(f.ctx, &types.MsgCreateRootAccreditation{
-		Corporation: corp(controller), Signer: corp(controller), SchemaId: schemaID, VsId: 1, EffectiveFrom: at(23 * time.Hour),
+		Corporation: corpAddr(controller), Signer: corpAddr(controller), SchemaId: schemaID, VsId: 1, EffectiveFrom: at(23 * time.Hour),
 	})
 	require.ErrorIs(t, err, types.ErrOverlap)
 
 	f.root(t, at(24*time.Hour), at(48*time.Hour))
 	// a third root after the successor: the schema holds a current root and one successor
 	_, err = f.ms.CreateRootAccreditation(f.ctx, &types.MsgCreateRootAccreditation{
-		Corporation: corp(controller), Signer: corp(controller), SchemaId: schemaID, VsId: 1, EffectiveFrom: at(48 * time.Hour),
+		Corporation: corpAddr(controller), Signer: corpAddr(controller), SchemaId: schemaID, VsId: 1, EffectiveFrom: at(48 * time.Hour),
 	})
 	require.ErrorIs(t, err, types.ErrTooManyEntries)
 
 	// once the first root has expired, awaiting the sweep, it no longer counts
 	f.ctx = f.ctx.WithBlockTime(testNow.Add(24 * time.Hour))
 	_, err = f.ms.CreateRootAccreditation(f.ctx, &types.MsgCreateRootAccreditation{
-		Corporation: corp(controller), Signer: corp(controller), SchemaId: schemaID, VsId: 1, EffectiveFrom: at(48 * time.Hour),
+		Corporation: corpAddr(controller), Signer: corpAddr(controller), SchemaId: schemaID, VsId: 1, EffectiveFrom: at(48 * time.Hour),
 	})
 	require.NoError(t, err)
 	require.Len(t, f.cs.roots[schemaID], 3)

@@ -23,29 +23,6 @@ import (
 	tdtypes "github.com/verana-labs/verana-node/x/td/types"
 )
 
-func (m *mockTrustDeposit) GetParticipation(_ context.Context, p tdtypes.Participation) (tdtypes.ParticipationTrustDeposit, error) {
-	ids, ok := m.ids[p]
-	if !ok {
-		return tdtypes.ParticipationTrustDeposit{}, tdtypes.ErrParticipationTrustDepositNotFound
-	}
-	return tdtypes.ParticipationTrustDeposit{VsId: p.VsId, SchemaId: p.SchemaId, Role: p.Role, AccreditationIds: ids}, nil
-}
-
-func (m *mockTrustDeposit) CheckEcosystemBar(context.Context, uint64, uint64) error { return nil }
-
-// msgTD adds ecosystem bars to the trust deposit mock.
-type msgTD struct {
-	*mockTrustDeposit
-	bars map[[2]uint64]bool
-}
-
-func (m *msgTD) CheckEcosystemBar(_ context.Context, ecosystemID, corporationID uint64) error {
-	if m.bars[[2]uint64{ecosystemID, corporationID}] {
-		return tdtypes.ErrEcosystemBarred
-	}
-	return nil
-}
-
 // msgSchemas serves full schemas; root ids live in the embedded mock.
 type msgSchemas struct {
 	*mockSchemas
@@ -61,22 +38,14 @@ func (m *msgSchemas) GetCredentialSchemaById(_ sdk.Context, id uint64) (cstypes.
 	return cs, nil
 }
 
-type mockCorporations map[string]uint64
-
-func (m mockCorporations) ResolveSigner(_ context.Context, corporation, signer string) (uint64, bool, error) {
-	id, ok := m[corporation]
-	if !ok {
-		return 0, false, fmt.Errorf("corporation %s not registered", corporation)
-	}
-	return id, signer == corporation, nil
-}
-
-type mockDelegation struct {
+// msgDelegation authorizes a delegate per message type.
+type msgDelegation struct {
+	*mockDelegation
 	allowed map[string]bool
 	last    detypes.MsgType
 }
 
-func (m *mockDelegation) CheckDelegateAuthorization(_ context.Context, coID uint64, delegate string, mt detypes.MsgType, _ time.Time) error {
+func (m *msgDelegation) CheckDelegateAuthorization(_ context.Context, coID uint64, delegate string, mt detypes.MsgType, _ time.Time) error {
 	m.last = mt
 	if !m.allowed[fmt.Sprintf("%d/%s/%d", coID, delegate, mt)] {
 		return detypes.ErrAuthzNotFound
@@ -93,22 +62,6 @@ func (m mockGF) CheckEcosystemGFAcceptance(_ context.Context, ecosystemID, corpo
 	return fmt.Errorf("corporation %d must accept the governance framework of ecosystem %d", corporationID, ecosystemID)
 }
 
-type mockEcosystems map[uint64]uint64
-
-func (m mockEcosystems) EcosystemCorporationID(_ context.Context, id uint64) (uint64, error) {
-	return m[id], nil
-}
-
-type mockBank struct{ sent []sdk.Coins }
-
-func (m *mockBank) SendCoinsFromModuleToAccount(_ context.Context, module string, _ sdk.AccAddress, amt sdk.Coins) error {
-	if module != types.ModuleName {
-		return fmt.Errorf("unexpected module %s", module)
-	}
-	m.sent = append(m.sent, amt)
-	return nil
-}
-
 const (
 	ecoID       = 5
 	schemaID    = 7
@@ -118,16 +71,13 @@ const (
 	delegateFor = "verana1delegate"
 )
 
-// corp returns the policy address of corporation id.
-func corp(id uint64) string { return sdk.AccAddress(fmt.Sprintf("corporation-%011d", id)).String() }
-
 type msgFixture struct {
 	ctx    sdk.Context
 	k      keeper.Keeper
 	ms     types.MsgServer
-	td     *msgTD
+	td     *mockTrustDeposit
 	cs     *msgSchemas
-	de     *mockDelegation
+	de     *msgDelegation
 	gf     mockGF
 	bank   *mockBank
 	schema *cstypes.CredentialSchema
@@ -142,9 +92,12 @@ func initMsgFixture(t *testing.T) *msgFixture {
 		WithBlockTime(testNow).WithEventManager(sdk.NewEventManager())
 
 	f := &msgFixture{
-		td:   &msgTD{mockTrustDeposit: &mockTrustDeposit{ids: map[tdtypes.Participation][]uint64{}, barredP: map[tdtypes.Participation]bool{}, barredCo: map[uint64]bool{}}, bars: map[[2]uint64]bool{}},
+		td: &mockTrustDeposit{
+			ids: map[tdtypes.Participation][]uint64{}, barredP: map[tdtypes.Participation]bool{}, barredCo: map[uint64]bool{},
+			ecosystemBars: map[[2]uint64]bool{},
+		},
 		cs:   &msgSchemas{mockSchemas: &mockSchemas{algorithms: map[uint64]string{}, roots: map[uint64][]uint64{}}, full: map[uint64]cstypes.CredentialSchema{}},
-		de:   &mockDelegation{allowed: map[string]bool{}},
+		de:   &msgDelegation{mockDelegation: &mockDelegation{}, allowed: map[string]bool{}},
 		gf:   mockGF{{ecoID, member}: true},
 		bank: &mockBank{},
 	}
@@ -154,15 +107,9 @@ func initMsgFixture(t *testing.T) *msgFixture {
 		VerifierOnboardingMode: cstypes.VerifierOnboardingMode_VERIFIER_ONBOARDING_MODE_CREDENTIAL,
 		PricingAssetType:       cstypes.PricingAssetType_COIN, PricingAsset: "uatom",
 	}
+	vs := &mockServices{owners: map[uint64]uint64{1: controller, 2: member, 3: other, 4: member}}
 	f.k = keeper.NewKeeper(runtime.NewKVStoreService(storeKey), encCfg.Codec, ac,
-		authtypes.NewModuleAddress("council"), f.td, f.cs, mockServices{1: controller, 2: member, 3: other, 4: member})
-	f.k.SetMsgKeepers(keeper.MsgKeepers{
-		Corporation: mockCorporations{corp(controller): controller, corp(member): member, corp(other): other},
-		Delegation:  f.de,
-		GF:          f.gf,
-		Ecosystem:   mockEcosystems{ecoID: controller},
-		Bank:        f.bank,
-	})
+		authtypes.NewModuleAddress("council"), f.td, f.cs, vs, mockCorporations{}, f.de, mockEcosystems{ecoID: controller}, f.bank, f.gf)
 	require.NoError(t, f.k.InitGenesis(ctx, *types.DefaultGenesis()))
 	f.ctx = ctx
 	f.ms = keeper.NewMsgServerImpl(f.k)
@@ -183,7 +130,7 @@ func at(d time.Duration) *time.Time {
 func (f *msgFixture) root(t *testing.T, from, until *time.Time) uint64 {
 	t.Helper()
 	res, err := f.ms.CreateRootAccreditation(f.ctx, &types.MsgCreateRootAccreditation{
-		Corporation: corp(controller), Signer: corp(controller), SchemaId: schemaID, VsId: 1,
+		Corporation: corpAddr(controller), Signer: corpAddr(controller), SchemaId: schemaID, VsId: 1,
 		EffectiveFrom: from, EffectiveUntil: until,
 	})
 	require.NoError(t, err)
@@ -193,7 +140,7 @@ func (f *msgFixture) root(t *testing.T, from, until *time.Time) uint64 {
 // selfCreate self-creates an entry of corporation member through its group.
 func (f *msgFixture) selfCreate(role tdtypes.AccreditationRole, validator, vsID uint64, from, until *time.Time) (uint64, error) {
 	res, err := f.ms.SelfCreateAccreditation(f.ctx, &types.MsgSelfCreateAccreditation{
-		Corporation: corp(member), Signer: corp(member), Role: role,
+		Corporation: corpAddr(member), Signer: corpAddr(member), Role: role,
 		ValidatorAccreditationId: validator, VsId: vsID, EffectiveFrom: from, EffectiveUntil: until,
 	})
 	if err != nil {

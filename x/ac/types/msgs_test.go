@@ -4,7 +4,10 @@ import (
 	"testing"
 	"time"
 
+	errorsmod "cosmossdk.io/errors"
+
 	sdk "github.com/cosmos/cosmos-sdk/types"
+	sdkerrors "github.com/cosmos/cosmos-sdk/types/errors"
 	"github.com/stretchr/testify/require"
 
 	"github.com/verana-labs/verana-node/x/ac/types"
@@ -26,6 +29,7 @@ func TestMsgsValidateBasic(t *testing.T) {
 		{"root without service", &types.MsgCreateRootAccreditation{Corporation: addr, Signer: addr, SchemaId: 1}, false},
 		{"root with sub-second effective_from", &types.MsgCreateRootAccreditation{Corporation: addr, Signer: addr, SchemaId: 1, VsId: 1, EffectiveFrom: &fraction}, false},
 		{"root with a bad corporation", &types.MsgCreateRootAccreditation{Corporation: "x", Signer: addr, SchemaId: 1, VsId: 1}, false},
+		{"revoke with a bad signer", &types.MsgRevokeAccreditation{Corporation: addr, Signer: "x", Id: 1}, false},
 		{"set until", &types.MsgSetAccreditationEffectiveUntil{Corporation: addr, Signer: addr, Id: 1, EffectiveUntil: &whole}, true},
 		{"set until without a value", &types.MsgSetAccreditationEffectiveUntil{Corporation: addr, Signer: addr, Id: 1}, false},
 		{"set until sub-second", &types.MsgSetAccreditationEffectiveUntil{Corporation: addr, Signer: addr, Id: 1, EffectiveUntil: &fraction}, false},
@@ -42,7 +46,7 @@ func TestMsgsValidateBasic(t *testing.T) {
 			if tc.ok {
 				require.NoError(t, err)
 			} else {
-				require.ErrorIs(t, err, types.ErrInvalidRequest)
+				require.True(t, errorsmod.IsOf(err, sdkerrors.ErrInvalidRequest, sdkerrors.ErrInvalidAddress), err)
 			}
 		})
 	}

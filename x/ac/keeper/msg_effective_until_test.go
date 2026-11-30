@@ -13,7 +13,7 @@ import (
 
 func (f *msgFixture) setUntil(coID, id uint64, until *time.Time) error {
 	_, err := f.ms.SetAccreditationEffectiveUntil(f.ctx, &types.MsgSetAccreditationEffectiveUntil{
-		Corporation: corp(coID), Signer: corp(coID), Id: id, EffectiveUntil: until,
+		Corporation: corpAddr(coID), Signer: corpAddr(coID), Id: id, EffectiveUntil: until,
 	})
 	return err
 }
@@ -22,7 +22,7 @@ func TestSetAccreditationEffectiveUntil_Root(t *testing.T) {
 	f := initMsgFixture(t)
 	id := f.root(t, nil, nil)
 
-	require.ErrorIs(t, f.setUntil(member, id, at(time.Hour)), types.ErrUnauthorized)
+	require.ErrorIs(t, f.setUntil(member, id, at(time.Hour)), types.ErrNotAuthorized)
 	require.ErrorIs(t, f.setUntil(controller, id, at(-time.Hour)), types.ErrInvalidWindow)
 	require.NoError(t, f.setUntil(controller, id, at(time.Hour)))
 
@@ -55,7 +55,7 @@ func TestSetAccreditationEffectiveUntil_SelfCreated(t *testing.T) {
 	require.NoError(t, err)
 
 	f.gf[[2]uint64{ecoID, other}] = true
-	require.ErrorIs(t, f.setUntil(other, now, at(2*time.Hour)), types.ErrUnauthorized)
+	require.ErrorIs(t, f.setUntil(other, now, at(2*time.Hour)), types.ErrNotAuthorized)
 	// bounded by the root whose window contains it
 	require.ErrorIs(t, f.setUntil(member, now, at(25*time.Hour)), types.ErrInvalidWindow)
 	require.NoError(t, f.setUntil(member, now, at(24*time.Hour)))
@@ -92,7 +92,7 @@ func TestSetAccreditationEffectiveUntil_Onboarded(t *testing.T) {
 	require.NoError(t, err)
 	f.gf[[2]uint64{ecoID, other}] = true
 
-	require.ErrorIs(t, f.setUntil(other, id, at(time.Hour)), types.ErrUnauthorized)
+	require.ErrorIs(t, f.setUntil(other, id, at(time.Hour)), types.ErrNotAuthorized)
 	require.ErrorIs(t, f.setUntil(member, id, at(49*time.Hour)), types.ErrInvalidWindow)
 	require.NoError(t, f.setUntil(member, id, at(48*time.Hour)))
 
@@ -113,7 +113,7 @@ func TestSetAccreditationEffectiveUntil_Refused(t *testing.T) {
 	require.ErrorIs(t, f.setUntil(member, 99, at(time.Hour)), types.ErrAccreditationNotFound)
 	// GF-CHECK-3 and BAR-CHECK-1 apply to a party other than the controller
 	require.Error(t, f.setUntil(other, root, at(time.Hour)))
-	f.td.bars[[2]uint64{ecoID, member}] = true
+	f.td.ecosystemBars[[2]uint64{ecoID, member}] = true
 	require.ErrorIs(t, f.setUntil(member, id, at(time.Hour)), tdtypes.ErrEcosystemBarred)
 }
 

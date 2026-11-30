@@ -18,10 +18,11 @@ func (k msgServer) SelfCreateAccreditation(goCtx context.Context, msg *types.Msg
 	ctx := sdk.UnwrapSDKContext(goCtx)
 	now := ctx.BlockTime()
 
-	coID, group, err := k.authorize(ctx, msg.Corporation, msg.Signer, detypes.MsgType_MSG_TYPE_SELF_CREATE_ACCREDITATION)
+	co, group, err := k.authorize(ctx, msg.Corporation, msg.Signer, detypes.MsgType_MSG_TYPE_SELF_CREATE_ACCREDITATION)
 	if err != nil {
 		return nil, err
 	}
+	coID := co.Id
 	v, err := k.GetAccreditation(ctx, msg.ValidatorAccreditationId)
 	if err != nil {
 		return nil, err

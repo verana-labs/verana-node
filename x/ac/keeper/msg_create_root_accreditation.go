@@ -19,10 +19,11 @@ func (k msgServer) CreateRootAccreditation(goCtx context.Context, msg *types.Msg
 	ctx := sdk.UnwrapSDKContext(goCtx)
 	now := ctx.BlockTime()
 
-	coID, group, err := k.authorize(ctx, msg.Corporation, msg.Signer, detypes.MsgType_MSG_TYPE_CREATE_ROOT_ACCREDITATION)
+	co, group, err := k.authorize(ctx, msg.Corporation, msg.Signer, detypes.MsgType_MSG_TYPE_CREATE_ROOT_ACCREDITATION)
 	if err != nil {
 		return nil, err
 	}
+	coID := co.Id
 	cs, controller, err := k.schemaContext(ctx, msg.SchemaId)
 	if err != nil {
 		return nil, err

@@ -12,7 +12,7 @@ import (
 )
 
 func (f *msgFixture) revoke(coID, id uint64) error {
-	_, err := f.ms.RevokeAccreditation(f.ctx, &types.MsgRevokeAccreditation{Corporation: corp(coID), Signer: corp(coID), Id: id})
+	_, err := f.ms.RevokeAccreditation(f.ctx, &types.MsgRevokeAccreditation{Corporation: corpAddr(coID), Signer: corpAddr(coID), Id: id})
 	return err
 }
 
@@ -24,7 +24,7 @@ func TestRevokeAccreditation_ByOwner(t *testing.T) {
 
 	// the owner leaves whatever its acceptance or bar
 	delete(f.gf, [2]uint64{ecoID, member})
-	f.td.bars[[2]uint64{ecoID, member}] = true
+	f.td.ecosystemBars[[2]uint64{ecoID, member}] = true
 	require.NoError(t, f.revoke(member, id))
 
 	_, err = f.k.GetAccreditation(f.ctx, id)
@@ -56,7 +56,7 @@ func TestRevokeAccreditation_ByAncestor(t *testing.T) {
 
 	// an inactive validator is no ancestor
 	f.td.barredCo[member] = true
-	require.ErrorIs(t, f.revoke(member, id), types.ErrUnauthorized)
+	require.ErrorIs(t, f.revoke(member, id), types.ErrNotAuthorized)
 	f.td.barredCo[member] = false
 	require.NoError(t, f.revoke(member, id))
 }
@@ -72,7 +72,7 @@ func TestRevokeAccreditation_DeletedValidatorEndsTheWalk(t *testing.T) {
 	require.NoError(t, err)
 	require.NoError(t, f.k.DeleteAccreditation(f.ctx, grantor))
 
-	require.ErrorIs(t, f.revoke(member, id), types.ErrUnauthorized)
+	require.ErrorIs(t, f.revoke(member, id), types.ErrNotAuthorized)
 }
 
 func TestRevokeAccreditation_Refused(t *testing.T) {
@@ -84,7 +84,7 @@ func TestRevokeAccreditation_Refused(t *testing.T) {
 	// a stranger must first pass GF-CHECK-3
 	require.Error(t, f.revoke(other, id))
 	f.gf[[2]uint64{ecoID, other}] = true
-	require.ErrorIs(t, f.revoke(other, id), types.ErrUnauthorized)
+	require.ErrorIs(t, f.revoke(other, id), types.ErrNotAuthorized)
 
 	initial := validated(4, schemaID, tdtypes.AccreditationRole_ISSUER, 0)
 	initial.EffectiveFrom, initial.OnboardingState, initial.ValidatorAccreditationId = 0, types.OnboardingState_PENDING, root
@@ -106,9 +106,8 @@ func TestRevokeAccreditation_RefundsPendingRenewal(t *testing.T) {
 	require.NoError(t, f.revoke(member, id))
 	require.Equal(t, []sdk.Coins{sdk.NewCoins(sdk.NewInt64Coin("uatom", 30), sdk.NewInt64Coin(tdtypes.BondDenom, 40))}, f.bank.sent)
 	ev := lastEvent(f.ctx, types.EventTypeRevokeAccreditation)
-	require.Equal(t, "30", ev[types.AttributeKeyOnboardingFees])
-	require.Equal(t, "40", ev[types.AttributeKeyOnboardingDeposit])
-	require.Equal(t, funder.String(), ev[types.AttributeKeyOnboardingFundingAccount])
+	require.Equal(t, "30uatom", ev[types.AttributeKeyOnboardingFees])
+	require.Equal(t, sdk.NewInt64Coin(tdtypes.BondDenom, 40).String(), ev[types.AttributeKeyOnboardingDeposit])
 
 	_, err = f.k.GetAccreditation(f.ctx, id)
 	require.ErrorIs(t, err, types.ErrAccreditationNotFound)

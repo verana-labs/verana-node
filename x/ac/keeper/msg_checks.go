@@ -10,21 +10,8 @@ import (
 	"github.com/verana-labs/verana-node/util/events"
 	"github.com/verana-labs/verana-node/x/ac/types"
 	cstypes "github.com/verana-labs/verana-node/x/cs/types"
-	detypes "github.com/verana-labs/verana-node/x/de/types"
 	tdtypes "github.com/verana-labs/verana-node/x/td/types"
 )
-
-// authorize runs AUTHZ-CHECK-5 and, off the group-proposal path, AUTHZ-CHECK.
-func (k Keeper) authorize(ctx sdk.Context, corporation, signer string, msgType detypes.MsgType) (uint64, bool, error) {
-	coID, group, err := k.msg.Corporation.ResolveSigner(ctx, corporation, signer)
-	if err != nil || group {
-		return coID, group, err
-	}
-	if err := k.msg.Delegation.CheckDelegateAuthorization(ctx, coID, signer, msgType, ctx.BlockTime()); err != nil {
-		return 0, false, err
-	}
-	return coID, false, nil
-}
 
 // schemaContext loads the schema an entry or message acts under and the
 // corporation controlling its ecosystem.
@@ -33,7 +20,7 @@ func (k Keeper) schemaContext(ctx sdk.Context, schemaID uint64) (cstypes.Credent
 	if err != nil {
 		return cs, 0, err
 	}
-	controller, err := k.msg.Ecosystem.EcosystemCorporationID(ctx, cs.EcosystemId)
+	controller, err := k.ec.EcosystemCorporationID(ctx, cs.EcosystemId)
 	return cs, controller, err
 }
 
@@ -43,7 +30,7 @@ func (k Keeper) ecosystemChecks(ctx sdk.Context, cs *cstypes.CredentialSchema, c
 	if coID == controller {
 		return nil
 	}
-	if err := k.msg.GF.CheckEcosystemGFAcceptance(ctx, cs.EcosystemId, coID, ctx.BlockTime()); err != nil {
+	if err := k.gf.CheckEcosystemGFAcceptance(ctx, cs.EcosystemId, coID, ctx.BlockTime()); err != nil {
 		return err
 	}
 	return k.td.CheckEcosystemBar(ctx, cs.EcosystemId, coID)

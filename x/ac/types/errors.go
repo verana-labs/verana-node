@@ -8,7 +8,6 @@ var (
 	ErrInvalidParams         = errors.Register(ModuleName, 1101, "invalid parameters")
 	ErrAccreditationNotFound = errors.Register(ModuleName, 1102, "accreditation not found")
 
-	ErrUnauthorized           = errors.Register(ModuleName, 1140, "corporation may not act on this accreditation")
 	ErrNotEcosystemController = errors.Register(ModuleName, 1141, "corporation does not control the ecosystem of the schema")
 	ErrInvalidWindow          = errors.Register(ModuleName, 1142, "invalid effective window")
 	ErrOverlap                = errors.Register(ModuleName, 1143, "effective window overlaps another entry")
@@ -19,5 +18,8 @@ var (
 	ErrInvalidValidator       = errors.Register(ModuleName, 1148, "invalid validator accreditation")
 	ErrSelfCreationNotAllowed = errors.Register(ModuleName, 1149, "the schema does not allow self-creation for this role")
 	ErrNoGoverningRoot        = errors.Register(ModuleName, 1150, "no root accreditation governs the entry")
-	ErrInvalidRequest         = errors.Register(ModuleName, 1151, "invalid request")
+	ErrInvalidSlash           = errors.Register(ModuleName, 1170, "invalid participation slash")
+	ErrNotAuthorized          = errors.Register(ModuleName, 1171, "not authorized")
+	ErrOpenNetworkDebt        = errors.Register(ModuleName, 1172, "corporation has an open network debt")
+	ErrAccreditationNotActive = errors.Register(ModuleName, 1173, "accreditation not active")
 )

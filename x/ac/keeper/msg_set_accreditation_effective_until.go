@@ -19,10 +19,11 @@ func (k msgServer) SetAccreditationEffectiveUntil(goCtx context.Context, msg *ty
 	ctx := sdk.UnwrapSDKContext(goCtx)
 	now := ctx.BlockTime()
 
-	coID, group, err := k.authorize(ctx, msg.Corporation, msg.Signer, detypes.MsgType_MSG_TYPE_SET_ACCREDITATION_EFFECTIVE_UNTIL)
+	co, group, err := k.authorize(ctx, msg.Corporation, msg.Signer, detypes.MsgType_MSG_TYPE_SET_ACCREDITATION_EFFECTIVE_UNTIL)
 	if err != nil {
 		return nil, err
 	}
+	coID := co.Id
 	r, err := k.GetAccreditation(ctx, msg.Id)
 	if err != nil {
 		return nil, err
@@ -73,7 +74,7 @@ func (k Keeper) checkEffectiveUntilAuthority(ctx sdk.Context, cs *cstypes.Creden
 	case r.ValidatorAccreditationId == 0 && r.Role == tdtypes.AccreditationRole_ECOSYSTEM:
 		return k.checkOwner(ctx, r, coID)
 	case r.ValidatorAccreditationId == 0:
-		return errorsmod.Wrap(types.ErrUnauthorized, "entry has no validator")
+		return errorsmod.Wrap(types.ErrNotAuthorized, "entry has no validator")
 	case selfCreatable(cs, r.Role):
 		t := now
 		if from := time.Unix(r.EffectiveFrom, 0); from.After(t) {
@@ -116,7 +117,7 @@ func (k Keeper) checkOwner(ctx sdk.Context, r *types.AccreditationRecord, coID u
 		return err
 	}
 	if owner != coID {
-		return errorsmod.Wrapf(types.ErrUnauthorized, "corporation %d does not own the accreditation", coID)
+		return errorsmod.Wrapf(types.ErrNotAuthorized, "corporation %d does not own the accreditation", coID)
 	}
 	return nil
 }

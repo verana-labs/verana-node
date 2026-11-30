@@ -5,6 +5,7 @@ package types
 
 import (
 	context "context"
+	cosmossdk_io_math "cosmossdk.io/math"
 	fmt "fmt"
 	_ "github.com/cosmos/cosmos-proto"
 	_ "github.com/cosmos/cosmos-sdk/types/msgservice"
@@ -659,6 +660,370 @@ func (m *MsgSelfCreateAccreditationResponse) GetId() uint64 {
 	return 0
 }
 
+// MsgSlashParticipationTrustDeposit slashes the participation (vs_id, schema_id, role).
+type MsgSlashParticipationTrustDeposit struct {
+	// corporation is the policy_address of the validator ancestor or ecosystem controller.
+	Corporation string `protobuf:"bytes,1,opt,name=corporation,proto3" json:"corporation,omitempty"`
+	// signer is a delegate of the corporation, or the corporation itself on the group path.
+	Signer   string                  `protobuf:"bytes,2,opt,name=signer,proto3" json:"signer,omitempty"`
+	VsId     uint64                  `protobuf:"varint,3,opt,name=vs_id,json=vsId,proto3" json:"vs_id,omitempty"`
+	SchemaId uint64                  `protobuf:"varint,4,opt,name=schema_id,json=schemaId,proto3" json:"schema_id,omitempty"`
+	Role     types.AccreditationRole `protobuf:"varint,5,opt,name=role,proto3,enum=verana.td.v1.AccreditationRole" json:"role,omitempty"`
+	// percent is the fraction of the participation's trust units to slash, in (0, 1].
+	Percent cosmossdk_io_math.LegacyDec `protobuf:"bytes,6,opt,name=percent,proto3,customtype=cosmossdk.io/math.LegacyDec" json:"percent"`
+	// exclude also excludes the participation; the ecosystem controller only.
+	Exclude bool `protobuf:"varint,7,opt,name=exclude,proto3" json:"exclude,omitempty"`
+}
+
+func (m *MsgSlashParticipationTrustDeposit) Reset()         { *m = MsgSlashParticipationTrustDeposit{} }
+func (m *MsgSlashParticipationTrustDeposit) String() string { return proto.CompactTextString(m) }
+func (*MsgSlashParticipationTrustDeposit) ProtoMessage()    {}
+func (*MsgSlashParticipationTrustDeposit) Descriptor() ([]byte, []int) {
+	return fileDescriptor_302e211f1399fb08, []int{10}
+}
+func (m *MsgSlashParticipationTrustDeposit) XXX_Unmarshal(b []byte) error {
+	return m.Unmarshal(b)
+}
+func (m *MsgSlashParticipationTrustDeposit) XXX_Marshal(b []byte, deterministic bool) ([]byte, error) {
+	if deterministic {
+		return xxx_messageInfo_MsgSlashParticipationTrustDeposit.Marshal(b, m, deterministic)
+	} else {
+		b = b[:cap(b)]
+		n, err := m.MarshalToSizedBuffer(b)
+		if err != nil {
+			return nil, err
+		}
+		return b[:n], nil
+	}
+}
+func (m *MsgSlashParticipationTrustDeposit) XXX_Merge(src proto.Message) {
+	xxx_messageInfo_MsgSlashParticipationTrustDeposit.Merge(m, src)
+}
+func (m *MsgSlashParticipationTrustDeposit) XXX_Size() int {
+	return m.Size()
+}
+func (m *MsgSlashParticipationTrustDeposit) XXX_DiscardUnknown() {
+	xxx_messageInfo_MsgSlashParticipationTrustDeposit.DiscardUnknown(m)
+}
+
+var xxx_messageInfo_MsgSlashParticipationTrustDeposit proto.InternalMessageInfo
+
+func (m *MsgSlashParticipationTrustDeposit) GetCorporation() string {
+	if m != nil {
+		return m.Corporation
+	}
+	return ""
+}
+
+func (m *MsgSlashParticipationTrustDeposit) GetSigner() string {
+	if m != nil {
+		return m.Signer
+	}
+	return ""
+}
+
+func (m *MsgSlashParticipationTrustDeposit) GetVsId() uint64 {
+	if m != nil {
+		return m.VsId
+	}
+	return 0
+}
+
+func (m *MsgSlashParticipationTrustDeposit) GetSchemaId() uint64 {
+	if m != nil {
+		return m.SchemaId
+	}
+	return 0
+}
+
+func (m *MsgSlashParticipationTrustDeposit) GetRole() types.AccreditationRole {
+	if m != nil {
+		return m.Role
+	}
+	return types.AccreditationRole_UNSPECIFIED
+}
+
+func (m *MsgSlashParticipationTrustDeposit) GetExclude() bool {
+	if m != nil {
+		return m.Exclude
+	}
+	return false
+}
+
+// MsgSlashParticipationTrustDepositResponse is the response type of MsgSlashParticipationTrustDeposit.
+type MsgSlashParticipationTrustDepositResponse struct {
+}
+
+func (m *MsgSlashParticipationTrustDepositResponse) Reset() {
+	*m = MsgSlashParticipationTrustDepositResponse{}
+}
+func (m *MsgSlashParticipationTrustDepositResponse) String() string {
+	return proto.CompactTextString(m)
+}
+func (*MsgSlashParticipationTrustDepositResponse) ProtoMessage() {}
+func (*MsgSlashParticipationTrustDepositResponse) Descriptor() ([]byte, []int) {
+	return fileDescriptor_302e211f1399fb08, []int{11}
+}
+func (m *MsgSlashParticipationTrustDepositResponse) XXX_Unmarshal(b []byte) error {
+	return m.Unmarshal(b)
+}
+func (m *MsgSlashParticipationTrustDepositResponse) XXX_Marshal(b []byte, deterministic bool) ([]byte, error) {
+	if deterministic {
+		return xxx_messageInfo_MsgSlashParticipationTrustDepositResponse.Marshal(b, m, deterministic)
+	} else {
+		b = b[:cap(b)]
+		n, err := m.MarshalToSizedBuffer(b)
+		if err != nil {
+			return nil, err
+		}
+		return b[:n], nil
+	}
+}
+func (m *MsgSlashParticipationTrustDepositResponse) XXX_Merge(src proto.Message) {
+	xxx_messageInfo_MsgSlashParticipationTrustDepositResponse.Merge(m, src)
+}
+func (m *MsgSlashParticipationTrustDepositResponse) XXX_Size() int {
+	return m.Size()
+}
+func (m *MsgSlashParticipationTrustDepositResponse) XXX_DiscardUnknown() {
+	xxx_messageInfo_MsgSlashParticipationTrustDepositResponse.DiscardUnknown(m)
+}
+
+var xxx_messageInfo_MsgSlashParticipationTrustDepositResponse proto.InternalMessageInfo
+
+// MsgSetParticipationExclusion sets or lifts the exclusion of the participation (vs_id, schema_id, role).
+type MsgSetParticipationExclusion struct {
+	// corporation is the policy_address of the ecosystem controller.
+	Corporation string `protobuf:"bytes,1,opt,name=corporation,proto3" json:"corporation,omitempty"`
+	// signer is a delegate of the corporation, or the corporation itself on the group path.
+	Signer   string                  `protobuf:"bytes,2,opt,name=signer,proto3" json:"signer,omitempty"`
+	VsId     uint64                  `protobuf:"varint,3,opt,name=vs_id,json=vsId,proto3" json:"vs_id,omitempty"`
+	SchemaId uint64                  `protobuf:"varint,4,opt,name=schema_id,json=schemaId,proto3" json:"schema_id,omitempty"`
+	Role     types.AccreditationRole `protobuf:"varint,5,opt,name=role,proto3,enum=verana.td.v1.AccreditationRole" json:"role,omitempty"`
+	Excluded bool                    `protobuf:"varint,6,opt,name=excluded,proto3" json:"excluded,omitempty"`
+}
+
+func (m *MsgSetParticipationExclusion) Reset()         { *m = MsgSetParticipationExclusion{} }
+func (m *MsgSetParticipationExclusion) String() string { return proto.CompactTextString(m) }
+func (*MsgSetParticipationExclusion) ProtoMessage()    {}
+func (*MsgSetParticipationExclusion) Descriptor() ([]byte, []int) {
+	return fileDescriptor_302e211f1399fb08, []int{12}
+}
+func (m *MsgSetParticipationExclusion) XXX_Unmarshal(b []byte) error {
+	return m.Unmarshal(b)
+}
+func (m *MsgSetParticipationExclusion) XXX_Marshal(b []byte, deterministic bool) ([]byte, error) {
+	if deterministic {
+		return xxx_messageInfo_MsgSetParticipationExclusion.Marshal(b, m, deterministic)
+	} else {
+		b = b[:cap(b)]
+		n, err := m.MarshalToSizedBuffer(b)
+		if err != nil {
+			return nil, err
+		}
+		return b[:n], nil
+	}
+}
+func (m *MsgSetParticipationExclusion) XXX_Merge(src proto.Message) {
+	xxx_messageInfo_MsgSetParticipationExclusion.Merge(m, src)
+}
+func (m *MsgSetParticipationExclusion) XXX_Size() int {
+	return m.Size()
+}
+func (m *MsgSetParticipationExclusion) XXX_DiscardUnknown() {
+	xxx_messageInfo_MsgSetParticipationExclusion.DiscardUnknown(m)
+}
+
+var xxx_messageInfo_MsgSetParticipationExclusion proto.InternalMessageInfo
+
+func (m *MsgSetParticipationExclusion) GetCorporation() string {
+	if m != nil {
+		return m.Corporation
+	}
+	return ""
+}
+
+func (m *MsgSetParticipationExclusion) GetSigner() string {
+	if m != nil {
+		return m.Signer
+	}
+	return ""
+}
+
+func (m *MsgSetParticipationExclusion) GetVsId() uint64 {
+	if m != nil {
+		return m.VsId
+	}
+	return 0
+}
+
+func (m *MsgSetParticipationExclusion) GetSchemaId() uint64 {
+	if m != nil {
+		return m.SchemaId
+	}
+	return 0
+}
+
+func (m *MsgSetParticipationExclusion) GetRole() types.AccreditationRole {
+	if m != nil {
+		return m.Role
+	}
+	return types.AccreditationRole_UNSPECIFIED
+}
+
+func (m *MsgSetParticipationExclusion) GetExcluded() bool {
+	if m != nil {
+		return m.Excluded
+	}
+	return false
+}
+
+// MsgSetParticipationExclusionResponse is the response type of MsgSetParticipationExclusion.
+type MsgSetParticipationExclusionResponse struct {
+}
+
+func (m *MsgSetParticipationExclusionResponse) Reset()         { *m = MsgSetParticipationExclusionResponse{} }
+func (m *MsgSetParticipationExclusionResponse) String() string { return proto.CompactTextString(m) }
+func (*MsgSetParticipationExclusionResponse) ProtoMessage()    {}
+func (*MsgSetParticipationExclusionResponse) Descriptor() ([]byte, []int) {
+	return fileDescriptor_302e211f1399fb08, []int{13}
+}
+func (m *MsgSetParticipationExclusionResponse) XXX_Unmarshal(b []byte) error {
+	return m.Unmarshal(b)
+}
+func (m *MsgSetParticipationExclusionResponse) XXX_Marshal(b []byte, deterministic bool) ([]byte, error) {
+	if deterministic {
+		return xxx_messageInfo_MsgSetParticipationExclusionResponse.Marshal(b, m, deterministic)
+	} else {
+		b = b[:cap(b)]
+		n, err := m.MarshalToSizedBuffer(b)
+		if err != nil {
+			return nil, err
+		}
+		return b[:n], nil
+	}
+}
+func (m *MsgSetParticipationExclusionResponse) XXX_Merge(src proto.Message) {
+	xxx_messageInfo_MsgSetParticipationExclusionResponse.Merge(m, src)
+}
+func (m *MsgSetParticipationExclusionResponse) XXX_Size() int {
+	return m.Size()
+}
+func (m *MsgSetParticipationExclusionResponse) XXX_DiscardUnknown() {
+	xxx_messageInfo_MsgSetParticipationExclusionResponse.DiscardUnknown(m)
+}
+
+var xxx_messageInfo_MsgSetParticipationExclusionResponse proto.InternalMessageInfo
+
+// MsgTriggerResolver asks for a trust resolution of a service entry, by vs_id or
+// through its accreditation id; exactly one of the two is set.
+type MsgTriggerResolver struct {
+	// corporation is the policy_address of the corporation the signer acts for.
+	Corporation string `protobuf:"bytes,1,opt,name=corporation,proto3" json:"corporation,omitempty"`
+	// signer is a delegate, a VS account, or the corporation itself on the group path.
+	Signer string `protobuf:"bytes,2,opt,name=signer,proto3" json:"signer,omitempty"`
+	VsId   uint64 `protobuf:"varint,3,opt,name=vs_id,json=vsId,proto3" json:"vs_id,omitempty"`
+	Id     uint64 `protobuf:"varint,4,opt,name=id,proto3" json:"id,omitempty"`
+}
+
+func (m *MsgTriggerResolver) Reset()         { *m = MsgTriggerResolver{} }
+func (m *MsgTriggerResolver) String() string { return proto.CompactTextString(m) }
+func (*MsgTriggerResolver) ProtoMessage()    {}
+func (*MsgTriggerResolver) Descriptor() ([]byte, []int) {
+	return fileDescriptor_302e211f1399fb08, []int{14}
+}
+func (m *MsgTriggerResolver) XXX_Unmarshal(b []byte) error {
+	return m.Unmarshal(b)
+}
+func (m *MsgTriggerResolver) XXX_Marshal(b []byte, deterministic bool) ([]byte, error) {
+	if deterministic {
+		return xxx_messageInfo_MsgTriggerResolver.Marshal(b, m, deterministic)
+	} else {
+		b = b[:cap(b)]
+		n, err := m.MarshalToSizedBuffer(b)
+		if err != nil {
+			return nil, err
+		}
+		return b[:n], nil
+	}
+}
+func (m *MsgTriggerResolver) XXX_Merge(src proto.Message) {
+	xxx_messageInfo_MsgTriggerResolver.Merge(m, src)
+}
+func (m *MsgTriggerResolver) XXX_Size() int {
+	return m.Size()
+}
+func (m *MsgTriggerResolver) XXX_DiscardUnknown() {
+	xxx_messageInfo_MsgTriggerResolver.DiscardUnknown(m)
+}
+
+var xxx_messageInfo_MsgTriggerResolver proto.InternalMessageInfo
+
+func (m *MsgTriggerResolver) GetCorporation() string {
+	if m != nil {
+		return m.Corporation
+	}
+	return ""
+}
+
+func (m *MsgTriggerResolver) GetSigner() string {
+	if m != nil {
+		return m.Signer
+	}
+	return ""
+}
+
+func (m *MsgTriggerResolver) GetVsId() uint64 {
+	if m != nil {
+		return m.VsId
+	}
+	return 0
+}
+
+func (m *MsgTriggerResolver) GetId() uint64 {
+	if m != nil {
+		return m.Id
+	}
+	return 0
+}
+
+// MsgTriggerResolverResponse is the response type of MsgTriggerResolver.
+type MsgTriggerResolverResponse struct {
+}
+
+func (m *MsgTriggerResolverResponse) Reset()         { *m = MsgTriggerResolverResponse{} }
+func (m *MsgTriggerResolverResponse) String() string { return proto.CompactTextString(m) }
+func (*MsgTriggerResolverResponse) ProtoMessage()    {}
+func (*MsgTriggerResolverResponse) Descriptor() ([]byte, []int) {
+	return fileDescriptor_302e211f1399fb08, []int{15}
+}
+func (m *MsgTriggerResolverResponse) XXX_Unmarshal(b []byte) error {
+	return m.Unmarshal(b)
+}
+func (m *MsgTriggerResolverResponse) XXX_Marshal(b []byte, deterministic bool) ([]byte, error) {
+	if deterministic {
+		return xxx_messageInfo_MsgTriggerResolverResponse.Marshal(b, m, deterministic)
+	} else {
+		b = b[:cap(b)]
+		n, err := m.MarshalToSizedBuffer(b)
+		if err != nil {
+			return nil, err
+		}
+		return b[:n], nil
+	}
+}
+func (m *MsgTriggerResolverResponse) XXX_Merge(src proto.Message) {
+	xxx_messageInfo_MsgTriggerResolverResponse.Merge(m, src)
+}
+func (m *MsgTriggerResolverResponse) XXX_Size() int {
+	return m.Size()
+}
+func (m *MsgTriggerResolverResponse) XXX_DiscardUnknown() {
+	xxx_messageInfo_MsgTriggerResolverResponse.DiscardUnknown(m)
+}
+
+var xxx_messageInfo_MsgTriggerResolverResponse proto.InternalMessageInfo
+
 func init() {
 	proto.RegisterType((*MsgUpdateParams)(nil), "verana.ac.v1.MsgUpdateParams")
 	proto.RegisterType((*MsgUpdateParamsResponse)(nil), "verana.ac.v1.MsgUpdateParamsResponse")
@@ -670,66 +1035,89 @@ func init() {
 	proto.RegisterType((*MsgRevokeAccreditationResponse)(nil), "verana.ac.v1.MsgRevokeAccreditationResponse")
 	proto.RegisterType((*MsgSelfCreateAccreditation)(nil), "verana.ac.v1.MsgSelfCreateAccreditation")
 	proto.RegisterType((*MsgSelfCreateAccreditationResponse)(nil), "verana.ac.v1.MsgSelfCreateAccreditationResponse")
+	proto.RegisterType((*MsgSlashParticipationTrustDeposit)(nil), "verana.ac.v1.MsgSlashParticipationTrustDeposit")
+	proto.RegisterType((*MsgSlashParticipationTrustDepositResponse)(nil), "verana.ac.v1.MsgSlashParticipationTrustDepositResponse")
+	proto.RegisterType((*MsgSetParticipationExclusion)(nil), "verana.ac.v1.MsgSetParticipationExclusion")
+	proto.RegisterType((*MsgSetParticipationExclusionResponse)(nil), "verana.ac.v1.MsgSetParticipationExclusionResponse")
+	proto.RegisterType((*MsgTriggerResolver)(nil), "verana.ac.v1.MsgTriggerResolver")
+	proto.RegisterType((*MsgTriggerResolverResponse)(nil), "verana.ac.v1.MsgTriggerResolverResponse")
 }
 
 func init() { proto.RegisterFile("verana/ac/v1/tx.proto", fileDescriptor_302e211f1399fb08) }
 
 var fileDescriptor_302e211f1399fb08 = []byte{
-	// 864 bytes of a gzipped FileDescriptorProto
-	0x1f, 0x8b, 0x08, 0x00, 0x00, 0x00, 0x00, 0x00, 0x02, 0xff, 0xc4, 0x56, 0x3d, 0x6f, 0xdb, 0x46,
-	0x18, 0x16, 0x65, 0x4a, 0xb1, 0x2e, 0x8e, 0xdc, 0x30, 0x6e, 0xcd, 0x30, 0x28, 0xa5, 0xb2, 0x5f,
-	0xaa, 0x5d, 0x93, 0x8e, 0x52, 0x34, 0x80, 0xd0, 0x25, 0x2a, 0x9a, 0xc0, 0x83, 0x80, 0x82, 0x4a,
-	0x96, 0x2e, 0xc2, 0x89, 0x3c, 0x31, 0x87, 0x8a, 0x3c, 0x81, 0x77, 0x22, 0xd2, 0xad, 0x68, 0xb7,
-	0x4c, 0xf9, 0x05, 0x9d, 0xdb, 0xcd, 0x43, 0x7e, 0x84, 0xd1, 0x29, 0xe8, 0xd4, 0xa9, 0x2d, 0xec,
-	0xc1, 0x7f, 0xa3, 0xe0, 0x91, 0x94, 0x48, 0x9a, 0xb4, 0x54, 0xa3, 0x88, 0x17, 0x41, 0xf7, 0xbe,
-	0xcf, 0xbd, 0xf7, 0xbc, 0x1f, 0xf7, 0x1c, 0xc1, 0xbb, 0x01, 0xf2, 0xa1, 0x07, 0x0d, 0x68, 0x19,
-	0xc1, 0x7d, 0x83, 0xbd, 0xd0, 0x67, 0x3e, 0x61, 0x44, 0xda, 0x8a, 0xcc, 0x3a, 0xb4, 0xf4, 0xe0,
-	0xbe, 0x72, 0x1b, 0xba, 0xd8, 0x23, 0x06, 0xff, 0x8d, 0x00, 0xca, 0xae, 0x45, 0xa8, 0x4b, 0xa8,
-	0xe1, 0x52, 0x27, 0xdc, 0xe8, 0x52, 0x27, 0x76, 0xdc, 0x8d, 0x1c, 0x23, 0xbe, 0x32, 0xa2, 0x45,
-	0xec, 0xda, 0x71, 0x88, 0x43, 0x22, 0x7b, 0xf8, 0x2f, 0xb6, 0xb6, 0x1c, 0x42, 0x9c, 0x29, 0x32,
-	0xf8, 0x6a, 0x3c, 0x9f, 0x18, 0x0c, 0xbb, 0x88, 0x32, 0xe8, 0xce, 0x92, 0x88, 0x19, 0x8a, 0x33,
-	0xe8, 0x43, 0x37, 0x89, 0x28, 0xc7, 0x2e, 0x66, 0x73, 0xf6, 0x3f, 0xcc, 0x50, 0xec, 0xd1, 0x7e,
-	0x13, 0xc0, 0xf6, 0x80, 0x3a, 0xcf, 0x66, 0x36, 0x64, 0xe8, 0x5b, 0xbe, 0x47, 0x3a, 0x04, 0x75,
-	0x8a, 0x1d, 0x0f, 0xf9, 0xb2, 0xd0, 0x16, 0x3a, 0x8d, 0xbe, 0xfc, 0xc7, 0xeb, 0x83, 0x9d, 0x98,
-	0xe1, 0x23, 0xdb, 0xf6, 0x11, 0xa5, 0x43, 0xe6, 0x63, 0xcf, 0x31, 0x63, 0x9c, 0xf4, 0x10, 0xd4,
-	0xa3, 0xf3, 0xe4, 0x6a, 0x5b, 0xe8, 0xdc, 0xec, 0xee, 0xe8, 0xe9, 0xba, 0xe8, 0x51, 0xdc, 0x7e,
-	0xe3, 0xe4, 0xaf, 0x56, 0xe5, 0xd7, 0xf3, 0xe3, 0x3d, 0xc1, 0x8c, 0xe1, 0xbd, 0xfd, 0x9f, 0xce,
-	0x8f, 0xf7, 0xe2, 0x28, 0x2f, 0xcf, 0x8f, 0xf7, 0xee, 0xc5, 0x44, 0x5f, 0x84, 0x59, 0xe4, 0x78,
-	0x69, 0x77, 0xc1, 0x6e, 0xce, 0x64, 0x22, 0x3a, 0x23, 0x1e, 0x45, 0xda, 0xcf, 0x22, 0x50, 0x06,
-	0xd4, 0xf9, 0xda, 0x47, 0x90, 0x21, 0x93, 0x10, 0xf6, 0xc8, 0xb2, 0x7c, 0x64, 0x63, 0x06, 0x19,
-	0x26, 0x9e, 0xd4, 0x03, 0x37, 0x2d, 0xe2, 0xcf, 0x88, 0xcf, 0x97, 0x2b, 0xd3, 0x4a, 0x83, 0x53,
-	0xd5, 0xa8, 0xae, 0x59, 0x8d, 0x7b, 0xa0, 0x41, 0xad, 0xe7, 0xc8, 0x85, 0x23, 0x6c, 0xcb, 0x1b,
-	0x6d, 0xa1, 0x23, 0x9a, 0x9b, 0x91, 0xe1, 0xc8, 0x96, 0xee, 0x80, 0x5a, 0x40, 0x43, 0x87, 0xc8,
-	0x1d, 0x62, 0x40, 0x8f, 0x6c, 0xe9, 0x09, 0x68, 0xa2, 0xc9, 0x04, 0x59, 0x0c, 0x07, 0x68, 0x34,
-	0xf1, 0x89, 0x2b, 0xd7, 0x78, 0x1d, 0x15, 0x3d, 0x6a, 0xba, 0x9e, 0x34, 0x5d, 0x7f, 0x9a, 0x34,
-	0xbd, 0x2f, 0xbe, 0xfa, 0xbb, 0x25, 0x98, 0xb7, 0x16, 0xfb, 0x1e, 0xfb, 0xc4, 0x95, 0x8e, 0xc0,
-	0xf6, 0x32, 0xd0, 0xdc, 0x63, 0x78, 0x2a, 0xd7, 0xd7, 0x8c, 0xb4, 0x64, 0xf0, 0x2c, 0xdc, 0x27,
-	0x7d, 0x0a, 0xb6, 0x03, 0x38, 0xc5, 0x36, 0xaf, 0xc2, 0x68, 0x82, 0x10, 0x95, 0x6f, 0x70, 0xca,
-	0xcd, 0xa5, 0xf9, 0x31, 0x42, 0x54, 0xfa, 0x10, 0xdc, 0xc2, 0x94, 0xce, 0xa1, 0x67, 0xa1, 0x08,
-	0xb6, 0xc9, 0x61, 0x5b, 0x89, 0x91, 0x83, 0xf6, 0xc1, 0xed, 0x00, 0xf9, 0x78, 0x82, 0xad, 0x54,
-	0xbc, 0x06, 0x07, 0xbe, 0x93, 0x76, 0x84, 0xe0, 0xde, 0x97, 0xb9, 0xa9, 0xf8, 0x24, 0x37, 0x15,
-	0x25, 0x6d, 0xd6, 0xbe, 0x00, 0x5a, 0xb9, 0x37, 0x99, 0x15, 0xa9, 0x09, 0xaa, 0xd8, 0xe6, 0x33,
-	0x20, 0x9a, 0x55, 0x6c, 0x6b, 0xbf, 0x54, 0xc1, 0x07, 0x03, 0xea, 0x0c, 0x51, 0x16, 0xff, 0x4d,
-	0xb6, 0x1c, 0x6f, 0x77, 0x84, 0x22, 0x8e, 0x1b, 0x09, 0xc7, 0xa2, 0xbe, 0x8a, 0x57, 0xeb, 0x6b,
-	0xef, 0x30, 0x57, 0xdc, 0x76, 0xae, 0xb8, 0x43, 0xc4, 0xb2, 0xa9, 0x6b, 0xfb, 0xe0, 0xb3, 0x95,
-	0xf5, 0x59, 0xdc, 0xc4, 0xdf, 0x05, 0xf0, 0xde, 0x80, 0x3a, 0x26, 0x0a, 0xc8, 0xf7, 0xe8, 0x3a,
-	0x6f, 0x61, 0xae, 0x84, 0xbd, 0x6e, 0x2e, 0x6f, 0x2d, 0x97, 0x77, 0x01, 0x63, 0xad, 0x0d, 0xd4,
-	0x62, 0xcf, 0x22, 0xdd, 0xd7, 0x91, 0xf0, 0x0c, 0xd1, 0x74, 0x12, 0xcd, 0xdd, 0x75, 0xa6, 0xfc,
-	0x00, 0x88, 0x3e, 0x99, 0x22, 0x9e, 0x74, 0xb3, 0xdb, 0x4a, 0x44, 0x98, 0xd9, 0xa1, 0x08, 0x67,
-	0xf9, 0x93, 0x29, 0x32, 0x39, 0x58, 0xfa, 0x0a, 0x28, 0xf1, 0x85, 0x26, 0xfe, 0x08, 0xa6, 0x41,
-	0x4b, 0x95, 0x92, 0x17, 0x88, 0x4c, 0x94, 0xb4, 0x9c, 0xd5, 0x2e, 0x95, 0xb3, 0xfa, 0xff, 0x26,
-	0x67, 0x37, 0xae, 0x28, 0x67, 0x85, 0x02, 0xb4, 0x59, 0x2c, 0x40, 0x45, 0xda, 0xd7, 0x28, 0xd2,
-	0xbe, 0x95, 0x4a, 0x55, 0x32, 0x17, 0xb1, 0x52, 0x95, 0x78, 0xcb, 0x94, 0xaa, 0x7b, 0x22, 0x82,
-	0x8d, 0x01, 0x75, 0xa4, 0xa7, 0x60, 0x2b, 0xf3, 0x60, 0xbf, 0x9f, 0x7d, 0x6e, 0x73, 0x8f, 0xa4,
-	0xf2, 0xf1, 0xa5, 0xee, 0xc5, 0x69, 0x73, 0xb0, 0x5b, 0xf6, 0x7e, 0x76, 0x2e, 0x44, 0x28, 0x41,
-	0x2a, 0x87, 0xeb, 0x22, 0x17, 0xc7, 0xbe, 0x14, 0x80, 0xba, 0x42, 0x7b, 0x8d, 0x0b, 0x41, 0x2f,
-	0xdf, 0xa0, 0x3c, 0xfc, 0x8f, 0x1b, 0x16, 0x64, 0x30, 0xb8, 0x53, 0xa4, 0x5c, 0x1f, 0x5d, 0x88,
-	0x57, 0x80, 0x52, 0x3e, 0x5f, 0x07, 0x95, 0x2e, 0x77, 0x99, 0x6a, 0x74, 0x0a, 0xe8, 0x17, 0x22,
-	0x0b, 0xca, 0xbd, 0x62, 0xa6, 0x94, 0xda, 0x8f, 0xe1, 0x07, 0x58, 0xff, 0xc9, 0xc9, 0xa9, 0x2a,
-	0xbc, 0x39, 0x55, 0x85, 0x7f, 0x4e, 0x55, 0xe1, 0xd5, 0x99, 0x5a, 0x79, 0x73, 0xa6, 0x56, 0xfe,
-	0x3c, 0x53, 0x2b, 0xdf, 0x1d, 0x38, 0x98, 0x3d, 0x9f, 0x8f, 0x75, 0x8b, 0xb8, 0x46, 0x14, 0xfc,
-	0x60, 0x0a, 0xc7, 0x34, 0xf9, 0xef, 0x11, 0x1b, 0x45, 0xe3, 0xcd, 0x3f, 0x23, 0xc7, 0x75, 0x7e,
-	0x03, 0x1f, 0xfc, 0x1b, 0x00, 0x00, 0xff, 0xff, 0xc2, 0xca, 0x86, 0xef, 0x21, 0x0b, 0x00, 0x00,
+	// 1126 bytes of a gzipped FileDescriptorProto
+	0x1f, 0x8b, 0x08, 0x00, 0x00, 0x00, 0x00, 0x00, 0x02, 0xff, 0xcc, 0x57, 0x4f, 0x6f, 0x1b, 0x45,
+	0x14, 0xcf, 0x3a, 0x4e, 0x62, 0x4f, 0xdb, 0x84, 0x6e, 0x03, 0x71, 0x36, 0xc5, 0x71, 0xb7, 0xa5,
+	0x98, 0x84, 0xec, 0x26, 0x29, 0xa2, 0x92, 0x05, 0x87, 0x86, 0xfe, 0x51, 0x24, 0x2c, 0x55, 0x9b,
+	0xf4, 0x82, 0x84, 0xa2, 0xc9, 0xee, 0xf3, 0x66, 0x54, 0xaf, 0xc7, 0x9a, 0x19, 0x5b, 0xa9, 0xb8,
+	0x20, 0xe0, 0xd4, 0x53, 0x3f, 0x01, 0x67, 0xb8, 0x05, 0xa9, 0x47, 0x3e, 0x40, 0xc5, 0xa9, 0xe2,
+	0x02, 0xe2, 0x50, 0x50, 0x72, 0xc8, 0xd7, 0x40, 0x3b, 0xfb, 0x27, 0xde, 0xf5, 0xfa, 0x4f, 0x2b,
+	0x94, 0x72, 0xb1, 0x3c, 0xf3, 0x7e, 0xf3, 0xf6, 0xbd, 0xdf, 0x7b, 0xfb, 0x9b, 0xb7, 0xe8, 0xdd,
+	0x2e, 0x30, 0xdc, 0xc2, 0x26, 0xb6, 0xcd, 0xee, 0x86, 0x29, 0x0e, 0x8d, 0x36, 0xa3, 0x82, 0xaa,
+	0x17, 0x83, 0x6d, 0x03, 0xdb, 0x46, 0x77, 0x43, 0xbb, 0x8c, 0x3d, 0xd2, 0xa2, 0xa6, 0xfc, 0x0d,
+	0x00, 0xda, 0x82, 0x4d, 0xb9, 0x47, 0xb9, 0xe9, 0x71, 0xd7, 0x3f, 0xe8, 0x71, 0x37, 0x34, 0x2c,
+	0x06, 0x86, 0x3d, 0xb9, 0x32, 0x83, 0x45, 0x68, 0x9a, 0x77, 0xa9, 0x4b, 0x83, 0x7d, 0xff, 0x5f,
+	0xb8, 0xbb, 0xec, 0x52, 0xea, 0x36, 0xc1, 0x94, 0xab, 0xfd, 0x4e, 0xc3, 0x14, 0xc4, 0x03, 0x2e,
+	0xb0, 0xd7, 0x8e, 0x3c, 0x26, 0x42, 0x6c, 0x63, 0x86, 0xbd, 0xc8, 0x63, 0x29, 0x34, 0x09, 0x47,
+	0x46, 0xff, 0xa4, 0x0d, 0xa1, 0x45, 0xff, 0x59, 0x41, 0x73, 0x75, 0xee, 0x3e, 0x6a, 0x3b, 0x58,
+	0xc0, 0x43, 0x79, 0x46, 0x5d, 0x47, 0xd3, 0x9c, 0xb8, 0x2d, 0x60, 0x25, 0xa5, 0xa2, 0x54, 0x8b,
+	0x5b, 0xa5, 0xdf, 0x9f, 0xaf, 0xcd, 0x87, 0x11, 0xde, 0x71, 0x1c, 0x06, 0x9c, 0xef, 0x08, 0x46,
+	0x5a, 0xae, 0x15, 0xe2, 0xd4, 0xdb, 0x68, 0x3a, 0x78, 0x5e, 0x29, 0x57, 0x51, 0xaa, 0x17, 0x36,
+	0xe7, 0x8d, 0x5e, 0x5e, 0x8c, 0xc0, 0xef, 0x56, 0xf1, 0xc5, 0xab, 0xe5, 0x89, 0x9f, 0x4e, 0x8f,
+	0x56, 0x14, 0x2b, 0x84, 0xd7, 0x56, 0xbf, 0x3b, 0x3d, 0x5a, 0x09, 0xbd, 0x3c, 0x3d, 0x3d, 0x5a,
+	0x59, 0x0a, 0x03, 0x3d, 0xf4, 0xb3, 0x48, 0xc5, 0xa5, 0x2f, 0xa2, 0x85, 0xd4, 0x96, 0x05, 0xbc,
+	0x4d, 0x5b, 0x1c, 0xf4, 0xef, 0xf3, 0x48, 0xab, 0x73, 0xf7, 0x0b, 0x06, 0x58, 0x80, 0x45, 0xa9,
+	0xb8, 0x63, 0xdb, 0x0c, 0x1c, 0x22, 0xb0, 0x20, 0xb4, 0xa5, 0xd6, 0xd0, 0x05, 0x9b, 0xb2, 0x36,
+	0x65, 0x72, 0x39, 0x32, 0xad, 0x5e, 0x70, 0x0f, 0x1b, 0xb9, 0x31, 0xd9, 0x58, 0x42, 0x45, 0x6e,
+	0x1f, 0x80, 0x87, 0xf7, 0x88, 0x53, 0x9a, 0xac, 0x28, 0xd5, 0xbc, 0x55, 0x08, 0x36, 0xb6, 0x1d,
+	0xf5, 0x0a, 0x9a, 0xea, 0x72, 0xdf, 0x90, 0x97, 0x86, 0x7c, 0x97, 0x6f, 0x3b, 0xea, 0x03, 0x34,
+	0x0b, 0x8d, 0x06, 0xd8, 0x82, 0x74, 0x61, 0xaf, 0xc1, 0xa8, 0x57, 0x9a, 0x92, 0x3c, 0x6a, 0x46,
+	0x50, 0x74, 0x23, 0x2a, 0xba, 0xb1, 0x1b, 0x15, 0x7d, 0x2b, 0xff, 0xec, 0xef, 0x65, 0xc5, 0xba,
+	0x14, 0x9f, 0xbb, 0xcf, 0xa8, 0xa7, 0x6e, 0xa3, 0xb9, 0x33, 0x47, 0x9d, 0x96, 0x20, 0xcd, 0xd2,
+	0xf4, 0x98, 0x9e, 0xce, 0x22, 0x78, 0xe4, 0x9f, 0x53, 0x3f, 0x44, 0x73, 0x5d, 0xdc, 0x24, 0x8e,
+	0x64, 0x61, 0xaf, 0x01, 0xc0, 0x4b, 0x33, 0x32, 0xe4, 0xd9, 0xb3, 0xed, 0xfb, 0x00, 0x5c, 0xbd,
+	0x8e, 0x2e, 0x11, 0xce, 0x3b, 0xb8, 0x65, 0x43, 0x00, 0x2b, 0x48, 0xd8, 0xc5, 0x68, 0x53, 0x82,
+	0x56, 0xd1, 0xe5, 0x2e, 0x30, 0xd2, 0x20, 0x76, 0x8f, 0xbf, 0xa2, 0x04, 0xbe, 0xd3, 0x6b, 0xf0,
+	0xc1, 0xb5, 0x4f, 0x53, 0x5d, 0x71, 0x33, 0xd5, 0x15, 0x03, 0xca, 0xac, 0x7f, 0x82, 0xf4, 0xc1,
+	0xd6, 0xa8, 0x57, 0xd4, 0x59, 0x94, 0x23, 0x8e, 0xec, 0x81, 0xbc, 0x95, 0x23, 0x8e, 0xfe, 0x63,
+	0x0e, 0x5d, 0xab, 0x73, 0x77, 0x07, 0x92, 0xf8, 0x7b, 0x49, 0x3a, 0xce, 0xb7, 0x85, 0x82, 0x18,
+	0x27, 0xa3, 0x18, 0xb3, 0xea, 0x9a, 0x7f, 0xb3, 0xba, 0xd6, 0xd6, 0x53, 0xe4, 0x56, 0x52, 0xe4,
+	0xee, 0x80, 0x48, 0xa6, 0xae, 0xaf, 0xa2, 0x8f, 0x46, 0xf2, 0x13, 0xbf, 0x89, 0xbf, 0x29, 0xe8,
+	0xbd, 0x3a, 0x77, 0x2d, 0xe8, 0xd2, 0xc7, 0xf0, 0x36, 0xdf, 0xc2, 0x14, 0x85, 0xb5, 0xcd, 0x54,
+	0xde, 0x7a, 0x2a, 0xef, 0x8c, 0x88, 0xf5, 0x0a, 0x2a, 0x67, 0x5b, 0xe2, 0x74, 0x9f, 0x07, 0xc2,
+	0xb3, 0x03, 0xcd, 0x46, 0xd0, 0x77, 0x6f, 0x33, 0xe5, 0x5b, 0x28, 0xcf, 0x68, 0x13, 0x64, 0xd2,
+	0xb3, 0x9b, 0xcb, 0x91, 0x08, 0x0b, 0xc7, 0x17, 0xe1, 0x64, 0xfc, 0xb4, 0x09, 0x96, 0x04, 0xab,
+	0x9f, 0x21, 0x2d, 0x7c, 0xa1, 0x29, 0xdb, 0xc3, 0xbd, 0xa0, 0x33, 0x95, 0x2a, 0xc5, 0x88, 0x84,
+	0x97, 0x5e, 0x39, 0x9b, 0x1a, 0x2a, 0x67, 0xd3, 0xff, 0x99, 0x9c, 0xcd, 0xbc, 0xa1, 0x9c, 0x65,
+	0x0a, 0x50, 0x21, 0x5b, 0x80, 0xb2, 0xb4, 0xaf, 0x98, 0xa5, 0x7d, 0x23, 0x95, 0x6a, 0x40, 0x5f,
+	0x84, 0x4a, 0x35, 0xc0, 0x3a, 0x50, 0xa9, 0x7e, 0x98, 0x0c, 0x94, 0xaa, 0x89, 0xf9, 0xc1, 0x43,
+	0xcc, 0x04, 0xb1, 0x49, 0x5b, 0x9e, 0xd8, 0x65, 0x1d, 0x2e, 0xee, 0x42, 0x9b, 0x72, 0x22, 0xce,
+	0xb9, 0xe7, 0xe2, 0x06, 0x98, 0xec, 0x69, 0x80, 0xc4, 0x0d, 0x98, 0x4f, 0xdd, 0x80, 0x51, 0x97,
+	0x4e, 0xbd, 0x4e, 0x97, 0x7e, 0x8e, 0x66, 0xda, 0xc0, 0x6c, 0x68, 0x09, 0xd9, 0x4b, 0xc5, 0xad,
+	0xeb, 0xfe, 0x30, 0xf1, 0xd7, 0xab, 0xe5, 0xa5, 0x20, 0x3a, 0xee, 0x3c, 0x36, 0x08, 0x35, 0x3d,
+	0x2c, 0x0e, 0x8c, 0x2f, 0xc1, 0xc5, 0xf6, 0x93, 0xbb, 0x60, 0x5b, 0xd1, 0x19, 0xb5, 0x84, 0x66,
+	0xe0, 0xd0, 0x6e, 0x76, 0x1c, 0x90, 0x0d, 0x54, 0xb0, 0xa2, 0x65, 0x6d, 0x23, 0x55, 0xc1, 0x6b,
+	0xe9, 0x0a, 0xf6, 0x91, 0x1d, 0xe9, 0xe1, 0xd0, 0x2a, 0xc4, 0x02, 0xf1, 0x6b, 0x0e, 0x5d, 0x0d,
+	0xd4, 0x33, 0x81, 0xbd, 0xe7, 0x3f, 0x9e, 0x9f, 0xbf, 0x44, 0x9c, 0x53, 0xb9, 0x34, 0x54, 0x08,
+	0x09, 0x76, 0x64, 0xbd, 0x0a, 0x56, 0xbc, 0x1e, 0x39, 0xf3, 0xf9, 0x17, 0x50, 0xc4, 0x8e, 0x7e,
+	0x13, 0xdd, 0x18, 0xc6, 0x5e, 0x4c, 0xf3, 0x1f, 0x0a, 0x52, 0xeb, 0xdc, 0xdd, 0x65, 0xc4, 0x75,
+	0x81, 0x59, 0xc0, 0x69, 0xb3, 0x0b, 0xec, 0xff, 0x40, 0x6e, 0xf0, 0x12, 0xe7, 0xe3, 0x7b, 0xc8,
+	0x48, 0xa5, 0x5f, 0x4e, 0xa5, 0x9f, 0x4a, 0x41, 0xbf, 0x2a, 0x2f, 0x98, 0xd4, 0x6e, 0x94, 0xf7,
+	0xe6, 0x2f, 0x33, 0x68, 0xb2, 0xce, 0x5d, 0x75, 0x17, 0x5d, 0x4c, 0xcc, 0xf0, 0xef, 0x27, 0x27,
+	0xf0, 0xd4, 0xdc, 0xac, 0x7d, 0x30, 0xd4, 0x1c, 0x0b, 0x50, 0x07, 0x2d, 0x0c, 0x1a, 0xa9, 0xab,
+	0x7d, 0x1e, 0x06, 0x20, 0xb5, 0xf5, 0x71, 0x91, 0xf1, 0x63, 0x9f, 0x2a, 0xa8, 0x3c, 0x62, 0x1c,
+	0x33, 0xfb, 0x9c, 0x0e, 0x3f, 0xa0, 0xdd, 0x7e, 0xcd, 0x03, 0x71, 0x30, 0x04, 0x5d, 0xc9, 0x1a,
+	0x66, 0x6e, 0xf4, 0xf9, 0xcb, 0x40, 0x69, 0x1f, 0x8f, 0x83, 0xea, 0xa5, 0x7b, 0xd0, 0x20, 0x51,
+	0xcd, 0x08, 0x3f, 0x13, 0x99, 0x41, 0xf7, 0xa8, 0x6b, 0x46, 0xd2, 0x3d, 0xfc, 0x4e, 0xc9, 0xa0,
+	0x7b, 0xe8, 0x81, 0x2c, 0xba, 0xc7, 0xd2, 0x4b, 0xf5, 0x1b, 0xb4, 0x38, 0x58, 0x2b, 0x57, 0xb2,
+	0x8a, 0x98, 0x8d, 0xd5, 0x36, 0xc7, 0xc7, 0xc6, 0x0f, 0xff, 0x1a, 0xcd, 0xa5, 0x15, 0xa4, 0xd2,
+	0xe7, 0x26, 0x85, 0xd0, 0xaa, 0xa3, 0x10, 0x91, 0x7b, 0x6d, 0xea, 0x5b, 0xff, 0xe3, 0x77, 0xeb,
+	0xc1, 0x8b, 0xe3, 0xb2, 0xf2, 0xf2, 0xb8, 0xac, 0xfc, 0x73, 0x5c, 0x56, 0x9e, 0x9d, 0x94, 0x27,
+	0x5e, 0x9e, 0x94, 0x27, 0xfe, 0x3c, 0x29, 0x4f, 0x7c, 0xb5, 0xe6, 0x12, 0x71, 0xd0, 0xd9, 0x37,
+	0x6c, 0xea, 0x99, 0x81, 0xd3, 0xb5, 0x26, 0xde, 0xe7, 0xd1, 0xff, 0x16, 0x75, 0x20, 0xd0, 0x09,
+	0xf9, 0x09, 0xbf, 0x3f, 0x2d, 0xa7, 0x9f, 0x5b, 0xff, 0x06, 0x00, 0x00, 0xff, 0xff, 0x97, 0xf5,
+	0xf1, 0xc4, 0x9d, 0x10, 0x00, 0x00,
 }
 
 // Reference imports to suppress errors if they are not otherwise used.
@@ -754,6 +1142,12 @@ type MsgClient interface {
 	RevokeAccreditation(ctx context.Context, in *MsgRevokeAccreditation, opts ...grpc.CallOption) (*MsgRevokeAccreditationResponse, error)
 	// SelfCreateAccreditation is [MOD-AC-MSG-14].
 	SelfCreateAccreditation(ctx context.Context, in *MsgSelfCreateAccreditation, opts ...grpc.CallOption) (*MsgSelfCreateAccreditationResponse, error)
+	// SlashParticipationTrustDeposit is [MOD-AC-MSG-12].
+	SlashParticipationTrustDeposit(ctx context.Context, in *MsgSlashParticipationTrustDeposit, opts ...grpc.CallOption) (*MsgSlashParticipationTrustDepositResponse, error)
+	// SetParticipationExclusion is [MOD-AC-MSG-13].
+	SetParticipationExclusion(ctx context.Context, in *MsgSetParticipationExclusion, opts ...grpc.CallOption) (*MsgSetParticipationExclusionResponse, error)
+	// TriggerResolver is [MOD-AC-MSG-15]; it only emits an event.
+	TriggerResolver(ctx context.Context, in *MsgTriggerResolver, opts ...grpc.CallOption) (*MsgTriggerResolverResponse, error)
 }
 
 type msgClient struct {
@@ -809,6 +1203,33 @@ func (c *msgClient) SelfCreateAccreditation(ctx context.Context, in *MsgSelfCrea
 	return out, nil
 }
 
+func (c *msgClient) SlashParticipationTrustDeposit(ctx context.Context, in *MsgSlashParticipationTrustDeposit, opts ...grpc.CallOption) (*MsgSlashParticipationTrustDepositResponse, error) {
+	out := new(MsgSlashParticipationTrustDepositResponse)
+	err := c.cc.Invoke(ctx, "/verana.ac.v1.Msg/SlashParticipationTrustDeposit", in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *msgClient) SetParticipationExclusion(ctx context.Context, in *MsgSetParticipationExclusion, opts ...grpc.CallOption) (*MsgSetParticipationExclusionResponse, error) {
+	out := new(MsgSetParticipationExclusionResponse)
+	err := c.cc.Invoke(ctx, "/verana.ac.v1.Msg/SetParticipationExclusion", in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *msgClient) TriggerResolver(ctx context.Context, in *MsgTriggerResolver, opts ...grpc.CallOption) (*MsgTriggerResolverResponse, error) {
+	out := new(MsgTriggerResolverResponse)
+	err := c.cc.Invoke(ctx, "/verana.ac.v1.Msg/TriggerResolver", in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // MsgServer is the server API for Msg service.
 type MsgServer interface {
 	// UpdateParams is [MOD-AC-MSG-11], executed through a governance proposal.
@@ -821,6 +1242,12 @@ type MsgServer interface {
 	RevokeAccreditation(context.Context, *MsgRevokeAccreditation) (*MsgRevokeAccreditationResponse, error)
 	// SelfCreateAccreditation is [MOD-AC-MSG-14].
 	SelfCreateAccreditation(context.Context, *MsgSelfCreateAccreditation) (*MsgSelfCreateAccreditationResponse, error)
+	// SlashParticipationTrustDeposit is [MOD-AC-MSG-12].
+	SlashParticipationTrustDeposit(context.Context, *MsgSlashParticipationTrustDeposit) (*MsgSlashParticipationTrustDepositResponse, error)
+	// SetParticipationExclusion is [MOD-AC-MSG-13].
+	SetParticipationExclusion(context.Context, *MsgSetParticipationExclusion) (*MsgSetParticipationExclusionResponse, error)
+	// TriggerResolver is [MOD-AC-MSG-15]; it only emits an event.
+	TriggerResolver(context.Context, *MsgTriggerResolver) (*MsgTriggerResolverResponse, error)
 }
 
 // UnimplementedMsgServer can be embedded to have forward compatible implementations.
@@ -841,6 +1268,15 @@ func (*UnimplementedMsgServer) RevokeAccreditation(ctx context.Context, req *Msg
 }
 func (*UnimplementedMsgServer) SelfCreateAccreditation(ctx context.Context, req *MsgSelfCreateAccreditation) (*MsgSelfCreateAccreditationResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method SelfCreateAccreditation not implemented")
+}
+func (*UnimplementedMsgServer) SlashParticipationTrustDeposit(ctx context.Context, req *MsgSlashParticipationTrustDeposit) (*MsgSlashParticipationTrustDepositResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method SlashParticipationTrustDeposit not implemented")
+}
+func (*UnimplementedMsgServer) SetParticipationExclusion(ctx context.Context, req *MsgSetParticipationExclusion) (*MsgSetParticipationExclusionResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method SetParticipationExclusion not implemented")
+}
+func (*UnimplementedMsgServer) TriggerResolver(ctx context.Context, req *MsgTriggerResolver) (*MsgTriggerResolverResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method TriggerResolver not implemented")
 }
 
 func RegisterMsgServer(s grpc1.Server, srv MsgServer) {
@@ -937,6 +1373,60 @@ func _Msg_SelfCreateAccreditation_Handler(srv interface{}, ctx context.Context, 
 	return interceptor(ctx, in, info, handler)
 }
 
+func _Msg_SlashParticipationTrustDeposit_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(MsgSlashParticipationTrustDeposit)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MsgServer).SlashParticipationTrustDeposit(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: "/verana.ac.v1.Msg/SlashParticipationTrustDeposit",
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MsgServer).SlashParticipationTrustDeposit(ctx, req.(*MsgSlashParticipationTrustDeposit))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Msg_SetParticipationExclusion_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(MsgSetParticipationExclusion)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MsgServer).SetParticipationExclusion(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: "/verana.ac.v1.Msg/SetParticipationExclusion",
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MsgServer).SetParticipationExclusion(ctx, req.(*MsgSetParticipationExclusion))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Msg_TriggerResolver_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(MsgTriggerResolver)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MsgServer).TriggerResolver(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: "/verana.ac.v1.Msg/TriggerResolver",
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MsgServer).TriggerResolver(ctx, req.(*MsgTriggerResolver))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 var Msg_serviceDesc = _Msg_serviceDesc
 var _Msg_serviceDesc = grpc.ServiceDesc{
 	ServiceName: "verana.ac.v1.Msg",
@@ -961,6 +1451,18 @@ var _Msg_serviceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "SelfCreateAccreditation",
 			Handler:    _Msg_SelfCreateAccreditation_Handler,
+		},
+		{
+			MethodName: "SlashParticipationTrustDeposit",
+			Handler:    _Msg_SlashParticipationTrustDeposit_Handler,
+		},
+		{
+			MethodName: "SetParticipationExclusion",
+			Handler:    _Msg_SetParticipationExclusion_Handler,
+		},
+		{
+			MethodName: "TriggerResolver",
+			Handler:    _Msg_TriggerResolver_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},
@@ -1390,6 +1892,256 @@ func (m *MsgSelfCreateAccreditationResponse) MarshalToSizedBuffer(dAtA []byte) (
 	return len(dAtA) - i, nil
 }
 
+func (m *MsgSlashParticipationTrustDeposit) Marshal() (dAtA []byte, err error) {
+	size := m.Size()
+	dAtA = make([]byte, size)
+	n, err := m.MarshalToSizedBuffer(dAtA[:size])
+	if err != nil {
+		return nil, err
+	}
+	return dAtA[:n], nil
+}
+
+func (m *MsgSlashParticipationTrustDeposit) MarshalTo(dAtA []byte) (int, error) {
+	size := m.Size()
+	return m.MarshalToSizedBuffer(dAtA[:size])
+}
+
+func (m *MsgSlashParticipationTrustDeposit) MarshalToSizedBuffer(dAtA []byte) (int, error) {
+	i := len(dAtA)
+	_ = i
+	var l int
+	_ = l
+	if m.Exclude {
+		i--
+		if m.Exclude {
+			dAtA[i] = 1
+		} else {
+			dAtA[i] = 0
+		}
+		i--
+		dAtA[i] = 0x38
+	}
+	{
+		size := m.Percent.Size()
+		i -= size
+		if _, err := m.Percent.MarshalTo(dAtA[i:]); err != nil {
+			return 0, err
+		}
+		i = encodeVarintTx(dAtA, i, uint64(size))
+	}
+	i--
+	dAtA[i] = 0x32
+	if m.Role != 0 {
+		i = encodeVarintTx(dAtA, i, uint64(m.Role))
+		i--
+		dAtA[i] = 0x28
+	}
+	if m.SchemaId != 0 {
+		i = encodeVarintTx(dAtA, i, uint64(m.SchemaId))
+		i--
+		dAtA[i] = 0x20
+	}
+	if m.VsId != 0 {
+		i = encodeVarintTx(dAtA, i, uint64(m.VsId))
+		i--
+		dAtA[i] = 0x18
+	}
+	if len(m.Signer) > 0 {
+		i -= len(m.Signer)
+		copy(dAtA[i:], m.Signer)
+		i = encodeVarintTx(dAtA, i, uint64(len(m.Signer)))
+		i--
+		dAtA[i] = 0x12
+	}
+	if len(m.Corporation) > 0 {
+		i -= len(m.Corporation)
+		copy(dAtA[i:], m.Corporation)
+		i = encodeVarintTx(dAtA, i, uint64(len(m.Corporation)))
+		i--
+		dAtA[i] = 0xa
+	}
+	return len(dAtA) - i, nil
+}
+
+func (m *MsgSlashParticipationTrustDepositResponse) Marshal() (dAtA []byte, err error) {
+	size := m.Size()
+	dAtA = make([]byte, size)
+	n, err := m.MarshalToSizedBuffer(dAtA[:size])
+	if err != nil {
+		return nil, err
+	}
+	return dAtA[:n], nil
+}
+
+func (m *MsgSlashParticipationTrustDepositResponse) MarshalTo(dAtA []byte) (int, error) {
+	size := m.Size()
+	return m.MarshalToSizedBuffer(dAtA[:size])
+}
+
+func (m *MsgSlashParticipationTrustDepositResponse) MarshalToSizedBuffer(dAtA []byte) (int, error) {
+	i := len(dAtA)
+	_ = i
+	var l int
+	_ = l
+	return len(dAtA) - i, nil
+}
+
+func (m *MsgSetParticipationExclusion) Marshal() (dAtA []byte, err error) {
+	size := m.Size()
+	dAtA = make([]byte, size)
+	n, err := m.MarshalToSizedBuffer(dAtA[:size])
+	if err != nil {
+		return nil, err
+	}
+	return dAtA[:n], nil
+}
+
+func (m *MsgSetParticipationExclusion) MarshalTo(dAtA []byte) (int, error) {
+	size := m.Size()
+	return m.MarshalToSizedBuffer(dAtA[:size])
+}
+
+func (m *MsgSetParticipationExclusion) MarshalToSizedBuffer(dAtA []byte) (int, error) {
+	i := len(dAtA)
+	_ = i
+	var l int
+	_ = l
+	if m.Excluded {
+		i--
+		if m.Excluded {
+			dAtA[i] = 1
+		} else {
+			dAtA[i] = 0
+		}
+		i--
+		dAtA[i] = 0x30
+	}
+	if m.Role != 0 {
+		i = encodeVarintTx(dAtA, i, uint64(m.Role))
+		i--
+		dAtA[i] = 0x28
+	}
+	if m.SchemaId != 0 {
+		i = encodeVarintTx(dAtA, i, uint64(m.SchemaId))
+		i--
+		dAtA[i] = 0x20
+	}
+	if m.VsId != 0 {
+		i = encodeVarintTx(dAtA, i, uint64(m.VsId))
+		i--
+		dAtA[i] = 0x18
+	}
+	if len(m.Signer) > 0 {
+		i -= len(m.Signer)
+		copy(dAtA[i:], m.Signer)
+		i = encodeVarintTx(dAtA, i, uint64(len(m.Signer)))
+		i--
+		dAtA[i] = 0x12
+	}
+	if len(m.Corporation) > 0 {
+		i -= len(m.Corporation)
+		copy(dAtA[i:], m.Corporation)
+		i = encodeVarintTx(dAtA, i, uint64(len(m.Corporation)))
+		i--
+		dAtA[i] = 0xa
+	}
+	return len(dAtA) - i, nil
+}
+
+func (m *MsgSetParticipationExclusionResponse) Marshal() (dAtA []byte, err error) {
+	size := m.Size()
+	dAtA = make([]byte, size)
+	n, err := m.MarshalToSizedBuffer(dAtA[:size])
+	if err != nil {
+		return nil, err
+	}
+	return dAtA[:n], nil
+}
+
+func (m *MsgSetParticipationExclusionResponse) MarshalTo(dAtA []byte) (int, error) {
+	size := m.Size()
+	return m.MarshalToSizedBuffer(dAtA[:size])
+}
+
+func (m *MsgSetParticipationExclusionResponse) MarshalToSizedBuffer(dAtA []byte) (int, error) {
+	i := len(dAtA)
+	_ = i
+	var l int
+	_ = l
+	return len(dAtA) - i, nil
+}
+
+func (m *MsgTriggerResolver) Marshal() (dAtA []byte, err error) {
+	size := m.Size()
+	dAtA = make([]byte, size)
+	n, err := m.MarshalToSizedBuffer(dAtA[:size])
+	if err != nil {
+		return nil, err
+	}
+	return dAtA[:n], nil
+}
+
+func (m *MsgTriggerResolver) MarshalTo(dAtA []byte) (int, error) {
+	size := m.Size()
+	return m.MarshalToSizedBuffer(dAtA[:size])
+}
+
+func (m *MsgTriggerResolver) MarshalToSizedBuffer(dAtA []byte) (int, error) {
+	i := len(dAtA)
+	_ = i
+	var l int
+	_ = l
+	if m.Id != 0 {
+		i = encodeVarintTx(dAtA, i, uint64(m.Id))
+		i--
+		dAtA[i] = 0x20
+	}
+	if m.VsId != 0 {
+		i = encodeVarintTx(dAtA, i, uint64(m.VsId))
+		i--
+		dAtA[i] = 0x18
+	}
+	if len(m.Signer) > 0 {
+		i -= len(m.Signer)
+		copy(dAtA[i:], m.Signer)
+		i = encodeVarintTx(dAtA, i, uint64(len(m.Signer)))
+		i--
+		dAtA[i] = 0x12
+	}
+	if len(m.Corporation) > 0 {
+		i -= len(m.Corporation)
+		copy(dAtA[i:], m.Corporation)
+		i = encodeVarintTx(dAtA, i, uint64(len(m.Corporation)))
+		i--
+		dAtA[i] = 0xa
+	}
+	return len(dAtA) - i, nil
+}
+
+func (m *MsgTriggerResolverResponse) Marshal() (dAtA []byte, err error) {
+	size := m.Size()
+	dAtA = make([]byte, size)
+	n, err := m.MarshalToSizedBuffer(dAtA[:size])
+	if err != nil {
+		return nil, err
+	}
+	return dAtA[:n], nil
+}
+
+func (m *MsgTriggerResolverResponse) MarshalTo(dAtA []byte) (int, error) {
+	size := m.Size()
+	return m.MarshalToSizedBuffer(dAtA[:size])
+}
+
+func (m *MsgTriggerResolverResponse) MarshalToSizedBuffer(dAtA []byte) (int, error) {
+	i := len(dAtA)
+	_ = i
+	var l int
+	_ = l
+	return len(dAtA) - i, nil
+}
+
 func encodeVarintTx(dAtA []byte, offset int, v uint64) int {
 	offset -= sovTx(v)
 	base := offset
@@ -1588,6 +2340,116 @@ func (m *MsgSelfCreateAccreditationResponse) Size() (n int) {
 	if m.Id != 0 {
 		n += 1 + sovTx(uint64(m.Id))
 	}
+	return n
+}
+
+func (m *MsgSlashParticipationTrustDeposit) Size() (n int) {
+	if m == nil {
+		return 0
+	}
+	var l int
+	_ = l
+	l = len(m.Corporation)
+	if l > 0 {
+		n += 1 + l + sovTx(uint64(l))
+	}
+	l = len(m.Signer)
+	if l > 0 {
+		n += 1 + l + sovTx(uint64(l))
+	}
+	if m.VsId != 0 {
+		n += 1 + sovTx(uint64(m.VsId))
+	}
+	if m.SchemaId != 0 {
+		n += 1 + sovTx(uint64(m.SchemaId))
+	}
+	if m.Role != 0 {
+		n += 1 + sovTx(uint64(m.Role))
+	}
+	l = m.Percent.Size()
+	n += 1 + l + sovTx(uint64(l))
+	if m.Exclude {
+		n += 2
+	}
+	return n
+}
+
+func (m *MsgSlashParticipationTrustDepositResponse) Size() (n int) {
+	if m == nil {
+		return 0
+	}
+	var l int
+	_ = l
+	return n
+}
+
+func (m *MsgSetParticipationExclusion) Size() (n int) {
+	if m == nil {
+		return 0
+	}
+	var l int
+	_ = l
+	l = len(m.Corporation)
+	if l > 0 {
+		n += 1 + l + sovTx(uint64(l))
+	}
+	l = len(m.Signer)
+	if l > 0 {
+		n += 1 + l + sovTx(uint64(l))
+	}
+	if m.VsId != 0 {
+		n += 1 + sovTx(uint64(m.VsId))
+	}
+	if m.SchemaId != 0 {
+		n += 1 + sovTx(uint64(m.SchemaId))
+	}
+	if m.Role != 0 {
+		n += 1 + sovTx(uint64(m.Role))
+	}
+	if m.Excluded {
+		n += 2
+	}
+	return n
+}
+
+func (m *MsgSetParticipationExclusionResponse) Size() (n int) {
+	if m == nil {
+		return 0
+	}
+	var l int
+	_ = l
+	return n
+}
+
+func (m *MsgTriggerResolver) Size() (n int) {
+	if m == nil {
+		return 0
+	}
+	var l int
+	_ = l
+	l = len(m.Corporation)
+	if l > 0 {
+		n += 1 + l + sovTx(uint64(l))
+	}
+	l = len(m.Signer)
+	if l > 0 {
+		n += 1 + l + sovTx(uint64(l))
+	}
+	if m.VsId != 0 {
+		n += 1 + sovTx(uint64(m.VsId))
+	}
+	if m.Id != 0 {
+		n += 1 + sovTx(uint64(m.Id))
+	}
+	return n
+}
+
+func (m *MsgTriggerResolverResponse) Size() (n int) {
+	if m == nil {
+		return 0
+	}
+	var l int
+	_ = l
 	return n
 }
 
@@ -2843,6 +3705,724 @@ func (m *MsgSelfCreateAccreditationResponse) Unmarshal(dAtA []byte) error {
 					break
 				}
 			}
+		default:
+			iNdEx = preIndex
+			skippy, err := skipTx(dAtA[iNdEx:])
+			if err != nil {
+				return err
+			}
+			if (skippy < 0) || (iNdEx+skippy) < 0 {
+				return ErrInvalidLengthTx
+			}
+			if (iNdEx + skippy) > l {
+				return io.ErrUnexpectedEOF
+			}
+			iNdEx += skippy
+		}
+	}
+
+	if iNdEx > l {
+		return io.ErrUnexpectedEOF
+	}
+	return nil
+}
+func (m *MsgSlashParticipationTrustDeposit) Unmarshal(dAtA []byte) error {
+	l := len(dAtA)
+	iNdEx := 0
+	for iNdEx < l {
+		preIndex := iNdEx
+		var wire uint64
+		for shift := uint(0); ; shift += 7 {
+			if shift >= 64 {
+				return ErrIntOverflowTx
+			}
+			if iNdEx >= l {
+				return io.ErrUnexpectedEOF
+			}
+			b := dAtA[iNdEx]
+			iNdEx++
+			wire |= uint64(b&0x7F) << shift
+			if b < 0x80 {
+				break
+			}
+		}
+		fieldNum := int32(wire >> 3)
+		wireType := int(wire & 0x7)
+		if wireType == 4 {
+			return fmt.Errorf("proto: MsgSlashParticipationTrustDeposit: wiretype end group for non-group")
+		}
+		if fieldNum <= 0 {
+			return fmt.Errorf("proto: MsgSlashParticipationTrustDeposit: illegal tag %d (wire type %d)", fieldNum, wire)
+		}
+		switch fieldNum {
+		case 1:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field Corporation", wireType)
+			}
+			var stringLen uint64
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowTx
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				stringLen |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			intStringLen := int(stringLen)
+			if intStringLen < 0 {
+				return ErrInvalidLengthTx
+			}
+			postIndex := iNdEx + intStringLen
+			if postIndex < 0 {
+				return ErrInvalidLengthTx
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			m.Corporation = string(dAtA[iNdEx:postIndex])
+			iNdEx = postIndex
+		case 2:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field Signer", wireType)
+			}
+			var stringLen uint64
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowTx
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				stringLen |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			intStringLen := int(stringLen)
+			if intStringLen < 0 {
+				return ErrInvalidLengthTx
+			}
+			postIndex := iNdEx + intStringLen
+			if postIndex < 0 {
+				return ErrInvalidLengthTx
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			m.Signer = string(dAtA[iNdEx:postIndex])
+			iNdEx = postIndex
+		case 3:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field VsId", wireType)
+			}
+			m.VsId = 0
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowTx
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				m.VsId |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+		case 4:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field SchemaId", wireType)
+			}
+			m.SchemaId = 0
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowTx
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				m.SchemaId |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+		case 5:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field Role", wireType)
+			}
+			m.Role = 0
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowTx
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				m.Role |= types.AccreditationRole(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+		case 6:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field Percent", wireType)
+			}
+			var stringLen uint64
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowTx
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				stringLen |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			intStringLen := int(stringLen)
+			if intStringLen < 0 {
+				return ErrInvalidLengthTx
+			}
+			postIndex := iNdEx + intStringLen
+			if postIndex < 0 {
+				return ErrInvalidLengthTx
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			if err := m.Percent.Unmarshal(dAtA[iNdEx:postIndex]); err != nil {
+				return err
+			}
+			iNdEx = postIndex
+		case 7:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field Exclude", wireType)
+			}
+			var v int
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowTx
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				v |= int(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			m.Exclude = bool(v != 0)
+		default:
+			iNdEx = preIndex
+			skippy, err := skipTx(dAtA[iNdEx:])
+			if err != nil {
+				return err
+			}
+			if (skippy < 0) || (iNdEx+skippy) < 0 {
+				return ErrInvalidLengthTx
+			}
+			if (iNdEx + skippy) > l {
+				return io.ErrUnexpectedEOF
+			}
+			iNdEx += skippy
+		}
+	}
+
+	if iNdEx > l {
+		return io.ErrUnexpectedEOF
+	}
+	return nil
+}
+func (m *MsgSlashParticipationTrustDepositResponse) Unmarshal(dAtA []byte) error {
+	l := len(dAtA)
+	iNdEx := 0
+	for iNdEx < l {
+		preIndex := iNdEx
+		var wire uint64
+		for shift := uint(0); ; shift += 7 {
+			if shift >= 64 {
+				return ErrIntOverflowTx
+			}
+			if iNdEx >= l {
+				return io.ErrUnexpectedEOF
+			}
+			b := dAtA[iNdEx]
+			iNdEx++
+			wire |= uint64(b&0x7F) << shift
+			if b < 0x80 {
+				break
+			}
+		}
+		fieldNum := int32(wire >> 3)
+		wireType := int(wire & 0x7)
+		if wireType == 4 {
+			return fmt.Errorf("proto: MsgSlashParticipationTrustDepositResponse: wiretype end group for non-group")
+		}
+		if fieldNum <= 0 {
+			return fmt.Errorf("proto: MsgSlashParticipationTrustDepositResponse: illegal tag %d (wire type %d)", fieldNum, wire)
+		}
+		switch fieldNum {
+		default:
+			iNdEx = preIndex
+			skippy, err := skipTx(dAtA[iNdEx:])
+			if err != nil {
+				return err
+			}
+			if (skippy < 0) || (iNdEx+skippy) < 0 {
+				return ErrInvalidLengthTx
+			}
+			if (iNdEx + skippy) > l {
+				return io.ErrUnexpectedEOF
+			}
+			iNdEx += skippy
+		}
+	}
+
+	if iNdEx > l {
+		return io.ErrUnexpectedEOF
+	}
+	return nil
+}
+func (m *MsgSetParticipationExclusion) Unmarshal(dAtA []byte) error {
+	l := len(dAtA)
+	iNdEx := 0
+	for iNdEx < l {
+		preIndex := iNdEx
+		var wire uint64
+		for shift := uint(0); ; shift += 7 {
+			if shift >= 64 {
+				return ErrIntOverflowTx
+			}
+			if iNdEx >= l {
+				return io.ErrUnexpectedEOF
+			}
+			b := dAtA[iNdEx]
+			iNdEx++
+			wire |= uint64(b&0x7F) << shift
+			if b < 0x80 {
+				break
+			}
+		}
+		fieldNum := int32(wire >> 3)
+		wireType := int(wire & 0x7)
+		if wireType == 4 {
+			return fmt.Errorf("proto: MsgSetParticipationExclusion: wiretype end group for non-group")
+		}
+		if fieldNum <= 0 {
+			return fmt.Errorf("proto: MsgSetParticipationExclusion: illegal tag %d (wire type %d)", fieldNum, wire)
+		}
+		switch fieldNum {
+		case 1:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field Corporation", wireType)
+			}
+			var stringLen uint64
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowTx
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				stringLen |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			intStringLen := int(stringLen)
+			if intStringLen < 0 {
+				return ErrInvalidLengthTx
+			}
+			postIndex := iNdEx + intStringLen
+			if postIndex < 0 {
+				return ErrInvalidLengthTx
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			m.Corporation = string(dAtA[iNdEx:postIndex])
+			iNdEx = postIndex
+		case 2:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field Signer", wireType)
+			}
+			var stringLen uint64
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowTx
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				stringLen |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			intStringLen := int(stringLen)
+			if intStringLen < 0 {
+				return ErrInvalidLengthTx
+			}
+			postIndex := iNdEx + intStringLen
+			if postIndex < 0 {
+				return ErrInvalidLengthTx
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			m.Signer = string(dAtA[iNdEx:postIndex])
+			iNdEx = postIndex
+		case 3:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field VsId", wireType)
+			}
+			m.VsId = 0
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowTx
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				m.VsId |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+		case 4:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field SchemaId", wireType)
+			}
+			m.SchemaId = 0
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowTx
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				m.SchemaId |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+		case 5:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field Role", wireType)
+			}
+			m.Role = 0
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowTx
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				m.Role |= types.AccreditationRole(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+		case 6:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field Excluded", wireType)
+			}
+			var v int
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowTx
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				v |= int(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			m.Excluded = bool(v != 0)
+		default:
+			iNdEx = preIndex
+			skippy, err := skipTx(dAtA[iNdEx:])
+			if err != nil {
+				return err
+			}
+			if (skippy < 0) || (iNdEx+skippy) < 0 {
+				return ErrInvalidLengthTx
+			}
+			if (iNdEx + skippy) > l {
+				return io.ErrUnexpectedEOF
+			}
+			iNdEx += skippy
+		}
+	}
+
+	if iNdEx > l {
+		return io.ErrUnexpectedEOF
+	}
+	return nil
+}
+func (m *MsgSetParticipationExclusionResponse) Unmarshal(dAtA []byte) error {
+	l := len(dAtA)
+	iNdEx := 0
+	for iNdEx < l {
+		preIndex := iNdEx
+		var wire uint64
+		for shift := uint(0); ; shift += 7 {
+			if shift >= 64 {
+				return ErrIntOverflowTx
+			}
+			if iNdEx >= l {
+				return io.ErrUnexpectedEOF
+			}
+			b := dAtA[iNdEx]
+			iNdEx++
+			wire |= uint64(b&0x7F) << shift
+			if b < 0x80 {
+				break
+			}
+		}
+		fieldNum := int32(wire >> 3)
+		wireType := int(wire & 0x7)
+		if wireType == 4 {
+			return fmt.Errorf("proto: MsgSetParticipationExclusionResponse: wiretype end group for non-group")
+		}
+		if fieldNum <= 0 {
+			return fmt.Errorf("proto: MsgSetParticipationExclusionResponse: illegal tag %d (wire type %d)", fieldNum, wire)
+		}
+		switch fieldNum {
+		default:
+			iNdEx = preIndex
+			skippy, err := skipTx(dAtA[iNdEx:])
+			if err != nil {
+				return err
+			}
+			if (skippy < 0) || (iNdEx+skippy) < 0 {
+				return ErrInvalidLengthTx
+			}
+			if (iNdEx + skippy) > l {
+				return io.ErrUnexpectedEOF
+			}
+			iNdEx += skippy
+		}
+	}
+
+	if iNdEx > l {
+		return io.ErrUnexpectedEOF
+	}
+	return nil
+}
+func (m *MsgTriggerResolver) Unmarshal(dAtA []byte) error {
+	l := len(dAtA)
+	iNdEx := 0
+	for iNdEx < l {
+		preIndex := iNdEx
+		var wire uint64
+		for shift := uint(0); ; shift += 7 {
+			if shift >= 64 {
+				return ErrIntOverflowTx
+			}
+			if iNdEx >= l {
+				return io.ErrUnexpectedEOF
+			}
+			b := dAtA[iNdEx]
+			iNdEx++
+			wire |= uint64(b&0x7F) << shift
+			if b < 0x80 {
+				break
+			}
+		}
+		fieldNum := int32(wire >> 3)
+		wireType := int(wire & 0x7)
+		if wireType == 4 {
+			return fmt.Errorf("proto: MsgTriggerResolver: wiretype end group for non-group")
+		}
+		if fieldNum <= 0 {
+			return fmt.Errorf("proto: MsgTriggerResolver: illegal tag %d (wire type %d)", fieldNum, wire)
+		}
+		switch fieldNum {
+		case 1:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field Corporation", wireType)
+			}
+			var stringLen uint64
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowTx
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				stringLen |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			intStringLen := int(stringLen)
+			if intStringLen < 0 {
+				return ErrInvalidLengthTx
+			}
+			postIndex := iNdEx + intStringLen
+			if postIndex < 0 {
+				return ErrInvalidLengthTx
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			m.Corporation = string(dAtA[iNdEx:postIndex])
+			iNdEx = postIndex
+		case 2:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field Signer", wireType)
+			}
+			var stringLen uint64
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowTx
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				stringLen |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			intStringLen := int(stringLen)
+			if intStringLen < 0 {
+				return ErrInvalidLengthTx
+			}
+			postIndex := iNdEx + intStringLen
+			if postIndex < 0 {
+				return ErrInvalidLengthTx
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			m.Signer = string(dAtA[iNdEx:postIndex])
+			iNdEx = postIndex
+		case 3:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field VsId", wireType)
+			}
+			m.VsId = 0
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowTx
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				m.VsId |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+		case 4:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field Id", wireType)
+			}
+			m.Id = 0
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowTx
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				m.Id |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+		default:
+			iNdEx = preIndex
+			skippy, err := skipTx(dAtA[iNdEx:])
+			if err != nil {
+				return err
+			}
+			if (skippy < 0) || (iNdEx+skippy) < 0 {
+				return ErrInvalidLengthTx
+			}
+			if (iNdEx + skippy) > l {
+				return io.ErrUnexpectedEOF
+			}
+			iNdEx += skippy
+		}
+	}
+
+	if iNdEx > l {
+		return io.ErrUnexpectedEOF
+	}
+	return nil
+}
+func (m *MsgTriggerResolverResponse) Unmarshal(dAtA []byte) error {
+	l := len(dAtA)
+	iNdEx := 0
+	for iNdEx < l {
+		preIndex := iNdEx
+		var wire uint64
+		for shift := uint(0); ; shift += 7 {
+			if shift >= 64 {
+				return ErrIntOverflowTx
+			}
+			if iNdEx >= l {
+				return io.ErrUnexpectedEOF
+			}
+			b := dAtA[iNdEx]
+			iNdEx++
+			wire |= uint64(b&0x7F) << shift
+			if b < 0x80 {
+				break
+			}
+		}
+		fieldNum := int32(wire >> 3)
+		wireType := int(wire & 0x7)
+		if wireType == 4 {
+			return fmt.Errorf("proto: MsgTriggerResolverResponse: wiretype end group for non-group")
+		}
+		if fieldNum <= 0 {
+			return fmt.Errorf("proto: MsgTriggerResolverResponse: illegal tag %d (wire type %d)", fieldNum, wire)
+		}
+		switch fieldNum {
 		default:
 			iNdEx = preIndex
 			skippy, err := skipTx(dAtA[iNdEx:])
