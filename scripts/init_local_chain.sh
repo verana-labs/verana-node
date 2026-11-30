@@ -103,6 +103,9 @@ cat > "$COUNCIL_FILE" <<EOF
  {"vid":"did:example:council-2","language":"en","members":["council_member1"],"funds":"10000000uvna"},
  {"vid":"did:example:council-3","language":"en","members":["council_member2"],"funds":"10000000uvna"}]}
 EOF
+# Genesis exchange rate (XRG), fed by the validator key: without it no fee can be computed.
+python3 "$(dirname "$0")/add_genesis_exchange_rate.py" "$GENESIS_JSON_PATH" "$($BINARY keys show $VALIDATOR_NAME -a --keyring-backend test)"
+
 $BINARY genesis add-council "$COUNCIL_FILE" \
     --voting-period 30s \
     --min-execution-period 10s \
@@ -120,7 +123,6 @@ config_toml = os.path.join(home, ".verana", "config", "config.toml")
 
 with open(app_toml) as f:
     c = f.read()
-c = c.replace('minimum-gas-prices = ""', 'minimum-gas-prices = "0uvna"')
 c = c.replace('enable = false', 'enable = true')
 c = c.replace('swagger = false', 'swagger = true')
 c = c.replace('enabled-unsafe-cors = false', 'enabled-unsafe-cors = true')

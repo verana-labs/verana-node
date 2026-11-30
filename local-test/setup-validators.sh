@@ -340,14 +340,14 @@ echo ']}' >> "$COUNCIL_FILE"
 # Seat the council: 5 corporations, 2/3 policy (4 of 5), short windows for local testing; no gentx
 docker run --rm -v $(pwd)/validator1:/root/.verana $DOCKER_IMAGE genesis add-council /root/.verana/config/council.json \
     --voting-period 60s --min-execution-period 0s --unbonding-time 60s --keyring-backend test
+# Genesis exchange rate (XRG), fed by wallet1: without it no fee can be computed
+python3 "$(dirname "$0")/../scripts/add_genesis_exchange_rate.py" validator1/config/genesis.json \
+    "$(docker run --rm -v $(pwd)/validator1:/root/.verana $DOCKER_IMAGE keys show wallet1 -a --keyring-backend test)"
 docker run --rm -v $(pwd)/validator1:/root/.verana $DOCKER_IMAGE validate-genesis
 
 # =============================================================================
 # PHASE 3: NODE CONFIGURATION (shared) AND START
 # =============================================================================
-# Set minimum gas prices
-sed -i.bak 's/minimum-gas-prices = ""/minimum-gas-prices = "0.25uvna"/g' validator1/config/app.toml
-
 # Update RPC to bind to all interfaces
 sed -i.bak 's/laddr = "tcp:\/\/127.0.0.1:26657"/laddr = "tcp:\/\/0.0.0.0:26657"/g' validator1/config/config.toml
 
@@ -362,9 +362,6 @@ sed -i.bak 's/address = "localhost:9090"/address = "0.0.0.0:9090"/g' validator1/
 
 # Update CORS settings
 sed -i.bak 's/cors_allowed_origins = \[\]/cors_allowed_origins = \["*"\]/' validator1/config/config.toml
-
-# Fix the minimum gas prices if they're still set to stake
-sed -i.bak 's/minimum-gas-prices = "0stake"/minimum-gas-prices = "0.25uvna"/g' validator1/config/app.toml
 
 # Start validator 1 with timezone
 print_status "Setting up Validator 1 in ${VALIDATOR_TIMEZONES[0]}..."
