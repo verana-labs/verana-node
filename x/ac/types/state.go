@@ -46,14 +46,14 @@ func (a *Accreditation) Record(ac address.Codec, digestAlgorithm string) (Accred
 		Role:                      a.Role,
 		VsId:                      a.VsId,
 		Created:                   a.Created.Unix(),
-		EffectiveFrom:             unix(a.EffectiveFrom),
-		EffectiveUntil:            unix(a.EffectiveUntil),
+		EffectiveFrom:             Unix(a.EffectiveFrom),
+		EffectiveUntil:            Unix(a.EffectiveUntil),
 		ValidationFees:            a.ValidationFees,
 		IssuanceFees:              a.IssuanceFees,
 		VerificationFees:          a.VerificationFees,
 		ValidatorAccreditationId:  a.ValidatorAccreditationId,
 		OnboardingState:           a.OnboardingState,
-		OnboardingExp:             unix(a.OnboardingExp),
+		OnboardingExp:             Unix(a.OnboardingExp),
 		OnboardingLastStateChange: a.OnboardingLastStateChange.Unix(),
 		OnboardingFees:            a.OnboardingFees,
 		OnboardingDeposit:         a.OnboardingDeposit,
@@ -162,7 +162,8 @@ func rateDec(v uint64) math.LegacyDec {
 	return math.LegacyNewDecFromBigIntWithPrec(new(big.Int).SetUint64(v), math.LegacyPrecision)
 }
 
-func unix(t *time.Time) int64 {
+// Unix gives the stored seconds of t, 0 when unset.
+func Unix(t *time.Time) int64 {
 	if t == nil {
 		return 0
 	}

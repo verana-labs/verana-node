@@ -47,7 +47,7 @@ func (k msgServer) CreateRootAccreditation(goCtx context.Context, msg *types.Msg
 		return nil, errorsmod.Wrapf(types.ErrNotEcosystemController, "corporation %d does not control ecosystem %d", coID, cs.EcosystemId)
 	}
 	// [MOD-AC-MSG-7-2-4]
-	if err := k.checkRootOverlap(ctx, &cs, from.Unix(), unixOf(msg.EffectiveUntil), now); err != nil {
+	if err := k.checkRootOverlap(ctx, &cs, from.Unix(), types.Unix(msg.EffectiveUntil), now); err != nil {
 		return nil, err
 	}
 	// [MOD-AC-MSG-7-2-5]
@@ -62,7 +62,7 @@ func (k msgServer) CreateRootAccreditation(goCtx context.Context, msg *types.Msg
 		VsId:                      msg.VsId,
 		Created:                   now.Unix(),
 		EffectiveFrom:             from.Unix(),
-		EffectiveUntil:            unixOf(msg.EffectiveUntil),
+		EffectiveUntil:            types.Unix(msg.EffectiveUntil),
 		ValidationFees:            msg.ValidationFees,
 		IssuanceFees:              msg.IssuanceFees,
 		VerificationFees:          msg.VerificationFees,
