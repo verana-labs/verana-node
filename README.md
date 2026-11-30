@@ -36,7 +36,7 @@ Verana is composed of the following Cosmos SDK modules (spec v4-rc2):
 | Corporation | `x/co` | MOD-CO | On-chain corporations that own ecosystems and govern via group policies |
 | Governance Framework | `x/gf` | MOD-GF | Governance framework documents and versioning |
 | Credential Schema | `x/cs` | MOD-CS | Credential schema definitions with issuance/verification policies |
-| Participant | `x/pp` | MOD-PP | Participant roles and permissions: issuer, verifier, grantor (formerly Permission) |
+| Accreditation | `x/ac` | MOD-AC | Accreditations of a verifiable service: issuer, verifier, grantor and ecosystem roles |
 | Delegation | `x/de` | MOD-DE | Delegate authorizations that delegate message execution (AUTHZ-CHECK) |
 | Trust Deposit | `x/td` | MOD-TD | Economic trust deposits, yield, and slashing |
 | Exchange Rate | `x/xr` | MOD-XR | Token/credit exchange-rate management |
@@ -60,7 +60,6 @@ What differs is how far each module has been aligned with the v4-rc2 entity mode
 **Implemented but predating v4-rc2, under active rework (use with caution)**
 
 - **Credential Schema** (`x/cs`)
-- **Participant** (`x/pp`, formerly Permission)
 - **Trust Deposit** (`x/td`)
 - **Digest** (`x/di`)
 - **Exchange Rate** (`x/xr`)
