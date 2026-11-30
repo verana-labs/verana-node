@@ -147,7 +147,7 @@ Corp policy addresses must hold **≥ 5 VNA** to:
        │         │
        │         └──▶ J005: Corp CGF – IncreaseActiveGFV (v1→v2)
        │
-       ├──▶ J006: CO + GF Queries (GetCorporation, ListCorporations, GetGFV, ListGFVs)
+       ├──▶ J006: CO + GF Queries (GetCorporation, GetGFV, ListGFVs)
        │
        ├──▶ J020: CreateEcosystem
        │         │
@@ -201,13 +201,15 @@ Planned (not implementing now):
 | signer | co_admin |
 | members | [{co_admin, weight:1}, {co_member1, weight:1}, {co_member2, weight:1}] |
 | decision_policy | ThresholdDecisionPolicy{threshold:2, voting_period:30s} |
-| did | "did:verana:co:corp-a" |
+| vid | "did:verana:co:corp-a" |
 | language | "en" |
 | doc_url | "https://corp-a.example.com/cgf-v1.pdf" |
 | doc_digest_sri | "sha256-aGVsbG8=" |
+| ngf_version | network GF version in force |
 
 #### Expected chain state
-- Corporation entry: `co.id = auto, co.policy_address = group_policy_addr, co.did = "did:verana:co:corp-a", co.language = "en", co.active_version = 1, co.created = co.modified = block_time`
+- Corporation entry: `co.id = auto, co.policy_address = group_policy_addr, co.vs_id = vs.id, co.language = "en", co.active_version = 1, co.accepted_ngf_version = ngf_version, co.created = block_time`
+- VerifiableService entry: `vs.vid = "did:verana:co:corp-a", vs.corporation_id = co.id`, registration deposit paid by the signer
 - GovernanceFrameworkVersion: `gfv.version = 1, gfv.corporation_id = co.id, gfv.ecosystem_id = null, gfv.active_since = block_time`
 - GovernanceFrameworkDocument: `gfd.gfv_id = gfv.id, gfd.language = "en", gfd.url = doc_url`
 
@@ -262,31 +264,30 @@ On first authorization, no DelegateAuthorization exists yet. The corporation exe
 
 #### Test steps
 
-**Step 1 — Happy path: DID rotation**
+**Step 1 — Happy path: move to another own entry**
 | Field | Value |
 |-------|-------|
 | corporation | corp_a_policy_addr |
 | delegate | co_delegate_addr |
-| did | "did:verana:co:corp-a-rotated" |
+| vs_id | a second entry of corp_a |
 
-Expected: co.did updated, co.modified bumped, `update_corporation` event emitted.
+Expected: co.vs_id updated, `update_corporation` event emitted.
 
-**Step 2 — No-op: same DID**
-Send UpdateCorporation with did = "did:verana:co:corp-a-rotated" (already set).  
-Expected: succeeds (no error). Spec MOD-CO-MSG-2-2-1 allows rotating to the current value. Whether `co.modified` is bumped is implementation-defined — verify actual behavior and assert accordingly.
+**Step 2 — No-op: same vs_id**
+Send UpdateCorporation with the current vs_id.  
+Expected: succeeds, nothing changes, no event.
 
-**Step 3 — DID conflict: another corp already owns the target DID**
-Precondition: Corp C exists with did = "did:verana:co:corp-c".  
-Send UpdateCorporation(corp_a, co_delegate, did="did:verana:co:corp-c").  
-Expected: abort with ErrDIDOwnershipConflict.
+**Step 3 — Entry of another corporation**
+Send UpdateCorporation(corp_a, co_delegate, vs_id = an entry of corp_c).  
+Expected: abort with ErrVerifiableServiceNotOwned.
 
 **Step 4 — Wrong delegate (unauthorized)**
 Send UpdateCorporation(corp_a, corp_c_delegate_addr, ...).  
 Expected: abort with authorization error (AUTHZ-CHECK-1 fails).
 
 #### Verification
-- After Step 1: GetCorporation → assert did = "did:verana:co:corp-a-rotated", modified > created
-- After Step 2: GetCorporation → assert modified unchanged
+- After Step 1: GetCorporation → assert vs_id = the second entry
+- After Step 2: GetCorporation → assert vs_id unchanged
 
 ---
 
@@ -382,18 +383,13 @@ Expected: abort — no GFD for gfv(v3) with language = "en" exists.
 
 ### J006 — CO + GF Queries
 
-**Spec**: MOD-CO-QRY-1, MOD-CO-QRY-2, MOD-GF-QRY-1, MOD-GF-QRY-2  
+**Spec**: MOD-CO-QRY-1, MOD-GF-QRY-1, MOD-GF-QRY-2  
 **Prerequisites**: J001, J004, J005 (need both corporations and multiple versions)
 
 #### MOD-CO-QRY-1: GetCorporation
 - `GetCorporation(id=corp_a_id, active_gf_only=false, preferred_language="")` → returns all GFVs and all GFDs
 - `GetCorporation(id=corp_a_id, active_gf_only=true, preferred_language="en")` → returns only active version GFV + one GFD per version
 - `GetCorporation(id=99999)` → not found error
-
-#### MOD-CO-QRY-2: ListCorporations
-- `ListCorporations(modified_after=epoch)` → all corporations, ordered by modified desc
-- `ListCorporations(response_max_size=1)` → returns at most 1
-- `ListCorporations(response_max_size=2000)` → error (max 1024)
 
 #### MOD-GF-QRY-1: GetGFV
 - `GetGFV(id=corp_a_gfv2_id, preferred_language="en")` → returns GFV with one GFD
@@ -734,7 +730,7 @@ Spec: MOD-XR-MSG-1/2/3 + queries. Uses x/gov governance proposals.
 - Update: `VerifyEcosystem()` — confirm uses `ectypes`
 
 ### lib/queries.go
-- Add: `QueryCorporation()`, `QueryListCorporations()`
+- Add: `QueryCorporation()`
 - Add: `QueryGFV()`, `QueryListGFVs()`
 - Confirm: `QueryEcosystem()`, `QueryListEcosystems()` use `ectypes`
 
