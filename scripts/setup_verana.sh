@@ -73,6 +73,14 @@ if [ $? -ne 0 ]; then
     exit 1
 fi
 
+# Update minimum-gas-prices in app.toml
+log "Updating minimum gas prices..."
+sed -i '' 's/^minimum-gas-prices = ""/minimum-gas-prices = "0.25uvna"/' "$APP_TOML_PATH"
+if [ $? -ne 0 ]; then
+    log "Error: Failed to update minimum gas prices in app.toml."
+    exit 1
+fi
+
 # Validate genesis file
 log "Validating genesis file..."
 $BINARY validate-genesis
