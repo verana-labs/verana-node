@@ -64,7 +64,7 @@ func (k Keeper) DeleteAccreditation(ctx context.Context, id uint64) (types.Accre
 		return r, err
 	}
 	if r.Expires() {
-		if err := k.ExpiryQueue.Remove(ctx, collections.Join(r.EffectiveUntil, id)); err != nil {
+		if err := k.ExpiryQueue.Remove(ctx, collections.Join(uint64(r.EffectiveUntil), id)); err != nil {
 			return r, err
 		}
 	}
@@ -82,12 +82,12 @@ func (k Keeper) DeleteAccreditation(ctx context.Context, id uint64) (types.Accre
 
 func (k Keeper) store(ctx context.Context, id uint64, prev *types.AccreditationRecord, r types.AccreditationRecord) error {
 	if prev != nil && prev.Expires() && (!r.Expires() || prev.EffectiveUntil != r.EffectiveUntil) {
-		if err := k.ExpiryQueue.Remove(ctx, collections.Join(prev.EffectiveUntil, id)); err != nil {
+		if err := k.ExpiryQueue.Remove(ctx, collections.Join(uint64(prev.EffectiveUntil), id)); err != nil {
 			return err
 		}
 	}
 	if r.Expires() {
-		if err := k.ExpiryQueue.Set(ctx, collections.Join(r.EffectiveUntil, id)); err != nil {
+		if err := k.ExpiryQueue.Set(ctx, collections.Join(uint64(r.EffectiveUntil), id)); err != nil {
 			return err
 		}
 	}
