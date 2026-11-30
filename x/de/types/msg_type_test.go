@@ -135,7 +135,7 @@ func TestMsgTypeURLs(t *testing.T) {
 		"/verana.ec.v1.MsgCreateEcosystem",
 	}, urls)
 
-	for _, mts := range [][]types.MsgType{msgTypes(1, 12), msgTypes(1, 17)} {
+	for _, mts := range [][]types.MsgType{msgTypes(1, 32), msgTypes(1, 17)} {
 		_, err = types.MsgTypeURLs(mts)
 		require.ErrorIs(t, err, types.ErrInvalidMsgType)
 	}
@@ -161,7 +161,7 @@ func TestValidateMsgTypes(t *testing.T) {
 		{"vs other value", msgTypes(10), types.VerifiableServiceMsgTypes, false},
 		{"sponsorship ok", msgTypes(2, 21, 26), types.SponsorshipMsgTypes, true},
 		{"sponsorship other value", msgTypes(12), types.SponsorshipMsgTypes, false},
-		{"permitted but no message yet", msgTypes(12), types.VerifiableServiceMsgTypes, false},
+		{"permitted but no message yet", msgTypes(32), types.VerifiableServiceMsgTypes, false},
 		{"cgf acceptance in a fee grant", msgTypes(31), types.FeeGrantMsgTypes, true},
 		{"gf acceptance delegable", msgTypes(30), types.DelegateAuthorizationMsgTypes, true},
 	}
