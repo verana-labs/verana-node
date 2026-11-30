@@ -1,6 +1,7 @@
 package keeper_test
 
 import (
+	"errors"
 	"testing"
 
 	sdk "github.com/cosmos/cosmos-sdk/types"
@@ -14,10 +15,10 @@ import (
 const tkPolicy2 = "cosmos1z7z43tkdpkzddxw5t3krh8jjx8amghmhacdj6u"
 
 // sponsorFixture creates corporation 1 (tkPolicy) and corporation 2 (tkPolicy2).
-func sponsorFixture(t *testing.T, del *mockDelegation) (keeper.Keeper, sdk.Context, types.MsgServer) {
+func sponsorFixture(t *testing.T, del *mockDelegation, gf *mockGF) (keeper.Keeper, sdk.Context, types.MsgServer) {
 	t.Helper()
 	grp := &mockGroup{policy: tkPolicy}
-	k, ctx := keepertest.CoKeeper(t, del, grp, &mockGF{})
+	k, ctx := keepertest.CoKeeper(t, del, grp, gf)
 	ms := keeper.NewMsgServerImpl(k)
 	_, err := ms.CreateCorporation(ctx, validCreateMsg(t))
 	require.NoError(t, err)
@@ -31,7 +32,7 @@ func sponsorFixture(t *testing.T, del *mockDelegation) (keeper.Keeper, sdk.Conte
 
 func TestSetSponsor_ElectAndClear(t *testing.T) {
 	del := &mockDelegation{sponsorships: map[[2]uint64]bool{{2, 1}: true}}
-	k, ctx, ms := sponsorFixture(t, del)
+	k, ctx, ms := sponsorFixture(t, del, &mockGF{})
 
 	_, err := ms.SetSponsor(ctx, &types.MsgSetSponsor{Signer: tkPolicy, SponsorCorporationId: 2})
 	require.NoError(t, err)
@@ -50,20 +51,26 @@ func TestSetSponsor_ElectAndClear(t *testing.T) {
 }
 
 func TestSetSponsor_Refused(t *testing.T) {
+	gfErr := errors.New("network framework not accepted")
 	tests := []struct {
 		name    string
 		msg     types.MsgSetSponsor
+		gfErr   error
 		wantErr error
 	}{
-		{"signer is not a corporation", types.MsgSetSponsor{Signer: tkOp, SponsorCorporationId: 2}, types.ErrCorporationNotRegistered},
-		{"itself", types.MsgSetSponsor{Signer: tkPolicy, SponsorCorporationId: 1}, types.ErrInvalidSponsor},
-		{"unknown sponsor", types.MsgSetSponsor{Signer: tkPolicy, SponsorCorporationId: 7}, types.ErrInvalidSponsor},
-		{"no active sponsorship", types.MsgSetSponsor{Signer: tkPolicy2, SponsorCorporationId: 1}, types.ErrInvalidSponsor},
+		{"signer is not a corporation", types.MsgSetSponsor{Signer: tkOp, SponsorCorporationId: 2}, nil, types.ErrCorporationNotRegistered},
+		{"GF-CHECK-1", types.MsgSetSponsor{Signer: tkPolicy, SponsorCorporationId: 2}, gfErr, gfErr},
+		{"itself", types.MsgSetSponsor{Signer: tkPolicy, SponsorCorporationId: 1}, nil, types.ErrInvalidSponsor},
+		{"unknown sponsor", types.MsgSetSponsor{Signer: tkPolicy, SponsorCorporationId: 7}, nil, types.ErrInvalidSponsor},
+		{"no active sponsorship", types.MsgSetSponsor{Signer: tkPolicy2, SponsorCorporationId: 1}, nil, types.ErrInvalidSponsor},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			del := &mockDelegation{sponsorships: map[[2]uint64]bool{{2, 1}: true}}
-			k, ctx, ms := sponsorFixture(t, del)
+			// every pair but (1, 2) is live, so only the check under test can refuse
+			del := &mockDelegation{sponsorships: map[[2]uint64]bool{{2, 1}: true, {1, 1}: true, {7, 1}: true}}
+			gf := &mockGF{}
+			k, ctx, ms := sponsorFixture(t, del, gf)
+			gf.ngfErr = tc.gfErr
 			_, err := ms.SetSponsor(ctx, &tc.msg)
 			require.ErrorIs(t, err, tc.wantErr)
 			for _, id := range []uint64{1, 2} {

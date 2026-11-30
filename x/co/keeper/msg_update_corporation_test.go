@@ -9,6 +9,7 @@ import (
 	keepertest "github.com/verana-labs/verana-node/testutil/keeper"
 	"github.com/verana-labs/verana-node/x/co/keeper"
 	"github.com/verana-labs/verana-node/x/co/types"
+	detypes "github.com/verana-labs/verana-node/x/de/types"
 	vstypes "github.com/verana-labs/verana-node/x/vs/types"
 )
 
@@ -33,6 +34,7 @@ func TestUpdateCorporation_DelegatePath(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, 1, del.calls)
 	require.Equal(t, uint64(1), del.gotCorpID)
+	require.Equal(t, detypes.MsgType_MSG_TYPE_UPDATE_CORPORATION, del.gotMsgType)
 
 	co, err := k.GetCorporation(ctx, 1)
 	require.NoError(t, err)

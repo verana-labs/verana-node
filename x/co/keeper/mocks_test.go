@@ -15,9 +15,10 @@ import (
 // mockDelegation lets a test pre-program AUTHZ-CHECK-1 results.
 // Default zero value returns nil from CheckDelegateAuthorization (auth granted).
 type mockDelegation struct {
-	err       error
-	calls     int
-	gotCorpID uint64
+	err        error
+	calls      int
+	gotCorpID  uint64
+	gotMsgType detypes.MsgType
 	// sponsorships holds the live (sponsor, sponsored) pairs.
 	sponsorships map[[2]uint64]bool
 }
@@ -26,9 +27,10 @@ func (m *mockDelegation) SponsorshipLive(_ context.Context, sponsorID, sponsored
 	return m.sponsorships[[2]uint64{sponsorID, sponsoredID}], nil
 }
 
-func (m *mockDelegation) CheckDelegateAuthorization(_ context.Context, corporationID uint64, _ string, _ detypes.MsgType, _ time.Time) error {
+func (m *mockDelegation) CheckDelegateAuthorization(_ context.Context, corporationID uint64, _ string, msgType detypes.MsgType, _ time.Time) error {
 	m.calls++
 	m.gotCorpID = corporationID
+	m.gotMsgType = msgType
 	return m.err
 }
 
