@@ -476,12 +476,12 @@
         "effective_from": {
           "type": "string",
           "format": "date-time",
-          "description": "effective_from defaults to the block time."
+          "description": "effective_from defaults to the block time. Whole seconds: a value with a fraction of a second is refused."
         },
         "effective_until": {
           "type": "string",
           "format": "date-time",
-          "description": "effective_until is null for an entry that does not expire."
+          "description": "effective_until is null for an entry that does not expire. Whole seconds: a value with a fraction of a second is refused."
         },
         "validation_fees": {
           "type": "string",
@@ -572,12 +572,12 @@
         "effective_from": {
           "type": "string",
           "format": "date-time",
-          "description": "effective_from defaults to the block time."
+          "description": "effective_from defaults to the block time. Whole seconds: a value with a fraction of a second is refused."
         },
         "effective_until": {
           "type": "string",
           "format": "date-time",
-          "description": "effective_until is null for an entry that does not expire."
+          "description": "effective_until is null for an entry that does not expire. Whole seconds: a value with a fraction of a second is refused."
         },
         "verification_fees": {
           "type": "string",
@@ -616,7 +616,8 @@
         },
         "effective_until": {
           "type": "string",
-          "format": "date-time"
+          "format": "date-time",
+          "description": "effective_until is the new end of the window. Whole seconds: a value with a fraction of a second is refused."
         }
       },
       "description": "MsgSetAccreditationEffectiveUntil sets the end of an entry's window."
@@ -725,7 +726,7 @@
         },
         "vua_reward_rate": {
           "type": "string",
-          "description": "vua_reward_rate is absent for the global rate; ISSUER entries only."
+          "description": "vua_reward_rate is absent for the global rate; ISSUER entries only. In\nits 18-decimal integer form: 50000000000000000 is 0.05."
         },
         "vs_id": {
           "type": "string",
@@ -806,7 +807,7 @@
         "effective_until": {
           "type": "string",
           "format": "date-time",
-          "description": "effective_until is absent to align the window with the onboarding expiration."
+          "description": "effective_until is absent to align the window with the onboarding expiration.\nWhole seconds: a value with a fraction of a second is refused."
         },
         "validation_fees": {
           "type": "string",
@@ -825,10 +826,12 @@
           "description": "onboarding_summary_digest is in SRI form, with the digest algorithm of the schema."
         },
         "issuance_fee_discount": {
-          "type": "string"
+          "type": "string",
+          "description": "issuance_fee_discount in its 18-decimal integer form: 500000000000000000 is 0.5."
         },
         "verification_fee_discount": {
-          "type": "string"
+          "type": "string",
+          "description": "verification_fee_discount in its 18-decimal integer form, as issuance_fee_discount."
         }
       },
       "description": "MsgValidateOnboarding concludes a pending onboarding process: it settles the\nescrow and sets the window of the entry."

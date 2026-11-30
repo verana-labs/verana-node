@@ -43,7 +43,10 @@ export interface MsgStartOnboarding {
   validationFees: number;
   issuanceFees: number;
   verificationFees: number;
-  /** vua_reward_rate is absent for the global rate; ISSUER entries only. */
+  /**
+   * vua_reward_rate is absent for the global rate; ISSUER entries only. In
+   * its 18-decimal integer form: 50000000000000000 is 0.05.
+   */
   vuaRewardRate: string;
   vsId: number;
 }
@@ -79,14 +82,19 @@ export interface MsgValidateOnboarding {
    */
   signer: string;
   id: number;
-  /** effective_until is absent to align the window with the onboarding expiration. */
+  /**
+   * effective_until is absent to align the window with the onboarding expiration.
+   * Whole seconds: a value with a fraction of a second is refused.
+   */
   effectiveUntil: Date | undefined;
   validationFees: number;
   issuanceFees: number;
   verificationFees: number;
   /** onboarding_summary_digest is in SRI form, with the digest algorithm of the schema. */
   onboardingSummaryDigest: string;
+  /** issuance_fee_discount in its 18-decimal integer form: 500000000000000000 is 0.5. */
   issuanceFeeDiscount: string;
+  /** verification_fee_discount in its 18-decimal integer form, as issuance_fee_discount. */
   verificationFeeDiscount: string;
 }
 
@@ -169,11 +177,11 @@ export interface MsgCreateRootAccreditation {
   signer: string;
   schemaId: number;
   vsId: number;
-  /** effective_from defaults to the block time. */
+  /** effective_from defaults to the block time. Whole seconds: a value with a fraction of a second is refused. */
   effectiveFrom:
     | Date
     | undefined;
-  /** effective_until is null for an entry that does not expire. */
+  /** effective_until is null for an entry that does not expire. Whole seconds: a value with a fraction of a second is refused. */
   effectiveUntil: Date | undefined;
   validationFees: number;
   issuanceFees: number;
@@ -194,6 +202,7 @@ export interface MsgSetAccreditationEffectiveUntil {
    */
   signer: string;
   id: number;
+  /** effective_until is the new end of the window. Whole seconds: a value with a fraction of a second is refused. */
   effectiveUntil: Date | undefined;
 }
 
@@ -230,11 +239,11 @@ export interface MsgSelfCreateAccreditation {
   role: AccreditationRole;
   validatorAccreditationId: number;
   vsId: number;
-  /** effective_from defaults to the block time. */
+  /** effective_from defaults to the block time. Whole seconds: a value with a fraction of a second is refused. */
   effectiveFrom:
     | Date
     | undefined;
-  /** effective_until is null for an entry that does not expire. */
+  /** effective_until is null for an entry that does not expire. Whole seconds: a value with a fraction of a second is refused. */
   effectiveUntil: Date | undefined;
   verificationFees: number;
   validationFees: number;

@@ -143,7 +143,8 @@ type MsgStartOnboarding struct {
 	ValidationFees           uint64                  `protobuf:"varint,5,opt,name=validation_fees,json=validationFees,proto3" json:"validation_fees,omitempty"`
 	IssuanceFees             uint64                  `protobuf:"varint,6,opt,name=issuance_fees,json=issuanceFees,proto3" json:"issuance_fees,omitempty"`
 	VerificationFees         uint64                  `protobuf:"varint,7,opt,name=verification_fees,json=verificationFees,proto3" json:"verification_fees,omitempty"`
-	// vua_reward_rate is absent for the global rate; ISSUER entries only.
+	// vua_reward_rate is absent for the global rate; ISSUER entries only. In
+	// its 18-decimal integer form: 50000000000000000 is 0.05.
 	VuaRewardRate *cosmossdk_io_math.LegacyDec `protobuf:"bytes,8,opt,name=vua_reward_rate,json=vuaRewardRate,proto3,customtype=cosmossdk.io/math.LegacyDec" json:"vua_reward_rate,omitempty"`
 	VsId          uint64                       `protobuf:"varint,9,opt,name=vs_id,json=vsId,proto3" json:"vs_id,omitempty"`
 }
@@ -390,13 +391,16 @@ type MsgValidateOnboarding struct {
 	Signer string `protobuf:"bytes,2,opt,name=signer,proto3" json:"signer,omitempty"`
 	Id     uint64 `protobuf:"varint,3,opt,name=id,proto3" json:"id,omitempty"`
 	// effective_until is absent to align the window with the onboarding expiration.
+	// Whole seconds: a value with a fraction of a second is refused.
 	EffectiveUntil   *time.Time `protobuf:"bytes,4,opt,name=effective_until,json=effectiveUntil,proto3,stdtime" json:"effective_until,omitempty"`
 	ValidationFees   uint64     `protobuf:"varint,5,opt,name=validation_fees,json=validationFees,proto3" json:"validation_fees,omitempty"`
 	IssuanceFees     uint64     `protobuf:"varint,6,opt,name=issuance_fees,json=issuanceFees,proto3" json:"issuance_fees,omitempty"`
 	VerificationFees uint64     `protobuf:"varint,7,opt,name=verification_fees,json=verificationFees,proto3" json:"verification_fees,omitempty"`
 	// onboarding_summary_digest is in SRI form, with the digest algorithm of the schema.
-	OnboardingSummaryDigest string                      `protobuf:"bytes,8,opt,name=onboarding_summary_digest,json=onboardingSummaryDigest,proto3" json:"onboarding_summary_digest,omitempty"`
-	IssuanceFeeDiscount     cosmossdk_io_math.LegacyDec `protobuf:"bytes,9,opt,name=issuance_fee_discount,json=issuanceFeeDiscount,proto3,customtype=cosmossdk.io/math.LegacyDec" json:"issuance_fee_discount"`
+	OnboardingSummaryDigest string `protobuf:"bytes,8,opt,name=onboarding_summary_digest,json=onboardingSummaryDigest,proto3" json:"onboarding_summary_digest,omitempty"`
+	// issuance_fee_discount in its 18-decimal integer form: 500000000000000000 is 0.5.
+	IssuanceFeeDiscount cosmossdk_io_math.LegacyDec `protobuf:"bytes,9,opt,name=issuance_fee_discount,json=issuanceFeeDiscount,proto3,customtype=cosmossdk.io/math.LegacyDec" json:"issuance_fee_discount"`
+	// verification_fee_discount in its 18-decimal integer form, as issuance_fee_discount.
 	VerificationFeeDiscount cosmossdk_io_math.LegacyDec `protobuf:"bytes,10,opt,name=verification_fee_discount,json=verificationFeeDiscount,proto3,customtype=cosmossdk.io/math.LegacyDec" json:"verification_fee_discount"`
 }
 
@@ -996,9 +1000,9 @@ type MsgCreateRootAccreditation struct {
 	Signer   string `protobuf:"bytes,2,opt,name=signer,proto3" json:"signer,omitempty"`
 	SchemaId uint64 `protobuf:"varint,3,opt,name=schema_id,json=schemaId,proto3" json:"schema_id,omitempty"`
 	VsId     uint64 `protobuf:"varint,4,opt,name=vs_id,json=vsId,proto3" json:"vs_id,omitempty"`
-	// effective_from defaults to the block time.
+	// effective_from defaults to the block time. Whole seconds: a value with a fraction of a second is refused.
 	EffectiveFrom *time.Time `protobuf:"bytes,5,opt,name=effective_from,json=effectiveFrom,proto3,stdtime" json:"effective_from,omitempty"`
-	// effective_until is null for an entry that does not expire.
+	// effective_until is null for an entry that does not expire. Whole seconds: a value with a fraction of a second is refused.
 	EffectiveUntil   *time.Time `protobuf:"bytes,6,opt,name=effective_until,json=effectiveUntil,proto3,stdtime" json:"effective_until,omitempty"`
 	ValidationFees   uint64     `protobuf:"varint,7,opt,name=validation_fees,json=validationFees,proto3" json:"validation_fees,omitempty"`
 	IssuanceFees     uint64     `protobuf:"varint,8,opt,name=issuance_fees,json=issuanceFees,proto3" json:"issuance_fees,omitempty"`
@@ -1151,8 +1155,9 @@ type MsgSetAccreditationEffectiveUntil struct {
 	Corporation string `protobuf:"bytes,1,opt,name=corporation,proto3" json:"corporation,omitempty"`
 	// signer is a delegate authorized by corporation, or corporation itself
 	// on the group-proposal path.
-	Signer         string     `protobuf:"bytes,2,opt,name=signer,proto3" json:"signer,omitempty"`
-	Id             uint64     `protobuf:"varint,3,opt,name=id,proto3" json:"id,omitempty"`
+	Signer string `protobuf:"bytes,2,opt,name=signer,proto3" json:"signer,omitempty"`
+	Id     uint64 `protobuf:"varint,3,opt,name=id,proto3" json:"id,omitempty"`
+	// effective_until is the new end of the window. Whole seconds: a value with a fraction of a second is refused.
 	EffectiveUntil *time.Time `protobuf:"bytes,4,opt,name=effective_until,json=effectiveUntil,proto3,stdtime" json:"effective_until,omitempty"`
 }
 
@@ -1368,9 +1373,9 @@ type MsgSelfCreateAccreditation struct {
 	Role                     types.AccreditationRole `protobuf:"varint,3,opt,name=role,proto3,enum=verana.td.v1.AccreditationRole" json:"role,omitempty"`
 	ValidatorAccreditationId uint64                  `protobuf:"varint,4,opt,name=validator_accreditation_id,json=validatorAccreditationId,proto3" json:"validator_accreditation_id,omitempty"`
 	VsId                     uint64                  `protobuf:"varint,5,opt,name=vs_id,json=vsId,proto3" json:"vs_id,omitempty"`
-	// effective_from defaults to the block time.
+	// effective_from defaults to the block time. Whole seconds: a value with a fraction of a second is refused.
 	EffectiveFrom *time.Time `protobuf:"bytes,6,opt,name=effective_from,json=effectiveFrom,proto3,stdtime" json:"effective_from,omitempty"`
-	// effective_until is null for an entry that does not expire.
+	// effective_until is null for an entry that does not expire. Whole seconds: a value with a fraction of a second is refused.
 	EffectiveUntil   *time.Time `protobuf:"bytes,7,opt,name=effective_until,json=effectiveUntil,proto3,stdtime" json:"effective_until,omitempty"`
 	VerificationFees uint64     `protobuf:"varint,8,opt,name=verification_fees,json=verificationFees,proto3" json:"verification_fees,omitempty"`
 	ValidationFees   uint64     `protobuf:"varint,9,opt,name=validation_fees,json=validationFees,proto3" json:"validation_fees,omitempty"`
