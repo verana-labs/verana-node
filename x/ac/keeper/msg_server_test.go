@@ -144,11 +144,15 @@ func TestSlashParticipationTrustDeposit_ValidatorAncestor(t *testing.T) {
 		{name: "expired ancestor", corp: 20, wantErr: types.ErrNotAuthorized,
 			setup: func(f *fixture, tr tree) { expire(f, tr.grantor) }},
 		{name: "walk stops at a deleted entry", corp: 10, wantErr: types.ErrNotAuthorized,
-			setup: func(f *fixture, tr tree) { require.NoError(t, f.keeper.DeleteAccreditation(f.ctx, tr.grantor)) }},
+			setup: func(f *fixture, tr tree) {
+				_, err := f.keeper.DeleteAccreditation(f.ctx, tr.grantor)
+				require.NoError(t, err)
+			}},
 		{name: "a pending entry gives its validator no authority", corp: 20, wantErr: types.ErrNotAuthorized,
 			setup: func(f *fixture, tr tree) {
 				for _, id := range []uint64{tr.validated, tr.renewal} {
-					require.NoError(t, f.keeper.DeleteAccreditation(f.ctx, id))
+					_, err := f.keeper.DeleteAccreditation(f.ctx, id)
+					require.NoError(t, err)
 				}
 			}},
 	}
@@ -220,7 +224,7 @@ func TestSlashParticipationTrustDeposit_Refused(t *testing.T) {
 			msg: func(tr tree) *types.MsgSlashParticipationTrustDeposit {
 				return slashMsg(30, corpAddr(30), tr.issuer, "0.5", false)
 			}},
-		{name: "open network debt", wantErr: types.ErrOpenNetworkDebt,
+		{name: "open network debt", wantErr: tdtypes.ErrOpenNetworkDebt,
 			setup: func(f *fixture, _ tree) { f.td.networkDebt[40] = true }},
 		{name: "unauthorized delegate", wantErr: errDelegateNotFound,
 			msg: func(tr tree) *types.MsgSlashParticipationTrustDeposit {
@@ -399,8 +403,11 @@ func TestTriggerResolver(t *testing.T) {
 			setup: func(f *fixture, tr tree) { expire(f, tr.grantor) },
 			msg:   func(tr tree) *types.MsgTriggerResolver { return triggerMsg(20, corpAddr(20), 0, tr.validated) }},
 		{name: "walk stops at a deleted ancestor", wantErr: types.ErrNotAuthorized,
-			setup: func(f *fixture, tr tree) { require.NoError(t, f.keeper.DeleteAccreditation(f.ctx, tr.grantor)) },
-			msg:   func(tr tree) *types.MsgTriggerResolver { return triggerMsg(10, corpAddr(10), 0, tr.validated) }},
+			setup: func(f *fixture, tr tree) {
+				_, err := f.keeper.DeleteAccreditation(f.ctx, tr.grantor)
+				require.NoError(t, err)
+			},
+			msg: func(tr tree) *types.MsgTriggerResolver { return triggerMsg(10, corpAddr(10), 0, tr.validated) }},
 		{name: "target not active", wantErr: types.ErrAccreditationNotActive,
 			msg: func(tr tree) *types.MsgTriggerResolver { return triggerMsg(10, corpAddr(10), 0, tr.initial) }},
 		{name: "unknown entry", wantErr: types.ErrAccreditationNotFound,

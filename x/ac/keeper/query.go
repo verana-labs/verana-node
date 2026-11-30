@@ -118,13 +118,21 @@ func (q queryServer) ListAccreditations(ctx context.Context, req *types.QueryLis
 // view renders the stored entry in its API form; the summary digest takes the
 // digest algorithm of its schema.
 func (k Keeper) view(ctx context.Context, id uint64, r *types.AccreditationRecord) (types.Accreditation, error) {
-	alg := ""
-	if len(r.OnboardingSummaryDigest) > 0 {
-		cs, err := k.cs.GetCredentialSchemaById(sdk.UnwrapSDKContext(ctx), r.SchemaId)
-		if err != nil {
-			return types.Accreditation{}, err
-		}
-		alg = cs.DigestAlgorithm
+	alg, err := k.digestAlgorithm(ctx, r.SchemaId, len(r.OnboardingSummaryDigest) > 0)
+	if err != nil {
+		return types.Accreditation{}, err
 	}
 	return r.Accreditation(k.addressCodec, id, alg)
+}
+
+// digestAlgorithm returns the digest algorithm of schemaID when the entry has a summary digest.
+func (k Keeper) digestAlgorithm(ctx context.Context, schemaID uint64, hasDigest bool) (string, error) {
+	if !hasDigest {
+		return "", nil
+	}
+	cs, err := k.cs.GetCredentialSchemaById(sdk.UnwrapSDKContext(ctx), schemaID)
+	if err != nil {
+		return "", err
+	}
+	return cs.DigestAlgorithm, nil
 }

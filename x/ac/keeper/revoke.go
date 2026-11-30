@@ -12,13 +12,13 @@ import (
 	tdtypes "github.com/verana-labs/verana-node/x/td/types"
 )
 
-// revokeAccreditation deletes entry id as [MOD-AC-MSG-9-3] does: the escrow of a
-// pending renewal goes back to its funding account, then the entry is deleted
-// with its references, and the revocation event is emitted.
-func (k Keeper) revokeAccreditation(ctx sdk.Context, id uint64, now time.Time) error {
-	r, err := k.GetAccreditation(ctx, id)
+// revokeAccreditation deletes entry id as [MOD-AC-MSG-9-3] does, with its
+// references, and sends the escrow of a pending renewal back to its funding
+// account. It returns the revocation event for the caller to complete and emit.
+func (k Keeper) revokeAccreditation(ctx sdk.Context, id uint64, now time.Time) (*events.Event, error) {
+	r, err := k.DeleteAccreditation(ctx, id)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	ev := events.New(types.ModuleName, types.EventTypeRevokeAccreditation).
 		Uint(events.AttrAccreditationID, id).
@@ -29,15 +29,11 @@ func (k Keeper) revokeAccreditation(ctx sdk.Context, id uint64, now time.Time) e
 	if r.OnboardingState == types.OnboardingState_PENDING {
 		fees, deposit, err := k.refundOnboardingEscrow(ctx, &r)
 		if err != nil {
-			return err
+			return nil, err
 		}
 		ev.Coins(types.AttributeKeyOnboardingFees, fees).Coins(types.AttributeKeyOnboardingDeposit, deposit)
 	}
-	if err := k.DeleteAccreditation(ctx, id); err != nil {
-		return err
-	}
-	ev.Emit(ctx)
-	return nil
+	return ev, nil
 }
 
 // refundOnboardingEscrow sends the escrowed fees, in the schema's pricing denom,

@@ -44,8 +44,12 @@ func TestGenesisState_Validate(t *testing.T) {
 		{name: "pending, never validated", gs: gs(2, entry(func(a *types.Accreditation) {
 			a.OnboardingState, a.EffectiveFrom, a.EffectiveUntil = types.OnboardingState_PENDING, nil, nil
 		})), valid: true},
-		{name: "full entry", gs: gs(2, entry(func(a *types.Accreditation) {
+		{name: "root entry", gs: gs(2, entry(func(a *types.Accreditation) {
+			a.Role, a.ValidatorAccreditationId = tdtypes.AccreditationRole_ECOSYSTEM, 0
+		})), valid: true},
+		{name: "full pending entry", gs: gs(2, entry(func(a *types.Accreditation) {
 			one := math.LegacyOneDec()
+			a.OnboardingState, a.OnboardingFees, a.OnboardingDeposit = types.OnboardingState_PENDING, 5, 6
 			a.OnboardingFundingAccount = sdk.AccAddress("funding_account_____").String()
 			a.OnboardingSummaryDigest = types.DigestSRI("sha384", bytes.Repeat([]byte{1}, 48))
 			a.IssuanceFeeDiscount, a.VuaRewardRate = one, &one
@@ -61,12 +65,26 @@ func TestGenesisState_Validate(t *testing.T) {
 		{name: "validated without effective_from", gs: gs(2, entry(func(a *types.Accreditation) { a.EffectiveFrom = nil }))},
 		{name: "effective_until not after effective_from", gs: gs(2, entry(func(a *types.Accreditation) { a.EffectiveUntil = &from }))},
 		{name: "root with a validator", gs: gs(2, entry(func(a *types.Accreditation) { a.Role = tdtypes.AccreditationRole_ECOSYSTEM }))},
+		{name: "non-root without a validator", gs: gs(2, entry(func(a *types.Accreditation) { a.ValidatorAccreditationId = 0 }))},
+		{name: "pending root", gs: gs(2, entry(func(a *types.Accreditation) {
+			a.Role, a.ValidatorAccreditationId, a.OnboardingState = tdtypes.AccreditationRole_ECOSYSTEM, 0, types.OnboardingState_PENDING
+		}))},
+		{name: "validated with onboarding fees", gs: gs(2, entry(func(a *types.Accreditation) { a.OnboardingFees = 1 }))},
+		{name: "validated with an onboarding deposit", gs: gs(2, entry(func(a *types.Accreditation) { a.OnboardingDeposit = 1 }))},
+		{name: "validated with a funding account", gs: gs(2, entry(func(a *types.Accreditation) {
+			a.OnboardingFundingAccount = sdk.AccAddress("funding_account_____").String()
+		}))},
+		{name: "effective_until without effective_from", gs: gs(2, entry(func(a *types.Accreditation) {
+			a.OnboardingState, a.EffectiveFrom = types.OnboardingState_PENDING, nil
+		}))},
 		{name: "created unset", gs: gs(2, entry(func(a *types.Accreditation) { a.Created = time.Time{} }))},
 		{name: "time before the epoch", gs: gs(2, entry(func(a *types.Accreditation) { a.OnboardingExp = ptr(time.Unix(-1, 0).UTC()) }))},
 		{name: "fractional second", gs: gs(2, entry(func(a *types.Accreditation) { a.OnboardingLastStateChange = halfSecond }))},
 		{name: "discount above one", gs: gs(2, entry(func(a *types.Accreditation) { a.VerificationFeeDiscount = tooLarge }))},
 		{name: "negative reward rate", gs: gs(2, entry(func(a *types.Accreditation) { a.VuaRewardRate = ptr(math.LegacyNewDec(-1)) }))},
-		{name: "invalid funding account", gs: gs(2, entry(func(a *types.Accreditation) { a.OnboardingFundingAccount = "verana1invalid" }))},
+		{name: "invalid funding account", gs: gs(2, entry(func(a *types.Accreditation) {
+			a.OnboardingState, a.OnboardingFundingAccount = types.OnboardingState_PENDING, "verana1invalid"
+		}))},
 		{name: "digest of the wrong size", gs: gs(2, entry(func(a *types.Accreditation) {
 			a.OnboardingSummaryDigest = types.DigestSRI("sha512", bytes.Repeat([]byte{1}, 48))
 		}))},

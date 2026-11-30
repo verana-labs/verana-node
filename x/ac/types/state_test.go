@@ -29,7 +29,7 @@ func TestRecordRoundTrip(t *testing.T) {
 		OnboardingSummaryDigest:   types.DigestSRI("sha384", digest),
 		IssuanceFeeDiscount:       quarter, VerificationFeeDiscount: math.LegacyOneDec(), VuaRewardRate: &quarter,
 	}
-	r, err := a.Record(ac)
+	r, err := a.Record(ac, "sha384")
 	require.NoError(t, err)
 	require.Equal(t, types.AccreditationRecord{
 		SchemaId: 5, Role: tdtypes.AccreditationRole_VERIFIER, VsId: 6, Created: 100,
@@ -57,18 +57,21 @@ func TestRecordRoundTrip(t *testing.T) {
 }
 
 func TestParseDigestSRI(t *testing.T) {
+	sha384, sha512 := types.DigestSRI("sha384", bytes.Repeat([]byte{1}, 48)), types.DigestSRI("sha512", bytes.Repeat([]byte{1}, 64))
 	for name, tc := range map[string]struct {
-		in   string
-		size int
+		in, alg string
+		size    int
 	}{
-		"sha384":           {types.DigestSRI("sha384", bytes.Repeat([]byte{1}, 48)), 48},
-		"sha512":           {types.DigestSRI("sha512", bytes.Repeat([]byte{1}, 64)), 64},
-		"sha256":           {types.DigestSRI("sha256", bytes.Repeat([]byte{1}, 32)), 0},
-		"no algorithm":     {"abc", 0},
-		"not base64":       {"sha384-***", 0},
-		"short for sha384": {types.DigestSRI("sha384", bytes.Repeat([]byte{1}, 47)), 0},
+		"sha384":            {sha384, "sha384", 48},
+		"sha512":            {sha512, "sha512", 64},
+		"sha512 for sha384": {sha512, "sha384", 0},
+		"sha384 for sha512": {sha384, "sha512", 0},
+		"sha256":            {types.DigestSRI("sha256", bytes.Repeat([]byte{1}, 32)), "sha256", 0},
+		"no algorithm":      {"abc", "sha384", 0},
+		"not base64":        {"sha384-***", "sha384", 0},
+		"short for sha384":  {types.DigestSRI("sha384", bytes.Repeat([]byte{1}, 47)), "sha384", 0},
 	} {
-		b, err := types.ParseDigestSRI(tc.in)
+		b, err := types.ParseDigestSRI(tc.in, tc.alg)
 		if tc.size == 0 {
 			require.Error(t, err, name)
 			continue

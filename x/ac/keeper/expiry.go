@@ -17,8 +17,8 @@ import (
 // ([Accreditation] Expiry). A PENDING renewal is not in the queue.
 func (k Keeper) SweepExpired(ctx context.Context) error {
 	sdkCtx := sdk.UnwrapSDKContext(ctx)
-	rng := new(collections.Range[collections.Pair[int64, uint64]]).
-		EndInclusive(collections.Join(sdkCtx.BlockTime().Unix(), uint64(math.MaxUint64)))
+	rng := new(collections.Range[collections.Pair[uint64, uint64]]).
+		EndInclusive(collections.Join(uint64(sdkCtx.BlockTime().Unix()), uint64(math.MaxUint64)))
 	due, err := k.ExpiryQueue.Iterate(ctx, rng)
 	if err != nil {
 		return err
@@ -29,11 +29,8 @@ func (k Keeper) SweepExpired(ctx context.Context) error {
 	}
 	for _, key := range keys {
 		id := key.K2()
-		r, err := k.GetAccreditation(ctx, id)
+		r, err := k.DeleteAccreditation(ctx, id)
 		if err != nil {
-			return err
-		}
-		if err := k.DeleteAccreditation(ctx, id); err != nil {
 			return err
 		}
 		events.New(types.ModuleName, types.EventTypeExpireAccreditation).
