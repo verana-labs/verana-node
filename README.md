@@ -60,6 +60,7 @@ What differs is how far each module has been aligned with the v4-rc2 entity mode
 **Implemented but predating v4-rc2, under active rework (use with caution)**
 
 - **Credential Schema** (`x/cs`)
+- **Accreditation** (`x/ac`): entity, expiry and queries; its messages are not wired yet
 - **Trust Deposit** (`x/td`)
 - **Digest** (`x/di`)
 - **Exchange Rate** (`x/xr`)
