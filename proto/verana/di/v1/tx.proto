@@ -15,9 +15,13 @@ service Msg {
 
   // [MOD-DI-MSG-1] Store Digest
   rpc StoreDigest(MsgStoreDigest) returns (MsgStoreDigestResponse);
+
+  // [MOD-DI-MSG-2] Revoke Digest
+  rpc RevokeDigest(MsgRevokeDigest) returns (MsgRevokeDigestResponse);
 }
 
-// [MOD-DI-MSG-1] MsgStoreDigest stores a digest on behalf of a corporation.
+// [MOD-DI-MSG-1] MsgStoreDigest anchors a digest under one of the corporation's
+// verifiable service entries.
 message MsgStoreDigest {
   option (cosmos.msg.v1.signer) = "signer";
   option (amino.name) = "verana/x/di/MsgStoreDigest";
@@ -25,26 +29,36 @@ message MsgStoreDigest {
   // corporation is the policy_address of the corporation on whose behalf
   // this message is executed.
   string corporation = 1 [(cosmos_proto.scalar) = "cosmos.AddressString"];
-  // signer is a delegate authorized by corporation, or corporation itself
-  // on the group-proposal path.
+  // signer is a delegate of corporation, the VS account of the entry vs_id, or
+  // corporation itself on the group-proposal path.
   string signer = 2 [(cosmos_proto.scalar) = "cosmos.AddressString"];
-  // digest is the digest string to store. It is opaque to the chain: bounded at
-  // 256 bytes, but no format is imposed and it is never recomputed against any
-  // content. For a credential digest this is the digestJCS; the algorithm is
-  // resolved from the digest_algorithm of the governing CredentialSchema.
-  string digest = 3;
+  // digest is the raw digest, 48 (sha384) or 64 (sha512) bytes.
+  bytes digest = 3;
+  // vs_id is the corporation's verifiable service entry under which the digest is anchored.
+  uint64 vs_id = 4;
+  // expires is the block time after which the entry is deleted; absent keeps it.
+  google.protobuf.Timestamp expires = 5 [(gogoproto.stdtime) = true];
 }
 
 // MsgStoreDigestResponse defines the response for MsgStoreDigest.
 message MsgStoreDigestResponse {}
 
-// Digest is the stored digest record.
-message Digest {
-  // digest is the digest string, opaque to the chain and stored verbatim.
-  string digest = 1;
-  // created is the timestamp when the digest was stored.
-  google.protobuf.Timestamp created = 2 [
-    (gogoproto.stdtime) = true,
-    (gogoproto.nullable) = false
-  ];
+// [MOD-DI-MSG-2] MsgRevokeDigest revokes a digest.
+message MsgRevokeDigest {
+  option (cosmos.msg.v1.signer) = "signer";
+  option (amino.name) = "verana/x/di/MsgRevokeDigest";
+
+  // corporation is the policy_address of the corporation on whose behalf
+  // this message is executed.
+  string corporation = 1 [(cosmos_proto.scalar) = "cosmos.AddressString"];
+  // signer is a delegate of corporation, a VS account it authorizes, or
+  // corporation itself on the group-proposal path.
+  string signer = 2 [(cosmos_proto.scalar) = "cosmos.AddressString"];
+  // digest is the raw digest to revoke.
+  bytes digest = 3;
+  // accreditation_id is the entry in whose context a VS account acts; 0 when none.
+  uint64 accreditation_id = 4;
 }
+
+// MsgRevokeDigestResponse defines the response for MsgRevokeDigest.
+message MsgRevokeDigestResponse {}

@@ -6,38 +6,29 @@
 
 /* eslint-disable */
 import * as _m0 from "protobufjs/minimal";
-import { Timestamp } from "../../../google/protobuf/timestamp";
+import { Digest } from "./types";
 
 export const protobufPackage = "verana.di.v1";
 
 /** QueryGetDigestRequest is the request type for the Query/GetDigest RPC method. */
 export interface QueryGetDigestRequest {
-  /** digest is the digest string to look up. */
-  digest: string;
-}
-
-/** DigestInfo is the stored digest record returned by queries. */
-export interface DigestInfo {
-  /** digest is the digest string. */
-  digest: string;
-  /** created is the timestamp when the digest was stored. */
-  created: Date | undefined;
+  /** digest is the raw digest to look up. */
+  digest: Uint8Array;
 }
 
 /** QueryGetDigestResponse is the response type for the Query/GetDigest RPC method. */
 export interface QueryGetDigestResponse {
-  /** digest is the stored digest entry. */
-  digest: DigestInfo | undefined;
+  digest: Digest | undefined;
 }
 
 function createBaseQueryGetDigestRequest(): QueryGetDigestRequest {
-  return { digest: "" };
+  return { digest: new Uint8Array(0) };
 }
 
 export const QueryGetDigestRequest = {
   encode(message: QueryGetDigestRequest, writer: _m0.Writer = _m0.Writer.create()): _m0.Writer {
-    if (message.digest !== "") {
-      writer.uint32(10).string(message.digest);
+    if (message.digest.length !== 0) {
+      writer.uint32(10).bytes(message.digest);
     }
     return writer;
   },
@@ -54,7 +45,7 @@ export const QueryGetDigestRequest = {
             break;
           }
 
-          message.digest = reader.string();
+          message.digest = reader.bytes();
           continue;
       }
       if ((tag & 7) === 4 || tag === 0) {
@@ -66,13 +57,13 @@ export const QueryGetDigestRequest = {
   },
 
   fromJSON(object: any): QueryGetDigestRequest {
-    return { digest: isSet(object.digest) ? globalThis.String(object.digest) : "" };
+    return { digest: isSet(object.digest) ? bytesFromBase64(object.digest) : new Uint8Array(0) };
   },
 
   toJSON(message: QueryGetDigestRequest): unknown {
     const obj: any = {};
-    if (message.digest !== "") {
-      obj.digest = message.digest;
+    if (message.digest.length !== 0) {
+      obj.digest = base64FromBytes(message.digest);
     }
     return obj;
   },
@@ -82,81 +73,7 @@ export const QueryGetDigestRequest = {
   },
   fromPartial<I extends Exact<DeepPartial<QueryGetDigestRequest>, I>>(object: I): QueryGetDigestRequest {
     const message = createBaseQueryGetDigestRequest();
-    message.digest = object.digest ?? "";
-    return message;
-  },
-};
-
-function createBaseDigestInfo(): DigestInfo {
-  return { digest: "", created: undefined };
-}
-
-export const DigestInfo = {
-  encode(message: DigestInfo, writer: _m0.Writer = _m0.Writer.create()): _m0.Writer {
-    if (message.digest !== "") {
-      writer.uint32(10).string(message.digest);
-    }
-    if (message.created !== undefined) {
-      Timestamp.encode(toTimestamp(message.created), writer.uint32(18).fork()).ldelim();
-    }
-    return writer;
-  },
-
-  decode(input: _m0.Reader | Uint8Array, length?: number): DigestInfo {
-    const reader = input instanceof _m0.Reader ? input : _m0.Reader.create(input);
-    let end = length === undefined ? reader.len : reader.pos + length;
-    const message = createBaseDigestInfo();
-    while (reader.pos < end) {
-      const tag = reader.uint32();
-      switch (tag >>> 3) {
-        case 1:
-          if (tag !== 10) {
-            break;
-          }
-
-          message.digest = reader.string();
-          continue;
-        case 2:
-          if (tag !== 18) {
-            break;
-          }
-
-          message.created = fromTimestamp(Timestamp.decode(reader, reader.uint32()));
-          continue;
-      }
-      if ((tag & 7) === 4 || tag === 0) {
-        break;
-      }
-      reader.skipType(tag & 7);
-    }
-    return message;
-  },
-
-  fromJSON(object: any): DigestInfo {
-    return {
-      digest: isSet(object.digest) ? globalThis.String(object.digest) : "",
-      created: isSet(object.created) ? fromJsonTimestamp(object.created) : undefined,
-    };
-  },
-
-  toJSON(message: DigestInfo): unknown {
-    const obj: any = {};
-    if (message.digest !== "") {
-      obj.digest = message.digest;
-    }
-    if (message.created !== undefined) {
-      obj.created = message.created.toISOString();
-    }
-    return obj;
-  },
-
-  create<I extends Exact<DeepPartial<DigestInfo>, I>>(base?: I): DigestInfo {
-    return DigestInfo.fromPartial(base ?? ({} as any));
-  },
-  fromPartial<I extends Exact<DeepPartial<DigestInfo>, I>>(object: I): DigestInfo {
-    const message = createBaseDigestInfo();
-    message.digest = object.digest ?? "";
-    message.created = object.created ?? undefined;
+    message.digest = object.digest ?? new Uint8Array(0);
     return message;
   },
 };
@@ -168,7 +85,7 @@ function createBaseQueryGetDigestResponse(): QueryGetDigestResponse {
 export const QueryGetDigestResponse = {
   encode(message: QueryGetDigestResponse, writer: _m0.Writer = _m0.Writer.create()): _m0.Writer {
     if (message.digest !== undefined) {
-      DigestInfo.encode(message.digest, writer.uint32(10).fork()).ldelim();
+      Digest.encode(message.digest, writer.uint32(10).fork()).ldelim();
     }
     return writer;
   },
@@ -185,7 +102,7 @@ export const QueryGetDigestResponse = {
             break;
           }
 
-          message.digest = DigestInfo.decode(reader, reader.uint32());
+          message.digest = Digest.decode(reader, reader.uint32());
           continue;
       }
       if ((tag & 7) === 4 || tag === 0) {
@@ -197,13 +114,13 @@ export const QueryGetDigestResponse = {
   },
 
   fromJSON(object: any): QueryGetDigestResponse {
-    return { digest: isSet(object.digest) ? DigestInfo.fromJSON(object.digest) : undefined };
+    return { digest: isSet(object.digest) ? Digest.fromJSON(object.digest) : undefined };
   },
 
   toJSON(message: QueryGetDigestResponse): unknown {
     const obj: any = {};
     if (message.digest !== undefined) {
-      obj.digest = DigestInfo.toJSON(message.digest);
+      obj.digest = Digest.toJSON(message.digest);
     }
     return obj;
   },
@@ -214,7 +131,7 @@ export const QueryGetDigestResponse = {
   fromPartial<I extends Exact<DeepPartial<QueryGetDigestResponse>, I>>(object: I): QueryGetDigestResponse {
     const message = createBaseQueryGetDigestResponse();
     message.digest = (object.digest !== undefined && object.digest !== null)
-      ? DigestInfo.fromPartial(object.digest)
+      ? Digest.fromPartial(object.digest)
       : undefined;
     return message;
   },
@@ -223,8 +140,8 @@ export const QueryGetDigestResponse = {
 /** Query defines the gRPC querier service. */
 export interface Query {
   /**
-   * [MOD-DI-QRY-1] GetDigest returns a stored digest. The digest is a
-   * query-string parameter (not a path segment) so base64 (/, +, =) is safe.
+   * [MOD-DI-QRY-1] GetDigest returns a digest entry. The digest is a base64
+   * query-string parameter.
    */
   GetDigest(request: QueryGetDigestRequest): Promise<QueryGetDigestResponse>;
 }
@@ -249,6 +166,31 @@ interface Rpc {
   request(service: string, method: string, data: Uint8Array): Promise<Uint8Array>;
 }
 
+function bytesFromBase64(b64: string): Uint8Array {
+  if ((globalThis as any).Buffer) {
+    return Uint8Array.from(globalThis.Buffer.from(b64, "base64"));
+  } else {
+    const bin = globalThis.atob(b64);
+    const arr = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; ++i) {
+      arr[i] = bin.charCodeAt(i);
+    }
+    return arr;
+  }
+}
+
+function base64FromBytes(arr: Uint8Array): string {
+  if ((globalThis as any).Buffer) {
+    return globalThis.Buffer.from(arr).toString("base64");
+  } else {
+    const bin: string[] = [];
+    arr.forEach((byte) => {
+      bin.push(globalThis.String.fromCharCode(byte));
+    });
+    return globalThis.btoa(bin.join(""));
+  }
+}
+
 type Builtin = Date | Function | Uint8Array | string | number | boolean | undefined;
 
 export type DeepPartial<T> = T extends Builtin ? T
@@ -260,28 +202,6 @@ export type DeepPartial<T> = T extends Builtin ? T
 type KeysOfUnion<T> = T extends T ? keyof T : never;
 export type Exact<P, I extends P> = P extends Builtin ? P
   : P & { [K in keyof P]: Exact<P[K], I[K]> } & { [K in Exclude<keyof I, KeysOfUnion<P>>]: never };
-
-function toTimestamp(date: Date): Timestamp {
-  const seconds = Math.trunc(date.getTime() / 1_000);
-  const nanos = (date.getTime() % 1_000) * 1_000_000;
-  return { seconds, nanos };
-}
-
-function fromTimestamp(t: Timestamp): Date {
-  let millis = (t.seconds || 0) * 1_000;
-  millis += (t.nanos || 0) / 1_000_000;
-  return new globalThis.Date(millis);
-}
-
-function fromJsonTimestamp(o: any): Date {
-  if (o instanceof globalThis.Date) {
-    return o;
-  } else if (typeof o === "string") {
-    return new globalThis.Date(o);
-  } else {
-    return fromTimestamp(Timestamp.fromJSON(o));
-  }
-}
 
 function isSet(value: any): boolean {
   return value !== null && value !== undefined;

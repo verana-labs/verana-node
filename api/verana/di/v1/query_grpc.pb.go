@@ -28,8 +28,8 @@ const (
 //
 // Query defines the gRPC querier service.
 type QueryClient interface {
-	// [MOD-DI-QRY-1] GetDigest returns a stored digest. The digest is a
-	// query-string parameter (not a path segment) so base64 (/, +, =) is safe.
+	// [MOD-DI-QRY-1] GetDigest returns a digest entry. The digest is a base64
+	// query-string parameter.
 	GetDigest(ctx context.Context, in *QueryGetDigestRequest, opts ...grpc.CallOption) (*QueryGetDigestResponse, error)
 }
 
@@ -57,8 +57,8 @@ func (c *queryClient) GetDigest(ctx context.Context, in *QueryGetDigestRequest, 
 //
 // Query defines the gRPC querier service.
 type QueryServer interface {
-	// [MOD-DI-QRY-1] GetDigest returns a stored digest. The digest is a
-	// query-string parameter (not a path segment) so base64 (/, +, =) is safe.
+	// [MOD-DI-QRY-1] GetDigest returns a digest entry. The digest is a base64
+	// query-string parameter.
 	GetDigest(context.Context, *QueryGetDigestRequest) (*QueryGetDigestResponse, error)
 	mustEmbedUnimplementedQueryServer()
 }

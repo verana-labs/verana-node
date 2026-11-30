@@ -138,8 +138,7 @@ func (am AppModule) BeginBlock(_ context.Context) error {
 	return nil
 }
 
-// EndBlock contains the logic that is automatically triggered at the end of each block.
-// The end block implementation is optional.
-func (am AppModule) EndBlock(_ context.Context) error {
-	return nil
+// EndBlock runs the expiry sweep.
+func (am AppModule) EndBlock(ctx context.Context) error {
+	return am.keeper.SweepExpired(ctx)
 }

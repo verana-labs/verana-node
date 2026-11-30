@@ -7,7 +7,7 @@ import {
   MsgAddGovernanceFrameworkDocument,
   MsgIncreaseActiveGovernanceFrameworkVersion,
 } from "../../src/codec/verana/gf/v1/tx";
-import { MsgStoreDigest } from "../../src/codec/verana/di/v1/tx";
+import { MsgRevokeDigest, MsgStoreDigest } from "../../src/codec/verana/di/v1/tx";
 import {
   MsgCreateExchangeRate,
   MsgGrantExchangeRateAuthorization,
@@ -32,6 +32,7 @@ const requiredMappings = [
   "MsgRepaySlash",
   "MsgGrantDelegateAuthorization",
   "MsgStoreDigest",
+  "MsgRevokeDigest",
   "MsgCreateExchangeRate",
   "MsgUpdateExchangeRate",
   "MsgSetExchangeRateState",
@@ -170,14 +171,30 @@ for (const [typeUrl, aminoType, msg, want] of gfCases) {
   assert.deepEqual(converter.toAmino(msg), want, typeUrl);
 }
 
+const digestBytes = Uint8Array.from({ length: 48 }, (_, i) => i);
+const digestB64 = Buffer.from(digestBytes).toString("base64");
 const diConverter = amino.register[veranaTypeUrls.MsgStoreDigest];
+assert.equal(diConverter.aminoType, "verana/x/di/MsgStoreDigest");
 const diMsg = MsgStoreDigest.fromPartial({
   corporation: "verana1corp0000000000000000000000000000000000",
   signer: "verana1delegate0000000000000000000000000000000",
-  digest: "sha256-abc123",
+  digest: digestBytes,
+  vsId: 7,
+  expires: new Date("2026-01-02T03:04:05Z"),
 });
-const diRoundTrip = diConverter.fromAmino(diConverter.toAmino(diMsg));
-assert.equal(diRoundTrip.digest, "sha256-abc123");
+assert.deepEqual(diConverter.toAmino(diMsg), {
+  corporation: diMsg.corporation,
+  signer: diMsg.signer,
+  digest: digestB64,
+  vs_id: "7",
+  expires: "2026-01-02T03:04:05Z",
+});
+assert.deepEqual(diConverter.fromAmino(diConverter.toAmino(diMsg)), diMsg);
+const diRevokeConverter = amino.register[veranaTypeUrls.MsgRevokeDigest];
+assert.equal(diRevokeConverter.aminoType, "verana/x/di/MsgRevokeDigest");
+const diRevokeMsg = MsgRevokeDigest.fromPartial({ corporation: diMsg.corporation, signer: diMsg.signer, digest: digestBytes });
+assert.deepEqual(diRevokeConverter.toAmino(diRevokeMsg), { corporation: diMsg.corporation, signer: diMsg.signer, digest: digestB64 });
+assert.deepEqual(diRevokeConverter.fromAmino(diRevokeConverter.toAmino({ ...diRevokeMsg, accreditationId: 3 })), { ...diRevokeMsg, accreditationId: 3 });
 
 const xrCreateConverter = amino.register[veranaTypeUrls.MsgCreateExchangeRate];
 const xrCreateMsg = MsgCreateExchangeRate.fromPartial({
