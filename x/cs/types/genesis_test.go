@@ -155,11 +155,13 @@ func TestGenesisState_Validate(t *testing.T) {
 		{name: "PUBLIC with a presentation validity period", genState: with(func(cs *types.CredentialSchema) {
 			cs.PresentationMode = types.PresentationMode_PRESENTATION_MODE_PUBLIC
 		}), valid: false, err: "must be 0 for a PUBLIC"},
-		{name: "presentation validity period over the maximum", genState: with(func(cs *types.CredentialSchema) {
+		{name: "presentation validity period over a lowered maximum", genState: with(func(cs *types.CredentialSchema) {
 			cs.PresentationValidityPeriod = time.Duration(types.DefaultParams().CredentialSchemaPresentationValidityPeriodMaxDays+1) * 24 * time.Hour
-		}), valid: false, err: "presentation_validity_period exceeds"},
+		}), valid: true},
 		{name: "presentation validity period not whole seconds", genState: with(func(cs *types.CredentialSchema) { cs.PresentationValidityPeriod = 1500 * time.Millisecond }), valid: false, err: "whole number of seconds"},
-		{name: "accreditation validity period over the maximum", genState: with(func(cs *types.CredentialSchema) { cs.HolderAccreditationValidityPeriod = 99999 }), valid: false, err: "holder_accreditation_validity_period exceeds"},
+		{name: "accreditation validity period over a lowered maximum", genState: with(func(cs *types.CredentialSchema) { cs.HolderAccreditationValidityPeriod = 99999 }), valid: true},
+		{name: "invalid presentation mode", genState: with(func(cs *types.CredentialSchema) { cs.PresentationMode = 9 }), valid: false, err: "invalid presentation_mode"},
+		{name: "invalid credential anchoring", genState: with(func(cs *types.CredentialSchema) { cs.CredentialAnchoring = 9 }), valid: false, err: "invalid credential_anchoring"},
 		{name: "CREDENTIAL without verifier schemas", genState: with(func(cs *types.CredentialSchema) {
 			cs.VerifierOnboardingMode = types.VerifierOnboardingMode_VERIFIER_ONBOARDING_MODE_CREDENTIAL
 		}), valid: false, err: "iff verifier_onboarding_mode is CREDENTIAL"},

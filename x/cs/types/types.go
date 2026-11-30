@@ -667,7 +667,7 @@ func (msg *MsgUpdateCredentialSchema) ValidateBasic() error {
 		return errors.Wrap(sdkerrors.ErrInvalidRequest, "holder_accreditation_validity_period is mandatory")
 	}
 	if msg.PresentationValidityPeriod != nil {
-		if err := ValidatePresentationValidityPeriod(*msg.PresentationValidityPeriod); err != nil {
+		if err := validatePresentationValidityPeriod(*msg.PresentationValidityPeriod); err != nil {
 			return errors.Wrap(sdkerrors.ErrInvalidRequest, err.Error())
 		}
 	}

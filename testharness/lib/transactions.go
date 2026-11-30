@@ -36,7 +36,6 @@ func SendBankTransaction(client cosmosclient.Client, ctx context.Context, fromAd
 	return nil
 }
 
-// CreateCredentialSchema creates a new credential schema
 // setServiceDeclarations declares a SERVICE schema, presented on request, in W3C JSON-LD anchored by digest.
 func setServiceDeclarations(msg *cschema.MsgCreateCredentialSchema) {
 	msg.SubjectKind = uint32(cschema.SubjectKind_SUBJECT_KIND_SERVICE)
@@ -45,6 +44,7 @@ func setServiceDeclarations(msg *cschema.MsgCreateCredentialSchema) {
 	msg.CredentialAnchoring = uint32(cschema.CredentialAnchoring_CREDENTIAL_ANCHORING_DIGEST)
 }
 
+// CreateCredentialSchema creates a new credential schema
 func CreateCredentialSchema(client cosmosclient.Client, ctx context.Context, creator cosmosaccount.Account, override cschema.MsgCreateCredentialSchema) (string, error) {
 	creatorAddr, err := creator.Address(addressPrefix)
 	if err != nil {

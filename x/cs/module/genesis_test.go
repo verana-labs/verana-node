@@ -1,12 +1,15 @@
 package credentialschema_test
 
 import (
+	"strings"
 	"testing"
 	"time"
 
+	sdk "github.com/cosmos/cosmos-sdk/types"
 	"github.com/stretchr/testify/require"
 
 	keepertest "github.com/verana-labs/verana-node/testutil/keeper"
+	"github.com/verana-labs/verana-node/x/cs/keeper"
 	credentialschema "github.com/verana-labs/verana-node/x/cs/module"
 	"github.com/verana-labs/verana-node/x/cs/types"
 )
@@ -79,4 +82,64 @@ func TestGenesisImportExport(t *testing.T) {
 	require.Equal(t, types.DefaultParams(), exported.Params)
 	require.Equal(t, []types.CredentialSchema{publicService, credential}, exported.CredentialSchemas)
 	require.Equal(t, uint64(7), exported.SchemaCounter)
+}
+
+// Stored schemas stay valid after their $id grows the JSON past the submitted
+// size limit and after the council lowers the maxima they were created under.
+func TestExportedGenesisValidates(t *testing.T) {
+	k, eco, ctx := keepertest.CredentialschemaKeeper(t)
+	ctx = ctx.WithBlockTime(time.Unix(1_700_000_000, 0))
+	ms := keeper.NewMsgServerImpl(k)
+	corp := sdk.AccAddress([]byte("test_authority______")).String()
+	ecosystem := eco.CreateMockEcosystem(corp)
+	params := k.GetParams(ctx)
+
+	prefix := `{"$schema":"https://json-schema.org/draft/2020-12/schema","title":"T","type":"object","properties":{"name":{"type":"string"}},"description":"`
+	jsonSchema := prefix + strings.Repeat("d", int(params.CredentialSchemaSchemaMaxSize)-len(prefix)-2) + `"}`
+	require.Len(t, jsonSchema, int(params.CredentialSchemaSchemaMaxSize))
+	pvp := time.Duration(params.CredentialSchemaPresentationValidityPeriodMaxDays) * 24 * time.Hour
+	msg := &types.MsgCreateCredentialSchema{
+		Corporation:                              corp,
+		Signer:                                   corp,
+		EcosystemId:                              ecosystem,
+		JsonSchema:                               jsonSchema,
+		IssuerGrantorAccreditationValidityPeriod: &types.OptionalUInt32{Value: params.CredentialSchemaIssuerGrantorAccreditationValidityPeriodMaxDays},
+		VerifierGrantorAccreditationValidityPeriod: &types.OptionalUInt32{Value: params.CredentialSchemaVerifierGrantorAccreditationValidityPeriodMaxDays},
+		IssuerAccreditationValidityPeriod:          &types.OptionalUInt32{Value: params.CredentialSchemaIssuerAccreditationValidityPeriodMaxDays},
+		VerifierAccreditationValidityPeriod:        &types.OptionalUInt32{Value: params.CredentialSchemaVerifierAccreditationValidityPeriodMaxDays},
+		HolderAccreditationValidityPeriod:          &types.OptionalUInt32{Value: params.CredentialSchemaHolderAccreditationValidityPeriodMaxDays},
+		IssuerOnboardingMode:                       uint32(types.IssuerOnboardingMode_ISSUER_ONBOARDING_MODE_OPEN),
+		VerifierOnboardingMode:                     uint32(types.VerifierOnboardingMode_VERIFIER_ONBOARDING_MODE_OPEN),
+		HolderOnboardingMode:                       uint32(types.HolderOnboardingMode_HOLDER_ONBOARDING_MODE_NO_ONBOARDING_PROCESS),
+		SubjectKind:                                uint32(types.SubjectKind_SUBJECT_KIND_SERVICE),
+		PresentationMode:                           uint32(types.PresentationMode_PRESENTATION_MODE_ON_REQUEST),
+		CredentialFormat:                           uint32(types.CredentialFormat_CREDENTIAL_FORMAT_W3C_JSONLD),
+		CredentialAnchoring:                        uint32(types.CredentialAnchoring_CREDENTIAL_ANCHORING_DIGEST),
+		PresentationValidityPeriod:                 &pvp,
+		PricingAssetType:                           uint32(types.PricingAssetType_COIN),
+		PricingAsset:                               "uvna",
+		DigestAlgorithm:                            "sha384",
+	}
+	require.NoError(t, msg.ValidateBasic())
+	resp, err := ms.CreateCredentialSchema(ctx, msg)
+	require.NoError(t, err)
+	stored, err := k.GetCredentialSchemaById(ctx, resp.Id)
+	require.NoError(t, err)
+	require.Greater(t, uint64(len(stored.JsonSchema)), params.CredentialSchemaSchemaMaxSize)
+
+	params.CredentialSchemaSchemaMaxSize = 1024
+	params.CredentialSchemaIssuerGrantorAccreditationValidityPeriodMaxDays = 1
+	params.CredentialSchemaVerifierGrantorAccreditationValidityPeriodMaxDays = 1
+	params.CredentialSchemaIssuerAccreditationValidityPeriodMaxDays = 1
+	params.CredentialSchemaVerifierAccreditationValidityPeriodMaxDays = 1
+	params.CredentialSchemaHolderAccreditationValidityPeriodMaxDays = 1
+	params.CredentialSchemaPresentationValidityPeriodMaxDays = 1
+	require.NoError(t, k.SetParams(ctx, params))
+
+	exported := credentialschema.ExportGenesis(ctx, k)
+	require.NoError(t, exported.Validate())
+
+	k2, _, ctx2 := keepertest.CredentialschemaKeeper(t)
+	credentialschema.InitGenesis(ctx2, k2, *exported)
+	require.Equal(t, exported, credentialschema.ExportGenesis(ctx2, k2))
 }

@@ -1,7 +1,9 @@
 package types_test
 
 import (
+	"math"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/require"
 
@@ -54,4 +56,15 @@ func TestParams_ValidateNamesFirstInvalidField(t *testing.T) {
 	for i := 0; i < 50; i++ {
 		require.ErrorContains(t, p.Validate(), "credential_schema_issuer_grantor_accreditation_validity_period_max_days must be positive")
 	}
+}
+
+func TestValidatePresentationValidityPeriodMax(t *testing.T) {
+	p := types.DefaultParams()
+	day := 24 * time.Hour
+	require.NoError(t, p.ValidatePresentationValidityPeriodMax(time.Duration(p.CredentialSchemaPresentationValidityPeriodMaxDays)*day))
+	require.Error(t, p.ValidatePresentationValidityPeriodMax(time.Duration(p.CredentialSchemaPresentationValidityPeriodMaxDays)*day+time.Second))
+
+	// a maximum past the time.Duration range must not overflow
+	p.CredentialSchemaPresentationValidityPeriodMaxDays = math.MaxUint32
+	require.NoError(t, p.ValidatePresentationValidityPeriodMax(time.Duration(math.MaxUint32)*time.Second))
 }

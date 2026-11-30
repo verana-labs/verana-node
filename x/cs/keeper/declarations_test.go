@@ -92,6 +92,23 @@ func TestCreateCredentialSchema_AnonCredsDefaultsToNoDigest(t *testing.T) {
 	require.Contains(t, attrs["msg"], `"credential_format":2`)
 }
 
+func TestCreateCredentialSchema_AnchoringRequired(t *testing.T) {
+	f, _ := newDeclFixture(t)
+	_, err := f.create(t, func(m *types.MsgCreateCredentialSchema) {
+		m.CredentialFormat = uint32(types.CredentialFormat_CREDENTIAL_FORMAT_SD_JWT)
+		m.CredentialAnchoring = 0
+	})
+	require.ErrorContains(t, err, "credential_anchoring is mandatory")
+	_, err = f.create(t, func(m *types.MsgCreateCredentialSchema) {
+		m.SubjectKind = uint32(types.SubjectKind_SUBJECT_KIND_PERSON)
+		m.PresentationMode = 0
+		m.HolderOnboardingMode = uint32(types.HolderOnboardingMode_HOLDER_ONBOARDING_MODE_NO_ONBOARDING_PROCESS)
+		m.CredentialFormat = uint32(types.CredentialFormat_CREDENTIAL_FORMAT_MDOC)
+		m.CredentialAnchoring = 0
+	})
+	require.ErrorContains(t, err, "credential_anchoring is mandatory")
+}
+
 func TestCreateCredentialSchema_PresentationValidityPeriod(t *testing.T) {
 	f, get := newDeclFixture(t)
 	maxDays := types.DefaultParams().CredentialSchemaPresentationValidityPeriodMaxDays
@@ -197,6 +214,9 @@ func TestUpdateCredentialSchema_MutableAttributes(t *testing.T) {
 	require.ErrorContains(t, update(public, func(m *types.MsgUpdateCredentialSchema) { m.PresentationValidityPeriod = &day }), "must be 0 for a PUBLIC schema")
 	require.NoError(t, update(public, func(m *types.MsgUpdateCredentialSchema) { m.PresentationValidityPeriod = &zero }))
 
+	over := time.Duration(types.DefaultParams().CredentialSchemaPresentationValidityPeriodMaxDays)*24*time.Hour + time.Second
+	require.ErrorIs(t, update(id, func(m *types.MsgUpdateCredentialSchema) { m.PresentationValidityPeriod = &over }), types.ErrInvalidValidityPeriod)
+
 	half := 1500 * time.Millisecond
 	require.ErrorContains(t, update(id, func(m *types.MsgUpdateCredentialSchema) { m.PresentationValidityPeriod = &half }), "whole number of seconds")
 
@@ -247,12 +267,12 @@ func TestRootAccreditations(t *testing.T) {
 	require.NoError(t, k.AddRootAccreditation(ctx, 1, 7))
 	require.NoError(t, k.AddRootAccreditation(ctx, 1, 9))
 	require.Equal(t, []uint64{7, 9}, roots())
-	require.ErrorContains(t, k.AddRootAccreditation(ctx, 1, 11), "already has 2 root accreditations")
+	// a third root while an expired one awaits the sweep (MOD-AC-MSG-7-2-4)
+	require.NoError(t, k.AddRootAccreditation(ctx, 1, 11))
+	require.Equal(t, []uint64{7, 9, 11}, roots())
 
 	require.NoError(t, k.RemoveRootAccreditation(ctx, 1, 7))
 	require.NoError(t, k.RemoveRootAccreditation(ctx, 1, 7))
-	require.Equal(t, []uint64{9}, roots())
-	require.NoError(t, k.AddRootAccreditation(ctx, 1, 11))
 	require.Equal(t, []uint64{9, 11}, roots())
 
 	require.ErrorIs(t, k.AddRootAccreditation(ctx, 2, 1), types.ErrCredentialSchemaNotFound)

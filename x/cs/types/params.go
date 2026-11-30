@@ -94,7 +94,7 @@ func (p Params) ValidateAccreditationValidityPeriods(issuerGrantor, verifierGran
 
 // ValidatePresentationValidityPeriodMax checks d against credential_schema_presentation_validity_period_max_days.
 func (p Params) ValidatePresentationValidityPeriodMax(d time.Duration) error {
-	if d > time.Duration(p.CredentialSchemaPresentationValidityPeriodMaxDays)*24*time.Hour {
+	if d < 0 || uint64(d/time.Second) > uint64(p.CredentialSchemaPresentationValidityPeriodMaxDays)*86400 {
 		return errorsmod.Wrapf(ErrInvalidValidityPeriod, "presentation_validity_period exceeds %d days", p.CredentialSchemaPresentationValidityPeriodMaxDays)
 	}
 	return nil

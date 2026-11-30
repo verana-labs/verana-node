@@ -39,9 +39,9 @@ func validateVerifierCredentialSchemaIDs(mode VerifierOnboardingMode, ids []uint
 	return nil
 }
 
-// ValidatePresentationValidityPeriod checks that d is a whole number of seconds
+// validatePresentationValidityPeriod checks that d is a whole number of seconds
 // the record can hold; the governance maximum is checked by the keeper.
-func ValidatePresentationValidityPeriod(d time.Duration) error {
+func validatePresentationValidityPeriod(d time.Duration) error {
 	if d < 0 || d%time.Second != 0 || d/time.Second > math.MaxUint32 {
 		return fmt.Errorf("presentation_validity_period must be a whole number of seconds between 0 and %d", uint32(math.MaxUint32))
 	}
@@ -53,8 +53,11 @@ func ValidatePresentationValidityPeriod(d time.Duration) error {
 func validateDeclarations(subject SubjectKind, mode PresentationMode, format CredentialFormat, anchoring CredentialAnchoring, holder HolderOnboardingMode, pvp time.Duration) error {
 	switch subject {
 	case SubjectKind_SUBJECT_KIND_SERVICE:
-		if !specified(int32(mode), PresentationMode_name) {
+		if mode == PresentationMode_PRESENTATION_MODE_UNSPECIFIED {
 			return fmt.Errorf("presentation_mode is mandatory for a SERVICE schema")
+		}
+		if !specified(int32(mode), PresentationMode_name) {
+			return fmt.Errorf("invalid presentation_mode %d", mode)
 		}
 	case SubjectKind_SUBJECT_KIND_PERSON:
 		if mode != PresentationMode_PRESENTATION_MODE_UNSPECIFIED {
@@ -77,8 +80,11 @@ func validateDeclarations(subject SubjectKind, mode PresentationMode, format Cre
 		return fmt.Errorf("credential_format MDOC requires subject_kind PERSON")
 	}
 
-	if !specified(int32(anchoring), CredentialAnchoring_name) {
+	if anchoring == CredentialAnchoring_CREDENTIAL_ANCHORING_UNSPECIFIED {
 		return fmt.Errorf("credential_anchoring is mandatory unless credential_format is ANONCREDS")
+	}
+	if !specified(int32(anchoring), CredentialAnchoring_name) {
+		return fmt.Errorf("invalid credential_anchoring %d", anchoring)
 	}
 	switch format {
 	case CredentialFormat_CREDENTIAL_FORMAT_ANONCREDS:
@@ -91,7 +97,7 @@ func validateDeclarations(subject SubjectKind, mode PresentationMode, format Cre
 		}
 	}
 
-	if err := ValidatePresentationValidityPeriod(pvp); err != nil {
+	if err := validatePresentationValidityPeriod(pvp); err != nil {
 		return err
 	}
 	if mode == PresentationMode_PRESENTATION_MODE_PUBLIC && pvp != 0 {

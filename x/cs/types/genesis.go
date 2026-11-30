@@ -27,7 +27,7 @@ func (gs GenesisState) Validate() error {
 	var maxSchemaID uint64
 	for i := range gs.CredentialSchemas {
 		cs := &gs.CredentialSchemas[i]
-		if err := cs.validate(gs.Params); err != nil {
+		if err := cs.validate(); err != nil {
 			return fmt.Errorf("credential schema at index %d: %w", i, err)
 		}
 		if byID[cs.Id] != nil {
@@ -50,7 +50,9 @@ func (gs GenesisState) Validate() error {
 	return nil
 }
 
-func (cs *CredentialSchema) validate(p Params) error {
+// validate checks what a stored schema always satisfies; the size limit and the
+// governance maxima are message preconditions, and a stored schema may predate a lower one.
+func (cs *CredentialSchema) validate() error {
 	if cs.Id == 0 {
 		return fmt.Errorf("invalid id 0")
 	}
@@ -59,9 +61,6 @@ func (cs *CredentialSchema) validate(p Params) error {
 	}
 	if cs.Created.IsZero() || cs.Created.Nanosecond() != 0 {
 		return fmt.Errorf("created must be set to a whole second")
-	}
-	if uint64(len(cs.JsonSchema)) > p.CredentialSchemaSchemaMaxSize {
-		return fmt.Errorf("json_schema exceeds %d bytes", p.CredentialSchemaSchemaMaxSize)
 	}
 	if err := validateJSONSchema(cs.JsonSchema); err != nil {
 		return fmt.Errorf("invalid JSON schema: %w", err)
@@ -73,12 +72,6 @@ func (cs *CredentialSchema) validate(p Params) error {
 		return err
 	}
 	if err := validateDeclarations(cs.SubjectKind, cs.PresentationMode, cs.CredentialFormat, cs.CredentialAnchoring, cs.HolderOnboardingMode, cs.PresentationValidityPeriod); err != nil {
-		return err
-	}
-	if err := p.ValidateAccreditationValidityPeriods(cs.IssuerGrantorAccreditationValidityPeriod, cs.VerifierGrantorAccreditationValidityPeriod, cs.IssuerAccreditationValidityPeriod, cs.VerifierAccreditationValidityPeriod, cs.HolderAccreditationValidityPeriod); err != nil {
-		return err
-	}
-	if err := p.ValidatePresentationValidityPeriodMax(cs.PresentationValidityPeriod); err != nil {
 		return err
 	}
 	if err := validatePricingAsset(cs.PricingAssetType, cs.PricingAsset); err != nil {

@@ -118,7 +118,8 @@ func (k Keeper) SetCredentialSchema(ctx context.Context, cs types.CredentialSche
 	return k.CredentialSchema.Set(ctx, cs.Id, r)
 }
 
-// AddRootAccreditation appends accreditationID to the root_accreditation_ids of schemaID.
+// AddRootAccreditation appends accreditationID to the root_accreditation_ids of
+// schemaID; x/ac bounds the list per MOD-AC-MSG-7-2-4.
 func (k Keeper) AddRootAccreditation(ctx context.Context, schemaID, accreditationID uint64) error {
 	r, err := k.CredentialSchema.Get(ctx, schemaID)
 	if err != nil {
@@ -126,9 +127,6 @@ func (k Keeper) AddRootAccreditation(ctx context.Context, schemaID, accreditatio
 	}
 	if slices.Contains(r.RootAccreditationIds, accreditationID) {
 		return nil
-	}
-	if len(r.RootAccreditationIds) >= types.MaxRootAccreditations {
-		return fmt.Errorf("credential schema %d already has %d root accreditations", schemaID, types.MaxRootAccreditations)
 	}
 	r.RootAccreditationIds = append(r.RootAccreditationIds, accreditationID)
 	return k.CredentialSchema.Set(ctx, schemaID, r)
