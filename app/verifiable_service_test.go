@@ -251,9 +251,9 @@ func TestVSAccountGenesisRoundTrip_App(t *testing.T) {
 	fee := sdk.NewCoins(sdk.NewInt64Coin("uvna", 5))
 	period := time.Hour
 
-	// (a) The slot holds the fee grant of an interim VS operator, as its record recompute leaves it.
+	// (a) The slot holds a fee grant that the unconfigured entry did not create.
 	reset := ctx.BlockTime().Add(period)
-	require.NoError(t, a.DeKeeper.GrantFeeAllowance(ctx, 4, operator.String(), []detypes.MsgType{detypes.MsgType_MSG_TYPE_RECORD_CREDENTIAL_ISSUANCE}, &reset, fee, &period))
+	require.NoError(t, a.DeKeeper.GrantFeeAllowance(ctx, 4, operator.String(), []detypes.MsgType{detypes.MsgType_MSG_TYPE_TRIGGER_RESOLVER}, &reset, fee, &period))
 	_, err := ms.RegisterVerifiableService(ctx, &vstypes.MsgRegisterVerifiableService{
 		Corporation: corp, Signer: corp, Vid: "did:web:unconfigured.example", VsAccount: operator.String(),
 	})
