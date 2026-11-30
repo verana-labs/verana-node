@@ -22,6 +22,7 @@ const (
 	Query_Params_FullMethodName             = "/verana.ac.v1.Query/Params"
 	Query_ListAccreditations_FullMethodName = "/verana.ac.v1.Query/ListAccreditations"
 	Query_GetAccreditation_FullMethodName   = "/verana.ac.v1.Query/GetAccreditation"
+	Query_FindBeneficiaries_FullMethodName  = "/verana.ac.v1.Query/FindBeneficiaries"
 )
 
 // QueryClient is the client API for Query service.
@@ -36,6 +37,8 @@ type QueryClient interface {
 	ListAccreditations(ctx context.Context, in *QueryListAccreditationsRequest, opts ...grpc.CallOption) (*QueryListAccreditationsResponse, error)
 	// GetAccreditation is [MOD-AC-QRY-2].
 	GetAccreditation(ctx context.Context, in *QueryGetAccreditationRequest, opts ...grpc.CallOption) (*QueryGetAccreditationResponse, error)
+	// FindBeneficiaries is [MOD-AC-QRY-4].
+	FindBeneficiaries(ctx context.Context, in *QueryFindBeneficiariesRequest, opts ...grpc.CallOption) (*QueryFindBeneficiariesResponse, error)
 }
 
 type queryClient struct {
@@ -76,6 +79,16 @@ func (c *queryClient) GetAccreditation(ctx context.Context, in *QueryGetAccredit
 	return out, nil
 }
 
+func (c *queryClient) FindBeneficiaries(ctx context.Context, in *QueryFindBeneficiariesRequest, opts ...grpc.CallOption) (*QueryFindBeneficiariesResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(QueryFindBeneficiariesResponse)
+	err := c.cc.Invoke(ctx, Query_FindBeneficiaries_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // QueryServer is the server API for Query service.
 // All implementations must embed UnimplementedQueryServer
 // for forward compatibility.
@@ -88,6 +101,8 @@ type QueryServer interface {
 	ListAccreditations(context.Context, *QueryListAccreditationsRequest) (*QueryListAccreditationsResponse, error)
 	// GetAccreditation is [MOD-AC-QRY-2].
 	GetAccreditation(context.Context, *QueryGetAccreditationRequest) (*QueryGetAccreditationResponse, error)
+	// FindBeneficiaries is [MOD-AC-QRY-4].
+	FindBeneficiaries(context.Context, *QueryFindBeneficiariesRequest) (*QueryFindBeneficiariesResponse, error)
 	mustEmbedUnimplementedQueryServer()
 }
 
@@ -106,6 +121,9 @@ func (UnimplementedQueryServer) ListAccreditations(context.Context, *QueryListAc
 }
 func (UnimplementedQueryServer) GetAccreditation(context.Context, *QueryGetAccreditationRequest) (*QueryGetAccreditationResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method GetAccreditation not implemented")
+}
+func (UnimplementedQueryServer) FindBeneficiaries(context.Context, *QueryFindBeneficiariesRequest) (*QueryFindBeneficiariesResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method FindBeneficiaries not implemented")
 }
 func (UnimplementedQueryServer) mustEmbedUnimplementedQueryServer() {}
 func (UnimplementedQueryServer) testEmbeddedByValue()               {}
@@ -182,6 +200,24 @@ func _Query_GetAccreditation_Handler(srv interface{}, ctx context.Context, dec f
 	return interceptor(ctx, in, info, handler)
 }
 
+func _Query_FindBeneficiaries_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(QueryFindBeneficiariesRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(QueryServer).FindBeneficiaries(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Query_FindBeneficiaries_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(QueryServer).FindBeneficiaries(ctx, req.(*QueryFindBeneficiariesRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // Query_ServiceDesc is the grpc.ServiceDesc for Query service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -200,6 +236,10 @@ var Query_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetAccreditation",
 			Handler:    _Query_GetAccreditation_Handler,
+		},
+		{
+			MethodName: "FindBeneficiaries",
+			Handler:    _Query_FindBeneficiaries_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

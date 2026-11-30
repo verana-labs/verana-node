@@ -142,6 +142,14 @@ func ParseDigestSRI(s, alg string) ([]byte, error) {
 	return b, nil
 }
 
+// CheckDigestSize refuses a digest that is not the output size of algorithm.
+func CheckDigestSize(algorithm string, b []byte) error {
+	if size, known := digestSizes[algorithm]; !known || len(b) != size {
+		return fmt.Errorf("a %s digest must be %d bytes, got %d", algorithm, size, len(b))
+	}
+	return nil
+}
+
 // DigestSRI renders raw digest bytes in SRI form.
 func DigestSRI(algorithm string, b []byte) string {
 	return algorithm + "-" + base64.StdEncoding.EncodeToString(b)

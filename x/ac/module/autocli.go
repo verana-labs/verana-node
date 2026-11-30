@@ -24,6 +24,13 @@ func (am AppModule) AutoCLIOptions() *autocliv1.ModuleOptions {
 					PositionalArgs: []*autocliv1.PositionalArgDescriptor{{ProtoField: "id"}},
 				},
 				{
+					RpcMethod:      "FindBeneficiaries",
+					Use:            "beneficiaries [schema-id]",
+					Short:          "Find the fee beneficiaries of a credential exchange",
+					Long:           "[MOD-AC-QRY-4] The entries paid by an issuance (--issuer-accreditation-id or --issuer-vs-id) or, with --verification, by a presentation (plus --verifier-accreditation-id or --verifier-vs-id, none for a verifiable user agent), ordered by id.",
+					PositionalArgs: []*autocliv1.PositionalArgDescriptor{{ProtoField: "schema_id"}},
+				},
+				{
 					RpcMethod:      "ListAccreditations",
 					Use:            "list [vs-id]",
 					Short:          "List the accreditation entries of a verifiable service entry",
@@ -121,6 +128,28 @@ func (am AppModule) AutoCLIOptions() *autocliv1.ModuleOptions {
 					Short:     "Set or lift the exclusion of a participation",
 					PositionalArgs: []*autocliv1.PositionalArgDescriptor{
 						{ProtoField: "corporation"}, {ProtoField: "vs_id"}, {ProtoField: "schema_id"}, {ProtoField: "role"}, {ProtoField: "excluded"},
+					},
+				},
+				{
+					RpcMethod: "RecordCredentialIssuance",
+					Use:       "record-issuance [corporation] [exchange-id] [schema-id]",
+					Short:     "Record the issuance of a credential and pay its issuance fees",
+					Long:      "[MOD-AC-MSG-10] Signed by the VS account of the issuer's service entry. Exactly one of --issuer-accreditation-id and --issuer-vs-id; --credential-digest (base64 or hex) unless the schema anchors no digest; --credential-valid-until under REVOCABLE_DIGEST only.",
+					PositionalArgs: []*autocliv1.PositionalArgDescriptor{
+						{ProtoField: "corporation"},
+						{ProtoField: "exchange_id"},
+						{ProtoField: "schema_id"},
+					},
+				},
+				{
+					RpcMethod: "RecordCredentialPresentation",
+					Use:       "record-presentation [corporation] [exchange-id] [schema-id]",
+					Short:     "Record the presentation of a credential to a verifier and pay its verification fees",
+					Long:      "[MOD-AC-MSG-16] Signed by the VS account of the verifier's service entry. Exactly one of --verifier-accreditation-id and --verifier-vs-id, and one of --issuer-accreditation-id and --issuer-vs-id; --presentation-digest (base64 or hex) is required when the schema's presentation_validity_period is positive.",
+					PositionalArgs: []*autocliv1.PositionalArgDescriptor{
+						{ProtoField: "corporation"},
+						{ProtoField: "exchange_id"},
+						{ProtoField: "schema_id"},
 					},
 				},
 				{

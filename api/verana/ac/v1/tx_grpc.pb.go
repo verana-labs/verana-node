@@ -31,6 +31,8 @@ const (
 	Msg_SetAccreditationEffectiveUntil_FullMethodName = "/verana.ac.v1.Msg/SetAccreditationEffectiveUntil"
 	Msg_RevokeAccreditation_FullMethodName            = "/verana.ac.v1.Msg/RevokeAccreditation"
 	Msg_SelfCreateAccreditation_FullMethodName        = "/verana.ac.v1.Msg/SelfCreateAccreditation"
+	Msg_RecordCredentialIssuance_FullMethodName       = "/verana.ac.v1.Msg/RecordCredentialIssuance"
+	Msg_RecordCredentialPresentation_FullMethodName   = "/verana.ac.v1.Msg/RecordCredentialPresentation"
 )
 
 // MsgClient is the client API for Msg service.
@@ -63,6 +65,10 @@ type MsgClient interface {
 	RevokeAccreditation(ctx context.Context, in *MsgRevokeAccreditation, opts ...grpc.CallOption) (*MsgRevokeAccreditationResponse, error)
 	// SelfCreateAccreditation is [MOD-AC-MSG-14].
 	SelfCreateAccreditation(ctx context.Context, in *MsgSelfCreateAccreditation, opts ...grpc.CallOption) (*MsgSelfCreateAccreditationResponse, error)
+	// RecordCredentialIssuance is [MOD-AC-MSG-10].
+	RecordCredentialIssuance(ctx context.Context, in *MsgRecordCredentialIssuance, opts ...grpc.CallOption) (*MsgRecordCredentialIssuanceResponse, error)
+	// RecordCredentialPresentation is [MOD-AC-MSG-16].
+	RecordCredentialPresentation(ctx context.Context, in *MsgRecordCredentialPresentation, opts ...grpc.CallOption) (*MsgRecordCredentialPresentationResponse, error)
 }
 
 type msgClient struct {
@@ -193,6 +199,26 @@ func (c *msgClient) SelfCreateAccreditation(ctx context.Context, in *MsgSelfCrea
 	return out, nil
 }
 
+func (c *msgClient) RecordCredentialIssuance(ctx context.Context, in *MsgRecordCredentialIssuance, opts ...grpc.CallOption) (*MsgRecordCredentialIssuanceResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(MsgRecordCredentialIssuanceResponse)
+	err := c.cc.Invoke(ctx, Msg_RecordCredentialIssuance_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *msgClient) RecordCredentialPresentation(ctx context.Context, in *MsgRecordCredentialPresentation, opts ...grpc.CallOption) (*MsgRecordCredentialPresentationResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(MsgRecordCredentialPresentationResponse)
+	err := c.cc.Invoke(ctx, Msg_RecordCredentialPresentation_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // MsgServer is the server API for Msg service.
 // All implementations must embed UnimplementedMsgServer
 // for forward compatibility.
@@ -223,6 +249,10 @@ type MsgServer interface {
 	RevokeAccreditation(context.Context, *MsgRevokeAccreditation) (*MsgRevokeAccreditationResponse, error)
 	// SelfCreateAccreditation is [MOD-AC-MSG-14].
 	SelfCreateAccreditation(context.Context, *MsgSelfCreateAccreditation) (*MsgSelfCreateAccreditationResponse, error)
+	// RecordCredentialIssuance is [MOD-AC-MSG-10].
+	RecordCredentialIssuance(context.Context, *MsgRecordCredentialIssuance) (*MsgRecordCredentialIssuanceResponse, error)
+	// RecordCredentialPresentation is [MOD-AC-MSG-16].
+	RecordCredentialPresentation(context.Context, *MsgRecordCredentialPresentation) (*MsgRecordCredentialPresentationResponse, error)
 	mustEmbedUnimplementedMsgServer()
 }
 
@@ -268,6 +298,12 @@ func (UnimplementedMsgServer) RevokeAccreditation(context.Context, *MsgRevokeAcc
 }
 func (UnimplementedMsgServer) SelfCreateAccreditation(context.Context, *MsgSelfCreateAccreditation) (*MsgSelfCreateAccreditationResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method SelfCreateAccreditation not implemented")
+}
+func (UnimplementedMsgServer) RecordCredentialIssuance(context.Context, *MsgRecordCredentialIssuance) (*MsgRecordCredentialIssuanceResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method RecordCredentialIssuance not implemented")
+}
+func (UnimplementedMsgServer) RecordCredentialPresentation(context.Context, *MsgRecordCredentialPresentation) (*MsgRecordCredentialPresentationResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method RecordCredentialPresentation not implemented")
 }
 func (UnimplementedMsgServer) mustEmbedUnimplementedMsgServer() {}
 func (UnimplementedMsgServer) testEmbeddedByValue()             {}
@@ -506,6 +542,42 @@ func _Msg_SelfCreateAccreditation_Handler(srv interface{}, ctx context.Context, 
 	return interceptor(ctx, in, info, handler)
 }
 
+func _Msg_RecordCredentialIssuance_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(MsgRecordCredentialIssuance)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MsgServer).RecordCredentialIssuance(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Msg_RecordCredentialIssuance_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MsgServer).RecordCredentialIssuance(ctx, req.(*MsgRecordCredentialIssuance))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Msg_RecordCredentialPresentation_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(MsgRecordCredentialPresentation)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MsgServer).RecordCredentialPresentation(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Msg_RecordCredentialPresentation_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MsgServer).RecordCredentialPresentation(ctx, req.(*MsgRecordCredentialPresentation))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // Msg_ServiceDesc is the grpc.ServiceDesc for Msg service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -560,6 +632,14 @@ var Msg_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "SelfCreateAccreditation",
 			Handler:    _Msg_SelfCreateAccreditation_Handler,
+		},
+		{
+			MethodName: "RecordCredentialIssuance",
+			Handler:    _Msg_RecordCredentialIssuance_Handler,
+		},
+		{
+			MethodName: "RecordCredentialPresentation",
+			Handler:    _Msg_RecordCredentialPresentation_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

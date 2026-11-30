@@ -50,6 +50,74 @@
         ]
       }
     },
+    "/verana.ac.v1.Msg/RecordCredentialIssuance": {
+      "post": {
+        "summary": "RecordCredentialIssuance is [MOD-AC-MSG-10].",
+        "operationId": "Msg_RecordCredentialIssuance",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/verana.ac.v1.MsgRecordCredentialIssuanceResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/google.rpc.Status"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "body",
+            "description": "MsgRecordCredentialIssuance records the issuance of one credential and routes its fees.",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/verana.ac.v1.MsgRecordCredentialIssuance"
+            }
+          }
+        ],
+        "tags": [
+          "Msg"
+        ]
+      }
+    },
+    "/verana.ac.v1.Msg/RecordCredentialPresentation": {
+      "post": {
+        "summary": "RecordCredentialPresentation is [MOD-AC-MSG-16].",
+        "operationId": "Msg_RecordCredentialPresentation",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/verana.ac.v1.MsgRecordCredentialPresentationResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/google.rpc.Status"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "body",
+            "description": "MsgRecordCredentialPresentation records the presentation of one credential to a verifier and routes its fees.",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/verana.ac.v1.MsgRecordCredentialPresentation"
+            }
+          }
+        ],
+        "tags": [
+          "Msg"
+        ]
+      }
+    },
     "/verana.ac.v1.Msg/RenewOnboarding": {
       "post": {
         "summary": "RenewOnboarding is [MOD-AC-MSG-2].",
@@ -506,6 +574,106 @@
           "format": "uint64"
         }
       }
+    },
+    "verana.ac.v1.MsgRecordCredentialIssuance": {
+      "type": "object",
+      "properties": {
+        "corporation": {
+          "type": "string",
+          "description": "corporation is the policy_address of the issuer's corporation."
+        },
+        "signer": {
+          "type": "string",
+          "description": "signer is the VS account of the issuer's verifiable service entry."
+        },
+        "exchange_id": {
+          "type": "string",
+          "description": "exchange_id is a UUID in canonical lower-case form."
+        },
+        "schema_id": {
+          "type": "string",
+          "format": "uint64"
+        },
+        "issuer_accreditation_id": {
+          "type": "string",
+          "format": "uint64",
+          "description": "Exactly one of issuer_accreditation_id and issuer_vs_id is set."
+        },
+        "issuer_vs_id": {
+          "type": "string",
+          "format": "uint64"
+        },
+        "vua_issuer_accreditation_id": {
+          "type": "string",
+          "format": "uint64"
+        },
+        "credential_digest": {
+          "type": "string",
+          "format": "byte",
+          "description": "credential_digest is the raw digest, 48 (sha384) or 64 (sha512) bytes."
+        },
+        "credential_valid_until": {
+          "type": "string",
+          "format": "date-time",
+          "description": "credential_valid_until is set under REVOCABLE_DIGEST only. Whole seconds: a value with a fraction of a second is refused."
+        }
+      },
+      "description": "MsgRecordCredentialIssuance records the issuance of one credential and routes its fees."
+    },
+    "verana.ac.v1.MsgRecordCredentialIssuanceResponse": {
+      "type": "object"
+    },
+    "verana.ac.v1.MsgRecordCredentialPresentation": {
+      "type": "object",
+      "properties": {
+        "corporation": {
+          "type": "string",
+          "description": "corporation is the policy_address of the verifier's corporation."
+        },
+        "signer": {
+          "type": "string",
+          "description": "signer is the VS account of the verifier's verifiable service entry."
+        },
+        "exchange_id": {
+          "type": "string",
+          "description": "exchange_id is a UUID in canonical lower-case form."
+        },
+        "schema_id": {
+          "type": "string",
+          "format": "uint64"
+        },
+        "verifier_accreditation_id": {
+          "type": "string",
+          "format": "uint64",
+          "description": "Exactly one of verifier_accreditation_id and verifier_vs_id is set."
+        },
+        "verifier_vs_id": {
+          "type": "string",
+          "format": "uint64"
+        },
+        "issuer_accreditation_id": {
+          "type": "string",
+          "format": "uint64",
+          "description": "Exactly one of issuer_accreditation_id and issuer_vs_id is set."
+        },
+        "issuer_vs_id": {
+          "type": "string",
+          "format": "uint64"
+        },
+        "vua_issuer_accreditation_id": {
+          "type": "string",
+          "format": "uint64"
+        },
+        "presentation_digest": {
+          "type": "string",
+          "format": "byte",
+          "description": "presentation_digest is the raw digest, 48 (sha384) or 64 (sha512) bytes."
+        }
+      },
+      "description": "MsgRecordCredentialPresentation records the presentation of one credential to a verifier and routes its fees."
+    },
+    "verana.ac.v1.MsgRecordCredentialPresentationResponse": {
+      "type": "object"
     },
     "verana.ac.v1.MsgRenewOnboarding": {
       "type": "object",

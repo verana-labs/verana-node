@@ -14,6 +14,8 @@ const (
 	EventTypeCreateRootAccreditation        = "create_root_accreditation"
 	EventTypeSetAccreditationEffectiveUntil = "set_accreditation_effective_until"
 	EventTypeSelfCreateAccreditation        = "self_create_accreditation"
+	EventTypeCredentialIssuance             = "credential_issuance"
+	EventTypeCredentialPresentation         = "credential_presentation"
 
 	AttributeKeyEffectiveFrom            = "effective_from"
 	AttributeKeyEffectiveUntil           = "effective_until"
@@ -32,6 +34,15 @@ const (
 	AttributeKeyExclude                  = "exclude"
 	AttributeKeyExcluded                 = "excluded"
 	AttributeKeyVid                      = "vid"
+	AttributeKeyExchangeID               = "exchange_id"
+	AttributeKeyIssuerAccreditationID    = "issuer_accreditation_id"
+	AttributeKeyIssuerVsID               = "issuer_vs_id"
+	AttributeKeyVerifierAccreditationID  = "verifier_accreditation_id"
+	AttributeKeyVerifierVsID             = "verifier_vs_id"
+	AttributeKeyVuaIssuerAccreditationID = "vua_issuer_accreditation_id"
+	AttributeKeyCredentialDigest         = "credential_digest"
+	AttributeKeyCredentialValidUntil     = "credential_valid_until"
+	AttributeKeyPresentationDigest       = "presentation_digest"
 
 	// OutcomeDeleted and OutcomeValidated are the outcomes of a withdrawal.
 	OutcomeDeleted   = "deleted"
