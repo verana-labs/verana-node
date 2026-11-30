@@ -18,7 +18,7 @@
   "paths": {
     "/verana.co.v1.Msg/CreateCorporation": {
       "post": {
-        "summary": "[MOD-CO-MSG-1] Create New Corporation — atomically create an x/group\ngroup + group policy and register the resulting policy_address as a new\nCorporation VPR entry.",
+        "summary": "[MOD-CO-MSG-1] Create Corporation: atomically create an x/group group and\ngroup policy, register the resulting policy_address as a new Corporation\nand register its identifier as a VerifiableService entry.",
         "operationId": "Msg_CreateCorporation",
         "responses": {
           "200": {
@@ -50,9 +50,43 @@
         ]
       }
     },
+    "/verana.co.v1.Msg/SetSponsor": {
+      "post": {
+        "summary": "[MOD-CO-MSG-4] Set Sponsor: elect a sponsor or clear the election.",
+        "operationId": "Msg_SetSponsor",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/verana.co.v1.MsgSetSponsorResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/google.rpc.Status"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "body",
+            "description": "MsgSetSponsor — MOD-CO-MSG-4. Executed by the corporation's group policy\naccount through a passed proposal; it carries no corporation field.",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/verana.co.v1.MsgSetSponsor"
+            }
+          }
+        ],
+        "tags": [
+          "Msg"
+        ]
+      }
+    },
     "/verana.co.v1.Msg/UpdateCorporation": {
       "post": {
-        "summary": "[MOD-CO-MSG-2] Update Corporation — rotate the DID of an existing\nCorporation.",
+        "summary": "[MOD-CO-MSG-2] Update Corporation: point the Corporation at another of its\nVerifiableService entries.",
         "operationId": "Msg_UpdateCorporation",
         "responses": {
           "200": {
@@ -71,7 +105,7 @@
         "parameters": [
           {
             "name": "body",
-            "description": "MsgUpdateCorporation — MOD-CO-MSG-2. Rotates the DID of an existing\nCorporation. `language` is immutable and cannot be updated.",
+            "description": "MsgUpdateCorporation — MOD-CO-MSG-2. Points the Corporation at another of\nits VerifiableService entries. `language` is immutable.",
             "in": "body",
             "required": true,
             "schema": {
@@ -120,6 +154,18 @@
     }
   },
   "definitions": {
+    "cosmos.base.v1beta1.Coin": {
+      "type": "object",
+      "properties": {
+        "denom": {
+          "type": "string"
+        },
+        "amount": {
+          "type": "string"
+        }
+      },
+      "description": "Coin defines a token with a denomination and an amount.\n\nNOTE: The amount field is an Int which implements the custom method\nsignatures required by gogoproto."
+    },
     "google.protobuf.Any": {
       "type": "object",
       "properties": {
@@ -192,10 +238,6 @@
           "$ref": "#/definitions/google.protobuf.Any",
           "description": "decision_policy must encode a cosmos.group.v1.ThresholdDecisionPolicy or\ncosmos.group.v1.PercentageDecisionPolicy. Passed through to x/group."
         },
-        "did": {
-          "type": "string",
-          "description": "did is the DID of the new Corporation. MUST be globally unique."
-        },
         "language": {
           "type": "string",
           "description": "language is the primary language tag (BCP 47)."
@@ -207,6 +249,46 @@
         "doc_digest_sri": {
           "type": "string",
           "description": "doc_digest_sri is the digest_sri of the v1 CGF document."
+        },
+        "vid": {
+          "type": "string",
+          "description": "vid is the identifier registered as the Corporation's VerifiableService entry."
+        },
+        "vs_account": {
+          "type": "string",
+          "description": "vs_account is the account the service signs with; empty for none."
+        },
+        "ngf_version": {
+          "type": "integer",
+          "format": "int64",
+          "description": "ngf_version is the network governance framework version accepted; it must\nbe the version in force."
+        },
+        "vs_account_msg_types": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/verana.de.v1.MsgType"
+          },
+          "description": "vs_account_msg_types is the VS account configuration trigger: the message\ntypes vs_account may execute for the new Corporation on its entry."
+        },
+        "vs_account_spend_limit": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/cosmos.base.v1beta1.Coin"
+          },
+          "description": "vs_account_spend_limit is the operation budget of the entry."
+        },
+        "vs_account_fee_spend_limit": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/cosmos.base.v1beta1.Coin"
+          },
+          "description": "vs_account_fee_spend_limit is the entry's contribution to the fee\nallowance of vs_account."
+        },
+        "vs_account_period": {
+          "type": "string",
+          "description": "vs_account_period is the cycle of the operation budget."
         }
       },
       "description": "MsgCreateCorporation — MOD-CO-MSG-1.\n\nSigner is the submitting account; no privilege required. Forwarded as the\n`admin` field of the underlying `MsgCreateGroupWithPolicy`. After execution,\nthe signer holds no ongoing admin privileges over the group, group policy,\nor Corporation — the group_policy_address becomes the admin of both the\ngroup and the group policy (`group_policy_as_admin` is hardcoded to `true`)."
@@ -220,8 +302,30 @@
         },
         "policy_address": {
           "type": "string"
+        },
+        "vs_id": {
+          "type": "string",
+          "format": "uint64"
         }
       }
+    },
+    "verana.co.v1.MsgSetSponsor": {
+      "type": "object",
+      "properties": {
+        "signer": {
+          "type": "string",
+          "description": "signer is the policy_address of the corporation."
+        },
+        "sponsor_corporation_id": {
+          "type": "string",
+          "format": "uint64",
+          "description": "sponsor_corporation_id is the corporation to elect; 0 clears the sponsor."
+        }
+      },
+      "description": "MsgSetSponsor — MOD-CO-MSG-4. Executed by the corporation's group policy\naccount through a passed proposal; it carries no corporation field."
+    },
+    "verana.co.v1.MsgSetSponsorResponse": {
+      "type": "object"
     },
     "verana.co.v1.MsgUpdateCorporation": {
       "type": "object",
@@ -233,11 +337,13 @@
           "type": "string",
           "description": "signer is a delegate authorized by corporation, or corporation itself\non the group-proposal path."
         },
-        "did": {
-          "type": "string"
+        "vs_id": {
+          "type": "string",
+          "format": "uint64",
+          "description": "vs_id is the VerifiableService entry that becomes the Corporation's identifier."
         }
       },
-      "description": "MsgUpdateCorporation — MOD-CO-MSG-2. Rotates the DID of an existing\nCorporation. `language` is immutable and cannot be updated."
+      "description": "MsgUpdateCorporation — MOD-CO-MSG-2. Points the Corporation at another of\nits VerifiableService entries. `language` is immutable."
     },
     "verana.co.v1.MsgUpdateCorporationResponse": {
       "type": "object"
@@ -261,6 +367,46 @@
     "verana.co.v1.Params": {
       "type": "object",
       "description": "Params defines the parameters for the x/co module.\nThe module has no parameters at this time; the message is kept for forward\ncompatibility so that gov-proposed parameter changes can land without proto\nmigrations."
+    },
+    "verana.de.v1.MsgType": {
+      "type": "string",
+      "enum": [
+        "MSG_TYPE_UNSPECIFIED",
+        "MSG_TYPE_UPDATE_CORPORATION",
+        "MSG_TYPE_CREATE_ECOSYSTEM",
+        "MSG_TYPE_UPDATE_ECOSYSTEM",
+        "MSG_TYPE_ARCHIVE_ECOSYSTEM",
+        "MSG_TYPE_ADD_GOVERNANCE_FRAMEWORK_DOCUMENT",
+        "MSG_TYPE_INCREASE_ACTIVE_GOVERNANCE_FRAMEWORK_VERSION",
+        "MSG_TYPE_CREATE_CREDENTIAL_SCHEMA",
+        "MSG_TYPE_UPDATE_CREDENTIAL_SCHEMA",
+        "MSG_TYPE_ARCHIVE_CREDENTIAL_SCHEMA",
+        "MSG_TYPE_START_ONBOARDING",
+        "MSG_TYPE_RENEW_ONBOARDING",
+        "MSG_TYPE_VALIDATE_ONBOARDING",
+        "MSG_TYPE_WITHDRAW_ONBOARDING_REQUEST",
+        "MSG_TYPE_CREATE_ROOT_ACCREDITATION",
+        "MSG_TYPE_SET_ACCREDITATION_EFFECTIVE_UNTIL",
+        "MSG_TYPE_REVOKE_ACCREDITATION",
+        "MSG_TYPE_RECORD_CREDENTIAL_ISSUANCE",
+        "MSG_TYPE_SLASH_PARTICIPATION_TRUST_DEPOSIT",
+        "MSG_TYPE_SELF_CREATE_ACCREDITATION",
+        "MSG_TYPE_TRIGGER_RESOLVER",
+        "MSG_TYPE_REPAY_SLASH",
+        "MSG_TYPE_GRANT_DELEGATE_AUTHORIZATION",
+        "MSG_TYPE_REVOKE_DELEGATE_AUTHORIZATION",
+        "MSG_TYPE_STORE_DIGEST",
+        "MSG_TYPE_REVOKE_DIGEST",
+        "MSG_TYPE_REGISTER_VERIFIABLE_SERVICE",
+        "MSG_TYPE_UPDATE_VERIFIABLE_SERVICE",
+        "MSG_TYPE_SET_PARTICIPATION_EXCLUSION",
+        "MSG_TYPE_REVOKE_SPONSORSHIP",
+        "MSG_TYPE_ACCEPT_GOVERNANCE_FRAMEWORK_VERSION",
+        "MSG_TYPE_ACCEPT_CORPORATION_GOVERNANCE_FRAMEWORK",
+        "MSG_TYPE_RECORD_CREDENTIAL_PRESENTATION"
+      ],
+      "default": "MSG_TYPE_UNSPECIFIED",
+      "description": "MsgType enumerates the delegable messages of the VPR. Numbers are stable and\nonly ever appended to."
     }
   }
 }

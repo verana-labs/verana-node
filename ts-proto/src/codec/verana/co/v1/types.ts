@@ -21,9 +21,7 @@ export const protobufPackage = "verana.co.v1";
 export interface Corporation {
   id: number;
   policyAddress: string;
-  did: string;
   created: Date | undefined;
-  modified: Date | undefined;
   language: string;
   activeVersion: number;
   /**
@@ -37,20 +35,21 @@ export interface Corporation {
    * acceptance_deadline ends the grace period of the last activation of the
    * corporation's governance framework.
    */
-  acceptanceDeadline: Date | undefined;
+  acceptanceDeadline:
+    | Date
+    | undefined;
+  /** vs_id is the VerifiableService entry of the corporation's own identifier. */
+  vsId: number;
 }
 
 /**
  * CorporationWithGF is the query response shape including nested governance
- * framework versions (each with its documents). Returned by MOD-CO-QRY-1
- * (Get Corporation) and MOD-CO-QRY-2 (List Corporations).
+ * framework versions (each with its documents), returned by MOD-CO-QRY-1.
  */
 export interface CorporationWithGF {
   id: number;
   policyAddress: string;
-  did: string;
   created: Date | undefined;
-  modified: Date | undefined;
   language: string;
   activeVersion: number;
   versions: GovernanceFrameworkVersionWithDocs[];
@@ -61,20 +60,20 @@ export interface CorporationWithGF {
   sponsorCorporationId: number;
   acceptedNgfVersion: number;
   acceptanceDeadline: Date | undefined;
+  vsId: number;
 }
 
 function createBaseCorporation(): Corporation {
   return {
     id: 0,
     policyAddress: "",
-    did: "",
     created: undefined,
-    modified: undefined,
     language: "",
     activeVersion: 0,
     sponsorCorporationId: 0,
     acceptedNgfVersion: 0,
     acceptanceDeadline: undefined,
+    vsId: 0,
   };
 }
 
@@ -86,14 +85,8 @@ export const Corporation = {
     if (message.policyAddress !== "") {
       writer.uint32(18).string(message.policyAddress);
     }
-    if (message.did !== "") {
-      writer.uint32(26).string(message.did);
-    }
     if (message.created !== undefined) {
       Timestamp.encode(toTimestamp(message.created), writer.uint32(34).fork()).ldelim();
-    }
-    if (message.modified !== undefined) {
-      Timestamp.encode(toTimestamp(message.modified), writer.uint32(42).fork()).ldelim();
     }
     if (message.language !== "") {
       writer.uint32(50).string(message.language);
@@ -109,6 +102,9 @@ export const Corporation = {
     }
     if (message.acceptanceDeadline !== undefined) {
       Timestamp.encode(toTimestamp(message.acceptanceDeadline), writer.uint32(82).fork()).ldelim();
+    }
+    if (message.vsId !== 0) {
+      writer.uint32(88).uint64(message.vsId);
     }
     return writer;
   },
@@ -134,26 +130,12 @@ export const Corporation = {
 
           message.policyAddress = reader.string();
           continue;
-        case 3:
-          if (tag !== 26) {
-            break;
-          }
-
-          message.did = reader.string();
-          continue;
         case 4:
           if (tag !== 34) {
             break;
           }
 
           message.created = fromTimestamp(Timestamp.decode(reader, reader.uint32()));
-          continue;
-        case 5:
-          if (tag !== 42) {
-            break;
-          }
-
-          message.modified = fromTimestamp(Timestamp.decode(reader, reader.uint32()));
           continue;
         case 6:
           if (tag !== 50) {
@@ -190,6 +172,13 @@ export const Corporation = {
 
           message.acceptanceDeadline = fromTimestamp(Timestamp.decode(reader, reader.uint32()));
           continue;
+        case 11:
+          if (tag !== 88) {
+            break;
+          }
+
+          message.vsId = longToNumber(reader.uint64() as Long);
+          continue;
       }
       if ((tag & 7) === 4 || tag === 0) {
         break;
@@ -203,14 +192,13 @@ export const Corporation = {
     return {
       id: isSet(object.id) ? globalThis.Number(object.id) : 0,
       policyAddress: isSet(object.policyAddress) ? globalThis.String(object.policyAddress) : "",
-      did: isSet(object.did) ? globalThis.String(object.did) : "",
       created: isSet(object.created) ? fromJsonTimestamp(object.created) : undefined,
-      modified: isSet(object.modified) ? fromJsonTimestamp(object.modified) : undefined,
       language: isSet(object.language) ? globalThis.String(object.language) : "",
       activeVersion: isSet(object.activeVersion) ? globalThis.Number(object.activeVersion) : 0,
       sponsorCorporationId: isSet(object.sponsorCorporationId) ? globalThis.Number(object.sponsorCorporationId) : 0,
       acceptedNgfVersion: isSet(object.acceptedNgfVersion) ? globalThis.Number(object.acceptedNgfVersion) : 0,
       acceptanceDeadline: isSet(object.acceptanceDeadline) ? fromJsonTimestamp(object.acceptanceDeadline) : undefined,
+      vsId: isSet(object.vsId) ? globalThis.Number(object.vsId) : 0,
     };
   },
 
@@ -222,14 +210,8 @@ export const Corporation = {
     if (message.policyAddress !== "") {
       obj.policyAddress = message.policyAddress;
     }
-    if (message.did !== "") {
-      obj.did = message.did;
-    }
     if (message.created !== undefined) {
       obj.created = message.created.toISOString();
-    }
-    if (message.modified !== undefined) {
-      obj.modified = message.modified.toISOString();
     }
     if (message.language !== "") {
       obj.language = message.language;
@@ -246,6 +228,9 @@ export const Corporation = {
     if (message.acceptanceDeadline !== undefined) {
       obj.acceptanceDeadline = message.acceptanceDeadline.toISOString();
     }
+    if (message.vsId !== 0) {
+      obj.vsId = Math.round(message.vsId);
+    }
     return obj;
   },
 
@@ -256,14 +241,13 @@ export const Corporation = {
     const message = createBaseCorporation();
     message.id = object.id ?? 0;
     message.policyAddress = object.policyAddress ?? "";
-    message.did = object.did ?? "";
     message.created = object.created ?? undefined;
-    message.modified = object.modified ?? undefined;
     message.language = object.language ?? "";
     message.activeVersion = object.activeVersion ?? 0;
     message.sponsorCorporationId = object.sponsorCorporationId ?? 0;
     message.acceptedNgfVersion = object.acceptedNgfVersion ?? 0;
     message.acceptanceDeadline = object.acceptanceDeadline ?? undefined;
+    message.vsId = object.vsId ?? 0;
     return message;
   },
 };
@@ -272,15 +256,14 @@ function createBaseCorporationWithGF(): CorporationWithGF {
   return {
     id: 0,
     policyAddress: "",
-    did: "",
     created: undefined,
-    modified: undefined,
     language: "",
     activeVersion: 0,
     versions: [],
     sponsorCorporationId: 0,
     acceptedNgfVersion: 0,
     acceptanceDeadline: undefined,
+    vsId: 0,
   };
 }
 
@@ -292,14 +275,8 @@ export const CorporationWithGF = {
     if (message.policyAddress !== "") {
       writer.uint32(18).string(message.policyAddress);
     }
-    if (message.did !== "") {
-      writer.uint32(26).string(message.did);
-    }
     if (message.created !== undefined) {
       Timestamp.encode(toTimestamp(message.created), writer.uint32(34).fork()).ldelim();
-    }
-    if (message.modified !== undefined) {
-      Timestamp.encode(toTimestamp(message.modified), writer.uint32(42).fork()).ldelim();
     }
     if (message.language !== "") {
       writer.uint32(50).string(message.language);
@@ -318,6 +295,9 @@ export const CorporationWithGF = {
     }
     if (message.acceptanceDeadline !== undefined) {
       Timestamp.encode(toTimestamp(message.acceptanceDeadline), writer.uint32(90).fork()).ldelim();
+    }
+    if (message.vsId !== 0) {
+      writer.uint32(96).uint64(message.vsId);
     }
     return writer;
   },
@@ -343,26 +323,12 @@ export const CorporationWithGF = {
 
           message.policyAddress = reader.string();
           continue;
-        case 3:
-          if (tag !== 26) {
-            break;
-          }
-
-          message.did = reader.string();
-          continue;
         case 4:
           if (tag !== 34) {
             break;
           }
 
           message.created = fromTimestamp(Timestamp.decode(reader, reader.uint32()));
-          continue;
-        case 5:
-          if (tag !== 42) {
-            break;
-          }
-
-          message.modified = fromTimestamp(Timestamp.decode(reader, reader.uint32()));
           continue;
         case 6:
           if (tag !== 50) {
@@ -406,6 +372,13 @@ export const CorporationWithGF = {
 
           message.acceptanceDeadline = fromTimestamp(Timestamp.decode(reader, reader.uint32()));
           continue;
+        case 12:
+          if (tag !== 96) {
+            break;
+          }
+
+          message.vsId = longToNumber(reader.uint64() as Long);
+          continue;
       }
       if ((tag & 7) === 4 || tag === 0) {
         break;
@@ -419,9 +392,7 @@ export const CorporationWithGF = {
     return {
       id: isSet(object.id) ? globalThis.Number(object.id) : 0,
       policyAddress: isSet(object.policyAddress) ? globalThis.String(object.policyAddress) : "",
-      did: isSet(object.did) ? globalThis.String(object.did) : "",
       created: isSet(object.created) ? fromJsonTimestamp(object.created) : undefined,
-      modified: isSet(object.modified) ? fromJsonTimestamp(object.modified) : undefined,
       language: isSet(object.language) ? globalThis.String(object.language) : "",
       activeVersion: isSet(object.activeVersion) ? globalThis.Number(object.activeVersion) : 0,
       versions: globalThis.Array.isArray(object?.versions)
@@ -430,6 +401,7 @@ export const CorporationWithGF = {
       sponsorCorporationId: isSet(object.sponsorCorporationId) ? globalThis.Number(object.sponsorCorporationId) : 0,
       acceptedNgfVersion: isSet(object.acceptedNgfVersion) ? globalThis.Number(object.acceptedNgfVersion) : 0,
       acceptanceDeadline: isSet(object.acceptanceDeadline) ? fromJsonTimestamp(object.acceptanceDeadline) : undefined,
+      vsId: isSet(object.vsId) ? globalThis.Number(object.vsId) : 0,
     };
   },
 
@@ -441,14 +413,8 @@ export const CorporationWithGF = {
     if (message.policyAddress !== "") {
       obj.policyAddress = message.policyAddress;
     }
-    if (message.did !== "") {
-      obj.did = message.did;
-    }
     if (message.created !== undefined) {
       obj.created = message.created.toISOString();
-    }
-    if (message.modified !== undefined) {
-      obj.modified = message.modified.toISOString();
     }
     if (message.language !== "") {
       obj.language = message.language;
@@ -468,6 +434,9 @@ export const CorporationWithGF = {
     if (message.acceptanceDeadline !== undefined) {
       obj.acceptanceDeadline = message.acceptanceDeadline.toISOString();
     }
+    if (message.vsId !== 0) {
+      obj.vsId = Math.round(message.vsId);
+    }
     return obj;
   },
 
@@ -478,15 +447,14 @@ export const CorporationWithGF = {
     const message = createBaseCorporationWithGF();
     message.id = object.id ?? 0;
     message.policyAddress = object.policyAddress ?? "";
-    message.did = object.did ?? "";
     message.created = object.created ?? undefined;
-    message.modified = object.modified ?? undefined;
     message.language = object.language ?? "";
     message.activeVersion = object.activeVersion ?? 0;
     message.versions = object.versions?.map((e) => GovernanceFrameworkVersionWithDocs.fromPartial(e)) || [];
     message.sponsorCorporationId = object.sponsorCorporationId ?? 0;
     message.acceptedNgfVersion = object.acceptedNgfVersion ?? 0;
     message.acceptanceDeadline = object.acceptanceDeadline ?? undefined;
+    message.vsId = object.vsId ?? 0;
     return message;
   },
 };

@@ -4,7 +4,6 @@ import (
 	"testing"
 	"time"
 
-	cmtproto "github.com/cometbft/cometbft/proto/tendermint/types"
 	"github.com/stretchr/testify/require"
 
 	keepertest "github.com/verana-labs/verana-node/testutil/keeper"
@@ -14,7 +13,7 @@ import (
 )
 
 func TestQueryGetCorporation_Happy(t *testing.T) {
-	grp := &mockGroup{policy: "cosmos1corp"}
+	grp := &mockGroup{policy: tkPolicy}
 	gf := &mockGF{listResp: []gftypes.GovernanceFrameworkVersionWithDocs{{Id: 7, Version: 1}}}
 	k, ctx := keepertest.CoKeeper(t, &mockDelegation{}, grp, gf)
 	ms := keeper.NewMsgServerImpl(k)
@@ -22,10 +21,10 @@ func TestQueryGetCorporation_Happy(t *testing.T) {
 
 	_, err := ms.CreateCorporation(ctx, validCreateMsg(t))
 	require.NoError(t, err)
-	co, err := k.Corporation.Get(ctx, 1)
+	co, err := k.GetCorporation(ctx, 1)
 	require.NoError(t, err)
 	co.SponsorCorporationId = 4
-	require.NoError(t, k.Corporation.Set(ctx, 1, co))
+	require.NoError(t, k.SetCorporation(ctx, co))
 
 	resp, err := qs.GetCorporation(ctx, &types.QueryGetCorporationRequest{
 		CorporationId:     1,
@@ -34,7 +33,8 @@ func TestQueryGetCorporation_Happy(t *testing.T) {
 	})
 	require.NoError(t, err)
 	require.Equal(t, uint64(1), resp.Corporation.Id)
-	require.Equal(t, "cosmos1corp", resp.Corporation.PolicyAddress)
+	require.Equal(t, tkPolicy, resp.Corporation.PolicyAddress)
+	require.Equal(t, uint64(1), resp.Corporation.VsId)
 	require.Equal(t, uint64(4), resp.Corporation.SponsorCorporationId)
 	require.Len(t, resp.Corporation.Versions, 1)
 	require.Equal(t, uint64(7), resp.Corporation.Versions[0].Id)
@@ -66,62 +66,4 @@ func TestQueryGetCorporation_BadInputs(t *testing.T) {
 	require.Error(t, err)
 	_, err = qs.GetCorporation(ctx, &types.QueryGetCorporationRequest{CorporationId: 999})
 	require.Error(t, err) // not found
-}
-
-func TestQueryListCorporations_OrderingFilteringPagination(t *testing.T) {
-	grp := &mockGroup{policy: "cosmos1c1"}
-	gf := &mockGF{}
-	k, ctx := keepertest.CoKeeper(t, &mockDelegation{}, grp, gf)
-	ms := keeper.NewMsgServerImpl(k)
-	qs := keeper.NewQueryServerImpl(k)
-
-	t0 := time.Unix(1000, 0)
-	t1 := time.Unix(2000, 0)
-	t2 := time.Unix(3000, 0)
-
-	ctx = ctx.WithBlockHeader(cmtproto.Header{Time: t0})
-	_, err := ms.CreateCorporation(ctx, validCreateMsg(t))
-	require.NoError(t, err)
-
-	grp.policy = "cosmos1c2"
-	msg2 := validCreateMsg(t)
-	msg2.Did = "did:example:2"
-	ctx = ctx.WithBlockHeader(cmtproto.Header{Time: t1})
-	_, err = ms.CreateCorporation(ctx, msg2)
-	require.NoError(t, err)
-
-	grp.policy = "cosmos1c3"
-	msg3 := validCreateMsg(t)
-	msg3.Did = "did:example:3"
-	ctx = ctx.WithBlockHeader(cmtproto.Header{Time: t2})
-	_, err = ms.CreateCorporation(ctx, msg3)
-	require.NoError(t, err)
-
-	// No filter, default page size → returns all 3 ordered by modified desc.
-	resp, err := qs.ListCorporations(ctx, &types.QueryListCorporationsRequest{})
-	require.NoError(t, err)
-	require.Len(t, resp.Corporations, 3)
-	require.Equal(t, uint64(3), resp.Corporations[0].Id) // newest first
-	require.Equal(t, uint64(2), resp.Corporations[1].Id)
-	require.Equal(t, uint64(1), resp.Corporations[2].Id)
-
-	// modified_after t1 → only co3 (must be strictly after).
-	after := t1
-	resp, err = qs.ListCorporations(ctx, &types.QueryListCorporationsRequest{ModifiedAfter: &after})
-	require.NoError(t, err)
-	require.Len(t, resp.Corporations, 1)
-	require.Equal(t, uint64(3), resp.Corporations[0].Id)
-
-	// pagination clamp.
-	resp, err = qs.ListCorporations(ctx, &types.QueryListCorporationsRequest{ResponseMaxSize: 2})
-	require.NoError(t, err)
-	require.Len(t, resp.Corporations, 2)
-
-	// excessive page size rejected.
-	_, err = qs.ListCorporations(ctx, &types.QueryListCorporationsRequest{ResponseMaxSize: 9999})
-	require.Error(t, err)
-
-	// nil request rejected.
-	_, err = qs.ListCorporations(ctx, nil)
-	require.Error(t, err)
 }

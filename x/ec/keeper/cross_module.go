@@ -88,7 +88,7 @@ func (a CoAsECCorporationKeeper) ResolveSigner(ctx context.Context, corporation,
 }
 
 func (a CoAsECCorporationKeeper) GetByID(ctx context.Context, corporationID uint64) (types.CorporationView, bool) {
-	co, err := a.k.Corporation.Get(ctx, corporationID)
+	co, err := a.k.GetCorporation(ctx, corporationID)
 	if err != nil {
 		return types.CorporationView{}, false
 	}

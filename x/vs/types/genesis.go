@@ -25,7 +25,7 @@ func (gs GenesisState) Validate() error {
 	if err := gs.Params.Validate(); err != nil {
 		return err
 	}
-	ids := make(map[uint64]bool, len(gs.VerifiableServices))
+	ids := make(map[uint64]*VerifiableService, len(gs.VerifiableServices))
 	vids := make(map[[sha256.Size]byte]bool, len(gs.VerifiableServices))
 	owners := make(map[string]uint64)
 	for i := range gs.VerifiableServices {
@@ -33,10 +33,10 @@ func (gs GenesisState) Validate() error {
 		if err := vs.validate(); err != nil {
 			return fmt.Errorf("verifiable service %d: %w", vs.Id, err)
 		}
-		if ids[vs.Id] {
+		if ids[vs.Id] != nil {
 			return fmt.Errorf("duplicate verifiable service id %d", vs.Id)
 		}
-		ids[vs.Id] = true
+		ids[vs.Id] = vs
 		if vs.Id >= gs.NextVerifiableServiceId {
 			return fmt.Errorf("verifiable service id %d is not below next_verifiable_service_id %d", vs.Id, gs.NextVerifiableServiceId)
 		}
@@ -51,6 +51,36 @@ func (gs GenesisState) Validate() error {
 				return fmt.Errorf("vs_account %s serves corporations %d and %d", vs.VsAccount, owner, vs.CorporationId)
 			}
 			owners[key] = vs.CorporationId
+		}
+	}
+	return validateBudgets(gs.VsAccountBudgets, ids)
+}
+
+// validateBudgets checks that each VsAccountBudget belongs to a configured
+// entry, holds a spend limit it does not exceed, and has an expiration if and
+// only if the entry has a period; an entry with a period has a budget.
+func validateBudgets(budgets []VsAccountBudget, entries map[uint64]*VerifiableService) error {
+	seen := make(map[uint64]bool, len(budgets))
+	for i := range budgets {
+		b := &budgets[i]
+		vs := entries[b.VsId]
+		switch {
+		case vs == nil || len(vs.MsgTypes) == 0:
+			return fmt.Errorf("vs account budget %d: no configured verifiable service", b.VsId)
+		case seen[b.VsId]:
+			return fmt.Errorf("duplicate vs account budget %d", b.VsId)
+		case b.SpendLimit.Empty() || !b.SpendLimit.IsValid() || !b.RemainingSpend.IsValid() || !b.RemainingSpend.IsAllLTE(b.SpendLimit):
+			return fmt.Errorf("vs account budget %d: remaining_spend must stay within a valid spend_limit", b.VsId)
+		case (b.Expiration == nil) != (vs.Period == nil):
+			return fmt.Errorf("vs account budget %d: expiration is set if and only if the entry has a period", b.VsId)
+		case b.Expiration != nil && b.Expiration.Unix() <= 0:
+			return fmt.Errorf("vs account budget %d: expiration must be after the Unix epoch", b.VsId)
+		}
+		seen[b.VsId] = true
+	}
+	for id, vs := range entries {
+		if vs.Period != nil && !seen[id] {
+			return fmt.Errorf("verifiable service %d has a period but no vs account budget", id)
 		}
 	}
 	return nil

@@ -55,8 +55,8 @@ fi
 # Replace remaining "stake" references BEFORE seating the council
 # Use Python for reliable cross-platform editing
 log "Replacing 'stake' with 'uvna' in genesis.json..."
-FEEDER=$($BINARY keys show $VALIDATOR_NAME -a --keyring-backend test) python3 - <<'PYEOF'
-import json, os
+python3 - <<'PYEOF'
+import os
 
 home = os.path.expanduser("~")
 genesis_path = os.path.join(home, ".verana", "config", "genesis.json")
@@ -69,35 +69,10 @@ content = content.replace('"stake"', '"uvna"')
 
 with open(genesis_path, "w") as f:
     f.write(content)
-
-with open(genesis_path) as f:
-    g = json.load(f)
-
-# Genesis exchange rate (XRG): 1 USD cent = 1000000 uvna, fed by the validator key.
-g['app_state']['xr']['exchange_rates'] = [{
-    "id": "1",
-    "base_asset_type": "FIAT",
-    "base_asset": "USD",
-    "quote_asset_type": "COIN",
-    "quote_asset": "uvna",
-    "rate": "1000000",
-    "rate_scale": 0,
-    "validity_duration": "31536000s",
-    "expires": "2100-01-01T00:00:00Z",
-    "state": True,
-    "updated": "2024-01-01T00:00:00Z",
-}]
-g['app_state']['xr']['next_exchange_rate_id'] = "1"
-g['app_state']['xr']['exchange_rate_authorizations'] = [{
-    "xr_id": "1",
-    "feeder": os.environ["FEEDER"],
-    "expiration": "2100-01-01T00:00:00Z",
-    "max_deviation_bps": 1000,
-}]
-
-with open(genesis_path, "w") as f:
-    json.dump(g, f, indent=2)
 PYEOF
+
+# Genesis exchange rate (XRG), fed by the validator key: without it no fee can be computed.
+python3 "$(dirname "$0")/add_genesis_exchange_rate.py" "$HOME_DIR/config/genesis.json" "$($BINARY keys show $VALIDATOR_NAME -a --keyring-backend test)"
 
 # Council members (vote only; the primary validator is the seated validator)
 log "Adding council member keys and genesis accounts..."
@@ -119,9 +94,9 @@ PUBKEY=$($BINARY comet show-validator)
         i=$((i + 1))
         [ $i -gt 1 ] && echo ','
         if [ $i -eq 1 ]; then
-            echo "{\"did\":\"did:example:council-$i\",\"language\":\"en\",\"members\":[\"$key\"],\"funds\":\"10000000uvna\",\"validator\":{\"moniker\":\"$MONIKER\",\"pubkey\":$PUBKEY}}"
+            echo "{\"vid\":\"did:example:council-$i\",\"language\":\"en\",\"members\":[\"$key\"],\"funds\":\"10000000uvna\",\"validator\":{\"moniker\":\"$MONIKER\",\"pubkey\":$PUBKEY}}"
         else
-            echo "{\"did\":\"did:example:council-$i\",\"language\":\"en\",\"members\":[\"$key\"],\"funds\":\"10000000uvna\"}"
+            echo "{\"vid\":\"did:example:council-$i\",\"language\":\"en\",\"members\":[\"$key\"],\"funds\":\"10000000uvna\"}"
         fi
     done
     echo ']}'

@@ -59,7 +59,12 @@ func (ms msgServer) RegisterVerifiableService(goCtx context.Context, msg *types.
 		}
 	}
 
-	id, err := ms.register(ctx, co.Id, payer, deposit, msg.Vid, account)
+	var cfg *detypes.VSAccountConfig
+	if len(msg.VsAccountMsgTypes) > 0 {
+		c := msg.VsAccountConfig()
+		cfg = &c
+	}
+	id, err := ms.register(ctx, co.Id, payer, deposit, msg.Vid, account, cfg)
 	if err != nil {
 		return nil, err
 	}

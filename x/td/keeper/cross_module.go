@@ -31,7 +31,7 @@ func (a CoAsTDCorporationKeeper) ResolveSigner(ctx context.Context, corporation,
 }
 
 func (a CoAsTDCorporationKeeper) HasCorporation(ctx context.Context, id uint64) (bool, error) {
-	return a.k.Corporation.Has(ctx, id)
+	return a.k.Corporations.Has(ctx, id)
 }
 
 // noVerifiableServiceKeeper is the pre-wiring default until SetVerifiableServiceKeeper

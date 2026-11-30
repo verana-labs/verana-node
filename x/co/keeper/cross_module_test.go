@@ -41,7 +41,7 @@ func TestCoAsGFCorporationKeeper(t *testing.T) {
 	// SetActiveVersion happy path: the activation opens the grace period.
 	deadline := time.Date(2026, 7, 1, 0, 0, 0, 0, time.UTC)
 	require.NoError(t, adapter.SetActiveVersion(ctx, 1, 5, deadline))
-	co, err := k.Corporation.Get(ctx, 1)
+	co, err := k.GetCorporation(ctx, 1)
 	require.NoError(t, err)
 	require.Equal(t, uint32(5), co.ActiveVersion)
 	require.Equal(t, deadline, *co.AcceptanceDeadline)
@@ -49,7 +49,7 @@ func TestCoAsGFCorporationKeeper(t *testing.T) {
 	// A later activation replaces the deadline, whether later or earlier.
 	for _, d := range []time.Time{deadline.Add(time.Hour), deadline.Add(-time.Hour)} {
 		require.NoError(t, adapter.SetActiveVersion(ctx, 1, 6, d))
-		co, err = k.Corporation.Get(ctx, 1)
+		co, err = k.GetCorporation(ctx, 1)
 		require.NoError(t, err)
 		require.Equal(t, d, *co.AcceptanceDeadline)
 		deadline = d
@@ -86,17 +86,17 @@ func TestCoAsGFCorporationKeeper_GetCorporationByPolicyAddressSkipsGFCheck1(t *t
 }
 
 func TestCoAsDeCorporationKeeper_Sponsor(t *testing.T) {
-	grp := &mockGroup{policy: "cosmos1corp"}
+	grp := &mockGroup{policy: tkPolicy}
 	k, ctx := keepertest.CoKeeper(t, &mockDelegation{}, grp, &mockGF{})
 	_, err := keeper.NewMsgServerImpl(k).CreateCorporation(ctx, validCreateMsg(t))
 	require.NoError(t, err)
-	co, err := k.Corporation.Get(ctx, 1)
+	co, err := k.GetCorporation(ctx, 1)
 	require.NoError(t, err)
 	co.SponsorCorporationId = 7
-	require.NoError(t, k.Corporation.Set(ctx, 1, co))
+	require.NoError(t, k.SetCorporation(ctx, co))
 
 	adapter := keeper.NewCoAsDeCorporationKeeper(k)
-	view, found, err := adapter.GetCorporationByPolicyAddress(ctx, "cosmos1corp")
+	view, found, err := adapter.GetCorporationByPolicyAddress(ctx, tkPolicy)
 	require.NoError(t, err)
 	require.True(t, found)
 	require.Equal(t, uint64(7), view.SponsorCorporationId)

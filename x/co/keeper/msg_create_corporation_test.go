@@ -2,15 +2,21 @@ package keeper_test
 
 import (
 	"errors"
+	"strings"
 	"testing"
+	"time"
 
+	"cosmossdk.io/math"
 	cdctypes "github.com/cosmos/cosmos-sdk/codec/types"
+	sdk "github.com/cosmos/cosmos-sdk/types"
 	"github.com/stretchr/testify/require"
 	"github.com/verana-labs/cosmos-group"
 
 	keepertest "github.com/verana-labs/verana-node/testutil/keeper"
 	"github.com/verana-labs/verana-node/x/co/keeper"
 	"github.com/verana-labs/verana-node/x/co/types"
+	detypes "github.com/verana-labs/verana-node/x/de/types"
+	vstypes "github.com/verana-labs/verana-node/x/vs/types"
 )
 
 func anyDecisionPolicy(t *testing.T) *cdctypes.Any {
@@ -38,17 +44,33 @@ func validCreateMsg(t *testing.T) *types.MsgCreateCorporation {
 		Signer:         tkSigner,
 		Members:        []types.Member{{Address: tkMember, Weight: "1"}},
 		DecisionPolicy: anyDecisionPolicy(t),
-		Did:            "did:example:1",
+		Vid:            "did:example:1",
 		Language:       "en",
 		DocUrl:         "https://example.com/cgf.pdf",
 		DocDigestSri:   "sha256-aGVsbG8=",
+		NgfVersion:     1,
 	}
+}
+
+func eventAttrs(ctx sdk.Context, typ string) map[string]string {
+	out := map[string]string{}
+	for _, e := range ctx.EventManager().Events() {
+		if e.Type == typ {
+			for _, a := range e.Attributes {
+				out[a.Key] = a.Value
+			}
+		}
+	}
+	return out
 }
 
 func TestCreateCorporation_Happy(t *testing.T) {
 	grp := &mockGroup{policy: tkPolicy}
 	gf := &mockGF{}
-	k, ctx := keepertest.CoKeeper(t, &mockDelegation{}, grp, gf)
+	vs := keepertest.NewVerifiableServiceFake()
+	vs.Deposit = math.NewInt(5_000_000)
+	k, ctx := keepertest.CoKeeperWithVS(t, &mockDelegation{}, grp, gf, vs)
+	ctx = ctx.WithBlockTime(time.Date(2026, 3, 1, 12, 0, 0, 0, time.UTC))
 	ms := keeper.NewMsgServerImpl(k)
 
 	msg := validCreateMsg(t)
@@ -56,8 +78,8 @@ func TestCreateCorporation_Happy(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, uint64(1), resp.CorporationId)
 	require.Equal(t, tkPolicy, resp.PolicyAddress)
+	require.Equal(t, uint64(1), resp.VsId)
 
-	// Group call shape: group_policy_as_admin and members converted correctly.
 	require.Equal(t, 1, grp.callsCnt)
 	require.True(t, grp.gotReq.GroupPolicyAsAdmin)
 	require.Equal(t, msg.Signer, grp.gotReq.Admin)
@@ -65,36 +87,45 @@ func TestCreateCorporation_Happy(t *testing.T) {
 	require.Equal(t, tkMember, grp.gotReq.Members[0].Address)
 	require.Equal(t, "1", grp.gotReq.Members[0].Weight)
 
-	// GF seed called with the right args.
+	// The identifier is registered for the new corporation and paid by the signer.
+	require.Equal(t, uint64(1), vs.Owners[1])
+	require.Equal(t, msg.Vid, vs.Vids[1])
+	require.Equal(t, sdk.MustAccAddressFromBech32(tkSigner), vs.Payers[1])
+
 	require.Equal(t, 1, gf.createCalls)
 	require.Equal(t, uint64(1), gf.createArgs.corpID)
 	require.Equal(t, "en", gf.createArgs.language)
 	require.Equal(t, msg.DocUrl, gf.createArgs.docURL)
 	require.Equal(t, msg.DocDigestSri, gf.createArgs.docDigestSRI)
 
-	// Corporation persisted with active_version=1 and reverse indexes set.
-	co, err := k.Corporation.Get(ctx, 1)
+	co, err := k.GetCorporation(ctx, 1)
 	require.NoError(t, err)
-	require.Equal(t, uint32(1), co.ActiveVersion)
-	require.Equal(t, tkPolicy, co.PolicyAddress)
-	require.Equal(t, msg.Did, co.Did)
-
-	id, err := k.CorporationByPolicyAddr.Get(ctx, tkPolicy)
-	require.NoError(t, err)
-	require.Equal(t, uint64(1), id)
-	id, err = k.CorporationByDID.Get(ctx, msg.Did)
+	require.Equal(t, types.Corporation{
+		Id: 1, PolicyAddress: tkPolicy, VsId: 1, Created: ctx.BlockTime().UTC(),
+		Language: "en", ActiveVersion: 1, AcceptedNgfVersion: 1,
+	}, co)
+	id, err := k.CorporationByPolicyAddr.Get(ctx, sdk.MustAccAddressFromBech32(tkPolicy))
 	require.NoError(t, err)
 	require.Equal(t, uint64(1), id)
 
-	// Event emitted.
-	evs := ctx.EventManager().Events()
-	var seen bool
-	for _, e := range evs {
-		if e.Type == types.EventTypeCreateCorporation {
-			seen = true
-		}
-	}
-	require.True(t, seen, "create_corporation event must be emitted")
+	require.Equal(t, map[string]string{
+		"module": types.ModuleName, "corporation_id": "1", "policy_address": tkPolicy,
+		"accepted_ngf_version": "1", "vs_id": "1", "vid": msg.Vid, "gfv_id": "10", "gfd_id": "20",
+		"deposit": "5000000", "now": "2026-03-01T12:00:00Z",
+	}, eventAttrs(ctx, types.EventTypeCreateCorporation))
+}
+
+// Signed by a group policy account, the message ran through a proposal and the event carries it.
+func TestCreateCorporation_EventMsgViaProposal(t *testing.T) {
+	grp := &mockGroup{policy: tkPolicy, policies: map[string]bool{tkCorp: true}}
+	k, ctx := keepertest.CoKeeperWithVS(t, &mockDelegation{}, grp, &mockGF{}, keepertest.NewVerifiableServiceFake())
+	msg := validCreateMsg(t)
+	msg.Signer = tkCorp
+	_, err := keeper.NewMsgServerImpl(k).CreateCorporation(ctx, msg)
+	require.NoError(t, err)
+	attrs := eventAttrs(ctx, types.EventTypeCreateCorporation)
+	require.Contains(t, attrs["msg"], `"signer":"`+tkCorp+`"`)
+	require.Contains(t, attrs["msg"], `"vid":"did:example:1"`)
 }
 
 func TestCreateCorporation_ValidateBasicError(t *testing.T) {
@@ -111,91 +142,115 @@ func TestCreateCorporation_GroupFailureIsPropagated(t *testing.T) {
 	ms := keeper.NewMsgServerImpl(k)
 
 	_, err := ms.CreateCorporation(ctx, validCreateMsg(t))
-	require.Error(t, err)
-	require.Contains(t, err.Error(), "group boom")
-	// Corporation must NOT be persisted on group failure.
-	_, err = k.Corporation.Get(ctx, 1)
+	require.ErrorContains(t, err, "group boom")
+	_, err = k.GetCorporation(ctx, 1)
 	require.Error(t, err)
 	require.Equal(t, 0, gf.createCalls, "GF seed must not run when group creation failed")
 }
 
 func TestCreateCorporation_DuplicatePolicyAddress(t *testing.T) {
-	grp := &mockGroup{policy: tkPolicy}
-	gf := &mockGF{}
-	k, ctx := keepertest.CoKeeper(t, &mockDelegation{}, grp, gf)
+	k, ctx := keepertest.CoKeeper(t, &mockDelegation{}, &mockGroup{policy: tkPolicy}, &mockGF{})
 	ms := keeper.NewMsgServerImpl(k)
 
 	_, err := ms.CreateCorporation(ctx, validCreateMsg(t))
 	require.NoError(t, err)
 
-	// Second call returns the SAME policy_address (so it's pre-bound) but a
-	// different DID; uniqueness check on policy_address must fire.
+	// x/group hands back an already bound policy_address.
 	msg2 := validCreateMsg(t)
-	msg2.Did = "did:example:2"
+	msg2.Vid = "did:example:2"
 	_, err = ms.CreateCorporation(ctx, msg2)
 	require.ErrorIs(t, err, types.ErrPolicyAddressAlreadyBound)
 }
 
-func TestCreateCorporation_DuplicateDID(t *testing.T) {
-	gf := &mockGF{}
-	// First call uses default policy, second call returns a different policy.
-	grp := &mockGroup{policy: tkPolicy}
-	k, ctx := keepertest.CoKeeper(t, &mockDelegation{}, grp, gf)
-	ms := keeper.NewMsgServerImpl(k)
-
-	_, err := ms.CreateCorporation(ctx, validCreateMsg(t))
-	require.NoError(t, err)
-
-	grp.policy = "cosmos1z7z43tkdpkzddxw5t3krh8jjx8amghmhacdj6u" // policy-test-2
-	_, err = ms.CreateCorporation(ctx, validCreateMsg(t))        // same DID, different policy
-	require.ErrorIs(t, err, types.ErrDIDAlreadyExists)
+// A group policy account holds no key, so it cannot be the entry's VS account.
+func TestCreateCorporation_VsAccountIsPolicyAddress(t *testing.T) {
+	vs := keepertest.NewVerifiableServiceFake()
+	k, ctx := keepertest.CoKeeperWithVS(t, &mockDelegation{}, &mockGroup{policy: tkPolicy}, &mockGF{}, vs)
+	for _, spelling := range []string{tkPolicy, strings.ToUpper(tkPolicy)} {
+		msg := validCreateMsg(t)
+		msg.VsAccount = spelling
+		_, err := keeper.NewMsgServerImpl(k).CreateCorporation(ctx, msg)
+		require.ErrorIs(t, err, vstypes.ErrInvalidVsAccount)
+	}
+	require.Empty(t, vs.Owners)
 }
 
-// TestCreateCorporation_DIDConflictAbortsBeforeGroupCall pins the
-// precondition-first ordering: a duplicate-DID submission must short-circuit
-// without invoking x/group. This is the spec-mandated ordering and avoids
-// wasted group-creation work.
-func TestCreateCorporation_DIDConflictAbortsBeforeGroupCall(t *testing.T) {
+// The vid is checked before the group exists, so a taken vid wins over a policy VS account.
+func TestCreateCorporation_VidCheckedBeforeGroup(t *testing.T) {
+	vs := keepertest.NewVerifiableServiceFake()
+	vs.CheckErr = vstypes.ErrVidTaken
 	grp := &mockGroup{policy: tkPolicy}
-	gf := &mockGF{}
-	k, ctx := keepertest.CoKeeper(t, &mockDelegation{}, grp, gf)
-	ms := keeper.NewMsgServerImpl(k)
-
-	// Seed one Corporation.
-	_, err := ms.CreateCorporation(ctx, validCreateMsg(t))
-	require.NoError(t, err)
-	require.Equal(t, 1, grp.callsCnt, "first call hit x/group")
-
-	// Second call with same DID — must abort with ErrDIDAlreadyExists BEFORE
-	// reaching x/group. callsCnt MUST stay at 1.
-	_, err = ms.CreateCorporation(ctx, validCreateMsg(t))
-	require.ErrorIs(t, err, types.ErrDIDAlreadyExists)
-	require.Equal(t, 1, grp.callsCnt, "x/group must not be called when did is already bound")
-	require.Equal(t, 1, gf.createCalls, "GF seed must not be called for the failed second attempt")
+	k, ctx := keepertest.CoKeeperWithVS(t, &mockDelegation{}, grp, &mockGF{}, vs)
+	msg := validCreateMsg(t)
+	msg.VsAccount = tkPolicy
+	_, err := keeper.NewMsgServerImpl(k).CreateCorporation(ctx, msg)
+	require.ErrorIs(t, err, vstypes.ErrVidTaken)
+	require.Zero(t, grp.callsCnt)
+	require.Equal(t, 1, vs.Checks)
 }
 
-// The new corporation accepts the network governance framework version in force.
-func TestCreateCorporation_AcceptsNetworkVersionInForce(t *testing.T) {
-	gf := &mockGF{ngfVersion: 3}
-	k, ctx := keepertest.CoKeeper(t, &mockDelegation{}, &mockGroup{policy: tkPolicy}, gf)
+func TestCreateCorporation_VsAccountRegistered(t *testing.T) {
+	vs := keepertest.NewVerifiableServiceFake()
+	k, ctx := keepertest.CoKeeperWithVS(t, &mockDelegation{}, &mockGroup{policy: tkPolicy}, &mockGF{}, vs)
+	msg := validCreateMsg(t)
+	msg.VsAccount = tkOp
+	_, err := keeper.NewMsgServerImpl(k).CreateCorporation(ctx, msg)
+	require.NoError(t, err)
+	require.Equal(t, uint64(1), vs.Owners[1])
+	require.Empty(t, vs.Configs, "no configuration without vs_account_msg_types")
+}
+
+// The VS account configuration is set on the new entry once the corporation exists.
+func TestCreateCorporation_VsAccountConfig(t *testing.T) {
+	vs := keepertest.NewVerifiableServiceFake()
+	k, ctx := keepertest.CoKeeperWithVS(t, &mockDelegation{}, &mockGroup{policy: tkPolicy}, &mockGF{}, vs)
+	period := time.Hour
+	msg := validCreateMsg(t)
+	msg.VsAccount = tkOp
+	msg.VsAccountMsgTypes = []detypes.MsgType{detypes.MsgType_MSG_TYPE_TRIGGER_RESOLVER}
+	msg.VsAccountSpendLimit = sdk.NewCoins(sdk.NewInt64Coin("uvna", 7))
+	msg.VsAccountPeriod = &period
+	msg.VsAccountFeeSpendLimit = sdk.NewCoins(sdk.NewInt64Coin("uvna", 3))
+	_, err := keeper.NewMsgServerImpl(k).CreateCorporation(ctx, msg)
+	require.NoError(t, err)
+	require.Equal(t, msg.VsAccountConfig(), vs.Configs[1])
+}
+
+// A registration refused by MOD-VS (used vid, foreign VS account, stale rate) aborts the creation.
+func TestCreateCorporation_RegistrationRefused(t *testing.T) {
+	vs := keepertest.NewVerifiableServiceFake()
+	vs.CheckErr = errors.New("insufficient funds")
+	gf := &mockGF{}
+	grp := &mockGroup{policy: tkPolicy}
+	k, ctx := keepertest.CoKeeperWithVS(t, &mockDelegation{}, grp, gf, vs)
 	_, err := keeper.NewMsgServerImpl(k).CreateCorporation(ctx, validCreateMsg(t))
-	require.NoError(t, err)
+	require.ErrorContains(t, err, "insufficient funds")
+	require.Zero(t, grp.callsCnt)
+	require.Zero(t, gf.createCalls)
+}
 
-	co, err := k.Corporation.Get(ctx, 1)
+func TestCreateCorporation_NgfVersionMustBeInForce(t *testing.T) {
+	grp := &mockGroup{policy: tkPolicy}
+	gf := &mockGF{ngfVersion: 3}
+	k, ctx := keepertest.CoKeeper(t, &mockDelegation{}, grp, gf)
+	ms := keeper.NewMsgServerImpl(k)
+
+	for _, v := range []uint32{2, 4} {
+		msg := validCreateMsg(t)
+		msg.NgfVersion = v
+		_, err := ms.CreateCorporation(ctx, msg)
+		require.ErrorIs(t, err, types.ErrNgfVersionNotInForce)
+	}
+	require.Zero(t, grp.callsCnt, "x/group must not be called for a wrong ngf_version")
+
+	msg := validCreateMsg(t)
+	msg.NgfVersion = 3
+	_, err := ms.CreateCorporation(ctx, msg)
+	require.NoError(t, err)
+	co, err := k.GetCorporation(ctx, 1)
 	require.NoError(t, err)
 	require.Equal(t, uint32(3), co.AcceptedNgfVersion)
 	require.Nil(t, co.AcceptanceDeadline)
-	var accepted string
-	for _, e := range ctx.EventManager().Events() {
-		if e.Type == types.EventTypeCreateCorporation {
-			for _, a := range e.Attributes {
-				if a.Key == types.AttributeKeyAcceptedNgfVersion {
-					accepted = a.Value
-				}
-			}
-		}
-	}
-	require.Equal(t, "3", accepted)
 }
 
 func TestCreateCorporation_NoNetworkVersionInForce(t *testing.T) {
@@ -206,15 +261,8 @@ func TestCreateCorporation_NoNetworkVersionInForce(t *testing.T) {
 }
 
 func TestCreateCorporation_GFSeedFailureBubblesUp(t *testing.T) {
-	grp := &mockGroup{policy: tkPolicy}
 	gf := &mockGF{createErr: errors.New("gf boom")}
-	k, ctx := keepertest.CoKeeper(t, &mockDelegation{}, grp, gf)
-	ms := keeper.NewMsgServerImpl(k)
-
-	_, err := ms.CreateCorporation(ctx, validCreateMsg(t))
-	require.Error(t, err)
-	require.Contains(t, err.Error(), "gf boom")
-	// Group + corp index/state were created before the GF call. The msg handler
-	// returns the error → the SDK rolls back the entire tx in production. In
-	// this unit harness no rollback runs, so we only assert the error surfaced.
+	k, ctx := keepertest.CoKeeper(t, &mockDelegation{}, &mockGroup{policy: tkPolicy}, gf)
+	_, err := keeper.NewMsgServerImpl(k).CreateCorporation(ctx, validCreateMsg(t))
+	require.ErrorContains(t, err, "gf boom")
 }

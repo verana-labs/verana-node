@@ -44,15 +44,13 @@ type Keeper struct {
 	// gfRef backs GF-CHECK-2 (AUTHZ-CHECK-1 step 4).
 	gfRef *gfKeeperRef
 
-	// vsBudgetRef backs AUTHZ-CHECK-3 steps 5 and 6 on the VS account path.
-	vsBudgetRef *vsAccountBudgetStoreRef
-
 	// networkFeeRef backs the message filter of a sponsorship's fee allowance.
 	networkFeeRef *networkFeeKeeperRef
 
 	bankKeeper types.BankKeeper
 
-	// vsRef serves vs_account_fee_period; wired via SetVerifiableServiceKeeper.
+	// vsRef serves vs_account_fee_period, the VsAccountBudget rows and the
+	// VS account index; wired via SetVerifiableServiceKeeper.
 	vsRef *vsKeeperRef
 }
 
@@ -79,7 +77,6 @@ func NewKeeper(
 		corpRef:       &corpKeeperRef{K: StubCorporationKeeper{}},
 		feegrantRef:   &feegrantKeeperRef{},
 		gfRef:         &gfKeeperRef{K: StubGovernanceFrameworkKeeper{}},
-		vsBudgetRef:   &vsAccountBudgetStoreRef{S: StubVsAccountBudgetStore{}},
 		networkFeeRef: &networkFeeKeeperRef{K: StubNetworkFeeKeeper{}},
 		bankKeeper:    bankKeeper,
 		vsRef:         &vsKeeperRef{K: StubVerifiableServiceKeeper{}},
@@ -129,11 +126,6 @@ func (k Keeper) feegrantKeeper() types.FeegrantKeeper {
 // SetGovernanceFrameworkKeeper wires the MOD-GF keeper that runs GF-CHECK-2.
 func (k Keeper) SetGovernanceFrameworkKeeper(g types.GovernanceFrameworkKeeper) {
 	k.gfRef.K = g
-}
-
-// SetVsAccountBudgetStore wires the VsAccountBudget store read by AUTHZ-CHECK-3.
-func (k Keeper) SetVsAccountBudgetStore(s types.VsAccountBudgetStore) {
-	k.vsBudgetRef.S = s
 }
 
 // SetNetworkFeeKeeper wires the source of GlobalVariables.max_gas_per_msg_type.

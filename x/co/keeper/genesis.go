@@ -12,13 +12,10 @@ func (k Keeper) InitGenesis(ctx sdk.Context, gs types.GenesisState) error {
 	}
 	var maxID uint64
 	for _, co := range gs.Corporations {
-		if err := k.Corporation.Set(ctx, co.Id, co); err != nil {
+		if err := k.SetCorporation(ctx, co); err != nil {
 			return err
 		}
-		if err := k.CorporationByPolicyAddr.Set(ctx, co.PolicyAddress, co.Id); err != nil {
-			return err
-		}
-		if err := k.CorporationByDID.Set(ctx, co.Did, co.Id); err != nil {
+		if err := k.CorporationByPolicyAddr.Set(ctx, sdk.MustAccAddressFromBech32(co.PolicyAddress), co.Id); err != nil {
 			return err
 		}
 		if co.Id > maxID {
@@ -34,7 +31,7 @@ func (k Keeper) InitGenesis(ctx sdk.Context, gs types.GenesisState) error {
 
 func (k Keeper) ExportGenesis(ctx sdk.Context) *types.GenesisState {
 	gs := &types.GenesisState{Params: k.GetParams(ctx)}
-	if err := k.Corporation.Walk(ctx, nil, func(_ uint64, co types.Corporation) (bool, error) {
+	if err := k.WalkCorporations(ctx, func(co types.Corporation) (bool, error) {
 		gs.Corporations = append(gs.Corporations, co)
 		return false, nil
 	}); err != nil {

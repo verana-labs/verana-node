@@ -132,6 +132,9 @@ func TestGrantSponsorship_SlotTaken(t *testing.T) {
 		{"fee grant of the sponsor", func(t *testing.T, f *fixture, ctx sdk.Context) {
 			require.NoError(t, f.keeper.FeeGrants.Set(ctx, collections.Join(testCorpID, sponsored), types.FeeGrant{}))
 		}, func(m *types.MsgGrantSponsorship) { m.CoversFees = true }},
+		{"VS account of the sponsor's entries", func(t *testing.T, f *fixture, ctx sdk.Context) {
+			f.vs.accounts[sponsored] = testCorpID
+		}, nil},
 		{"allowance with no sponsorship", plainAllowance, nil},
 		{"allowance with a sponsorship that pays no fees", func(t *testing.T, f *fixture, ctx sdk.Context) {
 			setSponsorship(t, f, ctx, types.Sponsorship{SponsorCorporationId: testCorpID, SponsoredCorporationId: sponsoredID})

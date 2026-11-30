@@ -71,9 +71,9 @@ func TestDigest_App(t *testing.T) {
 
 	// A credential digest of schema 11, issued under an entry validated by corporation 9's grantor.
 	other := e.other.String()
-	require.NoError(t, a.CoKeeper.Corporation.Set(ctx, 9, cotypes.Corporation{Id: 9, PolicyAddress: other, AcceptedNgfVersion: 1}))
-	require.NoError(t, a.CoKeeper.CorporationByPolicyAddr.Set(ctx, other, 9))
-	otherVS, _, err := a.VsKeeper.RegisterForCorporation(ctx, vstypes.CorporationView{Id: 9, PolicyAddress: other}, e.other, "did:web:grantor.example", "")
+	require.NoError(t, a.CoKeeper.SetCorporation(ctx, cotypes.Corporation{Id: 9, PolicyAddress: other, AcceptedNgfVersion: 1}))
+	require.NoError(t, a.CoKeeper.CorporationByPolicyAddr.Set(ctx, sdk.MustAccAddressFromBech32(other), 9))
+	otherVS, err := a.VsKeeper.RegisterForCorporation(ctx, vstypes.CorporationView{Id: 9, PolicyAddress: other}, e.other, "did:web:grantor.example", "", math.ZeroInt())
 	require.NoError(t, err)
 	from := e.now.Add(-time.Hour).Unix()
 	grantor, err := a.AcKeeper.AddAccreditation(ctx, actypes.AccreditationRecord{
@@ -91,9 +91,9 @@ func TestDigest_App(t *testing.T) {
 
 	// Schema 11 belongs to ecosystem 5, whose identifier entry corporation 7 owns.
 	eco := sdk.AccAddress([]byte("eco_controller______")).String()
-	require.NoError(t, a.CoKeeper.Corporation.Set(ctx, 7, cotypes.Corporation{Id: 7, PolicyAddress: eco, AcceptedNgfVersion: 1}))
-	require.NoError(t, a.CoKeeper.CorporationByPolicyAddr.Set(ctx, eco, 7))
-	ecoVS, _, err := a.VsKeeper.RegisterForCorporation(ctx, vstypes.CorporationView{Id: 7, PolicyAddress: eco}, e.other, "did:web:eco.example", "")
+	require.NoError(t, a.CoKeeper.SetCorporation(ctx, cotypes.Corporation{Id: 7, PolicyAddress: eco, AcceptedNgfVersion: 1}))
+	require.NoError(t, a.CoKeeper.CorporationByPolicyAddr.Set(ctx, sdk.MustAccAddressFromBech32(eco), 7))
+	ecoVS, err := a.VsKeeper.RegisterForCorporation(ctx, vstypes.CorporationView{Id: 7, PolicyAddress: eco}, e.other, "did:web:eco.example", "", math.ZeroInt())
 	require.NoError(t, err)
 	require.NoError(t, a.EcosystemKeeper.Ecosystem.Set(ctx, 5, ectypes.EcosystemRecord{VsId: ecoVS, Created: e.now.Unix(), Language: "en", ActiveVersion: 1}))
 	require.NoError(t, a.CredentialschemaKeeper.CredentialSchema.Set(ctx, 11, cstypes.CredentialSchemaRecord{EcosystemId: 5}))
@@ -116,9 +116,9 @@ func TestDigest_App(t *testing.T) {
 
 	// An issuer entry with no effective_from does not lead to its active grantor.
 	pending := sdk.AccAddress([]byte("pending_grantor_____")).String()
-	require.NoError(t, a.CoKeeper.Corporation.Set(ctx, 8, cotypes.Corporation{Id: 8, PolicyAddress: pending, AcceptedNgfVersion: 1}))
-	require.NoError(t, a.CoKeeper.CorporationByPolicyAddr.Set(ctx, pending, 8))
-	pendingVS, _, err := a.VsKeeper.RegisterForCorporation(ctx, vstypes.CorporationView{Id: 8, PolicyAddress: pending}, e.other, "did:web:pending.example", "")
+	require.NoError(t, a.CoKeeper.SetCorporation(ctx, cotypes.Corporation{Id: 8, PolicyAddress: pending, AcceptedNgfVersion: 1}))
+	require.NoError(t, a.CoKeeper.CorporationByPolicyAddr.Set(ctx, sdk.MustAccAddressFromBech32(pending), 8))
+	pendingVS, err := a.VsKeeper.RegisterForCorporation(ctx, vstypes.CorporationView{Id: 8, PolicyAddress: pending}, e.other, "did:web:pending.example", "", math.ZeroInt())
 	require.NoError(t, err)
 	pendingGrantor, err := a.AcKeeper.AddAccreditation(ctx, actypes.AccreditationRecord{
 		SchemaId: 11, Role: tdtypes.AccreditationRole_ISSUER_GRANTOR, VsId: pendingVS, EffectiveFrom: from,

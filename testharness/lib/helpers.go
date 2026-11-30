@@ -19,6 +19,7 @@ import (
 	minttypes "github.com/cosmos/cosmos-sdk/x/mint/types"
 	protocolpooltypes "github.com/cosmos/cosmos-sdk/x/protocolpool/types"
 	"github.com/verana-labs/cosmos-group"
+	"github.com/verana-labs/verana-node/util/events"
 	cotypes "github.com/verana-labs/verana-node/x/co/types"
 	detypes "github.com/verana-labs/verana-node/x/de/types"
 	ectypes "github.com/verana-labs/verana-node/x/ec/types"
@@ -979,11 +980,15 @@ func CreateCorporation(
 	memberAddresses []string,
 	threshold string,
 	votingPeriod time.Duration,
-	did, language, docURL, docDigestSRI string,
+	vid, language, docURL, docDigestSRI string,
 ) (uint64, string, error) {
 	signerAddr, err := signer.Address(addressPrefix)
 	if err != nil {
 		return 0, "", fmt.Errorf("failed to get signer address: %w", err)
+	}
+	gfParams, err := gftypes.NewQueryClient(client.Context()).Params(ctx, &gftypes.QueryParamsRequest{})
+	if err != nil {
+		return 0, "", fmt.Errorf("query gf params: %w", err)
 	}
 
 	members := make([]cotypes.Member, len(memberAddresses))
@@ -1010,10 +1015,11 @@ func CreateCorporation(
 		GroupMetadata:       "testharness corporation",
 		GroupPolicyMetadata: "testharness threshold policy",
 		DecisionPolicy:      decisionPolicyAny,
-		Did:                 did,
+		Vid:                 vid,
 		Language:            language,
 		DocUrl:              docURL,
 		DocDigestSri:        docDigestSRI,
+		NgfVersion:          gfParams.NgfVersion,
 	}
 
 	txResp, err := client.BroadcastTx(ctx, signer, msg)
@@ -1041,7 +1047,7 @@ func CreateCorporation(
 		if event.Type == cotypes.EventTypeCreateCorporation {
 			for _, attr := range event.Attributes {
 				switch attr.Key {
-				case cotypes.AttributeKeyCorporationID:
+				case events.AttrCorporationID:
 					corpID, _ = strconv.ParseUint(strings.Trim(attr.Value, "\""), 10, 64)
 				case cotypes.AttributeKeyPolicyAddress:
 					policyAddr = strings.Trim(attr.Value, "\"")
@@ -1609,13 +1615,14 @@ func ArchiveEcosystemWithAuthority(
 	return nil
 }
 
-// UpdateCorporationWithAuthority rotates the DID of a corporation.
+// UpdateCorporationWithAuthority points a corporation at one of its
+// VerifiableService entries.
 func UpdateCorporationWithAuthority(
 	client cosmosclient.Client,
 	ctx context.Context,
 	delegateAccount cosmosaccount.Account,
 	authority string,
-	newDID string,
+	vsID uint64,
 ) error {
 	delegateAddr, err := delegateAccount.Address(addressPrefix)
 	if err != nil {
@@ -1625,7 +1632,7 @@ func UpdateCorporationWithAuthority(
 	msg := &cotypes.MsgUpdateCorporation{
 		Corporation: authority,
 		Signer:      delegateAddr,
-		Did:         newDID,
+		VsId:        vsID,
 	}
 
 	txResp, err := client.BroadcastTx(ctx, delegateAccount, msg)

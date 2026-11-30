@@ -1,6 +1,7 @@
 package keeper_test
 
 import (
+	"cosmossdk.io/math"
 	"errors"
 	"strings"
 	"testing"
@@ -243,7 +244,7 @@ func TestRegisterVerifiableService_SameCorporationSharesVsAccount(t *testing.T) 
 func (f *fixture) register(t *testing.T, corporationID uint64, vid, vsAccount string) uint64 {
 	t.Helper()
 	co := types.CorporationView{Id: corporationID, PolicyAddress: addr(byte(100+corporationID), true).String()}
-	id, _, err := f.keeper.RegisterForCorporation(f.ctx, co, addr(99, false), vid, vsAccount)
+	id, err := f.keeper.RegisterForCorporation(f.ctx, co, addr(99, false), vid, vsAccount, math.NewInt(100))
 	require.NoError(t, err)
 	return id
 }
@@ -264,4 +265,40 @@ func TestRegisterVerifiableService_EventCarriesCanonicalVsAccount(t *testing.T) 
 	vs, err := f.keeper.GetVerifiableService(f.ctx, 1)
 	require.NoError(t, err)
 	require.Equal(t, account, vs.VsAccount)
+}
+
+func TestRegisterVerifiableService_Configuration(t *testing.T) {
+	f := initFixture(t)
+	ms := keeper.NewMsgServerImpl(f.keeper)
+	corp := f.corporation(7, 1)
+	account := addr(3, false)
+	digest := []detypes.MsgType{detypes.MsgType_MSG_TYPE_STORE_DIGEST}
+	fee := sdk.NewCoins(sdk.NewInt64Coin("uvna", 5))
+
+	resp, err := ms.RegisterVerifiableService(f.ctx, &types.MsgRegisterVerifiableService{
+		Corporation: corp, Signer: corp, Vid: vid1, VsAccount: strings.ToUpper(account.String()),
+		VsAccountMsgTypes: digest, VsAccountFeeSpendLimit: fee,
+	})
+	require.NoError(t, err)
+	require.Len(t, f.de.sets, 1)
+	require.Equal(t, detypes.VerifiableServiceView{Id: resp.Id, CorporationId: 7, VsAccount: account.String()}, f.de.sets[0].vs)
+	require.Equal(t, detypes.VSAccountConfig{VsAccount: account.String(), MsgTypes: digest, FeeSpendLimit: fee}, f.de.sets[0].cfg)
+	vs, err := f.keeper.GetVerifiableService(f.ctx, resp.Id)
+	require.NoError(t, err)
+	require.Equal(t, digest, vs.MsgTypes)
+	require.Equal(t, fee, vs.FeeSpendLimit)
+
+	// Without the group no configuration is applied.
+	_, err = ms.RegisterVerifiableService(f.ctx, &types.MsgRegisterVerifiableService{
+		Corporation: corp, Signer: corp, Vid: "did:web:b.example", VsAccount: account.String(),
+	})
+	require.NoError(t, err)
+	require.Len(t, f.de.sets, 1)
+
+	// A refused Set aborts the registration.
+	f.de.setErr = errors.New("refused")
+	_, err = ms.RegisterVerifiableService(f.ctx, &types.MsgRegisterVerifiableService{
+		Corporation: corp, Signer: corp, Vid: "did:web:c.example", VsAccount: account.String(), VsAccountMsgTypes: digest,
+	})
+	require.ErrorIs(t, err, f.de.setErr)
 }

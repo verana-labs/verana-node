@@ -8,23 +8,30 @@ import (
 	fmt "fmt"
 	_ "github.com/cosmos/cosmos-proto"
 	types "github.com/cosmos/cosmos-sdk/codec/types"
+	github_com_cosmos_cosmos_sdk_types "github.com/cosmos/cosmos-sdk/types"
+	types2 "github.com/cosmos/cosmos-sdk/types"
 	_ "github.com/cosmos/cosmos-sdk/types/msgservice"
 	_ "github.com/cosmos/cosmos-sdk/types/tx/amino"
 	_ "github.com/cosmos/gogoproto/gogoproto"
 	grpc1 "github.com/cosmos/gogoproto/grpc"
 	proto "github.com/cosmos/gogoproto/proto"
+	github_com_cosmos_gogoproto_types "github.com/cosmos/gogoproto/types"
+	types1 "github.com/verana-labs/verana-node/x/de/types"
 	grpc "google.golang.org/grpc"
 	codes "google.golang.org/grpc/codes"
 	status "google.golang.org/grpc/status"
+	_ "google.golang.org/protobuf/types/known/durationpb"
 	io "io"
 	math "math"
 	math_bits "math/bits"
+	time "time"
 )
 
 // Reference imports to suppress errors if they are not otherwise used.
 var _ = proto.Marshal
 var _ = fmt.Errorf
 var _ = math.Inf
+var _ = time.Kitchen
 
 // This is a compile-time assertion to ensure that this generated file
 // is compatible with the proto package it is being compiled against.
@@ -206,14 +213,29 @@ type MsgCreateCorporation struct {
 	// decision_policy must encode a cosmos.group.v1.ThresholdDecisionPolicy or
 	// cosmos.group.v1.PercentageDecisionPolicy. Passed through to x/group.
 	DecisionPolicy *types.Any `protobuf:"bytes,5,opt,name=decision_policy,json=decisionPolicy,proto3" json:"decision_policy,omitempty"`
-	// did is the DID of the new Corporation. MUST be globally unique.
-	Did string `protobuf:"bytes,6,opt,name=did,proto3" json:"did,omitempty"`
 	// language is the primary language tag (BCP 47).
 	Language string `protobuf:"bytes,7,opt,name=language,proto3" json:"language,omitempty"`
 	// doc_url is the URL of the v1 CGF document.
 	DocUrl string `protobuf:"bytes,8,opt,name=doc_url,json=docUrl,proto3" json:"doc_url,omitempty"`
 	// doc_digest_sri is the digest_sri of the v1 CGF document.
 	DocDigestSri string `protobuf:"bytes,9,opt,name=doc_digest_sri,json=docDigestSri,proto3" json:"doc_digest_sri,omitempty"`
+	// vid is the identifier registered as the Corporation's VerifiableService entry.
+	Vid string `protobuf:"bytes,10,opt,name=vid,proto3" json:"vid,omitempty"`
+	// vs_account is the account the service signs with; empty for none.
+	VsAccount string `protobuf:"bytes,11,opt,name=vs_account,json=vsAccount,proto3" json:"vs_account,omitempty"`
+	// ngf_version is the network governance framework version accepted; it must
+	// be the version in force.
+	NgfVersion uint32 `protobuf:"varint,12,opt,name=ngf_version,json=ngfVersion,proto3" json:"ngf_version,omitempty"`
+	// vs_account_msg_types is the VS account configuration trigger: the message
+	// types vs_account may execute for the new Corporation on its entry.
+	VsAccountMsgTypes []types1.MsgType `protobuf:"varint,13,rep,packed,name=vs_account_msg_types,json=vsAccountMsgTypes,proto3,enum=verana.de.v1.MsgType" json:"vs_account_msg_types,omitempty"`
+	// vs_account_spend_limit is the operation budget of the entry.
+	VsAccountSpendLimit github_com_cosmos_cosmos_sdk_types.Coins `protobuf:"bytes,14,rep,name=vs_account_spend_limit,json=vsAccountSpendLimit,proto3,castrepeated=github.com/cosmos/cosmos-sdk/types.Coins" json:"vs_account_spend_limit"`
+	// vs_account_fee_spend_limit is the entry's contribution to the fee
+	// allowance of vs_account.
+	VsAccountFeeSpendLimit github_com_cosmos_cosmos_sdk_types.Coins `protobuf:"bytes,15,rep,name=vs_account_fee_spend_limit,json=vsAccountFeeSpendLimit,proto3,castrepeated=github.com/cosmos/cosmos-sdk/types.Coins" json:"vs_account_fee_spend_limit"`
+	// vs_account_period is the cycle of the operation budget.
+	VsAccountPeriod *time.Duration `protobuf:"bytes,16,opt,name=vs_account_period,json=vsAccountPeriod,proto3,stdduration" json:"vs_account_period,omitempty"`
 }
 
 func (m *MsgCreateCorporation) Reset()         { *m = MsgCreateCorporation{} }
@@ -284,13 +306,6 @@ func (m *MsgCreateCorporation) GetDecisionPolicy() *types.Any {
 	return nil
 }
 
-func (m *MsgCreateCorporation) GetDid() string {
-	if m != nil {
-		return m.Did
-	}
-	return ""
-}
-
 func (m *MsgCreateCorporation) GetLanguage() string {
 	if m != nil {
 		return m.Language
@@ -312,9 +327,59 @@ func (m *MsgCreateCorporation) GetDocDigestSri() string {
 	return ""
 }
 
+func (m *MsgCreateCorporation) GetVid() string {
+	if m != nil {
+		return m.Vid
+	}
+	return ""
+}
+
+func (m *MsgCreateCorporation) GetVsAccount() string {
+	if m != nil {
+		return m.VsAccount
+	}
+	return ""
+}
+
+func (m *MsgCreateCorporation) GetNgfVersion() uint32 {
+	if m != nil {
+		return m.NgfVersion
+	}
+	return 0
+}
+
+func (m *MsgCreateCorporation) GetVsAccountMsgTypes() []types1.MsgType {
+	if m != nil {
+		return m.VsAccountMsgTypes
+	}
+	return nil
+}
+
+func (m *MsgCreateCorporation) GetVsAccountSpendLimit() github_com_cosmos_cosmos_sdk_types.Coins {
+	if m != nil {
+		return m.VsAccountSpendLimit
+	}
+	return nil
+}
+
+func (m *MsgCreateCorporation) GetVsAccountFeeSpendLimit() github_com_cosmos_cosmos_sdk_types.Coins {
+	if m != nil {
+		return m.VsAccountFeeSpendLimit
+	}
+	return nil
+}
+
+func (m *MsgCreateCorporation) GetVsAccountPeriod() *time.Duration {
+	if m != nil {
+		return m.VsAccountPeriod
+	}
+	return nil
+}
+
 type MsgCreateCorporationResponse struct {
 	CorporationId uint64 `protobuf:"varint,1,opt,name=corporation_id,json=corporationId,proto3" json:"corporation_id,omitempty"`
 	PolicyAddress string `protobuf:"bytes,2,opt,name=policy_address,json=policyAddress,proto3" json:"policy_address,omitempty"`
+	VsId          uint64 `protobuf:"varint,3,opt,name=vs_id,json=vsId,proto3" json:"vs_id,omitempty"`
 }
 
 func (m *MsgCreateCorporationResponse) Reset()         { *m = MsgCreateCorporationResponse{} }
@@ -364,14 +429,22 @@ func (m *MsgCreateCorporationResponse) GetPolicyAddress() string {
 	return ""
 }
 
-// MsgUpdateCorporation — MOD-CO-MSG-2. Rotates the DID of an existing
-// Corporation. `language` is immutable and cannot be updated.
+func (m *MsgCreateCorporationResponse) GetVsId() uint64 {
+	if m != nil {
+		return m.VsId
+	}
+	return 0
+}
+
+// MsgUpdateCorporation — MOD-CO-MSG-2. Points the Corporation at another of
+// its VerifiableService entries. `language` is immutable.
 type MsgUpdateCorporation struct {
 	Corporation string `protobuf:"bytes,1,opt,name=corporation,proto3" json:"corporation,omitempty"`
 	// signer is a delegate authorized by corporation, or corporation itself
 	// on the group-proposal path.
 	Signer string `protobuf:"bytes,2,opt,name=signer,proto3" json:"signer,omitempty"`
-	Did    string `protobuf:"bytes,3,opt,name=did,proto3" json:"did,omitempty"`
+	// vs_id is the VerifiableService entry that becomes the Corporation's identifier.
+	VsId uint64 `protobuf:"varint,4,opt,name=vs_id,json=vsId,proto3" json:"vs_id,omitempty"`
 }
 
 func (m *MsgUpdateCorporation) Reset()         { *m = MsgUpdateCorporation{} }
@@ -421,11 +494,11 @@ func (m *MsgUpdateCorporation) GetSigner() string {
 	return ""
 }
 
-func (m *MsgUpdateCorporation) GetDid() string {
+func (m *MsgUpdateCorporation) GetVsId() uint64 {
 	if m != nil {
-		return m.Did
+		return m.VsId
 	}
-	return ""
+	return 0
 }
 
 type MsgUpdateCorporationResponse struct {
@@ -464,6 +537,98 @@ func (m *MsgUpdateCorporationResponse) XXX_DiscardUnknown() {
 
 var xxx_messageInfo_MsgUpdateCorporationResponse proto.InternalMessageInfo
 
+// MsgSetSponsor — MOD-CO-MSG-4. Executed by the corporation's group policy
+// account through a passed proposal; it carries no corporation field.
+type MsgSetSponsor struct {
+	// signer is the policy_address of the corporation.
+	Signer string `protobuf:"bytes,1,opt,name=signer,proto3" json:"signer,omitempty"`
+	// sponsor_corporation_id is the corporation to elect; 0 clears the sponsor.
+	SponsorCorporationId uint64 `protobuf:"varint,2,opt,name=sponsor_corporation_id,json=sponsorCorporationId,proto3" json:"sponsor_corporation_id,omitempty"`
+}
+
+func (m *MsgSetSponsor) Reset()         { *m = MsgSetSponsor{} }
+func (m *MsgSetSponsor) String() string { return proto.CompactTextString(m) }
+func (*MsgSetSponsor) ProtoMessage()    {}
+func (*MsgSetSponsor) Descriptor() ([]byte, []int) {
+	return fileDescriptor_fb1156df6d1ea8b0, []int{7}
+}
+func (m *MsgSetSponsor) XXX_Unmarshal(b []byte) error {
+	return m.Unmarshal(b)
+}
+func (m *MsgSetSponsor) XXX_Marshal(b []byte, deterministic bool) ([]byte, error) {
+	if deterministic {
+		return xxx_messageInfo_MsgSetSponsor.Marshal(b, m, deterministic)
+	} else {
+		b = b[:cap(b)]
+		n, err := m.MarshalToSizedBuffer(b)
+		if err != nil {
+			return nil, err
+		}
+		return b[:n], nil
+	}
+}
+func (m *MsgSetSponsor) XXX_Merge(src proto.Message) {
+	xxx_messageInfo_MsgSetSponsor.Merge(m, src)
+}
+func (m *MsgSetSponsor) XXX_Size() int {
+	return m.Size()
+}
+func (m *MsgSetSponsor) XXX_DiscardUnknown() {
+	xxx_messageInfo_MsgSetSponsor.DiscardUnknown(m)
+}
+
+var xxx_messageInfo_MsgSetSponsor proto.InternalMessageInfo
+
+func (m *MsgSetSponsor) GetSigner() string {
+	if m != nil {
+		return m.Signer
+	}
+	return ""
+}
+
+func (m *MsgSetSponsor) GetSponsorCorporationId() uint64 {
+	if m != nil {
+		return m.SponsorCorporationId
+	}
+	return 0
+}
+
+type MsgSetSponsorResponse struct {
+}
+
+func (m *MsgSetSponsorResponse) Reset()         { *m = MsgSetSponsorResponse{} }
+func (m *MsgSetSponsorResponse) String() string { return proto.CompactTextString(m) }
+func (*MsgSetSponsorResponse) ProtoMessage()    {}
+func (*MsgSetSponsorResponse) Descriptor() ([]byte, []int) {
+	return fileDescriptor_fb1156df6d1ea8b0, []int{8}
+}
+func (m *MsgSetSponsorResponse) XXX_Unmarshal(b []byte) error {
+	return m.Unmarshal(b)
+}
+func (m *MsgSetSponsorResponse) XXX_Marshal(b []byte, deterministic bool) ([]byte, error) {
+	if deterministic {
+		return xxx_messageInfo_MsgSetSponsorResponse.Marshal(b, m, deterministic)
+	} else {
+		b = b[:cap(b)]
+		n, err := m.MarshalToSizedBuffer(b)
+		if err != nil {
+			return nil, err
+		}
+		return b[:n], nil
+	}
+}
+func (m *MsgSetSponsorResponse) XXX_Merge(src proto.Message) {
+	xxx_messageInfo_MsgSetSponsorResponse.Merge(m, src)
+}
+func (m *MsgSetSponsorResponse) XXX_Size() int {
+	return m.Size()
+}
+func (m *MsgSetSponsorResponse) XXX_DiscardUnknown() {
+	xxx_messageInfo_MsgSetSponsorResponse.DiscardUnknown(m)
+}
+
+var xxx_messageInfo_MsgSetSponsorResponse proto.InternalMessageInfo
+
 func init() {
 	proto.RegisterType((*Member)(nil), "verana.co.v1.Member")
 	proto.RegisterType((*MsgUpdateParams)(nil), "verana.co.v1.MsgUpdateParams")
@@ -472,58 +637,81 @@ func init() {
 	proto.RegisterType((*MsgCreateCorporationResponse)(nil), "verana.co.v1.MsgCreateCorporationResponse")
 	proto.RegisterType((*MsgUpdateCorporation)(nil), "verana.co.v1.MsgUpdateCorporation")
 	proto.RegisterType((*MsgUpdateCorporationResponse)(nil), "verana.co.v1.MsgUpdateCorporationResponse")
+	proto.RegisterType((*MsgSetSponsor)(nil), "verana.co.v1.MsgSetSponsor")
+	proto.RegisterType((*MsgSetSponsorResponse)(nil), "verana.co.v1.MsgSetSponsorResponse")
 }
 
 func init() { proto.RegisterFile("verana/co/v1/tx.proto", fileDescriptor_fb1156df6d1ea8b0) }
 
 var fileDescriptor_fb1156df6d1ea8b0 = []byte{
-	// 724 bytes of a gzipped FileDescriptorProto
-	0x1f, 0x8b, 0x08, 0x00, 0x00, 0x00, 0x00, 0x00, 0x02, 0xff, 0x9c, 0x54, 0x3f, 0x4f, 0xdb, 0x4c,
-	0x18, 0x8f, 0x13, 0x48, 0xe0, 0x80, 0xf0, 0xe2, 0x37, 0xbc, 0x98, 0xbc, 0xad, 0x8b, 0xac, 0x22,
-	0x55, 0xa9, 0x62, 0x43, 0x3a, 0x54, 0x65, 0xa9, 0x08, 0x48, 0x55, 0x87, 0x48, 0x28, 0x94, 0xa5,
-	0x4b, 0x74, 0xf1, 0x5d, 0x0f, 0x4b, 0xb1, 0xcf, 0xba, 0x73, 0x28, 0xd9, 0xaa, 0x0e, 0x1d, 0x3a,
-	0xf5, 0x63, 0xb4, 0x52, 0x07, 0x06, 0x3e, 0x04, 0xea, 0x84, 0x3a, 0x75, 0xaa, 0x10, 0x0c, 0x7c,
-	0x8d, 0xca, 0x77, 0xe7, 0xe0, 0xc4, 0x85, 0x54, 0x5d, 0x22, 0x3f, 0xcf, 0xef, 0xf7, 0xfc, 0xff,
-	0x5d, 0xc0, 0xf2, 0x11, 0x66, 0x30, 0x80, 0x8e, 0x4b, 0x9d, 0xa3, 0x4d, 0x27, 0x3a, 0xb6, 0x43,
-	0x46, 0x23, 0xaa, 0xcf, 0x4b, 0xb7, 0xed, 0x52, 0xfb, 0x68, 0xb3, 0xba, 0x04, 0x7d, 0x2f, 0xa0,
-	0x8e, 0xf8, 0x95, 0x84, 0xea, 0x8a, 0x4b, 0xb9, 0x4f, 0xb9, 0xe3, 0x73, 0x12, 0x07, 0xfa, 0x9c,
-	0x28, 0x60, 0x55, 0x02, 0x1d, 0x61, 0x39, 0xd2, 0x50, 0x50, 0x85, 0x50, 0x42, 0xa5, 0x3f, 0xfe,
-	0x4a, 0x02, 0x08, 0xa5, 0xa4, 0x87, 0x1d, 0x61, 0x75, 0xfb, 0x6f, 0x1c, 0x18, 0x0c, 0x12, 0x68,
-	0xa4, 0xb9, 0x10, 0x32, 0xe8, 0xab, 0x5c, 0x56, 0x08, 0x8a, 0x2d, 0xec, 0x77, 0x31, 0xd3, 0x1b,
-	0xa0, 0x04, 0x11, 0x62, 0x98, 0x73, 0x43, 0x5b, 0xd3, 0x1e, 0xcd, 0x36, 0x8d, 0xef, 0xa7, 0xf5,
-	0x8a, 0x2a, 0xbc, 0x2d, 0x91, 0xfd, 0x88, 0x79, 0x01, 0x69, 0x27, 0x44, 0xfd, 0x3f, 0x50, 0x7c,
-	0x8b, 0x3d, 0x72, 0x18, 0x19, 0xf9, 0x38, 0xa4, 0xad, 0x2c, 0xbd, 0x0a, 0x66, 0x7c, 0x1c, 0x41,
-	0x04, 0x23, 0x68, 0x14, 0x04, 0x32, 0xb4, 0xad, 0x2f, 0x1a, 0x58, 0x6c, 0x71, 0x72, 0x10, 0x22,
-	0x18, 0xe1, 0x3d, 0xd1, 0x8b, 0xbe, 0x01, 0x8a, 0xdc, 0x23, 0x01, 0x66, 0x13, 0x4b, 0x2b, 0x9e,
-	0xfe, 0x14, 0x14, 0xe5, 0x1c, 0xa2, 0xf2, 0x5c, 0xa3, 0x62, 0xa7, 0x37, 0x6d, 0xcb, 0xbc, 0xcd,
-	0xd9, 0xb3, 0x9f, 0x0f, 0x72, 0x9f, 0xaf, 0x4f, 0x6a, 0x5a, 0x5b, 0xd1, 0xb7, 0x1e, 0xbf, 0xbf,
-	0x3e, 0xa9, 0xa9, 0x2c, 0x1f, 0xaf, 0x4f, 0x6a, 0xff, 0xab, 0xdd, 0x1c, 0xc7, 0xdb, 0x19, 0xeb,
-	0xcb, 0x5a, 0x05, 0x2b, 0x63, 0xae, 0x36, 0xe6, 0x21, 0x0d, 0x38, 0xb6, 0x2e, 0x0a, 0xa0, 0xd2,
-	0xe2, 0x64, 0x87, 0x61, 0x18, 0xe1, 0x1d, 0xca, 0x42, 0xca, 0x60, 0xe4, 0xd1, 0xe0, 0x2f, 0x66,
-	0x79, 0x06, 0x4a, 0xbe, 0xb8, 0x41, 0x3c, 0x4c, 0x21, 0x3b, 0x8c, 0x3c, 0x50, 0x7a, 0x98, 0x84,
-	0xaf, 0xaf, 0x83, 0x32, 0x61, 0xb4, 0x1f, 0x76, 0xc6, 0xd6, 0xbd, 0x20, 0xbc, 0x2d, 0xe5, 0xd4,
-	0x1b, 0x60, 0x59, 0xd2, 0x42, 0xda, 0xf3, 0xdc, 0xc1, 0x0d, 0x7b, 0x4a, 0xb0, 0xff, 0x15, 0xe0,
-	0x9e, 0xc0, 0x86, 0x31, 0x10, 0x2c, 0x22, 0xec, 0x7a, 0xdc, 0xa3, 0x81, 0x0a, 0x33, 0xa6, 0xd5,
-	0xaa, 0xa5, 0xd2, 0xec, 0x44, 0x69, 0xf6, 0x76, 0x30, 0x68, 0x5a, 0xdf, 0x4e, 0xeb, 0xa6, 0x1a,
-	0x53, 0xa4, 0x8b, 0x3b, 0xdf, 0x55, 0x09, 0x64, 0xea, 0x76, 0x19, 0x8d, 0xd8, 0xfa, 0x3f, 0xa0,
-	0x80, 0x3c, 0x64, 0x14, 0x45, 0x13, 0xf1, 0x67, 0x2c, 0x9c, 0x1e, 0x0c, 0x48, 0x1f, 0x12, 0x6c,
-	0x94, 0xa4, 0x70, 0x12, 0x5b, 0x5f, 0x01, 0x25, 0x44, 0xdd, 0x4e, 0x9f, 0xf5, 0x8c, 0x19, 0xa9,
-	0x36, 0x44, 0xdd, 0x03, 0xd6, 0xd3, 0x1f, 0x82, 0x72, 0x0c, 0x20, 0x8f, 0x60, 0x1e, 0x75, 0x38,
-	0xf3, 0x8c, 0x59, 0x81, 0xcf, 0x23, 0xea, 0xee, 0x0a, 0xe7, 0x3e, 0xf3, 0xb6, 0x36, 0xc6, 0x0e,
-	0xbf, 0x36, 0x76, 0xf8, 0xcc, 0x25, 0xad, 0x0f, 0x1a, 0xb8, 0xf7, 0x3b, 0x20, 0xd1, 0x40, 0xbc,
-	0x7d, 0xf7, 0xc6, 0xdd, 0xf1, 0x90, 0x38, 0xf9, 0x54, 0x7b, 0x21, 0xe5, 0x7d, 0x89, 0xf4, 0xe7,
-	0xa0, 0xac, 0xf6, 0x9e, 0x3c, 0xb0, 0xfc, 0x04, 0x65, 0x2c, 0x48, 0xbe, 0x72, 0x5a, 0x67, 0x9a,
-	0xd0, 0x9a, 0xd4, 0x61, 0x5a, 0x6b, 0x5b, 0x60, 0x2e, 0x55, 0x6a, 0xa2, 0xe0, 0xd2, 0xe4, 0x94,
-	0x4e, 0xf3, 0x7f, 0xa8, 0x53, 0x75, 0xae, 0xc2, 0xf0, 0x5c, 0x13, 0x77, 0x9a, 0xe9, 0xd8, 0x32,
-	0xc5, 0x4a, 0x33, 0xfe, 0x64, 0xa5, 0x8d, 0xaf, 0x79, 0x50, 0x68, 0x71, 0xa2, 0xbf, 0x02, 0xf3,
-	0x23, 0xff, 0x10, 0xf7, 0xc7, 0x9e, 0xc4, 0xe8, 0xab, 0xac, 0xae, 0xdf, 0x09, 0x0f, 0x0f, 0xe6,
-	0x82, 0xa5, 0xec, 0x83, 0xb5, 0x32, 0xb1, 0x19, 0x4e, 0xb5, 0x36, 0x99, 0x93, 0x2e, 0x92, 0xbd,
-	0x94, 0x75, 0x4b, 0x83, 0x77, 0x17, 0xb9, 0x75, 0x4f, 0xd5, 0xe9, 0x77, 0xf1, 0x1f, 0x41, 0xf3,
-	0xc5, 0xd9, 0xa5, 0xa9, 0x9d, 0x5f, 0x9a, 0xda, 0xc5, 0xa5, 0xa9, 0x7d, 0xba, 0x32, 0x73, 0xe7,
-	0x57, 0x66, 0xee, 0xc7, 0x95, 0x99, 0x7b, 0x5d, 0x27, 0x5e, 0x74, 0xd8, 0xef, 0xda, 0x2e, 0xf5,
-	0x1d, 0x99, 0xb6, 0xde, 0x83, 0x5d, 0x9e, 0x7c, 0x07, 0x14, 0x61, 0x79, 0xa6, 0x68, 0x10, 0x62,
-	0xde, 0x2d, 0x8a, 0xc7, 0xfc, 0xe4, 0x57, 0x00, 0x00, 0x00, 0xff, 0xff, 0x1d, 0x59, 0x66, 0xc8,
-	0xc8, 0x06, 0x00, 0x00,
+	// 1063 bytes of a gzipped FileDescriptorProto
+	0x1f, 0x8b, 0x08, 0x00, 0x00, 0x00, 0x00, 0x00, 0x02, 0xff, 0xac, 0x55, 0xb1, 0x6f, 0x23, 0xc5,
+	0x17, 0xce, 0xc6, 0x8e, 0x9d, 0x4c, 0x62, 0x27, 0x99, 0x38, 0xc9, 0xc6, 0xf7, 0xfb, 0x39, 0x91,
+	0xe1, 0xa4, 0x10, 0x94, 0xdd, 0x24, 0x20, 0x9d, 0x48, 0x83, 0xe2, 0x44, 0x87, 0xee, 0xc0, 0x28,
+	0xda, 0xdc, 0x51, 0xd0, 0xac, 0xc6, 0x3b, 0x93, 0xb9, 0x11, 0xf6, 0xce, 0x6a, 0x67, 0x6d, 0x2e,
+	0xdd, 0x89, 0x06, 0x89, 0x8a, 0x12, 0x89, 0x8e, 0x0a, 0xa8, 0x52, 0xdc, 0x1f, 0x71, 0xa2, 0x3a,
+	0x51, 0x20, 0x2a, 0x0e, 0x25, 0x45, 0xfe, 0x09, 0x0a, 0xb4, 0x33, 0xb3, 0xf6, 0x7a, 0x97, 0x8b,
+	0xd1, 0x89, 0xc6, 0xde, 0x79, 0xdf, 0x7b, 0x6f, 0xbe, 0x37, 0xef, 0xcd, 0x37, 0x60, 0x75, 0x40,
+	0x42, 0xe4, 0x23, 0xdb, 0xe3, 0xf6, 0x60, 0xdf, 0x8e, 0x9e, 0x5a, 0x41, 0xc8, 0x23, 0x0e, 0x17,
+	0x94, 0xd9, 0xf2, 0xb8, 0x35, 0xd8, 0xaf, 0x2f, 0xa3, 0x1e, 0xf3, 0xb9, 0x2d, 0x7f, 0x95, 0x43,
+	0x7d, 0xdd, 0xe3, 0xa2, 0xc7, 0x85, 0xdd, 0x13, 0x34, 0x0e, 0xec, 0x09, 0xaa, 0x81, 0x0d, 0x05,
+	0xb8, 0x72, 0x65, 0xab, 0x85, 0x86, 0x6a, 0x94, 0x53, 0xae, 0xec, 0xf1, 0x97, 0xb6, 0x36, 0x74,
+	0xa6, 0x0e, 0x12, 0xc4, 0x1e, 0xec, 0x77, 0x48, 0x84, 0xf6, 0x6d, 0x8f, 0x33, 0x3f, 0x49, 0x48,
+	0x39, 0xa7, 0x5d, 0x62, 0xcb, 0x55, 0xa7, 0x7f, 0x6e, 0x23, 0xff, 0x22, 0x09, 0xcd, 0x42, 0xb8,
+	0x1f, 0xa2, 0x88, 0xf1, 0x61, 0xe8, 0x58, 0x71, 0x01, 0x0a, 0x51, 0x2f, 0xe1, 0x72, 0x47, 0x43,
+	0x98, 0x68, 0xfa, 0x6e, 0x74, 0x11, 0x10, 0x05, 0x36, 0x03, 0x50, 0x6a, 0x93, 0x5e, 0x87, 0x84,
+	0xf0, 0x00, 0x94, 0x11, 0xc6, 0x21, 0x11, 0xc2, 0x34, 0xb6, 0x8c, 0xed, 0xb9, 0x96, 0xf9, 0xeb,
+	0xf3, 0xdd, 0x9a, 0xae, 0xea, 0x48, 0x21, 0x67, 0x51, 0xc8, 0x7c, 0xea, 0x24, 0x8e, 0x70, 0x0d,
+	0x94, 0xbe, 0x24, 0x8c, 0x3e, 0x89, 0xcc, 0xe9, 0x38, 0xc4, 0xd1, 0x2b, 0x58, 0x07, 0xb3, 0x3d,
+	0x12, 0x21, 0x8c, 0x22, 0x64, 0x16, 0x24, 0x32, 0x5c, 0x37, 0x7f, 0x32, 0xc0, 0x62, 0x5b, 0xd0,
+	0xc7, 0x01, 0x46, 0x11, 0x39, 0x95, 0x44, 0xe1, 0x1e, 0x28, 0x09, 0x46, 0x7d, 0x12, 0x4e, 0xdc,
+	0x5a, 0xfb, 0xc1, 0x7b, 0xa0, 0xa4, 0x8a, 0x94, 0x3b, 0xcf, 0x1f, 0xd4, 0xac, 0x74, 0x1b, 0x2d,
+	0x95, 0xb7, 0x35, 0xf7, 0xe2, 0x8f, 0xcd, 0xa9, 0x1f, 0x6f, 0x2e, 0x77, 0x0c, 0x47, 0xbb, 0x1f,
+	0xbe, 0xfb, 0xd5, 0xcd, 0xe5, 0x8e, 0xce, 0xf2, 0xcd, 0xcd, 0xe5, 0x4e, 0x72, 0x3a, 0x4f, 0xe3,
+	0xa3, 0xcb, 0xf0, 0x6a, 0x6e, 0x80, 0xf5, 0x8c, 0xc9, 0x21, 0x22, 0xe0, 0xbe, 0x20, 0xcd, 0x9b,
+	0x32, 0xa8, 0xb5, 0x05, 0x3d, 0x0e, 0x09, 0x8a, 0xc8, 0x31, 0x0f, 0x03, 0xae, 0xfa, 0xf1, 0x06,
+	0xb5, 0x7c, 0x00, 0xca, 0x3d, 0xd9, 0x83, 0xb8, 0x98, 0x42, 0xbe, 0x18, 0xd5, 0xa0, 0x74, 0x31,
+	0x89, 0x3f, 0xbc, 0x0b, 0xaa, 0x34, 0xe4, 0xfd, 0xc0, 0xcd, 0x1c, 0x77, 0x45, 0x5a, 0xdb, 0xda,
+	0x08, 0x0f, 0xc0, 0xaa, 0x72, 0x0b, 0x78, 0x97, 0x79, 0x17, 0x23, 0xef, 0xa2, 0xf4, 0x5e, 0x91,
+	0xe0, 0xa9, 0xc4, 0x86, 0x31, 0x08, 0x2c, 0x62, 0xe2, 0x31, 0xc1, 0xb8, 0xaf, 0xc3, 0xcc, 0x19,
+	0x7d, 0xd4, 0x6a, 0x16, 0xad, 0x64, 0x16, 0xad, 0x23, 0xff, 0xa2, 0xd5, 0xfc, 0xe5, 0xf9, 0xae,
+	0x9e, 0x6f, 0x4b, 0xa6, 0x8b, 0x99, 0x9f, 0xe8, 0x04, 0x2a, 0xb5, 0x53, 0xc5, 0x63, 0xeb, 0x78,
+	0x4c, 0xba, 0xc8, 0xa7, 0x7d, 0x44, 0x89, 0x59, 0x56, 0x63, 0x92, 0xac, 0xe1, 0x3a, 0x28, 0x63,
+	0xee, 0xb9, 0xfd, 0xb0, 0x6b, 0xce, 0xaa, 0xd9, 0xc2, 0xdc, 0x7b, 0x1c, 0x76, 0xe1, 0xdb, 0xa0,
+	0x1a, 0x03, 0x98, 0x51, 0x22, 0x22, 0x57, 0x84, 0xcc, 0x9c, 0x93, 0xf8, 0x02, 0xe6, 0xde, 0x89,
+	0x34, 0x9e, 0x85, 0x0c, 0x2e, 0x81, 0xc2, 0x80, 0x61, 0x13, 0x48, 0x28, 0xfe, 0x84, 0xf7, 0x00,
+	0x18, 0x08, 0x17, 0x79, 0x1e, 0xef, 0xfb, 0x91, 0x39, 0x3f, 0xa1, 0x37, 0x73, 0x03, 0x71, 0xa4,
+	0x5c, 0xe1, 0x26, 0x98, 0xf7, 0xe9, 0xb9, 0x3b, 0x20, 0x61, 0x4c, 0xdd, 0x5c, 0xd8, 0x32, 0xb6,
+	0x2b, 0x0e, 0xf0, 0xe9, 0xf9, 0x67, 0xca, 0x02, 0xef, 0x83, 0xda, 0x28, 0xb3, 0x9b, 0x5c, 0x30,
+	0x61, 0x56, 0xb6, 0x0a, 0xdb, 0xd5, 0x83, 0xd5, 0xa4, 0x99, 0x98, 0xc8, 0x66, 0x0a, 0xfa, 0xe8,
+	0x22, 0x20, 0xce, 0xf2, 0x70, 0x03, 0x6d, 0x11, 0xf0, 0x99, 0x01, 0xd6, 0x52, 0x89, 0x44, 0x40,
+	0x7c, 0xec, 0x76, 0x59, 0x8f, 0x45, 0x66, 0x55, 0xce, 0xc5, 0x86, 0xa5, 0xb9, 0xc6, 0x02, 0x62,
+	0x69, 0x01, 0xb1, 0x8e, 0x39, 0xf3, 0x5b, 0x7b, 0xf1, 0x70, 0xfc, 0xfc, 0x6a, 0x73, 0x9b, 0xb2,
+	0xe8, 0x49, 0xbf, 0x63, 0x79, 0xbc, 0xa7, 0x15, 0x49, 0xff, 0xed, 0x0a, 0xfc, 0x85, 0x2d, 0x79,
+	0xc9, 0x00, 0xe1, 0xac, 0x0c, 0x09, 0x9c, 0xc5, 0x1b, 0x7d, 0x12, 0xef, 0x03, 0xbf, 0x36, 0x40,
+	0x3d, 0x45, 0xe1, 0x9c, 0x90, 0x31, 0x1a, 0x8b, 0xff, 0x3d, 0x8d, 0xb5, 0x21, 0x8d, 0xfb, 0x84,
+	0xa4, 0x98, 0x7c, 0x0c, 0x96, 0x53, 0x44, 0x02, 0x12, 0x32, 0x8e, 0xcd, 0x25, 0x39, 0x80, 0x1b,
+	0xb9, 0x01, 0x3c, 0xd1, 0x62, 0xd8, 0x2a, 0x7e, 0xf7, 0x6a, 0xd3, 0x70, 0x16, 0x87, 0x39, 0x4f,
+	0x65, 0xdc, 0xe1, 0x5e, 0xe6, 0xd2, 0x6f, 0x65, 0x2e, 0x7d, 0xee, 0x16, 0x3f, 0x2c, 0xce, 0x96,
+	0x96, 0xca, 0x4e, 0x01, 0x33, 0xdc, 0xfc, 0xde, 0x00, 0xff, 0xfb, 0x27, 0x9f, 0x44, 0x0a, 0xe2,
+	0x4b, 0xe8, 0x8d, 0xcc, 0x2e, 0xc3, 0xf2, 0xe6, 0x17, 0x9d, 0x4a, 0xca, 0xfa, 0x00, 0xc3, 0x0f,
+	0x41, 0x55, 0x5f, 0xbf, 0x44, 0x67, 0xa7, 0x27, 0x0c, 0x61, 0x45, 0xf9, 0x6b, 0x23, 0x5c, 0x01,
+	0x33, 0x03, 0x11, 0xa7, 0x2f, 0xc8, 0xf4, 0xc5, 0x81, 0x78, 0x80, 0x9b, 0xbf, 0x19, 0x52, 0x87,
+	0x94, 0x46, 0xa5, 0x75, 0xe8, 0x10, 0xcc, 0xa7, 0xf6, 0x9f, 0x28, 0x46, 0x69, 0xe7, 0x94, 0x86,
+	0x4d, 0xff, 0x4b, 0x0d, 0x1b, 0x72, 0x2b, 0x8e, 0xb8, 0x4d, 0x3c, 0xf6, 0x1c, 0xe9, 0x87, 0xc5,
+	0xd9, 0xc2, 0x52, 0x51, 0x1d, 0x7b, 0x43, 0x9e, 0x7a, 0xce, 0x65, 0x28, 0xc0, 0x3f, 0x18, 0xa0,
+	0xd2, 0x16, 0xf4, 0x8c, 0x44, 0x67, 0xb1, 0x81, 0x87, 0x6f, 0xa0, 0xbc, 0xef, 0x83, 0x35, 0xa1,
+	0x82, 0xdd, 0x4c, 0x07, 0xa7, 0x65, 0x19, 0x35, 0x8d, 0x1e, 0xa7, 0x1b, 0x79, 0xf8, 0x4e, 0xa6,
+	0xac, 0x8d, 0x4c, 0x59, 0x23, 0x4a, 0xcd, 0x75, 0xb0, 0x3a, 0x66, 0x48, 0xd8, 0x1f, 0xfc, 0x35,
+	0x0d, 0x0a, 0x6d, 0x41, 0xe1, 0x23, 0xb0, 0x30, 0xf6, 0x12, 0xfe, 0x3f, 0x23, 0xfd, 0xe3, 0xaf,
+	0x4f, 0xfd, 0xee, 0xad, 0xf0, 0x70, 0x22, 0x3d, 0xb0, 0x9c, 0x7f, 0x98, 0x9a, 0xb9, 0xd8, 0x9c,
+	0x4f, 0x7d, 0x67, 0xb2, 0x4f, 0x7a, 0x93, 0xfc, 0xd4, 0x35, 0x5f, 0x43, 0xf0, 0xf6, 0x4d, 0x5e,
+	0xdb, 0x65, 0xf8, 0x29, 0x00, 0xa9, 0x0e, 0xdf, 0xc9, 0x45, 0x8e, 0xc0, 0xfa, 0x5b, 0xb7, 0x80,
+	0x49, 0xbe, 0xfa, 0xcc, 0xb3, 0xf8, 0x01, 0x6d, 0x7d, 0xf4, 0xe2, 0xaa, 0x61, 0xbc, 0xbc, 0x6a,
+	0x18, 0x7f, 0x5e, 0x35, 0x8c, 0x6f, 0xaf, 0x1b, 0x53, 0x2f, 0xaf, 0x1b, 0x53, 0xbf, 0x5f, 0x37,
+	0xa6, 0x3e, 0xdf, 0x4d, 0x29, 0x97, 0xca, 0xb7, 0xdb, 0x45, 0x1d, 0x91, 0x7c, 0xfb, 0x1c, 0x13,
+	0xd5, 0x68, 0x29, 0x62, 0x9d, 0x92, 0xd4, 0xa0, 0xf7, 0xfe, 0x0e, 0x00, 0x00, 0xff, 0xff, 0x7a,
+	0x9e, 0xe8, 0x4f, 0x5d, 0x0a, 0x00, 0x00,
 }
 
 // Reference imports to suppress errors if they are not otherwise used.
@@ -541,13 +729,15 @@ type MsgClient interface {
 	// UpdateParams defines a (governance) operation for updating the module
 	// parameters. The authority defaults to the x/gov module account.
 	UpdateParams(ctx context.Context, in *MsgUpdateParams, opts ...grpc.CallOption) (*MsgUpdateParamsResponse, error)
-	// [MOD-CO-MSG-1] Create New Corporation — atomically create an x/group
-	// group + group policy and register the resulting policy_address as a new
-	// Corporation VPR entry.
+	// [MOD-CO-MSG-1] Create Corporation: atomically create an x/group group and
+	// group policy, register the resulting policy_address as a new Corporation
+	// and register its identifier as a VerifiableService entry.
 	CreateCorporation(ctx context.Context, in *MsgCreateCorporation, opts ...grpc.CallOption) (*MsgCreateCorporationResponse, error)
-	// [MOD-CO-MSG-2] Update Corporation — rotate the DID of an existing
-	// Corporation.
+	// [MOD-CO-MSG-2] Update Corporation: point the Corporation at another of its
+	// VerifiableService entries.
 	UpdateCorporation(ctx context.Context, in *MsgUpdateCorporation, opts ...grpc.CallOption) (*MsgUpdateCorporationResponse, error)
+	// [MOD-CO-MSG-4] Set Sponsor: elect a sponsor or clear the election.
+	SetSponsor(ctx context.Context, in *MsgSetSponsor, opts ...grpc.CallOption) (*MsgSetSponsorResponse, error)
 }
 
 type msgClient struct {
@@ -585,18 +775,29 @@ func (c *msgClient) UpdateCorporation(ctx context.Context, in *MsgUpdateCorporat
 	return out, nil
 }
 
+func (c *msgClient) SetSponsor(ctx context.Context, in *MsgSetSponsor, opts ...grpc.CallOption) (*MsgSetSponsorResponse, error) {
+	out := new(MsgSetSponsorResponse)
+	err := c.cc.Invoke(ctx, "/verana.co.v1.Msg/SetSponsor", in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // MsgServer is the server API for Msg service.
 type MsgServer interface {
 	// UpdateParams defines a (governance) operation for updating the module
 	// parameters. The authority defaults to the x/gov module account.
 	UpdateParams(context.Context, *MsgUpdateParams) (*MsgUpdateParamsResponse, error)
-	// [MOD-CO-MSG-1] Create New Corporation — atomically create an x/group
-	// group + group policy and register the resulting policy_address as a new
-	// Corporation VPR entry.
+	// [MOD-CO-MSG-1] Create Corporation: atomically create an x/group group and
+	// group policy, register the resulting policy_address as a new Corporation
+	// and register its identifier as a VerifiableService entry.
 	CreateCorporation(context.Context, *MsgCreateCorporation) (*MsgCreateCorporationResponse, error)
-	// [MOD-CO-MSG-2] Update Corporation — rotate the DID of an existing
-	// Corporation.
+	// [MOD-CO-MSG-2] Update Corporation: point the Corporation at another of its
+	// VerifiableService entries.
 	UpdateCorporation(context.Context, *MsgUpdateCorporation) (*MsgUpdateCorporationResponse, error)
+	// [MOD-CO-MSG-4] Set Sponsor: elect a sponsor or clear the election.
+	SetSponsor(context.Context, *MsgSetSponsor) (*MsgSetSponsorResponse, error)
 }
 
 // UnimplementedMsgServer can be embedded to have forward compatible implementations.
@@ -611,6 +812,9 @@ func (*UnimplementedMsgServer) CreateCorporation(ctx context.Context, req *MsgCr
 }
 func (*UnimplementedMsgServer) UpdateCorporation(ctx context.Context, req *MsgUpdateCorporation) (*MsgUpdateCorporationResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method UpdateCorporation not implemented")
+}
+func (*UnimplementedMsgServer) SetSponsor(ctx context.Context, req *MsgSetSponsor) (*MsgSetSponsorResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method SetSponsor not implemented")
 }
 
 func RegisterMsgServer(s grpc1.Server, srv MsgServer) {
@@ -671,6 +875,24 @@ func _Msg_UpdateCorporation_Handler(srv interface{}, ctx context.Context, dec fu
 	return interceptor(ctx, in, info, handler)
 }
 
+func _Msg_SetSponsor_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(MsgSetSponsor)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MsgServer).SetSponsor(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: "/verana.co.v1.Msg/SetSponsor",
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MsgServer).SetSponsor(ctx, req.(*MsgSetSponsor))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 var Msg_serviceDesc = _Msg_serviceDesc
 var _Msg_serviceDesc = grpc.ServiceDesc{
 	ServiceName: "verana.co.v1.Msg",
@@ -687,6 +909,10 @@ var _Msg_serviceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "UpdateCorporation",
 			Handler:    _Msg_UpdateCorporation_Handler,
+		},
+		{
+			MethodName: "SetSponsor",
+			Handler:    _Msg_SetSponsor_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},
@@ -820,6 +1046,83 @@ func (m *MsgCreateCorporation) MarshalToSizedBuffer(dAtA []byte) (int, error) {
 	_ = i
 	var l int
 	_ = l
+	if m.VsAccountPeriod != nil {
+		n2, err2 := github_com_cosmos_gogoproto_types.StdDurationMarshalTo(*m.VsAccountPeriod, dAtA[i-github_com_cosmos_gogoproto_types.SizeOfStdDuration(*m.VsAccountPeriod):])
+		if err2 != nil {
+			return 0, err2
+		}
+		i -= n2
+		i = encodeVarintTx(dAtA, i, uint64(n2))
+		i--
+		dAtA[i] = 0x1
+		i--
+		dAtA[i] = 0x82
+	}
+	if len(m.VsAccountFeeSpendLimit) > 0 {
+		for iNdEx := len(m.VsAccountFeeSpendLimit) - 1; iNdEx >= 0; iNdEx-- {
+			{
+				size, err := m.VsAccountFeeSpendLimit[iNdEx].MarshalToSizedBuffer(dAtA[:i])
+				if err != nil {
+					return 0, err
+				}
+				i -= size
+				i = encodeVarintTx(dAtA, i, uint64(size))
+			}
+			i--
+			dAtA[i] = 0x7a
+		}
+	}
+	if len(m.VsAccountSpendLimit) > 0 {
+		for iNdEx := len(m.VsAccountSpendLimit) - 1; iNdEx >= 0; iNdEx-- {
+			{
+				size, err := m.VsAccountSpendLimit[iNdEx].MarshalToSizedBuffer(dAtA[:i])
+				if err != nil {
+					return 0, err
+				}
+				i -= size
+				i = encodeVarintTx(dAtA, i, uint64(size))
+			}
+			i--
+			dAtA[i] = 0x72
+		}
+	}
+	if len(m.VsAccountMsgTypes) > 0 {
+		dAtA4 := make([]byte, len(m.VsAccountMsgTypes)*10)
+		var j3 int
+		for _, num := range m.VsAccountMsgTypes {
+			for num >= 1<<7 {
+				dAtA4[j3] = uint8(uint64(num)&0x7f | 0x80)
+				num >>= 7
+				j3++
+			}
+			dAtA4[j3] = uint8(num)
+			j3++
+		}
+		i -= j3
+		copy(dAtA[i:], dAtA4[:j3])
+		i = encodeVarintTx(dAtA, i, uint64(j3))
+		i--
+		dAtA[i] = 0x6a
+	}
+	if m.NgfVersion != 0 {
+		i = encodeVarintTx(dAtA, i, uint64(m.NgfVersion))
+		i--
+		dAtA[i] = 0x60
+	}
+	if len(m.VsAccount) > 0 {
+		i -= len(m.VsAccount)
+		copy(dAtA[i:], m.VsAccount)
+		i = encodeVarintTx(dAtA, i, uint64(len(m.VsAccount)))
+		i--
+		dAtA[i] = 0x5a
+	}
+	if len(m.Vid) > 0 {
+		i -= len(m.Vid)
+		copy(dAtA[i:], m.Vid)
+		i = encodeVarintTx(dAtA, i, uint64(len(m.Vid)))
+		i--
+		dAtA[i] = 0x52
+	}
 	if len(m.DocDigestSri) > 0 {
 		i -= len(m.DocDigestSri)
 		copy(dAtA[i:], m.DocDigestSri)
@@ -840,13 +1143,6 @@ func (m *MsgCreateCorporation) MarshalToSizedBuffer(dAtA []byte) (int, error) {
 		i = encodeVarintTx(dAtA, i, uint64(len(m.Language)))
 		i--
 		dAtA[i] = 0x3a
-	}
-	if len(m.Did) > 0 {
-		i -= len(m.Did)
-		copy(dAtA[i:], m.Did)
-		i = encodeVarintTx(dAtA, i, uint64(len(m.Did)))
-		i--
-		dAtA[i] = 0x32
 	}
 	if m.DecisionPolicy != nil {
 		{
@@ -918,6 +1214,11 @@ func (m *MsgCreateCorporationResponse) MarshalToSizedBuffer(dAtA []byte) (int, e
 	_ = i
 	var l int
 	_ = l
+	if m.VsId != 0 {
+		i = encodeVarintTx(dAtA, i, uint64(m.VsId))
+		i--
+		dAtA[i] = 0x18
+	}
 	if len(m.PolicyAddress) > 0 {
 		i -= len(m.PolicyAddress)
 		copy(dAtA[i:], m.PolicyAddress)
@@ -953,12 +1254,10 @@ func (m *MsgUpdateCorporation) MarshalToSizedBuffer(dAtA []byte) (int, error) {
 	_ = i
 	var l int
 	_ = l
-	if len(m.Did) > 0 {
-		i -= len(m.Did)
-		copy(dAtA[i:], m.Did)
-		i = encodeVarintTx(dAtA, i, uint64(len(m.Did)))
+	if m.VsId != 0 {
+		i = encodeVarintTx(dAtA, i, uint64(m.VsId))
 		i--
-		dAtA[i] = 0x1a
+		dAtA[i] = 0x20
 	}
 	if len(m.Signer) > 0 {
 		i -= len(m.Signer)
@@ -993,6 +1292,64 @@ func (m *MsgUpdateCorporationResponse) MarshalTo(dAtA []byte) (int, error) {
 }
 
 func (m *MsgUpdateCorporationResponse) MarshalToSizedBuffer(dAtA []byte) (int, error) {
+	i := len(dAtA)
+	_ = i
+	var l int
+	_ = l
+	return len(dAtA) - i, nil
+}
+
+func (m *MsgSetSponsor) Marshal() (dAtA []byte, err error) {
+	size := m.Size()
+	dAtA = make([]byte, size)
+	n, err := m.MarshalToSizedBuffer(dAtA[:size])
+	if err != nil {
+		return nil, err
+	}
+	return dAtA[:n], nil
+}
+
+func (m *MsgSetSponsor) MarshalTo(dAtA []byte) (int, error) {
+	size := m.Size()
+	return m.MarshalToSizedBuffer(dAtA[:size])
+}
+
+func (m *MsgSetSponsor) MarshalToSizedBuffer(dAtA []byte) (int, error) {
+	i := len(dAtA)
+	_ = i
+	var l int
+	_ = l
+	if m.SponsorCorporationId != 0 {
+		i = encodeVarintTx(dAtA, i, uint64(m.SponsorCorporationId))
+		i--
+		dAtA[i] = 0x10
+	}
+	if len(m.Signer) > 0 {
+		i -= len(m.Signer)
+		copy(dAtA[i:], m.Signer)
+		i = encodeVarintTx(dAtA, i, uint64(len(m.Signer)))
+		i--
+		dAtA[i] = 0xa
+	}
+	return len(dAtA) - i, nil
+}
+
+func (m *MsgSetSponsorResponse) Marshal() (dAtA []byte, err error) {
+	size := m.Size()
+	dAtA = make([]byte, size)
+	n, err := m.MarshalToSizedBuffer(dAtA[:size])
+	if err != nil {
+		return nil, err
+	}
+	return dAtA[:n], nil
+}
+
+func (m *MsgSetSponsorResponse) MarshalTo(dAtA []byte) (int, error) {
+	size := m.Size()
+	return m.MarshalToSizedBuffer(dAtA[:size])
+}
+
+func (m *MsgSetSponsorResponse) MarshalToSizedBuffer(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	_ = i
 	var l int
@@ -1084,10 +1441,6 @@ func (m *MsgCreateCorporation) Size() (n int) {
 		l = m.DecisionPolicy.Size()
 		n += 1 + l + sovTx(uint64(l))
 	}
-	l = len(m.Did)
-	if l > 0 {
-		n += 1 + l + sovTx(uint64(l))
-	}
 	l = len(m.Language)
 	if l > 0 {
 		n += 1 + l + sovTx(uint64(l))
@@ -1099,6 +1452,40 @@ func (m *MsgCreateCorporation) Size() (n int) {
 	l = len(m.DocDigestSri)
 	if l > 0 {
 		n += 1 + l + sovTx(uint64(l))
+	}
+	l = len(m.Vid)
+	if l > 0 {
+		n += 1 + l + sovTx(uint64(l))
+	}
+	l = len(m.VsAccount)
+	if l > 0 {
+		n += 1 + l + sovTx(uint64(l))
+	}
+	if m.NgfVersion != 0 {
+		n += 1 + sovTx(uint64(m.NgfVersion))
+	}
+	if len(m.VsAccountMsgTypes) > 0 {
+		l = 0
+		for _, e := range m.VsAccountMsgTypes {
+			l += sovTx(uint64(e))
+		}
+		n += 1 + sovTx(uint64(l)) + l
+	}
+	if len(m.VsAccountSpendLimit) > 0 {
+		for _, e := range m.VsAccountSpendLimit {
+			l = e.Size()
+			n += 1 + l + sovTx(uint64(l))
+		}
+	}
+	if len(m.VsAccountFeeSpendLimit) > 0 {
+		for _, e := range m.VsAccountFeeSpendLimit {
+			l = e.Size()
+			n += 1 + l + sovTx(uint64(l))
+		}
+	}
+	if m.VsAccountPeriod != nil {
+		l = github_com_cosmos_gogoproto_types.SizeOfStdDuration(*m.VsAccountPeriod)
+		n += 2 + l + sovTx(uint64(l))
 	}
 	return n
 }
@@ -1115,6 +1502,9 @@ func (m *MsgCreateCorporationResponse) Size() (n int) {
 	l = len(m.PolicyAddress)
 	if l > 0 {
 		n += 1 + l + sovTx(uint64(l))
+	}
+	if m.VsId != 0 {
+		n += 1 + sovTx(uint64(m.VsId))
 	}
 	return n
 }
@@ -1133,14 +1523,38 @@ func (m *MsgUpdateCorporation) Size() (n int) {
 	if l > 0 {
 		n += 1 + l + sovTx(uint64(l))
 	}
-	l = len(m.Did)
-	if l > 0 {
-		n += 1 + l + sovTx(uint64(l))
+	if m.VsId != 0 {
+		n += 1 + sovTx(uint64(m.VsId))
 	}
 	return n
 }
 
 func (m *MsgUpdateCorporationResponse) Size() (n int) {
+	if m == nil {
+		return 0
+	}
+	var l int
+	_ = l
+	return n
+}
+
+func (m *MsgSetSponsor) Size() (n int) {
+	if m == nil {
+		return 0
+	}
+	var l int
+	_ = l
+	l = len(m.Signer)
+	if l > 0 {
+		n += 1 + l + sovTx(uint64(l))
+	}
+	if m.SponsorCorporationId != 0 {
+		n += 1 + sovTx(uint64(m.SponsorCorporationId))
+	}
+	return n
+}
+
+func (m *MsgSetSponsorResponse) Size() (n int) {
 	if m == nil {
 		return 0
 	}
@@ -1661,38 +2075,6 @@ func (m *MsgCreateCorporation) Unmarshal(dAtA []byte) error {
 				return err
 			}
 			iNdEx = postIndex
-		case 6:
-			if wireType != 2 {
-				return fmt.Errorf("proto: wrong wireType = %d for field Did", wireType)
-			}
-			var stringLen uint64
-			for shift := uint(0); ; shift += 7 {
-				if shift >= 64 {
-					return ErrIntOverflowTx
-				}
-				if iNdEx >= l {
-					return io.ErrUnexpectedEOF
-				}
-				b := dAtA[iNdEx]
-				iNdEx++
-				stringLen |= uint64(b&0x7F) << shift
-				if b < 0x80 {
-					break
-				}
-			}
-			intStringLen := int(stringLen)
-			if intStringLen < 0 {
-				return ErrInvalidLengthTx
-			}
-			postIndex := iNdEx + intStringLen
-			if postIndex < 0 {
-				return ErrInvalidLengthTx
-			}
-			if postIndex > l {
-				return io.ErrUnexpectedEOF
-			}
-			m.Did = string(dAtA[iNdEx:postIndex])
-			iNdEx = postIndex
 		case 7:
 			if wireType != 2 {
 				return fmt.Errorf("proto: wrong wireType = %d for field Language", wireType)
@@ -1788,6 +2170,262 @@ func (m *MsgCreateCorporation) Unmarshal(dAtA []byte) error {
 				return io.ErrUnexpectedEOF
 			}
 			m.DocDigestSri = string(dAtA[iNdEx:postIndex])
+			iNdEx = postIndex
+		case 10:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field Vid", wireType)
+			}
+			var stringLen uint64
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowTx
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				stringLen |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			intStringLen := int(stringLen)
+			if intStringLen < 0 {
+				return ErrInvalidLengthTx
+			}
+			postIndex := iNdEx + intStringLen
+			if postIndex < 0 {
+				return ErrInvalidLengthTx
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			m.Vid = string(dAtA[iNdEx:postIndex])
+			iNdEx = postIndex
+		case 11:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field VsAccount", wireType)
+			}
+			var stringLen uint64
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowTx
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				stringLen |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			intStringLen := int(stringLen)
+			if intStringLen < 0 {
+				return ErrInvalidLengthTx
+			}
+			postIndex := iNdEx + intStringLen
+			if postIndex < 0 {
+				return ErrInvalidLengthTx
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			m.VsAccount = string(dAtA[iNdEx:postIndex])
+			iNdEx = postIndex
+		case 12:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field NgfVersion", wireType)
+			}
+			m.NgfVersion = 0
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowTx
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				m.NgfVersion |= uint32(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+		case 13:
+			if wireType == 0 {
+				var v types1.MsgType
+				for shift := uint(0); ; shift += 7 {
+					if shift >= 64 {
+						return ErrIntOverflowTx
+					}
+					if iNdEx >= l {
+						return io.ErrUnexpectedEOF
+					}
+					b := dAtA[iNdEx]
+					iNdEx++
+					v |= types1.MsgType(b&0x7F) << shift
+					if b < 0x80 {
+						break
+					}
+				}
+				m.VsAccountMsgTypes = append(m.VsAccountMsgTypes, v)
+			} else if wireType == 2 {
+				var packedLen int
+				for shift := uint(0); ; shift += 7 {
+					if shift >= 64 {
+						return ErrIntOverflowTx
+					}
+					if iNdEx >= l {
+						return io.ErrUnexpectedEOF
+					}
+					b := dAtA[iNdEx]
+					iNdEx++
+					packedLen |= int(b&0x7F) << shift
+					if b < 0x80 {
+						break
+					}
+				}
+				if packedLen < 0 {
+					return ErrInvalidLengthTx
+				}
+				postIndex := iNdEx + packedLen
+				if postIndex < 0 {
+					return ErrInvalidLengthTx
+				}
+				if postIndex > l {
+					return io.ErrUnexpectedEOF
+				}
+				var elementCount int
+				if elementCount != 0 && len(m.VsAccountMsgTypes) == 0 {
+					m.VsAccountMsgTypes = make([]types1.MsgType, 0, elementCount)
+				}
+				for iNdEx < postIndex {
+					var v types1.MsgType
+					for shift := uint(0); ; shift += 7 {
+						if shift >= 64 {
+							return ErrIntOverflowTx
+						}
+						if iNdEx >= l {
+							return io.ErrUnexpectedEOF
+						}
+						b := dAtA[iNdEx]
+						iNdEx++
+						v |= types1.MsgType(b&0x7F) << shift
+						if b < 0x80 {
+							break
+						}
+					}
+					m.VsAccountMsgTypes = append(m.VsAccountMsgTypes, v)
+				}
+			} else {
+				return fmt.Errorf("proto: wrong wireType = %d for field VsAccountMsgTypes", wireType)
+			}
+		case 14:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field VsAccountSpendLimit", wireType)
+			}
+			var msglen int
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowTx
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				msglen |= int(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			if msglen < 0 {
+				return ErrInvalidLengthTx
+			}
+			postIndex := iNdEx + msglen
+			if postIndex < 0 {
+				return ErrInvalidLengthTx
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			m.VsAccountSpendLimit = append(m.VsAccountSpendLimit, types2.Coin{})
+			if err := m.VsAccountSpendLimit[len(m.VsAccountSpendLimit)-1].Unmarshal(dAtA[iNdEx:postIndex]); err != nil {
+				return err
+			}
+			iNdEx = postIndex
+		case 15:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field VsAccountFeeSpendLimit", wireType)
+			}
+			var msglen int
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowTx
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				msglen |= int(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			if msglen < 0 {
+				return ErrInvalidLengthTx
+			}
+			postIndex := iNdEx + msglen
+			if postIndex < 0 {
+				return ErrInvalidLengthTx
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			m.VsAccountFeeSpendLimit = append(m.VsAccountFeeSpendLimit, types2.Coin{})
+			if err := m.VsAccountFeeSpendLimit[len(m.VsAccountFeeSpendLimit)-1].Unmarshal(dAtA[iNdEx:postIndex]); err != nil {
+				return err
+			}
+			iNdEx = postIndex
+		case 16:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field VsAccountPeriod", wireType)
+			}
+			var msglen int
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowTx
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				msglen |= int(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			if msglen < 0 {
+				return ErrInvalidLengthTx
+			}
+			postIndex := iNdEx + msglen
+			if postIndex < 0 {
+				return ErrInvalidLengthTx
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			if m.VsAccountPeriod == nil {
+				m.VsAccountPeriod = new(time.Duration)
+			}
+			if err := github_com_cosmos_gogoproto_types.StdDurationUnmarshal(m.VsAccountPeriod, dAtA[iNdEx:postIndex]); err != nil {
+				return err
+			}
 			iNdEx = postIndex
 		default:
 			iNdEx = preIndex
@@ -1890,6 +2528,25 @@ func (m *MsgCreateCorporationResponse) Unmarshal(dAtA []byte) error {
 			}
 			m.PolicyAddress = string(dAtA[iNdEx:postIndex])
 			iNdEx = postIndex
+		case 3:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field VsId", wireType)
+			}
+			m.VsId = 0
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowTx
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				m.VsId |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
 		default:
 			iNdEx = preIndex
 			skippy, err := skipTx(dAtA[iNdEx:])
@@ -2004,11 +2661,11 @@ func (m *MsgUpdateCorporation) Unmarshal(dAtA []byte) error {
 			}
 			m.Signer = string(dAtA[iNdEx:postIndex])
 			iNdEx = postIndex
-		case 3:
-			if wireType != 2 {
-				return fmt.Errorf("proto: wrong wireType = %d for field Did", wireType)
+		case 4:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field VsId", wireType)
 			}
-			var stringLen uint64
+			m.VsId = 0
 			for shift := uint(0); ; shift += 7 {
 				if shift >= 64 {
 					return ErrIntOverflowTx
@@ -2018,24 +2675,11 @@ func (m *MsgUpdateCorporation) Unmarshal(dAtA []byte) error {
 				}
 				b := dAtA[iNdEx]
 				iNdEx++
-				stringLen |= uint64(b&0x7F) << shift
+				m.VsId |= uint64(b&0x7F) << shift
 				if b < 0x80 {
 					break
 				}
 			}
-			intStringLen := int(stringLen)
-			if intStringLen < 0 {
-				return ErrInvalidLengthTx
-			}
-			postIndex := iNdEx + intStringLen
-			if postIndex < 0 {
-				return ErrInvalidLengthTx
-			}
-			if postIndex > l {
-				return io.ErrUnexpectedEOF
-			}
-			m.Did = string(dAtA[iNdEx:postIndex])
-			iNdEx = postIndex
 		default:
 			iNdEx = preIndex
 			skippy, err := skipTx(dAtA[iNdEx:])
@@ -2084,6 +2728,157 @@ func (m *MsgUpdateCorporationResponse) Unmarshal(dAtA []byte) error {
 		}
 		if fieldNum <= 0 {
 			return fmt.Errorf("proto: MsgUpdateCorporationResponse: illegal tag %d (wire type %d)", fieldNum, wire)
+		}
+		switch fieldNum {
+		default:
+			iNdEx = preIndex
+			skippy, err := skipTx(dAtA[iNdEx:])
+			if err != nil {
+				return err
+			}
+			if (skippy < 0) || (iNdEx+skippy) < 0 {
+				return ErrInvalidLengthTx
+			}
+			if (iNdEx + skippy) > l {
+				return io.ErrUnexpectedEOF
+			}
+			iNdEx += skippy
+		}
+	}
+
+	if iNdEx > l {
+		return io.ErrUnexpectedEOF
+	}
+	return nil
+}
+func (m *MsgSetSponsor) Unmarshal(dAtA []byte) error {
+	l := len(dAtA)
+	iNdEx := 0
+	for iNdEx < l {
+		preIndex := iNdEx
+		var wire uint64
+		for shift := uint(0); ; shift += 7 {
+			if shift >= 64 {
+				return ErrIntOverflowTx
+			}
+			if iNdEx >= l {
+				return io.ErrUnexpectedEOF
+			}
+			b := dAtA[iNdEx]
+			iNdEx++
+			wire |= uint64(b&0x7F) << shift
+			if b < 0x80 {
+				break
+			}
+		}
+		fieldNum := int32(wire >> 3)
+		wireType := int(wire & 0x7)
+		if wireType == 4 {
+			return fmt.Errorf("proto: MsgSetSponsor: wiretype end group for non-group")
+		}
+		if fieldNum <= 0 {
+			return fmt.Errorf("proto: MsgSetSponsor: illegal tag %d (wire type %d)", fieldNum, wire)
+		}
+		switch fieldNum {
+		case 1:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field Signer", wireType)
+			}
+			var stringLen uint64
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowTx
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				stringLen |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			intStringLen := int(stringLen)
+			if intStringLen < 0 {
+				return ErrInvalidLengthTx
+			}
+			postIndex := iNdEx + intStringLen
+			if postIndex < 0 {
+				return ErrInvalidLengthTx
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			m.Signer = string(dAtA[iNdEx:postIndex])
+			iNdEx = postIndex
+		case 2:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field SponsorCorporationId", wireType)
+			}
+			m.SponsorCorporationId = 0
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowTx
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				m.SponsorCorporationId |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+		default:
+			iNdEx = preIndex
+			skippy, err := skipTx(dAtA[iNdEx:])
+			if err != nil {
+				return err
+			}
+			if (skippy < 0) || (iNdEx+skippy) < 0 {
+				return ErrInvalidLengthTx
+			}
+			if (iNdEx + skippy) > l {
+				return io.ErrUnexpectedEOF
+			}
+			iNdEx += skippy
+		}
+	}
+
+	if iNdEx > l {
+		return io.ErrUnexpectedEOF
+	}
+	return nil
+}
+func (m *MsgSetSponsorResponse) Unmarshal(dAtA []byte) error {
+	l := len(dAtA)
+	iNdEx := 0
+	for iNdEx < l {
+		preIndex := iNdEx
+		var wire uint64
+		for shift := uint(0); ; shift += 7 {
+			if shift >= 64 {
+				return ErrIntOverflowTx
+			}
+			if iNdEx >= l {
+				return io.ErrUnexpectedEOF
+			}
+			b := dAtA[iNdEx]
+			iNdEx++
+			wire |= uint64(b&0x7F) << shift
+			if b < 0x80 {
+				break
+			}
+		}
+		fieldNum := int32(wire >> 3)
+		wireType := int(wire & 0x7)
+		if wireType == 4 {
+			return fmt.Errorf("proto: MsgSetSponsorResponse: wiretype end group for non-group")
+		}
+		if fieldNum <= 0 {
+			return fmt.Errorf("proto: MsgSetSponsorResponse: illegal tag %d (wire type %d)", fieldNum, wire)
 		}
 		switch fieldNum {
 		default:

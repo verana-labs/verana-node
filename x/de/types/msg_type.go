@@ -1,6 +1,9 @@
 package types
 
-import "fmt"
+import (
+	"fmt"
+	"slices"
+)
 
 // msgTypeURLs maps each MsgType to the type URLs of the messages that carry it
 // on this chain. A value without a row has no message yet.
@@ -85,6 +88,19 @@ var (
 		MsgType_MSG_TYPE_RECORD_CREDENTIAL_PRESENTATION,
 	)
 )
+
+// FeeAllowanceMsgTypes returns, in enum order, every MsgType value that has a
+// message on this chain: the filter of a VS account fee allowance [MOD-DE-MSG-5-5].
+func FeeAllowanceMsgTypes() []MsgType {
+	mts := make([]MsgType, 0, len(FeeGrantMsgTypes))
+	for mt := range FeeGrantMsgTypes {
+		if len(mt.URLs()) > 0 {
+			mts = append(mts, mt)
+		}
+	}
+	slices.Sort(mts)
+	return mts
+}
 
 // URLs returns the type URLs of the messages of mt on this chain.
 func (mt MsgType) URLs() []string {

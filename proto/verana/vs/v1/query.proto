@@ -48,6 +48,8 @@ message QueryGetVerifiableServiceRequest {
 // QueryGetVerifiableServiceResponse returns the matching entry.
 message QueryGetVerifiableServiceResponse {
   VerifiableService verifiable_service = 1 [(gogoproto.nullable) = false];
+  // budget is the entry's VsAccountBudget, if any.
+  VsAccountBudget budget = 2;
 }
 
 // QueryListVerifiableServicesRequest lists the entries whose vs_account is the given account.

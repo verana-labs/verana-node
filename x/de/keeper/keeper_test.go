@@ -152,22 +152,6 @@ func (m *mockGFKeeper) CheckDelegateCGFAcceptance(_ context.Context, corporation
 	return m.err
 }
 
-// memVsAccountBudgets is an in-memory VsAccountBudget store keyed by vs_id.
-type memVsAccountBudgets map[uint64]types.VsAccountBudget
-
-func (m memVsAccountBudgets) Get(_ context.Context, vsID uint64) (types.VsAccountBudget, error) {
-	b, ok := m[vsID]
-	if !ok {
-		return types.VsAccountBudget{}, collections.ErrNotFound
-	}
-	return b, nil
-}
-
-func (m memVsAccountBudgets) Set(_ context.Context, vsID uint64, b types.VsAccountBudget) error {
-	m[vsID] = b
-	return nil
-}
-
 type fixture struct {
 	ctx          context.Context
 	keeper       keeper.Keeper
@@ -175,7 +159,7 @@ type fixture struct {
 	corpKeeper   *mockCorpKeeper
 	feegrants    *memFeegrantKeeper
 	gf           *mockGFKeeper
-	budgets      memVsAccountBudgets
+	budgets      map[uint64]types.VsAccountBudget
 	bank         memBank
 	vs           *mockVsKeeper
 }
@@ -209,10 +193,9 @@ func initFixture(t *testing.T) *fixture {
 	k.SetFeegrantKeeper(feegrants)
 	gf := &mockGFKeeper{}
 	k.SetGovernanceFrameworkKeeper(gf)
-	budgets := memVsAccountBudgets{}
-	k.SetVsAccountBudgetStore(budgets)
 	k.SetNetworkFeeKeeper(stubNetworkFee(testMaxGasURLs))
-	vs := &mockVsKeeper{period: vstypes.DefaultVsAccountFeePeriod}
+	budgets := map[uint64]types.VsAccountBudget{}
+	vs := &mockVsKeeper{period: vstypes.DefaultVsAccountFeePeriod, budgets: budgets, accounts: map[string]uint64{}}
 	k.SetVerifiableServiceKeeper(vs)
 
 	return &fixture{
@@ -228,8 +211,33 @@ func initFixture(t *testing.T) *fixture {
 	}
 }
 
-type mockVsKeeper struct{ period time.Duration }
+type mockVsKeeper struct {
+	period   time.Duration
+	budgets  map[uint64]types.VsAccountBudget
+	accounts map[string]uint64
+}
 
 func (m *mockVsKeeper) VsAccountFeePeriod(context.Context) (time.Duration, error) {
 	return m.period, nil
+}
+
+func (m *mockVsKeeper) GetVsAccountBudget(_ context.Context, vsID uint64) (types.VsAccountBudget, bool, error) {
+	b, ok := m.budgets[vsID]
+	return b, ok, nil
+}
+
+func (m *mockVsKeeper) SetVsAccountBudget(_ context.Context, vsID uint64, b types.VsAccountBudget) error {
+	m.budgets[vsID] = b
+	return nil
+}
+
+func (m *mockVsKeeper) RemoveVsAccountBudget(_ context.Context, vsID uint64) (bool, error) {
+	_, ok := m.budgets[vsID]
+	delete(m.budgets, vsID)
+	return ok, nil
+}
+
+func (m *mockVsKeeper) VsAccountCorporation(_ context.Context, account sdk.AccAddress) (uint64, bool, error) {
+	corp, ok := m.accounts[account.String()]
+	return corp, ok, nil
 }

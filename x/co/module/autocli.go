@@ -19,11 +19,6 @@ func (am AppModule) AutoCLIOptions() *autocliv1.ModuleOptions {
 					PositionalArgs: []*autocliv1.PositionalArgDescriptor{{ProtoField: "corporation_id"}},
 				},
 				{
-					RpcMethod: "ListCorporations",
-					Use:       "list-corporations",
-					Short:     "List Corporations (ordered by modified DESC)",
-				},
-				{
 					RpcMethod: "Params",
 					Use:       "params",
 					Short:     "Get the current MOD-CO module parameters",
@@ -35,6 +30,18 @@ func (am AppModule) AutoCLIOptions() *autocliv1.ModuleOptions {
 			EnhanceCustomCommand: true,
 			RpcCommandOptions: []*autocliv1.RpcCommandOptions{
 				{RpcMethod: "UpdateParams", Skip: true}, // governance-only
+				{
+					RpcMethod:      "UpdateCorporation",
+					Use:            "update-corporation [corporation] [vs-id]",
+					Short:          "Point a Corporation at another of its verifiable service entries",
+					PositionalArgs: []*autocliv1.PositionalArgDescriptor{{ProtoField: "corporation"}, {ProtoField: "vs_id"}},
+				},
+				{
+					RpcMethod:      "SetSponsor",
+					Use:            "set-sponsor [sponsor-corporation-id]",
+					Short:          "Elect a sponsor (0 clears it); executed through a corporation proposal",
+					PositionalArgs: []*autocliv1.PositionalArgDescriptor{{ProtoField: "sponsor_corporation_id"}},
+				},
 			},
 		},
 	}

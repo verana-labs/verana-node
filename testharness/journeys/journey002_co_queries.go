@@ -36,8 +36,8 @@ func RunCorpQueriesJourney(ctx context.Context, client cosmosclient.Client) erro
 	if err != nil {
 		return fmt.Errorf("step 1 failed: %w", err)
 	}
-	fmt.Printf("✅ Step 1: Corp ID=%d DID=%s language=%s active_version=%d\n",
-		corpID, corpResp.Corporation.Did, corpResp.Corporation.Language, corpResp.Corporation.ActiveVersion)
+	fmt.Printf("✅ Step 1: Corp ID=%d vs_id=%d language=%s active_version=%d\n",
+		corpID, corpResp.Corporation.VsId, corpResp.Corporation.Language, corpResp.Corporation.ActiveVersion)
 
 	// Step 1b: GetCorporation with non-existent ID (expect error)
 	fmt.Println("\n--- Step 1b: GetCorporation with non-existent ID (expect error) ---")
@@ -48,26 +48,6 @@ func RunCorpQueriesJourney(ctx context.Context, client cosmosclient.Client) erro
 	fmt.Printf("✅ Step 1b: Correctly returned error for non-existent corp: %v\n", err)
 
 	// =========================================================================
-	// Step 2: ListCorporations [MOD-CO-QUERY-2]
-	// =========================================================================
-	fmt.Println("\n--- Step 2: ListCorporations ---")
-	listResp, err := lib.ListCorporations(client, ctx, 100)
-	if err != nil {
-		return fmt.Errorf("step 2 failed: %w", err)
-	}
-	found := false
-	for _, corp := range listResp.Corporations {
-		if corp.Id == corpID {
-			found = true
-			break
-		}
-	}
-	if !found {
-		return fmt.Errorf("step 2 failed: Corp A (ID=%d) not found in list", corpID)
-	}
-	fmt.Printf("✅ Step 2: ListCorporations returned %d corps, Corp A found\n", len(listResp.Corporations))
-
-	// =========================================================================
 	// Step 3: UpdateCorporation fail-then-pass [MOD-CO-MSG-2]
 	// =========================================================================
 	fmt.Println("\n--- Step 3a: Delegate tries UpdateCorporation without UpdateCorporation authz (expect failure) ---")
@@ -75,9 +55,10 @@ func RunCorpQueriesJourney(ctx context.Context, client cosmosclient.Client) erro
 	// Actually J001 bootstrapped UpdateCorporation too — so here we test with a fresh account
 	// that has no authz at all.
 	cooluser := lib.GetAccount(client, lib.COOLUSER_NAME)
+	vsID := corpResp.Corporation.VsId
 	err = lib.UpdateCorporationWithAuthority(
 		client, ctx, cooluser, policyAddr,
-		"did:example:corp-a-updated",
+		vsID,
 	)
 	if err == nil {
 		return fmt.Errorf("step 3a failed: expected rejection for unauthorized UpdateCorporation")
@@ -89,29 +70,29 @@ func RunCorpQueriesJourney(ctx context.Context, client cosmosclient.Client) erro
 	fmt.Println("\n--- Step 3b: UpdateCorporation authz already granted in Journey 001 ---")
 	fmt.Println("✅ Step 3b: Skipping re-grant; delegate authz set in Journey 001")
 
-	// Step 3c: UpdateCorporation with authorized delegate
-	fmt.Println("\n--- Step 3c: Authorized delegate updates corporation DID ---")
-	updatedDID := fmt.Sprintf("%s-updated", setup.DID)
-	err = lib.UpdateCorporationWithAuthority(
-		client, ctx, delegateAccount, policyAddr,
-		updatedDID,
-	)
-	if err != nil {
-		return fmt.Errorf("step 3c failed: %w", err)
+	// Step 3c: a service entry the corporation does not own is refused
+	fmt.Println("\n--- Step 3c: Authorized delegate names an entry the corporation does not own (expect failure) ---")
+	err = lib.UpdateCorporationWithAuthority(client, ctx, delegateAccount, policyAddr, 999999)
+	if err == nil {
+		return fmt.Errorf("step 3c failed: expected rejection for an unknown verifiable service entry")
 	}
-	fmt.Printf("✅ Step 3c: UpdateCorporation succeeded — new DID=%s\n", updatedDID)
-	waitForTx("UpdateCorporation success")
+	fmt.Printf("✅ Step 3c: Correctly rejected an entry of no corporation: %v\n", err)
+	waitForTx("UpdateCorporation rejection")
 
-	// Step 3d: Verify update
-	fmt.Println("\n--- Step 3d: Verify updated DID via GetCorporation ---")
+	// Step 3d: the corporation's own entry is accepted (no change, no event)
+	fmt.Println("\n--- Step 3d: Authorized delegate names the corporation's own entry ---")
+	if err := lib.UpdateCorporationWithAuthority(client, ctx, delegateAccount, policyAddr, vsID); err != nil {
+		return fmt.Errorf("step 3d failed: %w", err)
+	}
+	waitForTx("UpdateCorporation success")
 	corpResp2, err := lib.QueryCorporation(client, ctx, corpID)
 	if err != nil {
 		return fmt.Errorf("step 3d query failed: %w", err)
 	}
-	if corpResp2.Corporation.Did != updatedDID {
-		return fmt.Errorf("step 3d failed: expected DID %s, got %s", updatedDID, corpResp2.Corporation.Did)
+	if corpResp2.Corporation.VsId != vsID {
+		return fmt.Errorf("step 3d failed: expected vs_id %d, got %d", vsID, corpResp2.Corporation.VsId)
 	}
-	fmt.Printf("✅ Step 3d: Verified updated DID=%s\n", corpResp2.Corporation.Did)
+	fmt.Printf("✅ Step 3d: UpdateCorporation succeeded, vs_id=%d\n", corpResp2.Corporation.VsId)
 
 	fmt.Println("\n========================================")
 	fmt.Println("Journey 002 completed successfully!")

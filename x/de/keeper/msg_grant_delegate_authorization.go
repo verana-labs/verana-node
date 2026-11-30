@@ -63,6 +63,11 @@ func (ms msgServer) GrantDelegateAuthorization(goCtx context.Context, msg *types
 		return nil, fmt.Errorf("grantee must not be the signer")
 	}
 
+	// grantee MUST NOT be the vs_account of a VerifiableService entry of co.
+	if owner, found, err := ms.vsRef.K.VsAccountCorporation(ctx, grantee); err != nil || (found && owner == co.Id) {
+		return nil, orErr(err, errorsmod.Wrap(types.ErrVSOperatorAuthzExists, "grantee is a VS account of the corporation"))
+	}
+
 	// grantee MUST NOT be the policy_address of a corporation co sponsors: the
 	// sponsorship holds that x/feegrant slot.
 	sponsored, found, err := ms.corporationKeeper().GetCorporationByPolicyAddress(ctx, grantee.String())

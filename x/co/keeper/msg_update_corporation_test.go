@@ -3,171 +3,84 @@ package keeper_test
 import (
 	"testing"
 
+	sdk "github.com/cosmos/cosmos-sdk/types"
 	"github.com/stretchr/testify/require"
 
 	keepertest "github.com/verana-labs/verana-node/testutil/keeper"
 	"github.com/verana-labs/verana-node/x/co/keeper"
 	"github.com/verana-labs/verana-node/x/co/types"
+	detypes "github.com/verana-labs/verana-node/x/de/types"
+	vstypes "github.com/verana-labs/verana-node/x/vs/types"
 )
 
-// Additional bech32 fixture for the "second corporation" scenarios.
-const tkCorpB = "cosmos1lyfknrsmxhlr7rflvuz6x7jjjpnx4s5uywj78f" // corp-test-2
-
-func TestUpdateCorporation_Happy(t *testing.T) {
-	grp := &mockGroup{policy: tkPolicy}
-	gf := &mockGF{}
-	k, ctx := keepertest.CoKeeper(t, &mockDelegation{}, grp, gf)
-	ms := keeper.NewMsgServerImpl(k)
-
-	_, err := ms.CreateCorporation(ctx, validCreateMsg(t))
-	require.NoError(t, err)
-
-	_, err = ms.UpdateCorporation(ctx, &types.MsgUpdateCorporation{
-		Corporation: tkPolicy,
-		Signer:      tkOp,
-		Did:         "did:example:rotated",
-	})
-	require.NoError(t, err)
-
-	co, err := k.Corporation.Get(ctx, 1)
-	require.NoError(t, err)
-	require.Equal(t, "did:example:rotated", co.Did)
-
-	// Index swap: old gone, new bound.
-	_, err = k.CorporationByDID.Get(ctx, "did:example:1")
-	require.Error(t, err)
-	id, err := k.CorporationByDID.Get(ctx, "did:example:rotated")
-	require.NoError(t, err)
-	require.Equal(t, uint64(1), id)
-}
-
-func TestUpdateCorporation_UnregisteredAccount(t *testing.T) {
-	k, ctx := keepertest.CoKeeper(t, &mockDelegation{}, &mockGroup{}, &mockGF{})
-	ms := keeper.NewMsgServerImpl(k)
-	_, err := ms.UpdateCorporation(ctx, &types.MsgUpdateCorporation{
-		Corporation: tkCorp, // valid bech32 but not registered
-		Signer:      tkOp,
-		Did:         "did:example:rotated",
-	})
-	require.ErrorIs(t, err, types.ErrCorporationNotRegistered)
-}
-
-func TestUpdateCorporation_DEDenies(t *testing.T) {
-	del := &mockDelegation{err: errAuthDenied}
-	grp := &mockGroup{policy: tkPolicy}
-	k, ctx := keepertest.CoKeeper(t, del, grp, &mockGF{})
-	ms := keeper.NewMsgServerImpl(k)
-
-	_, err := ms.CreateCorporation(ctx, validCreateMsg(t))
-	require.NoError(t, err) // create doesn't go through DE
-
-	_, err = ms.UpdateCorporation(ctx, &types.MsgUpdateCorporation{
-		Corporation: tkPolicy,
-		Signer:      tkOp,
-		Did:         "did:example:rotated",
-	})
-	require.ErrorIs(t, err, errAuthDenied)
-}
-
-// On the group-proposal path the corporation acts alone: no AUTHZ-CHECK-1.
-func TestUpdateCorporation_GroupPath(t *testing.T) {
-	del := &mockDelegation{err: errAuthDenied}
-	k, ctx := keepertest.CoKeeper(t, del, &mockGroup{policy: tkPolicy}, &mockGF{})
+// updateFixture creates corporation 1 (entry 1) and gives it a second entry 2;
+// entry 3 belongs to corporation 9.
+func updateFixture(t *testing.T, del *mockDelegation) (keeper.Keeper, sdk.Context, types.MsgServer) {
+	t.Helper()
+	vs := keepertest.NewVerifiableServiceFake()
+	k, ctx := keepertest.CoKeeperWithVS(t, del, &mockGroup{policy: tkPolicy}, &mockGF{}, vs)
 	ms := keeper.NewMsgServerImpl(k)
 	_, err := ms.CreateCorporation(ctx, validCreateMsg(t))
 	require.NoError(t, err)
-
-	_, err = ms.UpdateCorporation(ctx, &types.MsgUpdateCorporation{
-		Corporation: tkPolicy,
-		Signer:      tkPolicy,
-		Did:         "did:example:rotated",
-	})
-	require.NoError(t, err)
-	require.Zero(t, del.calls)
+	vs.Owners[2], vs.Owners[3] = 1, 9
+	return k, ctx.WithEventManager(sdk.NewEventManager()), ms
 }
 
-func TestUpdateCorporation_GFCheck1BeforeAuthzCheck1(t *testing.T) {
+func TestUpdateCorporation_DelegatePath(t *testing.T) {
 	del := &mockDelegation{}
-	gf := &mockGF{}
-	k, ctx := keepertest.CoKeeper(t, del, &mockGroup{policy: tkPolicy}, gf)
-	ms := keeper.NewMsgServerImpl(k)
-	_, err := ms.CreateCorporation(ctx, validCreateMsg(t))
-	require.NoError(t, err)
-	gf.ngfErr = errAuthDenied
+	k, ctx, ms := updateFixture(t, del)
 
-	_, err = ms.UpdateCorporation(ctx, &types.MsgUpdateCorporation{
-		Corporation: tkPolicy,
-		Signer:      tkOp,
-		Did:         "did:example:rotated",
-	})
-	require.ErrorIs(t, err, errAuthDenied)
-	require.Zero(t, del.calls)
-}
-
-func TestUpdateCorporation_AuthzCheck1GetsResolvedID(t *testing.T) {
-	del := &mockDelegation{}
-	k, ctx := keepertest.CoKeeper(t, del, &mockGroup{policy: tkPolicy}, &mockGF{})
-	ms := keeper.NewMsgServerImpl(k)
-	_, err := ms.CreateCorporation(ctx, validCreateMsg(t))
-	require.NoError(t, err)
-
-	_, err = ms.UpdateCorporation(ctx, &types.MsgUpdateCorporation{
-		Corporation: tkPolicy,
-		Signer:      tkOp,
-		Did:         "did:example:rotated",
-	})
+	_, err := ms.UpdateCorporation(ctx, &types.MsgUpdateCorporation{Corporation: tkPolicy, Signer: tkOp, VsId: 2})
 	require.NoError(t, err)
 	require.Equal(t, 1, del.calls)
 	require.Equal(t, uint64(1), del.gotCorpID)
+	require.Equal(t, detypes.MsgType_MSG_TYPE_UPDATE_CORPORATION, del.gotMsgType)
+
+	co, err := k.GetCorporation(ctx, 1)
+	require.NoError(t, err)
+	require.Equal(t, uint64(2), co.VsId)
+	require.Equal(t, map[string]string{"module": types.ModuleName, "corporation_id": "1", "former_vs_id": "1", "vs_id": "2"},
+		eventAttrs(ctx, types.EventTypeUpdateCorporation))
 }
 
-func TestUpdateCorporation_NoopOnSameDID(t *testing.T) {
-	grp := &mockGroup{policy: tkPolicy}
+func TestUpdateCorporation_GroupPath(t *testing.T) {
 	del := &mockDelegation{}
-	k, ctx := keepertest.CoKeeper(t, del, grp, &mockGF{})
-	ms := keeper.NewMsgServerImpl(k)
+	_, ctx, ms := updateFixture(t, del)
 
-	_, err := ms.CreateCorporation(ctx, validCreateMsg(t))
+	_, err := ms.UpdateCorporation(ctx, &types.MsgUpdateCorporation{Corporation: tkPolicy, Signer: tkPolicy, VsId: 2})
 	require.NoError(t, err)
-
-	_, err = ms.UpdateCorporation(ctx, &types.MsgUpdateCorporation{
-		Corporation: tkPolicy,
-		Signer:      tkOp,
-		Did:         "did:example:1", // unchanged
-	})
-	require.NoError(t, err)
-	// AUTHZ-CHECK-1 runs even on no-op: an unauthorized delegate must not be
-	// able to even attempt a write, regardless of whether the body mutates.
-	require.Equal(t, 1, del.calls)
-	// Modified must NOT advance and no update event emitted.
-	co, err := k.Corporation.Get(ctx, 1)
-	require.NoError(t, err)
-	require.Equal(t, "did:example:1", co.Did)
-	for _, e := range ctx.EventManager().Events() {
-		require.NotEqual(t, types.EventTypeUpdateCorporation, e.Type, "no-op must not emit update event")
-	}
+	require.Zero(t, del.calls, "the group path needs no delegate authorization")
+	require.Contains(t, eventAttrs(ctx, types.EventTypeUpdateCorporation)["msg"], `"vs_id":"2"`)
 }
 
-func TestUpdateCorporation_RejectsDIDAlreadyBoundElsewhere(t *testing.T) {
-	gf := &mockGF{}
-	grp := &mockGroup{policy: tkPolicy}
-	k, ctx := keepertest.CoKeeper(t, &mockDelegation{}, grp, gf)
-	ms := keeper.NewMsgServerImpl(k)
-
-	_, err := ms.CreateCorporation(ctx, validCreateMsg(t))
+func TestUpdateCorporation_SameEntryIsNoOp(t *testing.T) {
+	_, ctx, ms := updateFixture(t, &mockDelegation{})
+	_, err := ms.UpdateCorporation(ctx, &types.MsgUpdateCorporation{Corporation: tkPolicy, Signer: tkPolicy, VsId: 1})
 	require.NoError(t, err)
+	require.Empty(t, eventAttrs(ctx, types.EventTypeUpdateCorporation))
+}
 
-	grp.policy = tkCorpB
-	msg2 := validCreateMsg(t)
-	msg2.Did = "did:example:2"
-	_, err = ms.CreateCorporation(ctx, msg2)
-	require.NoError(t, err)
-
-	// Try to rotate corp_a → corp_b's DID.
-	_, err = ms.UpdateCorporation(ctx, &types.MsgUpdateCorporation{
-		Corporation: tkPolicy,
-		Signer:      tkOp,
-		Did:         "did:example:2",
-	})
-	require.ErrorIs(t, err, types.ErrDIDAlreadyExists)
+func TestUpdateCorporation_Refused(t *testing.T) {
+	tests := []struct {
+		name    string
+		msg     types.MsgUpdateCorporation
+		del     mockDelegation
+		wantErr error
+	}{
+		{"unregistered corporation", types.MsgUpdateCorporation{Corporation: tkCorp, Signer: tkCorp, VsId: 2}, mockDelegation{}, types.ErrCorporationNotRegistered},
+		{"delegate without authorization", types.MsgUpdateCorporation{Corporation: tkPolicy, Signer: tkOp, VsId: 2}, mockDelegation{err: errAuthDenied}, errAuthDenied},
+		{"unknown entry", types.MsgUpdateCorporation{Corporation: tkPolicy, Signer: tkPolicy, VsId: 4}, mockDelegation{}, vstypes.ErrVerifiableServiceNotFound},
+		{"entry of another corporation", types.MsgUpdateCorporation{Corporation: tkPolicy, Signer: tkPolicy, VsId: 3}, mockDelegation{}, types.ErrVerifiableServiceNotOwned},
+		{"no vs_id", types.MsgUpdateCorporation{Corporation: tkPolicy, Signer: tkPolicy}, mockDelegation{}, types.ErrInvalidVsID},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			k, ctx, ms := updateFixture(t, &tc.del)
+			_, err := ms.UpdateCorporation(ctx, &tc.msg)
+			require.ErrorIs(t, err, tc.wantErr)
+			co, err := k.GetCorporation(ctx, 1)
+			require.NoError(t, err)
+			require.Equal(t, uint64(1), co.VsId)
+		})
+	}
 }

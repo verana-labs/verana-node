@@ -7,7 +7,7 @@
 /* eslint-disable */
 import * as _m0 from "protobufjs/minimal";
 import { Params } from "./params";
-import { VerifiableService } from "./types";
+import { VerifiableService, VsAccountBudget } from "./types";
 import Long = require("long");
 
 export const protobufPackage = "verana.vs.v1";
@@ -18,10 +18,11 @@ export interface GenesisState {
   verifiableServices: VerifiableService[];
   /** next_verifiable_service_id is the id the next registration takes. */
   nextVerifiableServiceId: number;
+  vsAccountBudgets: VsAccountBudget[];
 }
 
 function createBaseGenesisState(): GenesisState {
-  return { params: undefined, verifiableServices: [], nextVerifiableServiceId: 0 };
+  return { params: undefined, verifiableServices: [], nextVerifiableServiceId: 0, vsAccountBudgets: [] };
 }
 
 export const GenesisState = {
@@ -34,6 +35,9 @@ export const GenesisState = {
     }
     if (message.nextVerifiableServiceId !== 0) {
       writer.uint32(24).uint64(message.nextVerifiableServiceId);
+    }
+    for (const v of message.vsAccountBudgets) {
+      VsAccountBudget.encode(v!, writer.uint32(34).fork()).ldelim();
     }
     return writer;
   },
@@ -66,6 +70,13 @@ export const GenesisState = {
 
           message.nextVerifiableServiceId = longToNumber(reader.uint64() as Long);
           continue;
+        case 4:
+          if (tag !== 34) {
+            break;
+          }
+
+          message.vsAccountBudgets.push(VsAccountBudget.decode(reader, reader.uint32()));
+          continue;
       }
       if ((tag & 7) === 4 || tag === 0) {
         break;
@@ -84,6 +95,9 @@ export const GenesisState = {
       nextVerifiableServiceId: isSet(object.nextVerifiableServiceId)
         ? globalThis.Number(object.nextVerifiableServiceId)
         : 0,
+      vsAccountBudgets: globalThis.Array.isArray(object?.vsAccountBudgets)
+        ? object.vsAccountBudgets.map((e: any) => VsAccountBudget.fromJSON(e))
+        : [],
     };
   },
 
@@ -98,6 +112,9 @@ export const GenesisState = {
     if (message.nextVerifiableServiceId !== 0) {
       obj.nextVerifiableServiceId = Math.round(message.nextVerifiableServiceId);
     }
+    if (message.vsAccountBudgets?.length) {
+      obj.vsAccountBudgets = message.vsAccountBudgets.map((e) => VsAccountBudget.toJSON(e));
+    }
     return obj;
   },
 
@@ -111,6 +128,7 @@ export const GenesisState = {
       : undefined;
     message.verifiableServices = object.verifiableServices?.map((e) => VerifiableService.fromPartial(e)) || [];
     message.nextVerifiableServiceId = object.nextVerifiableServiceId ?? 0;
+    message.vsAccountBudgets = object.vsAccountBudgets?.map((e) => VsAccountBudget.fromPartial(e)) || [];
     return message;
   },
 };

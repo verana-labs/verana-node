@@ -1,14 +1,19 @@
 package types_test
 
 import (
+	"strings"
 	"testing"
+	"time"
 
 	cdctypes "github.com/cosmos/cosmos-sdk/codec/types"
+	sdk "github.com/cosmos/cosmos-sdk/types"
 	sdkerrors "github.com/cosmos/cosmos-sdk/types/errors"
 	"github.com/stretchr/testify/require"
 	group "github.com/verana-labs/cosmos-group"
 
 	"github.com/verana-labs/verana-node/x/co/types"
+	detypes "github.com/verana-labs/verana-node/x/de/types"
+	vstypes "github.com/verana-labs/verana-node/x/vs/types"
 )
 
 // Valid bech32 fixtures (deterministically generated from labels).
@@ -50,10 +55,11 @@ func TestMsgCreateCorporation_ValidateBasic(t *testing.T) {
 			Signer:         tSigner,
 			Members:        []types.Member{{Address: tMember, Weight: "1"}},
 			DecisionPolicy: validDecisionPolicy(t),
-			Did:            "did:example:1",
+			Vid:            "did:example:1",
 			Language:       "en",
 			DocUrl:         "https://example.com/cgf.pdf",
 			DocDigestSri:   "sha256-aGVsbG8=",
+			NgfVersion:     1,
 		}
 	}
 	require.NoError(t, base().ValidateBasic())
@@ -70,8 +76,26 @@ func TestMsgCreateCorporation_ValidateBasic(t *testing.T) {
 		{"member malformed bech32", func(m *types.MsgCreateCorporation) { m.Members = []types.Member{{Address: "cosmos1m", Weight: "1"}} }, sdkerrors.ErrInvalidAddress},
 		{"member no weight", func(m *types.MsgCreateCorporation) { m.Members = []types.Member{{Address: tMember}} }, types.ErrInvalidMembers},
 		{"nil decision_policy", func(m *types.MsgCreateCorporation) { m.DecisionPolicy = nil }, types.ErrInvalidDecisionPolicy},
-		{"empty did", func(m *types.MsgCreateCorporation) { m.Did = "" }, types.ErrInvalidDID},
-		{"bad did", func(m *types.MsgCreateCorporation) { m.Did = "not-a-did" }, types.ErrInvalidDID},
+		{"empty vid", func(m *types.MsgCreateCorporation) { m.Vid = "" }, vstypes.ErrInvalidVid},
+		{"vid not a URI", func(m *types.MsgCreateCorporation) { m.Vid = "not a uri" }, vstypes.ErrInvalidVid},
+		{"vid too long", func(m *types.MsgCreateCorporation) {
+			m.Vid = "did:example:" + strings.Repeat("a", vstypes.MaxVidLength)
+		}, vstypes.ErrInvalidVid},
+		{"malformed vs_account", func(m *types.MsgCreateCorporation) { m.VsAccount = "cosmos1vs" }, sdkerrors.ErrInvalidAddress},
+		{"no ngf_version", func(m *types.MsgCreateCorporation) { m.NgfVersion = 0 }, types.ErrNgfVersionNotInForce},
+		{"vs_account parameter without msg types", func(m *types.MsgCreateCorporation) {
+			m.VsAccount, m.VsAccountFeeSpendLimit = tDelegate, sdk.NewCoins(sdk.NewInt64Coin("uvna", 1))
+		}, vstypes.ErrInvalidRequest},
+		{"msg types without vs_account", func(m *types.MsgCreateCorporation) {
+			m.VsAccountMsgTypes = []detypes.MsgType{detypes.MsgType_MSG_TYPE_TRIGGER_RESOLVER}
+		}, vstypes.ErrInvalidRequest},
+		{"msg type not permitted", func(m *types.MsgCreateCorporation) {
+			m.VsAccount, m.VsAccountMsgTypes = tDelegate, []detypes.MsgType{detypes.MsgType_MSG_TYPE_CREATE_ECOSYSTEM}
+		}, nil},
+		{"period without spend limit", func(m *types.MsgCreateCorporation) {
+			p := time.Hour
+			m.VsAccount, m.VsAccountMsgTypes, m.VsAccountPeriod = tDelegate, []detypes.MsgType{detypes.MsgType_MSG_TYPE_TRIGGER_RESOLVER}, &p
+		}, nil},
 		{"empty lang", func(m *types.MsgCreateCorporation) { m.Language = "" }, types.ErrInvalidLanguage},
 		{"bad lang", func(m *types.MsgCreateCorporation) { m.Language = "x!!" }, types.ErrInvalidLanguage},
 		{"empty url", func(m *types.MsgCreateCorporation) { m.DocUrl = "" }, types.ErrInvalidURL},
@@ -94,7 +118,7 @@ func TestMsgCreateCorporation_ValidateBasic(t *testing.T) {
 
 func TestMsgUpdateCorporation_ValidateBasic(t *testing.T) {
 	base := func() *types.MsgUpdateCorporation {
-		return &types.MsgUpdateCorporation{Corporation: tCorp, Signer: tDelegate, Did: "did:example:2"}
+		return &types.MsgUpdateCorporation{Corporation: tCorp, Signer: tDelegate, VsId: 2}
 	}
 	require.NoError(t, base().ValidateBasic())
 
@@ -107,8 +131,7 @@ func TestMsgUpdateCorporation_ValidateBasic(t *testing.T) {
 		{"malformed bech32 corporation", func(m *types.MsgUpdateCorporation) { m.Corporation = "cosmos1corp" }, sdkerrors.ErrInvalidAddress},
 		{"empty delegate", func(m *types.MsgUpdateCorporation) { m.Signer = "" }, sdkerrors.ErrInvalidAddress},
 		{"malformed bech32 delegate", func(m *types.MsgUpdateCorporation) { m.Signer = "cosmos1op" }, sdkerrors.ErrInvalidAddress},
-		{"empty did", func(m *types.MsgUpdateCorporation) { m.Did = "" }, types.ErrInvalidDID},
-		{"bad did", func(m *types.MsgUpdateCorporation) { m.Did = "not-a-did" }, types.ErrInvalidDID},
+		{"no vs_id", func(m *types.MsgUpdateCorporation) { m.VsId = 0 }, types.ErrInvalidVsID},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -121,4 +144,10 @@ func TestMsgUpdateCorporation_ValidateBasic(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestMsgSetSponsor_ValidateBasic(t *testing.T) {
+	require.NoError(t, (&types.MsgSetSponsor{Signer: tCorp}).ValidateBasic())
+	require.NoError(t, (&types.MsgSetSponsor{Signer: tCorp, SponsorCorporationId: 2}).ValidateBasic())
+	require.ErrorIs(t, (&types.MsgSetSponsor{Signer: "cosmos1corp"}).ValidateBasic(), sdkerrors.ErrInvalidAddress)
 }

@@ -1,6 +1,7 @@
 package keeper
 
 import (
+	"context"
 	"errors"
 	"fmt"
 
@@ -14,34 +15,32 @@ import (
 )
 
 type Keeper struct {
-	cdc          codec.BinaryCodec
+	cdc          codec.Codec
 	storeService store.KVStoreService
 	logger       log.Logger
 	authority    string
 
 	Schema                  collections.Schema
 	Params                  collections.Item[types.Params]
-	Corporation             collections.Map[uint64, types.Corporation]
-	CorporationByPolicyAddr collections.Map[string, uint64]
-	CorporationByDID        collections.Map[string, uint64]
+	Corporations            collections.Map[uint64, types.CorporationRecord]
+	CorporationByPolicyAddr collections.Map[[]byte, uint64]
 	Counter                 collections.Map[string, uint64]
 
 	delegationKeeper types.DelegationKeeper
 	groupKeeper      types.GroupKeeper
 	gfKeeper         types.GFKeeper
-
-	// ec/pp DID resolvers, wired post-construction (co is a depinject leaf).
-	ppDIDRef *didOwnerRef
+	vsKeeper         types.VerifiableServiceKeeper
 }
 
 func NewKeeper(
-	cdc codec.BinaryCodec,
+	cdc codec.Codec,
 	storeService store.KVStoreService,
 	logger log.Logger,
 	authority string,
 	delegationKeeper types.DelegationKeeper,
 	groupKeeper types.GroupKeeper,
 	gfKeeper types.GFKeeper,
+	vsKeeper types.VerifiableServiceKeeper,
 ) Keeper {
 	if _, err := sdk.AccAddressFromBech32(authority); err != nil {
 		panic(fmt.Sprintf("invalid authority address: %s", authority))
@@ -54,16 +53,14 @@ func NewKeeper(
 		logger:                  logger,
 		authority:               authority,
 		Params:                  collections.NewItem(sb, types.ParamsKey, "params", codec.CollValue[types.Params](cdc)),
-		Corporation:             collections.NewMap(sb, types.CorporationKey, "corporation", collections.Uint64Key, codec.CollValue[types.Corporation](cdc)),
-		CorporationByPolicyAddr: collections.NewMap(sb, types.CorporationByPolicyAddressKey, "corporation_by_policy_addr", collections.StringKey, collections.Uint64Value),
-		CorporationByDID:        collections.NewMap(sb, types.CorporationByDIDKey, "corporation_by_did", collections.StringKey, collections.Uint64Value),
+		Corporations:            collections.NewMap(sb, types.CorporationKey, "corporations", collections.Uint64Key, codec.CollValue[types.CorporationRecord](cdc)),
+		CorporationByPolicyAddr: collections.NewMap(sb, types.CorporationByPolicyAddressKey, "corporation_by_policy_addr", collections.BytesKey, collections.Uint64Value),
 		Counter:                 collections.NewMap(sb, types.CounterKey, "counter", collections.StringKey, collections.Uint64Value),
 
 		delegationKeeper: delegationKeeper,
 		groupKeeper:      groupKeeper,
 		gfKeeper:         gfKeeper,
-
-		ppDIDRef: &didOwnerRef{R: stubDIDOwnerResolver{}},
+		vsKeeper:         vsKeeper,
 	}
 
 	schema, err := sb.Build()
@@ -93,4 +90,29 @@ func (k Keeper) GetNextID(ctx sdk.Context, entityType string) (uint64, error) {
 		return 0, fmt.Errorf("failed to set counter: %w", err)
 	}
 	return next, nil
+}
+
+// GetCorporation returns the Corporation entry of id.
+func (k Keeper) GetCorporation(ctx context.Context, id uint64) (types.Corporation, error) {
+	r, err := k.Corporations.Get(ctx, id)
+	if err != nil {
+		return types.Corporation{}, err
+	}
+	return r.Corporation(id), nil
+}
+
+// SetCorporation persists co. The policy_address index is written once, at creation.
+func (k Keeper) SetCorporation(ctx context.Context, co types.Corporation) error {
+	r, err := co.Record()
+	if err != nil {
+		return err
+	}
+	return k.Corporations.Set(ctx, co.Id, r)
+}
+
+// WalkCorporations calls fn for every Corporation entry, by id.
+func (k Keeper) WalkCorporations(ctx context.Context, fn func(types.Corporation) (bool, error)) error {
+	return k.Corporations.Walk(ctx, nil, func(id uint64, r types.CorporationRecord) (bool, error) {
+		return fn(r.Corporation(id))
+	})
 }

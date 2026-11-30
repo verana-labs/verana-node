@@ -357,9 +357,6 @@ func New(
 		if err != nil {
 			return nil, err
 		}
-		if err := app.assertGenesisDIDConsistency(ctx); err != nil {
-			return nil, err
-		}
 		if err := app.assertGenesisCouncil(ctx); err != nil {
 			return nil, err
 		}

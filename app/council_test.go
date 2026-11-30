@@ -72,7 +72,7 @@ func councilGenesis(t *testing.T, a *app.App, n int) (map[string]json.RawMessage
 		accs = append(accs, authtypes.NewBaseAccount(member, nil, uint64(i+1), 0))
 		bals = append(bals, banktypes.Balance{Address: member.String(), Coins: sdk.NewCoins(sdk.NewInt64Coin(sdk.DefaultBondDenom, memberFunds))})
 		gc := app.GenesisCorporation{
-			Did: fmt.Sprintf("did:example:corp%d", i), Language: "en", Members: []string{member.String()},
+			Vid: fmt.Sprintf("did:example:corp%d", i), Language: "en", Members: []string{member.String()},
 			Funds: sdk.NewCoins(sdk.NewCoin(sdk.DefaultBondDenom, sdk.DefaultPowerReduction)),
 		}
 		if i == 0 {
@@ -164,6 +164,10 @@ func TestInitChain_AcceptsCouncilOfCorporations(t *testing.T) {
 		co, err := a.CoKeeper.ResolveCorporationByPolicyAddress(ctx, c.policy.String())
 		require.NoError(t, err)
 		require.EqualValues(t, i+1, co.Id)
+		vs, err := a.VsKeeper.GetVerifiableService(ctx, co.VsId)
+		require.NoError(t, err)
+		require.Equal(t, co.Id, vs.CorporationId)
+		require.Equal(t, fmt.Sprintf("did:example:corp%d", i), vs.Vid)
 		info, err := a.GroupKeeper.GroupPolicyInfo(ctx, &group.QueryGroupPolicyInfoRequest{Address: c.policy.String()})
 		require.NoError(t, err)
 		require.Equal(t, c.policy.String(), info.Info.Admin)
@@ -717,8 +721,8 @@ func TestSetGenesisCouncil_RejectsTwoCorporations(t *testing.T) {
 	a := newTestApp(t)
 	gs := a.DefaultGenesis()
 	spec := app.GenesisCouncil{Percentage: poatypes.CouncilPercentage, VotingPeriod: time.Hour, Corporations: []app.GenesisCorporation{
-		{Did: "did:example:a", Language: "en", Members: []string{sdk.AccAddress(secp256k1.GenPrivKey().PubKey().Address()).String()}},
-		{Did: "did:example:b", Language: "en", Members: []string{sdk.AccAddress(secp256k1.GenPrivKey().PubKey().Address()).String()}},
+		{Vid: "did:example:a", Language: "en", Members: []string{sdk.AccAddress(secp256k1.GenPrivKey().PubKey().Address()).String()}},
+		{Vid: "did:example:b", Language: "en", Members: []string{sdk.AccAddress(secp256k1.GenPrivKey().PubKey().Address()).String()}},
 	}}
 	require.ErrorContains(t, app.SetGenesisCouncil(a.AppCodec(), gs, spec, time.Unix(0, 0).UTC()), "at least 3")
 }
@@ -739,7 +743,7 @@ func TestSetGenesisCouncil_FundsCorporationsWithSupply(t *testing.T) {
 	extra := sdk.NewCoins(sdk.NewInt64Coin(sdk.DefaultBondDenom, 7))
 	for i := 0; i < 3; i++ {
 		spec.Corporations = append(spec.Corporations, app.GenesisCorporation{
-			Did: fmt.Sprintf("did:example:other%d", i), Language: "en", Members: []string{corps[i].member().String()}, Funds: extra,
+			Vid: fmt.Sprintf("did:example:other%d", i), Language: "en", Members: []string{corps[i].member().String()}, Funds: extra,
 		})
 	}
 	require.NoError(t, app.SetGenesisCouncil(a.AppCodec(), fresh, spec, time.Unix(0, 0).UTC()))
@@ -759,7 +763,7 @@ func TestSetGenesisCouncil_CorporationWindows(t *testing.T) {
 	spec := app.GenesisCouncil{Percentage: poatypes.CouncilPercentage, VotingPeriod: time.Hour, MinExecutionPeriod: 48 * time.Hour}
 	for i := 0; i < 3; i++ {
 		spec.Corporations = append(spec.Corporations, app.GenesisCorporation{
-			Did: fmt.Sprintf("did:example:corp%d", i), Language: "en", Members: []string{sdk.AccAddress(secp256k1.GenPrivKey().PubKey().Address()).String()},
+			Vid: fmt.Sprintf("did:example:corp%d", i), Language: "en", Members: []string{sdk.AccAddress(secp256k1.GenPrivKey().PubKey().Address()).String()},
 		})
 	}
 	spec.Corporations[0].VotingPeriod = 2 * time.Hour

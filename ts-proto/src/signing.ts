@@ -22,6 +22,7 @@ import {
 import {
   MsgCreateCorporation,
   MsgUpdateCorporation,
+  MsgSetSponsor,
 } from "./codec/verana/co/v1/tx";
 import {
   MsgArchiveCredentialSchema,
@@ -60,6 +61,7 @@ import { MsgRegisterVerifiableService } from "./codec/verana/vs/v1/tx";
 import {
   MsgCreateCorporationAminoConverter,
   MsgUpdateCorporationAminoConverter,
+  MsgSetSponsorAminoConverter,
 } from "./amino-converter/co";
 import {
   MsgArchiveCredentialSchemaAminoConverter,
@@ -99,6 +101,7 @@ import { MsgRegisterVerifiableServiceAminoConverter } from "./amino-converter/vs
 export const veranaTypeUrls = {
   MsgCreateCorporation: "/verana.co.v1.MsgCreateCorporation",
   MsgUpdateCorporation: "/verana.co.v1.MsgUpdateCorporation",
+  MsgSetSponsor: "/verana.co.v1.MsgSetSponsor",
   MsgCreateEcosystem: "/verana.ec.v1.MsgCreateEcosystem",
   MsgUpdateEcosystem: "/verana.ec.v1.MsgUpdateEcosystem",
   MsgArchiveEcosystem: "/verana.ec.v1.MsgArchiveEcosystem",
@@ -136,6 +139,7 @@ export const typeUrls = veranaTypeUrls;
 export const veranaRegistryTypes: ReadonlyArray<[string, GeneratedType]> = [
   [veranaTypeUrls.MsgCreateCorporation, MsgCreateCorporation as GeneratedType],
   [veranaTypeUrls.MsgUpdateCorporation, MsgUpdateCorporation as GeneratedType],
+  [veranaTypeUrls.MsgSetSponsor, MsgSetSponsor as GeneratedType],
   [veranaTypeUrls.MsgCreateEcosystem, MsgCreateEcosystem as GeneratedType],
   [veranaTypeUrls.MsgUpdateEcosystem, MsgUpdateEcosystem as GeneratedType],
   [veranaTypeUrls.MsgArchiveEcosystem, MsgArchiveEcosystem as GeneratedType],
@@ -185,6 +189,7 @@ export function createVeranaAminoTypes(): AminoTypes {
     ...groupConverters,
     [veranaTypeUrls.MsgCreateCorporation]: MsgCreateCorporationAminoConverter,
     [veranaTypeUrls.MsgUpdateCorporation]: MsgUpdateCorporationAminoConverter,
+    [veranaTypeUrls.MsgSetSponsor]: MsgSetSponsorAminoConverter,
     [veranaTypeUrls.MsgCreateEcosystem]: MsgCreateEcosystemAminoConverter,
     [veranaTypeUrls.MsgUpdateEcosystem]: MsgUpdateEcosystemAminoConverter,
     [veranaTypeUrls.MsgArchiveEcosystem]: MsgArchiveEcosystemAminoConverter,

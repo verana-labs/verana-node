@@ -21,3 +21,17 @@ message VerifiableServiceRecord {
   ];
   int64 created = 7;
 }
+
+// VsAccountBudgetRecord is the stored VsAccountBudget, keyed by vs_id;
+// expiration in Unix seconds, 0 when the entry has no period.
+message VsAccountBudgetRecord {
+  repeated cosmos.base.v1beta1.Coin spend_limit = 1 [
+    (gogoproto.nullable) = false,
+    (gogoproto.castrepeated) = "github.com/cosmos/cosmos-sdk/types.Coins"
+  ];
+  repeated cosmos.base.v1beta1.Coin remaining_spend = 2 [
+    (gogoproto.nullable) = false,
+    (gogoproto.castrepeated) = "github.com/cosmos/cosmos-sdk/types.Coins"
+  ];
+  int64 expiration = 3;
+}

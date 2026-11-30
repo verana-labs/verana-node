@@ -4,6 +4,9 @@ import (
 	"context"
 	"time"
 
+	errorsmod "cosmossdk.io/errors"
+	sdkerrors "github.com/cosmos/cosmos-sdk/types/errors"
+
 	"github.com/verana-labs/cosmos-group"
 	groupkeeper "github.com/verana-labs/cosmos-group/keeper"
 
@@ -26,6 +29,14 @@ func (a GroupKeeperAdapter) CreateGroupWithPolicy(ctx context.Context, req *grou
 	return a.k.CreateGroupWithPolicy(ctx, req)
 }
 
+func (a GroupKeeperAdapter) IsGroupPolicy(ctx context.Context, address string) (bool, error) {
+	_, err := a.k.GroupPolicyInfo(ctx, &group.QueryGroupPolicyInfoRequest{Address: address})
+	if errorsmod.IsOf(err, sdkerrors.ErrNotFound) {
+		return false, nil
+	}
+	return err == nil, err
+}
+
 // GFKeeperAdapter narrows the MOD-GF keeper down to the types.GFKeeper surface
 // that MOD-CO actually uses (initial-version seed + per-corporation listing).
 type GFKeeperAdapter struct {
@@ -36,7 +47,7 @@ func NewGFKeeperAdapter(k gfkeeper.Keeper) types.GFKeeper {
 	return GFKeeperAdapter{k: k}
 }
 
-func (a GFKeeperAdapter) CreateInitialGFVersionForCorporation(ctx context.Context, corpID uint64, language, docURL, docDigestSRI string) error {
+func (a GFKeeperAdapter) CreateInitialGFVersionForCorporation(ctx context.Context, corpID uint64, language, docURL, docDigestSRI string) (uint64, uint64, error) {
 	return a.k.CreateInitialGFVersionForCorporation(ctx, corpID, language, docURL, docDigestSRI)
 }
 

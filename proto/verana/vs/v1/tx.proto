@@ -2,10 +2,12 @@ syntax = "proto3";
 package verana.vs.v1;
 
 import "amino/amino.proto";
+import "cosmos/base/v1beta1/coin.proto";
 import "cosmos/msg/v1/msg.proto";
 import "cosmos_proto/cosmos.proto";
 import "gogoproto/gogo.proto";
 import "google/protobuf/duration.proto";
+import "verana/de/v1/msg_type.proto";
 import "verana/vs/v1/params.proto";
 
 option go_package = "github.com/verana-labs/verana-node/x/vs/types";
@@ -61,6 +63,22 @@ message MsgRegisterVerifiableService {
   string vid = 3;
   // vs_account is the account the service signs with; empty for none.
   string vs_account = 4 [(cosmos_proto.scalar) = "cosmos.AddressString"];
+  // vs_account_msg_types is the VS account configuration trigger: the message
+  // types vs_account may execute for corporation on this entry.
+  repeated verana.de.v1.MsgType vs_account_msg_types = 5;
+  // vs_account_spend_limit is the operation budget of the entry.
+  repeated cosmos.base.v1beta1.Coin vs_account_spend_limit = 6 [
+    (gogoproto.nullable) = false,
+    (gogoproto.castrepeated) = "github.com/cosmos/cosmos-sdk/types.Coins"
+  ];
+  // vs_account_fee_spend_limit is the entry's contribution to the fee
+  // allowance of vs_account.
+  repeated cosmos.base.v1beta1.Coin vs_account_fee_spend_limit = 7 [
+    (gogoproto.nullable) = false,
+    (gogoproto.castrepeated) = "github.com/cosmos/cosmos-sdk/types.Coins"
+  ];
+  // vs_account_period is the cycle of the operation budget.
+  google.protobuf.Duration vs_account_period = 8 [(gogoproto.stdduration) = true];
 }
 
 // MsgRegisterVerifiableServiceResponse returns the id of the registered entry.
@@ -82,6 +100,22 @@ message MsgUpdateVerifiableService {
   uint64 vs_id = 3;
   // vs_account is the new VS account; empty clears it.
   string vs_account = 4 [(cosmos_proto.scalar) = "cosmos.AddressString"];
+  // vs_account_msg_types is the VS account configuration trigger: the message
+  // types vs_account may execute for corporation on this entry.
+  repeated verana.de.v1.MsgType vs_account_msg_types = 5;
+  // vs_account_spend_limit is the operation budget of the entry.
+  repeated cosmos.base.v1beta1.Coin vs_account_spend_limit = 6 [
+    (gogoproto.nullable) = false,
+    (gogoproto.castrepeated) = "github.com/cosmos/cosmos-sdk/types.Coins"
+  ];
+  // vs_account_fee_spend_limit is the entry's contribution to the fee
+  // allowance of vs_account.
+  repeated cosmos.base.v1beta1.Coin vs_account_fee_spend_limit = 7 [
+    (gogoproto.nullable) = false,
+    (gogoproto.castrepeated) = "github.com/cosmos/cosmos-sdk/types.Coins"
+  ];
+  // vs_account_period is the cycle of the operation budget.
+  google.protobuf.Duration vs_account_period = 8 [(gogoproto.stdduration) = true];
 }
 
 // MsgUpdateVerifiableServiceResponse defines the response for MsgUpdateVerifiableService.

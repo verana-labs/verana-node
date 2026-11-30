@@ -44,6 +44,8 @@ type Keeper struct {
 	ByVid       collections.Map[[]byte, uint64]
 	ByVsAccount collections.KeySet[collections.Pair[sdk.AccAddress, uint64]]
 	NextID      collections.Sequence
+	// Budgets holds the VsAccountBudget of an entry, keyed by vs_id.
+	Budgets collections.Map[uint64, types.VsAccountBudgetRecord]
 }
 
 func NewKeeper(
@@ -79,6 +81,8 @@ func NewKeeper(
 		ByVsAccount: collections.NewKeySet(sb, types.VerifiableServiceByVsAccountKey, "verifiable_service_by_vs_account",
 			collections.PairKeyCodec(sdk.AccAddressKey, collections.Uint64Key)),
 		NextID: collections.NewSequence(sb, types.NextVerifiableServiceIDKey, "next_verifiable_service_id"),
+		Budgets: collections.NewMap(sb, types.VsAccountBudgetKey, "vs_account_budget",
+			collections.Uint64Key, codec.CollValue[types.VsAccountBudgetRecord](cdc)),
 	}
 
 	schema, err := sb.Build()
