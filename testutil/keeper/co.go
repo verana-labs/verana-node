@@ -78,20 +78,32 @@ type VerifiableServiceFake struct {
 	Payers  map[uint64]sdk.AccAddress
 	Configs map[uint64]detypes.VSAccountConfig
 	Deposit math.Int
-	Err     error
+	// CheckErr fails CheckCorporationRegistration, Err RegisterForCorporation.
+	CheckErr error
+	Err      error
+	Checks   int
 }
 
 func NewVerifiableServiceFake() *VerifiableServiceFake {
 	return &VerifiableServiceFake{Owners: map[uint64]uint64{}, Vids: map[uint64]string{}, Payers: map[uint64]sdk.AccAddress{}, Configs: map[uint64]detypes.VSAccountConfig{}, Deposit: math.ZeroInt()}
 }
 
-func (f *VerifiableServiceFake) RegisterForCorporation(_ context.Context, co vstypes.CorporationView, payer sdk.AccAddress, vid, _ string) (uint64, math.Int, error) {
+func (f *VerifiableServiceFake) CheckCorporationRegistration(context.Context, sdk.AccAddress, string, string) (math.Int, error) {
+	f.Checks++
+	return f.Deposit, f.CheckErr
+}
+
+// RegisterForCorporation refuses the new policy as VS account, in any spelling, as x/vs does.
+func (f *VerifiableServiceFake) RegisterForCorporation(_ context.Context, co vstypes.CorporationView, payer sdk.AccAddress, vid, vsAccount string, _ math.Int) (uint64, error) {
 	if f.Err != nil {
-		return 0, math.Int{}, f.Err
+		return 0, f.Err
+	}
+	if vsAccount != "" && sdk.MustAccAddressFromBech32(vsAccount).Equals(sdk.MustAccAddressFromBech32(co.PolicyAddress)) {
+		return 0, vstypes.ErrInvalidVsAccount
 	}
 	id := uint64(len(f.Owners) + 1)
 	f.Owners[id], f.Vids[id], f.Payers[id] = co.Id, vid, payer
-	return id, f.Deposit, nil
+	return id, nil
 }
 
 func (f *VerifiableServiceFake) GetVerifiableServiceCorporationID(_ context.Context, vsID uint64) (uint64, error) {

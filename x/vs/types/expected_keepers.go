@@ -51,4 +51,5 @@ type TrustDepositKeeper interface {
 // BankKeeper moves the registration deposit to the distribution pool.
 type BankKeeper interface {
 	SendCoinsFromAccountToModule(ctx context.Context, senderAddr sdk.AccAddress, recipientModule string, amt sdk.Coins) error
+	SpendableCoin(ctx context.Context, addr sdk.AccAddress, denom string) sdk.Coin
 }

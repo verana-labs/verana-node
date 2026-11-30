@@ -18,7 +18,6 @@ var (
 	ErrNoParams                  = errors.Register(ModuleName, 1115, "the module owns no parameter")
 	ErrInvalidAcceptedNgfVersion = errors.Register(ModuleName, 1116, "invalid accepted_ngf_version")
 	ErrNgfVersionNotInForce      = errors.Register(ModuleName, 1117, "ngf_version is not the network governance framework version in force")
-	ErrVsAccountIsPolicyAddress  = errors.Register(ModuleName, 1118, "vs_account cannot be the corporation's own policy_address")
 	ErrVerifiableServiceNotOwned = errors.Register(ModuleName, 1119, "verifiable service entry is not owned by the corporation")
 	ErrInvalidSponsor            = errors.Register(ModuleName, 1120, "invalid sponsor")
 	ErrInvalidVsID               = errors.Register(ModuleName, 1121, "invalid vs_id")

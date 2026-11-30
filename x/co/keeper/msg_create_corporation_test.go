@@ -16,6 +16,7 @@ import (
 	"github.com/verana-labs/verana-node/x/co/keeper"
 	"github.com/verana-labs/verana-node/x/co/types"
 	detypes "github.com/verana-labs/verana-node/x/de/types"
+	vstypes "github.com/verana-labs/verana-node/x/vs/types"
 )
 
 func anyDecisionPolicy(t *testing.T) *cdctypes.Any {
@@ -156,9 +157,23 @@ func TestCreateCorporation_VsAccountIsPolicyAddress(t *testing.T) {
 		msg := validCreateMsg(t)
 		msg.VsAccount = spelling
 		_, err := keeper.NewMsgServerImpl(k).CreateCorporation(ctx, msg)
-		require.ErrorIs(t, err, types.ErrVsAccountIsPolicyAddress)
+		require.ErrorIs(t, err, vstypes.ErrInvalidVsAccount)
 	}
 	require.Empty(t, vs.Owners)
+}
+
+// The vid is checked before the group exists, so a taken vid wins over a policy VS account.
+func TestCreateCorporation_VidCheckedBeforeGroup(t *testing.T) {
+	vs := keepertest.NewVerifiableServiceFake()
+	vs.CheckErr = vstypes.ErrVidTaken
+	grp := &mockGroup{policy: tkPolicy}
+	k, ctx := keepertest.CoKeeperWithVS(t, &mockDelegation{}, grp, &mockGF{}, vs)
+	msg := validCreateMsg(t)
+	msg.VsAccount = tkPolicy
+	_, err := keeper.NewMsgServerImpl(k).CreateCorporation(ctx, msg)
+	require.ErrorIs(t, err, vstypes.ErrVidTaken)
+	require.Zero(t, grp.callsCnt)
+	require.Equal(t, 1, vs.Checks)
 }
 
 func TestCreateCorporation_VsAccountRegistered(t *testing.T) {
@@ -191,11 +206,13 @@ func TestCreateCorporation_VsAccountConfig(t *testing.T) {
 // A registration refused by MOD-VS (used vid, foreign VS account, stale rate) aborts the creation.
 func TestCreateCorporation_RegistrationRefused(t *testing.T) {
 	vs := keepertest.NewVerifiableServiceFake()
-	vs.Err = errors.New("vid is already registered")
+	vs.CheckErr = errors.New("insufficient funds")
 	gf := &mockGF{}
-	k, ctx := keepertest.CoKeeperWithVS(t, &mockDelegation{}, &mockGroup{policy: tkPolicy}, gf, vs)
+	grp := &mockGroup{policy: tkPolicy}
+	k, ctx := keepertest.CoKeeperWithVS(t, &mockDelegation{}, grp, gf, vs)
 	_, err := keeper.NewMsgServerImpl(k).CreateCorporation(ctx, validCreateMsg(t))
-	require.ErrorContains(t, err, "vid is already registered")
+	require.ErrorContains(t, err, "insufficient funds")
+	require.Zero(t, grp.callsCnt)
 	require.Zero(t, gf.createCalls)
 }
 

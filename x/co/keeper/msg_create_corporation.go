@@ -31,6 +31,12 @@ func (ms msgServer) CreateCorporation(goCtx context.Context, msg *types.MsgCreat
 	if msg.NgfVersion != ngfVersion {
 		return nil, errors.Wrapf(types.ErrNgfVersionNotInForce, "ngf_version %d, version in force %d", msg.NgfVersion, ngfVersion)
 	}
+	// [MOD-CO-MSG-1-2] the identifier's checks and the signer's deposit, before the group exists.
+	signer := sdk.MustAccAddressFromBech32(msg.Signer)
+	deposit, err := ms.vsKeeper.CheckCorporationRegistration(ctx, signer, msg.Vid, msg.VsAccount)
+	if err != nil {
+		return nil, err
+	}
 
 	groupMembers := make([]group.MemberRequest, len(msg.Members))
 	for i, m := range msg.Members {
@@ -56,10 +62,6 @@ func (ms msgServer) CreateCorporation(goCtx context.Context, msg *types.MsgCreat
 	if err != nil {
 		return nil, err
 	}
-	// [MOD-CO-MSG-1-3] a group policy account holds no key and cannot operate a service.
-	if msg.VsAccount != "" && sdk.MustAccAddressFromBech32(msg.VsAccount).Equals(policyAddr) {
-		return nil, errors.Wrap(types.ErrVsAccountIsPolicyAddress, msg.VsAccount)
-	}
 	if has, err := ms.CorporationByPolicyAddr.Has(ctx, policyAddr); err != nil {
 		return nil, fmt.Errorf("check policy_address uniqueness: %w", err)
 	} else if has {
@@ -70,9 +72,8 @@ func (ms msgServer) CreateCorporation(goCtx context.Context, msg *types.MsgCreat
 	if err != nil {
 		return nil, err
 	}
-	// [MOD-CO-MSG-1-2-2] the registration deposit is paid by the signer.
-	vsID, deposit, err := ms.vsKeeper.RegisterForCorporation(ctx, vstypes.CorporationView{Id: coID, PolicyAddress: policy},
-		sdk.MustAccAddressFromBech32(msg.Signer), msg.Vid, msg.VsAccount)
+	// [MOD-CO-MSG-1-3] the signer pays the deposit; the new policy account cannot be the VS account.
+	vsID, err := ms.vsKeeper.RegisterForCorporation(ctx, vstypes.CorporationView{Id: coID, PolicyAddress: policy}, signer, msg.Vid, msg.VsAccount, deposit)
 	if err != nil {
 		return nil, err
 	}

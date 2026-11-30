@@ -6,6 +6,8 @@ import (
 
 	cdctypes "github.com/cosmos/cosmos-sdk/codec/types"
 	sdk "github.com/cosmos/cosmos-sdk/types"
+	sdkerrors "github.com/cosmos/cosmos-sdk/types/errors"
+	"github.com/cosmos/cosmos-sdk/types/query"
 	authtypes "github.com/cosmos/cosmos-sdk/x/auth/types"
 	"github.com/stretchr/testify/require"
 	"github.com/verana-labs/cosmos-group"
@@ -96,6 +98,20 @@ func TestCorporationLifecycle_App(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, reg.Id, co.VsId)
 	require.Equal(t, uint64(4), co.SponsorCorporationId)
+
+	// A signer that cannot pay the deposit is refused before any group exists.
+	groups := func() uint64 {
+		res, err := a.GroupKeeper.Groups(ctx, &group.QueryGroupsRequest{Pagination: &query.PageRequest{CountTotal: true}})
+		require.NoError(t, err)
+		return res.Pagination.Total
+	}
+	before := groups()
+	require.NotZero(t, before)
+	create.Signer, create.Vid = sdk.AccAddress(make([]byte, 20)).String(), "did:web:third.new.example"
+	_, err = cms.CreateCorporation(ctx, create)
+	require.ErrorIs(t, err, sdkerrors.ErrInsufficientFunds)
+	require.Equal(t, before, groups())
+
 }
 
 // Create Corporation with a VS account configuration sets it on the new entry

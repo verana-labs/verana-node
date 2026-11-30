@@ -26,7 +26,8 @@ type DelegationKeeper interface {
 // VerifiableServiceKeeper registers the corporation's own identifier and
 // resolves the owner of a service entry.
 type VerifiableServiceKeeper interface {
-	RegisterForCorporation(ctx context.Context, co vstypes.CorporationView, payer sdk.AccAddress, vid, vsAccount string) (uint64, math.Int, error)
+	CheckCorporationRegistration(ctx context.Context, payer sdk.AccAddress, vid, vsAccount string) (math.Int, error)
+	RegisterForCorporation(ctx context.Context, co vstypes.CorporationView, payer sdk.AccAddress, vid, vsAccount string, deposit math.Int) (uint64, error)
 	GetVerifiableServiceCorporationID(ctx context.Context, vsID uint64) (uint64, error)
 	ConfigureForCorporation(ctx context.Context, corporationID, vsID uint64, cfg detypes.VSAccountConfig) error
 }

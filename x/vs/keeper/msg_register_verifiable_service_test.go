@@ -1,6 +1,7 @@
 package keeper_test
 
 import (
+	"cosmossdk.io/math"
 	"errors"
 	"strings"
 	"testing"
@@ -243,7 +244,7 @@ func TestRegisterVerifiableService_SameCorporationSharesVsAccount(t *testing.T) 
 func (f *fixture) register(t *testing.T, corporationID uint64, vid, vsAccount string) uint64 {
 	t.Helper()
 	co := types.CorporationView{Id: corporationID, PolicyAddress: addr(byte(100+corporationID), true).String()}
-	id, _, err := f.keeper.RegisterForCorporation(f.ctx, co, addr(99, false), vid, vsAccount)
+	id, err := f.keeper.RegisterForCorporation(f.ctx, co, addr(99, false), vid, vsAccount, math.NewInt(100))
 	require.NoError(t, err)
 	return id
 }
