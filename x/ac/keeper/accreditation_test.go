@@ -65,6 +65,27 @@ func TestSetAccreditationKeepsTheExpiryQueue(t *testing.T) {
 	require.ErrorIs(t, f.keeper.SetAccreditation(f.ctx, 9, r), types.ErrAccreditationNotFound)
 }
 
+func TestSetAccreditationKeepsTheParticipation(t *testing.T) {
+	f := initFixture(t)
+	until := unixAt(time.Hour)
+	r := validated(1, 5, tdtypes.AccreditationRole_ISSUER, until)
+	id := f.add(t, r)
+
+	for name, edit := range map[string]func(*types.AccreditationRecord){
+		"vs_id":     func(r *types.AccreditationRecord) { r.VsId = 2 },
+		"schema_id": func(r *types.AccreditationRecord) { r.SchemaId = 6 },
+		"role":      func(r *types.AccreditationRecord) { r.Role = tdtypes.AccreditationRole_VERIFIER },
+	} {
+		moved := r
+		edit(&moved)
+		require.ErrorIs(t, f.keeper.SetAccreditation(f.ctx, id, moved), types.ErrInvalidAccreditation, name)
+		got, err := f.keeper.GetAccreditation(f.ctx, id)
+		require.NoError(t, err)
+		require.Equal(t, r, got, name)
+		require.Equal(t, [][2]uint64{{uint64(until), id}}, f.queue(t), name)
+	}
+}
+
 func TestDeleteAccreditation(t *testing.T) {
 	f := initFixture(t)
 	until := unixAt(time.Hour)

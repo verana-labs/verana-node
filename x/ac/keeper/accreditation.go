@@ -41,12 +41,15 @@ func (k Keeper) AddAccreditation(ctx context.Context, r types.AccreditationRecor
 	return id, k.store(ctx, id, nil, r)
 }
 
-// SetAccreditation updates entry id, keeping its place in the expiry queue in
-// step with its state and effective_until.
+// SetAccreditation updates entry id within its participation, keeping its place
+// in the expiry queue in step with its state and effective_until.
 func (k Keeper) SetAccreditation(ctx context.Context, id uint64, r types.AccreditationRecord) error {
 	prev, err := k.GetAccreditation(ctx, id)
 	if err != nil {
 		return err
+	}
+	if from, to := prev.Participation(), r.Participation(); from != to {
+		return errorsmod.Wrapf(types.ErrInvalidAccreditation, "accreditation %d belongs to %s, not %s", id, from.String(), to.String())
 	}
 	return k.store(ctx, id, &prev, r)
 }
