@@ -98,13 +98,6 @@ func current(p *types.AccreditationRecord, now time.Time) bool {
 	return p.OnboardingState == types.OnboardingState_PENDING || p.EffectiveUntil == 0 || time.Unix(p.EffectiveUntil, 0).After(now)
 }
 
-func unixOf(t *time.Time) int64 {
-	if t == nil {
-		return 0
-	}
-	return t.Unix()
-}
-
 func (k Keeper) emit(ctx sdk.Context, ev *events.Event, group bool, msg sdk.Msg) error {
 	if group {
 		if err := ev.Msg(k.cdc, msg); err != nil {

@@ -69,7 +69,7 @@ func (k msgServer) SelfCreateAccreditation(goCtx context.Context, msg *types.Msg
 		return nil, errorsmod.Wrapf(types.ErrBarred, "participation %s has an unrepaid slash or is excluded", p.String())
 	}
 	// [MOD-AC-MSG-14-2-4]
-	if err := k.checkSelfCreateBounds(ctx, p, msg.ValidatorAccreditationId, from.Unix(), unixOf(msg.EffectiveUntil), now); err != nil {
+	if err := k.checkSelfCreateBounds(ctx, p, msg.ValidatorAccreditationId, from.Unix(), types.Unix(msg.EffectiveUntil), now); err != nil {
 		return nil, err
 	}
 	// [MOD-AC-MSG-14-2-5]
@@ -87,7 +87,7 @@ func (k msgServer) SelfCreateAccreditation(goCtx context.Context, msg *types.Msg
 		VsId:                      msg.VsId,
 		Created:                   now.Unix(),
 		EffectiveFrom:             from.Unix(),
-		EffectiveUntil:            unixOf(msg.EffectiveUntil),
+		EffectiveUntil:            types.Unix(msg.EffectiveUntil),
 		ValidatorAccreditationId:  msg.ValidatorAccreditationId,
 		OnboardingState:           types.OnboardingState_VALIDATED,
 		OnboardingLastStateChange: now.Unix(),

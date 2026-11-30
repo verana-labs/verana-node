@@ -74,6 +74,8 @@ func TestRevokeAccreditation_DeletedValidatorEndsTheWalk(t *testing.T) {
 	require.NoError(t, err)
 
 	require.ErrorIs(t, f.revoke(member, id), types.ErrNotAuthorized)
+	// the controller needs no ancestor
+	require.NoError(t, f.revoke(controller, id))
 }
 
 func TestRevokeAccreditation_Refused(t *testing.T) {
