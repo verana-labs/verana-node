@@ -6,8 +6,7 @@
 
 /* eslint-disable */
 import * as _m0 from "protobufjs/minimal";
-import { DelegateAuthorization, FeeGrant, Sponsorship, VSOperatorAuthorization, WindowEndQueueEntry } from "./types";
-import Long = require("long");
+import { DelegateAuthorization, FeeGrant, Sponsorship } from "./types";
 
 export const protobufPackage = "verana.de.v1";
 
@@ -17,25 +16,12 @@ export interface GenesisState {
   delegateAuthorizations: DelegateAuthorization[];
   /** fee_grants is a list of all FeeGrant objects */
   feeGrants: FeeGrant[];
-  /** vs_operator_authorizations is a list of all VSOperatorAuthorization objects */
-  vsOperatorAuthorizations: VSOperatorAuthorization[];
-  /** Id sequences, exported so ids are never re-issued after a delete. */
-  vsoaSeq: number;
-  /** window_end_queue is the pending window-end queue of MOD-DE-MSG-5-5. */
-  windowEndQueue: WindowEndQueueEntry[];
   /** sponsorships is a list of all Sponsorship objects */
   sponsorships: Sponsorship[];
 }
 
 function createBaseGenesisState(): GenesisState {
-  return {
-    delegateAuthorizations: [],
-    feeGrants: [],
-    vsOperatorAuthorizations: [],
-    vsoaSeq: 0,
-    windowEndQueue: [],
-    sponsorships: [],
-  };
+  return { delegateAuthorizations: [], feeGrants: [], sponsorships: [] };
 }
 
 export const GenesisState = {
@@ -45,15 +31,6 @@ export const GenesisState = {
     }
     for (const v of message.feeGrants) {
       FeeGrant.encode(v!, writer.uint32(26).fork()).ldelim();
-    }
-    for (const v of message.vsOperatorAuthorizations) {
-      VSOperatorAuthorization.encode(v!, writer.uint32(34).fork()).ldelim();
-    }
-    if (message.vsoaSeq !== 0) {
-      writer.uint32(56).uint64(message.vsoaSeq);
-    }
-    for (const v of message.windowEndQueue) {
-      WindowEndQueueEntry.encode(v!, writer.uint32(66).fork()).ldelim();
     }
     for (const v of message.sponsorships) {
       Sponsorship.encode(v!, writer.uint32(74).fork()).ldelim();
@@ -82,27 +59,6 @@ export const GenesisState = {
 
           message.feeGrants.push(FeeGrant.decode(reader, reader.uint32()));
           continue;
-        case 4:
-          if (tag !== 34) {
-            break;
-          }
-
-          message.vsOperatorAuthorizations.push(VSOperatorAuthorization.decode(reader, reader.uint32()));
-          continue;
-        case 7:
-          if (tag !== 56) {
-            break;
-          }
-
-          message.vsoaSeq = longToNumber(reader.uint64() as Long);
-          continue;
-        case 8:
-          if (tag !== 66) {
-            break;
-          }
-
-          message.windowEndQueue.push(WindowEndQueueEntry.decode(reader, reader.uint32()));
-          continue;
         case 9:
           if (tag !== 74) {
             break;
@@ -127,13 +83,6 @@ export const GenesisState = {
       feeGrants: globalThis.Array.isArray(object?.feeGrants)
         ? object.feeGrants.map((e: any) => FeeGrant.fromJSON(e))
         : [],
-      vsOperatorAuthorizations: globalThis.Array.isArray(object?.vsOperatorAuthorizations)
-        ? object.vsOperatorAuthorizations.map((e: any) => VSOperatorAuthorization.fromJSON(e))
-        : [],
-      vsoaSeq: isSet(object.vsoaSeq) ? globalThis.Number(object.vsoaSeq) : 0,
-      windowEndQueue: globalThis.Array.isArray(object?.windowEndQueue)
-        ? object.windowEndQueue.map((e: any) => WindowEndQueueEntry.fromJSON(e))
-        : [],
       sponsorships: globalThis.Array.isArray(object?.sponsorships)
         ? object.sponsorships.map((e: any) => Sponsorship.fromJSON(e))
         : [],
@@ -147,15 +96,6 @@ export const GenesisState = {
     }
     if (message.feeGrants?.length) {
       obj.feeGrants = message.feeGrants.map((e) => FeeGrant.toJSON(e));
-    }
-    if (message.vsOperatorAuthorizations?.length) {
-      obj.vsOperatorAuthorizations = message.vsOperatorAuthorizations.map((e) => VSOperatorAuthorization.toJSON(e));
-    }
-    if (message.vsoaSeq !== 0) {
-      obj.vsoaSeq = Math.round(message.vsoaSeq);
-    }
-    if (message.windowEndQueue?.length) {
-      obj.windowEndQueue = message.windowEndQueue.map((e) => WindowEndQueueEntry.toJSON(e));
     }
     if (message.sponsorships?.length) {
       obj.sponsorships = message.sponsorships.map((e) => Sponsorship.toJSON(e));
@@ -171,10 +111,6 @@ export const GenesisState = {
     message.delegateAuthorizations = object.delegateAuthorizations?.map((e) => DelegateAuthorization.fromPartial(e)) ||
       [];
     message.feeGrants = object.feeGrants?.map((e) => FeeGrant.fromPartial(e)) || [];
-    message.vsOperatorAuthorizations =
-      object.vsOperatorAuthorizations?.map((e) => VSOperatorAuthorization.fromPartial(e)) || [];
-    message.vsoaSeq = object.vsoaSeq ?? 0;
-    message.windowEndQueue = object.windowEndQueue?.map((e) => WindowEndQueueEntry.fromPartial(e)) || [];
     message.sponsorships = object.sponsorships?.map((e) => Sponsorship.fromPartial(e)) || [];
     return message;
   },
@@ -191,22 +127,3 @@ export type DeepPartial<T> = T extends Builtin ? T
 type KeysOfUnion<T> = T extends T ? keyof T : never;
 export type Exact<P, I extends P> = P extends Builtin ? P
   : P & { [K in keyof P]: Exact<P[K], I[K]> } & { [K in Exclude<keyof I, KeysOfUnion<P>>]: never };
-
-function longToNumber(long: Long): number {
-  if (long.gt(globalThis.Number.MAX_SAFE_INTEGER)) {
-    throw new globalThis.Error("Value is larger than Number.MAX_SAFE_INTEGER");
-  }
-  if (long.lt(globalThis.Number.MIN_SAFE_INTEGER)) {
-    throw new globalThis.Error("Value is smaller than Number.MIN_SAFE_INTEGER");
-  }
-  return long.toNumber();
-}
-
-if (_m0.util.Long !== Long) {
-  _m0.util.Long = Long as any;
-  _m0.configure();
-}
-
-function isSet(value: any): boolean {
-  return value !== null && value !== undefined;
-}

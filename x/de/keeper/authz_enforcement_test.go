@@ -101,26 +101,6 @@ func TestFeeGrantSeedsRemaining(t *testing.T) {
 	require.Equal(t, spend, fg.RemainingSpend)
 }
 
-// [MOD-DE-MSG-5] VSOA record seeds remaining_spend at creation.
-func TestVSOARecordSeedsRemaining(t *testing.T) {
-	f, _, ctx := setupMsgServer(t)
-	k := f.keeper
-	corpID := uint64(1)
-	vsOp := acc("vsop________________")
-	spend := sdk.NewCoins(sdk.NewInt64Coin("uvna", 200))
-
-	require.NoError(t, k.GrantVSOperatorAuthorization(ctx, corpID, vsOp, types.ParticipantAuthorizationRecord{
-		ParticipantId: 10, MsgTypes: []types.MsgType{mtIssuance}, SpendLimit: spend,
-	}))
-
-	vsoaID, err := k.VSOAByParticipant.Get(ctx, 10)
-	require.NoError(t, err)
-	vsoa, err := k.VSOperatorAuthorizations.Get(ctx, vsoaID)
-	require.NoError(t, err)
-	require.Len(t, vsoa.Records, 1)
-	require.Equal(t, spend, vsoa.Records[0].RemainingSpend)
-}
-
 // [AUTHZ-CHECK-1] step 3: ConsumeDelegateSpend debits remaining_spend and rejects
 // over-limit spends and an empty delegate.
 func TestConsumeDelegateSpend(t *testing.T) {
@@ -233,28 +213,4 @@ func TestConsumeDelegateSpend_NoLimit(t *testing.T) {
 	})
 	require.NoError(t, err)
 	require.NoError(t, f.keeper.ConsumeDelegateSpend(ctx, testCorpID, grantee, mtEcosystem, now, sdk.NewCoins(sdk.NewInt64Coin("uvna", 999))))
-}
-
-// [AUTHZ-CHECK-3] step 6: ConsumeRecordSpend debits the record's remaining_spend.
-func TestConsumeRecordSpend(t *testing.T) {
-	f, _, ctx := setupMsgServer(t)
-	k := f.keeper
-	corpID := uint64(1)
-	vsOp := acc("vsop________________")
-	require.NoError(t, k.GrantVSOperatorAuthorization(ctx, corpID, vsOp, types.ParticipantAuthorizationRecord{
-		ParticipantId: 10, MsgTypes: []types.MsgType{mtIssuance},
-		SpendLimit: sdk.NewCoins(sdk.NewInt64Coin("uvna", 200)),
-	}))
-
-	// Debit 120 -> remaining 80.
-	require.NoError(t, k.ConsumeRecordSpend(ctx, corpID, vsOp, 10, sdk.NewCoins(sdk.NewInt64Coin("uvna", 120))))
-	vsoaID, _ := k.VSOAByParticipant.Get(ctx, 10)
-	vsoa, _ := k.VSOperatorAuthorizations.Get(ctx, vsoaID)
-	require.Equal(t, sdk.NewCoins(sdk.NewInt64Coin("uvna", 80)), vsoa.Records[0].RemainingSpend)
-
-	// Over-limit -> rejected.
-	require.ErrorIs(t, k.ConsumeRecordSpend(ctx, corpID, vsOp, 10, sdk.NewCoins(sdk.NewInt64Coin("uvna", 120))), types.ErrAuthzSpendLimitExceeded)
-
-	// Wrong corp -> not found.
-	require.Error(t, k.ConsumeRecordSpend(ctx, 999, vsOp, 10, sdk.NewCoins(sdk.NewInt64Coin("uvna", 1))))
 }

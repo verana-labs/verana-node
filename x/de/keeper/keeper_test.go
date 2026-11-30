@@ -137,28 +137,6 @@ func (m *memFeegrantKeeper) GetAllowance(_ context.Context, granter, grantee sdk
 	return a, nil
 }
 
-// mockParticipantKeeper backs AUTHZ-CHECK-3 step 1 and the MOD-DE-MSG-5-5 scan
-// in MOD-DE tests. Every id is an active participant unless overridden in
-// views, or listed in missing.
-type mockParticipantKeeper struct {
-	views   map[uint64]types.ParticipantView
-	missing map[uint64]bool
-}
-
-func newMockParticipantKeeper() *mockParticipantKeeper {
-	return &mockParticipantKeeper{views: map[uint64]types.ParticipantView{}, missing: map[uint64]bool{}}
-}
-
-func (m *mockParticipantKeeper) ViewParticipant(_ context.Context, id uint64) (types.ParticipantView, bool) {
-	if m.missing[id] {
-		return types.ParticipantView{}, false
-	}
-	if v, ok := m.views[id]; ok {
-		return v, true
-	}
-	return types.ParticipantView{Active: true}, true
-}
-
 // mockGFKeeper backs GF-CHECK-2 in MOD-DE tests. It passes unless err is set.
 type mockGFKeeper struct {
 	err       error
@@ -195,7 +173,6 @@ type fixture struct {
 	keeper       keeper.Keeper
 	addressCodec address.Codec
 	corpKeeper   *mockCorpKeeper
-	participants *mockParticipantKeeper
 	feegrants    *memFeegrantKeeper
 	gf           *mockGFKeeper
 	budgets      memVsAccountBudgets
@@ -228,8 +205,6 @@ func initFixture(t *testing.T) *fixture {
 	// MOD-CO keeper post-construction via the depinject cycle break).
 	corpKeeper := newMockCorpKeeper()
 	k.SetCorporationKeeper(corpKeeper)
-	participants := newMockParticipantKeeper()
-	k.SetParticipantKeeper(participants)
 	feegrants := newMemFeegrantKeeper()
 	k.SetFeegrantKeeper(feegrants)
 	gf := &mockGFKeeper{}
@@ -245,7 +220,6 @@ func initFixture(t *testing.T) *fixture {
 		keeper:       k,
 		addressCodec: addressCodec,
 		corpKeeper:   corpKeeper,
-		participants: participants,
 		feegrants:    feegrants,
 		gf:           gf,
 		budgets:      budgets,

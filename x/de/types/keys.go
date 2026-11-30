@@ -22,22 +22,4 @@ var (
 	// SponsorshipKey is the prefix for Sponsorship storage, keyed by the
 	// composite (sponsor_corporation_id, sponsored_corporation_id).
 	SponsorshipKey = collections.NewPrefix("sp_de")
-
-	// VSOperatorAuthorizationKey is the prefix for VSOperatorAuthorization
-	// storage, keyed by its own uint64 id.
-	VSOperatorAuthorizationKey = collections.NewPrefix("vsoa_de")
-	// VSOAByCorpOpKey is the secondary index
-	// (corporation_id, vs_operator) -> VSOperatorAuthorization.id.
-	VSOAByCorpOpKey = collections.NewPrefix("vsoa_corpop_de")
-	// VSOAByParticipantKey is the tertiary index participant_id -> vsoa.id, used
-	// for global participant_id uniqueness and MSG-6 / MSG-9 lookups.
-	VSOAByParticipantKey = collections.NewPrefix("vsoa_part_de")
-	// VSOACorpByOperatorKey indexes vs_operator -> corporation_id for the
-	// single-corporation rule of MOD-DE-MSG-5-2.
-	VSOACorpByOperatorKey = collections.NewPrefix("vsoa_op_de")
-	// VSOASeqKey backs the VSOperatorAuthorization id counter.
-	VSOASeqKey = collections.NewPrefix("vsoa_seq_de")
-	// WindowEndQueueKey is the window-end queue of MOD-DE-MSG-5-5, keyed
-	// (effective_until, participant_id).
-	WindowEndQueueKey = collections.NewPrefix("vsoa_wend_de")
 )

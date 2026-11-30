@@ -14,18 +14,7 @@ var msgTypeURLs = map[MsgType][]string{
 	MsgType_MSG_TYPE_CREATE_CREDENTIAL_SCHEMA:                     {"/verana.cs.v1.MsgCreateCredentialSchema"},
 	MsgType_MSG_TYPE_UPDATE_CREDENTIAL_SCHEMA:                     {"/verana.cs.v1.MsgUpdateCredentialSchema"},
 	MsgType_MSG_TYPE_ARCHIVE_CREDENTIAL_SCHEMA:                    {"/verana.cs.v1.MsgArchiveCredentialSchema"},
-	MsgType_MSG_TYPE_START_ONBOARDING:                             {"/verana.pp.v1.MsgStartParticipantOP"},
-	MsgType_MSG_TYPE_RENEW_ONBOARDING:                             {"/verana.pp.v1.MsgRenewParticipantOP"},
-	MsgType_MSG_TYPE_VALIDATE_ONBOARDING:                          {"/verana.pp.v1.MsgSetParticipantOPToValidated"},
-	MsgType_MSG_TYPE_WITHDRAW_ONBOARDING_REQUEST:                  {"/verana.pp.v1.MsgCancelParticipantOPLastRequest"},
-	MsgType_MSG_TYPE_CREATE_ROOT_ACCREDITATION:                    {"/verana.pp.v1.MsgCreateRootParticipant"},
-	MsgType_MSG_TYPE_SET_ACCREDITATION_EFFECTIVE_UNTIL:            {"/verana.pp.v1.MsgSetParticipantEffectiveUntil"},
-	MsgType_MSG_TYPE_REVOKE_ACCREDITATION:                         {"/verana.pp.v1.MsgRevokeParticipant"},
-	MsgType_MSG_TYPE_RECORD_CREDENTIAL_ISSUANCE:                   {"/verana.pp.v1.MsgCreateOrUpdateParticipantSession"},
-	MsgType_MSG_TYPE_SLASH_PARTICIPATION_TRUST_DEPOSIT:            {"/verana.pp.v1.MsgSlashParticipantTrustDeposit"},
-	MsgType_MSG_TYPE_SELF_CREATE_ACCREDITATION:                    {"/verana.pp.v1.MsgSelfCreateParticipant"},
-	MsgType_MSG_TYPE_TRIGGER_RESOLVER:                             {"/verana.pp.v1.MsgTriggerResolver"},
-	MsgType_MSG_TYPE_REPAY_SLASH:                                  {"/verana.td.v1.MsgRepaySlash", "/verana.pp.v1.MsgRepayParticipantSlashedTrustDeposit"},
+	MsgType_MSG_TYPE_REPAY_SLASH:                                  {"/verana.td.v1.MsgRepaySlash"},
 	MsgType_MSG_TYPE_GRANT_DELEGATE_AUTHORIZATION:                 {"/verana.de.v1.MsgGrantDelegateAuthorization"},
 	MsgType_MSG_TYPE_REVOKE_DELEGATE_AUTHORIZATION:                {"/verana.de.v1.MsgRevokeDelegateAuthorization"},
 	MsgType_MSG_TYPE_STORE_DIGEST:                                 {"/verana.di.v1.MsgStoreDigest"},
@@ -34,7 +23,6 @@ var msgTypeURLs = map[MsgType][]string{
 	MsgType_MSG_TYPE_REVOKE_SPONSORSHIP:                           {"/verana.de.v1.MsgRevokeSponsorship"},
 	MsgType_MSG_TYPE_ACCEPT_GOVERNANCE_FRAMEWORK_VERSION:          {"/verana.gf.v1.MsgAcceptGovernanceFrameworkVersion"},
 	MsgType_MSG_TYPE_ACCEPT_CORPORATION_GOVERNANCE_FRAMEWORK:      {"/verana.gf.v1.MsgAcceptCorporationGovernanceFramework"},
-	MsgType_MSG_TYPE_RECORD_CREDENTIAL_PRESENTATION:               {"/verana.pp.v1.MsgCreateOrUpdateParticipantSession"},
 }
 
 // MsgTypeSet is the set of values a msg_types list may hold.

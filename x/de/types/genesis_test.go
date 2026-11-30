@@ -29,11 +29,6 @@ func TestGenesisState_Validate(t *testing.T) {
 			{GrantorCorporationId: 1, Grantee: addr, MsgTypes: mts},
 		}}
 	}
-	withRecord := func(mts ...types.MsgType) *types.GenesisState {
-		return &types.GenesisState{VsOperatorAuthorizations: []types.VSOperatorAuthorization{
-			{Id: 1, CorporationId: 1, VsOperator: addr, Records: []types.ParticipantAuthorizationRecord{{ParticipantId: 1, MsgTypes: mts}}},
-		}}
-	}
 	period, exp := time.Hour, time.Unix(100, 0)
 	withSp := func(s ...types.Sponsorship) *types.GenesisState {
 		return &types.GenesisState{Sponsorships: s}
@@ -52,13 +47,6 @@ func TestGenesisState_Validate(t *testing.T) {
 			desc:     "empty genesis state",
 			genState: &types.GenesisState{},
 			valid:    true,
-		},
-		{
-			desc: "queue entry without participant is invalid",
-			genState: &types.GenesisState{
-				WindowEndQueue: []types.WindowEndQueueEntry{{ParticipantId: 0}},
-			},
-			valid: false,
 		},
 		{desc: "delegate authorization delegable value", genState: withOA(types.MsgType_MSG_TYPE_STORE_DIGEST), valid: true},
 		{desc: "delegate authorization issuance value", genState: withOA(types.MsgType_MSG_TYPE_RECORD_CREDENTIAL_ISSUANCE), valid: false},
@@ -97,10 +85,8 @@ func TestGenesisState_Validate(t *testing.T) {
 		{desc: "delegate authorization zero period", genState: withDAs(types.DelegateAuthorization{
 			CorporationId: 1, Delegate: addr, SpendLimit: limit, RemainingSpend: limit, Expiration: &exp, Period: new(time.Duration),
 		}), valid: false},
-		{desc: "fee grant session value", genState: withFG(types.MsgType_MSG_TYPE_RECORD_CREDENTIAL_PRESENTATION), valid: true},
+		{desc: "fee grant corporation framework value", genState: withFG(types.MsgType_MSG_TYPE_ACCEPT_CORPORATION_GOVERNANCE_FRAMEWORK), valid: true},
 		{desc: "fee grant unspecified value", genState: withFG(types.MsgType_MSG_TYPE_UNSPECIFIED), valid: false},
-		{desc: "record vs value", genState: withRecord(types.MsgType_MSG_TYPE_VALIDATE_ONBOARDING), valid: true},
-		{desc: "record non-vs value", genState: withRecord(types.MsgType_MSG_TYPE_CREATE_ECOSYSTEM), valid: false},
 		{desc: "sponsorship", genState: withSp(types.Sponsorship{SponsorCorporationId: 1, SponsoredCorporationId: 2}), valid: true},
 		{desc: "sponsorship of itself", genState: withSp(types.Sponsorship{SponsorCorporationId: 1, SponsoredCorporationId: 1}), valid: false},
 		{desc: "sponsorship without sponsor", genState: withSp(types.Sponsorship{SponsoredCorporationId: 1}), valid: false},

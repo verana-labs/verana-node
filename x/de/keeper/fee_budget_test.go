@@ -4,13 +4,11 @@ import (
 	"testing"
 	"time"
 
-	"cosmossdk.io/collections"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	feegrant "github.com/cosmos/cosmos-sdk/x/feegrant"
 	"github.com/stretchr/testify/require"
 
 	"github.com/verana-labs/verana-node/x/de/types"
-	vstypes "github.com/verana-labs/verana-node/x/vs/types"
 )
 
 // [MOD-DE-MSG-5-5] The aggregate allowance is re-granted on every recompute,
@@ -37,55 +35,6 @@ func spendFee(t *testing.T, f *fixture, ctx sdk.Context, corpID uint64, grantee 
 	require.NoError(t, err)
 	require.False(t, remove)
 	require.NoError(t, wrapped.SetAllowance(inner))
-}
-
-func TestRecomputeFeeAllowance_RealizesPeriodicAllowance(t *testing.T) {
-	f, _, ctx := setupMsgServer(t)
-	vsOp := acc("vsop________________")
-	now := ctx.BlockTime()
-	require.NoError(t, f.keeper.GrantVSOperatorAuthorization(ctx, 1, vsOp, feegrantRecord(10, 10)))
-
-	pa := periodic(t, f, 1, vsOp)
-	require.Equal(t, vstypes.DefaultVsAccountFeePeriod, pa.Period)
-	require.Equal(t, uvna(10), pa.PeriodSpendLimit)
-	require.Equal(t, uvna(10), pa.PeriodCanSpend)
-	require.True(t, pa.PeriodReset.Equal(now.Add(vstypes.DefaultVsAccountFeePeriod)))
-	require.Nil(t, pa.Basic.SpendLimit)
-	require.Nil(t, pa.Basic.Expiration)
-}
-
-// The period is read from vs_account_fee_period when the allowance is adjusted.
-func TestRecomputeFeeAllowance_UsesVsAccountFeePeriod(t *testing.T) {
-	f, _, ctx := setupMsgServer(t)
-	vsOp := acc("vsop________________")
-	f.vs.period = 6 * time.Hour
-	require.NoError(t, f.keeper.GrantVSOperatorAuthorization(ctx, 1, vsOp, feegrantRecord(10, 10)))
-
-	pa := periodic(t, f, 1, vsOp)
-	require.Equal(t, 6*time.Hour, pa.Period)
-	require.True(t, pa.PeriodReset.Equal(ctx.BlockTime().Add(6*time.Hour)))
-}
-
-// A recompute mid-period refreshes the budget and starts a new period.
-func TestRecomputeFeeAllowance_ResetsBudget(t *testing.T) {
-	f, _, ctx := setupMsgServer(t)
-	k := f.keeper
-	vsOp := acc("vsop________________")
-	require.NoError(t, k.GrantVSOperatorAuthorization(ctx, 1, vsOp, feegrantRecord(10, 10)))
-	spendFee(t, f, ctx, 1, vsOp, uvna(7))
-
-	later := ctx.WithBlockTime(ctx.BlockTime().Add(10 * time.Minute))
-	require.NoError(t, k.GrantVSOperatorAuthorization(later, 1, vsOp, feegrantRecord(11, 5)))
-
-	reset := later.BlockTime().Add(vstypes.DefaultVsAccountFeePeriod)
-	pa := periodic(t, f, 1, vsOp)
-	require.Equal(t, uvna(15), pa.PeriodSpendLimit)
-	require.Equal(t, uvna(15), pa.PeriodCanSpend)
-	require.True(t, pa.PeriodReset.Equal(reset))
-	fg, err := k.FeeGrants.Get(ctx, collections.Join(uint64(1), vsOp))
-	require.NoError(t, err)
-	require.Equal(t, uvna(15), fg.RemainingSpend)
-	require.True(t, fg.Expiration.Equal(reset))
 }
 
 // [MOD-DE-MSG-1-4] A re-grant seeds the period budget with the spend limit.

@@ -189,9 +189,6 @@ func (k Keeper) checkSponsorshipSlot(ctx context.Context, co, sponsored types.Co
 	if has, err := k.FeeGrants.Has(ctx, slot); err != nil || has {
 		return slotErr(err, "is the grantee of a fee grant of the sponsor")
 	}
-	if has, err := k.VSOAByCorpOp.Has(ctx, slot); err != nil || has {
-		return slotErr(err, "is a VS account of the sponsor")
-	}
 	if ownsSlot {
 		return nil
 	}

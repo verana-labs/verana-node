@@ -132,9 +132,6 @@ func TestGrantSponsorship_SlotTaken(t *testing.T) {
 		{"fee grant of the sponsor", func(t *testing.T, f *fixture, ctx sdk.Context) {
 			require.NoError(t, f.keeper.FeeGrants.Set(ctx, collections.Join(testCorpID, sponsored), types.FeeGrant{}))
 		}, func(m *types.MsgGrantSponsorship) { m.CoversFees = true }},
-		{"VS account of the sponsor", func(t *testing.T, f *fixture, ctx sdk.Context) {
-			require.NoError(t, f.keeper.VSOAByCorpOp.Set(ctx, collections.Join(testCorpID, sponsored), 4))
-		}, nil},
 		{"allowance with no sponsorship", plainAllowance, nil},
 		{"allowance with a sponsorship that pays no fees", func(t *testing.T, f *fixture, ctx sdk.Context) {
 			setSponsorship(t, f, ctx, types.Sponsorship{SponsorCorporationId: testCorpID, SponsoredCorporationId: sponsoredID})
@@ -219,11 +216,11 @@ func TestGrantSponsorship_RaiseOnly(t *testing.T) {
 	exp, later, period, other := now.Add(time.Hour), now.Add(2*time.Hour), time.Hour, 2*time.Hour
 	current := types.Sponsorship{
 		SponsorCorporationId: testCorpID, SponsoredCorporationId: sponsoredID,
-		MsgTypes: []types.MsgType{mtEcosystem, mtIssuance}, SpendLimit: uvna(100), RemainingSpend: uvna(40),
+		MsgTypes: []types.MsgType{mtEcosystem, types.MsgType_MSG_TYPE_REPAY_SLASH}, SpendLimit: uvna(100), RemainingSpend: uvna(40),
 		Period: &period, Expiration: &exp, CoversFees: true, FeeSpendLimit: uvna(10),
 	}
 	raise := func(m *types.MsgGrantSponsorship) {
-		m.MsgTypes, m.SpendLimit, m.Period, m.Expiration = []types.MsgType{mtEcosystem, mtIssuance}, uvna(100), &period, &later
+		m.MsgTypes, m.SpendLimit, m.Period, m.Expiration = []types.MsgType{mtEcosystem, types.MsgType_MSG_TYPE_REPAY_SLASH}, uvna(100), &period, &later
 		m.CoversFees, m.FeeSpendLimit = true, uvna(10)
 	}
 	cases := []struct {

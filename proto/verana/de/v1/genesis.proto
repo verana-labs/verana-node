@@ -16,15 +16,6 @@ message GenesisState {
   // fee_grants is a list of all FeeGrant objects
   repeated FeeGrant fee_grants = 3 [(gogoproto.nullable) = false];
 
-  // vs_operator_authorizations is a list of all VSOperatorAuthorization objects
-  repeated VSOperatorAuthorization vs_operator_authorizations = 4 [(gogoproto.nullable) = false];
-
-  // Id sequences, exported so ids are never re-issued after a delete.
-  uint64 vsoa_seq = 7;
-
-  // window_end_queue is the pending window-end queue of MOD-DE-MSG-5-5.
-  repeated WindowEndQueueEntry window_end_queue = 8 [(gogoproto.nullable) = false];
-
   // sponsorships is a list of all Sponsorship objects
   repeated Sponsorship sponsorships = 9 [(gogoproto.nullable) = false];
 }

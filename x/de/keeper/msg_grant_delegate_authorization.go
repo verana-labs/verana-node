@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 	"slices"
-	"strings"
 
 	"cosmossdk.io/collections"
 	errorsmod "cosmossdk.io/errors"
@@ -62,18 +61,6 @@ func (ms msgServer) GrantDelegateAuthorization(goCtx context.Context, msg *types
 	// A delegate does not grant an authorization to itself.
 	if grantee.Equals(signer) {
 		return nil, fmt.Errorf("grantee must not be the signer")
-	}
-
-	// Mutual exclusivity: grantee MUST NOT be a VS account of the corporation,
-	// whose index keeps the account as spelled, in either bech32 case.
-	for _, spelling := range []string{grantee.String(), strings.ToUpper(grantee.String())} {
-		hasVSOA, err := ms.VSOAByCorpOp.Has(ctx, collections.Join(co.Id, spelling))
-		if err != nil {
-			return nil, fmt.Errorf("failed to check VSOperatorAuthorization: %w", err)
-		}
-		if hasVSOA {
-			return nil, types.ErrVSOperatorAuthzExists
-		}
 	}
 
 	// grantee MUST NOT be the policy_address of a corporation co sponsors: the
