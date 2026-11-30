@@ -38,6 +38,7 @@ var (
 func onboardingWorld(t *testing.T) (*fixture, types.MsgServer, uint64) {
 	t.Helper()
 	f := initFixture(t)
+	f.useOnboardingMocks()
 	o := f.ob
 	for id, addr := range map[uint64]sdk.AccAddress{10: validatorCorp, 20: applicantCorp, 30: thirdCorp} {
 		o.corps[addr.String()] = id
@@ -167,7 +168,7 @@ func TestStartOnboarding_Refused(t *testing.T) {
 		}, types.ErrValidatorNotActive},
 		{"validator corporation barred in the ecosystem", func(f *fixture, _ *types.MsgStartOnboarding) {
 			f.ob.controllers[obEcosystem] = 30
-			f.td.bars[[2]uint64{obEcosystem, 10}] = true
+			f.td.ecosystemBars[[2]uint64{obEcosystem, 10}] = true
 		}, tdtypes.ErrEcosystemBarred},
 		{"verifier under the root in grantor mode", func(_ *fixture, m *types.MsgStartOnboarding) {
 			m.Role = tdtypes.AccreditationRole_VERIFIER
@@ -186,7 +187,7 @@ func TestStartOnboarding_Refused(t *testing.T) {
 			f.ob.notAccepted[[2]uint64{obEcosystem, 20}] = true
 		}, gftypes.ErrGFNotAccepted},
 		{"applicant barred in the ecosystem", func(f *fixture, _ *types.MsgStartOnboarding) {
-			f.td.bars[[2]uint64{obEcosystem, 20}] = true
+			f.td.ecosystemBars[[2]uint64{obEcosystem, 20}] = true
 		}, tdtypes.ErrEcosystemBarred},
 		{"applicant corporation barred", func(f *fixture, _ *types.MsgStartOnboarding) { f.td.barredCo[20] = true }, types.ErrBarred},
 		{"participation barred", func(f *fixture, _ *types.MsgStartOnboarding) {
@@ -208,7 +209,7 @@ func TestStartOnboarding_Refused(t *testing.T) {
 
 func TestStartOnboarding_ControllerIsNotBarred(t *testing.T) {
 	f, ms, rootID := onboardingWorld(t)
-	f.td.bars[[2]uint64{obEcosystem, 10}] = true
+	f.td.ecosystemBars[[2]uint64{obEcosystem, 10}] = true
 	_, err := ms.StartOnboarding(f.ctx, startMsg(rootID))
 	require.NoError(t, err)
 }
@@ -445,7 +446,7 @@ func TestValidateOnboarding_Refused(t *testing.T) {
 		}, types.ErrNotOwner},
 		{"applicant barred", func(f *fixture, _ *types.MsgValidateOnboarding) { f.td.barredCo[20] = true }, types.ErrBarred},
 		{"applicant barred in the ecosystem", func(f *fixture, _ *types.MsgValidateOnboarding) {
-			f.td.bars[[2]uint64{obEcosystem, 20}] = true
+			f.td.ecosystemBars[[2]uint64{obEcosystem, 20}] = true
 		}, tdtypes.ErrEcosystemBarred},
 		{"delegate without authorization", func(_ *fixture, m *types.MsgValidateOnboarding) { m.Signer = delegate.String() }, errUnauthorized},
 		{"sibling effective under the validator", func(f *fixture, _ *types.MsgValidateOnboarding) {
@@ -493,18 +494,18 @@ func TestValidateOnboarding_VSAccountOfTheValidator(t *testing.T) {
 func TestWithdrawOnboardingRequest(t *testing.T) {
 	f, ms, rootID := onboardingWorld(t)
 	f.ob.notAccepted[[2]uint64{obEcosystem, 20}] = true
-	f.td.bars[[2]uint64{obEcosystem, 20}] = true
+	f.td.ecosystemBars[[2]uint64{obEcosystem, 20}] = true
 	resp, err := ms.StartOnboarding(f.ctx, startMsg(rootID))
 	require.ErrorIs(t, err, gftypes.ErrGFNotAccepted)
 	delete(f.ob.notAccepted, [2]uint64{obEcosystem, 20})
-	delete(f.td.bars, [2]uint64{obEcosystem, 20})
+	delete(f.td.ecosystemBars, [2]uint64{obEcosystem, 20})
 	resp, err = ms.StartOnboarding(f.ctx, startMsg(rootID))
 	require.NoError(t, err)
 	funds := f.ob.balance(applicantCorp)
 
 	// Neither the framework nor the bar holds a withdrawal back.
 	f.ob.notAccepted[[2]uint64{obEcosystem, 20}] = true
-	f.td.bars[[2]uint64{obEcosystem, 20}] = true
+	f.td.ecosystemBars[[2]uint64{obEcosystem, 20}] = true
 	_, err = ms.WithdrawOnboardingRequest(f.ctx, &types.MsgWithdrawOnboardingRequest{Corporation: applicantCorp.String(), Signer: applicantCorp.String(), Id: resp.Id})
 	require.NoError(t, err)
 	require.Equal(t, funds.Add(sdk.NewInt64Coin("uvna", 1200)), f.ob.balance(applicantCorp))

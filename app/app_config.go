@@ -189,7 +189,6 @@ var (
 		{Account: protocolpooltypes.ModuleName},
 		{Account: protocolpooltypes.ProtocolPoolEscrowAccount},
 		{Account: dsmoduletypes.ModuleName, Permissions: []string{authtypes.Burner}},
-		// the escrow account of the onboarding processes
 		{Account: acmoduletypes.ModuleName},
 		// this line is used by starport scaffolding # stargate/app/maccPerms
 	}

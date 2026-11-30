@@ -26,6 +26,11 @@ func init() {
 	)
 }
 
+// ProvideCorporationKeeperForAC supplies the MOD-AC CorporationKeeper from the x/co keeper.
+func ProvideCorporationKeeperForAC(co cokeeper.Keeper) types.CorporationKeeper {
+	return keeper.NewCoAsACCorporationKeeper(co)
+}
+
 type ModuleInputs struct {
 	depinject.In
 
@@ -39,10 +44,10 @@ type ModuleInputs struct {
 	VerifiableServiceKeeper   types.VerifiableServiceKeeper
 	CorporationKeeper         types.CorporationKeeper
 	DelegationKeeper          types.DelegationKeeper
-	GovernanceFrameworkKeeper types.GovernanceFrameworkKeeper
 	EcosystemKeeper           types.EcosystemKeeper
-	ExchangeRateKeeper        types.ExchangeRateKeeper
 	BankKeeper                types.BankKeeper
+	GovernanceFrameworkKeeper types.GovernanceFrameworkKeeper
+	ExchangeRateKeeper        types.ExchangeRateKeeper
 	AccountKeeper             types.AccountKeeper
 }
 
@@ -59,14 +64,10 @@ func ProvideModule(in ModuleInputs) ModuleOutputs {
 	}
 	authority := authtypes.NewModuleAddressOrBech32Address(in.Config.Authority)
 	k := keeper.NewKeeper(in.StoreService, in.Cdc, in.AddressCodec, authority,
-		in.TrustDepositKeeper, in.CredentialSchemaKeeper, in.VerifiableServiceKeeper, in.CorporationKeeper,
-		in.DelegationKeeper, in.GovernanceFrameworkKeeper, in.EcosystemKeeper, in.ExchangeRateKeeper, in.BankKeeper, in.AccountKeeper)
+		in.TrustDepositKeeper, in.CredentialSchemaKeeper, in.VerifiableServiceKeeper,
+		in.CorporationKeeper, in.DelegationKeeper, in.EcosystemKeeper, in.BankKeeper,
+		in.GovernanceFrameworkKeeper, in.ExchangeRateKeeper, in.AccountKeeper)
 	m := NewAppModule(in.Cdc, k)
 
 	return ModuleOutputs{AcKeeper: k, Module: m}
-}
-
-// ProvideCorporationKeeperForAC supplies the corporation resolver of [AUTHZ-CHECK-5].
-func ProvideCorporationKeeperForAC(co cokeeper.Keeper) types.CorporationKeeper {
-	return keeper.NewCoAsACCorporationKeeper(co)
 }

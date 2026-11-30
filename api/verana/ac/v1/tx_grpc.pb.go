@@ -19,11 +19,14 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	Msg_UpdateParams_FullMethodName              = "/verana.ac.v1.Msg/UpdateParams"
-	Msg_StartOnboarding_FullMethodName           = "/verana.ac.v1.Msg/StartOnboarding"
-	Msg_RenewOnboarding_FullMethodName           = "/verana.ac.v1.Msg/RenewOnboarding"
-	Msg_ValidateOnboarding_FullMethodName        = "/verana.ac.v1.Msg/ValidateOnboarding"
-	Msg_WithdrawOnboardingRequest_FullMethodName = "/verana.ac.v1.Msg/WithdrawOnboardingRequest"
+	Msg_UpdateParams_FullMethodName                   = "/verana.ac.v1.Msg/UpdateParams"
+	Msg_StartOnboarding_FullMethodName                = "/verana.ac.v1.Msg/StartOnboarding"
+	Msg_RenewOnboarding_FullMethodName                = "/verana.ac.v1.Msg/RenewOnboarding"
+	Msg_ValidateOnboarding_FullMethodName             = "/verana.ac.v1.Msg/ValidateOnboarding"
+	Msg_WithdrawOnboardingRequest_FullMethodName      = "/verana.ac.v1.Msg/WithdrawOnboardingRequest"
+	Msg_SlashParticipationTrustDeposit_FullMethodName = "/verana.ac.v1.Msg/SlashParticipationTrustDeposit"
+	Msg_SetParticipationExclusion_FullMethodName      = "/verana.ac.v1.Msg/SetParticipationExclusion"
+	Msg_TriggerResolver_FullMethodName                = "/verana.ac.v1.Msg/TriggerResolver"
 )
 
 // MsgClient is the client API for Msg service.
@@ -42,6 +45,12 @@ type MsgClient interface {
 	ValidateOnboarding(ctx context.Context, in *MsgValidateOnboarding, opts ...grpc.CallOption) (*MsgValidateOnboardingResponse, error)
 	// WithdrawOnboardingRequest is [MOD-AC-MSG-6].
 	WithdrawOnboardingRequest(ctx context.Context, in *MsgWithdrawOnboardingRequest, opts ...grpc.CallOption) (*MsgWithdrawOnboardingRequestResponse, error)
+	// SlashParticipationTrustDeposit is [MOD-AC-MSG-12].
+	SlashParticipationTrustDeposit(ctx context.Context, in *MsgSlashParticipationTrustDeposit, opts ...grpc.CallOption) (*MsgSlashParticipationTrustDepositResponse, error)
+	// SetParticipationExclusion is [MOD-AC-MSG-13].
+	SetParticipationExclusion(ctx context.Context, in *MsgSetParticipationExclusion, opts ...grpc.CallOption) (*MsgSetParticipationExclusionResponse, error)
+	// TriggerResolver is [MOD-AC-MSG-15]; it only emits an event.
+	TriggerResolver(ctx context.Context, in *MsgTriggerResolver, opts ...grpc.CallOption) (*MsgTriggerResolverResponse, error)
 }
 
 type msgClient struct {
@@ -102,6 +111,36 @@ func (c *msgClient) WithdrawOnboardingRequest(ctx context.Context, in *MsgWithdr
 	return out, nil
 }
 
+func (c *msgClient) SlashParticipationTrustDeposit(ctx context.Context, in *MsgSlashParticipationTrustDeposit, opts ...grpc.CallOption) (*MsgSlashParticipationTrustDepositResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(MsgSlashParticipationTrustDepositResponse)
+	err := c.cc.Invoke(ctx, Msg_SlashParticipationTrustDeposit_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *msgClient) SetParticipationExclusion(ctx context.Context, in *MsgSetParticipationExclusion, opts ...grpc.CallOption) (*MsgSetParticipationExclusionResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(MsgSetParticipationExclusionResponse)
+	err := c.cc.Invoke(ctx, Msg_SetParticipationExclusion_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *msgClient) TriggerResolver(ctx context.Context, in *MsgTriggerResolver, opts ...grpc.CallOption) (*MsgTriggerResolverResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(MsgTriggerResolverResponse)
+	err := c.cc.Invoke(ctx, Msg_TriggerResolver_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // MsgServer is the server API for Msg service.
 // All implementations must embed UnimplementedMsgServer
 // for forward compatibility.
@@ -118,6 +157,12 @@ type MsgServer interface {
 	ValidateOnboarding(context.Context, *MsgValidateOnboarding) (*MsgValidateOnboardingResponse, error)
 	// WithdrawOnboardingRequest is [MOD-AC-MSG-6].
 	WithdrawOnboardingRequest(context.Context, *MsgWithdrawOnboardingRequest) (*MsgWithdrawOnboardingRequestResponse, error)
+	// SlashParticipationTrustDeposit is [MOD-AC-MSG-12].
+	SlashParticipationTrustDeposit(context.Context, *MsgSlashParticipationTrustDeposit) (*MsgSlashParticipationTrustDepositResponse, error)
+	// SetParticipationExclusion is [MOD-AC-MSG-13].
+	SetParticipationExclusion(context.Context, *MsgSetParticipationExclusion) (*MsgSetParticipationExclusionResponse, error)
+	// TriggerResolver is [MOD-AC-MSG-15]; it only emits an event.
+	TriggerResolver(context.Context, *MsgTriggerResolver) (*MsgTriggerResolverResponse, error)
 	mustEmbedUnimplementedMsgServer()
 }
 
@@ -142,6 +187,15 @@ func (UnimplementedMsgServer) ValidateOnboarding(context.Context, *MsgValidateOn
 }
 func (UnimplementedMsgServer) WithdrawOnboardingRequest(context.Context, *MsgWithdrawOnboardingRequest) (*MsgWithdrawOnboardingRequestResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method WithdrawOnboardingRequest not implemented")
+}
+func (UnimplementedMsgServer) SlashParticipationTrustDeposit(context.Context, *MsgSlashParticipationTrustDeposit) (*MsgSlashParticipationTrustDepositResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method SlashParticipationTrustDeposit not implemented")
+}
+func (UnimplementedMsgServer) SetParticipationExclusion(context.Context, *MsgSetParticipationExclusion) (*MsgSetParticipationExclusionResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method SetParticipationExclusion not implemented")
+}
+func (UnimplementedMsgServer) TriggerResolver(context.Context, *MsgTriggerResolver) (*MsgTriggerResolverResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method TriggerResolver not implemented")
 }
 func (UnimplementedMsgServer) mustEmbedUnimplementedMsgServer() {}
 func (UnimplementedMsgServer) testEmbeddedByValue()             {}
@@ -254,6 +308,60 @@ func _Msg_WithdrawOnboardingRequest_Handler(srv interface{}, ctx context.Context
 	return interceptor(ctx, in, info, handler)
 }
 
+func _Msg_SlashParticipationTrustDeposit_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(MsgSlashParticipationTrustDeposit)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MsgServer).SlashParticipationTrustDeposit(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Msg_SlashParticipationTrustDeposit_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MsgServer).SlashParticipationTrustDeposit(ctx, req.(*MsgSlashParticipationTrustDeposit))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Msg_SetParticipationExclusion_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(MsgSetParticipationExclusion)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MsgServer).SetParticipationExclusion(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Msg_SetParticipationExclusion_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MsgServer).SetParticipationExclusion(ctx, req.(*MsgSetParticipationExclusion))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Msg_TriggerResolver_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(MsgTriggerResolver)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MsgServer).TriggerResolver(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Msg_TriggerResolver_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MsgServer).TriggerResolver(ctx, req.(*MsgTriggerResolver))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // Msg_ServiceDesc is the grpc.ServiceDesc for Msg service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -280,6 +388,18 @@ var Msg_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "WithdrawOnboardingRequest",
 			Handler:    _Msg_WithdrawOnboardingRequest_Handler,
+		},
+		{
+			MethodName: "SlashParticipationTrustDeposit",
+			Handler:    _Msg_SlashParticipationTrustDeposit_Handler,
+		},
+		{
+			MethodName: "SetParticipationExclusion",
+			Handler:    _Msg_SetParticipationExclusion_Handler,
+		},
+		{
+			MethodName: "TriggerResolver",
+			Handler:    _Msg_TriggerResolver_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

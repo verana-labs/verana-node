@@ -14,6 +14,9 @@ func RegisterLegacyAminoCodec(cdc *codec.LegacyAmino) {
 	legacy.RegisterAminoMsg(cdc, &MsgRenewOnboarding{}, "verana/x/ac/MsgRenewOnboarding")
 	legacy.RegisterAminoMsg(cdc, &MsgValidateOnboarding{}, "verana/x/ac/MsgValidateOnboarding")
 	legacy.RegisterAminoMsg(cdc, &MsgWithdrawOnboardingRequest{}, "verana/x/ac/MsgWithdrawOnboarding")
+	legacy.RegisterAminoMsg(cdc, &MsgSlashParticipationTrustDeposit{}, "verana/x/ac/MsgSlashParticipation")
+	legacy.RegisterAminoMsg(cdc, &MsgSetParticipationExclusion{}, "verana/x/ac/MsgSetExclusion")
+	legacy.RegisterAminoMsg(cdc, &MsgTriggerResolver{}, "verana/x/ac/MsgTriggerResolver")
 }
 
 func RegisterInterfaces(registrar codectypes.InterfaceRegistry) {
@@ -23,6 +26,9 @@ func RegisterInterfaces(registrar codectypes.InterfaceRegistry) {
 		&MsgRenewOnboarding{},
 		&MsgValidateOnboarding{},
 		&MsgWithdrawOnboardingRequest{},
+		&MsgSlashParticipationTrustDeposit{},
+		&MsgSetParticipationExclusion{},
+		&MsgTriggerResolver{},
 	)
 	msgservice.RegisterMsgServiceDesc(registrar, &_Msg_serviceDesc)
 }

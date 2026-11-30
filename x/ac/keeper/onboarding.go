@@ -21,19 +21,6 @@ import (
 
 const day = int64(24 * time.Hour / time.Second)
 
-// authorize resolves the corporation of a delegable message: the group path, or
-// a delegate authorized for msgType ([AUTHZ-CHECK]).
-func (k Keeper) authorize(ctx sdk.Context, corporation, signer string, msgType detypes.MsgType) (types.CorporationView, bool, error) {
-	co, group, err := k.co.ResolveSigner(ctx, corporation, signer)
-	if err != nil || group {
-		return co, group, err
-	}
-	if err := k.de.CheckDelegateAuthorization(ctx, co.Id, signer, msgType, ctx.BlockTime()); err != nil {
-		return types.CorporationView{}, false, err
-	}
-	return co, false, nil
-}
-
 func (k Keeper) schema(ctx sdk.Context, id uint64) (cstypes.CredentialSchema, error) {
 	return k.cs.GetCredentialSchemaById(ctx, id)
 }

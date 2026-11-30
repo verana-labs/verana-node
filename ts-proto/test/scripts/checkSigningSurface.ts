@@ -16,6 +16,8 @@ import {
   MsgUpdateExchangeRate,
 } from "../../src/codec/verana/xr/v1/tx";
 import { MsgType } from "../../src/codec/verana/de/v1/msg_type";
+import { MsgSlashParticipationTrustDeposit, MsgTriggerResolver } from "../../src/codec/verana/ac/v1/tx";
+import { AccreditationRole } from "../../src/codec/verana/td/v1/types";
 
 const registry = createVeranaRegistry();
 const amino = createVeranaAminoTypes() as any;
@@ -40,12 +42,41 @@ const requiredMappings = [
   "MsgRenewOnboarding",
   "MsgValidateOnboarding",
   "MsgWithdrawOnboardingRequest",
+  "MsgSlashParticipationTrustDeposit",
+  "MsgSetParticipationExclusion",
+  "MsgTriggerResolver",
 ] as const;
 
 for (const key of requiredMappings) {
   assert.ok(registry.lookupType(veranaTypeUrls[key]), `missing registry mapping for ${key}`);
   assert.ok(amino.register[veranaTypeUrls[key]], `missing amino mapping for ${key}`);
 }
+
+const slashConverter = amino.register[veranaTypeUrls.MsgSlashParticipationTrustDeposit];
+const slashMsg = MsgSlashParticipationTrustDeposit.fromPartial({
+  corporation: "verana1authority0000000000000000000000000000000",
+  signer: "verana1delegate0000000000000000000000000000000",
+  vsId: 4,
+  schemaId: 5,
+  role: AccreditationRole.ISSUER,
+  percent: "500000000000000000",
+  exclude: true,
+});
+assert.deepEqual(slashConverter.toAmino(slashMsg), {
+  corporation: slashMsg.corporation,
+  signer: slashMsg.signer,
+  vs_id: "4",
+  schema_id: "5",
+  role: AccreditationRole.ISSUER,
+  percent: "500000000000000000",
+  exclude: true,
+});
+assert.deepEqual(slashConverter.fromAmino(slashConverter.toAmino(slashMsg)), slashMsg);
+
+const triggerConverter = amino.register[veranaTypeUrls.MsgTriggerResolver];
+const triggerById = MsgTriggerResolver.fromPartial({ corporation: slashMsg.corporation, signer: slashMsg.signer, id: 9 });
+assert.deepEqual(triggerConverter.toAmino(triggerById), { corporation: slashMsg.corporation, signer: slashMsg.signer, id: "9" });
+assert.deepEqual(triggerConverter.fromAmino(triggerConverter.toAmino(triggerById)), triggerById);
 
 const deConverter = amino.register[veranaTypeUrls.MsgGrantDelegateAuthorization];
 const deMsg = MsgGrantDelegateAuthorization.fromPartial({

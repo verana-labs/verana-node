@@ -23,10 +23,10 @@ type Keeper struct {
 	vs   types.VerifiableServiceKeeper
 	co   types.CorporationKeeper
 	de   types.DelegationKeeper
-	gf   types.GovernanceFrameworkKeeper
 	ec   types.EcosystemKeeper
-	xr   types.ExchangeRateKeeper
 	bank types.BankKeeper
+	gf   types.GovernanceFrameworkKeeper
+	xr   types.ExchangeRateKeeper
 	auth types.AccountKeeper
 
 	Schema         collections.Schema
@@ -46,10 +46,10 @@ func NewKeeper(
 	vs types.VerifiableServiceKeeper,
 	co types.CorporationKeeper,
 	de types.DelegationKeeper,
-	gf types.GovernanceFrameworkKeeper,
 	ec types.EcosystemKeeper,
-	xr types.ExchangeRateKeeper,
 	bank types.BankKeeper,
+	gf types.GovernanceFrameworkKeeper,
+	xr types.ExchangeRateKeeper,
 	auth types.AccountKeeper,
 ) Keeper {
 	if _, err := addressCodec.BytesToString(authority); err != nil {
@@ -67,10 +67,10 @@ func NewKeeper(
 		vs:           vs,
 		co:           co,
 		de:           de,
-		gf:           gf,
 		ec:           ec,
-		xr:           xr,
 		bank:         bank,
+		gf:           gf,
+		xr:           xr,
 		auth:         auth,
 
 		Params: collections.NewItem(sb, types.ParamsKey, "params", codec.CollValue[types.Params](cdc)),

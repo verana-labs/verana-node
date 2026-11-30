@@ -131,14 +131,35 @@ func (m *onboardingMocks) GetModuleAccount(_ context.Context, name string) sdk.M
 
 func (m *onboardingMocks) balance(addr sdk.AccAddress) sdk.Coins { return m.balances[addr.String()] }
 
-// mockVS adds the VS accounts of the entries to mockServices.
+// mockVS gives the VS accounts of the onboarding tests their message types.
 type mockVS struct {
-	mockServices
+	*mockServices
 	accounts map[uint64]vstypes.VerifiableService
 }
 
-func (m *mockVS) GetVerifiableService(_ context.Context, id uint64) (vstypes.VerifiableService, error) {
-	vs := m.accounts[id]
-	vs.Id, vs.CorporationId = id, m.mockServices[id]
+func (m *mockVS) GetVerifiableService(ctx context.Context, id uint64) (vstypes.VerifiableService, error) {
+	vs, ok := m.accounts[id]
+	if !ok {
+		return m.mockServices.GetVerifiableService(ctx, id)
+	}
+	vs.Id, vs.CorporationId = id, m.owners[id]
 	return vs, nil
+}
+
+// The slash and resolver tests never touch an escrow.
+
+func (m *mockDelegation) ConsumeDelegateSpend(context.Context, uint64, string, detypes.MsgType, time.Time, sdk.Coins) error {
+	return nil
+}
+
+func (m *mockDelegation) ResolveDebitAccount(context.Context, uint64, detypes.MsgType, sdk.Coins) (sdk.AccAddress, error) {
+	return nil, errors.New("no funding account")
+}
+
+func (m *mockDelegation) ResolveCreditAccount(context.Context, uint64) (sdk.AccAddress, error) {
+	return nil, errors.New("no funding account")
+}
+
+func (m *mockBank) SendCoinsFromAccountToModule(context.Context, sdk.AccAddress, string, sdk.Coins) error {
+	return errors.New("unexpected escrow")
 }

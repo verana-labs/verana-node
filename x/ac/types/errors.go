@@ -16,4 +16,9 @@ var (
 	ErrNotOwner              = errors.Register(ModuleName, 1115, "not owned by the corporation")
 	ErrOnboardingState       = errors.Register(ModuleName, 1116, "wrong onboarding state")
 	ErrInvalidEffectiveUntil = errors.Register(ModuleName, 1117, "invalid effective_until")
+
+	ErrInvalidSlash           = errors.Register(ModuleName, 1170, "invalid participation slash")
+	ErrNotAuthorized          = errors.Register(ModuleName, 1171, "not authorized")
+	ErrOpenNetworkDebt        = errors.Register(ModuleName, 1172, "corporation has an open network debt")
+	ErrAccreditationNotActive = errors.Register(ModuleName, 1173, "accreditation not active")
 )

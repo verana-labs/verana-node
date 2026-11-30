@@ -1,12 +1,16 @@
 package types
 
 const (
-	EventTypeExpireAccreditation       = "expire_accreditation"
-	EventTypeUpdateModuleParameters    = "update_module_parameters"
-	EventTypeStartOnboarding           = "start_onboarding"
-	EventTypeRenewOnboarding           = "renew_onboarding"
-	EventTypeValidateOnboarding        = "validate_onboarding"
-	EventTypeWithdrawOnboardingRequest = "withdraw_onboarding_request"
+	EventTypeExpireAccreditation            = "expire_accreditation"
+	EventTypeUpdateModuleParameters         = "update_module_parameters"
+	EventTypeStartOnboarding                = "start_onboarding"
+	EventTypeRenewOnboarding                = "renew_onboarding"
+	EventTypeValidateOnboarding             = "validate_onboarding"
+	EventTypeWithdrawOnboardingRequest      = "withdraw_onboarding_request"
+	EventTypeRevokeAccreditation            = "revoke_accreditation"
+	EventTypeSlashParticipationTrustDeposit = "slash_participation_trust_deposit"
+	EventTypeSetParticipationExclusion      = "set_participation_exclusion"
+	EventTypeTriggerResolver                = "trigger_resolver"
 
 	AttributeKeyEffectiveFrom            = "effective_from"
 	AttributeKeyEffectiveUntil           = "effective_until"
@@ -22,6 +26,11 @@ const (
 	AttributeKeyRefundedFees             = "refunded_fees"
 	AttributeKeyRefundedDeposit          = "refunded_deposit"
 	AttributeKeyOutcome                  = "outcome"
+	AttributeKeyTuAmount                 = "tu_amount"
+	AttributeKeySlashedFiat              = "slashed_fiat"
+	AttributeKeyExclude                  = "exclude"
+	AttributeKeyExcluded                 = "excluded"
+	AttributeKeyVid                      = "vid"
 
 	// OutcomeDeleted and OutcomeValidated are the outcomes of a withdrawal.
 	OutcomeDeleted   = "deleted"

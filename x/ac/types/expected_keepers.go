@@ -22,7 +22,10 @@ type TrustDepositKeeper interface {
 	ParticipationBarred(ctx context.Context, p tdtypes.Participation) (bool, error)
 	WalkServiceParticipations(ctx context.Context, vsID uint64, fn func(tdtypes.ParticipationTrustDeposit) (bool, error)) error
 	GetParticipation(ctx context.Context, p tdtypes.Participation) (tdtypes.ParticipationTrustDeposit, error)
+	OpenNetworkDebt(ctx context.Context, corporationID uint64) (bool, error)
 	CheckEcosystemBar(ctx context.Context, ecosystemID, corporationID uint64) error
+	RecordEcosystemSlash(ctx sdk.Context, p tdtypes.Participation, tuAmount, fiatAmount math.LegacyDec, exclude bool) (*tdtypes.BarChange, error)
+	SetParticipationExclusion(ctx sdk.Context, p tdtypes.Participation, excluded bool) (*tdtypes.BarChange, error)
 	MintTrustUnits(ctx sdk.Context, p tdtypes.Participation, source sdk.AccAddress, amount math.Int) (mintedTu, mintedFiat math.LegacyDec, err error)
 	GetParams(ctx context.Context) tdtypes.Params
 }
@@ -34,25 +37,26 @@ type CredentialSchemaKeeper interface {
 	RemoveRootAccreditation(ctx context.Context, schemaID, accreditationID uint64) error
 }
 
-// VerifiableServiceKeeper gives the corporation of an entry, the owner of its service entry.
+// VerifiableServiceKeeper gives the corporation of an entry, the owner of its
+// service entry, and the entry itself for its vid and VS account.
 type VerifiableServiceKeeper interface {
 	GetVerifiableServiceCorporationID(ctx context.Context, vsID uint64) (uint64, error)
 	GetVerifiableService(ctx context.Context, id uint64) (vstypes.VerifiableService, error)
 }
 
-// CorporationView is what the accreditation module reads of a corporation.
+// CorporationView is what MOD-AC reads of a Corporation.
 type CorporationView struct {
 	Id            uint64
 	PolicyAddress string
 }
 
-// CorporationKeeper resolves the corporation of a message ([AUTHZ-CHECK-5]) and
-// reports the group-proposal path.
+// CorporationKeeper backs AUTHZ-CHECK-5 and the group-proposal path.
 type CorporationKeeper interface {
 	ResolveSigner(ctx context.Context, corporation, signer string) (CorporationView, bool, error)
 }
 
-// DelegationKeeper runs the authorization checks and resolves funding accounts.
+// DelegationKeeper backs AUTHZ-CHECK-1, -3 and -4, the delegate spend and the
+// funding accounts of FUND-CHECK-1 and -2.
 type DelegationKeeper interface {
 	CheckDelegateAuthorization(ctx context.Context, corporationID uint64, delegate string, msgType detypes.MsgType, now time.Time) error
 	ConsumeDelegateSpend(ctx context.Context, corporationID uint64, delegate string, msgType detypes.MsgType, now time.Time, amount sdk.Coins) error
@@ -62,12 +66,12 @@ type DelegationKeeper interface {
 	ResolveCreditAccount(ctx context.Context, corporationID uint64) (sdk.AccAddress, error)
 }
 
-// GovernanceFrameworkKeeper runs [GF-CHECK-3].
+// GovernanceFrameworkKeeper runs GF-CHECK-3.
 type GovernanceFrameworkKeeper interface {
 	CheckEcosystemGFAcceptance(ctx context.Context, ecosystemID, corporationID uint64, now time.Time) error
 }
 
-// EcosystemKeeper gives the corporation that controls an ecosystem.
+// EcosystemKeeper gives the controller of an ecosystem.
 type EcosystemKeeper interface {
 	EcosystemCorporationID(ctx context.Context, id uint64) (uint64, error)
 }

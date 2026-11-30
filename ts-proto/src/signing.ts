@@ -2,6 +2,24 @@ import { GeneratedType, Registry } from "@cosmjs/proto-signing";
 import { AminoTypes, defaultRegistryTypes, createDefaultAminoConverters } from "@cosmjs/stargate";
 import { createGroupAminoConverters } from "./amino-converter/group";
 import {
+  MsgRenewOnboarding,
+  MsgSetParticipationExclusion,
+  MsgSlashParticipationTrustDeposit,
+  MsgStartOnboarding,
+  MsgTriggerResolver,
+  MsgValidateOnboarding,
+  MsgWithdrawOnboardingRequest,
+} from "./codec/verana/ac/v1/tx";
+import {
+  MsgRenewOnboardingAminoConverter,
+  MsgSetParticipationExclusionAminoConverter,
+  MsgSlashParticipationTrustDepositAminoConverter,
+  MsgStartOnboardingAminoConverter,
+  MsgTriggerResolverAminoConverter,
+  MsgValidateOnboardingAminoConverter,
+  MsgWithdrawOnboardingRequestAminoConverter,
+} from "./amino-converter/ac";
+import {
   MsgCreateCorporation,
   MsgUpdateCorporation,
 } from "./codec/verana/co/v1/tx";
@@ -40,12 +58,6 @@ import {
 } from "./codec/verana/xr/v1/tx";
 import { MsgRegisterVerifiableService } from "./codec/verana/vs/v1/tx";
 import {
-  MsgRenewOnboarding,
-  MsgStartOnboarding,
-  MsgValidateOnboarding,
-  MsgWithdrawOnboardingRequest,
-} from "./codec/verana/ac/v1/tx";
-import {
   MsgCreateCorporationAminoConverter,
   MsgUpdateCorporationAminoConverter,
 } from "./amino-converter/co";
@@ -83,12 +95,6 @@ import {
   MsgUpdateExchangeRateAminoConverter,
 } from "./amino-converter/xr";
 import { MsgRegisterVerifiableServiceAminoConverter } from "./amino-converter/vs";
-import {
-  MsgRenewOnboardingAminoConverter,
-  MsgStartOnboardingAminoConverter,
-  MsgValidateOnboardingAminoConverter,
-  MsgWithdrawOnboardingRequestAminoConverter,
-} from "./amino-converter/ac";
 
 export const veranaTypeUrls = {
   MsgCreateCorporation: "/verana.co.v1.MsgCreateCorporation",
@@ -106,6 +112,9 @@ export const veranaTypeUrls = {
   MsgSlashTrustDeposit: "/verana.td.v1.MsgSlashTrustDeposit",
   MsgRepaySlash: "/verana.td.v1.MsgRepaySlash",
   MsgSetCorporationExclusion: "/verana.td.v1.MsgSetCorporationExclusion",
+  MsgSlashParticipationTrustDeposit: "/verana.ac.v1.MsgSlashParticipationTrustDeposit",
+  MsgSetParticipationExclusion: "/verana.ac.v1.MsgSetParticipationExclusion",
+  MsgTriggerResolver: "/verana.ac.v1.MsgTriggerResolver",
   MsgGrantDelegateAuthorization: "/verana.de.v1.MsgGrantDelegateAuthorization",
   MsgRevokeDelegateAuthorization: "/verana.de.v1.MsgRevokeDelegateAuthorization",
   MsgStoreDigest: "/verana.di.v1.MsgStoreDigest",
@@ -139,6 +148,9 @@ export const veranaRegistryTypes: ReadonlyArray<[string, GeneratedType]> = [
   [veranaTypeUrls.MsgSlashTrustDeposit, MsgSlashTrustDeposit as GeneratedType],
   [veranaTypeUrls.MsgRepaySlash, MsgRepaySlash as GeneratedType],
   [veranaTypeUrls.MsgSetCorporationExclusion, MsgSetCorporationExclusion as GeneratedType],
+  [veranaTypeUrls.MsgSlashParticipationTrustDeposit, MsgSlashParticipationTrustDeposit as GeneratedType],
+  [veranaTypeUrls.MsgSetParticipationExclusion, MsgSetParticipationExclusion as GeneratedType],
+  [veranaTypeUrls.MsgTriggerResolver, MsgTriggerResolver as GeneratedType],
   [veranaTypeUrls.MsgGrantDelegateAuthorization, MsgGrantDelegateAuthorization as GeneratedType],
   [veranaTypeUrls.MsgRevokeDelegateAuthorization, MsgRevokeDelegateAuthorization as GeneratedType],
   [veranaTypeUrls.MsgStoreDigest, MsgStoreDigest as GeneratedType],
@@ -184,6 +196,9 @@ export function createVeranaAminoTypes(): AminoTypes {
     [veranaTypeUrls.MsgSlashTrustDeposit]: MsgSlashTrustDepositAminoConverter,
     [veranaTypeUrls.MsgRepaySlash]: MsgRepaySlashAminoConverter,
     [veranaTypeUrls.MsgSetCorporationExclusion]: MsgSetCorporationExclusionAminoConverter,
+    [veranaTypeUrls.MsgSlashParticipationTrustDeposit]: MsgSlashParticipationTrustDepositAminoConverter,
+    [veranaTypeUrls.MsgSetParticipationExclusion]: MsgSetParticipationExclusionAminoConverter,
+    [veranaTypeUrls.MsgTriggerResolver]: MsgTriggerResolverAminoConverter,
     [veranaTypeUrls.MsgGrantDelegateAuthorization]: MsgGrantDelegateAuthorizationAminoConverter,
     [veranaTypeUrls.MsgRevokeDelegateAuthorization]: MsgRevokeDelegateAuthorizationAminoConverter,
     [veranaTypeUrls.MsgStoreDigest]: MsgStoreDigestAminoConverter,
