@@ -147,7 +147,6 @@ func DigestSRI(algorithm string, b []byte) string {
 	return algorithm + "-" + base64.StdEncoding.EncodeToString(b)
 }
 
-// RateValue scales a rate in [0, 1] by 10^18.
 // RateValue is the stored form, scaled by 10^18, of a rate between 0 and 1.
 func RateValue(d math.LegacyDec) (uint64, error) {
 	if d.IsNil() {

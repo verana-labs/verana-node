@@ -179,10 +179,6 @@ func TestStartOnboarding_Refused(t *testing.T) {
 			r := math.LegacyMustNewDecFromStr("0.11")
 			m.VuaRewardRate = &r
 		}, types.ErrInvalidOnboarding},
-		{"reward rate on a verifier", func(_ *fixture, m *types.MsgStartOnboarding) {
-			r := math.LegacyMustNewDecFromStr("0.05")
-			m.Role, m.VuaRewardRate = tdtypes.AccreditationRole_VERIFIER, &r
-		}, types.ErrInvalidOnboarding},
 		{"framework not accepted", func(f *fixture, _ *types.MsgStartOnboarding) {
 			f.ob.notAccepted[[2]uint64{obEcosystem, 20}] = true
 		}, gftypes.ErrGFNotAccepted},

@@ -14,9 +14,6 @@ import (
 
 // StartOnboarding implements [MOD-AC-MSG-1].
 func (ms msgServer) StartOnboarding(goCtx context.Context, msg *types.MsgStartOnboarding) (*types.MsgStartOnboardingResponse, error) {
-	if err := msg.ValidateBasic(); err != nil {
-		return nil, err
-	}
 	ctx := sdk.UnwrapSDKContext(goCtx)
 	now := ctx.BlockTime()
 	const msgType = detypes.MsgType_MSG_TYPE_START_ONBOARDING
@@ -51,7 +48,7 @@ func (ms msgServer) StartOnboarding(goCtx context.Context, msg *types.MsgStartOn
 	}
 
 	// [MOD-AC-MSG-1-2-2]
-	_, validatorCorporationID, err := ms.activeValidator(ctx, msg.ValidatorAccreditationId)
+	validatorCorporationID, err := ms.activeValidator(ctx, msg.ValidatorAccreditationId, &validator)
 	if err != nil {
 		return nil, err
 	}
@@ -128,9 +125,6 @@ func (ms msgServer) StartOnboarding(goCtx context.Context, msg *types.MsgStartOn
 
 // RenewOnboarding implements [MOD-AC-MSG-2].
 func (ms msgServer) RenewOnboarding(goCtx context.Context, msg *types.MsgRenewOnboarding) (*types.MsgRenewOnboardingResponse, error) {
-	if err := msg.ValidateBasic(); err != nil {
-		return nil, err
-	}
 	ctx := sdk.UnwrapSDKContext(goCtx)
 	now := ctx.BlockTime()
 	const msgType = detypes.MsgType_MSG_TYPE_RENEW_ONBOARDING
@@ -170,7 +164,11 @@ func (ms msgServer) RenewOnboarding(goCtx context.Context, msg *types.MsgRenewOn
 	if !active {
 		return nil, errorsmod.Wrapf(types.ErrOnboardingState, "accreditation %d is not active", msg.Id)
 	}
-	validator, validatorCorporationID, err := ms.activeValidator(ctx, a.ValidatorAccreditationId)
+	validator, err := ms.GetAccreditation(ctx, a.ValidatorAccreditationId)
+	if err != nil {
+		return nil, err
+	}
+	validatorCorporationID, err := ms.activeValidator(ctx, a.ValidatorAccreditationId, &validator)
 	if err != nil {
 		return nil, err
 	}
@@ -220,9 +218,6 @@ func (ms msgServer) RenewOnboarding(goCtx context.Context, msg *types.MsgRenewOn
 
 // ValidateOnboarding implements [MOD-AC-MSG-3].
 func (ms msgServer) ValidateOnboarding(goCtx context.Context, msg *types.MsgValidateOnboarding) (*types.MsgValidateOnboardingResponse, error) {
-	if err := msg.ValidateBasic(); err != nil {
-		return nil, err
-	}
 	ctx := sdk.UnwrapSDKContext(goCtx)
 	now := ctx.BlockTime()
 
@@ -281,7 +276,7 @@ func (ms msgServer) ValidateOnboarding(goCtx context.Context, msg *types.MsgVali
 	}
 
 	// [MOD-AC-MSG-3-2-2]
-	_, validatorCorporationID, err := ms.activeValidator(ctx, a.ValidatorAccreditationId)
+	validatorCorporationID, err := ms.activeValidator(ctx, a.ValidatorAccreditationId, &validator)
 	if err != nil {
 		return nil, err
 	}
@@ -383,9 +378,6 @@ func (ms msgServer) authorizeValidator(ctx sdk.Context, msg *types.MsgValidateOn
 
 // WithdrawOnboardingRequest implements [MOD-AC-MSG-6].
 func (ms msgServer) WithdrawOnboardingRequest(goCtx context.Context, msg *types.MsgWithdrawOnboardingRequest) (*types.MsgWithdrawOnboardingRequestResponse, error) {
-	if err := msg.ValidateBasic(); err != nil {
-		return nil, err
-	}
 	ctx := sdk.UnwrapSDKContext(goCtx)
 	now := ctx.BlockTime()
 
@@ -416,22 +408,16 @@ func (ms msgServer) WithdrawOnboardingRequest(goCtx context.Context, msg *types.
 	}
 	funder := a.OnboardingFundingAccount
 	outcome := types.OutcomeDeleted
-	if a.EffectiveFrom == 0 {
+	if a.EffectiveFrom == 0 || (a.EffectiveUntil != 0 && a.EffectiveUntil <= now.Unix()) {
 		_, err = ms.DeleteAccreditation(ctx, msg.Id)
 	} else {
+		outcome = types.OutcomeValidated
 		a.OnboardingState = types.OnboardingState_VALIDATED
 		a.OnboardingLastStateChange = now.Unix()
 		a.OnboardingFees = 0
 		a.OnboardingDeposit = 0
 		a.OnboardingFundingAccount = nil
-		if a.EffectiveUntil != 0 && a.EffectiveUntil <= now.Unix() {
-			if err = ms.SetAccreditation(ctx, msg.Id, a); err == nil {
-				_, err = ms.DeleteAccreditation(ctx, msg.Id)
-			}
-		} else {
-			outcome = types.OutcomeValidated
-			err = ms.SetAccreditation(ctx, msg.Id, a)
-		}
+		err = ms.SetAccreditation(ctx, msg.Id, a)
 	}
 	if err != nil {
 		return nil, err

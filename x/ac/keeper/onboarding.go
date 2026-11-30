@@ -65,22 +65,17 @@ func (k Keeper) checkNotBarred(ctx context.Context, corporationID uint64, p tdty
 	return nil
 }
 
-// activeValidator loads validator entry id, which MUST be an active
-// accreditation, and returns it with its corporation.
-func (k Keeper) activeValidator(ctx sdk.Context, id uint64) (types.AccreditationRecord, uint64, error) {
-	v, err := k.GetAccreditation(ctx, id)
+// activeValidator returns the corporation of validator entry id, v, which MUST
+// be an active accreditation.
+func (k Keeper) activeValidator(ctx sdk.Context, id uint64, v *types.AccreditationRecord) (uint64, error) {
+	active, err := k.IsActive(ctx, v, ctx.BlockTime())
 	if err != nil {
-		return v, 0, err
-	}
-	active, err := k.IsActive(ctx, &v, ctx.BlockTime())
-	if err != nil {
-		return v, 0, err
+		return 0, err
 	}
 	if !active {
-		return v, 0, errorsmod.Wrapf(types.ErrAccreditationNotActive, "validator accreditation %d", id)
+		return 0, errorsmod.Wrapf(types.ErrAccreditationNotActive, "validator accreditation %d", id)
 	}
-	corporationID, err := k.Corporation(ctx, &v)
-	return v, corporationID, err
+	return k.Corporation(ctx, v)
 }
 
 // validatorRole is the role of the validator the onboarding mode of cs requires
