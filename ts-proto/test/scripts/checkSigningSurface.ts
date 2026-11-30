@@ -53,6 +53,8 @@ const requiredMappings = [
   "MsgSlashParticipationTrustDeposit",
   "MsgSetParticipationExclusion",
   "MsgTriggerResolver",
+  "MsgRecordCredentialIssuance",
+  "MsgRecordCredentialPresentation",
 ] as const;
 
 for (const key of requiredMappings) {
@@ -368,5 +370,29 @@ assert.equal(
   }),
   '{"type":"verana/x/ac/MsgStartOnboarding","value":{"corporation":"verana1corporation","role":1,"signer":"verana1signer","validation_fees":"5","validator_accreditation_id":"3","vs_id":"2","vua_reward_rate":"50000000000000000"}}',
 );
+
+// The exchange records sign their digests in base64 (x/ac/types/amino_test.go pins the same bytes).
+const issuanceMsg = {
+  corporation: "verana1corporation", signer: "verana1signer", exchangeId: "0b4e2a3c-5d6f-4a1b-9c8d-7e6f5a4b3c2d",
+  schemaId: 5, issuerAccreditationId: 2, issuerVsId: 0, vuaIssuerAccreditationId: 9,
+  credentialDigest: new Uint8Array([1, 2, 3]), credentialValidUntil: new Date("2027-01-01T00:00:00Z"),
+};
+assert.equal(
+  aminoJSON(veranaTypeUrls.MsgRecordCredentialIssuance, issuanceMsg),
+  '{"type":"verana/x/ac/MsgRecordIssuance","value":{"corporation":"verana1corporation","credential_digest":"AQID","credential_valid_until":"2027-01-01T00:00:00Z","exchange_id":"0b4e2a3c-5d6f-4a1b-9c8d-7e6f5a4b3c2d","issuer_accreditation_id":"2","schema_id":"5","signer":"verana1signer","vua_issuer_accreditation_id":"9"}}',
+);
+const issuanceConverter = amino.register[veranaTypeUrls.MsgRecordCredentialIssuance];
+assert.deepEqual(issuanceConverter.fromAmino(issuanceConverter.toAmino(issuanceMsg)), issuanceMsg);
+const presentationMsg = {
+  corporation: "verana1corporation", signer: "verana1signer", exchangeId: "0b4e2a3c-5d6f-4a1b-9c8d-7e6f5a4b3c2d",
+  schemaId: 5, verifierAccreditationId: 0, verifierVsId: 3, issuerAccreditationId: 2, issuerVsId: 0,
+  vuaIssuerAccreditationId: 0, presentationDigest: new Uint8Array([1, 2, 3]),
+};
+assert.equal(
+  aminoJSON(veranaTypeUrls.MsgRecordCredentialPresentation, presentationMsg),
+  '{"type":"verana/x/ac/MsgRecordPresentation","value":{"corporation":"verana1corporation","exchange_id":"0b4e2a3c-5d6f-4a1b-9c8d-7e6f5a4b3c2d","issuer_accreditation_id":"2","presentation_digest":"AQID","schema_id":"5","signer":"verana1signer","verifier_vs_id":"3"}}',
+);
+const presentationConverter = amino.register[veranaTypeUrls.MsgRecordCredentialPresentation];
+assert.deepEqual(presentationConverter.fromAmino(presentationConverter.toAmino(presentationMsg)), presentationMsg);
 
 console.log("signing surface check passed");

@@ -4,6 +4,8 @@ import { createGroupAminoConverters } from "./amino-converter/group";
 import {
   MsgRenewOnboarding,
   MsgCreateRootAccreditation,
+  MsgRecordCredentialIssuance,
+  MsgRecordCredentialPresentation,
   MsgRevokeAccreditation,
   MsgSelfCreateAccreditation,
   MsgSetAccreditationEffectiveUntil,
@@ -17,6 +19,8 @@ import {
 import {
   MsgRenewOnboardingAminoConverter,
   MsgCreateRootAccreditationAminoConverter,
+  MsgRecordCredentialIssuanceAminoConverter,
+  MsgRecordCredentialPresentationAminoConverter,
   MsgRevokeAccreditationAminoConverter,
   MsgSelfCreateAccreditationAminoConverter,
   MsgSetAccreditationEffectiveUntilAminoConverter,
@@ -144,6 +148,8 @@ export const veranaTypeUrls = {
   MsgSetAccreditationEffectiveUntil: "/verana.ac.v1.MsgSetAccreditationEffectiveUntil",
   MsgRevokeAccreditation: "/verana.ac.v1.MsgRevokeAccreditation",
   MsgSelfCreateAccreditation: "/verana.ac.v1.MsgSelfCreateAccreditation",
+  MsgRecordCredentialIssuance: "/verana.ac.v1.MsgRecordCredentialIssuance",
+  MsgRecordCredentialPresentation: "/verana.ac.v1.MsgRecordCredentialPresentation",
 } as const;
 
 export const typeUrls = veranaTypeUrls;
@@ -186,6 +192,8 @@ export const veranaRegistryTypes: ReadonlyArray<[string, GeneratedType]> = [
   [veranaTypeUrls.MsgSetAccreditationEffectiveUntil, MsgSetAccreditationEffectiveUntil as GeneratedType],
   [veranaTypeUrls.MsgRevokeAccreditation, MsgRevokeAccreditation as GeneratedType],
   [veranaTypeUrls.MsgSelfCreateAccreditation, MsgSelfCreateAccreditation as GeneratedType],
+  [veranaTypeUrls.MsgRecordCredentialIssuance, MsgRecordCredentialIssuance as GeneratedType],
+  [veranaTypeUrls.MsgRecordCredentialPresentation, MsgRecordCredentialPresentation as GeneratedType],
 ];
 
 export function createVeranaRegistry(): Registry {
@@ -240,6 +248,8 @@ export function createVeranaAminoTypes(): AminoTypes {
     [veranaTypeUrls.MsgSetAccreditationEffectiveUntil]: MsgSetAccreditationEffectiveUntilAminoConverter,
     [veranaTypeUrls.MsgRevokeAccreditation]: MsgRevokeAccreditationAminoConverter,
     [veranaTypeUrls.MsgSelfCreateAccreditation]: MsgSelfCreateAccreditationAminoConverter,
+    [veranaTypeUrls.MsgRecordCredentialIssuance]: MsgRecordCredentialIssuanceAminoConverter,
+    [veranaTypeUrls.MsgRecordCredentialPresentation]: MsgRecordCredentialPresentationAminoConverter,
   });
   return aminoTypesRef;
 }

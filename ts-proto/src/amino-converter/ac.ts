@@ -2,6 +2,8 @@ import type { AminoConverter } from "@cosmjs/stargate";
 import {
   MsgRenewOnboarding,
   MsgCreateRootAccreditation,
+  MsgRecordCredentialIssuance,
+  MsgRecordCredentialPresentation,
   MsgRevokeAccreditation,
   MsgSelfCreateAccreditation,
   MsgSetAccreditationEffectiveUntil,
@@ -12,7 +14,17 @@ import {
   MsgValidateOnboarding,
   MsgWithdrawOnboardingRequest,
 } from "../codec/verana/ac/v1/tx";
-import { clean, dateToIsoAmino, isoToDate, strToU64, u32ToAmino, u64ToStr, u64ToStrIfNonZero } from "./util/helpers";
+import {
+  aminoToBytes,
+  bytesToAmino,
+  clean,
+  dateToIsoAmino,
+  isoToDate,
+  strToU64,
+  u32ToAmino,
+  u64ToStr,
+  u64ToStrIfNonZero,
+} from "./util/helpers";
 
 const u64 = (s: any) => (strToU64(s) != null ? Number(strToU64(s)!.toString()) : 0);
 
@@ -235,4 +247,60 @@ export const MsgWithdrawOnboardingRequestAminoConverter: AminoConverter = {
   }),
   fromAmino: (a: any) =>
     MsgWithdrawOnboardingRequest.fromPartial({ corporation: a.corporation ?? "", signer: a.signer ?? "", id: u64(a.id) }),
+};
+
+export const MsgRecordCredentialIssuanceAminoConverter: AminoConverter = {
+  aminoType: "verana/x/ac/MsgRecordIssuance",
+  toAmino: (m: MsgRecordCredentialIssuance) => clean({
+    corporation: m.corporation || undefined,
+    signer: m.signer || undefined,
+    exchange_id: m.exchangeId || undefined,
+    schema_id: u64ToStrIfNonZero(m.schemaId),
+    issuer_accreditation_id: u64ToStrIfNonZero(m.issuerAccreditationId),
+    issuer_vs_id: u64ToStrIfNonZero(m.issuerVsId),
+    vua_issuer_accreditation_id: u64ToStrIfNonZero(m.vuaIssuerAccreditationId),
+    credential_digest: bytesToAmino(m.credentialDigest),
+    credential_valid_until: dateToIsoAmino(m.credentialValidUntil),
+  }),
+  fromAmino: (a: any): MsgRecordCredentialIssuance =>
+    MsgRecordCredentialIssuance.fromPartial({
+      corporation: a.corporation,
+      signer: a.signer,
+      exchangeId: a.exchange_id,
+      schemaId: u64(a.schema_id),
+      issuerAccreditationId: u64(a.issuer_accreditation_id),
+      issuerVsId: u64(a.issuer_vs_id),
+      vuaIssuerAccreditationId: u64(a.vua_issuer_accreditation_id),
+      credentialDigest: aminoToBytes(a.credential_digest),
+      credentialValidUntil: isoToDate(a.credential_valid_until),
+    }),
+};
+
+export const MsgRecordCredentialPresentationAminoConverter: AminoConverter = {
+  aminoType: "verana/x/ac/MsgRecordPresentation",
+  toAmino: (m: MsgRecordCredentialPresentation) => clean({
+    corporation: m.corporation || undefined,
+    signer: m.signer || undefined,
+    exchange_id: m.exchangeId || undefined,
+    schema_id: u64ToStrIfNonZero(m.schemaId),
+    verifier_accreditation_id: u64ToStrIfNonZero(m.verifierAccreditationId),
+    verifier_vs_id: u64ToStrIfNonZero(m.verifierVsId),
+    issuer_accreditation_id: u64ToStrIfNonZero(m.issuerAccreditationId),
+    issuer_vs_id: u64ToStrIfNonZero(m.issuerVsId),
+    vua_issuer_accreditation_id: u64ToStrIfNonZero(m.vuaIssuerAccreditationId),
+    presentation_digest: bytesToAmino(m.presentationDigest),
+  }),
+  fromAmino: (a: any): MsgRecordCredentialPresentation =>
+    MsgRecordCredentialPresentation.fromPartial({
+      corporation: a.corporation,
+      signer: a.signer,
+      exchangeId: a.exchange_id,
+      schemaId: u64(a.schema_id),
+      verifierAccreditationId: u64(a.verifier_accreditation_id),
+      verifierVsId: u64(a.verifier_vs_id),
+      issuerAccreditationId: u64(a.issuer_accreditation_id),
+      issuerVsId: u64(a.issuer_vs_id),
+      vuaIssuerAccreditationId: u64(a.vua_issuer_accreditation_id),
+      presentationDigest: aminoToBytes(a.presentation_digest),
+    }),
 };

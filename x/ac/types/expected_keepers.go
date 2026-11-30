@@ -61,9 +61,16 @@ type DelegationKeeper interface {
 	CheckDelegateAuthorization(ctx context.Context, corporationID uint64, delegate string, msgType detypes.MsgType, now time.Time) error
 	ConsumeDelegateSpend(ctx context.Context, corporationID uint64, delegate string, msgType detypes.MsgType, now time.Time, amount sdk.Coins) error
 	CheckVSAccountAuthorization(ctx context.Context, corporationID uint64, signer string, perm *detypes.AccreditationView, vs *detypes.VerifiableServiceView, msgType detypes.MsgType) error
+	ConsumeVSAccountSpend(ctx context.Context, vsID uint64, amount sdk.Coins) error
 	CheckVSAccountFeeGrant(ctx context.Context, corporation string, vs *detypes.VerifiableServiceView) error
 	ResolveDebitAccount(ctx context.Context, corporationID uint64, msgType detypes.MsgType, totals sdk.Coins) (sdk.AccAddress, error)
 	ResolveCreditAccount(ctx context.Context, corporationID uint64) (sdk.AccAddress, error)
+}
+
+// DigestKeeper anchors the credential digest of Record Credential Issuance.
+type DigestKeeper interface {
+	DigestAnchor(ctx context.Context, digest []byte) (vsID, schemaID uint64, found bool, err error)
+	StoreCredentialDigest(ctx context.Context, digest []byte, vsID, schemaID uint64, expires time.Time) error
 }
 
 // GovernanceFrameworkKeeper runs GF-CHECK-3.
@@ -88,6 +95,7 @@ type AccountKeeper interface {
 
 // BankKeeper moves the escrowed amounts.
 type BankKeeper interface {
+	SendCoins(ctx context.Context, fromAddr, toAddr sdk.AccAddress, amt sdk.Coins) error
 	SendCoinsFromAccountToModule(ctx context.Context, senderAddr sdk.AccAddress, recipientModule string, amt sdk.Coins) error
 	SendCoinsFromModuleToAccount(ctx context.Context, senderModule string, recipientAddr sdk.AccAddress, amt sdk.Coins) error
 }
