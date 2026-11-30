@@ -4,7 +4,6 @@ import (
 	"context"
 
 	errorsmod "cosmossdk.io/errors"
-	"cosmossdk.io/math"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 
 	"github.com/verana-labs/verana-node/util/events"
@@ -29,7 +28,7 @@ func (ms msgServer) StartOnboarding(goCtx context.Context, msg *types.MsgStartOn
 	}
 	validator, err := ms.GetAccreditation(ctx, msg.ValidatorAccreditationId)
 	if err != nil {
-		return nil, errorsmod.Wrapf(types.ErrValidatorNotActive, "validator accreditation %d does not exist", msg.ValidatorAccreditationId)
+		return nil, err
 	}
 	cs, err := ms.schema(ctx, validator.SchemaId)
 	if err != nil {
@@ -234,7 +233,7 @@ func (ms msgServer) ValidateOnboarding(goCtx context.Context, msg *types.MsgVali
 	}
 	validator, err := ms.GetAccreditation(ctx, a.ValidatorAccreditationId)
 	if err != nil {
-		return nil, errorsmod.Wrapf(types.ErrValidatorNotActive, "validator accreditation %d does not exist", a.ValidatorAccreditationId)
+		return nil, err
 	}
 	co, group, err := ms.authorizeValidator(ctx, msg, a.ValidatorAccreditationId, &validator)
 	if err != nil {
@@ -342,8 +341,8 @@ func (ms msgServer) ValidateOnboarding(goCtx context.Context, msg *types.MsgVali
 		OptTime(types.AttributeKeyOnboardingExp, unixTime(a.OnboardingExp)).
 		Coins(types.AttributeKeyValidatorFees, s.toValidator).
 		Addr(types.AttributeKeyValidatorFundingAccount, s.validatorFundingAccount).
-		Int(types.AttributeKeyValidatorDeposit, positive(s.validatorDeposit)).
-		Int(types.AttributeKeyApplicantDeposit, positive(s.applicantDeposit)).
+		Coins(types.AttributeKeyValidatorDeposit, nativeCoins(s.validatorDeposit)).
+		Coins(types.AttributeKeyApplicantDeposit, nativeCoins(s.applicantDeposit)).
 		Time(events.AttrNow, now)
 	if err := emit(ctx, ms.cdc, ev, group, msg); err != nil {
 		return nil, err
@@ -376,10 +375,7 @@ func (ms msgServer) authorizeValidator(ctx sdk.Context, msg *types.MsgValidateOn
 	if err != nil {
 		return types.CorporationView{}, false, err
 	}
-	view := &detypes.VerifiableServiceView{
-		Id: vs.Id, CorporationId: vs.CorporationId, VsAccount: vs.VsAccount,
-		MsgTypes: vs.MsgTypes, Period: vs.Period, FeeSpendLimit: vs.FeeSpendLimit,
-	}
+	view := vsView(&vs)
 	perm := &detypes.AccreditationView{Id: validatorID, Active: active}
 	if err := ms.de.CheckVSAccountAuthorization(ctx, co.Id, signer.String(), perm, view, msgType); err != nil {
 		return types.CorporationView{}, false, err
@@ -414,16 +410,13 @@ func (ms msgServer) WithdrawOnboardingRequest(goCtx context.Context, msg *types.
 	if a.OnboardingState != types.OnboardingState_PENDING {
 		return nil, errorsmod.Wrapf(types.ErrOnboardingState, "accreditation %d is %s", msg.Id, a.OnboardingState)
 	}
-	cs, err := ms.schema(ctx, a.SchemaId)
+
+	// [MOD-AC-MSG-6-3]
+	fees, deposit, err := ms.refundOnboardingEscrow(ctx, &a)
 	if err != nil {
 		return nil, err
 	}
-
-	// [MOD-AC-MSG-6-3]
-	if err := ms.refund(ctx, &a, &cs); err != nil {
-		return nil, err
-	}
-	fees, deposit, funder := a.OnboardingFees, a.OnboardingDeposit, a.OnboardingFundingAccount
+	funder := a.OnboardingFundingAccount
 	outcome := types.OutcomeDeleted
 	if a.EffectiveFrom == 0 {
 		err = ms.DeleteAccreditation(ctx, msg.Id)
@@ -449,8 +442,8 @@ func (ms msgServer) WithdrawOnboardingRequest(goCtx context.Context, msg *types.
 	ev := events.New(types.ModuleName, types.EventTypeWithdrawOnboardingRequest).
 		Uint(events.AttrAccreditationID, msg.Id).
 		Str(types.AttributeKeyOutcome, outcome).
-		Coins(types.AttributeKeyRefundedFees, sdk.NewCoins(sdk.NewCoin(feeDenom(&cs), math.NewIntFromUint64(fees)))).
-		Int(types.AttributeKeyRefundedDeposit, positive(math.NewIntFromUint64(deposit))).
+		Coins(types.AttributeKeyOnboardingFees, fees).
+		Coins(types.AttributeKeyOnboardingDeposit, deposit).
 		Addr(types.AttributeKeyOnboardingFundingAccount, funder).
 		Time(events.AttrNow, now)
 	if err := emit(ctx, ms.cdc, ev, group, msg); err != nil {

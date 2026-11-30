@@ -70,14 +70,14 @@ func (k Keeper) checkNotBarred(ctx context.Context, corporationID uint64, p tdty
 func (k Keeper) activeValidator(ctx sdk.Context, id uint64) (types.AccreditationRecord, uint64, error) {
 	v, err := k.GetAccreditation(ctx, id)
 	if err != nil {
-		return v, 0, errorsmod.Wrapf(types.ErrValidatorNotActive, "validator accreditation %d does not exist", id)
+		return v, 0, err
 	}
 	active, err := k.IsActive(ctx, &v, ctx.BlockTime())
 	if err != nil {
 		return v, 0, err
 	}
 	if !active {
-		return v, 0, errorsmod.Wrapf(types.ErrValidatorNotActive, "accreditation %d", id)
+		return v, 0, errorsmod.Wrapf(types.ErrAccreditationNotActive, "validator accreditation %d", id)
 	}
 	corporationID, err := k.Corporation(ctx, &v)
 	return v, corporationID, err
@@ -383,20 +383,15 @@ func (k Keeper) settle(ctx sdk.Context, a, validator *types.AccreditationRecord,
 	return s, nil
 }
 
-// refund returns the escrow of a to the account that funded it ([MOD-AC-MSG-6-3]).
-func (k Keeper) refund(ctx context.Context, a *types.AccreditationRecord, cs *cstypes.CredentialSchema) error {
-	refund := escrowCoins(cs, a.OnboardingFees, a.OnboardingDeposit)
-	if refund.IsZero() {
-		return nil
-	}
-	return k.bank.SendCoinsFromModuleToAccount(ctx, types.ModuleName, a.OnboardingFundingAccount, refund)
-}
-
 // onboardingAttributes adds the escrowed amounts and their funder.
 func onboardingAttributes(ev *events.Event, cs *cstypes.CredentialSchema, fees, deposit uint64, funder sdk.AccAddress) *events.Event {
 	return ev.Coins(types.AttributeKeyOnboardingFees, sdk.NewCoins(sdk.NewCoin(feeDenom(cs), math.NewIntFromUint64(fees)))).
-		Uint(types.AttributeKeyOnboardingDeposit, deposit).
+		Coins(types.AttributeKeyOnboardingDeposit, nativeCoins(math.NewIntFromUint64(deposit))).
 		Addr(types.AttributeKeyOnboardingFundingAccount, funder)
+}
+
+func nativeCoins(v math.Int) sdk.Coins {
+	return sdk.NewCoins(sdk.NewCoin(tdtypes.BondDenom, v))
 }
 
 // emit emits ev, with the parameters of msg on the group-proposal path.
@@ -408,14 +403,6 @@ func emit(ctx sdk.Context, cdc codec.Codec, ev *events.Event, group bool, msg pr
 	}
 	ev.Emit(ctx)
 	return nil
-}
-
-// positive omits a zero amount from an event.
-func positive(v math.Int) math.Int {
-	if v.IsPositive() {
-		return v
-	}
-	return math.Int{}
 }
 
 func unixTime(s int64) *time.Time {

@@ -108,7 +108,7 @@ func TestStartOnboarding(t *testing.T) {
 	require.Empty(t, f.ob.consumed)
 	ev := lastEvent(f.ctx, types.EventTypeStartOnboarding)
 	require.Equal(t, "1000uvna", ev[types.AttributeKeyOnboardingFees])
-	require.Equal(t, "200", ev[types.AttributeKeyOnboardingDeposit])
+	require.Equal(t, "200uvna", ev[types.AttributeKeyOnboardingDeposit])
 	require.Equal(t, applicantCorp.String(), ev[types.AttributeKeyOnboardingFundingAccount])
 	require.Equal(t, "2", ev["vs_id"])
 	require.Contains(t, ev, "msg")
@@ -162,10 +162,10 @@ func TestStartOnboarding_Refused(t *testing.T) {
 		setup func(f *fixture, msg *types.MsgStartOnboarding)
 		err   error
 	}{
-		{"unknown validator", func(_ *fixture, m *types.MsgStartOnboarding) { m.ValidatorAccreditationId = 99 }, types.ErrValidatorNotActive},
+		{"unknown validator", func(_ *fixture, m *types.MsgStartOnboarding) { m.ValidatorAccreditationId = 99 }, types.ErrAccreditationNotFound},
 		{"validator participation barred", func(f *fixture, _ *types.MsgStartOnboarding) {
 			f.td.barredP[tdtypes.Participation{VsId: 1, SchemaId: obSchema, Role: tdtypes.AccreditationRole_ECOSYSTEM}] = true
-		}, types.ErrValidatorNotActive},
+		}, types.ErrAccreditationNotActive},
 		{"validator corporation barred in the ecosystem", func(f *fixture, _ *types.MsgStartOnboarding) {
 			f.ob.controllers[obEcosystem] = 30
 			f.td.ecosystemBars[[2]uint64{obEcosystem, 10}] = true
@@ -287,7 +287,7 @@ func TestRenewOnboarding(t *testing.T) {
 	active, err := f.keeper.IsActive(f.ctx, &got, testNow)
 	require.NoError(t, err)
 	require.True(t, active)
-	require.Equal(t, "200", lastEvent(f.ctx, types.EventTypeRenewOnboarding)[types.AttributeKeyOnboardingDeposit])
+	require.Equal(t, "200uvna", lastEvent(f.ctx, types.EventTypeRenewOnboarding)[types.AttributeKeyOnboardingDeposit])
 }
 
 func TestRenewOnboarding_Refused(t *testing.T) {
@@ -314,7 +314,7 @@ func TestRenewOnboarding_Refused(t *testing.T) {
 		}, applicantCorp, types.ErrOnboardingState},
 		{"root entry", func(uint64) types.AccreditationRecord {
 			return validated(2, obSchema, tdtypes.AccreditationRole_ECOSYSTEM, 0)
-		}, applicantCorp, types.ErrValidatorNotActive},
+		}, applicantCorp, types.ErrAccreditationNotFound},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -359,8 +359,8 @@ func TestValidateOnboarding(t *testing.T) {
 	require.Equal(t, [][2]uint64{{uint64(until), resp.Id}}, f.queue(t))
 	ev := lastEvent(f.ctx, types.EventTypeValidateOnboarding)
 	require.Equal(t, "800uvna", ev[types.AttributeKeyValidatorFees])
-	require.Equal(t, "200", ev[types.AttributeKeyValidatorDeposit])
-	require.Equal(t, "200", ev[types.AttributeKeyApplicantDeposit])
+	require.Equal(t, "200uvna", ev[types.AttributeKeyValidatorDeposit])
+	require.Equal(t, "200uvna", ev[types.AttributeKeyApplicantDeposit])
 }
 
 func TestValidateOnboarding_Settlement(t *testing.T) {
@@ -515,8 +515,8 @@ func TestWithdrawOnboardingRequest(t *testing.T) {
 	require.Empty(t, f.td.ids[tdtypes.Participation{VsId: 2, SchemaId: obSchema, Role: tdtypes.AccreditationRole_ISSUER}])
 	ev := lastEvent(f.ctx, types.EventTypeWithdrawOnboardingRequest)
 	require.Equal(t, types.OutcomeDeleted, ev[types.AttributeKeyOutcome])
-	require.Equal(t, "1000uvna", ev[types.AttributeKeyRefundedFees])
-	require.Equal(t, "200", ev[types.AttributeKeyRefundedDeposit])
+	require.Equal(t, "1000uvna", ev[types.AttributeKeyOnboardingFees])
+	require.Equal(t, "200uvna", ev[types.AttributeKeyOnboardingDeposit])
 }
 
 func TestWithdrawOnboardingRequest_Renewal(t *testing.T) {

@@ -23,8 +23,6 @@ const (
 	AttributeKeyValidatorFundingAccount  = "validator_funding_account"
 	AttributeKeyValidatorDeposit         = "validator_deposit"
 	AttributeKeyApplicantDeposit         = "applicant_deposit"
-	AttributeKeyRefundedFees             = "refunded_fees"
-	AttributeKeyRefundedDeposit          = "refunded_deposit"
 	AttributeKeyOutcome                  = "outcome"
 	AttributeKeyTuAmount                 = "tu_amount"
 	AttributeKeySlashedFiat              = "slashed_fiat"
