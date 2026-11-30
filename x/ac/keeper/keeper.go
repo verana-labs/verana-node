@@ -27,6 +27,7 @@ type Keeper struct {
 	bank types.BankKeeper
 	auth types.AccountKeeper
 	gf   types.GovernanceFrameworkKeeper
+	xr   types.ExchangeRateKeeper
 
 	Schema         collections.Schema
 	Params         collections.Item[types.Params]
@@ -49,6 +50,7 @@ func NewKeeper(
 	bank types.BankKeeper,
 	auth types.AccountKeeper,
 	gf types.GovernanceFrameworkKeeper,
+	xr types.ExchangeRateKeeper,
 ) Keeper {
 	if _, err := addressCodec.BytesToString(authority); err != nil {
 		panic(fmt.Sprintf("invalid authority address %s: %s", authority, err))
@@ -69,6 +71,7 @@ func NewKeeper(
 		bank:         bank,
 		auth:         auth,
 		gf:           gf,
+		xr:           xr,
 
 		Params: collections.NewItem(sb, types.ParamsKey, "params", codec.CollValue[types.Params](cdc)),
 		Accreditations: collections.NewMap(sb, types.AccreditationKey, "accreditation",

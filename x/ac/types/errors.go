@@ -9,6 +9,11 @@ var (
 	ErrAccreditationNotFound = errors.Register(ModuleName, 1102, "accreditation not found")
 	ErrInvalidAccreditation  = errors.Register(ModuleName, 1103, "invalid accreditation")
 
+	ErrInvalidOnboarding = errors.Register(ModuleName, 1110, "invalid onboarding request")
+	ErrRoleMode          = errors.Register(ModuleName, 1111, "role not allowed by the schema's onboarding mode under this validator")
+	ErrNotOwner          = errors.Register(ModuleName, 1114, "not owned by the corporation")
+	ErrOnboardingState   = errors.Register(ModuleName, 1115, "wrong onboarding state")
+
 	ErrNotEcosystemController = errors.Register(ModuleName, 1141, "corporation does not control the ecosystem of the schema")
 	ErrInvalidWindow          = errors.Register(ModuleName, 1142, "invalid effective window")
 	ErrOverlap                = errors.Register(ModuleName, 1143, "effective window overlaps another entry")

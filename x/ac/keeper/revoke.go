@@ -8,7 +8,6 @@ import (
 
 	"github.com/verana-labs/verana-node/util/events"
 	"github.com/verana-labs/verana-node/x/ac/types"
-	cstypes "github.com/verana-labs/verana-node/x/cs/types"
 	tdtypes "github.com/verana-labs/verana-node/x/td/types"
 )
 
@@ -45,9 +44,7 @@ func (k Keeper) refundOnboardingEscrow(ctx sdk.Context, r *types.AccreditationRe
 		if err != nil {
 			return nil, nil, err
 		}
-		if cs.PricingAssetType == cstypes.PricingAssetType_COIN {
-			denom = cs.PricingAsset
-		}
+		denom = feeDenom(&cs)
 	}
 	fees = sdk.NewCoins(sdk.NewCoin(denom, sdkmath.NewIntFromUint64(r.OnboardingFees)))
 	deposit = sdk.NewCoins(sdk.NewCoin(tdtypes.BondDenom, sdkmath.NewIntFromUint64(r.OnboardingDeposit)))
