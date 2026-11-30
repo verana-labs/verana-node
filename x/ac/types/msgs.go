@@ -186,6 +186,9 @@ func (msg *MsgValidateOnboarding) ValidateBasic() error {
 	if err := validateID("id", msg.Id); err != nil {
 		return err
 	}
+	if err := validateTime("effective_until", msg.EffectiveUntil); err != nil {
+		return err
+	}
 	for name, d := range map[string]math.LegacyDec{
 		"issuance_fee_discount":     msg.IssuanceFeeDiscount,
 		"verification_fee_discount": msg.VerificationFeeDiscount,

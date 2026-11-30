@@ -2,15 +2,12 @@ package keeper
 
 import (
 	"context"
-	"errors"
 	"time"
 
 	errorsmod "cosmossdk.io/errors"
 	"cosmossdk.io/math"
-	"github.com/cosmos/cosmos-sdk/codec"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	authtypes "github.com/cosmos/cosmos-sdk/x/auth/types"
-	"github.com/cosmos/gogoproto/proto"
 
 	"github.com/verana-labs/verana-node/util/events"
 	"github.com/verana-labs/verana-node/x/ac/types"
@@ -143,45 +140,40 @@ func (k Keeper) escrow(ctx context.Context, corporationID uint64, msgType detype
 // never-ending entry under the validator, at most two current entries under it
 // and at most accreditation_max_entries_per_participation in the participation.
 func (k Keeper) checkStartOverlap(ctx context.Context, p tdtypes.Participation, validatorID uint64, now time.Time) error {
-	d, err := k.td.GetParticipation(ctx, p)
-	if errors.Is(err, tdtypes.ErrParticipationTrustDepositNotFound) {
-		return nil
-	}
-	if err != nil {
+	ids, err := k.participationEntries(sdk.UnwrapSDKContext(ctx), p)
+	if err != nil || len(ids) == 0 {
 		return err
 	}
 	params, err := k.Params.Get(ctx)
 	if err != nil {
 		return err
 	}
-	var underValidator, current uint32
-	for _, id := range d.AccreditationIds {
+	var underValidator, live uint32
+	for _, id := range ids {
 		e, err := k.GetAccreditation(ctx, id)
 		if err != nil {
 			return err
 		}
-		pending := e.OnboardingState == types.OnboardingState_PENDING
-		live := pending || e.EffectiveUntil == 0 || e.EffectiveUntil > now.Unix()
 		if e.ValidatorAccreditationId == validatorID {
-			if pending {
-				return errorsmod.Wrapf(types.ErrOnboardingOverlap, "accreditation %d is already pending under validator %d", id, validatorID)
+			if e.OnboardingState == types.OnboardingState_PENDING {
+				return errorsmod.Wrapf(types.ErrOverlap, "accreditation %d is already pending under validator %d", id, validatorID)
 			}
 			if e.EffectiveUntil == 0 {
-				return errorsmod.Wrapf(types.ErrOnboardingOverlap, "accreditation %d under validator %d never expires", id, validatorID)
+				return errorsmod.Wrapf(types.ErrOverlap, "accreditation %d under validator %d never expires", id, validatorID)
 			}
-			if live {
+			if current(&e, now) {
 				underValidator++
 			}
 		}
-		if live {
-			current++
+		if current(&e, now) {
+			live++
 		}
 	}
 	if underValidator >= 2 {
-		return errorsmod.Wrapf(types.ErrOnboardingOverlap, "two entries already name validator %d", validatorID)
+		return errorsmod.Wrapf(types.ErrOverlap, "two entries already name validator %d", validatorID)
 	}
-	if current >= params.AccreditationMaxEntriesPerParticipation {
-		return errorsmod.Wrapf(types.ErrOnboardingOverlap, "participation %s holds %d entries", p.String(), current)
+	if live >= params.AccreditationMaxEntriesPerParticipation {
+		return errorsmod.Wrapf(types.ErrTooManyEntries, "participation %s holds %d entries", p.String(), live)
 	}
 	return nil
 }
@@ -229,10 +221,10 @@ func effectiveUntil(requested *time.Time, a *types.AccreditationRecord, exp, now
 		floor = a.EffectiveUntil
 	}
 	if until <= floor {
-		return 0, errorsmod.Wrapf(types.ErrInvalidEffectiveUntil, "must be later than %s", time.Unix(floor, 0).UTC())
+		return 0, errorsmod.Wrapf(types.ErrInvalidWindow, "effective_until must be later than %s", time.Unix(floor, 0).UTC())
 	}
 	if exp != 0 && until > exp {
-		return 0, errorsmod.Wrapf(types.ErrInvalidEffectiveUntil, "must not be later than the onboarding expiration %s", time.Unix(exp, 0).UTC())
+		return 0, errorsmod.Wrapf(types.ErrInvalidWindow, "effective_until must not be later than the onboarding expiration %s", time.Unix(exp, 0).UTC())
 	}
 	return until, nil
 }
@@ -288,7 +280,7 @@ func (k Keeper) checkValidateOverlap(ctx context.Context, id uint64, a *types.Ac
 		effectiveNow := p.EffectiveFrom <= now && (p.EffectiveUntil == 0 || p.EffectiveUntil > now)
 		startsBefore := p.EffectiveFrom > now && until != 0 && p.EffectiveFrom < until
 		if effectiveNow || startsBefore {
-			return errorsmod.Wrapf(types.ErrOnboardingOverlap, "accreditation %d overlaps under validator %d", other, a.ValidatorAccreditationId)
+			return errorsmod.Wrapf(types.ErrOverlap, "accreditation %d overlaps under validator %d", other, a.ValidatorAccreditationId)
 		}
 	}
 	return nil
@@ -351,17 +343,6 @@ func onboardingAttributes(ev *events.Event, cs *cstypes.CredentialSchema, fees, 
 
 func nativeCoins(v math.Int) sdk.Coins {
 	return sdk.NewCoins(sdk.NewCoin(tdtypes.BondDenom, v))
-}
-
-// emit emits ev, with the parameters of msg on the group-proposal path.
-func emit(ctx sdk.Context, cdc codec.Codec, ev *events.Event, group bool, msg proto.Message) error {
-	if group {
-		if err := ev.Msg(cdc, msg); err != nil {
-			return err
-		}
-	}
-	ev.Emit(ctx)
-	return nil
 }
 
 func unixTime(s int64) *time.Time {

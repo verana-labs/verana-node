@@ -39,12 +39,8 @@ func (ms msgServer) StartOnboarding(goCtx context.Context, msg *types.MsgStartOn
 			return nil, errorsmod.Wrapf(types.ErrInvalidOnboarding, "vua_reward_rate must not exceed %s", max)
 		}
 	}
-	owner, err := ms.vs.GetVerifiableServiceCorporationID(ctx, msg.VsId)
-	if err != nil {
+	if err := ms.checkServiceOwner(ctx, msg.VsId, co.Id); err != nil {
 		return nil, err
-	}
-	if owner != co.Id {
-		return nil, errorsmod.Wrapf(types.ErrNotOwner, "verifiable service %d is not owned by corporation %d", msg.VsId, co.Id)
 	}
 
 	// [MOD-AC-MSG-1-2-2]
@@ -117,7 +113,7 @@ func (ms msgServer) StartOnboarding(goCtx context.Context, msg *types.MsgStartOn
 		Uint(types.AttributeKeyValidatorAccreditationID, msg.ValidatorAccreditationId).
 		Uint(events.AttrVsID, msg.VsId)
 	onboardingAttributes(ev, &cs, fees, deposit, funder).Time(events.AttrNow, now)
-	if err := emit(ctx, ms.cdc, ev, group, msg); err != nil {
+	if err := ms.emit(ctx, ev, group, msg); err != nil {
 		return nil, err
 	}
 	return &types.MsgStartOnboardingResponse{Id: id}, nil
@@ -210,7 +206,7 @@ func (ms msgServer) RenewOnboarding(goCtx context.Context, msg *types.MsgRenewOn
 
 	ev := events.New(types.ModuleName, types.EventTypeRenewOnboarding).Uint(events.AttrAccreditationID, msg.Id)
 	onboardingAttributes(ev, &cs, fees, deposit, funder).Time(events.AttrNow, now)
-	if err := emit(ctx, ms.cdc, ev, group, msg); err != nil {
+	if err := ms.emit(ctx, ev, group, msg); err != nil {
 		return nil, err
 	}
 	return &types.MsgRenewOnboardingResponse{}, nil
@@ -336,7 +332,7 @@ func (ms msgServer) ValidateOnboarding(goCtx context.Context, msg *types.MsgVali
 		Coins(types.AttributeKeyValidatorDeposit, nativeCoins(s.validatorDeposit)).
 		Coins(types.AttributeKeyApplicantDeposit, nativeCoins(s.applicantDeposit)).
 		Time(events.AttrNow, now)
-	if err := emit(ctx, ms.cdc, ev, group, msg); err != nil {
+	if err := ms.emit(ctx, ev, group, msg); err != nil {
 		return nil, err
 	}
 	return &types.MsgValidateOnboardingResponse{}, nil
@@ -430,7 +426,7 @@ func (ms msgServer) WithdrawOnboardingRequest(goCtx context.Context, msg *types.
 		Coins(types.AttributeKeyOnboardingDeposit, deposit).
 		Addr(types.AttributeKeyOnboardingFundingAccount, funder).
 		Time(events.AttrNow, now)
-	if err := emit(ctx, ms.cdc, ev, group, msg); err != nil {
+	if err := ms.emit(ctx, ev, group, msg); err != nil {
 		return nil, err
 	}
 	return &types.MsgWithdrawOnboardingRequestResponse{}, nil

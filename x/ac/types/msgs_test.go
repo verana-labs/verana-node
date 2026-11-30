@@ -117,6 +117,15 @@ func TestMsgValidateOnboarding_ValidateBasic(t *testing.T) {
 	}
 }
 
+func TestMsgValidateOnboarding_WholeSeconds(t *testing.T) {
+	until := time.Date(2027, 1, 1, 0, 0, 0, 500, time.UTC)
+	m := &types.MsgValidateOnboarding{
+		Corporation: corpAddr, Signer: signerAddr, Id: 1, EffectiveUntil: &until,
+		IssuanceFeeDiscount: math.LegacyZeroDec(), VerificationFeeDiscount: math.LegacyZeroDec(),
+	}
+	require.ErrorIs(t, m.ValidateBasic(), sdkerrors.ErrInvalidRequest)
+}
+
 func TestMsgRenewAndWithdrawOnboarding_ValidateBasic(t *testing.T) {
 	require.NoError(t, (&types.MsgRenewOnboarding{Corporation: corpAddr, Signer: signerAddr, Id: 1}).ValidateBasic())
 	require.ErrorIs(t, (&types.MsgRenewOnboarding{Corporation: corpAddr, Signer: signerAddr}).ValidateBasic(), types.ErrInvalidOnboarding)

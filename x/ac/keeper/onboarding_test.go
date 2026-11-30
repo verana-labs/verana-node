@@ -161,7 +161,7 @@ func TestStartOnboarding_Refused(t *testing.T) {
 			m.Role = tdtypes.AccreditationRole_VERIFIER
 		}, types.ErrRoleMode},
 		{"holder under the root", func(_ *fixture, m *types.MsgStartOnboarding) { m.Role = tdtypes.AccreditationRole_HOLDER }, types.ErrRoleMode},
-		{"service entry of another corporation", func(_ *fixture, m *types.MsgStartOnboarding) { m.VsId = 3 }, types.ErrNotOwner},
+		{"service entry of another corporation", func(_ *fixture, m *types.MsgStartOnboarding) { m.VsId = 3 }, types.ErrServiceNotOwned},
 		{"reward rate over the global rate", func(_ *fixture, m *types.MsgStartOnboarding) {
 			r := math.LegacyMustNewDecFromStr("0.11")
 			m.VuaRewardRate = &r
@@ -207,33 +207,33 @@ func TestStartOnboarding_Overlap(t *testing.T) {
 	tests := []struct {
 		name    string
 		entries func(rootID uint64) []types.AccreditationRecord
-		ok      bool
+		err     error
 	}{
 		{"pending under the validator", func(id uint64) []types.AccreditationRecord {
 			return []types.AccreditationRecord{entry(id, types.OnboardingState_PENDING, 0)}
-		}, false},
+		}, types.ErrOverlap},
 		{"never-ending entry under the validator", func(id uint64) []types.AccreditationRecord {
 			return []types.AccreditationRecord{entry(id, types.OnboardingState_VALIDATED, 0)}
-		}, false},
+		}, types.ErrOverlap},
 		{"current entry and its successor under the validator", func(id uint64) []types.AccreditationRecord {
 			return []types.AccreditationRecord{
 				entry(id, types.OnboardingState_VALIDATED, unixAt(time.Hour)),
 				entry(id, types.OnboardingState_VALIDATED, unixAt(48*time.Hour)),
 			}
-		}, false},
+		}, types.ErrOverlap},
 		{"an expired entry does not count", func(id uint64) []types.AccreditationRecord {
 			return []types.AccreditationRecord{
 				entry(id, types.OnboardingState_VALIDATED, unixAt(time.Hour)),
 				entry(id, types.OnboardingState_VALIDATED, unixAt(-time.Minute)),
 			}
-		}, true},
+		}, nil},
 		{"participation full", func(uint64) []types.AccreditationRecord {
 			var out []types.AccreditationRecord
 			for v := uint64(100); v < 108; v++ {
 				out = append(out, entry(v, types.OnboardingState_VALIDATED, unixAt(time.Hour)))
 			}
 			return out
-		}, false},
+		}, types.ErrTooManyEntries},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -242,10 +242,10 @@ func TestStartOnboarding_Overlap(t *testing.T) {
 				f.add(t, r)
 			}
 			_, err := ms.StartOnboarding(f.ctx, startMsg(rootID))
-			if tc.ok {
+			if tc.err == nil {
 				require.NoError(t, err)
 			} else {
-				require.ErrorIs(t, err, types.ErrOnboardingOverlap)
+				require.ErrorIs(t, err, tc.err)
 			}
 		})
 	}
@@ -458,7 +458,7 @@ func TestValidateOnboarding_Renewal(t *testing.T) {
 	early := testNow.Add(30 * time.Minute)
 	msg.EffectiveUntil = &early
 	_, err = ms.ValidateOnboarding(f.ctx, msg)
-	require.ErrorIs(t, err, types.ErrInvalidEffectiveUntil)
+	require.ErrorIs(t, err, types.ErrInvalidWindow)
 	msg.EffectiveUntil = nil
 	_, err = ms.ValidateOnboarding(f.ctx, msg)
 	require.NoError(t, err)
@@ -480,11 +480,11 @@ func TestValidateOnboarding_Refused(t *testing.T) {
 		{"effective_until in the past", func(_ *fixture, m *types.MsgValidateOnboarding) {
 			p := testNow.Add(-time.Second)
 			m.EffectiveUntil = &p
-		}, types.ErrInvalidEffectiveUntil},
+		}, types.ErrInvalidWindow},
 		{"effective_until beyond the onboarding expiration", func(_ *fixture, m *types.MsgValidateOnboarding) {
 			p := testNow.Add(366 * 24 * time.Hour)
 			m.EffectiveUntil = &p
-		}, types.ErrInvalidEffectiveUntil},
+		}, types.ErrInvalidWindow},
 		{"digest of another algorithm", func(_ *fixture, m *types.MsgValidateOnboarding) {
 			m.OnboardingSummaryDigest = types.DigestSRI("sha512", make([]byte, 64))
 		}, types.ErrInvalidOnboarding},
@@ -503,12 +503,12 @@ func TestValidateOnboarding_Refused(t *testing.T) {
 			r := validated(2, obSchema, tdtypes.AccreditationRole_ISSUER, unixAt(time.Hour))
 			r.ValidatorAccreditationId = 1
 			f.add(t, r)
-		}, types.ErrOnboardingOverlap},
+		}, types.ErrOverlap},
 		{"sibling starting within the written window", func(f *fixture, _ *types.MsgValidateOnboarding) {
 			r := validated(2, obSchema, tdtypes.AccreditationRole_ISSUER, unixAt(48*time.Hour))
 			r.ValidatorAccreditationId, r.EffectiveFrom = 1, unixAt(24*time.Hour)
 			f.add(t, r)
-		}, types.ErrOnboardingOverlap},
+		}, types.ErrOverlap},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
