@@ -439,7 +439,7 @@ export async function createCSWithDelegate(
     throw new Error(`Failed to create CS: ${result.rawLog}`);
   }
 
-  const csId = extractIdFromEvents(result.events || [], "create_credential_schema", ["credential_schema_id", "id", "cs_id"]);
+  const csId = extractIdFromEvents(result.events || [], "create_credential_schema", ["schema_id"]);
   if (!csId) throw new Error("Could not extract CS ID from events");
 
   await waitForTxConfirmation(client, result.transactionHash, delegate, seqBefore);

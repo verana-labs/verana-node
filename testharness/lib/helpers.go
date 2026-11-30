@@ -2459,13 +2459,13 @@ func CreateCredentialSchemaWithAuthority(
 	for _, event := range txResponse.Events {
 		if event.Type == "create_credential_schema" {
 			for _, attr := range event.Attributes {
-				if attr.Key == "credential_schema_id" {
+				if attr.Key == "schema_id" {
 					return attr.Value, nil
 				}
 			}
 		}
 	}
-	return "", fmt.Errorf("credential_schema_id not found in events")
+	return "", fmt.Errorf("schema_id not found in events")
 }
 
 // UpdateCredentialSchemaWithAuthority updates a credential schema with separate authority/delegate.

@@ -242,7 +242,7 @@ async function main() {
       for (const event of (csResult.events || [])) {
         if (event.type === "create_credential_schema" || event.type === "verana.cs.v1.EventCreateCredentialSchema") {
           for (const attr of event.attributes) {
-            if (attr.key === "credential_schema_id" || attr.key === "id") {
+            if (attr.key === "schema_id") {
               csId = parseInt(attr.value, 10);
               if (!isNaN(csId)) {
                 console.log(`  CS ID:   ${csId}`);

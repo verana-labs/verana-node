@@ -125,7 +125,7 @@ func CreateCredentialSchema(client cosmosclient.Client, ctx context.Context, cre
 	for _, event := range txResponse.Events {
 		if event.Type == "create_credential_schema" {
 			for _, attribute := range event.Attributes {
-				if attribute.Key == "credential_schema_id" {
+				if attribute.Key == "schema_id" {
 					fmt.Println("Created CredentialSchema ID:", attribute.Value)
 					return attribute.Value, nil
 				}
