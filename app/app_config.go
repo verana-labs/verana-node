@@ -189,6 +189,7 @@ var (
 		{Account: protocolpooltypes.ModuleName},
 		{Account: protocolpooltypes.ProtocolPoolEscrowAccount},
 		{Account: dsmoduletypes.ModuleName, Permissions: []string{authtypes.Burner}},
+		{Account: acmoduletypes.ModuleName},
 		// this line is used by starport scaffolding # stargate/app/maccPerms
 	}
 

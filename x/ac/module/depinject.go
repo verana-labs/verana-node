@@ -11,6 +11,7 @@ import (
 
 	"github.com/verana-labs/verana-node/x/ac/keeper"
 	"github.com/verana-labs/verana-node/x/ac/types"
+	cokeeper "github.com/verana-labs/verana-node/x/co/keeper"
 )
 
 var _ depinject.OnePerModuleType = AppModule{}
@@ -21,8 +22,13 @@ func (AppModule) IsOnePerModuleType() {}
 func init() {
 	appconfig.Register(
 		&types.Module{},
-		appconfig.Provide(ProvideModule),
+		appconfig.Provide(ProvideModule, ProvideCorporationKeeperForAC),
 	)
+}
+
+// ProvideCorporationKeeperForAC supplies the MOD-AC CorporationKeeper from the x/co keeper.
+func ProvideCorporationKeeperForAC(co cokeeper.Keeper) types.CorporationKeeper {
+	return keeper.NewCoAsACCorporationKeeper(co)
 }
 
 type ModuleInputs struct {
@@ -36,6 +42,10 @@ type ModuleInputs struct {
 	TrustDepositKeeper      types.TrustDepositKeeper
 	CredentialSchemaKeeper  types.CredentialSchemaKeeper
 	VerifiableServiceKeeper types.VerifiableServiceKeeper
+	CorporationKeeper       types.CorporationKeeper
+	DelegationKeeper        types.DelegationKeeper
+	EcosystemKeeper         types.EcosystemKeeper
+	BankKeeper              types.BankKeeper
 }
 
 type ModuleOutputs struct {
@@ -51,7 +61,8 @@ func ProvideModule(in ModuleInputs) ModuleOutputs {
 	}
 	authority := authtypes.NewModuleAddressOrBech32Address(in.Config.Authority)
 	k := keeper.NewKeeper(in.StoreService, in.Cdc, in.AddressCodec, authority,
-		in.TrustDepositKeeper, in.CredentialSchemaKeeper, in.VerifiableServiceKeeper)
+		in.TrustDepositKeeper, in.CredentialSchemaKeeper, in.VerifiableServiceKeeper,
+		in.CorporationKeeper, in.DelegationKeeper, in.EcosystemKeeper, in.BankKeeper)
 	m := NewAppModule(in.Cdc, k)
 
 	return ModuleOutputs{AcKeeper: k, Module: m}

@@ -18,9 +18,13 @@ type Keeper struct {
 	// authority is the council account.
 	authority []byte
 
-	td types.TrustDepositKeeper
-	cs types.CredentialSchemaKeeper
-	vs types.VerifiableServiceKeeper
+	td   types.TrustDepositKeeper
+	cs   types.CredentialSchemaKeeper
+	vs   types.VerifiableServiceKeeper
+	co   types.CorporationKeeper
+	de   types.DelegationKeeper
+	ec   types.EcosystemKeeper
+	bank types.BankKeeper
 
 	Schema         collections.Schema
 	Params         collections.Item[types.Params]
@@ -37,6 +41,10 @@ func NewKeeper(
 	td types.TrustDepositKeeper,
 	cs types.CredentialSchemaKeeper,
 	vs types.VerifiableServiceKeeper,
+	co types.CorporationKeeper,
+	de types.DelegationKeeper,
+	ec types.EcosystemKeeper,
+	bank types.BankKeeper,
 ) Keeper {
 	if _, err := addressCodec.BytesToString(authority); err != nil {
 		panic(fmt.Sprintf("invalid authority address %s: %s", authority, err))
@@ -51,6 +59,10 @@ func NewKeeper(
 		td:           td,
 		cs:           cs,
 		vs:           vs,
+		co:           co,
+		de:           de,
+		ec:           ec,
+		bank:         bank,
 
 		Params: collections.NewItem(sb, types.ParamsKey, "params", codec.CollValue[types.Params](cdc)),
 		Accreditations: collections.NewMap(sb, types.AccreditationKey, "accreditation",

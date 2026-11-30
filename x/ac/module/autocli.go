@@ -40,6 +40,32 @@ func (am AppModule) AutoCLIOptions() *autocliv1.ModuleOptions {
 					RpcMethod: "UpdateParams",
 					Skip:      true, // skipped because authority gated
 				},
+				{
+					RpcMethod: "SlashParticipationTrustDeposit",
+					Use:       "slash-participation-trust-deposit [corporation] [vs-id] [schema-id] [role] [percent]",
+					Short:     "Slash a participation's trust units",
+					Long:      "Slash the given fraction, in (0, 1], of the trust units of participation (vs-id, schema-id, role); with --exclude the ecosystem controller also excludes it.",
+					PositionalArgs: []*autocliv1.PositionalArgDescriptor{
+						{ProtoField: "corporation"}, {ProtoField: "vs_id"}, {ProtoField: "schema_id"}, {ProtoField: "role"}, {ProtoField: "percent"},
+					},
+				},
+				{
+					RpcMethod: "SetParticipationExclusion",
+					Use:       "set-participation-exclusion [corporation] [vs-id] [schema-id] [role] [excluded]",
+					Short:     "Set or lift the exclusion of a participation",
+					PositionalArgs: []*autocliv1.PositionalArgDescriptor{
+						{ProtoField: "corporation"}, {ProtoField: "vs_id"}, {ProtoField: "schema_id"}, {ProtoField: "role"}, {ProtoField: "excluded"},
+					},
+				},
+				{
+					RpcMethod: "TriggerResolver",
+					Use:       "trigger-resolver [corporation]",
+					Short:     "Ask for a trust resolution of a service entry",
+					Long:      "Ask for a trust resolution of the service entry --vs-id, or of the entry of accreditation --id; exactly one of the two.",
+					PositionalArgs: []*autocliv1.PositionalArgDescriptor{
+						{ProtoField: "corporation"},
+					},
+				},
 			},
 		},
 	}

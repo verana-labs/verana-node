@@ -6,6 +6,7 @@ import "cosmos/msg/v1/msg.proto";
 import "cosmos_proto/cosmos.proto";
 import "gogoproto/gogo.proto";
 import "verana/ac/v1/params.proto";
+import "verana/td/v1/types.proto";
 
 option go_package = "github.com/verana-labs/verana-node/x/ac/types";
 
@@ -15,6 +16,15 @@ service Msg {
 
   // UpdateParams is [MOD-AC-MSG-11], executed through a governance proposal.
   rpc UpdateParams(MsgUpdateParams) returns (MsgUpdateParamsResponse);
+
+  // SlashParticipationTrustDeposit is [MOD-AC-MSG-12].
+  rpc SlashParticipationTrustDeposit(MsgSlashParticipationTrustDeposit) returns (MsgSlashParticipationTrustDepositResponse);
+
+  // SetParticipationExclusion is [MOD-AC-MSG-13].
+  rpc SetParticipationExclusion(MsgSetParticipationExclusion) returns (MsgSetParticipationExclusionResponse);
+
+  // TriggerResolver is [MOD-AC-MSG-15]; it only emits an event.
+  rpc TriggerResolver(MsgTriggerResolver) returns (MsgTriggerResolverResponse);
 }
 
 // MsgUpdateParams is the Msg/UpdateParams request type.
@@ -36,3 +46,62 @@ message MsgUpdateParams {
 
 // MsgUpdateParamsResponse is the Msg/UpdateParams response type.
 message MsgUpdateParamsResponse {}
+
+// MsgSlashParticipationTrustDeposit slashes the participation (vs_id, schema_id, role).
+message MsgSlashParticipationTrustDeposit {
+  option (cosmos.msg.v1.signer) = "signer";
+  option (amino.name) = "verana/x/ac/MsgSlashParticipation";
+
+  // corporation is the policy_address of the validator ancestor or ecosystem controller.
+  string corporation = 1 [(cosmos_proto.scalar) = "cosmos.AddressString"];
+  // signer is a delegate of the corporation, or the corporation itself on the group path.
+  string signer = 2 [(cosmos_proto.scalar) = "cosmos.AddressString"];
+  uint64 vs_id = 3;
+  uint64 schema_id = 4;
+  verana.td.v1.AccreditationRole role = 5;
+  // percent is the fraction of the participation's trust units to slash, in (0, 1].
+  string percent = 6 [
+    (gogoproto.customtype) = "cosmossdk.io/math.LegacyDec",
+    (gogoproto.nullable) = false
+  ];
+  // exclude also excludes the participation; the ecosystem controller only.
+  bool exclude = 7;
+}
+
+// MsgSlashParticipationTrustDepositResponse is the response type of MsgSlashParticipationTrustDeposit.
+message MsgSlashParticipationTrustDepositResponse {}
+
+// MsgSetParticipationExclusion sets or lifts the exclusion of the participation (vs_id, schema_id, role).
+message MsgSetParticipationExclusion {
+  option (cosmos.msg.v1.signer) = "signer";
+  option (amino.name) = "verana/x/ac/MsgSetExclusion";
+
+  // corporation is the policy_address of the ecosystem controller.
+  string corporation = 1 [(cosmos_proto.scalar) = "cosmos.AddressString"];
+  // signer is a delegate of the corporation, or the corporation itself on the group path.
+  string signer = 2 [(cosmos_proto.scalar) = "cosmos.AddressString"];
+  uint64 vs_id = 3;
+  uint64 schema_id = 4;
+  verana.td.v1.AccreditationRole role = 5;
+  bool excluded = 6;
+}
+
+// MsgSetParticipationExclusionResponse is the response type of MsgSetParticipationExclusion.
+message MsgSetParticipationExclusionResponse {}
+
+// MsgTriggerResolver asks for a trust resolution of a service entry, by vs_id or
+// through its accreditation id; exactly one of the two is set.
+message MsgTriggerResolver {
+  option (cosmos.msg.v1.signer) = "signer";
+  option (amino.name) = "verana/x/ac/MsgTriggerResolver";
+
+  // corporation is the policy_address of the corporation the signer acts for.
+  string corporation = 1 [(cosmos_proto.scalar) = "cosmos.AddressString"];
+  // signer is a delegate, a VS account, or the corporation itself on the group path.
+  string signer = 2 [(cosmos_proto.scalar) = "cosmos.AddressString"];
+  uint64 vs_id = 3;
+  uint64 id = 4;
+}
+
+// MsgTriggerResolverResponse is the response type of MsgTriggerResolver.
+message MsgTriggerResolverResponse {}
