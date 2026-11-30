@@ -3,6 +3,7 @@ package types
 import (
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 
 	"cosmossdk.io/core/address"
@@ -71,6 +72,7 @@ func (a *Accreditation) validate(ac address.Codec) error {
 			return fmt.Errorf("%s must be a whole second after the Unix epoch", name)
 		}
 	}
-	_, err := a.Record(ac)
+	alg, _, _ := strings.Cut(a.OnboardingSummaryDigest, "-")
+	_, err := a.Record(ac, alg)
 	return err
 }
