@@ -365,19 +365,20 @@ func (ms msgServer) authorizeValidator(ctx sdk.Context, msg *types.MsgValidateOn
 		return types.CorporationView{}, false, err
 	}
 	if vs.VsAccount == "" || vs.VsAccount != signer.String() {
-		err := ms.de.CheckDelegateAuthorization(ctx, co.Id, msg.Signer, msgType, ctx.BlockTime())
-		return co, false, err
+		if err := ms.de.CheckDelegateAuthorization(ctx, co.Id, msg.Signer, msgType, ctx.BlockTime()); err != nil {
+			return types.CorporationView{}, false, err
+		}
+		return co, false, nil
 	}
 	active, err := ms.IsActive(ctx, validator, ctx.BlockTime())
 	if err != nil {
 		return types.CorporationView{}, false, err
 	}
-	view := vsView(&vs)
 	perm := &detypes.AccreditationView{Id: validatorID, Active: active}
-	if err := ms.de.CheckVSAccountAuthorization(ctx, co.Id, signer.String(), perm, view, msgType); err != nil {
+	if err := ms.vsAccountAuthorized(ctx, co.Id, msg.Corporation, signer.String(), perm, vsView(&vs), msgType); err != nil {
 		return types.CorporationView{}, false, err
 	}
-	return co, false, ms.de.CheckVSAccountFeeGrant(ctx, msg.Corporation, view)
+	return co, false, nil
 }
 
 // WithdrawOnboardingRequest implements [MOD-AC-MSG-6].
