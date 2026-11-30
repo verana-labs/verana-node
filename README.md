@@ -271,10 +271,10 @@ done
 # Seat the council: one corporation per key; alice's runs this node's validator (no gentx)
 cat > council.json <<EOF
 {"corporations":[
- {"did":"did:example:a","language":"en","members":["alice"],"funds":"10000000uvna",
+ {"vid":"did:example:a","language":"en","members":["alice"],"funds":"10000000uvna",
   "validator":{"moniker":"mymoniker","pubkey":$(veranad comet show-validator)}},
- {"did":"did:example:b","language":"en","members":["bob"],"funds":"10000000uvna"},
- {"did":"did:example:c","language":"en","members":["carol"],"funds":"10000000uvna"}]}
+ {"vid":"did:example:b","language":"en","members":["bob"],"funds":"10000000uvna"},
+ {"vid":"did:example:c","language":"en","members":["carol"],"funds":"10000000uvna"}]}
 EOF
 # Each corporation may also set "threshold", "voting_period" and "min_execution_period" for its own policy
 # (defaults: 1, the council's --voting-period, 0); it can change them later by its own proposal.

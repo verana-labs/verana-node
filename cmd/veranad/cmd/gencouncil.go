@@ -2,6 +2,7 @@ package cmd
 
 import (
 	"bufio"
+	"bytes"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -46,16 +47,25 @@ type councilFile struct {
 	} `json:"corporations"`
 }
 
+// parseCouncilFile decodes a council file, refusing unknown keys.
+func parseCouncilFile(raw []byte) (councilFile, error) {
+	var file councilFile
+	dec := json.NewDecoder(bytes.NewReader(raw))
+	dec.DisallowUnknownFields()
+	err := dec.Decode(&file)
+	return file, err
+}
+
 func AddCouncilCmd(defaultNodeHome string) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "add-council [council.json]",
 		Short: "Seat the council of corporations in genesis",
 		Long: `Seat the council in genesis from a JSON file listing at least three corporations:
-{"corporations":[{"did":"did:...","language":"en","members":["key-or-address"],"threshold":"1",
+{"corporations":[{"vid":"did:...","language":"en","members":["key-or-address"],"threshold":"1",
 "voting_period":"72h","min_execution_period":"24h","funds":"10000000uvna",
 "validator":{"moniker":"node1","pubkey":<output of 'veranad comet show-validator'>}}]}
 Each corporation gets its own group and policy, whose account is its policy_address and holds the given funds,
-and a Corporation entry. Threshold defaults to 1, voting_period to the council's, min_execution_period to 0.
+a Corporation entry and the VerifiableService entry of its vid. Threshold defaults to 1, voting_period to the council's, min_execution_period to 0.
 A corporation with a validator operates it from its policy address, bonded from the genesis supply; no gentx is used.
 The council is a self-administered 2/3 group of the corporations' policy addresses; slashing fractions are set to 0.`,
 		Args: cobra.ExactArgs(1),
@@ -70,8 +80,8 @@ The council is a self-administered 2/3 group of the corporations' policy address
 			if err != nil {
 				return err
 			}
-			var file councilFile
-			if err := json.Unmarshal(raw, &file); err != nil {
+			file, err := parseCouncilFile(raw)
+			if err != nil {
 				return fmt.Errorf("parse %s: %w", args[0], err)
 			}
 
