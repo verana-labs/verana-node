@@ -70,7 +70,7 @@ func (ms msgServer) SlashTrustDeposit(goCtx context.Context, msg *types.MsgSlash
 	if tuAmount.IsZero() {
 		return nil, errorsmod.Wrapf(types.ErrInvalidAmount, "slashing %s of %s trust units rounds to 0", msg.Percent, td.Tu)
 	}
-	fiatAmount := slashedFiat(td.FiatCost, tuAmount, td.Tu)
+	fiatAmount := types.SlashedFiat(td.FiatCost, tuAmount, td.Tu)
 	td.Tu, td.FiatCost = td.Tu.Sub(tuAmount), td.FiatCost.Sub(fiatAmount)
 	td.UnrepaidSlash, td.UnrepaidFiat = td.UnrepaidSlash.Add(tuAmount), td.UnrepaidFiat.Add(fiatAmount)
 	td.SlashCount++
@@ -158,7 +158,7 @@ func (ms msgServer) RepaySlash(goCtx context.Context, msg *types.MsgRepaySlash) 
 	}
 
 	td.Tu, td.FiatCost = td.Tu.Add(debtTu), td.FiatCost.Add(debtFiat)
-	var change *BarChange
+	var change *types.BarChange
 	if onParticipation {
 		d.Tu, d.FiatCost = d.Tu.Add(debtTu), d.FiatCost.Add(debtFiat)
 		d.UnrepaidSlash, d.UnrepaidFiat = d.UnrepaidSlash.Sub(debtTu), d.UnrepaidFiat.Sub(debtFiat)
