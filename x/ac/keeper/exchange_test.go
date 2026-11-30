@@ -206,6 +206,20 @@ func TestRecordCredentialIssuance_DiscountRoundsPerShare(t *testing.T) {
 	require.Equal(t, coins("88uvna"), f.ob.debits[0].totals)
 }
 
+func TestRecordCredentialIssuance_VuaRewardRoundsItsDeposit(t *testing.T) {
+	f, ms, ids := exchangeWorld(t)
+	f.update(t, ids.vua, func(r *types.AccreditationRecord) { r.VuaRewardRate = &types.Rate{Value: rate(t, "0.07")} })
+	root := f.ob.balance(validatorCorp)
+	msg := issuanceMsg(ids.issuer)
+	msg.VuaIssuerAccreditationId = ids.vua
+	_, err := ms.RecordCredentialIssuance(f.ctx, msg)
+	require.NoError(t, err)
+	// A reward of 7: 1 deposit-bound, 6 to the vendor, beside the root's 80.
+	require.Equal(t, coins("127uvna"), f.ob.debits[0].totals)
+	require.Equal(t, coins("86uvna"), f.ob.balance(validatorCorp).Sub(root...))
+	require.Equal(t, mintOf(part(1, obSchema+1, tdtypes.AccreditationRole_ISSUER), 1, applicantCorp), f.minted()[2])
+}
+
 func TestRecordCredentialIssuance_BarredVuaGetsNothing(t *testing.T) {
 	f, ms, ids := exchangeWorld(t)
 	f.td.barredP[part(1, obSchema+1, tdtypes.AccreditationRole_ISSUER)] = true
@@ -233,9 +247,11 @@ func TestRecordCredentialIssuance_RevocableDigest(t *testing.T) {
 	// A re-send under the same entry and schema passes; another anchor does not.
 	_, err = ms.RecordCredentialIssuance(f.ctx, msg)
 	require.NoError(t, err)
-	f.di.anchors[string(digest48)] = [2]uint64{4, obSchema}
-	_, err = ms.RecordCredentialIssuance(f.ctx, msg)
-	require.ErrorIs(t, err, types.ErrDigestAnchored)
+	for _, anchor := range [][2]uint64{{4, obSchema}, {2, 0}, {2, obSchema + 1}} {
+		f.di.anchors[string(digest48)] = anchor
+		_, err = ms.RecordCredentialIssuance(f.ctx, msg)
+		require.ErrorIs(t, err, types.ErrDigestAnchored, anchor)
+	}
 }
 
 func TestRecordCredentialIssuance_WithoutEntry(t *testing.T) {
@@ -338,6 +354,10 @@ func TestRecordCredentialIssuance_Refused(t *testing.T) {
 		{"vua entry of another role", func(_ *fixture, ids exchangeIDs, m *types.MsgRecordCredentialIssuance) {
 			m.VuaIssuerAccreditationId = ids.grantor
 		}, types.ErrInvalidAccreditation},
+		{"vua entry expired", func(f *fixture, ids exchangeIDs, m *types.MsgRecordCredentialIssuance) {
+			f.update(t, ids.vua, func(r *types.AccreditationRecord) { r.EffectiveUntil = testNow.Unix() })
+			m.VuaIssuerAccreditationId = ids.vua
+		}, types.ErrAccreditationNotFound},
 		{"vua entry not effective", func(f *fixture, ids exchangeIDs, m *types.MsgRecordCredentialIssuance) {
 			f.update(t, ids.vua, func(r *types.AccreditationRecord) { r.EffectiveFrom = unixAt(time.Hour) })
 			m.VuaIssuerAccreditationId = ids.vua
@@ -397,6 +417,50 @@ func TestRecordCredentialPresentation_VerifierDiscount(t *testing.T) {
 	require.NoError(t, err)
 	// 30, 22 and 37 after the discount: 6, 4 and 7 deposit-bound per side.
 	require.Equal(t, coins("106uvna"), f.ob.debits[0].totals)
+}
+
+func TestRecordCredentialPresentation_OddAmounts(t *testing.T) {
+	tests := []struct {
+		name                     string
+		assetType                cstypes.PricingAssetType
+		asset                    string
+		totals, toRoot, toIssuer string
+		mints                    []int64
+	}{
+		// 53, 28 and 23 after the 0.3 discount; 5 reward, 1 of it deposit-bound.
+		{"native", cstypes.PricingAssetType_COIN, "uvna", "128uvna", "66uvna", "23uvna", []int64{10, 5, 4, 19, 1}},
+		// The discounted shares priced at 159, 84 and 69uvna; 43, 23 and 19uatom paid.
+		{"another coin", cstypes.PricingAssetType_COIN, "uatom", "85uatom,140uvna", "62uatom,16uvna", "23uatom", []int64{31, 16, 13, 60, 4}},
+		{"fiat", cstypes.PricingAssetType_FIAT, "USD", "243uvna", "28uvna", "", []int64{53, 28, 23, 104, 7}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			f, ms, ids := exchangeWorld(t)
+			f.schema(func(cs *cstypes.CredentialSchema) { cs.PricingAssetType, cs.PricingAsset = tc.assetType, tc.asset })
+			f.update(t, ids.root, func(r *types.AccreditationRecord) { r.VerificationFees = 77 })
+			f.update(t, ids.issuer, func(r *types.AccreditationRecord) { r.VerificationFees = 41 })
+			f.update(t, ids.grantor, func(r *types.AccreditationRecord) { r.VerificationFees = 33 })
+			f.update(t, ids.verifier, func(r *types.AccreditationRecord) { r.VerificationFeeDiscount = rate(t, "0.3") })
+			f.update(t, ids.vua, func(r *types.AccreditationRecord) { r.VuaRewardRate = &types.Rate{Value: rate(t, "0.07")} })
+			root, issuer := f.ob.balance(validatorCorp), f.ob.balance(applicantCorp)
+			msg := presentationMsg(ids)
+			msg.VuaIssuerAccreditationId = ids.vua
+			_, err := ms.RecordCredentialPresentation(f.ctx, msg)
+			require.NoError(t, err)
+			require.Equal(t, coins(tc.totals), f.ob.debits[0].totals)
+			require.Equal(t, coins(tc.totals), f.ob.vsSpent[3])
+			require.Equal(t, coins(tc.toRoot), f.ob.balance(validatorCorp).Sub(root...))
+			toIssuer := f.ob.balance(applicantCorp).Sub(issuer...)
+			require.True(t, coins(tc.toIssuer).Equal(toIssuer), toIssuer.String())
+			require.Equal(t, []string{
+				mintOf(part(1, obSchema, tdtypes.AccreditationRole_ECOSYSTEM), tc.mints[0], thirdCorp),
+				mintOf(part(2, obSchema, tdtypes.AccreditationRole_ISSUER), tc.mints[1], thirdCorp),
+				mintOf(part(1, obSchema, tdtypes.AccreditationRole_VERIFIER_GRANTOR), tc.mints[2], thirdCorp),
+				mintOf(part(3, obSchema, tdtypes.AccreditationRole_VERIFIER), tc.mints[3], thirdCorp),
+				mintOf(part(1, obSchema+1, tdtypes.AccreditationRole_ISSUER), tc.mints[4], thirdCorp),
+			}, f.minted())
+		})
+	}
 }
 
 func TestRecordCredentialPresentation_References(t *testing.T) {

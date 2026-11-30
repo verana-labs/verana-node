@@ -59,11 +59,11 @@ func TestGenesisDigestTakesTheSchemaAlgorithm(t *testing.T) {
 	f := initFixture(t)
 	f.cs.algorithms[5] = "sha384"
 	created := testNow.Add(-time.Hour)
-	entry := types.Accreditation{Id: 1, SchemaId: 5, Role: tdtypes.AccreditationRole_ISSUER, VsId: 1, Created: created,
+	entry := types.Accreditation{Id: 3, SchemaId: 5, Role: tdtypes.AccreditationRole_ISSUER, VsId: 1, Created: created,
 		OnboardingState: types.OnboardingState_PENDING, OnboardingLastStateChange: created, ValidatorAccreditationId: 2,
 		IssuanceFeeDiscount: math.LegacyZeroDec(), VerificationFeeDiscount: math.LegacyZeroDec(),
 		OnboardingSummaryDigest: types.DigestSRI("sha512", bytes.Repeat([]byte{1}, 64))}
-	gs := types.GenesisState{Params: types.DefaultParams(), Accreditations: []types.Accreditation{entry}, NextAccreditationId: 2}
+	gs := types.GenesisState{Params: types.DefaultParams(), Accreditations: []types.Accreditation{entry}, NextAccreditationId: 4}
 	require.NoError(t, gs.Validate())
 	require.Error(t, f.keeper.InitGenesis(f.ctx, gs), "a sha512 digest on a sha384 schema")
 

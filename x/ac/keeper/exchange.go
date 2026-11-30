@@ -63,7 +63,7 @@ type share struct {
 // awaiting the end-of-block sweep.
 func (k Keeper) liveAccreditation(ctx context.Context, id uint64, now time.Time) (types.AccreditationRecord, error) {
 	r, err := k.GetAccreditation(ctx, id)
-	if err == nil && r.OnboardingState == types.OnboardingState_VALIDATED && r.EffectiveUntil != 0 && r.EffectiveUntil <= now.Unix() {
+	if err == nil && !current(&r, now) {
 		return types.AccreditationRecord{}, errorsmod.Wrapf(types.ErrAccreditationNotFound, "accreditation %d has expired", id)
 	}
 	return r, err
@@ -216,8 +216,10 @@ func (k Keeper) findBeneficiaries(ctx context.Context, cs *cstypes.CredentialSch
 		}
 		return err
 	}
+	seen := map[uint64]bool{}
 	walk := func(from *entry) error {
-		for id := from.r.ValidatorAccreditationId; id != 0; {
+		for id := from.r.ValidatorAccreditationId; id != 0 && !seen[id]; {
+			seen[id] = true
 			r, err := k.liveAccreditation(ctx, id, now)
 			if errors.Is(err, types.ErrAccreditationNotFound) {
 				return nil

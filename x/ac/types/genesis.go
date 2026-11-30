@@ -68,6 +68,9 @@ func (a *Accreditation) validate(ac address.Codec) error {
 	if root != (a.ValidatorAccreditationId == 0) {
 		return errors.New("a root entry has no validator and every other entry has one")
 	}
+	if !root && a.ValidatorAccreditationId >= a.Id {
+		return errors.New("the validator of an entry must precede it")
+	}
 	if root && a.OnboardingState == OnboardingState_PENDING {
 		return errors.New("a root entry is never pending")
 	}
