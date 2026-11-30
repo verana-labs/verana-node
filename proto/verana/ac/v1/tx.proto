@@ -5,7 +5,9 @@ import "amino/amino.proto";
 import "cosmos/msg/v1/msg.proto";
 import "cosmos_proto/cosmos.proto";
 import "gogoproto/gogo.proto";
+import "google/protobuf/timestamp.proto";
 import "verana/ac/v1/params.proto";
+import "verana/td/v1/types.proto";
 
 option go_package = "github.com/verana-labs/verana-node/x/ac/types";
 
@@ -15,6 +17,15 @@ service Msg {
 
   // UpdateParams is [MOD-AC-MSG-11], executed through a governance proposal.
   rpc UpdateParams(MsgUpdateParams) returns (MsgUpdateParamsResponse);
+
+  // CreateRootAccreditation is [MOD-AC-MSG-7].
+  rpc CreateRootAccreditation(MsgCreateRootAccreditation) returns (MsgCreateRootAccreditationResponse);
+  // SetAccreditationEffectiveUntil is [MOD-AC-MSG-8].
+  rpc SetAccreditationEffectiveUntil(MsgSetAccreditationEffectiveUntil) returns (MsgSetAccreditationEffectiveUntilResponse);
+  // RevokeAccreditation is [MOD-AC-MSG-9].
+  rpc RevokeAccreditation(MsgRevokeAccreditation) returns (MsgRevokeAccreditationResponse);
+  // SelfCreateAccreditation is [MOD-AC-MSG-14].
+  rpc SelfCreateAccreditation(MsgSelfCreateAccreditation) returns (MsgSelfCreateAccreditationResponse);
 }
 
 // MsgUpdateParams is the Msg/UpdateParams request type.
@@ -36,3 +47,85 @@ message MsgUpdateParams {
 
 // MsgUpdateParamsResponse is the Msg/UpdateParams response type.
 message MsgUpdateParamsResponse {}
+
+// MsgCreateRootAccreditation creates the root ECOSYSTEM entry of a schema.
+message MsgCreateRootAccreditation {
+  option (cosmos.msg.v1.signer) = "signer";
+  option (amino.name) = "verana/x/ac/MsgCreateRootAccreditation";
+
+  // corporation is the group account on whose behalf this message is executed
+  string corporation = 1 [(cosmos_proto.scalar) = "cosmos.AddressString"];
+  // signer is a delegate authorized by corporation, or corporation itself
+  // on the group-proposal path.
+  string signer = 2 [(cosmos_proto.scalar) = "cosmos.AddressString"];
+  uint64 schema_id = 3;
+  uint64 vs_id = 4;
+  // effective_from defaults to the block time.
+  google.protobuf.Timestamp effective_from = 5 [(gogoproto.stdtime) = true];
+  // effective_until is null for an entry that does not expire.
+  google.protobuf.Timestamp effective_until = 6 [(gogoproto.stdtime) = true];
+  uint64 validation_fees = 7;
+  uint64 issuance_fees = 8;
+  uint64 verification_fees = 9;
+}
+
+message MsgCreateRootAccreditationResponse {
+  uint64 id = 1;
+}
+
+// MsgSetAccreditationEffectiveUntil sets the end of an entry's window.
+message MsgSetAccreditationEffectiveUntil {
+  option (cosmos.msg.v1.signer) = "signer";
+  option (amino.name) = "verana/x/ac/MsgSetEffectiveUntil";
+
+  // corporation is the group account on whose behalf this message is executed
+  string corporation = 1 [(cosmos_proto.scalar) = "cosmos.AddressString"];
+  // signer is a delegate authorized by corporation, or corporation itself
+  // on the group-proposal path.
+  string signer = 2 [(cosmos_proto.scalar) = "cosmos.AddressString"];
+  uint64 id = 3;
+  google.protobuf.Timestamp effective_until = 4 [(gogoproto.stdtime) = true];
+}
+
+message MsgSetAccreditationEffectiveUntilResponse {}
+
+// MsgRevokeAccreditation deletes a validated entry.
+message MsgRevokeAccreditation {
+  option (cosmos.msg.v1.signer) = "signer";
+  option (amino.name) = "verana/x/ac/MsgRevokeAccreditation";
+
+  // corporation is the group account on whose behalf this message is executed
+  string corporation = 1 [(cosmos_proto.scalar) = "cosmos.AddressString"];
+  // signer is a delegate authorized by corporation, or corporation itself
+  // on the group-proposal path.
+  string signer = 2 [(cosmos_proto.scalar) = "cosmos.AddressString"];
+  uint64 id = 3;
+}
+
+message MsgRevokeAccreditationResponse {}
+
+// MsgSelfCreateAccreditation creates an ISSUER or VERIFIER entry under a root
+// of a schema whose mode allows self-creation.
+message MsgSelfCreateAccreditation {
+  option (cosmos.msg.v1.signer) = "signer";
+  option (amino.name) = "verana/x/ac/MsgSelfCreateAccreditation";
+
+  // corporation is the group account on whose behalf this message is executed
+  string corporation = 1 [(cosmos_proto.scalar) = "cosmos.AddressString"];
+  // signer is a delegate authorized by corporation, or corporation itself
+  // on the group-proposal path.
+  string signer = 2 [(cosmos_proto.scalar) = "cosmos.AddressString"];
+  verana.td.v1.AccreditationRole role = 3;
+  uint64 validator_accreditation_id = 4;
+  uint64 vs_id = 5;
+  // effective_from defaults to the block time.
+  google.protobuf.Timestamp effective_from = 6 [(gogoproto.stdtime) = true];
+  // effective_until is null for an entry that does not expire.
+  google.protobuf.Timestamp effective_until = 7 [(gogoproto.stdtime) = true];
+  uint64 verification_fees = 8;
+  uint64 validation_fees = 9;
+}
+
+message MsgSelfCreateAccreditationResponse {
+  uint64 id = 1;
+}

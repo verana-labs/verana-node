@@ -2,6 +2,18 @@ import { GeneratedType, Registry } from "@cosmjs/proto-signing";
 import { AminoTypes, defaultRegistryTypes, createDefaultAminoConverters } from "@cosmjs/stargate";
 import { createGroupAminoConverters } from "./amino-converter/group";
 import {
+  MsgCreateRootAccreditation,
+  MsgRevokeAccreditation,
+  MsgSelfCreateAccreditation,
+  MsgSetAccreditationEffectiveUntil,
+} from "./codec/verana/ac/v1/tx";
+import {
+  MsgCreateRootAccreditationAminoConverter,
+  MsgRevokeAccreditationAminoConverter,
+  MsgSelfCreateAccreditationAminoConverter,
+  MsgSetAccreditationEffectiveUntilAminoConverter,
+} from "./amino-converter/ac";
+import {
   MsgCreateCorporation,
   MsgUpdateCorporation,
 } from "./codec/verana/co/v1/tx";
@@ -103,6 +115,10 @@ export const veranaTypeUrls = {
   MsgGrantExchangeRateAuthorization: "/verana.xr.v1.MsgGrantExchangeRateAuthorization",
   MsgRevokeExchangeRateAuthorization: "/verana.xr.v1.MsgRevokeExchangeRateAuthorization",
   MsgRegisterVerifiableService: "/verana.vs.v1.MsgRegisterVerifiableService",
+  MsgCreateRootAccreditation: "/verana.ac.v1.MsgCreateRootAccreditation",
+  MsgSetAccreditationEffectiveUntil: "/verana.ac.v1.MsgSetAccreditationEffectiveUntil",
+  MsgRevokeAccreditation: "/verana.ac.v1.MsgRevokeAccreditation",
+  MsgSelfCreateAccreditation: "/verana.ac.v1.MsgSelfCreateAccreditation",
 } as const;
 
 export const typeUrls = veranaTypeUrls;
@@ -132,6 +148,10 @@ export const veranaRegistryTypes: ReadonlyArray<[string, GeneratedType]> = [
   [veranaTypeUrls.MsgGrantExchangeRateAuthorization, MsgGrantExchangeRateAuthorization as GeneratedType],
   [veranaTypeUrls.MsgRevokeExchangeRateAuthorization, MsgRevokeExchangeRateAuthorization as GeneratedType],
   [veranaTypeUrls.MsgRegisterVerifiableService, MsgRegisterVerifiableService as GeneratedType],
+  [veranaTypeUrls.MsgCreateRootAccreditation, MsgCreateRootAccreditation as GeneratedType],
+  [veranaTypeUrls.MsgSetAccreditationEffectiveUntil, MsgSetAccreditationEffectiveUntil as GeneratedType],
+  [veranaTypeUrls.MsgRevokeAccreditation, MsgRevokeAccreditation as GeneratedType],
+  [veranaTypeUrls.MsgSelfCreateAccreditation, MsgSelfCreateAccreditation as GeneratedType],
 ];
 
 export function createVeranaRegistry(): Registry {
@@ -173,6 +193,10 @@ export function createVeranaAminoTypes(): AminoTypes {
     [veranaTypeUrls.MsgGrantExchangeRateAuthorization]: MsgGrantExchangeRateAuthorizationAminoConverter,
     [veranaTypeUrls.MsgRevokeExchangeRateAuthorization]: MsgRevokeExchangeRateAuthorizationAminoConverter,
     [veranaTypeUrls.MsgRegisterVerifiableService]: MsgRegisterVerifiableServiceAminoConverter,
+    [veranaTypeUrls.MsgCreateRootAccreditation]: MsgCreateRootAccreditationAminoConverter,
+    [veranaTypeUrls.MsgSetAccreditationEffectiveUntil]: MsgSetAccreditationEffectiveUntilAminoConverter,
+    [veranaTypeUrls.MsgRevokeAccreditation]: MsgRevokeAccreditationAminoConverter,
+    [veranaTypeUrls.MsgSelfCreateAccreditation]: MsgSelfCreateAccreditationAminoConverter,
   });
   return aminoTypesRef;
 }

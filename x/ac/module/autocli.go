@@ -40,6 +40,34 @@ func (am AppModule) AutoCLIOptions() *autocliv1.ModuleOptions {
 					RpcMethod: "UpdateParams",
 					Skip:      true, // skipped because authority gated
 				},
+				{
+					RpcMethod:      "CreateRootAccreditation",
+					Use:            "create-root [corporation] [schema-id] [vs-id] [validation-fees] [issuance-fees] [verification-fees]",
+					Short:          "Create the root ECOSYSTEM accreditation of a credential schema",
+					Long:           "[MOD-AC-MSG-7] --effective-from defaults to the block time; --effective-until unset means no expiry.",
+					PositionalArgs: []*autocliv1.PositionalArgDescriptor{{ProtoField: "corporation"}, {ProtoField: "schema_id"}, {ProtoField: "vs_id"}, {ProtoField: "validation_fees"}, {ProtoField: "issuance_fees"}, {ProtoField: "verification_fees"}},
+				},
+				{
+					RpcMethod:      "SetAccreditationEffectiveUntil",
+					Use:            "set-effective-until [corporation] [id] [effective-until]",
+					Short:          "Set the end of an accreditation's window",
+					Long:           "[MOD-AC-MSG-8]",
+					PositionalArgs: []*autocliv1.PositionalArgDescriptor{{ProtoField: "corporation"}, {ProtoField: "id"}, {ProtoField: "effective_until"}},
+				},
+				{
+					RpcMethod:      "RevokeAccreditation",
+					Use:            "revoke [corporation] [id]",
+					Short:          "Revoke a validated accreditation",
+					Long:           "[MOD-AC-MSG-9]",
+					PositionalArgs: []*autocliv1.PositionalArgDescriptor{{ProtoField: "corporation"}, {ProtoField: "id"}},
+				},
+				{
+					RpcMethod:      "SelfCreateAccreditation",
+					Use:            "self-create [corporation] [role] [validator-accreditation-id] [vs-id]",
+					Short:          "Self-create an ISSUER or VERIFIER accreditation under a root",
+					Long:           "[MOD-AC-MSG-14] role is ISSUER or VERIFIER; --verification-fees and --validation-fees apply to an ISSUER only.",
+					PositionalArgs: []*autocliv1.PositionalArgDescriptor{{ProtoField: "corporation"}, {ProtoField: "role"}, {ProtoField: "validator_accreditation_id"}, {ProtoField: "vs_id"}},
+				},
 			},
 		},
 	}

@@ -36,6 +36,10 @@ const requiredMappings = [
   "MsgGrantExchangeRateAuthorization",
   "MsgRevokeExchangeRateAuthorization",
   "MsgRegisterVerifiableService",
+  "MsgCreateRootAccreditation",
+  "MsgSetAccreditationEffectiveUntil",
+  "MsgRevokeAccreditation",
+  "MsgSelfCreateAccreditation",
 ] as const;
 
 for (const key of requiredMappings) {

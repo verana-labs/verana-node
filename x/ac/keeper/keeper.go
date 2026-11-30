@@ -21,6 +21,8 @@ type Keeper struct {
 	td types.TrustDepositKeeper
 	cs types.CredentialSchemaKeeper
 	vs types.VerifiableServiceKeeper
+	// msg holds the keepers only the messages need, set after construction.
+	msg *MsgKeepers
 
 	Schema         collections.Schema
 	Params         collections.Item[types.Params]
@@ -51,6 +53,7 @@ func NewKeeper(
 		td:           td,
 		cs:           cs,
 		vs:           vs,
+		msg:          &MsgKeepers{},
 
 		Params: collections.NewItem(sb, types.ParamsKey, "params", codec.CollValue[types.Params](cdc)),
 		Accreditations: collections.NewMap(sb, types.AccreditationKey, "accreditation",
@@ -67,6 +70,20 @@ func NewKeeper(
 	k.Schema = schema
 
 	return k
+}
+
+// MsgKeepers are the keepers the accreditation messages need.
+type MsgKeepers struct {
+	Corporation types.CorporationKeeper
+	Delegation  types.DelegationKeeper
+	GF          types.GovernanceFrameworkKeeper
+	Ecosystem   types.EcosystemKeeper
+	Bank        types.BankKeeper
+}
+
+// SetMsgKeepers wires the keepers the messages need.
+func (k Keeper) SetMsgKeepers(m MsgKeepers) {
+	*k.msg = m
 }
 
 // GetAuthority returns the module's authority.

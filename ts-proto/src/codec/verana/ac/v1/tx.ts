@@ -6,7 +6,10 @@
 
 /* eslint-disable */
 import * as _m0 from "protobufjs/minimal";
+import { Timestamp } from "../../../google/protobuf/timestamp";
+import { AccreditationRole, accreditationRoleFromJSON, accreditationRoleToJSON } from "../../td/v1/types";
 import { Params } from "./params";
+import Long = require("long");
 
 export const protobufPackage = "verana.ac.v1";
 
@@ -24,6 +27,92 @@ export interface MsgUpdateParams {
 
 /** MsgUpdateParamsResponse is the Msg/UpdateParams response type. */
 export interface MsgUpdateParamsResponse {
+}
+
+/** MsgCreateRootAccreditation creates the root ECOSYSTEM entry of a schema. */
+export interface MsgCreateRootAccreditation {
+  /** corporation is the group account on whose behalf this message is executed */
+  corporation: string;
+  /**
+   * signer is a delegate authorized by corporation, or corporation itself
+   * on the group-proposal path.
+   */
+  signer: string;
+  schemaId: number;
+  vsId: number;
+  /** effective_from defaults to the block time. */
+  effectiveFrom:
+    | Date
+    | undefined;
+  /** effective_until is null for an entry that does not expire. */
+  effectiveUntil: Date | undefined;
+  validationFees: number;
+  issuanceFees: number;
+  verificationFees: number;
+}
+
+export interface MsgCreateRootAccreditationResponse {
+  id: number;
+}
+
+/** MsgSetAccreditationEffectiveUntil sets the end of an entry's window. */
+export interface MsgSetAccreditationEffectiveUntil {
+  /** corporation is the group account on whose behalf this message is executed */
+  corporation: string;
+  /**
+   * signer is a delegate authorized by corporation, or corporation itself
+   * on the group-proposal path.
+   */
+  signer: string;
+  id: number;
+  effectiveUntil: Date | undefined;
+}
+
+export interface MsgSetAccreditationEffectiveUntilResponse {
+}
+
+/** MsgRevokeAccreditation deletes a validated entry. */
+export interface MsgRevokeAccreditation {
+  /** corporation is the group account on whose behalf this message is executed */
+  corporation: string;
+  /**
+   * signer is a delegate authorized by corporation, or corporation itself
+   * on the group-proposal path.
+   */
+  signer: string;
+  id: number;
+}
+
+export interface MsgRevokeAccreditationResponse {
+}
+
+/**
+ * MsgSelfCreateAccreditation creates an ISSUER or VERIFIER entry under a root
+ * of a schema whose mode allows self-creation.
+ */
+export interface MsgSelfCreateAccreditation {
+  /** corporation is the group account on whose behalf this message is executed */
+  corporation: string;
+  /**
+   * signer is a delegate authorized by corporation, or corporation itself
+   * on the group-proposal path.
+   */
+  signer: string;
+  role: AccreditationRole;
+  validatorAccreditationId: number;
+  vsId: number;
+  /** effective_from defaults to the block time. */
+  effectiveFrom:
+    | Date
+    | undefined;
+  /** effective_until is null for an entry that does not expire. */
+  effectiveUntil: Date | undefined;
+  verificationFees: number;
+  validationFees: number;
+}
+
+export interface MsgSelfCreateAccreditationResponse {
+  id: number;
 }
 
 function createBaseMsgUpdateParams(): MsgUpdateParams {
@@ -145,10 +234,809 @@ export const MsgUpdateParamsResponse = {
   },
 };
 
+function createBaseMsgCreateRootAccreditation(): MsgCreateRootAccreditation {
+  return {
+    corporation: "",
+    signer: "",
+    schemaId: 0,
+    vsId: 0,
+    effectiveFrom: undefined,
+    effectiveUntil: undefined,
+    validationFees: 0,
+    issuanceFees: 0,
+    verificationFees: 0,
+  };
+}
+
+export const MsgCreateRootAccreditation = {
+  encode(message: MsgCreateRootAccreditation, writer: _m0.Writer = _m0.Writer.create()): _m0.Writer {
+    if (message.corporation !== "") {
+      writer.uint32(10).string(message.corporation);
+    }
+    if (message.signer !== "") {
+      writer.uint32(18).string(message.signer);
+    }
+    if (message.schemaId !== 0) {
+      writer.uint32(24).uint64(message.schemaId);
+    }
+    if (message.vsId !== 0) {
+      writer.uint32(32).uint64(message.vsId);
+    }
+    if (message.effectiveFrom !== undefined) {
+      Timestamp.encode(toTimestamp(message.effectiveFrom), writer.uint32(42).fork()).ldelim();
+    }
+    if (message.effectiveUntil !== undefined) {
+      Timestamp.encode(toTimestamp(message.effectiveUntil), writer.uint32(50).fork()).ldelim();
+    }
+    if (message.validationFees !== 0) {
+      writer.uint32(56).uint64(message.validationFees);
+    }
+    if (message.issuanceFees !== 0) {
+      writer.uint32(64).uint64(message.issuanceFees);
+    }
+    if (message.verificationFees !== 0) {
+      writer.uint32(72).uint64(message.verificationFees);
+    }
+    return writer;
+  },
+
+  decode(input: _m0.Reader | Uint8Array, length?: number): MsgCreateRootAccreditation {
+    const reader = input instanceof _m0.Reader ? input : _m0.Reader.create(input);
+    let end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseMsgCreateRootAccreditation();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1:
+          if (tag !== 10) {
+            break;
+          }
+
+          message.corporation = reader.string();
+          continue;
+        case 2:
+          if (tag !== 18) {
+            break;
+          }
+
+          message.signer = reader.string();
+          continue;
+        case 3:
+          if (tag !== 24) {
+            break;
+          }
+
+          message.schemaId = longToNumber(reader.uint64() as Long);
+          continue;
+        case 4:
+          if (tag !== 32) {
+            break;
+          }
+
+          message.vsId = longToNumber(reader.uint64() as Long);
+          continue;
+        case 5:
+          if (tag !== 42) {
+            break;
+          }
+
+          message.effectiveFrom = fromTimestamp(Timestamp.decode(reader, reader.uint32()));
+          continue;
+        case 6:
+          if (tag !== 50) {
+            break;
+          }
+
+          message.effectiveUntil = fromTimestamp(Timestamp.decode(reader, reader.uint32()));
+          continue;
+        case 7:
+          if (tag !== 56) {
+            break;
+          }
+
+          message.validationFees = longToNumber(reader.uint64() as Long);
+          continue;
+        case 8:
+          if (tag !== 64) {
+            break;
+          }
+
+          message.issuanceFees = longToNumber(reader.uint64() as Long);
+          continue;
+        case 9:
+          if (tag !== 72) {
+            break;
+          }
+
+          message.verificationFees = longToNumber(reader.uint64() as Long);
+          continue;
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skipType(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): MsgCreateRootAccreditation {
+    return {
+      corporation: isSet(object.corporation) ? globalThis.String(object.corporation) : "",
+      signer: isSet(object.signer) ? globalThis.String(object.signer) : "",
+      schemaId: isSet(object.schemaId) ? globalThis.Number(object.schemaId) : 0,
+      vsId: isSet(object.vsId) ? globalThis.Number(object.vsId) : 0,
+      effectiveFrom: isSet(object.effectiveFrom) ? fromJsonTimestamp(object.effectiveFrom) : undefined,
+      effectiveUntil: isSet(object.effectiveUntil) ? fromJsonTimestamp(object.effectiveUntil) : undefined,
+      validationFees: isSet(object.validationFees) ? globalThis.Number(object.validationFees) : 0,
+      issuanceFees: isSet(object.issuanceFees) ? globalThis.Number(object.issuanceFees) : 0,
+      verificationFees: isSet(object.verificationFees) ? globalThis.Number(object.verificationFees) : 0,
+    };
+  },
+
+  toJSON(message: MsgCreateRootAccreditation): unknown {
+    const obj: any = {};
+    if (message.corporation !== "") {
+      obj.corporation = message.corporation;
+    }
+    if (message.signer !== "") {
+      obj.signer = message.signer;
+    }
+    if (message.schemaId !== 0) {
+      obj.schemaId = Math.round(message.schemaId);
+    }
+    if (message.vsId !== 0) {
+      obj.vsId = Math.round(message.vsId);
+    }
+    if (message.effectiveFrom !== undefined) {
+      obj.effectiveFrom = message.effectiveFrom.toISOString();
+    }
+    if (message.effectiveUntil !== undefined) {
+      obj.effectiveUntil = message.effectiveUntil.toISOString();
+    }
+    if (message.validationFees !== 0) {
+      obj.validationFees = Math.round(message.validationFees);
+    }
+    if (message.issuanceFees !== 0) {
+      obj.issuanceFees = Math.round(message.issuanceFees);
+    }
+    if (message.verificationFees !== 0) {
+      obj.verificationFees = Math.round(message.verificationFees);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<MsgCreateRootAccreditation>, I>>(base?: I): MsgCreateRootAccreditation {
+    return MsgCreateRootAccreditation.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<MsgCreateRootAccreditation>, I>>(object: I): MsgCreateRootAccreditation {
+    const message = createBaseMsgCreateRootAccreditation();
+    message.corporation = object.corporation ?? "";
+    message.signer = object.signer ?? "";
+    message.schemaId = object.schemaId ?? 0;
+    message.vsId = object.vsId ?? 0;
+    message.effectiveFrom = object.effectiveFrom ?? undefined;
+    message.effectiveUntil = object.effectiveUntil ?? undefined;
+    message.validationFees = object.validationFees ?? 0;
+    message.issuanceFees = object.issuanceFees ?? 0;
+    message.verificationFees = object.verificationFees ?? 0;
+    return message;
+  },
+};
+
+function createBaseMsgCreateRootAccreditationResponse(): MsgCreateRootAccreditationResponse {
+  return { id: 0 };
+}
+
+export const MsgCreateRootAccreditationResponse = {
+  encode(message: MsgCreateRootAccreditationResponse, writer: _m0.Writer = _m0.Writer.create()): _m0.Writer {
+    if (message.id !== 0) {
+      writer.uint32(8).uint64(message.id);
+    }
+    return writer;
+  },
+
+  decode(input: _m0.Reader | Uint8Array, length?: number): MsgCreateRootAccreditationResponse {
+    const reader = input instanceof _m0.Reader ? input : _m0.Reader.create(input);
+    let end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseMsgCreateRootAccreditationResponse();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1:
+          if (tag !== 8) {
+            break;
+          }
+
+          message.id = longToNumber(reader.uint64() as Long);
+          continue;
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skipType(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): MsgCreateRootAccreditationResponse {
+    return { id: isSet(object.id) ? globalThis.Number(object.id) : 0 };
+  },
+
+  toJSON(message: MsgCreateRootAccreditationResponse): unknown {
+    const obj: any = {};
+    if (message.id !== 0) {
+      obj.id = Math.round(message.id);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<MsgCreateRootAccreditationResponse>, I>>(
+    base?: I,
+  ): MsgCreateRootAccreditationResponse {
+    return MsgCreateRootAccreditationResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<MsgCreateRootAccreditationResponse>, I>>(
+    object: I,
+  ): MsgCreateRootAccreditationResponse {
+    const message = createBaseMsgCreateRootAccreditationResponse();
+    message.id = object.id ?? 0;
+    return message;
+  },
+};
+
+function createBaseMsgSetAccreditationEffectiveUntil(): MsgSetAccreditationEffectiveUntil {
+  return { corporation: "", signer: "", id: 0, effectiveUntil: undefined };
+}
+
+export const MsgSetAccreditationEffectiveUntil = {
+  encode(message: MsgSetAccreditationEffectiveUntil, writer: _m0.Writer = _m0.Writer.create()): _m0.Writer {
+    if (message.corporation !== "") {
+      writer.uint32(10).string(message.corporation);
+    }
+    if (message.signer !== "") {
+      writer.uint32(18).string(message.signer);
+    }
+    if (message.id !== 0) {
+      writer.uint32(24).uint64(message.id);
+    }
+    if (message.effectiveUntil !== undefined) {
+      Timestamp.encode(toTimestamp(message.effectiveUntil), writer.uint32(34).fork()).ldelim();
+    }
+    return writer;
+  },
+
+  decode(input: _m0.Reader | Uint8Array, length?: number): MsgSetAccreditationEffectiveUntil {
+    const reader = input instanceof _m0.Reader ? input : _m0.Reader.create(input);
+    let end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseMsgSetAccreditationEffectiveUntil();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1:
+          if (tag !== 10) {
+            break;
+          }
+
+          message.corporation = reader.string();
+          continue;
+        case 2:
+          if (tag !== 18) {
+            break;
+          }
+
+          message.signer = reader.string();
+          continue;
+        case 3:
+          if (tag !== 24) {
+            break;
+          }
+
+          message.id = longToNumber(reader.uint64() as Long);
+          continue;
+        case 4:
+          if (tag !== 34) {
+            break;
+          }
+
+          message.effectiveUntil = fromTimestamp(Timestamp.decode(reader, reader.uint32()));
+          continue;
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skipType(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): MsgSetAccreditationEffectiveUntil {
+    return {
+      corporation: isSet(object.corporation) ? globalThis.String(object.corporation) : "",
+      signer: isSet(object.signer) ? globalThis.String(object.signer) : "",
+      id: isSet(object.id) ? globalThis.Number(object.id) : 0,
+      effectiveUntil: isSet(object.effectiveUntil) ? fromJsonTimestamp(object.effectiveUntil) : undefined,
+    };
+  },
+
+  toJSON(message: MsgSetAccreditationEffectiveUntil): unknown {
+    const obj: any = {};
+    if (message.corporation !== "") {
+      obj.corporation = message.corporation;
+    }
+    if (message.signer !== "") {
+      obj.signer = message.signer;
+    }
+    if (message.id !== 0) {
+      obj.id = Math.round(message.id);
+    }
+    if (message.effectiveUntil !== undefined) {
+      obj.effectiveUntil = message.effectiveUntil.toISOString();
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<MsgSetAccreditationEffectiveUntil>, I>>(
+    base?: I,
+  ): MsgSetAccreditationEffectiveUntil {
+    return MsgSetAccreditationEffectiveUntil.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<MsgSetAccreditationEffectiveUntil>, I>>(
+    object: I,
+  ): MsgSetAccreditationEffectiveUntil {
+    const message = createBaseMsgSetAccreditationEffectiveUntil();
+    message.corporation = object.corporation ?? "";
+    message.signer = object.signer ?? "";
+    message.id = object.id ?? 0;
+    message.effectiveUntil = object.effectiveUntil ?? undefined;
+    return message;
+  },
+};
+
+function createBaseMsgSetAccreditationEffectiveUntilResponse(): MsgSetAccreditationEffectiveUntilResponse {
+  return {};
+}
+
+export const MsgSetAccreditationEffectiveUntilResponse = {
+  encode(_: MsgSetAccreditationEffectiveUntilResponse, writer: _m0.Writer = _m0.Writer.create()): _m0.Writer {
+    return writer;
+  },
+
+  decode(input: _m0.Reader | Uint8Array, length?: number): MsgSetAccreditationEffectiveUntilResponse {
+    const reader = input instanceof _m0.Reader ? input : _m0.Reader.create(input);
+    let end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseMsgSetAccreditationEffectiveUntilResponse();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skipType(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(_: any): MsgSetAccreditationEffectiveUntilResponse {
+    return {};
+  },
+
+  toJSON(_: MsgSetAccreditationEffectiveUntilResponse): unknown {
+    const obj: any = {};
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<MsgSetAccreditationEffectiveUntilResponse>, I>>(
+    base?: I,
+  ): MsgSetAccreditationEffectiveUntilResponse {
+    return MsgSetAccreditationEffectiveUntilResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<MsgSetAccreditationEffectiveUntilResponse>, I>>(
+    _: I,
+  ): MsgSetAccreditationEffectiveUntilResponse {
+    const message = createBaseMsgSetAccreditationEffectiveUntilResponse();
+    return message;
+  },
+};
+
+function createBaseMsgRevokeAccreditation(): MsgRevokeAccreditation {
+  return { corporation: "", signer: "", id: 0 };
+}
+
+export const MsgRevokeAccreditation = {
+  encode(message: MsgRevokeAccreditation, writer: _m0.Writer = _m0.Writer.create()): _m0.Writer {
+    if (message.corporation !== "") {
+      writer.uint32(10).string(message.corporation);
+    }
+    if (message.signer !== "") {
+      writer.uint32(18).string(message.signer);
+    }
+    if (message.id !== 0) {
+      writer.uint32(24).uint64(message.id);
+    }
+    return writer;
+  },
+
+  decode(input: _m0.Reader | Uint8Array, length?: number): MsgRevokeAccreditation {
+    const reader = input instanceof _m0.Reader ? input : _m0.Reader.create(input);
+    let end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseMsgRevokeAccreditation();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1:
+          if (tag !== 10) {
+            break;
+          }
+
+          message.corporation = reader.string();
+          continue;
+        case 2:
+          if (tag !== 18) {
+            break;
+          }
+
+          message.signer = reader.string();
+          continue;
+        case 3:
+          if (tag !== 24) {
+            break;
+          }
+
+          message.id = longToNumber(reader.uint64() as Long);
+          continue;
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skipType(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): MsgRevokeAccreditation {
+    return {
+      corporation: isSet(object.corporation) ? globalThis.String(object.corporation) : "",
+      signer: isSet(object.signer) ? globalThis.String(object.signer) : "",
+      id: isSet(object.id) ? globalThis.Number(object.id) : 0,
+    };
+  },
+
+  toJSON(message: MsgRevokeAccreditation): unknown {
+    const obj: any = {};
+    if (message.corporation !== "") {
+      obj.corporation = message.corporation;
+    }
+    if (message.signer !== "") {
+      obj.signer = message.signer;
+    }
+    if (message.id !== 0) {
+      obj.id = Math.round(message.id);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<MsgRevokeAccreditation>, I>>(base?: I): MsgRevokeAccreditation {
+    return MsgRevokeAccreditation.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<MsgRevokeAccreditation>, I>>(object: I): MsgRevokeAccreditation {
+    const message = createBaseMsgRevokeAccreditation();
+    message.corporation = object.corporation ?? "";
+    message.signer = object.signer ?? "";
+    message.id = object.id ?? 0;
+    return message;
+  },
+};
+
+function createBaseMsgRevokeAccreditationResponse(): MsgRevokeAccreditationResponse {
+  return {};
+}
+
+export const MsgRevokeAccreditationResponse = {
+  encode(_: MsgRevokeAccreditationResponse, writer: _m0.Writer = _m0.Writer.create()): _m0.Writer {
+    return writer;
+  },
+
+  decode(input: _m0.Reader | Uint8Array, length?: number): MsgRevokeAccreditationResponse {
+    const reader = input instanceof _m0.Reader ? input : _m0.Reader.create(input);
+    let end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseMsgRevokeAccreditationResponse();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skipType(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(_: any): MsgRevokeAccreditationResponse {
+    return {};
+  },
+
+  toJSON(_: MsgRevokeAccreditationResponse): unknown {
+    const obj: any = {};
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<MsgRevokeAccreditationResponse>, I>>(base?: I): MsgRevokeAccreditationResponse {
+    return MsgRevokeAccreditationResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<MsgRevokeAccreditationResponse>, I>>(_: I): MsgRevokeAccreditationResponse {
+    const message = createBaseMsgRevokeAccreditationResponse();
+    return message;
+  },
+};
+
+function createBaseMsgSelfCreateAccreditation(): MsgSelfCreateAccreditation {
+  return {
+    corporation: "",
+    signer: "",
+    role: 0,
+    validatorAccreditationId: 0,
+    vsId: 0,
+    effectiveFrom: undefined,
+    effectiveUntil: undefined,
+    verificationFees: 0,
+    validationFees: 0,
+  };
+}
+
+export const MsgSelfCreateAccreditation = {
+  encode(message: MsgSelfCreateAccreditation, writer: _m0.Writer = _m0.Writer.create()): _m0.Writer {
+    if (message.corporation !== "") {
+      writer.uint32(10).string(message.corporation);
+    }
+    if (message.signer !== "") {
+      writer.uint32(18).string(message.signer);
+    }
+    if (message.role !== 0) {
+      writer.uint32(24).int32(message.role);
+    }
+    if (message.validatorAccreditationId !== 0) {
+      writer.uint32(32).uint64(message.validatorAccreditationId);
+    }
+    if (message.vsId !== 0) {
+      writer.uint32(40).uint64(message.vsId);
+    }
+    if (message.effectiveFrom !== undefined) {
+      Timestamp.encode(toTimestamp(message.effectiveFrom), writer.uint32(50).fork()).ldelim();
+    }
+    if (message.effectiveUntil !== undefined) {
+      Timestamp.encode(toTimestamp(message.effectiveUntil), writer.uint32(58).fork()).ldelim();
+    }
+    if (message.verificationFees !== 0) {
+      writer.uint32(64).uint64(message.verificationFees);
+    }
+    if (message.validationFees !== 0) {
+      writer.uint32(72).uint64(message.validationFees);
+    }
+    return writer;
+  },
+
+  decode(input: _m0.Reader | Uint8Array, length?: number): MsgSelfCreateAccreditation {
+    const reader = input instanceof _m0.Reader ? input : _m0.Reader.create(input);
+    let end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseMsgSelfCreateAccreditation();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1:
+          if (tag !== 10) {
+            break;
+          }
+
+          message.corporation = reader.string();
+          continue;
+        case 2:
+          if (tag !== 18) {
+            break;
+          }
+
+          message.signer = reader.string();
+          continue;
+        case 3:
+          if (tag !== 24) {
+            break;
+          }
+
+          message.role = reader.int32() as any;
+          continue;
+        case 4:
+          if (tag !== 32) {
+            break;
+          }
+
+          message.validatorAccreditationId = longToNumber(reader.uint64() as Long);
+          continue;
+        case 5:
+          if (tag !== 40) {
+            break;
+          }
+
+          message.vsId = longToNumber(reader.uint64() as Long);
+          continue;
+        case 6:
+          if (tag !== 50) {
+            break;
+          }
+
+          message.effectiveFrom = fromTimestamp(Timestamp.decode(reader, reader.uint32()));
+          continue;
+        case 7:
+          if (tag !== 58) {
+            break;
+          }
+
+          message.effectiveUntil = fromTimestamp(Timestamp.decode(reader, reader.uint32()));
+          continue;
+        case 8:
+          if (tag !== 64) {
+            break;
+          }
+
+          message.verificationFees = longToNumber(reader.uint64() as Long);
+          continue;
+        case 9:
+          if (tag !== 72) {
+            break;
+          }
+
+          message.validationFees = longToNumber(reader.uint64() as Long);
+          continue;
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skipType(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): MsgSelfCreateAccreditation {
+    return {
+      corporation: isSet(object.corporation) ? globalThis.String(object.corporation) : "",
+      signer: isSet(object.signer) ? globalThis.String(object.signer) : "",
+      role: isSet(object.role) ? accreditationRoleFromJSON(object.role) : 0,
+      validatorAccreditationId: isSet(object.validatorAccreditationId)
+        ? globalThis.Number(object.validatorAccreditationId)
+        : 0,
+      vsId: isSet(object.vsId) ? globalThis.Number(object.vsId) : 0,
+      effectiveFrom: isSet(object.effectiveFrom) ? fromJsonTimestamp(object.effectiveFrom) : undefined,
+      effectiveUntil: isSet(object.effectiveUntil) ? fromJsonTimestamp(object.effectiveUntil) : undefined,
+      verificationFees: isSet(object.verificationFees) ? globalThis.Number(object.verificationFees) : 0,
+      validationFees: isSet(object.validationFees) ? globalThis.Number(object.validationFees) : 0,
+    };
+  },
+
+  toJSON(message: MsgSelfCreateAccreditation): unknown {
+    const obj: any = {};
+    if (message.corporation !== "") {
+      obj.corporation = message.corporation;
+    }
+    if (message.signer !== "") {
+      obj.signer = message.signer;
+    }
+    if (message.role !== 0) {
+      obj.role = accreditationRoleToJSON(message.role);
+    }
+    if (message.validatorAccreditationId !== 0) {
+      obj.validatorAccreditationId = Math.round(message.validatorAccreditationId);
+    }
+    if (message.vsId !== 0) {
+      obj.vsId = Math.round(message.vsId);
+    }
+    if (message.effectiveFrom !== undefined) {
+      obj.effectiveFrom = message.effectiveFrom.toISOString();
+    }
+    if (message.effectiveUntil !== undefined) {
+      obj.effectiveUntil = message.effectiveUntil.toISOString();
+    }
+    if (message.verificationFees !== 0) {
+      obj.verificationFees = Math.round(message.verificationFees);
+    }
+    if (message.validationFees !== 0) {
+      obj.validationFees = Math.round(message.validationFees);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<MsgSelfCreateAccreditation>, I>>(base?: I): MsgSelfCreateAccreditation {
+    return MsgSelfCreateAccreditation.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<MsgSelfCreateAccreditation>, I>>(object: I): MsgSelfCreateAccreditation {
+    const message = createBaseMsgSelfCreateAccreditation();
+    message.corporation = object.corporation ?? "";
+    message.signer = object.signer ?? "";
+    message.role = object.role ?? 0;
+    message.validatorAccreditationId = object.validatorAccreditationId ?? 0;
+    message.vsId = object.vsId ?? 0;
+    message.effectiveFrom = object.effectiveFrom ?? undefined;
+    message.effectiveUntil = object.effectiveUntil ?? undefined;
+    message.verificationFees = object.verificationFees ?? 0;
+    message.validationFees = object.validationFees ?? 0;
+    return message;
+  },
+};
+
+function createBaseMsgSelfCreateAccreditationResponse(): MsgSelfCreateAccreditationResponse {
+  return { id: 0 };
+}
+
+export const MsgSelfCreateAccreditationResponse = {
+  encode(message: MsgSelfCreateAccreditationResponse, writer: _m0.Writer = _m0.Writer.create()): _m0.Writer {
+    if (message.id !== 0) {
+      writer.uint32(8).uint64(message.id);
+    }
+    return writer;
+  },
+
+  decode(input: _m0.Reader | Uint8Array, length?: number): MsgSelfCreateAccreditationResponse {
+    const reader = input instanceof _m0.Reader ? input : _m0.Reader.create(input);
+    let end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseMsgSelfCreateAccreditationResponse();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1:
+          if (tag !== 8) {
+            break;
+          }
+
+          message.id = longToNumber(reader.uint64() as Long);
+          continue;
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skipType(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): MsgSelfCreateAccreditationResponse {
+    return { id: isSet(object.id) ? globalThis.Number(object.id) : 0 };
+  },
+
+  toJSON(message: MsgSelfCreateAccreditationResponse): unknown {
+    const obj: any = {};
+    if (message.id !== 0) {
+      obj.id = Math.round(message.id);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<MsgSelfCreateAccreditationResponse>, I>>(
+    base?: I,
+  ): MsgSelfCreateAccreditationResponse {
+    return MsgSelfCreateAccreditationResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<MsgSelfCreateAccreditationResponse>, I>>(
+    object: I,
+  ): MsgSelfCreateAccreditationResponse {
+    const message = createBaseMsgSelfCreateAccreditationResponse();
+    message.id = object.id ?? 0;
+    return message;
+  },
+};
+
 /** Msg defines the Msg service. */
 export interface Msg {
   /** UpdateParams is [MOD-AC-MSG-11], executed through a governance proposal. */
   UpdateParams(request: MsgUpdateParams): Promise<MsgUpdateParamsResponse>;
+  /** CreateRootAccreditation is [MOD-AC-MSG-7]. */
+  CreateRootAccreditation(request: MsgCreateRootAccreditation): Promise<MsgCreateRootAccreditationResponse>;
+  /** SetAccreditationEffectiveUntil is [MOD-AC-MSG-8]. */
+  SetAccreditationEffectiveUntil(
+    request: MsgSetAccreditationEffectiveUntil,
+  ): Promise<MsgSetAccreditationEffectiveUntilResponse>;
+  /** RevokeAccreditation is [MOD-AC-MSG-9]. */
+  RevokeAccreditation(request: MsgRevokeAccreditation): Promise<MsgRevokeAccreditationResponse>;
+  /** SelfCreateAccreditation is [MOD-AC-MSG-14]. */
+  SelfCreateAccreditation(request: MsgSelfCreateAccreditation): Promise<MsgSelfCreateAccreditationResponse>;
 }
 
 export const MsgServiceName = "verana.ac.v1.Msg";
@@ -159,11 +1047,41 @@ export class MsgClientImpl implements Msg {
     this.service = opts?.service || MsgServiceName;
     this.rpc = rpc;
     this.UpdateParams = this.UpdateParams.bind(this);
+    this.CreateRootAccreditation = this.CreateRootAccreditation.bind(this);
+    this.SetAccreditationEffectiveUntil = this.SetAccreditationEffectiveUntil.bind(this);
+    this.RevokeAccreditation = this.RevokeAccreditation.bind(this);
+    this.SelfCreateAccreditation = this.SelfCreateAccreditation.bind(this);
   }
   UpdateParams(request: MsgUpdateParams): Promise<MsgUpdateParamsResponse> {
     const data = MsgUpdateParams.encode(request).finish();
     const promise = this.rpc.request(this.service, "UpdateParams", data);
     return promise.then((data) => MsgUpdateParamsResponse.decode(_m0.Reader.create(data)));
+  }
+
+  CreateRootAccreditation(request: MsgCreateRootAccreditation): Promise<MsgCreateRootAccreditationResponse> {
+    const data = MsgCreateRootAccreditation.encode(request).finish();
+    const promise = this.rpc.request(this.service, "CreateRootAccreditation", data);
+    return promise.then((data) => MsgCreateRootAccreditationResponse.decode(_m0.Reader.create(data)));
+  }
+
+  SetAccreditationEffectiveUntil(
+    request: MsgSetAccreditationEffectiveUntil,
+  ): Promise<MsgSetAccreditationEffectiveUntilResponse> {
+    const data = MsgSetAccreditationEffectiveUntil.encode(request).finish();
+    const promise = this.rpc.request(this.service, "SetAccreditationEffectiveUntil", data);
+    return promise.then((data) => MsgSetAccreditationEffectiveUntilResponse.decode(_m0.Reader.create(data)));
+  }
+
+  RevokeAccreditation(request: MsgRevokeAccreditation): Promise<MsgRevokeAccreditationResponse> {
+    const data = MsgRevokeAccreditation.encode(request).finish();
+    const promise = this.rpc.request(this.service, "RevokeAccreditation", data);
+    return promise.then((data) => MsgRevokeAccreditationResponse.decode(_m0.Reader.create(data)));
+  }
+
+  SelfCreateAccreditation(request: MsgSelfCreateAccreditation): Promise<MsgSelfCreateAccreditationResponse> {
+    const data = MsgSelfCreateAccreditation.encode(request).finish();
+    const promise = this.rpc.request(this.service, "SelfCreateAccreditation", data);
+    return promise.then((data) => MsgSelfCreateAccreditationResponse.decode(_m0.Reader.create(data)));
   }
 }
 
@@ -182,6 +1100,43 @@ export type DeepPartial<T> = T extends Builtin ? T
 type KeysOfUnion<T> = T extends T ? keyof T : never;
 export type Exact<P, I extends P> = P extends Builtin ? P
   : P & { [K in keyof P]: Exact<P[K], I[K]> } & { [K in Exclude<keyof I, KeysOfUnion<P>>]: never };
+
+function toTimestamp(date: Date): Timestamp {
+  const seconds = Math.trunc(date.getTime() / 1_000);
+  const nanos = (date.getTime() % 1_000) * 1_000_000;
+  return { seconds, nanos };
+}
+
+function fromTimestamp(t: Timestamp): Date {
+  let millis = (t.seconds || 0) * 1_000;
+  millis += (t.nanos || 0) / 1_000_000;
+  return new globalThis.Date(millis);
+}
+
+function fromJsonTimestamp(o: any): Date {
+  if (o instanceof globalThis.Date) {
+    return o;
+  } else if (typeof o === "string") {
+    return new globalThis.Date(o);
+  } else {
+    return fromTimestamp(Timestamp.fromJSON(o));
+  }
+}
+
+function longToNumber(long: Long): number {
+  if (long.gt(globalThis.Number.MAX_SAFE_INTEGER)) {
+    throw new globalThis.Error("Value is larger than Number.MAX_SAFE_INTEGER");
+  }
+  if (long.lt(globalThis.Number.MIN_SAFE_INTEGER)) {
+    throw new globalThis.Error("Value is smaller than Number.MIN_SAFE_INTEGER");
+  }
+  return long.toNumber();
+}
+
+if (_m0.util.Long !== Long) {
+  _m0.util.Long = Long as any;
+  _m0.configure();
+}
 
 function isSet(value: any): boolean {
   return value !== null && value !== undefined;
