@@ -47,7 +47,7 @@ func (k Keeper) StoreCredentialDigest(ctx context.Context, digest []byte, vsID, 
 		return err
 	}
 	if schemaID == 0 {
-		return errorsmod.Wrap(types.ErrInvalidDigest, "a credential digest needs its schema")
+		return errors.New("a credential digest needs its schema")
 	}
 	now := sdk.UnwrapSDKContext(ctx).BlockTime()
 	_, err := k.storeDigest(ctx, digest, types.NewDigestRecord(vsID, schemaID, now, &expires))

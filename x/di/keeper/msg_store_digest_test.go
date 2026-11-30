@@ -159,7 +159,7 @@ func TestStoreCredentialDigest(t *testing.T) {
 	require.NoError(t, err)
 	require.False(t, found)
 	require.ErrorIs(t, f.keeper.StoreCredentialDigest(f.ctx, make([]byte, 32), 10, 7, exp), types.ErrInvalidDigest)
-	require.ErrorIs(t, f.keeper.StoreCredentialDigest(f.ctx, digest(3), 10, 0, exp), types.ErrInvalidDigest)
+	require.EqualError(t, f.keeper.StoreCredentialDigest(f.ctx, digest(3), 10, 0, exp), "a credential digest needs its schema")
 }
 
 func TestStoreDigest_FractionalExpires(t *testing.T) {
