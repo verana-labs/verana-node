@@ -4,6 +4,7 @@ package verana.td.v1;
 import "amino/amino.proto";
 import "gogoproto/gogo.proto";
 import "google/api/annotations.proto";
+import "google/protobuf/timestamp.proto";
 import "verana/td/v1/params.proto";
 import "verana/td/v1/types.proto";
 
@@ -26,6 +27,10 @@ service Query {
   // GetEcosystemBar returns the barred participations of a corporation in an ecosystem [MOD-TD-QRY-5].
   rpc GetEcosystemBar(QueryGetEcosystemBarRequest) returns (QueryGetEcosystemBarResponse) {
     option (google.api.http).get = "/td/v1/bar/get";
+  }
+  // GetNetworkGasPrice returns the network gas price in force and the gas caps of fee-granted transactions.
+  rpc GetNetworkGasPrice(QueryGetNetworkGasPriceRequest) returns (QueryGetNetworkGasPriceResponse) {
+    option (google.api.http).get = "/td/v1/gas-price";
   }
 }
 
@@ -81,4 +86,30 @@ message QueryGetEcosystemBarRequest {
 // QueryGetEcosystemBarResponse is the response type for Query/GetEcosystemBar.
 message QueryGetEcosystemBarResponse {
   EcosystemBar ecosystem_bar = 1 [(gogoproto.nullable) = false];
+}
+
+// QueryGetNetworkGasPriceRequest is request type for the GetNetworkGasPrice RPC method.
+message QueryGetNetworkGasPriceRequest {}
+
+// QueryGetNetworkGasPriceResponse is response type for the GetNetworkGasPrice RPC method.
+message QueryGetNetworkGasPriceResponse {
+  // network_gas_price is the price of one unit of gas in main fiat currency.
+  string network_gas_price = 1 [
+    (gogoproto.customtype) = "cosmossdk.io/math.LegacyDec",
+    (gogoproto.nullable) = false
+  ];
+  // network_gas_price_native is the price of one unit of gas in native denom base units for the current epoch.
+  string network_gas_price_native = 2 [
+    (gogoproto.customtype) = "cosmossdk.io/math.LegacyDec",
+    (gogoproto.nullable) = false
+  ];
+  // epoch is the current epoch number.
+  uint64 epoch = 3;
+  // epoch_ends is the start of the next epoch, after which network_gas_price_native may change.
+  google.protobuf.Timestamp epoch_ends = 4 [
+    (gogoproto.nullable) = false,
+    (gogoproto.stdtime) = true
+  ];
+  // max_gas_per_msg_type is the gas cap per message type of a fee-granted transaction.
+  repeated MaxGasEntry max_gas_per_msg_type = 5 [(gogoproto.nullable) = false];
 }

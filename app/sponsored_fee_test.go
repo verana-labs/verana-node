@@ -27,10 +27,10 @@ func TestSponsoredFees(t *testing.T) {
 		allowance  feegrant.FeeAllowanceI
 		payer      string
 	}{
-		{"sponsor pays", true, 5000, &feegrant.BasicAllowance{SpendLimit: sdk.NewCoins(sdk.NewInt64Coin("uvna", 1500))}, "sponsor"},
-		{"sponsor allowance short", true, 5000, &feegrant.BasicAllowance{SpendLimit: sdk.NewCoins(sdk.NewInt64Coin("uvna", 999))}, "corp"},
-		{"sponsor balance short", true, 999, &feegrant.BasicAllowance{}, "corp"},
-		{"sponsorship pays no fees", false, 5000, &feegrant.BasicAllowance{}, "corp"},
+		{"sponsor pays", true, 5 * envFee, &feegrant.BasicAllowance{SpendLimit: sdk.NewCoins(sdk.NewInt64Coin("uvna", envFee+500))}, "sponsor"},
+		{"sponsor allowance short", true, 5 * envFee, &feegrant.BasicAllowance{SpendLimit: sdk.NewCoins(sdk.NewInt64Coin("uvna", envFee-1))}, "corp"},
+		{"sponsor balance short", true, envFee - 1, &feegrant.BasicAllowance{}, "corp"},
+		{"sponsorship pays no fees", false, 5 * envFee, &feegrant.BasicAllowance{}, "corp"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -63,12 +63,12 @@ func TestSponsoredFees(t *testing.T) {
 
 			res := e.finalize(t, bz)[0]
 			require.Zero(t, res.Code, res.Log)
-			require.Equal(t, payerBefore-1000, e.uvna(payer))
+			require.Equal(t, payerBefore-envFee, e.uvna(payer))
 			require.Equal(t, otherBefore, e.uvna(other))
 			allowanceAfter, err := a.FeeGrantKeeper.GetAllowance(e.app.NewContext(true), sponsor, e.corp)
 			if tc.payer == "sponsor" {
 				require.NoError(t, err)
-				require.Equal(t, sdk.NewCoins(sdk.NewInt64Coin("uvna", 500)), allowanceAfter.(*feegrant.BasicAllowance).SpendLimit)
+				require.Equal(t, sdk.NewCoins(sdk.NewInt64Coin("uvna", 500)), allowanceAfter.(*feegrant.BasicAllowance).SpendLimit, "the sponsor allowance pays the required fee only")
 				return
 			}
 			require.NoError(t, err)

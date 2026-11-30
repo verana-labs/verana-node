@@ -23,6 +23,7 @@ const (
 	Query_GetTrustDeposit_FullMethodName              = "/verana.td.v1.Query/GetTrustDeposit"
 	Query_GetParticipationTrustDeposit_FullMethodName = "/verana.td.v1.Query/GetParticipationTrustDeposit"
 	Query_GetEcosystemBar_FullMethodName              = "/verana.td.v1.Query/GetEcosystemBar"
+	Query_GetNetworkGasPrice_FullMethodName           = "/verana.td.v1.Query/GetNetworkGasPrice"
 )
 
 // QueryClient is the client API for Query service.
@@ -39,6 +40,8 @@ type QueryClient interface {
 	GetParticipationTrustDeposit(ctx context.Context, in *QueryGetParticipationTrustDepositRequest, opts ...grpc.CallOption) (*QueryGetParticipationTrustDepositResponse, error)
 	// GetEcosystemBar returns the barred participations of a corporation in an ecosystem [MOD-TD-QRY-5].
 	GetEcosystemBar(ctx context.Context, in *QueryGetEcosystemBarRequest, opts ...grpc.CallOption) (*QueryGetEcosystemBarResponse, error)
+	// GetNetworkGasPrice returns the network gas price in force and the gas caps of fee-granted transactions.
+	GetNetworkGasPrice(ctx context.Context, in *QueryGetNetworkGasPriceRequest, opts ...grpc.CallOption) (*QueryGetNetworkGasPriceResponse, error)
 }
 
 type queryClient struct {
@@ -89,6 +92,16 @@ func (c *queryClient) GetEcosystemBar(ctx context.Context, in *QueryGetEcosystem
 	return out, nil
 }
 
+func (c *queryClient) GetNetworkGasPrice(ctx context.Context, in *QueryGetNetworkGasPriceRequest, opts ...grpc.CallOption) (*QueryGetNetworkGasPriceResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(QueryGetNetworkGasPriceResponse)
+	err := c.cc.Invoke(ctx, Query_GetNetworkGasPrice_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // QueryServer is the server API for Query service.
 // All implementations must embed UnimplementedQueryServer
 // for forward compatibility.
@@ -103,6 +116,8 @@ type QueryServer interface {
 	GetParticipationTrustDeposit(context.Context, *QueryGetParticipationTrustDepositRequest) (*QueryGetParticipationTrustDepositResponse, error)
 	// GetEcosystemBar returns the barred participations of a corporation in an ecosystem [MOD-TD-QRY-5].
 	GetEcosystemBar(context.Context, *QueryGetEcosystemBarRequest) (*QueryGetEcosystemBarResponse, error)
+	// GetNetworkGasPrice returns the network gas price in force and the gas caps of fee-granted transactions.
+	GetNetworkGasPrice(context.Context, *QueryGetNetworkGasPriceRequest) (*QueryGetNetworkGasPriceResponse, error)
 	mustEmbedUnimplementedQueryServer()
 }
 
@@ -124,6 +139,9 @@ func (UnimplementedQueryServer) GetParticipationTrustDeposit(context.Context, *Q
 }
 func (UnimplementedQueryServer) GetEcosystemBar(context.Context, *QueryGetEcosystemBarRequest) (*QueryGetEcosystemBarResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method GetEcosystemBar not implemented")
+}
+func (UnimplementedQueryServer) GetNetworkGasPrice(context.Context, *QueryGetNetworkGasPriceRequest) (*QueryGetNetworkGasPriceResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetNetworkGasPrice not implemented")
 }
 func (UnimplementedQueryServer) mustEmbedUnimplementedQueryServer() {}
 func (UnimplementedQueryServer) testEmbeddedByValue()               {}
@@ -218,6 +236,24 @@ func _Query_GetEcosystemBar_Handler(srv interface{}, ctx context.Context, dec fu
 	return interceptor(ctx, in, info, handler)
 }
 
+func _Query_GetNetworkGasPrice_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(QueryGetNetworkGasPriceRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(QueryServer).GetNetworkGasPrice(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Query_GetNetworkGasPrice_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(QueryServer).GetNetworkGasPrice(ctx, req.(*QueryGetNetworkGasPriceRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // Query_ServiceDesc is the grpc.ServiceDesc for Query service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -240,6 +276,10 @@ var Query_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetEcosystemBar",
 			Handler:    _Query_GetEcosystemBar_Handler,
+		},
+		{
+			MethodName: "GetNetworkGasPrice",
+			Handler:    _Query_GetNetworkGasPrice_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

@@ -35,6 +35,7 @@ import (
 	gftypes "github.com/verana-labs/verana-node/x/gf/types"
 	poakeeper "github.com/verana-labs/verana-node/x/poa/keeper"
 	poatypes "github.com/verana-labs/verana-node/x/poa/types"
+	tdtypes "github.com/verana-labs/verana-node/x/td/types"
 )
 
 func newTestApp(t *testing.T) *app.App {
@@ -70,7 +71,7 @@ func councilGenesis(t *testing.T, a *app.App, n int) (map[string]json.RawMessage
 		corps[i] = corp{key: secp256k1.GenPrivKey(), policy: poatypes.GroupPolicyAddress(uint64(i + 2))}
 		member := corps[i].member()
 		accs = append(accs, authtypes.NewBaseAccount(member, nil, uint64(i+1), 0))
-		bals = append(bals, banktypes.Balance{Address: member.String(), Coins: sdk.NewCoins(sdk.NewInt64Coin(sdk.DefaultBondDenom, memberFunds))})
+		bals = append(bals, banktypes.Balance{Address: member.String(), Coins: sdk.NewCoins(sdk.NewInt64Coin(sdk.DefaultBondDenom, memberFunds), sdk.NewInt64Coin(tdtypes.BondDenom, 1e12))})
 		gc := app.GenesisCorporation{
 			Vid: fmt.Sprintf("did:example:corp%d", i), Language: "en", Members: []string{member.String()},
 			Funds: sdk.NewCoins(sdk.NewCoin(sdk.DefaultBondDenom, sdk.DefaultPowerReduction)),
@@ -92,6 +93,7 @@ func councilGenesis(t *testing.T, a *app.App, n int) (map[string]json.RawMessage
 
 func initChain(t *testing.T, a *app.App, gs map[string]json.RawMessage) error {
 	t.Helper()
+	app.SetGenesisExchangeRate(a.AppCodec(), gs, time.Unix(0, 0).UTC())
 	bz, err := json.Marshal(gs)
 	require.NoError(t, err)
 	_, err = a.InitChain(&abci.RequestInitChain{
@@ -514,25 +516,28 @@ func TestModuleAccounts_OnlyTransferMints(t *testing.T) {
 	require.False(t, distr)
 }
 
-func TestSupply_StaysFixedAndFeesStayCollected(t *testing.T) {
+// NET-FEE-2: the required fee, not the declared one, goes whole to the distribution pool; nothing is minted.
+func TestSupply_StaysFixedAndFeesGoToThePool(t *testing.T) {
 	c, corps := seatedChain(t)
 	ctx := c.app.NewContext(true)
-	supply0 := c.app.BankKeeper.GetSupply(ctx, sdk.DefaultBondDenom)
+	supply0 := c.app.BankKeeper.GetSupply(ctx, tdtypes.BondDenom)
+	pool := authtypes.NewModuleAddress(dstypes.ModuleName)
 	collector := authtypes.NewModuleAddress(authtypes.FeeCollectorName)
-	fees0 := c.app.BankKeeper.GetBalance(ctx, collector, sdk.DefaultBondDenom)
+	pool0 := c.app.BankKeeper.GetBalance(ctx, pool, tdtypes.BondDenom)
+	payer0 := c.app.BankKeeper.GetBalance(ctx, corps[0].member(), tdtypes.BondDenom)
 
-	fee := sdk.NewCoins(sdk.NewInt64Coin(sdk.DefaultBondDenom, 1000))
 	send := banktypes.NewMsgSend(corps[0].member(), corps[1].member(), sdk.NewCoins(sdk.NewInt64Coin(sdk.DefaultBondDenom, 1)))
-	res := c.block(t, c.signedWithFee(t, corps[0].key, fee, send))
+	res := c.block(t, c.signedWithFee(t, corps[0].key, txFee.MulInt(math.NewInt(3)), send))
 	require.Zero(t, res.TxResults[0].Code, res.TxResults[0].Log)
 	for i := 0; i < 5; i++ {
 		c.block(t)
 	}
 
 	ctx = c.app.NewContext(true)
-	require.True(t, supply0.Equal(c.app.BankKeeper.GetSupply(ctx, sdk.DefaultBondDenom)))
-	want := fees0.Add(fee[0])
-	require.True(t, want.Equal(c.app.BankKeeper.GetBalance(ctx, collector, sdk.DefaultBondDenom)))
+	require.True(t, supply0.Equal(c.app.BankKeeper.GetSupply(ctx, tdtypes.BondDenom)))
+	require.Equal(t, pool0.Add(txFee[0]), c.app.BankKeeper.GetBalance(ctx, pool, tdtypes.BondDenom))
+	require.Equal(t, payer0.Sub(txFee[0]), c.app.BankKeeper.GetBalance(ctx, corps[0].member(), tdtypes.BondDenom))
+	require.True(t, c.app.BankKeeper.GetBalance(ctx, collector, tdtypes.BondDenom).IsZero())
 }
 
 // liveChain drives the app block by block with signed transactions.
@@ -553,16 +558,21 @@ func (c *liveChain) block(t *testing.T, txs ...[]byte) *abci.ResponseFinalizeBlo
 	return res
 }
 
+// txFee is the required fee of a txGas tx at the 0.25 uvna gas price of the test genesis.
+const txGas = 2_000_000
+
+var txFee = sdk.NewCoins(sdk.NewInt64Coin(tdtypes.BondDenom, txGas/4))
+
 func (c *liveChain) signed(t *testing.T, priv cryptotypes.PrivKey, msgs ...sdk.Msg) []byte {
 	t.Helper()
-	return c.signedWithFee(t, priv, sdk.Coins{}, msgs...)
+	return c.signedWithFee(t, priv, txFee, msgs...)
 }
 
 func (c *liveChain) signedWithFee(t *testing.T, priv cryptotypes.PrivKey, fee sdk.Coins, msgs ...sdk.Msg) []byte {
 	t.Helper()
 	acc := c.app.AccountKeeper.GetAccount(c.app.NewContext(true), sdk.AccAddress(priv.PubKey().Address()))
 	require.NotNil(t, acc)
-	tx, err := simtestutil.GenSignedMockTx(rand.New(rand.NewSource(1)), c.app.TxConfig(), msgs, fee, 2_000_000, "council-test",
+	tx, err := simtestutil.GenSignedMockTx(rand.New(rand.NewSource(1)), c.app.TxConfig(), msgs, fee, txGas, "council-test",
 		[]uint64{acc.GetAccountNumber()}, []uint64{acc.GetSequence()}, priv)
 	require.NoError(t, err)
 	bz, err := c.app.TxConfig().TxEncoder()(tx)

@@ -31,7 +31,7 @@ func TestOnboardingEscrowAndMint_App(t *testing.T) {
 	a := e.app
 	ctx := e.nextBlockCtx()
 	past := e.now.Add(-time.Hour).Unix()
-	require.NoError(t, a.XrKeeper.ExchangeRates.Set(ctx, 77, xrtypes.ExchangeRateRecord{
+	require.NoError(t, a.XrKeeper.ExchangeRates.Set(ctx, 1, xrtypes.ExchangeRateRecord{
 		BaseAssetType: cstypes.PricingAssetType_FIAT, BaseAsset: "USD",
 		QuoteAssetType: cstypes.PricingAssetType_COIN, QuoteAsset: "uvna",
 		Rate: 3, ValidityDuration: 3600, Updated: e.now.Unix(), Expires: e.now.Add(time.Hour).Unix(), State: true,

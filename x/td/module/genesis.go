@@ -46,6 +46,13 @@ func InitGenesis(ctx sdk.Context, k keeper.Keeper, genState types.GenesisState) 
 		}
 	}
 
+	// [TUG] an exported genesis carries the gas price; the app prices the first one once x/xr is loaded
+	if genState.NetworkGasPriceNative != nil {
+		if err := k.NetworkGasPriceNative.Set(ctx, *genState.NetworkGasPriceNative); err != nil {
+			panic(fmt.Sprintf("failed to set network_gas_price_native: %s", err))
+		}
+	}
+
 	for _, td := range genState.TrustDeposits {
 		if err := k.TrustDeposit.Set(ctx, td.CorporationId, td); err != nil {
 			panic(fmt.Sprintf("failed to set trust deposit for corporation_id %d: %s", td.CorporationId, err))
@@ -119,6 +126,12 @@ func ExportGenesis(ctx sdk.Context, k keeper.Keeper) *types.GenesisState {
 	case !errors.Is(err, collections.ErrNotFound):
 		panic(fmt.Errorf("failed to export last_closed_epoch: %w", err))
 	}
+
+	price, err := k.NetworkGasPriceNative.Get(ctx)
+	if err != nil {
+		panic(fmt.Errorf("failed to export network_gas_price_native: %w", err))
+	}
+	genesis.NetworkGasPriceNative = &price
 
 	return genesis
 }

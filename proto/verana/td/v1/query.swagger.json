@@ -110,6 +110,29 @@
         ]
       }
     },
+    "/td/v1/gas-price": {
+      "get": {
+        "summary": "GetNetworkGasPrice returns the network gas price in force and the gas caps of fee-granted transactions.",
+        "operationId": "Query_GetNetworkGasPrice",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/verana.td.v1.QueryGetNetworkGasPriceResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/google.rpc.Status"
+            }
+          }
+        },
+        "tags": [
+          "Query"
+        ]
+      }
+    },
     "/td/v1/get/{corporation_id}": {
       "get": {
         "summary": "GetTrustDeposit returns a corporation's trust deposit with the current tu_peg_value [MOD-TD-QRY-1].",
@@ -357,6 +380,38 @@
         }
       },
       "description": "QueryGetEcosystemBarResponse is the response type for Query/GetEcosystemBar."
+    },
+    "verana.td.v1.QueryGetNetworkGasPriceResponse": {
+      "type": "object",
+      "properties": {
+        "network_gas_price": {
+          "type": "string",
+          "description": "network_gas_price is the price of one unit of gas in main fiat currency."
+        },
+        "network_gas_price_native": {
+          "type": "string",
+          "description": "network_gas_price_native is the price of one unit of gas in native denom base units for the current epoch."
+        },
+        "epoch": {
+          "type": "string",
+          "format": "uint64",
+          "description": "epoch is the current epoch number."
+        },
+        "epoch_ends": {
+          "type": "string",
+          "format": "date-time",
+          "description": "epoch_ends is the start of the next epoch, after which network_gas_price_native may change."
+        },
+        "max_gas_per_msg_type": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/verana.td.v1.MaxGasEntry"
+          },
+          "description": "max_gas_per_msg_type is the gas cap per message type of a fee-granted transaction."
+        }
+      },
+      "description": "QueryGetNetworkGasPriceResponse is response type for the GetNetworkGasPrice RPC method."
     },
     "verana.td.v1.QueryGetParticipationTrustDepositResponse": {
       "type": "object",

@@ -57,6 +57,16 @@ func TestEmptyGenesis(t *testing.T) {
 	require.Empty(t, exported.TrustDeposits)
 }
 
+// [TUG] an exported genesis carries network_gas_price_native unchanged, whatever the rate now.
+func TestInitGenesisKeepsExportedNetworkGasPriceNative(t *testing.T) {
+	price := math.LegacyMustNewDecFromStr("0.123456789012345678")
+	gs := types.GenesisState{Params: types.DefaultParams(), TuPegValue: types.DefaultTuPegValueGenesis, NetworkGasPriceNative: &price}
+	k, ctx, xr, _ := keepertest.TrustdepositKeeperWithIndex(t)
+	xr.Rate = 7
+	trustdeposit.InitGenesis(ctx, k, gs)
+	require.Equal(t, price, *trustdeposit.ExportGenesis(ctx, k).NetworkGasPriceNative)
+}
+
 func TestGenesisRoundtripPendingTuDecayRate(t *testing.T) {
 	k, ctx := keepertest.TrustdepositKeeper(t)
 	trustdeposit.InitGenesis(ctx, k, *types.DefaultGenesis())
