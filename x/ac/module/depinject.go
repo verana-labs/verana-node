@@ -46,6 +46,7 @@ type ModuleInputs struct {
 	DelegationKeeper        types.DelegationKeeper
 	EcosystemKeeper         types.EcosystemKeeper
 	BankKeeper              types.BankKeeper
+	AccountKeeper           types.AccountKeeper
 }
 
 type ModuleOutputs struct {
@@ -62,7 +63,7 @@ func ProvideModule(in ModuleInputs) ModuleOutputs {
 	authority := authtypes.NewModuleAddressOrBech32Address(in.Config.Authority)
 	k := keeper.NewKeeper(in.StoreService, in.Cdc, in.AddressCodec, authority,
 		in.TrustDepositKeeper, in.CredentialSchemaKeeper, in.VerifiableServiceKeeper,
-		in.CorporationKeeper, in.DelegationKeeper, in.EcosystemKeeper, in.BankKeeper)
+		in.CorporationKeeper, in.DelegationKeeper, in.EcosystemKeeper, in.BankKeeper, in.AccountKeeper)
 	m := NewAppModule(in.Cdc, k)
 
 	return ModuleOutputs{AcKeeper: k, Module: m}

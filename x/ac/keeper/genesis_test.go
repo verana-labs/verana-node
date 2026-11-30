@@ -73,6 +73,7 @@ func TestGenesisDigestTakesTheSchemaAlgorithm(t *testing.T) {
 
 func TestGenesisDefault(t *testing.T) {
 	f := initFixture(t)
+	require.Equal(t, []string{types.ModuleName}, f.auth.created, "genesis creates the escrow account")
 	got, err := f.keeper.ExportGenesis(f.ctx)
 	require.NoError(t, err)
 	require.Equal(t, types.DefaultGenesis(), got)

@@ -65,6 +65,11 @@ type EcosystemKeeper interface {
 	EcosystemCorporationID(ctx context.Context, id uint64) (uint64, error)
 }
 
+// AccountKeeper creates the escrow module account at genesis.
+type AccountKeeper interface {
+	GetModuleAccount(ctx context.Context, moduleName string) sdk.ModuleAccountI
+}
+
 // BankKeeper refunds the escrow of a pending renewal.
 type BankKeeper interface {
 	SendCoinsFromModuleToAccount(ctx context.Context, senderModule string, recipientAddr sdk.AccAddress, amt sdk.Coins) error
