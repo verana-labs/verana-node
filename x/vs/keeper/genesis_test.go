@@ -88,7 +88,7 @@ func TestGenesis_VsAccountsAgreeWithDelegation(t *testing.T) {
 		{"allowance differs", nil, uvna(7), false, false},
 		{"no allowance", nil, nil, false, false},
 		{"VS account is a delegate", nil, uvna(5), true, false},
-		{"unconfigured entries leave the slot to another holder", []types.VerifiableService{unconfigured(entry(1, vid1, nil))}, uvna(5), false, true},
+		{"an unconfigured VS account holds an allowance", []types.VerifiableService{unconfigured(entry(1, vid1, nil))}, uvna(5), false, false},
 		{"an unconfigured VS account is still not a delegate", []types.VerifiableService{unconfigured(entry(1, vid1, nil))}, nil, true, false},
 	}
 	for _, tc := range testCases {

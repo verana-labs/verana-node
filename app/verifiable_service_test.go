@@ -233,9 +233,8 @@ func TestVSAccountAuthorization_App(t *testing.T) {
 	require.False(t, found)
 }
 
-// A genesis exported from a reachable state imports again: an unconfigured VS
-// account whose fee slot holds another allowance, and a VS account allowance the
-// corporation revoked directly in x/feegrant.
+// A genesis exported from a reachable state imports again: a VS account
+// allowance the corporation revoked directly in x/feegrant.
 func TestVSAccountGenesisRoundTrip_App(t *testing.T) {
 	e := newFeeGranterEnv(t)
 	a := e.app
@@ -247,20 +246,11 @@ func TestVSAccountGenesisRoundTrip_App(t *testing.T) {
 	}))
 	ms := vskeeper.NewMsgServerImpl(a.VsKeeper)
 	corp := e.corp.String()
-	operator, configured := sdk.AccAddress([]byte("interim_vs_operator_")), sdk.AccAddress([]byte("configured_account__"))
+	configured := sdk.AccAddress([]byte("configured_account__"))
 	fee := sdk.NewCoins(sdk.NewInt64Coin("uvna", 5))
-	period := time.Hour
 
-	// (a) The slot holds a fee grant that the unconfigured entry did not create.
-	reset := ctx.BlockTime().Add(period)
-	require.NoError(t, a.DeKeeper.GrantFeeAllowance(ctx, 4, operator.String(), []detypes.MsgType{detypes.MsgType_MSG_TYPE_TRIGGER_RESOLVER}, &reset, fee, &period))
+	// A configured VS account whose x/feegrant allowance the corporation revoked itself.
 	_, err := ms.RegisterVerifiableService(ctx, &vstypes.MsgRegisterVerifiableService{
-		Corporation: corp, Signer: corp, Vid: "did:web:unconfigured.example", VsAccount: operator.String(),
-	})
-	require.NoError(t, err)
-
-	// (b) A configured VS account whose x/feegrant allowance the corporation revoked itself.
-	_, err = ms.RegisterVerifiableService(ctx, &vstypes.MsgRegisterVerifiableService{
 		Corporation: corp, Signer: corp, Vid: "did:web:configured.example", VsAccount: configured.String(),
 		VsAccountMsgTypes: []detypes.MsgType{detypes.MsgType_MSG_TYPE_STORE_DIGEST}, VsAccountFeeSpendLimit: fee,
 	})
