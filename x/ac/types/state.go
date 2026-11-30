@@ -38,8 +38,9 @@ func (r *AccreditationRecord) Expires() bool {
 	return r.OnboardingState == OnboardingState_VALIDATED && r.EffectiveUntil != 0
 }
 
-// Record returns the stored form of a, without its id.
-func (a *Accreditation) Record(ac address.Codec) (AccreditationRecord, error) {
+// Record returns the stored form of a, without its id. digestAlgorithm is the
+// token of its schema's digest algorithm, which its summary digest must use.
+func (a *Accreditation) Record(ac address.Codec, digestAlgorithm string) (AccreditationRecord, error) {
 	r := AccreditationRecord{
 		SchemaId:                  a.SchemaId,
 		Role:                      a.Role,
@@ -77,7 +78,7 @@ func (a *Accreditation) Record(ac address.Codec) (AccreditationRecord, error) {
 		}
 	}
 	if a.OnboardingSummaryDigest != "" {
-		if r.OnboardingSummaryDigest, err = ParseDigestSRI(a.OnboardingSummaryDigest); err != nil {
+		if r.OnboardingSummaryDigest, err = ParseDigestSRI(a.OnboardingSummaryDigest, digestAlgorithm); err != nil {
 			return AccreditationRecord{}, fmt.Errorf("onboarding_summary_digest: %w", err)
 		}
 	}
@@ -124,12 +125,12 @@ func (r *AccreditationRecord) Accreditation(ac address.Codec, id uint64, digestA
 	return a, nil
 }
 
-// ParseDigestSRI decodes a sha384 or sha512 SRI digest to its raw bytes.
-func ParseDigestSRI(s string) ([]byte, error) {
-	alg, body, ok := strings.Cut(s, "-")
+// ParseDigestSRI decodes an SRI digest of algorithm alg, sha384 or sha512, to its raw bytes.
+func ParseDigestSRI(s, alg string) ([]byte, error) {
+	prefix, body, ok := strings.Cut(s, "-")
 	size, known := digestSizes[alg]
-	if !ok || !known {
-		return nil, fmt.Errorf("%q is not a sha384 or sha512 SRI digest", s)
+	if !ok || !known || prefix != alg {
+		return nil, fmt.Errorf("%q is not a %s SRI digest", s, alg)
 	}
 	b, err := base64.StdEncoding.DecodeString(body)
 	if err != nil {

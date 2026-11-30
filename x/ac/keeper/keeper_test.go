@@ -10,6 +10,7 @@ import (
 
 	"cosmossdk.io/collections"
 	"cosmossdk.io/core/address"
+	errorsmod "cosmossdk.io/errors"
 	"cosmossdk.io/math"
 	addresscodec "github.com/cosmos/cosmos-sdk/codec/address"
 	"github.com/cosmos/cosmos-sdk/runtime"
@@ -33,6 +34,7 @@ var testNow = time.Date(2026, 11, 29, 10, 0, 0, 0, time.UTC)
 
 type fixture struct {
 	ctx          sdk.Context
+	storeKey     *storetypes.KVStoreKey
 	keeper       keeper.Keeper
 	addressCodec address.Codec
 	td           *mockTrustDeposit
@@ -42,6 +44,7 @@ type fixture struct {
 	de           *mockDelegation
 	ec           mockEcosystems
 	bank         *mockBank
+	auth         *mockAccounts
 }
 
 func initFixture(t *testing.T) *fixture {
@@ -54,6 +57,7 @@ func initFixture(t *testing.T) *fixture {
 		WithBlockTime(testNow)
 
 	f := &fixture{
+		storeKey:     storeKey,
 		addressCodec: addressCodec,
 		td: &mockTrustDeposit{
 			ids: map[tdtypes.Participation][]uint64{}, barredP: map[tdtypes.Participation]bool{}, barredCo: map[uint64]bool{},
@@ -66,9 +70,10 @@ func initFixture(t *testing.T) *fixture {
 		de:   &mockDelegation{delegates: map[uint64]map[string]bool{}},
 		ec:   mockEcosystems{},
 		bank: &mockBank{},
+		auth: &mockAccounts{},
 	}
 	f.keeper = keeper.NewKeeper(runtime.NewKVStoreService(storeKey), encCfg.Codec, addressCodec,
-		authtypes.NewModuleAddress("council"), f.td, f.cs, f.vs, f.co, f.de, f.ec, f.bank, mockGF{})
+		authtypes.NewModuleAddress("council"), f.td, f.cs, f.vs, f.co, f.de, f.ec, f.bank, f.auth, mockGF{})
 	require.NoError(t, f.keeper.InitGenesis(ctx, *types.DefaultGenesis()))
 	f.ctx = ctx
 	return f
@@ -91,8 +96,8 @@ func (f *fixture) add(t *testing.T, r types.AccreditationRecord) uint64 {
 func (f *fixture) queue(t *testing.T) [][2]uint64 {
 	t.Helper()
 	var out [][2]uint64
-	require.NoError(t, f.keeper.ExpiryQueue.Walk(f.ctx, nil, func(k collections.Pair[int64, uint64]) (bool, error) {
-		out = append(out, [2]uint64{uint64(k.K1()), k.K2()})
+	require.NoError(t, f.keeper.ExpiryQueue.Walk(f.ctx, nil, func(k collections.Pair[uint64, uint64]) (bool, error) {
+		out = append(out, [2]uint64{k.K1(), k.K2()})
 		return false, nil
 	}))
 	return out
@@ -117,6 +122,7 @@ type mockTrustDeposit struct {
 	deposits      map[tdtypes.Participation]tdtypes.ParticipationTrustDeposit
 	networkDebt   map[uint64]bool
 	ecosystemBars map[[2]uint64]bool
+	barErr        error
 	slashes       []slashCall
 	exclusions    []tdtypes.ParticipationTrustDeposit
 }
@@ -141,6 +147,9 @@ func (m *mockTrustDeposit) OpenNetworkDebt(_ context.Context, id uint64) (bool, 
 }
 
 func (m *mockTrustDeposit) CheckEcosystemBar(_ context.Context, ecosystemID, corporationID uint64) error {
+	if m.barErr != nil {
+		return m.barErr
+	}
 	if m.ecosystemBars[[2]uint64{ecosystemID, corporationID}] {
 		return tdtypes.ErrEcosystemBarred
 	}
@@ -284,6 +293,7 @@ func (mockCorporations) ResolveSigner(_ context.Context, corporation, signer str
 type mockDelegation struct {
 	delegates   map[uint64]map[string]bool
 	checked     []detypes.MsgType
+	delegateErr error
 	feeGrantErr error
 }
 
@@ -296,15 +306,18 @@ func (m *mockDelegation) grant(corporationID uint64, delegate string) {
 
 func (m *mockDelegation) CheckDelegateAuthorization(_ context.Context, corporationID uint64, delegate string, mt detypes.MsgType, _ time.Time) error {
 	m.checked = append(m.checked, mt)
+	if m.delegateErr != nil {
+		return m.delegateErr
+	}
 	if !m.delegates[corporationID][delegate] {
-		return errors.New("delegate authorization not found")
+		return errorsmod.Wrapf(detypes.ErrAuthzNotFound, "delegate %s", delegate)
 	}
 	return nil
 }
 
 func (m *mockDelegation) CheckVSAccountAuthorization(_ context.Context, corporationID uint64, signer string, perm *detypes.AccreditationView, vs *detypes.VerifiableServiceView, mt detypes.MsgType) error {
 	if perm != nil && !perm.Active || vs.CorporationId != corporationID || vs.VsAccount == "" || vs.VsAccount != signer || !slices.Contains(vs.MsgTypes, mt) {
-		return errors.New("not the VS account")
+		return errorsmod.Wrapf(detypes.ErrVSAccountNotAuthorized, "%s", signer)
 	}
 	return nil
 }
@@ -325,12 +338,24 @@ func (m mockEcosystems) EcosystemCorporationID(_ context.Context, id uint64) (ui
 }
 
 // mockBank records the escrow refunds.
-type mockBank struct{ sent []sdk.Coins }
+type sendCall struct {
+	to  sdk.AccAddress
+	amt sdk.Coins
+}
 
-func (m *mockBank) SendCoinsFromModuleToAccount(_ context.Context, module string, _ sdk.AccAddress, amt sdk.Coins) error {
+type mockBank struct{ sent []sendCall }
+
+func (m *mockBank) SendCoinsFromModuleToAccount(_ context.Context, module string, to sdk.AccAddress, amt sdk.Coins) error {
 	if module != types.ModuleName {
 		return errors.New("unexpected module " + module)
 	}
-	m.sent = append(m.sent, amt)
+	m.sent = append(m.sent, sendCall{to: to, amt: amt})
 	return nil
+}
+
+type mockAccounts struct{ created []string }
+
+func (m *mockAccounts) GetModuleAccount(_ context.Context, name string) sdk.ModuleAccountI {
+	m.created = append(m.created, name)
+	return authtypes.NewEmptyModuleAccount(name)
 }

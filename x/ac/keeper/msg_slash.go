@@ -41,7 +41,7 @@ func (k msgServer) SlashParticipationTrustDeposit(goCtx context.Context, msg *ty
 	if debt, err := k.td.OpenNetworkDebt(ctx, owner); err != nil {
 		return nil, err
 	} else if debt {
-		return nil, errorsmod.Wrapf(types.ErrOpenNetworkDebt, "corporation %d repays its network debt first", owner)
+		return nil, errorsmod.Wrapf(tdtypes.ErrOpenNetworkDebt, "corporation %d repays its network debt first", owner)
 	}
 
 	// [MOD-AC-MSG-12-2-2] Authority checks.
@@ -98,9 +98,11 @@ func (k msgServer) SlashParticipationTrustDeposit(goCtx context.Context, msg *ty
 		if r.EffectiveFrom == 0 {
 			continue
 		}
-		if err := k.revokeAccreditation(ctx, id, now); err != nil {
+		ev, err := k.revokeAccreditation(ctx, id, now)
+		if err != nil {
 			return nil, err
 		}
+		ev.Emit(ctx)
 	}
 	return &types.MsgSlashParticipationTrustDepositResponse{}, nil
 }
@@ -110,7 +112,10 @@ func (k msgServer) SlashParticipationTrustDeposit(goCtx context.Context, msg *ty
 // entry of the participation.
 func (k Keeper) validatorAncestorOf(ctx sdk.Context, d *tdtypes.ParticipationTrustDeposit, ecosystemID, corporationID uint64) (bool, error) {
 	if err := k.td.CheckEcosystemBar(ctx, ecosystemID, corporationID); err != nil {
-		return false, nil
+		if errorsmod.IsOf(err, tdtypes.ErrEcosystemBarred) {
+			return false, nil
+		}
+		return false, err
 	}
 	for _, id := range d.AccreditationIds {
 		r, err := k.GetAccreditation(ctx, id)

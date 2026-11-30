@@ -359,6 +359,17 @@ func TestBarredPredicates(t *testing.T) {
 	require.NoError(t, err)
 	require.True(t, barred)
 
+	debt, err := k.OpenNetworkDebt(ctx, testCorpID+1)
+	require.NoError(t, err)
+	require.False(t, debt, "no trust deposit")
+	debt, err = k.OpenNetworkDebt(ctx, testCorpID)
+	require.NoError(t, err)
+	require.False(t, debt)
+	setTD(t, k, ctx, types.TrustDeposit{CorporationId: testCorpID, UnrepaidSlash: dec("1")})
+	debt, err = k.OpenNetworkDebt(ctx, testCorpID)
+	require.NoError(t, err)
+	require.True(t, debt)
+
 	barred, err = k.ParticipationBarred(ctx, testParticipation)
 	require.NoError(t, err)
 	require.False(t, barred, "no deposit")

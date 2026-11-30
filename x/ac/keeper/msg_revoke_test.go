@@ -70,7 +70,8 @@ func TestRevokeAccreditation_DeletedValidatorEndsTheWalk(t *testing.T) {
 	issuer.ValidatorAccreditationId = grantor
 	id, err := f.k.AddAccreditation(f.ctx, issuer)
 	require.NoError(t, err)
-	require.NoError(t, f.k.DeleteAccreditation(f.ctx, grantor))
+	_, err = f.k.DeleteAccreditation(f.ctx, grantor)
+	require.NoError(t, err)
 
 	require.ErrorIs(t, f.revoke(member, id), types.ErrNotAuthorized)
 }
@@ -104,7 +105,7 @@ func TestRevokeAccreditation_RefundsPendingRenewal(t *testing.T) {
 	require.NoError(t, err)
 
 	require.NoError(t, f.revoke(member, id))
-	require.Equal(t, []sdk.Coins{sdk.NewCoins(sdk.NewInt64Coin("uatom", 30), sdk.NewInt64Coin(tdtypes.BondDenom, 40))}, f.bank.sent)
+	require.Equal(t, []sendCall{{to: funder, amt: sdk.NewCoins(sdk.NewInt64Coin("uatom", 30), sdk.NewInt64Coin(tdtypes.BondDenom, 40))}}, f.bank.sent)
 	ev := lastEvent(f.ctx, types.EventTypeRevokeAccreditation)
 	require.Equal(t, "30uatom", ev[types.AttributeKeyOnboardingFees])
 	require.Equal(t, sdk.NewInt64Coin(tdtypes.BondDenom, 40).String(), ev[types.AttributeKeyOnboardingDeposit])

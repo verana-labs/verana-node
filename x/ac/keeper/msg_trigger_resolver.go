@@ -9,6 +9,7 @@ import (
 	"github.com/verana-labs/verana-node/util/events"
 	"github.com/verana-labs/verana-node/x/ac/types"
 	detypes "github.com/verana-labs/verana-node/x/de/types"
+	vstypes "github.com/verana-labs/verana-node/x/vs/types"
 )
 
 const triggerResolver = detypes.MsgType_MSG_TYPE_TRIGGER_RESOLVER
@@ -46,36 +47,8 @@ func (k msgServer) TriggerResolver(goCtx context.Context, msg *types.MsgTriggerR
 	}
 
 	// [MOD-AC-MSG-15-2-2] Authorization checks.
-	view := vsView(&vs)
-	var permView *detypes.AccreditationView
-	if perm != nil {
-		permView = &detypes.AccreditationView{Id: msg.Id, Active: true}
-	}
-	authorized := co.Id == vs.CorporationId && k.vsAccountAuthorized(ctx, co.Id, msg.Corporation, msg.Signer, permView, view)
-	if !authorized && perm == nil && co.Id == vs.CorporationId {
-		authorized = group || k.de.CheckDelegateAuthorization(ctx, co.Id, msg.Signer, triggerResolver, now) == nil
-	}
-	if !authorized && perm != nil {
-		authorized, err = k.activeAncestor(ctx, msg.Id, perm, now, func(id uint64, v *types.AccreditationRecord, owner uint64) (bool, error) {
-			if owner != co.Id {
-				return false, nil
-			}
-			if group || k.de.CheckDelegateAuthorization(ctx, co.Id, msg.Signer, triggerResolver, now) == nil {
-				return true, nil
-			}
-			vvs, err := k.vs.GetVerifiableService(ctx, v.VsId)
-			if err != nil {
-				return false, err
-			}
-			return vvs.VsAccount == msg.Signer &&
-				k.vsAccountAuthorized(ctx, co.Id, msg.Corporation, msg.Signer, &detypes.AccreditationView{Id: id, Active: true}, vsView(&vvs)), nil
-		})
-		if err != nil {
-			return nil, err
-		}
-	}
-	if !authorized {
-		return nil, errorsmod.Wrapf(types.ErrNotAuthorized, "no authorization path for %s on behalf of corporation %d", msg.Signer, co.Id)
+	if err := k.authorizeTrigger(ctx, co, group, msg, perm, &vs); err != nil {
+		return nil, err
 	}
 
 	// [MOD-AC-MSG-15-3] Execution.
@@ -94,9 +67,71 @@ func (k msgServer) TriggerResolver(goCtx context.Context, msg *types.MsgTriggerR
 	return &types.MsgTriggerResolverResponse{}, nil
 }
 
-// vsAccountAuthorized is AUTHZ-CHECK-3 and AUTHZ-CHECK-4 for signer as the VS
-// account of vs, acting for corporationID.
-func (k Keeper) vsAccountAuthorized(ctx context.Context, corporationID uint64, corporation, signer string, perm *detypes.AccreditationView, vs *detypes.VerifiableServiceView) bool {
-	return k.de.CheckVSAccountAuthorization(ctx, corporationID, signer, perm, vs, triggerResolver) == nil &&
-		k.de.CheckVSAccountFeeGrant(ctx, corporation, vs) == nil
+// authorizeTrigger runs the paths of [MOD-AC-MSG-15-2-2]. When none passes it
+// returns ErrNotAuthorized with the VS account's refusal, else the delegate's;
+// any other error is returned as is.
+func (k Keeper) authorizeTrigger(ctx sdk.Context, co types.CorporationView, group bool, msg *types.MsgTriggerResolver, perm *types.AccreditationRecord, vs *vstypes.VerifiableService) error {
+	var vsErr, delegateErr error
+	owner := co.Id == vs.CorporationId
+	// Path 1.
+	if owner && vs.VsAccount == msg.Signer {
+		var permView *detypes.AccreditationView
+		if perm != nil {
+			permView = &detypes.AccreditationView{Id: msg.Id, Active: true}
+		}
+		vsErr = k.vsAccountAuthorized(ctx, co.Id, msg.Corporation, msg.Signer, permView, vsView(vs), triggerResolver)
+		if vsErr == nil || !refused(vsErr) {
+			return vsErr
+		}
+	}
+	if perm == nil && !owner {
+		return errorsmod.Wrapf(types.ErrNotAuthorized, "corporation %d does not own service %d", co.Id, vs.Id)
+	}
+	// AUTHZ-CHECK-1 is the same for Paths 2 and 3; the group path needs none.
+	var delegated error
+	if !group {
+		delegated = k.de.CheckDelegateAuthorization(ctx, co.Id, msg.Signer, triggerResolver, ctx.BlockTime())
+		if delegated != nil && !refused(delegated) {
+			return delegated
+		}
+	}
+	if perm == nil {
+		// Path 2.
+		if delegated == nil {
+			return nil
+		}
+		delegateErr = delegated
+	} else {
+		// Path 3.
+		matched, err := k.activeAncestor(ctx, msg.Id, perm, ctx.BlockTime(), func(id uint64, v *types.AccreditationRecord, owner uint64) (bool, error) {
+			if owner != co.Id {
+				return false, nil
+			}
+			if delegated == nil {
+				return true, nil
+			}
+			delegateErr = delegated
+			vvs, err := k.vs.GetVerifiableService(ctx, v.VsId)
+			if err != nil || vvs.VsAccount != msg.Signer {
+				return false, err
+			}
+			err = k.vsAccountAuthorized(ctx, co.Id, msg.Corporation, msg.Signer, &detypes.AccreditationView{Id: id, Active: true}, vsView(&vvs), triggerResolver)
+			if err != nil && refused(err) {
+				vsErr = err
+				return false, nil
+			}
+			return err == nil, err
+		})
+		if matched || err != nil {
+			return err
+		}
+	}
+	last := vsErr
+	if last == nil {
+		last = delegateErr
+	}
+	if last == nil {
+		return errorsmod.Wrapf(types.ErrNotAuthorized, "no authorization path for %s on behalf of corporation %d", msg.Signer, co.Id)
+	}
+	return errorsmod.Wrap(types.ErrNotAuthorized, last.Error())
 }

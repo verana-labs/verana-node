@@ -5,19 +5,24 @@ import (
 	"testing"
 	"time"
 
+	"cosmossdk.io/collections"
+	errorsmod "cosmossdk.io/errors"
 	"cosmossdk.io/math"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	"github.com/stretchr/testify/require"
 
 	"github.com/verana-labs/verana-node/x/ac/keeper"
 	"github.com/verana-labs/verana-node/x/ac/types"
+	cstypes "github.com/verana-labs/verana-node/x/cs/types"
+	detypes "github.com/verana-labs/verana-node/x/de/types"
+	gftypes "github.com/verana-labs/verana-node/x/gf/types"
 	tdtypes "github.com/verana-labs/verana-node/x/td/types"
 	vstypes "github.com/verana-labs/verana-node/x/vs/types"
 )
 
 var (
-	vstypesErrNotFound  = vstypes.ErrVerifiableServiceNotFound
-	errDelegateNotFound = errors.New("delegate authorization not found")
+	vstypesErrNotFound = vstypes.ErrVerifiableServiceNotFound
+	errStore           = errors.New("store failure")
 )
 
 // events returns the attributes of every event of type typ, in order.
@@ -104,7 +109,9 @@ func TestSlashParticipationTrustDeposit_Controller(t *testing.T) {
 	_, err = f.keeper.GetAccreditation(f.ctx, tr.initial)
 	require.NoError(t, err, "an entry under its initial onboarding stays")
 	require.Equal(t, []uint64{tr.initial}, f.td.ids[tr.issuer])
-	require.Equal(t, []sdk.Coins{sdk.NewCoins(sdk.NewInt64Coin("uusdc", 70), sdk.NewInt64Coin(tdtypes.BondDenom, 30))}, f.bank.sent)
+	require.Len(t, f.bank.sent, 1)
+	require.Equal(t, sdk.AccAddress("funding_account_____"), f.bank.sent[0].to)
+	require.Equal(t, sdk.NewCoins(sdk.NewInt64Coin("uusdc", 70), sdk.NewInt64Coin(tdtypes.BondDenom, 30)), f.bank.sent[0].amt)
 
 	slash := events(f.ctx, types.EventTypeSlashParticipationTrustDeposit)
 	require.Len(t, slash, 1)
@@ -143,12 +150,24 @@ func TestSlashParticipationTrustDeposit_ValidatorAncestor(t *testing.T) {
 			setup: func(f *fixture, _ tree) { f.td.ecosystemBars[[2]uint64{7, 20}] = true }},
 		{name: "expired ancestor", corp: 20, wantErr: types.ErrNotAuthorized,
 			setup: func(f *fixture, tr tree) { expire(f, tr.grantor) }},
+		{name: "active root above an expired grantor", corp: 10,
+			setup: func(f *fixture, tr tree) { expire(f, tr.grantor) }},
+		{name: "barred grantor participation", corp: 20, wantErr: types.ErrNotAuthorized,
+			setup: func(f *fixture, _ tree) {
+				f.td.barredP[tdtypes.Participation{VsId: 2, SchemaId: 5, Role: tdtypes.AccreditationRole_ISSUER_GRANTOR}] = true
+			}},
+		{name: "a failing bar check is returned", corp: 20, wantErr: errStore,
+			setup: func(f *fixture, _ tree) { f.td.barErr = errStore }},
 		{name: "walk stops at a deleted entry", corp: 10, wantErr: types.ErrNotAuthorized,
-			setup: func(f *fixture, tr tree) { require.NoError(t, f.keeper.DeleteAccreditation(f.ctx, tr.grantor)) }},
+			setup: func(f *fixture, tr tree) {
+				_, err := f.keeper.DeleteAccreditation(f.ctx, tr.grantor)
+				require.NoError(t, err)
+			}},
 		{name: "a pending entry gives its validator no authority", corp: 20, wantErr: types.ErrNotAuthorized,
 			setup: func(f *fixture, tr tree) {
 				for _, id := range []uint64{tr.validated, tr.renewal} {
-					require.NoError(t, f.keeper.DeleteAccreditation(f.ctx, id))
+					_, err := f.keeper.DeleteAccreditation(f.ctx, id)
+					require.NoError(t, err)
 				}
 			}},
 	}
@@ -220,9 +239,9 @@ func TestSlashParticipationTrustDeposit_Refused(t *testing.T) {
 			msg: func(tr tree) *types.MsgSlashParticipationTrustDeposit {
 				return slashMsg(30, corpAddr(30), tr.issuer, "0.5", false)
 			}},
-		{name: "open network debt", wantErr: types.ErrOpenNetworkDebt,
+		{name: "open network debt", wantErr: tdtypes.ErrOpenNetworkDebt,
 			setup: func(f *fixture, _ tree) { f.td.networkDebt[40] = true }},
-		{name: "unauthorized delegate", wantErr: errDelegateNotFound,
+		{name: "unauthorized delegate", wantErr: detypes.ErrAuthzNotFound,
 			msg: func(tr tree) *types.MsgSlashParticipationTrustDeposit {
 				return slashMsg(30, sdk.AccAddress("stranger____________").String(), tr.issuer, "1", false)
 			}},
@@ -239,11 +258,7 @@ func TestSlashParticipationTrustDeposit_Refused(t *testing.T) {
 				msg = tc.msg(tr)
 			}
 			_, err := keeper.NewMsgServerImpl(f.keeper).SlashParticipationTrustDeposit(f.ctx, msg)
-			if tc.wantErr == errDelegateNotFound {
-				require.ErrorContains(t, err, "delegate authorization not found")
-			} else {
-				require.ErrorIs(t, err, tc.wantErr)
-			}
+			require.ErrorIs(t, err, tc.wantErr)
 			require.Empty(t, f.td.slashes)
 		})
 	}
@@ -290,7 +305,7 @@ func TestSetParticipationExclusion(t *testing.T) {
 		{name: "no change", corp: 30, wantErr: tdtypes.ErrNoChange},
 		{name: "no change before the controller check", corp: 20, wantErr: tdtypes.ErrNoChange},
 		{name: "not the controller", corp: 20, excluded: true, wantErr: types.ErrNotAuthorized},
-		{name: "unknown schema", corp: 30, excluded: true, wantErr: errSchemaNotFound,
+		{name: "unknown schema", corp: 30, excluded: true, wantErr: cstypes.ErrCredentialSchemaNotFound,
 			p: func(tr tree) tdtypes.Participation { p := tr.issuer; p.SchemaId = 99; return p }},
 	}
 	for _, tc := range cases {
@@ -306,11 +321,7 @@ func TestSetParticipationExclusion(t *testing.T) {
 			}
 			_, err := keeper.NewMsgServerImpl(f.keeper).SetParticipationExclusion(f.ctx, exclusionMsg(tc.corp, corpAddr(tc.corp), p, tc.excluded))
 			if tc.wantErr != nil {
-				if tc.wantErr == errSchemaNotFound {
-					require.Error(t, err)
-				} else {
-					require.ErrorIs(t, err, tc.wantErr)
-				}
+				require.ErrorIs(t, err, tc.wantErr)
 				require.Empty(t, f.td.exclusions)
 				require.Empty(t, events(f.ctx, types.EventTypeSetParticipationExclusion))
 				return
@@ -331,15 +342,13 @@ func TestSetParticipationExclusion(t *testing.T) {
 	}
 }
 
-var errSchemaNotFound = errors.New("schema not found")
-
 func TestSetParticipationExclusion_DelegatePath(t *testing.T) {
 	f := initFixture(t)
 	tr := seedTree(t, f)
 	delegate := sdk.AccAddress("delegate____________").String()
 	ms := keeper.NewMsgServerImpl(f.keeper)
 	_, err := ms.SetParticipationExclusion(f.ctx, exclusionMsg(30, delegate, tr.issuer, true))
-	require.ErrorContains(t, err, "delegate authorization not found")
+	require.ErrorIs(t, err, detypes.ErrAuthzNotFound)
 	f.de.grant(30, delegate)
 	_, err = ms.SetParticipationExclusion(f.ctx, exclusionMsg(30, delegate, tr.issuer, true))
 	require.NoError(t, err)
@@ -359,6 +368,7 @@ func TestTriggerResolver(t *testing.T) {
 		setup   func(f *fixture, tr tree)
 		msg     func(tr tree) *types.MsgTriggerResolver
 		wantErr error
+		wantLog string
 		wantAcc bool
 		wantMsg bool
 	}{
@@ -375,11 +385,27 @@ func TestTriggerResolver(t *testing.T) {
 			msg:   func(tree) *types.MsgTriggerResolver { return triggerMsg(40, corpAddr(40), 4, 0) }, wantMsg: true},
 		{name: "another corporation, vs_id form", wantErr: types.ErrNotAuthorized,
 			msg: func(tree) *types.MsgTriggerResolver { return triggerMsg(20, corpAddr(20), 4, 0) }},
-		{name: "VS account without a fee allowance when the corporation pays", wantErr: types.ErrNotAuthorized,
+		{name: "VS account without a fee allowance when the corporation pays", wantErr: types.ErrNotAuthorized, wantLog: "fee_spend_limit",
 			setup: func(f *fixture, _ tree) {
-				f.vs.accounts[4], f.de.feeGrantErr = vsAccount, errors.New("no fee_spend_limit")
+				f.vs.accounts[4], f.de.feeGrantErr = vsAccount, detypes.ErrVSAccountFeeGrantNotEnabled
 			},
 			msg: func(tree) *types.MsgTriggerResolver { return triggerMsg(40, vsAccount, 4, 0) }},
+		{name: "a failing fee grant check is returned", wantErr: errStore,
+			setup: func(f *fixture, _ tree) { f.vs.accounts[4], f.de.feeGrantErr = vsAccount, errStore },
+			msg:   func(tree) *types.MsgTriggerResolver { return triggerMsg(40, vsAccount, 4, 0) }},
+		{name: "delegate behind on the corporation's framework, vs_id form", wantErr: types.ErrNotAuthorized, wantLog: "accept version 2",
+			setup: func(f *fixture, _ tree) {
+				f.de.delegateErr = errorsmod.Wrap(gftypes.ErrGFNotAccepted, "must accept version 2")
+			},
+			msg: func(tree) *types.MsgTriggerResolver { return triggerMsg(40, delegate, 4, 0) }},
+		{name: "delegate behind on the corporation's framework, id form", wantErr: types.ErrNotAuthorized, wantLog: "accept version 2",
+			setup: func(f *fixture, _ tree) {
+				f.de.delegateErr = errorsmod.Wrap(gftypes.ErrGFNotAccepted, "must accept version 2")
+			},
+			msg: func(tr tree) *types.MsgTriggerResolver { return triggerMsg(20, delegate, 0, tr.validated) }},
+		{name: "a failing delegate check is returned", wantErr: errStore,
+			setup: func(f *fixture, _ tree) { f.de.delegateErr = errStore },
+			msg:   func(tree) *types.MsgTriggerResolver { return triggerMsg(40, delegate, 4, 0) }},
 		{name: "unknown service entry", wantErr: vstypesErrNotFound,
 			msg: func(tree) *types.MsgTriggerResolver { return triggerMsg(40, corpAddr(40), 99, 0) }},
 		{name: "target's VS account, id form", wantAcc: true,
@@ -398,9 +424,18 @@ func TestTriggerResolver(t *testing.T) {
 		{name: "inactive ancestor", wantErr: types.ErrNotAuthorized,
 			setup: func(f *fixture, tr tree) { expire(f, tr.grantor) },
 			msg:   func(tr tree) *types.MsgTriggerResolver { return triggerMsg(20, corpAddr(20), 0, tr.validated) }},
-		{name: "walk stops at a deleted ancestor", wantErr: types.ErrNotAuthorized,
-			setup: func(f *fixture, tr tree) { require.NoError(t, f.keeper.DeleteAccreditation(f.ctx, tr.grantor)) },
+		{name: "active root above an expired grantor", wantAcc: true, wantMsg: true,
+			setup: func(f *fixture, tr tree) { expire(f, tr.grantor) },
 			msg:   func(tr tree) *types.MsgTriggerResolver { return triggerMsg(10, corpAddr(10), 0, tr.validated) }},
+		{name: "barred target, id form", wantErr: types.ErrAccreditationNotActive,
+			setup: func(f *fixture, tr tree) { f.td.barredP[tr.issuer] = true },
+			msg:   func(tr tree) *types.MsgTriggerResolver { return triggerMsg(10, corpAddr(10), 0, tr.validated) }},
+		{name: "walk stops at a deleted ancestor", wantErr: types.ErrNotAuthorized,
+			setup: func(f *fixture, tr tree) {
+				_, err := f.keeper.DeleteAccreditation(f.ctx, tr.grantor)
+				require.NoError(t, err)
+			},
+			msg: func(tr tree) *types.MsgTriggerResolver { return triggerMsg(10, corpAddr(10), 0, tr.validated) }},
 		{name: "target not active", wantErr: types.ErrAccreditationNotActive,
 			msg: func(tr tree) *types.MsgTriggerResolver { return triggerMsg(10, corpAddr(10), 0, tr.initial) }},
 		{name: "unknown entry", wantErr: types.ErrAccreditationNotFound,
@@ -417,6 +452,7 @@ func TestTriggerResolver(t *testing.T) {
 			_, err := keeper.NewMsgServerImpl(f.keeper).TriggerResolver(f.ctx, msg)
 			if tc.wantErr != nil {
 				require.ErrorIs(t, err, tc.wantErr)
+				require.ErrorContains(t, err, tc.wantLog)
 				require.Empty(t, events(f.ctx, types.EventTypeTriggerResolver))
 				return
 			}
@@ -440,3 +476,20 @@ func TestTriggerResolver(t *testing.T) {
 }
 
 func fmtUint(v uint64) string { return math.NewIntFromUint64(v).String() }
+
+// A store failure in the walk is returned, not read as the end of the tree.
+func TestActiveAncestorReturnsStoreErrors(t *testing.T) {
+	f := initFixture(t)
+	tr := seedTree(t, f)
+	key, err := collections.EncodeKeyWithPrefix(types.AccreditationKey, collections.Uint64Key, tr.grantor)
+	require.NoError(t, err)
+	f.ctx.KVStore(f.storeKey).Set(key, []byte{0xff})
+	ms := keeper.NewMsgServerImpl(f.keeper)
+
+	_, err = ms.SlashParticipationTrustDeposit(f.ctx, slashMsg(10, corpAddr(10), tr.issuer, "1", false))
+	require.Error(t, err)
+	require.NotErrorIs(t, err, types.ErrNotAuthorized)
+	_, err = ms.TriggerResolver(f.ctx, triggerMsg(10, corpAddr(10), 0, tr.validated))
+	require.Error(t, err)
+	require.NotErrorIs(t, err, types.ErrNotAuthorized)
+}

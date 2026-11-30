@@ -55,7 +55,7 @@ func (k msgServer) RevokeAccreditation(goCtx context.Context, msg *types.MsgRevo
 		}
 	}
 
-	ev, err := k.revokeAccreditationEvent(ctx, msg.Id, now)
+	ev, err := k.revokeAccreditation(ctx, msg.Id, now)
 	if err != nil {
 		return nil, err
 	}

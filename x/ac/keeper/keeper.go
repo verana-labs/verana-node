@@ -25,13 +25,14 @@ type Keeper struct {
 	de   types.DelegationKeeper
 	ec   types.EcosystemKeeper
 	bank types.BankKeeper
+	auth types.AccountKeeper
 	gf   types.GovernanceFrameworkKeeper
 
 	Schema         collections.Schema
 	Params         collections.Item[types.Params]
 	Accreditations collections.Map[uint64, types.AccreditationRecord]
 	NextID         collections.Sequence
-	ExpiryQueue    collections.KeySet[collections.Pair[int64, uint64]]
+	ExpiryQueue    collections.KeySet[collections.Pair[uint64, uint64]]
 }
 
 func NewKeeper(
@@ -46,6 +47,7 @@ func NewKeeper(
 	de types.DelegationKeeper,
 	ec types.EcosystemKeeper,
 	bank types.BankKeeper,
+	auth types.AccountKeeper,
 	gf types.GovernanceFrameworkKeeper,
 ) Keeper {
 	if _, err := addressCodec.BytesToString(authority); err != nil {
@@ -65,6 +67,7 @@ func NewKeeper(
 		de:           de,
 		ec:           ec,
 		bank:         bank,
+		auth:         auth,
 		gf:           gf,
 
 		Params: collections.NewItem(sb, types.ParamsKey, "params", codec.CollValue[types.Params](cdc)),
@@ -72,7 +75,7 @@ func NewKeeper(
 			collections.Uint64Key, codec.CollValue[types.AccreditationRecord](cdc)),
 		NextID: collections.NewSequence(sb, types.NextAccreditationIDKey, "next_accreditation_id"),
 		ExpiryQueue: collections.NewKeySet(sb, types.ExpiryQueueKey, "expiry_queue",
-			collections.PairKeyCodec(collections.Int64Key, collections.Uint64Key)),
+			collections.PairKeyCodec(collections.Uint64Key, collections.Uint64Key)),
 	}
 
 	schema, err := sb.Build()

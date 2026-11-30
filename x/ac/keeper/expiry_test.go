@@ -1,9 +1,11 @@
 package keeper_test
 
 import (
+	"encoding/binary"
 	"testing"
 	"time"
 
+	storetypes "github.com/cosmos/cosmos-sdk/store/v2/types"
 	"github.com/stretchr/testify/require"
 
 	"github.com/verana-labs/verana-node/x/ac/types"
@@ -57,4 +59,19 @@ func TestSweepExpired(t *testing.T) {
 	_, err := f.keeper.GetAccreditation(f.ctx, notYet)
 	require.ErrorIs(t, err, types.ErrAccreditationNotFound)
 	require.Empty(t, f.queue(t))
+}
+
+func TestExpiryQueueKeyIsBigEndian(t *testing.T) {
+	f := initFixture(t)
+	until := unixAt(time.Hour)
+	id := f.add(t, validated(1, 5, tdtypes.AccreditationRole_ISSUER, until))
+
+	want := binary.BigEndian.AppendUint64(binary.BigEndian.AppendUint64(append([]byte{}, types.ExpiryQueueKey.Bytes()...), uint64(until)), id)
+	it := storetypes.KVStorePrefixIterator(f.ctx.KVStore(f.storeKey), types.ExpiryQueueKey.Bytes())
+	defer it.Close()
+	var keys [][]byte
+	for ; it.Valid(); it.Next() {
+		keys = append(keys, it.Key())
+	}
+	require.Equal(t, [][]byte{want}, keys, "effective_until (8 BE) then id (8 BE)")
 }
