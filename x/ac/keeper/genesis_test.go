@@ -36,7 +36,7 @@ func TestGenesis(t *testing.T) {
 				OnboardingFundingAccount: sdk.AccAddress("funding_account_____").String(),
 				OnboardingSummaryDigest:  types.DigestSRI("sha512", bytes.Repeat([]byte{1}, 64)),
 				IssuanceFeeDiscount:      half, VerificationFeeDiscount: math.LegacyOneDec(), VuaRewardRate: &half},
-			{Id: 7, SchemaId: 5, Role: tdtypes.AccreditationRole_VERIFIER, VsId: 2, Created: created,
+			{Id: 7, SchemaId: 5, Role: tdtypes.AccreditationRole_VERIFIER, VsId: 2, Created: created, ValidatorAccreditationId: 2,
 				OnboardingState: types.OnboardingState_PENDING, OnboardingLastStateChange: created,
 				IssuanceFeeDiscount: math.LegacyZeroDec(), VerificationFeeDiscount: math.LegacyZeroDec()},
 		},
