@@ -24,17 +24,12 @@ func (am AppModule) AutoCLIOptions() *autocliv1.ModuleOptions {
 					Long: `List credential schemas with optional filters.
 Example:
 $ veranad query cs list-schemas
-$ veranad query cs list-schemas --ecosystem_id 1 --modified_after 2024-01-01T00:00:00Z --response_max_size 100`,
+$ veranad query cs list-schemas --ecosystem_id 1 --only_active --response_max_size 100`,
 					FlagOptions: map[string]*autocliv1.FlagOptions{
 						"ecosystem_id": {
 							Name:         "ecosystem_id",
 							Usage:        "Filter by ecosystem ID",
 							DefaultValue: "0",
-						},
-						"modified_after": {
-							Name:         "modified_after",
-							Usage:        "Show schemas modified after this datetime (RFC3339 format)",
-							DefaultValue: "",
 						},
 						"response_max_size": {
 							Name:         "response_max_size",
@@ -83,82 +78,67 @@ $ veranad query cs schema 1`,
 				},
 				{
 					RpcMethod: "CreateCredentialSchema",
-					Use:       "create-credential-schema [ecosystem-id] [json-schema] [issuer-mode] [verifier-mode] [holder-onboarding-mode] [pricing-asset-type] [pricing-asset] [digest-algorithm]",
+					Use:       "create-credential-schema [ecosystem-id] [json-schema] [issuer-mode] [verifier-mode] [holder-onboarding-mode] [pricing-asset-type] [pricing-asset] [digest-algorithm] [subject-kind] [credential-format]",
 					Short:     "Create a new credential schema",
-					Long: `Create a new credential schema with the specified parameters. The JSON schema supports placeholder replacement:
-- VPR_CREDENTIAL_SCHEMA_ID: Replaced with the generated schema ID
-- VPR_CHAIN_ID: Replaced with the current chain ID
+					Long: `Create a new credential schema of an ecosystem the corporation controls.
 
-Required Parameters:
-- ecosystem-id: Ecosystem ID (must be controlled by authority)
-- json-schema: Path to JSON schema file or inline JSON string
-- issuer-mode: Issuer onboarding mode (1=OPEN, 2=ECOSYSTEM_ONBOARDING_PROCESS, 3=GRANTOR_ONBOARDING_PROCESS)
-- verifier-mode: Verifier onboarding mode (same options as issuer-mode)
-- holder-onboarding-mode: Holder onboarding mode (1=ISSUER_ONBOARDING_PROCESS, 2=PERMISSIONLESS)
-- pricing-asset-type: Asset type for business fees (1=TU, 2=COIN, 3=FIAT)
-- pricing-asset: Asset identifier ("tu" for TU, denom for COIN, ISO-4217 code for FIAT)
-- digest-algorithm: Algorithm for credential digest (sha384, sha512)
+Parameters:
+- ecosystem-id: Ecosystem ID
+- json-schema: JSON schema (its $id is set to vpr:verana:<chain id>:cs:<id>)
+- issuer-mode: 1=OPEN, 2=ECOSYSTEM_ONBOARDING_PROCESS, 3=GRANTOR_ONBOARDING_PROCESS
+- verifier-mode: as issuer-mode, or 4=CREDENTIAL (requires --verifier-credential-schema-ids)
+- holder-onboarding-mode: 1=ISSUER_ONBOARDING_PROCESS, 2=NO_ONBOARDING_PROCESS
+- pricing-asset-type: 2=COIN, 3=FIAT
+- pricing-asset: denom for COIN, ISO-4217 code for FIAT
+- digest-algorithm: sha384 or sha512
+- subject-kind: 1=SERVICE, 2=PERSON
+- credential-format: 1=W3C_JSONLD, 2=ANONCREDS, 3=SD_JWT, 4=MDOC
 
-Required Flags (default to 0 days, 0 means never expires):
-- --issuer-grantor-validation-validity-period: Validation period for issuer grantors (days, default: 0)
-- --verifier-grantor-validation-validity-period: Validation period for verifier grantors (days, default: 0)
-- --issuer-validation-validity-period: Validation period for issuers (days, default: 0)
-- --verifier-validation-validity-period: Validation period for verifiers (days, default: 0)
-- --holder-validation-validity-period: Validation period for holders (days, default: 0)
+Flags:
+- --presentation-mode: 1=PUBLIC, 2=ON_REQUEST, 3=ON_APPROVAL; mandatory for SERVICE, absent for PERSON
+- --credential-anchoring: 1=NO_DIGEST, 2=DIGEST, 3=REVOCABLE_DIGEST; NO_DIGEST when absent for ANONCREDS
+- --presentation-validity-period: e.g. 720h (0 when absent)
+- --verifier-credential-schema-ids: SERVICE and PUBLIC schemas, when verifier-mode is CREDENTIAL
+- the five --*-accreditation-validity-period flags, in days
 
 Example:
-$ veranad tx cs create-credential-schema 1 schema.json 2 2 1 1 tu sha384 --issuer-grantor-validation-validity-period 365 --verifier-grantor-validation-validity-period 365
-$ veranad tx cs create-credential-schema 1 schema.json 2 2 2 2 uvna sha384`,
+$ veranad tx cs create-credential-schema 1 schema.json 2 2 1 2 uvna sha384 1 1 --presentation-mode 2 --credential-anchoring 2 --issuer-accreditation-validity-period 365`,
 					PositionalArgs: []*autocliv1.PositionalArgDescriptor{
-						{
-							ProtoField: "ecosystem_id",
-						},
-						{
-							ProtoField: "json_schema",
-						},
-						{
-							ProtoField: "issuer_onboarding_mode",
-						},
-						{
-							ProtoField: "verifier_onboarding_mode",
-						},
-						{
-							ProtoField: "holder_onboarding_mode",
-						},
-						{
-							ProtoField: "pricing_asset_type",
-						},
-						{
-							ProtoField: "pricing_asset",
-						},
-						{
-							ProtoField: "digest_algorithm",
-						},
+						{ProtoField: "ecosystem_id"},
+						{ProtoField: "json_schema"},
+						{ProtoField: "issuer_onboarding_mode"},
+						{ProtoField: "verifier_onboarding_mode"},
+						{ProtoField: "holder_onboarding_mode"},
+						{ProtoField: "pricing_asset_type"},
+						{ProtoField: "pricing_asset"},
+						{ProtoField: "digest_algorithm"},
+						{ProtoField: "subject_kind"},
+						{ProtoField: "credential_format"},
 					},
 					FlagOptions: map[string]*autocliv1.FlagOptions{
-						"issuer_grantor_validation_validity_period": {
-							Name:         "issuer-grantor-validation-validity-period",
-							Usage:        "Validation period for issuer grantors in days (default: 0)",
+						"issuer_grantor_accreditation_validity_period": {
+							Name:         "issuer-grantor-accreditation-validity-period",
+							Usage:        "Accreditation validity period for issuer grantors in days (0 = never expires)",
 							DefaultValue: "0",
 						},
-						"verifier_grantor_validation_validity_period": {
-							Name:         "verifier-grantor-validation-validity-period",
-							Usage:        "Validation period for verifier grantors in days (default: 0)",
+						"verifier_grantor_accreditation_validity_period": {
+							Name:         "verifier-grantor-accreditation-validity-period",
+							Usage:        "Accreditation validity period for verifier grantors in days (0 = never expires)",
 							DefaultValue: "0",
 						},
-						"issuer_validation_validity_period": {
-							Name:         "issuer-validation-validity-period",
-							Usage:        "Validation period for issuers in days (default: 0)",
+						"issuer_accreditation_validity_period": {
+							Name:         "issuer-accreditation-validity-period",
+							Usage:        "Accreditation validity period for issuers in days (0 = never expires)",
 							DefaultValue: "0",
 						},
-						"verifier_validation_validity_period": {
-							Name:         "verifier-validation-validity-period",
-							Usage:        "Validation period for verifiers in days (default: 0)",
+						"verifier_accreditation_validity_period": {
+							Name:         "verifier-accreditation-validity-period",
+							Usage:        "Accreditation validity period for verifiers in days (0 = never expires)",
 							DefaultValue: "0",
 						},
-						"holder_validation_validity_period": {
-							Name:         "holder-validation-validity-period",
-							Usage:        "Validation period for holders in days (default: 0)",
+						"holder_accreditation_validity_period": {
+							Name:         "holder-accreditation-validity-period",
+							Usage:        "Accreditation validity period for holders in days (0 = never expires)",
 							DefaultValue: "0",
 						},
 					},
@@ -166,47 +146,38 @@ $ veranad tx cs create-credential-schema 1 schema.json 2 2 2 2 uvna sha384`,
 				{
 					RpcMethod: "UpdateCredentialSchema",
 					Use:       "update [id]",
-					Short:     "Update a credential schema's validity periods",
-					Long: `Update the validity periods of an existing credential schema.
-
-Required Flags (default to 0 days, 0 means never expires):
-- --issuer-grantor-validation-validity-period: Validation period for issuer grantors (days, default: 0)
-- --verifier-grantor-validation-validity-period: Validation period for verifier grantors (days, default: 0)
-- --issuer-validation-validity-period: Validation period for issuers (days, default: 0)
-- --verifier-validation-validity-period: Validation period for verifiers (days, default: 0)
-- --holder-validation-validity-period: Validation period for holders (days, default: 0)
+					Short:     "Update a credential schema's mutable attributes",
+					Long: `Update the accreditation validity periods (mandatory, in days), and optionally the presentation validity period and the verifier credential schemas, of an existing credential schema.
 
 Example:
-$ veranad tx cs update 1 --issuer-validation-validity-period 365 --verifier-validation-validity-period 180`,
+$ veranad tx cs update 1 --issuer-accreditation-validity-period 365 --verifier-accreditation-validity-period 180 --presentation-validity-period 720h`,
 					PositionalArgs: []*autocliv1.PositionalArgDescriptor{
-						{
-							ProtoField: "id",
-						},
+						{ProtoField: "id"},
 					},
 					FlagOptions: map[string]*autocliv1.FlagOptions{
-						"issuer_grantor_validation_validity_period": {
-							Name:         "issuer-grantor-validation-validity-period",
-							Usage:        "Validation period for issuer grantors in days (default: 0)",
+						"issuer_grantor_accreditation_validity_period": {
+							Name:         "issuer-grantor-accreditation-validity-period",
+							Usage:        "Accreditation validity period for issuer grantors in days (0 = never expires)",
 							DefaultValue: "0",
 						},
-						"verifier_grantor_validation_validity_period": {
-							Name:         "verifier-grantor-validation-validity-period",
-							Usage:        "Validation period for verifier grantors in days (default: 0)",
+						"verifier_grantor_accreditation_validity_period": {
+							Name:         "verifier-grantor-accreditation-validity-period",
+							Usage:        "Accreditation validity period for verifier grantors in days (0 = never expires)",
 							DefaultValue: "0",
 						},
-						"issuer_validation_validity_period": {
-							Name:         "issuer-validation-validity-period",
-							Usage:        "Validation period for issuers in days (default: 0)",
+						"issuer_accreditation_validity_period": {
+							Name:         "issuer-accreditation-validity-period",
+							Usage:        "Accreditation validity period for issuers in days (0 = never expires)",
 							DefaultValue: "0",
 						},
-						"verifier_validation_validity_period": {
-							Name:         "verifier-validation-validity-period",
-							Usage:        "Validation period for verifiers in days (default: 0)",
+						"verifier_accreditation_validity_period": {
+							Name:         "verifier-accreditation-validity-period",
+							Usage:        "Accreditation validity period for verifiers in days (0 = never expires)",
 							DefaultValue: "0",
 						},
-						"holder_validation_validity_period": {
-							Name:         "holder-validation-validity-period",
-							Usage:        "Validation period for holders in days (default: 0)",
+						"holder_accreditation_validity_period": {
+							Name:         "holder-accreditation-validity-period",
+							Usage:        "Accreditation validity period for holders in days (0 = never expires)",
 							DefaultValue: "0",
 						},
 					},

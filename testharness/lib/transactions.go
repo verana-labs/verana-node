@@ -37,6 +37,14 @@ func SendBankTransaction(client cosmosclient.Client, ctx context.Context, fromAd
 }
 
 // CreateCredentialSchema creates a new credential schema
+// setServiceDeclarations declares a SERVICE schema, presented on request, in W3C JSON-LD anchored by digest.
+func setServiceDeclarations(msg *cschema.MsgCreateCredentialSchema) {
+	msg.SubjectKind = uint32(cschema.SubjectKind_SUBJECT_KIND_SERVICE)
+	msg.PresentationMode = uint32(cschema.PresentationMode_PRESENTATION_MODE_ON_REQUEST)
+	msg.CredentialFormat = uint32(cschema.CredentialFormat_CREDENTIAL_FORMAT_W3C_JSONLD)
+	msg.CredentialAnchoring = uint32(cschema.CredentialAnchoring_CREDENTIAL_ANCHORING_DIGEST)
+}
+
 func CreateCredentialSchema(client cosmosclient.Client, ctx context.Context, creator cosmosaccount.Account, override cschema.MsgCreateCredentialSchema) (string, error) {
 	creatorAddr, err := creator.Address(addressPrefix)
 	if err != nil {
@@ -56,31 +64,41 @@ func CreateCredentialSchema(client cosmosclient.Client, ctx context.Context, cre
 	var verifierValidity uint32 = 0
 	var holderValidity uint32 = 0
 
-	if override.IssuerGrantorValidationValidityPeriod != nil {
-		issuerGrantorValidity = override.IssuerGrantorValidationValidityPeriod.Value
+	if override.IssuerGrantorAccreditationValidityPeriod != nil {
+		issuerGrantorValidity = override.IssuerGrantorAccreditationValidityPeriod.Value
 	}
-	if override.VerifierGrantorValidationValidityPeriod != nil {
-		verifierGrantorValidity = override.VerifierGrantorValidationValidityPeriod.Value
+	if override.VerifierGrantorAccreditationValidityPeriod != nil {
+		verifierGrantorValidity = override.VerifierGrantorAccreditationValidityPeriod.Value
 	}
-	if override.IssuerValidationValidityPeriod != nil {
-		issuerValidity = override.IssuerValidationValidityPeriod.Value
+	if override.IssuerAccreditationValidityPeriod != nil {
+		issuerValidity = override.IssuerAccreditationValidityPeriod.Value
 	}
-	if override.VerifierValidationValidityPeriod != nil {
-		verifierValidity = override.VerifierValidationValidityPeriod.Value
+	if override.VerifierAccreditationValidityPeriod != nil {
+		verifierValidity = override.VerifierAccreditationValidityPeriod.Value
 	}
-	if override.HolderValidationValidityPeriod != nil {
-		holderValidity = override.HolderValidationValidityPeriod.Value
+	if override.HolderAccreditationValidityPeriod != nil {
+		holderValidity = override.HolderAccreditationValidityPeriod.Value
 	}
 
-	msg.IssuerGrantorValidationValidityPeriod = &cschema.OptionalUInt32{Value: issuerGrantorValidity}
-	msg.VerifierGrantorValidationValidityPeriod = &cschema.OptionalUInt32{Value: verifierGrantorValidity}
-	msg.IssuerValidationValidityPeriod = &cschema.OptionalUInt32{Value: issuerValidity}
-	msg.VerifierValidationValidityPeriod = &cschema.OptionalUInt32{Value: verifierValidity}
-	msg.HolderValidationValidityPeriod = &cschema.OptionalUInt32{Value: holderValidity}
+	msg.IssuerGrantorAccreditationValidityPeriod = &cschema.OptionalUInt32{Value: issuerGrantorValidity}
+	msg.VerifierGrantorAccreditationValidityPeriod = &cschema.OptionalUInt32{Value: verifierGrantorValidity}
+	msg.IssuerAccreditationValidityPeriod = &cschema.OptionalUInt32{Value: issuerValidity}
+	msg.VerifierAccreditationValidityPeriod = &cschema.OptionalUInt32{Value: verifierValidity}
+	msg.HolderAccreditationValidityPeriod = &cschema.OptionalUInt32{Value: holderValidity}
 
 	msg.IssuerOnboardingMode = override.IssuerOnboardingMode
 	msg.VerifierOnboardingMode = override.VerifierOnboardingMode
 	msg.HolderOnboardingMode = override.HolderOnboardingMode
+
+	msg.VerifierCredentialSchemaIds = override.VerifierCredentialSchemaIds
+	msg.SubjectKind = override.SubjectKind
+	msg.PresentationMode = override.PresentationMode
+	msg.CredentialFormat = override.CredentialFormat
+	msg.CredentialAnchoring = override.CredentialAnchoring
+	msg.PresentationValidityPeriod = override.PresentationValidityPeriod
+	if msg.SubjectKind == 0 {
+		setServiceDeclarations(msg)
+	}
 
 	msg.PricingAssetType = override.PricingAssetType
 	msg.PricingAsset = override.PricingAsset

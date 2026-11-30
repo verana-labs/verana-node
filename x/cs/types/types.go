@@ -3,6 +3,7 @@ package types
 import (
 	"encoding/json"
 	"fmt"
+	"time"
 
 	"cosmossdk.io/errors"
 	sdk "github.com/cosmos/cosmos-sdk/types"
@@ -103,52 +104,7 @@ const JsonSchemaMetaSchema = `{
 `
 const TypeMsgCreateCredentialSchema = "create_credential_schema"
 
-// ValidDigestAlgorithms defines the valid digest algorithms per [MOD-CS-MSG-1-1]
-var ValidDigestAlgorithms = map[string]bool{
-	"sha384": true,
-	"sha512": true,
-}
-
 var _ sdk.Msg = &MsgCreateCredentialSchema{}
-
-// NewMsgCreateCredentialSchema creates a new MsgCreateCredentialSchema instance
-func NewMsgCreateCredentialSchema(
-	authority string,
-	delegate string,
-	ecosystemId uint64,
-	jsonSchema string,
-	issuerGrantorValidationValidityPeriod uint32,
-	verifierGrantorValidationValidityPeriod uint32,
-	issuerValidationValidityPeriod uint32,
-	verifierValidationValidityPeriod uint32,
-	holderValidationValidityPeriod uint32,
-	issuerOnboardingMode uint32,
-	verifierOnboardingMode uint32,
-	holderOnboardingMode uint32,
-	pricingAssetType uint32,
-	pricingAsset string,
-	digestAlgorithm string,
-) *MsgCreateCredentialSchema {
-	msg := &MsgCreateCredentialSchema{
-		Corporation:                             authority,
-		Signer:                                  delegate,
-		EcosystemId:                             ecosystemId,
-		JsonSchema:                              jsonSchema,
-		IssuerGrantorValidationValidityPeriod:   &OptionalUInt32{Value: issuerGrantorValidationValidityPeriod},
-		VerifierGrantorValidationValidityPeriod: &OptionalUInt32{Value: verifierGrantorValidationValidityPeriod},
-		IssuerValidationValidityPeriod:          &OptionalUInt32{Value: issuerValidationValidityPeriod},
-		VerifierValidationValidityPeriod:        &OptionalUInt32{Value: verifierValidationValidityPeriod},
-		HolderValidationValidityPeriod:          &OptionalUInt32{Value: holderValidationValidityPeriod},
-		IssuerOnboardingMode:                    issuerOnboardingMode,
-		VerifierOnboardingMode:                  verifierOnboardingMode,
-		HolderOnboardingMode:                    holderOnboardingMode,
-		PricingAssetType:                        pricingAssetType,
-		PricingAsset:                            pricingAsset,
-		DigestAlgorithm:                         digestAlgorithm,
-	}
-
-	return msg
-}
 
 // Route implements sdk.Msg
 func (msg *MsgCreateCredentialSchema) Route() string {
@@ -198,13 +154,26 @@ func (msg *MsgCreateCredentialSchema) ValidateBasic() error {
 		return errors.Wrap(sdkerrors.ErrInvalidRequest, err.Error())
 	}
 
-	// Validate perm management modes
-	if err := validatePermManagementModes(msg); err != nil {
+	if err := validateOnboardingModes(IssuerOnboardingMode(msg.IssuerOnboardingMode), VerifierOnboardingMode(msg.VerifierOnboardingMode), HolderOnboardingMode(msg.HolderOnboardingMode)); err != nil {
+		return errors.Wrap(sdkerrors.ErrInvalidRequest, err.Error())
+	}
+	if err := validateVerifierCredentialSchemaIDs(VerifierOnboardingMode(msg.VerifierOnboardingMode), msg.VerifierCredentialSchemaIds); err != nil {
+		return errors.Wrap(sdkerrors.ErrInvalidRequest, err.Error())
+	}
+	anchoring := CredentialAnchoring(msg.CredentialAnchoring)
+	if anchoring == CredentialAnchoring_CREDENTIAL_ANCHORING_UNSPECIFIED && CredentialFormat(msg.CredentialFormat) == CredentialFormat_CREDENTIAL_FORMAT_ANONCREDS {
+		anchoring = CredentialAnchoring_CREDENTIAL_ANCHORING_NO_DIGEST
+	}
+	var pvp time.Duration
+	if msg.PresentationValidityPeriod != nil {
+		pvp = *msg.PresentationValidityPeriod
+	}
+	if err := validateDeclarations(SubjectKind(msg.SubjectKind), PresentationMode(msg.PresentationMode), CredentialFormat(msg.CredentialFormat), anchoring, HolderOnboardingMode(msg.HolderOnboardingMode), pvp); err != nil {
 		return errors.Wrap(sdkerrors.ErrInvalidRequest, err.Error())
 	}
 
 	// Validate pricing asset type and pricing asset
-	if err := validatePricingAsset(msg); err != nil {
+	if err := validatePricingAsset(PricingAssetType(msg.PricingAssetType), msg.PricingAsset); err != nil {
 		return errors.Wrap(sdkerrors.ErrInvalidRequest, err.Error())
 	}
 
@@ -587,47 +556,20 @@ func CanonicalizeWithID(schemaJSON string, chainID string, schemaID uint64) (str
 
 func validateValidityPeriods(msg *MsgCreateCredentialSchema) error {
 	// [MOD-CS-MSG-1-2-1] All validity period fields are mandatory
-	if msg.GetIssuerGrantorValidationValidityPeriod() == nil {
-		return fmt.Errorf("issuer_grantor_validation_validity_period is mandatory")
+	if msg.GetIssuerGrantorAccreditationValidityPeriod() == nil {
+		return fmt.Errorf("issuer_grantor_accreditation_validity_period is mandatory")
 	}
-	if msg.GetVerifierGrantorValidationValidityPeriod() == nil {
-		return fmt.Errorf("verifier_grantor_validation_validity_period is mandatory")
+	if msg.GetVerifierGrantorAccreditationValidityPeriod() == nil {
+		return fmt.Errorf("verifier_grantor_accreditation_validity_period is mandatory")
 	}
-	if msg.GetIssuerValidationValidityPeriod() == nil {
-		return fmt.Errorf("issuer_validation_validity_period is mandatory")
+	if msg.GetIssuerAccreditationValidityPeriod() == nil {
+		return fmt.Errorf("issuer_accreditation_validity_period is mandatory")
 	}
-	if msg.GetVerifierValidationValidityPeriod() == nil {
-		return fmt.Errorf("verifier_validation_validity_period is mandatory")
+	if msg.GetVerifierAccreditationValidityPeriod() == nil {
+		return fmt.Errorf("verifier_accreditation_validity_period is mandatory")
 	}
-	if msg.GetHolderValidationValidityPeriod() == nil {
-		return fmt.Errorf("holder_validation_validity_period is mandatory")
-	}
-
-	return nil
-}
-
-func validatePermManagementModes(msg *MsgCreateCredentialSchema) error {
-	if msg.IssuerOnboardingMode == 0 {
-		return fmt.Errorf("issuer onboarding mode must be specified")
-	}
-	if msg.IssuerOnboardingMode > 3 {
-		return fmt.Errorf("invalid issuer onboarding mode: must be between 1 and 3")
-	}
-
-	if msg.VerifierOnboardingMode == 0 {
-		return fmt.Errorf("verifier onboarding mode must be specified")
-	}
-	if msg.VerifierOnboardingMode > 3 {
-		return fmt.Errorf("invalid verifier onboarding mode: must be between 1 and 3")
-	}
-
-	// [MOD-CS-MSG-1-2-1] holder_onboarding_mode MUST be a valid HolderOnboardingMode.
-	// Enum values: ISSUER_ONBOARDING_PROCESS=1, PERMISSIONLESS=2. UNSPECIFIED=0 is invalid.
-	if msg.HolderOnboardingMode == 0 {
-		return fmt.Errorf("holder onboarding mode must be specified")
-	}
-	if msg.HolderOnboardingMode > 2 {
-		return fmt.Errorf("invalid holder onboarding mode: must be between 1 and 2")
+	if msg.GetHolderAccreditationValidityPeriod() == nil {
+		return fmt.Errorf("holder_accreditation_validity_period is mandatory")
 	}
 
 	return nil
@@ -663,41 +605,22 @@ var iso4217Currencies = map[string]struct{}{
 	"ZWL": {},
 }
 
-func validatePricingAsset(msg *MsgCreateCredentialSchema) error {
-	if msg.PricingAssetType == 0 {
-		return fmt.Errorf("pricing_asset_type must be specified")
-	}
-	if msg.PricingAssetType > 3 {
-		return fmt.Errorf("invalid pricing_asset_type: must be between 1 and 3")
-	}
-
-	if msg.PricingAsset == "" {
+func validatePricingAsset(assetType PricingAssetType, asset string) error {
+	if asset == "" {
 		return fmt.Errorf("pricing_asset is mandatory")
 	}
-
-	// [MOD-CS-MSG-1] pricing_asset semantics by pricing_asset_type.
-	switch msg.PricingAssetType {
-	case uint32(PricingAssetType_TU):
-		// If TU, pricing_asset must be "tu"
-		if msg.PricingAsset != "tu" {
-			return fmt.Errorf("pricing_asset must be 'tu' when pricing_asset_type is TU")
+	switch assetType {
+	case PricingAssetType_FIAT:
+		if _, ok := iso4217Currencies[asset]; !ok {
+			return fmt.Errorf("pricing_asset %q is not a valid ISO-4217 currency code", asset)
 		}
-	case uint32(PricingAssetType_FIAT):
-		// Spec NOTE: "When pricing_currency is set to FIAT, pricing_asset MUST
-		// be an ISO-4217 currency code." Validated against the alpha-3 set.
-		if _, ok := iso4217Currencies[msg.PricingAsset]; !ok {
-			return fmt.Errorf("pricing_asset %q is not a valid ISO-4217 currency code", msg.PricingAsset)
-		}
-	case uint32(PricingAssetType_COIN):
-		// Spec shows examples like "uvna", "ibc/...", "factory/...". Cosmos SDK
-		// denom format accepts lowercase alphanumeric with separators; a full
-		// denom-regex check happens at bank level, but we can reject obvious
-		// garbage early by enforcing the canonical denom pattern.
-		if err := sdk.ValidateDenom(msg.PricingAsset); err != nil {
+	case PricingAssetType_COIN:
+		if err := sdk.ValidateDenom(asset); err != nil {
 			return fmt.Errorf("pricing_asset must be a valid Cosmos denom when pricing_asset_type is COIN: %w", err)
 		}
+	default:
+		return fmt.Errorf("pricing_asset_type must be COIN or FIAT")
 	}
-
 	return nil
 }
 
@@ -705,7 +628,7 @@ func validateDigestAlgorithm(algorithm string) error {
 	if algorithm == "" {
 		return fmt.Errorf("digest_algorithm is mandatory")
 	}
-	if !ValidDigestAlgorithms[algorithm] {
+	if _, ok := digestAlgorithms[algorithm]; !ok {
 		return fmt.Errorf("invalid digest_algorithm '%s': must be one of sha384, sha512", algorithm)
 	}
 	return nil
@@ -728,20 +651,30 @@ func (msg *MsgUpdateCredentialSchema) ValidateBasic() error {
 		return errors.Wrap(sdkerrors.ErrInvalidRequest, "id cannot be 0")
 	}
 
-	if msg.GetIssuerGrantorValidationValidityPeriod() == nil {
-		return errors.Wrap(sdkerrors.ErrInvalidRequest, "issuer_grantor_validation_validity_period is mandatory")
+	if msg.GetIssuerGrantorAccreditationValidityPeriod() == nil {
+		return errors.Wrap(sdkerrors.ErrInvalidRequest, "issuer_grantor_accreditation_validity_period is mandatory")
 	}
-	if msg.GetVerifierGrantorValidationValidityPeriod() == nil {
-		return errors.Wrap(sdkerrors.ErrInvalidRequest, "verifier_grantor_validation_validity_period is mandatory")
+	if msg.GetVerifierGrantorAccreditationValidityPeriod() == nil {
+		return errors.Wrap(sdkerrors.ErrInvalidRequest, "verifier_grantor_accreditation_validity_period is mandatory")
 	}
-	if msg.GetIssuerValidationValidityPeriod() == nil {
-		return errors.Wrap(sdkerrors.ErrInvalidRequest, "issuer_validation_validity_period is mandatory")
+	if msg.GetIssuerAccreditationValidityPeriod() == nil {
+		return errors.Wrap(sdkerrors.ErrInvalidRequest, "issuer_accreditation_validity_period is mandatory")
 	}
-	if msg.GetVerifierValidationValidityPeriod() == nil {
-		return errors.Wrap(sdkerrors.ErrInvalidRequest, "verifier_validation_validity_period is mandatory")
+	if msg.GetVerifierAccreditationValidityPeriod() == nil {
+		return errors.Wrap(sdkerrors.ErrInvalidRequest, "verifier_accreditation_validity_period is mandatory")
 	}
-	if msg.GetHolderValidationValidityPeriod() == nil {
-		return errors.Wrap(sdkerrors.ErrInvalidRequest, "holder_validation_validity_period is mandatory")
+	if msg.GetHolderAccreditationValidityPeriod() == nil {
+		return errors.Wrap(sdkerrors.ErrInvalidRequest, "holder_accreditation_validity_period is mandatory")
+	}
+	if msg.PresentationValidityPeriod != nil {
+		if err := ValidatePresentationValidityPeriod(*msg.PresentationValidityPeriod); err != nil {
+			return errors.Wrap(sdkerrors.ErrInvalidRequest, err.Error())
+		}
+	}
+	for _, id := range msg.VerifierCredentialSchemaIds {
+		if id == 0 {
+			return errors.Wrap(sdkerrors.ErrInvalidRequest, "verifier_credential_schema_ids cannot contain 0")
+		}
 	}
 
 	return nil

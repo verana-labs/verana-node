@@ -251,12 +251,11 @@
       "type": "string",
       "enum": [
         "PRICING_ASSET_TYPE_UNSPECIFIED",
-        "TU",
         "COIN",
         "FIAT"
       ],
       "default": "PRICING_ASSET_TYPE_UNSPECIFIED",
-      "description": "- PRICING_ASSET_TYPE_UNSPECIFIED: Default to prevent accidental omission\n - TU: Trust Unit (non-transferable token for fee definitions)\n - COIN: Native blockchain token or IBC asset\n - FIAT: Fiat currency (off-chain settlement)",
+      "description": "- PRICING_ASSET_TYPE_UNSPECIFIED: Default to prevent accidental omission\n - COIN: Native blockchain token or IBC asset\n - FIAT: Fiat currency (off-chain settlement)",
       "title": "PricingAssetType defines the type of asset used for paying business fees"
     },
     "verana.xr.v1.MsgCreateExchangeRate": {

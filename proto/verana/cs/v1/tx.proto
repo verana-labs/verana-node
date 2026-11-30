@@ -5,7 +5,7 @@ import "amino/amino.proto";
 import "cosmos/msg/v1/msg.proto";
 import "cosmos_proto/cosmos.proto";
 import "gogoproto/gogo.proto";
-import "google/protobuf/timestamp.proto";
+import "google/protobuf/duration.proto";
 import "verana/cs/v1/params.proto";
 
 option go_package = "github.com/verana-labs/verana-node/x/cs/types";
@@ -58,11 +58,11 @@ message MsgCreateCredentialSchema {
   string signer = 2 [(cosmos_proto.scalar) = "cosmos.AddressString"];
   reserved 3; // tr_id removed in v4-rc2 (issue #305)
   string json_schema = 4;
-  OptionalUInt32 issuer_grantor_validation_validity_period = 5 [(gogoproto.nullable) = true];
-  OptionalUInt32 verifier_grantor_validation_validity_period = 6 [(gogoproto.nullable) = true];
-  OptionalUInt32 issuer_validation_validity_period = 7 [(gogoproto.nullable) = true];
-  OptionalUInt32 verifier_validation_validity_period = 8 [(gogoproto.nullable) = true];
-  OptionalUInt32 holder_validation_validity_period = 9 [(gogoproto.nullable) = true];
+  OptionalUInt32 issuer_grantor_accreditation_validity_period = 5 [(gogoproto.nullable) = true];
+  OptionalUInt32 verifier_grantor_accreditation_validity_period = 6 [(gogoproto.nullable) = true];
+  OptionalUInt32 issuer_accreditation_validity_period = 7 [(gogoproto.nullable) = true];
+  OptionalUInt32 verifier_accreditation_validity_period = 8 [(gogoproto.nullable) = true];
+  OptionalUInt32 holder_accreditation_validity_period = 9 [(gogoproto.nullable) = true];
   uint32 issuer_onboarding_mode = 10;
   uint32 verifier_onboarding_mode = 11;
   uint32 pricing_asset_type = 12;
@@ -70,6 +70,16 @@ message MsgCreateCredentialSchema {
   string digest_algorithm = 14;
   uint32 holder_onboarding_mode = 15;
   uint64 ecosystem_id = 16;
+  // verifier_credential_schema_ids is set, non-empty, iff verifier_onboarding_mode is CREDENTIAL.
+  repeated uint64 verifier_credential_schema_ids = 17;
+  uint32 subject_kind = 18;
+  // presentation_mode is set iff subject_kind is SERVICE.
+  uint32 presentation_mode = 19;
+  uint32 credential_format = 20;
+  // credential_anchoring may be absent only for ANONCREDS, where it is NO_DIGEST.
+  uint32 credential_anchoring = 21;
+  // presentation_validity_period is 0 when absent.
+  google.protobuf.Duration presentation_validity_period = 22 [(gogoproto.stdduration) = true];
 }
 
 message MsgCreateCredentialSchemaResponse {
@@ -87,11 +97,15 @@ message MsgUpdateCredentialSchema {
   // on the group-proposal path.
   string signer = 2 [(cosmos_proto.scalar) = "cosmos.AddressString"];
   uint64 id = 3;
-  OptionalUInt32 issuer_grantor_validation_validity_period = 4 [(gogoproto.nullable) = true];
-  OptionalUInt32 verifier_grantor_validation_validity_period = 5 [(gogoproto.nullable) = true];
-  OptionalUInt32 issuer_validation_validity_period = 6 [(gogoproto.nullable) = true];
-  OptionalUInt32 verifier_validation_validity_period = 7 [(gogoproto.nullable) = true];
-  OptionalUInt32 holder_validation_validity_period = 8 [(gogoproto.nullable) = true];
+  OptionalUInt32 issuer_grantor_accreditation_validity_period = 4 [(gogoproto.nullable) = true];
+  OptionalUInt32 verifier_grantor_accreditation_validity_period = 5 [(gogoproto.nullable) = true];
+  OptionalUInt32 issuer_accreditation_validity_period = 6 [(gogoproto.nullable) = true];
+  OptionalUInt32 verifier_accreditation_validity_period = 7 [(gogoproto.nullable) = true];
+  OptionalUInt32 holder_accreditation_validity_period = 8 [(gogoproto.nullable) = true];
+  // presentation_validity_period is unchanged when absent.
+  google.protobuf.Duration presentation_validity_period = 9 [(gogoproto.stdduration) = true];
+  // verifier_credential_schema_ids replaces the list when non-empty.
+  repeated uint64 verifier_credential_schema_ids = 10;
 }
 
 // OptionalUInt32 is a wrapper for optional uint32 values

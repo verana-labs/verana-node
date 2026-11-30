@@ -12,4 +12,6 @@ var (
 	ErrCredentialSchemaNotFound = sdkerrors.Register(ModuleName, 1102, "credential schema not found")
 	ErrInvalidJSONSchema        = sdkerrors.Register(ModuleName, 1103, "invalid JSON schema")
 	ErrInvalidParams            = sdkerrors.Register(ModuleName, 1104, "invalid parameters")
+	ErrInvalidValidityPeriod    = sdkerrors.Register(ModuleName, 1105, "invalid validity period")
+	ErrInvalidVerifierSchemas   = sdkerrors.Register(ModuleName, 1106, "invalid verifier credential schemas")
 )

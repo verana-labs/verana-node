@@ -66,7 +66,7 @@ func TestCreateExchangeRate_InvalidAssetType(t *testing.T) {
 			m.BaseAssetType = cstypes.PricingAssetType_PRICING_ASSET_TYPE_UNSPECIFIED
 		},
 		"trust unit": func(m *types.MsgCreateExchangeRate) {
-			m.QuoteAssetType = cstypes.PricingAssetType_TU
+			m.QuoteAssetType = cstypes.PricingAssetType(1)
 			m.QuoteAsset = "tu"
 		},
 	} {

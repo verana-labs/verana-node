@@ -16,7 +16,6 @@ import (
 // basis for trust-deposit and agent-reward math, which are always native).
 //
 //   - (COIN, native): settled native, no conversion.
-//   - (TU, "tu"):      converted to native via getPrice, settled native.
 //   - (COIN, other):   settled in that denom; only the native basis is converted.
 //   - (FIAT, *):       settled off-chain (0 on-chain); native basis converted.
 func (ms msgServer) resolvePricing(ctx sdk.Context, cs cstypes.CredentialSchema, amount uint64) (feeInDenom uint64, feeDenom string, nativeBasis uint64, err error) {
@@ -31,12 +30,6 @@ func (ms msgServer) resolvePricing(ctx sdk.Context, cs cstypes.CredentialSchema,
 			return 0, "", 0, err
 		}
 		return amount, cs.PricingAsset, basis, nil
-	case cstypes.PricingAssetType_TU:
-		conv, err := ms.toNative(ctx, cs.PricingAssetType, cs.PricingAsset, amount)
-		if err != nil {
-			return 0, "", 0, err
-		}
-		return conv, native, conv, nil
 	case cstypes.PricingAssetType_FIAT:
 		basis, err := ms.toNative(ctx, cs.PricingAssetType, cs.PricingAsset, amount)
 		if err != nil {

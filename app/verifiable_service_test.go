@@ -99,7 +99,7 @@ func TestTrustDepositThroughVerifiableService_App(t *testing.T) {
 	corp := e.corp.String()
 	resp, err := ms.RegisterVerifiableService(ctx, &vstypes.MsgRegisterVerifiableService{Corporation: corp, Signer: corp, Vid: "did:web:td.example"})
 	require.NoError(t, err)
-	require.NoError(t, a.CredentialschemaKeeper.SetCredentialSchema(ctx, cstypes.CredentialSchema{Id: 11, EcosystemId: 5}))
+	require.NoError(t, a.CredentialschemaKeeper.CredentialSchema.Set(ctx, 11, cstypes.CredentialSchemaRecord{EcosystemId: 5}))
 	zero := math.LegacyZeroDec()
 
 	// Exclusion resolves the corporation through the service entry.

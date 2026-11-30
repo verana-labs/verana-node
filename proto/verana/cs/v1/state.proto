@@ -1,0 +1,40 @@
+syntax = "proto3";
+package verana.cs.v1;
+
+import "verana/cs/v1/types.proto";
+
+option go_package = "github.com/verana-labs/verana-node/x/cs/types";
+
+// DigestAlgorithm is the stored form of CredentialSchema.digest_algorithm.
+enum DigestAlgorithm {
+  DIGEST_ALGORITHM_UNSPECIFIED = 0;
+  DIGEST_ALGORITHM_SHA384 = 1;
+  DIGEST_ALGORITHM_SHA512 = 2;
+}
+
+// CredentialSchemaRecord is the stored CredentialSchema, keyed by id; created
+// in Unix seconds, presentation_validity_period in seconds.
+message CredentialSchemaRecord {
+  uint64 ecosystem_id = 1;
+  int64 created = 2;
+  bool archived = 3;
+  string json_schema = 4;
+  uint32 issuer_grantor_accreditation_validity_period = 5;
+  uint32 verifier_grantor_accreditation_validity_period = 6;
+  uint32 issuer_accreditation_validity_period = 7;
+  uint32 verifier_accreditation_validity_period = 8;
+  uint32 holder_accreditation_validity_period = 9;
+  IssuerOnboardingMode issuer_onboarding_mode = 10;
+  VerifierOnboardingMode verifier_onboarding_mode = 11;
+  HolderOnboardingMode holder_onboarding_mode = 12;
+  SubjectKind subject_kind = 13;
+  PresentationMode presentation_mode = 14;
+  CredentialFormat credential_format = 15;
+  CredentialAnchoring credential_anchoring = 16;
+  PricingAssetType pricing_asset_type = 17;
+  repeated uint64 verifier_credential_schema_ids = 18;
+  uint32 presentation_validity_period = 19;
+  string pricing_asset = 20;
+  DigestAlgorithm digest_algorithm = 21;
+  repeated uint64 root_accreditation_ids = 22;
+}

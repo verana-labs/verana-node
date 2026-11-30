@@ -19,127 +19,81 @@ func DefaultGenesis() *GenesisState {
 // Validate performs basic genesis state validation returning an error upon any
 // failure.
 func (gs GenesisState) Validate() error {
-	// Validate parameters
 	if err := gs.Params.Validate(); err != nil {
 		return fmt.Errorf("invalid params: %w", err)
 	}
 
-	// Validate credential schemas
-	seenCredentialSchemaIDs := make(map[uint64]bool)
-
-	// Validate each credential schema and check for duplicates
-	for i, cs := range gs.CredentialSchemas {
-		// Check for mandatory fields
-		if cs.Id == 0 {
-			return fmt.Errorf("credential schema at index %d has invalid ID 0", i)
+	byID := make(map[uint64]*CredentialSchema, len(gs.CredentialSchemas))
+	var maxSchemaID uint64
+	for i := range gs.CredentialSchemas {
+		cs := &gs.CredentialSchemas[i]
+		if err := cs.validate(gs.Params); err != nil {
+			return fmt.Errorf("credential schema at index %d: %w", i, err)
 		}
-
-		if cs.EcosystemId == 0 {
-			return fmt.Errorf("credential schema at index %d has invalid ecosystem_id 0", i)
-		}
-
-		if cs.Created.IsZero() {
-			return fmt.Errorf("credential schema at index %d has invalid creation time", i)
-		}
-
-		if cs.Modified.IsZero() {
-			return fmt.Errorf("credential schema at index %d has invalid modified time", i)
-		}
-
-		if cs.JsonSchema == "" {
-			return fmt.Errorf("credential schema at index %d has empty JSON schema", i)
-		}
-
-		// Check onboarding modes are valid
-		if cs.IssuerOnboardingMode <= IssuerOnboardingMode_ISSUER_ONBOARDING_MODE_UNSPECIFIED ||
-			cs.IssuerOnboardingMode > IssuerOnboardingMode_ISSUER_ONBOARDING_MODE_GRANTOR_ONBOARDING_PROCESS {
-			return fmt.Errorf("credential schema at index %d has invalid issuer onboarding mode: %d",
-				i, cs.IssuerOnboardingMode)
-		}
-
-		if cs.VerifierOnboardingMode <= VerifierOnboardingMode_VERIFIER_ONBOARDING_MODE_UNSPECIFIED ||
-			cs.VerifierOnboardingMode > VerifierOnboardingMode_VERIFIER_ONBOARDING_MODE_GRANTOR_ONBOARDING_PROCESS {
-			return fmt.Errorf("credential schema at index %d has invalid verifier onboarding mode: %d",
-				i, cs.VerifierOnboardingMode)
-		}
-
-		// holder_onboarding_mode may be UNSPECIFIED (holders need not onboard) but not out of range.
-		if cs.HolderOnboardingMode > HolderOnboardingMode_HOLDER_ONBOARDING_MODE_PERMISSIONLESS {
-			return fmt.Errorf("credential schema at index %d has invalid holder onboarding mode: %d",
-				i, cs.HolderOnboardingMode)
-		}
-
-		// Validate pricing_asset_type
-		if cs.PricingAssetType <= PricingAssetType_PRICING_ASSET_TYPE_UNSPECIFIED ||
-			cs.PricingAssetType > PricingAssetType_FIAT {
-			return fmt.Errorf("credential schema at index %d has invalid pricing_asset_type: %d",
-				i, cs.PricingAssetType)
-		}
-
-		// Validate pricing_asset
-		if cs.PricingAsset == "" {
-			return fmt.Errorf("credential schema at index %d has empty pricing_asset", i)
-		}
-
-		// Validate digest_algorithm
-		if !ValidDigestAlgorithms[cs.DigestAlgorithm] {
-			return fmt.Errorf("credential schema at index %d has invalid digest_algorithm: %s", i, cs.DigestAlgorithm)
-		}
-
-		// Validate JSON schema format (basic check)
-		if err := validateJSONSchema(cs.JsonSchema); err != nil {
-			return fmt.Errorf("credential schema at index %d has invalid JSON schema: %w", i, err)
-		}
-
-		// Check for duplicate schema IDs
-		if seenCredentialSchemaIDs[cs.Id] {
+		if byID[cs.Id] != nil {
 			return fmt.Errorf("duplicate credential schema ID found in genesis state: %d", cs.Id)
 		}
-		seenCredentialSchemaIDs[cs.Id] = true
-
-		// Additional validations for validity periods
-		if cs.IssuerGrantorValidationValidityPeriod > gs.Params.CredentialSchemaIssuerGrantorAccreditationValidityPeriodMaxDays {
-			return fmt.Errorf("credential schema at index %d has issuer grantor validation validity period exceeding maximum", i)
-		}
-
-		if cs.VerifierGrantorValidationValidityPeriod > gs.Params.CredentialSchemaVerifierGrantorAccreditationValidityPeriodMaxDays {
-			return fmt.Errorf("credential schema at index %d has verifier grantor validation validity period exceeding maximum", i)
-		}
-
-		if cs.IssuerValidationValidityPeriod > gs.Params.CredentialSchemaIssuerAccreditationValidityPeriodMaxDays {
-			return fmt.Errorf("credential schema at index %d has issuer validation validity period exceeding maximum", i)
-		}
-
-		if cs.VerifierValidationValidityPeriod > gs.Params.CredentialSchemaVerifierAccreditationValidityPeriodMaxDays {
-			return fmt.Errorf("credential schema at index %d has verifier validation validity period exceeding maximum", i)
-		}
-
-		if cs.HolderValidationValidityPeriod > gs.Params.CredentialSchemaHolderAccreditationValidityPeriodMaxDays {
-			return fmt.Errorf("credential schema at index %d has holder validation validity period exceeding maximum", i)
-		}
-
-		// Validate consistency with other fields
-		if cs.Created.After(cs.Modified) {
-			return fmt.Errorf("credential schema at index %d has creation time after modified time", i)
-		}
-
-		// Validate archive status consistency
-		if cs.Archived != nil {
-			if cs.Archived.Before(cs.Created) {
-				return fmt.Errorf("credential schema at index %d has archive time before creation time", i)
-			}
-		}
+		byID[cs.Id] = cs
+		maxSchemaID = max(maxSchemaID, cs.Id)
 	}
-
-	var maxSchemaID uint64
 	for _, cs := range gs.CredentialSchemas {
-		if cs.Id > maxSchemaID {
-			maxSchemaID = cs.Id
+		for _, id := range cs.VerifierCredentialSchemaIds {
+			ref := byID[id]
+			if ref == nil || ref.SubjectKind != SubjectKind_SUBJECT_KIND_SERVICE || ref.PresentationMode != PresentationMode_PRESENTATION_MODE_PUBLIC {
+				return fmt.Errorf("credential schema %d: verifier credential schema %d must be a SERVICE and PUBLIC schema of the genesis", cs.Id, id)
+			}
 		}
 	}
 	if gs.SchemaCounter < maxSchemaID {
 		return fmt.Errorf("schema_counter %d is less than the highest schema id %d", gs.SchemaCounter, maxSchemaID)
 	}
+	return nil
+}
 
+func (cs *CredentialSchema) validate(p Params) error {
+	if cs.Id == 0 {
+		return fmt.Errorf("invalid id 0")
+	}
+	if cs.EcosystemId == 0 {
+		return fmt.Errorf("invalid ecosystem_id 0")
+	}
+	if cs.Created.IsZero() || cs.Created.Nanosecond() != 0 {
+		return fmt.Errorf("created must be set to a whole second")
+	}
+	if uint64(len(cs.JsonSchema)) > p.CredentialSchemaSchemaMaxSize {
+		return fmt.Errorf("json_schema exceeds %d bytes", p.CredentialSchemaSchemaMaxSize)
+	}
+	if err := validateJSONSchema(cs.JsonSchema); err != nil {
+		return fmt.Errorf("invalid JSON schema: %w", err)
+	}
+	if err := validateOnboardingModes(cs.IssuerOnboardingMode, cs.VerifierOnboardingMode, cs.HolderOnboardingMode); err != nil {
+		return err
+	}
+	if err := validateVerifierCredentialSchemaIDs(cs.VerifierOnboardingMode, cs.VerifierCredentialSchemaIds); err != nil {
+		return err
+	}
+	if err := validateDeclarations(cs.SubjectKind, cs.PresentationMode, cs.CredentialFormat, cs.CredentialAnchoring, cs.HolderOnboardingMode, cs.PresentationValidityPeriod); err != nil {
+		return err
+	}
+	if err := p.ValidateAccreditationValidityPeriods(cs.IssuerGrantorAccreditationValidityPeriod, cs.VerifierGrantorAccreditationValidityPeriod, cs.IssuerAccreditationValidityPeriod, cs.VerifierAccreditationValidityPeriod, cs.HolderAccreditationValidityPeriod); err != nil {
+		return err
+	}
+	if err := p.ValidatePresentationValidityPeriodMax(cs.PresentationValidityPeriod); err != nil {
+		return err
+	}
+	if err := validatePricingAsset(cs.PricingAssetType, cs.PricingAsset); err != nil {
+		return err
+	}
+	if err := validateDigestAlgorithm(cs.DigestAlgorithm); err != nil {
+		return err
+	}
+	if len(cs.RootAccreditationIds) > MaxRootAccreditations {
+		return fmt.Errorf("root_accreditation_ids holds at most %d ids", MaxRootAccreditations)
+	}
+	for i, id := range cs.RootAccreditationIds {
+		if id == 0 || (i > 0 && cs.RootAccreditationIds[0] == id) {
+			return fmt.Errorf("root_accreditation_ids must be distinct and non-zero")
+		}
+	}
 	return nil
 }

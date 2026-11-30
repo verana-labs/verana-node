@@ -11,7 +11,7 @@ import (
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoiface "google.golang.org/protobuf/runtime/protoiface"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
-	_ "google.golang.org/protobuf/types/known/timestamppb"
+	durationpb "google.golang.org/protobuf/types/known/durationpb"
 	io "io"
 	reflect "reflect"
 	sync "sync"
@@ -872,23 +872,75 @@ func (x *fastReflection_MsgUpdateParamsResponse) ProtoMethods() *protoiface.Meth
 	}
 }
 
+var _ protoreflect.List = (*_MsgCreateCredentialSchema_17_list)(nil)
+
+type _MsgCreateCredentialSchema_17_list struct {
+	list *[]uint64
+}
+
+func (x *_MsgCreateCredentialSchema_17_list) Len() int {
+	if x.list == nil {
+		return 0
+	}
+	return len(*x.list)
+}
+
+func (x *_MsgCreateCredentialSchema_17_list) Get(i int) protoreflect.Value {
+	return protoreflect.ValueOfUint64((*x.list)[i])
+}
+
+func (x *_MsgCreateCredentialSchema_17_list) Set(i int, value protoreflect.Value) {
+	valueUnwrapped := value.Uint()
+	concreteValue := valueUnwrapped
+	(*x.list)[i] = concreteValue
+}
+
+func (x *_MsgCreateCredentialSchema_17_list) Append(value protoreflect.Value) {
+	valueUnwrapped := value.Uint()
+	concreteValue := valueUnwrapped
+	*x.list = append(*x.list, concreteValue)
+}
+
+func (x *_MsgCreateCredentialSchema_17_list) AppendMutable() protoreflect.Value {
+	panic(fmt.Errorf("AppendMutable can not be called on message MsgCreateCredentialSchema at list field VerifierCredentialSchemaIds as it is not of Message kind"))
+}
+
+func (x *_MsgCreateCredentialSchema_17_list) Truncate(n int) {
+	*x.list = (*x.list)[:n]
+}
+
+func (x *_MsgCreateCredentialSchema_17_list) NewElement() protoreflect.Value {
+	v := uint64(0)
+	return protoreflect.ValueOfUint64(v)
+}
+
+func (x *_MsgCreateCredentialSchema_17_list) IsValid() bool {
+	return x.list != nil
+}
+
 var (
-	md_MsgCreateCredentialSchema                                             protoreflect.MessageDescriptor
-	fd_MsgCreateCredentialSchema_corporation                                 protoreflect.FieldDescriptor
-	fd_MsgCreateCredentialSchema_signer                                      protoreflect.FieldDescriptor
-	fd_MsgCreateCredentialSchema_json_schema                                 protoreflect.FieldDescriptor
-	fd_MsgCreateCredentialSchema_issuer_grantor_validation_validity_period   protoreflect.FieldDescriptor
-	fd_MsgCreateCredentialSchema_verifier_grantor_validation_validity_period protoreflect.FieldDescriptor
-	fd_MsgCreateCredentialSchema_issuer_validation_validity_period           protoreflect.FieldDescriptor
-	fd_MsgCreateCredentialSchema_verifier_validation_validity_period         protoreflect.FieldDescriptor
-	fd_MsgCreateCredentialSchema_holder_validation_validity_period           protoreflect.FieldDescriptor
-	fd_MsgCreateCredentialSchema_issuer_onboarding_mode                      protoreflect.FieldDescriptor
-	fd_MsgCreateCredentialSchema_verifier_onboarding_mode                    protoreflect.FieldDescriptor
-	fd_MsgCreateCredentialSchema_pricing_asset_type                          protoreflect.FieldDescriptor
-	fd_MsgCreateCredentialSchema_pricing_asset                               protoreflect.FieldDescriptor
-	fd_MsgCreateCredentialSchema_digest_algorithm                            protoreflect.FieldDescriptor
-	fd_MsgCreateCredentialSchema_holder_onboarding_mode                      protoreflect.FieldDescriptor
-	fd_MsgCreateCredentialSchema_ecosystem_id                                protoreflect.FieldDescriptor
+	md_MsgCreateCredentialSchema                                                protoreflect.MessageDescriptor
+	fd_MsgCreateCredentialSchema_corporation                                    protoreflect.FieldDescriptor
+	fd_MsgCreateCredentialSchema_signer                                         protoreflect.FieldDescriptor
+	fd_MsgCreateCredentialSchema_json_schema                                    protoreflect.FieldDescriptor
+	fd_MsgCreateCredentialSchema_issuer_grantor_accreditation_validity_period   protoreflect.FieldDescriptor
+	fd_MsgCreateCredentialSchema_verifier_grantor_accreditation_validity_period protoreflect.FieldDescriptor
+	fd_MsgCreateCredentialSchema_issuer_accreditation_validity_period           protoreflect.FieldDescriptor
+	fd_MsgCreateCredentialSchema_verifier_accreditation_validity_period         protoreflect.FieldDescriptor
+	fd_MsgCreateCredentialSchema_holder_accreditation_validity_period           protoreflect.FieldDescriptor
+	fd_MsgCreateCredentialSchema_issuer_onboarding_mode                         protoreflect.FieldDescriptor
+	fd_MsgCreateCredentialSchema_verifier_onboarding_mode                       protoreflect.FieldDescriptor
+	fd_MsgCreateCredentialSchema_pricing_asset_type                             protoreflect.FieldDescriptor
+	fd_MsgCreateCredentialSchema_pricing_asset                                  protoreflect.FieldDescriptor
+	fd_MsgCreateCredentialSchema_digest_algorithm                               protoreflect.FieldDescriptor
+	fd_MsgCreateCredentialSchema_holder_onboarding_mode                         protoreflect.FieldDescriptor
+	fd_MsgCreateCredentialSchema_ecosystem_id                                   protoreflect.FieldDescriptor
+	fd_MsgCreateCredentialSchema_verifier_credential_schema_ids                 protoreflect.FieldDescriptor
+	fd_MsgCreateCredentialSchema_subject_kind                                   protoreflect.FieldDescriptor
+	fd_MsgCreateCredentialSchema_presentation_mode                              protoreflect.FieldDescriptor
+	fd_MsgCreateCredentialSchema_credential_format                              protoreflect.FieldDescriptor
+	fd_MsgCreateCredentialSchema_credential_anchoring                           protoreflect.FieldDescriptor
+	fd_MsgCreateCredentialSchema_presentation_validity_period                   protoreflect.FieldDescriptor
 )
 
 func init() {
@@ -897,11 +949,11 @@ func init() {
 	fd_MsgCreateCredentialSchema_corporation = md_MsgCreateCredentialSchema.Fields().ByName("corporation")
 	fd_MsgCreateCredentialSchema_signer = md_MsgCreateCredentialSchema.Fields().ByName("signer")
 	fd_MsgCreateCredentialSchema_json_schema = md_MsgCreateCredentialSchema.Fields().ByName("json_schema")
-	fd_MsgCreateCredentialSchema_issuer_grantor_validation_validity_period = md_MsgCreateCredentialSchema.Fields().ByName("issuer_grantor_validation_validity_period")
-	fd_MsgCreateCredentialSchema_verifier_grantor_validation_validity_period = md_MsgCreateCredentialSchema.Fields().ByName("verifier_grantor_validation_validity_period")
-	fd_MsgCreateCredentialSchema_issuer_validation_validity_period = md_MsgCreateCredentialSchema.Fields().ByName("issuer_validation_validity_period")
-	fd_MsgCreateCredentialSchema_verifier_validation_validity_period = md_MsgCreateCredentialSchema.Fields().ByName("verifier_validation_validity_period")
-	fd_MsgCreateCredentialSchema_holder_validation_validity_period = md_MsgCreateCredentialSchema.Fields().ByName("holder_validation_validity_period")
+	fd_MsgCreateCredentialSchema_issuer_grantor_accreditation_validity_period = md_MsgCreateCredentialSchema.Fields().ByName("issuer_grantor_accreditation_validity_period")
+	fd_MsgCreateCredentialSchema_verifier_grantor_accreditation_validity_period = md_MsgCreateCredentialSchema.Fields().ByName("verifier_grantor_accreditation_validity_period")
+	fd_MsgCreateCredentialSchema_issuer_accreditation_validity_period = md_MsgCreateCredentialSchema.Fields().ByName("issuer_accreditation_validity_period")
+	fd_MsgCreateCredentialSchema_verifier_accreditation_validity_period = md_MsgCreateCredentialSchema.Fields().ByName("verifier_accreditation_validity_period")
+	fd_MsgCreateCredentialSchema_holder_accreditation_validity_period = md_MsgCreateCredentialSchema.Fields().ByName("holder_accreditation_validity_period")
 	fd_MsgCreateCredentialSchema_issuer_onboarding_mode = md_MsgCreateCredentialSchema.Fields().ByName("issuer_onboarding_mode")
 	fd_MsgCreateCredentialSchema_verifier_onboarding_mode = md_MsgCreateCredentialSchema.Fields().ByName("verifier_onboarding_mode")
 	fd_MsgCreateCredentialSchema_pricing_asset_type = md_MsgCreateCredentialSchema.Fields().ByName("pricing_asset_type")
@@ -909,6 +961,12 @@ func init() {
 	fd_MsgCreateCredentialSchema_digest_algorithm = md_MsgCreateCredentialSchema.Fields().ByName("digest_algorithm")
 	fd_MsgCreateCredentialSchema_holder_onboarding_mode = md_MsgCreateCredentialSchema.Fields().ByName("holder_onboarding_mode")
 	fd_MsgCreateCredentialSchema_ecosystem_id = md_MsgCreateCredentialSchema.Fields().ByName("ecosystem_id")
+	fd_MsgCreateCredentialSchema_verifier_credential_schema_ids = md_MsgCreateCredentialSchema.Fields().ByName("verifier_credential_schema_ids")
+	fd_MsgCreateCredentialSchema_subject_kind = md_MsgCreateCredentialSchema.Fields().ByName("subject_kind")
+	fd_MsgCreateCredentialSchema_presentation_mode = md_MsgCreateCredentialSchema.Fields().ByName("presentation_mode")
+	fd_MsgCreateCredentialSchema_credential_format = md_MsgCreateCredentialSchema.Fields().ByName("credential_format")
+	fd_MsgCreateCredentialSchema_credential_anchoring = md_MsgCreateCredentialSchema.Fields().ByName("credential_anchoring")
+	fd_MsgCreateCredentialSchema_presentation_validity_period = md_MsgCreateCredentialSchema.Fields().ByName("presentation_validity_period")
 }
 
 var _ protoreflect.Message = (*fastReflection_MsgCreateCredentialSchema)(nil)
@@ -994,33 +1052,33 @@ func (x *fastReflection_MsgCreateCredentialSchema) Range(f func(protoreflect.Fie
 			return
 		}
 	}
-	if x.IssuerGrantorValidationValidityPeriod != nil {
-		value := protoreflect.ValueOfMessage(x.IssuerGrantorValidationValidityPeriod.ProtoReflect())
-		if !f(fd_MsgCreateCredentialSchema_issuer_grantor_validation_validity_period, value) {
+	if x.IssuerGrantorAccreditationValidityPeriod != nil {
+		value := protoreflect.ValueOfMessage(x.IssuerGrantorAccreditationValidityPeriod.ProtoReflect())
+		if !f(fd_MsgCreateCredentialSchema_issuer_grantor_accreditation_validity_period, value) {
 			return
 		}
 	}
-	if x.VerifierGrantorValidationValidityPeriod != nil {
-		value := protoreflect.ValueOfMessage(x.VerifierGrantorValidationValidityPeriod.ProtoReflect())
-		if !f(fd_MsgCreateCredentialSchema_verifier_grantor_validation_validity_period, value) {
+	if x.VerifierGrantorAccreditationValidityPeriod != nil {
+		value := protoreflect.ValueOfMessage(x.VerifierGrantorAccreditationValidityPeriod.ProtoReflect())
+		if !f(fd_MsgCreateCredentialSchema_verifier_grantor_accreditation_validity_period, value) {
 			return
 		}
 	}
-	if x.IssuerValidationValidityPeriod != nil {
-		value := protoreflect.ValueOfMessage(x.IssuerValidationValidityPeriod.ProtoReflect())
-		if !f(fd_MsgCreateCredentialSchema_issuer_validation_validity_period, value) {
+	if x.IssuerAccreditationValidityPeriod != nil {
+		value := protoreflect.ValueOfMessage(x.IssuerAccreditationValidityPeriod.ProtoReflect())
+		if !f(fd_MsgCreateCredentialSchema_issuer_accreditation_validity_period, value) {
 			return
 		}
 	}
-	if x.VerifierValidationValidityPeriod != nil {
-		value := protoreflect.ValueOfMessage(x.VerifierValidationValidityPeriod.ProtoReflect())
-		if !f(fd_MsgCreateCredentialSchema_verifier_validation_validity_period, value) {
+	if x.VerifierAccreditationValidityPeriod != nil {
+		value := protoreflect.ValueOfMessage(x.VerifierAccreditationValidityPeriod.ProtoReflect())
+		if !f(fd_MsgCreateCredentialSchema_verifier_accreditation_validity_period, value) {
 			return
 		}
 	}
-	if x.HolderValidationValidityPeriod != nil {
-		value := protoreflect.ValueOfMessage(x.HolderValidationValidityPeriod.ProtoReflect())
-		if !f(fd_MsgCreateCredentialSchema_holder_validation_validity_period, value) {
+	if x.HolderAccreditationValidityPeriod != nil {
+		value := protoreflect.ValueOfMessage(x.HolderAccreditationValidityPeriod.ProtoReflect())
+		if !f(fd_MsgCreateCredentialSchema_holder_accreditation_validity_period, value) {
 			return
 		}
 	}
@@ -1066,6 +1124,42 @@ func (x *fastReflection_MsgCreateCredentialSchema) Range(f func(protoreflect.Fie
 			return
 		}
 	}
+	if len(x.VerifierCredentialSchemaIds) != 0 {
+		value := protoreflect.ValueOfList(&_MsgCreateCredentialSchema_17_list{list: &x.VerifierCredentialSchemaIds})
+		if !f(fd_MsgCreateCredentialSchema_verifier_credential_schema_ids, value) {
+			return
+		}
+	}
+	if x.SubjectKind != uint32(0) {
+		value := protoreflect.ValueOfUint32(x.SubjectKind)
+		if !f(fd_MsgCreateCredentialSchema_subject_kind, value) {
+			return
+		}
+	}
+	if x.PresentationMode != uint32(0) {
+		value := protoreflect.ValueOfUint32(x.PresentationMode)
+		if !f(fd_MsgCreateCredentialSchema_presentation_mode, value) {
+			return
+		}
+	}
+	if x.CredentialFormat != uint32(0) {
+		value := protoreflect.ValueOfUint32(x.CredentialFormat)
+		if !f(fd_MsgCreateCredentialSchema_credential_format, value) {
+			return
+		}
+	}
+	if x.CredentialAnchoring != uint32(0) {
+		value := protoreflect.ValueOfUint32(x.CredentialAnchoring)
+		if !f(fd_MsgCreateCredentialSchema_credential_anchoring, value) {
+			return
+		}
+	}
+	if x.PresentationValidityPeriod != nil {
+		value := protoreflect.ValueOfMessage(x.PresentationValidityPeriod.ProtoReflect())
+		if !f(fd_MsgCreateCredentialSchema_presentation_validity_period, value) {
+			return
+		}
+	}
 }
 
 // Has reports whether a field is populated.
@@ -1087,16 +1181,16 @@ func (x *fastReflection_MsgCreateCredentialSchema) Has(fd protoreflect.FieldDesc
 		return x.Signer != ""
 	case "verana.cs.v1.MsgCreateCredentialSchema.json_schema":
 		return x.JsonSchema != ""
-	case "verana.cs.v1.MsgCreateCredentialSchema.issuer_grantor_validation_validity_period":
-		return x.IssuerGrantorValidationValidityPeriod != nil
-	case "verana.cs.v1.MsgCreateCredentialSchema.verifier_grantor_validation_validity_period":
-		return x.VerifierGrantorValidationValidityPeriod != nil
-	case "verana.cs.v1.MsgCreateCredentialSchema.issuer_validation_validity_period":
-		return x.IssuerValidationValidityPeriod != nil
-	case "verana.cs.v1.MsgCreateCredentialSchema.verifier_validation_validity_period":
-		return x.VerifierValidationValidityPeriod != nil
-	case "verana.cs.v1.MsgCreateCredentialSchema.holder_validation_validity_period":
-		return x.HolderValidationValidityPeriod != nil
+	case "verana.cs.v1.MsgCreateCredentialSchema.issuer_grantor_accreditation_validity_period":
+		return x.IssuerGrantorAccreditationValidityPeriod != nil
+	case "verana.cs.v1.MsgCreateCredentialSchema.verifier_grantor_accreditation_validity_period":
+		return x.VerifierGrantorAccreditationValidityPeriod != nil
+	case "verana.cs.v1.MsgCreateCredentialSchema.issuer_accreditation_validity_period":
+		return x.IssuerAccreditationValidityPeriod != nil
+	case "verana.cs.v1.MsgCreateCredentialSchema.verifier_accreditation_validity_period":
+		return x.VerifierAccreditationValidityPeriod != nil
+	case "verana.cs.v1.MsgCreateCredentialSchema.holder_accreditation_validity_period":
+		return x.HolderAccreditationValidityPeriod != nil
 	case "verana.cs.v1.MsgCreateCredentialSchema.issuer_onboarding_mode":
 		return x.IssuerOnboardingMode != uint32(0)
 	case "verana.cs.v1.MsgCreateCredentialSchema.verifier_onboarding_mode":
@@ -1111,6 +1205,18 @@ func (x *fastReflection_MsgCreateCredentialSchema) Has(fd protoreflect.FieldDesc
 		return x.HolderOnboardingMode != uint32(0)
 	case "verana.cs.v1.MsgCreateCredentialSchema.ecosystem_id":
 		return x.EcosystemId != uint64(0)
+	case "verana.cs.v1.MsgCreateCredentialSchema.verifier_credential_schema_ids":
+		return len(x.VerifierCredentialSchemaIds) != 0
+	case "verana.cs.v1.MsgCreateCredentialSchema.subject_kind":
+		return x.SubjectKind != uint32(0)
+	case "verana.cs.v1.MsgCreateCredentialSchema.presentation_mode":
+		return x.PresentationMode != uint32(0)
+	case "verana.cs.v1.MsgCreateCredentialSchema.credential_format":
+		return x.CredentialFormat != uint32(0)
+	case "verana.cs.v1.MsgCreateCredentialSchema.credential_anchoring":
+		return x.CredentialAnchoring != uint32(0)
+	case "verana.cs.v1.MsgCreateCredentialSchema.presentation_validity_period":
+		return x.PresentationValidityPeriod != nil
 	default:
 		if fd.IsExtension() {
 			panic(fmt.Errorf("proto3 declared messages do not support extensions: verana.cs.v1.MsgCreateCredentialSchema"))
@@ -1133,16 +1239,16 @@ func (x *fastReflection_MsgCreateCredentialSchema) Clear(fd protoreflect.FieldDe
 		x.Signer = ""
 	case "verana.cs.v1.MsgCreateCredentialSchema.json_schema":
 		x.JsonSchema = ""
-	case "verana.cs.v1.MsgCreateCredentialSchema.issuer_grantor_validation_validity_period":
-		x.IssuerGrantorValidationValidityPeriod = nil
-	case "verana.cs.v1.MsgCreateCredentialSchema.verifier_grantor_validation_validity_period":
-		x.VerifierGrantorValidationValidityPeriod = nil
-	case "verana.cs.v1.MsgCreateCredentialSchema.issuer_validation_validity_period":
-		x.IssuerValidationValidityPeriod = nil
-	case "verana.cs.v1.MsgCreateCredentialSchema.verifier_validation_validity_period":
-		x.VerifierValidationValidityPeriod = nil
-	case "verana.cs.v1.MsgCreateCredentialSchema.holder_validation_validity_period":
-		x.HolderValidationValidityPeriod = nil
+	case "verana.cs.v1.MsgCreateCredentialSchema.issuer_grantor_accreditation_validity_period":
+		x.IssuerGrantorAccreditationValidityPeriod = nil
+	case "verana.cs.v1.MsgCreateCredentialSchema.verifier_grantor_accreditation_validity_period":
+		x.VerifierGrantorAccreditationValidityPeriod = nil
+	case "verana.cs.v1.MsgCreateCredentialSchema.issuer_accreditation_validity_period":
+		x.IssuerAccreditationValidityPeriod = nil
+	case "verana.cs.v1.MsgCreateCredentialSchema.verifier_accreditation_validity_period":
+		x.VerifierAccreditationValidityPeriod = nil
+	case "verana.cs.v1.MsgCreateCredentialSchema.holder_accreditation_validity_period":
+		x.HolderAccreditationValidityPeriod = nil
 	case "verana.cs.v1.MsgCreateCredentialSchema.issuer_onboarding_mode":
 		x.IssuerOnboardingMode = uint32(0)
 	case "verana.cs.v1.MsgCreateCredentialSchema.verifier_onboarding_mode":
@@ -1157,6 +1263,18 @@ func (x *fastReflection_MsgCreateCredentialSchema) Clear(fd protoreflect.FieldDe
 		x.HolderOnboardingMode = uint32(0)
 	case "verana.cs.v1.MsgCreateCredentialSchema.ecosystem_id":
 		x.EcosystemId = uint64(0)
+	case "verana.cs.v1.MsgCreateCredentialSchema.verifier_credential_schema_ids":
+		x.VerifierCredentialSchemaIds = nil
+	case "verana.cs.v1.MsgCreateCredentialSchema.subject_kind":
+		x.SubjectKind = uint32(0)
+	case "verana.cs.v1.MsgCreateCredentialSchema.presentation_mode":
+		x.PresentationMode = uint32(0)
+	case "verana.cs.v1.MsgCreateCredentialSchema.credential_format":
+		x.CredentialFormat = uint32(0)
+	case "verana.cs.v1.MsgCreateCredentialSchema.credential_anchoring":
+		x.CredentialAnchoring = uint32(0)
+	case "verana.cs.v1.MsgCreateCredentialSchema.presentation_validity_period":
+		x.PresentationValidityPeriod = nil
 	default:
 		if fd.IsExtension() {
 			panic(fmt.Errorf("proto3 declared messages do not support extensions: verana.cs.v1.MsgCreateCredentialSchema"))
@@ -1182,20 +1300,20 @@ func (x *fastReflection_MsgCreateCredentialSchema) Get(descriptor protoreflect.F
 	case "verana.cs.v1.MsgCreateCredentialSchema.json_schema":
 		value := x.JsonSchema
 		return protoreflect.ValueOfString(value)
-	case "verana.cs.v1.MsgCreateCredentialSchema.issuer_grantor_validation_validity_period":
-		value := x.IssuerGrantorValidationValidityPeriod
+	case "verana.cs.v1.MsgCreateCredentialSchema.issuer_grantor_accreditation_validity_period":
+		value := x.IssuerGrantorAccreditationValidityPeriod
 		return protoreflect.ValueOfMessage(value.ProtoReflect())
-	case "verana.cs.v1.MsgCreateCredentialSchema.verifier_grantor_validation_validity_period":
-		value := x.VerifierGrantorValidationValidityPeriod
+	case "verana.cs.v1.MsgCreateCredentialSchema.verifier_grantor_accreditation_validity_period":
+		value := x.VerifierGrantorAccreditationValidityPeriod
 		return protoreflect.ValueOfMessage(value.ProtoReflect())
-	case "verana.cs.v1.MsgCreateCredentialSchema.issuer_validation_validity_period":
-		value := x.IssuerValidationValidityPeriod
+	case "verana.cs.v1.MsgCreateCredentialSchema.issuer_accreditation_validity_period":
+		value := x.IssuerAccreditationValidityPeriod
 		return protoreflect.ValueOfMessage(value.ProtoReflect())
-	case "verana.cs.v1.MsgCreateCredentialSchema.verifier_validation_validity_period":
-		value := x.VerifierValidationValidityPeriod
+	case "verana.cs.v1.MsgCreateCredentialSchema.verifier_accreditation_validity_period":
+		value := x.VerifierAccreditationValidityPeriod
 		return protoreflect.ValueOfMessage(value.ProtoReflect())
-	case "verana.cs.v1.MsgCreateCredentialSchema.holder_validation_validity_period":
-		value := x.HolderValidationValidityPeriod
+	case "verana.cs.v1.MsgCreateCredentialSchema.holder_accreditation_validity_period":
+		value := x.HolderAccreditationValidityPeriod
 		return protoreflect.ValueOfMessage(value.ProtoReflect())
 	case "verana.cs.v1.MsgCreateCredentialSchema.issuer_onboarding_mode":
 		value := x.IssuerOnboardingMode
@@ -1218,6 +1336,27 @@ func (x *fastReflection_MsgCreateCredentialSchema) Get(descriptor protoreflect.F
 	case "verana.cs.v1.MsgCreateCredentialSchema.ecosystem_id":
 		value := x.EcosystemId
 		return protoreflect.ValueOfUint64(value)
+	case "verana.cs.v1.MsgCreateCredentialSchema.verifier_credential_schema_ids":
+		if len(x.VerifierCredentialSchemaIds) == 0 {
+			return protoreflect.ValueOfList(&_MsgCreateCredentialSchema_17_list{})
+		}
+		listValue := &_MsgCreateCredentialSchema_17_list{list: &x.VerifierCredentialSchemaIds}
+		return protoreflect.ValueOfList(listValue)
+	case "verana.cs.v1.MsgCreateCredentialSchema.subject_kind":
+		value := x.SubjectKind
+		return protoreflect.ValueOfUint32(value)
+	case "verana.cs.v1.MsgCreateCredentialSchema.presentation_mode":
+		value := x.PresentationMode
+		return protoreflect.ValueOfUint32(value)
+	case "verana.cs.v1.MsgCreateCredentialSchema.credential_format":
+		value := x.CredentialFormat
+		return protoreflect.ValueOfUint32(value)
+	case "verana.cs.v1.MsgCreateCredentialSchema.credential_anchoring":
+		value := x.CredentialAnchoring
+		return protoreflect.ValueOfUint32(value)
+	case "verana.cs.v1.MsgCreateCredentialSchema.presentation_validity_period":
+		value := x.PresentationValidityPeriod
+		return protoreflect.ValueOfMessage(value.ProtoReflect())
 	default:
 		if descriptor.IsExtension() {
 			panic(fmt.Errorf("proto3 declared messages do not support extensions: verana.cs.v1.MsgCreateCredentialSchema"))
@@ -1244,16 +1383,16 @@ func (x *fastReflection_MsgCreateCredentialSchema) Set(fd protoreflect.FieldDesc
 		x.Signer = value.Interface().(string)
 	case "verana.cs.v1.MsgCreateCredentialSchema.json_schema":
 		x.JsonSchema = value.Interface().(string)
-	case "verana.cs.v1.MsgCreateCredentialSchema.issuer_grantor_validation_validity_period":
-		x.IssuerGrantorValidationValidityPeriod = value.Message().Interface().(*OptionalUInt32)
-	case "verana.cs.v1.MsgCreateCredentialSchema.verifier_grantor_validation_validity_period":
-		x.VerifierGrantorValidationValidityPeriod = value.Message().Interface().(*OptionalUInt32)
-	case "verana.cs.v1.MsgCreateCredentialSchema.issuer_validation_validity_period":
-		x.IssuerValidationValidityPeriod = value.Message().Interface().(*OptionalUInt32)
-	case "verana.cs.v1.MsgCreateCredentialSchema.verifier_validation_validity_period":
-		x.VerifierValidationValidityPeriod = value.Message().Interface().(*OptionalUInt32)
-	case "verana.cs.v1.MsgCreateCredentialSchema.holder_validation_validity_period":
-		x.HolderValidationValidityPeriod = value.Message().Interface().(*OptionalUInt32)
+	case "verana.cs.v1.MsgCreateCredentialSchema.issuer_grantor_accreditation_validity_period":
+		x.IssuerGrantorAccreditationValidityPeriod = value.Message().Interface().(*OptionalUInt32)
+	case "verana.cs.v1.MsgCreateCredentialSchema.verifier_grantor_accreditation_validity_period":
+		x.VerifierGrantorAccreditationValidityPeriod = value.Message().Interface().(*OptionalUInt32)
+	case "verana.cs.v1.MsgCreateCredentialSchema.issuer_accreditation_validity_period":
+		x.IssuerAccreditationValidityPeriod = value.Message().Interface().(*OptionalUInt32)
+	case "verana.cs.v1.MsgCreateCredentialSchema.verifier_accreditation_validity_period":
+		x.VerifierAccreditationValidityPeriod = value.Message().Interface().(*OptionalUInt32)
+	case "verana.cs.v1.MsgCreateCredentialSchema.holder_accreditation_validity_period":
+		x.HolderAccreditationValidityPeriod = value.Message().Interface().(*OptionalUInt32)
 	case "verana.cs.v1.MsgCreateCredentialSchema.issuer_onboarding_mode":
 		x.IssuerOnboardingMode = uint32(value.Uint())
 	case "verana.cs.v1.MsgCreateCredentialSchema.verifier_onboarding_mode":
@@ -1268,6 +1407,20 @@ func (x *fastReflection_MsgCreateCredentialSchema) Set(fd protoreflect.FieldDesc
 		x.HolderOnboardingMode = uint32(value.Uint())
 	case "verana.cs.v1.MsgCreateCredentialSchema.ecosystem_id":
 		x.EcosystemId = value.Uint()
+	case "verana.cs.v1.MsgCreateCredentialSchema.verifier_credential_schema_ids":
+		lv := value.List()
+		clv := lv.(*_MsgCreateCredentialSchema_17_list)
+		x.VerifierCredentialSchemaIds = *clv.list
+	case "verana.cs.v1.MsgCreateCredentialSchema.subject_kind":
+		x.SubjectKind = uint32(value.Uint())
+	case "verana.cs.v1.MsgCreateCredentialSchema.presentation_mode":
+		x.PresentationMode = uint32(value.Uint())
+	case "verana.cs.v1.MsgCreateCredentialSchema.credential_format":
+		x.CredentialFormat = uint32(value.Uint())
+	case "verana.cs.v1.MsgCreateCredentialSchema.credential_anchoring":
+		x.CredentialAnchoring = uint32(value.Uint())
+	case "verana.cs.v1.MsgCreateCredentialSchema.presentation_validity_period":
+		x.PresentationValidityPeriod = value.Message().Interface().(*durationpb.Duration)
 	default:
 		if fd.IsExtension() {
 			panic(fmt.Errorf("proto3 declared messages do not support extensions: verana.cs.v1.MsgCreateCredentialSchema"))
@@ -1288,31 +1441,42 @@ func (x *fastReflection_MsgCreateCredentialSchema) Set(fd protoreflect.FieldDesc
 // Mutable is a mutating operation and unsafe for concurrent use.
 func (x *fastReflection_MsgCreateCredentialSchema) Mutable(fd protoreflect.FieldDescriptor) protoreflect.Value {
 	switch fd.FullName() {
-	case "verana.cs.v1.MsgCreateCredentialSchema.issuer_grantor_validation_validity_period":
-		if x.IssuerGrantorValidationValidityPeriod == nil {
-			x.IssuerGrantorValidationValidityPeriod = new(OptionalUInt32)
+	case "verana.cs.v1.MsgCreateCredentialSchema.issuer_grantor_accreditation_validity_period":
+		if x.IssuerGrantorAccreditationValidityPeriod == nil {
+			x.IssuerGrantorAccreditationValidityPeriod = new(OptionalUInt32)
 		}
-		return protoreflect.ValueOfMessage(x.IssuerGrantorValidationValidityPeriod.ProtoReflect())
-	case "verana.cs.v1.MsgCreateCredentialSchema.verifier_grantor_validation_validity_period":
-		if x.VerifierGrantorValidationValidityPeriod == nil {
-			x.VerifierGrantorValidationValidityPeriod = new(OptionalUInt32)
+		return protoreflect.ValueOfMessage(x.IssuerGrantorAccreditationValidityPeriod.ProtoReflect())
+	case "verana.cs.v1.MsgCreateCredentialSchema.verifier_grantor_accreditation_validity_period":
+		if x.VerifierGrantorAccreditationValidityPeriod == nil {
+			x.VerifierGrantorAccreditationValidityPeriod = new(OptionalUInt32)
 		}
-		return protoreflect.ValueOfMessage(x.VerifierGrantorValidationValidityPeriod.ProtoReflect())
-	case "verana.cs.v1.MsgCreateCredentialSchema.issuer_validation_validity_period":
-		if x.IssuerValidationValidityPeriod == nil {
-			x.IssuerValidationValidityPeriod = new(OptionalUInt32)
+		return protoreflect.ValueOfMessage(x.VerifierGrantorAccreditationValidityPeriod.ProtoReflect())
+	case "verana.cs.v1.MsgCreateCredentialSchema.issuer_accreditation_validity_period":
+		if x.IssuerAccreditationValidityPeriod == nil {
+			x.IssuerAccreditationValidityPeriod = new(OptionalUInt32)
 		}
-		return protoreflect.ValueOfMessage(x.IssuerValidationValidityPeriod.ProtoReflect())
-	case "verana.cs.v1.MsgCreateCredentialSchema.verifier_validation_validity_period":
-		if x.VerifierValidationValidityPeriod == nil {
-			x.VerifierValidationValidityPeriod = new(OptionalUInt32)
+		return protoreflect.ValueOfMessage(x.IssuerAccreditationValidityPeriod.ProtoReflect())
+	case "verana.cs.v1.MsgCreateCredentialSchema.verifier_accreditation_validity_period":
+		if x.VerifierAccreditationValidityPeriod == nil {
+			x.VerifierAccreditationValidityPeriod = new(OptionalUInt32)
 		}
-		return protoreflect.ValueOfMessage(x.VerifierValidationValidityPeriod.ProtoReflect())
-	case "verana.cs.v1.MsgCreateCredentialSchema.holder_validation_validity_period":
-		if x.HolderValidationValidityPeriod == nil {
-			x.HolderValidationValidityPeriod = new(OptionalUInt32)
+		return protoreflect.ValueOfMessage(x.VerifierAccreditationValidityPeriod.ProtoReflect())
+	case "verana.cs.v1.MsgCreateCredentialSchema.holder_accreditation_validity_period":
+		if x.HolderAccreditationValidityPeriod == nil {
+			x.HolderAccreditationValidityPeriod = new(OptionalUInt32)
 		}
-		return protoreflect.ValueOfMessage(x.HolderValidationValidityPeriod.ProtoReflect())
+		return protoreflect.ValueOfMessage(x.HolderAccreditationValidityPeriod.ProtoReflect())
+	case "verana.cs.v1.MsgCreateCredentialSchema.verifier_credential_schema_ids":
+		if x.VerifierCredentialSchemaIds == nil {
+			x.VerifierCredentialSchemaIds = []uint64{}
+		}
+		value := &_MsgCreateCredentialSchema_17_list{list: &x.VerifierCredentialSchemaIds}
+		return protoreflect.ValueOfList(value)
+	case "verana.cs.v1.MsgCreateCredentialSchema.presentation_validity_period":
+		if x.PresentationValidityPeriod == nil {
+			x.PresentationValidityPeriod = new(durationpb.Duration)
+		}
+		return protoreflect.ValueOfMessage(x.PresentationValidityPeriod.ProtoReflect())
 	case "verana.cs.v1.MsgCreateCredentialSchema.corporation":
 		panic(fmt.Errorf("field corporation of message verana.cs.v1.MsgCreateCredentialSchema is not mutable"))
 	case "verana.cs.v1.MsgCreateCredentialSchema.signer":
@@ -1333,6 +1497,14 @@ func (x *fastReflection_MsgCreateCredentialSchema) Mutable(fd protoreflect.Field
 		panic(fmt.Errorf("field holder_onboarding_mode of message verana.cs.v1.MsgCreateCredentialSchema is not mutable"))
 	case "verana.cs.v1.MsgCreateCredentialSchema.ecosystem_id":
 		panic(fmt.Errorf("field ecosystem_id of message verana.cs.v1.MsgCreateCredentialSchema is not mutable"))
+	case "verana.cs.v1.MsgCreateCredentialSchema.subject_kind":
+		panic(fmt.Errorf("field subject_kind of message verana.cs.v1.MsgCreateCredentialSchema is not mutable"))
+	case "verana.cs.v1.MsgCreateCredentialSchema.presentation_mode":
+		panic(fmt.Errorf("field presentation_mode of message verana.cs.v1.MsgCreateCredentialSchema is not mutable"))
+	case "verana.cs.v1.MsgCreateCredentialSchema.credential_format":
+		panic(fmt.Errorf("field credential_format of message verana.cs.v1.MsgCreateCredentialSchema is not mutable"))
+	case "verana.cs.v1.MsgCreateCredentialSchema.credential_anchoring":
+		panic(fmt.Errorf("field credential_anchoring of message verana.cs.v1.MsgCreateCredentialSchema is not mutable"))
 	default:
 		if fd.IsExtension() {
 			panic(fmt.Errorf("proto3 declared messages do not support extensions: verana.cs.v1.MsgCreateCredentialSchema"))
@@ -1352,19 +1524,19 @@ func (x *fastReflection_MsgCreateCredentialSchema) NewField(fd protoreflect.Fiel
 		return protoreflect.ValueOfString("")
 	case "verana.cs.v1.MsgCreateCredentialSchema.json_schema":
 		return protoreflect.ValueOfString("")
-	case "verana.cs.v1.MsgCreateCredentialSchema.issuer_grantor_validation_validity_period":
+	case "verana.cs.v1.MsgCreateCredentialSchema.issuer_grantor_accreditation_validity_period":
 		m := new(OptionalUInt32)
 		return protoreflect.ValueOfMessage(m.ProtoReflect())
-	case "verana.cs.v1.MsgCreateCredentialSchema.verifier_grantor_validation_validity_period":
+	case "verana.cs.v1.MsgCreateCredentialSchema.verifier_grantor_accreditation_validity_period":
 		m := new(OptionalUInt32)
 		return protoreflect.ValueOfMessage(m.ProtoReflect())
-	case "verana.cs.v1.MsgCreateCredentialSchema.issuer_validation_validity_period":
+	case "verana.cs.v1.MsgCreateCredentialSchema.issuer_accreditation_validity_period":
 		m := new(OptionalUInt32)
 		return protoreflect.ValueOfMessage(m.ProtoReflect())
-	case "verana.cs.v1.MsgCreateCredentialSchema.verifier_validation_validity_period":
+	case "verana.cs.v1.MsgCreateCredentialSchema.verifier_accreditation_validity_period":
 		m := new(OptionalUInt32)
 		return protoreflect.ValueOfMessage(m.ProtoReflect())
-	case "verana.cs.v1.MsgCreateCredentialSchema.holder_validation_validity_period":
+	case "verana.cs.v1.MsgCreateCredentialSchema.holder_accreditation_validity_period":
 		m := new(OptionalUInt32)
 		return protoreflect.ValueOfMessage(m.ProtoReflect())
 	case "verana.cs.v1.MsgCreateCredentialSchema.issuer_onboarding_mode":
@@ -1381,6 +1553,20 @@ func (x *fastReflection_MsgCreateCredentialSchema) NewField(fd protoreflect.Fiel
 		return protoreflect.ValueOfUint32(uint32(0))
 	case "verana.cs.v1.MsgCreateCredentialSchema.ecosystem_id":
 		return protoreflect.ValueOfUint64(uint64(0))
+	case "verana.cs.v1.MsgCreateCredentialSchema.verifier_credential_schema_ids":
+		list := []uint64{}
+		return protoreflect.ValueOfList(&_MsgCreateCredentialSchema_17_list{list: &list})
+	case "verana.cs.v1.MsgCreateCredentialSchema.subject_kind":
+		return protoreflect.ValueOfUint32(uint32(0))
+	case "verana.cs.v1.MsgCreateCredentialSchema.presentation_mode":
+		return protoreflect.ValueOfUint32(uint32(0))
+	case "verana.cs.v1.MsgCreateCredentialSchema.credential_format":
+		return protoreflect.ValueOfUint32(uint32(0))
+	case "verana.cs.v1.MsgCreateCredentialSchema.credential_anchoring":
+		return protoreflect.ValueOfUint32(uint32(0))
+	case "verana.cs.v1.MsgCreateCredentialSchema.presentation_validity_period":
+		m := new(durationpb.Duration)
+		return protoreflect.ValueOfMessage(m.ProtoReflect())
 	default:
 		if fd.IsExtension() {
 			panic(fmt.Errorf("proto3 declared messages do not support extensions: verana.cs.v1.MsgCreateCredentialSchema"))
@@ -1462,24 +1648,24 @@ func (x *fastReflection_MsgCreateCredentialSchema) ProtoMethods() *protoiface.Me
 		if l > 0 {
 			n += 1 + l + runtime.Sov(uint64(l))
 		}
-		if x.IssuerGrantorValidationValidityPeriod != nil {
-			l = options.Size(x.IssuerGrantorValidationValidityPeriod)
+		if x.IssuerGrantorAccreditationValidityPeriod != nil {
+			l = options.Size(x.IssuerGrantorAccreditationValidityPeriod)
 			n += 1 + l + runtime.Sov(uint64(l))
 		}
-		if x.VerifierGrantorValidationValidityPeriod != nil {
-			l = options.Size(x.VerifierGrantorValidationValidityPeriod)
+		if x.VerifierGrantorAccreditationValidityPeriod != nil {
+			l = options.Size(x.VerifierGrantorAccreditationValidityPeriod)
 			n += 1 + l + runtime.Sov(uint64(l))
 		}
-		if x.IssuerValidationValidityPeriod != nil {
-			l = options.Size(x.IssuerValidationValidityPeriod)
+		if x.IssuerAccreditationValidityPeriod != nil {
+			l = options.Size(x.IssuerAccreditationValidityPeriod)
 			n += 1 + l + runtime.Sov(uint64(l))
 		}
-		if x.VerifierValidationValidityPeriod != nil {
-			l = options.Size(x.VerifierValidationValidityPeriod)
+		if x.VerifierAccreditationValidityPeriod != nil {
+			l = options.Size(x.VerifierAccreditationValidityPeriod)
 			n += 1 + l + runtime.Sov(uint64(l))
 		}
-		if x.HolderValidationValidityPeriod != nil {
-			l = options.Size(x.HolderValidationValidityPeriod)
+		if x.HolderAccreditationValidityPeriod != nil {
+			l = options.Size(x.HolderAccreditationValidityPeriod)
 			n += 1 + l + runtime.Sov(uint64(l))
 		}
 		if x.IssuerOnboardingMode != 0 {
@@ -1504,6 +1690,29 @@ func (x *fastReflection_MsgCreateCredentialSchema) ProtoMethods() *protoiface.Me
 		}
 		if x.EcosystemId != 0 {
 			n += 2 + runtime.Sov(uint64(x.EcosystemId))
+		}
+		if len(x.VerifierCredentialSchemaIds) > 0 {
+			l = 0
+			for _, e := range x.VerifierCredentialSchemaIds {
+				l += runtime.Sov(uint64(e))
+			}
+			n += 2 + runtime.Sov(uint64(l)) + l
+		}
+		if x.SubjectKind != 0 {
+			n += 2 + runtime.Sov(uint64(x.SubjectKind))
+		}
+		if x.PresentationMode != 0 {
+			n += 2 + runtime.Sov(uint64(x.PresentationMode))
+		}
+		if x.CredentialFormat != 0 {
+			n += 2 + runtime.Sov(uint64(x.CredentialFormat))
+		}
+		if x.CredentialAnchoring != 0 {
+			n += 2 + runtime.Sov(uint64(x.CredentialAnchoring))
+		}
+		if x.PresentationValidityPeriod != nil {
+			l = options.Size(x.PresentationValidityPeriod)
+			n += 2 + l + runtime.Sov(uint64(l))
 		}
 		if x.unknownFields != nil {
 			n += len(x.unknownFields)
@@ -1533,6 +1742,72 @@ func (x *fastReflection_MsgCreateCredentialSchema) ProtoMethods() *protoiface.Me
 		if x.unknownFields != nil {
 			i -= len(x.unknownFields)
 			copy(dAtA[i:], x.unknownFields)
+		}
+		if x.PresentationValidityPeriod != nil {
+			encoded, err := options.Marshal(x.PresentationValidityPeriod)
+			if err != nil {
+				return protoiface.MarshalOutput{
+					NoUnkeyedLiterals: input.NoUnkeyedLiterals,
+					Buf:               input.Buf,
+				}, err
+			}
+			i -= len(encoded)
+			copy(dAtA[i:], encoded)
+			i = runtime.EncodeVarint(dAtA, i, uint64(len(encoded)))
+			i--
+			dAtA[i] = 0x1
+			i--
+			dAtA[i] = 0xb2
+		}
+		if x.CredentialAnchoring != 0 {
+			i = runtime.EncodeVarint(dAtA, i, uint64(x.CredentialAnchoring))
+			i--
+			dAtA[i] = 0x1
+			i--
+			dAtA[i] = 0xa8
+		}
+		if x.CredentialFormat != 0 {
+			i = runtime.EncodeVarint(dAtA, i, uint64(x.CredentialFormat))
+			i--
+			dAtA[i] = 0x1
+			i--
+			dAtA[i] = 0xa0
+		}
+		if x.PresentationMode != 0 {
+			i = runtime.EncodeVarint(dAtA, i, uint64(x.PresentationMode))
+			i--
+			dAtA[i] = 0x1
+			i--
+			dAtA[i] = 0x98
+		}
+		if x.SubjectKind != 0 {
+			i = runtime.EncodeVarint(dAtA, i, uint64(x.SubjectKind))
+			i--
+			dAtA[i] = 0x1
+			i--
+			dAtA[i] = 0x90
+		}
+		if len(x.VerifierCredentialSchemaIds) > 0 {
+			var pksize2 int
+			for _, num := range x.VerifierCredentialSchemaIds {
+				pksize2 += runtime.Sov(uint64(num))
+			}
+			i -= pksize2
+			j1 := i
+			for _, num := range x.VerifierCredentialSchemaIds {
+				for num >= 1<<7 {
+					dAtA[j1] = uint8(uint64(num)&0x7f | 0x80)
+					num >>= 7
+					j1++
+				}
+				dAtA[j1] = uint8(num)
+				j1++
+			}
+			i = runtime.EncodeVarint(dAtA, i, uint64(pksize2))
+			i--
+			dAtA[i] = 0x1
+			i--
+			dAtA[i] = 0x8a
 		}
 		if x.EcosystemId != 0 {
 			i = runtime.EncodeVarint(dAtA, i, uint64(x.EcosystemId))
@@ -1575,8 +1850,8 @@ func (x *fastReflection_MsgCreateCredentialSchema) ProtoMethods() *protoiface.Me
 			i--
 			dAtA[i] = 0x50
 		}
-		if x.HolderValidationValidityPeriod != nil {
-			encoded, err := options.Marshal(x.HolderValidationValidityPeriod)
+		if x.HolderAccreditationValidityPeriod != nil {
+			encoded, err := options.Marshal(x.HolderAccreditationValidityPeriod)
 			if err != nil {
 				return protoiface.MarshalOutput{
 					NoUnkeyedLiterals: input.NoUnkeyedLiterals,
@@ -1589,8 +1864,8 @@ func (x *fastReflection_MsgCreateCredentialSchema) ProtoMethods() *protoiface.Me
 			i--
 			dAtA[i] = 0x4a
 		}
-		if x.VerifierValidationValidityPeriod != nil {
-			encoded, err := options.Marshal(x.VerifierValidationValidityPeriod)
+		if x.VerifierAccreditationValidityPeriod != nil {
+			encoded, err := options.Marshal(x.VerifierAccreditationValidityPeriod)
 			if err != nil {
 				return protoiface.MarshalOutput{
 					NoUnkeyedLiterals: input.NoUnkeyedLiterals,
@@ -1603,8 +1878,8 @@ func (x *fastReflection_MsgCreateCredentialSchema) ProtoMethods() *protoiface.Me
 			i--
 			dAtA[i] = 0x42
 		}
-		if x.IssuerValidationValidityPeriod != nil {
-			encoded, err := options.Marshal(x.IssuerValidationValidityPeriod)
+		if x.IssuerAccreditationValidityPeriod != nil {
+			encoded, err := options.Marshal(x.IssuerAccreditationValidityPeriod)
 			if err != nil {
 				return protoiface.MarshalOutput{
 					NoUnkeyedLiterals: input.NoUnkeyedLiterals,
@@ -1617,8 +1892,8 @@ func (x *fastReflection_MsgCreateCredentialSchema) ProtoMethods() *protoiface.Me
 			i--
 			dAtA[i] = 0x3a
 		}
-		if x.VerifierGrantorValidationValidityPeriod != nil {
-			encoded, err := options.Marshal(x.VerifierGrantorValidationValidityPeriod)
+		if x.VerifierGrantorAccreditationValidityPeriod != nil {
+			encoded, err := options.Marshal(x.VerifierGrantorAccreditationValidityPeriod)
 			if err != nil {
 				return protoiface.MarshalOutput{
 					NoUnkeyedLiterals: input.NoUnkeyedLiterals,
@@ -1631,8 +1906,8 @@ func (x *fastReflection_MsgCreateCredentialSchema) ProtoMethods() *protoiface.Me
 			i--
 			dAtA[i] = 0x32
 		}
-		if x.IssuerGrantorValidationValidityPeriod != nil {
-			encoded, err := options.Marshal(x.IssuerGrantorValidationValidityPeriod)
+		if x.IssuerGrantorAccreditationValidityPeriod != nil {
+			encoded, err := options.Marshal(x.IssuerGrantorAccreditationValidityPeriod)
 			if err != nil {
 				return protoiface.MarshalOutput{
 					NoUnkeyedLiterals: input.NoUnkeyedLiterals,
@@ -1813,7 +2088,7 @@ func (x *fastReflection_MsgCreateCredentialSchema) ProtoMethods() *protoiface.Me
 				iNdEx = postIndex
 			case 5:
 				if wireType != 2 {
-					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, fmt.Errorf("proto: wrong wireType = %d for field IssuerGrantorValidationValidityPeriod", wireType)
+					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, fmt.Errorf("proto: wrong wireType = %d for field IssuerGrantorAccreditationValidityPeriod", wireType)
 				}
 				var msglen int
 				for shift := uint(0); ; shift += 7 {
@@ -1840,16 +2115,16 @@ func (x *fastReflection_MsgCreateCredentialSchema) ProtoMethods() *protoiface.Me
 				if postIndex > l {
 					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, io.ErrUnexpectedEOF
 				}
-				if x.IssuerGrantorValidationValidityPeriod == nil {
-					x.IssuerGrantorValidationValidityPeriod = &OptionalUInt32{}
+				if x.IssuerGrantorAccreditationValidityPeriod == nil {
+					x.IssuerGrantorAccreditationValidityPeriod = &OptionalUInt32{}
 				}
-				if err := options.Unmarshal(dAtA[iNdEx:postIndex], x.IssuerGrantorValidationValidityPeriod); err != nil {
+				if err := options.Unmarshal(dAtA[iNdEx:postIndex], x.IssuerGrantorAccreditationValidityPeriod); err != nil {
 					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, err
 				}
 				iNdEx = postIndex
 			case 6:
 				if wireType != 2 {
-					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, fmt.Errorf("proto: wrong wireType = %d for field VerifierGrantorValidationValidityPeriod", wireType)
+					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, fmt.Errorf("proto: wrong wireType = %d for field VerifierGrantorAccreditationValidityPeriod", wireType)
 				}
 				var msglen int
 				for shift := uint(0); ; shift += 7 {
@@ -1876,16 +2151,16 @@ func (x *fastReflection_MsgCreateCredentialSchema) ProtoMethods() *protoiface.Me
 				if postIndex > l {
 					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, io.ErrUnexpectedEOF
 				}
-				if x.VerifierGrantorValidationValidityPeriod == nil {
-					x.VerifierGrantorValidationValidityPeriod = &OptionalUInt32{}
+				if x.VerifierGrantorAccreditationValidityPeriod == nil {
+					x.VerifierGrantorAccreditationValidityPeriod = &OptionalUInt32{}
 				}
-				if err := options.Unmarshal(dAtA[iNdEx:postIndex], x.VerifierGrantorValidationValidityPeriod); err != nil {
+				if err := options.Unmarshal(dAtA[iNdEx:postIndex], x.VerifierGrantorAccreditationValidityPeriod); err != nil {
 					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, err
 				}
 				iNdEx = postIndex
 			case 7:
 				if wireType != 2 {
-					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, fmt.Errorf("proto: wrong wireType = %d for field IssuerValidationValidityPeriod", wireType)
+					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, fmt.Errorf("proto: wrong wireType = %d for field IssuerAccreditationValidityPeriod", wireType)
 				}
 				var msglen int
 				for shift := uint(0); ; shift += 7 {
@@ -1912,16 +2187,16 @@ func (x *fastReflection_MsgCreateCredentialSchema) ProtoMethods() *protoiface.Me
 				if postIndex > l {
 					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, io.ErrUnexpectedEOF
 				}
-				if x.IssuerValidationValidityPeriod == nil {
-					x.IssuerValidationValidityPeriod = &OptionalUInt32{}
+				if x.IssuerAccreditationValidityPeriod == nil {
+					x.IssuerAccreditationValidityPeriod = &OptionalUInt32{}
 				}
-				if err := options.Unmarshal(dAtA[iNdEx:postIndex], x.IssuerValidationValidityPeriod); err != nil {
+				if err := options.Unmarshal(dAtA[iNdEx:postIndex], x.IssuerAccreditationValidityPeriod); err != nil {
 					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, err
 				}
 				iNdEx = postIndex
 			case 8:
 				if wireType != 2 {
-					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, fmt.Errorf("proto: wrong wireType = %d for field VerifierValidationValidityPeriod", wireType)
+					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, fmt.Errorf("proto: wrong wireType = %d for field VerifierAccreditationValidityPeriod", wireType)
 				}
 				var msglen int
 				for shift := uint(0); ; shift += 7 {
@@ -1948,16 +2223,16 @@ func (x *fastReflection_MsgCreateCredentialSchema) ProtoMethods() *protoiface.Me
 				if postIndex > l {
 					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, io.ErrUnexpectedEOF
 				}
-				if x.VerifierValidationValidityPeriod == nil {
-					x.VerifierValidationValidityPeriod = &OptionalUInt32{}
+				if x.VerifierAccreditationValidityPeriod == nil {
+					x.VerifierAccreditationValidityPeriod = &OptionalUInt32{}
 				}
-				if err := options.Unmarshal(dAtA[iNdEx:postIndex], x.VerifierValidationValidityPeriod); err != nil {
+				if err := options.Unmarshal(dAtA[iNdEx:postIndex], x.VerifierAccreditationValidityPeriod); err != nil {
 					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, err
 				}
 				iNdEx = postIndex
 			case 9:
 				if wireType != 2 {
-					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, fmt.Errorf("proto: wrong wireType = %d for field HolderValidationValidityPeriod", wireType)
+					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, fmt.Errorf("proto: wrong wireType = %d for field HolderAccreditationValidityPeriod", wireType)
 				}
 				var msglen int
 				for shift := uint(0); ; shift += 7 {
@@ -1984,10 +2259,10 @@ func (x *fastReflection_MsgCreateCredentialSchema) ProtoMethods() *protoiface.Me
 				if postIndex > l {
 					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, io.ErrUnexpectedEOF
 				}
-				if x.HolderValidationValidityPeriod == nil {
-					x.HolderValidationValidityPeriod = &OptionalUInt32{}
+				if x.HolderAccreditationValidityPeriod == nil {
+					x.HolderAccreditationValidityPeriod = &OptionalUInt32{}
 				}
-				if err := options.Unmarshal(dAtA[iNdEx:postIndex], x.HolderValidationValidityPeriod); err != nil {
+				if err := options.Unmarshal(dAtA[iNdEx:postIndex], x.HolderAccreditationValidityPeriod); err != nil {
 					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, err
 				}
 				iNdEx = postIndex
@@ -2150,6 +2425,194 @@ func (x *fastReflection_MsgCreateCredentialSchema) ProtoMethods() *protoiface.Me
 						break
 					}
 				}
+			case 17:
+				if wireType == 0 {
+					var v uint64
+					for shift := uint(0); ; shift += 7 {
+						if shift >= 64 {
+							return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, runtime.ErrIntOverflow
+						}
+						if iNdEx >= l {
+							return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, io.ErrUnexpectedEOF
+						}
+						b := dAtA[iNdEx]
+						iNdEx++
+						v |= uint64(b&0x7F) << shift
+						if b < 0x80 {
+							break
+						}
+					}
+					x.VerifierCredentialSchemaIds = append(x.VerifierCredentialSchemaIds, v)
+				} else if wireType == 2 {
+					var packedLen int
+					for shift := uint(0); ; shift += 7 {
+						if shift >= 64 {
+							return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, runtime.ErrIntOverflow
+						}
+						if iNdEx >= l {
+							return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, io.ErrUnexpectedEOF
+						}
+						b := dAtA[iNdEx]
+						iNdEx++
+						packedLen |= int(b&0x7F) << shift
+						if b < 0x80 {
+							break
+						}
+					}
+					if packedLen < 0 {
+						return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, runtime.ErrInvalidLength
+					}
+					postIndex := iNdEx + packedLen
+					if postIndex < 0 {
+						return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, runtime.ErrInvalidLength
+					}
+					if postIndex > l {
+						return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, io.ErrUnexpectedEOF
+					}
+					var elementCount int
+					var count int
+					for _, integer := range dAtA[iNdEx:postIndex] {
+						if integer < 128 {
+							count++
+						}
+					}
+					elementCount = count
+					if elementCount != 0 && len(x.VerifierCredentialSchemaIds) == 0 {
+						x.VerifierCredentialSchemaIds = make([]uint64, 0, elementCount)
+					}
+					for iNdEx < postIndex {
+						var v uint64
+						for shift := uint(0); ; shift += 7 {
+							if shift >= 64 {
+								return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, runtime.ErrIntOverflow
+							}
+							if iNdEx >= l {
+								return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, io.ErrUnexpectedEOF
+							}
+							b := dAtA[iNdEx]
+							iNdEx++
+							v |= uint64(b&0x7F) << shift
+							if b < 0x80 {
+								break
+							}
+						}
+						x.VerifierCredentialSchemaIds = append(x.VerifierCredentialSchemaIds, v)
+					}
+				} else {
+					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, fmt.Errorf("proto: wrong wireType = %d for field VerifierCredentialSchemaIds", wireType)
+				}
+			case 18:
+				if wireType != 0 {
+					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, fmt.Errorf("proto: wrong wireType = %d for field SubjectKind", wireType)
+				}
+				x.SubjectKind = 0
+				for shift := uint(0); ; shift += 7 {
+					if shift >= 64 {
+						return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, runtime.ErrIntOverflow
+					}
+					if iNdEx >= l {
+						return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, io.ErrUnexpectedEOF
+					}
+					b := dAtA[iNdEx]
+					iNdEx++
+					x.SubjectKind |= uint32(b&0x7F) << shift
+					if b < 0x80 {
+						break
+					}
+				}
+			case 19:
+				if wireType != 0 {
+					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, fmt.Errorf("proto: wrong wireType = %d for field PresentationMode", wireType)
+				}
+				x.PresentationMode = 0
+				for shift := uint(0); ; shift += 7 {
+					if shift >= 64 {
+						return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, runtime.ErrIntOverflow
+					}
+					if iNdEx >= l {
+						return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, io.ErrUnexpectedEOF
+					}
+					b := dAtA[iNdEx]
+					iNdEx++
+					x.PresentationMode |= uint32(b&0x7F) << shift
+					if b < 0x80 {
+						break
+					}
+				}
+			case 20:
+				if wireType != 0 {
+					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, fmt.Errorf("proto: wrong wireType = %d for field CredentialFormat", wireType)
+				}
+				x.CredentialFormat = 0
+				for shift := uint(0); ; shift += 7 {
+					if shift >= 64 {
+						return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, runtime.ErrIntOverflow
+					}
+					if iNdEx >= l {
+						return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, io.ErrUnexpectedEOF
+					}
+					b := dAtA[iNdEx]
+					iNdEx++
+					x.CredentialFormat |= uint32(b&0x7F) << shift
+					if b < 0x80 {
+						break
+					}
+				}
+			case 21:
+				if wireType != 0 {
+					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, fmt.Errorf("proto: wrong wireType = %d for field CredentialAnchoring", wireType)
+				}
+				x.CredentialAnchoring = 0
+				for shift := uint(0); ; shift += 7 {
+					if shift >= 64 {
+						return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, runtime.ErrIntOverflow
+					}
+					if iNdEx >= l {
+						return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, io.ErrUnexpectedEOF
+					}
+					b := dAtA[iNdEx]
+					iNdEx++
+					x.CredentialAnchoring |= uint32(b&0x7F) << shift
+					if b < 0x80 {
+						break
+					}
+				}
+			case 22:
+				if wireType != 2 {
+					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, fmt.Errorf("proto: wrong wireType = %d for field PresentationValidityPeriod", wireType)
+				}
+				var msglen int
+				for shift := uint(0); ; shift += 7 {
+					if shift >= 64 {
+						return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, runtime.ErrIntOverflow
+					}
+					if iNdEx >= l {
+						return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, io.ErrUnexpectedEOF
+					}
+					b := dAtA[iNdEx]
+					iNdEx++
+					msglen |= int(b&0x7F) << shift
+					if b < 0x80 {
+						break
+					}
+				}
+				if msglen < 0 {
+					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, runtime.ErrInvalidLength
+				}
+				postIndex := iNdEx + msglen
+				if postIndex < 0 {
+					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, runtime.ErrInvalidLength
+				}
+				if postIndex > l {
+					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, io.ErrUnexpectedEOF
+				}
+				if x.PresentationValidityPeriod == nil {
+					x.PresentationValidityPeriod = &durationpb.Duration{}
+				}
+				if err := options.Unmarshal(dAtA[iNdEx:postIndex], x.PresentationValidityPeriod); err != nil {
+					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, err
+				}
+				iNdEx = postIndex
 			default:
 				iNdEx = preIndex
 				skippy, err := runtime.Skip(dAtA[iNdEx:])
@@ -2589,16 +3052,64 @@ func (x *fastReflection_MsgCreateCredentialSchemaResponse) ProtoMethods() *proto
 	}
 }
 
+var _ protoreflect.List = (*_MsgUpdateCredentialSchema_10_list)(nil)
+
+type _MsgUpdateCredentialSchema_10_list struct {
+	list *[]uint64
+}
+
+func (x *_MsgUpdateCredentialSchema_10_list) Len() int {
+	if x.list == nil {
+		return 0
+	}
+	return len(*x.list)
+}
+
+func (x *_MsgUpdateCredentialSchema_10_list) Get(i int) protoreflect.Value {
+	return protoreflect.ValueOfUint64((*x.list)[i])
+}
+
+func (x *_MsgUpdateCredentialSchema_10_list) Set(i int, value protoreflect.Value) {
+	valueUnwrapped := value.Uint()
+	concreteValue := valueUnwrapped
+	(*x.list)[i] = concreteValue
+}
+
+func (x *_MsgUpdateCredentialSchema_10_list) Append(value protoreflect.Value) {
+	valueUnwrapped := value.Uint()
+	concreteValue := valueUnwrapped
+	*x.list = append(*x.list, concreteValue)
+}
+
+func (x *_MsgUpdateCredentialSchema_10_list) AppendMutable() protoreflect.Value {
+	panic(fmt.Errorf("AppendMutable can not be called on message MsgUpdateCredentialSchema at list field VerifierCredentialSchemaIds as it is not of Message kind"))
+}
+
+func (x *_MsgUpdateCredentialSchema_10_list) Truncate(n int) {
+	*x.list = (*x.list)[:n]
+}
+
+func (x *_MsgUpdateCredentialSchema_10_list) NewElement() protoreflect.Value {
+	v := uint64(0)
+	return protoreflect.ValueOfUint64(v)
+}
+
+func (x *_MsgUpdateCredentialSchema_10_list) IsValid() bool {
+	return x.list != nil
+}
+
 var (
-	md_MsgUpdateCredentialSchema                                             protoreflect.MessageDescriptor
-	fd_MsgUpdateCredentialSchema_corporation                                 protoreflect.FieldDescriptor
-	fd_MsgUpdateCredentialSchema_signer                                      protoreflect.FieldDescriptor
-	fd_MsgUpdateCredentialSchema_id                                          protoreflect.FieldDescriptor
-	fd_MsgUpdateCredentialSchema_issuer_grantor_validation_validity_period   protoreflect.FieldDescriptor
-	fd_MsgUpdateCredentialSchema_verifier_grantor_validation_validity_period protoreflect.FieldDescriptor
-	fd_MsgUpdateCredentialSchema_issuer_validation_validity_period           protoreflect.FieldDescriptor
-	fd_MsgUpdateCredentialSchema_verifier_validation_validity_period         protoreflect.FieldDescriptor
-	fd_MsgUpdateCredentialSchema_holder_validation_validity_period           protoreflect.FieldDescriptor
+	md_MsgUpdateCredentialSchema                                                protoreflect.MessageDescriptor
+	fd_MsgUpdateCredentialSchema_corporation                                    protoreflect.FieldDescriptor
+	fd_MsgUpdateCredentialSchema_signer                                         protoreflect.FieldDescriptor
+	fd_MsgUpdateCredentialSchema_id                                             protoreflect.FieldDescriptor
+	fd_MsgUpdateCredentialSchema_issuer_grantor_accreditation_validity_period   protoreflect.FieldDescriptor
+	fd_MsgUpdateCredentialSchema_verifier_grantor_accreditation_validity_period protoreflect.FieldDescriptor
+	fd_MsgUpdateCredentialSchema_issuer_accreditation_validity_period           protoreflect.FieldDescriptor
+	fd_MsgUpdateCredentialSchema_verifier_accreditation_validity_period         protoreflect.FieldDescriptor
+	fd_MsgUpdateCredentialSchema_holder_accreditation_validity_period           protoreflect.FieldDescriptor
+	fd_MsgUpdateCredentialSchema_presentation_validity_period                   protoreflect.FieldDescriptor
+	fd_MsgUpdateCredentialSchema_verifier_credential_schema_ids                 protoreflect.FieldDescriptor
 )
 
 func init() {
@@ -2607,11 +3118,13 @@ func init() {
 	fd_MsgUpdateCredentialSchema_corporation = md_MsgUpdateCredentialSchema.Fields().ByName("corporation")
 	fd_MsgUpdateCredentialSchema_signer = md_MsgUpdateCredentialSchema.Fields().ByName("signer")
 	fd_MsgUpdateCredentialSchema_id = md_MsgUpdateCredentialSchema.Fields().ByName("id")
-	fd_MsgUpdateCredentialSchema_issuer_grantor_validation_validity_period = md_MsgUpdateCredentialSchema.Fields().ByName("issuer_grantor_validation_validity_period")
-	fd_MsgUpdateCredentialSchema_verifier_grantor_validation_validity_period = md_MsgUpdateCredentialSchema.Fields().ByName("verifier_grantor_validation_validity_period")
-	fd_MsgUpdateCredentialSchema_issuer_validation_validity_period = md_MsgUpdateCredentialSchema.Fields().ByName("issuer_validation_validity_period")
-	fd_MsgUpdateCredentialSchema_verifier_validation_validity_period = md_MsgUpdateCredentialSchema.Fields().ByName("verifier_validation_validity_period")
-	fd_MsgUpdateCredentialSchema_holder_validation_validity_period = md_MsgUpdateCredentialSchema.Fields().ByName("holder_validation_validity_period")
+	fd_MsgUpdateCredentialSchema_issuer_grantor_accreditation_validity_period = md_MsgUpdateCredentialSchema.Fields().ByName("issuer_grantor_accreditation_validity_period")
+	fd_MsgUpdateCredentialSchema_verifier_grantor_accreditation_validity_period = md_MsgUpdateCredentialSchema.Fields().ByName("verifier_grantor_accreditation_validity_period")
+	fd_MsgUpdateCredentialSchema_issuer_accreditation_validity_period = md_MsgUpdateCredentialSchema.Fields().ByName("issuer_accreditation_validity_period")
+	fd_MsgUpdateCredentialSchema_verifier_accreditation_validity_period = md_MsgUpdateCredentialSchema.Fields().ByName("verifier_accreditation_validity_period")
+	fd_MsgUpdateCredentialSchema_holder_accreditation_validity_period = md_MsgUpdateCredentialSchema.Fields().ByName("holder_accreditation_validity_period")
+	fd_MsgUpdateCredentialSchema_presentation_validity_period = md_MsgUpdateCredentialSchema.Fields().ByName("presentation_validity_period")
+	fd_MsgUpdateCredentialSchema_verifier_credential_schema_ids = md_MsgUpdateCredentialSchema.Fields().ByName("verifier_credential_schema_ids")
 }
 
 var _ protoreflect.Message = (*fastReflection_MsgUpdateCredentialSchema)(nil)
@@ -2697,33 +3210,45 @@ func (x *fastReflection_MsgUpdateCredentialSchema) Range(f func(protoreflect.Fie
 			return
 		}
 	}
-	if x.IssuerGrantorValidationValidityPeriod != nil {
-		value := protoreflect.ValueOfMessage(x.IssuerGrantorValidationValidityPeriod.ProtoReflect())
-		if !f(fd_MsgUpdateCredentialSchema_issuer_grantor_validation_validity_period, value) {
+	if x.IssuerGrantorAccreditationValidityPeriod != nil {
+		value := protoreflect.ValueOfMessage(x.IssuerGrantorAccreditationValidityPeriod.ProtoReflect())
+		if !f(fd_MsgUpdateCredentialSchema_issuer_grantor_accreditation_validity_period, value) {
 			return
 		}
 	}
-	if x.VerifierGrantorValidationValidityPeriod != nil {
-		value := protoreflect.ValueOfMessage(x.VerifierGrantorValidationValidityPeriod.ProtoReflect())
-		if !f(fd_MsgUpdateCredentialSchema_verifier_grantor_validation_validity_period, value) {
+	if x.VerifierGrantorAccreditationValidityPeriod != nil {
+		value := protoreflect.ValueOfMessage(x.VerifierGrantorAccreditationValidityPeriod.ProtoReflect())
+		if !f(fd_MsgUpdateCredentialSchema_verifier_grantor_accreditation_validity_period, value) {
 			return
 		}
 	}
-	if x.IssuerValidationValidityPeriod != nil {
-		value := protoreflect.ValueOfMessage(x.IssuerValidationValidityPeriod.ProtoReflect())
-		if !f(fd_MsgUpdateCredentialSchema_issuer_validation_validity_period, value) {
+	if x.IssuerAccreditationValidityPeriod != nil {
+		value := protoreflect.ValueOfMessage(x.IssuerAccreditationValidityPeriod.ProtoReflect())
+		if !f(fd_MsgUpdateCredentialSchema_issuer_accreditation_validity_period, value) {
 			return
 		}
 	}
-	if x.VerifierValidationValidityPeriod != nil {
-		value := protoreflect.ValueOfMessage(x.VerifierValidationValidityPeriod.ProtoReflect())
-		if !f(fd_MsgUpdateCredentialSchema_verifier_validation_validity_period, value) {
+	if x.VerifierAccreditationValidityPeriod != nil {
+		value := protoreflect.ValueOfMessage(x.VerifierAccreditationValidityPeriod.ProtoReflect())
+		if !f(fd_MsgUpdateCredentialSchema_verifier_accreditation_validity_period, value) {
 			return
 		}
 	}
-	if x.HolderValidationValidityPeriod != nil {
-		value := protoreflect.ValueOfMessage(x.HolderValidationValidityPeriod.ProtoReflect())
-		if !f(fd_MsgUpdateCredentialSchema_holder_validation_validity_period, value) {
+	if x.HolderAccreditationValidityPeriod != nil {
+		value := protoreflect.ValueOfMessage(x.HolderAccreditationValidityPeriod.ProtoReflect())
+		if !f(fd_MsgUpdateCredentialSchema_holder_accreditation_validity_period, value) {
+			return
+		}
+	}
+	if x.PresentationValidityPeriod != nil {
+		value := protoreflect.ValueOfMessage(x.PresentationValidityPeriod.ProtoReflect())
+		if !f(fd_MsgUpdateCredentialSchema_presentation_validity_period, value) {
+			return
+		}
+	}
+	if len(x.VerifierCredentialSchemaIds) != 0 {
+		value := protoreflect.ValueOfList(&_MsgUpdateCredentialSchema_10_list{list: &x.VerifierCredentialSchemaIds})
+		if !f(fd_MsgUpdateCredentialSchema_verifier_credential_schema_ids, value) {
 			return
 		}
 	}
@@ -2748,16 +3273,20 @@ func (x *fastReflection_MsgUpdateCredentialSchema) Has(fd protoreflect.FieldDesc
 		return x.Signer != ""
 	case "verana.cs.v1.MsgUpdateCredentialSchema.id":
 		return x.Id != uint64(0)
-	case "verana.cs.v1.MsgUpdateCredentialSchema.issuer_grantor_validation_validity_period":
-		return x.IssuerGrantorValidationValidityPeriod != nil
-	case "verana.cs.v1.MsgUpdateCredentialSchema.verifier_grantor_validation_validity_period":
-		return x.VerifierGrantorValidationValidityPeriod != nil
-	case "verana.cs.v1.MsgUpdateCredentialSchema.issuer_validation_validity_period":
-		return x.IssuerValidationValidityPeriod != nil
-	case "verana.cs.v1.MsgUpdateCredentialSchema.verifier_validation_validity_period":
-		return x.VerifierValidationValidityPeriod != nil
-	case "verana.cs.v1.MsgUpdateCredentialSchema.holder_validation_validity_period":
-		return x.HolderValidationValidityPeriod != nil
+	case "verana.cs.v1.MsgUpdateCredentialSchema.issuer_grantor_accreditation_validity_period":
+		return x.IssuerGrantorAccreditationValidityPeriod != nil
+	case "verana.cs.v1.MsgUpdateCredentialSchema.verifier_grantor_accreditation_validity_period":
+		return x.VerifierGrantorAccreditationValidityPeriod != nil
+	case "verana.cs.v1.MsgUpdateCredentialSchema.issuer_accreditation_validity_period":
+		return x.IssuerAccreditationValidityPeriod != nil
+	case "verana.cs.v1.MsgUpdateCredentialSchema.verifier_accreditation_validity_period":
+		return x.VerifierAccreditationValidityPeriod != nil
+	case "verana.cs.v1.MsgUpdateCredentialSchema.holder_accreditation_validity_period":
+		return x.HolderAccreditationValidityPeriod != nil
+	case "verana.cs.v1.MsgUpdateCredentialSchema.presentation_validity_period":
+		return x.PresentationValidityPeriod != nil
+	case "verana.cs.v1.MsgUpdateCredentialSchema.verifier_credential_schema_ids":
+		return len(x.VerifierCredentialSchemaIds) != 0
 	default:
 		if fd.IsExtension() {
 			panic(fmt.Errorf("proto3 declared messages do not support extensions: verana.cs.v1.MsgUpdateCredentialSchema"))
@@ -2780,16 +3309,20 @@ func (x *fastReflection_MsgUpdateCredentialSchema) Clear(fd protoreflect.FieldDe
 		x.Signer = ""
 	case "verana.cs.v1.MsgUpdateCredentialSchema.id":
 		x.Id = uint64(0)
-	case "verana.cs.v1.MsgUpdateCredentialSchema.issuer_grantor_validation_validity_period":
-		x.IssuerGrantorValidationValidityPeriod = nil
-	case "verana.cs.v1.MsgUpdateCredentialSchema.verifier_grantor_validation_validity_period":
-		x.VerifierGrantorValidationValidityPeriod = nil
-	case "verana.cs.v1.MsgUpdateCredentialSchema.issuer_validation_validity_period":
-		x.IssuerValidationValidityPeriod = nil
-	case "verana.cs.v1.MsgUpdateCredentialSchema.verifier_validation_validity_period":
-		x.VerifierValidationValidityPeriod = nil
-	case "verana.cs.v1.MsgUpdateCredentialSchema.holder_validation_validity_period":
-		x.HolderValidationValidityPeriod = nil
+	case "verana.cs.v1.MsgUpdateCredentialSchema.issuer_grantor_accreditation_validity_period":
+		x.IssuerGrantorAccreditationValidityPeriod = nil
+	case "verana.cs.v1.MsgUpdateCredentialSchema.verifier_grantor_accreditation_validity_period":
+		x.VerifierGrantorAccreditationValidityPeriod = nil
+	case "verana.cs.v1.MsgUpdateCredentialSchema.issuer_accreditation_validity_period":
+		x.IssuerAccreditationValidityPeriod = nil
+	case "verana.cs.v1.MsgUpdateCredentialSchema.verifier_accreditation_validity_period":
+		x.VerifierAccreditationValidityPeriod = nil
+	case "verana.cs.v1.MsgUpdateCredentialSchema.holder_accreditation_validity_period":
+		x.HolderAccreditationValidityPeriod = nil
+	case "verana.cs.v1.MsgUpdateCredentialSchema.presentation_validity_period":
+		x.PresentationValidityPeriod = nil
+	case "verana.cs.v1.MsgUpdateCredentialSchema.verifier_credential_schema_ids":
+		x.VerifierCredentialSchemaIds = nil
 	default:
 		if fd.IsExtension() {
 			panic(fmt.Errorf("proto3 declared messages do not support extensions: verana.cs.v1.MsgUpdateCredentialSchema"))
@@ -2815,21 +3348,30 @@ func (x *fastReflection_MsgUpdateCredentialSchema) Get(descriptor protoreflect.F
 	case "verana.cs.v1.MsgUpdateCredentialSchema.id":
 		value := x.Id
 		return protoreflect.ValueOfUint64(value)
-	case "verana.cs.v1.MsgUpdateCredentialSchema.issuer_grantor_validation_validity_period":
-		value := x.IssuerGrantorValidationValidityPeriod
+	case "verana.cs.v1.MsgUpdateCredentialSchema.issuer_grantor_accreditation_validity_period":
+		value := x.IssuerGrantorAccreditationValidityPeriod
 		return protoreflect.ValueOfMessage(value.ProtoReflect())
-	case "verana.cs.v1.MsgUpdateCredentialSchema.verifier_grantor_validation_validity_period":
-		value := x.VerifierGrantorValidationValidityPeriod
+	case "verana.cs.v1.MsgUpdateCredentialSchema.verifier_grantor_accreditation_validity_period":
+		value := x.VerifierGrantorAccreditationValidityPeriod
 		return protoreflect.ValueOfMessage(value.ProtoReflect())
-	case "verana.cs.v1.MsgUpdateCredentialSchema.issuer_validation_validity_period":
-		value := x.IssuerValidationValidityPeriod
+	case "verana.cs.v1.MsgUpdateCredentialSchema.issuer_accreditation_validity_period":
+		value := x.IssuerAccreditationValidityPeriod
 		return protoreflect.ValueOfMessage(value.ProtoReflect())
-	case "verana.cs.v1.MsgUpdateCredentialSchema.verifier_validation_validity_period":
-		value := x.VerifierValidationValidityPeriod
+	case "verana.cs.v1.MsgUpdateCredentialSchema.verifier_accreditation_validity_period":
+		value := x.VerifierAccreditationValidityPeriod
 		return protoreflect.ValueOfMessage(value.ProtoReflect())
-	case "verana.cs.v1.MsgUpdateCredentialSchema.holder_validation_validity_period":
-		value := x.HolderValidationValidityPeriod
+	case "verana.cs.v1.MsgUpdateCredentialSchema.holder_accreditation_validity_period":
+		value := x.HolderAccreditationValidityPeriod
 		return protoreflect.ValueOfMessage(value.ProtoReflect())
+	case "verana.cs.v1.MsgUpdateCredentialSchema.presentation_validity_period":
+		value := x.PresentationValidityPeriod
+		return protoreflect.ValueOfMessage(value.ProtoReflect())
+	case "verana.cs.v1.MsgUpdateCredentialSchema.verifier_credential_schema_ids":
+		if len(x.VerifierCredentialSchemaIds) == 0 {
+			return protoreflect.ValueOfList(&_MsgUpdateCredentialSchema_10_list{})
+		}
+		listValue := &_MsgUpdateCredentialSchema_10_list{list: &x.VerifierCredentialSchemaIds}
+		return protoreflect.ValueOfList(listValue)
 	default:
 		if descriptor.IsExtension() {
 			panic(fmt.Errorf("proto3 declared messages do not support extensions: verana.cs.v1.MsgUpdateCredentialSchema"))
@@ -2856,16 +3398,22 @@ func (x *fastReflection_MsgUpdateCredentialSchema) Set(fd protoreflect.FieldDesc
 		x.Signer = value.Interface().(string)
 	case "verana.cs.v1.MsgUpdateCredentialSchema.id":
 		x.Id = value.Uint()
-	case "verana.cs.v1.MsgUpdateCredentialSchema.issuer_grantor_validation_validity_period":
-		x.IssuerGrantorValidationValidityPeriod = value.Message().Interface().(*OptionalUInt32)
-	case "verana.cs.v1.MsgUpdateCredentialSchema.verifier_grantor_validation_validity_period":
-		x.VerifierGrantorValidationValidityPeriod = value.Message().Interface().(*OptionalUInt32)
-	case "verana.cs.v1.MsgUpdateCredentialSchema.issuer_validation_validity_period":
-		x.IssuerValidationValidityPeriod = value.Message().Interface().(*OptionalUInt32)
-	case "verana.cs.v1.MsgUpdateCredentialSchema.verifier_validation_validity_period":
-		x.VerifierValidationValidityPeriod = value.Message().Interface().(*OptionalUInt32)
-	case "verana.cs.v1.MsgUpdateCredentialSchema.holder_validation_validity_period":
-		x.HolderValidationValidityPeriod = value.Message().Interface().(*OptionalUInt32)
+	case "verana.cs.v1.MsgUpdateCredentialSchema.issuer_grantor_accreditation_validity_period":
+		x.IssuerGrantorAccreditationValidityPeriod = value.Message().Interface().(*OptionalUInt32)
+	case "verana.cs.v1.MsgUpdateCredentialSchema.verifier_grantor_accreditation_validity_period":
+		x.VerifierGrantorAccreditationValidityPeriod = value.Message().Interface().(*OptionalUInt32)
+	case "verana.cs.v1.MsgUpdateCredentialSchema.issuer_accreditation_validity_period":
+		x.IssuerAccreditationValidityPeriod = value.Message().Interface().(*OptionalUInt32)
+	case "verana.cs.v1.MsgUpdateCredentialSchema.verifier_accreditation_validity_period":
+		x.VerifierAccreditationValidityPeriod = value.Message().Interface().(*OptionalUInt32)
+	case "verana.cs.v1.MsgUpdateCredentialSchema.holder_accreditation_validity_period":
+		x.HolderAccreditationValidityPeriod = value.Message().Interface().(*OptionalUInt32)
+	case "verana.cs.v1.MsgUpdateCredentialSchema.presentation_validity_period":
+		x.PresentationValidityPeriod = value.Message().Interface().(*durationpb.Duration)
+	case "verana.cs.v1.MsgUpdateCredentialSchema.verifier_credential_schema_ids":
+		lv := value.List()
+		clv := lv.(*_MsgUpdateCredentialSchema_10_list)
+		x.VerifierCredentialSchemaIds = *clv.list
 	default:
 		if fd.IsExtension() {
 			panic(fmt.Errorf("proto3 declared messages do not support extensions: verana.cs.v1.MsgUpdateCredentialSchema"))
@@ -2886,31 +3434,42 @@ func (x *fastReflection_MsgUpdateCredentialSchema) Set(fd protoreflect.FieldDesc
 // Mutable is a mutating operation and unsafe for concurrent use.
 func (x *fastReflection_MsgUpdateCredentialSchema) Mutable(fd protoreflect.FieldDescriptor) protoreflect.Value {
 	switch fd.FullName() {
-	case "verana.cs.v1.MsgUpdateCredentialSchema.issuer_grantor_validation_validity_period":
-		if x.IssuerGrantorValidationValidityPeriod == nil {
-			x.IssuerGrantorValidationValidityPeriod = new(OptionalUInt32)
+	case "verana.cs.v1.MsgUpdateCredentialSchema.issuer_grantor_accreditation_validity_period":
+		if x.IssuerGrantorAccreditationValidityPeriod == nil {
+			x.IssuerGrantorAccreditationValidityPeriod = new(OptionalUInt32)
 		}
-		return protoreflect.ValueOfMessage(x.IssuerGrantorValidationValidityPeriod.ProtoReflect())
-	case "verana.cs.v1.MsgUpdateCredentialSchema.verifier_grantor_validation_validity_period":
-		if x.VerifierGrantorValidationValidityPeriod == nil {
-			x.VerifierGrantorValidationValidityPeriod = new(OptionalUInt32)
+		return protoreflect.ValueOfMessage(x.IssuerGrantorAccreditationValidityPeriod.ProtoReflect())
+	case "verana.cs.v1.MsgUpdateCredentialSchema.verifier_grantor_accreditation_validity_period":
+		if x.VerifierGrantorAccreditationValidityPeriod == nil {
+			x.VerifierGrantorAccreditationValidityPeriod = new(OptionalUInt32)
 		}
-		return protoreflect.ValueOfMessage(x.VerifierGrantorValidationValidityPeriod.ProtoReflect())
-	case "verana.cs.v1.MsgUpdateCredentialSchema.issuer_validation_validity_period":
-		if x.IssuerValidationValidityPeriod == nil {
-			x.IssuerValidationValidityPeriod = new(OptionalUInt32)
+		return protoreflect.ValueOfMessage(x.VerifierGrantorAccreditationValidityPeriod.ProtoReflect())
+	case "verana.cs.v1.MsgUpdateCredentialSchema.issuer_accreditation_validity_period":
+		if x.IssuerAccreditationValidityPeriod == nil {
+			x.IssuerAccreditationValidityPeriod = new(OptionalUInt32)
 		}
-		return protoreflect.ValueOfMessage(x.IssuerValidationValidityPeriod.ProtoReflect())
-	case "verana.cs.v1.MsgUpdateCredentialSchema.verifier_validation_validity_period":
-		if x.VerifierValidationValidityPeriod == nil {
-			x.VerifierValidationValidityPeriod = new(OptionalUInt32)
+		return protoreflect.ValueOfMessage(x.IssuerAccreditationValidityPeriod.ProtoReflect())
+	case "verana.cs.v1.MsgUpdateCredentialSchema.verifier_accreditation_validity_period":
+		if x.VerifierAccreditationValidityPeriod == nil {
+			x.VerifierAccreditationValidityPeriod = new(OptionalUInt32)
 		}
-		return protoreflect.ValueOfMessage(x.VerifierValidationValidityPeriod.ProtoReflect())
-	case "verana.cs.v1.MsgUpdateCredentialSchema.holder_validation_validity_period":
-		if x.HolderValidationValidityPeriod == nil {
-			x.HolderValidationValidityPeriod = new(OptionalUInt32)
+		return protoreflect.ValueOfMessage(x.VerifierAccreditationValidityPeriod.ProtoReflect())
+	case "verana.cs.v1.MsgUpdateCredentialSchema.holder_accreditation_validity_period":
+		if x.HolderAccreditationValidityPeriod == nil {
+			x.HolderAccreditationValidityPeriod = new(OptionalUInt32)
 		}
-		return protoreflect.ValueOfMessage(x.HolderValidationValidityPeriod.ProtoReflect())
+		return protoreflect.ValueOfMessage(x.HolderAccreditationValidityPeriod.ProtoReflect())
+	case "verana.cs.v1.MsgUpdateCredentialSchema.presentation_validity_period":
+		if x.PresentationValidityPeriod == nil {
+			x.PresentationValidityPeriod = new(durationpb.Duration)
+		}
+		return protoreflect.ValueOfMessage(x.PresentationValidityPeriod.ProtoReflect())
+	case "verana.cs.v1.MsgUpdateCredentialSchema.verifier_credential_schema_ids":
+		if x.VerifierCredentialSchemaIds == nil {
+			x.VerifierCredentialSchemaIds = []uint64{}
+		}
+		value := &_MsgUpdateCredentialSchema_10_list{list: &x.VerifierCredentialSchemaIds}
+		return protoreflect.ValueOfList(value)
 	case "verana.cs.v1.MsgUpdateCredentialSchema.corporation":
 		panic(fmt.Errorf("field corporation of message verana.cs.v1.MsgUpdateCredentialSchema is not mutable"))
 	case "verana.cs.v1.MsgUpdateCredentialSchema.signer":
@@ -2936,21 +3495,27 @@ func (x *fastReflection_MsgUpdateCredentialSchema) NewField(fd protoreflect.Fiel
 		return protoreflect.ValueOfString("")
 	case "verana.cs.v1.MsgUpdateCredentialSchema.id":
 		return protoreflect.ValueOfUint64(uint64(0))
-	case "verana.cs.v1.MsgUpdateCredentialSchema.issuer_grantor_validation_validity_period":
+	case "verana.cs.v1.MsgUpdateCredentialSchema.issuer_grantor_accreditation_validity_period":
 		m := new(OptionalUInt32)
 		return protoreflect.ValueOfMessage(m.ProtoReflect())
-	case "verana.cs.v1.MsgUpdateCredentialSchema.verifier_grantor_validation_validity_period":
+	case "verana.cs.v1.MsgUpdateCredentialSchema.verifier_grantor_accreditation_validity_period":
 		m := new(OptionalUInt32)
 		return protoreflect.ValueOfMessage(m.ProtoReflect())
-	case "verana.cs.v1.MsgUpdateCredentialSchema.issuer_validation_validity_period":
+	case "verana.cs.v1.MsgUpdateCredentialSchema.issuer_accreditation_validity_period":
 		m := new(OptionalUInt32)
 		return protoreflect.ValueOfMessage(m.ProtoReflect())
-	case "verana.cs.v1.MsgUpdateCredentialSchema.verifier_validation_validity_period":
+	case "verana.cs.v1.MsgUpdateCredentialSchema.verifier_accreditation_validity_period":
 		m := new(OptionalUInt32)
 		return protoreflect.ValueOfMessage(m.ProtoReflect())
-	case "verana.cs.v1.MsgUpdateCredentialSchema.holder_validation_validity_period":
+	case "verana.cs.v1.MsgUpdateCredentialSchema.holder_accreditation_validity_period":
 		m := new(OptionalUInt32)
 		return protoreflect.ValueOfMessage(m.ProtoReflect())
+	case "verana.cs.v1.MsgUpdateCredentialSchema.presentation_validity_period":
+		m := new(durationpb.Duration)
+		return protoreflect.ValueOfMessage(m.ProtoReflect())
+	case "verana.cs.v1.MsgUpdateCredentialSchema.verifier_credential_schema_ids":
+		list := []uint64{}
+		return protoreflect.ValueOfList(&_MsgUpdateCredentialSchema_10_list{list: &list})
 	default:
 		if fd.IsExtension() {
 			panic(fmt.Errorf("proto3 declared messages do not support extensions: verana.cs.v1.MsgUpdateCredentialSchema"))
@@ -3031,25 +3596,36 @@ func (x *fastReflection_MsgUpdateCredentialSchema) ProtoMethods() *protoiface.Me
 		if x.Id != 0 {
 			n += 1 + runtime.Sov(uint64(x.Id))
 		}
-		if x.IssuerGrantorValidationValidityPeriod != nil {
-			l = options.Size(x.IssuerGrantorValidationValidityPeriod)
+		if x.IssuerGrantorAccreditationValidityPeriod != nil {
+			l = options.Size(x.IssuerGrantorAccreditationValidityPeriod)
 			n += 1 + l + runtime.Sov(uint64(l))
 		}
-		if x.VerifierGrantorValidationValidityPeriod != nil {
-			l = options.Size(x.VerifierGrantorValidationValidityPeriod)
+		if x.VerifierGrantorAccreditationValidityPeriod != nil {
+			l = options.Size(x.VerifierGrantorAccreditationValidityPeriod)
 			n += 1 + l + runtime.Sov(uint64(l))
 		}
-		if x.IssuerValidationValidityPeriod != nil {
-			l = options.Size(x.IssuerValidationValidityPeriod)
+		if x.IssuerAccreditationValidityPeriod != nil {
+			l = options.Size(x.IssuerAccreditationValidityPeriod)
 			n += 1 + l + runtime.Sov(uint64(l))
 		}
-		if x.VerifierValidationValidityPeriod != nil {
-			l = options.Size(x.VerifierValidationValidityPeriod)
+		if x.VerifierAccreditationValidityPeriod != nil {
+			l = options.Size(x.VerifierAccreditationValidityPeriod)
 			n += 1 + l + runtime.Sov(uint64(l))
 		}
-		if x.HolderValidationValidityPeriod != nil {
-			l = options.Size(x.HolderValidationValidityPeriod)
+		if x.HolderAccreditationValidityPeriod != nil {
+			l = options.Size(x.HolderAccreditationValidityPeriod)
 			n += 1 + l + runtime.Sov(uint64(l))
+		}
+		if x.PresentationValidityPeriod != nil {
+			l = options.Size(x.PresentationValidityPeriod)
+			n += 1 + l + runtime.Sov(uint64(l))
+		}
+		if len(x.VerifierCredentialSchemaIds) > 0 {
+			l = 0
+			for _, e := range x.VerifierCredentialSchemaIds {
+				l += runtime.Sov(uint64(e))
+			}
+			n += 1 + runtime.Sov(uint64(l)) + l
 		}
 		if x.unknownFields != nil {
 			n += len(x.unknownFields)
@@ -3080,8 +3656,42 @@ func (x *fastReflection_MsgUpdateCredentialSchema) ProtoMethods() *protoiface.Me
 			i -= len(x.unknownFields)
 			copy(dAtA[i:], x.unknownFields)
 		}
-		if x.HolderValidationValidityPeriod != nil {
-			encoded, err := options.Marshal(x.HolderValidationValidityPeriod)
+		if len(x.VerifierCredentialSchemaIds) > 0 {
+			var pksize2 int
+			for _, num := range x.VerifierCredentialSchemaIds {
+				pksize2 += runtime.Sov(uint64(num))
+			}
+			i -= pksize2
+			j1 := i
+			for _, num := range x.VerifierCredentialSchemaIds {
+				for num >= 1<<7 {
+					dAtA[j1] = uint8(uint64(num)&0x7f | 0x80)
+					num >>= 7
+					j1++
+				}
+				dAtA[j1] = uint8(num)
+				j1++
+			}
+			i = runtime.EncodeVarint(dAtA, i, uint64(pksize2))
+			i--
+			dAtA[i] = 0x52
+		}
+		if x.PresentationValidityPeriod != nil {
+			encoded, err := options.Marshal(x.PresentationValidityPeriod)
+			if err != nil {
+				return protoiface.MarshalOutput{
+					NoUnkeyedLiterals: input.NoUnkeyedLiterals,
+					Buf:               input.Buf,
+				}, err
+			}
+			i -= len(encoded)
+			copy(dAtA[i:], encoded)
+			i = runtime.EncodeVarint(dAtA, i, uint64(len(encoded)))
+			i--
+			dAtA[i] = 0x4a
+		}
+		if x.HolderAccreditationValidityPeriod != nil {
+			encoded, err := options.Marshal(x.HolderAccreditationValidityPeriod)
 			if err != nil {
 				return protoiface.MarshalOutput{
 					NoUnkeyedLiterals: input.NoUnkeyedLiterals,
@@ -3094,8 +3704,8 @@ func (x *fastReflection_MsgUpdateCredentialSchema) ProtoMethods() *protoiface.Me
 			i--
 			dAtA[i] = 0x42
 		}
-		if x.VerifierValidationValidityPeriod != nil {
-			encoded, err := options.Marshal(x.VerifierValidationValidityPeriod)
+		if x.VerifierAccreditationValidityPeriod != nil {
+			encoded, err := options.Marshal(x.VerifierAccreditationValidityPeriod)
 			if err != nil {
 				return protoiface.MarshalOutput{
 					NoUnkeyedLiterals: input.NoUnkeyedLiterals,
@@ -3108,8 +3718,8 @@ func (x *fastReflection_MsgUpdateCredentialSchema) ProtoMethods() *protoiface.Me
 			i--
 			dAtA[i] = 0x3a
 		}
-		if x.IssuerValidationValidityPeriod != nil {
-			encoded, err := options.Marshal(x.IssuerValidationValidityPeriod)
+		if x.IssuerAccreditationValidityPeriod != nil {
+			encoded, err := options.Marshal(x.IssuerAccreditationValidityPeriod)
 			if err != nil {
 				return protoiface.MarshalOutput{
 					NoUnkeyedLiterals: input.NoUnkeyedLiterals,
@@ -3122,8 +3732,8 @@ func (x *fastReflection_MsgUpdateCredentialSchema) ProtoMethods() *protoiface.Me
 			i--
 			dAtA[i] = 0x32
 		}
-		if x.VerifierGrantorValidationValidityPeriod != nil {
-			encoded, err := options.Marshal(x.VerifierGrantorValidationValidityPeriod)
+		if x.VerifierGrantorAccreditationValidityPeriod != nil {
+			encoded, err := options.Marshal(x.VerifierGrantorAccreditationValidityPeriod)
 			if err != nil {
 				return protoiface.MarshalOutput{
 					NoUnkeyedLiterals: input.NoUnkeyedLiterals,
@@ -3136,8 +3746,8 @@ func (x *fastReflection_MsgUpdateCredentialSchema) ProtoMethods() *protoiface.Me
 			i--
 			dAtA[i] = 0x2a
 		}
-		if x.IssuerGrantorValidationValidityPeriod != nil {
-			encoded, err := options.Marshal(x.IssuerGrantorValidationValidityPeriod)
+		if x.IssuerGrantorAccreditationValidityPeriod != nil {
+			encoded, err := options.Marshal(x.IssuerGrantorAccreditationValidityPeriod)
 			if err != nil {
 				return protoiface.MarshalOutput{
 					NoUnkeyedLiterals: input.NoUnkeyedLiterals,
@@ -3303,7 +3913,7 @@ func (x *fastReflection_MsgUpdateCredentialSchema) ProtoMethods() *protoiface.Me
 				}
 			case 4:
 				if wireType != 2 {
-					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, fmt.Errorf("proto: wrong wireType = %d for field IssuerGrantorValidationValidityPeriod", wireType)
+					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, fmt.Errorf("proto: wrong wireType = %d for field IssuerGrantorAccreditationValidityPeriod", wireType)
 				}
 				var msglen int
 				for shift := uint(0); ; shift += 7 {
@@ -3330,16 +3940,16 @@ func (x *fastReflection_MsgUpdateCredentialSchema) ProtoMethods() *protoiface.Me
 				if postIndex > l {
 					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, io.ErrUnexpectedEOF
 				}
-				if x.IssuerGrantorValidationValidityPeriod == nil {
-					x.IssuerGrantorValidationValidityPeriod = &OptionalUInt32{}
+				if x.IssuerGrantorAccreditationValidityPeriod == nil {
+					x.IssuerGrantorAccreditationValidityPeriod = &OptionalUInt32{}
 				}
-				if err := options.Unmarshal(dAtA[iNdEx:postIndex], x.IssuerGrantorValidationValidityPeriod); err != nil {
+				if err := options.Unmarshal(dAtA[iNdEx:postIndex], x.IssuerGrantorAccreditationValidityPeriod); err != nil {
 					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, err
 				}
 				iNdEx = postIndex
 			case 5:
 				if wireType != 2 {
-					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, fmt.Errorf("proto: wrong wireType = %d for field VerifierGrantorValidationValidityPeriod", wireType)
+					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, fmt.Errorf("proto: wrong wireType = %d for field VerifierGrantorAccreditationValidityPeriod", wireType)
 				}
 				var msglen int
 				for shift := uint(0); ; shift += 7 {
@@ -3366,16 +3976,16 @@ func (x *fastReflection_MsgUpdateCredentialSchema) ProtoMethods() *protoiface.Me
 				if postIndex > l {
 					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, io.ErrUnexpectedEOF
 				}
-				if x.VerifierGrantorValidationValidityPeriod == nil {
-					x.VerifierGrantorValidationValidityPeriod = &OptionalUInt32{}
+				if x.VerifierGrantorAccreditationValidityPeriod == nil {
+					x.VerifierGrantorAccreditationValidityPeriod = &OptionalUInt32{}
 				}
-				if err := options.Unmarshal(dAtA[iNdEx:postIndex], x.VerifierGrantorValidationValidityPeriod); err != nil {
+				if err := options.Unmarshal(dAtA[iNdEx:postIndex], x.VerifierGrantorAccreditationValidityPeriod); err != nil {
 					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, err
 				}
 				iNdEx = postIndex
 			case 6:
 				if wireType != 2 {
-					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, fmt.Errorf("proto: wrong wireType = %d for field IssuerValidationValidityPeriod", wireType)
+					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, fmt.Errorf("proto: wrong wireType = %d for field IssuerAccreditationValidityPeriod", wireType)
 				}
 				var msglen int
 				for shift := uint(0); ; shift += 7 {
@@ -3402,16 +4012,16 @@ func (x *fastReflection_MsgUpdateCredentialSchema) ProtoMethods() *protoiface.Me
 				if postIndex > l {
 					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, io.ErrUnexpectedEOF
 				}
-				if x.IssuerValidationValidityPeriod == nil {
-					x.IssuerValidationValidityPeriod = &OptionalUInt32{}
+				if x.IssuerAccreditationValidityPeriod == nil {
+					x.IssuerAccreditationValidityPeriod = &OptionalUInt32{}
 				}
-				if err := options.Unmarshal(dAtA[iNdEx:postIndex], x.IssuerValidationValidityPeriod); err != nil {
+				if err := options.Unmarshal(dAtA[iNdEx:postIndex], x.IssuerAccreditationValidityPeriod); err != nil {
 					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, err
 				}
 				iNdEx = postIndex
 			case 7:
 				if wireType != 2 {
-					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, fmt.Errorf("proto: wrong wireType = %d for field VerifierValidationValidityPeriod", wireType)
+					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, fmt.Errorf("proto: wrong wireType = %d for field VerifierAccreditationValidityPeriod", wireType)
 				}
 				var msglen int
 				for shift := uint(0); ; shift += 7 {
@@ -3438,16 +4048,16 @@ func (x *fastReflection_MsgUpdateCredentialSchema) ProtoMethods() *protoiface.Me
 				if postIndex > l {
 					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, io.ErrUnexpectedEOF
 				}
-				if x.VerifierValidationValidityPeriod == nil {
-					x.VerifierValidationValidityPeriod = &OptionalUInt32{}
+				if x.VerifierAccreditationValidityPeriod == nil {
+					x.VerifierAccreditationValidityPeriod = &OptionalUInt32{}
 				}
-				if err := options.Unmarshal(dAtA[iNdEx:postIndex], x.VerifierValidationValidityPeriod); err != nil {
+				if err := options.Unmarshal(dAtA[iNdEx:postIndex], x.VerifierAccreditationValidityPeriod); err != nil {
 					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, err
 				}
 				iNdEx = postIndex
 			case 8:
 				if wireType != 2 {
-					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, fmt.Errorf("proto: wrong wireType = %d for field HolderValidationValidityPeriod", wireType)
+					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, fmt.Errorf("proto: wrong wireType = %d for field HolderAccreditationValidityPeriod", wireType)
 				}
 				var msglen int
 				for shift := uint(0); ; shift += 7 {
@@ -3474,13 +4084,125 @@ func (x *fastReflection_MsgUpdateCredentialSchema) ProtoMethods() *protoiface.Me
 				if postIndex > l {
 					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, io.ErrUnexpectedEOF
 				}
-				if x.HolderValidationValidityPeriod == nil {
-					x.HolderValidationValidityPeriod = &OptionalUInt32{}
+				if x.HolderAccreditationValidityPeriod == nil {
+					x.HolderAccreditationValidityPeriod = &OptionalUInt32{}
 				}
-				if err := options.Unmarshal(dAtA[iNdEx:postIndex], x.HolderValidationValidityPeriod); err != nil {
+				if err := options.Unmarshal(dAtA[iNdEx:postIndex], x.HolderAccreditationValidityPeriod); err != nil {
 					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, err
 				}
 				iNdEx = postIndex
+			case 9:
+				if wireType != 2 {
+					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, fmt.Errorf("proto: wrong wireType = %d for field PresentationValidityPeriod", wireType)
+				}
+				var msglen int
+				for shift := uint(0); ; shift += 7 {
+					if shift >= 64 {
+						return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, runtime.ErrIntOverflow
+					}
+					if iNdEx >= l {
+						return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, io.ErrUnexpectedEOF
+					}
+					b := dAtA[iNdEx]
+					iNdEx++
+					msglen |= int(b&0x7F) << shift
+					if b < 0x80 {
+						break
+					}
+				}
+				if msglen < 0 {
+					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, runtime.ErrInvalidLength
+				}
+				postIndex := iNdEx + msglen
+				if postIndex < 0 {
+					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, runtime.ErrInvalidLength
+				}
+				if postIndex > l {
+					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, io.ErrUnexpectedEOF
+				}
+				if x.PresentationValidityPeriod == nil {
+					x.PresentationValidityPeriod = &durationpb.Duration{}
+				}
+				if err := options.Unmarshal(dAtA[iNdEx:postIndex], x.PresentationValidityPeriod); err != nil {
+					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, err
+				}
+				iNdEx = postIndex
+			case 10:
+				if wireType == 0 {
+					var v uint64
+					for shift := uint(0); ; shift += 7 {
+						if shift >= 64 {
+							return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, runtime.ErrIntOverflow
+						}
+						if iNdEx >= l {
+							return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, io.ErrUnexpectedEOF
+						}
+						b := dAtA[iNdEx]
+						iNdEx++
+						v |= uint64(b&0x7F) << shift
+						if b < 0x80 {
+							break
+						}
+					}
+					x.VerifierCredentialSchemaIds = append(x.VerifierCredentialSchemaIds, v)
+				} else if wireType == 2 {
+					var packedLen int
+					for shift := uint(0); ; shift += 7 {
+						if shift >= 64 {
+							return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, runtime.ErrIntOverflow
+						}
+						if iNdEx >= l {
+							return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, io.ErrUnexpectedEOF
+						}
+						b := dAtA[iNdEx]
+						iNdEx++
+						packedLen |= int(b&0x7F) << shift
+						if b < 0x80 {
+							break
+						}
+					}
+					if packedLen < 0 {
+						return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, runtime.ErrInvalidLength
+					}
+					postIndex := iNdEx + packedLen
+					if postIndex < 0 {
+						return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, runtime.ErrInvalidLength
+					}
+					if postIndex > l {
+						return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, io.ErrUnexpectedEOF
+					}
+					var elementCount int
+					var count int
+					for _, integer := range dAtA[iNdEx:postIndex] {
+						if integer < 128 {
+							count++
+						}
+					}
+					elementCount = count
+					if elementCount != 0 && len(x.VerifierCredentialSchemaIds) == 0 {
+						x.VerifierCredentialSchemaIds = make([]uint64, 0, elementCount)
+					}
+					for iNdEx < postIndex {
+						var v uint64
+						for shift := uint(0); ; shift += 7 {
+							if shift >= 64 {
+								return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, runtime.ErrIntOverflow
+							}
+							if iNdEx >= l {
+								return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, io.ErrUnexpectedEOF
+							}
+							b := dAtA[iNdEx]
+							iNdEx++
+							v |= uint64(b&0x7F) << shift
+							if b < 0x80 {
+								break
+							}
+						}
+						x.VerifierCredentialSchemaIds = append(x.VerifierCredentialSchemaIds, v)
+					}
+				} else {
+					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, fmt.Errorf("proto: wrong wireType = %d for field VerifierCredentialSchemaIds", wireType)
+				}
 			default:
 				iNdEx = preIndex
 				skippy, err := runtime.Skip(dAtA[iNdEx:])
@@ -5317,20 +6039,30 @@ type MsgCreateCredentialSchema struct {
 	Corporation string `protobuf:"bytes,1,opt,name=corporation,proto3" json:"corporation,omitempty"`
 	// signer is a delegate authorized by corporation, or corporation itself
 	// on the group-proposal path.
-	Signer                                  string          `protobuf:"bytes,2,opt,name=signer,proto3" json:"signer,omitempty"`
-	JsonSchema                              string          `protobuf:"bytes,4,opt,name=json_schema,json=jsonSchema,proto3" json:"json_schema,omitempty"`
-	IssuerGrantorValidationValidityPeriod   *OptionalUInt32 `protobuf:"bytes,5,opt,name=issuer_grantor_validation_validity_period,json=issuerGrantorValidationValidityPeriod,proto3" json:"issuer_grantor_validation_validity_period,omitempty"`
-	VerifierGrantorValidationValidityPeriod *OptionalUInt32 `protobuf:"bytes,6,opt,name=verifier_grantor_validation_validity_period,json=verifierGrantorValidationValidityPeriod,proto3" json:"verifier_grantor_validation_validity_period,omitempty"`
-	IssuerValidationValidityPeriod          *OptionalUInt32 `protobuf:"bytes,7,opt,name=issuer_validation_validity_period,json=issuerValidationValidityPeriod,proto3" json:"issuer_validation_validity_period,omitempty"`
-	VerifierValidationValidityPeriod        *OptionalUInt32 `protobuf:"bytes,8,opt,name=verifier_validation_validity_period,json=verifierValidationValidityPeriod,proto3" json:"verifier_validation_validity_period,omitempty"`
-	HolderValidationValidityPeriod          *OptionalUInt32 `protobuf:"bytes,9,opt,name=holder_validation_validity_period,json=holderValidationValidityPeriod,proto3" json:"holder_validation_validity_period,omitempty"`
-	IssuerOnboardingMode                    uint32          `protobuf:"varint,10,opt,name=issuer_onboarding_mode,json=issuerOnboardingMode,proto3" json:"issuer_onboarding_mode,omitempty"`
-	VerifierOnboardingMode                  uint32          `protobuf:"varint,11,opt,name=verifier_onboarding_mode,json=verifierOnboardingMode,proto3" json:"verifier_onboarding_mode,omitempty"`
-	PricingAssetType                        uint32          `protobuf:"varint,12,opt,name=pricing_asset_type,json=pricingAssetType,proto3" json:"pricing_asset_type,omitempty"`
-	PricingAsset                            string          `protobuf:"bytes,13,opt,name=pricing_asset,json=pricingAsset,proto3" json:"pricing_asset,omitempty"`
-	DigestAlgorithm                         string          `protobuf:"bytes,14,opt,name=digest_algorithm,json=digestAlgorithm,proto3" json:"digest_algorithm,omitempty"`
-	HolderOnboardingMode                    uint32          `protobuf:"varint,15,opt,name=holder_onboarding_mode,json=holderOnboardingMode,proto3" json:"holder_onboarding_mode,omitempty"`
-	EcosystemId                             uint64          `protobuf:"varint,16,opt,name=ecosystem_id,json=ecosystemId,proto3" json:"ecosystem_id,omitempty"`
+	Signer                                     string          `protobuf:"bytes,2,opt,name=signer,proto3" json:"signer,omitempty"`
+	JsonSchema                                 string          `protobuf:"bytes,4,opt,name=json_schema,json=jsonSchema,proto3" json:"json_schema,omitempty"`
+	IssuerGrantorAccreditationValidityPeriod   *OptionalUInt32 `protobuf:"bytes,5,opt,name=issuer_grantor_accreditation_validity_period,json=issuerGrantorAccreditationValidityPeriod,proto3" json:"issuer_grantor_accreditation_validity_period,omitempty"`
+	VerifierGrantorAccreditationValidityPeriod *OptionalUInt32 `protobuf:"bytes,6,opt,name=verifier_grantor_accreditation_validity_period,json=verifierGrantorAccreditationValidityPeriod,proto3" json:"verifier_grantor_accreditation_validity_period,omitempty"`
+	IssuerAccreditationValidityPeriod          *OptionalUInt32 `protobuf:"bytes,7,opt,name=issuer_accreditation_validity_period,json=issuerAccreditationValidityPeriod,proto3" json:"issuer_accreditation_validity_period,omitempty"`
+	VerifierAccreditationValidityPeriod        *OptionalUInt32 `protobuf:"bytes,8,opt,name=verifier_accreditation_validity_period,json=verifierAccreditationValidityPeriod,proto3" json:"verifier_accreditation_validity_period,omitempty"`
+	HolderAccreditationValidityPeriod          *OptionalUInt32 `protobuf:"bytes,9,opt,name=holder_accreditation_validity_period,json=holderAccreditationValidityPeriod,proto3" json:"holder_accreditation_validity_period,omitempty"`
+	IssuerOnboardingMode                       uint32          `protobuf:"varint,10,opt,name=issuer_onboarding_mode,json=issuerOnboardingMode,proto3" json:"issuer_onboarding_mode,omitempty"`
+	VerifierOnboardingMode                     uint32          `protobuf:"varint,11,opt,name=verifier_onboarding_mode,json=verifierOnboardingMode,proto3" json:"verifier_onboarding_mode,omitempty"`
+	PricingAssetType                           uint32          `protobuf:"varint,12,opt,name=pricing_asset_type,json=pricingAssetType,proto3" json:"pricing_asset_type,omitempty"`
+	PricingAsset                               string          `protobuf:"bytes,13,opt,name=pricing_asset,json=pricingAsset,proto3" json:"pricing_asset,omitempty"`
+	DigestAlgorithm                            string          `protobuf:"bytes,14,opt,name=digest_algorithm,json=digestAlgorithm,proto3" json:"digest_algorithm,omitempty"`
+	HolderOnboardingMode                       uint32          `protobuf:"varint,15,opt,name=holder_onboarding_mode,json=holderOnboardingMode,proto3" json:"holder_onboarding_mode,omitempty"`
+	EcosystemId                                uint64          `protobuf:"varint,16,opt,name=ecosystem_id,json=ecosystemId,proto3" json:"ecosystem_id,omitempty"`
+	// verifier_credential_schema_ids is set, non-empty, iff verifier_onboarding_mode is CREDENTIAL.
+	VerifierCredentialSchemaIds []uint64 `protobuf:"varint,17,rep,packed,name=verifier_credential_schema_ids,json=verifierCredentialSchemaIds,proto3" json:"verifier_credential_schema_ids,omitempty"`
+	SubjectKind                 uint32   `protobuf:"varint,18,opt,name=subject_kind,json=subjectKind,proto3" json:"subject_kind,omitempty"`
+	// presentation_mode is set iff subject_kind is SERVICE.
+	PresentationMode uint32 `protobuf:"varint,19,opt,name=presentation_mode,json=presentationMode,proto3" json:"presentation_mode,omitempty"`
+	CredentialFormat uint32 `protobuf:"varint,20,opt,name=credential_format,json=credentialFormat,proto3" json:"credential_format,omitempty"`
+	// credential_anchoring may be absent only for ANONCREDS, where it is NO_DIGEST.
+	CredentialAnchoring uint32 `protobuf:"varint,21,opt,name=credential_anchoring,json=credentialAnchoring,proto3" json:"credential_anchoring,omitempty"`
+	// presentation_validity_period is 0 when absent.
+	PresentationValidityPeriod *durationpb.Duration `protobuf:"bytes,22,opt,name=presentation_validity_period,json=presentationValidityPeriod,proto3" json:"presentation_validity_period,omitempty"`
 }
 
 func (x *MsgCreateCredentialSchema) Reset() {
@@ -5374,37 +6106,37 @@ func (x *MsgCreateCredentialSchema) GetJsonSchema() string {
 	return ""
 }
 
-func (x *MsgCreateCredentialSchema) GetIssuerGrantorValidationValidityPeriod() *OptionalUInt32 {
+func (x *MsgCreateCredentialSchema) GetIssuerGrantorAccreditationValidityPeriod() *OptionalUInt32 {
 	if x != nil {
-		return x.IssuerGrantorValidationValidityPeriod
+		return x.IssuerGrantorAccreditationValidityPeriod
 	}
 	return nil
 }
 
-func (x *MsgCreateCredentialSchema) GetVerifierGrantorValidationValidityPeriod() *OptionalUInt32 {
+func (x *MsgCreateCredentialSchema) GetVerifierGrantorAccreditationValidityPeriod() *OptionalUInt32 {
 	if x != nil {
-		return x.VerifierGrantorValidationValidityPeriod
+		return x.VerifierGrantorAccreditationValidityPeriod
 	}
 	return nil
 }
 
-func (x *MsgCreateCredentialSchema) GetIssuerValidationValidityPeriod() *OptionalUInt32 {
+func (x *MsgCreateCredentialSchema) GetIssuerAccreditationValidityPeriod() *OptionalUInt32 {
 	if x != nil {
-		return x.IssuerValidationValidityPeriod
+		return x.IssuerAccreditationValidityPeriod
 	}
 	return nil
 }
 
-func (x *MsgCreateCredentialSchema) GetVerifierValidationValidityPeriod() *OptionalUInt32 {
+func (x *MsgCreateCredentialSchema) GetVerifierAccreditationValidityPeriod() *OptionalUInt32 {
 	if x != nil {
-		return x.VerifierValidationValidityPeriod
+		return x.VerifierAccreditationValidityPeriod
 	}
 	return nil
 }
 
-func (x *MsgCreateCredentialSchema) GetHolderValidationValidityPeriod() *OptionalUInt32 {
+func (x *MsgCreateCredentialSchema) GetHolderAccreditationValidityPeriod() *OptionalUInt32 {
 	if x != nil {
-		return x.HolderValidationValidityPeriod
+		return x.HolderAccreditationValidityPeriod
 	}
 	return nil
 }
@@ -5458,6 +6190,48 @@ func (x *MsgCreateCredentialSchema) GetEcosystemId() uint64 {
 	return 0
 }
 
+func (x *MsgCreateCredentialSchema) GetVerifierCredentialSchemaIds() []uint64 {
+	if x != nil {
+		return x.VerifierCredentialSchemaIds
+	}
+	return nil
+}
+
+func (x *MsgCreateCredentialSchema) GetSubjectKind() uint32 {
+	if x != nil {
+		return x.SubjectKind
+	}
+	return 0
+}
+
+func (x *MsgCreateCredentialSchema) GetPresentationMode() uint32 {
+	if x != nil {
+		return x.PresentationMode
+	}
+	return 0
+}
+
+func (x *MsgCreateCredentialSchema) GetCredentialFormat() uint32 {
+	if x != nil {
+		return x.CredentialFormat
+	}
+	return 0
+}
+
+func (x *MsgCreateCredentialSchema) GetCredentialAnchoring() uint32 {
+	if x != nil {
+		return x.CredentialAnchoring
+	}
+	return 0
+}
+
+func (x *MsgCreateCredentialSchema) GetPresentationValidityPeriod() *durationpb.Duration {
+	if x != nil {
+		return x.PresentationValidityPeriod
+	}
+	return nil
+}
+
 type MsgCreateCredentialSchemaResponse struct {
 	state         protoimpl.MessageState
 	sizeCache     protoimpl.SizeCache
@@ -5503,13 +6277,17 @@ type MsgUpdateCredentialSchema struct {
 	Corporation string `protobuf:"bytes,1,opt,name=corporation,proto3" json:"corporation,omitempty"`
 	// signer is a delegate authorized by corporation, or corporation itself
 	// on the group-proposal path.
-	Signer                                  string          `protobuf:"bytes,2,opt,name=signer,proto3" json:"signer,omitempty"`
-	Id                                      uint64          `protobuf:"varint,3,opt,name=id,proto3" json:"id,omitempty"`
-	IssuerGrantorValidationValidityPeriod   *OptionalUInt32 `protobuf:"bytes,4,opt,name=issuer_grantor_validation_validity_period,json=issuerGrantorValidationValidityPeriod,proto3" json:"issuer_grantor_validation_validity_period,omitempty"`
-	VerifierGrantorValidationValidityPeriod *OptionalUInt32 `protobuf:"bytes,5,opt,name=verifier_grantor_validation_validity_period,json=verifierGrantorValidationValidityPeriod,proto3" json:"verifier_grantor_validation_validity_period,omitempty"`
-	IssuerValidationValidityPeriod          *OptionalUInt32 `protobuf:"bytes,6,opt,name=issuer_validation_validity_period,json=issuerValidationValidityPeriod,proto3" json:"issuer_validation_validity_period,omitempty"`
-	VerifierValidationValidityPeriod        *OptionalUInt32 `protobuf:"bytes,7,opt,name=verifier_validation_validity_period,json=verifierValidationValidityPeriod,proto3" json:"verifier_validation_validity_period,omitempty"`
-	HolderValidationValidityPeriod          *OptionalUInt32 `protobuf:"bytes,8,opt,name=holder_validation_validity_period,json=holderValidationValidityPeriod,proto3" json:"holder_validation_validity_period,omitempty"`
+	Signer                                     string          `protobuf:"bytes,2,opt,name=signer,proto3" json:"signer,omitempty"`
+	Id                                         uint64          `protobuf:"varint,3,opt,name=id,proto3" json:"id,omitempty"`
+	IssuerGrantorAccreditationValidityPeriod   *OptionalUInt32 `protobuf:"bytes,4,opt,name=issuer_grantor_accreditation_validity_period,json=issuerGrantorAccreditationValidityPeriod,proto3" json:"issuer_grantor_accreditation_validity_period,omitempty"`
+	VerifierGrantorAccreditationValidityPeriod *OptionalUInt32 `protobuf:"bytes,5,opt,name=verifier_grantor_accreditation_validity_period,json=verifierGrantorAccreditationValidityPeriod,proto3" json:"verifier_grantor_accreditation_validity_period,omitempty"`
+	IssuerAccreditationValidityPeriod          *OptionalUInt32 `protobuf:"bytes,6,opt,name=issuer_accreditation_validity_period,json=issuerAccreditationValidityPeriod,proto3" json:"issuer_accreditation_validity_period,omitempty"`
+	VerifierAccreditationValidityPeriod        *OptionalUInt32 `protobuf:"bytes,7,opt,name=verifier_accreditation_validity_period,json=verifierAccreditationValidityPeriod,proto3" json:"verifier_accreditation_validity_period,omitempty"`
+	HolderAccreditationValidityPeriod          *OptionalUInt32 `protobuf:"bytes,8,opt,name=holder_accreditation_validity_period,json=holderAccreditationValidityPeriod,proto3" json:"holder_accreditation_validity_period,omitempty"`
+	// presentation_validity_period is unchanged when absent.
+	PresentationValidityPeriod *durationpb.Duration `protobuf:"bytes,9,opt,name=presentation_validity_period,json=presentationValidityPeriod,proto3" json:"presentation_validity_period,omitempty"`
+	// verifier_credential_schema_ids replaces the list when non-empty.
+	VerifierCredentialSchemaIds []uint64 `protobuf:"varint,10,rep,packed,name=verifier_credential_schema_ids,json=verifierCredentialSchemaIds,proto3" json:"verifier_credential_schema_ids,omitempty"`
 }
 
 func (x *MsgUpdateCredentialSchema) Reset() {
@@ -5553,37 +6331,51 @@ func (x *MsgUpdateCredentialSchema) GetId() uint64 {
 	return 0
 }
 
-func (x *MsgUpdateCredentialSchema) GetIssuerGrantorValidationValidityPeriod() *OptionalUInt32 {
+func (x *MsgUpdateCredentialSchema) GetIssuerGrantorAccreditationValidityPeriod() *OptionalUInt32 {
 	if x != nil {
-		return x.IssuerGrantorValidationValidityPeriod
+		return x.IssuerGrantorAccreditationValidityPeriod
 	}
 	return nil
 }
 
-func (x *MsgUpdateCredentialSchema) GetVerifierGrantorValidationValidityPeriod() *OptionalUInt32 {
+func (x *MsgUpdateCredentialSchema) GetVerifierGrantorAccreditationValidityPeriod() *OptionalUInt32 {
 	if x != nil {
-		return x.VerifierGrantorValidationValidityPeriod
+		return x.VerifierGrantorAccreditationValidityPeriod
 	}
 	return nil
 }
 
-func (x *MsgUpdateCredentialSchema) GetIssuerValidationValidityPeriod() *OptionalUInt32 {
+func (x *MsgUpdateCredentialSchema) GetIssuerAccreditationValidityPeriod() *OptionalUInt32 {
 	if x != nil {
-		return x.IssuerValidationValidityPeriod
+		return x.IssuerAccreditationValidityPeriod
 	}
 	return nil
 }
 
-func (x *MsgUpdateCredentialSchema) GetVerifierValidationValidityPeriod() *OptionalUInt32 {
+func (x *MsgUpdateCredentialSchema) GetVerifierAccreditationValidityPeriod() *OptionalUInt32 {
 	if x != nil {
-		return x.VerifierValidationValidityPeriod
+		return x.VerifierAccreditationValidityPeriod
 	}
 	return nil
 }
 
-func (x *MsgUpdateCredentialSchema) GetHolderValidationValidityPeriod() *OptionalUInt32 {
+func (x *MsgUpdateCredentialSchema) GetHolderAccreditationValidityPeriod() *OptionalUInt32 {
 	if x != nil {
-		return x.HolderValidationValidityPeriod
+		return x.HolderAccreditationValidityPeriod
+	}
+	return nil
+}
+
+func (x *MsgUpdateCredentialSchema) GetPresentationValidityPeriod() *durationpb.Duration {
+	if x != nil {
+		return x.PresentationValidityPeriod
+	}
+	return nil
+}
+
+func (x *MsgUpdateCredentialSchema) GetVerifierCredentialSchemaIds() []uint64 {
+	if x != nil {
+		return x.VerifierCredentialSchemaIds
 	}
 	return nil
 }
@@ -5750,99 +6542,190 @@ var file_verana_cs_v1_tx_proto_rawDesc = []byte{
 	0x6f, 0x1a, 0x19, 0x63, 0x6f, 0x73, 0x6d, 0x6f, 0x73, 0x5f, 0x70, 0x72, 0x6f, 0x74, 0x6f, 0x2f,
 	0x63, 0x6f, 0x73, 0x6d, 0x6f, 0x73, 0x2e, 0x70, 0x72, 0x6f, 0x74, 0x6f, 0x1a, 0x14, 0x67, 0x6f,
 	0x67, 0x6f, 0x70, 0x72, 0x6f, 0x74, 0x6f, 0x2f, 0x67, 0x6f, 0x67, 0x6f, 0x2e, 0x70, 0x72, 0x6f,
-	0x74, 0x6f, 0x1a, 0x1f, 0x67, 0x6f, 0x6f, 0x67, 0x6c, 0x65, 0x2f, 0x70, 0x72, 0x6f, 0x74, 0x6f,
-	0x62, 0x75, 0x66, 0x2f, 0x74, 0x69, 0x6d, 0x65, 0x73, 0x74, 0x61, 0x6d, 0x70, 0x2e, 0x70, 0x72,
-	0x6f, 0x74, 0x6f, 0x1a, 0x19, 0x76, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x2f, 0x63, 0x73, 0x2f, 0x76,
-	0x31, 0x2f, 0x70, 0x61, 0x72, 0x61, 0x6d, 0x73, 0x2e, 0x70, 0x72, 0x6f, 0x74, 0x6f, 0x22, 0xa9,
-	0x01, 0x0a, 0x0f, 0x4d, 0x73, 0x67, 0x55, 0x70, 0x64, 0x61, 0x74, 0x65, 0x50, 0x61, 0x72, 0x61,
-	0x6d, 0x73, 0x12, 0x30, 0x0a, 0x06, 0x73, 0x69, 0x67, 0x6e, 0x65, 0x72, 0x18, 0x01, 0x20, 0x01,
-	0x28, 0x09, 0x42, 0x18, 0xd2, 0xb4, 0x2d, 0x14, 0x63, 0x6f, 0x73, 0x6d, 0x6f, 0x73, 0x2e, 0x41,
-	0x64, 0x64, 0x72, 0x65, 0x73, 0x73, 0x53, 0x74, 0x72, 0x69, 0x6e, 0x67, 0x52, 0x06, 0x73, 0x69,
-	0x67, 0x6e, 0x65, 0x72, 0x12, 0x37, 0x0a, 0x06, 0x70, 0x61, 0x72, 0x61, 0x6d, 0x73, 0x18, 0x02,
-	0x20, 0x01, 0x28, 0x0b, 0x32, 0x14, 0x2e, 0x76, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x2e, 0x63, 0x73,
-	0x2e, 0x76, 0x31, 0x2e, 0x50, 0x61, 0x72, 0x61, 0x6d, 0x73, 0x42, 0x09, 0xc8, 0xde, 0x1f, 0x00,
-	0xa8, 0xe7, 0xb0, 0x2a, 0x01, 0x52, 0x06, 0x70, 0x61, 0x72, 0x61, 0x6d, 0x73, 0x3a, 0x2b, 0x82,
-	0xe7, 0xb0, 0x2a, 0x06, 0x73, 0x69, 0x67, 0x6e, 0x65, 0x72, 0x8a, 0xe7, 0xb0, 0x2a, 0x1b, 0x76,
-	0x65, 0x72, 0x61, 0x6e, 0x61, 0x2f, 0x78, 0x2f, 0x63, 0x73, 0x2f, 0x4d, 0x73, 0x67, 0x55, 0x70,
-	0x64, 0x61, 0x74, 0x65, 0x50, 0x61, 0x72, 0x61, 0x6d, 0x73, 0x22, 0x19, 0x0a, 0x17, 0x4d, 0x73,
-	0x67, 0x55, 0x70, 0x64, 0x61, 0x74, 0x65, 0x50, 0x61, 0x72, 0x61, 0x6d, 0x73, 0x52, 0x65, 0x73,
-	0x70, 0x6f, 0x6e, 0x73, 0x65, 0x22, 0x80, 0x09, 0x0a, 0x19, 0x4d, 0x73, 0x67, 0x43, 0x72, 0x65,
-	0x61, 0x74, 0x65, 0x43, 0x72, 0x65, 0x64, 0x65, 0x6e, 0x74, 0x69, 0x61, 0x6c, 0x53, 0x63, 0x68,
-	0x65, 0x6d, 0x61, 0x12, 0x3a, 0x0a, 0x0b, 0x63, 0x6f, 0x72, 0x70, 0x6f, 0x72, 0x61, 0x74, 0x69,
-	0x6f, 0x6e, 0x18, 0x01, 0x20, 0x01, 0x28, 0x09, 0x42, 0x18, 0xd2, 0xb4, 0x2d, 0x14, 0x63, 0x6f,
-	0x73, 0x6d, 0x6f, 0x73, 0x2e, 0x41, 0x64, 0x64, 0x72, 0x65, 0x73, 0x73, 0x53, 0x74, 0x72, 0x69,
-	0x6e, 0x67, 0x52, 0x0b, 0x63, 0x6f, 0x72, 0x70, 0x6f, 0x72, 0x61, 0x74, 0x69, 0x6f, 0x6e, 0x12,
-	0x30, 0x0a, 0x06, 0x73, 0x69, 0x67, 0x6e, 0x65, 0x72, 0x18, 0x02, 0x20, 0x01, 0x28, 0x09, 0x42,
-	0x18, 0xd2, 0xb4, 0x2d, 0x14, 0x63, 0x6f, 0x73, 0x6d, 0x6f, 0x73, 0x2e, 0x41, 0x64, 0x64, 0x72,
-	0x65, 0x73, 0x73, 0x53, 0x74, 0x72, 0x69, 0x6e, 0x67, 0x52, 0x06, 0x73, 0x69, 0x67, 0x6e, 0x65,
-	0x72, 0x12, 0x1f, 0x0a, 0x0b, 0x6a, 0x73, 0x6f, 0x6e, 0x5f, 0x73, 0x63, 0x68, 0x65, 0x6d, 0x61,
-	0x18, 0x04, 0x20, 0x01, 0x28, 0x09, 0x52, 0x0a, 0x6a, 0x73, 0x6f, 0x6e, 0x53, 0x63, 0x68, 0x65,
-	0x6d, 0x61, 0x12, 0x7c, 0x0a, 0x29, 0x69, 0x73, 0x73, 0x75, 0x65, 0x72, 0x5f, 0x67, 0x72, 0x61,
-	0x6e, 0x74, 0x6f, 0x72, 0x5f, 0x76, 0x61, 0x6c, 0x69, 0x64, 0x61, 0x74, 0x69, 0x6f, 0x6e, 0x5f,
-	0x76, 0x61, 0x6c, 0x69, 0x64, 0x69, 0x74, 0x79, 0x5f, 0x70, 0x65, 0x72, 0x69, 0x6f, 0x64, 0x18,
-	0x05, 0x20, 0x01, 0x28, 0x0b, 0x32, 0x1c, 0x2e, 0x76, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x2e, 0x63,
-	0x73, 0x2e, 0x76, 0x31, 0x2e, 0x4f, 0x70, 0x74, 0x69, 0x6f, 0x6e, 0x61, 0x6c, 0x55, 0x49, 0x6e,
-	0x74, 0x33, 0x32, 0x42, 0x04, 0xc8, 0xde, 0x1f, 0x01, 0x52, 0x25, 0x69, 0x73, 0x73, 0x75, 0x65,
-	0x72, 0x47, 0x72, 0x61, 0x6e, 0x74, 0x6f, 0x72, 0x56, 0x61, 0x6c, 0x69, 0x64, 0x61, 0x74, 0x69,
-	0x6f, 0x6e, 0x56, 0x61, 0x6c, 0x69, 0x64, 0x69, 0x74, 0x79, 0x50, 0x65, 0x72, 0x69, 0x6f, 0x64,
-	0x12, 0x80, 0x01, 0x0a, 0x2b, 0x76, 0x65, 0x72, 0x69, 0x66, 0x69, 0x65, 0x72, 0x5f, 0x67, 0x72,
-	0x61, 0x6e, 0x74, 0x6f, 0x72, 0x5f, 0x76, 0x61, 0x6c, 0x69, 0x64, 0x61, 0x74, 0x69, 0x6f, 0x6e,
-	0x5f, 0x76, 0x61, 0x6c, 0x69, 0x64, 0x69, 0x74, 0x79, 0x5f, 0x70, 0x65, 0x72, 0x69, 0x6f, 0x64,
-	0x18, 0x06, 0x20, 0x01, 0x28, 0x0b, 0x32, 0x1c, 0x2e, 0x76, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x2e,
-	0x63, 0x73, 0x2e, 0x76, 0x31, 0x2e, 0x4f, 0x70, 0x74, 0x69, 0x6f, 0x6e, 0x61, 0x6c, 0x55, 0x49,
-	0x6e, 0x74, 0x33, 0x32, 0x42, 0x04, 0xc8, 0xde, 0x1f, 0x01, 0x52, 0x27, 0x76, 0x65, 0x72, 0x69,
-	0x66, 0x69, 0x65, 0x72, 0x47, 0x72, 0x61, 0x6e, 0x74, 0x6f, 0x72, 0x56, 0x61, 0x6c, 0x69, 0x64,
-	0x61, 0x74, 0x69, 0x6f, 0x6e, 0x56, 0x61, 0x6c, 0x69, 0x64, 0x69, 0x74, 0x79, 0x50, 0x65, 0x72,
-	0x69, 0x6f, 0x64, 0x12, 0x6d, 0x0a, 0x21, 0x69, 0x73, 0x73, 0x75, 0x65, 0x72, 0x5f, 0x76, 0x61,
-	0x6c, 0x69, 0x64, 0x61, 0x74, 0x69, 0x6f, 0x6e, 0x5f, 0x76, 0x61, 0x6c, 0x69, 0x64, 0x69, 0x74,
-	0x79, 0x5f, 0x70, 0x65, 0x72, 0x69, 0x6f, 0x64, 0x18, 0x07, 0x20, 0x01, 0x28, 0x0b, 0x32, 0x1c,
-	0x2e, 0x76, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x2e, 0x63, 0x73, 0x2e, 0x76, 0x31, 0x2e, 0x4f, 0x70,
-	0x74, 0x69, 0x6f, 0x6e, 0x61, 0x6c, 0x55, 0x49, 0x6e, 0x74, 0x33, 0x32, 0x42, 0x04, 0xc8, 0xde,
-	0x1f, 0x01, 0x52, 0x1e, 0x69, 0x73, 0x73, 0x75, 0x65, 0x72, 0x56, 0x61, 0x6c, 0x69, 0x64, 0x61,
-	0x74, 0x69, 0x6f, 0x6e, 0x56, 0x61, 0x6c, 0x69, 0x64, 0x69, 0x74, 0x79, 0x50, 0x65, 0x72, 0x69,
-	0x6f, 0x64, 0x12, 0x71, 0x0a, 0x23, 0x76, 0x65, 0x72, 0x69, 0x66, 0x69, 0x65, 0x72, 0x5f, 0x76,
-	0x61, 0x6c, 0x69, 0x64, 0x61, 0x74, 0x69, 0x6f, 0x6e, 0x5f, 0x76, 0x61, 0x6c, 0x69, 0x64, 0x69,
-	0x74, 0x79, 0x5f, 0x70, 0x65, 0x72, 0x69, 0x6f, 0x64, 0x18, 0x08, 0x20, 0x01, 0x28, 0x0b, 0x32,
+	0x74, 0x6f, 0x1a, 0x1e, 0x67, 0x6f, 0x6f, 0x67, 0x6c, 0x65, 0x2f, 0x70, 0x72, 0x6f, 0x74, 0x6f,
+	0x62, 0x75, 0x66, 0x2f, 0x64, 0x75, 0x72, 0x61, 0x74, 0x69, 0x6f, 0x6e, 0x2e, 0x70, 0x72, 0x6f,
+	0x74, 0x6f, 0x1a, 0x19, 0x76, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x2f, 0x63, 0x73, 0x2f, 0x76, 0x31,
+	0x2f, 0x70, 0x61, 0x72, 0x61, 0x6d, 0x73, 0x2e, 0x70, 0x72, 0x6f, 0x74, 0x6f, 0x22, 0xa9, 0x01,
+	0x0a, 0x0f, 0x4d, 0x73, 0x67, 0x55, 0x70, 0x64, 0x61, 0x74, 0x65, 0x50, 0x61, 0x72, 0x61, 0x6d,
+	0x73, 0x12, 0x30, 0x0a, 0x06, 0x73, 0x69, 0x67, 0x6e, 0x65, 0x72, 0x18, 0x01, 0x20, 0x01, 0x28,
+	0x09, 0x42, 0x18, 0xd2, 0xb4, 0x2d, 0x14, 0x63, 0x6f, 0x73, 0x6d, 0x6f, 0x73, 0x2e, 0x41, 0x64,
+	0x64, 0x72, 0x65, 0x73, 0x73, 0x53, 0x74, 0x72, 0x69, 0x6e, 0x67, 0x52, 0x06, 0x73, 0x69, 0x67,
+	0x6e, 0x65, 0x72, 0x12, 0x37, 0x0a, 0x06, 0x70, 0x61, 0x72, 0x61, 0x6d, 0x73, 0x18, 0x02, 0x20,
+	0x01, 0x28, 0x0b, 0x32, 0x14, 0x2e, 0x76, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x2e, 0x63, 0x73, 0x2e,
+	0x76, 0x31, 0x2e, 0x50, 0x61, 0x72, 0x61, 0x6d, 0x73, 0x42, 0x09, 0xc8, 0xde, 0x1f, 0x00, 0xa8,
+	0xe7, 0xb0, 0x2a, 0x01, 0x52, 0x06, 0x70, 0x61, 0x72, 0x61, 0x6d, 0x73, 0x3a, 0x2b, 0x82, 0xe7,
+	0xb0, 0x2a, 0x06, 0x73, 0x69, 0x67, 0x6e, 0x65, 0x72, 0x8a, 0xe7, 0xb0, 0x2a, 0x1b, 0x76, 0x65,
+	0x72, 0x61, 0x6e, 0x61, 0x2f, 0x78, 0x2f, 0x63, 0x73, 0x2f, 0x4d, 0x73, 0x67, 0x55, 0x70, 0x64,
+	0x61, 0x74, 0x65, 0x50, 0x61, 0x72, 0x61, 0x6d, 0x73, 0x22, 0x19, 0x0a, 0x17, 0x4d, 0x73, 0x67,
+	0x55, 0x70, 0x64, 0x61, 0x74, 0x65, 0x50, 0x61, 0x72, 0x61, 0x6d, 0x73, 0x52, 0x65, 0x73, 0x70,
+	0x6f, 0x6e, 0x73, 0x65, 0x22, 0xf7, 0x0b, 0x0a, 0x19, 0x4d, 0x73, 0x67, 0x43, 0x72, 0x65, 0x61,
+	0x74, 0x65, 0x43, 0x72, 0x65, 0x64, 0x65, 0x6e, 0x74, 0x69, 0x61, 0x6c, 0x53, 0x63, 0x68, 0x65,
+	0x6d, 0x61, 0x12, 0x3a, 0x0a, 0x0b, 0x63, 0x6f, 0x72, 0x70, 0x6f, 0x72, 0x61, 0x74, 0x69, 0x6f,
+	0x6e, 0x18, 0x01, 0x20, 0x01, 0x28, 0x09, 0x42, 0x18, 0xd2, 0xb4, 0x2d, 0x14, 0x63, 0x6f, 0x73,
+	0x6d, 0x6f, 0x73, 0x2e, 0x41, 0x64, 0x64, 0x72, 0x65, 0x73, 0x73, 0x53, 0x74, 0x72, 0x69, 0x6e,
+	0x67, 0x52, 0x0b, 0x63, 0x6f, 0x72, 0x70, 0x6f, 0x72, 0x61, 0x74, 0x69, 0x6f, 0x6e, 0x12, 0x30,
+	0x0a, 0x06, 0x73, 0x69, 0x67, 0x6e, 0x65, 0x72, 0x18, 0x02, 0x20, 0x01, 0x28, 0x09, 0x42, 0x18,
+	0xd2, 0xb4, 0x2d, 0x14, 0x63, 0x6f, 0x73, 0x6d, 0x6f, 0x73, 0x2e, 0x41, 0x64, 0x64, 0x72, 0x65,
+	0x73, 0x73, 0x53, 0x74, 0x72, 0x69, 0x6e, 0x67, 0x52, 0x06, 0x73, 0x69, 0x67, 0x6e, 0x65, 0x72,
+	0x12, 0x1f, 0x0a, 0x0b, 0x6a, 0x73, 0x6f, 0x6e, 0x5f, 0x73, 0x63, 0x68, 0x65, 0x6d, 0x61, 0x18,
+	0x04, 0x20, 0x01, 0x28, 0x09, 0x52, 0x0a, 0x6a, 0x73, 0x6f, 0x6e, 0x53, 0x63, 0x68, 0x65, 0x6d,
+	0x61, 0x12, 0x82, 0x01, 0x0a, 0x2c, 0x69, 0x73, 0x73, 0x75, 0x65, 0x72, 0x5f, 0x67, 0x72, 0x61,
+	0x6e, 0x74, 0x6f, 0x72, 0x5f, 0x61, 0x63, 0x63, 0x72, 0x65, 0x64, 0x69, 0x74, 0x61, 0x74, 0x69,
+	0x6f, 0x6e, 0x5f, 0x76, 0x61, 0x6c, 0x69, 0x64, 0x69, 0x74, 0x79, 0x5f, 0x70, 0x65, 0x72, 0x69,
+	0x6f, 0x64, 0x18, 0x05, 0x20, 0x01, 0x28, 0x0b, 0x32, 0x1c, 0x2e, 0x76, 0x65, 0x72, 0x61, 0x6e,
+	0x61, 0x2e, 0x63, 0x73, 0x2e, 0x76, 0x31, 0x2e, 0x4f, 0x70, 0x74, 0x69, 0x6f, 0x6e, 0x61, 0x6c,
+	0x55, 0x49, 0x6e, 0x74, 0x33, 0x32, 0x42, 0x04, 0xc8, 0xde, 0x1f, 0x01, 0x52, 0x28, 0x69, 0x73,
+	0x73, 0x75, 0x65, 0x72, 0x47, 0x72, 0x61, 0x6e, 0x74, 0x6f, 0x72, 0x41, 0x63, 0x63, 0x72, 0x65,
+	0x64, 0x69, 0x74, 0x61, 0x74, 0x69, 0x6f, 0x6e, 0x56, 0x61, 0x6c, 0x69, 0x64, 0x69, 0x74, 0x79,
+	0x50, 0x65, 0x72, 0x69, 0x6f, 0x64, 0x12, 0x86, 0x01, 0x0a, 0x2e, 0x76, 0x65, 0x72, 0x69, 0x66,
+	0x69, 0x65, 0x72, 0x5f, 0x67, 0x72, 0x61, 0x6e, 0x74, 0x6f, 0x72, 0x5f, 0x61, 0x63, 0x63, 0x72,
+	0x65, 0x64, 0x69, 0x74, 0x61, 0x74, 0x69, 0x6f, 0x6e, 0x5f, 0x76, 0x61, 0x6c, 0x69, 0x64, 0x69,
+	0x74, 0x79, 0x5f, 0x70, 0x65, 0x72, 0x69, 0x6f, 0x64, 0x18, 0x06, 0x20, 0x01, 0x28, 0x0b, 0x32,
 	0x1c, 0x2e, 0x76, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x2e, 0x63, 0x73, 0x2e, 0x76, 0x31, 0x2e, 0x4f,
 	0x70, 0x74, 0x69, 0x6f, 0x6e, 0x61, 0x6c, 0x55, 0x49, 0x6e, 0x74, 0x33, 0x32, 0x42, 0x04, 0xc8,
-	0xde, 0x1f, 0x01, 0x52, 0x20, 0x76, 0x65, 0x72, 0x69, 0x66, 0x69, 0x65, 0x72, 0x56, 0x61, 0x6c,
-	0x69, 0x64, 0x61, 0x74, 0x69, 0x6f, 0x6e, 0x56, 0x61, 0x6c, 0x69, 0x64, 0x69, 0x74, 0x79, 0x50,
-	0x65, 0x72, 0x69, 0x6f, 0x64, 0x12, 0x6d, 0x0a, 0x21, 0x68, 0x6f, 0x6c, 0x64, 0x65, 0x72, 0x5f,
-	0x76, 0x61, 0x6c, 0x69, 0x64, 0x61, 0x74, 0x69, 0x6f, 0x6e, 0x5f, 0x76, 0x61, 0x6c, 0x69, 0x64,
-	0x69, 0x74, 0x79, 0x5f, 0x70, 0x65, 0x72, 0x69, 0x6f, 0x64, 0x18, 0x09, 0x20, 0x01, 0x28, 0x0b,
-	0x32, 0x1c, 0x2e, 0x76, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x2e, 0x63, 0x73, 0x2e, 0x76, 0x31, 0x2e,
-	0x4f, 0x70, 0x74, 0x69, 0x6f, 0x6e, 0x61, 0x6c, 0x55, 0x49, 0x6e, 0x74, 0x33, 0x32, 0x42, 0x04,
-	0xc8, 0xde, 0x1f, 0x01, 0x52, 0x1e, 0x68, 0x6f, 0x6c, 0x64, 0x65, 0x72, 0x56, 0x61, 0x6c, 0x69,
-	0x64, 0x61, 0x74, 0x69, 0x6f, 0x6e, 0x56, 0x61, 0x6c, 0x69, 0x64, 0x69, 0x74, 0x79, 0x50, 0x65,
-	0x72, 0x69, 0x6f, 0x64, 0x12, 0x34, 0x0a, 0x16, 0x69, 0x73, 0x73, 0x75, 0x65, 0x72, 0x5f, 0x6f,
-	0x6e, 0x62, 0x6f, 0x61, 0x72, 0x64, 0x69, 0x6e, 0x67, 0x5f, 0x6d, 0x6f, 0x64, 0x65, 0x18, 0x0a,
-	0x20, 0x01, 0x28, 0x0d, 0x52, 0x14, 0x69, 0x73, 0x73, 0x75, 0x65, 0x72, 0x4f, 0x6e, 0x62, 0x6f,
-	0x61, 0x72, 0x64, 0x69, 0x6e, 0x67, 0x4d, 0x6f, 0x64, 0x65, 0x12, 0x38, 0x0a, 0x18, 0x76, 0x65,
-	0x72, 0x69, 0x66, 0x69, 0x65, 0x72, 0x5f, 0x6f, 0x6e, 0x62, 0x6f, 0x61, 0x72, 0x64, 0x69, 0x6e,
-	0x67, 0x5f, 0x6d, 0x6f, 0x64, 0x65, 0x18, 0x0b, 0x20, 0x01, 0x28, 0x0d, 0x52, 0x16, 0x76, 0x65,
-	0x72, 0x69, 0x66, 0x69, 0x65, 0x72, 0x4f, 0x6e, 0x62, 0x6f, 0x61, 0x72, 0x64, 0x69, 0x6e, 0x67,
-	0x4d, 0x6f, 0x64, 0x65, 0x12, 0x2c, 0x0a, 0x12, 0x70, 0x72, 0x69, 0x63, 0x69, 0x6e, 0x67, 0x5f,
-	0x61, 0x73, 0x73, 0x65, 0x74, 0x5f, 0x74, 0x79, 0x70, 0x65, 0x18, 0x0c, 0x20, 0x01, 0x28, 0x0d,
-	0x52, 0x10, 0x70, 0x72, 0x69, 0x63, 0x69, 0x6e, 0x67, 0x41, 0x73, 0x73, 0x65, 0x74, 0x54, 0x79,
-	0x70, 0x65, 0x12, 0x23, 0x0a, 0x0d, 0x70, 0x72, 0x69, 0x63, 0x69, 0x6e, 0x67, 0x5f, 0x61, 0x73,
-	0x73, 0x65, 0x74, 0x18, 0x0d, 0x20, 0x01, 0x28, 0x09, 0x52, 0x0c, 0x70, 0x72, 0x69, 0x63, 0x69,
-	0x6e, 0x67, 0x41, 0x73, 0x73, 0x65, 0x74, 0x12, 0x29, 0x0a, 0x10, 0x64, 0x69, 0x67, 0x65, 0x73,
-	0x74, 0x5f, 0x61, 0x6c, 0x67, 0x6f, 0x72, 0x69, 0x74, 0x68, 0x6d, 0x18, 0x0e, 0x20, 0x01, 0x28,
-	0x09, 0x52, 0x0f, 0x64, 0x69, 0x67, 0x65, 0x73, 0x74, 0x41, 0x6c, 0x67, 0x6f, 0x72, 0x69, 0x74,
-	0x68, 0x6d, 0x12, 0x34, 0x0a, 0x16, 0x68, 0x6f, 0x6c, 0x64, 0x65, 0x72, 0x5f, 0x6f, 0x6e, 0x62,
-	0x6f, 0x61, 0x72, 0x64, 0x69, 0x6e, 0x67, 0x5f, 0x6d, 0x6f, 0x64, 0x65, 0x18, 0x0f, 0x20, 0x01,
-	0x28, 0x0d, 0x52, 0x14, 0x68, 0x6f, 0x6c, 0x64, 0x65, 0x72, 0x4f, 0x6e, 0x62, 0x6f, 0x61, 0x72,
-	0x64, 0x69, 0x6e, 0x67, 0x4d, 0x6f, 0x64, 0x65, 0x12, 0x21, 0x0a, 0x0c, 0x65, 0x63, 0x6f, 0x73,
-	0x79, 0x73, 0x74, 0x65, 0x6d, 0x5f, 0x69, 0x64, 0x18, 0x10, 0x20, 0x01, 0x28, 0x04, 0x52, 0x0b,
-	0x65, 0x63, 0x6f, 0x73, 0x79, 0x73, 0x74, 0x65, 0x6d, 0x49, 0x64, 0x3a, 0x35, 0x82, 0xe7, 0xb0,
-	0x2a, 0x06, 0x73, 0x69, 0x67, 0x6e, 0x65, 0x72, 0x8a, 0xe7, 0xb0, 0x2a, 0x25, 0x76, 0x65, 0x72,
-	0x61, 0x6e, 0x61, 0x2f, 0x78, 0x2f, 0x63, 0x73, 0x2f, 0x4d, 0x73, 0x67, 0x43, 0x72, 0x65, 0x61,
-	0x74, 0x65, 0x43, 0x72, 0x65, 0x64, 0x65, 0x6e, 0x74, 0x69, 0x61, 0x6c, 0x53, 0x63, 0x68, 0x65,
-	0x6d, 0x61, 0x4a, 0x04, 0x08, 0x03, 0x10, 0x04, 0x22, 0x33, 0x0a, 0x21, 0x4d, 0x73, 0x67, 0x43,
-	0x72, 0x65, 0x61, 0x74, 0x65, 0x43, 0x72, 0x65, 0x64, 0x65, 0x6e, 0x74, 0x69, 0x61, 0x6c, 0x53,
-	0x63, 0x68, 0x65, 0x6d, 0x61, 0x52, 0x65, 0x73, 0x70, 0x6f, 0x6e, 0x73, 0x65, 0x12, 0x0e, 0x0a,
-	0x02, 0x69, 0x64, 0x18, 0x01, 0x20, 0x01, 0x28, 0x04, 0x52, 0x02, 0x69, 0x64, 0x22, 0xa2, 0x06,
-	0x0a, 0x19, 0x4d, 0x73, 0x67, 0x55, 0x70, 0x64, 0x61, 0x74, 0x65, 0x43, 0x72, 0x65, 0x64, 0x65,
+	0xde, 0x1f, 0x01, 0x52, 0x2a, 0x76, 0x65, 0x72, 0x69, 0x66, 0x69, 0x65, 0x72, 0x47, 0x72, 0x61,
+	0x6e, 0x74, 0x6f, 0x72, 0x41, 0x63, 0x63, 0x72, 0x65, 0x64, 0x69, 0x74, 0x61, 0x74, 0x69, 0x6f,
+	0x6e, 0x56, 0x61, 0x6c, 0x69, 0x64, 0x69, 0x74, 0x79, 0x50, 0x65, 0x72, 0x69, 0x6f, 0x64, 0x12,
+	0x73, 0x0a, 0x24, 0x69, 0x73, 0x73, 0x75, 0x65, 0x72, 0x5f, 0x61, 0x63, 0x63, 0x72, 0x65, 0x64,
+	0x69, 0x74, 0x61, 0x74, 0x69, 0x6f, 0x6e, 0x5f, 0x76, 0x61, 0x6c, 0x69, 0x64, 0x69, 0x74, 0x79,
+	0x5f, 0x70, 0x65, 0x72, 0x69, 0x6f, 0x64, 0x18, 0x07, 0x20, 0x01, 0x28, 0x0b, 0x32, 0x1c, 0x2e,
+	0x76, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x2e, 0x63, 0x73, 0x2e, 0x76, 0x31, 0x2e, 0x4f, 0x70, 0x74,
+	0x69, 0x6f, 0x6e, 0x61, 0x6c, 0x55, 0x49, 0x6e, 0x74, 0x33, 0x32, 0x42, 0x04, 0xc8, 0xde, 0x1f,
+	0x01, 0x52, 0x21, 0x69, 0x73, 0x73, 0x75, 0x65, 0x72, 0x41, 0x63, 0x63, 0x72, 0x65, 0x64, 0x69,
+	0x74, 0x61, 0x74, 0x69, 0x6f, 0x6e, 0x56, 0x61, 0x6c, 0x69, 0x64, 0x69, 0x74, 0x79, 0x50, 0x65,
+	0x72, 0x69, 0x6f, 0x64, 0x12, 0x77, 0x0a, 0x26, 0x76, 0x65, 0x72, 0x69, 0x66, 0x69, 0x65, 0x72,
+	0x5f, 0x61, 0x63, 0x63, 0x72, 0x65, 0x64, 0x69, 0x74, 0x61, 0x74, 0x69, 0x6f, 0x6e, 0x5f, 0x76,
+	0x61, 0x6c, 0x69, 0x64, 0x69, 0x74, 0x79, 0x5f, 0x70, 0x65, 0x72, 0x69, 0x6f, 0x64, 0x18, 0x08,
+	0x20, 0x01, 0x28, 0x0b, 0x32, 0x1c, 0x2e, 0x76, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x2e, 0x63, 0x73,
+	0x2e, 0x76, 0x31, 0x2e, 0x4f, 0x70, 0x74, 0x69, 0x6f, 0x6e, 0x61, 0x6c, 0x55, 0x49, 0x6e, 0x74,
+	0x33, 0x32, 0x42, 0x04, 0xc8, 0xde, 0x1f, 0x01, 0x52, 0x23, 0x76, 0x65, 0x72, 0x69, 0x66, 0x69,
+	0x65, 0x72, 0x41, 0x63, 0x63, 0x72, 0x65, 0x64, 0x69, 0x74, 0x61, 0x74, 0x69, 0x6f, 0x6e, 0x56,
+	0x61, 0x6c, 0x69, 0x64, 0x69, 0x74, 0x79, 0x50, 0x65, 0x72, 0x69, 0x6f, 0x64, 0x12, 0x73, 0x0a,
+	0x24, 0x68, 0x6f, 0x6c, 0x64, 0x65, 0x72, 0x5f, 0x61, 0x63, 0x63, 0x72, 0x65, 0x64, 0x69, 0x74,
+	0x61, 0x74, 0x69, 0x6f, 0x6e, 0x5f, 0x76, 0x61, 0x6c, 0x69, 0x64, 0x69, 0x74, 0x79, 0x5f, 0x70,
+	0x65, 0x72, 0x69, 0x6f, 0x64, 0x18, 0x09, 0x20, 0x01, 0x28, 0x0b, 0x32, 0x1c, 0x2e, 0x76, 0x65,
+	0x72, 0x61, 0x6e, 0x61, 0x2e, 0x63, 0x73, 0x2e, 0x76, 0x31, 0x2e, 0x4f, 0x70, 0x74, 0x69, 0x6f,
+	0x6e, 0x61, 0x6c, 0x55, 0x49, 0x6e, 0x74, 0x33, 0x32, 0x42, 0x04, 0xc8, 0xde, 0x1f, 0x01, 0x52,
+	0x21, 0x68, 0x6f, 0x6c, 0x64, 0x65, 0x72, 0x41, 0x63, 0x63, 0x72, 0x65, 0x64, 0x69, 0x74, 0x61,
+	0x74, 0x69, 0x6f, 0x6e, 0x56, 0x61, 0x6c, 0x69, 0x64, 0x69, 0x74, 0x79, 0x50, 0x65, 0x72, 0x69,
+	0x6f, 0x64, 0x12, 0x34, 0x0a, 0x16, 0x69, 0x73, 0x73, 0x75, 0x65, 0x72, 0x5f, 0x6f, 0x6e, 0x62,
+	0x6f, 0x61, 0x72, 0x64, 0x69, 0x6e, 0x67, 0x5f, 0x6d, 0x6f, 0x64, 0x65, 0x18, 0x0a, 0x20, 0x01,
+	0x28, 0x0d, 0x52, 0x14, 0x69, 0x73, 0x73, 0x75, 0x65, 0x72, 0x4f, 0x6e, 0x62, 0x6f, 0x61, 0x72,
+	0x64, 0x69, 0x6e, 0x67, 0x4d, 0x6f, 0x64, 0x65, 0x12, 0x38, 0x0a, 0x18, 0x76, 0x65, 0x72, 0x69,
+	0x66, 0x69, 0x65, 0x72, 0x5f, 0x6f, 0x6e, 0x62, 0x6f, 0x61, 0x72, 0x64, 0x69, 0x6e, 0x67, 0x5f,
+	0x6d, 0x6f, 0x64, 0x65, 0x18, 0x0b, 0x20, 0x01, 0x28, 0x0d, 0x52, 0x16, 0x76, 0x65, 0x72, 0x69,
+	0x66, 0x69, 0x65, 0x72, 0x4f, 0x6e, 0x62, 0x6f, 0x61, 0x72, 0x64, 0x69, 0x6e, 0x67, 0x4d, 0x6f,
+	0x64, 0x65, 0x12, 0x2c, 0x0a, 0x12, 0x70, 0x72, 0x69, 0x63, 0x69, 0x6e, 0x67, 0x5f, 0x61, 0x73,
+	0x73, 0x65, 0x74, 0x5f, 0x74, 0x79, 0x70, 0x65, 0x18, 0x0c, 0x20, 0x01, 0x28, 0x0d, 0x52, 0x10,
+	0x70, 0x72, 0x69, 0x63, 0x69, 0x6e, 0x67, 0x41, 0x73, 0x73, 0x65, 0x74, 0x54, 0x79, 0x70, 0x65,
+	0x12, 0x23, 0x0a, 0x0d, 0x70, 0x72, 0x69, 0x63, 0x69, 0x6e, 0x67, 0x5f, 0x61, 0x73, 0x73, 0x65,
+	0x74, 0x18, 0x0d, 0x20, 0x01, 0x28, 0x09, 0x52, 0x0c, 0x70, 0x72, 0x69, 0x63, 0x69, 0x6e, 0x67,
+	0x41, 0x73, 0x73, 0x65, 0x74, 0x12, 0x29, 0x0a, 0x10, 0x64, 0x69, 0x67, 0x65, 0x73, 0x74, 0x5f,
+	0x61, 0x6c, 0x67, 0x6f, 0x72, 0x69, 0x74, 0x68, 0x6d, 0x18, 0x0e, 0x20, 0x01, 0x28, 0x09, 0x52,
+	0x0f, 0x64, 0x69, 0x67, 0x65, 0x73, 0x74, 0x41, 0x6c, 0x67, 0x6f, 0x72, 0x69, 0x74, 0x68, 0x6d,
+	0x12, 0x34, 0x0a, 0x16, 0x68, 0x6f, 0x6c, 0x64, 0x65, 0x72, 0x5f, 0x6f, 0x6e, 0x62, 0x6f, 0x61,
+	0x72, 0x64, 0x69, 0x6e, 0x67, 0x5f, 0x6d, 0x6f, 0x64, 0x65, 0x18, 0x0f, 0x20, 0x01, 0x28, 0x0d,
+	0x52, 0x14, 0x68, 0x6f, 0x6c, 0x64, 0x65, 0x72, 0x4f, 0x6e, 0x62, 0x6f, 0x61, 0x72, 0x64, 0x69,
+	0x6e, 0x67, 0x4d, 0x6f, 0x64, 0x65, 0x12, 0x21, 0x0a, 0x0c, 0x65, 0x63, 0x6f, 0x73, 0x79, 0x73,
+	0x74, 0x65, 0x6d, 0x5f, 0x69, 0x64, 0x18, 0x10, 0x20, 0x01, 0x28, 0x04, 0x52, 0x0b, 0x65, 0x63,
+	0x6f, 0x73, 0x79, 0x73, 0x74, 0x65, 0x6d, 0x49, 0x64, 0x12, 0x43, 0x0a, 0x1e, 0x76, 0x65, 0x72,
+	0x69, 0x66, 0x69, 0x65, 0x72, 0x5f, 0x63, 0x72, 0x65, 0x64, 0x65, 0x6e, 0x74, 0x69, 0x61, 0x6c,
+	0x5f, 0x73, 0x63, 0x68, 0x65, 0x6d, 0x61, 0x5f, 0x69, 0x64, 0x73, 0x18, 0x11, 0x20, 0x03, 0x28,
+	0x04, 0x52, 0x1b, 0x76, 0x65, 0x72, 0x69, 0x66, 0x69, 0x65, 0x72, 0x43, 0x72, 0x65, 0x64, 0x65,
+	0x6e, 0x74, 0x69, 0x61, 0x6c, 0x53, 0x63, 0x68, 0x65, 0x6d, 0x61, 0x49, 0x64, 0x73, 0x12, 0x21,
+	0x0a, 0x0c, 0x73, 0x75, 0x62, 0x6a, 0x65, 0x63, 0x74, 0x5f, 0x6b, 0x69, 0x6e, 0x64, 0x18, 0x12,
+	0x20, 0x01, 0x28, 0x0d, 0x52, 0x0b, 0x73, 0x75, 0x62, 0x6a, 0x65, 0x63, 0x74, 0x4b, 0x69, 0x6e,
+	0x64, 0x12, 0x2b, 0x0a, 0x11, 0x70, 0x72, 0x65, 0x73, 0x65, 0x6e, 0x74, 0x61, 0x74, 0x69, 0x6f,
+	0x6e, 0x5f, 0x6d, 0x6f, 0x64, 0x65, 0x18, 0x13, 0x20, 0x01, 0x28, 0x0d, 0x52, 0x10, 0x70, 0x72,
+	0x65, 0x73, 0x65, 0x6e, 0x74, 0x61, 0x74, 0x69, 0x6f, 0x6e, 0x4d, 0x6f, 0x64, 0x65, 0x12, 0x2b,
+	0x0a, 0x11, 0x63, 0x72, 0x65, 0x64, 0x65, 0x6e, 0x74, 0x69, 0x61, 0x6c, 0x5f, 0x66, 0x6f, 0x72,
+	0x6d, 0x61, 0x74, 0x18, 0x14, 0x20, 0x01, 0x28, 0x0d, 0x52, 0x10, 0x63, 0x72, 0x65, 0x64, 0x65,
+	0x6e, 0x74, 0x69, 0x61, 0x6c, 0x46, 0x6f, 0x72, 0x6d, 0x61, 0x74, 0x12, 0x31, 0x0a, 0x14, 0x63,
+	0x72, 0x65, 0x64, 0x65, 0x6e, 0x74, 0x69, 0x61, 0x6c, 0x5f, 0x61, 0x6e, 0x63, 0x68, 0x6f, 0x72,
+	0x69, 0x6e, 0x67, 0x18, 0x15, 0x20, 0x01, 0x28, 0x0d, 0x52, 0x13, 0x63, 0x72, 0x65, 0x64, 0x65,
+	0x6e, 0x74, 0x69, 0x61, 0x6c, 0x41, 0x6e, 0x63, 0x68, 0x6f, 0x72, 0x69, 0x6e, 0x67, 0x12, 0x61,
+	0x0a, 0x1c, 0x70, 0x72, 0x65, 0x73, 0x65, 0x6e, 0x74, 0x61, 0x74, 0x69, 0x6f, 0x6e, 0x5f, 0x76,
+	0x61, 0x6c, 0x69, 0x64, 0x69, 0x74, 0x79, 0x5f, 0x70, 0x65, 0x72, 0x69, 0x6f, 0x64, 0x18, 0x16,
+	0x20, 0x01, 0x28, 0x0b, 0x32, 0x19, 0x2e, 0x67, 0x6f, 0x6f, 0x67, 0x6c, 0x65, 0x2e, 0x70, 0x72,
+	0x6f, 0x74, 0x6f, 0x62, 0x75, 0x66, 0x2e, 0x44, 0x75, 0x72, 0x61, 0x74, 0x69, 0x6f, 0x6e, 0x42,
+	0x04, 0x98, 0xdf, 0x1f, 0x01, 0x52, 0x1a, 0x70, 0x72, 0x65, 0x73, 0x65, 0x6e, 0x74, 0x61, 0x74,
+	0x69, 0x6f, 0x6e, 0x56, 0x61, 0x6c, 0x69, 0x64, 0x69, 0x74, 0x79, 0x50, 0x65, 0x72, 0x69, 0x6f,
+	0x64, 0x3a, 0x35, 0x82, 0xe7, 0xb0, 0x2a, 0x06, 0x73, 0x69, 0x67, 0x6e, 0x65, 0x72, 0x8a, 0xe7,
+	0xb0, 0x2a, 0x25, 0x76, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x2f, 0x78, 0x2f, 0x63, 0x73, 0x2f, 0x4d,
+	0x73, 0x67, 0x43, 0x72, 0x65, 0x61, 0x74, 0x65, 0x43, 0x72, 0x65, 0x64, 0x65, 0x6e, 0x74, 0x69,
+	0x61, 0x6c, 0x53, 0x63, 0x68, 0x65, 0x6d, 0x61, 0x4a, 0x04, 0x08, 0x03, 0x10, 0x04, 0x22, 0x33,
+	0x0a, 0x21, 0x4d, 0x73, 0x67, 0x43, 0x72, 0x65, 0x61, 0x74, 0x65, 0x43, 0x72, 0x65, 0x64, 0x65,
+	0x6e, 0x74, 0x69, 0x61, 0x6c, 0x53, 0x63, 0x68, 0x65, 0x6d, 0x61, 0x52, 0x65, 0x73, 0x70, 0x6f,
+	0x6e, 0x73, 0x65, 0x12, 0x0e, 0x0a, 0x02, 0x69, 0x64, 0x18, 0x01, 0x20, 0x01, 0x28, 0x04, 0x52,
+	0x02, 0x69, 0x64, 0x22, 0xe9, 0x07, 0x0a, 0x19, 0x4d, 0x73, 0x67, 0x55, 0x70, 0x64, 0x61, 0x74,
+	0x65, 0x43, 0x72, 0x65, 0x64, 0x65, 0x6e, 0x74, 0x69, 0x61, 0x6c, 0x53, 0x63, 0x68, 0x65, 0x6d,
+	0x61, 0x12, 0x3a, 0x0a, 0x0b, 0x63, 0x6f, 0x72, 0x70, 0x6f, 0x72, 0x61, 0x74, 0x69, 0x6f, 0x6e,
+	0x18, 0x01, 0x20, 0x01, 0x28, 0x09, 0x42, 0x18, 0xd2, 0xb4, 0x2d, 0x14, 0x63, 0x6f, 0x73, 0x6d,
+	0x6f, 0x73, 0x2e, 0x41, 0x64, 0x64, 0x72, 0x65, 0x73, 0x73, 0x53, 0x74, 0x72, 0x69, 0x6e, 0x67,
+	0x52, 0x0b, 0x63, 0x6f, 0x72, 0x70, 0x6f, 0x72, 0x61, 0x74, 0x69, 0x6f, 0x6e, 0x12, 0x30, 0x0a,
+	0x06, 0x73, 0x69, 0x67, 0x6e, 0x65, 0x72, 0x18, 0x02, 0x20, 0x01, 0x28, 0x09, 0x42, 0x18, 0xd2,
+	0xb4, 0x2d, 0x14, 0x63, 0x6f, 0x73, 0x6d, 0x6f, 0x73, 0x2e, 0x41, 0x64, 0x64, 0x72, 0x65, 0x73,
+	0x73, 0x53, 0x74, 0x72, 0x69, 0x6e, 0x67, 0x52, 0x06, 0x73, 0x69, 0x67, 0x6e, 0x65, 0x72, 0x12,
+	0x0e, 0x0a, 0x02, 0x69, 0x64, 0x18, 0x03, 0x20, 0x01, 0x28, 0x04, 0x52, 0x02, 0x69, 0x64, 0x12,
+	0x82, 0x01, 0x0a, 0x2c, 0x69, 0x73, 0x73, 0x75, 0x65, 0x72, 0x5f, 0x67, 0x72, 0x61, 0x6e, 0x74,
+	0x6f, 0x72, 0x5f, 0x61, 0x63, 0x63, 0x72, 0x65, 0x64, 0x69, 0x74, 0x61, 0x74, 0x69, 0x6f, 0x6e,
+	0x5f, 0x76, 0x61, 0x6c, 0x69, 0x64, 0x69, 0x74, 0x79, 0x5f, 0x70, 0x65, 0x72, 0x69, 0x6f, 0x64,
+	0x18, 0x04, 0x20, 0x01, 0x28, 0x0b, 0x32, 0x1c, 0x2e, 0x76, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x2e,
+	0x63, 0x73, 0x2e, 0x76, 0x31, 0x2e, 0x4f, 0x70, 0x74, 0x69, 0x6f, 0x6e, 0x61, 0x6c, 0x55, 0x49,
+	0x6e, 0x74, 0x33, 0x32, 0x42, 0x04, 0xc8, 0xde, 0x1f, 0x01, 0x52, 0x28, 0x69, 0x73, 0x73, 0x75,
+	0x65, 0x72, 0x47, 0x72, 0x61, 0x6e, 0x74, 0x6f, 0x72, 0x41, 0x63, 0x63, 0x72, 0x65, 0x64, 0x69,
+	0x74, 0x61, 0x74, 0x69, 0x6f, 0x6e, 0x56, 0x61, 0x6c, 0x69, 0x64, 0x69, 0x74, 0x79, 0x50, 0x65,
+	0x72, 0x69, 0x6f, 0x64, 0x12, 0x86, 0x01, 0x0a, 0x2e, 0x76, 0x65, 0x72, 0x69, 0x66, 0x69, 0x65,
+	0x72, 0x5f, 0x67, 0x72, 0x61, 0x6e, 0x74, 0x6f, 0x72, 0x5f, 0x61, 0x63, 0x63, 0x72, 0x65, 0x64,
+	0x69, 0x74, 0x61, 0x74, 0x69, 0x6f, 0x6e, 0x5f, 0x76, 0x61, 0x6c, 0x69, 0x64, 0x69, 0x74, 0x79,
+	0x5f, 0x70, 0x65, 0x72, 0x69, 0x6f, 0x64, 0x18, 0x05, 0x20, 0x01, 0x28, 0x0b, 0x32, 0x1c, 0x2e,
+	0x76, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x2e, 0x63, 0x73, 0x2e, 0x76, 0x31, 0x2e, 0x4f, 0x70, 0x74,
+	0x69, 0x6f, 0x6e, 0x61, 0x6c, 0x55, 0x49, 0x6e, 0x74, 0x33, 0x32, 0x42, 0x04, 0xc8, 0xde, 0x1f,
+	0x01, 0x52, 0x2a, 0x76, 0x65, 0x72, 0x69, 0x66, 0x69, 0x65, 0x72, 0x47, 0x72, 0x61, 0x6e, 0x74,
+	0x6f, 0x72, 0x41, 0x63, 0x63, 0x72, 0x65, 0x64, 0x69, 0x74, 0x61, 0x74, 0x69, 0x6f, 0x6e, 0x56,
+	0x61, 0x6c, 0x69, 0x64, 0x69, 0x74, 0x79, 0x50, 0x65, 0x72, 0x69, 0x6f, 0x64, 0x12, 0x73, 0x0a,
+	0x24, 0x69, 0x73, 0x73, 0x75, 0x65, 0x72, 0x5f, 0x61, 0x63, 0x63, 0x72, 0x65, 0x64, 0x69, 0x74,
+	0x61, 0x74, 0x69, 0x6f, 0x6e, 0x5f, 0x76, 0x61, 0x6c, 0x69, 0x64, 0x69, 0x74, 0x79, 0x5f, 0x70,
+	0x65, 0x72, 0x69, 0x6f, 0x64, 0x18, 0x06, 0x20, 0x01, 0x28, 0x0b, 0x32, 0x1c, 0x2e, 0x76, 0x65,
+	0x72, 0x61, 0x6e, 0x61, 0x2e, 0x63, 0x73, 0x2e, 0x76, 0x31, 0x2e, 0x4f, 0x70, 0x74, 0x69, 0x6f,
+	0x6e, 0x61, 0x6c, 0x55, 0x49, 0x6e, 0x74, 0x33, 0x32, 0x42, 0x04, 0xc8, 0xde, 0x1f, 0x01, 0x52,
+	0x21, 0x69, 0x73, 0x73, 0x75, 0x65, 0x72, 0x41, 0x63, 0x63, 0x72, 0x65, 0x64, 0x69, 0x74, 0x61,
+	0x74, 0x69, 0x6f, 0x6e, 0x56, 0x61, 0x6c, 0x69, 0x64, 0x69, 0x74, 0x79, 0x50, 0x65, 0x72, 0x69,
+	0x6f, 0x64, 0x12, 0x77, 0x0a, 0x26, 0x76, 0x65, 0x72, 0x69, 0x66, 0x69, 0x65, 0x72, 0x5f, 0x61,
+	0x63, 0x63, 0x72, 0x65, 0x64, 0x69, 0x74, 0x61, 0x74, 0x69, 0x6f, 0x6e, 0x5f, 0x76, 0x61, 0x6c,
+	0x69, 0x64, 0x69, 0x74, 0x79, 0x5f, 0x70, 0x65, 0x72, 0x69, 0x6f, 0x64, 0x18, 0x07, 0x20, 0x01,
+	0x28, 0x0b, 0x32, 0x1c, 0x2e, 0x76, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x2e, 0x63, 0x73, 0x2e, 0x76,
+	0x31, 0x2e, 0x4f, 0x70, 0x74, 0x69, 0x6f, 0x6e, 0x61, 0x6c, 0x55, 0x49, 0x6e, 0x74, 0x33, 0x32,
+	0x42, 0x04, 0xc8, 0xde, 0x1f, 0x01, 0x52, 0x23, 0x76, 0x65, 0x72, 0x69, 0x66, 0x69, 0x65, 0x72,
+	0x41, 0x63, 0x63, 0x72, 0x65, 0x64, 0x69, 0x74, 0x61, 0x74, 0x69, 0x6f, 0x6e, 0x56, 0x61, 0x6c,
+	0x69, 0x64, 0x69, 0x74, 0x79, 0x50, 0x65, 0x72, 0x69, 0x6f, 0x64, 0x12, 0x73, 0x0a, 0x24, 0x68,
+	0x6f, 0x6c, 0x64, 0x65, 0x72, 0x5f, 0x61, 0x63, 0x63, 0x72, 0x65, 0x64, 0x69, 0x74, 0x61, 0x74,
+	0x69, 0x6f, 0x6e, 0x5f, 0x76, 0x61, 0x6c, 0x69, 0x64, 0x69, 0x74, 0x79, 0x5f, 0x70, 0x65, 0x72,
+	0x69, 0x6f, 0x64, 0x18, 0x08, 0x20, 0x01, 0x28, 0x0b, 0x32, 0x1c, 0x2e, 0x76, 0x65, 0x72, 0x61,
+	0x6e, 0x61, 0x2e, 0x63, 0x73, 0x2e, 0x76, 0x31, 0x2e, 0x4f, 0x70, 0x74, 0x69, 0x6f, 0x6e, 0x61,
+	0x6c, 0x55, 0x49, 0x6e, 0x74, 0x33, 0x32, 0x42, 0x04, 0xc8, 0xde, 0x1f, 0x01, 0x52, 0x21, 0x68,
+	0x6f, 0x6c, 0x64, 0x65, 0x72, 0x41, 0x63, 0x63, 0x72, 0x65, 0x64, 0x69, 0x74, 0x61, 0x74, 0x69,
+	0x6f, 0x6e, 0x56, 0x61, 0x6c, 0x69, 0x64, 0x69, 0x74, 0x79, 0x50, 0x65, 0x72, 0x69, 0x6f, 0x64,
+	0x12, 0x61, 0x0a, 0x1c, 0x70, 0x72, 0x65, 0x73, 0x65, 0x6e, 0x74, 0x61, 0x74, 0x69, 0x6f, 0x6e,
+	0x5f, 0x76, 0x61, 0x6c, 0x69, 0x64, 0x69, 0x74, 0x79, 0x5f, 0x70, 0x65, 0x72, 0x69, 0x6f, 0x64,
+	0x18, 0x09, 0x20, 0x01, 0x28, 0x0b, 0x32, 0x19, 0x2e, 0x67, 0x6f, 0x6f, 0x67, 0x6c, 0x65, 0x2e,
+	0x70, 0x72, 0x6f, 0x74, 0x6f, 0x62, 0x75, 0x66, 0x2e, 0x44, 0x75, 0x72, 0x61, 0x74, 0x69, 0x6f,
+	0x6e, 0x42, 0x04, 0x98, 0xdf, 0x1f, 0x01, 0x52, 0x1a, 0x70, 0x72, 0x65, 0x73, 0x65, 0x6e, 0x74,
+	0x61, 0x74, 0x69, 0x6f, 0x6e, 0x56, 0x61, 0x6c, 0x69, 0x64, 0x69, 0x74, 0x79, 0x50, 0x65, 0x72,
+	0x69, 0x6f, 0x64, 0x12, 0x43, 0x0a, 0x1e, 0x76, 0x65, 0x72, 0x69, 0x66, 0x69, 0x65, 0x72, 0x5f,
+	0x63, 0x72, 0x65, 0x64, 0x65, 0x6e, 0x74, 0x69, 0x61, 0x6c, 0x5f, 0x73, 0x63, 0x68, 0x65, 0x6d,
+	0x61, 0x5f, 0x69, 0x64, 0x73, 0x18, 0x0a, 0x20, 0x03, 0x28, 0x04, 0x52, 0x1b, 0x76, 0x65, 0x72,
+	0x69, 0x66, 0x69, 0x65, 0x72, 0x43, 0x72, 0x65, 0x64, 0x65, 0x6e, 0x74, 0x69, 0x61, 0x6c, 0x53,
+	0x63, 0x68, 0x65, 0x6d, 0x61, 0x49, 0x64, 0x73, 0x3a, 0x35, 0x82, 0xe7, 0xb0, 0x2a, 0x06, 0x73,
+	0x69, 0x67, 0x6e, 0x65, 0x72, 0x8a, 0xe7, 0xb0, 0x2a, 0x25, 0x76, 0x65, 0x72, 0x61, 0x6e, 0x61,
+	0x2f, 0x78, 0x2f, 0x63, 0x73, 0x2f, 0x4d, 0x73, 0x67, 0x55, 0x70, 0x64, 0x61, 0x74, 0x65, 0x43,
+	0x72, 0x65, 0x64, 0x65, 0x6e, 0x74, 0x69, 0x61, 0x6c, 0x53, 0x63, 0x68, 0x65, 0x6d, 0x61, 0x22,
+	0x26, 0x0a, 0x0e, 0x4f, 0x70, 0x74, 0x69, 0x6f, 0x6e, 0x61, 0x6c, 0x55, 0x49, 0x6e, 0x74, 0x33,
+	0x32, 0x12, 0x14, 0x0a, 0x05, 0x76, 0x61, 0x6c, 0x75, 0x65, 0x18, 0x01, 0x20, 0x01, 0x28, 0x0d,
+	0x52, 0x05, 0x76, 0x61, 0x6c, 0x75, 0x65, 0x22, 0x23, 0x0a, 0x21, 0x4d, 0x73, 0x67, 0x55, 0x70,
+	0x64, 0x61, 0x74, 0x65, 0x43, 0x72, 0x65, 0x64, 0x65, 0x6e, 0x74, 0x69, 0x61, 0x6c, 0x53, 0x63,
+	0x68, 0x65, 0x6d, 0x61, 0x52, 0x65, 0x73, 0x70, 0x6f, 0x6e, 0x73, 0x65, 0x22, 0xec, 0x01, 0x0a,
+	0x1a, 0x4d, 0x73, 0x67, 0x41, 0x72, 0x63, 0x68, 0x69, 0x76, 0x65, 0x43, 0x72, 0x65, 0x64, 0x65,
 	0x6e, 0x74, 0x69, 0x61, 0x6c, 0x53, 0x63, 0x68, 0x65, 0x6d, 0x61, 0x12, 0x3a, 0x0a, 0x0b, 0x63,
 	0x6f, 0x72, 0x70, 0x6f, 0x72, 0x61, 0x74, 0x69, 0x6f, 0x6e, 0x18, 0x01, 0x20, 0x01, 0x28, 0x09,
 	0x42, 0x18, 0xd2, 0xb4, 0x2d, 0x14, 0x63, 0x6f, 0x73, 0x6d, 0x6f, 0x73, 0x2e, 0x41, 0x64, 0x64,
@@ -5851,109 +6734,54 @@ var file_verana_cs_v1_tx_proto_rawDesc = []byte{
 	0x72, 0x18, 0x02, 0x20, 0x01, 0x28, 0x09, 0x42, 0x18, 0xd2, 0xb4, 0x2d, 0x14, 0x63, 0x6f, 0x73,
 	0x6d, 0x6f, 0x73, 0x2e, 0x41, 0x64, 0x64, 0x72, 0x65, 0x73, 0x73, 0x53, 0x74, 0x72, 0x69, 0x6e,
 	0x67, 0x52, 0x06, 0x73, 0x69, 0x67, 0x6e, 0x65, 0x72, 0x12, 0x0e, 0x0a, 0x02, 0x69, 0x64, 0x18,
-	0x03, 0x20, 0x01, 0x28, 0x04, 0x52, 0x02, 0x69, 0x64, 0x12, 0x7c, 0x0a, 0x29, 0x69, 0x73, 0x73,
-	0x75, 0x65, 0x72, 0x5f, 0x67, 0x72, 0x61, 0x6e, 0x74, 0x6f, 0x72, 0x5f, 0x76, 0x61, 0x6c, 0x69,
-	0x64, 0x61, 0x74, 0x69, 0x6f, 0x6e, 0x5f, 0x76, 0x61, 0x6c, 0x69, 0x64, 0x69, 0x74, 0x79, 0x5f,
-	0x70, 0x65, 0x72, 0x69, 0x6f, 0x64, 0x18, 0x04, 0x20, 0x01, 0x28, 0x0b, 0x32, 0x1c, 0x2e, 0x76,
-	0x65, 0x72, 0x61, 0x6e, 0x61, 0x2e, 0x63, 0x73, 0x2e, 0x76, 0x31, 0x2e, 0x4f, 0x70, 0x74, 0x69,
-	0x6f, 0x6e, 0x61, 0x6c, 0x55, 0x49, 0x6e, 0x74, 0x33, 0x32, 0x42, 0x04, 0xc8, 0xde, 0x1f, 0x01,
-	0x52, 0x25, 0x69, 0x73, 0x73, 0x75, 0x65, 0x72, 0x47, 0x72, 0x61, 0x6e, 0x74, 0x6f, 0x72, 0x56,
-	0x61, 0x6c, 0x69, 0x64, 0x61, 0x74, 0x69, 0x6f, 0x6e, 0x56, 0x61, 0x6c, 0x69, 0x64, 0x69, 0x74,
-	0x79, 0x50, 0x65, 0x72, 0x69, 0x6f, 0x64, 0x12, 0x80, 0x01, 0x0a, 0x2b, 0x76, 0x65, 0x72, 0x69,
-	0x66, 0x69, 0x65, 0x72, 0x5f, 0x67, 0x72, 0x61, 0x6e, 0x74, 0x6f, 0x72, 0x5f, 0x76, 0x61, 0x6c,
-	0x69, 0x64, 0x61, 0x74, 0x69, 0x6f, 0x6e, 0x5f, 0x76, 0x61, 0x6c, 0x69, 0x64, 0x69, 0x74, 0x79,
-	0x5f, 0x70, 0x65, 0x72, 0x69, 0x6f, 0x64, 0x18, 0x05, 0x20, 0x01, 0x28, 0x0b, 0x32, 0x1c, 0x2e,
-	0x76, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x2e, 0x63, 0x73, 0x2e, 0x76, 0x31, 0x2e, 0x4f, 0x70, 0x74,
-	0x69, 0x6f, 0x6e, 0x61, 0x6c, 0x55, 0x49, 0x6e, 0x74, 0x33, 0x32, 0x42, 0x04, 0xc8, 0xde, 0x1f,
-	0x01, 0x52, 0x27, 0x76, 0x65, 0x72, 0x69, 0x66, 0x69, 0x65, 0x72, 0x47, 0x72, 0x61, 0x6e, 0x74,
-	0x6f, 0x72, 0x56, 0x61, 0x6c, 0x69, 0x64, 0x61, 0x74, 0x69, 0x6f, 0x6e, 0x56, 0x61, 0x6c, 0x69,
-	0x64, 0x69, 0x74, 0x79, 0x50, 0x65, 0x72, 0x69, 0x6f, 0x64, 0x12, 0x6d, 0x0a, 0x21, 0x69, 0x73,
-	0x73, 0x75, 0x65, 0x72, 0x5f, 0x76, 0x61, 0x6c, 0x69, 0x64, 0x61, 0x74, 0x69, 0x6f, 0x6e, 0x5f,
-	0x76, 0x61, 0x6c, 0x69, 0x64, 0x69, 0x74, 0x79, 0x5f, 0x70, 0x65, 0x72, 0x69, 0x6f, 0x64, 0x18,
-	0x06, 0x20, 0x01, 0x28, 0x0b, 0x32, 0x1c, 0x2e, 0x76, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x2e, 0x63,
-	0x73, 0x2e, 0x76, 0x31, 0x2e, 0x4f, 0x70, 0x74, 0x69, 0x6f, 0x6e, 0x61, 0x6c, 0x55, 0x49, 0x6e,
-	0x74, 0x33, 0x32, 0x42, 0x04, 0xc8, 0xde, 0x1f, 0x01, 0x52, 0x1e, 0x69, 0x73, 0x73, 0x75, 0x65,
-	0x72, 0x56, 0x61, 0x6c, 0x69, 0x64, 0x61, 0x74, 0x69, 0x6f, 0x6e, 0x56, 0x61, 0x6c, 0x69, 0x64,
-	0x69, 0x74, 0x79, 0x50, 0x65, 0x72, 0x69, 0x6f, 0x64, 0x12, 0x71, 0x0a, 0x23, 0x76, 0x65, 0x72,
-	0x69, 0x66, 0x69, 0x65, 0x72, 0x5f, 0x76, 0x61, 0x6c, 0x69, 0x64, 0x61, 0x74, 0x69, 0x6f, 0x6e,
-	0x5f, 0x76, 0x61, 0x6c, 0x69, 0x64, 0x69, 0x74, 0x79, 0x5f, 0x70, 0x65, 0x72, 0x69, 0x6f, 0x64,
-	0x18, 0x07, 0x20, 0x01, 0x28, 0x0b, 0x32, 0x1c, 0x2e, 0x76, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x2e,
-	0x63, 0x73, 0x2e, 0x76, 0x31, 0x2e, 0x4f, 0x70, 0x74, 0x69, 0x6f, 0x6e, 0x61, 0x6c, 0x55, 0x49,
-	0x6e, 0x74, 0x33, 0x32, 0x42, 0x04, 0xc8, 0xde, 0x1f, 0x01, 0x52, 0x20, 0x76, 0x65, 0x72, 0x69,
-	0x66, 0x69, 0x65, 0x72, 0x56, 0x61, 0x6c, 0x69, 0x64, 0x61, 0x74, 0x69, 0x6f, 0x6e, 0x56, 0x61,
-	0x6c, 0x69, 0x64, 0x69, 0x74, 0x79, 0x50, 0x65, 0x72, 0x69, 0x6f, 0x64, 0x12, 0x6d, 0x0a, 0x21,
-	0x68, 0x6f, 0x6c, 0x64, 0x65, 0x72, 0x5f, 0x76, 0x61, 0x6c, 0x69, 0x64, 0x61, 0x74, 0x69, 0x6f,
-	0x6e, 0x5f, 0x76, 0x61, 0x6c, 0x69, 0x64, 0x69, 0x74, 0x79, 0x5f, 0x70, 0x65, 0x72, 0x69, 0x6f,
-	0x64, 0x18, 0x08, 0x20, 0x01, 0x28, 0x0b, 0x32, 0x1c, 0x2e, 0x76, 0x65, 0x72, 0x61, 0x6e, 0x61,
-	0x2e, 0x63, 0x73, 0x2e, 0x76, 0x31, 0x2e, 0x4f, 0x70, 0x74, 0x69, 0x6f, 0x6e, 0x61, 0x6c, 0x55,
-	0x49, 0x6e, 0x74, 0x33, 0x32, 0x42, 0x04, 0xc8, 0xde, 0x1f, 0x01, 0x52, 0x1e, 0x68, 0x6f, 0x6c,
-	0x64, 0x65, 0x72, 0x56, 0x61, 0x6c, 0x69, 0x64, 0x61, 0x74, 0x69, 0x6f, 0x6e, 0x56, 0x61, 0x6c,
-	0x69, 0x64, 0x69, 0x74, 0x79, 0x50, 0x65, 0x72, 0x69, 0x6f, 0x64, 0x3a, 0x35, 0x82, 0xe7, 0xb0,
-	0x2a, 0x06, 0x73, 0x69, 0x67, 0x6e, 0x65, 0x72, 0x8a, 0xe7, 0xb0, 0x2a, 0x25, 0x76, 0x65, 0x72,
-	0x61, 0x6e, 0x61, 0x2f, 0x78, 0x2f, 0x63, 0x73, 0x2f, 0x4d, 0x73, 0x67, 0x55, 0x70, 0x64, 0x61,
-	0x74, 0x65, 0x43, 0x72, 0x65, 0x64, 0x65, 0x6e, 0x74, 0x69, 0x61, 0x6c, 0x53, 0x63, 0x68, 0x65,
-	0x6d, 0x61, 0x22, 0x26, 0x0a, 0x0e, 0x4f, 0x70, 0x74, 0x69, 0x6f, 0x6e, 0x61, 0x6c, 0x55, 0x49,
-	0x6e, 0x74, 0x33, 0x32, 0x12, 0x14, 0x0a, 0x05, 0x76, 0x61, 0x6c, 0x75, 0x65, 0x18, 0x01, 0x20,
-	0x01, 0x28, 0x0d, 0x52, 0x05, 0x76, 0x61, 0x6c, 0x75, 0x65, 0x22, 0x23, 0x0a, 0x21, 0x4d, 0x73,
-	0x67, 0x55, 0x70, 0x64, 0x61, 0x74, 0x65, 0x43, 0x72, 0x65, 0x64, 0x65, 0x6e, 0x74, 0x69, 0x61,
-	0x6c, 0x53, 0x63, 0x68, 0x65, 0x6d, 0x61, 0x52, 0x65, 0x73, 0x70, 0x6f, 0x6e, 0x73, 0x65, 0x22,
-	0xec, 0x01, 0x0a, 0x1a, 0x4d, 0x73, 0x67, 0x41, 0x72, 0x63, 0x68, 0x69, 0x76, 0x65, 0x43, 0x72,
-	0x65, 0x64, 0x65, 0x6e, 0x74, 0x69, 0x61, 0x6c, 0x53, 0x63, 0x68, 0x65, 0x6d, 0x61, 0x12, 0x3a,
-	0x0a, 0x0b, 0x63, 0x6f, 0x72, 0x70, 0x6f, 0x72, 0x61, 0x74, 0x69, 0x6f, 0x6e, 0x18, 0x01, 0x20,
-	0x01, 0x28, 0x09, 0x42, 0x18, 0xd2, 0xb4, 0x2d, 0x14, 0x63, 0x6f, 0x73, 0x6d, 0x6f, 0x73, 0x2e,
-	0x41, 0x64, 0x64, 0x72, 0x65, 0x73, 0x73, 0x53, 0x74, 0x72, 0x69, 0x6e, 0x67, 0x52, 0x0b, 0x63,
-	0x6f, 0x72, 0x70, 0x6f, 0x72, 0x61, 0x74, 0x69, 0x6f, 0x6e, 0x12, 0x30, 0x0a, 0x06, 0x73, 0x69,
-	0x67, 0x6e, 0x65, 0x72, 0x18, 0x02, 0x20, 0x01, 0x28, 0x09, 0x42, 0x18, 0xd2, 0xb4, 0x2d, 0x14,
-	0x63, 0x6f, 0x73, 0x6d, 0x6f, 0x73, 0x2e, 0x41, 0x64, 0x64, 0x72, 0x65, 0x73, 0x73, 0x53, 0x74,
-	0x72, 0x69, 0x6e, 0x67, 0x52, 0x06, 0x73, 0x69, 0x67, 0x6e, 0x65, 0x72, 0x12, 0x0e, 0x0a, 0x02,
-	0x69, 0x64, 0x18, 0x03, 0x20, 0x01, 0x28, 0x04, 0x52, 0x02, 0x69, 0x64, 0x12, 0x18, 0x0a, 0x07,
-	0x61, 0x72, 0x63, 0x68, 0x69, 0x76, 0x65, 0x18, 0x04, 0x20, 0x01, 0x28, 0x08, 0x52, 0x07, 0x61,
-	0x72, 0x63, 0x68, 0x69, 0x76, 0x65, 0x3a, 0x36, 0x82, 0xe7, 0xb0, 0x2a, 0x06, 0x73, 0x69, 0x67,
-	0x6e, 0x65, 0x72, 0x8a, 0xe7, 0xb0, 0x2a, 0x26, 0x76, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x2f, 0x78,
-	0x2f, 0x63, 0x73, 0x2f, 0x4d, 0x73, 0x67, 0x41, 0x72, 0x63, 0x68, 0x69, 0x76, 0x65, 0x43, 0x72,
-	0x65, 0x64, 0x65, 0x6e, 0x74, 0x69, 0x61, 0x6c, 0x53, 0x63, 0x68, 0x65, 0x6d, 0x61, 0x22, 0x24,
-	0x0a, 0x22, 0x4d, 0x73, 0x67, 0x41, 0x72, 0x63, 0x68, 0x69, 0x76, 0x65, 0x43, 0x72, 0x65, 0x64,
-	0x65, 0x6e, 0x74, 0x69, 0x61, 0x6c, 0x53, 0x63, 0x68, 0x65, 0x6d, 0x61, 0x52, 0x65, 0x73, 0x70,
-	0x6f, 0x6e, 0x73, 0x65, 0x32, 0xc1, 0x03, 0x0a, 0x03, 0x4d, 0x73, 0x67, 0x12, 0x54, 0x0a, 0x0c,
-	0x55, 0x70, 0x64, 0x61, 0x74, 0x65, 0x50, 0x61, 0x72, 0x61, 0x6d, 0x73, 0x12, 0x1d, 0x2e, 0x76,
-	0x65, 0x72, 0x61, 0x6e, 0x61, 0x2e, 0x63, 0x73, 0x2e, 0x76, 0x31, 0x2e, 0x4d, 0x73, 0x67, 0x55,
-	0x70, 0x64, 0x61, 0x74, 0x65, 0x50, 0x61, 0x72, 0x61, 0x6d, 0x73, 0x1a, 0x25, 0x2e, 0x76, 0x65,
-	0x72, 0x61, 0x6e, 0x61, 0x2e, 0x63, 0x73, 0x2e, 0x76, 0x31, 0x2e, 0x4d, 0x73, 0x67, 0x55, 0x70,
-	0x64, 0x61, 0x74, 0x65, 0x50, 0x61, 0x72, 0x61, 0x6d, 0x73, 0x52, 0x65, 0x73, 0x70, 0x6f, 0x6e,
-	0x73, 0x65, 0x12, 0x72, 0x0a, 0x16, 0x43, 0x72, 0x65, 0x61, 0x74, 0x65, 0x43, 0x72, 0x65, 0x64,
-	0x65, 0x6e, 0x74, 0x69, 0x61, 0x6c, 0x53, 0x63, 0x68, 0x65, 0x6d, 0x61, 0x12, 0x27, 0x2e, 0x76,
-	0x65, 0x72, 0x61, 0x6e, 0x61, 0x2e, 0x63, 0x73, 0x2e, 0x76, 0x31, 0x2e, 0x4d, 0x73, 0x67, 0x43,
-	0x72, 0x65, 0x61, 0x74, 0x65, 0x43, 0x72, 0x65, 0x64, 0x65, 0x6e, 0x74, 0x69, 0x61, 0x6c, 0x53,
-	0x63, 0x68, 0x65, 0x6d, 0x61, 0x1a, 0x2f, 0x2e, 0x76, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x2e, 0x63,
-	0x73, 0x2e, 0x76, 0x31, 0x2e, 0x4d, 0x73, 0x67, 0x43, 0x72, 0x65, 0x61, 0x74, 0x65, 0x43, 0x72,
-	0x65, 0x64, 0x65, 0x6e, 0x74, 0x69, 0x61, 0x6c, 0x53, 0x63, 0x68, 0x65, 0x6d, 0x61, 0x52, 0x65,
-	0x73, 0x70, 0x6f, 0x6e, 0x73, 0x65, 0x12, 0x72, 0x0a, 0x16, 0x55, 0x70, 0x64, 0x61, 0x74, 0x65,
-	0x43, 0x72, 0x65, 0x64, 0x65, 0x6e, 0x74, 0x69, 0x61, 0x6c, 0x53, 0x63, 0x68, 0x65, 0x6d, 0x61,
-	0x12, 0x27, 0x2e, 0x76, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x2e, 0x63, 0x73, 0x2e, 0x76, 0x31, 0x2e,
-	0x4d, 0x73, 0x67, 0x55, 0x70, 0x64, 0x61, 0x74, 0x65, 0x43, 0x72, 0x65, 0x64, 0x65, 0x6e, 0x74,
-	0x69, 0x61, 0x6c, 0x53, 0x63, 0x68, 0x65, 0x6d, 0x61, 0x1a, 0x2f, 0x2e, 0x76, 0x65, 0x72, 0x61,
-	0x6e, 0x61, 0x2e, 0x63, 0x73, 0x2e, 0x76, 0x31, 0x2e, 0x4d, 0x73, 0x67, 0x55, 0x70, 0x64, 0x61,
-	0x74, 0x65, 0x43, 0x72, 0x65, 0x64, 0x65, 0x6e, 0x74, 0x69, 0x61, 0x6c, 0x53, 0x63, 0x68, 0x65,
-	0x6d, 0x61, 0x52, 0x65, 0x73, 0x70, 0x6f, 0x6e, 0x73, 0x65, 0x12, 0x75, 0x0a, 0x17, 0x41, 0x72,
-	0x63, 0x68, 0x69, 0x76, 0x65, 0x43, 0x72, 0x65, 0x64, 0x65, 0x6e, 0x74, 0x69, 0x61, 0x6c, 0x53,
-	0x63, 0x68, 0x65, 0x6d, 0x61, 0x12, 0x28, 0x2e, 0x76, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x2e, 0x63,
-	0x73, 0x2e, 0x76, 0x31, 0x2e, 0x4d, 0x73, 0x67, 0x41, 0x72, 0x63, 0x68, 0x69, 0x76, 0x65, 0x43,
-	0x72, 0x65, 0x64, 0x65, 0x6e, 0x74, 0x69, 0x61, 0x6c, 0x53, 0x63, 0x68, 0x65, 0x6d, 0x61, 0x1a,
-	0x30, 0x2e, 0x76, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x2e, 0x63, 0x73, 0x2e, 0x76, 0x31, 0x2e, 0x4d,
+	0x03, 0x20, 0x01, 0x28, 0x04, 0x52, 0x02, 0x69, 0x64, 0x12, 0x18, 0x0a, 0x07, 0x61, 0x72, 0x63,
+	0x68, 0x69, 0x76, 0x65, 0x18, 0x04, 0x20, 0x01, 0x28, 0x08, 0x52, 0x07, 0x61, 0x72, 0x63, 0x68,
+	0x69, 0x76, 0x65, 0x3a, 0x36, 0x82, 0xe7, 0xb0, 0x2a, 0x06, 0x73, 0x69, 0x67, 0x6e, 0x65, 0x72,
+	0x8a, 0xe7, 0xb0, 0x2a, 0x26, 0x76, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x2f, 0x78, 0x2f, 0x63, 0x73,
+	0x2f, 0x4d, 0x73, 0x67, 0x41, 0x72, 0x63, 0x68, 0x69, 0x76, 0x65, 0x43, 0x72, 0x65, 0x64, 0x65,
+	0x6e, 0x74, 0x69, 0x61, 0x6c, 0x53, 0x63, 0x68, 0x65, 0x6d, 0x61, 0x22, 0x24, 0x0a, 0x22, 0x4d,
 	0x73, 0x67, 0x41, 0x72, 0x63, 0x68, 0x69, 0x76, 0x65, 0x43, 0x72, 0x65, 0x64, 0x65, 0x6e, 0x74,
 	0x69, 0x61, 0x6c, 0x53, 0x63, 0x68, 0x65, 0x6d, 0x61, 0x52, 0x65, 0x73, 0x70, 0x6f, 0x6e, 0x73,
-	0x65, 0x1a, 0x05, 0x80, 0xe7, 0xb0, 0x2a, 0x01, 0x42, 0xa7, 0x01, 0x0a, 0x10, 0x63, 0x6f, 0x6d,
-	0x2e, 0x76, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x2e, 0x63, 0x73, 0x2e, 0x76, 0x31, 0x42, 0x07, 0x54,
-	0x78, 0x50, 0x72, 0x6f, 0x74, 0x6f, 0x50, 0x01, 0x5a, 0x38, 0x67, 0x69, 0x74, 0x68, 0x75, 0x62,
-	0x2e, 0x63, 0x6f, 0x6d, 0x2f, 0x76, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x2d, 0x6c, 0x61, 0x62, 0x73,
-	0x2f, 0x76, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x2d, 0x6e, 0x6f, 0x64, 0x65, 0x2f, 0x61, 0x70, 0x69,
-	0x2f, 0x76, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x2f, 0x63, 0x73, 0x2f, 0x76, 0x31, 0x3b, 0x63, 0x73,
-	0x76, 0x31, 0xa2, 0x02, 0x03, 0x56, 0x43, 0x58, 0xaa, 0x02, 0x0c, 0x56, 0x65, 0x72, 0x61, 0x6e,
-	0x61, 0x2e, 0x43, 0x73, 0x2e, 0x56, 0x31, 0xca, 0x02, 0x0c, 0x56, 0x65, 0x72, 0x61, 0x6e, 0x61,
-	0x5c, 0x43, 0x73, 0x5c, 0x56, 0x31, 0xe2, 0x02, 0x18, 0x56, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x5c,
-	0x43, 0x73, 0x5c, 0x56, 0x31, 0x5c, 0x47, 0x50, 0x42, 0x4d, 0x65, 0x74, 0x61, 0x64, 0x61, 0x74,
-	0x61, 0xea, 0x02, 0x0e, 0x56, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x3a, 0x3a, 0x43, 0x73, 0x3a, 0x3a,
-	0x56, 0x31, 0x62, 0x06, 0x70, 0x72, 0x6f, 0x74, 0x6f, 0x33,
+	0x65, 0x32, 0xc1, 0x03, 0x0a, 0x03, 0x4d, 0x73, 0x67, 0x12, 0x54, 0x0a, 0x0c, 0x55, 0x70, 0x64,
+	0x61, 0x74, 0x65, 0x50, 0x61, 0x72, 0x61, 0x6d, 0x73, 0x12, 0x1d, 0x2e, 0x76, 0x65, 0x72, 0x61,
+	0x6e, 0x61, 0x2e, 0x63, 0x73, 0x2e, 0x76, 0x31, 0x2e, 0x4d, 0x73, 0x67, 0x55, 0x70, 0x64, 0x61,
+	0x74, 0x65, 0x50, 0x61, 0x72, 0x61, 0x6d, 0x73, 0x1a, 0x25, 0x2e, 0x76, 0x65, 0x72, 0x61, 0x6e,
+	0x61, 0x2e, 0x63, 0x73, 0x2e, 0x76, 0x31, 0x2e, 0x4d, 0x73, 0x67, 0x55, 0x70, 0x64, 0x61, 0x74,
+	0x65, 0x50, 0x61, 0x72, 0x61, 0x6d, 0x73, 0x52, 0x65, 0x73, 0x70, 0x6f, 0x6e, 0x73, 0x65, 0x12,
+	0x72, 0x0a, 0x16, 0x43, 0x72, 0x65, 0x61, 0x74, 0x65, 0x43, 0x72, 0x65, 0x64, 0x65, 0x6e, 0x74,
+	0x69, 0x61, 0x6c, 0x53, 0x63, 0x68, 0x65, 0x6d, 0x61, 0x12, 0x27, 0x2e, 0x76, 0x65, 0x72, 0x61,
+	0x6e, 0x61, 0x2e, 0x63, 0x73, 0x2e, 0x76, 0x31, 0x2e, 0x4d, 0x73, 0x67, 0x43, 0x72, 0x65, 0x61,
+	0x74, 0x65, 0x43, 0x72, 0x65, 0x64, 0x65, 0x6e, 0x74, 0x69, 0x61, 0x6c, 0x53, 0x63, 0x68, 0x65,
+	0x6d, 0x61, 0x1a, 0x2f, 0x2e, 0x76, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x2e, 0x63, 0x73, 0x2e, 0x76,
+	0x31, 0x2e, 0x4d, 0x73, 0x67, 0x43, 0x72, 0x65, 0x61, 0x74, 0x65, 0x43, 0x72, 0x65, 0x64, 0x65,
+	0x6e, 0x74, 0x69, 0x61, 0x6c, 0x53, 0x63, 0x68, 0x65, 0x6d, 0x61, 0x52, 0x65, 0x73, 0x70, 0x6f,
+	0x6e, 0x73, 0x65, 0x12, 0x72, 0x0a, 0x16, 0x55, 0x70, 0x64, 0x61, 0x74, 0x65, 0x43, 0x72, 0x65,
+	0x64, 0x65, 0x6e, 0x74, 0x69, 0x61, 0x6c, 0x53, 0x63, 0x68, 0x65, 0x6d, 0x61, 0x12, 0x27, 0x2e,
+	0x76, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x2e, 0x63, 0x73, 0x2e, 0x76, 0x31, 0x2e, 0x4d, 0x73, 0x67,
+	0x55, 0x70, 0x64, 0x61, 0x74, 0x65, 0x43, 0x72, 0x65, 0x64, 0x65, 0x6e, 0x74, 0x69, 0x61, 0x6c,
+	0x53, 0x63, 0x68, 0x65, 0x6d, 0x61, 0x1a, 0x2f, 0x2e, 0x76, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x2e,
+	0x63, 0x73, 0x2e, 0x76, 0x31, 0x2e, 0x4d, 0x73, 0x67, 0x55, 0x70, 0x64, 0x61, 0x74, 0x65, 0x43,
+	0x72, 0x65, 0x64, 0x65, 0x6e, 0x74, 0x69, 0x61, 0x6c, 0x53, 0x63, 0x68, 0x65, 0x6d, 0x61, 0x52,
+	0x65, 0x73, 0x70, 0x6f, 0x6e, 0x73, 0x65, 0x12, 0x75, 0x0a, 0x17, 0x41, 0x72, 0x63, 0x68, 0x69,
+	0x76, 0x65, 0x43, 0x72, 0x65, 0x64, 0x65, 0x6e, 0x74, 0x69, 0x61, 0x6c, 0x53, 0x63, 0x68, 0x65,
+	0x6d, 0x61, 0x12, 0x28, 0x2e, 0x76, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x2e, 0x63, 0x73, 0x2e, 0x76,
+	0x31, 0x2e, 0x4d, 0x73, 0x67, 0x41, 0x72, 0x63, 0x68, 0x69, 0x76, 0x65, 0x43, 0x72, 0x65, 0x64,
+	0x65, 0x6e, 0x74, 0x69, 0x61, 0x6c, 0x53, 0x63, 0x68, 0x65, 0x6d, 0x61, 0x1a, 0x30, 0x2e, 0x76,
+	0x65, 0x72, 0x61, 0x6e, 0x61, 0x2e, 0x63, 0x73, 0x2e, 0x76, 0x31, 0x2e, 0x4d, 0x73, 0x67, 0x41,
+	0x72, 0x63, 0x68, 0x69, 0x76, 0x65, 0x43, 0x72, 0x65, 0x64, 0x65, 0x6e, 0x74, 0x69, 0x61, 0x6c,
+	0x53, 0x63, 0x68, 0x65, 0x6d, 0x61, 0x52, 0x65, 0x73, 0x70, 0x6f, 0x6e, 0x73, 0x65, 0x1a, 0x05,
+	0x80, 0xe7, 0xb0, 0x2a, 0x01, 0x42, 0xa7, 0x01, 0x0a, 0x10, 0x63, 0x6f, 0x6d, 0x2e, 0x76, 0x65,
+	0x72, 0x61, 0x6e, 0x61, 0x2e, 0x63, 0x73, 0x2e, 0x76, 0x31, 0x42, 0x07, 0x54, 0x78, 0x50, 0x72,
+	0x6f, 0x74, 0x6f, 0x50, 0x01, 0x5a, 0x38, 0x67, 0x69, 0x74, 0x68, 0x75, 0x62, 0x2e, 0x63, 0x6f,
+	0x6d, 0x2f, 0x76, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x2d, 0x6c, 0x61, 0x62, 0x73, 0x2f, 0x76, 0x65,
+	0x72, 0x61, 0x6e, 0x61, 0x2d, 0x6e, 0x6f, 0x64, 0x65, 0x2f, 0x61, 0x70, 0x69, 0x2f, 0x76, 0x65,
+	0x72, 0x61, 0x6e, 0x61, 0x2f, 0x63, 0x73, 0x2f, 0x76, 0x31, 0x3b, 0x63, 0x73, 0x76, 0x31, 0xa2,
+	0x02, 0x03, 0x56, 0x43, 0x58, 0xaa, 0x02, 0x0c, 0x56, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x2e, 0x43,
+	0x73, 0x2e, 0x56, 0x31, 0xca, 0x02, 0x0c, 0x56, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x5c, 0x43, 0x73,
+	0x5c, 0x56, 0x31, 0xe2, 0x02, 0x18, 0x56, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x5c, 0x43, 0x73, 0x5c,
+	0x56, 0x31, 0x5c, 0x47, 0x50, 0x42, 0x4d, 0x65, 0x74, 0x61, 0x64, 0x61, 0x74, 0x61, 0xea, 0x02,
+	0x0e, 0x56, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x3a, 0x3a, 0x43, 0x73, 0x3a, 0x3a, 0x56, 0x31, 0x62,
+	0x06, 0x70, 0x72, 0x6f, 0x74, 0x6f, 0x33,
 }
 
 var (
@@ -5980,32 +6808,35 @@ var file_verana_cs_v1_tx_proto_goTypes = []interface{}{
 	(*MsgArchiveCredentialSchema)(nil),         // 7: verana.cs.v1.MsgArchiveCredentialSchema
 	(*MsgArchiveCredentialSchemaResponse)(nil), // 8: verana.cs.v1.MsgArchiveCredentialSchemaResponse
 	(*Params)(nil),                             // 9: verana.cs.v1.Params
+	(*durationpb.Duration)(nil),                // 10: google.protobuf.Duration
 }
 var file_verana_cs_v1_tx_proto_depIdxs = []int32{
 	9,  // 0: verana.cs.v1.MsgUpdateParams.params:type_name -> verana.cs.v1.Params
-	5,  // 1: verana.cs.v1.MsgCreateCredentialSchema.issuer_grantor_validation_validity_period:type_name -> verana.cs.v1.OptionalUInt32
-	5,  // 2: verana.cs.v1.MsgCreateCredentialSchema.verifier_grantor_validation_validity_period:type_name -> verana.cs.v1.OptionalUInt32
-	5,  // 3: verana.cs.v1.MsgCreateCredentialSchema.issuer_validation_validity_period:type_name -> verana.cs.v1.OptionalUInt32
-	5,  // 4: verana.cs.v1.MsgCreateCredentialSchema.verifier_validation_validity_period:type_name -> verana.cs.v1.OptionalUInt32
-	5,  // 5: verana.cs.v1.MsgCreateCredentialSchema.holder_validation_validity_period:type_name -> verana.cs.v1.OptionalUInt32
-	5,  // 6: verana.cs.v1.MsgUpdateCredentialSchema.issuer_grantor_validation_validity_period:type_name -> verana.cs.v1.OptionalUInt32
-	5,  // 7: verana.cs.v1.MsgUpdateCredentialSchema.verifier_grantor_validation_validity_period:type_name -> verana.cs.v1.OptionalUInt32
-	5,  // 8: verana.cs.v1.MsgUpdateCredentialSchema.issuer_validation_validity_period:type_name -> verana.cs.v1.OptionalUInt32
-	5,  // 9: verana.cs.v1.MsgUpdateCredentialSchema.verifier_validation_validity_period:type_name -> verana.cs.v1.OptionalUInt32
-	5,  // 10: verana.cs.v1.MsgUpdateCredentialSchema.holder_validation_validity_period:type_name -> verana.cs.v1.OptionalUInt32
-	0,  // 11: verana.cs.v1.Msg.UpdateParams:input_type -> verana.cs.v1.MsgUpdateParams
-	2,  // 12: verana.cs.v1.Msg.CreateCredentialSchema:input_type -> verana.cs.v1.MsgCreateCredentialSchema
-	4,  // 13: verana.cs.v1.Msg.UpdateCredentialSchema:input_type -> verana.cs.v1.MsgUpdateCredentialSchema
-	7,  // 14: verana.cs.v1.Msg.ArchiveCredentialSchema:input_type -> verana.cs.v1.MsgArchiveCredentialSchema
-	1,  // 15: verana.cs.v1.Msg.UpdateParams:output_type -> verana.cs.v1.MsgUpdateParamsResponse
-	3,  // 16: verana.cs.v1.Msg.CreateCredentialSchema:output_type -> verana.cs.v1.MsgCreateCredentialSchemaResponse
-	6,  // 17: verana.cs.v1.Msg.UpdateCredentialSchema:output_type -> verana.cs.v1.MsgUpdateCredentialSchemaResponse
-	8,  // 18: verana.cs.v1.Msg.ArchiveCredentialSchema:output_type -> verana.cs.v1.MsgArchiveCredentialSchemaResponse
-	15, // [15:19] is the sub-list for method output_type
-	11, // [11:15] is the sub-list for method input_type
-	11, // [11:11] is the sub-list for extension type_name
-	11, // [11:11] is the sub-list for extension extendee
-	0,  // [0:11] is the sub-list for field type_name
+	5,  // 1: verana.cs.v1.MsgCreateCredentialSchema.issuer_grantor_accreditation_validity_period:type_name -> verana.cs.v1.OptionalUInt32
+	5,  // 2: verana.cs.v1.MsgCreateCredentialSchema.verifier_grantor_accreditation_validity_period:type_name -> verana.cs.v1.OptionalUInt32
+	5,  // 3: verana.cs.v1.MsgCreateCredentialSchema.issuer_accreditation_validity_period:type_name -> verana.cs.v1.OptionalUInt32
+	5,  // 4: verana.cs.v1.MsgCreateCredentialSchema.verifier_accreditation_validity_period:type_name -> verana.cs.v1.OptionalUInt32
+	5,  // 5: verana.cs.v1.MsgCreateCredentialSchema.holder_accreditation_validity_period:type_name -> verana.cs.v1.OptionalUInt32
+	10, // 6: verana.cs.v1.MsgCreateCredentialSchema.presentation_validity_period:type_name -> google.protobuf.Duration
+	5,  // 7: verana.cs.v1.MsgUpdateCredentialSchema.issuer_grantor_accreditation_validity_period:type_name -> verana.cs.v1.OptionalUInt32
+	5,  // 8: verana.cs.v1.MsgUpdateCredentialSchema.verifier_grantor_accreditation_validity_period:type_name -> verana.cs.v1.OptionalUInt32
+	5,  // 9: verana.cs.v1.MsgUpdateCredentialSchema.issuer_accreditation_validity_period:type_name -> verana.cs.v1.OptionalUInt32
+	5,  // 10: verana.cs.v1.MsgUpdateCredentialSchema.verifier_accreditation_validity_period:type_name -> verana.cs.v1.OptionalUInt32
+	5,  // 11: verana.cs.v1.MsgUpdateCredentialSchema.holder_accreditation_validity_period:type_name -> verana.cs.v1.OptionalUInt32
+	10, // 12: verana.cs.v1.MsgUpdateCredentialSchema.presentation_validity_period:type_name -> google.protobuf.Duration
+	0,  // 13: verana.cs.v1.Msg.UpdateParams:input_type -> verana.cs.v1.MsgUpdateParams
+	2,  // 14: verana.cs.v1.Msg.CreateCredentialSchema:input_type -> verana.cs.v1.MsgCreateCredentialSchema
+	4,  // 15: verana.cs.v1.Msg.UpdateCredentialSchema:input_type -> verana.cs.v1.MsgUpdateCredentialSchema
+	7,  // 16: verana.cs.v1.Msg.ArchiveCredentialSchema:input_type -> verana.cs.v1.MsgArchiveCredentialSchema
+	1,  // 17: verana.cs.v1.Msg.UpdateParams:output_type -> verana.cs.v1.MsgUpdateParamsResponse
+	3,  // 18: verana.cs.v1.Msg.CreateCredentialSchema:output_type -> verana.cs.v1.MsgCreateCredentialSchemaResponse
+	6,  // 19: verana.cs.v1.Msg.UpdateCredentialSchema:output_type -> verana.cs.v1.MsgUpdateCredentialSchemaResponse
+	8,  // 20: verana.cs.v1.Msg.ArchiveCredentialSchema:output_type -> verana.cs.v1.MsgArchiveCredentialSchemaResponse
+	17, // [17:21] is the sub-list for method output_type
+	13, // [13:17] is the sub-list for method input_type
+	13, // [13:13] is the sub-list for extension type_name
+	13, // [13:13] is the sub-list for extension extendee
+	0,  // [0:13] is the sub-list for field type_name
 }
 
 func init() { file_verana_cs_v1_tx_proto_init() }

@@ -98,16 +98,16 @@ func CreateSimpleCredentialSchema(
 		JsonSchema:             schemaData,
 		IssuerOnboardingMode:   uint32(issuerMode),
 		VerifierOnboardingMode: uint32(verifierMode),
-		HolderOnboardingMode:   uint32(cschema.HolderOnboardingMode_HOLDER_ONBOARDING_MODE_PERMISSIONLESS),
+		HolderOnboardingMode:   uint32(cschema.HolderOnboardingMode_HOLDER_ONBOARDING_MODE_NO_ONBOARDING_PROCESS),
 		PricingAssetType:       uint32(cschema.PricingAssetType_FIAT),
 		PricingAsset:           "USD",
 		DigestAlgorithm:        "sha384",
 		// Validity periods are mandatory - use 0 (never expire) as default
-		IssuerGrantorValidationValidityPeriod:   &cschema.OptionalUInt32{Value: 0},
-		VerifierGrantorValidationValidityPeriod: &cschema.OptionalUInt32{Value: 0},
-		IssuerValidationValidityPeriod:          &cschema.OptionalUInt32{Value: 0},
-		VerifierValidationValidityPeriod:        &cschema.OptionalUInt32{Value: 0},
-		HolderValidationValidityPeriod:          &cschema.OptionalUInt32{Value: 0},
+		IssuerGrantorAccreditationValidityPeriod:   &cschema.OptionalUInt32{Value: 0},
+		VerifierGrantorAccreditationValidityPeriod: &cschema.OptionalUInt32{Value: 0},
+		IssuerAccreditationValidityPeriod:          &cschema.OptionalUInt32{Value: 0},
+		VerifierAccreditationValidityPeriod:        &cschema.OptionalUInt32{Value: 0},
+		HolderAccreditationValidityPeriod:          &cschema.OptionalUInt32{Value: 0},
 	})
 	if err != nil {
 		panic(fmt.Sprintf("Failed to create credential schema: %v", err))
@@ -720,11 +720,11 @@ func UpdateCredentialSchema(
 	ctx context.Context,
 	creator cosmosaccount.Account,
 	schemaID uint64,
-	issuerGrantorValidationValidityPeriod uint32,
-	verifierGrantorValidationValidityPeriod uint32,
-	issuerValidationValidityPeriod uint32,
-	verifierValidationValidityPeriod uint32,
-	holderValidationValidityPeriod uint32,
+	issuerGrantorAccreditationValidityPeriod uint32,
+	verifierGrantorAccreditationValidityPeriod uint32,
+	issuerAccreditationValidityPeriod uint32,
+	verifierAccreditationValidityPeriod uint32,
+	holderAccreditationValidityPeriod uint32,
 ) (string, error) {
 	creatorAddr, err := creator.Address(addressPrefix)
 	if err != nil {
@@ -739,20 +739,20 @@ func UpdateCredentialSchema(
 		Signer:      creatorAddr,
 		Id:          schemaID,
 		// Always set OptionalUInt32 fields (mandatory in new version)
-		IssuerGrantorValidationValidityPeriod: &cschema.OptionalUInt32{
-			Value: issuerGrantorValidationValidityPeriod,
+		IssuerGrantorAccreditationValidityPeriod: &cschema.OptionalUInt32{
+			Value: issuerGrantorAccreditationValidityPeriod,
 		},
-		VerifierGrantorValidationValidityPeriod: &cschema.OptionalUInt32{
-			Value: verifierGrantorValidationValidityPeriod,
+		VerifierGrantorAccreditationValidityPeriod: &cschema.OptionalUInt32{
+			Value: verifierGrantorAccreditationValidityPeriod,
 		},
-		IssuerValidationValidityPeriod: &cschema.OptionalUInt32{
-			Value: issuerValidationValidityPeriod,
+		IssuerAccreditationValidityPeriod: &cschema.OptionalUInt32{
+			Value: issuerAccreditationValidityPeriod,
 		},
-		VerifierValidationValidityPeriod: &cschema.OptionalUInt32{
-			Value: verifierValidationValidityPeriod,
+		VerifierAccreditationValidityPeriod: &cschema.OptionalUInt32{
+			Value: verifierAccreditationValidityPeriod,
 		},
-		HolderValidationValidityPeriod: &cschema.OptionalUInt32{
-			Value: holderValidationValidityPeriod,
+		HolderAccreditationValidityPeriod: &cschema.OptionalUInt32{
+			Value: holderAccreditationValidityPeriod,
 		},
 	}
 
@@ -2415,22 +2415,23 @@ func CreateCredentialSchemaWithAuthority(
 	}
 
 	msg := &cschema.MsgCreateCredentialSchema{
-		Corporation:                             authority,
-		Signer:                                  delegateAddr,
-		EcosystemId:                             ecosystemID,
-		JsonSchema:                              schemaData,
-		IssuerOnboardingMode:                    uint32(issuerMode),
-		VerifierOnboardingMode:                  uint32(verifierMode),
-		HolderOnboardingMode:                    uint32(cschema.HolderOnboardingMode_HOLDER_ONBOARDING_MODE_PERMISSIONLESS),
-		PricingAssetType:                        uint32(cschema.PricingAssetType_FIAT),
-		PricingAsset:                            "USD",
-		DigestAlgorithm:                         "sha384",
-		IssuerGrantorValidationValidityPeriod:   &cschema.OptionalUInt32{Value: 0},
-		VerifierGrantorValidationValidityPeriod: &cschema.OptionalUInt32{Value: 0},
-		IssuerValidationValidityPeriod:          &cschema.OptionalUInt32{Value: 0},
-		VerifierValidationValidityPeriod:        &cschema.OptionalUInt32{Value: 0},
-		HolderValidationValidityPeriod:          &cschema.OptionalUInt32{Value: 0},
+		Corporation:                              authority,
+		Signer:                                   delegateAddr,
+		EcosystemId:                              ecosystemID,
+		JsonSchema:                               schemaData,
+		IssuerOnboardingMode:                     uint32(issuerMode),
+		VerifierOnboardingMode:                   uint32(verifierMode),
+		HolderOnboardingMode:                     uint32(cschema.HolderOnboardingMode_HOLDER_ONBOARDING_MODE_NO_ONBOARDING_PROCESS),
+		PricingAssetType:                         uint32(cschema.PricingAssetType_FIAT),
+		PricingAsset:                             "USD",
+		DigestAlgorithm:                          "sha384",
+		IssuerGrantorAccreditationValidityPeriod: &cschema.OptionalUInt32{Value: 0},
+		VerifierGrantorAccreditationValidityPeriod: &cschema.OptionalUInt32{Value: 0},
+		IssuerAccreditationValidityPeriod:          &cschema.OptionalUInt32{Value: 0},
+		VerifierAccreditationValidityPeriod:        &cschema.OptionalUInt32{Value: 0},
+		HolderAccreditationValidityPeriod:          &cschema.OptionalUInt32{Value: 0},
 	}
+	setServiceDeclarations(msg)
 
 	txResp, err := client.BroadcastTx(ctx, delegateAccount, msg)
 	if err != nil {
@@ -2486,14 +2487,14 @@ func UpdateCredentialSchemaWithAuthority(
 	}
 
 	msg := &cschema.MsgUpdateCredentialSchema{
-		Corporation:                             authority,
-		Signer:                                  delegateAddr,
-		Id:                                      csID,
-		IssuerGrantorValidationValidityPeriod:   &cschema.OptionalUInt32{Value: issuerGrantorValidityPeriod},
-		VerifierGrantorValidationValidityPeriod: &cschema.OptionalUInt32{Value: verifierGrantorValidityPeriod},
-		IssuerValidationValidityPeriod:          &cschema.OptionalUInt32{Value: issuerValidityPeriod},
-		VerifierValidationValidityPeriod:        &cschema.OptionalUInt32{Value: verifierValidityPeriod},
-		HolderValidationValidityPeriod:          &cschema.OptionalUInt32{Value: holderValidityPeriod},
+		Corporation:                              authority,
+		Signer:                                   delegateAddr,
+		Id:                                       csID,
+		IssuerGrantorAccreditationValidityPeriod: &cschema.OptionalUInt32{Value: issuerGrantorValidityPeriod},
+		VerifierGrantorAccreditationValidityPeriod: &cschema.OptionalUInt32{Value: verifierGrantorValidityPeriod},
+		IssuerAccreditationValidityPeriod:          &cschema.OptionalUInt32{Value: issuerValidityPeriod},
+		VerifierAccreditationValidityPeriod:        &cschema.OptionalUInt32{Value: verifierValidityPeriod},
+		HolderAccreditationValidityPeriod:          &cschema.OptionalUInt32{Value: holderValidityPeriod},
 	}
 
 	txResp, err := client.BroadcastTx(ctx, delegateAccount, msg)

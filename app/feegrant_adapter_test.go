@@ -163,8 +163,8 @@ func newSelfGrantEnv(t *testing.T) selfGrantEnv {
 		require.NoError(t, a.CoKeeper.Corporation.Set(ctx, id, cotypes.Corporation{Id: id, PolicyAddress: addr.String(), Did: "did:example:corp" + string(rune('a'+id)), ActiveVersion: 1, AcceptedNgfVersion: 1}))
 		require.NoError(t, a.CoKeeper.CorporationByPolicyAddr.Set(ctx, addr.String(), id))
 	}
-	require.NoError(t, a.CredentialschemaKeeper.CredentialSchema.Set(ctx, 1, cstypes.CredentialSchema{
-		Id: 1, EcosystemId: 1, IssuerOnboardingMode: cstypes.IssuerOnboardingMode_ISSUER_ONBOARDING_MODE_OPEN,
+	require.NoError(t, a.CredentialschemaKeeper.CredentialSchema.Set(ctx, 1, cstypes.CredentialSchemaRecord{
+		EcosystemId: 1, IssuerOnboardingMode: cstypes.IssuerOnboardingMode_ISSUER_ONBOARDING_MODE_OPEN,
 		PricingAssetType: cstypes.PricingAssetType_COIN, PricingAsset: "uvna",
 	}))
 	from := ctx.BlockTime().Add(-time.Hour)
@@ -350,9 +350,9 @@ func TestSelfFeeGrant_ValidatedEntry(t *testing.T) {
 	e := newSelfGrantEnv(t)
 	a, ctx := e.a, e.ctx
 	require.NoError(t, a.TrustdepositKeeper.SetParams(ctx, tdtypes.DefaultParams()))
-	require.NoError(t, a.CredentialschemaKeeper.CredentialSchema.Set(ctx, 2, cstypes.CredentialSchema{
-		Id: 2, EcosystemId: 1, IssuerOnboardingMode: cstypes.IssuerOnboardingMode_ISSUER_ONBOARDING_MODE_ECOSYSTEM_ONBOARDING_PROCESS,
-		IssuerValidationValidityPeriod: 365, PricingAssetType: cstypes.PricingAssetType_COIN, PricingAsset: "uvna",
+	require.NoError(t, a.CredentialschemaKeeper.CredentialSchema.Set(ctx, 2, cstypes.CredentialSchemaRecord{
+		EcosystemId: 1, IssuerOnboardingMode: cstypes.IssuerOnboardingMode_ISSUER_ONBOARDING_MODE_ECOSYSTEM_ONBOARDING_PROCESS,
+		IssuerAccreditationValidityPeriod: 365, PricingAssetType: cstypes.PricingAssetType_COIN, PricingAsset: "uvna",
 	}))
 	from := ctx.BlockTime().Add(-time.Hour)
 	rootID, err := a.ParticipantKeeper.CreateParticipant(ctx, pptypes.Participant{

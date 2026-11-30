@@ -2,12 +2,13 @@ package keeper
 
 import (
 	"context"
-	"errors"
 	"fmt"
-	"strconv"
 	"time"
 
+	errorsmod "cosmossdk.io/errors"
 	sdk "github.com/cosmos/cosmos-sdk/types"
+
+	"github.com/verana-labs/verana-node/util/events"
 	"github.com/verana-labs/verana-node/x/cs/types"
 	detypes "github.com/verana-labs/verana-node/x/de/types"
 )
@@ -25,207 +26,227 @@ func NewMsgServerImpl(keeper Keeper) types.MsgServer {
 var _ types.MsgServer = msgServer{}
 
 // authorize runs AUTHZ-CHECK-5 (with GF-CHECK-1), then AUTHZ-CHECK-1 for a
-// delegate signer, and returns the resolved corporation id.
-func (ms msgServer) authorize(ctx sdk.Context, corporation, signer string, msgType detypes.MsgType) (uint64, error) {
+// delegate signer, and returns the resolved corporation id and whether the
+// message runs on the group-proposal path.
+func (ms msgServer) authorize(ctx sdk.Context, corporation, signer string, msgType detypes.MsgType) (uint64, bool, error) {
 	if ms.delegationKeeper == nil {
-		return 0, fmt.Errorf("delegation keeper is required for delegate authorization")
+		return 0, false, fmt.Errorf("delegation keeper is required for delegate authorization")
 	}
 	co, group, err := ms.coKeeper.ResolveSigner(ctx, corporation, signer)
 	if err != nil || group {
-		return co.Id, err
+		return co.Id, group, err
 	}
 	if err := ms.delegationKeeper.CheckDelegateAuthorization(ctx, co.Id, signer, msgType, ctx.BlockTime()); err != nil {
-		return 0, fmt.Errorf("authorization check failed: %w", err)
+		return 0, false, fmt.Errorf("authorization check failed: %w", err)
 	}
-	return co.Id, nil
+	return co.Id, false, nil
 }
 
+func (ms msgServer) emit(ctx sdk.Context, ev *events.Event, group bool, msg sdk.Msg) error {
+	if group {
+		if err := ev.Msg(ms.cdc, msg); err != nil {
+			return err
+		}
+	}
+	ev.Emit(ctx)
+	return nil
+}
+
+// [MOD-CS-MSG-1] Create Credential Schema
 func (ms msgServer) CreateCredentialSchema(goCtx context.Context, msg *types.MsgCreateCredentialSchema) (*types.MsgCreateCredentialSchemaResponse, error) {
 	ctx := sdk.UnwrapSDKContext(goCtx)
 
-	// [MOD-CS-MSG-1-2-1] [AUTHZ-CHECK]
-	corporationID, err := ms.authorize(ctx, msg.Corporation, msg.Signer, detypes.MsgType_MSG_TYPE_CREATE_CREDENTIAL_SCHEMA)
+	corporationID, group, err := ms.authorize(ctx, msg.Corporation, msg.Signer, detypes.MsgType_MSG_TYPE_CREATE_CREDENTIAL_SCHEMA)
 	if err != nil {
 		return nil, err
 	}
-
-	// Generate next ID
-	nextID, err := ms.GetNextID(ctx, "cs")
-	if err != nil {
-		return nil, fmt.Errorf("failed to generate schema ID: %w", err)
+	if err := ms.checkEcosystemOwnership(ctx, msg.EcosystemId, corporationID); err != nil {
+		return nil, err
 	}
-
-	// [MOD-CS-MSG-1-2-1] Basic checks
-	if err := ms.validateCreateCredentialSchemaParams(ctx, msg, corporationID); err != nil {
+	params := ms.GetParams(ctx)
+	if uint64(len(msg.JsonSchema)) > params.CredentialSchemaSchemaMaxSize {
+		return nil, errorsmod.Wrapf(types.ErrInvalidJSONSchema, "json_schema exceeds %d bytes", params.CredentialSchemaSchemaMaxSize)
+	}
+	if err := params.ValidateAccreditationValidityPeriods(
+		msg.IssuerGrantorAccreditationValidityPeriod.GetValue(),
+		msg.VerifierGrantorAccreditationValidityPeriod.GetValue(),
+		msg.IssuerAccreditationValidityPeriod.GetValue(),
+		msg.VerifierAccreditationValidityPeriod.GetValue(),
+		msg.HolderAccreditationValidityPeriod.GetValue(),
+	); err != nil {
+		return nil, err
+	}
+	var pvp time.Duration
+	if msg.PresentationValidityPeriod != nil {
+		pvp = *msg.PresentationValidityPeriod
+	}
+	if err := params.ValidatePresentationValidityPeriodMax(pvp); err != nil {
+		return nil, err
+	}
+	if err := ms.checkVerifierCredentialSchemas(ctx, msg.VerifierCredentialSchemaIds); err != nil {
 		return nil, err
 	}
 
 	// [MOD-CS-MSG-1-3] Execution
-	if err := ms.executeCreateCredentialSchema(ctx, nextID, msg); err != nil {
-		return nil, err
+	id, err := ms.GetNextID(ctx, "cs")
+	if err != nil {
+		return nil, fmt.Errorf("failed to generate schema ID: %w", err)
+	}
+	jsonSchema, err := types.CanonicalizeWithID(msg.JsonSchema, ctx.ChainID(), id)
+	if err != nil {
+		return nil, fmt.Errorf("failed to canonicalize JSON schema: %w", err)
+	}
+	anchoring := types.CredentialAnchoring(msg.CredentialAnchoring)
+	defaulted := anchoring == types.CredentialAnchoring_CREDENTIAL_ANCHORING_UNSPECIFIED
+	if defaulted {
+		anchoring = types.CredentialAnchoring_CREDENTIAL_ANCHORING_NO_DIGEST
+	}
+	now := ctx.BlockTime()
+	cs := types.CredentialSchema{
+		Id:                                       id,
+		EcosystemId:                              msg.EcosystemId,
+		Created:                                  now,
+		JsonSchema:                               jsonSchema,
+		IssuerGrantorAccreditationValidityPeriod: msg.IssuerGrantorAccreditationValidityPeriod.GetValue(),
+		VerifierGrantorAccreditationValidityPeriod: msg.VerifierGrantorAccreditationValidityPeriod.GetValue(),
+		IssuerAccreditationValidityPeriod:          msg.IssuerAccreditationValidityPeriod.GetValue(),
+		VerifierAccreditationValidityPeriod:        msg.VerifierAccreditationValidityPeriod.GetValue(),
+		HolderAccreditationValidityPeriod:          msg.HolderAccreditationValidityPeriod.GetValue(),
+		IssuerOnboardingMode:                       types.IssuerOnboardingMode(msg.IssuerOnboardingMode),
+		VerifierOnboardingMode:                     types.VerifierOnboardingMode(msg.VerifierOnboardingMode),
+		VerifierCredentialSchemaIds:                msg.VerifierCredentialSchemaIds,
+		HolderOnboardingMode:                       types.HolderOnboardingMode(msg.HolderOnboardingMode),
+		SubjectKind:                                types.SubjectKind(msg.SubjectKind),
+		PresentationMode:                           types.PresentationMode(msg.PresentationMode),
+		CredentialFormat:                           types.CredentialFormat(msg.CredentialFormat),
+		CredentialAnchoring:                        anchoring,
+		PresentationValidityPeriod:                 pvp,
+		PricingAssetType:                           types.PricingAssetType(msg.PricingAssetType),
+		PricingAsset:                               msg.PricingAsset,
+		DigestAlgorithm:                            msg.DigestAlgorithm,
+	}
+	if err := ms.SetCredentialSchema(ctx, cs); err != nil {
+		return nil, fmt.Errorf("failed to persist credential schema: %w", err)
 	}
 
-	return &types.MsgCreateCredentialSchemaResponse{
-		Id: nextID,
-	}, nil
+	ev := events.New(types.ModuleName, types.EventTypeCreateCredentialSchema).
+		Uint(events.AttrSchemaID, id).
+		Time(events.AttrNow, now).
+		Str(types.AttributeKeyJSONSchema, jsonSchema)
+	if defaulted {
+		ev.Enum(types.AttributeKeyCredentialAnchoring, anchoring)
+	}
+	if err := ms.emit(ctx, ev, group, msg); err != nil {
+		return nil, err
+	}
+	return &types.MsgCreateCredentialSchemaResponse{Id: id}, nil
 }
 
+// [MOD-CS-MSG-2] Update Credential Schema
 func (ms msgServer) UpdateCredentialSchema(goCtx context.Context, msg *types.MsgUpdateCredentialSchema) (*types.MsgUpdateCredentialSchemaResponse, error) {
 	ctx := sdk.UnwrapSDKContext(goCtx)
-	now := ctx.BlockTime()
 
-	// [MOD-CS-MSG-2-2-1] [AUTHZ-CHECK]
-	corporationID, err := ms.authorize(ctx, msg.Corporation, msg.Signer, detypes.MsgType_MSG_TYPE_UPDATE_CREDENTIAL_SCHEMA)
+	corporationID, group, err := ms.authorize(ctx, msg.Corporation, msg.Signer, detypes.MsgType_MSG_TYPE_UPDATE_CREDENTIAL_SCHEMA)
 	if err != nil {
 		return nil, err
 	}
-
-	// Get credential schema
-	cs, err := ms.CredentialSchema.Get(ctx, msg.Id)
+	r, err := ms.CredentialSchema.Get(ctx, msg.Id)
 	if err != nil {
-		return nil, fmt.Errorf("credential schema not found: %w", err)
+		return nil, errorsmod.Wrapf(types.ErrCredentialSchemaNotFound, "credential schema %d", msg.Id)
 	}
-
-	// [MOD-CS-MSG-2-2-1] Check ecosystem authority
-	if err := ms.checkSchemaOwnership(ctx, cs, corporationID); err != nil {
+	if err := ms.checkEcosystemOwnership(ctx, r.EcosystemId, corporationID); err != nil {
 		return nil, err
 	}
-
-	// Validate validity periods against params
 	params := ms.GetParams(ctx)
-	if err := ValidateValidityPeriods(params, msg); err != nil {
-		return nil, fmt.Errorf("invalid validity period: %w", err)
+	if err := params.ValidateAccreditationValidityPeriods(
+		msg.IssuerGrantorAccreditationValidityPeriod.GetValue(),
+		msg.VerifierGrantorAccreditationValidityPeriod.GetValue(),
+		msg.IssuerAccreditationValidityPeriod.GetValue(),
+		msg.VerifierAccreditationValidityPeriod.GetValue(),
+		msg.HolderAccreditationValidityPeriod.GetValue(),
+	); err != nil {
+		return nil, err
+	}
+	if pvp := msg.PresentationValidityPeriod; pvp != nil {
+		if err := params.ValidatePresentationValidityPeriodMax(*pvp); err != nil {
+			return nil, err
+		}
+		if r.PresentationMode == types.PresentationMode_PRESENTATION_MODE_PUBLIC && *pvp != 0 {
+			return nil, errorsmod.Wrap(types.ErrInvalidValidityPeriod, "presentation_validity_period must be 0 for a PUBLIC schema")
+		}
+	}
+	if len(msg.VerifierCredentialSchemaIds) > 0 {
+		if r.VerifierOnboardingMode != types.VerifierOnboardingMode_VERIFIER_ONBOARDING_MODE_CREDENTIAL {
+			return nil, errorsmod.Wrap(types.ErrInvalidVerifierSchemas, "verifier_credential_schema_ids requires verifier_onboarding_mode CREDENTIAL")
+		}
+		if err := ms.checkVerifierCredentialSchemas(ctx, msg.VerifierCredentialSchemaIds); err != nil {
+			return nil, err
+		}
 	}
 
-	// [MOD-CS-MSG-2-3] Update mutable fields (only overwrite if the field is explicitly provided)
-	if msg.GetIssuerGrantorValidationValidityPeriod() != nil {
-		cs.IssuerGrantorValidationValidityPeriod = msg.GetIssuerGrantorValidationValidityPeriod().GetValue()
+	// [MOD-CS-MSG-2-3] Execution
+	r.IssuerGrantorAccreditationValidityPeriod = msg.IssuerGrantorAccreditationValidityPeriod.GetValue()
+	r.VerifierGrantorAccreditationValidityPeriod = msg.VerifierGrantorAccreditationValidityPeriod.GetValue()
+	r.IssuerAccreditationValidityPeriod = msg.IssuerAccreditationValidityPeriod.GetValue()
+	r.VerifierAccreditationValidityPeriod = msg.VerifierAccreditationValidityPeriod.GetValue()
+	r.HolderAccreditationValidityPeriod = msg.HolderAccreditationValidityPeriod.GetValue()
+	if msg.PresentationValidityPeriod != nil {
+		r.PresentationValidityPeriod = uint32(*msg.PresentationValidityPeriod / time.Second)
 	}
-	if msg.GetVerifierGrantorValidationValidityPeriod() != nil {
-		cs.VerifierGrantorValidationValidityPeriod = msg.GetVerifierGrantorValidationValidityPeriod().GetValue()
+	if len(msg.VerifierCredentialSchemaIds) > 0 {
+		r.VerifierCredentialSchemaIds = msg.VerifierCredentialSchemaIds
 	}
-	if msg.GetIssuerValidationValidityPeriod() != nil {
-		cs.IssuerValidationValidityPeriod = msg.GetIssuerValidationValidityPeriod().GetValue()
-	}
-	if msg.GetVerifierValidationValidityPeriod() != nil {
-		cs.VerifierValidationValidityPeriod = msg.GetVerifierValidationValidityPeriod().GetValue()
-	}
-	if msg.GetHolderValidationValidityPeriod() != nil {
-		cs.HolderValidationValidityPeriod = msg.GetHolderValidationValidityPeriod().GetValue()
-	}
-	cs.Modified = now
-
-	if err := ms.CredentialSchema.Set(ctx, cs.Id, cs); err != nil {
+	if err := ms.CredentialSchema.Set(ctx, msg.Id, r); err != nil {
 		return nil, fmt.Errorf("failed to update credential schema: %w", err)
 	}
 
-	ctx.EventManager().EmitEvents(sdk.Events{
-		sdk.NewEvent(
-			types.EventTypeUpdateCredentialSchema,
-			sdk.NewAttribute(types.AttributeKeyId, strconv.FormatUint(msg.Id, 10)),
-			sdk.NewAttribute(types.AttributeKeyEcosystemId, strconv.FormatUint(cs.EcosystemId, 10)),
-			sdk.NewAttribute(types.AttributeKeyCorporation, msg.Corporation),
-			sdk.NewAttribute(types.AttributeKeySigner, msg.Signer),
-			sdk.NewAttribute(types.AttributeKeyIssuerGrantorValidationValidityPeriod, strconv.FormatUint(uint64(cs.IssuerGrantorValidationValidityPeriod), 10)),
-			sdk.NewAttribute(types.AttributeKeyVerifierGrantorValidationValidityPeriod, strconv.FormatUint(uint64(cs.VerifierGrantorValidationValidityPeriod), 10)),
-			sdk.NewAttribute(types.AttributeKeyIssuerValidationValidityPeriod, strconv.FormatUint(uint64(cs.IssuerValidationValidityPeriod), 10)),
-			sdk.NewAttribute(types.AttributeKeyVerifierValidationValidityPeriod, strconv.FormatUint(uint64(cs.VerifierValidationValidityPeriod), 10)),
-			sdk.NewAttribute(types.AttributeKeyHolderValidationValidityPeriod, strconv.FormatUint(uint64(cs.HolderValidationValidityPeriod), 10)),
-			sdk.NewAttribute(types.AttributeKeyTimestamp, now.Format(time.RFC3339)),
-		),
-	})
-
+	ev := events.New(types.ModuleName, types.EventTypeUpdateCredentialSchema).
+		Uint(events.AttrSchemaID, msg.Id).
+		Uint(types.AttributeKeyIssuerGrantorAccreditationValidityPeriod, uint64(r.IssuerGrantorAccreditationValidityPeriod)).
+		Uint(types.AttributeKeyVerifierGrantorAccreditationValidityPeriod, uint64(r.VerifierGrantorAccreditationValidityPeriod)).
+		Uint(types.AttributeKeyIssuerAccreditationValidityPeriod, uint64(r.IssuerAccreditationValidityPeriod)).
+		Uint(types.AttributeKeyVerifierAccreditationValidityPeriod, uint64(r.VerifierAccreditationValidityPeriod)).
+		Uint(types.AttributeKeyHolderAccreditationValidityPeriod, uint64(r.HolderAccreditationValidityPeriod)).
+		Uint(types.AttributeKeyPresentationValidityPeriod, uint64(r.PresentationValidityPeriod)).
+		Str(types.AttributeKeyVerifierCredentialSchemaIDs, joinIDs(r.VerifierCredentialSchemaIds)).
+		Time(events.AttrNow, ctx.BlockTime())
+	if err := ms.emit(ctx, ev, group, msg); err != nil {
+		return nil, err
+	}
 	return &types.MsgUpdateCredentialSchemaResponse{}, nil
 }
 
-// ValidateValidityPeriods checks if all validity periods are within allowed ranges
-func ValidateValidityPeriods(
-	params types.Params,
-	msg *types.MsgUpdateCredentialSchema,
-) error {
-	val := msg.GetIssuerGrantorValidationValidityPeriod().GetValue()
-	if val > 0 && val > params.CredentialSchemaIssuerGrantorAccreditationValidityPeriodMaxDays {
-		return errors.New("issuer grantor validation validity period exceeds maximum allowed days")
-	}
-
-	val = msg.GetVerifierGrantorValidationValidityPeriod().GetValue()
-	if val > 0 && val > params.CredentialSchemaVerifierGrantorAccreditationValidityPeriodMaxDays {
-		return errors.New("verifier grantor validation validity period exceeds maximum allowed days")
-	}
-
-	val = msg.GetIssuerValidationValidityPeriod().GetValue()
-	if val > 0 && val > params.CredentialSchemaIssuerAccreditationValidityPeriodMaxDays {
-		return errors.New("issuer validation validity period exceeds maximum allowed days")
-	}
-
-	val = msg.GetVerifierValidationValidityPeriod().GetValue()
-	if val > 0 && val > params.CredentialSchemaVerifierAccreditationValidityPeriodMaxDays {
-		return errors.New("verifier validation validity period exceeds maximum allowed days")
-	}
-
-	val = msg.GetHolderValidationValidityPeriod().GetValue()
-	if val > 0 && val > params.CredentialSchemaHolderAccreditationValidityPeriodMaxDays {
-		return errors.New("holder validation validity period exceeds maximum allowed days")
-	}
-
-	return nil
-}
-
+// [MOD-CS-MSG-3] Archive Credential Schema
 func (ms msgServer) ArchiveCredentialSchema(goCtx context.Context, msg *types.MsgArchiveCredentialSchema) (*types.MsgArchiveCredentialSchemaResponse, error) {
 	ctx := sdk.UnwrapSDKContext(goCtx)
-	now := ctx.BlockTime()
 
-	// [MOD-CS-MSG-3-2-1] [AUTHZ-CHECK]
-	corporationID, err := ms.authorize(ctx, msg.Corporation, msg.Signer, detypes.MsgType_MSG_TYPE_ARCHIVE_CREDENTIAL_SCHEMA)
+	corporationID, group, err := ms.authorize(ctx, msg.Corporation, msg.Signer, detypes.MsgType_MSG_TYPE_ARCHIVE_CREDENTIAL_SCHEMA)
 	if err != nil {
 		return nil, err
 	}
-
-	// Get credential schema
-	cs, err := ms.CredentialSchema.Get(ctx, msg.Id)
+	r, err := ms.CredentialSchema.Get(ctx, msg.Id)
 	if err != nil {
-		return nil, fmt.Errorf("credential schema not found: %w", err)
+		return nil, errorsmod.Wrapf(types.ErrCredentialSchemaNotFound, "credential schema %d", msg.Id)
 	}
-
-	// [MOD-CS-MSG-3-2-1] Check ecosystem authority
-	if err := ms.checkSchemaOwnership(ctx, cs, corporationID); err != nil {
+	if err := ms.checkEcosystemOwnership(ctx, r.EcosystemId, corporationID); err != nil {
 		return nil, err
 	}
-
-	// [MOD-CS-MSG-3] Spec v4 draft 13: archive is a bidirectional toggle.
-	// MOD-CS-MSG-3-3: if archive is false, set cs.archived to null.
-	archiveStatus := "archived"
-	if msg.Archive {
-		if cs.Archived != nil {
+	if msg.Archive == r.Archived {
+		if r.Archived {
 			return nil, fmt.Errorf("credential schema is already archived")
 		}
-		cs.Archived = &now
-	} else {
-		if cs.Archived == nil {
-			return nil, fmt.Errorf("credential schema is not archived")
-		}
-		cs.Archived = nil
-		archiveStatus = "unarchived"
+		return nil, fmt.Errorf("credential schema is not archived")
 	}
 
-	// [MOD-CS-MSG-3-3] Update modified timestamp
-	cs.Modified = now
-
-	if err := ms.CredentialSchema.Set(ctx, cs.Id, cs); err != nil {
+	r.Archived = msg.Archive
+	if err := ms.CredentialSchema.Set(ctx, msg.Id, r); err != nil {
 		return nil, fmt.Errorf("failed to update credential schema: %w", err)
 	}
 
-	ctx.EventManager().EmitEvents(sdk.Events{
-		sdk.NewEvent(
-			types.EventTypeArchiveCredentialSchema,
-			sdk.NewAttribute(types.AttributeKeyId, strconv.FormatUint(msg.Id, 10)),
-			sdk.NewAttribute(types.AttributeKeyEcosystemId, strconv.FormatUint(cs.EcosystemId, 10)),
-			sdk.NewAttribute(types.AttributeKeyCorporation, msg.Corporation),
-			sdk.NewAttribute(types.AttributeKeySigner, msg.Signer),
-			sdk.NewAttribute(types.AttributeKeyArchiveStatus, archiveStatus),
-			sdk.NewAttribute(types.AttributeKeyTimestamp, now.Format(time.RFC3339)),
-		),
-	})
-
+	ev := events.New(types.ModuleName, types.EventTypeArchiveCredentialSchema).
+		Uint(events.AttrSchemaID, msg.Id)
+	if err := ms.emit(ctx, ev, group, msg); err != nil {
+		return nil, err
+	}
 	return &types.MsgArchiveCredentialSchemaResponse{}, nil
 }

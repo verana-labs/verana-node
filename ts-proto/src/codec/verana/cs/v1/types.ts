@@ -6,6 +6,7 @@
 
 /* eslint-disable */
 import * as _m0 from "protobufjs/minimal";
+import { Duration } from "../../../google/protobuf/duration";
 import { Timestamp } from "../../../google/protobuf/timestamp";
 import Long = require("long");
 
@@ -14,7 +15,7 @@ export const protobufPackage = "verana.cs.v1";
 /** IssuerOnboardingMode defines how issuers are onboarded for a credential schema. */
 export enum IssuerOnboardingMode {
   ISSUER_ONBOARDING_MODE_UNSPECIFIED = 0,
-  /** ISSUER_ONBOARDING_MODE_OPEN - Anyone can self-create an issuer permission */
+  /** ISSUER_ONBOARDING_MODE_OPEN - Anyone can issue under its service entry */
   ISSUER_ONBOARDING_MODE_OPEN = 1,
   /** ISSUER_ONBOARDING_MODE_ECOSYSTEM_ONBOARDING_PROCESS - Requires an onboarding process with the ecosystem */
   ISSUER_ONBOARDING_MODE_ECOSYSTEM_ONBOARDING_PROCESS = 2,
@@ -63,12 +64,14 @@ export function issuerOnboardingModeToJSON(object: IssuerOnboardingMode): string
 /** VerifierOnboardingMode defines how verifiers are onboarded for a credential schema. */
 export enum VerifierOnboardingMode {
   VERIFIER_ONBOARDING_MODE_UNSPECIFIED = 0,
-  /** VERIFIER_ONBOARDING_MODE_OPEN - Anyone can self-create a verifier permission */
+  /** VERIFIER_ONBOARDING_MODE_OPEN - Anyone can verify under its service entry */
   VERIFIER_ONBOARDING_MODE_OPEN = 1,
   /** VERIFIER_ONBOARDING_MODE_ECOSYSTEM_ONBOARDING_PROCESS - Requires an onboarding process with the ecosystem */
   VERIFIER_ONBOARDING_MODE_ECOSYSTEM_ONBOARDING_PROCESS = 2,
   /** VERIFIER_ONBOARDING_MODE_GRANTOR_ONBOARDING_PROCESS - Requires an onboarding process with a grantor */
   VERIFIER_ONBOARDING_MODE_GRANTOR_ONBOARDING_PROCESS = 3,
+  /** VERIFIER_ONBOARDING_MODE_CREDENTIAL - Any service holding a credential of one of verifier_credential_schema_ids */
+  VERIFIER_ONBOARDING_MODE_CREDENTIAL = 4,
   UNRECOGNIZED = -1,
 }
 
@@ -86,6 +89,9 @@ export function verifierOnboardingModeFromJSON(object: any): VerifierOnboardingM
     case 3:
     case "VERIFIER_ONBOARDING_MODE_GRANTOR_ONBOARDING_PROCESS":
       return VerifierOnboardingMode.VERIFIER_ONBOARDING_MODE_GRANTOR_ONBOARDING_PROCESS;
+    case 4:
+    case "VERIFIER_ONBOARDING_MODE_CREDENTIAL":
+      return VerifierOnboardingMode.VERIFIER_ONBOARDING_MODE_CREDENTIAL;
     case -1:
     case "UNRECOGNIZED":
     default:
@@ -103,6 +109,8 @@ export function verifierOnboardingModeToJSON(object: VerifierOnboardingMode): st
       return "VERIFIER_ONBOARDING_MODE_ECOSYSTEM_ONBOARDING_PROCESS";
     case VerifierOnboardingMode.VERIFIER_ONBOARDING_MODE_GRANTOR_ONBOARDING_PROCESS:
       return "VERIFIER_ONBOARDING_MODE_GRANTOR_ONBOARDING_PROCESS";
+    case VerifierOnboardingMode.VERIFIER_ONBOARDING_MODE_CREDENTIAL:
+      return "VERIFIER_ONBOARDING_MODE_CREDENTIAL";
     case VerifierOnboardingMode.UNRECOGNIZED:
     default:
       return "UNRECOGNIZED";
@@ -114,8 +122,8 @@ export enum HolderOnboardingMode {
   HOLDER_ONBOARDING_MODE_UNSPECIFIED = 0,
   /** HOLDER_ONBOARDING_MODE_ISSUER_ONBOARDING_PROCESS - Holders go through an onboarding process with the issuer */
   HOLDER_ONBOARDING_MODE_ISSUER_ONBOARDING_PROCESS = 1,
-  /** HOLDER_ONBOARDING_MODE_PERMISSIONLESS - Anyone can self-create a holder permission without an onboarding process */
-  HOLDER_ONBOARDING_MODE_PERMISSIONLESS = 2,
+  /** HOLDER_ONBOARDING_MODE_NO_ONBOARDING_PROCESS - No onboarding process runs on the VPR for holders */
+  HOLDER_ONBOARDING_MODE_NO_ONBOARDING_PROCESS = 2,
   UNRECOGNIZED = -1,
 }
 
@@ -128,8 +136,8 @@ export function holderOnboardingModeFromJSON(object: any): HolderOnboardingMode 
     case "HOLDER_ONBOARDING_MODE_ISSUER_ONBOARDING_PROCESS":
       return HolderOnboardingMode.HOLDER_ONBOARDING_MODE_ISSUER_ONBOARDING_PROCESS;
     case 2:
-    case "HOLDER_ONBOARDING_MODE_PERMISSIONLESS":
-      return HolderOnboardingMode.HOLDER_ONBOARDING_MODE_PERMISSIONLESS;
+    case "HOLDER_ONBOARDING_MODE_NO_ONBOARDING_PROCESS":
+      return HolderOnboardingMode.HOLDER_ONBOARDING_MODE_NO_ONBOARDING_PROCESS;
     case -1:
     case "UNRECOGNIZED":
     default:
@@ -143,9 +151,193 @@ export function holderOnboardingModeToJSON(object: HolderOnboardingMode): string
       return "HOLDER_ONBOARDING_MODE_UNSPECIFIED";
     case HolderOnboardingMode.HOLDER_ONBOARDING_MODE_ISSUER_ONBOARDING_PROCESS:
       return "HOLDER_ONBOARDING_MODE_ISSUER_ONBOARDING_PROCESS";
-    case HolderOnboardingMode.HOLDER_ONBOARDING_MODE_PERMISSIONLESS:
-      return "HOLDER_ONBOARDING_MODE_PERMISSIONLESS";
+    case HolderOnboardingMode.HOLDER_ONBOARDING_MODE_NO_ONBOARDING_PROCESS:
+      return "HOLDER_ONBOARDING_MODE_NO_ONBOARDING_PROCESS";
     case HolderOnboardingMode.UNRECOGNIZED:
+    default:
+      return "UNRECOGNIZED";
+  }
+}
+
+/** SubjectKind declares to whom credentials of a schema are issued. */
+export enum SubjectKind {
+  SUBJECT_KIND_UNSPECIFIED = 0,
+  SUBJECT_KIND_SERVICE = 1,
+  SUBJECT_KIND_PERSON = 2,
+  UNRECOGNIZED = -1,
+}
+
+export function subjectKindFromJSON(object: any): SubjectKind {
+  switch (object) {
+    case 0:
+    case "SUBJECT_KIND_UNSPECIFIED":
+      return SubjectKind.SUBJECT_KIND_UNSPECIFIED;
+    case 1:
+    case "SUBJECT_KIND_SERVICE":
+      return SubjectKind.SUBJECT_KIND_SERVICE;
+    case 2:
+    case "SUBJECT_KIND_PERSON":
+      return SubjectKind.SUBJECT_KIND_PERSON;
+    case -1:
+    case "UNRECOGNIZED":
+    default:
+      return SubjectKind.UNRECOGNIZED;
+  }
+}
+
+export function subjectKindToJSON(object: SubjectKind): string {
+  switch (object) {
+    case SubjectKind.SUBJECT_KIND_UNSPECIFIED:
+      return "SUBJECT_KIND_UNSPECIFIED";
+    case SubjectKind.SUBJECT_KIND_SERVICE:
+      return "SUBJECT_KIND_SERVICE";
+    case SubjectKind.SUBJECT_KIND_PERSON:
+      return "SUBJECT_KIND_PERSON";
+    case SubjectKind.UNRECOGNIZED:
+    default:
+      return "UNRECOGNIZED";
+  }
+}
+
+/** PresentationMode declares how a service credential is made available to verifiers. */
+export enum PresentationMode {
+  PRESENTATION_MODE_UNSPECIFIED = 0,
+  PRESENTATION_MODE_PUBLIC = 1,
+  PRESENTATION_MODE_ON_REQUEST = 2,
+  PRESENTATION_MODE_ON_APPROVAL = 3,
+  UNRECOGNIZED = -1,
+}
+
+export function presentationModeFromJSON(object: any): PresentationMode {
+  switch (object) {
+    case 0:
+    case "PRESENTATION_MODE_UNSPECIFIED":
+      return PresentationMode.PRESENTATION_MODE_UNSPECIFIED;
+    case 1:
+    case "PRESENTATION_MODE_PUBLIC":
+      return PresentationMode.PRESENTATION_MODE_PUBLIC;
+    case 2:
+    case "PRESENTATION_MODE_ON_REQUEST":
+      return PresentationMode.PRESENTATION_MODE_ON_REQUEST;
+    case 3:
+    case "PRESENTATION_MODE_ON_APPROVAL":
+      return PresentationMode.PRESENTATION_MODE_ON_APPROVAL;
+    case -1:
+    case "UNRECOGNIZED":
+    default:
+      return PresentationMode.UNRECOGNIZED;
+  }
+}
+
+export function presentationModeToJSON(object: PresentationMode): string {
+  switch (object) {
+    case PresentationMode.PRESENTATION_MODE_UNSPECIFIED:
+      return "PRESENTATION_MODE_UNSPECIFIED";
+    case PresentationMode.PRESENTATION_MODE_PUBLIC:
+      return "PRESENTATION_MODE_PUBLIC";
+    case PresentationMode.PRESENTATION_MODE_ON_REQUEST:
+      return "PRESENTATION_MODE_ON_REQUEST";
+    case PresentationMode.PRESENTATION_MODE_ON_APPROVAL:
+      return "PRESENTATION_MODE_ON_APPROVAL";
+    case PresentationMode.UNRECOGNIZED:
+    default:
+      return "UNRECOGNIZED";
+  }
+}
+
+/** CredentialFormat is the single format in which credentials of a schema are issued. */
+export enum CredentialFormat {
+  CREDENTIAL_FORMAT_UNSPECIFIED = 0,
+  CREDENTIAL_FORMAT_W3C_JSONLD = 1,
+  CREDENTIAL_FORMAT_ANONCREDS = 2,
+  CREDENTIAL_FORMAT_SD_JWT = 3,
+  CREDENTIAL_FORMAT_MDOC = 4,
+  UNRECOGNIZED = -1,
+}
+
+export function credentialFormatFromJSON(object: any): CredentialFormat {
+  switch (object) {
+    case 0:
+    case "CREDENTIAL_FORMAT_UNSPECIFIED":
+      return CredentialFormat.CREDENTIAL_FORMAT_UNSPECIFIED;
+    case 1:
+    case "CREDENTIAL_FORMAT_W3C_JSONLD":
+      return CredentialFormat.CREDENTIAL_FORMAT_W3C_JSONLD;
+    case 2:
+    case "CREDENTIAL_FORMAT_ANONCREDS":
+      return CredentialFormat.CREDENTIAL_FORMAT_ANONCREDS;
+    case 3:
+    case "CREDENTIAL_FORMAT_SD_JWT":
+      return CredentialFormat.CREDENTIAL_FORMAT_SD_JWT;
+    case 4:
+    case "CREDENTIAL_FORMAT_MDOC":
+      return CredentialFormat.CREDENTIAL_FORMAT_MDOC;
+    case -1:
+    case "UNRECOGNIZED":
+    default:
+      return CredentialFormat.UNRECOGNIZED;
+  }
+}
+
+export function credentialFormatToJSON(object: CredentialFormat): string {
+  switch (object) {
+    case CredentialFormat.CREDENTIAL_FORMAT_UNSPECIFIED:
+      return "CREDENTIAL_FORMAT_UNSPECIFIED";
+    case CredentialFormat.CREDENTIAL_FORMAT_W3C_JSONLD:
+      return "CREDENTIAL_FORMAT_W3C_JSONLD";
+    case CredentialFormat.CREDENTIAL_FORMAT_ANONCREDS:
+      return "CREDENTIAL_FORMAT_ANONCREDS";
+    case CredentialFormat.CREDENTIAL_FORMAT_SD_JWT:
+      return "CREDENTIAL_FORMAT_SD_JWT";
+    case CredentialFormat.CREDENTIAL_FORMAT_MDOC:
+      return "CREDENTIAL_FORMAT_MDOC";
+    case CredentialFormat.UNRECOGNIZED:
+    default:
+      return "UNRECOGNIZED";
+  }
+}
+
+/** CredentialAnchoring declares what the VPR holds of every credential of a schema. */
+export enum CredentialAnchoring {
+  CREDENTIAL_ANCHORING_UNSPECIFIED = 0,
+  CREDENTIAL_ANCHORING_NO_DIGEST = 1,
+  CREDENTIAL_ANCHORING_DIGEST = 2,
+  CREDENTIAL_ANCHORING_REVOCABLE_DIGEST = 3,
+  UNRECOGNIZED = -1,
+}
+
+export function credentialAnchoringFromJSON(object: any): CredentialAnchoring {
+  switch (object) {
+    case 0:
+    case "CREDENTIAL_ANCHORING_UNSPECIFIED":
+      return CredentialAnchoring.CREDENTIAL_ANCHORING_UNSPECIFIED;
+    case 1:
+    case "CREDENTIAL_ANCHORING_NO_DIGEST":
+      return CredentialAnchoring.CREDENTIAL_ANCHORING_NO_DIGEST;
+    case 2:
+    case "CREDENTIAL_ANCHORING_DIGEST":
+      return CredentialAnchoring.CREDENTIAL_ANCHORING_DIGEST;
+    case 3:
+    case "CREDENTIAL_ANCHORING_REVOCABLE_DIGEST":
+      return CredentialAnchoring.CREDENTIAL_ANCHORING_REVOCABLE_DIGEST;
+    case -1:
+    case "UNRECOGNIZED":
+    default:
+      return CredentialAnchoring.UNRECOGNIZED;
+  }
+}
+
+export function credentialAnchoringToJSON(object: CredentialAnchoring): string {
+  switch (object) {
+    case CredentialAnchoring.CREDENTIAL_ANCHORING_UNSPECIFIED:
+      return "CREDENTIAL_ANCHORING_UNSPECIFIED";
+    case CredentialAnchoring.CREDENTIAL_ANCHORING_NO_DIGEST:
+      return "CREDENTIAL_ANCHORING_NO_DIGEST";
+    case CredentialAnchoring.CREDENTIAL_ANCHORING_DIGEST:
+      return "CREDENTIAL_ANCHORING_DIGEST";
+    case CredentialAnchoring.CREDENTIAL_ANCHORING_REVOCABLE_DIGEST:
+      return "CREDENTIAL_ANCHORING_REVOCABLE_DIGEST";
+    case CredentialAnchoring.UNRECOGNIZED:
     default:
       return "UNRECOGNIZED";
   }
@@ -155,8 +347,6 @@ export function holderOnboardingModeToJSON(object: HolderOnboardingMode): string
 export enum PricingAssetType {
   /** PRICING_ASSET_TYPE_UNSPECIFIED - Default to prevent accidental omission */
   PRICING_ASSET_TYPE_UNSPECIFIED = 0,
-  /** TU - Trust Unit (non-transferable token for fee definitions) */
-  TU = 1,
   /** COIN - Native blockchain token or IBC asset */
   COIN = 2,
   /** FIAT - Fiat currency (off-chain settlement) */
@@ -169,9 +359,6 @@ export function pricingAssetTypeFromJSON(object: any): PricingAssetType {
     case 0:
     case "PRICING_ASSET_TYPE_UNSPECIFIED":
       return PricingAssetType.PRICING_ASSET_TYPE_UNSPECIFIED;
-    case 1:
-    case "TU":
-      return PricingAssetType.TU;
     case 2:
     case "COIN":
       return PricingAssetType.COIN;
@@ -189,8 +376,6 @@ export function pricingAssetTypeToJSON(object: PricingAssetType): string {
   switch (object) {
     case PricingAssetType.PRICING_ASSET_TYPE_UNSPECIFIED:
       return "PRICING_ASSET_TYPE_UNSPECIFIED";
-    case PricingAssetType.TU:
-      return "TU";
     case PricingAssetType.COIN:
       return "COIN";
     case PricingAssetType.FIAT:
@@ -201,50 +386,59 @@ export function pricingAssetTypeToJSON(object: PricingAssetType): string {
   }
 }
 
-/**
- * CredentialSchema defines the structure for a credential schema.
- * `ecosystem_id` is the v4-rc2 replacement for the legacy `tr_id` field (issue
- * #305): the owning subject is now an Ecosystem, identified by its uint64 id.
- */
+/** CredentialSchema is a credential schema of an ecosystem. */
 export interface CredentialSchema {
   id: number;
   created: Date | undefined;
-  modified: Date | undefined;
-  archived: Date | undefined;
+  archived: boolean;
   jsonSchema: string;
-  issuerGrantorValidationValidityPeriod: number;
-  verifierGrantorValidationValidityPeriod: number;
-  issuerValidationValidityPeriod: number;
-  verifierValidationValidityPeriod: number;
-  holderValidationValidityPeriod: number;
+  issuerGrantorAccreditationValidityPeriod: number;
+  verifierGrantorAccreditationValidityPeriod: number;
+  issuerAccreditationValidityPeriod: number;
+  verifierAccreditationValidityPeriod: number;
+  holderAccreditationValidityPeriod: number;
   issuerOnboardingMode: IssuerOnboardingMode;
   verifierOnboardingMode: VerifierOnboardingMode;
+  verifierCredentialSchemaIds: number[];
+  holderOnboardingMode: HolderOnboardingMode;
+  subjectKind: SubjectKind;
+  /** presentation_mode is unspecified for a PERSON schema. */
+  presentationMode: PresentationMode;
+  credentialFormat: CredentialFormat;
+  credentialAnchoring: CredentialAnchoring;
+  presentationValidityPeriod: Duration | undefined;
   pricingAssetType: PricingAssetType;
   pricingAsset: string;
   digestAlgorithm: string;
-  holderOnboardingMode: HolderOnboardingMode;
   ecosystemId: number;
+  rootAccreditationIds: number[];
 }
 
 function createBaseCredentialSchema(): CredentialSchema {
   return {
     id: 0,
     created: undefined,
-    modified: undefined,
-    archived: undefined,
+    archived: false,
     jsonSchema: "",
-    issuerGrantorValidationValidityPeriod: 0,
-    verifierGrantorValidationValidityPeriod: 0,
-    issuerValidationValidityPeriod: 0,
-    verifierValidationValidityPeriod: 0,
-    holderValidationValidityPeriod: 0,
+    issuerGrantorAccreditationValidityPeriod: 0,
+    verifierGrantorAccreditationValidityPeriod: 0,
+    issuerAccreditationValidityPeriod: 0,
+    verifierAccreditationValidityPeriod: 0,
+    holderAccreditationValidityPeriod: 0,
     issuerOnboardingMode: 0,
     verifierOnboardingMode: 0,
+    verifierCredentialSchemaIds: [],
+    holderOnboardingMode: 0,
+    subjectKind: 0,
+    presentationMode: 0,
+    credentialFormat: 0,
+    credentialAnchoring: 0,
+    presentationValidityPeriod: undefined,
     pricingAssetType: 0,
     pricingAsset: "",
     digestAlgorithm: "",
-    holderOnboardingMode: 0,
     ecosystemId: 0,
+    rootAccreditationIds: [],
   };
 }
 
@@ -256,35 +450,55 @@ export const CredentialSchema = {
     if (message.created !== undefined) {
       Timestamp.encode(toTimestamp(message.created), writer.uint32(26).fork()).ldelim();
     }
-    if (message.modified !== undefined) {
-      Timestamp.encode(toTimestamp(message.modified), writer.uint32(34).fork()).ldelim();
-    }
-    if (message.archived !== undefined) {
-      Timestamp.encode(toTimestamp(message.archived), writer.uint32(42).fork()).ldelim();
+    if (message.archived !== false) {
+      writer.uint32(160).bool(message.archived);
     }
     if (message.jsonSchema !== "") {
       writer.uint32(58).string(message.jsonSchema);
     }
-    if (message.issuerGrantorValidationValidityPeriod !== 0) {
-      writer.uint32(64).uint32(message.issuerGrantorValidationValidityPeriod);
+    if (message.issuerGrantorAccreditationValidityPeriod !== 0) {
+      writer.uint32(64).uint32(message.issuerGrantorAccreditationValidityPeriod);
     }
-    if (message.verifierGrantorValidationValidityPeriod !== 0) {
-      writer.uint32(72).uint32(message.verifierGrantorValidationValidityPeriod);
+    if (message.verifierGrantorAccreditationValidityPeriod !== 0) {
+      writer.uint32(72).uint32(message.verifierGrantorAccreditationValidityPeriod);
     }
-    if (message.issuerValidationValidityPeriod !== 0) {
-      writer.uint32(80).uint32(message.issuerValidationValidityPeriod);
+    if (message.issuerAccreditationValidityPeriod !== 0) {
+      writer.uint32(80).uint32(message.issuerAccreditationValidityPeriod);
     }
-    if (message.verifierValidationValidityPeriod !== 0) {
-      writer.uint32(88).uint32(message.verifierValidationValidityPeriod);
+    if (message.verifierAccreditationValidityPeriod !== 0) {
+      writer.uint32(88).uint32(message.verifierAccreditationValidityPeriod);
     }
-    if (message.holderValidationValidityPeriod !== 0) {
-      writer.uint32(96).uint32(message.holderValidationValidityPeriod);
+    if (message.holderAccreditationValidityPeriod !== 0) {
+      writer.uint32(96).uint32(message.holderAccreditationValidityPeriod);
     }
     if (message.issuerOnboardingMode !== 0) {
       writer.uint32(104).int32(message.issuerOnboardingMode);
     }
     if (message.verifierOnboardingMode !== 0) {
       writer.uint32(112).int32(message.verifierOnboardingMode);
+    }
+    writer.uint32(170).fork();
+    for (const v of message.verifierCredentialSchemaIds) {
+      writer.uint64(v);
+    }
+    writer.ldelim();
+    if (message.holderOnboardingMode !== 0) {
+      writer.uint32(144).int32(message.holderOnboardingMode);
+    }
+    if (message.subjectKind !== 0) {
+      writer.uint32(176).int32(message.subjectKind);
+    }
+    if (message.presentationMode !== 0) {
+      writer.uint32(184).int32(message.presentationMode);
+    }
+    if (message.credentialFormat !== 0) {
+      writer.uint32(192).int32(message.credentialFormat);
+    }
+    if (message.credentialAnchoring !== 0) {
+      writer.uint32(200).int32(message.credentialAnchoring);
+    }
+    if (message.presentationValidityPeriod !== undefined) {
+      Duration.encode(message.presentationValidityPeriod, writer.uint32(210).fork()).ldelim();
     }
     if (message.pricingAssetType !== 0) {
       writer.uint32(120).int32(message.pricingAssetType);
@@ -295,12 +509,14 @@ export const CredentialSchema = {
     if (message.digestAlgorithm !== "") {
       writer.uint32(138).string(message.digestAlgorithm);
     }
-    if (message.holderOnboardingMode !== 0) {
-      writer.uint32(144).int32(message.holderOnboardingMode);
-    }
     if (message.ecosystemId !== 0) {
       writer.uint32(152).uint64(message.ecosystemId);
     }
+    writer.uint32(218).fork();
+    for (const v of message.rootAccreditationIds) {
+      writer.uint64(v);
+    }
+    writer.ldelim();
     return writer;
   },
 
@@ -325,19 +541,12 @@ export const CredentialSchema = {
 
           message.created = fromTimestamp(Timestamp.decode(reader, reader.uint32()));
           continue;
-        case 4:
-          if (tag !== 34) {
+        case 20:
+          if (tag !== 160) {
             break;
           }
 
-          message.modified = fromTimestamp(Timestamp.decode(reader, reader.uint32()));
-          continue;
-        case 5:
-          if (tag !== 42) {
-            break;
-          }
-
-          message.archived = fromTimestamp(Timestamp.decode(reader, reader.uint32()));
+          message.archived = reader.bool();
           continue;
         case 7:
           if (tag !== 58) {
@@ -351,35 +560,35 @@ export const CredentialSchema = {
             break;
           }
 
-          message.issuerGrantorValidationValidityPeriod = reader.uint32();
+          message.issuerGrantorAccreditationValidityPeriod = reader.uint32();
           continue;
         case 9:
           if (tag !== 72) {
             break;
           }
 
-          message.verifierGrantorValidationValidityPeriod = reader.uint32();
+          message.verifierGrantorAccreditationValidityPeriod = reader.uint32();
           continue;
         case 10:
           if (tag !== 80) {
             break;
           }
 
-          message.issuerValidationValidityPeriod = reader.uint32();
+          message.issuerAccreditationValidityPeriod = reader.uint32();
           continue;
         case 11:
           if (tag !== 88) {
             break;
           }
 
-          message.verifierValidationValidityPeriod = reader.uint32();
+          message.verifierAccreditationValidityPeriod = reader.uint32();
           continue;
         case 12:
           if (tag !== 96) {
             break;
           }
 
-          message.holderValidationValidityPeriod = reader.uint32();
+          message.holderAccreditationValidityPeriod = reader.uint32();
           continue;
         case 13:
           if (tag !== 104) {
@@ -394,6 +603,65 @@ export const CredentialSchema = {
           }
 
           message.verifierOnboardingMode = reader.int32() as any;
+          continue;
+        case 21:
+          if (tag === 168) {
+            message.verifierCredentialSchemaIds.push(longToNumber(reader.uint64() as Long));
+
+            continue;
+          }
+
+          if (tag === 170) {
+            const end2 = reader.uint32() + reader.pos;
+            while (reader.pos < end2) {
+              message.verifierCredentialSchemaIds.push(longToNumber(reader.uint64() as Long));
+            }
+
+            continue;
+          }
+
+          break;
+        case 18:
+          if (tag !== 144) {
+            break;
+          }
+
+          message.holderOnboardingMode = reader.int32() as any;
+          continue;
+        case 22:
+          if (tag !== 176) {
+            break;
+          }
+
+          message.subjectKind = reader.int32() as any;
+          continue;
+        case 23:
+          if (tag !== 184) {
+            break;
+          }
+
+          message.presentationMode = reader.int32() as any;
+          continue;
+        case 24:
+          if (tag !== 192) {
+            break;
+          }
+
+          message.credentialFormat = reader.int32() as any;
+          continue;
+        case 25:
+          if (tag !== 200) {
+            break;
+          }
+
+          message.credentialAnchoring = reader.int32() as any;
+          continue;
+        case 26:
+          if (tag !== 210) {
+            break;
+          }
+
+          message.presentationValidityPeriod = Duration.decode(reader, reader.uint32());
           continue;
         case 15:
           if (tag !== 120) {
@@ -416,13 +684,6 @@ export const CredentialSchema = {
 
           message.digestAlgorithm = reader.string();
           continue;
-        case 18:
-          if (tag !== 144) {
-            break;
-          }
-
-          message.holderOnboardingMode = reader.int32() as any;
-          continue;
         case 19:
           if (tag !== 152) {
             break;
@@ -430,6 +691,23 @@ export const CredentialSchema = {
 
           message.ecosystemId = longToNumber(reader.uint64() as Long);
           continue;
+        case 27:
+          if (tag === 216) {
+            message.rootAccreditationIds.push(longToNumber(reader.uint64() as Long));
+
+            continue;
+          }
+
+          if (tag === 218) {
+            const end2 = reader.uint32() + reader.pos;
+            while (reader.pos < end2) {
+              message.rootAccreditationIds.push(longToNumber(reader.uint64() as Long));
+            }
+
+            continue;
+          }
+
+          break;
       }
       if ((tag & 7) === 4 || tag === 0) {
         break;
@@ -443,23 +721,22 @@ export const CredentialSchema = {
     return {
       id: isSet(object.id) ? globalThis.Number(object.id) : 0,
       created: isSet(object.created) ? fromJsonTimestamp(object.created) : undefined,
-      modified: isSet(object.modified) ? fromJsonTimestamp(object.modified) : undefined,
-      archived: isSet(object.archived) ? fromJsonTimestamp(object.archived) : undefined,
+      archived: isSet(object.archived) ? globalThis.Boolean(object.archived) : false,
       jsonSchema: isSet(object.jsonSchema) ? globalThis.String(object.jsonSchema) : "",
-      issuerGrantorValidationValidityPeriod: isSet(object.issuerGrantorValidationValidityPeriod)
-        ? globalThis.Number(object.issuerGrantorValidationValidityPeriod)
+      issuerGrantorAccreditationValidityPeriod: isSet(object.issuerGrantorAccreditationValidityPeriod)
+        ? globalThis.Number(object.issuerGrantorAccreditationValidityPeriod)
         : 0,
-      verifierGrantorValidationValidityPeriod: isSet(object.verifierGrantorValidationValidityPeriod)
-        ? globalThis.Number(object.verifierGrantorValidationValidityPeriod)
+      verifierGrantorAccreditationValidityPeriod: isSet(object.verifierGrantorAccreditationValidityPeriod)
+        ? globalThis.Number(object.verifierGrantorAccreditationValidityPeriod)
         : 0,
-      issuerValidationValidityPeriod: isSet(object.issuerValidationValidityPeriod)
-        ? globalThis.Number(object.issuerValidationValidityPeriod)
+      issuerAccreditationValidityPeriod: isSet(object.issuerAccreditationValidityPeriod)
+        ? globalThis.Number(object.issuerAccreditationValidityPeriod)
         : 0,
-      verifierValidationValidityPeriod: isSet(object.verifierValidationValidityPeriod)
-        ? globalThis.Number(object.verifierValidationValidityPeriod)
+      verifierAccreditationValidityPeriod: isSet(object.verifierAccreditationValidityPeriod)
+        ? globalThis.Number(object.verifierAccreditationValidityPeriod)
         : 0,
-      holderValidationValidityPeriod: isSet(object.holderValidationValidityPeriod)
-        ? globalThis.Number(object.holderValidationValidityPeriod)
+      holderAccreditationValidityPeriod: isSet(object.holderAccreditationValidityPeriod)
+        ? globalThis.Number(object.holderAccreditationValidityPeriod)
         : 0,
       issuerOnboardingMode: isSet(object.issuerOnboardingMode)
         ? issuerOnboardingModeFromJSON(object.issuerOnboardingMode)
@@ -467,13 +744,28 @@ export const CredentialSchema = {
       verifierOnboardingMode: isSet(object.verifierOnboardingMode)
         ? verifierOnboardingModeFromJSON(object.verifierOnboardingMode)
         : 0,
-      pricingAssetType: isSet(object.pricingAssetType) ? pricingAssetTypeFromJSON(object.pricingAssetType) : 0,
-      pricingAsset: isSet(object.pricingAsset) ? globalThis.String(object.pricingAsset) : "",
-      digestAlgorithm: isSet(object.digestAlgorithm) ? globalThis.String(object.digestAlgorithm) : "",
+      verifierCredentialSchemaIds: globalThis.Array.isArray(object?.verifierCredentialSchemaIds)
+        ? object.verifierCredentialSchemaIds.map((e: any) => globalThis.Number(e))
+        : [],
       holderOnboardingMode: isSet(object.holderOnboardingMode)
         ? holderOnboardingModeFromJSON(object.holderOnboardingMode)
         : 0,
+      subjectKind: isSet(object.subjectKind) ? subjectKindFromJSON(object.subjectKind) : 0,
+      presentationMode: isSet(object.presentationMode) ? presentationModeFromJSON(object.presentationMode) : 0,
+      credentialFormat: isSet(object.credentialFormat) ? credentialFormatFromJSON(object.credentialFormat) : 0,
+      credentialAnchoring: isSet(object.credentialAnchoring)
+        ? credentialAnchoringFromJSON(object.credentialAnchoring)
+        : 0,
+      presentationValidityPeriod: isSet(object.presentationValidityPeriod)
+        ? Duration.fromJSON(object.presentationValidityPeriod)
+        : undefined,
+      pricingAssetType: isSet(object.pricingAssetType) ? pricingAssetTypeFromJSON(object.pricingAssetType) : 0,
+      pricingAsset: isSet(object.pricingAsset) ? globalThis.String(object.pricingAsset) : "",
+      digestAlgorithm: isSet(object.digestAlgorithm) ? globalThis.String(object.digestAlgorithm) : "",
       ecosystemId: isSet(object.ecosystemId) ? globalThis.Number(object.ecosystemId) : 0,
+      rootAccreditationIds: globalThis.Array.isArray(object?.rootAccreditationIds)
+        ? object.rootAccreditationIds.map((e: any) => globalThis.Number(e))
+        : [],
     };
   },
 
@@ -485,35 +777,53 @@ export const CredentialSchema = {
     if (message.created !== undefined) {
       obj.created = message.created.toISOString();
     }
-    if (message.modified !== undefined) {
-      obj.modified = message.modified.toISOString();
-    }
-    if (message.archived !== undefined) {
-      obj.archived = message.archived.toISOString();
+    if (message.archived !== false) {
+      obj.archived = message.archived;
     }
     if (message.jsonSchema !== "") {
       obj.jsonSchema = message.jsonSchema;
     }
-    if (message.issuerGrantorValidationValidityPeriod !== 0) {
-      obj.issuerGrantorValidationValidityPeriod = Math.round(message.issuerGrantorValidationValidityPeriod);
+    if (message.issuerGrantorAccreditationValidityPeriod !== 0) {
+      obj.issuerGrantorAccreditationValidityPeriod = Math.round(message.issuerGrantorAccreditationValidityPeriod);
     }
-    if (message.verifierGrantorValidationValidityPeriod !== 0) {
-      obj.verifierGrantorValidationValidityPeriod = Math.round(message.verifierGrantorValidationValidityPeriod);
+    if (message.verifierGrantorAccreditationValidityPeriod !== 0) {
+      obj.verifierGrantorAccreditationValidityPeriod = Math.round(message.verifierGrantorAccreditationValidityPeriod);
     }
-    if (message.issuerValidationValidityPeriod !== 0) {
-      obj.issuerValidationValidityPeriod = Math.round(message.issuerValidationValidityPeriod);
+    if (message.issuerAccreditationValidityPeriod !== 0) {
+      obj.issuerAccreditationValidityPeriod = Math.round(message.issuerAccreditationValidityPeriod);
     }
-    if (message.verifierValidationValidityPeriod !== 0) {
-      obj.verifierValidationValidityPeriod = Math.round(message.verifierValidationValidityPeriod);
+    if (message.verifierAccreditationValidityPeriod !== 0) {
+      obj.verifierAccreditationValidityPeriod = Math.round(message.verifierAccreditationValidityPeriod);
     }
-    if (message.holderValidationValidityPeriod !== 0) {
-      obj.holderValidationValidityPeriod = Math.round(message.holderValidationValidityPeriod);
+    if (message.holderAccreditationValidityPeriod !== 0) {
+      obj.holderAccreditationValidityPeriod = Math.round(message.holderAccreditationValidityPeriod);
     }
     if (message.issuerOnboardingMode !== 0) {
       obj.issuerOnboardingMode = issuerOnboardingModeToJSON(message.issuerOnboardingMode);
     }
     if (message.verifierOnboardingMode !== 0) {
       obj.verifierOnboardingMode = verifierOnboardingModeToJSON(message.verifierOnboardingMode);
+    }
+    if (message.verifierCredentialSchemaIds?.length) {
+      obj.verifierCredentialSchemaIds = message.verifierCredentialSchemaIds.map((e) => Math.round(e));
+    }
+    if (message.holderOnboardingMode !== 0) {
+      obj.holderOnboardingMode = holderOnboardingModeToJSON(message.holderOnboardingMode);
+    }
+    if (message.subjectKind !== 0) {
+      obj.subjectKind = subjectKindToJSON(message.subjectKind);
+    }
+    if (message.presentationMode !== 0) {
+      obj.presentationMode = presentationModeToJSON(message.presentationMode);
+    }
+    if (message.credentialFormat !== 0) {
+      obj.credentialFormat = credentialFormatToJSON(message.credentialFormat);
+    }
+    if (message.credentialAnchoring !== 0) {
+      obj.credentialAnchoring = credentialAnchoringToJSON(message.credentialAnchoring);
+    }
+    if (message.presentationValidityPeriod !== undefined) {
+      obj.presentationValidityPeriod = Duration.toJSON(message.presentationValidityPeriod);
     }
     if (message.pricingAssetType !== 0) {
       obj.pricingAssetType = pricingAssetTypeToJSON(message.pricingAssetType);
@@ -524,11 +834,11 @@ export const CredentialSchema = {
     if (message.digestAlgorithm !== "") {
       obj.digestAlgorithm = message.digestAlgorithm;
     }
-    if (message.holderOnboardingMode !== 0) {
-      obj.holderOnboardingMode = holderOnboardingModeToJSON(message.holderOnboardingMode);
-    }
     if (message.ecosystemId !== 0) {
       obj.ecosystemId = Math.round(message.ecosystemId);
+    }
+    if (message.rootAccreditationIds?.length) {
+      obj.rootAccreditationIds = message.rootAccreditationIds.map((e) => Math.round(e));
     }
     return obj;
   },
@@ -540,21 +850,30 @@ export const CredentialSchema = {
     const message = createBaseCredentialSchema();
     message.id = object.id ?? 0;
     message.created = object.created ?? undefined;
-    message.modified = object.modified ?? undefined;
-    message.archived = object.archived ?? undefined;
+    message.archived = object.archived ?? false;
     message.jsonSchema = object.jsonSchema ?? "";
-    message.issuerGrantorValidationValidityPeriod = object.issuerGrantorValidationValidityPeriod ?? 0;
-    message.verifierGrantorValidationValidityPeriod = object.verifierGrantorValidationValidityPeriod ?? 0;
-    message.issuerValidationValidityPeriod = object.issuerValidationValidityPeriod ?? 0;
-    message.verifierValidationValidityPeriod = object.verifierValidationValidityPeriod ?? 0;
-    message.holderValidationValidityPeriod = object.holderValidationValidityPeriod ?? 0;
+    message.issuerGrantorAccreditationValidityPeriod = object.issuerGrantorAccreditationValidityPeriod ?? 0;
+    message.verifierGrantorAccreditationValidityPeriod = object.verifierGrantorAccreditationValidityPeriod ?? 0;
+    message.issuerAccreditationValidityPeriod = object.issuerAccreditationValidityPeriod ?? 0;
+    message.verifierAccreditationValidityPeriod = object.verifierAccreditationValidityPeriod ?? 0;
+    message.holderAccreditationValidityPeriod = object.holderAccreditationValidityPeriod ?? 0;
     message.issuerOnboardingMode = object.issuerOnboardingMode ?? 0;
     message.verifierOnboardingMode = object.verifierOnboardingMode ?? 0;
+    message.verifierCredentialSchemaIds = object.verifierCredentialSchemaIds?.map((e) => e) || [];
+    message.holderOnboardingMode = object.holderOnboardingMode ?? 0;
+    message.subjectKind = object.subjectKind ?? 0;
+    message.presentationMode = object.presentationMode ?? 0;
+    message.credentialFormat = object.credentialFormat ?? 0;
+    message.credentialAnchoring = object.credentialAnchoring ?? 0;
+    message.presentationValidityPeriod =
+      (object.presentationValidityPeriod !== undefined && object.presentationValidityPeriod !== null)
+        ? Duration.fromPartial(object.presentationValidityPeriod)
+        : undefined;
     message.pricingAssetType = object.pricingAssetType ?? 0;
     message.pricingAsset = object.pricingAsset ?? "";
     message.digestAlgorithm = object.digestAlgorithm ?? "";
-    message.holderOnboardingMode = object.holderOnboardingMode ?? 0;
     message.ecosystemId = object.ecosystemId ?? 0;
+    message.rootAccreditationIds = object.rootAccreditationIds?.map((e) => e) || [];
     return message;
   },
 };

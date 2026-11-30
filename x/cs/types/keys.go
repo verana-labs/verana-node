@@ -16,6 +16,9 @@ const (
 
 	// RouterKey defines the module's message routing key
 	RouterKey = ModuleName
+
+	// MaxRootAccreditations bounds root_accreditation_ids: the current root entry and one successor.
+	MaxRootAccreditations = 2
 )
 
 var (

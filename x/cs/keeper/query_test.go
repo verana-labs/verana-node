@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"testing"
-	"time"
 
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	"github.com/stretchr/testify/require"
@@ -30,95 +29,41 @@ func TestQueries(t *testing.T) {
         "additionalProperties": false
     }`
 
-	// Create test schemas
-	schema1 := types.CredentialSchema{
-		Id:                                      1,
-		EcosystemId:                                    1,
-		Created:                                 time.Now().Add(-24 * time.Hour),
-		Modified:                                time.Now().Add(-24 * time.Hour),
-		JsonSchema:                              validJsonSchema,
-		IssuerGrantorValidationValidityPeriod:   365,
-		VerifierGrantorValidationValidityPeriod: 365,
-		IssuerValidationValidityPeriod:          180,
-		VerifierValidationValidityPeriod:        180,
-		HolderValidationValidityPeriod:          180,
-		IssuerOnboardingMode:                    types.IssuerOnboardingMode_ISSUER_ONBOARDING_MODE_ECOSYSTEM_ONBOARDING_PROCESS,
-		VerifierOnboardingMode:                  types.VerifierOnboardingMode_VERIFIER_ONBOARDING_MODE_ECOSYSTEM_ONBOARDING_PROCESS,
-		HolderOnboardingMode:                    types.HolderOnboardingMode_HOLDER_ONBOARDING_MODE_UNSPECIFIED,
+	for id, r := range map[uint64]types.CredentialSchemaRecord{
+		1: {EcosystemId: 1, JsonSchema: validJsonSchema},
+		2: {EcosystemId: 2, JsonSchema: validJsonSchema, Archived: true},
+		3: {EcosystemId: 1, JsonSchema: validJsonSchema},
+	} {
+		require.NoError(t, k.CredentialSchema.Set(ctx, id, r))
 	}
-
-	schema2 := types.CredentialSchema{
-		Id:                                      2,
-		EcosystemId:                                    1,
-		Created:                                 time.Now(),
-		Modified:                                time.Now(),
-		JsonSchema:                              validJsonSchema,
-		IssuerGrantorValidationValidityPeriod:   365,
-		VerifierGrantorValidationValidityPeriod: 365,
-		IssuerValidationValidityPeriod:          180,
-		VerifierValidationValidityPeriod:        180,
-		HolderValidationValidityPeriod:          180,
-		IssuerOnboardingMode:                    types.IssuerOnboardingMode_ISSUER_ONBOARDING_MODE_ECOSYSTEM_ONBOARDING_PROCESS,
-		VerifierOnboardingMode:                  types.VerifierOnboardingMode_VERIFIER_ONBOARDING_MODE_ECOSYSTEM_ONBOARDING_PROCESS,
-		HolderOnboardingMode:                    types.HolderOnboardingMode_HOLDER_ONBOARDING_MODE_UNSPECIFIED,
-	}
-	modifiedAfterTime := schema1.Created.Add(time.Hour)
-	require.NoError(t, k.CredentialSchema.Set(ctx, schema1.Id, schema1))
-	require.NoError(t, k.CredentialSchema.Set(ctx, schema2.Id, schema2))
 
 	t.Run("ListCredentialSchemas", func(t *testing.T) {
 		testCases := []struct {
-			name          string
-			request       *types.QueryListCredentialSchemasRequest
-			expectedCount int
-			expectErr     bool
+			name      string
+			request   *types.QueryListCredentialSchemasRequest
+			ids       []uint64
+			expectErr bool
 		}{
-			{
-				name: "List All",
-				request: &types.QueryListCredentialSchemasRequest{
-					ResponseMaxSize: 64,
-				},
-				expectedCount: 2,
-				expectErr:     false,
-			},
-			{
-				name: "Filter By Trust Registry",
-				request: &types.QueryListCredentialSchemasRequest{
-					EcosystemId:            1,
-					ResponseMaxSize: 64,
-				},
-				expectedCount: 2,
-				expectErr:     false,
-			},
-			{
-				name: "Filter By Modified After",
-				request: &types.QueryListCredentialSchemasRequest{
-					ModifiedAfter:   &modifiedAfterTime,
-					ResponseMaxSize: 64,
-				},
-				expectedCount: 1,
-				expectErr:     false,
-			},
-			{
-				name: "Invalid Max Size",
-				request: &types.QueryListCredentialSchemasRequest{
-					ResponseMaxSize: 2000, // > 1024
-				},
-				expectedCount: 0,
-				expectErr:     true,
-			},
+			{name: "all, ordered by id", request: &types.QueryListCredentialSchemasRequest{}, ids: []uint64{1, 2, 3}},
+			{name: "by ecosystem", request: &types.QueryListCredentialSchemasRequest{EcosystemId: 1}, ids: []uint64{1, 3}},
+			{name: "only active", request: &types.QueryListCredentialSchemasRequest{OnlyActive: true}, ids: []uint64{1, 3}},
+			{name: "response max size", request: &types.QueryListCredentialSchemasRequest{ResponseMaxSize: 2}, ids: []uint64{1, 2}},
+			{name: "max size over 1024", request: &types.QueryListCredentialSchemasRequest{ResponseMaxSize: 2000}, expectErr: true},
 		}
 
 		for _, tc := range testCases {
 			t.Run(tc.name, func(t *testing.T) {
-				resp, err := k.ListCredentialSchemas(sdk.WrapSDKContext(ctx), tc.request)
+				resp, err := k.ListCredentialSchemas(ctx, tc.request)
 				if tc.expectErr {
 					require.Error(t, err)
 					return
 				}
 				require.NoError(t, err)
-				require.NotNil(t, resp)
-				require.Len(t, resp.Schemas, tc.expectedCount)
+				var ids []uint64
+				for _, cs := range resp.Schemas {
+					ids = append(ids, cs.Id)
+				}
+				require.Equal(t, tc.ids, ids)
 			})
 		}
 	})
