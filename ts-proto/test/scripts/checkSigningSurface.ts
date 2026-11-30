@@ -151,6 +151,27 @@ const coCreateAmino = coCreateConverter.toAmino(MsgCreateCorporation.fromPartial
 assert.equal(coCreateAmino.vid, "did:example:corp");
 assert.equal(coCreateAmino.ngf_version, 2);
 assert.equal(coCreateConverter.fromAmino(coCreateAmino).vsAccount, "verana1vsaccount00000000000000000000000000000");
+assert.ok(!("vs_account_msg_types" in coCreateAmino) && !("vs_account_period" in coCreateAmino));
+const coConfigMsg = MsgCreateCorporation.fromPartial({
+  signer: "verana1signer000000000000000000000000000000000",
+  vid: "did:example:corp",
+  vsAccount: "verana1vsaccount00000000000000000000000000000",
+  vsAccountMsgTypes: [MsgType.MSG_TYPE_TRIGGER_RESOLVER, MsgType.MSG_TYPE_UPDATE_CORPORATION],
+  vsAccountSpendLimit: [{ denom: "uvna", amount: "70" }],
+  vsAccountFeeSpendLimit: [{ denom: "uvna", amount: "40" }],
+  vsAccountPeriod: { seconds: 3600, nanos: 5 },
+});
+const coConfigAmino = coCreateConverter.toAmino(coConfigMsg);
+assert.deepEqual(coConfigAmino.vs_account_msg_types, [20, 1]);
+assert.deepEqual(coConfigAmino.vs_account_spend_limit, [{ denom: "uvna", amount: "70" }]);
+assert.deepEqual(coConfigAmino.vs_account_fee_spend_limit, [{ denom: "uvna", amount: "40" }]);
+assert.equal(coConfigAmino.vs_account_period, "3600000000005");
+const coConfigBack = coCreateConverter.fromAmino(coConfigAmino);
+assert.deepEqual(coConfigBack.vsAccountMsgTypes, coConfigMsg.vsAccountMsgTypes);
+assert.deepEqual(coConfigBack.vsAccountSpendLimit, coConfigMsg.vsAccountSpendLimit);
+assert.deepEqual(coConfigBack.vsAccountFeeSpendLimit, coConfigMsg.vsAccountFeeSpendLimit);
+assert.equal(Number(coConfigBack.vsAccountPeriod?.seconds), 3600);
+assert.equal(coConfigBack.vsAccountPeriod?.nanos, 5);
 
 const coUpdateConverter = amino.register[veranaTypeUrls.MsgUpdateCorporation];
 const coUpdateAmino = coUpdateConverter.toAmino(MsgUpdateCorporation.fromPartial({

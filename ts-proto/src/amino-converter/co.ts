@@ -10,7 +10,7 @@ import {
   ThresholdDecisionPolicy,
   PercentageDecisionPolicy,
 } from "cosmjs-types/cosmos/group/v1/types";
-import { clean, u64ToStr, u64ToStrIfNonZero } from "./util/helpers";
+import { aminoToDuration, clean, durationToAmino, u64ToStr, u64ToStrIfNonZero } from "./util/helpers";
 
 // Members serialize as plain objects in amino.
 function memberToAmino(m: Member) {
@@ -145,6 +145,10 @@ export const MsgCreateCorporationAminoConverter: AminoConverter = {
     vid: m.vid || undefined,
     vs_account: m.vsAccount || undefined,
     ngf_version: m.ngfVersion || undefined,
+    vs_account_msg_types: m.vsAccountMsgTypes?.length ? m.vsAccountMsgTypes : undefined,
+    vs_account_spend_limit: m.vsAccountSpendLimit?.length ? m.vsAccountSpendLimit : undefined,
+    vs_account_fee_spend_limit: m.vsAccountFeeSpendLimit?.length ? m.vsAccountFeeSpendLimit : undefined,
+    vs_account_period: durationToAmino(m.vsAccountPeriod),
   }),
   fromAmino: (a: any): MsgCreateCorporation =>
     MsgCreateCorporation.fromPartial({
@@ -159,6 +163,10 @@ export const MsgCreateCorporationAminoConverter: AminoConverter = {
       vid: a.vid ?? "",
       vsAccount: a.vs_account ?? "",
       ngfVersion: a.ngf_version ?? 0,
+      vsAccountMsgTypes: a.vs_account_msg_types ?? [],
+      vsAccountSpendLimit: a.vs_account_spend_limit ?? [],
+      vsAccountFeeSpendLimit: a.vs_account_fee_spend_limit ?? [],
+      vsAccountPeriod: aminoToDuration(a.vs_account_period),
     }),
 };
 
