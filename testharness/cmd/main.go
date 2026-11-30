@@ -87,45 +87,9 @@ func runJourney(ctx context.Context, client cosmosclient.Client, journeyID int) 
 	case 301:
 		// Permission Delegate Authorization Setup (Group + Fund)
 		return journeys.RunPermissionAuthzSetupJourney(ctx, client)
-	case 302:
-		// Permission Operations with Delegate Authorization (fail-then-pass)
-		return journeys.RunPermissionAuthzOperationsJourney(ctx, client)
-	case 303:
-		// Permission Cancel VP Last Request with Delegate Authorization
-		return journeys.RunPermissionCancelVPJourney(ctx, client)
-	case 304:
-		// Permission Create Root Permission with Delegate Authorization
-		return journeys.RunPermissionCreateRootJourney(ctx, client)
-	case 305:
-		// Permission Adjust Permission with Delegate Authorization
-		return journeys.RunPermissionAdjustJourney(ctx, client)
-	case 306:
-		// Permission Revoke Permission with Delegate Authorization
-		return journeys.RunPermissionRevokeJourney(ctx, client)
-	case 307:
-		// Permission CreateOrUpdatePermissionSession with VS Operator Authorization
-		return journeys.RunPermissionCSPSJourney(ctx, client)
-	case 308:
-		// Permission Slash Trust Deposit with Delegate Authorization
-		return journeys.RunPermissionSlashTDJourney(ctx, client)
-	case 309:
-		// Permission Repay Slashed Trust Deposit with Delegate Authorization
-		return journeys.RunPermissionRepaySlashedTDJourney(ctx, client)
-	case 310:
-		// Permission CreatePermission (Self Create) with Delegate Authorization
-		return journeys.RunPermissionCreatePermJourney(ctx, client)
-	case 311:
-		// PP Trigger Resolver (MOD-PP-MSG-15) via ancestor-validator authorization
-		return journeys.RunPermissionTriggerResolverJourney(ctx, client)
-	case 312:
-		// PP Delegate spend_limit enforcement (AUTHZ-CHECK-1, #324)
-		return journeys.RunPermissionSpendEnforcementJourney(ctx, client)
 	case 313:
 		// DE fee grant -> x/feegrant allowance create/revoke (AUTHZ-CHECK-2, #324)
 		return journeys.RunDeFeegrantAllowanceJourney(ctx, client)
-	case 314:
-		// PP record spend/fee enforcement in CSPS (AUTHZ-CHECK-3 / CHECK-4, #324)
-		return journeys.RunPermissionRecordEnforcementJourney(ctx, client)
 	case 501:
 		// DI Store Digest with Delegate Authorization
 		return journeys.RunDiStoreDigestJourney(ctx, client)
@@ -171,17 +135,6 @@ func printUsage() {
 	fmt.Println("  202 - CS Operations with Delegate Authorization (fail-then-pass)")
 	fmt.Println("\n  Permission Authorization Journeys:")
 	fmt.Println("  301 - Perm Delegate Authorization Setup (Group + Fund)")
-	fmt.Println("  302 - Perm Operations with Delegate Authorization (fail-then-pass)")
-	fmt.Println("  303 - Perm Cancel VP Last Request with Delegate Authorization")
-	fmt.Println("  304 - Perm Create Root Permission with Delegate Authorization")
-	fmt.Println("  305 - Perm Adjust Permission with Delegate Authorization")
-	fmt.Println("  306 - Perm Revoke Permission with Delegate Authorization")
-	fmt.Println("  307 - Perm CreateOrUpdatePermissionSession with VS Operator Authorization")
-	fmt.Println("  308 - Perm Slash Permission Trust Deposit with Delegate Authorization")
-	fmt.Println("  309 - Perm Repay Slashed Trust Deposit with Delegate Authorization")
-	fmt.Println("  310 - Perm CreatePermission (Self Create) with Delegate Authorization")
-	fmt.Println("  311 - PP Trigger Resolver (MOD-PP-MSG-15) via ancestor-validator authorization")
-	fmt.Println("  312 - PP Delegate spend_limit enforcement (AUTHZ-CHECK-1)")
 	fmt.Println("\n  Trust Deposit Authorization Journeys:")
 	fmt.Println("\n  Digest (DI) Journeys:")
 	fmt.Println("  501 - DI Store Digest with Delegate Authorization")

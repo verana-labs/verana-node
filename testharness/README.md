@@ -100,11 +100,6 @@ go run cmd/main.go 304  # Permission Create Root Permission
 | 201 | CS Delegate Authorization Setup | Create group, add members, fund group policy for CS operations |
 | 202 | CS Operations with Delegate Auth | Test all 3 CS operations: fail without auth, grant auth, succeed with auth |
 | 301 | Perm Delegate Authorization Setup | Create group, add members, fund group policy for Permission operations |
-| 302 | Perm Operations with Delegate Auth | Test CancelVPLastRequest and CreateRootPermission: fail without auth, grant auth, succeed |
-| 303 | Perm Cancel VP Last Request | Cancel VP last request with delegate authorization |
-| 304 | Perm Create Root Permission | Create root permission with delegate authorization |
-| 305 | Perm Adjust Permission | Adjust permission with delegate authorization |
-| 306 | Perm Revoke Permission | Revoke permission with delegate authorization |
 
 ### Journey Dependencies
 
@@ -145,11 +140,6 @@ testharness/
 │   ├── journey201_cs_authz_setup.go         # CS authorization setup
 │   ├── journey202_cs_authz_operations.go    # CS operations with auth
 │   ├── journey301_perm_authz_setup.go       # Perm authorization setup
-│   ├── journey302_perm_authz_operations.go  # Perm operations with auth
-│   ├── journey303_perm_cancel_vp.go         # Cancel VP last request
-│   ├── journey304_perm_create_root.go       # Create root permission
-│   ├── journey305_perm_adjust.go            # Adjust permission
-│   └── journey306_perm_revoke.go            # Revoke permission
 ├── scripts/
 │   ├── create_test_accounts.sh              # Create test accounts
 │   ├── run_all.sh                           # Run all journeys

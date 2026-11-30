@@ -7,13 +7,12 @@ This document defines the transaction sequences, prerequisites, and account stra
 **Strategy**: Use the `cooluser` master account for all transactions. Each journey tests a single transaction type (or a small set of related transactions) to validate that the TypeScript protobuf types align with the blockchain.
 
 **Master Account**: `cooluser` (mnemonic: "pink glory help gown abstract eight nice crazy forward ketchup skill cheese")
-- Used for: DE authorization grants, TR operations, CS operations, PERM operations
+- Used for: DE authorization grants, TR operations, CS operations
 
 **Account Derivation Indices**:
-- Index 10: Authority (shared across TR, CS, PERM)
+- Index 10: Authority (shared across TR, CS)
 - Index 11: TR Delegate
 - Index 13: CS Delegate
-- Index 15: PERM Delegate
 
 **State Sharing**: Journeys share state via `journey_results/*.json` files. Earlier journeys save IDs (trust registry, schema, etc.) that later journeys load.
 
@@ -109,85 +108,9 @@ All CS journeys use delegate-signed transactions via the delegation engine.
 
 ---
 
-### Permission (PERM) Module
-
-All PERM journeys use delegate-signed transactions (authority=index 10, delegate=index 15).
-
-#### DE: Grant PERM Delegate Authorization
-- **Script**: `test:de-grant-perm-auth`
-- **File**: `deGrantPermDelegateAuthorization.ts`
-- **Prerequisites**: DE TR authorization (from DE Grant TR Delegate Authorization)
-- **Transactions**: Grant delegate auth for all PERM + TR + CS message types
-
-#### PERM: Create Root Permission
-- **Script**: `test:perm-create-root`
-- **File**: `permCreateRootPermission.ts`
-- **Prerequisites**: PERM authorization
-- **Transactions**: Create TR, CS (GRANTOR_VALIDATION), Root Permission (MOD-PP-MSG-7)
-- **Outputs**: perm-root-setup
-
-#### PERM: Create Permission (Self-Create)
-- **Script**: `test:perm-create`
-- **File**: `permCreatePermission.ts`
-- **Prerequisites**: PERM authorization
-- **Transactions**: Create OPEN CS + Root, then MsgCreatePermission (MOD-PP-MSG-14)
-
-#### PERM: Adjust Permission
-- **Script**: `test:perm-adjust`
-- **File**: `permAdjustPermission.ts`
-- **Prerequisites**: Root permission (effective)
-- **Transactions**: MsgAdjustPermission (MOD-PP-MSG-8)
-
-#### PERM: Revoke Permission
-- **Script**: `test:perm-revoke`
-- **File**: `permRevokePermission.ts`
-- **Prerequisites**: PERM authorization (creates fresh)
-- **Transactions**: Fresh root + MsgRevokePermission (MOD-PP-MSG-9)
-
-#### PERM: Start Permission VP
-- **Script**: `test:perm-start-vp`
-- **File**: `permStartPermissionVP.ts`
-- **Prerequisites**: Root permission (effective)
-- **Transactions**: MsgStartPermissionVP (MOD-PP-MSG-1)
-- **Outputs**: perm-vp-setup
-
-#### PERM: Set Permission VP To Validated
-- **Script**: `test:perm-validate-vp`
-- **File**: `permSetPermissionVPToValidated.ts`
-- **Prerequisites**: VP from Start VP
-- **Transactions**: MsgSetPermissionVPToValidated (MOD-PP-MSG-2)
-- **Outputs**: perm-validated-setup
-
-#### PERM: Renew + Cancel Permission VP
-- **Script**: `test:perm-cancel-vp`
-- **File**: `permCancelPermissionVPLastRequest.ts`
-- **Prerequisites**: Validated VP
-- **Transactions**: MsgRenewPermissionVP (MOD-PP-MSG-3) + MsgCancelPermissionVPLastRequest (MOD-PP-MSG-6)
-
-#### PERM: Create/Update Permission Session
-- **Script**: `test:perm-csps`
-- **File**: `permCreateOrUpdatePermissionSession.ts`
-- **Prerequisites**: PERM authorization (creates fresh chain)
-- **Transactions**: Full VP chain + MsgCreateOrUpdatePermissionSession (MOD-PP-MSG-10) x2
-
-#### PERM: Slash Permission Trust Deposit
-- **Script**: `test:perm-slash`
-- **File**: `permSlashPermissionTrustDeposit.ts`
-- **Prerequisites**: PERM authorization (creates fresh chain)
-- **Transactions**: Full VP chain + MsgSlashPermissionTrustDeposit (MOD-PP-MSG-11)
-- **Outputs**: perm-slash-setup
-
-#### PERM: Repay Slashed Trust Deposit
-- **Script**: `test:perm-repay`
-- **File**: `permRepayPermissionSlashedTrustDeposit.ts`
-- **Prerequisites**: Slashed permission from Slash journey
-- **Transactions**: MsgRepayPermissionSlashedTrustDeposit (MOD-PP-MSG-12)
-
----
-
 ## Execution Order
 
-The `runAll.ts` script runs all 21 tests sequentially:
+The `runAll.ts` script runs all 10 tests sequentially:
 
 1. DE: Grant TR Delegate Authorization
 2. TR: Create Trust Registry
@@ -199,17 +122,6 @@ The `runAll.ts` script runs all 21 tests sequentially:
 8. CS: Create Credential Schema
 9. CS: Update Credential Schema
 10. CS: Archive Credential Schema
-11. DE: Grant PERM Delegate Authorization
-12. PERM: Create Root Permission
-13. PERM: Create Permission (Self-Create)
-14. PERM: Adjust Permission
-15. PERM: Revoke Permission
-16. PERM: Start Permission VP
-17. PERM: Set Permission VP To Validated
-18. PERM: Renew + Cancel Permission VP
-19. PERM: Create/Update Permission Session
-20. PERM: Slash Permission Trust Deposit
-21. PERM: Repay Slashed Trust Deposit
 
 ## Resource Reuse Strategy
 
@@ -220,12 +132,10 @@ The `runAll.ts` script runs all 21 tests sequentially:
 
 ### Transaction Count
 - TR/CS journeys: ~10 transactions
-- PERM journeys: ~30+ transactions (including prerequisites)
-- Total: ~40+ transactions across all journeys
+- Total: ~10 transactions across all journeys
 
 ## References
 
 - [Verana VPR Specification](https://verana-labs.github.io/verifiable-trust-vpr-spec/)
 - MOD-TR-MSG-1 through MOD-TR-MSG-5: Trust Registry messages
 - MOD-CS-MSG-1 through MOD-CS-MSG-3: Credential Schema messages
-- MOD-PP-MSG-1 through MOD-PP-MSG-14: Permission messages

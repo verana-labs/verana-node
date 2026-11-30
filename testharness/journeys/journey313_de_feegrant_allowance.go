@@ -41,7 +41,7 @@ func RunDeFeegrantAllowanceJourney(ctx context.Context, client cosmosclient.Clie
 	exp := time.Now().Add(24 * time.Hour)
 	if err := lib.GrantDelegateAuthorizationWithFeegrantViaGroup(
 		client, ctx, adminAccount, member1Account, policyAddr, delegateAddr,
-		[]detypes.MsgType{detypes.MsgType_MSG_TYPE_START_ONBOARDING},
+		[]detypes.MsgType{detypes.MsgType_MSG_TYPE_CREATE_ECOSYSTEM},
 		sdk.NewCoins(sdk.NewInt64Coin("uvna", 100000000)), &exp,
 	); err != nil {
 		return fmt.Errorf("step 1 failed: grant with feegrant: %w", err)
@@ -60,7 +60,7 @@ func RunDeFeegrantAllowanceJourney(ctx context.Context, client cosmosclient.Clie
 	fmt.Println("\n--- Step 3: Re-grant without feegrant_spend_limit (revokes the allowance) ---")
 	if err := lib.GrantDelegateAuthorizationViaGroup(
 		client, ctx, adminAccount, member1Account, policyAddr, delegateAddr, delegateAddr,
-		[]detypes.MsgType{detypes.MsgType_MSG_TYPE_START_ONBOARDING},
+		[]detypes.MsgType{detypes.MsgType_MSG_TYPE_CREATE_ECOSYSTEM},
 	); err != nil {
 		return fmt.Errorf("step 3 failed: re-grant without feegrant: %w", err)
 	}
