@@ -180,8 +180,9 @@ func TestGenesisState_Validate(t *testing.T) {
 			cs.PricingAsset = "uvna"
 		}), valid: false, err: "ISO-4217"},
 		{name: "invalid digest algorithm", genState: with(func(cs *types.CredentialSchema) { cs.DigestAlgorithm = "sha256" }), valid: false, err: "digest_algorithm"},
-		{name: "three root accreditations", genState: with(func(cs *types.CredentialSchema) { cs.RootAccreditationIds = []uint64{7, 8, 9} }), valid: false, err: "at most 2"},
-		{name: "duplicate root accreditation", genState: with(func(cs *types.CredentialSchema) { cs.RootAccreditationIds = []uint64{7, 7} }), valid: false, err: "distinct"},
+		{name: "three root accreditations", genState: with(func(cs *types.CredentialSchema) { cs.RootAccreditationIds = []uint64{7, 8, 9} }), valid: true},
+		{name: "duplicate root accreditation", genState: with(func(cs *types.CredentialSchema) { cs.RootAccreditationIds = []uint64{7, 8, 7} }), valid: false, err: "distinct"},
+		{name: "zero root accreditation", genState: with(func(cs *types.CredentialSchema) { cs.RootAccreditationIds = []uint64{7, 0} }), valid: false, err: "non-zero"},
 	}
 
 	for _, tc := range tests {

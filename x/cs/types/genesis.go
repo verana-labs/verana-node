@@ -80,13 +80,12 @@ func (cs *CredentialSchema) validate() error {
 	if err := validateDigestAlgorithm(cs.DigestAlgorithm); err != nil {
 		return err
 	}
-	if len(cs.RootAccreditationIds) > MaxRootAccreditations {
-		return fmt.Errorf("root_accreditation_ids holds at most %d ids", MaxRootAccreditations)
-	}
-	for i, id := range cs.RootAccreditationIds {
-		if id == 0 || (i > 0 && cs.RootAccreditationIds[0] == id) {
+	seen := make(map[uint64]bool, len(cs.RootAccreditationIds))
+	for _, id := range cs.RootAccreditationIds {
+		if id == 0 || seen[id] {
 			return fmt.Errorf("root_accreditation_ids must be distinct and non-zero")
 		}
+		seen[id] = true
 	}
 	return nil
 }
