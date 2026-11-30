@@ -16,6 +16,74 @@
     "application/json"
   ],
   "paths": {
+    "/verana.ac.v1.Msg/RenewOnboarding": {
+      "post": {
+        "summary": "RenewOnboarding is [MOD-AC-MSG-2].",
+        "operationId": "Msg_RenewOnboarding",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/verana.ac.v1.MsgRenewOnboardingResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/google.rpc.Status"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "body",
+            "description": "MsgRenewOnboarding reopens the onboarding process of a validated entry under\nthe same validator.",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/verana.ac.v1.MsgRenewOnboarding"
+            }
+          }
+        ],
+        "tags": [
+          "Msg"
+        ]
+      }
+    },
+    "/verana.ac.v1.Msg/StartOnboarding": {
+      "post": {
+        "summary": "StartOnboarding is [MOD-AC-MSG-1].",
+        "operationId": "Msg_StartOnboarding",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/verana.ac.v1.MsgStartOnboardingResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/google.rpc.Status"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "body",
+            "description": "MsgStartOnboarding opens an onboarding process under a validator entry and\nescrows the validation fees and the deposit-bound amount.",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/verana.ac.v1.MsgStartOnboarding"
+            }
+          }
+        ],
+        "tags": [
+          "Msg"
+        ]
+      }
+    },
     "/verana.ac.v1.Msg/UpdateParams": {
       "post": {
         "summary": "UpdateParams is [MOD-AC-MSG-11], executed through a governance proposal.",
@@ -42,6 +110,74 @@
             "required": true,
             "schema": {
               "$ref": "#/definitions/verana.ac.v1.MsgUpdateParams"
+            }
+          }
+        ],
+        "tags": [
+          "Msg"
+        ]
+      }
+    },
+    "/verana.ac.v1.Msg/ValidateOnboarding": {
+      "post": {
+        "summary": "ValidateOnboarding is [MOD-AC-MSG-3].",
+        "operationId": "Msg_ValidateOnboarding",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/verana.ac.v1.MsgValidateOnboardingResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/google.rpc.Status"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "body",
+            "description": "MsgValidateOnboarding concludes a pending onboarding process: it settles the\nescrow and sets the window of the entry.",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/verana.ac.v1.MsgValidateOnboarding"
+            }
+          }
+        ],
+        "tags": [
+          "Msg"
+        ]
+      }
+    },
+    "/verana.ac.v1.Msg/WithdrawOnboardingRequest": {
+      "post": {
+        "summary": "WithdrawOnboardingRequest is [MOD-AC-MSG-6].",
+        "operationId": "Msg_WithdrawOnboardingRequest",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/verana.ac.v1.MsgWithdrawOnboardingRequestResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/google.rpc.Status"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "body",
+            "description": "MsgWithdrawOnboardingRequest cancels a pending onboarding process and refunds\nits escrow to the account that funded it.",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/verana.ac.v1.MsgWithdrawOnboardingRequest"
             }
           }
         ],
@@ -80,6 +216,76 @@
         }
       }
     },
+    "verana.ac.v1.MsgRenewOnboarding": {
+      "type": "object",
+      "properties": {
+        "corporation": {
+          "type": "string"
+        },
+        "signer": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string",
+          "format": "uint64"
+        }
+      },
+      "description": "MsgRenewOnboarding reopens the onboarding process of a validated entry under\nthe same validator."
+    },
+    "verana.ac.v1.MsgRenewOnboardingResponse": {
+      "type": "object"
+    },
+    "verana.ac.v1.MsgStartOnboarding": {
+      "type": "object",
+      "properties": {
+        "corporation": {
+          "type": "string",
+          "description": "corporation is the policy address of the applicant corporation."
+        },
+        "signer": {
+          "type": "string",
+          "description": "signer is a delegate of corporation, or corporation itself on the group-proposal path."
+        },
+        "role": {
+          "$ref": "#/definitions/verana.td.v1.AccreditationRole"
+        },
+        "validator_accreditation_id": {
+          "type": "string",
+          "format": "uint64"
+        },
+        "validation_fees": {
+          "type": "string",
+          "format": "uint64"
+        },
+        "issuance_fees": {
+          "type": "string",
+          "format": "uint64"
+        },
+        "verification_fees": {
+          "type": "string",
+          "format": "uint64"
+        },
+        "vua_reward_rate": {
+          "type": "string",
+          "description": "vua_reward_rate is absent for the global rate; ISSUER entries only."
+        },
+        "vs_id": {
+          "type": "string",
+          "format": "uint64"
+        }
+      },
+      "description": "MsgStartOnboarding opens an onboarding process under a validator entry and\nescrows the validation fees and the deposit-bound amount."
+    },
+    "verana.ac.v1.MsgStartOnboardingResponse": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uint64"
+        }
+      },
+      "description": "MsgStartOnboardingResponse returns the id of the new entry."
+    },
     "verana.ac.v1.MsgUpdateParams": {
       "type": "object",
       "properties": {
@@ -98,6 +304,73 @@
       "type": "object",
       "description": "MsgUpdateParamsResponse is the Msg/UpdateParams response type."
     },
+    "verana.ac.v1.MsgValidateOnboarding": {
+      "type": "object",
+      "properties": {
+        "corporation": {
+          "type": "string",
+          "description": "corporation is the policy address of the validator corporation."
+        },
+        "signer": {
+          "type": "string",
+          "description": "signer is a delegate of corporation, the VS account of the validator entry,\nor corporation itself on the group-proposal path."
+        },
+        "id": {
+          "type": "string",
+          "format": "uint64"
+        },
+        "effective_until": {
+          "type": "string",
+          "format": "date-time",
+          "description": "effective_until is absent to align the window with the onboarding expiration."
+        },
+        "validation_fees": {
+          "type": "string",
+          "format": "uint64"
+        },
+        "issuance_fees": {
+          "type": "string",
+          "format": "uint64"
+        },
+        "verification_fees": {
+          "type": "string",
+          "format": "uint64"
+        },
+        "onboarding_summary_digest": {
+          "type": "string",
+          "description": "onboarding_summary_digest is in SRI form, with the digest algorithm of the schema."
+        },
+        "issuance_fee_discount": {
+          "type": "string"
+        },
+        "verification_fee_discount": {
+          "type": "string"
+        }
+      },
+      "description": "MsgValidateOnboarding concludes a pending onboarding process: it settles the\nescrow and sets the window of the entry."
+    },
+    "verana.ac.v1.MsgValidateOnboardingResponse": {
+      "type": "object"
+    },
+    "verana.ac.v1.MsgWithdrawOnboardingRequest": {
+      "type": "object",
+      "properties": {
+        "corporation": {
+          "type": "string"
+        },
+        "signer": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string",
+          "format": "uint64"
+        }
+      },
+      "description": "MsgWithdrawOnboardingRequest cancels a pending onboarding process and refunds\nits escrow to the account that funded it."
+    },
+    "verana.ac.v1.MsgWithdrawOnboardingRequestResponse": {
+      "type": "object"
+    },
     "verana.ac.v1.Params": {
       "type": "object",
       "properties": {
@@ -107,6 +380,20 @@
         }
       },
       "description": "Params are the Accreditation parameters of GlobalVariables."
+    },
+    "verana.td.v1.AccreditationRole": {
+      "type": "string",
+      "enum": [
+        "UNSPECIFIED",
+        "ISSUER",
+        "VERIFIER",
+        "ISSUER_GRANTOR",
+        "VERIFIER_GRANTOR",
+        "ECOSYSTEM",
+        "HOLDER"
+      ],
+      "default": "UNSPECIFIED",
+      "description": "AccreditationRole is the role of a participation, the third component of its\nParticipationTrustDeposit key."
     }
   }
 }

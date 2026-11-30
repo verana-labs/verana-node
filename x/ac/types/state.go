@@ -58,14 +58,14 @@ func (a *Accreditation) Record(ac address.Codec) (AccreditationRecord, error) {
 		OnboardingDeposit:         a.OnboardingDeposit,
 	}
 	var err error
-	if r.IssuanceFeeDiscount, err = rateValue(a.IssuanceFeeDiscount); err != nil {
+	if r.IssuanceFeeDiscount, err = RateValue(a.IssuanceFeeDiscount); err != nil {
 		return AccreditationRecord{}, fmt.Errorf("issuance_fee_discount: %w", err)
 	}
-	if r.VerificationFeeDiscount, err = rateValue(a.VerificationFeeDiscount); err != nil {
+	if r.VerificationFeeDiscount, err = RateValue(a.VerificationFeeDiscount); err != nil {
 		return AccreditationRecord{}, fmt.Errorf("verification_fee_discount: %w", err)
 	}
 	if a.VuaRewardRate != nil {
-		v, err := rateValue(*a.VuaRewardRate)
+		v, err := RateValue(*a.VuaRewardRate)
 		if err != nil {
 			return AccreditationRecord{}, fmt.Errorf("vua_reward_rate: %w", err)
 		}
@@ -104,11 +104,11 @@ func (r *AccreditationRecord) Accreditation(ac address.Codec, id uint64, digestA
 		OnboardingLastStateChange: time.Unix(r.OnboardingLastStateChange, 0).UTC(),
 		OnboardingFees:            r.OnboardingFees,
 		OnboardingDeposit:         r.OnboardingDeposit,
-		IssuanceFeeDiscount:       rateDec(r.IssuanceFeeDiscount),
-		VerificationFeeDiscount:   rateDec(r.VerificationFeeDiscount),
+		IssuanceFeeDiscount:       RateDec(r.IssuanceFeeDiscount),
+		VerificationFeeDiscount:   RateDec(r.VerificationFeeDiscount),
 	}
 	if r.VuaRewardRate != nil {
-		d := rateDec(r.VuaRewardRate.Value)
+		d := RateDec(r.VuaRewardRate.Value)
 		a.VuaRewardRate = &d
 	}
 	if len(r.OnboardingFundingAccount) > 0 {
@@ -146,8 +146,9 @@ func DigestSRI(algorithm string, b []byte) string {
 	return algorithm + "-" + base64.StdEncoding.EncodeToString(b)
 }
 
-// rateValue scales a rate in [0, 1] by 10^18.
-func rateValue(d math.LegacyDec) (uint64, error) {
+// RateValue scales a rate in [0, 1] by 10^18.
+// RateValue is the stored form, scaled by 10^18, of a rate between 0 and 1.
+func RateValue(d math.LegacyDec) (uint64, error) {
 	if d.IsNil() {
 		return 0, nil
 	}
@@ -157,7 +158,8 @@ func rateValue(d math.LegacyDec) (uint64, error) {
 	return d.BigInt().Uint64(), nil
 }
 
-func rateDec(v uint64) math.LegacyDec {
+// RateDec is the API form of a stored rate.
+func RateDec(v uint64) math.LegacyDec {
 	return math.LegacyNewDecFromBigIntWithPrec(new(big.Int).SetUint64(v), math.LegacyPrecision)
 }
 

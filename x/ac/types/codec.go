@@ -10,11 +10,19 @@ import (
 
 func RegisterLegacyAminoCodec(cdc *codec.LegacyAmino) {
 	legacy.RegisterAminoMsg(cdc, &MsgUpdateParams{}, "verana/x/ac/MsgUpdateParams")
+	legacy.RegisterAminoMsg(cdc, &MsgStartOnboarding{}, "verana/x/ac/MsgStartOnboarding")
+	legacy.RegisterAminoMsg(cdc, &MsgRenewOnboarding{}, "verana/x/ac/MsgRenewOnboarding")
+	legacy.RegisterAminoMsg(cdc, &MsgValidateOnboarding{}, "verana/x/ac/MsgValidateOnboarding")
+	legacy.RegisterAminoMsg(cdc, &MsgWithdrawOnboardingRequest{}, "verana/x/ac/MsgWithdrawOnboarding")
 }
 
 func RegisterInterfaces(registrar codectypes.InterfaceRegistry) {
 	registrar.RegisterImplementations((*sdk.Msg)(nil),
 		&MsgUpdateParams{},
+		&MsgStartOnboarding{},
+		&MsgRenewOnboarding{},
+		&MsgValidateOnboarding{},
+		&MsgWithdrawOnboardingRequest{},
 	)
 	msgservice.RegisterMsgServiceDesc(registrar, &_Msg_serviceDesc)
 }

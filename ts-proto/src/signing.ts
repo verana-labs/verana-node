@@ -40,6 +40,12 @@ import {
 } from "./codec/verana/xr/v1/tx";
 import { MsgRegisterVerifiableService } from "./codec/verana/vs/v1/tx";
 import {
+  MsgRenewOnboarding,
+  MsgStartOnboarding,
+  MsgValidateOnboarding,
+  MsgWithdrawOnboardingRequest,
+} from "./codec/verana/ac/v1/tx";
+import {
   MsgCreateCorporationAminoConverter,
   MsgUpdateCorporationAminoConverter,
 } from "./amino-converter/co";
@@ -77,6 +83,12 @@ import {
   MsgUpdateExchangeRateAminoConverter,
 } from "./amino-converter/xr";
 import { MsgRegisterVerifiableServiceAminoConverter } from "./amino-converter/vs";
+import {
+  MsgRenewOnboardingAminoConverter,
+  MsgStartOnboardingAminoConverter,
+  MsgValidateOnboardingAminoConverter,
+  MsgWithdrawOnboardingRequestAminoConverter,
+} from "./amino-converter/ac";
 
 export const veranaTypeUrls = {
   MsgCreateCorporation: "/verana.co.v1.MsgCreateCorporation",
@@ -103,6 +115,10 @@ export const veranaTypeUrls = {
   MsgGrantExchangeRateAuthorization: "/verana.xr.v1.MsgGrantExchangeRateAuthorization",
   MsgRevokeExchangeRateAuthorization: "/verana.xr.v1.MsgRevokeExchangeRateAuthorization",
   MsgRegisterVerifiableService: "/verana.vs.v1.MsgRegisterVerifiableService",
+  MsgStartOnboarding: "/verana.ac.v1.MsgStartOnboarding",
+  MsgRenewOnboarding: "/verana.ac.v1.MsgRenewOnboarding",
+  MsgValidateOnboarding: "/verana.ac.v1.MsgValidateOnboarding",
+  MsgWithdrawOnboardingRequest: "/verana.ac.v1.MsgWithdrawOnboardingRequest",
 } as const;
 
 export const typeUrls = veranaTypeUrls;
@@ -132,6 +148,10 @@ export const veranaRegistryTypes: ReadonlyArray<[string, GeneratedType]> = [
   [veranaTypeUrls.MsgGrantExchangeRateAuthorization, MsgGrantExchangeRateAuthorization as GeneratedType],
   [veranaTypeUrls.MsgRevokeExchangeRateAuthorization, MsgRevokeExchangeRateAuthorization as GeneratedType],
   [veranaTypeUrls.MsgRegisterVerifiableService, MsgRegisterVerifiableService as GeneratedType],
+  [veranaTypeUrls.MsgStartOnboarding, MsgStartOnboarding as GeneratedType],
+  [veranaTypeUrls.MsgRenewOnboarding, MsgRenewOnboarding as GeneratedType],
+  [veranaTypeUrls.MsgValidateOnboarding, MsgValidateOnboarding as GeneratedType],
+  [veranaTypeUrls.MsgWithdrawOnboardingRequest, MsgWithdrawOnboardingRequest as GeneratedType],
 ];
 
 export function createVeranaRegistry(): Registry {
@@ -173,6 +193,10 @@ export function createVeranaAminoTypes(): AminoTypes {
     [veranaTypeUrls.MsgGrantExchangeRateAuthorization]: MsgGrantExchangeRateAuthorizationAminoConverter,
     [veranaTypeUrls.MsgRevokeExchangeRateAuthorization]: MsgRevokeExchangeRateAuthorizationAminoConverter,
     [veranaTypeUrls.MsgRegisterVerifiableService]: MsgRegisterVerifiableServiceAminoConverter,
+    [veranaTypeUrls.MsgStartOnboarding]: MsgStartOnboardingAminoConverter,
+    [veranaTypeUrls.MsgRenewOnboarding]: MsgRenewOnboardingAminoConverter,
+    [veranaTypeUrls.MsgValidateOnboarding]: MsgValidateOnboardingAminoConverter,
+    [veranaTypeUrls.MsgWithdrawOnboardingRequest]: MsgWithdrawOnboardingRequestAminoConverter,
   });
   return aminoTypesRef;
 }

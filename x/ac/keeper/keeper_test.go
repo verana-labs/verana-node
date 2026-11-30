@@ -8,6 +8,7 @@ import (
 
 	"cosmossdk.io/collections"
 	"cosmossdk.io/core/address"
+	"cosmossdk.io/math"
 	addresscodec "github.com/cosmos/cosmos-sdk/codec/address"
 	"github.com/cosmos/cosmos-sdk/runtime"
 	storetypes "github.com/cosmos/cosmos-sdk/store/v2/types"
@@ -33,6 +34,7 @@ type fixture struct {
 	td           *mockTrustDeposit
 	cs           *mockSchemas
 	vs           mockServices
+	ob           *onboardingMocks
 }
 
 func initFixture(t *testing.T) *fixture {
@@ -46,12 +48,15 @@ func initFixture(t *testing.T) *fixture {
 
 	f := &fixture{
 		addressCodec: addressCodec,
-		td:           &mockTrustDeposit{ids: map[tdtypes.Participation][]uint64{}, barredP: map[tdtypes.Participation]bool{}, barredCo: map[uint64]bool{}},
-		cs:           &mockSchemas{algorithms: map[uint64]string{}, roots: map[uint64][]uint64{}},
+		td:           newMockTrustDeposit(),
+		cs:           &mockSchemas{algorithms: map[uint64]string{}, roots: map[uint64][]uint64{}, schemas: map[uint64]cstypes.CredentialSchema{}},
 		vs:           mockServices{1: 10, 2: 20, 3: 30},
+		ob:           newOnboardingMocks(),
 	}
+	o := f.ob
 	f.keeper = keeper.NewKeeper(runtime.NewKVStoreService(storeKey), encCfg.Codec, addressCodec,
-		authtypes.NewModuleAddress("council"), f.td, f.cs, f.vs)
+		authtypes.NewModuleAddress("council"), f.td, f.cs, &mockVS{mockServices: f.vs, accounts: o.vsAccounts},
+		o, o, o, o, o, o, o)
 	require.NoError(t, f.keeper.InitGenesis(ctx, *types.DefaultGenesis()))
 	f.ctx = ctx
 	return f
@@ -97,7 +102,46 @@ type mockTrustDeposit struct {
 	ids      map[tdtypes.Participation][]uint64
 	barredP  map[tdtypes.Participation]bool
 	barredCo map[uint64]bool
+	bars     map[[2]uint64]bool
+	mints    []mint
+	params   tdtypes.Params
 }
+
+type mint struct {
+	p      tdtypes.Participation
+	source sdk.AccAddress
+	amount math.Int
+}
+
+func newMockTrustDeposit() *mockTrustDeposit {
+	return &mockTrustDeposit{
+		ids: map[tdtypes.Participation][]uint64{}, barredP: map[tdtypes.Participation]bool{},
+		barredCo: map[uint64]bool{}, bars: map[[2]uint64]bool{},
+		params: tdtypes.Params{TrustDepositRate: math.LegacyMustNewDecFromStr("0.2"), VuaRewardRate: math.LegacyMustNewDecFromStr("0.1")},
+	}
+}
+
+func (m *mockTrustDeposit) GetParticipation(_ context.Context, p tdtypes.Participation) (tdtypes.ParticipationTrustDeposit, error) {
+	ids, ok := m.ids[p]
+	if !ok {
+		return tdtypes.ParticipationTrustDeposit{}, tdtypes.ErrParticipationTrustDepositNotFound
+	}
+	return tdtypes.ParticipationTrustDeposit{VsId: p.VsId, SchemaId: p.SchemaId, Role: p.Role, AccreditationIds: ids}, nil
+}
+
+func (m *mockTrustDeposit) CheckEcosystemBar(_ context.Context, ecosystemID, corporationID uint64) error {
+	if m.bars[[2]uint64{ecosystemID, corporationID}] {
+		return tdtypes.ErrEcosystemBarred
+	}
+	return nil
+}
+
+func (m *mockTrustDeposit) MintTrustUnits(_ sdk.Context, p tdtypes.Participation, source sdk.AccAddress, amount math.Int) (math.LegacyDec, math.LegacyDec, error) {
+	m.mints = append(m.mints, mint{p, source, amount})
+	return math.LegacyZeroDec(), math.LegacyZeroDec(), nil
+}
+
+func (m *mockTrustDeposit) GetParams(context.Context) tdtypes.Params { return m.params }
 
 func (m *mockTrustDeposit) AddParticipationAccreditation(_ context.Context, p tdtypes.Participation, id uint64) error {
 	m.ids[p] = append(m.ids[p], id)
@@ -150,9 +194,13 @@ func (m *mockTrustDeposit) WalkServiceParticipations(_ context.Context, vsID uin
 type mockSchemas struct {
 	algorithms map[uint64]string
 	roots      map[uint64][]uint64
+	schemas    map[uint64]cstypes.CredentialSchema
 }
 
 func (m *mockSchemas) GetCredentialSchemaById(_ sdk.Context, id uint64) (cstypes.CredentialSchema, error) {
+	if cs, ok := m.schemas[id]; ok {
+		return cs, nil
+	}
 	alg, ok := m.algorithms[id]
 	if !ok {
 		return cstypes.CredentialSchema{}, cstypes.ErrCredentialSchemaNotFound

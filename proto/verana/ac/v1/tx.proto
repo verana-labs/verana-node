@@ -5,7 +5,9 @@ import "amino/amino.proto";
 import "cosmos/msg/v1/msg.proto";
 import "cosmos_proto/cosmos.proto";
 import "gogoproto/gogo.proto";
+import "google/protobuf/timestamp.proto";
 import "verana/ac/v1/params.proto";
+import "verana/td/v1/types.proto";
 
 option go_package = "github.com/verana-labs/verana-node/x/ac/types";
 
@@ -15,6 +17,18 @@ service Msg {
 
   // UpdateParams is [MOD-AC-MSG-11], executed through a governance proposal.
   rpc UpdateParams(MsgUpdateParams) returns (MsgUpdateParamsResponse);
+
+  // StartOnboarding is [MOD-AC-MSG-1].
+  rpc StartOnboarding(MsgStartOnboarding) returns (MsgStartOnboardingResponse);
+
+  // RenewOnboarding is [MOD-AC-MSG-2].
+  rpc RenewOnboarding(MsgRenewOnboarding) returns (MsgRenewOnboardingResponse);
+
+  // ValidateOnboarding is [MOD-AC-MSG-3].
+  rpc ValidateOnboarding(MsgValidateOnboarding) returns (MsgValidateOnboardingResponse);
+
+  // WithdrawOnboardingRequest is [MOD-AC-MSG-6].
+  rpc WithdrawOnboardingRequest(MsgWithdrawOnboardingRequest) returns (MsgWithdrawOnboardingRequestResponse);
 }
 
 // MsgUpdateParams is the Msg/UpdateParams request type.
@@ -36,3 +50,93 @@ message MsgUpdateParams {
 
 // MsgUpdateParamsResponse is the Msg/UpdateParams response type.
 message MsgUpdateParamsResponse {}
+
+// MsgStartOnboarding opens an onboarding process under a validator entry and
+// escrows the validation fees and the deposit-bound amount.
+message MsgStartOnboarding {
+  option (cosmos.msg.v1.signer) = "signer";
+  option (amino.name) = "verana/x/ac/MsgStartOnboarding";
+
+  // corporation is the policy address of the applicant corporation.
+  string corporation = 1 [(cosmos_proto.scalar) = "cosmos.AddressString"];
+  // signer is a delegate of corporation, or corporation itself on the group-proposal path.
+  string signer = 2 [(cosmos_proto.scalar) = "cosmos.AddressString"];
+  verana.td.v1.AccreditationRole role = 3;
+  uint64 validator_accreditation_id = 4;
+  uint64 validation_fees = 5;
+  uint64 issuance_fees = 6;
+  uint64 verification_fees = 7;
+  // vua_reward_rate is absent for the global rate; ISSUER entries only.
+  string vua_reward_rate = 8 [
+    (cosmos_proto.scalar) = "cosmos.Dec",
+    (gogoproto.customtype) = "cosmossdk.io/math.LegacyDec",
+    (gogoproto.nullable) = true
+  ];
+  uint64 vs_id = 9;
+}
+
+// MsgStartOnboardingResponse returns the id of the new entry.
+message MsgStartOnboardingResponse {
+  uint64 id = 1;
+}
+
+// MsgRenewOnboarding reopens the onboarding process of a validated entry under
+// the same validator.
+message MsgRenewOnboarding {
+  option (cosmos.msg.v1.signer) = "signer";
+  option (amino.name) = "verana/x/ac/MsgRenewOnboarding";
+
+  string corporation = 1 [(cosmos_proto.scalar) = "cosmos.AddressString"];
+  string signer = 2 [(cosmos_proto.scalar) = "cosmos.AddressString"];
+  uint64 id = 3;
+}
+
+message MsgRenewOnboardingResponse {}
+
+// MsgValidateOnboarding concludes a pending onboarding process: it settles the
+// escrow and sets the window of the entry.
+message MsgValidateOnboarding {
+  option (cosmos.msg.v1.signer) = "signer";
+  option (amino.name) = "verana/x/ac/MsgValidateOnboarding";
+
+  // corporation is the policy address of the validator corporation.
+  string corporation = 1 [(cosmos_proto.scalar) = "cosmos.AddressString"];
+  // signer is a delegate of corporation, the VS account of the validator entry,
+  // or corporation itself on the group-proposal path.
+  string signer = 2 [(cosmos_proto.scalar) = "cosmos.AddressString"];
+  uint64 id = 3;
+  // effective_until is absent to align the window with the onboarding expiration.
+  google.protobuf.Timestamp effective_until = 4 [(gogoproto.stdtime) = true];
+  uint64 validation_fees = 5;
+  uint64 issuance_fees = 6;
+  uint64 verification_fees = 7;
+  // onboarding_summary_digest is in SRI form, with the digest algorithm of the schema.
+  string onboarding_summary_digest = 8;
+  string issuance_fee_discount = 9 [
+    (cosmos_proto.scalar) = "cosmos.Dec",
+    (gogoproto.customtype) = "cosmossdk.io/math.LegacyDec",
+    (gogoproto.nullable) = false,
+    (amino.dont_omitempty) = true
+  ];
+  string verification_fee_discount = 10 [
+    (cosmos_proto.scalar) = "cosmos.Dec",
+    (gogoproto.customtype) = "cosmossdk.io/math.LegacyDec",
+    (gogoproto.nullable) = false,
+    (amino.dont_omitempty) = true
+  ];
+}
+
+message MsgValidateOnboardingResponse {}
+
+// MsgWithdrawOnboardingRequest cancels a pending onboarding process and refunds
+// its escrow to the account that funded it.
+message MsgWithdrawOnboardingRequest {
+  option (cosmos.msg.v1.signer) = "signer";
+  option (amino.name) = "verana/x/ac/MsgWithdrawOnboarding";
+
+  string corporation = 1 [(cosmos_proto.scalar) = "cosmos.AddressString"];
+  string signer = 2 [(cosmos_proto.scalar) = "cosmos.AddressString"];
+  uint64 id = 3;
+}
+
+message MsgWithdrawOnboardingRequestResponse {}

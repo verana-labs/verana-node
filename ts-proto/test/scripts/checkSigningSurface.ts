@@ -36,6 +36,10 @@ const requiredMappings = [
   "MsgGrantExchangeRateAuthorization",
   "MsgRevokeExchangeRateAuthorization",
   "MsgRegisterVerifiableService",
+  "MsgStartOnboarding",
+  "MsgRenewOnboarding",
+  "MsgValidateOnboarding",
+  "MsgWithdrawOnboardingRequest",
 ] as const;
 
 for (const key of requiredMappings) {
@@ -215,3 +219,26 @@ assert.equal(xrRevokeRoundTrip.xrId, 12);
 assert.equal(xrRevokeRoundTrip.feeder, "verana1feeder000000000000000000000000000000000");
 
 console.log("signing surface check passed");
+
+// Validate Onboarding keeps its mandatory discounts and the optional window.
+const acConverter = amino.register[veranaTypeUrls.MsgValidateOnboarding];
+const acAmino = acConverter.toAmino({
+  corporation: "verana1corporation000000000000000000000000000000",
+  signer: "verana1signer0000000000000000000000000000000000",
+  id: 7,
+  effectiveUntil: new Date("2027-01-01T00:00:00Z"),
+  validationFees: 0,
+  issuanceFees: 3,
+  verificationFees: 0,
+  onboardingSummaryDigest: "",
+  issuanceFeeDiscount: "0",
+  verificationFeeDiscount: "0",
+});
+assert.equal(acAmino.id, "7");
+assert.equal(acAmino.issuance_fees, "3");
+assert.equal(acAmino.validation_fees, undefined);
+assert.equal(acAmino.issuance_fee_discount, "0");
+assert.equal(acAmino.effective_until, "2027-01-01T00:00:00Z");
+const acRoundTrip = acConverter.fromAmino(acAmino);
+assert.equal(acRoundTrip.id, 7);
+assert.equal(acRoundTrip.effectiveUntil?.toISOString(), "2027-01-01T00:00:00.000Z");

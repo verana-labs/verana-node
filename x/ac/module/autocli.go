@@ -40,6 +40,44 @@ func (am AppModule) AutoCLIOptions() *autocliv1.ModuleOptions {
 					RpcMethod: "UpdateParams",
 					Skip:      true, // skipped because authority gated
 				},
+				{
+					RpcMethod: "StartOnboarding",
+					Use:       "start-onboarding [corporation] [role] [validator-accreditation-id] [vs-id]",
+					Short:     "Start an onboarding process under a validator entry",
+					Long:      "[MOD-AC-MSG-1] Escrows the validation fees and the deposit-bound amount from the corporation's funding account. The signer (--from) is a delegate of the corporation, or its policy_address on the group-proposal path.",
+					PositionalArgs: []*autocliv1.PositionalArgDescriptor{
+						{ProtoField: "corporation"},
+						{ProtoField: "role"},
+						{ProtoField: "validator_accreditation_id"},
+						{ProtoField: "vs_id"},
+					},
+				},
+				{
+					RpcMethod:      "RenewOnboarding",
+					Use:            "renew-onboarding [corporation] [id]",
+					Short:          "Renew the onboarding process of a validated entry",
+					Long:           "[MOD-AC-MSG-2] Same validator; escrows the validation fees and the deposit-bound amount again.",
+					PositionalArgs: []*autocliv1.PositionalArgDescriptor{{ProtoField: "corporation"}, {ProtoField: "id"}},
+				},
+				{
+					RpcMethod: "ValidateOnboarding",
+					Use:       "validate-onboarding [corporation] [id] [issuance-fee-discount] [verification-fee-discount]",
+					Short:     "Validate a pending onboarding process",
+					Long:      "[MOD-AC-MSG-3] corporation is the validator's. The signer (--from) is a delegate, the VS account of the validator entry, or the policy_address on the group-proposal path. Without --effective-until the window ends at the onboarding expiration.",
+					PositionalArgs: []*autocliv1.PositionalArgDescriptor{
+						{ProtoField: "corporation"},
+						{ProtoField: "id"},
+						{ProtoField: "issuance_fee_discount"},
+						{ProtoField: "verification_fee_discount"},
+					},
+				},
+				{
+					RpcMethod:      "WithdrawOnboardingRequest",
+					Use:            "withdraw-onboarding-request [corporation] [id]",
+					Short:          "Withdraw a pending onboarding process and refund its escrow",
+					Long:           "[MOD-AC-MSG-6] The escrow returns to the account that funded it.",
+					PositionalArgs: []*autocliv1.PositionalArgDescriptor{{ProtoField: "corporation"}, {ProtoField: "id"}},
+				},
 			},
 		},
 	}

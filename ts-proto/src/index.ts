@@ -10,5 +10,6 @@ export * from "./amino-converter/gf";
 export * from "./amino-converter/td";
 export * from "./amino-converter/util/helpers";
 export * from "./amino-converter/vs";
+export * from "./amino-converter/ac";
 export * from "./amino-converter/xr";
 export * from "./signing";
