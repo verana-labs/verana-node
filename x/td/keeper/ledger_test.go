@@ -406,3 +406,32 @@ func TestMintRoundingToZeroKeepsTheCostBasis(t *testing.T) {
 	d := getDeposit(t, k, ctx, testParticipation)
 	require.Equal(t, fiat, d.FiatCost, "the deposit keeps its cost basis")
 }
+
+func TestWalkServiceParticipations(t *testing.T) {
+	k, ctx, _ := setupLedger(t)
+	verifier := types.Participation{VsId: testVsID, SchemaId: testSchemaID, Role: types.AccreditationRole_VERIFIER}
+	otherSchema := types.Participation{VsId: testVsID, SchemaId: testSchemaID + 1, Role: types.AccreditationRole_ISSUER}
+	before := types.Participation{VsId: testVsID - 1, SchemaId: testSchemaID, Role: types.AccreditationRole_ISSUER}
+	after := types.Participation{VsId: testVsID + 1, SchemaId: testSchemaID, Role: types.AccreditationRole_ISSUER}
+	for i, p := range []types.Participation{otherSchema, after, verifier, before, testParticipation} {
+		require.NoError(t, k.AddParticipationAccreditation(ctx, p, uint64(i+1)))
+	}
+
+	var got []types.ParticipationTrustDeposit
+	require.NoError(t, k.WalkServiceParticipations(ctx, testVsID, func(d types.ParticipationTrustDeposit) (bool, error) {
+		got = append(got, d)
+		return false, nil
+	}))
+	require.Len(t, got, 3)
+	for i, want := range []types.Participation{testParticipation, verifier, otherSchema} {
+		require.Equal(t, want, types.Participation{VsId: got[i].VsId, SchemaId: got[i].SchemaId, Role: got[i].Role}, "key order, keys filled in")
+	}
+	require.Equal(t, []uint64{5}, got[0].AccreditationIds)
+
+	n := 0
+	require.NoError(t, k.WalkServiceParticipations(ctx, testVsID, func(types.ParticipationTrustDeposit) (bool, error) {
+		n++
+		return true, nil
+	}))
+	require.Equal(t, 1, n, "the walk stops when asked")
+}

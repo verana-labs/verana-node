@@ -2,7 +2,6 @@ package app
 
 import (
 	"fmt"
-	goruntime "runtime"
 	"testing"
 	"time"
 
@@ -28,9 +27,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	cotypes "github.com/verana-labs/verana-node/x/co/types"
-	detypes "github.com/verana-labs/verana-node/x/de/types"
 	poatypes "github.com/verana-labs/verana-node/x/poa/types"
-	pptypes "github.com/verana-labs/verana-node/x/pp/types"
 )
 
 const feeGranterChainID = "verana-test-1"
@@ -42,12 +39,10 @@ type feeGranterEnv struct {
 
 	op, exec    cryptotypes.PrivKey
 	corp, other sdk.AccAddress
-	// feePID has with_feegrant = true, noFeePID has with_feegrant = false.
-	feePID, noFeePID uint64
 }
 
-// newFeeGranterEnv starts a one-validator app and seeds a corporation with two
-// HOLDER participants sharing one vs_operator. Only feePID enables corp-paid fees.
+// newFeeGranterEnv starts a one-validator app and seeds corporation 4, with a
+// plain allowance from it to exec and from other to op.
 func newFeeGranterEnv(t *testing.T) *feeGranterEnv {
 	t.Helper()
 	opts := simtestutil.AppOptionsMap{flags.FlagHome: t.TempDir(), server.FlagInvCheckPeriod: uint(0)}
@@ -97,31 +92,9 @@ func newFeeGranterEnv(t *testing.T) *feeGranterEnv {
 	corp := cotypes.Corporation{Id: 4, PolicyAddress: e.corp.String(), Did: "did:example:corp", AcceptedNgfVersion: 1}
 	require.NoError(t, a.CoKeeper.Corporation.Set(ctx, corp.Id, corp))
 	require.NoError(t, a.CoKeeper.CorporationByPolicyAddr.Set(ctx, corp.PolicyAddress, corp.Id))
-	from := e.now.Add(-time.Hour)
-	for _, p := range []struct {
-		pid     *uint64
-		did     string
-		withFee bool
-	}{{&e.feePID, "did:example:fee", true}, {&e.noFeePID, "did:example:nofee", false}} {
-		id, err := a.ParticipantKeeper.CreateParticipant(ctx, pptypes.Participant{
-			SchemaId: 1, Role: pptypes.ParticipantRole_HOLDER, Did: p.did,
-			CorporationId: corp.Id, VsOperator: e.opAddr().String(), EffectiveFrom: &from,
-		})
-		require.NoError(t, err)
-		*p.pid = id
-		rec := detypes.ParticipantAuthorizationRecord{
-			ParticipantId: id, MsgTypes: []detypes.MsgType{detypes.MsgType_MSG_TYPE_TRIGGER_RESOLVER}, WithFeegrant: p.withFee,
-		}
-		if p.withFee {
-			rec.FeeSpendLimit = sdk.NewCoins(sdk.NewInt64Coin("uvna", 1e9))
-		}
-		require.NoError(t, a.DeKeeper.GrantVSOperatorAuthorization(ctx, corp.Id, e.opAddr().String(), rec))
-	}
-	// A plain allowance from corp to exec (for MsgExec) and from other to op.
+	// A plain allowance from corp to exec and from other to op.
 	require.NoError(t, a.FeeGrantKeeper.GrantAllowance(ctx, e.corp, e.execAddr(), &feegrant.BasicAllowance{}))
 	require.NoError(t, a.FeeGrantKeeper.GrantAllowance(ctx, e.other, e.opAddr(), &feegrant.BasicAllowance{}))
-	require.NoError(t, a.AuthzKeeper.SaveGrant(ctx, e.execAddr(), e.opAddr(),
-		authz.NewGenericAuthorization(sdk.MsgTypeURL(&pptypes.MsgTriggerResolver{})), nil))
 	e.finalize(t)
 	return e
 }
@@ -146,10 +119,6 @@ func (e *feeGranterEnv) finalize(t *testing.T, txs ...[]byte) []*abci.ExecTxResu
 	_, err = e.app.Commit()
 	require.NoError(t, err)
 	return res.TxResults
-}
-
-func (e *feeGranterEnv) trigger(pid uint64) *pptypes.MsgTriggerResolver {
-	return &pptypes.MsgTriggerResolver{Corporation: e.corp.String(), Signer: e.opAddr().String(), Id: pid}
 }
 
 // signedTx signs msgs with signer, paying 1000uvna through granter when set.
@@ -189,71 +158,6 @@ func (e *feeGranterEnv) signedTx(t *testing.T, signer cryptotypes.PrivKey, grant
 
 func (e *feeGranterEnv) uvna(addr sdk.AccAddress) int64 {
 	return e.app.BankKeeper.GetBalance(e.app.NewContext(true), addr, "uvna").Amount.Int64()
-}
-
-// The work per MsgTriggerResolver must not grow with the size of the tx that
-// carries it.
-func TestTriggerResolverCostPerMsgIndependentOfTxSize(t *testing.T) {
-	e := newFeeGranterEnv(t)
-	perMsg := func(n int) float64 {
-		msgs := make([]sdk.Msg, n)
-		for i := range msgs {
-			msgs[i] = e.trigger(e.noFeePID)
-		}
-		bz := e.signedTx(t, e.op, nil, msgs...)
-		var before, after goruntime.MemStats
-		goruntime.GC()
-		goruntime.ReadMemStats(&before)
-		_, _, err := e.app.Simulate(bz)
-		goruntime.ReadMemStats(&after)
-		require.NoError(t, err)
-		return float64(after.TotalAlloc-before.TotalAlloc) / float64(n)
-	}
-	small, large := perMsg(200), perMsg(800)
-	t.Logf("bytes allocated per msg: 200 msgs %.0f, 800 msgs %.0f", small, large)
-	require.Less(t, large, 2*small)
-}
-
-// AUTHZ-CHECK-4 through the real ante chain: the fee granter of the tx decides
-// whether the record must have with_feegrant.
-func TestVSOperatorFeeGrantCheckUsesTxFeeGranter(t *testing.T) {
-	e := newFeeGranterEnv(t)
-	const notAuthorized = "fee grant not authorized"
-
-	cases := []struct {
-		name    string
-		signer  cryptotypes.PrivKey
-		granter sdk.AccAddress
-		msgs    []sdk.Msg
-		payer   sdk.AccAddress
-		errLog  string
-	}{
-		{"corp pays, with_feegrant", e.op, e.corp, []sdk.Msg{e.trigger(e.feePID)}, e.corp, ""},
-		{"corp pays, no with_feegrant", e.op, e.corp, []sdk.Msg{e.trigger(e.noFeePID)}, e.corp, notAuthorized},
-		{"corp pays, second msg lacks with_feegrant", e.op, e.corp, []sdk.Msg{e.trigger(e.feePID), e.trigger(e.noFeePID)}, e.corp, notAuthorized},
-		{"delegate pays", e.op, nil, []sdk.Msg{e.trigger(e.noFeePID)}, e.opAddr(), ""},
-		{"other granter pays", e.op, e.other, []sdk.Msg{e.trigger(e.noFeePID)}, e.other, ""},
-		{"MsgExec, corp pays, with_feegrant", e.exec, e.corp, []sdk.Msg{execMsg(e, e.trigger(e.feePID))}, e.corp, ""},
-		{"MsgExec, corp pays, no with_feegrant", e.exec, e.corp, []sdk.Msg{execMsg(e, e.trigger(e.noFeePID))}, e.corp, notAuthorized},
-	}
-	for _, tc := range cases {
-		t.Run(tc.name, func(t *testing.T) {
-			bz := e.signedTx(t, tc.signer, tc.granter, tc.msgs...)
-
-			_, _, simErr := e.app.Simulate(bz)
-			before := e.uvna(tc.payer)
-			res := e.finalize(t, bz)[0]
-			require.Equal(t, before-1000, e.uvna(tc.payer), "fee payer")
-			if tc.errLog == "" {
-				require.NoError(t, simErr)
-				require.Zero(t, res.Code, res.Log)
-				return
-			}
-			require.ErrorContains(t, simErr, tc.errLog)
-			require.NotZero(t, res.Code)
-			require.Contains(t, res.Log, tc.errLog)
-		})
-	}
 }
 
 func execMsg(e *feeGranterEnv, msgs ...sdk.Msg) sdk.Msg {

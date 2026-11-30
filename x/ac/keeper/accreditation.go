@@ -1,0 +1,127 @@
+package keeper
+
+import (
+	"context"
+	"errors"
+	"time"
+
+	"cosmossdk.io/collections"
+	errorsmod "cosmossdk.io/errors"
+
+	"github.com/verana-labs/verana-node/x/ac/types"
+	tdtypes "github.com/verana-labs/verana-node/x/td/types"
+)
+
+// GetAccreditation returns the stored entry id.
+func (k Keeper) GetAccreditation(ctx context.Context, id uint64) (types.AccreditationRecord, error) {
+	r, err := k.Accreditations.Get(ctx, id)
+	if errors.Is(err, collections.ErrNotFound) {
+		return types.AccreditationRecord{}, errorsmod.Wrapf(types.ErrAccreditationNotFound, "accreditation %d", id)
+	}
+	return r, err
+}
+
+// AddAccreditation stores a new entry under the next id and registers it in its
+// participation's accreditation_ids and, for a root entry, in its schema's
+// root_accreditation_ids.
+func (k Keeper) AddAccreditation(ctx context.Context, r types.AccreditationRecord) (uint64, error) {
+	last, err := k.NextID.Next(ctx)
+	if err != nil {
+		return 0, err
+	}
+	id := last + 1
+	if err := k.td.AddParticipationAccreditation(ctx, r.Participation(), id); err != nil {
+		return 0, err
+	}
+	if r.Role == tdtypes.AccreditationRole_ECOSYSTEM {
+		if err := k.cs.AddRootAccreditation(ctx, r.SchemaId, id); err != nil {
+			return 0, err
+		}
+	}
+	return id, k.store(ctx, id, nil, r)
+}
+
+// SetAccreditation updates entry id, keeping its place in the expiry queue in
+// step with its state and effective_until.
+func (k Keeper) SetAccreditation(ctx context.Context, id uint64, r types.AccreditationRecord) error {
+	prev, err := k.GetAccreditation(ctx, id)
+	if err != nil {
+		return err
+	}
+	return k.store(ctx, id, &prev, r)
+}
+
+// DeleteAccreditation deletes entry id and removes it from its participation's
+// accreditation_ids, deleting the deposit if that leaves it empty, and from its
+// schema's root_accreditation_ids for a root entry. The caller emits the event.
+func (k Keeper) DeleteAccreditation(ctx context.Context, id uint64) error {
+	r, err := k.GetAccreditation(ctx, id)
+	if err != nil {
+		return err
+	}
+	if r.Expires() {
+		if err := k.ExpiryQueue.Remove(ctx, collections.Join(r.EffectiveUntil, id)); err != nil {
+			return err
+		}
+	}
+	if err := k.Accreditations.Remove(ctx, id); err != nil {
+		return err
+	}
+	if err := k.td.RemoveParticipationAccreditation(ctx, r.Participation(), id); err != nil {
+		return err
+	}
+	if r.Role == tdtypes.AccreditationRole_ECOSYSTEM {
+		return k.cs.RemoveRootAccreditation(ctx, r.SchemaId, id)
+	}
+	return nil
+}
+
+func (k Keeper) store(ctx context.Context, id uint64, prev *types.AccreditationRecord, r types.AccreditationRecord) error {
+	if prev != nil && prev.Expires() && (!r.Expires() || prev.EffectiveUntil != r.EffectiveUntil) {
+		if err := k.ExpiryQueue.Remove(ctx, collections.Join(prev.EffectiveUntil, id)); err != nil {
+			return err
+		}
+	}
+	if r.Expires() {
+		if err := k.ExpiryQueue.Set(ctx, collections.Join(r.EffectiveUntil, id)); err != nil {
+			return err
+		}
+	}
+	return k.Accreditations.Set(ctx, id, r)
+}
+
+// Corporation returns the corporation of the entry, the owner of its service entry.
+func (k Keeper) Corporation(ctx context.Context, r *types.AccreditationRecord) (uint64, error) {
+	return k.vs.GetVerifiableServiceCorporationID(ctx, r.VsId)
+}
+
+// IsActive reports an active accreditation: in its window, with neither its
+// participation nor its corporation barred.
+func (k Keeper) IsActive(ctx context.Context, r *types.AccreditationRecord, now time.Time) (bool, error) {
+	if !r.InWindow(now) {
+		return false, nil
+	}
+	return k.notBarred(ctx, r)
+}
+
+// IsFuture reports a future accreditation: effective later, with neither its
+// participation nor its corporation barred.
+func (k Keeper) IsFuture(ctx context.Context, r *types.AccreditationRecord, now time.Time) (bool, error) {
+	if !r.InFutureWindow(now) {
+		return false, nil
+	}
+	return k.notBarred(ctx, r)
+}
+
+func (k Keeper) notBarred(ctx context.Context, r *types.AccreditationRecord) (bool, error) {
+	barred, err := k.td.ParticipationBarred(ctx, r.Participation())
+	if err != nil || barred {
+		return false, err
+	}
+	co, err := k.Corporation(ctx, r)
+	if err != nil {
+		return false, err
+	}
+	barred, err = k.td.CorporationBarred(ctx, co)
+	return !barred, err
+}

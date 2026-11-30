@@ -47,8 +47,8 @@ import (
 
 	credentialschemamodulev1 "github.com/verana-labs/verana-node/api/verana/cs/module"
 	ecosystemmodulev1 "github.com/verana-labs/verana-node/api/verana/ec/module"
-	participantmodulev1 "github.com/verana-labs/verana-node/api/verana/pp/module"
 	trustdepositmodulev1 "github.com/verana-labs/verana-node/api/verana/td/module"
+	acmoduletypes "github.com/verana-labs/verana-node/x/ac/types"
 	_ "github.com/verana-labs/verana-node/x/co/module"
 	comoduletypes "github.com/verana-labs/verana-node/x/co/types"
 	credentialschemamoduletypes "github.com/verana-labs/verana-node/x/cs/types"
@@ -63,7 +63,6 @@ import (
 	gfmoduletypes "github.com/verana-labs/verana-node/x/gf/types"
 	_ "github.com/verana-labs/verana-node/x/poa/module"
 	poamoduletypes "github.com/verana-labs/verana-node/x/poa/types"
-	participantmoduletypes "github.com/verana-labs/verana-node/x/pp/types"
 	trustdepositmoduletypes "github.com/verana-labs/verana-node/x/td/types"
 	_ "github.com/verana-labs/verana-node/x/vs/module"
 	vsmoduletypes "github.com/verana-labs/verana-node/x/vs/types"
@@ -107,7 +106,7 @@ var (
 		comoduletypes.ModuleName,
 		gfmoduletypes.ModuleName,
 		credentialschemamoduletypes.ModuleName,
-		participantmoduletypes.ModuleName,
+		acmoduletypes.ModuleName,
 		trustdepositmoduletypes.ModuleName,
 		demoduletypes.ModuleName,
 		dimoduletypes.ModuleName,
@@ -136,7 +135,7 @@ var (
 		comoduletypes.ModuleName,
 		gfmoduletypes.ModuleName,
 		credentialschemamoduletypes.ModuleName,
-		participantmoduletypes.ModuleName,
+		acmoduletypes.ModuleName,
 		trustdepositmoduletypes.ModuleName,
 		demoduletypes.ModuleName,
 		dimoduletypes.ModuleName,
@@ -162,7 +161,7 @@ var (
 		comoduletypes.ModuleName,
 		gfmoduletypes.ModuleName,
 		credentialschemamoduletypes.ModuleName,
-		participantmoduletypes.ModuleName,
+		acmoduletypes.ModuleName,
 		trustdepositmoduletypes.ModuleName,
 		demoduletypes.ModuleName,
 		dimoduletypes.ModuleName,
@@ -187,7 +186,6 @@ var (
 		{Account: ibctransfertypes.ModuleName, Permissions: []string{authtypes.Minter, authtypes.Burner}},
 		{Account: icatypes.ModuleName},
 		{Account: ecosystemmoduletypes.ModuleName},
-		{Account: participantmoduletypes.ModuleName},
 		{Account: protocolpooltypes.ModuleName},
 		{Account: protocolpooltypes.ProtocolPoolEscrowAccount},
 		{Account: dsmoduletypes.ModuleName, Permissions: []string{authtypes.Burner}},
@@ -331,8 +329,8 @@ var (
 				Config: appconfig.WrapAny(&credentialschemamodulev1.Module{Authority: CouncilAuthority}),
 			},
 			{
-				Name:   participantmoduletypes.ModuleName,
-				Config: appconfig.WrapAny(&participantmodulev1.Module{Authority: CouncilAuthority}),
+				Name:   acmoduletypes.ModuleName,
+				Config: appconfig.WrapAny(&acmoduletypes.Module{Authority: CouncilAuthority}),
 			},
 			{
 				Name:   trustdepositmoduletypes.ModuleName,

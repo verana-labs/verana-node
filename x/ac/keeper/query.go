@@ -1,0 +1,130 @@
+package keeper
+
+import (
+	"context"
+	"errors"
+	"slices"
+
+	sdk "github.com/cosmos/cosmos-sdk/types"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
+
+	"github.com/verana-labs/verana-node/x/ac/types"
+	tdtypes "github.com/verana-labs/verana-node/x/td/types"
+)
+
+const (
+	defaultResponseMaxSize = 64
+	maxResponseMaxSize     = 1024
+)
+
+type queryServer struct {
+	k Keeper
+}
+
+var _ types.QueryServer = queryServer{}
+
+// NewQueryServerImpl returns an implementation of the QueryServer interface
+// for the provided Keeper.
+func NewQueryServerImpl(k Keeper) types.QueryServer {
+	return queryServer{k: k}
+}
+
+// Params implements [MOD-AC-QRY-6].
+func (q queryServer) Params(ctx context.Context, req *types.QueryParamsRequest) (*types.QueryParamsResponse, error) {
+	if req == nil {
+		return nil, status.Error(codes.InvalidArgument, "invalid request")
+	}
+	params, err := q.k.Params.Get(ctx)
+	if err != nil {
+		return nil, status.Error(codes.Internal, err.Error())
+	}
+	return &types.QueryParamsResponse{Params: params}, nil
+}
+
+// GetAccreditation implements [MOD-AC-QRY-2].
+func (q queryServer) GetAccreditation(ctx context.Context, req *types.QueryGetAccreditationRequest) (*types.QueryGetAccreditationResponse, error) {
+	if req == nil || req.Id == 0 {
+		return nil, status.Error(codes.InvalidArgument, "id is required")
+	}
+	r, err := q.k.GetAccreditation(ctx, req.Id)
+	if errors.Is(err, types.ErrAccreditationNotFound) {
+		return nil, status.Error(codes.NotFound, err.Error())
+	}
+	if err != nil {
+		return nil, status.Error(codes.Internal, err.Error())
+	}
+	a, err := q.k.view(ctx, req.Id, &r)
+	if err != nil {
+		return nil, status.Error(codes.Internal, err.Error())
+	}
+	return &types.QueryGetAccreditationResponse{Accreditation: a}, nil
+}
+
+// ListAccreditations implements [MOD-AC-QRY-1]: the entries of the deposits whose
+// key starts with vs_id, filtered, ordered by id.
+func (q queryServer) ListAccreditations(ctx context.Context, req *types.QueryListAccreditationsRequest) (*types.QueryListAccreditationsResponse, error) {
+	if req == nil || req.VsId == 0 {
+		return nil, status.Error(codes.InvalidArgument, "vs_id is required")
+	}
+	size := req.ResponseMaxSize
+	if size == 0 {
+		size = defaultResponseMaxSize
+	}
+	if size > maxResponseMaxSize {
+		return nil, status.Errorf(codes.InvalidArgument, "response_max_size must be between 1 and %d", maxResponseMaxSize)
+	}
+
+	var ids []uint64
+	err := q.k.td.WalkServiceParticipations(ctx, req.VsId, func(d tdtypes.ParticipationTrustDeposit) (bool, error) {
+		if (req.SchemaId == 0 || d.SchemaId == req.SchemaId) && (req.Role == tdtypes.AccreditationRole_UNSPECIFIED || d.Role == req.Role) {
+			ids = append(ids, d.AccreditationIds...)
+		}
+		return false, nil
+	})
+	if err != nil {
+		return nil, status.Error(codes.Internal, err.Error())
+	}
+	slices.Sort(ids)
+
+	now := sdk.UnwrapSDKContext(ctx).BlockTime()
+	out := make([]types.Accreditation, 0, min(len(ids), int(size)))
+	for _, id := range ids {
+		if len(out) == int(size) {
+			break
+		}
+		r, err := q.k.GetAccreditation(ctx, id)
+		if err != nil {
+			return nil, status.Error(codes.Internal, err.Error())
+		}
+		if req.OnlyValid {
+			active, err := q.k.IsActive(ctx, &r, now)
+			if err != nil {
+				return nil, status.Error(codes.Internal, err.Error())
+			}
+			if !active {
+				continue
+			}
+		}
+		a, err := q.k.view(ctx, id, &r)
+		if err != nil {
+			return nil, status.Error(codes.Internal, err.Error())
+		}
+		out = append(out, a)
+	}
+	return &types.QueryListAccreditationsResponse{Accreditations: out}, nil
+}
+
+// view renders the stored entry in its API form; the summary digest takes the
+// digest algorithm of its schema.
+func (k Keeper) view(ctx context.Context, id uint64, r *types.AccreditationRecord) (types.Accreditation, error) {
+	alg := ""
+	if len(r.OnboardingSummaryDigest) > 0 {
+		cs, err := k.cs.GetCredentialSchemaById(sdk.UnwrapSDKContext(ctx), r.SchemaId)
+		if err != nil {
+			return types.Accreditation{}, err
+		}
+		alg = cs.DigestAlgorithm
+	}
+	return r.Accreditation(k.addressCodec, id, alg)
+}

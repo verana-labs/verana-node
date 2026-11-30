@@ -8,8 +8,6 @@ import {
   MsgIncreaseActiveGovernanceFrameworkVersion,
 } from "../../src/codec/verana/gf/v1/tx";
 import { MsgStoreDigest } from "../../src/codec/verana/di/v1/tx";
-import { MsgSelfCreateParticipant, MsgStartParticipantOP } from "../../src/codec/verana/pp/v1/tx";
-import { ParticipantRole } from "../../src/codec/verana/pp/v1/types";
 import {
   MsgCreateExchangeRate,
   MsgGrantExchangeRateAuthorization,
@@ -29,7 +27,6 @@ const requiredMappings = [
   "MsgAcceptGovernanceFrameworkVersion",
   "MsgAcceptCorporationGovernanceFramework",
   "MsgCreateCredentialSchema",
-  "MsgSelfCreateParticipant",
   "MsgRepaySlash",
   "MsgGrantDelegateAuthorization",
   "MsgStoreDigest",
@@ -216,45 +213,5 @@ const xrRevokeMsg = MsgRevokeExchangeRateAuthorization.fromPartial({
 const xrRevokeRoundTrip = xrRevokeConverter.fromAmino(xrRevokeConverter.toAmino(xrRevokeMsg));
 assert.equal(xrRevokeRoundTrip.xrId, 12);
 assert.equal(xrRevokeRoundTrip.feeder, "verana1feeder000000000000000000000000000000000");
-
-const permConverter = amino.register[veranaTypeUrls.MsgSelfCreateParticipant];
-const permMsg = MsgSelfCreateParticipant.fromPartial({
-  corporation: "verana1authority0000000000000000000000000000000",
-  signer: "verana1delegate0000000000000000000000000000000",
-  role: ParticipantRole.VERIFIER,
-  validatorParticipantId: 17,
-  did: "did:verana:test:perm",
-  verificationFees: 0,
-  validationFees: 0,
-  vsOperator: "verana1vsoperator0000000000000000000000000000",
-  vsOperatorAuthzMsgTypes: [MsgType.MSG_TYPE_RECORD_CREDENTIAL_PRESENTATION],
-  vsOperatorAuthzSpendLimit: [{ denom: "uvna", amount: "15" }],
-  vsOperatorAuthzWithFeegrant: true,
-  vsOperatorAuthzFeeSpendLimit: [{ denom: "uvna", amount: "5" }],
-  vsOperatorAuthzPeriod: { seconds: 5400, nanos: 11 },
-});
-const permRoundTrip = permConverter.fromAmino(permConverter.toAmino(permMsg));
-assert.equal(permRoundTrip.vsOperatorAuthzMsgTypes?.[0], MsgType.MSG_TYPE_RECORD_CREDENTIAL_PRESENTATION);
-assert.equal(permRoundTrip.vsOperatorAuthzPeriod?.seconds, 5400);
-assert.equal(permRoundTrip.vsOperatorAuthzPeriod?.nanos, 11);
-
-const startVpConverter = amino.register[veranaTypeUrls.MsgStartParticipantOP];
-const startVpMsg = MsgStartParticipantOP.fromPartial({
-  corporation: "verana1authority0000000000000000000000000000000",
-  signer: "verana1delegate0000000000000000000000000000000",
-  role: ParticipantRole.VALIDATOR,
-  validatorParticipantId: 21,
-  did: "did:verana:test:vp",
-  validationFees: { value: 100 },
-  issuanceFees: { value: 200 },
-  verificationFees: { value: 300 },
-  vsOperatorAuthzPeriod: { seconds: 900, nanos: 2 },
-});
-const startVpRoundTrip = startVpConverter.fromAmino(startVpConverter.toAmino(startVpMsg));
-assert.equal(startVpRoundTrip.validationFees?.value, 100);
-assert.equal(startVpRoundTrip.issuanceFees?.value, 200);
-assert.equal(startVpRoundTrip.verificationFees?.value, 300);
-assert.equal(startVpRoundTrip.vsOperatorAuthzPeriod?.seconds, 900);
-assert.equal(startVpRoundTrip.vsOperatorAuthzPeriod?.nanos, 2);
 
 console.log("signing surface check passed");

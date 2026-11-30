@@ -27,14 +27,6 @@ import (
 // MockBankKeeper is a mock implementation of types.BankKeeper
 type MockBankKeeper struct {
 	bankBalances map[string]sdk.Coins
-
-	// ModuleSends records the transfers to module accounts, ModuleOutflows the transfers from them.
-	ModuleSends    []ModuleSend
-	ModuleOutflows []ModuleOutflow
-
-	// HasBalanceCap, when set, makes HasBalance succeed only for amounts up to
-	// the cap. Nil keeps the default always-true behavior.
-	HasBalanceCap *sdk.Coin
 }
 
 func (k *MockBankKeeper) SendCoins(ctx context.Context, from, to sdk.AccAddress, amt sdk.Coins) error {
@@ -42,9 +34,6 @@ func (k *MockBankKeeper) SendCoins(ctx context.Context, from, to sdk.AccAddress,
 }
 
 func (k *MockBankKeeper) HasBalance(ctx context.Context, addr sdk.AccAddress, amt sdk.Coin) bool {
-	if k.HasBalanceCap != nil && amt.Denom == k.HasBalanceCap.Denom {
-		return amt.Amount.LTE(k.HasBalanceCap.Amount)
-	}
 	return true
 }
 
@@ -53,12 +42,10 @@ func (k *MockBankKeeper) BurnCoins(ctx context.Context, name string, amt sdk.Coi
 }
 
 func (k *MockBankKeeper) SendCoinsFromModuleToAccount(ctx context.Context, senderModule string, recipientAddr sdk.AccAddress, amt sdk.Coins) error {
-	k.ModuleOutflows = append(k.ModuleOutflows, ModuleOutflow{Module: senderModule, To: recipientAddr, Coins: amt})
 	return nil
 }
 
 func (k *MockBankKeeper) SendCoinsFromModuleToModule(ctx context.Context, senderModule, recipientModule string, amt sdk.Coins) error {
-	k.ModuleOutflows = append(k.ModuleOutflows, ModuleOutflow{Module: senderModule, ToModule: recipientModule, Coins: amt})
 	return nil
 }
 
@@ -81,23 +68,7 @@ func NewMockBankKeeper() *MockBankKeeper {
 }
 
 func (k *MockBankKeeper) SendCoinsFromAccountToModule(ctx context.Context, senderAddr sdk.AccAddress, recipientAddr string, amt sdk.Coins) error {
-	k.ModuleSends = append(k.ModuleSends, ModuleSend{From: senderAddr, Module: recipientAddr, Coins: amt})
 	return nil
-}
-
-// ModuleOutflow is one transfer from a module account, to an account or to ToModule.
-type ModuleOutflow struct {
-	Module   string
-	To       sdk.AccAddress
-	ToModule string
-	Coins    sdk.Coins
-}
-
-// ModuleSend is one transfer to a module account recorded by MockBankKeeper.
-type ModuleSend struct {
-	From   sdk.AccAddress
-	Module string
-	Coins  sdk.Coins
 }
 
 // MockEcosystemKeeper is a mock implementation of types.EcosystemKeeper.

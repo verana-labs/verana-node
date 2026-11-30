@@ -1,0 +1,76 @@
+package types
+
+import (
+	"errors"
+	"fmt"
+	"time"
+
+	"cosmossdk.io/core/address"
+	addresscodec "github.com/cosmos/cosmos-sdk/codec/address"
+	sdk "github.com/cosmos/cosmos-sdk/types"
+
+	tdtypes "github.com/verana-labs/verana-node/x/td/types"
+)
+
+// DefaultGenesis returns the default genesis state.
+func DefaultGenesis() *GenesisState {
+	return &GenesisState{
+		Params:              DefaultParams(),
+		NextAccreditationId: 1,
+	}
+}
+
+// Validate performs basic genesis state validation. Whether each entry's service
+// entry, schema, deposit and root list agree is checked across modules.
+func (gs GenesisState) Validate() error {
+	ac := addresscodec.NewBech32Codec(sdk.GetConfig().GetBech32AccountAddrPrefix())
+	if err := gs.Params.Validate(); err != nil {
+		return err
+	}
+	ids := make(map[uint64]bool, len(gs.Accreditations))
+	for i := range gs.Accreditations {
+		a := &gs.Accreditations[i]
+		if err := a.validate(ac); err != nil {
+			return fmt.Errorf("accreditation %d: %w", a.Id, err)
+		}
+		if ids[a.Id] {
+			return fmt.Errorf("duplicate accreditation id %d", a.Id)
+		}
+		ids[a.Id] = true
+		if a.Id >= gs.NextAccreditationId {
+			return fmt.Errorf("accreditation id %d is not below next_accreditation_id %d", a.Id, gs.NextAccreditationId)
+		}
+	}
+	return nil
+}
+
+func (a *Accreditation) validate(ac address.Codec) error {
+	if a.Id == 0 || a.SchemaId == 0 || a.VsId == 0 {
+		return errors.New("id, schema_id and vs_id must be set")
+	}
+	if err := (tdtypes.Participation{VsId: a.VsId, SchemaId: a.SchemaId, Role: a.Role}).Validate(); err != nil {
+		return err
+	}
+	if a.OnboardingState != OnboardingState_PENDING && a.OnboardingState != OnboardingState_VALIDATED {
+		return fmt.Errorf("invalid onboarding_state %d", a.OnboardingState)
+	}
+	if a.EffectiveFrom == nil && a.OnboardingState != OnboardingState_PENDING {
+		return errors.New("effective_from is null only while the initial onboarding is pending")
+	}
+	if a.EffectiveFrom != nil && a.EffectiveUntil != nil && !a.EffectiveUntil.After(*a.EffectiveFrom) {
+		return errors.New("effective_until must be after effective_from")
+	}
+	if a.Role == tdtypes.AccreditationRole_ECOSYSTEM && a.ValidatorAccreditationId != 0 {
+		return errors.New("a root entry has no validator")
+	}
+	for name, t := range map[string]*time.Time{
+		"created": &a.Created, "effective_from": a.EffectiveFrom, "effective_until": a.EffectiveUntil,
+		"onboarding_exp": a.OnboardingExp, "onboarding_last_state_change": &a.OnboardingLastStateChange,
+	} {
+		if t != nil && (t.Unix() <= 0 || t.Nanosecond() != 0) {
+			return fmt.Errorf("%s must be a whole second after the Unix epoch", name)
+		}
+	}
+	_, err := a.Record(ac)
+	return err
+}
