@@ -44,7 +44,7 @@ func (am AppModule) AutoCLIOptions() *autocliv1.ModuleOptions {
 					RpcMethod: "StartOnboarding",
 					Use:       "start-onboarding [corporation] [role] [validator-accreditation-id] [vs-id]",
 					Short:     "Start an onboarding process under a validator entry",
-					Long:      "[MOD-AC-MSG-1] Escrows the validation fees and the deposit-bound amount from the corporation's funding account. The signer (--from) is a delegate of the corporation, or its policy_address on the group-proposal path.",
+					Long:      "[MOD-AC-MSG-1] Escrows the validation fees and the deposit-bound amount from the corporation's funding account. The signer (--from) is a delegate of the corporation, or its policy_address on the group-proposal path. --vua-reward-rate takes its 18-decimal integer form: 50000000000000000 is 0.05.",
 					PositionalArgs: []*autocliv1.PositionalArgDescriptor{
 						{ProtoField: "corporation"},
 						{ProtoField: "role"},
@@ -63,7 +63,7 @@ func (am AppModule) AutoCLIOptions() *autocliv1.ModuleOptions {
 					RpcMethod: "ValidateOnboarding",
 					Use:       "validate-onboarding [corporation] [id] [issuance-fee-discount] [verification-fee-discount]",
 					Short:     "Validate a pending onboarding process",
-					Long:      "[MOD-AC-MSG-3] corporation is the validator's. The signer (--from) is a delegate, the VS account of the validator entry, or the policy_address on the group-proposal path. Without --effective-until the window ends at the onboarding expiration.",
+					Long:      "[MOD-AC-MSG-3] corporation is the validator's. The signer (--from) is a delegate, the VS account of the validator entry, or the policy_address on the group-proposal path. Without --effective-until the window ends at the onboarding expiration. Discounts take their 18-decimal integer form: 500000000000000000 is 0.5.",
 					PositionalArgs: []*autocliv1.PositionalArgDescriptor{
 						{ProtoField: "corporation"},
 						{ProtoField: "id"},

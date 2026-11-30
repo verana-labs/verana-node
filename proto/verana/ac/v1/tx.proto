@@ -77,7 +77,6 @@ message MsgStartOnboarding {
   uint64 verification_fees = 7;
   // vua_reward_rate is absent for the global rate; ISSUER entries only.
   string vua_reward_rate = 8 [
-    (cosmos_proto.scalar) = "cosmos.Dec",
     (gogoproto.customtype) = "cosmossdk.io/math.LegacyDec",
     (gogoproto.nullable) = true
   ];
@@ -122,13 +121,11 @@ message MsgValidateOnboarding {
   // onboarding_summary_digest is in SRI form, with the digest algorithm of the schema.
   string onboarding_summary_digest = 8;
   string issuance_fee_discount = 9 [
-    (cosmos_proto.scalar) = "cosmos.Dec",
     (gogoproto.customtype) = "cosmossdk.io/math.LegacyDec",
     (gogoproto.nullable) = false,
     (amino.dont_omitempty) = true
   ];
   string verification_fee_discount = 10 [
-    (cosmos_proto.scalar) = "cosmos.Dec",
     (gogoproto.customtype) = "cosmossdk.io/math.LegacyDec",
     (gogoproto.nullable) = false,
     (amino.dont_omitempty) = true
