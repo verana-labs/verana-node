@@ -70,6 +70,7 @@ func TestCorporationLifecycle_App(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, resp.VsId, co.VsId)
 	require.Equal(t, ngf, co.AcceptedNgfVersion)
+	require.NotContains(t, coEventAttrs(ctx, cotypes.EventTypeCreateCorporation), "msg")
 
 	// Corporation 4 sponsors the new corporation, which elects it through its group.
 	_, err = cms.SetSponsor(ctx, &cotypes.MsgSetSponsor{Signer: resp.PolicyAddress, SponsorCorporationId: 4})
@@ -112,6 +113,26 @@ func TestCorporationLifecycle_App(t *testing.T) {
 	require.ErrorIs(t, err, sdkerrors.ErrInsufficientFunds)
 	require.Equal(t, before, groups())
 
+	// Signed by a corporation's policy, the creation ran through a proposal and the event carries the message.
+	newPolicy := sdk.MustAccAddressFromBech32(resp.PolicyAddress)
+	require.NoError(t, a.BankKeeper.SendCoins(ctx, e.other, newPolicy, sdk.NewCoins(sdk.NewInt64Coin("uvna", 30))))
+	ctx = ctx.WithEventManager(sdk.NewEventManager())
+	create.Signer = resp.PolicyAddress
+	_, err = cms.CreateCorporation(ctx, create)
+	require.NoError(t, err)
+	require.Contains(t, coEventAttrs(ctx, cotypes.EventTypeCreateCorporation)["msg"], `"signer":"`+resp.PolicyAddress+`"`)
+}
+
+func coEventAttrs(ctx sdk.Context, typ string) map[string]string {
+	out := map[string]string{}
+	for _, e := range ctx.EventManager().Events() {
+		if e.Type == typ {
+			for _, a := range e.Attributes {
+				out[a.Key] = a.Value
+			}
+		}
+	}
+	return out
 }
 
 // Create Corporation with a VS account configuration sets it on the new entry

@@ -115,6 +115,19 @@ func TestCreateCorporation_Happy(t *testing.T) {
 	}, eventAttrs(ctx, types.EventTypeCreateCorporation))
 }
 
+// Signed by a group policy account, the message ran through a proposal and the event carries it.
+func TestCreateCorporation_EventMsgViaProposal(t *testing.T) {
+	grp := &mockGroup{policy: tkPolicy, policies: map[string]bool{tkCorp: true}}
+	k, ctx := keepertest.CoKeeperWithVS(t, &mockDelegation{}, grp, &mockGF{}, keepertest.NewVerifiableServiceFake())
+	msg := validCreateMsg(t)
+	msg.Signer = tkCorp
+	_, err := keeper.NewMsgServerImpl(k).CreateCorporation(ctx, msg)
+	require.NoError(t, err)
+	attrs := eventAttrs(ctx, types.EventTypeCreateCorporation)
+	require.Contains(t, attrs["msg"], `"signer":"`+tkCorp+`"`)
+	require.Contains(t, attrs["msg"], `"vid":"did:example:1"`)
+}
+
 func TestCreateCorporation_ValidateBasicError(t *testing.T) {
 	k, ctx := keepertest.CoKeeper(t, &mockDelegation{}, &mockGroup{}, &mockGF{})
 	ms := keeper.NewMsgServerImpl(k)

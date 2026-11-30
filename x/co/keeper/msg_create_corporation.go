@@ -103,7 +103,7 @@ func (ms msgServer) CreateCorporation(goCtx context.Context, msg *types.MsgCreat
 		}
 	}
 
-	events.New(types.ModuleName, types.EventTypeCreateCorporation).
+	ev := events.New(types.ModuleName, types.EventTypeCreateCorporation).
 		Uint(events.AttrCorporationID, coID).
 		Addr(types.AttributeKeyPolicyAddress, policyAddr).
 		Uint(types.AttributeKeyAcceptedNgfVersion, uint64(ngfVersion)).
@@ -112,8 +112,18 @@ func (ms msgServer) CreateCorporation(goCtx context.Context, msg *types.MsgCreat
 		Uint(types.AttributeKeyGFVersionID, gfvID).
 		Uint(types.AttributeKeyGFDocID, gfdID).
 		Int(types.AttributeKeyDeposit, deposit).
-		Time(events.AttrNow, now).
-		Emit(ctx)
+		Time(events.AttrNow, now)
+	// A group policy signer executes the message through a proposal.
+	viaProposal, err := ms.groupKeeper.IsGroupPolicy(ctx, msg.Signer)
+	if err != nil {
+		return nil, err
+	}
+	if viaProposal {
+		if err := ev.Msg(ms.cdc, msg); err != nil {
+			return nil, err
+		}
+	}
+	ev.Emit(ctx)
 
 	return &types.MsgCreateCorporationResponse{CorporationId: coID, PolicyAddress: policy, VsId: vsID}, nil
 }

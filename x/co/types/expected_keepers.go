@@ -39,6 +39,8 @@ type VerifiableServiceKeeper interface {
 // needs for the "group + Corporation in one tx" flow.
 type GroupKeeper interface {
 	CreateGroupWithPolicy(ctx context.Context, req *group.MsgCreateGroupWithPolicy) (*group.MsgCreateGroupWithPolicyResponse, error)
+	// IsGroupPolicy reports whether address is a group policy account.
+	IsGroupPolicy(ctx context.Context, address string) (bool, error)
 }
 
 // GFKeeper is the minimum surface MOD-CO needs from x/gf for:

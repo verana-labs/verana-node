@@ -42,6 +42,12 @@ type mockGroup struct {
 	err      error
 	gotReq   *group.MsgCreateGroupWithPolicy
 	callsCnt int
+	// policies are the existing group policy accounts.
+	policies map[string]bool
+}
+
+func (m *mockGroup) IsGroupPolicy(_ context.Context, address string) (bool, error) {
+	return m.policies[address], nil
 }
 
 func (m *mockGroup) CreateGroupWithPolicy(_ context.Context, req *group.MsgCreateGroupWithPolicy) (*group.MsgCreateGroupWithPolicyResponse, error) {

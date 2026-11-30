@@ -4,6 +4,9 @@ import (
 	"context"
 	"time"
 
+	errorsmod "cosmossdk.io/errors"
+	sdkerrors "github.com/cosmos/cosmos-sdk/types/errors"
+
 	"github.com/verana-labs/cosmos-group"
 	groupkeeper "github.com/verana-labs/cosmos-group/keeper"
 
@@ -24,6 +27,14 @@ func NewGroupKeeperAdapter(k groupkeeper.Keeper) types.GroupKeeper {
 
 func (a GroupKeeperAdapter) CreateGroupWithPolicy(ctx context.Context, req *group.MsgCreateGroupWithPolicy) (*group.MsgCreateGroupWithPolicyResponse, error) {
 	return a.k.CreateGroupWithPolicy(ctx, req)
+}
+
+func (a GroupKeeperAdapter) IsGroupPolicy(ctx context.Context, address string) (bool, error) {
+	_, err := a.k.GroupPolicyInfo(ctx, &group.QueryGroupPolicyInfoRequest{Address: address})
+	if errorsmod.IsOf(err, sdkerrors.ErrNotFound) {
+		return false, nil
+	}
+	return err == nil, err
 }
 
 // GFKeeperAdapter narrows the MOD-GF keeper down to the types.GFKeeper surface

@@ -23,6 +23,8 @@ func (stubDelegation) SponsorshipLive(context.Context, uint64, uint64) (bool, er
 
 type stubGroup struct{}
 
+func (stubGroup) IsGroupPolicy(context.Context, string) (bool, error) { return false, nil }
+
 func (stubGroup) CreateGroupWithPolicy(_ context.Context, _ *group.MsgCreateGroupWithPolicy) (*group.MsgCreateGroupWithPolicyResponse, error) {
 	return &group.MsgCreateGroupWithPolicyResponse{GroupId: 1, GroupPolicyAddress: "cosmos1policy"}, nil
 }
