@@ -95,19 +95,23 @@ func TestDeleteAccreditation(t *testing.T) {
 	issuer := validated(1, 5, tdtypes.AccreditationRole_ISSUER, until)
 	issuerID := f.add(t, issuer)
 
-	require.NoError(t, f.keeper.DeleteAccreditation(f.ctx, rootID))
-	_, err := f.keeper.GetAccreditation(f.ctx, rootID)
+	deleted, err := f.keeper.DeleteAccreditation(f.ctx, rootID)
+	require.NoError(t, err)
+	require.Equal(t, root, deleted, "the deleted entry is returned for the caller's event")
+	_, err = f.keeper.GetAccreditation(f.ctx, rootID)
 	require.ErrorIs(t, err, types.ErrAccreditationNotFound)
 	require.NotContains(t, f.td.ids, root.Participation())
 	require.Equal(t, []uint64{otherRoot}, f.cs.roots[5])
 	require.Equal(t, [][2]uint64{{uint64(until), issuerID}}, f.queue(t))
 
-	require.NoError(t, f.keeper.DeleteAccreditation(f.ctx, issuerID))
+	_, err = f.keeper.DeleteAccreditation(f.ctx, issuerID)
+	require.NoError(t, err)
 	require.NotContains(t, f.td.ids, issuer.Participation())
 	require.Equal(t, []uint64{otherRoot}, f.cs.roots[5], "a non-root entry leaves the roots alone")
 	require.Empty(t, f.queue(t))
 
-	require.ErrorIs(t, f.keeper.DeleteAccreditation(f.ctx, issuerID), types.ErrAccreditationNotFound)
+	_, err = f.keeper.DeleteAccreditation(f.ctx, issuerID)
+	require.ErrorIs(t, err, types.ErrAccreditationNotFound)
 }
 
 func TestPredicates(t *testing.T) {

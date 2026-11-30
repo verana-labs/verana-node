@@ -29,11 +29,8 @@ func (k Keeper) SweepExpired(ctx context.Context) error {
 	}
 	for _, key := range keys {
 		id := key.K2()
-		r, err := k.GetAccreditation(ctx, id)
+		r, err := k.DeleteAccreditation(ctx, id)
 		if err != nil {
-			return err
-		}
-		if err := k.DeleteAccreditation(ctx, id); err != nil {
 			return err
 		}
 		events.New(types.ModuleName, types.EventTypeExpireAccreditation).

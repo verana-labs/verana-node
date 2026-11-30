@@ -56,27 +56,28 @@ func (k Keeper) SetAccreditation(ctx context.Context, id uint64, r types.Accredi
 
 // DeleteAccreditation deletes entry id and removes it from its participation's
 // accreditation_ids, deleting the deposit if that leaves it empty, and from its
-// schema's root_accreditation_ids for a root entry. The caller emits the event.
-func (k Keeper) DeleteAccreditation(ctx context.Context, id uint64) error {
+// schema's root_accreditation_ids for a root entry. It returns the deleted entry,
+// for the event the caller emits.
+func (k Keeper) DeleteAccreditation(ctx context.Context, id uint64) (types.AccreditationRecord, error) {
 	r, err := k.GetAccreditation(ctx, id)
 	if err != nil {
-		return err
+		return r, err
 	}
 	if r.Expires() {
 		if err := k.ExpiryQueue.Remove(ctx, collections.Join(r.EffectiveUntil, id)); err != nil {
-			return err
+			return r, err
 		}
 	}
 	if err := k.Accreditations.Remove(ctx, id); err != nil {
-		return err
+		return r, err
 	}
 	if err := k.td.RemoveParticipationAccreditation(ctx, r.Participation(), id); err != nil {
-		return err
+		return r, err
 	}
 	if r.Role == tdtypes.AccreditationRole_ECOSYSTEM {
-		return k.cs.RemoveRootAccreditation(ctx, r.SchemaId, id)
+		return r, k.cs.RemoveRootAccreditation(ctx, r.SchemaId, id)
 	}
-	return nil
+	return r, nil
 }
 
 func (k Keeper) store(ctx context.Context, id uint64, prev *types.AccreditationRecord, r types.AccreditationRecord) error {
