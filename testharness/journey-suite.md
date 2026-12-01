@@ -364,7 +364,7 @@ Expected: abort with authorization error.
 | delegate | co_delegate_addr |
 | ecosystem_id | (not set) |
 
-Expected: corp.active_version bumped 1→2; corp.modified updated; gfv(v2).active_since set to block_time; `increase_active_gfv` event emitted.
+Expected: corp.active_version bumped 1→2; corp.modified updated; gfv(v2).active_since set to block_time; `increase_active_governance_framework_version` event emitted.
 
 **Step 2 — Attempt to promote again (no v3 exists)**
 Send IncreaseActiveGFV again immediately.  
