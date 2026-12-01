@@ -8,6 +8,7 @@ import (
 	"cosmossdk.io/collections"
 	errorsmod "cosmossdk.io/errors"
 	sdk "github.com/cosmos/cosmos-sdk/types"
+	sdkerrors "github.com/cosmos/cosmos-sdk/types/errors"
 	feegrant "github.com/cosmos/cosmos-sdk/x/feegrant"
 
 	"github.com/verana-labs/verana-node/util/events"
@@ -203,6 +204,24 @@ func (k Keeper) checkSponsorshipSlot(ctx context.Context, co, sponsored types.Co
 		return slotErr(nil, "holds an allowance of the sponsor")
 	}
 	return nil
+}
+
+// checkNotSponsored refuses an account that is the policy_address of a corporation
+// that corporationID sponsors: the sponsorship holds that x/feegrant slot.
+func (k Keeper) checkNotSponsored(ctx context.Context, corporationID uint64, account string) error {
+	addr, err := sdk.AccAddressFromBech32(account)
+	if err != nil {
+		return errorsmod.Wrapf(sdkerrors.ErrInvalidAddress, "%s: %s", account, err)
+	}
+	sponsored, found, err := k.corporationKeeper().GetCorporationByPolicyAddress(ctx, addr.String())
+	if err != nil || !found {
+		return err
+	}
+	has, err := k.Sponsorships.Has(ctx, collections.Join(corporationID, sponsored.Id))
+	if err != nil || !has {
+		return err
+	}
+	return errorsmod.Wrapf(types.ErrSponsorshipSlotTaken, "%s is the policy_address of sponsored corporation %d", account, sponsored.Id)
 }
 
 func slotErr(err error, reason string) error {

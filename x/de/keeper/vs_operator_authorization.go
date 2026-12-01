@@ -39,6 +39,9 @@ func (k Keeper) GrantVSOperatorAuthorization(
 	if types.IsOwnPolicyAddress(co.PolicyAddress, vsOperator) {
 		return types.ErrOwnPolicyAddress
 	}
+	if err := k.checkNotSponsored(ctx, corporationID, vsOperator); err != nil {
+		return err
+	}
 	if len(record.SpendLimit) > 0 && !record.SpendLimit.IsValid() {
 		return fmt.Errorf("invalid spend_limit")
 	}
