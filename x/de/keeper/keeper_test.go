@@ -62,6 +62,9 @@ func corpPolicyAddr(id uint64) string {
 // UseGrantedFees does.
 type memFeegrantKeeper struct {
 	grants map[string]feegrant.FeeAllowanceI
+	// getErr fails every read; onGrant runs before each grant.
+	getErr  error
+	onGrant func() error
 }
 
 func newMemFeegrantKeeper() *memFeegrantKeeper {
@@ -72,8 +75,13 @@ func feegrantKey(granter, grantee sdk.AccAddress) string {
 	return granter.String() + "/" + grantee.String()
 }
 
-func (m *memFeegrantKeeper) GrantAllowance(_ context.Context, granter, grantee sdk.AccAddress, allowance feegrant.FeeAllowanceI) error {
-	if _, ok := m.grants[feegrantKey(granter, grantee)]; ok {
+func (m *memFeegrantKeeper) GrantAllowance(ctx context.Context, granter, grantee sdk.AccAddress, allowance feegrant.FeeAllowanceI) error {
+	if m.onGrant != nil {
+		if err := m.onGrant(); err != nil {
+			return err
+		}
+	}
+	if f, _ := m.GetAllowance(ctx, granter, grantee); f != nil {
 		return fmt.Errorf("fee allowance already exists")
 	}
 	m.grants[feegrantKey(granter, grantee)] = allowance
@@ -82,16 +90,19 @@ func (m *memFeegrantKeeper) GrantAllowance(_ context.Context, granter, grantee s
 
 func (m *memFeegrantKeeper) RevokeAllowance(_ context.Context, granter, grantee sdk.AccAddress) error {
 	if _, ok := m.grants[feegrantKey(granter, grantee)]; !ok {
-		return fmt.Errorf("fee-grant not found")
+		return fmt.Errorf("%w: fee-grant", collections.ErrNotFound)
 	}
 	delete(m.grants, feegrantKey(granter, grantee))
 	return nil
 }
 
 func (m *memFeegrantKeeper) GetAllowance(_ context.Context, granter, grantee sdk.AccAddress) (feegrant.FeeAllowanceI, error) {
+	if m.getErr != nil {
+		return nil, m.getErr
+	}
 	a, ok := m.grants[feegrantKey(granter, grantee)]
 	if !ok {
-		return nil, fmt.Errorf("fee-grant not found")
+		return nil, fmt.Errorf("%w: fee-grant", collections.ErrNotFound)
 	}
 	return a, nil
 }
