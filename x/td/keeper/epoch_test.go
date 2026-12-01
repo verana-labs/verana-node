@@ -81,7 +81,8 @@ func TestEpochBoundary_ClosesAtEnd(t *testing.T) {
 	require.Equal(t, "0", attrValue(ev, "epoch"))
 	require.Equal(t, "99.900000000000000000", attrValue(ev, "tu_peg_value"))
 	require.Equal(t, "0.001000000000000000", attrValue(ev, "tu_decay_rate"))
-	require.Empty(t, attrValue(ev, "pending_tu_decay_rate"))
+	require.Empty(t, attrValue(ev, "applied_tu_decay_rate"))
+	require.Empty(t, attrValue(ev, "payout_error"))
 
 	ctx = blockAt(ctx, 2*day-time.Second)
 	require.NoError(t, k.ProcessEpochBoundaries(ctx))
@@ -123,9 +124,10 @@ func TestEpochBoundary_PendingRate(t *testing.T) {
 	evs := closeEpochEvents(ctx)
 	require.Len(t, evs, 3)
 	require.Equal(t, "0.001000000000000000", attrValue(evs[0], "tu_decay_rate"))
-	require.Equal(t, "0.002000000000000000", attrValue(evs[0], "pending_tu_decay_rate"))
+	require.Equal(t, "0.002000000000000000", attrValue(evs[0], "applied_tu_decay_rate"))
+	require.Empty(t, attrValue(evs[0], "pending_tu_decay_rate"))
 	require.Equal(t, "0.002000000000000000", attrValue(evs[1], "tu_decay_rate"))
-	require.Empty(t, attrValue(evs[1], "pending_tu_decay_rate"))
+	require.Empty(t, attrValue(evs[1], "applied_tu_decay_rate"))
 }
 
 func TestEpochBoundary_PayoutBeforeDecay(t *testing.T) {
@@ -149,9 +151,57 @@ func TestEpochBoundary_PayoutBeforeDecay(t *testing.T) {
 
 func TestEpochBoundary_PayoutError(t *testing.T) {
 	k, ctx, _, ds := setupIndex(t)
-	ds.OnPayout = func(context.Context, uint64) error { return errors.New("payout failed") }
+	ds.OnPayout = func(c context.Context, epoch uint64) error {
+		require.NoError(t, k.Dust.Set(c, "partial"))
+		sdk.UnwrapSDKContext(c).EventManager().EmitEvent(sdk.NewEvent("payout"))
+		if epoch == 0 {
+			return errors.New("payout failed")
+		}
+		return nil
+	}
+	ctx = blockAt(ctx, 2*day)
 
-	require.Error(t, k.ProcessEpochBoundaries(blockAt(ctx, day)))
+	require.NoError(t, k.ProcessEpochBoundaries(ctx))
+
+	// the failed payout writes nothing, the index still declines
+	requirePeg(t, ctx, k, "99.8001")
+	requireLastClosed(t, ctx, k, 1)
+	evs := closeEpochEvents(ctx)
+	require.Len(t, evs, 2)
+	require.Equal(t, "payout failed", attrValue(evs[0], "payout_error"))
+	require.Empty(t, attrValue(evs[1], "payout_error"))
+	var payouts int
+	for _, ev := range ctx.EventManager().Events() {
+		if ev.Type == "payout" {
+			payouts++
+		}
+	}
+	require.Equal(t, 1, payouts)
+	dust, err := k.Dust.Get(ctx)
+	require.NoError(t, err)
+	require.Equal(t, "partial", dust)
+
+	k, ctx, _, ds = setupIndex(t)
+	ds.OnPayout = func(c context.Context, _ uint64) error {
+		require.NoError(t, k.Dust.Set(c, "partial"))
+		return errors.New("payout failed")
+	}
+	require.NoError(t, k.ProcessEpochBoundaries(blockAt(ctx, day)))
+	_, err = k.Dust.Get(ctx)
+	require.ErrorIs(t, err, collections.ErrNotFound)
+}
+
+func TestEpochBoundary_BeforeOrigin(t *testing.T) {
+	k, ctx, _, ds := setupIndex(t)
+	ctx = blockAt(ctx, -2*day)
+
+	require.NoError(t, k.ProcessEpochBoundaries(ctx))
+
+	requirePeg(t, ctx, k, "100")
+	_, err := k.LastClosedEpoch.Get(ctx)
+	require.ErrorIs(t, err, collections.ErrNotFound)
+	require.Empty(t, ds.Epochs)
+	require.Empty(t, closeEpochEvents(ctx))
 }
 
 func TestEpochBoundary_ResumesFromLastClosed(t *testing.T) {
