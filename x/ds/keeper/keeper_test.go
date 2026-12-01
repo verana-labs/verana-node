@@ -40,6 +40,8 @@ type mockBank struct {
 	burned   math.Int
 	blocked  map[string]bool
 	burnErr  error
+	// onFail runs before a refused send or burn returns, as a partial write
+	onFail func(ctx context.Context)
 }
 
 func (b *mockBank) GetBalance(_ context.Context, addr sdk.AccAddress, d string) sdk.Coin {
@@ -49,8 +51,9 @@ func (b *mockBank) GetBalance(_ context.Context, addr sdk.AccAddress, d string) 
 	return sdk.NewCoin(d, math.ZeroInt())
 }
 
-func (b *mockBank) SendCoinsFromModuleToAccount(_ context.Context, module string, to sdk.AccAddress, amt sdk.Coins) error {
+func (b *mockBank) SendCoinsFromModuleToAccount(ctx context.Context, module string, to sdk.AccAddress, amt sdk.Coins) error {
 	if b.BlockedAddr(to) {
+		b.fail(ctx)
 		return errors.New("not allowed to receive funds")
 	}
 	from := authtypes.NewModuleAddress(module).String()
@@ -63,8 +66,9 @@ func (b *mockBank) SendCoinsFromModuleToAccount(_ context.Context, module string
 	return nil
 }
 
-func (b *mockBank) BurnCoins(_ context.Context, module string, amt sdk.Coins) error {
+func (b *mockBank) BurnCoins(ctx context.Context, module string, amt sdk.Coins) error {
 	if b.burnErr != nil {
+		b.fail(ctx)
 		return b.burnErr
 	}
 	from := authtypes.NewModuleAddress(module).String()
@@ -74,6 +78,12 @@ func (b *mockBank) BurnCoins(_ context.Context, module string, amt sdk.Coins) er
 }
 
 func (b *mockBank) BlockedAddr(addr sdk.AccAddress) bool { return b.blocked[addr.String()] }
+
+func (b *mockBank) fail(ctx context.Context) {
+	if b.onFail != nil {
+		b.onFail(ctx)
+	}
+}
 
 type mockAuth struct{ created []string }
 
@@ -123,6 +133,7 @@ func (mockTd) MainFiatCurrency(context.Context) string { return fiat }
 
 type fixture struct {
 	ctx          sdk.Context
+	storeKey     *storetypes.KVStoreKey
 	keeper       keeper.Keeper
 	addressCodec address.Codec
 	auth         *mockAuth
@@ -143,6 +154,7 @@ func initFixture(t *testing.T) *fixture {
 	rate := math.NewInt(2)
 	f := &fixture{
 		ctx:          ctx,
+		storeKey:     storeKey,
 		addressCodec: addressCodec,
 		auth:         &mockAuth{},
 		bank:         &mockBank{balances: map[string]math.Int{}, burned: math.ZeroInt(), blocked: map[string]bool{}},

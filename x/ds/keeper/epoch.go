@@ -149,28 +149,30 @@ func (k Keeper) PayoutEpoch(ctx context.Context, epoch uint64) error {
 
 	// an amount whose payment fails is carried over in the pool, not burned
 	for i, addr := range addrs {
-		pv := events.New(types.ModuleName, types.EventTypePayValidator).
+		paid, payErr := k.pay(sdkCtx, sdk.AccAddress(addr), denom, dues[i])
+		events.New(types.ModuleName, types.EventTypePayValidator).
 			Uint(types.AttributeKeyEpoch, epoch).
 			Addr(types.AttributeKeyValidator, sdk.AccAddress(addr)).
 			Uint(types.AttributeKeySignedBlocks, blocks[i].SignedBlocks).
 			Uint(types.AttributeKeyMemberBlocks, blocks[i].MemberBlocks).
-			Int(types.AttributeKeyValidatorPayout, dues[i])
-		pv.Str(types.AttributeKeyPayoutError, k.pay(sdkCtx, sdk.AccAddress(addr), denom, dues[i])).Emit(sdkCtx)
+			Int(types.AttributeKeyValidatorPayout, paid).
+			Str(types.AttributeKeyPayoutError, payErr).
+			Emit(sdkCtx)
 		pool = pool.Sub(dues[i])
 	}
 
 	council := math.MinInt(councilBudget, pool)
 	pool = pool.Sub(council)
-	ev.Int(types.AttributeKeyCouncilPayout, council).
-		Str(types.AttributeKeyCouncilPayoutError, k.pay(sdkCtx, k.authority, denom, council))
+	paid, payErr := k.pay(sdkCtx, k.authority, denom, council)
+	ev.Int(types.AttributeKeyCouncilPayout, paid).Str(types.AttributeKeyCouncilPayoutError, payErr)
 	foundation := math.MinInt(foundationBudget, pool)
 	pool = pool.Sub(foundation)
-	ev.Int(types.AttributeKeyFoundationPayout, foundation)
 	if to, err := sdk.AccAddressFromBech32(params.FoundationAccount); err != nil {
-		ev.Str(types.AttributeKeyFoundationPayoutError, err.Error())
+		paid, payErr = math.ZeroInt(), err.Error()
 	} else {
-		ev.Str(types.AttributeKeyFoundationPayoutError, k.pay(sdkCtx, to, denom, foundation))
+		paid, payErr = k.pay(sdkCtx, to, denom, foundation)
 	}
+	ev.Int(types.AttributeKeyFoundationPayout, paid).Str(types.AttributeKeyFoundationPayoutError, payErr)
 
 	// no bonding mechanism exists yet, so item 4 pays nothing whatever bonding_enabled says
 	burned := pool
@@ -211,17 +213,17 @@ func (k Keeper) toNative(ctx context.Context, fiat, denom string, amount math.Le
 	return k.xr.GetPrice(ctx, cstypes.PricingAssetType_FIAT, fiat, cstypes.PricingAssetType_COIN, denom, amount.TruncateInt())
 }
 
-// pay sends amount from the pool in its own cache context and returns the error text of a failed send.
-func (k Keeper) pay(ctx sdk.Context, to sdk.AccAddress, denom string, amount math.Int) string {
+// pay sends amount from the pool in its own cache context; a failed send pays 0 and returns its error text.
+func (k Keeper) pay(ctx sdk.Context, to sdk.AccAddress, denom string, amount math.Int) (math.Int, string) {
 	if !amount.IsPositive() {
-		return ""
+		return amount, ""
 	}
 	cacheCtx, write := ctx.CacheContext()
 	if err := k.bank.SendCoinsFromModuleToAccount(cacheCtx, types.ModuleName, to, sdk.NewCoins(sdk.NewCoin(denom, amount))); err != nil {
-		return err.Error()
+		return math.ZeroInt(), err.Error()
 	}
 	write()
-	return ""
+	return amount, ""
 }
 
 func (k Keeper) epochBlocks(ctx context.Context) (uint64, error) {

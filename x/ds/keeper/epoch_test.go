@@ -1,6 +1,7 @@
 package keeper_test
 
 import (
+	"context"
 	"errors"
 	"testing"
 
@@ -254,10 +255,12 @@ func TestPayoutEpoch_Skipped(t *testing.T) {
 		epochBlocks uint64
 		noRate      bool
 		zeroBudgets bool
+		noParams    bool
 	}{
-		{"no block", 0, false, false},
-		{"no valid rate", 100, true, false},
-		{"no valid rate, zero budgets", 100, true, true},
+		{"no block", 0, false, false, false},
+		{"no valid rate", 100, true, false, false},
+		{"no valid rate, zero budgets", 100, true, true, false},
+		{"no params", 100, false, false, true},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -271,6 +274,9 @@ func TestPayoutEpoch_Skipped(t *testing.T) {
 			}
 			if tc.noRate {
 				f.xr.rate = nil
+			}
+			if tc.noParams {
+				require.NoError(t, f.keeper.Params.Remove(f.ctx))
 			}
 			f.fundPool(10_000)
 
@@ -373,24 +379,26 @@ func TestPayoutEpoch_BondingEnabledBurnsRemainder(t *testing.T) {
 }
 
 func TestPayoutEpoch_FailedPaymentStaysInPool(t *testing.T) {
+	partial := []byte("partial")
 	tests := []struct {
-		name               string
-		fail               func(f *fixture, full sdk.ValAddress, p types.Params)
-		full, pool, burned int64
-		errKey             string
+		name                      string
+		fail                      func(f *fixture, full sdk.ValAddress, p types.Params)
+		full, council, foundation string
+		balance, pool, burned     int64
+		errKey                    string
 	}{
 		{"validator", func(f *fixture, full sdk.ValAddress, _ types.Params) {
 			f.bank.blocked[sdk.AccAddress(full).String()] = true
-		}, 0, 2000, 6000, types.AttributeKeyPayoutError},
+		}, "0", "600", "400", 0, 2000, 6000, types.AttributeKeyPayoutError},
 		{"council", func(f *fixture, _ sdk.ValAddress, _ types.Params) {
 			f.bank.blocked[sdk.AccAddress(f.keeper.GetAuthority()).String()] = true
-		}, 2000, 600, 6000, types.AttributeKeyCouncilPayoutError},
+		}, "2000", "0", "400", 2000, 600, 6000, types.AttributeKeyCouncilPayoutError},
 		{"foundation", func(f *fixture, _ sdk.ValAddress, p types.Params) {
 			f.bank.blocked[p.FoundationAccount] = true
-		}, 2000, 400, 6000, types.AttributeKeyFoundationPayoutError},
+		}, "2000", "600", "0", 2000, 400, 6000, types.AttributeKeyFoundationPayoutError},
 		{"burn", func(f *fixture, _ sdk.ValAddress, _ types.Params) {
 			f.bank.burnErr = errors.New("burn refused")
-		}, 2000, 6000, 0, types.AttributeKeyBurnError},
+		}, "2000", "600", "400", 2000, 6000, 0, types.AttributeKeyBurnError},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -404,21 +412,27 @@ func TestPayoutEpoch_FailedPaymentStaysInPool(t *testing.T) {
 			})
 			f.fundPool(10_000)
 			tc.fail(f, full, p)
+			f.bank.onFail = func(ctx context.Context) {
+				sdk.UnwrapSDKContext(ctx).KVStore(f.storeKey).Set(partial, []byte{1})
+			}
 
 			require.NoError(t, f.keeper.PayoutEpoch(f.ctx, 4))
-			requireAmount(t, tc.full, f.balance(sdk.AccAddress(full)))
+			requireAmount(t, tc.balance, f.balance(sdk.AccAddress(full)))
 			requireAmount(t, 1000, f.balance(sdk.AccAddress(joined)))
 			requireAmount(t, tc.pool, f.balance(poolAddr))
 			requireAmount(t, tc.burned, f.bank.burned)
 			requireCountersReset(t, f)
+			require.False(t, f.ctx.KVStore(f.storeKey).Has(partial), "a failed payment writes nothing")
 
 			attrs := closeEpochAttrs(t, f.ctx)
-			require.Equal(t, []string{"600"}, attrValues(attrs, types.AttributeKeyCouncilPayout))
-			require.Equal(t, []string{"400"}, attrValues(attrs, types.AttributeKeyFoundationPayout))
+			pays := payValidatorAttrs(t, f.ctx)
+			require.Equal(t, tc.full, pays[sdk.AccAddress(full).String()][types.AttributeKeyValidatorPayout])
+			require.Equal(t, []string{tc.council}, attrValues(attrs, types.AttributeKeyCouncilPayout))
+			require.Equal(t, []string{tc.foundation}, attrValues(attrs, types.AttributeKeyFoundationPayout))
 			require.Equal(t, []string{math.NewInt(tc.burned).String()}, attrValues(attrs, types.AttributeKeyBurned))
 			errs := attrValues(attrs, tc.errKey)
 			if tc.errKey == types.AttributeKeyPayoutError {
-				errs = []string{payValidatorAttrs(t, f.ctx)[sdk.AccAddress(full).String()][tc.errKey]}
+				errs = []string{pays[sdk.AccAddress(full).String()][tc.errKey]}
 			}
 			require.Len(t, errs, 1)
 			require.NotEmpty(t, errs[0])
