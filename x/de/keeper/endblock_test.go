@@ -1,6 +1,7 @@
 package keeper_test
 
 import (
+	"errors"
 	"testing"
 	"time"
 
@@ -27,16 +28,6 @@ func queueLen(t *testing.T, f *fixture, ctx sdk.Context) int {
 		n++
 		return false, nil
 	}))
-	return n
-}
-
-func countEvents(ctx sdk.Context, typ string) int {
-	n := 0
-	for _, e := range ctx.EventManager().Events() {
-		if e.Type == typ {
-			n++
-		}
-	}
 	return n
 }
 
@@ -137,8 +128,44 @@ func TestEndBlock_RecomputesEachVSOAOnce(t *testing.T) {
 	f.participants.views[11] = types.ParticipantView{EffectiveUntil: &until}
 	require.NoError(t, k.EndBlock(due))
 
-	require.Equal(t, 1, countEvents(due, types.EventTypeGrantFeeAllowance))
+	require.Len(t, eventAttrs(due, types.EventTypeGrantFeeAllowance), 1)
 	fg, _ := k.FeeGrants.Get(ctx, collections.Join(uint64(1), vsOp))
 	require.Equal(t, sdk.NewCoins(sdk.NewInt64Coin("uvna", 1)), fg.SpendLimit)
 	require.Equal(t, 0, queueLen(t, f, ctx))
+}
+
+// A recompute that fails or panics writes nothing, and the next one still runs.
+func TestEndBlock_FailedRecomputeWritesNothing(t *testing.T) {
+	for name, fail := range map[string]func() error{
+		"error": func() error { return errors.New("grant failed") },
+		"panic": func() error { panic("grant panicked") },
+	} {
+		t.Run(name, func(t *testing.T) {
+			f, _, ctx := setupMsgServer(t)
+			k := f.keeper
+			vsOp, other := acc("vsop________________"), acc("vsop2_______________")
+			until := ctx.BlockTime().Add(time.Hour)
+			for _, pid := range []uint64{10, 20} {
+				f.participants.views[pid] = types.ParticipantView{Active: true, EffectiveUntil: &until}
+			}
+			require.NoError(t, k.GrantVSOperatorAuthorization(ctx, 1, vsOp, feegrantRecord(10, 5)))
+			require.NoError(t, k.GrantVSOperatorAuthorization(ctx, 1, vsOp, feegrantRecord(11, 3)))
+			require.NoError(t, k.GrantVSOperatorAuthorization(ctx, 1, other, feegrantRecord(20, 4)))
+
+			for _, pid := range []uint64{10, 20} {
+				f.participants.views[pid] = types.ParticipantView{EffectiveUntil: &until}
+			}
+			f.feegrants.onGrant = fail
+			due := ctx.WithBlockTime(until).WithEventManager(sdk.NewEventManager())
+			require.NoError(t, k.EndBlock(due))
+
+			fg, err := k.FeeGrants.Get(ctx, collections.Join(uint64(1), vsOp))
+			require.NoError(t, err)
+			require.Equal(t, sdk.NewCoins(sdk.NewInt64Coin("uvna", 8)), fg.SpendLimit)
+			require.Empty(t, eventAttrs(due, types.EventTypeGrantFeeAllowance))
+			require.False(t, hasFeeGrant(t, f, ctx, 1, other))
+			require.Len(t, eventAttrs(due, types.EventTypeRevokeFeeAllowance), 1)
+			require.Equal(t, 0, queueLen(t, f, ctx))
+		})
+	}
 }

@@ -13,23 +13,15 @@ import (
 	vstypes "github.com/verana-labs/verana-node/x/vs/types"
 )
 
-// [MOD-DE-MSG-5-5] The aggregate allowance is re-granted on every recompute;
-// what was already spent in the current period must not come back.
+// [MOD-DE-MSG-5-5] The aggregate allowance is re-granted with a fresh period
+// budget when its total or its message types change, and kept otherwise.
 
 func uvna(n int64) sdk.Coins { return sdk.NewCoins(sdk.NewInt64Coin("uvna", n)) }
 
 // periodic returns the PeriodicAllowance realized for (corp, grantee).
-func periodic(t *testing.T, f *fixture, ctx sdk.Context, corpID uint64, grantee string) *feegrant.PeriodicAllowance {
+func periodic(t *testing.T, f *fixture, corpID uint64, grantee string) *feegrant.PeriodicAllowance {
 	t.Helper()
-	granter, _ := sdk.AccAddressFromBech32(corpPolicyAddr(corpID))
-	granteeAddr, _ := sdk.AccAddressFromBech32(grantee)
-	a, err := f.feegrants.GetAllowance(ctx, granter, granteeAddr)
-	require.NoError(t, err)
-	wrapped, ok := a.(*feegrant.AllowedMsgAllowance)
-	require.True(t, ok)
-	inner, err := wrapped.GetAllowance()
-	require.NoError(t, err)
-	pa, ok := inner.(*feegrant.PeriodicAllowance)
+	pa, ok := innerAllowance(t, slot(f, corpID, grantee)).(*feegrant.PeriodicAllowance)
 	require.True(t, ok)
 	return pa
 }
@@ -38,13 +30,9 @@ func periodic(t *testing.T, f *fixture, ctx sdk.Context, corpID uint64, grantee 
 // SDK's own Accept, then the mutated allowance is written back.
 func spendFee(t *testing.T, f *fixture, ctx sdk.Context, corpID uint64, grantee string, fee sdk.Coins) {
 	t.Helper()
-	granter, _ := sdk.AccAddressFromBech32(corpPolicyAddr(corpID))
-	granteeAddr, _ := sdk.AccAddressFromBech32(grantee)
-	a, err := f.feegrants.GetAllowance(ctx, granter, granteeAddr)
-	require.NoError(t, err)
-	wrapped := a.(*feegrant.AllowedMsgAllowance)
-	inner, err := wrapped.GetAllowance()
-	require.NoError(t, err)
+	wrapped, ok := slot(f, corpID, grantee).(*feegrant.AllowedMsgAllowance)
+	require.True(t, ok)
+	inner := innerAllowance(t, wrapped)
 	remove, err := inner.Accept(ctx, fee, nil)
 	require.NoError(t, err)
 	require.False(t, remove)
@@ -57,7 +45,7 @@ func TestRecomputeFeeAllowance_RealizesPeriodicAllowance(t *testing.T) {
 	now := ctx.BlockTime()
 	require.NoError(t, f.keeper.GrantVSOperatorAuthorization(ctx, 1, vsOp, feegrantRecord(10, 10)))
 
-	pa := periodic(t, f, ctx, 1, vsOp)
+	pa := periodic(t, f, 1, vsOp)
 	require.Equal(t, vstypes.DefaultVsAccountFeePeriod, pa.Period)
 	require.Equal(t, uvna(10), pa.PeriodSpendLimit)
 	require.Equal(t, uvna(10), pa.PeriodCanSpend)
@@ -73,87 +61,66 @@ func TestRecomputeFeeAllowance_UsesVsAccountFeePeriod(t *testing.T) {
 	f.vs.period = 6 * time.Hour
 	require.NoError(t, f.keeper.GrantVSOperatorAuthorization(ctx, 1, vsOp, feegrantRecord(10, 10)))
 
-	pa := periodic(t, f, ctx, 1, vsOp)
+	pa := periodic(t, f, 1, vsOp)
 	require.Equal(t, 6*time.Hour, pa.Period)
 	require.True(t, pa.PeriodReset.Equal(ctx.BlockTime().Add(6*time.Hour)))
 }
 
-// A sync mid-period keeps the spent amount and the reset time.
-func TestRecomputeFeeAllowance_CarriesSpentBudget(t *testing.T) {
+// A recompute mid-period refreshes the budget and starts a new period.
+func TestRecomputeFeeAllowance_ResetsBudget(t *testing.T) {
 	f, _, ctx := setupMsgServer(t)
 	k := f.keeper
 	vsOp := acc("vsop________________")
-	now := ctx.BlockTime()
-	reset := now.Add(vstypes.DefaultVsAccountFeePeriod)
 	require.NoError(t, k.GrantVSOperatorAuthorization(ctx, 1, vsOp, feegrantRecord(10, 10)))
-
 	spendFee(t, f, ctx, 1, vsOp, uvna(7))
-	require.Equal(t, uvna(3), periodic(t, f, ctx, 1, vsOp).PeriodCanSpend)
 
-	later := ctx.WithBlockTime(now.Add(10 * time.Minute))
-	require.NoError(t, k.SyncVSOperatorAuthorization(later, 10))
+	later := ctx.WithBlockTime(ctx.BlockTime().Add(10 * time.Minute))
+	require.NoError(t, k.GrantVSOperatorAuthorization(later, 1, vsOp, feegrantRecord(11, 5)))
 
-	pa := periodic(t, f, ctx, 1, vsOp)
-	require.Equal(t, uvna(10), pa.PeriodSpendLimit)
-	require.Equal(t, uvna(3), pa.PeriodCanSpend, "spent 7 stays spent")
-	require.True(t, pa.PeriodReset.Equal(reset), "reset not pushed out")
+	reset := later.BlockTime().Add(vstypes.DefaultVsAccountFeePeriod)
+	pa := periodic(t, f, 1, vsOp)
+	require.Equal(t, uvna(15), pa.PeriodSpendLimit)
+	require.Equal(t, uvna(15), pa.PeriodCanSpend)
+	require.True(t, pa.PeriodReset.Equal(reset))
 	fg, err := k.FeeGrants.Get(ctx, collections.Join(uint64(1), vsOp))
 	require.NoError(t, err)
-	require.Equal(t, uvna(3), fg.RemainingSpend)
+	require.Equal(t, uvna(15), fg.RemainingSpend)
 	require.True(t, fg.Expiration.Equal(reset))
 }
 
-// A record added mid-period raises the limit by its share; the spent amount
-// stays spent.
-func TestRecomputeFeeAllowance_RaisedLimitKeepsSpent(t *testing.T) {
+// A recompute that changes nothing keeps the running budget and its reset.
+func TestRecomputeFeeAllowance_UnchangedKeepsBudget(t *testing.T) {
+	f, _, ctx := setupMsgServer(t)
+	k := f.keeper
+	vsOp := acc("vsop________________")
+	reset := ctx.BlockTime().Add(vstypes.DefaultVsAccountFeePeriod)
+	require.NoError(t, k.GrantVSOperatorAuthorization(ctx, 1, vsOp, feegrantRecord(10, 10)))
+	spendFee(t, f, ctx, 1, vsOp, uvna(7))
+
+	later := ctx.WithBlockTime(ctx.BlockTime().Add(10 * time.Minute)).WithEventManager(sdk.NewEventManager())
+	require.NoError(t, k.SyncVSOperatorAuthorization(later, 10))
+	require.NoError(t, k.GrantVSOperatorAuthorization(later, 1, vsOp, types.ParticipantAuthorizationRecord{ParticipantId: 11, MsgTypes: []types.MsgType{mtIssuance}}))
+
+	pa := periodic(t, f, 1, vsOp)
+	require.Equal(t, uvna(3), pa.PeriodCanSpend)
+	require.True(t, pa.PeriodReset.Equal(reset))
+	require.Empty(t, eventAttrs(later, types.EventTypeGrantFeeAllowance))
+}
+
+// An unchanged recompute realizes the entry again when its allowance is gone.
+func TestRecomputeFeeAllowance_UnchangedRestoresEmptySlot(t *testing.T) {
 	f, _, ctx := setupMsgServer(t)
 	k := f.keeper
 	vsOp := acc("vsop________________")
 	require.NoError(t, k.GrantVSOperatorAuthorization(ctx, 1, vsOp, feegrantRecord(10, 10)))
-	spendFee(t, f, ctx, 1, vsOp, uvna(7))
+	delete(f.feegrants.grants, feegrantKey(slotAddrs(1, vsOp)))
 
-	require.NoError(t, k.GrantVSOperatorAuthorization(ctx, 1, vsOp, feegrantRecord(11, 5)))
-
-	pa := periodic(t, f, ctx, 1, vsOp)
-	require.Equal(t, uvna(15), pa.PeriodSpendLimit)
-	require.Equal(t, uvna(8), pa.PeriodCanSpend)
-}
-
-// A record removed mid-period lowers the limit; a budget already overdrawn
-// against the new limit floors at zero and stays blocked until the reset.
-func TestRecomputeFeeAllowance_LoweredLimitFloorsAtZero(t *testing.T) {
-	f, _, ctx := setupMsgServer(t)
-	k := f.keeper
-	vsOp := acc("vsop________________")
-	require.NoError(t, k.GrantVSOperatorAuthorization(ctx, 1, vsOp, feegrantRecord(10, 6)))
-	require.NoError(t, k.GrantVSOperatorAuthorization(ctx, 1, vsOp, feegrantRecord(11, 4)))
-	spendFee(t, f, ctx, 1, vsOp, uvna(7))
-
-	require.NoError(t, k.RevokeVSOperatorAuthorization(ctx, 10))
-
-	pa := periodic(t, f, ctx, 1, vsOp)
-	require.Equal(t, uvna(4), pa.PeriodSpendLimit)
-	require.True(t, pa.PeriodCanSpend.IsZero())
-	_, err := pa.Accept(ctx, uvna(1), nil)
-	require.ErrorIs(t, err, feegrant.ErrFeeLimitExceeded)
-}
-
-// Once the period has elapsed the recompute hands out a fresh budget, exactly
-// as the allowance itself would on the next draw.
-func TestRecomputeFeeAllowance_FreshBudgetAfterPeriod(t *testing.T) {
-	f, _, ctx := setupMsgServer(t)
-	k := f.keeper
-	vsOp := acc("vsop________________")
-	now := ctx.BlockTime()
-	require.NoError(t, k.GrantVSOperatorAuthorization(ctx, 1, vsOp, feegrantRecord(10, 10)))
-	spendFee(t, f, ctx, 1, vsOp, uvna(7))
-
-	later := ctx.WithBlockTime(now.Add(25 * time.Hour))
+	later := ctx.WithBlockTime(ctx.BlockTime().Add(time.Hour))
 	require.NoError(t, k.SyncVSOperatorAuthorization(later, 10))
 
-	pa := periodic(t, f, ctx, 1, vsOp)
+	pa := periodic(t, f, 1, vsOp)
 	require.Equal(t, uvna(10), pa.PeriodCanSpend)
-	require.True(t, pa.PeriodReset.Equal(now.Add(25*time.Hour).Add(vstypes.DefaultVsAccountFeePeriod)))
+	require.True(t, pa.PeriodReset.Equal(later.BlockTime().Add(vstypes.DefaultVsAccountFeePeriod)))
 }
 
 // A stale window-end pop (the window was extended) must not refill the budget.
@@ -171,14 +138,36 @@ func TestEndBlock_StalePopKeepsBudget(t *testing.T) {
 	f.participants.views[10] = types.ParticipantView{Active: true, EffectiveUntil: &until2}
 	require.NoError(t, k.EndBlock(ctx.WithBlockTime(until1)))
 
-	pa := periodic(t, f, ctx, 1, vsOp)
+	pa := periodic(t, f, 1, vsOp)
 	require.Equal(t, uvna(3), pa.PeriodCanSpend)
 	require.True(t, pa.PeriodReset.Equal(now.Add(vstypes.DefaultVsAccountFeePeriod)))
 }
 
-// [MOD-DE-MSG-1-4] The delegate path is untouched: an explicit re-grant seeds
-// a fresh budget.
-func TestGrantFeeAllowance_DelegatePathFreshBudget(t *testing.T) {
+// Other message types with the same total are a change.
+func TestRecomputeFeeAllowance_MsgTypesChangeRegrants(t *testing.T) {
+	f, _, ctx := setupMsgServer(t)
+	k := f.keeper
+	vsOp := acc("vsop________________")
+	presentation := types.MsgType_MSG_TYPE_RECORD_CREDENTIAL_PRESENTATION
+	f.participants.views[11] = types.ParticipantView{}
+	require.NoError(t, k.GrantVSOperatorAuthorization(ctx, 1, vsOp, feegrantRecord(10, 5)))
+	rec := feegrantRecord(11, 5)
+	rec.MsgTypes = []types.MsgType{presentation}
+	require.NoError(t, k.GrantVSOperatorAuthorization(ctx, 1, vsOp, rec))
+	spendFee(t, f, ctx, 1, vsOp, uvna(3))
+
+	f.participants.views[10] = types.ParticipantView{}
+	f.participants.views[11] = types.ParticipantView{Active: true}
+	require.NoError(t, k.SyncVSOperatorAuthorization(ctx, 11))
+
+	require.Equal(t, uvna(5), periodic(t, f, 1, vsOp).PeriodCanSpend)
+	fg, err := k.FeeGrants.Get(ctx, collections.Join(uint64(1), vsOp))
+	require.NoError(t, err)
+	require.Equal(t, []types.MsgType{presentation}, fg.MsgTypes)
+}
+
+// [MOD-DE-MSG-1-4] A re-grant seeds the period budget with the spend limit.
+func TestGrantFeeAllowance_RegrantResetsBudget(t *testing.T) {
 	f, _, ctx := setupMsgServer(t)
 	k := f.keeper
 	grantee := acc("grantee_____________")
@@ -190,7 +179,7 @@ func TestGrantFeeAllowance_DelegatePathFreshBudget(t *testing.T) {
 	reset2 := ctx.BlockTime().Add(2 * period)
 	require.NoError(t, k.GrantFeeAllowance(ctx, 7, grantee, []types.MsgType{mtEcosystem}, &reset2, uvna(10), &period))
 
-	pa := periodic(t, f, ctx, 7, grantee)
+	pa := periodic(t, f, 7, grantee)
 	require.Equal(t, uvna(10), pa.PeriodCanSpend)
 	require.True(t, pa.PeriodReset.Equal(reset2))
 }

@@ -12,6 +12,7 @@ import (
 	detypes "github.com/verana-labs/verana-node/x/de/types"
 
 	"cosmossdk.io/collections"
+	errorsmod "cosmossdk.io/errors"
 	"cosmossdk.io/math"
 
 	sdk "github.com/cosmos/cosmos-sdk/types"
@@ -87,7 +88,7 @@ func (ms msgServer) StartParticipantOP(goCtx context.Context, msg *types.MsgStar
 	// [MOD-PP-MSG-1-3] Execute the participant VP creation
 	participantID, err := ms.executeStartParticipantVP(ctx, msg, validatorParticipant, fees, feeDenom, deposit)
 	if err != nil {
-		return nil, fmt.Errorf("failed to execute participant VP: %w", err)
+		return nil, errorsmod.Wrap(err, "failed to execute participant VP")
 	}
 
 	if err := events.EmitWithMsg(ctx, sdk.NewEvent(
@@ -564,7 +565,7 @@ func (ms msgServer) CancelParticipantOPLastRequest(goCtx context.Context, msg *t
 
 	// [MOD-PP-MSG-6-3] Execution
 	if err := ms.executeCancelParticipantVPLastRequest(ctx, applicantParticipant); err != nil {
-		return nil, fmt.Errorf("failed to execute VP cancellation: %w", err)
+		return nil, errorsmod.Wrap(err, "failed to execute VP cancellation")
 	}
 
 	if err := events.EmitWithMsg(ctx, sdk.NewEvent(
@@ -698,7 +699,7 @@ func (ms msgServer) CreateRootParticipant(goCtx context.Context, msg *types.MsgC
 	// [MOD-PP-MSG-7-3] Execution
 	id, err := ms.executeCreateRootParticipant(ctx, msg, now, effectiveFromR)
 	if err != nil {
-		return nil, fmt.Errorf("failed to create root participant: %w", err)
+		return nil, errorsmod.Wrap(err, "failed to create root participant")
 	}
 
 	if err := events.EmitWithMsg(ctx, sdk.NewEvent(
@@ -888,7 +889,7 @@ func (ms msgServer) executeCreateRootParticipant(ctx sdk.Context, msg *types.Msg
 			Expiration:    vsoaCycleStart(ctx.BlockTime(), msg.VsOperatorAuthzPeriod),
 		}
 		if err := ms.delegationKeeper.GrantVSOperatorAuthorization(ctx, corporationId, msg.VsOperator, record); err != nil {
-			return 0, fmt.Errorf("failed to grant VS operator authorization: %w", err)
+			return 0, errorsmod.Wrap(err, "failed to grant VS operator authorization")
 		}
 	}
 
@@ -929,7 +930,7 @@ func (ms msgServer) SetParticipantEffectiveUntil(goCtx context.Context, msg *typ
 	// [MOD-PP-MSG-8-3] Sync the VSOA record via [MOD-DE-MSG-9] so the aggregate
 	// fee allowance follows the new effective_until. No-op if no record exists.
 	if err := ms.delegationKeeper.SyncVSOperatorAuthorization(ctx, applicantParticipant.Id); err != nil {
-		return nil, fmt.Errorf("failed to sync VS operator authorization: %w", err)
+		return nil, errorsmod.Wrap(err, "failed to sync VS operator authorization")
 	}
 
 	if err := events.EmitWithMsg(ctx, sdk.NewEvent(
@@ -1124,7 +1125,7 @@ func (ms msgServer) RevokeParticipant(goCtx context.Context, msg *types.MsgRevok
 	// [MOD-PP-MSG-9-3] Revoke any VSOA record for this participant (no-op if none);
 	// applies to every role, not just ISSUER/VERIFIER.
 	if err := ms.revokeVSOperatorAuthorization(ctx, applicantParticipant); err != nil {
-		return nil, fmt.Errorf("failed to revoke VS operator authorization: %w", err)
+		return nil, err
 	}
 
 	if err := events.EmitWithMsg(ctx, sdk.NewEvent(
@@ -1265,7 +1266,7 @@ func (ms msgServer) revokeVSOperatorAuthorization(ctx sdk.Context, participant t
 		return fmt.Errorf("delegation keeper is required for VS operator authorization")
 	}
 	if err := ms.delegationKeeper.RevokeVSOperatorAuthorization(ctx, participant.Id); err != nil {
-		return fmt.Errorf("failed to revoke VS operator authorization: %w", err)
+		return errorsmod.Wrap(err, "failed to revoke VS operator authorization")
 	}
 	return nil
 }
@@ -1387,7 +1388,7 @@ func (ms msgServer) SlashParticipantTrustDeposit(goCtx context.Context, msg *typ
 	// [MOD-PP-MSG-12-3] Revoke any VSOA record for this participant (no-op if none),
 	// regardless of role.
 	if err := ms.revokeVSOperatorAuthorization(ctx, applicantParticipant); err != nil {
-		return nil, fmt.Errorf("failed to revoke VS operator authorization: %w", err)
+		return nil, err
 	}
 
 	// Emit event
@@ -1749,7 +1750,7 @@ func (ms msgServer) SelfCreateParticipant(goCtx context.Context, msg *types.MsgS
 			Expiration:    vsoaCycleStart(ctx.BlockTime(), msg.VsOperatorAuthzPeriod),
 		}
 		if err := ms.delegationKeeper.GrantVSOperatorAuthorization(ctx, corporationId, msg.VsOperator, record); err != nil {
-			return nil, fmt.Errorf("failed to grant VS operator authorization: %w", err)
+			return nil, errorsmod.Wrap(err, "failed to grant VS operator authorization")
 		}
 	}
 

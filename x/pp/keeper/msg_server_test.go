@@ -8,6 +8,7 @@ import (
 	"testing"
 	"time"
 
+	errorsmod "cosmossdk.io/errors"
 	"github.com/google/uuid"
 
 	sdk "github.com/cosmos/cosmos-sdk/types"
@@ -7768,5 +7769,166 @@ func TestSelfCreateParticipant_UnrepaidSlashGate(t *testing.T) {
 		resp, err := selfCreate()
 		require.NoError(t, err)
 		require.NotNil(t, resp)
+	})
+}
+
+// A registered x/de error from a VS operator authorization call reaches the
+// client with its module code, whichever participant handler made the call.
+func TestVSOA_DelegationErrorKeepsModuleCode(t *testing.T) {
+	injected := errorsmod.Wrap(detypes.ErrFeeAllowanceNotOwned, "granter a, grantee b")
+	requireCode := func(t *testing.T, err error) {
+		t.Helper()
+		require.ErrorIs(t, err, detypes.ErrFeeAllowanceNotOwned)
+		codespace, code, _ := errorsmod.ABCIInfo(err, false)
+		require.Equal(t, detypes.ModuleName, codespace)
+		require.Equal(t, detypes.ErrFeeAllowanceNotOwned.ABCICode(), code)
+	}
+	setup := func(t *testing.T) (keeper.Keeper, types.MsgServer, *keepertest.MockCredentialSchemaKeeper, *keepertest.MockParticipantEcosystemKeeper, sdk.Context, *keepertest.MockDelegationKeeper) {
+		k, ms, cs, eco, ctx, del := setupMsgServerWithDelegation(t)
+		sdkCtx := sdk.UnwrapSDKContext(ctx).WithBlockTime(time.Date(2024, 6, 1, 0, 0, 0, 0, time.UTC))
+		cs.CreateMockCredentialSchema(1,
+			cstypes.IssuerOnboardingMode_ISSUER_ONBOARDING_MODE_GRANTOR_ONBOARDING_PROCESS,
+			cstypes.VerifierOnboardingMode_VERIFIER_ONBOARDING_MODE_GRANTOR_ONBOARDING_PROCESS)
+		return k, ms, cs, eco, sdkCtx, del
+	}
+	vsOp := sdk.AccAddress([]byte("vsoa_code_vsop______")).String()
+	msgTypes := []detypes.MsgType{detypes.MsgType_MSG_TYPE_RECORD_CREDENTIAL_ISSUANCE}
+	validator := sdk.AccAddress([]byte("vsoa_code_validator_")).String()
+	applicant := sdk.AccAddress([]byte("vsoa_code_applicant_")).String()
+	// applicantOf stores an ISSUER of applicant under validator, in state st.
+	applicantOf := func(t *testing.T, k keeper.Keeper, ctx sdk.Context, eco *keepertest.MockParticipantEcosystemKeeper, st types.OnboardingState) (uint64, uint64) {
+		now := ctx.BlockTime()
+		past := now.Add(-time.Hour)
+		vid := vsoaValidator(t, k, ctx, eco, validator, now, past)
+		p := types.Participant{
+			SchemaId: 1, Role: types.ParticipantRole_ISSUER, CorporationId: eco.RegisterCorp(applicant),
+			Created: &now, Modified: &now, ValidatorParticipantId: vid, OpState: st, VsOperator: vsOp,
+		}
+		if st == types.OnboardingState_VALIDATED {
+			p.EffectiveFrom, p.Deposit = &past, 100
+		}
+		id, err := k.CreateParticipant(ctx, p)
+		require.NoError(t, err)
+		return vid, id
+	}
+
+	t.Run("start onboarding", func(t *testing.T) {
+		k, ms, _, eco, ctx, del := setup(t)
+		now := ctx.BlockTime()
+		vid := vsoaValidator(t, k, ctx, eco, applicant, now, now.Add(-time.Hour))
+		del.Reset()
+		del.ErrToReturn = injected
+		_, err := ms.StartParticipantOP(ctx, &types.MsgStartParticipantOP{
+			Corporation: applicant, Signer: applicant, Role: types.ParticipantRole_ISSUER, ValidatorParticipantId: vid,
+			Did: "did:example:vsoa-code-start", VsOperator: vsOp, VsOperatorAuthzMsgTypes: msgTypes,
+		})
+		require.Len(t, del.GrantVSOACalls, 1)
+		requireCode(t, err)
+	})
+
+	t.Run("create root", func(t *testing.T) {
+		_, ms, cs, eco, ctx, del := setup(t)
+		now := ctx.BlockTime()
+		from, until := now.Add(time.Hour), now.Add(24*time.Hour)
+		did := "did:example:vsoa-code-root"
+		cs.UpdateMockCredentialSchema(1, eco.CreateMockEcosystem(validator, did),
+			cstypes.IssuerOnboardingMode_ISSUER_ONBOARDING_MODE_GRANTOR_ONBOARDING_PROCESS,
+			cstypes.VerifierOnboardingMode_VERIFIER_ONBOARDING_MODE_GRANTOR_ONBOARDING_PROCESS)
+		eco.RegisterCorp(validator)
+		del.Reset()
+		del.ErrToReturn = injected
+		_, err := ms.CreateRootParticipant(ctx, &types.MsgCreateRootParticipant{
+			Corporation: validator, Signer: validator, SchemaId: 1, Did: did, EffectiveFrom: &from, EffectiveUntil: &until,
+			VsOperator: vsOp, VsOperatorAuthzMsgTypes: msgTypes,
+		})
+		require.Len(t, del.GrantVSOACalls, 1)
+		requireCode(t, err)
+	})
+
+	t.Run("validate", func(t *testing.T) {
+		k, ms, _, eco, ctx, del := setup(t)
+		_, id := applicantOf(t, k, ctx, eco, types.OnboardingState_PENDING)
+		until := ctx.BlockTime().Add(365 * 24 * time.Hour)
+		del.Reset()
+		del.ErrToReturn = injected
+		_, err := ms.SetParticipantOPToValidated(ctx, &types.MsgSetParticipantOPToValidated{
+			Corporation: validator, Signer: validator, Id: id, EffectiveUntil: &until, OpSummaryDigest: "sha384-validDigest",
+		})
+		require.Equal(t, []uint64{id}, del.SyncVSOACalls)
+		requireCode(t, err)
+	})
+
+	t.Run("cancel", func(t *testing.T) {
+		k, ms, _, eco, ctx, del := setup(t)
+		_, id := applicantOf(t, k, ctx, eco, types.OnboardingState_PENDING)
+		del.Reset()
+		del.ErrToReturn = injected
+		_, err := ms.CancelParticipantOPLastRequest(ctx, &types.MsgCancelParticipantOPLastRequest{Corporation: applicant, Signer: applicant, Id: id})
+		require.Equal(t, []uint64{id}, del.RevokeVSOACalls)
+		requireCode(t, err)
+	})
+
+	t.Run("set effective until", func(t *testing.T) {
+		k, ms, _, eco, ctx, del := setup(t)
+		_, id := applicantOf(t, k, ctx, eco, types.OnboardingState_PENDING)
+		until := ctx.BlockTime().Add(365 * 24 * time.Hour)
+		_, err := ms.SetParticipantOPToValidated(ctx, &types.MsgSetParticipantOPToValidated{
+			Corporation: validator, Signer: validator, Id: id, EffectiveUntil: &until, OpSummaryDigest: "sha384-validDigest",
+		})
+		require.NoError(t, err)
+		del.Reset()
+		del.ErrToReturn = injected
+		sooner := ctx.BlockTime().Add(200 * 24 * time.Hour)
+		_, err = ms.SetParticipantEffectiveUntil(ctx, &types.MsgSetParticipantEffectiveUntil{Corporation: validator, Signer: validator, Id: id, EffectiveUntil: &sooner})
+		require.Equal(t, []uint64{id}, del.SyncVSOACalls)
+		requireCode(t, err)
+	})
+
+	t.Run("slash", func(t *testing.T) {
+		k, ms, cs, eco, ctx, del := setup(t)
+		controller := sdk.AccAddress([]byte("vsoa_code_controller")).String()
+		cs.UpdateMockCredentialSchema(1, eco.CreateMockEcosystem(controller, "did:example:vsoa-code-eco"),
+			cstypes.IssuerOnboardingMode_ISSUER_ONBOARDING_MODE_GRANTOR_ONBOARDING_PROCESS,
+			cstypes.VerifierOnboardingMode_VERIFIER_ONBOARDING_MODE_GRANTOR_ONBOARDING_PROCESS)
+		_, id := applicantOf(t, k, ctx, eco, types.OnboardingState_VALIDATED)
+		del.Reset()
+		del.ErrToReturn = injected
+		_, err := ms.SlashParticipantTrustDeposit(ctx, &types.MsgSlashParticipantTrustDeposit{Corporation: controller, Signer: controller, Id: id, Amount: 10, Reason: "fraud"})
+		require.Equal(t, []uint64{id}, del.RevokeVSOACalls)
+		requireCode(t, err)
+	})
+
+	t.Run("self create", func(t *testing.T) {
+		k, ms, cs, eco, ctx, del := setup(t)
+		now := ctx.BlockTime()
+		past, from, until := now.Add(-time.Hour), now.Add(time.Hour), now.Add(360*24*time.Hour)
+		did := "did:example:vsoa-code-open"
+		cs.UpdateMockCredentialSchema(1, eco.CreateMockEcosystem(validator, did),
+			cstypes.IssuerOnboardingMode_ISSUER_ONBOARDING_MODE_OPEN, cstypes.VerifierOnboardingMode_VERIFIER_ONBOARDING_MODE_OPEN)
+		root, err := k.CreateParticipant(ctx, types.Participant{
+			SchemaId: 1, Role: types.ParticipantRole_ECOSYSTEM, Did: did, CorporationId: eco.RegisterCorp(validator),
+			Created: &now, Modified: &now, OpState: types.OnboardingState_VALIDATED, EffectiveFrom: &past, EffectiveUntil: &until,
+		})
+		require.NoError(t, err)
+		eco.RegisterCorp(applicant)
+		del.Reset()
+		del.ErrToReturn = injected
+		_, err = ms.SelfCreateParticipant(ctx, &types.MsgSelfCreateParticipant{
+			Corporation: applicant, Signer: applicant, Role: types.ParticipantRole_ISSUER, ValidatorParticipantId: root,
+			Did: "did:example:vsoa-code-self", EffectiveFrom: &from, EffectiveUntil: &until, VerificationFees: 100, ValidationFees: 50,
+			VsOperator: vsOp, VsOperatorAuthzMsgTypes: msgTypes,
+		})
+		require.Len(t, del.GrantVSOACalls, 1)
+		requireCode(t, err)
+	})
+
+	t.Run("revoke", func(t *testing.T) {
+		k, ms, _, eco, ctx, del := setup(t)
+		_, id := applicantOf(t, k, ctx, eco, types.OnboardingState_VALIDATED)
+		del.Reset()
+		del.ErrToReturn = injected
+		_, err := ms.RevokeParticipant(ctx, &types.MsgRevokeParticipant{Corporation: validator, Signer: validator, Id: id})
+		require.Equal(t, []uint64{id}, del.RevokeVSOACalls)
+		requireCode(t, err)
 	})
 }
