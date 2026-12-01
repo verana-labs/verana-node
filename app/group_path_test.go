@@ -1,18 +1,22 @@
 package app_test
 
 import (
+	"context"
 	"testing"
 	"time"
 
 	abci "github.com/cometbft/cometbft/abci/types"
 	codectypes "github.com/cosmos/cosmos-sdk/codec/types"
+	"github.com/cosmos/cosmos-sdk/testutil/testdata"
 	sdk "github.com/cosmos/cosmos-sdk/types"
+	sdkerrors "github.com/cosmos/cosmos-sdk/types/errors"
 	"github.com/cosmos/cosmos-sdk/x/authz"
 	"github.com/cosmos/gogoproto/proto"
 	"github.com/stretchr/testify/require"
 	"github.com/verana-labs/cosmos-group"
 
 	"github.com/verana-labs/verana-node/app"
+	"github.com/verana-labs/verana-node/util/council"
 	cotypes "github.com/verana-labs/verana-node/x/co/types"
 	cstypes "github.com/verana-labs/verana-node/x/cs/types"
 	detypes "github.com/verana-labs/verana-node/x/de/types"
@@ -273,4 +277,61 @@ func TestGroupPath_ValidatorMessagesCarryMsg(t *testing.T) {
 	exec := c.block(t, c.asCorp(t, corps[2], self)).TxResults[0]
 	requireExecuted(t, exec)
 	requireMsgEvent(t, c, exec, poatypes.EventTypeRemoveValidator, self, true)
+}
+
+// ownProposalRoute is a test-only non-delegable corporation message, signed by its owner's policy.
+type ownProposalRoute struct{ executed []string }
+
+func (r *ownProposalRoute) CreateDog(goCtx context.Context, msg *testdata.MsgCreateDog) (*testdata.MsgCreateDogResponse, error) {
+	if err := council.CheckProposal(sdk.UnwrapSDKContext(goCtx), msg.Owner); err != nil {
+		return nil, err
+	}
+	r.executed = append(r.executed, msg.Owner)
+	return &testdata.MsgCreateDogResponse{}, nil
+}
+
+// A non-delegable message runs only through a proposal of its own corporation:
+// not through x/authz, not even inside another corporation's proposal.
+func TestGroupPath_NonDelegableOnlyThroughOwnProposal(t *testing.T) {
+	c, corps := seatedChain(t)
+	route := &ownProposalRoute{}
+	testdata.RegisterInterfaces(c.app.InterfaceRegistry())
+	testdata.RegisterMsgServer(c.app.MsgServiceRouter(), route)
+	a, b, key := corps[1], corps[2], corps[0]
+	msgOf := func(co corp) *testdata.MsgCreateDog {
+		return &testdata.MsgCreateDog{Owner: co.policy.String(), Dog: &testdata.Dog{Name: "d"}}
+	}
+	generic := authz.NewGenericAuthorization(sdk.MsgTypeURL(&testdata.MsgCreateDog{}))
+	refusal := func(co corp) string { return "must be executed through a proposal of " + co.policy.String() }
+
+	requireExecuted(t, c.block(t, c.asCorp(t, a, msgOf(a))).TxResults[0])
+	require.Equal(t, []string{a.policy.String()}, route.executed)
+
+	grant, err := authz.NewMsgGrant(a.policy, key.member(), generic, nil)
+	require.NoError(t, err)
+	requireExecuted(t, c.block(t, c.asCorp(t, a, grant)).TxResults[0])
+	direct := authz.NewMsgExec(key.member(), []sdk.Msg{msgOf(a)})
+	res := c.block(t, c.signed(t, key.key, &direct)).TxResults[0]
+	require.Equal(t, sdkerrors.ErrUnauthorized.Codespace(), res.Codespace, res.Log)
+	require.Equal(t, sdkerrors.ErrUnauthorized.ABCICode(), res.Code, res.Log)
+	require.Contains(t, res.Log, refusal(a))
+
+	grant, err = authz.NewMsgGrant(b.policy, a.policy, generic, nil)
+	require.NoError(t, err)
+	requireExecuted(t, c.block(t, c.asCorp(t, b, grant)).TxResults[0])
+	nested := authz.NewMsgExec(a.policy, []sdk.Msg{msgOf(b)})
+	res = c.block(t, c.asCorp(t, a, &nested)).TxResults[0]
+	require.Zero(t, res.Code, res.Log)
+	_, ok := lastProposal(t, res)
+	require.False(t, ok, "corporation A's proposal runs no message of corporation B")
+	var logs string
+	for _, ev := range res.Events {
+		if ev.Type == "cosmos.group.v1.EventExec" {
+			logs += attr(ev, "logs")
+		}
+	}
+	require.Contains(t, logs, refusal(b))
+
+	requireExecuted(t, c.block(t, c.asCorp(t, b, msgOf(b))).TxResults[0])
+	require.Equal(t, []string{a.policy.String(), b.policy.String()}, route.executed)
 }
