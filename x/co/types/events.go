@@ -5,7 +5,8 @@ const (
 	EventTypeUpdateCorporation = "update_corporation"
 	EventTypeUpdateParams      = "update_params"
 
-	AttributeKeyCorporationID = "corporation_id"
-	AttributeKeyPolicyAddress = "policy_address"
-	AttributeKeyDID           = "did"
+	AttributeKeyCorporationID      = "corporation_id"
+	AttributeKeyPolicyAddress      = "policy_address"
+	AttributeKeyDID                = "did"
+	AttributeKeyAcceptedNgfVersion = "accepted_ngf_version"
 )
