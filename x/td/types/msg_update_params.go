@@ -7,15 +7,10 @@ import (
 
 var _ sdk.Msg = &MsgUpdateParams{}
 
-// ValidateBasic does a sanity check on the provided data.
+// ValidateBasic checks the authority only: the handler checks immutables before ranges [MOD-TD-MSG-4-2-1].
 func (m *MsgUpdateParams) ValidateBasic() error {
 	if _, err := sdk.AccAddressFromBech32(m.Authority); err != nil {
 		return errorsmod.Wrap(err, "invalid authority address")
 	}
-
-	if err := m.Params.Validate(); err != nil {
-		return err
-	}
-
 	return nil
 }
