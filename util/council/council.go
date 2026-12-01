@@ -5,16 +5,17 @@ import (
 	"bytes"
 
 	errorsmod "cosmossdk.io/errors"
+	sdk "github.com/cosmos/cosmos-sdk/types"
 	"github.com/cosmos/cosmos-sdk/types/bech32"
 )
 
 // CheckSigner returns invalid unless signer is the council account. The decoded
 // addresses are compared, since bech32 accepts both letter cases.
 func CheckSigner(council, signer string, invalid *errorsmod.Error) error {
-	_, want, err := bech32.DecodeAndConvert(council)
+	prefix, want, err := bech32.DecodeAndConvert(council)
 	if err == nil {
-		var got []byte
-		if _, got, err = bech32.DecodeAndConvert(signer); err == nil && bytes.Equal(got, want) {
+		got, err := sdk.GetFromBech32(signer, prefix)
+		if err == nil && bytes.Equal(got, want) {
 			return nil
 		}
 	}
