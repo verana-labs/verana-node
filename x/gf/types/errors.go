@@ -5,7 +5,7 @@ import "cosmossdk.io/errors"
 var (
 	ErrInvalidSigner = errors.Register(ModuleName, 1100, "expected council account as only signer")
 
-	ErrInvalidSubject          = errors.Register(ModuleName, 1101, "invalid GF subject: must be either ecosystem_id or corporation")
+	ErrInvalidSubject          = errors.Register(ModuleName, 1101, "invalid governance framework subject")
 	ErrSubjectNotFound         = errors.Register(ModuleName, 1102, "GF subject not found")
 	ErrSubjectNotControlled    = errors.Register(ModuleName, 1103, "signing corporation is not the controller of the target subject")
 	ErrInvalidVersion          = errors.Register(ModuleName, 1104, "invalid governance framework version")

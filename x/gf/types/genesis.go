@@ -39,7 +39,7 @@ func (gs GenesisState) Validate() error {
 	var maxGFV uint64
 	for _, gfv := range gs.Versions {
 		if gfv.EcosystemId > 0 && gfv.CorporationId > 0 {
-			return ErrInvalidSubject
+			return ErrInvalidSubject.Wrapf("gfv %d has both ecosystem_id and corporation_id", gfv.Id)
 		}
 		if gfv.Version < 1 {
 			return ErrInvalidVersion
