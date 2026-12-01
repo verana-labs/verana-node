@@ -5,6 +5,7 @@ import (
 	"testing"
 	"time"
 
+	sdk "github.com/cosmos/cosmos-sdk/types"
 	"github.com/stretchr/testify/require"
 
 	cstypes "github.com/verana-labs/verana-node/x/cs/types"
@@ -186,4 +187,17 @@ func TestCreateExchangeRate_IBCDenomNeedsTrace(t *testing.T) {
 	msg.BaseAsset = ibcAtom
 	_, err = ms.CreateExchangeRate(f.ctx, msg)
 	require.NoError(t, err)
+}
+
+func TestCreateExchangeRate_CounterReadError(t *testing.T) {
+	f := initFixture(t)
+	createRate(t, f, createMsg(t, f), true)
+	key := append(types.CounterKey.Bytes(), types.CounterKeyExchangeRate...)
+	sdk.UnwrapSDKContext(f.ctx).KVStore(f.storeKey).Set(key, []byte{1})
+
+	_, err := keeper.NewMsgServerImpl(f.keeper).CreateExchangeRate(f.ctx, genesisPairMsg(t, f))
+	require.Error(t, err)
+	xr, err := f.keeper.ExchangeRates.Get(f.ctx, 1)
+	require.NoError(t, err)
+	require.Equal(t, "uverana", xr.BaseAsset)
 }

@@ -139,8 +139,8 @@ func (k Keeper) checkAuthority(signer string) error {
 // GetNextID returns the next auto-incremented ID for the given entity type.
 func (k Keeper) GetNextID(ctx context.Context, entityType string) (uint64, error) {
 	currentID, err := k.Counter.Get(ctx, entityType)
-	if err != nil {
-		currentID = 0
+	if err != nil && !errors.Is(err, collections.ErrNotFound) {
+		return 0, err
 	}
 
 	nextID := currentID + 1
