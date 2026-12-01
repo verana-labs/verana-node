@@ -107,6 +107,22 @@ func TestRecomputeFeeAllowance_UnchangedKeepsBudget(t *testing.T) {
 	require.Empty(t, eventAttrs(later, types.EventTypeGrantFeeAllowance))
 }
 
+// An unchanged recompute realizes the entry again when its allowance is gone.
+func TestRecomputeFeeAllowance_UnchangedRestoresEmptySlot(t *testing.T) {
+	f, _, ctx := setupMsgServer(t)
+	k := f.keeper
+	vsOp := acc("vsop________________")
+	require.NoError(t, k.GrantVSOperatorAuthorization(ctx, 1, vsOp, feegrantRecord(10, 10)))
+	delete(f.feegrants.grants, feegrantKey(slotAddrs(1, vsOp)))
+
+	later := ctx.WithBlockTime(ctx.BlockTime().Add(time.Hour))
+	require.NoError(t, k.SyncVSOperatorAuthorization(later, 10))
+
+	pa := periodic(t, f, 1, vsOp)
+	require.Equal(t, uvna(10), pa.PeriodCanSpend)
+	require.True(t, pa.PeriodReset.Equal(later.BlockTime().Add(vstypes.DefaultVsAccountFeePeriod)))
+}
+
 // A stale window-end pop (the window was extended) must not refill the budget.
 func TestEndBlock_StalePopKeepsBudget(t *testing.T) {
 	f, _, ctx := setupMsgServer(t)

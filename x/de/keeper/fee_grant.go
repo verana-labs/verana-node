@@ -202,6 +202,20 @@ func (k Keeper) getFeeGrant(ctx context.Context, key collections.Pair[uint64, st
 	return &fg, nil
 }
 
+// slotHeld reports whether the corporation's slot to grantee holds an allowance.
+func (k Keeper) slotHeld(ctx context.Context, grantorCorporationID uint64, grantee string) (bool, error) {
+	fk := k.feegrantKeeper()
+	if fk == nil {
+		return true, nil
+	}
+	granter, granteeAddr, err := k.feeGrantAddrs(ctx, grantorCorporationID, grantee)
+	if err != nil {
+		return false, err
+	}
+	a, err := allowanceInSlot(ctx, fk, granter, granteeAddr)
+	return a != nil, err
+}
+
 // allowanceInSlot returns the allowance granter gave grantee, nil if none.
 func allowanceInSlot(ctx context.Context, fk types.FeegrantKeeper, granter, grantee sdk.AccAddress) (feegrant.FeeAllowanceI, error) {
 	a, err := fk.GetAllowance(ctx, granter, grantee)
