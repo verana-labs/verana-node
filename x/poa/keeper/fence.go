@@ -242,7 +242,7 @@ func (k Keeper) checkSeatRelease(ctx context.Context, addr string, unseated map[
 		return err
 	}
 	if active {
-		return errorsmod.Wrapf(types.ErrCouncilIntegrity, "seat %s still runs a validator; remove it in the same tx or proposal", addr)
+		return errorsmod.Wrapf(types.ErrCouncilIntegrity, "seat %s still runs a validator; remove the validator before the seat", addr)
 	}
 	return nil
 }
