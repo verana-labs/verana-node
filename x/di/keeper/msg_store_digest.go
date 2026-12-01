@@ -7,6 +7,7 @@ import (
 
 	sdk "github.com/cosmos/cosmos-sdk/types"
 
+	"github.com/verana-labs/verana-node/util/events"
 	detypes "github.com/verana-labs/verana-node/x/de/types"
 	"github.com/verana-labs/verana-node/x/di/types"
 )
@@ -57,7 +58,9 @@ func (ms msgServer) StoreDigest(goCtx context.Context, msg *types.MsgStoreDigest
 		return nil, fmt.Errorf("failed to store digest: %w", err)
 	}
 
-	emitStoreDigestEvent(ctx, msg.Corporation, msg.Signer, msg.Digest, types.AttributeValueSourceMsg, now)
+	if err := events.EmitWithMsg(ctx, storeDigestEvent(msg.Corporation, msg.Signer, msg.Digest, types.AttributeValueSourceMsg, now), group, ms.cdc, msg); err != nil {
+		return nil, err
+	}
 
 	return &types.MsgStoreDigestResponse{}, nil
 }
@@ -88,12 +91,12 @@ func (k Keeper) StoreDigestModuleCall(ctx context.Context, authority, digest str
 		return fmt.Errorf("failed to store digest: %w", err)
 	}
 
-	emitStoreDigestEvent(sdkCtx, authority, "", digest, types.AttributeValueSourceModuleCall, now)
+	sdkCtx.EventManager().EmitEvent(storeDigestEvent(authority, "", digest, types.AttributeValueSourceModuleCall, now))
 
 	return nil
 }
 
-func emitStoreDigestEvent(ctx sdk.Context, corporation, signer, digest, source string, now time.Time) {
+func storeDigestEvent(corporation, signer, digest, source string, now time.Time) sdk.Event {
 	attrs := []sdk.Attribute{
 		sdk.NewAttribute(types.AttributeKeyCorporation, corporation),
 		sdk.NewAttribute(types.AttributeKeyDigest, digest),
@@ -103,5 +106,5 @@ func emitStoreDigestEvent(ctx sdk.Context, corporation, signer, digest, source s
 	if signer != "" {
 		attrs = append(attrs, sdk.NewAttribute(types.AttributeKeySigner, signer))
 	}
-	ctx.EventManager().EmitEvent(sdk.NewEvent(types.EventTypeStoreDigest, attrs...))
+	return sdk.NewEvent(types.EventTypeStoreDigest, attrs...)
 }

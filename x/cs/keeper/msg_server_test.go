@@ -459,6 +459,35 @@ func TestQueryCanonicalId(t *testing.T) {
 	})
 }
 
+// On the group-proposal path the events carry the message; a delegate's
+// transaction carries it itself.
+func TestCredentialSchemaEvents_GroupPathCarriesMsg(t *testing.T) {
+	_, ms, mockTrk, ctx := setupMsgServer(t)
+	corporation := sdk.AccAddress([]byte("test_authority______")).String()
+	delegate := sdk.AccAddress([]byte("test_delegate_______")).String()
+	trID := mockTrk.CreateMockEcosystem(corporation, "did:example:123456789abcdefghi")
+	schema := `{"$schema": "https://json-schema.org/draft/2020-12/schema", "type": "object", "properties": {"name": {"type": "string"}}}`
+
+	_, err := ms.CreateCredentialSchema(ctx, keeper.CreateMsgWithValidityPeriods(corporation, delegate, trID, schema, 365, 365, 180, 180, 180, 2, 2, 2, 1, "tu", "sha384"))
+	require.NoError(t, err)
+	keepertest.RequireEventMsg(t, ctx, types.EventTypeCreateCredentialSchema, nil)
+
+	create := keeper.CreateMsgWithValidityPeriods(corporation, corporation, trID, schema, 365, 365, 180, 180, 180, 2, 2, 2, 1, "tu", "sha384")
+	res, err := ms.CreateCredentialSchema(ctx, create)
+	require.NoError(t, err)
+	keepertest.RequireEventMsg(t, ctx, types.EventTypeCreateCredentialSchema, create)
+
+	update := keeper.CreateUpdateMsgWithValidityPeriods(corporation, corporation, res.Id, 365, 365, 180, 180, 90)
+	_, err = ms.UpdateCredentialSchema(ctx, update)
+	require.NoError(t, err)
+	keepertest.RequireEventMsg(t, ctx, types.EventTypeUpdateCredentialSchema, update)
+
+	archive := &types.MsgArchiveCredentialSchema{Corporation: corporation, Signer: corporation, Id: res.Id, Archive: true}
+	_, err = ms.ArchiveCredentialSchema(ctx, archive)
+	require.NoError(t, err)
+	keepertest.RequireEventMsg(t, ctx, types.EventTypeArchiveCredentialSchema, archive)
+}
+
 func TestUpdateCredentialSchema(t *testing.T) {
 	k, ms, mockTrk, ctx := setupMsgServer(t)
 

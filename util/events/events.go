@@ -128,12 +128,34 @@ func (e *Event) Bytes(key string, v []byte) *Event {
 
 // Msg adds the parameters of a method executed through a proposal.
 func (e *Event) Msg(cdc codec.JSONCodec, msg proto.Message) error {
-	bz, err := cdc.MarshalJSON(msg)
+	a, err := msgAttribute(cdc, msg)
 	if err != nil {
 		return err
 	}
-	e.add(AttrMsg, string(bz))
+	e.ev = e.ev.AppendAttributes(a)
 	return nil
+}
+
+// EmitWithMsg emits ev, with the parameters of msg when the method runs through
+// a proposal: its transaction carries the proposal id, not the message.
+func EmitWithMsg(ctx sdk.Context, ev sdk.Event, proposal bool, cdc codec.JSONCodec, msg proto.Message) error {
+	if proposal {
+		a, err := msgAttribute(cdc, msg)
+		if err != nil {
+			return err
+		}
+		ev = ev.AppendAttributes(a)
+	}
+	ctx.EventManager().EmitEvent(ev)
+	return nil
+}
+
+func msgAttribute(cdc codec.JSONCodec, msg proto.Message) (sdk.Attribute, error) {
+	bz, err := cdc.MarshalJSON(msg)
+	if err != nil {
+		return sdk.Attribute{}, err
+	}
+	return sdk.NewAttribute(AttrMsg, string(bz)), nil
 }
 
 func (e *Event) Event() sdk.Event {

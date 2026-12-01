@@ -151,3 +151,22 @@ func TestEmit(t *testing.T) {
 	require.Equal(t, "store_digest", evs[0].Type)
 	require.Equal(t, [][2]string{{"module", "di"}, {"vs_id", "1"}}, attrs(evs[0]))
 }
+
+func TestEmitWithMsg(t *testing.T) {
+	cdc := codec.NewProtoCodec(codectypes.NewInterfaceRegistry())
+	msg := &banktypes.MsgSend{FromAddress: "from", ToAddress: "to"}
+	ev := sdk.NewEvent("store_digest", sdk.NewAttribute("vs_id", "1"))
+
+	ctx := sdk.Context{}.WithEventManager(sdk.NewEventManager())
+	require.NoError(t, events.EmitWithMsg(ctx, ev, false, cdc, msg))
+	require.NoError(t, events.EmitWithMsg(ctx, ev, true, cdc, msg))
+	evs := ctx.EventManager().Events()
+	require.Len(t, evs, 2)
+	require.Equal(t, [][2]string{{"vs_id", "1"}}, attrs(evs[0]))
+	require.Equal(t, [][2]string{{"vs_id", "1"}, {"msg", `{"from_address":"from","to_address":"to","amount":[]}`}}, attrs(evs[1]))
+
+	ctx = sdk.Context{}.WithEventManager(sdk.NewEventManager())
+	bad := &authztypes.MsgExec{Grantee: "g", Msgs: []*codectypes.Any{{TypeUrl: "/unknown.Msg"}}}
+	require.Error(t, events.EmitWithMsg(ctx, ev, true, cdc, bad))
+	require.Empty(t, ctx.EventManager().Events())
+}

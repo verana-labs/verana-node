@@ -28,6 +28,7 @@ func TestUpdateCorporation_Happy(t *testing.T) {
 		Did:         "did:example:rotated",
 	})
 	require.NoError(t, err)
+	keepertest.RequireEventMsg(t, ctx, types.EventTypeUpdateCorporation, nil)
 
 	co, err := k.Corporation.Get(ctx, 1)
 	require.NoError(t, err)
@@ -77,13 +78,15 @@ func TestUpdateCorporation_GroupPath(t *testing.T) {
 	_, err := ms.CreateCorporation(ctx, validCreateMsg(t))
 	require.NoError(t, err)
 
-	_, err = ms.UpdateCorporation(ctx, &types.MsgUpdateCorporation{
+	msg := &types.MsgUpdateCorporation{
 		Corporation: tkPolicy,
 		Signer:      tkPolicy,
 		Did:         "did:example:rotated",
-	})
+	}
+	_, err = ms.UpdateCorporation(ctx, msg)
 	require.NoError(t, err)
 	require.Zero(t, del.calls)
+	keepertest.RequireEventMsg(t, ctx, types.EventTypeUpdateCorporation, msg)
 }
 
 func TestUpdateCorporation_GFCheck1BeforeAuthzCheck1(t *testing.T) {

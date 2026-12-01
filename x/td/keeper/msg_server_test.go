@@ -678,6 +678,19 @@ func TestMsgRepaySlashedTrustDepositAuthz(t *testing.T) {
 			Deposit:     300,
 		})
 		require.NoError(t, err)
+		keepertest.RequireEventMsg(t, ctx, types.EventTypeRepaySlashedTrustDeposit, nil)
+	})
+
+	t.Run("The group-proposal path carries the message in the event", func(t *testing.T) {
+		td, err := k.TrustDeposit.Get(ctx, corpID)
+		require.NoError(t, err)
+		td.SlashedDeposit += 50
+		require.NoError(t, k.TrustDeposit.Set(ctx, corpID, td))
+
+		msg := &types.MsgRepaySlashedTrustDeposit{Corporation: testAccString, Signer: testAccString, Deposit: 50}
+		_, err = ms.RepaySlashedTrustDeposit(ctx, msg)
+		require.NoError(t, err)
+		keepertest.RequireEventMsg(t, ctx, types.EventTypeRepaySlashedTrustDeposit, msg)
 	})
 }
 

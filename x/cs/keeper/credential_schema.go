@@ -5,6 +5,7 @@ import (
 	"time"
 
 	sdk "github.com/cosmos/cosmos-sdk/types"
+	"github.com/verana-labs/verana-node/util/events"
 	"github.com/verana-labs/verana-node/x/cs/types"
 )
 
@@ -84,7 +85,7 @@ func validateValidityPeriodsWithParams(msg *types.MsgCreateCredentialSchema, par
 	return nil
 }
 
-func (ms msgServer) executeCreateCredentialSchema(ctx sdk.Context, schemaID uint64, msg *types.MsgCreateCredentialSchema) error {
+func (ms msgServer) executeCreateCredentialSchema(ctx sdk.Context, schemaID uint64, msg *types.MsgCreateCredentialSchema, group bool) error {
 	// [MOD-CS-MSG-1-3] Inject the canonical $id and JCS-canonicalize before
 	// storing: the spec requires the schema be saved canonized.
 	processedJsonSchema, err := types.CanonicalizeWithID(msg.JsonSchema, ctx.ChainID(), schemaID)
@@ -118,24 +119,24 @@ func (ms msgServer) executeCreateCredentialSchema(ctx sdk.Context, schemaID uint
 	}
 
 	// Emit event
-	ctx.EventManager().EmitEvent(
-		sdk.NewEvent(
-			types.EventTypeCreateCredentialSchema,
-			sdk.NewAttribute(types.AttributeKeyId, fmt.Sprintf("%d", schemaID)),
-			sdk.NewAttribute(types.AttributeKeyEcosystemId, fmt.Sprintf("%d", msg.EcosystemId)),
-			sdk.NewAttribute(types.AttributeKeyCorporation, msg.Corporation),
-			sdk.NewAttribute(types.AttributeKeySigner, msg.Signer),
-			sdk.NewAttribute(types.AttributeKeyIssuerGrantorValidationValidityPeriod, fmt.Sprintf("%d", credentialSchema.IssuerGrantorValidationValidityPeriod)),
-			sdk.NewAttribute(types.AttributeKeyVerifierGrantorValidationValidityPeriod, fmt.Sprintf("%d", credentialSchema.VerifierGrantorValidationValidityPeriod)),
-			sdk.NewAttribute(types.AttributeKeyIssuerValidationValidityPeriod, fmt.Sprintf("%d", credentialSchema.IssuerValidationValidityPeriod)),
-			sdk.NewAttribute(types.AttributeKeyVerifierValidationValidityPeriod, fmt.Sprintf("%d", credentialSchema.VerifierValidationValidityPeriod)),
-			sdk.NewAttribute(types.AttributeKeyHolderValidationValidityPeriod, fmt.Sprintf("%d", credentialSchema.HolderValidationValidityPeriod)),
-			sdk.NewAttribute(types.AttributeKeyPricingAssetType, fmt.Sprintf("%d", msg.PricingAssetType)),
-			sdk.NewAttribute(types.AttributeKeyPricingAsset, msg.PricingAsset),
-			sdk.NewAttribute(types.AttributeKeyDigestAlgorithm, msg.DigestAlgorithm),
-			sdk.NewAttribute(types.AttributeKeyTimestamp, ctx.BlockTime().Format(time.RFC3339)),
-		),
-	)
+	if err := events.EmitWithMsg(ctx, sdk.NewEvent(
+		types.EventTypeCreateCredentialSchema,
+		sdk.NewAttribute(types.AttributeKeyId, fmt.Sprintf("%d", schemaID)),
+		sdk.NewAttribute(types.AttributeKeyEcosystemId, fmt.Sprintf("%d", msg.EcosystemId)),
+		sdk.NewAttribute(types.AttributeKeyCorporation, msg.Corporation),
+		sdk.NewAttribute(types.AttributeKeySigner, msg.Signer),
+		sdk.NewAttribute(types.AttributeKeyIssuerGrantorValidationValidityPeriod, fmt.Sprintf("%d", credentialSchema.IssuerGrantorValidationValidityPeriod)),
+		sdk.NewAttribute(types.AttributeKeyVerifierGrantorValidationValidityPeriod, fmt.Sprintf("%d", credentialSchema.VerifierGrantorValidationValidityPeriod)),
+		sdk.NewAttribute(types.AttributeKeyIssuerValidationValidityPeriod, fmt.Sprintf("%d", credentialSchema.IssuerValidationValidityPeriod)),
+		sdk.NewAttribute(types.AttributeKeyVerifierValidationValidityPeriod, fmt.Sprintf("%d", credentialSchema.VerifierValidationValidityPeriod)),
+		sdk.NewAttribute(types.AttributeKeyHolderValidationValidityPeriod, fmt.Sprintf("%d", credentialSchema.HolderValidationValidityPeriod)),
+		sdk.NewAttribute(types.AttributeKeyPricingAssetType, fmt.Sprintf("%d", msg.PricingAssetType)),
+		sdk.NewAttribute(types.AttributeKeyPricingAsset, msg.PricingAsset),
+		sdk.NewAttribute(types.AttributeKeyDigestAlgorithm, msg.DigestAlgorithm),
+		sdk.NewAttribute(types.AttributeKeyTimestamp, ctx.BlockTime().Format(time.RFC3339)),
+	), group, ms.cdc, msg); err != nil {
+		return err
+	}
 
 	return nil
 }

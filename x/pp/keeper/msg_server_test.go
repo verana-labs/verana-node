@@ -764,13 +764,15 @@ func TestRenewParticipantVP_FeeAndDepositAccumulation(t *testing.T) {
 		applicantParticipantID, err := k.CreateParticipant(sdkCtx, applicantParticipant)
 		require.NoError(t, err)
 
-		resp, err := ms.RenewParticipantOP(ctx, &types.MsgRenewParticipantOP{
+		msg := &types.MsgRenewParticipantOP{
 			Corporation: creator,
 			Signer:      creator,
 			Id:          applicantParticipantID,
-		})
+		}
+		resp, err := ms.RenewParticipantOP(ctx, msg)
 		require.NoError(t, err)
 		require.NotNil(t, resp)
+		keepertest.RequireEventMsg(t, ctx, types.EventTypeRenewParticipantOP, msg)
 
 		participant, err := k.GetParticipantByID(sdkCtx, applicantParticipantID)
 		require.NoError(t, err)
@@ -2426,17 +2428,19 @@ func TestSetParticipantVPToValidated_GroupPath(t *testing.T) {
 
 	delKeeper.DelegateAuthErr = fmt.Errorf("delegate not authorized")
 	delKeeper.VSOperatorAuthErr = fmt.Errorf("not a vs operator")
-	_, err = ms.SetParticipantOPToValidated(ctx, &types.MsgSetParticipantOPToValidated{
+	msg := &types.MsgSetParticipantOPToValidated{
 		Corporation:     validatorAddr,
 		Signer:          validatorAddr,
 		Id:              participantID,
 		EffectiveUntil:  &futureTime,
 		OpSummaryDigest: "sha384-validDigest",
-	})
+	}
+	_, err = ms.SetParticipantOPToValidated(ctx, msg)
 	require.NoError(t, err)
 	require.Empty(t, delKeeper.DelegateAuthCorpIDs)
 	require.Empty(t, delKeeper.VSOACheckMsgTypes)
 	require.Empty(t, delKeeper.DelegateSpendCalls)
+	keepertest.RequireEventMsg(t, ctx, types.EventTypeSetParticipantOPToValidated, msg)
 }
 
 // TestMsgServerCreateRootParticipant is superseded by TestCreateRootParticipant which has
@@ -2551,6 +2555,7 @@ func TestCancelParticipantVPLastRequest(t *testing.T) {
 		resp, err := ms.CancelParticipantOPLastRequest(ctx, msg)
 		require.NoError(t, err)
 		require.NotNil(t, resp)
+		keepertest.RequireEventMsg(t, ctx, types.EventTypeCancelParticipantOPLastRequest, msg)
 
 		// Participant is retained and transitioned to TERMINATED.
 		got, err := k.GetParticipantByID(sdkCtx, participantID)
@@ -3247,6 +3252,15 @@ func TestRevokeParticipant(t *testing.T) {
 			expectErr:  true,
 			errMessage: "authority is not authorized to revoke this participant",
 		},
+		{
+			name: "Valid self revocation through the group-proposal path",
+			msg: &types.MsgRevokeParticipant{
+				Corporation: authority,
+				Signer:      authority,
+				Id:          wrongAuthParticipantID,
+			},
+			expectErr: false,
+		},
 	}
 
 	for _, tc := range testCases {
@@ -3265,6 +3279,11 @@ func TestRevokeParticipant(t *testing.T) {
 				participant, err := k.GetParticipantByID(sdkCtx, tc.msg.Id)
 				require.NoError(t, err)
 				require.NotNil(t, participant.Revoked)
+				if tc.msg.Signer == tc.msg.Corporation {
+					keepertest.RequireEventMsg(t, ctx, types.EventTypeRevokeParticipant, tc.msg)
+				} else {
+					keepertest.RequireEventMsg(t, ctx, types.EventTypeRevokeParticipant, nil)
+				}
 			}
 		})
 	}
@@ -4753,13 +4772,15 @@ func TestRepayParticipantSlashedTrustDeposit(t *testing.T) {
 		otherParticipantID, err := k.CreateParticipant(sdkCtx, newParticipant)
 		require.NoError(t, err)
 		// Slash it
-		_, err = ms.SlashParticipantTrustDeposit(ctx, &types.MsgSlashParticipantTrustDeposit{
+		slash := &types.MsgSlashParticipantTrustDeposit{
 			Corporation: validatorAddr,
 			Signer:      validatorAddr,
 			Id:          otherParticipantID,
 			Amount:      100,
-		})
+		}
+		_, err = ms.SlashParticipantTrustDeposit(ctx, slash)
 		require.NoError(t, err)
+		keepertest.RequireEventMsg(t, ctx, types.EventTypeSlashParticipantTrustDeposit, slash)
 
 		// Try to repay with wrong authority
 		resp, err := ms.RepayParticipantSlashedTrustDeposit(ctx, &types.MsgRepayParticipantSlashedTrustDeposit{
@@ -4851,11 +4872,11 @@ func TestRepayParticipantSlashedTrustDeposit(t *testing.T) {
 		require.NoError(t, k.UpdateParticipant(sdkCtx, participant))
 
 		spendsBefore := len(delKeeper.DelegateSpendCalls)
-		_, err = ms.RepayParticipantSlashedTrustDeposit(ctx, &types.MsgRepayParticipantSlashedTrustDeposit{
-			Corporation: authority, Signer: authority, Id: applicantParticipantID,
-		})
+		msg := &types.MsgRepayParticipantSlashedTrustDeposit{Corporation: authority, Signer: authority, Id: applicantParticipantID}
+		_, err = ms.RepayParticipantSlashedTrustDeposit(ctx, msg)
 		require.NoError(t, err)
 		require.Len(t, delKeeper.DelegateSpendCalls, spendsBefore)
+		keepertest.RequireEventMsg(t, ctx, types.EventTypeRepayParticipantSlashedTrustDeposit, msg)
 	})
 }
 
@@ -6991,15 +7012,17 @@ func TestVSOA_StartParticipantOPSkipsWithoutMsgTypes(t *testing.T) {
 	validatorPermID := vsoaValidator(t, k, sdkCtx, trkKeeper, creator, now, past)
 	delKeeper.Reset()
 
-	_, err := ms.StartParticipantOP(ctx, &types.MsgStartParticipantOP{
+	start := &types.MsgStartParticipantOP{
 		Corporation:            creator,
 		Signer:                 creator,
 		Role:                   types.ParticipantRole_ISSUER,
 		ValidatorParticipantId: validatorPermID,
 		Did:                    "did:example:vsoa-issuer2",
-	})
+	}
+	_, err := ms.StartParticipantOP(ctx, start)
 	require.NoError(t, err)
 	require.Len(t, delKeeper.GrantVSOACalls, 0)
+	keepertest.RequireEventMsg(t, ctx, types.EventTypeStartParticipantOP, start)
 }
 
 func TestVSOA_ValidatedSyncsRecord(t *testing.T) {
@@ -7082,10 +7105,12 @@ func TestVSOA_SetEffectiveUntilSyncsRecord(t *testing.T) {
 	require.NoError(t, err)
 	delKeeper.Reset()
 
-	_, err = ms.SetParticipantEffectiveUntil(ctx, &types.MsgSetParticipantEffectiveUntil{
+	setUntil := &types.MsgSetParticipantEffectiveUntil{
 		Corporation: validatorAddr, Signer: validatorAddr, Id: applicantPermID, EffectiveUntil: &future2,
-	})
+	}
+	_, err = ms.SetParticipantEffectiveUntil(ctx, setUntil)
 	require.NoError(t, err)
+	keepertest.RequireEventMsg(t, ctx, types.EventTypeSetParticipantEffectiveUntil, setUntil)
 
 	require.Equal(t, []uint64{applicantPermID}, delKeeper.SyncVSOACalls)
 }
@@ -7136,13 +7161,15 @@ func TestVSOA_SelfCreateActiveRecord(t *testing.T) {
 		delKeeper.Reset()
 		corp := sdk.AccAddress([]byte("vsoa_self_issuer_b__")).String()
 		trkKeeper.RegisterCorp(corp)
-		_, err := ms.SelfCreateParticipant(ctx, &types.MsgSelfCreateParticipant{
+		msg := &types.MsgSelfCreateParticipant{
 			Corporation: corp, Signer: corp, Role: types.ParticipantRole_ISSUER,
 			ValidatorParticipantId: ecosystemPermID, Did: "did:example:vsoa-self-b",
 			EffectiveFrom: &future, EffectiveUntil: &farFuture, VerificationFees: 100, ValidationFees: 50,
-		})
+		}
+		_, err := ms.SelfCreateParticipant(ctx, msg)
 		require.NoError(t, err)
 		require.Len(t, delKeeper.GrantVSOACalls, 0)
+		keepertest.RequireEventMsg(t, ctx, types.EventTypeCreateParticipant, msg)
 	})
 }
 
@@ -7167,15 +7194,17 @@ func TestVSOA_CreateRootActiveRecord(t *testing.T) {
 
 	vsOp := sdk.AccAddress([]byte("vsoa_root_vsop_a____")).String()
 	period := 30 * 24 * time.Hour
-	resp, err := ms.CreateRootParticipant(ctx, &types.MsgCreateRootParticipant{
+	msg := &types.MsgCreateRootParticipant{
 		Corporation: authority, Signer: authority, SchemaId: 1, Did: did,
 		ValidationFees: 100, IssuanceFees: 50, VerificationFees: 25,
 		EffectiveFrom: &future, EffectiveUntil: &farFuture,
 		VsOperator: vsOp, VsOperatorAuthzMsgTypes: []detypes.MsgType{detypes.MsgType_MSG_TYPE_VALIDATE_ONBOARDING},
 		VsOperatorAuthzSpendLimit: sdk.NewCoins(sdk.NewInt64Coin(types.BondDenom, 1000)),
 		VsOperatorAuthzPeriod:     &period,
-	})
+	}
+	resp, err := ms.CreateRootParticipant(ctx, msg)
 	require.NoError(t, err)
+	keepertest.RequireEventMsg(t, ctx, types.EventTypeCreateRootParticipant, msg)
 	require.Len(t, delKeeper.GrantVSOACalls, 1)
 	require.Equal(t, vsOp, delKeeper.GrantVSOACalls[0].VsOperator)
 	require.Equal(t, resp.Id, delKeeper.GrantVSOACalls[0].Record.ParticipantId)
