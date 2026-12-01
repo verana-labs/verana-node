@@ -419,3 +419,43 @@ func TestSelfFeeGrant_Genesis(t *testing.T) {
 	_, err = a2.FeeGrantKeeper.GetAllowance(ctx2, e.pX, e.pX)
 	require.ErrorIs(t, err, collections.ErrNotFound)
 }
+
+// Grant Fee Allowance on the real x/feegrant keeper: grant, expiry and pruning,
+// a new grant, and a slot holding an allowance the corporation granted itself.
+func TestDeFeeAllowance_SlotOwnership(t *testing.T) {
+	a, ctx := feegrantTestApp(t)
+	p := sdk.AccAddress([]byte("policy_corp_X_______"))
+	g := sdk.AccAddress([]byte("delegate_X__________"))
+	m := sdk.AccAddress([]byte("member_X____________"))
+	require.NoError(t, a.CoKeeper.Corporation.Set(ctx, 2, cotypes.Corporation{Id: 2, PolicyAddress: p.String(), Did: "did:example:corpx"}))
+	require.NoError(t, a.CoKeeper.CorporationByPolicyAddr.Set(ctx, p.String(), 2))
+	de := a.DeKeeper
+	mts := []detypes.MsgType{detypes.MsgType_MSG_TYPE_CREATE_ECOSYSTEM}
+	limit := sdk.NewCoins(sdk.NewInt64Coin("uvna", 10))
+
+	exp := ctx.BlockTime().Add(time.Hour)
+	require.NoError(t, de.GrantFeeAllowance(ctx, 2, g.String(), mts, &exp, limit, nil))
+	_, err := a.FeeGrantKeeper.GetAllowance(ctx, p, g)
+	require.NoError(t, err)
+
+	later := ctx.WithBlockTime(exp)
+	require.NoError(t, a.FeeGrantKeeper.RemoveExpiredAllowances(later, 200))
+	_, err = a.FeeGrantKeeper.GetAllowance(later, p, g)
+	require.ErrorIs(t, err, collections.ErrNotFound)
+	next := exp.Add(time.Hour)
+	require.NoError(t, de.GrantFeeAllowance(later, 2, g.String(), mts, &next, limit, nil))
+	got, err := a.FeeGrantKeeper.GetAllowance(later, p, g)
+	require.NoError(t, err)
+	gotExp, err := got.ExpiresAt()
+	require.NoError(t, err)
+	require.True(t, gotExp.Equal(next))
+
+	require.NoError(t, a.FeeGrantKeeper.GrantAllowance(later, p, m, &feegrant.BasicAllowance{SpendLimit: limit}))
+	err = de.GrantFeeAllowance(later, 2, m.String(), mts, nil, limit, nil)
+	require.ErrorIs(t, err, detypes.ErrFeeAllowanceNotOwned)
+	require.ErrorContains(t, err, "granter "+p.String()+", grantee "+m.String())
+	require.NoError(t, de.RevokeFeeAllowance(later, 2, m.String()))
+	own, err := a.FeeGrantKeeper.GetAllowance(later, p, m)
+	require.NoError(t, err)
+	require.Equal(t, &feegrant.BasicAllowance{SpendLimit: limit}, own)
+}
