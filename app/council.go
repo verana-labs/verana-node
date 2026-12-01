@@ -131,9 +131,12 @@ func (app *App) assertCouncilNotDelegated(ctx sdk.Context) error {
 	})
 }
 
-const messageRouterType = "github.com/cosmos/cosmos-sdk/baseapp/baseapp.MessageRouter"
+const (
+	messageRouterType = "github.com/cosmos/cosmos-sdk/baseapp/baseapp.MessageRouter"
+	groupRouterType   = "github.com/verana-labs/verana-node/app/*app.groupRouter"
+)
 
-// groupRouter is the router x/group executes proposals through: the council fence runs on each message at execution.
+// groupRouter is the router x/group and x/authz dispatch through: the council fence runs on each message at execution.
 type groupRouter struct {
 	inner baseapp.MessageRouter
 	fence poaante.Fence

@@ -55,6 +55,7 @@ import (
 	_ "github.com/cosmos/cosmos-sdk/x/auth/tx/config" // import for side-effects
 	authtypes "github.com/cosmos/cosmos-sdk/x/auth/types"
 	_ "github.com/cosmos/cosmos-sdk/x/auth/vesting" // import for side-effects
+	"github.com/cosmos/cosmos-sdk/x/authz"
 	authzkeeper "github.com/cosmos/cosmos-sdk/x/authz/keeper"
 	_ "github.com/cosmos/cosmos-sdk/x/authz/module" // import for side-effects
 	_ "github.com/cosmos/cosmos-sdk/x/bank"         // import for side-effects
@@ -247,9 +248,10 @@ func New(
 				// read the depinject documentation and depinject module wiring for more information
 				// on available options and how to use them.
 			),
-			// x/group executes proposals through the fenced router; every other module keeps the plain one
+			// x/group and x/authz dispatch through the fenced router; every other module keeps the plain one
 			depinject.BindInterface(messageRouterType, "github.com/cosmos/cosmos-sdk/baseapp/*baseapp.MsgServiceRouter"),
-			depinject.BindInterfaceInModule(group.ModuleName, messageRouterType, "github.com/verana-labs/verana-node/app/*app.groupRouter"),
+			depinject.BindInterfaceInModule(group.ModuleName, messageRouterType, groupRouterType),
+			depinject.BindInterfaceInModule(authz.ModuleName, messageRouterType, groupRouterType),
 		)
 	)
 

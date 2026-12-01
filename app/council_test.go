@@ -798,19 +798,30 @@ func (c *liveChain) voteAndExec(t *testing.T, corps []corp, voters []int, id uin
 	return ok
 }
 
-// seatAndCheck asserts that the seat still runs its validator and that an export imports.
-func seatAndCheck(t *testing.T, c *liveChain, seat corp) {
+// seatState reports whether the seat is a council member and whether it runs a validator holding tokens.
+func seatState(t *testing.T, c *liveChain, seat corp) (member, validating bool) {
 	t.Helper()
 	ctx := c.app.NewContext(true)
 	member, err := c.app.PoaKeeper.IsCouncilMember(ctx, seat.policy.String())
 	require.NoError(t, err)
-	require.True(t, member)
 	v, err := c.app.StakingKeeper.GetValidator(ctx, sdk.ValAddress(seat.policy))
-	require.NoError(t, err)
-	require.True(t, v.Tokens.IsPositive())
+	return member, err == nil && v.Tokens.IsPositive()
+}
+
+func requireExportImports(t *testing.T, c *liveChain) {
+	t.Helper()
 	exported, err := c.app.ExportAppStateAndValidators(false, nil, nil)
 	require.NoError(t, err)
 	require.NoError(t, initChainWith(newTestApp(t), exported.AppState, nil))
+}
+
+// seatAndCheck asserts that the seat still runs its validator and that an export imports.
+func seatAndCheck(t *testing.T, c *liveChain, seat corp) {
+	t.Helper()
+	member, validating := seatState(t, c, seat)
+	require.True(t, member)
+	require.True(t, validating)
+	requireExportImports(t, c)
 }
 
 func dropSeat(seat corp) *group.MsgUpdateGroupMembers {
@@ -889,6 +900,95 @@ func TestProposal_SeatDropInTheTxThatSeatsItsValidator(t *testing.T) {
 	}
 	require.Equal(t, map[string]int{group.PROPOSAL_EXECUTOR_RESULT_SUCCESS.String(): 1, group.PROPOSAL_EXECUTOR_RESULT_FAILURE.String(): 1}, results)
 	seatAndCheck(t, c, corps[2])
+}
+
+// The council's own authz exec dispatches its messages through the fenced router too.
+func TestProposal_CouncilAuthzExecOfSeatThenDropFails(t *testing.T) {
+	c, corps := fourSeatChain(t)
+	exec := authz.NewMsgExec(sdk.MustAccAddressFromBech32(app.CouncilAuthority), []sdk.Msg{addValidatorMsg(t, corps[2]), dropSeat(corps[2])})
+	_, ok := lastProposal(t, c.councilVote(t, corps, []int{0, 1, 3}, &exec))
+	require.False(t, ok)
+	member, validating := seatState(t, c, corps[2])
+	require.True(t, member)
+	require.False(t, validating)
+	requireExportImports(t, c)
+}
+
+func TestProposal_SeatAndDropInOneProposalFailInEitherOrder(t *testing.T) {
+	for name, order := range map[string]func(corp) []sdk.Msg{
+		"seat then drop": func(s corp) []sdk.Msg { return []sdk.Msg{addValidatorMsg(t, s), dropSeat(s)} },
+		"drop then seat": func(s corp) []sdk.Msg { return []sdk.Msg{dropSeat(s), addValidatorMsg(t, s)} },
+	} {
+		c, corps := fourSeatChain(t)
+		_, ok := lastProposal(t, c.councilVote(t, corps, []int{0, 1, 3}, order(corps[2])...))
+		require.False(t, ok, name)
+		member, validating := seatState(t, c, corps[2])
+		require.True(t, member, name)
+		require.False(t, validating, name)
+		requireExportImports(t, c)
+	}
+}
+
+// A corporation's proposal that executes the council's drop runs it through the fenced router as well.
+func TestProposal_CorporationExecutesCouncilDropAfterSeatValidates(t *testing.T) {
+	c, corps := fourSeatChain(t)
+	res := c.block(t, c.asCorp(t, corps[0], councilProposal(t, corps[0], dropSeat(corps[2]))))
+	require.Zero(t, res.TxResults[0].Code, res.TxResults[0].Log)
+	dropID, _ := lastProposal(t, res.TxResults[0])
+	var votes [][]byte
+	for _, i := range []int{0, 1, 3} {
+		votes = append(votes, c.asCorp(t, corps[i], &group.MsgVote{ProposalId: dropID, Voter: corps[i].policy.String(), Option: group.VOTE_OPTION_YES}))
+	}
+	c.block(t, votes...)
+	_, ok := lastProposal(t, c.councilVote(t, corps, []int{0, 1, 3}, addValidatorMsg(t, corps[2])))
+	require.True(t, ok)
+
+	res = c.block(t, c.asCorp(t, corps[1], &group.MsgExec{ProposalId: dropID, Executor: corps[1].policy.String()}))
+	require.Zero(t, res.TxResults[0].Code, res.TxResults[0].Log)
+	seatAndCheck(t, c, corps[2])
+}
+
+// The fenced router lets ordinary corporation and council executions through.
+func TestProposal_FencedRouterKeepsOrdinaryExecutions(t *testing.T) {
+	c, corps := fourSeatChain(t)
+	info, err := c.app.GroupKeeper.GroupPolicyInfo(c.app.NewContext(true), &group.QueryGroupPolicyInfoRequest{Address: corps[1].policy.String()})
+	require.NoError(t, err)
+	dp := &group.MsgUpdateGroupPolicyDecisionPolicy{Admin: corps[1].policy.String(), GroupPolicyAddress: corps[1].policy.String()}
+	require.NoError(t, dp.SetDecisionPolicy(group.NewThresholdDecisionPolicy("1", 2*time.Hour, 0)))
+	exp := c.now.Add(24 * time.Hour)
+	grant, err := authz.NewMsgGrant(corps[1].policy, corps[1].member(), authz.NewGenericAuthorization(sdk.MsgTypeURL(&group.MsgVote{})), &exp)
+	require.NoError(t, err)
+	for _, m := range []sdk.Msg{
+		banktypes.NewMsgSend(corps[1].policy, corps[2].policy, sdk.NewCoins(sdk.NewInt64Coin(sdk.DefaultBondDenom, 1))),
+		&group.MsgUpdateGroupMembers{Admin: corps[1].policy.String(), GroupId: info.Info.GroupId, MemberUpdates: []group.MemberRequest{{Address: sdk.AccAddress(secp256k1.GenPrivKey().PubKey().Address()).String(), Weight: "1"}}},
+		dp,
+		grant,
+	} {
+		res := c.block(t, c.asCorp(t, corps[1], m))
+		require.Zero(t, res.TxResults[0].Code, res.TxResults[0].Log)
+		_, ok := lastProposal(t, res.TxResults[0])
+		require.True(t, ok, sdk.MsgTypeURL(m))
+	}
+
+	seat := corps[2]
+	cp := simtestutil.DefaultConsensusParams
+	send := sdk.MsgTypeURL(&banktypes.MsgSend{})
+	for _, msgs := range [][]sdk.Msg{
+		{addValidatorMsg(t, seat)},
+		{&circuittypes.MsgTripCircuitBreaker{Authority: app.CouncilAuthority, MsgTypeUrls: []string{send}}},
+		{&circuittypes.MsgResetCircuitBreaker{Authority: app.CouncilAuthority, MsgTypeUrls: []string{send}}},
+		{&icahosttypes.MsgUpdateParams{Signer: app.CouncilAuthority, Params: icahosttypes.Params{HostEnabled: true, AllowMessages: []string{send}}}},
+		{&consensustypes.MsgUpdateParams{Authority: app.CouncilAuthority, Block: cp.Block, Evidence: cp.Evidence, Validator: cp.Validator, Auth: &cmtproto.AuthorityParams{Authority: app.CouncilAuthority}}},
+		{&poatypes.MsgRemoveValidator{Authority: app.CouncilAuthority, ValidatorAddress: seat.policy.String()}, dropSeat(seat)},
+	} {
+		_, ok := lastProposal(t, c.councilVote(t, corps, []int{0, 1, 3}, msgs...))
+		require.True(t, ok, sdk.MsgTypeURL(msgs[0]))
+		c.block(t)
+	}
+	member, validating := seatState(t, c, seat)
+	require.False(t, member)
+	require.False(t, validating)
+	requireExportImports(t, c)
 }
 
 // GCO binds the genesis corporations; a corporation may later change its own group and policy admins.
