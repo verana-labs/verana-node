@@ -90,11 +90,11 @@ func TestTriggerResolver_GroupPath(t *testing.T) {
 	pid, err := k.CreateParticipant(ctx, activeParticipant(corpID, "someone_else", "did:example:holder", ancestorID, past))
 	require.NoError(t, err)
 
-	_, err = ms.TriggerResolver(sdk.WrapSDKContext(ctx), &types.MsgTriggerResolver{
-		Corporation: corporation, Signer: corporation, Id: pid,
-	})
+	msg := &types.MsgTriggerResolver{Corporation: corporation, Signer: corporation, Id: pid}
+	_, err = ms.TriggerResolver(sdk.WrapSDKContext(ctx), msg)
 	require.NoError(t, err)
 	require.Empty(t, del.DelegateAuthCorpIDs)
+	keepertest.RequireEventMsg(t, ctx, types.EventTypeTriggerResolver, msg)
 
 	_, err = ms.TriggerResolver(sdk.WrapSDKContext(ctx), &types.MsgTriggerResolver{
 		Corporation: corporation, Signer: corporation, Id: ancestorID,

@@ -101,6 +101,8 @@ func TestGetExchangeRate_StateFilter(t *testing.T) {
 		require.NoError(t, err)
 		require.Equal(t, id, resp.ExchangeRate.Id)
 	}
+	_, err := qs.GetExchangeRate(f.ctx, &types.QueryGetExchangeRateRequest{Id: enabled, State: types.StateFilter(3)})
+	require.Equal(t, codes.InvalidArgument, status.Code(err))
 }
 
 func TestGetExchangeRate_ExpiresFilter(t *testing.T) {

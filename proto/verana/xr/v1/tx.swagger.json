@@ -18,7 +18,7 @@
   "paths": {
     "/verana.xr.v1.Msg/CreateExchangeRate": {
       "post": {
-        "summary": "CreateExchangeRate defines a governance operation for creating an exchange rate.",
+        "summary": "[MOD-XR-MSG-1] Create Exchange Rate, executed through a council proposal.",
         "operationId": "Msg_CreateExchangeRate",
         "responses": {
           "200": {
@@ -52,7 +52,7 @@
     },
     "/verana.xr.v1.Msg/GrantExchangeRateAuthorization": {
       "post": {
-        "summary": "GrantExchangeRateAuthorization defines a governance operation authorizing a\nfeeder to update a given exchange rate. [MOD-XR-MSG-4]",
+        "summary": "[MOD-XR-MSG-4] Grant Exchange Rate Authorization, executed through a council proposal.",
         "operationId": "Msg_GrantExchangeRateAuthorization",
         "responses": {
           "200": {
@@ -85,7 +85,7 @@
     },
     "/verana.xr.v1.Msg/RevokeExchangeRateAuthorization": {
       "post": {
-        "summary": "RevokeExchangeRateAuthorization defines a governance operation revoking a\nfeeder's authorization for a given exchange rate. [MOD-XR-MSG-5]",
+        "summary": "[MOD-XR-MSG-5] Revoke Exchange Rate Authorization, executed through a council proposal.",
         "operationId": "Msg_RevokeExchangeRateAuthorization",
         "responses": {
           "200": {
@@ -118,7 +118,7 @@
     },
     "/verana.xr.v1.Msg/SetExchangeRateState": {
       "post": {
-        "summary": "SetExchangeRateState defines a governance operation for enabling or disabling an exchange rate.",
+        "summary": "[MOD-XR-MSG-3] Set Exchange Rate State, executed through a council proposal.",
         "operationId": "Msg_SetExchangeRateState",
         "responses": {
           "200": {
@@ -152,7 +152,7 @@
     },
     "/verana.xr.v1.Msg/UpdateExchangeRate": {
       "post": {
-        "summary": "UpdateExchangeRate defines a feeder operation for updating an exchange rate.",
+        "summary": "[MOD-XR-MSG-2] Update Exchange Rate, signed by a feeder of the entry.",
         "operationId": "Msg_UpdateExchangeRate",
         "responses": {
           "200": {
@@ -185,7 +185,7 @@
     },
     "/verana.xr.v1.Msg/UpdateParams": {
       "post": {
-        "summary": "UpdateParams defines a (governance) operation for updating the module\nparameters. The authority defaults to the x/gov module account.",
+        "summary": "[MOD-XR-MSG-6] Update Module Parameters, executed through a council proposal.",
         "operationId": "Msg_UpdateParams",
         "responses": {
           "200": {

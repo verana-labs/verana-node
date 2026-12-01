@@ -87,11 +87,11 @@ type TrustDepositKeeper interface {
 // spec [MOD-DI-MSG-1] header: "This method can be called directly by Create
 // or Update Participant Session module with no checks."
 type DigestKeeper interface {
-	StoreDigestModuleCall(ctx context.Context, authority, digest string) error
+	StoreDigestModuleCall(ctx context.Context, corporation, digest string) error
 }
 
 // DelegationKeeper defines the expected interface for the Delegation Engine (DE)
-// module. The caller resolves the signing corporation account to
+// module. The caller resolves the message's corporation account to
 // its co.id (via AUTHZ-CHECK-5) before invoking the VSOA lifecycle / check
 // methods, which take corporation_id (uint64).
 type DelegationKeeper interface {

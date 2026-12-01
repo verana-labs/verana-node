@@ -8,6 +8,7 @@ import (
 	"cosmossdk.io/collections"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 
+	"github.com/verana-labs/verana-node/util/events"
 	"github.com/verana-labs/verana-node/x/de/types"
 )
 
@@ -61,15 +62,15 @@ func (ms msgServer) RevokeDelegateAuthorization(goCtx context.Context, msg *type
 	}
 
 	// 3. Emit events.
-	ctx.EventManager().EmitEvent(
-		sdk.NewEvent(
-			types.EventTypeRevokeDelegateAuthorization,
-			sdk.NewAttribute(types.AttributeKeyAuthzID, strconv.FormatUint(existing.Id, 10)),
-			sdk.NewAttribute(types.AttributeKeyCorporationID, strconv.FormatUint(co.Id, 10)),
-			sdk.NewAttribute(types.AttributeKeyGrantee, msg.Grantee),
-			sdk.NewAttribute(types.AttributeKeyTimestamp, now.String()),
-		),
-	)
+	if err := events.EmitWithMsg(ctx, sdk.NewEvent(
+		types.EventTypeRevokeDelegateAuthorization,
+		sdk.NewAttribute(types.AttributeKeyAuthzID, strconv.FormatUint(existing.Id, 10)),
+		sdk.NewAttribute(types.AttributeKeyCorporationID, strconv.FormatUint(co.Id, 10)),
+		sdk.NewAttribute(types.AttributeKeyGrantee, msg.Grantee),
+		sdk.NewAttribute(types.AttributeKeyTimestamp, now.String()),
+	), group, ms.cdc, msg); err != nil {
+		return nil, err
+	}
 
 	return &types.MsgRevokeDelegateAuthorizationResponse{}, nil
 }

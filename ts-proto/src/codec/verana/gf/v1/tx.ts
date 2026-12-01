@@ -27,7 +27,7 @@ export interface MsgUpdateParamsResponse {
 
 /**
  * [MOD-GF-MSG-1] Adds (or replaces) a GovernanceFrameworkDocument for a draft
- * version owned by an Ecosystem or a Corporation.
+ * version of an Ecosystem, a Corporation or the network.
  */
 export interface MsgAddGovernanceFrameworkDocument {
   /**
@@ -41,8 +41,8 @@ export interface MsgAddGovernanceFrameworkDocument {
    */
   signer: string;
   /**
-   * ecosystem_id is optional. If set, the GF target is an Ecosystem owned by
-   * `corporation`. If zero, the GF target is the signing Corporation's own CGF.
+   * ecosystem_id is optional. If set, the GF target is an Ecosystem controlled
+   * by `corporation`. If zero, the GF target is `corporation`'s own CGF.
    */
   ecosystemId: number;
   /** doc_language is a BCP 47 language tag. */
@@ -61,8 +61,8 @@ export interface MsgAddGovernanceFrameworkDocumentResponse {
 }
 
 /**
- * [MOD-GF-MSG-2] Activates the next governance framework version for an
- * Ecosystem or Corporation owned by the signing corporation.
+ * [MOD-GF-MSG-2] Activates the next governance framework version of an
+ * Ecosystem controlled by `corporation`, of `corporation`, or of the network.
  */
 export interface MsgIncreaseActiveGovernanceFrameworkVersion {
   /**
@@ -76,8 +76,8 @@ export interface MsgIncreaseActiveGovernanceFrameworkVersion {
    */
   signer: string;
   /**
-   * ecosystem_id is optional. If set, target is the Ecosystem; otherwise the
-   * signing Corporation's own CGF.
+   * ecosystem_id is optional. If set, target is the Ecosystem; otherwise
+   * `corporation`'s own CGF.
    */
   ecosystemId: number;
   /** network targets the network governance framework. */
@@ -587,10 +587,7 @@ export const MsgIncreaseActiveGovernanceFrameworkVersionResponse = {
 
 /** Msg defines the Msg service. */
 export interface Msg {
-  /**
-   * UpdateParams defines a (governance) operation for updating the module
-   * parameters. The authority defaults to the x/gov module account.
-   */
+  /** UpdateParams updates the module parameters; the council account signs it. */
   UpdateParams(request: MsgUpdateParams): Promise<MsgUpdateParamsResponse>;
   /** [MOD-GF-MSG-1] Add Governance Framework Document */
   AddGovernanceFrameworkDocument(

@@ -1,14 +1,14 @@
 package types
 
 import (
-	"fmt"
 	"math"
-	"regexp"
 	"time"
 
 	errorsmod "cosmossdk.io/errors"
 	sdk "github.com/cosmos/cosmos-sdk/types"
+	sdkerrors "github.com/cosmos/cosmos-sdk/types/errors"
 
+	"github.com/verana-labs/verana-node/util/iso4217"
 	cstypes "github.com/verana-labs/verana-node/x/cs/types"
 )
 
@@ -19,12 +19,10 @@ const (
 	maxDuration = time.Duration(math.MaxUint32) * time.Second
 )
 
-var iso4217Regex = regexp.MustCompile(`^[A-Z]{3}$`)
-
 // ValidateBasic performs stateless validation on MsgCreateExchangeRate.
 func (msg *MsgCreateExchangeRate) ValidateBasic() error {
 	if _, err := sdk.AccAddressFromBech32(msg.Signer); err != nil {
-		return fmt.Errorf("invalid signer address: %w", err)
+		return errorsmod.Wrapf(sdkerrors.ErrInvalidAddress, "invalid signer address: %s", err)
 	}
 	if err := validatePair(msg.BaseAssetType, msg.BaseAsset, msg.QuoteAssetType, msg.QuoteAsset); err != nil {
 		return err
@@ -35,10 +33,10 @@ func (msg *MsgCreateExchangeRate) ValidateBasic() error {
 // ValidateBasic performs stateless validation on MsgUpdateExchangeRate.
 func (msg *MsgUpdateExchangeRate) ValidateBasic() error {
 	if _, err := sdk.AccAddressFromBech32(msg.Signer); err != nil {
-		return fmt.Errorf("invalid signer address: %w", err)
+		return errorsmod.Wrapf(sdkerrors.ErrInvalidAddress, "invalid signer address: %s", err)
 	}
 	if msg.Id == 0 {
-		return fmt.Errorf("id must be greater than 0")
+		return errorsmod.Wrap(ErrInvalidRequest, "id must be greater than 0")
 	}
 	if msg.Rate == 0 {
 		return errorsmod.Wrap(ErrInvalidRate, "rate must be greater than 0")
@@ -49,10 +47,10 @@ func (msg *MsgUpdateExchangeRate) ValidateBasic() error {
 // ValidateBasic performs stateless validation on MsgSetExchangeRateState.
 func (msg *MsgSetExchangeRateState) ValidateBasic() error {
 	if _, err := sdk.AccAddressFromBech32(msg.Signer); err != nil {
-		return fmt.Errorf("invalid signer address: %w", err)
+		return errorsmod.Wrapf(sdkerrors.ErrInvalidAddress, "invalid signer address: %s", err)
 	}
 	if msg.Id == 0 {
-		return fmt.Errorf("id must be greater than 0")
+		return errorsmod.Wrap(ErrInvalidRequest, "id must be greater than 0")
 	}
 	return nil
 }
@@ -60,16 +58,16 @@ func (msg *MsgSetExchangeRateState) ValidateBasic() error {
 // ValidateBasic performs stateless validation on MsgGrantExchangeRateAuthorization.
 func (msg *MsgGrantExchangeRateAuthorization) ValidateBasic() error {
 	if _, err := sdk.AccAddressFromBech32(msg.Signer); err != nil {
-		return fmt.Errorf("invalid signer address: %w", err)
+		return errorsmod.Wrapf(sdkerrors.ErrInvalidAddress, "invalid signer address: %s", err)
 	}
 	if _, err := sdk.AccAddressFromBech32(msg.Feeder); err != nil {
-		return fmt.Errorf("invalid feeder address: %w", err)
+		return errorsmod.Wrapf(sdkerrors.ErrInvalidAddress, "invalid feeder address: %s", err)
 	}
 	if msg.XrId == 0 {
-		return fmt.Errorf("xr_id must be greater than 0")
+		return errorsmod.Wrap(ErrInvalidRequest, "xr_id must be greater than 0")
 	}
 	if msg.Expiration == nil {
-		return fmt.Errorf("expiration must be set")
+		return errorsmod.Wrap(ErrInvalidRequest, "expiration must be set")
 	}
 	var minInterval time.Duration
 	if msg.MinInterval != nil {
@@ -84,13 +82,13 @@ func (msg *MsgGrantExchangeRateAuthorization) ValidateBasic() error {
 // ValidateBasic performs stateless validation on MsgRevokeExchangeRateAuthorization.
 func (msg *MsgRevokeExchangeRateAuthorization) ValidateBasic() error {
 	if _, err := sdk.AccAddressFromBech32(msg.Signer); err != nil {
-		return fmt.Errorf("invalid signer address: %w", err)
+		return errorsmod.Wrapf(sdkerrors.ErrInvalidAddress, "invalid signer address: %s", err)
 	}
 	if _, err := sdk.AccAddressFromBech32(msg.Feeder); err != nil {
-		return fmt.Errorf("invalid feeder address: %w", err)
+		return errorsmod.Wrapf(sdkerrors.ErrInvalidAddress, "invalid feeder address: %s", err)
 	}
 	if msg.XrId == 0 {
-		return fmt.Errorf("xr_id must be greater than 0")
+		return errorsmod.Wrap(ErrInvalidRequest, "xr_id must be greater than 0")
 	}
 	return nil
 }
@@ -103,7 +101,7 @@ func ValidateAsset(at cstypes.PricingAssetType, asset string) error {
 			return errorsmod.Wrapf(ErrInvalidAsset, "%q: %s", asset, err)
 		}
 	case cstypes.PricingAssetType_FIAT:
-		if !iso4217Regex.MatchString(asset) {
+		if _, ok := iso4217.MinorUnits(asset); !ok {
 			return errorsmod.Wrapf(ErrInvalidAsset, "%q is not an ISO-4217 currency code", asset)
 		}
 	default:
@@ -144,7 +142,7 @@ func validateBounds(minInterval time.Duration, bps uint32) error {
 		return errorsmod.Wrapf(ErrInvalidMinInterval, "got %s", minInterval)
 	}
 	if bps > maxDeviationBps {
-		return ErrInvalidMaxDeviation
+		return errorsmod.Wrapf(ErrInvalidMaxDeviation, "max_deviation_bps must be in range (0, 10000], got %d", bps)
 	}
 	return nil
 }

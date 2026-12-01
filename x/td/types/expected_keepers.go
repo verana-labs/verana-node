@@ -39,7 +39,7 @@ type DelegationKeeper interface {
 }
 
 // CorporationView is the read shape MOD-TD needs about a Corporation subject
-// for AUTHZ-CHECK-5: the signing corporation policy_address resolved to its id.
+// for AUTHZ-CHECK-5: the message's corporation policy_address resolved to its id.
 type CorporationView struct {
 	Id            uint64
 	PolicyAddress string

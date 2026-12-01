@@ -443,3 +443,10 @@ func TestGenesisValidation(t *testing.T) {
 		})
 	}
 }
+
+func TestInitGenesis_RefusesInvalidParams(t *testing.T) {
+	k, _, ctx := keepertest.CredentialschemaKeeper(t)
+	gs := *types.DefaultGenesis()
+	gs.Params.CredentialSchemaSchemaMaxSize = 0
+	require.Panics(t, func() { credentialschema.InitGenesis(ctx, k, gs) })
+}

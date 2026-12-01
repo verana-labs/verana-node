@@ -1431,28 +1431,19 @@ export const MsgUpdateParamsResponse = {
 
 /** Msg defines the Msg service. */
 export interface Msg {
-  /**
-   * UpdateParams defines a (governance) operation for updating the module
-   * parameters. The authority defaults to the x/gov module account.
-   */
+  /** [MOD-XR-MSG-6] Update Module Parameters, executed through a council proposal. */
   UpdateParams(request: MsgUpdateParams): Promise<MsgUpdateParamsResponse>;
-  /** CreateExchangeRate defines a governance operation for creating an exchange rate. */
+  /** [MOD-XR-MSG-1] Create Exchange Rate, executed through a council proposal. */
   CreateExchangeRate(request: MsgCreateExchangeRate): Promise<MsgCreateExchangeRateResponse>;
-  /** UpdateExchangeRate defines a feeder operation for updating an exchange rate. */
+  /** [MOD-XR-MSG-2] Update Exchange Rate, signed by a feeder of the entry. */
   UpdateExchangeRate(request: MsgUpdateExchangeRate): Promise<MsgUpdateExchangeRateResponse>;
-  /** SetExchangeRateState defines a governance operation for enabling or disabling an exchange rate. */
+  /** [MOD-XR-MSG-3] Set Exchange Rate State, executed through a council proposal. */
   SetExchangeRateState(request: MsgSetExchangeRateState): Promise<MsgSetExchangeRateStateResponse>;
-  /**
-   * GrantExchangeRateAuthorization defines a governance operation authorizing a
-   * feeder to update a given exchange rate. [MOD-XR-MSG-4]
-   */
+  /** [MOD-XR-MSG-4] Grant Exchange Rate Authorization, executed through a council proposal. */
   GrantExchangeRateAuthorization(
     request: MsgGrantExchangeRateAuthorization,
   ): Promise<MsgGrantExchangeRateAuthorizationResponse>;
-  /**
-   * RevokeExchangeRateAuthorization defines a governance operation revoking a
-   * feeder's authorization for a given exchange rate. [MOD-XR-MSG-5]
-   */
+  /** [MOD-XR-MSG-5] Revoke Exchange Rate Authorization, executed through a council proposal. */
   RevokeExchangeRateAuthorization(
     request: MsgRevokeExchangeRateAuthorization,
   ): Promise<MsgRevokeExchangeRateAuthorizationResponse>;

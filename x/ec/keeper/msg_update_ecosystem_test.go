@@ -136,7 +136,7 @@ func TestUpdateEcosystem_EcosystemNotFound(t *testing.T) {
 	require.ErrorIs(t, err, types.ErrEcosystemNotFound)
 }
 
-// TestUpdateEcosystem_WrongCorporation pins that the signing Corporation MUST
+// TestUpdateEcosystem_WrongCorporation pins that the message's corporation MUST
 // equal ecosystem.corporation_id.
 func TestUpdateEcosystem_WrongCorporation(t *testing.T) {
 	co := newMockCorporation()

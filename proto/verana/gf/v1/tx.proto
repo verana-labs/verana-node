@@ -13,8 +13,7 @@ option go_package = "github.com/verana-labs/verana-node/x/gf/types";
 service Msg {
   option (cosmos.msg.v1.service) = true;
 
-  // UpdateParams defines a (governance) operation for updating the module
-  // parameters. The authority defaults to the x/gov module account.
+  // UpdateParams updates the module parameters; the council account signs it.
   rpc UpdateParams(MsgUpdateParams) returns (MsgUpdateParamsResponse);
 
   // [MOD-GF-MSG-1] Add Governance Framework Document
@@ -43,7 +42,7 @@ message MsgUpdateParams {
 message MsgUpdateParamsResponse {}
 
 // [MOD-GF-MSG-1] Adds (or replaces) a GovernanceFrameworkDocument for a draft
-// version owned by an Ecosystem or a Corporation.
+// version of an Ecosystem, a Corporation or the network.
 message MsgAddGovernanceFrameworkDocument {
   option (cosmos.msg.v1.signer) = "signer";
   option (amino.name) = "verana/x/gf/MsgAddGovernanceFrameworkDocument";
@@ -54,8 +53,8 @@ message MsgAddGovernanceFrameworkDocument {
   // signer is a delegate authorized by corporation, corporation itself on the
   // group-proposal path, or the council account on the network path.
   string signer = 2 [(cosmos_proto.scalar) = "cosmos.AddressString"];
-  // ecosystem_id is optional. If set, the GF target is an Ecosystem owned by
-  // `corporation`. If zero, the GF target is the signing Corporation's own CGF.
+  // ecosystem_id is optional. If set, the GF target is an Ecosystem controlled
+  // by `corporation`. If zero, the GF target is `corporation`'s own CGF.
   uint64 ecosystem_id = 3;
   // doc_language is a BCP 47 language tag.
   string doc_language = 4;
@@ -71,8 +70,8 @@ message MsgAddGovernanceFrameworkDocument {
 
 message MsgAddGovernanceFrameworkDocumentResponse {}
 
-// [MOD-GF-MSG-2] Activates the next governance framework version for an
-// Ecosystem or Corporation owned by the signing corporation.
+// [MOD-GF-MSG-2] Activates the next governance framework version of an
+// Ecosystem controlled by `corporation`, of `corporation`, or of the network.
 message MsgIncreaseActiveGovernanceFrameworkVersion {
   option (cosmos.msg.v1.signer) = "signer";
   option (amino.name) = "verana/x/gf/MsgIncreaseActiveGovernanceFrameworkVersion";
@@ -83,8 +82,8 @@ message MsgIncreaseActiveGovernanceFrameworkVersion {
   // signer is a delegate authorized by corporation, corporation itself on the
   // group-proposal path, or the council account on the network path.
   string signer = 2 [(cosmos_proto.scalar) = "cosmos.AddressString"];
-  // ecosystem_id is optional. If set, target is the Ecosystem; otherwise the
-  // signing Corporation's own CGF.
+  // ecosystem_id is optional. If set, target is the Ecosystem; otherwise
+  // `corporation`'s own CGF.
   uint64 ecosystem_id = 3;
   // network targets the network governance framework.
   bool network = 4;

@@ -33,6 +33,13 @@ func TestMsgUpdateParams_AuthorityGating(t *testing.T) {
 		require.Error(t, err)
 	})
 
+	t.Run("rejects a valid account that is not the council", func(t *testing.T) {
+		k, ctx := keepertest.CoKeeper(t, &mockDelegation{}, &mockGroup{}, &mockGF{})
+		ms := keeper.NewMsgServerImpl(k)
+		_, err := ms.UpdateParams(ctx, &types.MsgUpdateParams{Signer: tkOp, Params: types.DefaultParams()})
+		require.ErrorIs(t, err, types.ErrInvalidSigner)
+	})
+
 	t.Run("rejects empty authority", func(t *testing.T) {
 		k, ctx := keepertest.CoKeeper(t, &mockDelegation{}, &mockGroup{}, &mockGF{})
 		ms := keeper.NewMsgServerImpl(k)

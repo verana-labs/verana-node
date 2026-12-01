@@ -158,7 +158,7 @@ export interface Participant {
   vsOperator: string;
   /**
    * corporation_id is the uint64 FK to Corporation.id (resolved from the
-   * signing corporation account via AUTHZ-CHECK-5). Replaces former field 5.
+   * corporation account via AUTHZ-CHECK-5). Replaces former field 5.
    */
   corporationId: number;
 }

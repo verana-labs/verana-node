@@ -3,6 +3,7 @@ package keeper_test
 import (
 	"context"
 	"fmt"
+	"strings"
 	"testing"
 
 	"cosmossdk.io/math"
@@ -12,6 +13,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	keepertest "github.com/verana-labs/verana-node/testutil/keeper"
+	"github.com/verana-labs/verana-node/util/events"
 	"github.com/verana-labs/verana-node/x/td/keeper"
 	"github.com/verana-labs/verana-node/x/td/types"
 )
@@ -273,6 +275,33 @@ func setupMsgServerWithDelegation(t testing.TB) (keeper.Keeper, types.MsgServer,
 // ============================================================================
 // TestMsgSlashTrustDeposit
 // ============================================================================
+
+// The signer is compared with the council account as an address, and a wrong
+// one is refused with the registered error.
+func TestMsgSlashTrustDeposit_CouncilSigner(t *testing.T) {
+	_, ms, ctx, coKeeper := setupMsgServer(t)
+	corpID := coKeeper.IDFor(sdk.AccAddress([]byte("slash_target_addr_1")).String())
+
+	_, err := ms.SlashTrustDeposit(ctx, &types.MsgSlashTrustDeposit{Signer: sdk.AccAddress([]byte("not_the_council_____")).String(), CorporationId: corpID, Deposit: math.NewInt(1)})
+	require.ErrorIs(t, err, types.ErrInvalidSigner)
+
+	_, err = ms.SlashTrustDeposit(ctx, &types.MsgSlashTrustDeposit{Signer: strings.ToUpper(govAuthority()), CorporationId: corpID, Deposit: math.ZeroInt()})
+	require.ErrorContains(t, err, "deposit must be greater than 0")
+}
+
+// Executed through a council proposal, the slash carries its message.
+func TestMsgSlashTrustDeposit_ProposalCarriesMsg(t *testing.T) {
+	k, ms, ctx, coKeeper := setupMsgServer(t)
+	corpID := coKeeper.IDFor(sdk.AccAddress([]byte("slash_target_addr_1")).String())
+	require.NoError(t, k.SetParams(ctx, defaultTestParams()))
+	require.NoError(t, k.TrustDeposit.Set(ctx, corpID, types.TrustDeposit{CorporationId: corpID, Share: math.LegacyNewDec(1000), Deposit: 1000}))
+
+	proposal := events.WithProposal(sdk.UnwrapSDKContext(ctx))
+	msg := &types.MsgSlashTrustDeposit{Signer: govAuthority(), CorporationId: corpID, Deposit: math.NewInt(10), Reason: "proposal"}
+	_, err := ms.SlashTrustDeposit(proposal, msg)
+	require.NoError(t, err)
+	keepertest.RequireEventMsg(t, proposal, types.EventTypeSlashTrustDeposit, msg)
+}
 
 func TestMsgSlashTrustDeposit(t *testing.T) {
 	k, ms, ctx, coKeeper := setupMsgServer(t)
@@ -678,6 +707,19 @@ func TestMsgRepaySlashedTrustDepositAuthz(t *testing.T) {
 			Deposit:     300,
 		})
 		require.NoError(t, err)
+		keepertest.RequireEventMsg(t, ctx, types.EventTypeRepaySlashedTrustDeposit, nil)
+	})
+
+	t.Run("The group-proposal path carries the message in the event", func(t *testing.T) {
+		td, err := k.TrustDeposit.Get(ctx, corpID)
+		require.NoError(t, err)
+		td.SlashedDeposit += 50
+		require.NoError(t, k.TrustDeposit.Set(ctx, corpID, td))
+
+		msg := &types.MsgRepaySlashedTrustDeposit{Corporation: testAccString, Signer: testAccString, Deposit: 50}
+		_, err = ms.RepaySlashedTrustDeposit(ctx, msg)
+		require.NoError(t, err)
+		keepertest.RequireEventMsg(t, ctx, types.EventTypeRepaySlashedTrustDeposit, msg)
 	})
 }
 

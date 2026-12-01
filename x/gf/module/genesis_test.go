@@ -3,6 +3,8 @@ package gf_test
 import (
 	"testing"
 
+	autocliv1 "cosmossdk.io/api/cosmos/autocli/v1"
+	"cosmossdk.io/client/v2/autocli"
 	"cosmossdk.io/log/v2"
 	dbm "github.com/cosmos/cosmos-db"
 	"github.com/cosmos/cosmos-sdk/codec"
@@ -166,11 +168,20 @@ func TestModule_AutoCLIOptions(t *testing.T) {
 	require.True(t, queryRPCs["ListGovernanceFrameworkVersions"])
 	require.True(t, queryRPCs["Params"])
 
-	txRPCs := map[string]bool{}
+	txRPCs := map[string]*autocliv1.RpcCommandOptions{}
 	for _, c := range opts.Tx.RpcCommandOptions {
-		txRPCs[c.RpcMethod] = true
+		txRPCs[c.RpcMethod] = c
 	}
-	require.True(t, txRPCs["AddGovernanceFrameworkDocument"])
-	require.True(t, txRPCs["IncreaseActiveGovernanceFrameworkVersion"])
-	require.True(t, txRPCs["UpdateParams"])
+	require.NotNil(t, txRPCs["UpdateParams"])
+
+	// The network path has no corporation, and the signer comes from --from.
+	for _, m := range []string{"AddGovernanceFrameworkDocument", "IncreaseActiveGovernanceFrameworkVersion"} {
+		require.NotNil(t, txRPCs[m], m)
+		require.False(t, txRPCs[m].Skip, m)
+		for _, a := range txRPCs[m].PositionalArgs {
+			require.NotContains(t, []string{"corporation", "signer", "network"}, a.ProtoField, m)
+		}
+	}
+	_, custom := any(mod).(autocli.HasCustomTxCommand)
+	require.False(t, custom)
 }

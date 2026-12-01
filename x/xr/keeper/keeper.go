@@ -1,10 +1,10 @@
 package keeper
 
 import (
-	"bytes"
 	"context"
 	"errors"
 	"fmt"
+	"math"
 
 	"cosmossdk.io/collections"
 	"cosmossdk.io/core/address"
@@ -12,6 +12,7 @@ import (
 	errorsmod "cosmossdk.io/errors"
 	"github.com/cosmos/cosmos-sdk/codec"
 	sdk "github.com/cosmos/cosmos-sdk/types"
+	ibctransfertypes "github.com/cosmos/ibc-go/v11/modules/apps/transfer/types"
 
 	cstypes "github.com/verana-labs/verana-node/x/cs/types"
 	tdtypes "github.com/verana-labs/verana-node/x/td/types"
@@ -28,6 +29,8 @@ type Keeper struct {
 	authority []byte
 	// td serves main_fiat_currency; wired post-construction via SetTrustDepositKeeper.
 	td *trustDepositRef
+	// transfer serves ibc/ denom traces; wired post-construction via SetTransferKeeper.
+	transfer *transferRef
 
 	Schema        collections.Schema
 	Params        collections.Item[types.Params]
@@ -39,6 +42,19 @@ type Keeper struct {
 
 type trustDepositRef struct {
 	k types.TrustDepositKeeper
+}
+
+type transferRef struct {
+	k types.TransferKeeper
+}
+
+// unwired stands in for a keeper the app has not set.
+type unwired string
+
+func (u unwired) MainFiatCurrency(context.Context) string { panic(string(u)) }
+
+func (u unwired) GetDenomFromIBCDenom(sdk.Context, string) (ibctransfertypes.Denom, error) {
+	panic(string(u))
 }
 
 func NewKeeper(
@@ -60,7 +76,8 @@ func NewKeeper(
 		addressCodec: addressCodec,
 		bankKeeper:   bankKeeper,
 		authority:    authority,
-		td:           &trustDepositRef{},
+		td:           &trustDepositRef{k: unwired("x/xr: SetTrustDepositKeeper was not called")},
+		transfer:     &transferRef{k: unwired("x/xr: SetTransferKeeper was not called")},
 
 		Params: collections.NewItem(sb, types.ParamsKey, "params", codec.CollValue[types.Params](cdc)),
 		ExchangeRates: collections.NewMap(
@@ -100,25 +117,31 @@ func (k Keeper) SetTrustDepositKeeper(td types.TrustDepositKeeper) {
 	k.td.k = td
 }
 
+// SetTransferKeeper wires the keeper owning ibc/ denom traces; every keeper copy shares it.
+func (k Keeper) SetTransferKeeper(transfer types.TransferKeeper) {
+	k.transfer.k = transfer
+}
+
 // GetAuthority returns the module's authority.
 func (k Keeper) GetAuthority() []byte {
 	return k.authority
 }
 
-func (k Keeper) checkAuthority(signer string) error {
-	bz, err := k.addressCodec.StringToBytes(signer)
-	if err != nil || !bytes.Equal(k.authority, bz) {
-		expected, _ := k.addressCodec.BytesToString(k.authority)
-		return errorsmod.Wrapf(types.ErrInvalidSigner, "invalid signer; expected %s, got %s", expected, signer)
-	}
-	return nil
+// councilAccount is the council account as the address codec spells it;
+// NewKeeper checked that it encodes.
+func (k Keeper) councilAccount() string {
+	s, _ := k.addressCodec.BytesToString(k.authority)
+	return s
 }
 
 // GetNextID returns the next auto-incremented ID for the given entity type.
 func (k Keeper) GetNextID(ctx context.Context, entityType string) (uint64, error) {
 	currentID, err := k.Counter.Get(ctx, entityType)
-	if err != nil {
-		currentID = 0
+	if err != nil && !errors.Is(err, collections.ErrNotFound) {
+		return 0, err
+	}
+	if currentID == math.MaxUint64 {
+		return 0, errorsmod.Wrapf(types.ErrInvalidRequest, "%s id counter is exhausted", entityType)
 	}
 
 	nextID := currentID + 1

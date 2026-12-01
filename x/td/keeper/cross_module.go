@@ -9,7 +9,7 @@ import (
 
 // CoAsTDCorporationKeeper adapts the concrete x/co keeper to
 // tdtypes.CorporationKeeper. It routes AUTHZ-CHECK-5 through the canonical
-// cokeeper.ResolveCorporationByPolicyAddress, so an unregistered signer aborts
+// cokeeper.ResolveCorporationByPolicyAddress, so an unregistered corporation account aborts
 // with ErrCorporationNotRegistered (referencing MOD-CO-MSG-1).
 type CoAsTDCorporationKeeper struct {
 	k cokeeper.Keeper

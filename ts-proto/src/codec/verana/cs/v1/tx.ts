@@ -1055,10 +1055,7 @@ export const MsgArchiveCredentialSchemaResponse = {
 
 /** Msg defines the Msg service. */
 export interface Msg {
-  /**
-   * UpdateParams defines a (governance) operation for updating the module
-   * parameters. The authority defaults to the x/gov module account.
-   */
+  /** UpdateParams updates the module parameters; the council account signs it. */
   UpdateParams(request: MsgUpdateParams): Promise<MsgUpdateParamsResponse>;
   /** CreateCredentialSchema defines a method for creating a new credential schema. */
   CreateCredentialSchema(request: MsgCreateCredentialSchema): Promise<MsgCreateCredentialSchemaResponse>;

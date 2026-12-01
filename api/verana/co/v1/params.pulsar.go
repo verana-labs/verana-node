@@ -385,7 +385,7 @@ const (
 
 // Params defines the parameters for the x/co module.
 // The module has no parameters at this time; the message is kept for forward
-// compatibility so that gov-proposed parameter changes can land without proto
+// compatibility so that parameters the council adds later can land without proto
 // migrations.
 type Params struct {
 	state         protoimpl.MessageState

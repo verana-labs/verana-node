@@ -13,7 +13,7 @@ import (
 )
 
 // TestAuthzCheck5_TrustDeposit verifies AUTHZ-CHECK-5 on the MOD-TD delegable
-// messages: an unregistered signing corporation aborts with
+// messages: an unregistered corporation account aborts with
 // ErrCorporationNotRegistered; a registered one passes the check.
 func TestAuthzCheck5_TrustDeposit(t *testing.T) {
 	k, ctx, _, coKeeper := keepertest.TrustdepositKeeperWithCorp(t)
