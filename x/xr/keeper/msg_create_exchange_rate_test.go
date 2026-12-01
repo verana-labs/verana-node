@@ -173,3 +173,17 @@ func TestCreateExchangeRate_TokenfactoryDenom(t *testing.T) {
 	_, err := keeper.NewMsgServerImpl(f.keeper).CreateExchangeRate(f.ctx, msg)
 	require.ErrorIs(t, err, types.ErrInvalidRequest)
 }
+
+func TestCreateExchangeRate_IBCDenomNeedsTrace(t *testing.T) {
+	f := initFixture(t)
+	ms := keeper.NewMsgServerImpl(f.keeper)
+	msg := createMsg(t, f)
+	msg.BaseAsset = "ibc/0000000000000000000000000000000000000000000000000000000000000000"
+	_, err := ms.CreateExchangeRate(f.ctx, msg)
+	require.ErrorIs(t, err, types.ErrInvalidRequest)
+	require.ErrorContains(t, err, "denom trace")
+
+	msg.BaseAsset = ibcAtom
+	_, err = ms.CreateExchangeRate(f.ctx, msg)
+	require.NoError(t, err)
+}

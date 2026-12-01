@@ -74,8 +74,8 @@ func (ms msgServer) CreateExchangeRate(ctx context.Context, msg *types.MsgCreate
 }
 
 // assertCoinAssetExists implements the [MOD-XR-MSG-1-2-1] on-chain existence check
-// for a COIN asset: the denom must be recognized by the chain (have supply).
-// factory/ denoms are rejected — this chain has no tokenfactory module.
+// for a COIN asset: the denom must be recognized by the chain (have supply), and an
+// ibc/ denom must have a denom trace. factory/ denoms are rejected: this chain has no tokenfactory module.
 func (ms msgServer) assertCoinAssetExists(ctx context.Context, at cstypes.PricingAssetType, asset, side string) error {
 	if at != cstypes.PricingAssetType_COIN {
 		return nil
@@ -85,6 +85,11 @@ func (ms msgServer) assertCoinAssetExists(ctx context.Context, at cstypes.Pricin
 	}
 	if !ms.bankKeeper.HasSupply(ctx, asset) {
 		return errorsmod.Wrapf(types.ErrInvalidRequest, "%s_asset %q does not exist on-chain", side, asset)
+	}
+	if strings.HasPrefix(asset, "ibc/") {
+		if _, err := ms.transfer.k.GetDenomFromIBCDenom(sdk.UnwrapSDKContext(ctx), asset); err != nil {
+			return errorsmod.Wrapf(types.ErrInvalidRequest, "%s_asset %q has no IBC denom trace: %s", side, asset, err)
+		}
 	}
 	return nil
 }
