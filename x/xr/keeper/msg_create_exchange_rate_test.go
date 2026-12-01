@@ -81,7 +81,7 @@ func TestCreateExchangeRate_InvalidAssetType(t *testing.T) {
 
 func TestCreateExchangeRate_FiatMustBeISO4217(t *testing.T) {
 	f := initFixture(t)
-	for _, code := range []string{"usd", "USDT"} {
+	for _, code := range []string{"usd", "USDT", "ABC"} {
 		msg := createMsg(t, f)
 		msg.QuoteAsset = code
 		_, err := keeper.NewMsgServerImpl(f.keeper).CreateExchangeRate(f.ctx, msg)
