@@ -149,6 +149,37 @@ func TestGrantDelegateAuthorization_NewAndUpdate(t *testing.T) {
 	require.Equal(t, grantee, got.DelegateAuthorization.Delegate)
 }
 
+// [MOD-DE-MSG-3-4] the fee allowance also pays the delegate's CGF acceptance.
+func TestGrantDelegateAuthorization_FeeAllowancePaysCGFAcceptance(t *testing.T) {
+	f, ms, ctx := setupMsgServer(t)
+	corporation := acc("corp________________")
+	grantee := acc("grantee_____________")
+	_, err := ms.GrantDelegateAuthorization(ctx, &types.MsgGrantDelegateAuthorization{
+		Corporation: corporation, Signer: corporation, Grantee: grantee, MsgTypes: []types.MsgType{mtEcosystem},
+		WithFeegrant: true, FeegrantSpendLimit: uvna(10),
+	})
+	require.NoError(t, err)
+
+	fg, err := f.keeper.FeeGrants.Get(ctx, collections.Join(testCorpID, grantee))
+	require.NoError(t, err)
+	require.Equal(t, []types.MsgType{mtEcosystem, types.MsgType_MSG_TYPE_ACCEPT_CORPORATION_GOVERNANCE_FRAMEWORK}, fg.MsgTypes)
+
+	granter, _ := sdk.AccAddressFromBech32(corpPolicyAddr(testCorpID))
+	granteeAddr, _ := sdk.AccAddressFromBech32(grantee)
+	a, err := f.feegrants.GetAllowance(ctx, granter, granteeAddr)
+	require.NoError(t, err)
+	require.Equal(t, []string{
+		"/verana.ec.v1.MsgCreateEcosystem",
+		"/verana.gf.v1.MsgAcceptCorporationGovernanceFramework",
+	}, a.(*feegrant.AllowedMsgAllowance).AllowedMessages)
+
+	id, err := f.keeper.DelegateAuthorizationByCorpDelegate.Get(ctx, collections.Join(testCorpID, grantee))
+	require.NoError(t, err)
+	da, err := f.keeper.DelegateAuthorizations.Get(ctx, id)
+	require.NoError(t, err)
+	require.Equal(t, []types.MsgType{mtEcosystem}, da.MsgTypes)
+}
+
 func TestGrantDelegateAuthorization_MutualExclusivity(t *testing.T) {
 	f, ms, ctx := setupMsgServer(t)
 	corporation := acc("corp________________")
