@@ -67,11 +67,11 @@ func (am AppModule) AutoCLIOptions() *autocliv1.ModuleOptions {
 				},
 				{
 					RpcMethod: "GrantExchangeRateAuthorization",
-					Skip:      true, // skipped because authority gated (gov-only)
+					Skip:      true, // skipped because authority gated
 				},
 				{
 					RpcMethod: "RevokeExchangeRateAuthorization",
-					Skip:      true, // skipped because authority gated (gov-only)
+					Skip:      true, // skipped because authority gated
 				},
 				// this line is used by ignite scaffolding # autocli/tx
 			},
