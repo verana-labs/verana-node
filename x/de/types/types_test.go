@@ -3,8 +3,11 @@ package types_test
 import (
 	"strings"
 	"testing"
+	"time"
 
+	sdkmath "cosmossdk.io/math"
 	sdk "github.com/cosmos/cosmos-sdk/types"
+	sdkerrors "github.com/cosmos/cosmos-sdk/types/errors"
 	"github.com/stretchr/testify/require"
 
 	"github.com/verana-labs/verana-node/x/de/types"
@@ -45,6 +48,68 @@ func TestMsgGrantDelegateAuthorization_ValidateBasicMsgTypes(t *testing.T) {
 			} else {
 				require.ErrorIs(t, err, types.ErrInvalidMsgType)
 			}
+		})
+	}
+}
+
+// [MOD-DE-MSG-10-2] the stateless checks of Grant Sponsorship.
+func TestMsgGrantSponsorship_ValidateBasic(t *testing.T) {
+	signer := sdk.AccAddress([]byte("corp_policy_________")).String()
+	exp, period, zero := time.Unix(100, 0), time.Hour, time.Duration(0)
+	uvna := sdk.NewCoins(sdk.NewInt64Coin("uvna", 1))
+	invalid := sdk.Coins{sdk.Coin{Denom: "uvna", Amount: sdkmath.ZeroInt()}}
+	for _, tc := range []struct {
+		name string
+		mut  func(*types.MsgGrantSponsorship)
+		want error
+	}{
+		{"valid", nil, nil},
+		{"cycling", func(m *types.MsgGrantSponsorship) { m.SpendLimit, m.Period, m.Expiration = uvna, &period, &exp }, nil},
+		{"invalid signer", func(m *types.MsgGrantSponsorship) { m.Signer = "not-an-address" }, sdkerrors.ErrInvalidAddress},
+		{"no sponsored corporation", func(m *types.MsgGrantSponsorship) { m.SponsoredCorporationId = 0 }, types.ErrInvalidSponsorship},
+		{"msg type outside the sponsorship list", func(m *types.MsgGrantSponsorship) {
+			m.MsgTypes = []types.MsgType{types.MsgType_MSG_TYPE_CREATE_CREDENTIAL_SCHEMA}
+		}, types.ErrInvalidMsgType},
+		{"invalid spend limit", func(m *types.MsgGrantSponsorship) { m.SpendLimit = invalid }, types.ErrInvalidSpendLimit},
+		{"invalid fee spend limit", func(m *types.MsgGrantSponsorship) { m.FeeSpendLimit = invalid }, types.ErrInvalidSpendLimit},
+		{"zero period", func(m *types.MsgGrantSponsorship) { m.SpendLimit, m.Period, m.Expiration = uvna, &zero, &exp }, types.ErrInvalidSponsorship},
+		{"period without spend limit", func(m *types.MsgGrantSponsorship) { m.Period, m.Expiration = &period, &exp }, types.ErrInvalidSponsorship},
+		{"period without expiration", func(m *types.MsgGrantSponsorship) { m.Period, m.SpendLimit = &period, uvna }, types.ErrInvalidSponsorship},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			msg := &types.MsgGrantSponsorship{Signer: signer, SponsoredCorporationId: 2}
+			if tc.mut != nil {
+				tc.mut(msg)
+			}
+			err := msg.ValidateBasic()
+			if tc.want == nil {
+				require.NoError(t, err)
+				return
+			}
+			require.ErrorIs(t, err, tc.want)
+		})
+	}
+}
+
+func TestMsgRevokeSponsorship_ValidateBasic(t *testing.T) {
+	corp := sdk.AccAddress([]byte("corp_policy_________")).String()
+	for _, tc := range []struct {
+		name string
+		msg  types.MsgRevokeSponsorship
+		want error
+	}{
+		{"valid", types.MsgRevokeSponsorship{Corporation: corp, Signer: corp, SponsoredCorporationId: 2}, nil},
+		{"invalid corporation", types.MsgRevokeSponsorship{Corporation: "x", Signer: corp, SponsoredCorporationId: 2}, sdkerrors.ErrInvalidAddress},
+		{"invalid signer", types.MsgRevokeSponsorship{Corporation: corp, SponsoredCorporationId: 2}, sdkerrors.ErrInvalidAddress},
+		{"no sponsored corporation", types.MsgRevokeSponsorship{Corporation: corp, Signer: corp}, types.ErrInvalidSponsorship},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			err := tc.msg.ValidateBasic()
+			if tc.want == nil {
+				require.NoError(t, err)
+				return
+			}
+			require.ErrorIs(t, err, tc.want)
 		})
 	}
 }

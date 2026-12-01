@@ -5,7 +5,6 @@ import (
 	"time"
 
 	"cosmossdk.io/collections"
-	sdkmath "cosmossdk.io/math"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	feegrant "github.com/cosmos/cosmos-sdk/x/feegrant"
 	"github.com/stretchr/testify/require"
@@ -76,6 +75,16 @@ func TestGrantSponsorship_Create(t *testing.T) {
 	require.Contains(t, ev["msg"], `"sponsored_corporation_id":"2"`)
 }
 
+// Sponsorship values are matched by type, so a value with no message yet is accepted.
+func TestGrantSponsorship_ValueWithoutMessage(t *testing.T) {
+	f, ms, ctx := setupMsgServer(t)
+	mts := []types.MsgType{types.MsgType_MSG_TYPE_REGISTER_VERIFIABLE_SERVICE}
+	require.Empty(t, mts[0].URLs())
+	_, err := ms.GrantSponsorship(ctx, grantMsg(func(m *types.MsgGrantSponsorship) { m.MsgTypes = mts }))
+	require.NoError(t, err)
+	require.Equal(t, mts, getSponsorshipOf(t, f, ctx, testCorpID).MsgTypes)
+}
+
 func TestGrantSponsorship_Corporations(t *testing.T) {
 	f, ms, ctx := setupMsgServer(t)
 	f.corpKeeper.unregistered[sponsorPolicy] = true
@@ -91,31 +100,13 @@ func TestGrantSponsorship_Corporations(t *testing.T) {
 	require.ErrorIs(t, err, types.ErrInvalidSponsorship)
 }
 
+// The stateless terms are checked by ValidateBasic; the expiration needs the block time.
 func TestGrantSponsorship_InvalidTerms(t *testing.T) {
 	now := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
-	past, future, period, zero := now.Add(-time.Second), now.Add(time.Hour), time.Hour, time.Duration(0)
-	invalid := sdk.Coins{sdk.Coin{Denom: "uvna", Amount: sdkmath.ZeroInt()}}
-	cases := []struct {
-		name string
-		mut  func(*types.MsgGrantSponsorship)
-		want error
-	}{
-		{"msg type outside the sponsorship list", func(m *types.MsgGrantSponsorship) { m.MsgTypes = []types.MsgType{mtSchema} }, types.ErrInvalidMsgType},
-		{"invalid spend limit", func(m *types.MsgGrantSponsorship) { m.SpendLimit = invalid }, types.ErrInvalidSpendLimit},
-		{"invalid fee spend limit", func(m *types.MsgGrantSponsorship) { m.FeeSpendLimit = invalid }, types.ErrInvalidSpendLimit},
-		{"zero period", func(m *types.MsgGrantSponsorship) {
-			m.Period, m.SpendLimit, m.Expiration = &zero, uvna(1), &future
-		}, types.ErrInvalidSponsorship},
-		{"period without spend limit", func(m *types.MsgGrantSponsorship) { m.Period, m.Expiration = &period, &future }, types.ErrInvalidSponsorship},
-		{"period without expiration", func(m *types.MsgGrantSponsorship) { m.Period, m.SpendLimit = &period, uvna(1) }, types.ErrInvalidSponsorship},
-		{"expiration in the past", func(m *types.MsgGrantSponsorship) { m.Expiration = &past }, types.ErrExpirationInPast},
-	}
-	for _, tc := range cases {
-		t.Run(tc.name, func(t *testing.T) {
-			_, ms, ctx := setupMsgServer(t)
-			_, err := ms.GrantSponsorship(ctx.WithBlockTime(now), grantMsg(tc.mut))
-			require.ErrorIs(t, err, tc.want)
-		})
+	_, ms, ctx := setupMsgServer(t)
+	for _, exp := range []time.Time{now.Add(-time.Second), now} {
+		_, err := ms.GrantSponsorship(ctx.WithBlockTime(now), grantMsg(func(m *types.MsgGrantSponsorship) { m.Expiration = &exp }))
+		require.ErrorIs(t, err, types.ErrExpirationInPast)
 	}
 }
 

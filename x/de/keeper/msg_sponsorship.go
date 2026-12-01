@@ -35,8 +35,8 @@ func (ms msgServer) GrantSponsorship(goCtx context.Context, msg *types.MsgGrantS
 	if err != nil {
 		return nil, err
 	}
-	if err := validateSponsorshipTerms(msg, now); err != nil {
-		return nil, err
+	if msg.Expiration != nil && !msg.Expiration.After(now) {
+		return nil, types.ErrExpirationInPast
 	}
 
 	key := collections.Join(co.Id, sponsored.Id)
@@ -154,33 +154,6 @@ func (ms msgServer) RevokeSponsorship(goCtx context.Context, msg *types.MsgRevok
 	}
 	ev.Emit(ctx)
 	return &types.MsgRevokeSponsorshipResponse{}, nil
-}
-
-// validateSponsorshipTerms holds the stateless checks of MOD-DE-MSG-10-2.
-func validateSponsorshipTerms(msg *types.MsgGrantSponsorship, now time.Time) error {
-	if len(msg.MsgTypes) > 0 {
-		if err := types.ValidateMsgTypes(msg.MsgTypes, types.SponsorshipMsgTypes); err != nil {
-			return err
-		}
-	}
-	if len(msg.SpendLimit) > 0 && !msg.SpendLimit.IsValid() {
-		return errorsmod.Wrap(types.ErrInvalidSpendLimit, "spend_limit")
-	}
-	if msg.Period != nil {
-		if *msg.Period <= 0 {
-			return errorsmod.Wrap(types.ErrInvalidSponsorship, "period must be a positive duration")
-		}
-		if len(msg.SpendLimit) == 0 || msg.Expiration == nil {
-			return errorsmod.Wrap(types.ErrInvalidSponsorship, "period requires spend_limit and expiration")
-		}
-	}
-	if msg.Expiration != nil && !msg.Expiration.After(now) {
-		return types.ErrExpirationInPast
-	}
-	if len(msg.FeeSpendLimit) > 0 && !msg.FeeSpendLimit.IsValid() {
-		return errorsmod.Wrap(types.ErrInvalidSpendLimit, "fee_spend_limit")
-	}
-	return nil
 }
 
 // checkSponsorshipSlot refuses a slot held by another allowance; ownsSlot means

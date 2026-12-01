@@ -113,15 +113,26 @@ func MsgTypeURLs(mts []MsgType) ([]string, error) {
 // ValidateMsgTypes checks that mts is non-empty, holds only values of
 // permitted, and that each value has a message on this chain.
 func ValidateMsgTypes(mts []MsgType, permitted MsgTypeSet) error {
+	if err := ValidatePermittedMsgTypes(mts, permitted); err != nil {
+		return err
+	}
+	for _, mt := range mts {
+		if len(mt.URLs()) == 0 {
+			return fmt.Errorf("%w: %s has no message on this chain", ErrInvalidMsgType, mt)
+		}
+	}
+	return nil
+}
+
+// ValidatePermittedMsgTypes checks that mts is non-empty and holds only values
+// of permitted, for a list that is matched by value and never mapped to messages.
+func ValidatePermittedMsgTypes(mts []MsgType, permitted MsgTypeSet) error {
 	if len(mts) == 0 {
 		return fmt.Errorf("%w: msg_types must not be empty", ErrInvalidMsgType)
 	}
 	for _, mt := range mts {
 		if !permitted[mt] {
 			return fmt.Errorf("%w: %s is not permitted in this list", ErrInvalidMsgType, mt)
-		}
-		if len(mt.URLs()) == 0 {
-			return fmt.Errorf("%w: %s has no message on this chain", ErrInvalidMsgType, mt)
 		}
 	}
 	return nil
