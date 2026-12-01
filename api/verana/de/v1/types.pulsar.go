@@ -6123,7 +6123,9 @@ type Sponsorship struct {
 	// spend_limit is set.
 	RemainingSpend []*v1beta1.Coin `protobuf:"bytes,5,rep,name=remaining_spend,json=remainingSpend,proto3" json:"remaining_spend,omitempty"`
 	// expiration is the end of the sponsorship, or the end of the current cycle
-	// when period is set.
+	// when period is set. A cycle that has ended is reset at its next use, which
+	// sets remaining_spend to spend_limit and expiration to that time plus
+	// period; until then the stored values are returned.
 	Expiration *timestamppb.Timestamp `protobuf:"bytes,6,opt,name=expiration,proto3" json:"expiration,omitempty"`
 	// period is the reset period for spend_limit.
 	Period *durationpb.Duration `protobuf:"bytes,7,opt,name=period,proto3" json:"period,omitempty"`

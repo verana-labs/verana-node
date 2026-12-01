@@ -266,7 +266,9 @@ type Sponsorship struct {
 	// spend_limit is set.
 	RemainingSpend github_com_cosmos_cosmos_sdk_types.Coins `protobuf:"bytes,5,rep,name=remaining_spend,json=remainingSpend,proto3,castrepeated=github.com/cosmos/cosmos-sdk/types.Coins" json:"remaining_spend"`
 	// expiration is the end of the sponsorship, or the end of the current cycle
-	// when period is set.
+	// when period is set. A cycle that has ended is reset at its next use, which
+	// sets remaining_spend to spend_limit and expiration to that time plus
+	// period; until then the stored values are returned.
 	Expiration *time.Time `protobuf:"bytes,6,opt,name=expiration,proto3,stdtime" json:"expiration,omitempty"`
 	// period is the reset period for spend_limit.
 	Period *time.Duration `protobuf:"bytes,7,opt,name=period,proto3,stdduration" json:"period,omitempty"`
