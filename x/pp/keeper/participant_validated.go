@@ -5,6 +5,7 @@ import (
 	"strconv"
 	"time"
 
+	errorsmod "cosmossdk.io/errors"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	"github.com/verana-labs/verana-node/util/events"
 	cstypes "github.com/verana-labs/verana-node/x/cs/types"
@@ -178,7 +179,7 @@ func (ms msgServer) executeSetParticipantVPToValidated(
 	// operation cycle on first activation and recomputes the aggregate fee
 	// allowance. No-op if no record.
 	if err := ms.delegationKeeper.SyncVSOperatorAuthorization(ctx, applicantParticipant.Id); err != nil {
-		return nil, fmt.Errorf("failed to sync VS operator authorization: %w", err)
+		return nil, errorsmod.Wrap(err, "failed to sync VS operator authorization")
 	}
 
 	if err := events.EmitWithMsg(ctx, sdk.NewEvent(

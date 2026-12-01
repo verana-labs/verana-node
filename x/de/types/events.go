@@ -25,4 +25,10 @@ const (
 	AttributeKeyAuthzID       = "authz_id"
 	AttributeKeyVsoaID        = "vsoa_id"
 	AttributeKeyParticipantID = "participant_id"
+
+	AttributeKeyGrantorCorporationID = "grantor_corporation_id"
+	AttributeKeyMsgTypes             = "msg_types"
+	AttributeKeyExpiration           = "expiration"
+	AttributeKeySpendLimit           = "spend_limit"
+	AttributeKeyPeriod               = "period"
 )

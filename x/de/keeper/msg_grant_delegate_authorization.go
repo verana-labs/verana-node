@@ -142,7 +142,7 @@ func (ms msgServer) GrantDelegateAuthorization(goCtx context.Context, msg *types
 			msg.FeegrantSpendLimit,
 			feegrantPeriod,
 		); err != nil {
-			return nil, fmt.Errorf("failed to grant fee allowance: %w", err)
+			return nil, errorsmod.Wrap(err, "failed to grant fee allowance")
 		}
 	}
 
