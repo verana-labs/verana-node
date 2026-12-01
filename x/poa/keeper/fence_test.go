@@ -194,7 +194,8 @@ func TestCheckMessages_CouncilAuthorityIsNotDelegable(t *testing.T) {
 	require.ErrorIs(t, check(f, &group.MsgSubmitProposal{Messages: []*codectypes.Any{anyOf(t, consensus(&cmtproto.AuthorityParams{Authority: other}))}}), types.ErrCouncilIntegrity)
 	require.NoError(t, check(f, consensus(nil)))
 	require.NoError(t, check(f, consensus(&cmtproto.AuthorityParams{})))
-	require.NoError(t, check(f, consensus(&cmtproto.AuthorityParams{Authority: strings.ToUpper(authority)})))
+	require.NoError(t, check(f, consensus(&cmtproto.AuthorityParams{Authority: authority})))
+	require.ErrorIs(t, check(f, consensus(&cmtproto.AuthorityParams{Authority: strings.ToUpper(authority)})), types.ErrCouncilIntegrity)
 
 	circuit := func(granter string, level circuittypes.Permissions_Level) *circuittypes.MsgAuthorizeCircuitBreaker {
 		return &circuittypes.MsgAuthorizeCircuitBreaker{Granter: granter, Grantee: other, Permissions: &circuittypes.Permissions{Level: level}}
@@ -204,6 +205,14 @@ func TestCheckMessages_CouncilAuthorityIsNotDelegable(t *testing.T) {
 	require.ErrorIs(t, check(f, &group.MsgSubmitProposal{Messages: []*codectypes.Any{anyOf(t, circuit(authority, circuittypes.Permissions_LEVEL_ALL_MSGS))}}), types.ErrCouncilIntegrity)
 	require.NoError(t, check(f, circuit(authority, circuittypes.Permissions_LEVEL_NONE_UNSPECIFIED)))
 	require.NoError(t, check(f, circuit(other, circuittypes.Permissions_LEVEL_SUPER_ADMIN)))
+
+	trip := func(urls ...string) *circuittypes.MsgTripCircuitBreaker {
+		return &circuittypes.MsgTripCircuitBreaker{Authority: authority, MsgTypeUrls: urls}
+	}
+	for _, url := range []string{sdk.MsgTypeURL(&group.MsgSubmitProposal{}), sdk.MsgTypeURL(&group.MsgVote{}), sdk.MsgTypeURL(&group.MsgExec{}), sdk.MsgTypeURL(&circuittypes.MsgResetCircuitBreaker{})} {
+		require.ErrorIs(t, check(f, trip(sdk.MsgTypeURL(&banktypes.MsgSend{}), url)), types.ErrCouncilIntegrity, url)
+	}
+	require.NoError(t, check(f, trip(sdk.MsgTypeURL(&banktypes.MsgSend{}))))
 }
 
 func TestCheckMessages_ICAHostStaysFenced(t *testing.T) {
@@ -213,9 +222,9 @@ func TestCheckMessages_ICAHostStaysFenced(t *testing.T) {
 	}
 	send := sdk.MsgTypeURL(&banktypes.MsgSend{})
 	for _, fenced := range []string{"*", sdk.MsgTypeURL(&stakingtypes.MsgCreateValidator{}), sdk.MsgTypeURL(&stakingtypes.MsgDelegate{}), sdk.MsgTypeURL(&authz.MsgExec{}), sdk.MsgTypeURL(&group.MsgSubmitProposal{})} {
-		require.ErrorIs(t, check(f, host(true, send, fenced)), types.ErrMsgNotAllowed, fenced)
+		require.ErrorIs(t, check(f, host(true, send, fenced)), types.ErrICAHostAllowList, fenced)
 	}
-	require.ErrorIs(t, check(f, &group.MsgSubmitProposal{Messages: []*codectypes.Any{anyOf(t, host(true, "*"))}}), types.ErrMsgNotAllowed)
+	require.ErrorIs(t, check(f, &group.MsgSubmitProposal{Messages: []*codectypes.Any{anyOf(t, host(true, "*"))}}), types.ErrICAHostAllowList)
 	require.NoError(t, check(f, host(true, send)))
 	require.NoError(t, check(f, host(false, "*")))
 }

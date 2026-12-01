@@ -259,32 +259,19 @@ func TestInitChain_RejectsDelegatedCouncilAuthority(t *testing.T) {
 		})
 	})
 	require.ErrorContains(t, initChain(t, a, gs), "circuit breaker permission")
-}
 
-func TestInitChain_RejectsCorporationNotAdministeringItsPolicy(t *testing.T) {
-	a := newTestApp(t)
-	gs, corps := councilGenesis(t, a, 3)
-	mutateCouncil(t, a, gs, func(cg *group.GenesisState) {
-		for _, p := range cg.GroupPolicies {
-			if p.Address == corps[1].policy.String() {
-				p.Admin = corps[1].member().String()
-			}
-		}
-	})
-	require.ErrorContains(t, initChain(t, a, gs), "must administer its own policy")
-}
+	a = newTestApp(t)
+	gs, _ = councilGenesis(t, a, 3)
+	bz, err = json.Marshal(gs)
+	require.NoError(t, err)
+	require.ErrorContains(t, initChainWith(a, bz, &cmtproto.AuthorityParams{Authority: strings.ToUpper(app.CouncilAuthority)}), "consensus authority")
 
-func TestInitChain_RejectsCorporationNotAdministeringItsGroup(t *testing.T) {
-	a := newTestApp(t)
-	gs, corps := councilGenesis(t, a, 3)
-	mutateCouncil(t, a, gs, func(cg *group.GenesisState) {
-		for _, g := range cg.Groups {
-			if g.Admin == corps[1].policy.String() {
-				g.Admin = corps[1].member().String()
-			}
-		}
+	a = newTestApp(t)
+	gs, _ = councilGenesis(t, a, 3)
+	mutate(t, a, gs, circuittypes.ModuleName, func(g *circuittypes.GenesisState) {
+		g.DisabledTypeUrls = append(g.DisabledTypeUrls, sdk.MsgTypeURL(&group.MsgVote{}))
 	})
-	require.ErrorContains(t, initChain(t, a, gs), "must administer its own group")
+	require.ErrorContains(t, initChain(t, a, gs), "disables "+sdk.MsgTypeURL(&group.MsgVote{}))
 }
 
 func TestInitChain_RejectsValidatorOutsideCouncil(t *testing.T) {
@@ -757,7 +744,12 @@ func TestProposal_CouncilAuthorityIsNotDelegable(t *testing.T) {
 	circuit := &circuittypes.MsgAuthorizeCircuitBreaker{
 		Granter: app.CouncilAuthority, Grantee: corps[1].member().String(), Permissions: &circuittypes.Permissions{Level: circuittypes.Permissions_LEVEL_SUPER_ADMIN},
 	}
-	for _, msg := range []sdk.Msg{grant, consensus, circuit} {
+	upper := &consensustypes.MsgUpdateParams{
+		Authority: app.CouncilAuthority, Block: cp.Block, Evidence: cp.Evidence, Validator: cp.Validator,
+		Auth: &cmtproto.AuthorityParams{Authority: strings.ToUpper(app.CouncilAuthority)},
+	}
+	trip := &circuittypes.MsgTripCircuitBreaker{Authority: app.CouncilAuthority, MsgTypeUrls: []string{sdk.MsgTypeURL(&group.MsgExec{})}}
+	for _, msg := range []sdk.Msg{grant, consensus, circuit, upper, trip} {
 		submit := &group.MsgSubmitProposal{GroupPolicyAddress: app.CouncilAuthority, Proposers: []string{corps[0].policy.String()}, Title: "t", Summary: "s"}
 		require.NoError(t, submit.SetMsgs([]sdk.Msg{msg}))
 		res := c.block(t, c.asCorp(t, corps[0], submit))
@@ -775,7 +767,7 @@ func TestProposal_ICAHostStaysFenced(t *testing.T) {
 		submit := &group.MsgSubmitProposal{GroupPolicyAddress: app.CouncilAuthority, Proposers: []string{corps[0].policy.String()}, Title: "t", Summary: "s"}
 		require.NoError(t, submit.SetMsgs([]sdk.Msg{host(allow)}))
 		res := c.block(t, c.asCorp(t, corps[0], submit))
-		require.Equal(t, poatypes.ErrMsgNotAllowed.ABCICode(), res.TxResults[0].Code, res.TxResults[0].Log)
+		require.Equal(t, poatypes.ErrICAHostAllowList.ABCICode(), res.TxResults[0].Code, res.TxResults[0].Log)
 	}
 	multiSend := sdk.MsgTypeURL(&banktypes.MsgMultiSend{})
 	exec := c.councilVote(t, corps, []int{0, 1}, host(sdk.MsgTypeURL(&banktypes.MsgSend{}), multiSend))
@@ -897,6 +889,35 @@ func TestProposal_SeatDropInTheTxThatSeatsItsValidator(t *testing.T) {
 	}
 	require.Equal(t, map[string]int{group.PROPOSAL_EXECUTOR_RESULT_SUCCESS.String(): 1, group.PROPOSAL_EXECUTOR_RESULT_FAILURE.String(): 1}, results)
 	seatAndCheck(t, c, corps[2])
+}
+
+// GCO binds the genesis corporations; a corporation may later change its own group and policy admins.
+func TestExport_ImportsAfterCorporationChangesItsAdmins(t *testing.T) {
+	c, corps := seatedChain(t)
+	info, err := c.app.GroupKeeper.GroupPolicyInfo(c.app.NewContext(true), &group.QueryGroupPolicyInfoRequest{Address: corps[1].policy.String()})
+	require.NoError(t, err)
+	key := corps[1].member().String()
+	res := c.block(t, c.asCorp(t, corps[1],
+		&group.MsgUpdateGroupAdmin{Admin: corps[1].policy.String(), GroupId: info.Info.GroupId, NewAdmin: key},
+		&group.MsgUpdateGroupPolicyAdmin{Admin: corps[1].policy.String(), GroupPolicyAddress: corps[1].policy.String(), NewAdmin: key},
+	))
+	require.Zero(t, res.TxResults[0].Code, res.TxResults[0].Log)
+	_, ok := lastProposal(t, res.TxResults[0])
+	require.True(t, ok)
+	exported, err := c.app.ExportAppStateAndValidators(false, nil, nil)
+	require.NoError(t, err)
+	require.NoError(t, initChainWith(newTestApp(t), exported.AppState, nil))
+}
+
+func TestExport_ImportsAfterCircuitRevocation(t *testing.T) {
+	c, corps := seatedChain(t)
+	_, ok := lastProposal(t, c.councilVote(t, corps, []int{0, 1}, &circuittypes.MsgAuthorizeCircuitBreaker{
+		Granter: app.CouncilAuthority, Grantee: corps[1].member().String(), Permissions: &circuittypes.Permissions{Level: circuittypes.Permissions_LEVEL_NONE_UNSPECIFIED},
+	}))
+	require.True(t, ok)
+	exported, err := c.app.ExportAppStateAndValidators(false, nil, nil)
+	require.NoError(t, err)
+	require.NoError(t, initChainWith(newTestApp(t), exported.AppState, nil))
 }
 
 func TestSetGenesisCouncil_RejectsTwoCorporations(t *testing.T) {

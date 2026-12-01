@@ -13,4 +13,5 @@ var (
 	ErrLastValidator          = errorsmod.Register(ModuleName, 11, "cannot remove the last bonded validator")
 	ErrCouncilIntegrity       = errorsmod.Register(ModuleName, 12, "message would break the council's self-administration")
 	ErrNotACorporation        = errorsmod.Register(ModuleName, 13, "council members must be corporation policy addresses")
+	ErrICAHostAllowList       = errorsmod.Register(ModuleName, 14, "ica host allow_messages would let interchain accounts bypass the fence")
 )

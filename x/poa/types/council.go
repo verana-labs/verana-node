@@ -5,6 +5,7 @@ import (
 
 	errorsmod "cosmossdk.io/errors"
 	"cosmossdk.io/math"
+	circuittypes "github.com/cosmos/cosmos-sdk/contrib/x/circuit/types"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	authtypes "github.com/cosmos/cosmos-sdk/x/auth/types"
 	"github.com/cosmos/cosmos-sdk/x/authz"
@@ -77,7 +78,25 @@ func CheckICAHostParams(params icahosttypes.Params) error {
 	}
 	for _, m := range params.AllowMessages {
 		if m == icahosttypes.AllowAllHostMsgs || icaHostFenced[m] {
-			return errorsmod.Wrapf(ErrMsgNotAllowed, "ica host allow_messages must not include %q", m)
+			return errorsmod.Wrapf(ErrICAHostAllowList, "allow_messages must not include %q", m)
+		}
+	}
+	return nil
+}
+
+// councilPath lists what the council needs to act, and so to reset a circuit breaker.
+var councilPath = map[string]bool{
+	sdk.MsgTypeURL(&group.MsgSubmitProposal{}):             true,
+	sdk.MsgTypeURL(&group.MsgVote{}):                       true,
+	sdk.MsgTypeURL(&group.MsgExec{}):                       true,
+	sdk.MsgTypeURL(&circuittypes.MsgResetCircuitBreaker{}): true,
+}
+
+// CheckCircuitDisable refuses disabling a message on the council's path; nothing could re-enable it.
+func CheckCircuitDisable(typeURLs []string) error {
+	for _, u := range typeURLs {
+		if councilPath[u] {
+			return errorsmod.Wrapf(ErrCouncilIntegrity, "the council needs %s", u)
 		}
 	}
 	return nil

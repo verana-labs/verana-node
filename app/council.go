@@ -68,19 +68,8 @@ func (app *App) assertGenesisCouncil(ctx sdk.Context) error {
 		if _, err := app.CoKeeper.GetCorporationByPolicyAddress(ctx, m.Member.Address); err != nil {
 			return fmt.Errorf("council member %s is not a corporation: %w", m.Member.Address, err)
 		}
-		corp, err := app.GroupKeeper.GroupPolicyInfo(ctx, &group.QueryGroupPolicyInfoRequest{Address: m.Member.Address})
-		if err != nil {
+		if _, err := app.GroupKeeper.GroupPolicyInfo(ctx, &group.QueryGroupPolicyInfoRequest{Address: m.Member.Address}); err != nil {
 			return fmt.Errorf("corporation %s has no group policy: %w", m.Member.Address, err)
-		}
-		if corp.Info.Admin != m.Member.Address {
-			return fmt.Errorf("corporation %s must administer its own policy, admin is %s", m.Member.Address, corp.Info.Admin)
-		}
-		own, err := app.GroupKeeper.GroupInfo(ctx, &group.QueryGroupInfoRequest{GroupId: corp.Info.GroupId})
-		if err != nil {
-			return err
-		}
-		if own.Info.Admin != m.Member.Address {
-			return fmt.Errorf("corporation %s must administer its own group, admin is %s", m.Member.Address, own.Info.Admin)
 		}
 	}
 
@@ -116,11 +105,8 @@ func (app *App) assertGenesisCouncil(ctx sdk.Context) error {
 
 // assertCouncilNotDelegated refuses a genesis that hands the council account's authority to another account.
 func (app *App) assertCouncilNotDelegated(ctx sdk.Context) error {
-	if cp := app.GetConsensusParams(ctx); cp.Authority != nil && cp.Authority.Authority != "" {
-		addr, err := sdk.AccAddressFromBech32(cp.Authority.Authority)
-		if err != nil || addr.String() != CouncilAuthority {
-			return fmt.Errorf("consensus authority must be empty or the council account, got %s", cp.Authority.Authority)
-		}
+	if cp := app.GetConsensusParams(ctx); cp.Authority != nil && cp.Authority.Authority != "" && cp.Authority.Authority != CouncilAuthority {
+		return fmt.Errorf("consensus authority must be empty or the council account, got %s", cp.Authority.Authority)
 	}
 	grants, err := app.AuthzKeeper.GranterGrants(ctx, &authz.QueryGranterGrantsRequest{Granter: CouncilAuthority})
 	if err != nil {
@@ -129,9 +115,17 @@ func (app *App) assertCouncilNotDelegated(ctx sdk.Context) error {
 	if len(grants.Grants) > 0 {
 		return fmt.Errorf("the council account grants %d authorizations", len(grants.Grants))
 	}
-	return app.CircuitBreakerKeeper.Permissions.Walk(ctx, nil, func(addr []byte, p circuittypes.Permissions) (bool, error) {
+	if err := app.CircuitBreakerKeeper.Permissions.Walk(ctx, nil, func(addr []byte, p circuittypes.Permissions) (bool, error) {
 		if p.Level != circuittypes.Permissions_LEVEL_NONE_UNSPECIFIED {
 			return true, fmt.Errorf("circuit breaker permission for %s: only the council account trips breakers", sdk.AccAddress(addr))
+		}
+		return false, nil
+	}); err != nil {
+		return err
+	}
+	return app.CircuitBreakerKeeper.DisableList.Walk(ctx, nil, func(url string) (bool, error) {
+		if err := poatypes.CheckCircuitDisable([]string{url}); err != nil {
+			return true, fmt.Errorf("the genesis circuit breaker disables %s: %w", url, err)
 		}
 		return false, nil
 	})

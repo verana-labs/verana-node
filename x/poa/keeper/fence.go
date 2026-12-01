@@ -58,12 +58,16 @@ func (k Keeper) CheckMessages(ctx context.Context, msgs []sdk.Msg) error {
 					return err
 				}
 			}
+		case *circuittypes.MsgTripCircuitBreaker:
+			if err := types.CheckCircuitDisable(m.MsgTypeUrls); err != nil {
+				return err
+			}
 		case *icahosttypes.MsgUpdateParams:
 			if err := types.CheckICAHostParams(m.Params); err != nil {
 				return err
 			}
 		case *consensustypes.MsgUpdateParams:
-			if err := k.checkConsensusAuthority(ctx, m); err != nil {
+			if err := k.checkConsensusAuthority(m); err != nil {
 				return err
 			}
 		case *authz.MsgExec:
@@ -211,14 +215,10 @@ func (k Keeper) checkCouncilGrant(ctx context.Context, granter string) error {
 }
 
 // A consensus-level authority would replace the council account in the SDK modules.
-// A consensus-level authority would replace the council account in the SDK modules.
-func (k Keeper) checkConsensusAuthority(ctx context.Context, m *consensustypes.MsgUpdateParams) error {
-	if m.Auth == nil || m.Auth.Authority == "" {
+// The SDK compares it as a string, so only the council account's exact form keeps the council in charge.
+func (k Keeper) checkConsensusAuthority(m *consensustypes.MsgUpdateParams) error {
+	if m.Auth == nil || m.Auth.Authority == "" || m.Auth.Authority == k.authority {
 		return nil
-	}
-	council, err := k.isCouncil(ctx, 0, m.Auth.Authority)
-	if err != nil || council {
-		return err
 	}
 	return errorsmod.Wrap(types.ErrCouncilIntegrity, "the consensus authority must stay the council account")
 }
