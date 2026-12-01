@@ -24,7 +24,7 @@ export const strToU64Num = (s?: string | null): number => {
   if (s == null) return 0;
   const v = Long.fromString(s, true);
   const n = v.toNumber();
-  if (n >= 2 ** 64 || !Long.fromNumber(n, true).equals(v)) {
+  if (v.toString() !== s || n >= 2 ** 64 || !Long.fromNumber(n, true).equals(v)) {
     throw new Error(`uint64 ${s} has no exact number form`);
   }
   return n;
