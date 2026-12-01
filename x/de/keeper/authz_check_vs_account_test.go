@@ -136,7 +136,7 @@ func TestCheckVSAccount_NoPeriodNoReset(t *testing.T) {
 }
 
 // [AUTHZ-CHECK-3] step 6: the budget, when there is one, covers and is debited
-// per denom.
+// per denom, and a denom it does not list is not covered.
 func TestConsumeVSAccountSpend(t *testing.T) {
 	f := initFixture(t)
 	uvna := func(n int64) sdk.Coins { return sdk.NewCoins(sdk.NewInt64Coin("uvna", n)) }
@@ -151,8 +151,8 @@ func TestConsumeVSAccountSpend(t *testing.T) {
 	require.Equal(t, uvna(100), f.budgets[testVsID].SpendLimit)
 
 	require.ErrorIs(t, f.keeper.ConsumeVSAccountSpend(f.ctx, testVsID, uvna(41)), types.ErrAuthzSpendLimitExceeded)
-	// A denom the limit does not list is not counted.
-	require.NoError(t, f.keeper.ConsumeVSAccountSpend(f.ctx, testVsID, sdk.NewCoins(sdk.NewInt64Coin("other", 1))))
+	// A denom the limit does not list is not covered.
+	require.ErrorIs(t, f.keeper.ConsumeVSAccountSpend(f.ctx, testVsID, sdk.NewCoins(sdk.NewInt64Coin("other", 1))), types.ErrAuthzSpendLimitExceeded)
 	require.Equal(t, uvna(40), f.budgets[testVsID].RemainingSpend)
 
 	require.NoError(t, f.keeper.ConsumeVSAccountSpend(f.ctx, testVsID, sdk.NewCoins()))
