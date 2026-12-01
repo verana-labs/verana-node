@@ -145,6 +145,7 @@ func TestGrantExchangeRateAuthorization_GenesisPairNeedsMaxDeviation(t *testing.
 
 	_, err := ms.GrantExchangeRateAuthorization(f.ctx, msg)
 	require.ErrorIs(t, err, types.ErrInvalidMaxDeviation)
+	require.ErrorContains(t, err, "max_deviation_bps is mandatory on the genesis exchange rate")
 	require.NotContains(t, err.Error(), "range")
 
 	msg.MaxDeviationBps = 1000
