@@ -37,6 +37,10 @@ message MsgUpdateParams {
     (gogoproto.nullable) = false,
     (amino.dont_omitempty) = true
   ];
+
+  // pending_tu_decay_rate, when set, replaces the tu_decay_rate waiting for the
+  // next epoch boundary; the rate in force clears it. Unset keeps it.
+  string pending_tu_decay_rate = 3 [(gogoproto.customtype) = "cosmossdk.io/math.LegacyDec"];
 }
 
 // MsgUpdateParamsResponse defines the response structure for executing a
