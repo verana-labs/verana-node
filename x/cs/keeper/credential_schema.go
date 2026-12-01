@@ -1,142 +1,37 @@
 package keeper
 
 import (
-	"fmt"
-	"time"
+	"strconv"
+	"strings"
 
+	errorsmod "cosmossdk.io/errors"
 	sdk "github.com/cosmos/cosmos-sdk/types"
-	"github.com/verana-labs/verana-node/util/events"
+
 	"github.com/verana-labs/verana-node/x/cs/types"
 )
 
-func (ms msgServer) validateCreateCredentialSchemaParams(ctx sdk.Context, msg *types.MsgCreateCredentialSchema, corporationID uint64) error {
-	params := ms.GetParams(ctx)
-
-	// Validate ecosystem ownership - the message's corporation must control the ecosystem
-	if err := ms.checkCreateSchemaOwnership(ctx, msg.EcosystemId, corporationID); err != nil {
-		return err
+// checkVerifierCredentialSchemas checks that each id names an existing,
+// non-archived SERVICE schema whose presentation_mode is PUBLIC.
+func (k Keeper) checkVerifierCredentialSchemas(ctx sdk.Context, ids []uint64) error {
+	for _, id := range ids {
+		r, err := k.CredentialSchema.Get(ctx, id)
+		if err != nil {
+			return errorsmod.Wrapf(types.ErrInvalidVerifierSchemas, "credential schema %d not found", id)
+		}
+		if r.Archived {
+			return errorsmod.Wrapf(types.ErrInvalidVerifierSchemas, "credential schema %d is archived", id)
+		}
+		if r.SubjectKind != types.SubjectKind_SUBJECT_KIND_SERVICE || r.PresentationMode != types.PresentationMode_PRESENTATION_MODE_PUBLIC {
+			return errorsmod.Wrapf(types.ErrInvalidVerifierSchemas, "credential schema %d is not a SERVICE and PUBLIC schema", id)
+		}
 	}
-
-	// Check schema size
-	if uint64(len(msg.JsonSchema)) > params.CredentialSchemaSchemaMaxSize {
-		return fmt.Errorf("schema size exceeds maximum allowed size of %d bytes", params.CredentialSchemaSchemaMaxSize)
-	}
-
-	// Validate validity periods against params
-	if err := validateValidityPeriodsWithParams(msg, params); err != nil {
-		return fmt.Errorf("invalid validity period: %w", err)
-	}
-
 	return nil
 }
 
-func validateValidityPeriodsWithParams(msg *types.MsgCreateCredentialSchema, params types.Params) error {
-	// [MOD-CS-MSG-1-2-1] All validity period fields are mandatory
-	// Must be between 0 (never expire) and max_days
-
-	// Check mandatory fields are present
-	if msg.GetIssuerGrantorValidationValidityPeriod() == nil {
-		return fmt.Errorf("issuer_grantor_validation_validity_period is mandatory")
+func joinIDs(ids []uint64) string {
+	s := make([]string, len(ids))
+	for i, id := range ids {
+		s[i] = strconv.FormatUint(id, 10)
 	}
-	if msg.GetVerifierGrantorValidationValidityPeriod() == nil {
-		return fmt.Errorf("verifier_grantor_validation_validity_period is mandatory")
-	}
-	if msg.GetIssuerValidationValidityPeriod() == nil {
-		return fmt.Errorf("issuer_validation_validity_period is mandatory")
-	}
-	if msg.GetVerifierValidationValidityPeriod() == nil {
-		return fmt.Errorf("verifier_validation_validity_period is mandatory")
-	}
-	if msg.GetHolderValidationValidityPeriod() == nil {
-		return fmt.Errorf("holder_validation_validity_period is mandatory")
-	}
-
-	// Validate ranges: must be between 0 (never expire) and max_days
-	val := msg.GetIssuerGrantorValidationValidityPeriod().GetValue()
-	if val > 0 && val > params.CredentialSchemaIssuerGrantorAccreditationValidityPeriodMaxDays {
-		return fmt.Errorf("issuer grantor validation validity period exceeds maximum of %d days",
-			params.CredentialSchemaIssuerGrantorAccreditationValidityPeriodMaxDays)
-	}
-
-	val = msg.GetVerifierGrantorValidationValidityPeriod().GetValue()
-	if val > 0 && val > params.CredentialSchemaVerifierGrantorAccreditationValidityPeriodMaxDays {
-		return fmt.Errorf("verifier grantor validation validity period exceeds maximum of %d days",
-			params.CredentialSchemaVerifierGrantorAccreditationValidityPeriodMaxDays)
-	}
-
-	val = msg.GetIssuerValidationValidityPeriod().GetValue()
-	if val > 0 && val > params.CredentialSchemaIssuerAccreditationValidityPeriodMaxDays {
-		return fmt.Errorf("issuer validation validity period exceeds maximum of %d days",
-			params.CredentialSchemaIssuerAccreditationValidityPeriodMaxDays)
-	}
-
-	val = msg.GetVerifierValidationValidityPeriod().GetValue()
-	if val > 0 && val > params.CredentialSchemaVerifierAccreditationValidityPeriodMaxDays {
-		return fmt.Errorf("verifier validation validity period exceeds maximum of %d days",
-			params.CredentialSchemaVerifierAccreditationValidityPeriodMaxDays)
-	}
-
-	val = msg.GetHolderValidationValidityPeriod().GetValue()
-	if val > 0 && val > params.CredentialSchemaHolderAccreditationValidityPeriodMaxDays {
-		return fmt.Errorf("holder validation validity period exceeds maximum of %d days",
-			params.CredentialSchemaHolderAccreditationValidityPeriodMaxDays)
-	}
-
-	return nil
-}
-
-func (ms msgServer) executeCreateCredentialSchema(ctx sdk.Context, schemaID uint64, msg *types.MsgCreateCredentialSchema, group bool) error {
-	// [MOD-CS-MSG-1-3] Inject the canonical $id and JCS-canonicalize before
-	// storing: the spec requires the schema be saved canonized.
-	processedJsonSchema, err := types.CanonicalizeWithID(msg.JsonSchema, ctx.ChainID(), schemaID)
-	if err != nil {
-		return fmt.Errorf("failed to canonicalize JSON schema: %w", err)
-	}
-
-	// [MOD-CS-MSG-1-3] Create the credential schema
-	credentialSchema := types.CredentialSchema{
-		Id:                                      schemaID,
-		EcosystemId:                             msg.EcosystemId,
-		Created:                                 ctx.BlockTime(),
-		Modified:                                ctx.BlockTime(),
-		JsonSchema:                              processedJsonSchema,
-		IssuerGrantorValidationValidityPeriod:   msg.GetIssuerGrantorValidationValidityPeriod().GetValue(),
-		VerifierGrantorValidationValidityPeriod: msg.GetVerifierGrantorValidationValidityPeriod().GetValue(),
-		IssuerValidationValidityPeriod:          msg.GetIssuerValidationValidityPeriod().GetValue(),
-		VerifierValidationValidityPeriod:        msg.GetVerifierValidationValidityPeriod().GetValue(),
-		HolderValidationValidityPeriod:          msg.GetHolderValidationValidityPeriod().GetValue(),
-		IssuerOnboardingMode:                    types.IssuerOnboardingMode(msg.IssuerOnboardingMode),
-		VerifierOnboardingMode:                  types.VerifierOnboardingMode(msg.VerifierOnboardingMode),
-		HolderOnboardingMode:                    types.HolderOnboardingMode(msg.HolderOnboardingMode),
-		PricingAssetType:                        types.PricingAssetType(msg.PricingAssetType),
-		PricingAsset:                            msg.PricingAsset,
-		DigestAlgorithm:                         msg.DigestAlgorithm,
-	}
-
-	// Persist the credential schema using keeper method
-	if err := ms.SetCredentialSchema(ctx, credentialSchema); err != nil {
-		return fmt.Errorf("failed to persist credential schema: %w", err)
-	}
-
-	// Emit event
-	if err := events.EmitWithMsg(ctx, sdk.NewEvent(
-		types.EventTypeCreateCredentialSchema,
-		sdk.NewAttribute(types.AttributeKeyId, fmt.Sprintf("%d", schemaID)),
-		sdk.NewAttribute(types.AttributeKeyEcosystemId, fmt.Sprintf("%d", msg.EcosystemId)),
-		sdk.NewAttribute(types.AttributeKeyCorporation, msg.Corporation),
-		sdk.NewAttribute(types.AttributeKeySigner, msg.Signer),
-		sdk.NewAttribute(types.AttributeKeyIssuerGrantorValidationValidityPeriod, fmt.Sprintf("%d", credentialSchema.IssuerGrantorValidationValidityPeriod)),
-		sdk.NewAttribute(types.AttributeKeyVerifierGrantorValidationValidityPeriod, fmt.Sprintf("%d", credentialSchema.VerifierGrantorValidationValidityPeriod)),
-		sdk.NewAttribute(types.AttributeKeyIssuerValidationValidityPeriod, fmt.Sprintf("%d", credentialSchema.IssuerValidationValidityPeriod)),
-		sdk.NewAttribute(types.AttributeKeyVerifierValidationValidityPeriod, fmt.Sprintf("%d", credentialSchema.VerifierValidationValidityPeriod)),
-		sdk.NewAttribute(types.AttributeKeyHolderValidationValidityPeriod, fmt.Sprintf("%d", credentialSchema.HolderValidationValidityPeriod)),
-		sdk.NewAttribute(types.AttributeKeyPricingAssetType, fmt.Sprintf("%d", msg.PricingAssetType)),
-		sdk.NewAttribute(types.AttributeKeyPricingAsset, msg.PricingAsset),
-		sdk.NewAttribute(types.AttributeKeyDigestAlgorithm, msg.DigestAlgorithm),
-		sdk.NewAttribute(types.AttributeKeyTimestamp, ctx.BlockTime().Format(time.RFC3339)),
-	), group, ms.cdc, msg); err != nil {
-		return err
-	}
-
-	return nil
+	return strings.Join(s, ",")
 }

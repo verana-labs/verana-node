@@ -15,15 +15,15 @@ import (
 func getValidityPeriod(participantType uint32, cs cstypes.CredentialSchema) uint32 {
 	switch participantType {
 	case 3: // ISSUER_GRANTOR
-		return cs.IssuerGrantorValidationValidityPeriod
+		return cs.IssuerGrantorAccreditationValidityPeriod
 	case 4: // VERIFIER_GRANTOR
-		return cs.VerifierGrantorValidationValidityPeriod
+		return cs.VerifierGrantorAccreditationValidityPeriod
 	case 1: // ISSUER
-		return cs.IssuerValidationValidityPeriod
+		return cs.IssuerAccreditationValidityPeriod
 	case 2: // VERIFIER
-		return cs.VerifierValidationValidityPeriod
+		return cs.VerifierAccreditationValidityPeriod
 	case 6: // HOLDER
-		return cs.HolderValidationValidityPeriod
+		return cs.HolderAccreditationValidityPeriod
 	default:
 		return 0
 	}

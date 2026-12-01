@@ -1,26 +1,19 @@
 package types
 
-// Event types and attribute keys for credential schema module
+// Event types and attribute keys for the credential schema module.
 const (
-	// EventTypeCreateCredentialSchema is the event type for creating a credential schema
 	EventTypeCreateCredentialSchema  = "create_credential_schema"
 	EventTypeUpdateCredentialSchema  = "update_credential_schema"
 	EventTypeArchiveCredentialSchema = "archive_credential_schema"
-	EventTypeUpdateParams            = "update_params"
+	EventTypeUpdateModuleParameters  = "update_module_parameters"
 
-	// Attribute keys
-	AttributeKeyId                                      = "credential_schema_id"
-	AttributeKeyEcosystemId                             = "ecosystem_id"
-	AttributeKeyCorporation                             = "corporation"
-	AttributeKeySigner                                  = "signer"
-	AttributeKeyTimestamp                               = "timestamp"
-	AttributeKeyArchiveStatus                           = "archive_status"
-	AttributeKeyIssuerGrantorValidationValidityPeriod   = "issuer_grantor_validation_validity_period"
-	AttributeKeyVerifierGrantorValidationValidityPeriod = "verifier_grantor_validation_validity_period"
-	AttributeKeyIssuerValidationValidityPeriod          = "issuer_validation_validity_period"
-	AttributeKeyVerifierValidationValidityPeriod        = "verifier_validation_validity_period"
-	AttributeKeyHolderValidationValidityPeriod          = "holder_validation_validity_period"
-	AttributeKeyPricingAssetType                        = "pricing_asset_type"
-	AttributeKeyPricingAsset                            = "pricing_asset"
-	AttributeKeyDigestAlgorithm                         = "digest_algorithm"
+	AttributeKeyJSONSchema                                 = "json_schema"
+	AttributeKeyCredentialAnchoring                        = "credential_anchoring"
+	AttributeKeyIssuerGrantorAccreditationValidityPeriod   = "issuer_grantor_accreditation_validity_period"
+	AttributeKeyVerifierGrantorAccreditationValidityPeriod = "verifier_grantor_accreditation_validity_period"
+	AttributeKeyIssuerAccreditationValidityPeriod          = "issuer_accreditation_validity_period"
+	AttributeKeyVerifierAccreditationValidityPeriod        = "verifier_accreditation_validity_period"
+	AttributeKeyHolderAccreditationValidityPeriod          = "holder_accreditation_validity_period"
+	AttributeKeyPresentationValidityPeriod                 = "presentation_validity_period"
+	AttributeKeyVerifierCredentialSchemaIDs                = "verifier_credential_schema_ids"
 )

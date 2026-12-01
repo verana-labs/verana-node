@@ -3,7 +3,6 @@ package journeys
 import (
 	"context"
 	"fmt"
-	"time"
 
 	"github.com/ignite/cli/v28/ignite/pkg/cosmosclient"
 
@@ -52,10 +51,10 @@ func RunEcosystemQueriesJourney(ctx context.Context, client cosmosclient.Client)
 	fmt.Printf("✅ Step 1b: Non-existent ecosystem returned error: %v\n", err)
 
 	// =========================================================================
-	// Step 3: ListCredentialSchemas (modified_after=epoch) — cross-module sanity
+	// Step 3: ListCredentialSchemas — cross-module sanity
 	// =========================================================================
-	fmt.Println("\n--- Step 3: ListCredentialSchemas (modified_after=epoch) ---")
-	csResp, err := lib.ListCredentialSchemas(client, ctx, time.Unix(0, 0), 100)
+	fmt.Println("\n--- Step 3: ListCredentialSchemas ---")
+	csResp, err := lib.ListCredentialSchemas(client, ctx, 100)
 	if err != nil {
 		return fmt.Errorf("step 3 ListCredentialSchemas failed: %w", err)
 	}

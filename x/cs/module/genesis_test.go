@@ -1,445 +1,242 @@
 package credentialschema_test
 
 import (
+	"strings"
 	"testing"
 	"time"
 
+	sdk "github.com/cosmos/cosmos-sdk/types"
 	"github.com/stretchr/testify/require"
+
 	keepertest "github.com/verana-labs/verana-node/testutil/keeper"
-	"github.com/verana-labs/verana-node/testutil/nullify"
+	"github.com/verana-labs/verana-node/x/cs/keeper"
 	credentialschema "github.com/verana-labs/verana-node/x/cs/module"
 	"github.com/verana-labs/verana-node/x/cs/types"
 )
 
+const genesisJSONSchema = `{"$id":"vpr:verana:test:cs:1","$schema":"https://json-schema.org/draft/2020-12/schema","description":"test","title":"Test","properties":{"name":{"type":"string"}},"type":"object"}`
+
 func TestGenesisImportExport(t *testing.T) {
-	// Create a valid JSON schema for testing
-	validJsonSchema := `{
-  "$id": "vpr:verana:mainnet:cs:1",
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "ExampleCredential",
-  "description": "ExampleCredential using JsonSchema",
-  "type": "object",
-  "properties": {
-    "credentialSubject": {
-      "type": "object",
-      "properties": {
-        "id": {
-          "type": "string",
-          "format": "uri"
-        },
-        "firstName": {
-          "type": "string",
-          "minLength": 0,
-          "maxLength": 256
-        },
-        "lastName": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 256
-        },
-        "expirationDate": {
-          "type": "string",
-          "format": "date"
-        },
-        "countryOfResidence": {
-          "type": "string",
-          "minLength": 2,
-          "maxLength": 2
-        }
-      },
-      "required": [
-        "id",
-        "lastName",
-        "birthDate",
-        "expirationDate",
-        "countryOfResidence"
-      ]
-    }
-  }
-}`
-
-	// Create test schemas with valid values
-	now := time.Now().UTC()
-	schemaA := types.CredentialSchema{
-		Id:                                      1,
-		EcosystemId:                             100,
-		Created:                                 now.Add(-24 * time.Hour),
-		Modified:                                now.Add(-12 * time.Hour),
-		JsonSchema:                              validJsonSchema,
-		IssuerGrantorValidationValidityPeriod:   365,
-		VerifierGrantorValidationValidityPeriod: 365,
-		IssuerValidationValidityPeriod:          180,
-		VerifierValidationValidityPeriod:        180,
-		HolderValidationValidityPeriod:          180,
-		IssuerOnboardingMode:                    types.IssuerOnboardingMode_ISSUER_ONBOARDING_MODE_GRANTOR_ONBOARDING_PROCESS,
-		VerifierOnboardingMode:                  types.VerifierOnboardingMode_VERIFIER_ONBOARDING_MODE_GRANTOR_ONBOARDING_PROCESS,
-		HolderOnboardingMode:                    types.HolderOnboardingMode_HOLDER_ONBOARDING_MODE_UNSPECIFIED,
-		PricingAssetType:                        types.PricingAssetType_TU,
-		PricingAsset:                            "tu",
-		DigestAlgorithm:                         "sha384",
+	created := time.Unix(1_700_000_000, 0).UTC()
+	publicService := types.CredentialSchema{
+		Id:                                       2,
+		EcosystemId:                              101,
+		Created:                                  created,
+		Archived:                                 true,
+		JsonSchema:                               genesisJSONSchema,
+		IssuerGrantorAccreditationValidityPeriod: 180,
+		VerifierGrantorAccreditationValidityPeriod: 180,
+		IssuerAccreditationValidityPeriod:          90,
+		VerifierAccreditationValidityPeriod:        90,
+		HolderAccreditationValidityPeriod:          90,
+		IssuerOnboardingMode:                       types.IssuerOnboardingMode_ISSUER_ONBOARDING_MODE_OPEN,
+		VerifierOnboardingMode:                     types.VerifierOnboardingMode_VERIFIER_ONBOARDING_MODE_OPEN,
+		HolderOnboardingMode:                       types.HolderOnboardingMode_HOLDER_ONBOARDING_MODE_NO_ONBOARDING_PROCESS,
+		SubjectKind:                                types.SubjectKind_SUBJECT_KIND_SERVICE,
+		PresentationMode:                           types.PresentationMode_PRESENTATION_MODE_PUBLIC,
+		CredentialFormat:                           types.CredentialFormat_CREDENTIAL_FORMAT_W3C_JSONLD,
+		CredentialAnchoring:                        types.CredentialAnchoring_CREDENTIAL_ANCHORING_REVOCABLE_DIGEST,
+		PricingAssetType:                           types.PricingAssetType_FIAT,
+		PricingAsset:                               "EUR",
+		DigestAlgorithm:                            "sha512",
 	}
-
-	schemaB := types.CredentialSchema{
-		Id:                                      2,
-		EcosystemId:                             101,
-		Created:                                 now.Add(-10 * time.Hour),
-		Modified:                                now.Add(-5 * time.Hour),
-		JsonSchema:                              validJsonSchema,
-		IssuerGrantorValidationValidityPeriod:   180,
-		VerifierGrantorValidationValidityPeriod: 180,
-		IssuerValidationValidityPeriod:          90,
-		VerifierValidationValidityPeriod:        90,
-		HolderValidationValidityPeriod:          90,
-		IssuerOnboardingMode:                    types.IssuerOnboardingMode_ISSUER_ONBOARDING_MODE_OPEN,
-		VerifierOnboardingMode:                  types.VerifierOnboardingMode_VERIFIER_ONBOARDING_MODE_ECOSYSTEM_ONBOARDING_PROCESS,
-		HolderOnboardingMode:                    types.HolderOnboardingMode_HOLDER_ONBOARDING_MODE_UNSPECIFIED,
-		PricingAssetType:                        types.PricingAssetType_COIN,
-		PricingAsset:                            "uvna",
-		DigestAlgorithm:                         "sha384",
+	credential := types.CredentialSchema{
+		Id:                                       5,
+		EcosystemId:                              100,
+		Created:                                  created.Add(time.Hour),
+		JsonSchema:                               genesisJSONSchema,
+		IssuerGrantorAccreditationValidityPeriod: 365,
+		VerifierGrantorAccreditationValidityPeriod: 365,
+		IssuerAccreditationValidityPeriod:          180,
+		VerifierAccreditationValidityPeriod:        180,
+		HolderAccreditationValidityPeriod:          180,
+		IssuerOnboardingMode:                       types.IssuerOnboardingMode_ISSUER_ONBOARDING_MODE_GRANTOR_ONBOARDING_PROCESS,
+		VerifierOnboardingMode:                     types.VerifierOnboardingMode_VERIFIER_ONBOARDING_MODE_CREDENTIAL,
+		VerifierCredentialSchemaIds:                []uint64{2},
+		HolderOnboardingMode:                       types.HolderOnboardingMode_HOLDER_ONBOARDING_MODE_ISSUER_ONBOARDING_PROCESS,
+		SubjectKind:                                types.SubjectKind_SUBJECT_KIND_SERVICE,
+		PresentationMode:                           types.PresentationMode_PRESENTATION_MODE_ON_APPROVAL,
+		CredentialFormat:                           types.CredentialFormat_CREDENTIAL_FORMAT_SD_JWT,
+		CredentialAnchoring:                        types.CredentialAnchoring_CREDENTIAL_ANCHORING_NO_DIGEST,
+		PresentationValidityPeriod:                 72 * time.Hour,
+		PricingAssetType:                           types.PricingAssetType_COIN,
+		PricingAsset:                               "uvna",
+		DigestAlgorithm:                            "sha384",
+		RootAccreditationIds:                       []uint64{11, 12},
 	}
-
-	// Create a test genesis state with multiple schemas
 	genesisState := types.GenesisState{
 		Params:            types.DefaultParams(),
-		CredentialSchemas: []types.CredentialSchema{schemaB, schemaA}, // Deliberately out of order
+		CredentialSchemas: []types.CredentialSchema{credential, publicService},
+		SchemaCounter:     7,
 	}
+	require.NoError(t, genesisState.Validate())
 
-	// Setup the module
 	k, _, ctx := keepertest.CredentialschemaKeeper(t)
-
-	// Test import
 	credentialschema.InitGenesis(ctx, k, genesisState)
 
-	// Verify schemas were imported correctly
-	schemaFromState1, err := k.CredentialSchema.Get(ctx, 1)
+	got, err := k.GetCredentialSchemaById(ctx, 5)
 	require.NoError(t, err)
-	require.Equal(t, schemaA.Id, schemaFromState1.Id)
-	require.Equal(t, schemaA.EcosystemId, schemaFromState1.EcosystemId)
-	require.Equal(t, schemaA.IssuerOnboardingMode, schemaFromState1.IssuerOnboardingMode)
+	require.Equal(t, credential, got)
 
-	schemaFromState2, err := k.CredentialSchema.Get(ctx, 2)
-	require.NoError(t, err)
-	require.Equal(t, schemaB.Id, schemaFromState2.Id)
-	require.Equal(t, schemaB.EcosystemId, schemaFromState2.EcosystemId)
-	require.Equal(t, schemaB.IssuerOnboardingMode, schemaFromState2.IssuerOnboardingMode)
-
-	// Verify counter was set correctly (to highest ID)
-	counterId, err := k.Counter.Get(ctx, "cs")
-	require.NoError(t, err)
-	require.Equal(t, uint64(2), counterId)
-
-	// Test export
-	exportedGenesis := credentialschema.ExportGenesis(ctx, k)
-	require.NotNil(t, exportedGenesis)
-
-	// Verify schemas are exported in deterministic order (by ID)
-	require.Len(t, exportedGenesis.CredentialSchemas, 2)
-	require.Equal(t, uint64(1), exportedGenesis.CredentialSchemas[0].Id)
-	require.Equal(t, uint64(2), exportedGenesis.CredentialSchemas[1].Id)
-
-	// Verify all parameters match
-	require.Equal(t, genesisState.Params, exportedGenesis.Params)
-
-	// Use nullify to ignore irrelevant fields and verify the exported data matches the imported data
-	nullify.Fill(&genesisState)
-	nullify.Fill(exportedGenesis)
-
-	require.Equal(t, genesisState.Params, exportedGenesis.Params)
-	require.ElementsMatch(t, genesisState.CredentialSchemas, exportedGenesis.CredentialSchemas)
+	exported := credentialschema.ExportGenesis(ctx, k)
+	require.Equal(t, types.DefaultParams(), exported.Params)
+	require.Equal(t, []types.CredentialSchema{publicService, credential}, exported.CredentialSchemas)
+	require.Equal(t, uint64(7), exported.SchemaCounter)
 }
 
-func TestGenesisValidation(t *testing.T) {
-	// Create a valid JSON schema for testing
-	validJsonSchema := `{
-  "$id": "vpr:verana:VPR_CHAIN_ID:cs:VPR_CREDENTIAL_SCHEMA_ID",
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "ExampleCredential",
-  "description": "ExampleCredential using JsonSchema",
-  "type": "object",
-  "properties": {
-    "credentialSubject": {
-      "type": "object",
-      "properties": {
-        "id": {
-          "type": "string",
-          "format": "uri"
-        },
-        "firstName": {
-          "type": "string",
-          "minLength": 0,
-          "maxLength": 256
-        },
-        "lastName": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 256
-        },
-        "expirationDate": {
-          "type": "string",
-          "format": "date"
-        },
-        "countryOfResidence": {
-          "type": "string",
-          "minLength": 2,
-          "maxLength": 2
-        }
-      },
-      "required": [
-        "id",
-        "lastName",
-        "birthDate",
-        "expirationDate",
-        "countryOfResidence"
-      ]
-    }
-  }
-}`
-
-	now := time.Now().UTC()
-	validSchema := types.CredentialSchema{
-		Id:                                      1,
-		EcosystemId:                             100,
-		Created:                                 now.Add(-24 * time.Hour),
-		Modified:                                now.Add(-12 * time.Hour),
-		JsonSchema:                              validJsonSchema,
-		IssuerGrantorValidationValidityPeriod:   365,
-		VerifierGrantorValidationValidityPeriod: 365,
-		IssuerValidationValidityPeriod:          180,
-		VerifierValidationValidityPeriod:        180,
-		HolderValidationValidityPeriod:          180,
-		IssuerOnboardingMode:                    types.IssuerOnboardingMode_ISSUER_ONBOARDING_MODE_GRANTOR_ONBOARDING_PROCESS,
-		VerifierOnboardingMode:                  types.VerifierOnboardingMode_VERIFIER_ONBOARDING_MODE_GRANTOR_ONBOARDING_PROCESS,
-		HolderOnboardingMode:                    types.HolderOnboardingMode_HOLDER_ONBOARDING_MODE_UNSPECIFIED,
-		PricingAssetType:                        types.PricingAssetType_TU,
-		PricingAsset:                            "tu",
-		DigestAlgorithm:                         "sha384",
+// createAtTheMaxima returns a Create message whose periods are the governance maxima.
+func createAtTheMaxima(corp string, ecosystem uint64, params types.Params, jsonSchema string) *types.MsgCreateCredentialSchema {
+	pvp := time.Duration(params.CredentialSchemaPresentationValidityPeriodMaxDays) * 24 * time.Hour
+	return &types.MsgCreateCredentialSchema{
+		Corporation:                              corp,
+		Signer:                                   corp,
+		EcosystemId:                              ecosystem,
+		JsonSchema:                               jsonSchema,
+		IssuerGrantorAccreditationValidityPeriod: &types.OptionalUInt32{Value: params.CredentialSchemaIssuerGrantorAccreditationValidityPeriodMaxDays},
+		VerifierGrantorAccreditationValidityPeriod: &types.OptionalUInt32{Value: params.CredentialSchemaVerifierGrantorAccreditationValidityPeriodMaxDays},
+		IssuerAccreditationValidityPeriod:          &types.OptionalUInt32{Value: params.CredentialSchemaIssuerAccreditationValidityPeriodMaxDays},
+		VerifierAccreditationValidityPeriod:        &types.OptionalUInt32{Value: params.CredentialSchemaVerifierAccreditationValidityPeriodMaxDays},
+		HolderAccreditationValidityPeriod:          &types.OptionalUInt32{Value: params.CredentialSchemaHolderAccreditationValidityPeriodMaxDays},
+		IssuerOnboardingMode:                       uint32(types.IssuerOnboardingMode_ISSUER_ONBOARDING_MODE_OPEN),
+		VerifierOnboardingMode:                     uint32(types.VerifierOnboardingMode_VERIFIER_ONBOARDING_MODE_OPEN),
+		HolderOnboardingMode:                       uint32(types.HolderOnboardingMode_HOLDER_ONBOARDING_MODE_NO_ONBOARDING_PROCESS),
+		SubjectKind:                                uint32(types.SubjectKind_SUBJECT_KIND_SERVICE),
+		PresentationMode:                           uint32(types.PresentationMode_PRESENTATION_MODE_ON_REQUEST),
+		CredentialFormat:                           uint32(types.CredentialFormat_CREDENTIAL_FORMAT_W3C_JSONLD),
+		CredentialAnchoring:                        uint32(types.CredentialAnchoring_CREDENTIAL_ANCHORING_DIGEST),
+		PresentationValidityPeriod:                 &pvp,
+		PricingAssetType:                           uint32(types.PricingAssetType_COIN),
+		PricingAsset:                               "uvna",
+		DigestAlgorithm:                            "sha384",
 	}
+}
 
-	tests := []struct {
-		name         string
-		genesisState types.GenesisState
-		valid        bool
-		errorMsg     string
+// Stored schemas stay valid after their $id grows the JSON past the submitted
+// size limit and after the council lowers the maxima they were created under.
+func TestExportedGenesisValidates(t *testing.T) {
+	k, eco, ctx := keepertest.CredentialschemaKeeper(t)
+	ctx = ctx.WithBlockTime(time.Unix(1_700_000_000, 0))
+	ms := keeper.NewMsgServerImpl(k)
+	corp := sdk.AccAddress([]byte("test_authority______")).String()
+	ecosystem := eco.CreateMockEcosystem(corp)
+	params := k.GetParams(ctx)
+
+	prefix := `{"$schema":"https://json-schema.org/draft/2020-12/schema","title":"T","type":"object","properties":{"name":{"type":"string"}},"description":"`
+	jsonSchema := prefix + strings.Repeat("d", int(params.CredentialSchemaSchemaMaxSize)-len(prefix)-2) + `"}`
+	require.Len(t, jsonSchema, int(params.CredentialSchemaSchemaMaxSize))
+	msg := createAtTheMaxima(corp, ecosystem, params, jsonSchema)
+	require.NoError(t, msg.ValidateBasic())
+	resp, err := ms.CreateCredentialSchema(ctx, msg)
+	require.NoError(t, err)
+	stored, err := k.GetCredentialSchemaById(ctx, resp.Id)
+	require.NoError(t, err)
+	require.Greater(t, uint64(len(stored.JsonSchema)), params.CredentialSchemaSchemaMaxSize)
+
+	params.CredentialSchemaSchemaMaxSize = 1024
+	params.CredentialSchemaIssuerGrantorAccreditationValidityPeriodMaxDays = 1
+	params.CredentialSchemaVerifierGrantorAccreditationValidityPeriodMaxDays = 1
+	params.CredentialSchemaIssuerAccreditationValidityPeriodMaxDays = 1
+	params.CredentialSchemaVerifierAccreditationValidityPeriodMaxDays = 1
+	params.CredentialSchemaHolderAccreditationValidityPeriodMaxDays = 1
+	params.CredentialSchemaPresentationValidityPeriodMaxDays = 1
+	require.NoError(t, k.SetParams(ctx, params))
+
+	exported := credentialschema.ExportGenesis(ctx, k)
+	require.NoError(t, exported.Validate())
+
+	k2, _, ctx2 := keepertest.CredentialschemaKeeper(t)
+	credentialschema.InitGenesis(ctx2, k2, *exported)
+	require.Equal(t, exported, credentialschema.ExportGenesis(ctx2, k2))
+}
+
+// Create judges the canonical schema it stores, so every schema it accepts imports again.
+func TestExportedGenesisValidates_CanonicalJSONSchema(t *testing.T) {
+	k, eco, ctx := keepertest.CredentialschemaKeeper(t)
+	ctx = ctx.WithBlockTime(time.Unix(1_700_000_000, 0))
+	ms := keeper.NewMsgServerImpl(k)
+	corp := sdk.AccAddress([]byte("test_authority______")).String()
+	ecosystem := eco.CreateMockEcosystem(corp)
+	doc := func(draft, property string) string {
+		return `{"$schema":"` + draft + `","title":"T","description":"d","type":"object","properties":{"a":` + property + `}}`
+	}
+	cases := []struct {
+		schema   string
+		accepted bool
 	}{
-		{
-			name:         "default is valid",
-			genesisState: *types.DefaultGenesis(),
-			valid:        true,
-		},
-		{
-			name: "valid genesis state with schemas",
-			genesisState: types.GenesisState{
-				Params:            types.DefaultParams(),
-				CredentialSchemas: []types.CredentialSchema{validSchema},
-				SchemaCounter:     1,
-			},
-			valid: true,
-		},
-		{
-			name: "schema_counter behind highest schema id",
-			genesisState: types.GenesisState{
-				Params:            types.DefaultParams(),
-				CredentialSchemas: []types.CredentialSchema{validSchema},
-				SchemaCounter:     0,
-			},
-			valid:    false,
-			errorMsg: "schema_counter",
-		},
-		{
-			name: "duplicate schema ID",
-			genesisState: types.GenesisState{
-				Params: types.DefaultParams(),
-				CredentialSchemas: []types.CredentialSchema{
-					validSchema,
-					{
-						Id:                     1, // Same ID
-						EcosystemId:            101,
-						Created:                now.Add(-10 * time.Hour),
-						Modified:               now.Add(-5 * time.Hour),
-						JsonSchema:             validJsonSchema,
-						IssuerOnboardingMode:   types.IssuerOnboardingMode_ISSUER_ONBOARDING_MODE_OPEN,
-						VerifierOnboardingMode: types.VerifierOnboardingMode_VERIFIER_ONBOARDING_MODE_ECOSYSTEM_ONBOARDING_PROCESS,
-						PricingAssetType:       types.PricingAssetType_TU,
-						PricingAsset:           "tu",
-						DigestAlgorithm:        "sha384",
-					},
-				},
-			},
-			valid:    false,
-			errorMsg: "duplicate credential schema ID",
-		},
-		{
-			name: "invalid schema ID (zero)",
-			genesisState: types.GenesisState{
-				Params: types.DefaultParams(),
-				CredentialSchemas: []types.CredentialSchema{
-					{
-						Id:                     0, // Invalid ID
-						EcosystemId:            101,
-						Created:                now.Add(-10 * time.Hour),
-						Modified:               now.Add(-5 * time.Hour),
-						JsonSchema:             validJsonSchema,
-						IssuerOnboardingMode:   types.IssuerOnboardingMode_ISSUER_ONBOARDING_MODE_OPEN,
-						VerifierOnboardingMode: types.VerifierOnboardingMode_VERIFIER_ONBOARDING_MODE_ECOSYSTEM_ONBOARDING_PROCESS,
-						PricingAssetType:       types.PricingAssetType_TU,
-						PricingAsset:           "tu",
-						DigestAlgorithm:        "sha384",
-					},
-				},
-			},
-			valid:    false,
-			errorMsg: "invalid ID 0",
-		},
-		{
-			name: "invalid trust registry ID (zero)",
-			genesisState: types.GenesisState{
-				Params: types.DefaultParams(),
-				CredentialSchemas: []types.CredentialSchema{
-					{
-						Id:                     3,
-						EcosystemId:            0, // Invalid TR ID
-						Created:                now.Add(-10 * time.Hour),
-						Modified:               now.Add(-5 * time.Hour),
-						JsonSchema:             validJsonSchema,
-						IssuerOnboardingMode:   types.IssuerOnboardingMode_ISSUER_ONBOARDING_MODE_OPEN,
-						VerifierOnboardingMode: types.VerifierOnboardingMode_VERIFIER_ONBOARDING_MODE_ECOSYSTEM_ONBOARDING_PROCESS,
-						PricingAssetType:       types.PricingAssetType_TU,
-						PricingAsset:           "tu",
-						DigestAlgorithm:        "sha384",
-					},
-				},
-			},
-			valid:    false,
-			errorMsg: "invalid ecosystem_id 0",
-		},
-		{
-			name: "invalid empty JSON schema",
-			genesisState: types.GenesisState{
-				Params: types.DefaultParams(),
-				CredentialSchemas: []types.CredentialSchema{
-					{
-						Id:                     3,
-						EcosystemId:            101,
-						Created:                now.Add(-10 * time.Hour),
-						Modified:               now.Add(-5 * time.Hour),
-						JsonSchema:             "", // Empty schema
-						IssuerOnboardingMode:   types.IssuerOnboardingMode_ISSUER_ONBOARDING_MODE_OPEN,
-						VerifierOnboardingMode: types.VerifierOnboardingMode_VERIFIER_ONBOARDING_MODE_ECOSYSTEM_ONBOARDING_PROCESS,
-						PricingAssetType:       types.PricingAssetType_TU,
-						PricingAsset:           "tu",
-						DigestAlgorithm:        "sha384",
-					},
-				},
-			},
-			valid:    false,
-			errorMsg: "empty JSON schema",
-		},
-		{
-			name: "invalid perm management mode",
-			genesisState: types.GenesisState{
-				Params: types.DefaultParams(),
-				CredentialSchemas: []types.CredentialSchema{
-					{
-						Id:                     3,
-						EcosystemId:            101,
-						Created:                now.Add(-10 * time.Hour),
-						Modified:               now.Add(-5 * time.Hour),
-						JsonSchema:             validJsonSchema,
-						IssuerOnboardingMode:   types.IssuerOnboardingMode_ISSUER_ONBOARDING_MODE_UNSPECIFIED, // Invalid mode
-						VerifierOnboardingMode: types.VerifierOnboardingMode_VERIFIER_ONBOARDING_MODE_ECOSYSTEM_ONBOARDING_PROCESS,
-						PricingAssetType:       types.PricingAssetType_TU,
-						PricingAsset:           "tu",
-						DigestAlgorithm:        "sha384",
-					},
-				},
-			},
-			valid:    false,
-			errorMsg: "invalid issuer onboarding mode",
-		},
-		{
-			name: "zero creation time",
-			genesisState: types.GenesisState{
-				Params: types.DefaultParams(),
-				CredentialSchemas: []types.CredentialSchema{
-					{
-						Id:                     3,
-						EcosystemId:            101,
-						Created:                time.Time{}, // Zero time
-						Modified:               now.Add(-5 * time.Hour),
-						JsonSchema:             validJsonSchema,
-						IssuerOnboardingMode:   types.IssuerOnboardingMode_ISSUER_ONBOARDING_MODE_OPEN,
-						VerifierOnboardingMode: types.VerifierOnboardingMode_VERIFIER_ONBOARDING_MODE_ECOSYSTEM_ONBOARDING_PROCESS,
-						PricingAssetType:       types.PricingAssetType_TU,
-						PricingAsset:           "tu",
-						DigestAlgorithm:        "sha384",
-					},
-				},
-			},
-			valid:    false,
-			errorMsg: "invalid creation time",
-		},
-		{
-			name: "creation time after modified time (inconsistent timestamps)",
-			genesisState: types.GenesisState{
-				Params: types.DefaultParams(),
-				CredentialSchemas: []types.CredentialSchema{
-					{
-						Id:                     3,
-						EcosystemId:            101,
-						Created:                now, // More recent than modified
-						Modified:               now.Add(-5 * time.Hour),
-						JsonSchema:             validJsonSchema,
-						IssuerOnboardingMode:   types.IssuerOnboardingMode_ISSUER_ONBOARDING_MODE_OPEN,
-						VerifierOnboardingMode: types.VerifierOnboardingMode_VERIFIER_ONBOARDING_MODE_ECOSYSTEM_ONBOARDING_PROCESS,
-						PricingAssetType:       types.PricingAssetType_TU,
-						PricingAsset:           "tu",
-						DigestAlgorithm:        "sha384",
-					},
-				},
-			},
-			valid:    false,
-			errorMsg: "creation time after modified time",
-		},
-		{
-			name: "exceeding max validity period days",
-			genesisState: types.GenesisState{
-				Params: types.DefaultParams(),
-				CredentialSchemas: []types.CredentialSchema{
-					{
-						Id:                                      3,
-						EcosystemId:                             101,
-						Created:                                 now.Add(-10 * time.Hour),
-						Modified:                                now.Add(-5 * time.Hour),
-						JsonSchema:                              validJsonSchema,
-						IssuerGrantorValidationValidityPeriod:   9999, // Exceeds max
-						VerifierGrantorValidationValidityPeriod: 365,
-						IssuerValidationValidityPeriod:          180,
-						VerifierValidationValidityPeriod:        180,
-						HolderValidationValidityPeriod:          180,
-						IssuerOnboardingMode:                    types.IssuerOnboardingMode_ISSUER_ONBOARDING_MODE_OPEN,
-						VerifierOnboardingMode:                  types.VerifierOnboardingMode_VERIFIER_ONBOARDING_MODE_ECOSYSTEM_ONBOARDING_PROCESS,
-						PricingAssetType:                        types.PricingAssetType_TU,
-						PricingAsset:                            "tu",
-						DigestAlgorithm:                         "sha384",
-					},
-				},
-			},
-			valid:    false,
-			errorMsg: "issuer grantor validation validity period exceeding maximum",
-		},
+		{doc("https://json-schema.org/draft/2020-12/schema", `{"type":"number","multipleOf":1e-330}`), false},
+		{doc("http://json-schema.org/draft-04/schema#", `{"enum":[1,1.00000000000000000001]}`), false},
+		{doc("https://json-schema.org/draft/2020-12/schema", `{"type":"number","multipleOf":1e-300,"maximum":1.00000000000000000001}`), true},
+	}
+	errs := make([]error, len(cases))
+	for i, tc := range cases {
+		msg := createAtTheMaxima(corp, ecosystem, k.GetParams(ctx), tc.schema)
+		require.NoError(t, msg.ValidateBasic())
+		_, errs[i] = ms.CreateCredentialSchema(ctx, msg)
 	}
 
-	for _, tc := range tests {
-		t.Run(tc.name, func(t *testing.T) {
-			err := tc.genesisState.Validate()
-			if tc.valid {
-				require.NoError(t, err)
-			} else {
-				require.Error(t, err)
-				if tc.errorMsg != "" {
-					require.Contains(t, err.Error(), tc.errorMsg)
-				}
-			}
+	exported := credentialschema.ExportGenesis(ctx, k)
+	require.NoError(t, exported.Validate())
+	k2, _, ctx2 := keepertest.CredentialschemaKeeper(t)
+	credentialschema.InitGenesis(ctx2, k2, *exported)
+	require.Equal(t, exported, credentialschema.ExportGenesis(ctx2, k2))
+	for i, tc := range cases {
+		require.Equal(t, tc.accepted, errs[i] == nil, "%s: %v", tc.schema, errs[i])
+	}
+}
+
+// InitChain does not run ValidateGenesis: InitGenesis refuses what the runtime
+// could never store.
+func TestInitGenesis_RefusesInvalidState(t *testing.T) {
+	valid := func() types.CredentialSchema {
+		return types.CredentialSchema{
+			Id:                     1,
+			EcosystemId:            100,
+			Created:                time.Unix(1_700_000_000, 0).UTC(),
+			JsonSchema:             genesisJSONSchema,
+			IssuerOnboardingMode:   types.IssuerOnboardingMode_ISSUER_ONBOARDING_MODE_OPEN,
+			VerifierOnboardingMode: types.VerifierOnboardingMode_VERIFIER_ONBOARDING_MODE_OPEN,
+			HolderOnboardingMode:   types.HolderOnboardingMode_HOLDER_ONBOARDING_MODE_ISSUER_ONBOARDING_PROCESS,
+			SubjectKind:            types.SubjectKind_SUBJECT_KIND_SERVICE,
+			PresentationMode:       types.PresentationMode_PRESENTATION_MODE_ON_REQUEST,
+			CredentialFormat:       types.CredentialFormat_CREDENTIAL_FORMAT_W3C_JSONLD,
+			CredentialAnchoring:    types.CredentialAnchoring_CREDENTIAL_ANCHORING_DIGEST,
+			PricingAssetType:       types.PricingAssetType_COIN,
+			PricingAsset:           "uvna",
+			DigestAlgorithm:        "sha384",
+		}
+	}
+	tests := map[string]func(*types.GenesisState){
+		"negative presentation validity period": func(gs *types.GenesisState) { gs.CredentialSchemas[0].PresentationValidityPeriod = -time.Second },
+		"presentation validity period beyond the record": func(gs *types.GenesisState) {
+			gs.CredentialSchemas[0].PresentationValidityPeriod = 5_000_000_000 * time.Second
+		},
+		"sub-second presentation validity period": func(gs *types.GenesisState) {
+			gs.CredentialSchemas[0].PresentationValidityPeriod = 1500 * time.Millisecond
+		},
+		"PERSON with a presentation mode": func(gs *types.GenesisState) {
+			gs.CredentialSchemas[0].SubjectKind = types.SubjectKind_SUBJECT_KIND_PERSON
+			gs.CredentialSchemas[0].HolderOnboardingMode = types.HolderOnboardingMode_HOLDER_ONBOARDING_MODE_NO_ONBOARDING_PROCESS
+		},
+		"unparseable json_schema": func(gs *types.GenesisState) { gs.CredentialSchemas[0].JsonSchema = "{" },
+		"created not set":         func(gs *types.GenesisState) { gs.CredentialSchemas[0].Created = time.Time{} },
+		"missing verifier schema": func(gs *types.GenesisState) {
+			gs.CredentialSchemas[0].VerifierOnboardingMode = types.VerifierOnboardingMode_VERIFIER_ONBOARDING_MODE_CREDENTIAL
+			gs.CredentialSchemas[0].VerifierCredentialSchemaIds = []uint64{99}
+		},
+		"presentation maximum beyond the record": func(gs *types.GenesisState) {
+			gs.Params.CredentialSchemaPresentationValidityPeriodMaxDays = types.MaxPresentationValidityPeriodDays + 1
+		},
+	}
+	for name, mut := range tests {
+		t.Run(name, func(t *testing.T) {
+			gs := types.GenesisState{Params: types.DefaultParams(), CredentialSchemas: []types.CredentialSchema{valid()}, SchemaCounter: 1}
+			mut(&gs)
+			err := gs.Validate()
+			require.Error(t, err)
+			k, _, ctx := keepertest.CredentialschemaKeeper(t)
+			require.PanicsWithValue(t, "invalid genesis: "+err.Error(), func() { credentialschema.InitGenesis(ctx, k, gs) })
+			_, err = k.CredentialSchema.Get(ctx, 1)
+			require.Error(t, err)
 		})
 	}
 }

@@ -100,13 +100,6 @@
         },
         "parameters": [
           {
-            "name": "modified_after",
-            "in": "query",
-            "required": false,
-            "type": "string",
-            "format": "date-time"
-          },
-          {
             "name": "response_max_size",
             "in": "query",
             "required": false,
@@ -120,49 +113,8 @@
             "type": "boolean"
           },
           {
-            "name": "issuer_onboarding_mode",
-            "description": " - ISSUER_ONBOARDING_MODE_OPEN: Anyone can self-create an issuer permission\n - ISSUER_ONBOARDING_MODE_ECOSYSTEM_ONBOARDING_PROCESS: Requires an onboarding process with the ecosystem\n - ISSUER_ONBOARDING_MODE_GRANTOR_ONBOARDING_PROCESS: Requires an onboarding process with a grantor",
-            "in": "query",
-            "required": false,
-            "type": "string",
-            "enum": [
-              "ISSUER_ONBOARDING_MODE_UNSPECIFIED",
-              "ISSUER_ONBOARDING_MODE_OPEN",
-              "ISSUER_ONBOARDING_MODE_ECOSYSTEM_ONBOARDING_PROCESS",
-              "ISSUER_ONBOARDING_MODE_GRANTOR_ONBOARDING_PROCESS"
-            ],
-            "default": "ISSUER_ONBOARDING_MODE_UNSPECIFIED"
-          },
-          {
-            "name": "verifier_onboarding_mode",
-            "description": " - VERIFIER_ONBOARDING_MODE_OPEN: Anyone can self-create a verifier permission\n - VERIFIER_ONBOARDING_MODE_ECOSYSTEM_ONBOARDING_PROCESS: Requires an onboarding process with the ecosystem\n - VERIFIER_ONBOARDING_MODE_GRANTOR_ONBOARDING_PROCESS: Requires an onboarding process with a grantor",
-            "in": "query",
-            "required": false,
-            "type": "string",
-            "enum": [
-              "VERIFIER_ONBOARDING_MODE_UNSPECIFIED",
-              "VERIFIER_ONBOARDING_MODE_OPEN",
-              "VERIFIER_ONBOARDING_MODE_ECOSYSTEM_ONBOARDING_PROCESS",
-              "VERIFIER_ONBOARDING_MODE_GRANTOR_ONBOARDING_PROCESS"
-            ],
-            "default": "VERIFIER_ONBOARDING_MODE_UNSPECIFIED"
-          },
-          {
-            "name": "holder_onboarding_mode",
-            "description": " - HOLDER_ONBOARDING_MODE_ISSUER_ONBOARDING_PROCESS: Holders go through an onboarding process with the issuer\n - HOLDER_ONBOARDING_MODE_PERMISSIONLESS: Anyone can self-create a holder permission without an onboarding process",
-            "in": "query",
-            "required": false,
-            "type": "string",
-            "enum": [
-              "HOLDER_ONBOARDING_MODE_UNSPECIFIED",
-              "HOLDER_ONBOARDING_MODE_ISSUER_ONBOARDING_PROCESS",
-              "HOLDER_ONBOARDING_MODE_PERMISSIONLESS"
-            ],
-            "default": "HOLDER_ONBOARDING_MODE_UNSPECIFIED"
-          },
-          {
             "name": "ecosystem_id",
-            "description": "optional filter (replaces tr_id)",
+            "description": "ecosystem_id filters by ecosystem when set.",
             "in": "query",
             "required": false,
             "type": "string",
@@ -227,6 +179,29 @@
         }
       }
     },
+    "verana.cs.v1.CredentialAnchoring": {
+      "type": "string",
+      "enum": [
+        "CREDENTIAL_ANCHORING_UNSPECIFIED",
+        "CREDENTIAL_ANCHORING_NO_DIGEST",
+        "CREDENTIAL_ANCHORING_DIGEST",
+        "CREDENTIAL_ANCHORING_REVOCABLE_DIGEST"
+      ],
+      "default": "CREDENTIAL_ANCHORING_UNSPECIFIED",
+      "description": "CredentialAnchoring declares what the VPR holds of every credential of a schema."
+    },
+    "verana.cs.v1.CredentialFormat": {
+      "type": "string",
+      "enum": [
+        "CREDENTIAL_FORMAT_UNSPECIFIED",
+        "CREDENTIAL_FORMAT_W3C_JSONLD",
+        "CREDENTIAL_FORMAT_ANONCREDS",
+        "CREDENTIAL_FORMAT_SD_JWT",
+        "CREDENTIAL_FORMAT_MDOC"
+      ],
+      "default": "CREDENTIAL_FORMAT_UNSPECIFIED",
+      "description": "CredentialFormat is the single format in which credentials of a schema are issued."
+    },
     "verana.cs.v1.CredentialSchema": {
       "type": "object",
       "properties": {
@@ -238,34 +213,29 @@
           "type": "string",
           "format": "date-time"
         },
-        "modified": {
-          "type": "string",
-          "format": "date-time"
-        },
         "archived": {
-          "type": "string",
-          "format": "date-time"
+          "type": "boolean"
         },
         "json_schema": {
           "type": "string"
         },
-        "issuer_grantor_validation_validity_period": {
+        "issuer_grantor_accreditation_validity_period": {
           "type": "integer",
           "format": "int64"
         },
-        "verifier_grantor_validation_validity_period": {
+        "verifier_grantor_accreditation_validity_period": {
           "type": "integer",
           "format": "int64"
         },
-        "issuer_validation_validity_period": {
+        "issuer_accreditation_validity_period": {
           "type": "integer",
           "format": "int64"
         },
-        "verifier_validation_validity_period": {
+        "verifier_accreditation_validity_period": {
           "type": "integer",
           "format": "int64"
         },
-        "holder_validation_validity_period": {
+        "holder_accreditation_validity_period": {
           "type": "integer",
           "format": "int64"
         },
@@ -274,6 +244,32 @@
         },
         "verifier_onboarding_mode": {
           "$ref": "#/definitions/verana.cs.v1.VerifierOnboardingMode"
+        },
+        "verifier_credential_schema_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "format": "uint64"
+          }
+        },
+        "holder_onboarding_mode": {
+          "$ref": "#/definitions/verana.cs.v1.HolderOnboardingMode"
+        },
+        "subject_kind": {
+          "$ref": "#/definitions/verana.cs.v1.SubjectKind"
+        },
+        "presentation_mode": {
+          "$ref": "#/definitions/verana.cs.v1.PresentationMode",
+          "description": "presentation_mode is unspecified for a PERSON schema."
+        },
+        "credential_format": {
+          "$ref": "#/definitions/verana.cs.v1.CredentialFormat"
+        },
+        "credential_anchoring": {
+          "$ref": "#/definitions/verana.cs.v1.CredentialAnchoring"
+        },
+        "presentation_validity_period": {
+          "type": "string"
         },
         "pricing_asset_type": {
           "$ref": "#/definitions/verana.cs.v1.PricingAssetType"
@@ -284,25 +280,29 @@
         "digest_algorithm": {
           "type": "string"
         },
-        "holder_onboarding_mode": {
-          "$ref": "#/definitions/verana.cs.v1.HolderOnboardingMode"
-        },
         "ecosystem_id": {
           "type": "string",
           "format": "uint64"
+        },
+        "root_accreditation_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "format": "uint64"
+          }
         }
       },
-      "description": "CredentialSchema defines the structure for a credential schema.\n`ecosystem_id` is the v4-rc2 replacement for the legacy `tr_id` field (issue\n#305): the owning subject is now an Ecosystem, identified by its uint64 id."
+      "description": "CredentialSchema is a credential schema of an ecosystem."
     },
     "verana.cs.v1.HolderOnboardingMode": {
       "type": "string",
       "enum": [
         "HOLDER_ONBOARDING_MODE_UNSPECIFIED",
         "HOLDER_ONBOARDING_MODE_ISSUER_ONBOARDING_PROCESS",
-        "HOLDER_ONBOARDING_MODE_PERMISSIONLESS"
+        "HOLDER_ONBOARDING_MODE_NO_ONBOARDING_PROCESS"
       ],
       "default": "HOLDER_ONBOARDING_MODE_UNSPECIFIED",
-      "description": "HolderOnboardingMode defines how holders are onboarded for a credential schema.\n\n - HOLDER_ONBOARDING_MODE_ISSUER_ONBOARDING_PROCESS: Holders go through an onboarding process with the issuer\n - HOLDER_ONBOARDING_MODE_PERMISSIONLESS: Anyone can self-create a holder permission without an onboarding process"
+      "description": "HolderOnboardingMode defines how holders are onboarded for a credential schema.\n\n - HOLDER_ONBOARDING_MODE_ISSUER_ONBOARDING_PROCESS: Holders go through an onboarding process with the issuer\n - HOLDER_ONBOARDING_MODE_NO_ONBOARDING_PROCESS: No onboarding process runs on the VPR for holders"
     },
     "verana.cs.v1.IssuerOnboardingMode": {
       "type": "string",
@@ -313,7 +313,7 @@
         "ISSUER_ONBOARDING_MODE_GRANTOR_ONBOARDING_PROCESS"
       ],
       "default": "ISSUER_ONBOARDING_MODE_UNSPECIFIED",
-      "description": "IssuerOnboardingMode defines how issuers are onboarded for a credential schema.\n\n - ISSUER_ONBOARDING_MODE_OPEN: Anyone can self-create an issuer permission\n - ISSUER_ONBOARDING_MODE_ECOSYSTEM_ONBOARDING_PROCESS: Requires an onboarding process with the ecosystem\n - ISSUER_ONBOARDING_MODE_GRANTOR_ONBOARDING_PROCESS: Requires an onboarding process with a grantor"
+      "description": "IssuerOnboardingMode defines how issuers are onboarded for a credential schema.\n\n - ISSUER_ONBOARDING_MODE_OPEN: Anyone can issue under its service entry\n - ISSUER_ONBOARDING_MODE_ECOSYSTEM_ONBOARDING_PROCESS: Requires an onboarding process with the ecosystem\n - ISSUER_ONBOARDING_MODE_GRANTOR_ONBOARDING_PROCESS: Requires an onboarding process with a grantor"
     },
     "verana.cs.v1.Params": {
       "type": "object",
@@ -349,16 +349,26 @@
       },
       "description": "Params defines the parameters for the module."
     },
+    "verana.cs.v1.PresentationMode": {
+      "type": "string",
+      "enum": [
+        "PRESENTATION_MODE_UNSPECIFIED",
+        "PRESENTATION_MODE_PUBLIC",
+        "PRESENTATION_MODE_ON_REQUEST",
+        "PRESENTATION_MODE_ON_APPROVAL"
+      ],
+      "default": "PRESENTATION_MODE_UNSPECIFIED",
+      "description": "PresentationMode declares how a service credential is made available to verifiers."
+    },
     "verana.cs.v1.PricingAssetType": {
       "type": "string",
       "enum": [
         "PRICING_ASSET_TYPE_UNSPECIFIED",
-        "TU",
         "COIN",
         "FIAT"
       ],
       "default": "PRICING_ASSET_TYPE_UNSPECIFIED",
-      "description": "- PRICING_ASSET_TYPE_UNSPECIFIED: Default to prevent accidental omission\n - TU: Trust Unit (non-transferable token for fee definitions)\n - COIN: Native blockchain token or IBC asset\n - FIAT: Fiat currency (off-chain settlement)",
+      "description": "- PRICING_ASSET_TYPE_UNSPECIFIED: Default to prevent accidental omission\n - COIN: Native blockchain token or IBC asset\n - FIAT: Fiat currency (off-chain settlement)",
       "title": "PricingAssetType defines the type of asset used for paying business fees"
     },
     "verana.cs.v1.QueryGetCredentialSchemaResponse": {
@@ -399,16 +409,27 @@
         }
       }
     },
+    "verana.cs.v1.SubjectKind": {
+      "type": "string",
+      "enum": [
+        "SUBJECT_KIND_UNSPECIFIED",
+        "SUBJECT_KIND_SERVICE",
+        "SUBJECT_KIND_PERSON"
+      ],
+      "default": "SUBJECT_KIND_UNSPECIFIED",
+      "description": "SubjectKind declares to whom credentials of a schema are issued."
+    },
     "verana.cs.v1.VerifierOnboardingMode": {
       "type": "string",
       "enum": [
         "VERIFIER_ONBOARDING_MODE_UNSPECIFIED",
         "VERIFIER_ONBOARDING_MODE_OPEN",
         "VERIFIER_ONBOARDING_MODE_ECOSYSTEM_ONBOARDING_PROCESS",
-        "VERIFIER_ONBOARDING_MODE_GRANTOR_ONBOARDING_PROCESS"
+        "VERIFIER_ONBOARDING_MODE_GRANTOR_ONBOARDING_PROCESS",
+        "VERIFIER_ONBOARDING_MODE_CREDENTIAL"
       ],
       "default": "VERIFIER_ONBOARDING_MODE_UNSPECIFIED",
-      "description": "VerifierOnboardingMode defines how verifiers are onboarded for a credential schema.\n\n - VERIFIER_ONBOARDING_MODE_OPEN: Anyone can self-create a verifier permission\n - VERIFIER_ONBOARDING_MODE_ECOSYSTEM_ONBOARDING_PROCESS: Requires an onboarding process with the ecosystem\n - VERIFIER_ONBOARDING_MODE_GRANTOR_ONBOARDING_PROCESS: Requires an onboarding process with a grantor"
+      "description": "VerifierOnboardingMode defines how verifiers are onboarded for a credential schema.\n\n - VERIFIER_ONBOARDING_MODE_OPEN: Anyone can verify under its service entry\n - VERIFIER_ONBOARDING_MODE_ECOSYSTEM_ONBOARDING_PROCESS: Requires an onboarding process with the ecosystem\n - VERIFIER_ONBOARDING_MODE_GRANTOR_ONBOARDING_PROCESS: Requires an onboarding process with a grantor\n - VERIFIER_ONBOARDING_MODE_CREDENTIAL: Any service holding a credential of one of verifier_credential_schema_ids"
     }
   }
 }

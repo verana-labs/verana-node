@@ -3,7 +3,6 @@ package lib
 import (
 	"context"
 	"fmt"
-	"time"
 
 	permtypes "github.com/verana-labs/verana-node/x/pp/types"
 
@@ -75,10 +74,9 @@ func ListGFVs(client cosmosclient.Client, ctx context.Context, corporationID, ec
 }
 
 // ListCredentialSchemas lists credential schemas
-func ListCredentialSchemas(client cosmosclient.Client, ctx context.Context, modifiedAfter time.Time, responseMaxSize uint32) (*cschema.QueryListCredentialSchemasResponse, error) {
+func ListCredentialSchemas(client cosmosclient.Client, ctx context.Context, responseMaxSize uint32) (*cschema.QueryListCredentialSchemasResponse, error) {
 	csClient := cschema.NewQueryClient(client.Context())
 	return csClient.ListCredentialSchemas(ctx, &cschema.QueryListCredentialSchemasRequest{
-		ModifiedAfter:   &modifiedAfter,
 		ResponseMaxSize: responseMaxSize,
 	})
 }

@@ -12,10 +12,10 @@ import (
 
 // InitGenesis initializes the module's state from a provided genesis state.
 func InitGenesis(ctx sdk.Context, k keeper.Keeper, genState types.GenesisState) {
-	// Set module parameters
-	if err := genState.Params.Validate(); err != nil {
-		panic(fmt.Sprintf("invalid params: %s", err))
+	if err := genState.Validate(); err != nil {
+		panic(fmt.Sprintf("invalid genesis: %s", err))
 	}
+	// Set module parameters
 	if err := k.SetParams(ctx, genState.Params); err != nil {
 		panic(fmt.Sprintf("failed to set params: %s", err))
 	}
@@ -31,7 +31,7 @@ func InitGenesis(ctx sdk.Context, k keeper.Keeper, genState types.GenesisState) 
 
 	for _, cs := range schemas {
 		// Set credential schema
-		if err := k.CredentialSchema.Set(ctx, cs.Id, cs); err != nil {
+		if err := k.SetCredentialSchema(ctx, cs); err != nil {
 			panic(fmt.Sprintf("failed to set Credential Schema: %s", err))
 		}
 		// Track highest ID to set counter correctly
@@ -61,8 +61,8 @@ func ExportGenesis(ctx sdk.Context, k keeper.Keeper) *types.GenesisState {
 
 	// Export all credential schemas in a deterministic order
 	var credentialSchemas []types.CredentialSchema
-	err := k.CredentialSchema.Walk(ctx, nil, func(key uint64, cs types.CredentialSchema) (bool, error) {
-		credentialSchemas = append(credentialSchemas, cs)
+	err := k.CredentialSchema.Walk(ctx, nil, func(id uint64, r types.CredentialSchemaRecord) (bool, error) {
+		credentialSchemas = append(credentialSchemas, r.CredentialSchema(id))
 		return false, nil
 	})
 	if err != nil {

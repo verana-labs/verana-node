@@ -29,21 +29,21 @@ func main() {
 
 	address := "verana16mzeyu9l6kua2cdg9x0jk5g6e7h0kk8q6uadu4"
 	msg := &cstypes.MsgCreateCredentialSchema{
-		Corporation:                             address,
-		Signer:                                  address,
-		EcosystemId:                             1,
-		JsonSchema:                              jsonSchema,
-		IssuerGrantorValidationValidityPeriod:   &cstypes.OptionalUInt32{Value: 0},
-		VerifierGrantorValidationValidityPeriod: &cstypes.OptionalUInt32{Value: 0},
-		IssuerValidationValidityPeriod:          &cstypes.OptionalUInt32{Value: 0},
-		VerifierValidationValidityPeriod:        &cstypes.OptionalUInt32{Value: 180},
-		HolderValidationValidityPeriod:          &cstypes.OptionalUInt32{Value: 0},
-		IssuerOnboardingMode:                    2,
-		VerifierOnboardingMode:                  1,
-		HolderOnboardingMode:                    0,
-		PricingAssetType:                        1,
-		PricingAsset:                            "tu",
-		DigestAlgorithm:                         "sha384",
+		Corporation:                              address,
+		Signer:                                   address,
+		EcosystemId:                              1,
+		JsonSchema:                               jsonSchema,
+		IssuerGrantorAccreditationValidityPeriod: &cstypes.OptionalUInt32{Value: 0},
+		VerifierGrantorAccreditationValidityPeriod: &cstypes.OptionalUInt32{Value: 0},
+		IssuerAccreditationValidityPeriod:          &cstypes.OptionalUInt32{Value: 0},
+		VerifierAccreditationValidityPeriod:        &cstypes.OptionalUInt32{Value: 180},
+		HolderAccreditationValidityPeriod:          &cstypes.OptionalUInt32{Value: 0},
+		IssuerOnboardingMode:                       2,
+		VerifierOnboardingMode:                     1,
+		HolderOnboardingMode:                       0,
+		PricingAssetType:                           1,
+		PricingAsset:                               "tu",
+		DigestAlgorithm:                            "sha384",
 	}
 
 	fee := legacytx.StdFee{

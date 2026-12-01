@@ -1591,10 +1591,10 @@ func TestSetParticipantVPToValidated(t *testing.T) {
 	t.Run("effective_until must be lower or equal to op_exp", func(t *testing.T) {
 		// Create schema with validity period so vpExp is calculated
 		csKeeper.CreateMockCredentialSchemaFull(cstypes.CredentialSchema{
-			Id:                             3,
-			IssuerOnboardingMode:           cstypes.IssuerOnboardingMode_ISSUER_ONBOARDING_MODE_GRANTOR_ONBOARDING_PROCESS,
-			VerifierOnboardingMode:         cstypes.VerifierOnboardingMode_VERIFIER_ONBOARDING_MODE_GRANTOR_ONBOARDING_PROCESS,
-			IssuerValidationValidityPeriod: 30, // 30 days
+			Id:                                3,
+			IssuerOnboardingMode:              cstypes.IssuerOnboardingMode_ISSUER_ONBOARDING_MODE_GRANTOR_ONBOARDING_PROCESS,
+			VerifierOnboardingMode:            cstypes.VerifierOnboardingMode_VERIFIER_ONBOARDING_MODE_GRANTOR_ONBOARDING_PROCESS,
+			IssuerAccreditationValidityPeriod: 30, // 30 days
 		})
 
 		// Create validator for schema 3

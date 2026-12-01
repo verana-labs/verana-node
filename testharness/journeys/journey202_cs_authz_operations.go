@@ -172,12 +172,12 @@ func RunCredentialSchemaAuthzOperationsJourney(ctx context.Context, client cosmo
 	if err != nil {
 		return fmt.Errorf("step 2c verification query failed: %w", err)
 	}
-	if updatedSchema.Schema.IssuerGrantorValidationValidityPeriod != 365 {
-		return fmt.Errorf("step 2c verification failed: IssuerGrantorValidationValidityPeriod should be 365, got %d",
-			updatedSchema.Schema.IssuerGrantorValidationValidityPeriod)
+	if updatedSchema.Schema.IssuerGrantorAccreditationValidityPeriod != 365 {
+		return fmt.Errorf("step 2c verification failed: IssuerGrantorAccreditationValidityPeriod should be 365, got %d",
+			updatedSchema.Schema.IssuerGrantorAccreditationValidityPeriod)
 	}
-	fmt.Printf("✅ Step 2c: Verified IssuerGrantorValidationValidityPeriod = %d days\n",
-		updatedSchema.Schema.IssuerGrantorValidationValidityPeriod)
+	fmt.Printf("✅ Step 2c: Verified IssuerGrantorAccreditationValidityPeriod = %d days\n",
+		updatedSchema.Schema.IssuerGrantorAccreditationValidityPeriod)
 
 	// =========================================================================
 	// TEST 3: ArchiveCredentialSchema
@@ -225,7 +225,7 @@ func RunCredentialSchemaAuthzOperationsJourney(ctx context.Context, client cosmo
 	if err != nil {
 		return fmt.Errorf("step 3c verification query failed: %w", err)
 	}
-	if archivedSchema.Schema.Archived == nil {
+	if !archivedSchema.Schema.Archived {
 		return fmt.Errorf("step 3c verification failed: credential schema should be archived")
 	}
 	fmt.Println("✅ Step 3c: Verified credential schema is archived")
@@ -243,7 +243,7 @@ func RunCredentialSchemaAuthzOperationsJourney(ctx context.Context, client cosmo
 	if err != nil {
 		return fmt.Errorf("step 3d verification query failed: %w", err)
 	}
-	if unarchivedSchema.Schema.Archived != nil {
+	if unarchivedSchema.Schema.Archived {
 		return fmt.Errorf("step 3d verification failed: credential schema should be unarchived")
 	}
 	fmt.Println("✅ Step 3d: Verified credential schema is unarchived per [MOD-CS-MSG-3-3]")

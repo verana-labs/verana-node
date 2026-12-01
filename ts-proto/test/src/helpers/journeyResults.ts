@@ -202,33 +202,6 @@ export async function isEcosystemArchived(
 }
 
 /**
- * Checks if a Credential Schema is archived by querying the chain
- */
-export async function isCredentialSchemaArchived(
-  client: any,
-  schemaId: number
-): Promise<boolean> {
-  try {
-    // Query CS via LCD endpoint
-    const lcdEndpoint = process.env.VERANA_LCD_ENDPOINT || "http://localhost:1317";
-    const response = await fetch(`${lcdEndpoint}/verana/cs/v1/credential_schema/${schemaId}`);
-
-    if (!response.ok) {
-      // If not found, consider it as "needs creation"
-      return true;
-    }
-
-    const data = await response.json() as { credential_schema?: { archived?: string | null } };
-    // Check if archived field exists and is not null
-    return data.credential_schema?.archived != null;
-  } catch (error) {
-    // On error, assume it might be archived (safer to create new)
-    console.log(`  ⚠️  Could not check CS archive status: ${error}`);
-    return true;
-  }
-}
-
-/**
  * Saves the root permission ID for reuse in other journeys
  */
 export function saveRootPermissionId(permissionId: number): void {

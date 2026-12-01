@@ -48,7 +48,7 @@ func TestGenesisState_Validate(t *testing.T) {
 		{"empty params is invalid (zero twap_window)", func(gs *types.GenesisState) { *gs = types.GenesisState{} }, false},
 		{"entry and authorization", func(*types.GenesisState) {}, true},
 		{"trust unit asset", func(gs *types.GenesisState) {
-			gs.ExchangeRates[0].BaseAssetType = cstypes.PricingAssetType_TU
+			gs.ExchangeRates[0].BaseAssetType = cstypes.PricingAssetType(1)
 			gs.ExchangeRates[0].BaseAsset = "tu"
 		}, false},
 		{"invalid fiat code", func(gs *types.GenesisState) { gs.ExchangeRates[0].BaseAsset = "usd" }, false},

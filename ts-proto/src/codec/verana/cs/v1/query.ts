@@ -6,20 +6,8 @@
 
 /* eslint-disable */
 import * as _m0 from "protobufjs/minimal";
-import { Timestamp } from "../../../google/protobuf/timestamp";
 import { Params } from "./params";
-import {
-  CredentialSchema,
-  HolderOnboardingMode,
-  holderOnboardingModeFromJSON,
-  holderOnboardingModeToJSON,
-  IssuerOnboardingMode,
-  issuerOnboardingModeFromJSON,
-  issuerOnboardingModeToJSON,
-  VerifierOnboardingMode,
-  verifierOnboardingModeFromJSON,
-  verifierOnboardingModeToJSON,
-} from "./types";
+import { CredentialSchema } from "./types";
 import Long = require("long");
 
 export const protobufPackage = "verana.cs.v1";
@@ -35,13 +23,9 @@ export interface QueryParamsResponse {
 }
 
 export interface QueryListCredentialSchemasRequest {
-  modifiedAfter: Date | undefined;
   responseMaxSize: number;
   onlyActive: boolean;
-  issuerOnboardingMode: IssuerOnboardingMode;
-  verifierOnboardingMode: VerifierOnboardingMode;
-  holderOnboardingMode: HolderOnboardingMode;
-  /** optional filter (replaces tr_id) */
+  /** ecosystem_id filters by ecosystem when set. */
   ecosystemId: number;
 }
 
@@ -168,36 +152,16 @@ export const QueryParamsResponse = {
 };
 
 function createBaseQueryListCredentialSchemasRequest(): QueryListCredentialSchemasRequest {
-  return {
-    modifiedAfter: undefined,
-    responseMaxSize: 0,
-    onlyActive: false,
-    issuerOnboardingMode: 0,
-    verifierOnboardingMode: 0,
-    holderOnboardingMode: 0,
-    ecosystemId: 0,
-  };
+  return { responseMaxSize: 0, onlyActive: false, ecosystemId: 0 };
 }
 
 export const QueryListCredentialSchemasRequest = {
   encode(message: QueryListCredentialSchemasRequest, writer: _m0.Writer = _m0.Writer.create()): _m0.Writer {
-    if (message.modifiedAfter !== undefined) {
-      Timestamp.encode(toTimestamp(message.modifiedAfter), writer.uint32(18).fork()).ldelim();
-    }
     if (message.responseMaxSize !== 0) {
       writer.uint32(24).uint32(message.responseMaxSize);
     }
     if (message.onlyActive !== false) {
       writer.uint32(32).bool(message.onlyActive);
-    }
-    if (message.issuerOnboardingMode !== 0) {
-      writer.uint32(40).int32(message.issuerOnboardingMode);
-    }
-    if (message.verifierOnboardingMode !== 0) {
-      writer.uint32(48).int32(message.verifierOnboardingMode);
-    }
-    if (message.holderOnboardingMode !== 0) {
-      writer.uint32(56).int32(message.holderOnboardingMode);
     }
     if (message.ecosystemId !== 0) {
       writer.uint32(64).uint64(message.ecosystemId);
@@ -212,13 +176,6 @@ export const QueryListCredentialSchemasRequest = {
     while (reader.pos < end) {
       const tag = reader.uint32();
       switch (tag >>> 3) {
-        case 2:
-          if (tag !== 18) {
-            break;
-          }
-
-          message.modifiedAfter = fromTimestamp(Timestamp.decode(reader, reader.uint32()));
-          continue;
         case 3:
           if (tag !== 24) {
             break;
@@ -232,27 +189,6 @@ export const QueryListCredentialSchemasRequest = {
           }
 
           message.onlyActive = reader.bool();
-          continue;
-        case 5:
-          if (tag !== 40) {
-            break;
-          }
-
-          message.issuerOnboardingMode = reader.int32() as any;
-          continue;
-        case 6:
-          if (tag !== 48) {
-            break;
-          }
-
-          message.verifierOnboardingMode = reader.int32() as any;
-          continue;
-        case 7:
-          if (tag !== 56) {
-            break;
-          }
-
-          message.holderOnboardingMode = reader.int32() as any;
           continue;
         case 8:
           if (tag !== 64) {
@@ -272,41 +208,19 @@ export const QueryListCredentialSchemasRequest = {
 
   fromJSON(object: any): QueryListCredentialSchemasRequest {
     return {
-      modifiedAfter: isSet(object.modifiedAfter) ? fromJsonTimestamp(object.modifiedAfter) : undefined,
       responseMaxSize: isSet(object.responseMaxSize) ? globalThis.Number(object.responseMaxSize) : 0,
       onlyActive: isSet(object.onlyActive) ? globalThis.Boolean(object.onlyActive) : false,
-      issuerOnboardingMode: isSet(object.issuerOnboardingMode)
-        ? issuerOnboardingModeFromJSON(object.issuerOnboardingMode)
-        : 0,
-      verifierOnboardingMode: isSet(object.verifierOnboardingMode)
-        ? verifierOnboardingModeFromJSON(object.verifierOnboardingMode)
-        : 0,
-      holderOnboardingMode: isSet(object.holderOnboardingMode)
-        ? holderOnboardingModeFromJSON(object.holderOnboardingMode)
-        : 0,
       ecosystemId: isSet(object.ecosystemId) ? globalThis.Number(object.ecosystemId) : 0,
     };
   },
 
   toJSON(message: QueryListCredentialSchemasRequest): unknown {
     const obj: any = {};
-    if (message.modifiedAfter !== undefined) {
-      obj.modifiedAfter = message.modifiedAfter.toISOString();
-    }
     if (message.responseMaxSize !== 0) {
       obj.responseMaxSize = Math.round(message.responseMaxSize);
     }
     if (message.onlyActive !== false) {
       obj.onlyActive = message.onlyActive;
-    }
-    if (message.issuerOnboardingMode !== 0) {
-      obj.issuerOnboardingMode = issuerOnboardingModeToJSON(message.issuerOnboardingMode);
-    }
-    if (message.verifierOnboardingMode !== 0) {
-      obj.verifierOnboardingMode = verifierOnboardingModeToJSON(message.verifierOnboardingMode);
-    }
-    if (message.holderOnboardingMode !== 0) {
-      obj.holderOnboardingMode = holderOnboardingModeToJSON(message.holderOnboardingMode);
     }
     if (message.ecosystemId !== 0) {
       obj.ecosystemId = Math.round(message.ecosystemId);
@@ -323,12 +237,8 @@ export const QueryListCredentialSchemasRequest = {
     object: I,
   ): QueryListCredentialSchemasRequest {
     const message = createBaseQueryListCredentialSchemasRequest();
-    message.modifiedAfter = object.modifiedAfter ?? undefined;
     message.responseMaxSize = object.responseMaxSize ?? 0;
     message.onlyActive = object.onlyActive ?? false;
-    message.issuerOnboardingMode = object.issuerOnboardingMode ?? 0;
-    message.verifierOnboardingMode = object.verifierOnboardingMode ?? 0;
-    message.holderOnboardingMode = object.holderOnboardingMode ?? 0;
     message.ecosystemId = object.ecosystemId ?? 0;
     return message;
   },
@@ -701,28 +611,6 @@ export type DeepPartial<T> = T extends Builtin ? T
 type KeysOfUnion<T> = T extends T ? keyof T : never;
 export type Exact<P, I extends P> = P extends Builtin ? P
   : P & { [K in keyof P]: Exact<P[K], I[K]> } & { [K in Exclude<keyof I, KeysOfUnion<P>>]: never };
-
-function toTimestamp(date: Date): Timestamp {
-  const seconds = Math.trunc(date.getTime() / 1_000);
-  const nanos = (date.getTime() % 1_000) * 1_000_000;
-  return { seconds, nanos };
-}
-
-function fromTimestamp(t: Timestamp): Date {
-  let millis = (t.seconds || 0) * 1_000;
-  millis += (t.nanos || 0) / 1_000_000;
-  return new globalThis.Date(millis);
-}
-
-function fromJsonTimestamp(o: any): Date {
-  if (o instanceof globalThis.Date) {
-    return o;
-  } else if (typeof o === "string") {
-    return new globalThis.Date(o);
-  } else {
-    return fromTimestamp(Timestamp.fromJSON(o));
-  }
-}
 
 function longToNumber(long: Long): number {
   if (long.gt(globalThis.Number.MAX_SAFE_INTEGER)) {

@@ -1,7 +1,9 @@
 package types_test
 
 import (
+	"math"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/require"
 
@@ -36,6 +38,9 @@ func TestParams_Validate(t *testing.T) {
 		{"verifier", func(p *types.Params) { p.CredentialSchemaVerifierAccreditationValidityPeriodMaxDays = 0 }},
 		{"holder", func(p *types.Params) { p.CredentialSchemaHolderAccreditationValidityPeriodMaxDays = 0 }},
 		{"presentation", func(p *types.Params) { p.CredentialSchemaPresentationValidityPeriodMaxDays = 0 }},
+		{"presentation beyond the record", func(p *types.Params) {
+			p.CredentialSchemaPresentationValidityPeriodMaxDays = types.MaxPresentationValidityPeriodDays + 1
+		}},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -46,6 +51,14 @@ func TestParams_Validate(t *testing.T) {
 	}
 }
 
+// The largest maximum keeps every period it allows in the uint32 seconds of the record.
+func TestParams_PresentationMaximumFitsTheRecord(t *testing.T) {
+	p := types.DefaultParams()
+	p.CredentialSchemaPresentationValidityPeriodMaxDays = types.MaxPresentationValidityPeriodDays
+	require.NoError(t, p.Validate())
+	require.LessOrEqual(t, uint64(types.MaxPresentationValidityPeriodDays)*86400, uint64(math.MaxUint32))
+}
+
 func TestParams_ValidateNamesFirstInvalidField(t *testing.T) {
 	p := types.DefaultParams()
 	p.CredentialSchemaIssuerGrantorAccreditationValidityPeriodMaxDays = 0
@@ -54,4 +67,15 @@ func TestParams_ValidateNamesFirstInvalidField(t *testing.T) {
 	for i := 0; i < 50; i++ {
 		require.ErrorContains(t, p.Validate(), "credential_schema_issuer_grantor_accreditation_validity_period_max_days must be positive")
 	}
+}
+
+func TestValidatePresentationValidityPeriodMax(t *testing.T) {
+	p := types.DefaultParams()
+	day := 24 * time.Hour
+	require.NoError(t, p.ValidatePresentationValidityPeriodMax(time.Duration(p.CredentialSchemaPresentationValidityPeriodMaxDays)*day))
+	require.Error(t, p.ValidatePresentationValidityPeriodMax(time.Duration(p.CredentialSchemaPresentationValidityPeriodMaxDays)*day+time.Second))
+
+	// a maximum past the time.Duration range must not overflow
+	p.CredentialSchemaPresentationValidityPeriodMaxDays = math.MaxUint32
+	require.NoError(t, p.ValidatePresentationValidityPeriodMax(time.Duration(math.MaxUint32)*time.Second))
 }
