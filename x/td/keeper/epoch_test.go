@@ -152,24 +152,28 @@ func TestEpochBoundary_PayoutBeforeDecay(t *testing.T) {
 func TestEpochBoundary_PayoutError(t *testing.T) {
 	k, ctx, _, ds := setupIndex(t)
 	ds.OnPayout = func(c context.Context, epoch uint64) error {
-		require.NoError(t, k.Dust.Set(c, "partial"))
+		require.NoError(t, k.TrustDeposit.Set(c, epoch+1, types.TrustDeposit{CorporationId: epoch + 1}))
 		sdk.UnwrapSDKContext(c).EventManager().EmitEvent(sdk.NewEvent("payout"))
-		if epoch == 0 {
+		switch epoch {
+		case 0:
 			return errors.New("payout failed")
+		case 1:
+			panic("boom")
 		}
 		return nil
 	}
-	ctx = blockAt(ctx, 2*day)
+	ctx = blockAt(ctx, 3*day)
 
 	require.NoError(t, k.ProcessEpochBoundaries(ctx))
 
-	// the failed payout writes nothing, the index still declines
-	requirePeg(t, ctx, k, "99.8001")
-	requireLastClosed(t, ctx, k, 1)
+	// a failed or panicking payout writes nothing, the index still declines
+	requirePeg(t, ctx, k, "99.7002999")
+	requireLastClosed(t, ctx, k, 2)
 	evs := closeEpochEvents(ctx)
-	require.Len(t, evs, 2)
+	require.Len(t, evs, 3)
 	require.Equal(t, "payout failed", attrValue(evs[0], "payout_error"))
-	require.Empty(t, attrValue(evs[1], "payout_error"))
+	require.Contains(t, attrValue(evs[1], "payout_error"), "boom")
+	require.Empty(t, attrValue(evs[2], "payout_error"))
 	var payouts int
 	for _, ev := range ctx.EventManager().Events() {
 		if ev.Type == "payout" {
@@ -177,18 +181,11 @@ func TestEpochBoundary_PayoutError(t *testing.T) {
 		}
 	}
 	require.Equal(t, 1, payouts)
-	dust, err := k.Dust.Get(ctx)
-	require.NoError(t, err)
-	require.Equal(t, "partial", dust)
-
-	k, ctx, _, ds = setupIndex(t)
-	ds.OnPayout = func(c context.Context, _ uint64) error {
-		require.NoError(t, k.Dust.Set(c, "partial"))
-		return errors.New("payout failed")
+	for id, want := range map[uint64]bool{1: false, 2: false, 3: true} {
+		has, err := k.TrustDeposit.Has(ctx, id)
+		require.NoError(t, err)
+		require.Equal(t, want, has, "write of epoch %d", id-1)
 	}
-	require.NoError(t, k.ProcessEpochBoundaries(blockAt(ctx, day)))
-	_, err = k.Dust.Get(ctx)
-	require.ErrorIs(t, err, collections.ErrNotFound)
 }
 
 func TestEpochBoundary_BeforeOrigin(t *testing.T) {

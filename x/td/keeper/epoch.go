@@ -3,6 +3,7 @@ package keeper
 import (
 	"context"
 	"errors"
+	"fmt"
 	"time"
 
 	"cosmossdk.io/collections"
@@ -42,12 +43,9 @@ func (k Keeper) closeEpoch(ctx sdk.Context, epoch uint64) error {
 	payoutErr := ""
 	if k.distributionKeeper != nil {
 		// a failed payout writes nothing and is skipped: the index never pauses
-		payoutCtx, write := ctx.CacheContext()
-		if err := k.distributionKeeper.PayoutEpoch(payoutCtx, epoch); err != nil {
+		if err := k.payoutEpoch(ctx, epoch); err != nil {
 			payoutErr = err.Error()
 			k.Logger().Error("epoch payout skipped", "epoch", epoch, "error", err)
-		} else {
-			write()
 		}
 	}
 	rate := k.GetParams(ctx).TuDecayRate
@@ -74,6 +72,20 @@ func (k Keeper) closeEpoch(ctx sdk.Context, epoch uint64) error {
 		Str(types.AttributeKeyPayoutError, payoutErr).
 		Emit(ctx)
 	return nil
+}
+
+// payoutEpoch runs steps (1) and (2) in a cache context, written only on success; a panic is returned as an error.
+func (k Keeper) payoutEpoch(ctx sdk.Context, epoch uint64) (err error) {
+	payoutCtx, write := ctx.CacheContext()
+	defer func() {
+		if r := recover(); r != nil {
+			err = fmt.Errorf("payout panicked: %v", r)
+		}
+	}()
+	if err = k.distributionKeeper.PayoutEpoch(payoutCtx, epoch); err == nil {
+		write()
+	}
+	return err
 }
 
 // NativeDenomPrice returns P(now), the price of one base unit of native denom in minor units of the
