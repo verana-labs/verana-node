@@ -118,7 +118,7 @@ func TestZeroValuesAreKept(t *testing.T) {
 	}, attrs(e))
 }
 
-func TestMsgCarriesProtoJSON(t *testing.T) {
+func TestMsgCarriesProtoJSONThroughAProposal(t *testing.T) {
 	cdc := codec.NewProtoCodec(codectypes.NewInterfaceRegistry())
 	msg := &banktypes.MsgSend{
 		FromAddress: "from",
@@ -126,12 +126,23 @@ func TestMsgCarriesProtoJSON(t *testing.T) {
 		Amount:      sdk.NewCoins(sdk.NewInt64Coin("uvna", 5)),
 	}
 
-	e := events.New("co", "set_sponsor")
-	require.NoError(t, e.Msg(cdc, msg))
-	require.Equal(t, [][2]string{
+	ctx := sdk.Context{}.WithContext(context.Background())
+	want := [][2]string{
 		{"module", "co"},
 		{"msg", `{"from_address":"from","to_address":"to","amount":[{"denom":"uvna","amount":"5"}]}`},
-	}, attrs(e.Event()))
+	}
+
+	e := events.New("co", "set_sponsor")
+	require.NoError(t, e.Msg(ctx, true, cdc, msg))
+	require.Equal(t, want, attrs(e.Event()), "the group path")
+
+	e = events.New("co", "set_sponsor")
+	require.NoError(t, e.Msg(events.WithProposal(ctx), false, cdc, msg))
+	require.Equal(t, want, attrs(e.Event()), "a context marked as a proposal execution")
+
+	e = events.New("co", "set_sponsor")
+	require.NoError(t, e.Msg(ctx, false, cdc, msg))
+	require.Equal(t, [][2]string{{"module", "co"}}, attrs(e.Event()), "a signed transaction carries the message itself")
 }
 
 func TestMsgReturnsMarshalError(t *testing.T) {
@@ -139,7 +150,7 @@ func TestMsgReturnsMarshalError(t *testing.T) {
 	msg := &authztypes.MsgExec{Grantee: "g", Msgs: []*codectypes.Any{{TypeUrl: "/unknown.Msg"}}}
 
 	e := events.New("co", "set_sponsor")
-	require.Error(t, e.Msg(cdc, msg))
+	require.Error(t, e.Msg(sdk.Context{}.WithContext(context.Background()), true, cdc, msg))
 	require.Equal(t, [][2]string{{"module", "co"}}, attrs(e.Event()))
 }
 
