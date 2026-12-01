@@ -49,3 +49,11 @@ func TestGenesis_FoundationAccountBlocked(t *testing.T) {
 	f.bank.blocked[gs.Params.FoundationAccount] = true
 	require.ErrorIs(t, f.keeper.InitGenesis(f.ctx, *gs), types.ErrInvalidParams)
 }
+
+func TestGenesis_RefusesInvalidCounters(t *testing.T) {
+	f := initFixture(t)
+	gs := types.DefaultGenesis()
+	gs.ValidatorBlocks = []types.GenesisValidatorBlocks{{ValidatorAddress: sdk.ValAddress([]byte("validator-a_________")).String()}}
+	gs.EpochBlocks = 10
+	require.Error(t, f.keeper.InitGenesis(f.ctx, *gs))
+}

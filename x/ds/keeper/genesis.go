@@ -12,7 +12,10 @@ import (
 func (k Keeper) InitGenesis(ctx context.Context, genState types.GenesisState) error {
 	// created up front so a plain send cannot leave a base account at the pool address
 	k.auth.GetModuleAccount(ctx, types.ModuleName)
-	if err := k.validateParams(genState.Params); err != nil {
+	if err := genState.Validate(); err != nil {
+		return err
+	}
+	if err := k.validateFoundationAccount(genState.Params); err != nil {
 		return err
 	}
 	if err := k.Params.Set(ctx, genState.Params); err != nil {

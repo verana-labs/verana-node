@@ -18,7 +18,10 @@ func (k msgServer) UpdateParams(ctx context.Context, req *types.MsgUpdateParams)
 		expected, _ := k.addressCodec.BytesToString(k.GetAuthority())
 		return nil, errorsmod.Wrapf(types.ErrInvalidSigner, "invalid signer; expected %s, got %s", expected, req.Signer)
 	}
-	if err := k.validateParams(req.Params); err != nil {
+	if err := req.Params.Validate(); err != nil {
+		return nil, err
+	}
+	if err := k.validateFoundationAccount(req.Params); err != nil {
 		return nil, err
 	}
 	if err := k.Params.Set(ctx, req.Params); err != nil {
@@ -34,11 +37,8 @@ func (k msgServer) UpdateParams(ctx context.Context, req *types.MsgUpdateParams)
 	return &types.MsgUpdateParamsResponse{}, nil
 }
 
-// validateParams adds to Params.Validate that the foundation account can receive its payout.
-func (k Keeper) validateParams(p types.Params) error {
-	if err := p.Validate(); err != nil {
-		return err
-	}
+// validateFoundationAccount checks, after Params.Validate, that the foundation account can receive its payout.
+func (k Keeper) validateFoundationAccount(p types.Params) error {
 	if k.bank.BlockedAddr(sdk.MustAccAddressFromBech32(p.FoundationAccount)) {
 		return errorsmod.Wrapf(types.ErrInvalidParams, "foundation_account %s cannot receive funds", p.FoundationAccount)
 	}
