@@ -202,7 +202,8 @@ func TestGrantSponsorship_FeeAllowanceEmptyMaxGas(t *testing.T) {
 	f, ms, ctx := setupMsgServer(t)
 	f.keeper.SetNetworkFeeKeeper(stubNetworkFee(nil))
 	_, err := ms.GrantSponsorship(ctx, grantMsg(func(m *types.MsgGrantSponsorship) { m.CoversFees = true }))
-	require.ErrorIs(t, err, feegrant.ErrNoMessages)
+	require.ErrorIs(t, err, types.ErrInvalidSponsorship)
+	require.ErrorContains(t, err, "max_gas_per_msg_type lists no message type")
 }
 
 func TestGrantSponsorship_RaiseOnly(t *testing.T) {

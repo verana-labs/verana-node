@@ -287,6 +287,9 @@ func (k Keeper) grantSponsorshipAllowance(ctx context.Context, co, sponsored typ
 	if err != nil {
 		return err
 	}
+	if len(urls) == 0 {
+		return errorsmod.Wrap(types.ErrInvalidSponsorship, "covers_fees: max_gas_per_msg_type lists no message type to allow")
+	}
 	var inner feegrant.FeeAllowanceI
 	if len(s.FeeSpendLimit) > 0 && s.Period != nil {
 		inner = &feegrant.PeriodicAllowance{
