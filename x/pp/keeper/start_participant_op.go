@@ -156,7 +156,7 @@ func (ms msgServer) executeStartParticipantVP(ctx sdk.Context, msg *types.MsgSta
 		requestedVerificationFees = msg.VerificationFees.Value
 	}
 
-	// Resolve the signing corporation account (policy_address) to its uint64 id.
+	// Resolve the message's corporation account (policy_address) to its uint64 id.
 	corporationId, err := ms.corpIDFromAccount(ctx, msg.Corporation)
 	if err != nil {
 		return 0, err

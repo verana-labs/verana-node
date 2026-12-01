@@ -765,7 +765,7 @@ func (ms msgServer) validateCreateRootParticipantAuthority(ctx sdk.Context, msg 
 		return fmt.Errorf("credential schema not found: %w", err)
 	}
 
-	// Load ecosystem and verify signing corporation controls it
+	// Load ecosystem and verify message's corporation controls it
 	ec, err := ms.ecosystemKeeper.GetEcosystem(ctx, cs.EcosystemId)
 	if err != nil {
 		return fmt.Errorf("ecosystem not found: %w", err)

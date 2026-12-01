@@ -91,7 +91,7 @@ type DigestKeeper interface {
 }
 
 // DelegationKeeper defines the expected interface for the Delegation Engine (DE)
-// module. The caller resolves the signing corporation account to
+// module. The caller resolves the message's corporation account to
 // its co.id (via AUTHZ-CHECK-5) before invoking the VSOA lifecycle / check
 // methods, which take corporation_id (uint64).
 type DelegationKeeper interface {

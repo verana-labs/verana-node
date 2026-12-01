@@ -118,7 +118,7 @@ func (ms msgServer) validateCreateOrUpdateParticipantSessionPreconditions(ctx sd
 		return fmt.Errorf("%s participant vs_operator does not match vs_account", primaryRole)
 	}
 
-	// if participant.corporation_id is not the signing corporation, abort
+	// if participant.corporation_id is not the message's corporation, abort
 	primaryCorpAcct, err := ms.corpAccountFromID(ctx, primaryParticipant.CorporationId)
 	if err != nil {
 		return err

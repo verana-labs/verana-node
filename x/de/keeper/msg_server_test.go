@@ -156,7 +156,7 @@ func TestGrantDelegateAuthorization_MutualExclusivity(t *testing.T) {
 	corporation := acc("corp________________")
 	grantee := acc("grantee_____________")
 
-	// Resolve the signing corporation to its co.id (same path MSG-3 uses).
+	// Resolve the message's corporation to its co.id (same path MSG-3 uses).
 	co, err := f.corpKeeper.ResolveCorporationByPolicyAddress(ctx, corporation)
 	require.NoError(t, err)
 	// A VSOperatorAuthorization for (co.id, grantee) blocks the delegate grant.
