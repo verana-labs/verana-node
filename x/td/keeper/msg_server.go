@@ -9,6 +9,7 @@ import (
 	errorsmod "cosmossdk.io/errors"
 	"cosmossdk.io/math"
 	sdk "github.com/cosmos/cosmos-sdk/types"
+	"github.com/verana-labs/verana-node/util/council"
 	"github.com/verana-labs/verana-node/util/events"
 	detypes "github.com/verana-labs/verana-node/x/de/types"
 	"github.com/verana-labs/verana-node/x/td/types"
@@ -67,9 +68,8 @@ func (k Keeper) AmountToShare(amount uint64, shareValue math.LegacyDec) math.Leg
 func (ms msgServer) SlashTrustDeposit(goCtx context.Context, msg *types.MsgSlashTrustDeposit) (*types.MsgSlashTrustDepositResponse, error) {
 	ctx := sdk.UnwrapSDKContext(goCtx)
 
-	// [CRITICAL] Authority check - only governance can call this
-	if ms.Keeper.authority != msg.Signer {
-		return nil, fmt.Errorf("invalid signer; expected %s, got %s", ms.Keeper.authority, msg.Signer)
+	if err := council.CheckSigner(ms.Keeper.authority, msg.Signer, types.ErrInvalidSigner); err != nil {
+		return nil, err
 	}
 
 	// [MOD-TD-MSG-5-2-1] Basic checks

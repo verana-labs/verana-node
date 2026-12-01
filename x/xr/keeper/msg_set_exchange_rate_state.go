@@ -1,13 +1,13 @@
 package keeper
 
 import (
-	"bytes"
 	"context"
 	"fmt"
 
 	errorsmod "cosmossdk.io/errors"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 
+	"github.com/verana-labs/verana-node/util/council"
 	"github.com/verana-labs/verana-node/x/xr/types"
 )
 
@@ -17,15 +17,9 @@ func (ms msgServer) SetExchangeRateState(ctx context.Context, msg *types.MsgSetE
 		return nil, err
 	}
 
-	// Governance authority check
-	authority, err := ms.addressCodec.StringToBytes(msg.Signer)
-	if err != nil {
-		return nil, errorsmod.Wrap(err, "invalid authority address")
-	}
-
-	if !bytes.Equal(ms.GetAuthority(), authority) {
-		expectedAuthorityStr, _ := ms.addressCodec.BytesToString(ms.GetAuthority())
-		return nil, errorsmod.Wrapf(types.ErrInvalidSigner, "invalid signer; expected %s, got %s", expectedAuthorityStr, msg.Signer)
+	// The signer MUST be the council account.
+	if err := council.CheckSigner(sdk.AccAddress(ms.GetAuthority()).String(), msg.Signer, types.ErrInvalidSigner); err != nil {
+		return nil, err
 	}
 
 	// Load ExchangeRate by id (must exist)

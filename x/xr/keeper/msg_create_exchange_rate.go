@@ -1,7 +1,6 @@
 package keeper
 
 import (
-	"bytes"
 	"context"
 	"fmt"
 	"strings"
@@ -10,6 +9,7 @@ import (
 	errorsmod "cosmossdk.io/errors"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 
+	"github.com/verana-labs/verana-node/util/council"
 	cstypes "github.com/verana-labs/verana-node/x/cs/types"
 	"github.com/verana-labs/verana-node/x/xr/types"
 )
@@ -20,15 +20,9 @@ func (ms msgServer) CreateExchangeRate(ctx context.Context, msg *types.MsgCreate
 		return nil, err
 	}
 
-	// Governance authority check
-	authority, err := ms.addressCodec.StringToBytes(msg.Signer)
-	if err != nil {
-		return nil, errorsmod.Wrap(err, "invalid authority address")
-	}
-
-	if !bytes.Equal(ms.GetAuthority(), authority) {
-		expectedAuthorityStr, _ := ms.addressCodec.BytesToString(ms.GetAuthority())
-		return nil, errorsmod.Wrapf(types.ErrInvalidSigner, "invalid signer; expected %s, got %s", expectedAuthorityStr, msg.Signer)
+	// The signer MUST be the council account.
+	if err := council.CheckSigner(sdk.AccAddress(ms.GetAuthority()).String(), msg.Signer, types.ErrInvalidSigner); err != nil {
+		return nil, err
 	}
 
 	// [MOD-XR-MSG-1-2-1] COIN assets MUST exist on-chain.
@@ -41,7 +35,7 @@ func (ms msgServer) CreateExchangeRate(ctx context.Context, msg *types.MsgCreate
 
 	// Check pair uniqueness
 	pairKey := buildPairKey(msg.BaseAssetType, msg.BaseAsset, msg.QuoteAssetType, msg.QuoteAsset)
-	_, err = ms.PairIndex.Get(ctx, pairKey)
+	_, err := ms.PairIndex.Get(ctx, pairKey)
 	if err == nil {
 		return nil, errorsmod.Wrapf(types.ErrDuplicatePair, "exchange rate pair already exists for %s", pairKey)
 	}

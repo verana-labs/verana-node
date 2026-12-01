@@ -320,9 +320,9 @@ func TestGovernanceFrameworkNetworkPath(t *testing.T) {
 	}
 
 	_, err := ms.AddGovernanceFrameworkDocument(ctx, doc(testDelegate))
-	require.ErrorIs(t, err, sdkerrors.ErrUnauthorized)
+	require.ErrorIs(t, err, types.ErrInvalidSigner)
 	_, err = ms.IncreaseActiveGovernanceFrameworkVersion(ctx, &types.MsgIncreaseActiveGovernanceFrameworkVersion{Signer: testDelegate, Network: true})
-	require.ErrorIs(t, err, sdkerrors.ErrUnauthorized)
+	require.ErrorIs(t, err, types.ErrInvalidSigner)
 
 	_, err = ms.AddGovernanceFrameworkDocument(ctx, doc(k.GetAuthority()))
 	require.ErrorIs(t, err, types.ErrNetworkPathUnavailable)

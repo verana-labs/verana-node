@@ -3,6 +3,7 @@ package keeper_test
 import (
 	"context"
 	"fmt"
+	"strings"
 	"testing"
 
 	"cosmossdk.io/math"
@@ -273,6 +274,19 @@ func setupMsgServerWithDelegation(t testing.TB) (keeper.Keeper, types.MsgServer,
 // ============================================================================
 // TestMsgSlashTrustDeposit
 // ============================================================================
+
+// The signer is compared with the council account as an address, and a wrong
+// one is refused with the registered error.
+func TestMsgSlashTrustDeposit_CouncilSigner(t *testing.T) {
+	_, ms, ctx, coKeeper := setupMsgServer(t)
+	corpID := coKeeper.IDFor(sdk.AccAddress([]byte("slash_target_addr_1")).String())
+
+	_, err := ms.SlashTrustDeposit(ctx, &types.MsgSlashTrustDeposit{Signer: sdk.AccAddress([]byte("not_the_council_____")).String(), CorporationId: corpID, Deposit: math.NewInt(1)})
+	require.ErrorIs(t, err, types.ErrInvalidSigner)
+
+	_, err = ms.SlashTrustDeposit(ctx, &types.MsgSlashTrustDeposit{Signer: strings.ToUpper(govAuthority()), CorporationId: corpID, Deposit: math.ZeroInt()})
+	require.ErrorContains(t, err, "deposit must be greater than 0")
+}
 
 func TestMsgSlashTrustDeposit(t *testing.T) {
 	k, ms, ctx, coKeeper := setupMsgServer(t)

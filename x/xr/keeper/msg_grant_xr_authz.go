@@ -1,7 +1,6 @@
 package keeper
 
 import (
-	"bytes"
 	"context"
 	"fmt"
 	"time"
@@ -10,6 +9,7 @@ import (
 	errorsmod "cosmossdk.io/errors"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 
+	"github.com/verana-labs/verana-node/util/council"
 	"github.com/verana-labs/verana-node/x/xr/types"
 )
 
@@ -19,14 +19,9 @@ func (ms msgServer) GrantExchangeRateAuthorization(ctx context.Context, msg *typ
 		return nil, err
 	}
 
-	// [MOD-XR-MSG-4-2-1] authority MUST equal the council account.
-	authority, err := ms.addressCodec.StringToBytes(msg.Signer)
-	if err != nil {
-		return nil, errorsmod.Wrap(err, "invalid authority address")
-	}
-	if !bytes.Equal(ms.GetAuthority(), authority) {
-		expected, _ := ms.addressCodec.BytesToString(ms.GetAuthority())
-		return nil, errorsmod.Wrapf(types.ErrInvalidSigner, "invalid signer; expected %s, got %s", expected, msg.Signer)
+	// [MOD-XR-MSG-4-2-1] signer MUST be the council account.
+	if err := council.CheckSigner(sdk.AccAddress(ms.GetAuthority()).String(), msg.Signer, types.ErrInvalidSigner); err != nil {
+		return nil, err
 	}
 
 	sdkCtx := sdk.UnwrapSDKContext(ctx)

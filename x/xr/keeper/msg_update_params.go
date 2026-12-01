@@ -1,21 +1,18 @@
 package keeper
 
 import (
-	"bytes"
 	"context"
 
-	errorsmod "cosmossdk.io/errors"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 
+	"github.com/verana-labs/verana-node/util/council"
 	"github.com/verana-labs/verana-node/x/xr/types"
 )
 
 // [MOD-XR-MSG-6] Update Module Parameters
 func (k msgServer) UpdateParams(ctx context.Context, req *types.MsgUpdateParams) (*types.MsgUpdateParamsResponse, error) {
-	authority, err := k.addressCodec.StringToBytes(req.Signer)
-	if err != nil || !bytes.Equal(k.GetAuthority(), authority) {
-		expected, _ := k.addressCodec.BytesToString(k.GetAuthority())
-		return nil, errorsmod.Wrapf(types.ErrInvalidSigner, "invalid signer; expected %s, got %s", expected, req.Signer)
+	if err := council.CheckSigner(sdk.AccAddress(k.GetAuthority()).String(), req.Signer, types.ErrInvalidSigner); err != nil {
+		return nil, err
 	}
 	if err := req.Params.Validate(); err != nil {
 		return nil, err
