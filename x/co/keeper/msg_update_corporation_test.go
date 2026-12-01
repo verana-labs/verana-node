@@ -51,6 +51,7 @@ func TestUpdateCorporation_UnregisteredAccount(t *testing.T) {
 		Did:         "did:example:rotated",
 	})
 	require.ErrorIs(t, err, types.ErrCorporationNotRegistered)
+	require.ErrorContains(t, err, "corporation account "+tkCorp+" has not been registered as the policy_address of a Corporation")
 }
 
 func TestUpdateCorporation_DEDenies(t *testing.T) {

@@ -26,8 +26,8 @@ func (k Keeper) emitVSOperatorAuthzUpdated(ctx context.Context, vsoaID, particip
 }
 
 // CheckVSOperatorAuthorizationOnParticipant implements [AUTHZ-CHECK-3]. Callers
-// MUST resolve the signing corporation account to its co.id via AUTHZ-CHECK-5
-// and pass corporationID, not the signing account. The spend debit (step 6) is
+// MUST resolve the message's corporation account to its co.id via AUTHZ-CHECK-5
+// and pass corporationID, not the account. The spend debit (step 6) is
 // applied separately by ConsumeRecordSpend, once the caller knows the amount.
 func (k Keeper) CheckVSOperatorAuthorizationOnParticipant(
 	ctx context.Context,
