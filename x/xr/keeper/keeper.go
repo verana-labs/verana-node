@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"math"
 
 	"cosmossdk.io/collections"
 	"cosmossdk.io/core/address"
@@ -138,6 +139,9 @@ func (k Keeper) GetNextID(ctx context.Context, entityType string) (uint64, error
 	currentID, err := k.Counter.Get(ctx, entityType)
 	if err != nil && !errors.Is(err, collections.ErrNotFound) {
 		return 0, err
+	}
+	if currentID == math.MaxUint64 {
+		return 0, errorsmod.Wrapf(types.ErrInvalidRequest, "%s id counter is exhausted", entityType)
 	}
 
 	nextID := currentID + 1

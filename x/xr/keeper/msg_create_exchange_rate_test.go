@@ -200,3 +200,22 @@ func TestCreateExchangeRate_CounterReadError(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, "uverana", xr.BaseAsset)
 }
+
+func TestCreateExchangeRate_IDCounterExhausted(t *testing.T) {
+	gs := genesisWithFeeEntry()
+	gs.NextExchangeRateId = math.MaxUint64
+	f := initFixture(t)
+	require.NoError(t, f.keeper.InitGenesis(f.ctx, gs))
+
+	_, err := keeper.NewMsgServerImpl(f.keeper).CreateExchangeRate(f.ctx, createMsg(t, f))
+	require.Error(t, err)
+	for _, id := range []uint64{0, 1} {
+		xr, err := f.keeper.ExchangeRates.Get(f.ctx, id)
+		if id == 0 {
+			require.Error(t, err)
+			continue
+		}
+		require.NoError(t, err)
+		require.Equal(t, "USD", xr.BaseAsset)
+	}
+}
