@@ -88,7 +88,7 @@ func (ms msgServer) StartParticipantOP(goCtx context.Context, msg *types.MsgStar
 	// [MOD-PP-MSG-1-3] Execute the participant VP creation
 	participantID, err := ms.executeStartParticipantVP(ctx, msg, validatorParticipant, fees, feeDenom, deposit)
 	if err != nil {
-		return nil, fmt.Errorf("failed to execute participant VP: %w", err)
+		return nil, errorsmod.Wrap(err, "failed to execute participant VP")
 	}
 
 	if err := events.EmitWithMsg(ctx, sdk.NewEvent(
@@ -565,7 +565,7 @@ func (ms msgServer) CancelParticipantOPLastRequest(goCtx context.Context, msg *t
 
 	// [MOD-PP-MSG-6-3] Execution
 	if err := ms.executeCancelParticipantVPLastRequest(ctx, applicantParticipant); err != nil {
-		return nil, fmt.Errorf("failed to execute VP cancellation: %w", err)
+		return nil, errorsmod.Wrap(err, "failed to execute VP cancellation")
 	}
 
 	if err := events.EmitWithMsg(ctx, sdk.NewEvent(
@@ -699,7 +699,7 @@ func (ms msgServer) CreateRootParticipant(goCtx context.Context, msg *types.MsgC
 	// [MOD-PP-MSG-7-3] Execution
 	id, err := ms.executeCreateRootParticipant(ctx, msg, now, effectiveFromR)
 	if err != nil {
-		return nil, fmt.Errorf("failed to create root participant: %w", err)
+		return nil, errorsmod.Wrap(err, "failed to create root participant")
 	}
 
 	if err := events.EmitWithMsg(ctx, sdk.NewEvent(
@@ -1125,7 +1125,7 @@ func (ms msgServer) RevokeParticipant(goCtx context.Context, msg *types.MsgRevok
 	// [MOD-PP-MSG-9-3] Revoke any VSOA record for this participant (no-op if none);
 	// applies to every role, not just ISSUER/VERIFIER.
 	if err := ms.revokeVSOperatorAuthorization(ctx, applicantParticipant); err != nil {
-		return nil, errorsmod.Wrap(err, "failed to revoke VS operator authorization")
+		return nil, err
 	}
 
 	if err := events.EmitWithMsg(ctx, sdk.NewEvent(
@@ -1388,7 +1388,7 @@ func (ms msgServer) SlashParticipantTrustDeposit(goCtx context.Context, msg *typ
 	// [MOD-PP-MSG-12-3] Revoke any VSOA record for this participant (no-op if none),
 	// regardless of role.
 	if err := ms.revokeVSOperatorAuthorization(ctx, applicantParticipant); err != nil {
-		return nil, errorsmod.Wrap(err, "failed to revoke VS operator authorization")
+		return nil, err
 	}
 
 	// Emit event
