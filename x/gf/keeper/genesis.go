@@ -8,6 +8,9 @@ import (
 )
 
 func (k Keeper) InitGenesis(ctx sdk.Context, gs types.GenesisState) error {
+	if err := gs.Params.Validate(); err != nil {
+		return err
+	}
 	if err := k.SetParams(ctx, gs.Params); err != nil {
 		return err
 	}

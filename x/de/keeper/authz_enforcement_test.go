@@ -151,12 +151,12 @@ func TestConsumeDelegateSpend(t *testing.T) {
 		f.keeper.ConsumeDelegateSpend(ctx, testCorpID, grantee, mtEcosystem, now, sdk.NewCoins(sdk.NewInt64Coin("uvna", 60))),
 		types.ErrAuthzSpendLimitExceeded)
 
-	// Only the denoms the limit lists are counted.
-	require.NoError(t, f.keeper.ConsumeDelegateSpend(ctx, testCorpID, grantee, mtEcosystem, now,
-		sdk.NewCoins(sdk.NewInt64Coin("uvna", 10), sdk.NewInt64Coin("uusd", 500))))
+	// A denom the limit does not list is not covered.
+	require.ErrorIs(t, f.keeper.ConsumeDelegateSpend(ctx, testCorpID, grantee, mtEcosystem, now,
+		sdk.NewCoins(sdk.NewInt64Coin("uvna", 10), sdk.NewInt64Coin("uusd", 500))), types.ErrAuthzSpendLimitExceeded)
 	got, err = qs.GetDelegateAuthorization(ctx, &types.QueryGetDelegateAuthorizationRequest{Id: id})
 	require.NoError(t, err)
-	require.Equal(t, sdk.NewCoins(sdk.NewInt64Coin("uvna", 30)), got.DelegateAuthorization.RemainingSpend)
+	require.Equal(t, sdk.NewCoins(sdk.NewInt64Coin("uvna", 40)), got.DelegateAuthorization.RemainingSpend)
 
 	// Empty delegate is not a path.
 	require.ErrorIs(t,
@@ -258,6 +258,8 @@ func TestConsumeRecordSpend(t *testing.T) {
 
 	// Over-limit -> rejected.
 	require.ErrorIs(t, k.ConsumeRecordSpend(ctx, corpID, vsOp, 10, sdk.NewCoins(sdk.NewInt64Coin("uvna", 120))), types.ErrAuthzSpendLimitExceeded)
+	// A denom the limit does not list is not covered.
+	require.ErrorIs(t, k.ConsumeRecordSpend(ctx, corpID, vsOp, 10, sdk.NewCoins(sdk.NewInt64Coin("uusd", 1))), types.ErrAuthzSpendLimitExceeded)
 
 	// Wrong corp -> not found.
 	require.Error(t, k.ConsumeRecordSpend(ctx, 999, vsOp, 10, sdk.NewCoins(sdk.NewInt64Coin("uvna", 1))))

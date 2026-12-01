@@ -52,6 +52,30 @@ func TestIncreaseActiveGovernanceFrameworkVersion(t *testing.T) {
 		})
 	})
 
+	t.Run("the group-proposal path carries the message in the events", func(t *testing.T) {
+		corp := &mockCorporation{
+			view:  types.CorporationView{Id: 1, PolicyAddress: testCorp, Language: "en", ActiveVersion: 0},
+			found: true,
+		}
+		k, ctx := keepertest.GfKeeperWithDelegation(t, mockDelegation{}, &mockEcosystem{}, corp)
+		ms := keeper.NewMsgServerImpl(k)
+
+		_, err := ms.AddGovernanceFrameworkDocument(ctx, validMsg(testCorp, testDelegate, 0, 1))
+		require.NoError(t, err)
+		keepertest.RequireEventMsg(t, ctx, types.EventTypeAddGFDocument, nil)
+
+		add := validMsg(testCorp, testCorp, 0, 1)
+		add.DocLanguage = "fr"
+		_, err = ms.AddGovernanceFrameworkDocument(ctx, add)
+		require.NoError(t, err)
+		keepertest.RequireEventMsg(t, ctx, types.EventTypeAddGFDocument, add)
+
+		increase := &types.MsgIncreaseActiveGovernanceFrameworkVersion{Corporation: testCorp, Signer: testCorp}
+		_, err = ms.IncreaseActiveGovernanceFrameworkVersion(ctx, increase)
+		require.NoError(t, err)
+		keepertest.RequireEventMsg(t, ctx, types.EventTypeIncreaseGFActive, increase)
+	})
+
 	t.Run("MOD-GF-MSG-2-2-1: aborts when no next-version GFV exists", func(t *testing.T) {
 		corp := &mockCorporation{
 			view:  types.CorporationView{Id: 1, PolicyAddress: testCorp, Language: "en", ActiveVersion: 0},

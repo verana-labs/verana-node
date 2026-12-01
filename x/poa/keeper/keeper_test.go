@@ -13,6 +13,7 @@ import (
 	"cosmossdk.io/math"
 	cmtproto "github.com/cometbft/cometbft/proto/tendermint/types"
 	"github.com/cosmos/cosmos-sdk/baseapp"
+	"github.com/cosmos/cosmos-sdk/codec"
 	addresscodec "github.com/cosmos/cosmos-sdk/codec/address"
 	codectypes "github.com/cosmos/cosmos-sdk/codec/types"
 	"github.com/cosmos/cosmos-sdk/crypto/keys/ed25519"
@@ -86,7 +87,7 @@ func (m *mockStaking) ValidatorAddressCodec() address.Codec {
 
 type mockCorporations struct{ policies map[string]bool }
 
-func (c *mockCorporations) ResolveCorporationByPolicyAddress(_ context.Context, addr string) (cotypes.Corporation, error) {
+func (c *mockCorporations) GetCorporationByPolicyAddress(_ context.Context, addr string) (cotypes.Corporation, error) {
 	if !c.policies[addr] {
 		return cotypes.Corporation{}, cotypes.ErrCorporationNotRegistered
 	}
@@ -153,7 +154,7 @@ func newFixture(t *testing.T) *fixture {
 		member:  member,
 		pubkey:  anyPk,
 	}
-	f.k = keeper.NewKeeper(authority, addresscodec.NewBech32Codec("verana"), f.staking, f.corps, f.groups, f.router)
+	f.k = keeper.NewKeeper(authority, codec.NewProtoCodec(codectypes.NewInterfaceRegistry()), addresscodec.NewBech32Codec("verana"), f.staking, f.corps, f.groups, f.router)
 	f.msg = keeper.NewMsgServerImpl(f.k)
 	return f
 }

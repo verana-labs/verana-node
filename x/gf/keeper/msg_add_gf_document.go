@@ -9,6 +9,7 @@ import (
 	cerrors "cosmossdk.io/errors"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 
+	"github.com/verana-labs/verana-node/util/events"
 	detypes "github.com/verana-labs/verana-node/x/de/types"
 	"github.com/verana-labs/verana-node/x/gf/types"
 )
@@ -31,16 +32,17 @@ type resolvedSubject struct {
 }
 
 // authorize runs AUTHZ-CHECK-5 (with GF-CHECK-1), then AUTHZ-CHECK-1 for a
-// delegate signer, and returns the resolved corporation.
-func (ms msgServer) authorize(ctx sdk.Context, corporation, signer string, msgType detypes.MsgType) (types.CorporationView, error) {
+// delegate signer, and returns the resolved corporation and whether the signer
+// is on the group-proposal path.
+func (ms msgServer) authorize(ctx sdk.Context, corporation, signer string, msgType detypes.MsgType) (types.CorporationView, bool, error) {
 	coView, group, err := ms.corporationKeeper().ResolveSigner(ctx, corporation, signer)
 	if err != nil || group {
-		return coView, err
+		return coView, group, err
 	}
 	if err := ms.delegationKeeper.CheckDelegateAuthorization(ctx, coView.Id, signer, msgType, ctx.BlockTime()); err != nil {
-		return types.CorporationView{}, err
+		return types.CorporationView{}, false, err
 	}
-	return coView, nil
+	return coView, false, nil
 }
 
 // resolveSubject implements the spec's "Define subject as ..." block for
@@ -143,7 +145,7 @@ func (ms msgServer) AddGovernanceFrameworkDocument(goCtx context.Context, msg *t
 	}
 	ctx := sdk.UnwrapSDKContext(goCtx)
 
-	coView, err := ms.authorize(ctx, msg.Corporation, msg.Signer, detypes.MsgType_MSG_TYPE_ADD_GOVERNANCE_FRAMEWORK_DOCUMENT)
+	coView, group, err := ms.authorize(ctx, msg.Corporation, msg.Signer, detypes.MsgType_MSG_TYPE_ADD_GOVERNANCE_FRAMEWORK_DOCUMENT)
 	if err != nil {
 		return nil, err
 	}
@@ -238,7 +240,7 @@ func (ms msgServer) AddGovernanceFrameworkDocument(goCtx context.Context, msg *t
 		return nil, fmt.Errorf("persist gfd: %w", err)
 	}
 
-	ctx.EventManager().EmitEvent(sdk.NewEvent(
+	if err := events.EmitWithMsg(ctx, sdk.NewEvent(
 		types.EventTypeAddGFDocument,
 		sdk.NewAttribute(types.AttributeKeyCorporation, msg.Corporation),
 		sdk.NewAttribute(types.AttributeKeySigner, msg.Signer),
@@ -249,7 +251,9 @@ func (ms msgServer) AddGovernanceFrameworkDocument(goCtx context.Context, msg *t
 		sdk.NewAttribute(types.AttributeKeyLanguage, msg.DocLanguage),
 		sdk.NewAttribute(types.AttributeKeyDocURL, msg.DocUrl),
 		sdk.NewAttribute(types.AttributeKeyDocDigestSRI, msg.DocDigestSri),
-	))
+	), group, ms.cdc, msg); err != nil {
+		return nil, err
+	}
 
 	return &types.MsgAddGovernanceFrameworkDocumentResponse{}, nil
 }

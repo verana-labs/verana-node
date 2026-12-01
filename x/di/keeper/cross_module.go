@@ -9,7 +9,7 @@ import (
 
 // CoAsDICorporationKeeper adapts the concrete x/co keeper to
 // ditypes.CorporationKeeper. It routes AUTHZ-CHECK-5 through the canonical
-// cokeeper.ResolveCorporationByPolicyAddress, so an unregistered signer aborts
+// cokeeper.ResolveCorporationByPolicyAddress, so an unregistered corporation account aborts
 // with ErrCorporationNotRegistered (referencing MOD-CO-MSG-1).
 type CoAsDICorporationKeeper struct {
 	k cokeeper.Keeper
