@@ -1,6 +1,7 @@
 package types
 
 import (
+	"context"
 	"fmt"
 
 	errorsmod "cosmossdk.io/errors"
@@ -97,4 +98,14 @@ func (msg *MsgRevokeDelegateAuthorization) ValidateBasic() error {
 	}
 
 	return nil
+}
+
+// CanSpend reports whether addr can spend amt, reading only the denoms of amt.
+func CanSpend(ctx context.Context, bk BankKeeper, addr sdk.AccAddress, amt sdk.Coins) bool {
+	for _, c := range amt {
+		if bk.SpendableCoin(ctx, addr, c.Denom).Amount.LT(c.Amount) {
+			return false
+		}
+	}
+	return true
 }

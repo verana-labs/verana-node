@@ -88,8 +88,8 @@ func (s stubNetworkFee) MaxGasMsgTypeURLs(context.Context) ([]string, error) { r
 // memBank is an in-memory spendable balance per account.
 type memBank map[string]sdk.Coins
 
-func (m memBank) SpendableCoins(_ context.Context, addr sdk.AccAddress) sdk.Coins {
-	return m[addr.String()]
+func (m memBank) SpendableCoin(_ context.Context, addr sdk.AccAddress, denom string) sdk.Coin {
+	return sdk.NewCoin(denom, m[addr.String()].AmountOf(denom))
 }
 
 // corpPolicyAddr is the deterministic policy_address of corporation id in tests.
