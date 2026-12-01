@@ -8,6 +8,7 @@ import (
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	"github.com/verana-labs/cosmos-group"
 
+	"github.com/verana-labs/verana-node/util/events"
 	"github.com/verana-labs/verana-node/x/co/types"
 )
 
@@ -110,13 +111,15 @@ func (ms msgServer) CreateCorporation(goCtx context.Context, msg *types.MsgCreat
 		return nil, fmt.Errorf("seed initial GF version: %w", err)
 	}
 
-	ctx.EventManager().EmitEvent(sdk.NewEvent(
+	if err := events.EmitWithMsg(ctx, sdk.NewEvent(
 		types.EventTypeCreateCorporation,
 		sdk.NewAttribute(types.AttributeKeyCorporationID, fmt.Sprintf("%d", co.Id)),
 		sdk.NewAttribute(types.AttributeKeyPolicyAddress, policyAddr),
 		sdk.NewAttribute(types.AttributeKeyDID, msg.Did),
 		sdk.NewAttribute(types.AttributeKeyAcceptedNgfVersion, fmt.Sprintf("%d", co.AcceptedNgfVersion)),
-	))
+	), false, ms.cdc, msg); err != nil {
+		return nil, err
+	}
 
 	return &types.MsgCreateCorporationResponse{
 		CorporationId: co.Id,

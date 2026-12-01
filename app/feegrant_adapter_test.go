@@ -1,10 +1,14 @@
 package app
 
 import (
+	"context"
+	"errors"
+	"fmt"
 	"testing"
 	"time"
 
 	"cosmossdk.io/collections"
+	errorsmod "cosmossdk.io/errors"
 	"cosmossdk.io/log/v2"
 	cmtproto "github.com/cometbft/cometbft/proto/tendermint/types"
 	dbm "github.com/cosmos/cosmos-db"
@@ -194,7 +198,13 @@ func newSelfGrantEnv(t *testing.T) selfGrantEnv {
 // fee-granting record, the state the handlers accepted before refusing it.
 func (e selfGrantEnv) seedSelfVSOA(t *testing.T, p pptypes.Participant) uint64 {
 	t.Helper()
-	X, de := e.pX.String(), e.a.DeKeeper
+	return e.seedVSOA(t, p, e.pX.String())
+}
+
+// seedVSOA stores p for X with a fee-granting record for op.
+func (e selfGrantEnv) seedVSOA(t *testing.T, p pptypes.Participant, op string) uint64 {
+	t.Helper()
+	X, de := op, e.a.DeKeeper
 	p.CorporationId, p.VsOperator = 2, X
 	id, err := e.a.ParticipantKeeper.CreateParticipant(e.ctx, p)
 	require.NoError(t, err)
@@ -419,4 +429,143 @@ func TestSelfFeeGrant_Genesis(t *testing.T) {
 	require.NoError(t, newDeFeegrantAdapter(a2.FeeGrantKeeper).RevokeAllowance(ctx2, e.pX, e.pX))
 	_, err = a2.FeeGrantKeeper.GetAllowance(ctx2, e.pX, e.pX)
 	require.ErrorIs(t, err, collections.ErrNotFound)
+}
+
+// Grant Fee Allowance on the real x/feegrant keeper: grant, expiry and pruning,
+// a new grant, and a slot holding an allowance the corporation granted itself.
+func TestDeFeeAllowance_SlotOwnership(t *testing.T) {
+	a, ctx := feegrantTestApp(t)
+	p := sdk.AccAddress([]byte("policy_corp_X_______"))
+	g := sdk.AccAddress([]byte("delegate_X__________"))
+	m := sdk.AccAddress([]byte("member_X____________"))
+	require.NoError(t, a.CoKeeper.Corporation.Set(ctx, 2, cotypes.Corporation{Id: 2, PolicyAddress: p.String(), Did: "did:example:corpx"}))
+	require.NoError(t, a.CoKeeper.CorporationByPolicyAddr.Set(ctx, p.String(), 2))
+	de := a.DeKeeper
+	mts := []detypes.MsgType{detypes.MsgType_MSG_TYPE_CREATE_ECOSYSTEM}
+	limit := sdk.NewCoins(sdk.NewInt64Coin("uvna", 10))
+
+	exp := ctx.BlockTime().Add(time.Hour)
+	require.NoError(t, de.GrantFeeAllowance(ctx, 2, g.String(), mts, &exp, limit, nil))
+	_, err := a.FeeGrantKeeper.GetAllowance(ctx, p, g)
+	require.NoError(t, err)
+
+	later := ctx.WithBlockTime(exp)
+	require.NoError(t, a.FeeGrantKeeper.RemoveExpiredAllowances(later, 200))
+	_, err = a.FeeGrantKeeper.GetAllowance(later, p, g)
+	require.ErrorIs(t, err, collections.ErrNotFound)
+	next := exp.Add(time.Hour)
+	require.NoError(t, de.GrantFeeAllowance(later, 2, g.String(), mts, &next, limit, nil))
+	got, err := a.FeeGrantKeeper.GetAllowance(later, p, g)
+	require.NoError(t, err)
+	gotExp, err := got.ExpiresAt()
+	require.NoError(t, err)
+	require.True(t, gotExp.Equal(next))
+
+	require.NoError(t, a.FeeGrantKeeper.GrantAllowance(later, p, m, &feegrant.BasicAllowance{SpendLimit: limit}))
+	err = de.GrantFeeAllowance(later, 2, m.String(), mts, nil, limit, nil)
+	require.ErrorIs(t, err, detypes.ErrFeeAllowanceNotOwned)
+	require.ErrorContains(t, err, "granter "+p.String()+", grantee "+m.String())
+	require.NoError(t, de.RevokeFeeAllowance(later, 2, m.String()))
+	own, err := a.FeeGrantKeeper.GetAllowance(later, p, m)
+	require.NoError(t, err)
+	require.Equal(t, &feegrant.BasicAllowance{SpendLimit: limit}, own)
+}
+
+// The validator's transaction aborts with the module's error, naming the slot,
+// when the applicant corporation's own allowance holds its VS operator's slot.
+func TestSelfFeeGrant_ValidateWithForeignAllowance(t *testing.T) {
+	e := newSelfGrantEnv(t)
+	a, ctx := e.a, e.ctx
+	require.NoError(t, a.TrustdepositKeeper.SetParams(ctx, tdtypes.DefaultParams()))
+	require.NoError(t, a.CredentialschemaKeeper.CredentialSchema.Set(ctx, 2, cstypes.CredentialSchema{
+		Id: 2, EcosystemId: 1, IssuerOnboardingMode: cstypes.IssuerOnboardingMode_ISSUER_ONBOARDING_MODE_ECOSYSTEM_ONBOARDING_PROCESS,
+		IssuerValidationValidityPeriod: 365, PricingAssetType: cstypes.PricingAssetType_COIN, PricingAsset: "uvna",
+	}))
+	from := ctx.BlockTime().Add(-time.Hour)
+	rootID, err := a.ParticipantKeeper.CreateParticipant(ctx, pptypes.Participant{
+		Role: pptypes.ParticipantRole_ECOSYSTEM, SchemaId: 2, CorporationId: 1, Did: "did:example:root2",
+		EffectiveFrom: &from, OpState: pptypes.OnboardingState_VALIDATED,
+	})
+	require.NoError(t, err)
+	_, err = e.des.GrantDelegateAuthorization(ctx, &detypes.MsgGrantDelegateAuthorization{
+		Corporation: e.pE.String(), Signer: e.pE.String(), Grantee: e.opE.String(),
+		MsgTypes: []detypes.MsgType{detypes.MsgType_MSG_TYPE_VALIDATE_ONBOARDING},
+	})
+	require.NoError(t, err)
+
+	op := sdk.AccAddress([]byte("vs_operator_X_______"))
+	now := ctx.BlockTime()
+	id := e.seedVSOA(t, pptypes.Participant{
+		Role: pptypes.ParticipantRole_ISSUER, SchemaId: 2, ValidatorParticipantId: rootID, Did: "did:example:issuerx3",
+		Created: &now, Modified: &now, OpState: pptypes.OnboardingState_PENDING, OpLastStateChange: &now,
+	}, op.String())
+	own := &feegrant.BasicAllowance{}
+	require.NoError(t, a.FeeGrantKeeper.GrantAllowance(ctx, e.pX, op, own))
+
+	_, err = e.pps.SetParticipantOPToValidated(ctx, &pptypes.MsgSetParticipantOPToValidated{Corporation: e.pE.String(), Signer: e.opE.String(), Id: id})
+	require.ErrorIs(t, err, detypes.ErrFeeAllowanceNotOwned)
+	require.ErrorContains(t, err, "granter "+e.pX.String()+", grantee "+op.String())
+	codespace, code, _ := errorsmod.ABCIInfo(err, false)
+	require.Equal(t, detypes.ModuleName, codespace)
+	require.Equal(t, detypes.ErrFeeAllowanceNotOwned.ABCICode(), code)
+	got, err := a.FeeGrantKeeper.GetAllowance(ctx, e.pX, op)
+	require.NoError(t, err)
+	require.Equal(t, own, got)
+}
+
+// failingGrants is the adapter with a GrantAllowance that runs fail first.
+type failingGrants struct {
+	deFeegrantAdapter
+	fail func() error
+}
+
+func (f failingGrants) GrantAllowance(ctx context.Context, granter, grantee sdk.AccAddress, allowance feegrant.FeeAllowanceI) error {
+	if err := f.fail(); err != nil {
+		return err
+	}
+	return f.deFeegrantAdapter.GrantAllowance(ctx, granter, grantee, allowance)
+}
+
+// A window-end recompute that fails or panics after revoking the old allowance
+// leaves the x/feegrant slot and the entry as they were.
+func TestDeEndBlock_FailedRecomputeKeepsAllowance(t *testing.T) {
+	for name, fail := range map[string]func() error{
+		"error": func() error { return errors.New("grant failed") },
+		"panic": func() error { panic("grant panicked") },
+	} {
+		t.Run(name, func(t *testing.T) {
+			e := newSelfGrantEnv(t)
+			a, ctx := e.a, e.ctx
+			op := sdk.AccAddress([]byte("vs_operator_X_______"))
+			now := ctx.BlockTime()
+			past, until := now.Add(-time.Hour), now.Add(time.Hour)
+			for i, fee := range []int64{5, 3} {
+				end := until.Add(time.Duration(i) * time.Hour)
+				id, err := a.ParticipantKeeper.CreateParticipant(ctx, pptypes.Participant{
+					Role: pptypes.ParticipantRole_ISSUER, SchemaId: 1, CorporationId: 2, ValidatorParticipantId: e.rootID,
+					Did: fmt.Sprintf("did:example:issuer-end-%d", i), Created: &now, Modified: &now,
+					EffectiveFrom: &past, EffectiveUntil: &end, OpState: pptypes.OnboardingState_VALIDATED,
+				})
+				require.NoError(t, err)
+				require.NoError(t, a.DeKeeper.GrantVSOperatorAuthorization(ctx, 2, op.String(), detypes.ParticipantAuthorizationRecord{
+					ParticipantId: id, MsgTypes: []detypes.MsgType{detypes.MsgType_MSG_TYPE_RECORD_CREDENTIAL_ISSUANCE},
+					WithFeegrant: true, FeeSpendLimit: sdk.NewCoins(sdk.NewInt64Coin("uvna", fee)),
+				}))
+			}
+			before, err := a.FeeGrantKeeper.GetAllowance(ctx, e.pX, op)
+			require.NoError(t, err)
+
+			a.DeKeeper.SetFeegrantKeeper(failingGrants{newDeFeegrantAdapter(a.FeeGrantKeeper), fail})
+			due := ctx.WithBlockTime(until).WithEventManager(sdk.NewEventManager())
+			require.NoError(t, a.DeKeeper.EndBlock(due))
+
+			after, err := a.FeeGrantKeeper.GetAllowance(due, e.pX, op)
+			require.NoError(t, err)
+			require.Equal(t, before, after)
+			fg, err := a.DeKeeper.FeeGrants.Get(due, collections.Join(uint64(2), op.String()))
+			require.NoError(t, err)
+			require.Equal(t, sdk.NewCoins(sdk.NewInt64Coin("uvna", 8)), fg.SpendLimit)
+			require.Empty(t, due.EventManager().Events())
+		})
+	}
 }

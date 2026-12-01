@@ -6,6 +6,7 @@ import (
 	"time"
 
 	cerrors "cosmossdk.io/errors"
+	sdk "github.com/cosmos/cosmos-sdk/types"
 	sdkerrors "github.com/cosmos/cosmos-sdk/types/errors"
 	"github.com/stretchr/testify/require"
 
@@ -30,6 +31,10 @@ func (m mockDelegation) CheckDelegateAuthorization(_ context.Context, _ uint64, 
 	return m.err
 }
 
+func (m mockDelegation) HasDelegateAuthorization(_ context.Context, _ uint64, _ sdk.AccAddress) (bool, error) {
+	return m.err == nil, nil
+}
+
 func (m mockDelegation) SetDelegateAcceptedCGFVersion(_ context.Context, _ uint64, _ string, _ uint32) error {
 	return m.err
 }
@@ -39,7 +44,7 @@ type recordingDelegation struct {
 	calls       int
 	gotCorpID   uint64
 	gotMsgType  detypes.MsgType
-	acceptErr   error
+	missing     bool
 	accepted    uint32
 	acceptedBy  string
 	acceptedFor uint64
@@ -52,9 +57,13 @@ func (m *recordingDelegation) CheckDelegateAuthorization(_ context.Context, corp
 	return nil
 }
 
+func (m *recordingDelegation) HasDelegateAuthorization(_ context.Context, _ uint64, _ sdk.AccAddress) (bool, error) {
+	return !m.missing, nil
+}
+
 func (m *recordingDelegation) SetDelegateAcceptedCGFVersion(_ context.Context, corporationID uint64, delegate string, version uint32) error {
-	if m.acceptErr != nil {
-		return m.acceptErr
+	if m.missing {
+		return detypes.ErrAuthzNotFound
 	}
 	m.accepted, m.acceptedBy, m.acceptedFor = version, delegate, corporationID
 	return nil
@@ -343,7 +352,7 @@ func TestAddGovernanceFrameworkDocument(t *testing.T) {
 	})
 
 	t.Run("MOD-GF-MSG-1-3: ecosystem subject creates GFV with ecosystem_id set", func(t *testing.T) {
-		// AUTHZ-CHECK-5 resolves signing corporation to co.id = 1; ecosystem #7 is controlled by corp id 1.
+		// AUTHZ-CHECK-5 resolves message's corporation to co.id = 1; ecosystem #7 is controlled by corp id 1.
 		corp := &mockCorporation{
 			view:  types.CorporationView{Id: 1, PolicyAddress: testCorp, Language: "en", ActiveVersion: 0},
 			found: true,

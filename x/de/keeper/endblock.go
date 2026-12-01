@@ -2,10 +2,13 @@ package keeper
 
 import (
 	"context"
+	"fmt"
 	"time"
 
 	"cosmossdk.io/collections"
 	sdk "github.com/cosmos/cosmos-sdk/types"
+
+	"github.com/verana-labs/verana-node/x/de/types"
 )
 
 // maxWindowEndPopsPerBlock bounds the EndBlocker's work; the rest carries over.
@@ -13,7 +16,8 @@ const maxWindowEndPopsPerBlock = 1000
 
 // EndBlock pops the due window-end keys and recomputes each affected VSOA's fee
 // allowance once (MOD-DE-MSG-5-5). A key whose participant no longer has a
-// record is discarded. A failed recompute is logged, never fatal.
+// record is discarded. A recompute that fails or panics writes nothing and is
+// logged, never fatal.
 func (k Keeper) EndBlock(ctx context.Context) error {
 	sdkCtx := sdk.UnwrapSDKContext(ctx)
 	now := sdkCtx.BlockTime()
@@ -50,9 +54,25 @@ func (k Keeper) EndBlock(ctx context.Context) error {
 		if err != nil {
 			continue
 		}
-		if err := k.recomputeFeeAllowance(ctx, vsoa); err != nil {
+		if err := k.recomputeCached(sdkCtx, vsoa); err != nil {
 			sdkCtx.Logger().Error("window-end recompute failed", "vsoa_id", id, "err", err)
 		}
 	}
+	return nil
+}
+
+// recomputeCached runs recomputeFeeAllowance in a cache context written only on
+// success, and turns a panic into an error, as x/gov does for proposals.
+func (k Keeper) recomputeCached(ctx sdk.Context, vsoa types.VSOperatorAuthorization) (err error) {
+	cacheCtx, write := ctx.CacheContext()
+	defer func() {
+		if r := recover(); r != nil {
+			err = fmt.Errorf("recompute panicked: %v", r)
+		}
+	}()
+	if err := k.recomputeFeeAllowance(cacheCtx, vsoa); err != nil {
+		return err
+	}
+	write()
 	return nil
 }

@@ -12,9 +12,11 @@ import (
 	detypes "github.com/verana-labs/verana-node/x/de/types"
 
 	"cosmossdk.io/collections"
+	errorsmod "cosmossdk.io/errors"
 	"cosmossdk.io/math"
 
 	sdk "github.com/cosmos/cosmos-sdk/types"
+	"github.com/verana-labs/verana-node/util/events"
 	"github.com/verana-labs/verana-node/x/pp/types"
 )
 
@@ -86,23 +88,23 @@ func (ms msgServer) StartParticipantOP(goCtx context.Context, msg *types.MsgStar
 	// [MOD-PP-MSG-1-3] Execute the participant VP creation
 	participantID, err := ms.executeStartParticipantVP(ctx, msg, validatorParticipant, fees, feeDenom, deposit)
 	if err != nil {
-		return nil, fmt.Errorf("failed to execute participant VP: %w", err)
+		return nil, errorsmod.Wrap(err, "failed to execute participant VP")
 	}
 
-	ctx.EventManager().EmitEvents(sdk.Events{
-		sdk.NewEvent(
-			types.EventTypeStartParticipantOP,
-			sdk.NewAttribute(types.AttributeKeyParticipantID, strconv.FormatUint(participantID, 10)),
-			sdk.NewAttribute(types.AttributeKeyCorporation, msg.Corporation),
-			sdk.NewAttribute(types.AttributeKeyCorporationID, strconv.FormatUint(corporationID, 10)),
-			sdk.NewAttribute(types.AttributeKeySigner, msg.Signer),
-			sdk.NewAttribute(types.AttributeKeyValidatorParticipantID, strconv.FormatUint(msg.ValidatorParticipantId, 10)),
-			sdk.NewAttribute(types.AttributeKeyRole, types.ParticipantRole(msg.Role).String()),
-			sdk.NewAttribute(types.AttributeKeyFees, strconv.FormatUint(fees, 10)),
-			sdk.NewAttribute(types.AttributeKeyDeposit, strconv.FormatUint(deposit, 10)),
-			sdk.NewAttribute(types.AttributeKeyTimestamp, now.String()),
-		),
-	})
+	if err := events.EmitWithMsg(ctx, sdk.NewEvent(
+		types.EventTypeStartParticipantOP,
+		sdk.NewAttribute(types.AttributeKeyParticipantID, strconv.FormatUint(participantID, 10)),
+		sdk.NewAttribute(types.AttributeKeyCorporation, msg.Corporation),
+		sdk.NewAttribute(types.AttributeKeyCorporationID, strconv.FormatUint(corporationID, 10)),
+		sdk.NewAttribute(types.AttributeKeySigner, msg.Signer),
+		sdk.NewAttribute(types.AttributeKeyValidatorParticipantID, strconv.FormatUint(msg.ValidatorParticipantId, 10)),
+		sdk.NewAttribute(types.AttributeKeyRole, types.ParticipantRole(msg.Role).String()),
+		sdk.NewAttribute(types.AttributeKeyFees, strconv.FormatUint(fees, 10)),
+		sdk.NewAttribute(types.AttributeKeyDeposit, strconv.FormatUint(deposit, 10)),
+		sdk.NewAttribute(types.AttributeKeyTimestamp, now.String()),
+	), group, ms.cdc, msg); err != nil {
+		return nil, err
+	}
 
 	return &types.MsgStartParticipantOPResponse{
 		ParticipantId: participantID,
@@ -138,7 +140,7 @@ func (ms msgServer) RenewParticipantOP(goCtx context.Context, msg *types.MsgRene
 		return nil, err
 	}
 	if applicantCorpAcct != msg.Corporation {
-		return nil, fmt.Errorf("authority is not the participant authority")
+		return nil, fmt.Errorf("corporation is not the participant's corporation")
 	}
 
 	// [MOD-PP-MSG-2-2-2] applicant_participant.op_state MUST be VALIDATED to allow renewal.
@@ -202,18 +204,18 @@ func (ms msgServer) RenewParticipantOP(goCtx context.Context, msg *types.MsgRene
 		return nil, fmt.Errorf("failed to execute participant VP renewal: %w", err)
 	}
 
-	ctx.EventManager().EmitEvents(sdk.Events{
-		sdk.NewEvent(
-			types.EventTypeRenewParticipantOP,
-			sdk.NewAttribute(types.AttributeKeyParticipantID, strconv.FormatUint(msg.Id, 10)),
-			sdk.NewAttribute(types.AttributeKeyCorporation, msg.Corporation),
-			sdk.NewAttribute(types.AttributeKeySigner, msg.Signer),
-			sdk.NewAttribute(types.AttributeKeyValidatorParticipantID, strconv.FormatUint(applicantParticipant.ValidatorParticipantId, 10)),
-			sdk.NewAttribute(types.AttributeKeyValidationFees, strconv.FormatUint(validationFees, 10)),
-			sdk.NewAttribute(types.AttributeKeyValidationDeposit, strconv.FormatUint(validationDeposit, 10)),
-			sdk.NewAttribute(types.AttributeKeyTimestamp, now.String()),
-		),
-	})
+	if err := events.EmitWithMsg(ctx, sdk.NewEvent(
+		types.EventTypeRenewParticipantOP,
+		sdk.NewAttribute(types.AttributeKeyParticipantID, strconv.FormatUint(msg.Id, 10)),
+		sdk.NewAttribute(types.AttributeKeyCorporation, msg.Corporation),
+		sdk.NewAttribute(types.AttributeKeySigner, msg.Signer),
+		sdk.NewAttribute(types.AttributeKeyValidatorParticipantID, strconv.FormatUint(applicantParticipant.ValidatorParticipantId, 10)),
+		sdk.NewAttribute(types.AttributeKeyValidationFees, strconv.FormatUint(validationFees, 10)),
+		sdk.NewAttribute(types.AttributeKeyValidationDeposit, strconv.FormatUint(validationDeposit, 10)),
+		sdk.NewAttribute(types.AttributeKeyTimestamp, now.String()),
+	), group, ms.cdc, msg); err != nil {
+		return nil, err
+	}
 
 	return &types.MsgRenewParticipantOPResponse{}, nil
 }
@@ -479,7 +481,7 @@ func (ms msgServer) SetParticipantOPToValidated(goCtx context.Context, msg *type
 		return nil, err
 	}
 	if validatorCorpAcct != msg.Corporation {
-		return nil, fmt.Errorf("authority must be validator participant authority")
+		return nil, fmt.Errorf("corporation must be the validator participant's corporation")
 	}
 
 	// [MOD-PP-MSG-3-2-4] Overlap checks (use resolved effectiveUntil)
@@ -523,7 +525,7 @@ func (ms msgServer) SetParticipantOPToValidated(goCtx context.Context, msg *type
 	}
 
 	// [MOD-PP-MSG-3-3] Execution
-	return ms.executeSetParticipantVPToValidated(ctx, applicantParticipant, validatorParticipant, cs, msg, now, vpExp, effectiveUntil)
+	return ms.executeSetParticipantVPToValidated(ctx, applicantParticipant, validatorParticipant, cs, msg, now, vpExp, effectiveUntil, group)
 }
 
 func (ms msgServer) CancelParticipantOPLastRequest(goCtx context.Context, msg *types.MsgCancelParticipantOPLastRequest) (*types.MsgCancelParticipantOPLastRequestResponse, error) {
@@ -531,7 +533,7 @@ func (ms msgServer) CancelParticipantOPLastRequest(goCtx context.Context, msg *t
 	now := ctx.BlockTime()
 
 	// [MOD-PP-MSG-6-2-1] [AUTHZ-CHECK]
-	_, _, err := ms.authorize(ctx, msg.Corporation, msg.Signer, detypes.MsgType_MSG_TYPE_WITHDRAW_ONBOARDING_REQUEST)
+	_, group, err := ms.authorize(ctx, msg.Corporation, msg.Signer, detypes.MsgType_MSG_TYPE_WITHDRAW_ONBOARDING_REQUEST)
 	if err != nil {
 		return nil, err
 	}
@@ -548,7 +550,7 @@ func (ms msgServer) CancelParticipantOPLastRequest(goCtx context.Context, msg *t
 		return nil, err
 	}
 	if applicantCorpAcct != msg.Corporation {
-		return nil, fmt.Errorf("authority is not the participant authority")
+		return nil, fmt.Errorf("corporation is not the participant's corporation")
 	}
 
 	// applicant_participant.op_state MUST be PENDING
@@ -563,18 +565,18 @@ func (ms msgServer) CancelParticipantOPLastRequest(goCtx context.Context, msg *t
 
 	// [MOD-PP-MSG-6-3] Execution
 	if err := ms.executeCancelParticipantVPLastRequest(ctx, applicantParticipant); err != nil {
-		return nil, fmt.Errorf("failed to execute VP cancellation: %w", err)
+		return nil, errorsmod.Wrap(err, "failed to execute VP cancellation")
 	}
 
-	ctx.EventManager().EmitEvents(sdk.Events{
-		sdk.NewEvent(
-			types.EventTypeCancelParticipantOPLastRequest,
-			sdk.NewAttribute(types.AttributeKeyParticipantID, strconv.FormatUint(msg.Id, 10)),
-			sdk.NewAttribute(types.AttributeKeyCorporation, msg.Corporation),
-			sdk.NewAttribute(types.AttributeKeySigner, msg.Signer),
-			sdk.NewAttribute(types.AttributeKeyTimestamp, now.String()),
-		),
-	})
+	if err := events.EmitWithMsg(ctx, sdk.NewEvent(
+		types.EventTypeCancelParticipantOPLastRequest,
+		sdk.NewAttribute(types.AttributeKeyParticipantID, strconv.FormatUint(msg.Id, 10)),
+		sdk.NewAttribute(types.AttributeKeyCorporation, msg.Corporation),
+		sdk.NewAttribute(types.AttributeKeySigner, msg.Signer),
+		sdk.NewAttribute(types.AttributeKeyTimestamp, now.String()),
+	), group, ms.cdc, msg); err != nil {
+		return nil, err
+	}
 
 	return &types.MsgCancelParticipantOPLastRequestResponse{}, nil
 }
@@ -668,7 +670,7 @@ func (ms msgServer) CreateRootParticipant(goCtx context.Context, msg *types.MsgC
 	now := ctx.BlockTime()
 
 	// [MOD-PP-MSG-7-2-1] [AUTHZ-CHECK]
-	corporationID, _, err := ms.authorize(ctx, msg.Corporation, msg.Signer, detypes.MsgType_MSG_TYPE_CREATE_ROOT_ACCREDITATION)
+	corporationID, group, err := ms.authorize(ctx, msg.Corporation, msg.Signer, detypes.MsgType_MSG_TYPE_CREATE_ROOT_ACCREDITATION)
 	if err != nil {
 		return nil, err
 	}
@@ -697,25 +699,25 @@ func (ms msgServer) CreateRootParticipant(goCtx context.Context, msg *types.MsgC
 	// [MOD-PP-MSG-7-3] Execution
 	id, err := ms.executeCreateRootParticipant(ctx, msg, now, effectiveFromR)
 	if err != nil {
-		return nil, fmt.Errorf("failed to create root participant: %w", err)
+		return nil, errorsmod.Wrap(err, "failed to create root participant")
 	}
 
-	ctx.EventManager().EmitEvents(sdk.Events{
-		sdk.NewEvent(
-			types.EventTypeCreateRootParticipant,
-			sdk.NewAttribute(types.AttributeKeyRootParticipantID, strconv.FormatUint(id, 10)),
-			sdk.NewAttribute(types.AttributeKeySchemaID, strconv.FormatUint(msg.SchemaId, 10)),
-			sdk.NewAttribute(types.AttributeKeyCorporation, msg.Corporation),
-			sdk.NewAttribute(types.AttributeKeyCorporationID, strconv.FormatUint(corporationID, 10)),
-			sdk.NewAttribute(types.AttributeKeySigner, msg.Signer),
-			sdk.NewAttribute(types.AttributeKeyEffectiveFrom, effectiveFromR.String()),
-			sdk.NewAttribute(types.AttributeKeyEffectiveUntil, formatTimePtr(msg.EffectiveUntil)),
-			sdk.NewAttribute(types.AttributeKeyValidationFees, strconv.FormatUint(msg.ValidationFees, 10)),
-			sdk.NewAttribute(types.AttributeKeyIssuanceFees, strconv.FormatUint(msg.IssuanceFees, 10)),
-			sdk.NewAttribute(types.AttributeKeyVerificationFees, strconv.FormatUint(msg.VerificationFees, 10)),
-			sdk.NewAttribute(types.AttributeKeyTimestamp, now.String()),
-		),
-	})
+	if err := events.EmitWithMsg(ctx, sdk.NewEvent(
+		types.EventTypeCreateRootParticipant,
+		sdk.NewAttribute(types.AttributeKeyRootParticipantID, strconv.FormatUint(id, 10)),
+		sdk.NewAttribute(types.AttributeKeySchemaID, strconv.FormatUint(msg.SchemaId, 10)),
+		sdk.NewAttribute(types.AttributeKeyCorporation, msg.Corporation),
+		sdk.NewAttribute(types.AttributeKeyCorporationID, strconv.FormatUint(corporationID, 10)),
+		sdk.NewAttribute(types.AttributeKeySigner, msg.Signer),
+		sdk.NewAttribute(types.AttributeKeyEffectiveFrom, effectiveFromR.String()),
+		sdk.NewAttribute(types.AttributeKeyEffectiveUntil, formatTimePtr(msg.EffectiveUntil)),
+		sdk.NewAttribute(types.AttributeKeyValidationFees, strconv.FormatUint(msg.ValidationFees, 10)),
+		sdk.NewAttribute(types.AttributeKeyIssuanceFees, strconv.FormatUint(msg.IssuanceFees, 10)),
+		sdk.NewAttribute(types.AttributeKeyVerificationFees, strconv.FormatUint(msg.VerificationFees, 10)),
+		sdk.NewAttribute(types.AttributeKeyTimestamp, now.String()),
+	), group, ms.cdc, msg); err != nil {
+		return nil, err
+	}
 
 	return &types.MsgCreateRootParticipantResponse{
 		Id: id,
@@ -764,7 +766,7 @@ func (ms msgServer) validateCreateRootParticipantAuthority(ctx sdk.Context, msg 
 		return fmt.Errorf("credential schema not found: %w", err)
 	}
 
-	// Load ecosystem and verify signing corporation controls it
+	// Load ecosystem and verify message's corporation controls it
 	ec, err := ms.ecosystemKeeper.GetEcosystem(ctx, cs.EcosystemId)
 	if err != nil {
 		return fmt.Errorf("ecosystem not found: %w", err)
@@ -887,7 +889,7 @@ func (ms msgServer) executeCreateRootParticipant(ctx sdk.Context, msg *types.Msg
 			Expiration:    vsoaCycleStart(ctx.BlockTime(), msg.VsOperatorAuthzPeriod),
 		}
 		if err := ms.delegationKeeper.GrantVSOperatorAuthorization(ctx, corporationId, msg.VsOperator, record); err != nil {
-			return 0, fmt.Errorf("failed to grant VS operator authorization: %w", err)
+			return 0, errorsmod.Wrap(err, "failed to grant VS operator authorization")
 		}
 	}
 
@@ -899,7 +901,7 @@ func (ms msgServer) SetParticipantEffectiveUntil(goCtx context.Context, msg *typ
 	now := ctx.BlockTime()
 
 	// [MOD-PP-MSG-8-2-1] [AUTHZ-CHECK]
-	_, _, err := ms.authorize(ctx, msg.Corporation, msg.Signer, detypes.MsgType_MSG_TYPE_SET_ACCREDITATION_EFFECTIVE_UNTIL)
+	_, group, err := ms.authorize(ctx, msg.Corporation, msg.Signer, detypes.MsgType_MSG_TYPE_SET_ACCREDITATION_EFFECTIVE_UNTIL)
 	if err != nil {
 		return nil, err
 	}
@@ -928,20 +930,20 @@ func (ms msgServer) SetParticipantEffectiveUntil(goCtx context.Context, msg *typ
 	// [MOD-PP-MSG-8-3] Sync the VSOA record via [MOD-DE-MSG-9] so the aggregate
 	// fee allowance follows the new effective_until. No-op if no record exists.
 	if err := ms.delegationKeeper.SyncVSOperatorAuthorization(ctx, applicantParticipant.Id); err != nil {
-		return nil, fmt.Errorf("failed to sync VS operator authorization: %w", err)
+		return nil, errorsmod.Wrap(err, "failed to sync VS operator authorization")
 	}
 
-	ctx.EventManager().EmitEvents(sdk.Events{
-		sdk.NewEvent(
-			types.EventTypeSetParticipantEffectiveUntil,
-			sdk.NewAttribute(types.AttributeKeyParticipantID, strconv.FormatUint(msg.Id, 10)),
-			sdk.NewAttribute(types.AttributeKeyCorporation, msg.Corporation),
-			sdk.NewAttribute(types.AttributeKeyCorporationID, strconv.FormatUint(applicantParticipant.CorporationId, 10)),
-			sdk.NewAttribute(types.AttributeKeySigner, msg.Signer),
-			sdk.NewAttribute(types.AttributeKeyNewEffectiveUntil, msg.EffectiveUntil.String()),
-			sdk.NewAttribute(types.AttributeKeyTimestamp, now.String()),
-		),
-	})
+	if err := events.EmitWithMsg(ctx, sdk.NewEvent(
+		types.EventTypeSetParticipantEffectiveUntil,
+		sdk.NewAttribute(types.AttributeKeyParticipantID, strconv.FormatUint(msg.Id, 10)),
+		sdk.NewAttribute(types.AttributeKeyCorporation, msg.Corporation),
+		sdk.NewAttribute(types.AttributeKeyCorporationID, strconv.FormatUint(applicantParticipant.CorporationId, 10)),
+		sdk.NewAttribute(types.AttributeKeySigner, msg.Signer),
+		sdk.NewAttribute(types.AttributeKeyNewEffectiveUntil, msg.EffectiveUntil.String()),
+		sdk.NewAttribute(types.AttributeKeyTimestamp, now.String()),
+	), group, ms.cdc, msg); err != nil {
+		return nil, err
+	}
 
 	return &types.MsgSetParticipantEffectiveUntilResponse{}, nil
 }
@@ -981,7 +983,7 @@ func (ms msgServer) validateAdjustParticipantAdvancedChecks(ctx sdk.Context, msg
 	// 1. ECOSYSTEM root participants (no validator).
 	if applicantParticipant.ValidatorParticipantId == 0 {
 		if applicantParticipant.Role != types.ParticipantRole_ECOSYSTEM || applicantParticipant.CorporationId != msgCorpId {
-			return fmt.Errorf("authority is not the participant authority")
+			return fmt.Errorf("corporation is not the participant's corporation")
 		}
 		return nil
 	}
@@ -1006,7 +1008,7 @@ func (ms msgServer) validateAdjustParticipantAdvancedChecks(ctx sdk.Context, msg
 	// 2. Self-created participants: the owner corporation controls adjustment.
 	if selfCreated {
 		if applicantParticipant.CorporationId != msgCorpId {
-			return fmt.Errorf("authority is not the participant authority")
+			return fmt.Errorf("corporation is not the participant's corporation")
 		}
 		return nil
 	}
@@ -1017,7 +1019,7 @@ func (ms msgServer) validateAdjustParticipantAdvancedChecks(ctx sdk.Context, msg
 		return fmt.Errorf("effective_until cannot be after validation expiration")
 	}
 	if validatorParticipant.CorporationId != msgCorpId {
-		return fmt.Errorf("authority is not the validator participant authority")
+		return fmt.Errorf("corporation is not the validator participant's corporation")
 	}
 	return nil
 }
@@ -1095,7 +1097,7 @@ func (ms msgServer) RevokeParticipant(goCtx context.Context, msg *types.MsgRevok
 	now := ctx.BlockTime()
 
 	// [MOD-PP-MSG-9-2-1] [AUTHZ-CHECK]
-	_, _, err := ms.authorize(ctx, msg.Corporation, msg.Signer, detypes.MsgType_MSG_TYPE_REVOKE_ACCREDITATION)
+	_, group, err := ms.authorize(ctx, msg.Corporation, msg.Signer, detypes.MsgType_MSG_TYPE_REVOKE_ACCREDITATION)
 	if err != nil {
 		return nil, err
 	}
@@ -1123,19 +1125,19 @@ func (ms msgServer) RevokeParticipant(goCtx context.Context, msg *types.MsgRevok
 	// [MOD-PP-MSG-9-3] Revoke any VSOA record for this participant (no-op if none);
 	// applies to every role, not just ISSUER/VERIFIER.
 	if err := ms.revokeVSOperatorAuthorization(ctx, applicantParticipant); err != nil {
-		return nil, fmt.Errorf("failed to revoke VS operator authorization: %w", err)
+		return nil, err
 	}
 
-	ctx.EventManager().EmitEvents(sdk.Events{
-		sdk.NewEvent(
-			types.EventTypeRevokeParticipant,
-			sdk.NewAttribute(types.AttributeKeyParticipantID, strconv.FormatUint(msg.Id, 10)),
-			sdk.NewAttribute(types.AttributeKeyCorporation, msg.Corporation),
-			sdk.NewAttribute(types.AttributeKeySigner, msg.Signer),
-			sdk.NewAttribute(types.AttributeKeyRevokedAt, now.String()),
-			sdk.NewAttribute(types.AttributeKeyTimestamp, now.String()),
-		),
-	})
+	if err := events.EmitWithMsg(ctx, sdk.NewEvent(
+		types.EventTypeRevokeParticipant,
+		sdk.NewAttribute(types.AttributeKeyParticipantID, strconv.FormatUint(msg.Id, 10)),
+		sdk.NewAttribute(types.AttributeKeyCorporation, msg.Corporation),
+		sdk.NewAttribute(types.AttributeKeySigner, msg.Signer),
+		sdk.NewAttribute(types.AttributeKeyRevokedAt, now.String()),
+		sdk.NewAttribute(types.AttributeKeyTimestamp, now.String()),
+	), group, ms.cdc, msg); err != nil {
+		return nil, err
+	}
 
 	return &types.MsgRevokeParticipantResponse{}, nil
 }
@@ -1180,7 +1182,7 @@ func (ms msgServer) validateRevokeParticipantAdvancedChecks(ctx sdk.Context, msg
 		return nil
 	}
 
-	return fmt.Errorf("authority is not authorized to revoke this participant")
+	return fmt.Errorf("corporation is not authorized to revoke this participant")
 }
 
 // Option #1: executed by a validator ancestor
@@ -1264,7 +1266,7 @@ func (ms msgServer) revokeVSOperatorAuthorization(ctx sdk.Context, participant t
 		return fmt.Errorf("delegation keeper is required for VS operator authorization")
 	}
 	if err := ms.delegationKeeper.RevokeVSOperatorAuthorization(ctx, participant.Id); err != nil {
-		return fmt.Errorf("failed to revoke VS operator authorization: %w", err)
+		return errorsmod.Wrap(err, "failed to revoke VS operator authorization")
 	}
 	return nil
 }
@@ -1309,7 +1311,7 @@ func (ms msgServer) CreateOrUpdateParticipantSession(goCtx context.Context, msg 
 		return nil, err
 	}
 
-	// [AUTHZ-CHECK-3] step 6: debit the record spend_limit per matching denom.
+	// [AUTHZ-CHECK-3] step 6: debit the record spend_limit; an unlisted denom is refused.
 	// plan.required is the full outflow across every denom, so COIN-priced fees
 	// also count (primary = verifier else issuer).
 	primaryParticipantID := msg.IssuerParticipantId
@@ -1333,19 +1335,19 @@ func (ms msgServer) CreateOrUpdateParticipantSession(goCtx context.Context, msg 
 	}
 
 	// Emit events
-	ctx.EventManager().EmitEvents(sdk.Events{
-		sdk.NewEvent(
-			types.EventTypeCreateOrUpdateParticipantSession,
-			sdk.NewAttribute(types.AttributeKeyCorporation, msg.Corporation),
-			sdk.NewAttribute(types.AttributeKeySigner, msg.Signer),
-			sdk.NewAttribute(types.AttributeKeySessionID, msg.Id),
-			sdk.NewAttribute(types.AttributeKeyIssuerParticipantID, strconv.FormatUint(msg.IssuerParticipantId, 10)),
-			sdk.NewAttribute(types.AttributeKeyVerifierParticipantID, strconv.FormatUint(msg.VerifierParticipantId, 10)),
-			sdk.NewAttribute(types.AttributeKeyAgentParticipantID, strconv.FormatUint(msg.AgentParticipantId, 10)),
-			sdk.NewAttribute(types.AttributeKeyWalletAgentParticipantID, strconv.FormatUint(msg.WalletAgentParticipantId, 10)),
-			sdk.NewAttribute(types.AttributeKeyTimestamp, now.String()),
-		),
-	})
+	if err := events.EmitWithMsg(ctx, sdk.NewEvent(
+		types.EventTypeCreateOrUpdateParticipantSession,
+		sdk.NewAttribute(types.AttributeKeyCorporation, msg.Corporation),
+		sdk.NewAttribute(types.AttributeKeySigner, msg.Signer),
+		sdk.NewAttribute(types.AttributeKeySessionID, msg.Id),
+		sdk.NewAttribute(types.AttributeKeyIssuerParticipantID, strconv.FormatUint(msg.IssuerParticipantId, 10)),
+		sdk.NewAttribute(types.AttributeKeyVerifierParticipantID, strconv.FormatUint(msg.VerifierParticipantId, 10)),
+		sdk.NewAttribute(types.AttributeKeyAgentParticipantID, strconv.FormatUint(msg.AgentParticipantId, 10)),
+		sdk.NewAttribute(types.AttributeKeyWalletAgentParticipantID, strconv.FormatUint(msg.WalletAgentParticipantId, 10)),
+		sdk.NewAttribute(types.AttributeKeyTimestamp, now.String()),
+	), false, ms.cdc, msg); err != nil {
+		return nil, err
+	}
 
 	return &types.MsgCreateOrUpdateParticipantSessionResponse{
 		Id: msg.Id,
@@ -1358,7 +1360,7 @@ func (ms msgServer) SlashParticipantTrustDeposit(goCtx context.Context, msg *typ
 	now := ctx.BlockTime()
 
 	// [MOD-PP-MSG-12-2-1] [AUTHZ-CHECK]
-	_, _, err := ms.authorize(ctx, msg.Corporation, msg.Signer, detypes.MsgType_MSG_TYPE_SLASH_PARTICIPATION_TRUST_DEPOSIT)
+	_, group, err := ms.authorize(ctx, msg.Corporation, msg.Signer, detypes.MsgType_MSG_TYPE_SLASH_PARTICIPATION_TRUST_DEPOSIT)
 	if err != nil {
 		return nil, err
 	}
@@ -1386,21 +1388,21 @@ func (ms msgServer) SlashParticipantTrustDeposit(goCtx context.Context, msg *typ
 	// [MOD-PP-MSG-12-3] Revoke any VSOA record for this participant (no-op if none),
 	// regardless of role.
 	if err := ms.revokeVSOperatorAuthorization(ctx, applicantParticipant); err != nil {
-		return nil, fmt.Errorf("failed to revoke VS operator authorization: %w", err)
+		return nil, err
 	}
 
 	// Emit event
-	ctx.EventManager().EmitEvents(sdk.Events{
-		sdk.NewEvent(
-			types.EventTypeSlashParticipantTrustDeposit,
-			sdk.NewAttribute(types.AttributeKeyParticipantID, strconv.FormatUint(msg.Id, 10)),
-			sdk.NewAttribute(types.AttributeKeySlashedAmount, strconv.FormatUint(msg.Amount, 10)),
-			sdk.NewAttribute(types.AttributeKeyCorporation, msg.Corporation),
-			sdk.NewAttribute(types.AttributeKeySigner, msg.Signer),
-			sdk.NewAttribute("reason", msg.Reason),
-			sdk.NewAttribute(types.AttributeKeyTimestamp, now.String()),
-		),
-	})
+	if err := events.EmitWithMsg(ctx, sdk.NewEvent(
+		types.EventTypeSlashParticipantTrustDeposit,
+		sdk.NewAttribute(types.AttributeKeyParticipantID, strconv.FormatUint(msg.Id, 10)),
+		sdk.NewAttribute(types.AttributeKeySlashedAmount, strconv.FormatUint(msg.Amount, 10)),
+		sdk.NewAttribute(types.AttributeKeyCorporation, msg.Corporation),
+		sdk.NewAttribute(types.AttributeKeySigner, msg.Signer),
+		sdk.NewAttribute("reason", msg.Reason),
+		sdk.NewAttribute(types.AttributeKeyTimestamp, now.String()),
+	), group, ms.cdc, msg); err != nil {
+		return nil, err
+	}
 
 	return &types.MsgSlashParticipantTrustDepositResponse{}, nil
 }
@@ -1450,7 +1452,7 @@ func (ms msgServer) validateSlashParticipantValidatorParticipants(ctx sdk.Contex
 	if ms.checkEcosystemControllerOption(ctx, msg.Corporation, applicantParticipant) {
 		return nil
 	}
-	return fmt.Errorf("authority is not authorized to slash this participant")
+	return fmt.Errorf("corporation is not authorized to slash this participant")
 }
 
 // [MOD-PP-MSG-12-3] Slash Participant Trust Deposit execution
@@ -1512,7 +1514,7 @@ func (ms msgServer) RepayParticipantSlashedTrustDeposit(goCtx context.Context, m
 		return nil, err
 	}
 	if applicantCorpAcct != msg.Corporation {
-		return nil, fmt.Errorf("authority is not the owner of this participant")
+		return nil, fmt.Errorf("corporation is not the owner of this participant")
 	}
 
 	// [MOD-PP-MSG-13-2] spec: "MUST abort if participant not exist with slashed not null".
@@ -1528,7 +1530,7 @@ func (ms msgServer) RepayParticipantSlashedTrustDeposit(goCtx context.Context, m
 	// [MOD-PP-MSG-13-2-2] corporation MUST have at least the outstanding amount in its balance.
 	authorityAddr, err := sdk.AccAddressFromBech32(msg.Corporation)
 	if err != nil {
-		return nil, fmt.Errorf("invalid authority address: %w", err)
+		return nil, fmt.Errorf("invalid corporation address: %w", err)
 	}
 	owed := applicantParticipant.SlashedDeposit - applicantParticipant.RepaidDeposit
 	owedI64, err := uint64ToInt64(owed, "owed_slashed_deposit")
@@ -1561,16 +1563,16 @@ func (ms msgServer) RepayParticipantSlashedTrustDeposit(goCtx context.Context, m
 		return nil, fmt.Errorf("failed to update participant: %w", err)
 	}
 
-	ctx.EventManager().EmitEvents(sdk.Events{
-		sdk.NewEvent(
-			types.EventTypeRepayParticipantSlashedTrustDeposit,
-			sdk.NewAttribute(types.AttributeKeyParticipantID, strconv.FormatUint(msg.Id, 10)),
-			sdk.NewAttribute(types.AttributeKeyRepaidAmount, strconv.FormatUint(owed, 10)),
-			sdk.NewAttribute(types.AttributeKeyCorporation, msg.Corporation),
-			sdk.NewAttribute(types.AttributeKeySigner, msg.Signer),
-			sdk.NewAttribute(types.AttributeKeyTimestamp, ctx.BlockTime().String()),
-		),
-	})
+	if err := events.EmitWithMsg(ctx, sdk.NewEvent(
+		types.EventTypeRepayParticipantSlashedTrustDeposit,
+		sdk.NewAttribute(types.AttributeKeyParticipantID, strconv.FormatUint(msg.Id, 10)),
+		sdk.NewAttribute(types.AttributeKeyRepaidAmount, strconv.FormatUint(owed, 10)),
+		sdk.NewAttribute(types.AttributeKeyCorporation, msg.Corporation),
+		sdk.NewAttribute(types.AttributeKeySigner, msg.Signer),
+		sdk.NewAttribute(types.AttributeKeyTimestamp, ctx.BlockTime().String()),
+	), group, ms.cdc, msg); err != nil {
+		return nil, err
+	}
 
 	return &types.MsgRepayParticipantSlashedTrustDepositResponse{}, nil
 }
@@ -1581,7 +1583,7 @@ func (ms msgServer) SelfCreateParticipant(goCtx context.Context, msg *types.MsgS
 	now := ctx.BlockTime()
 
 	// [MOD-PP-MSG-14-2-1] [AUTHZ-CHECK]
-	_, _, err := ms.authorize(ctx, msg.Corporation, msg.Signer, detypes.MsgType_MSG_TYPE_SELF_CREATE_ACCREDITATION)
+	_, group, err := ms.authorize(ctx, msg.Corporation, msg.Signer, detypes.MsgType_MSG_TYPE_SELF_CREATE_ACCREDITATION)
 	if err != nil {
 		return nil, err
 	}
@@ -1748,25 +1750,25 @@ func (ms msgServer) SelfCreateParticipant(goCtx context.Context, msg *types.MsgS
 			Expiration:    vsoaCycleStart(ctx.BlockTime(), msg.VsOperatorAuthzPeriod),
 		}
 		if err := ms.delegationKeeper.GrantVSOperatorAuthorization(ctx, corporationId, msg.VsOperator, record); err != nil {
-			return nil, fmt.Errorf("failed to grant VS operator authorization: %w", err)
+			return nil, errorsmod.Wrap(err, "failed to grant VS operator authorization")
 		}
 	}
 
 	// Emit event
-	ctx.EventManager().EmitEvents(sdk.Events{
-		sdk.NewEvent(
-			types.EventTypeCreateParticipant,
-			sdk.NewAttribute(types.AttributeKeyParticipantID, strconv.FormatUint(id, 10)),
-			sdk.NewAttribute(types.AttributeKeySchemaID, strconv.FormatUint(validatorParticipant.SchemaId, 10)),
-			sdk.NewAttribute(types.AttributeKeyCorporation, msg.Corporation),
-			sdk.NewAttribute(types.AttributeKeyCorporationID, strconv.FormatUint(corporationId, 10)),
-			sdk.NewAttribute(types.AttributeKeySigner, msg.Signer),
-			sdk.NewAttribute(types.AttributeKeyRole, msg.Role.String()),
-			sdk.NewAttribute(types.AttributeKeyEffectiveFrom, effectiveFrom.String()),
-			sdk.NewAttribute(types.AttributeKeyEffectiveUntil, formatTimePtr(msg.EffectiveUntil)),
-			sdk.NewAttribute(types.AttributeKeyTimestamp, now.String()),
-		),
-	})
+	if err := events.EmitWithMsg(ctx, sdk.NewEvent(
+		types.EventTypeCreateParticipant,
+		sdk.NewAttribute(types.AttributeKeyParticipantID, strconv.FormatUint(id, 10)),
+		sdk.NewAttribute(types.AttributeKeySchemaID, strconv.FormatUint(validatorParticipant.SchemaId, 10)),
+		sdk.NewAttribute(types.AttributeKeyCorporation, msg.Corporation),
+		sdk.NewAttribute(types.AttributeKeyCorporationID, strconv.FormatUint(corporationId, 10)),
+		sdk.NewAttribute(types.AttributeKeySigner, msg.Signer),
+		sdk.NewAttribute(types.AttributeKeyRole, msg.Role.String()),
+		sdk.NewAttribute(types.AttributeKeyEffectiveFrom, effectiveFrom.String()),
+		sdk.NewAttribute(types.AttributeKeyEffectiveUntil, formatTimePtr(msg.EffectiveUntil)),
+		sdk.NewAttribute(types.AttributeKeyTimestamp, now.String()),
+	), group, ms.cdc, msg); err != nil {
+		return nil, err
+	}
 
 	return &types.MsgSelfCreateParticipantResponse{
 		Id: id,

@@ -27,7 +27,7 @@ var (
 	ErrUpdateTooSoon         = errors.Register(ModuleName, 1115, "exchange rate updated too soon (min_interval not elapsed)")
 	ErrRateDeviationExceeded = errors.Register(ModuleName, 1116, "exchange rate change exceeds max_deviation_bps")
 	ErrInvalidExpiration     = errors.Register(ModuleName, 1117, "expiration must be in the future")
-	ErrInvalidMaxDeviation   = errors.Register(ModuleName, 1118, "max_deviation_bps must be in range (0, 10000]")
+	ErrInvalidMaxDeviation   = errors.Register(ModuleName, 1118, "invalid max_deviation_bps")
 	ErrInvalidMinInterval    = errors.Register(ModuleName, 1119, "invalid min_interval")
 	ErrInvalidParams         = errors.Register(ModuleName, 1120, "invalid parameters")
 )

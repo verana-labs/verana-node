@@ -1,15 +1,19 @@
 package keeper_test
 
 import (
+	"errors"
+	"slices"
+	"strings"
 	"testing"
 	"time"
 
 	"cosmossdk.io/collections"
-	sdkmath "cosmossdk.io/math"
 	sdk "github.com/cosmos/cosmos-sdk/types"
+	sdkerrors "github.com/cosmos/cosmos-sdk/types/errors"
 	feegrant "github.com/cosmos/cosmos-sdk/x/feegrant"
 	"github.com/stretchr/testify/require"
 
+	"github.com/verana-labs/verana-node/util/events"
 	"github.com/verana-labs/verana-node/x/de/keeper"
 	"github.com/verana-labs/verana-node/x/de/types"
 )
@@ -38,6 +42,11 @@ func sponsorAllowance(t *testing.T, f *fixture, ctx sdk.Context) (feegrant.FeeAl
 	return f.feegrants.GetAllowance(ctx, sdk.MustAccAddressFromBech32(sponsorPolicy), sdk.MustAccAddressFromBech32(corpPolicyAddr(sponsoredID)))
 }
 
+// asSponsor runs ctx as a proposal of the sponsor's group, the only path of Grant Sponsorship.
+func asSponsor(ctx sdk.Context) sdk.Context {
+	return events.WithProposalPolicy(ctx, sdk.MustAccAddressFromBech32(sponsorPolicy))
+}
+
 func grantMsg(mut func(*types.MsgGrantSponsorship)) *types.MsgGrantSponsorship {
 	m := &types.MsgGrantSponsorship{Signer: sponsorPolicy, SponsoredCorporationId: sponsoredID}
 	if mut != nil {
@@ -52,7 +61,7 @@ func TestGrantSponsorship_Create(t *testing.T) {
 	ctx = ctx.WithBlockTime(now)
 	exp, period := now.Add(time.Hour), 24*time.Hour
 
-	_, err := ms.GrantSponsorship(ctx, grantMsg(func(m *types.MsgGrantSponsorship) {
+	_, err := ms.GrantSponsorship(asSponsor(ctx), grantMsg(func(m *types.MsgGrantSponsorship) {
 		m.MsgTypes = []types.MsgType{mtEcosystem}
 		m.SpendLimit, m.Period, m.Expiration = uvna(100), &period, &exp
 		m.FeeSpendLimit = uvna(5)
@@ -76,46 +85,95 @@ func TestGrantSponsorship_Create(t *testing.T) {
 	require.Contains(t, ev["msg"], `"sponsored_corporation_id":"2"`)
 }
 
+// [MOD-DE-MSG-10] Grant Sponsorship is not delegable: it runs only in a proposal of the sponsor's group.
+func TestGrantSponsorship_OnlyThroughOwnProposal(t *testing.T) {
+	other := sdk.MustAccAddressFromBech32(corpPolicyAddr(sponsorID))
+	for name, mark := range map[string]func(sdk.Context) sdk.Context{
+		"outside a proposal":             func(ctx sdk.Context) sdk.Context { return ctx },
+		"proposal mark without a policy": events.WithProposal,
+		"another corporation's proposal": func(ctx sdk.Context) sdk.Context { return events.WithProposalPolicy(ctx, other) },
+	} {
+		t.Run(name, func(t *testing.T) {
+			f, ms, ctx := setupMsgServer(t)
+			_, err := ms.GrantSponsorship(mark(ctx), grantMsg(nil))
+			require.ErrorIs(t, err, sdkerrors.ErrUnauthorized)
+			has, err := f.keeper.Sponsorships.Has(ctx, collections.Join(testCorpID, sponsoredID))
+			require.NoError(t, err)
+			require.False(t, has)
+		})
+	}
+}
+
+// Sponsorship values are matched by type, so every permitted value is accepted, with or without a message.
+func TestGrantSponsorship_EveryPermittedValue(t *testing.T) {
+	f, ms, ctx := setupMsgServer(t)
+	var mts []types.MsgType
+	for mt := range types.SponsorshipMsgTypes {
+		mts = append(mts, mt)
+	}
+	slices.Sort(mts)
+	_, err := ms.GrantSponsorship(asSponsor(ctx), grantMsg(func(m *types.MsgGrantSponsorship) { m.MsgTypes = mts }))
+	require.NoError(t, err)
+	require.Equal(t, mts, getSponsorshipOf(t, f, ctx, testCorpID).MsgTypes)
+}
+
+// A failed read of the x/feegrant slot aborts; only a missing allowance is an empty slot.
+func TestSponsorship_AllowanceReadError(t *testing.T) {
+	store := errors.New("store unavailable")
+	revoke := &types.MsgRevokeSponsorship{Corporation: sponsorPolicy, Signer: sponsorPolicy, SponsoredCorporationId: sponsoredID}
+	for _, tc := range []struct {
+		name     string
+		existing *types.Sponsorship
+		run      func(types.MsgServer, sdk.Context) error
+	}{
+		{"grant", nil, func(ms types.MsgServer, ctx sdk.Context) error {
+			_, err := ms.GrantSponsorship(asSponsor(ctx), grantMsg(nil))
+			return err
+		}},
+		{"re-grant with covers_fees", &types.Sponsorship{CoversFees: true}, func(ms types.MsgServer, ctx sdk.Context) error {
+			_, err := ms.GrantSponsorship(asSponsor(ctx), grantMsg(func(m *types.MsgGrantSponsorship) { m.CoversFees = true }))
+			return err
+		}},
+		{"revoke", &types.Sponsorship{}, func(ms types.MsgServer, ctx sdk.Context) error {
+			_, err := ms.RevokeSponsorship(ctx, revoke)
+			return err
+		}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			f, ms, ctx := setupMsgServer(t)
+			if tc.existing != nil {
+				s := *tc.existing
+				s.SponsorCorporationId, s.SponsoredCorporationId = testCorpID, sponsoredID
+				setSponsorship(t, f, ctx, s)
+			}
+			f.feegrants.getErr = store
+			require.ErrorIs(t, tc.run(ms, ctx), store)
+		})
+	}
+}
+
 func TestGrantSponsorship_Corporations(t *testing.T) {
 	f, ms, ctx := setupMsgServer(t)
 	f.corpKeeper.unregistered[sponsorPolicy] = true
-	_, err := ms.GrantSponsorship(ctx, grantMsg(nil))
+	_, err := ms.GrantSponsorship(asSponsor(ctx), grantMsg(nil))
 	require.Error(t, err)
 
 	f, ms, ctx = setupMsgServer(t)
-	_, err = ms.GrantSponsorship(ctx, grantMsg(func(m *types.MsgGrantSponsorship) { m.SponsoredCorporationId = testCorpID }))
+	_, err = ms.GrantSponsorship(asSponsor(ctx), grantMsg(func(m *types.MsgGrantSponsorship) { m.SponsoredCorporationId = testCorpID }))
 	require.ErrorIs(t, err, types.ErrInvalidSponsorship)
 
 	f.corpKeeper.missing[sponsoredID] = true
-	_, err = ms.GrantSponsorship(ctx, grantMsg(nil))
+	_, err = ms.GrantSponsorship(asSponsor(ctx), grantMsg(nil))
 	require.ErrorIs(t, err, types.ErrInvalidSponsorship)
 }
 
+// The stateless terms are checked by ValidateBasic; the expiration needs the block time.
 func TestGrantSponsorship_InvalidTerms(t *testing.T) {
 	now := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
-	past, future, period, zero := now.Add(-time.Second), now.Add(time.Hour), time.Hour, time.Duration(0)
-	invalid := sdk.Coins{sdk.Coin{Denom: "uvna", Amount: sdkmath.ZeroInt()}}
-	cases := []struct {
-		name string
-		mut  func(*types.MsgGrantSponsorship)
-		want error
-	}{
-		{"msg type outside the sponsorship list", func(m *types.MsgGrantSponsorship) { m.MsgTypes = []types.MsgType{mtSchema} }, types.ErrInvalidMsgType},
-		{"invalid spend limit", func(m *types.MsgGrantSponsorship) { m.SpendLimit = invalid }, types.ErrInvalidSpendLimit},
-		{"invalid fee spend limit", func(m *types.MsgGrantSponsorship) { m.FeeSpendLimit = invalid }, types.ErrInvalidSpendLimit},
-		{"zero period", func(m *types.MsgGrantSponsorship) {
-			m.Period, m.SpendLimit, m.Expiration = &zero, uvna(1), &future
-		}, types.ErrInvalidSponsorship},
-		{"period without spend limit", func(m *types.MsgGrantSponsorship) { m.Period, m.Expiration = &period, &future }, types.ErrInvalidSponsorship},
-		{"period without expiration", func(m *types.MsgGrantSponsorship) { m.Period, m.SpendLimit = &period, uvna(1) }, types.ErrInvalidSponsorship},
-		{"expiration in the past", func(m *types.MsgGrantSponsorship) { m.Expiration = &past }, types.ErrExpirationInPast},
-	}
-	for _, tc := range cases {
-		t.Run(tc.name, func(t *testing.T) {
-			_, ms, ctx := setupMsgServer(t)
-			_, err := ms.GrantSponsorship(ctx.WithBlockTime(now), grantMsg(tc.mut))
-			require.ErrorIs(t, err, tc.want)
-		})
+	_, ms, ctx := setupMsgServer(t)
+	for _, exp := range []time.Time{now.Add(-time.Second), now} {
+		_, err := ms.GrantSponsorship(asSponsor(ctx.WithBlockTime(now)), grantMsg(func(m *types.MsgGrantSponsorship) { m.Expiration = &exp }))
+		require.ErrorIs(t, err, types.ErrExpirationInPast)
 	}
 }
 
@@ -135,6 +193,12 @@ func TestGrantSponsorship_SlotTaken(t *testing.T) {
 		{"VS account of the sponsor", func(t *testing.T, f *fixture, ctx sdk.Context) {
 			require.NoError(t, f.keeper.VSOAByCorpOp.Set(ctx, collections.Join(testCorpID, sponsored), 4))
 		}, nil},
+		{"fee grant to the upper-case spelling", func(t *testing.T, f *fixture, ctx sdk.Context) {
+			require.NoError(t, f.keeper.FeeGrants.Set(ctx, collections.Join(testCorpID, strings.ToUpper(sponsored)), types.FeeGrant{}))
+		}, func(m *types.MsgGrantSponsorship) { m.CoversFees = true }},
+		{"VS account in the upper-case spelling", func(t *testing.T, f *fixture, ctx sdk.Context) {
+			require.NoError(t, f.keeper.VSOAByCorpOp.Set(ctx, collections.Join(testCorpID, strings.ToUpper(sponsored)), 4))
+		}, nil},
 		{"allowance with no sponsorship", plainAllowance, nil},
 		{"allowance with a sponsorship that pays no fees", func(t *testing.T, f *fixture, ctx sdk.Context) {
 			setSponsorship(t, f, ctx, types.Sponsorship{SponsorCorporationId: testCorpID, SponsoredCorporationId: sponsoredID})
@@ -145,7 +209,7 @@ func TestGrantSponsorship_SlotTaken(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			f, ms, ctx := setupMsgServer(t)
 			tc.setup(t, f, ctx)
-			_, err := ms.GrantSponsorship(ctx, grantMsg(tc.mut))
+			_, err := ms.GrantSponsorship(asSponsor(ctx), grantMsg(tc.mut))
 			require.ErrorIs(t, err, types.ErrSponsorshipSlotTaken)
 		})
 	}
@@ -174,7 +238,7 @@ func TestGrantSponsorship_FeeAllowance(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			f, ms, ctx := setupMsgServer(t)
 			ctx = ctx.WithBlockTime(now)
-			_, err := ms.GrantSponsorship(ctx, grantMsg(func(m *types.MsgGrantSponsorship) {
+			_, err := ms.GrantSponsorship(asSponsor(ctx), grantMsg(func(m *types.MsgGrantSponsorship) {
 				m.CoversFees = true
 				if tc.mut != nil {
 					tc.mut(m)
@@ -197,7 +261,7 @@ func TestGrantSponsorship_FeeAllowanceWithoutMaxGas(t *testing.T) {
 	for _, covers := range []bool{true, false} {
 		f, ms, ctx := setupMsgServer(t)
 		f.keeper.SetNetworkFeeKeeper(keeper.StubNetworkFeeKeeper{})
-		_, err := ms.GrantSponsorship(ctx, grantMsg(func(m *types.MsgGrantSponsorship) { m.CoversFees = covers }))
+		_, err := ms.GrantSponsorship(asSponsor(ctx), grantMsg(func(m *types.MsgGrantSponsorship) { m.CoversFees = covers }))
 		if covers {
 			require.ErrorContains(t, err, "max_gas_per_msg_type")
 		} else {
@@ -210,8 +274,9 @@ func TestGrantSponsorship_FeeAllowanceWithoutMaxGas(t *testing.T) {
 func TestGrantSponsorship_FeeAllowanceEmptyMaxGas(t *testing.T) {
 	f, ms, ctx := setupMsgServer(t)
 	f.keeper.SetNetworkFeeKeeper(stubNetworkFee(nil))
-	_, err := ms.GrantSponsorship(ctx, grantMsg(func(m *types.MsgGrantSponsorship) { m.CoversFees = true }))
-	require.ErrorIs(t, err, feegrant.ErrNoMessages)
+	_, err := ms.GrantSponsorship(asSponsor(ctx), grantMsg(func(m *types.MsgGrantSponsorship) { m.CoversFees = true }))
+	require.ErrorIs(t, err, types.ErrInvalidSponsorship)
+	require.ErrorContains(t, err, "max_gas_per_msg_type lists no message type")
 }
 
 func TestGrantSponsorship_RaiseOnly(t *testing.T) {
@@ -254,7 +319,7 @@ func TestGrantSponsorship_RaiseOnly(t *testing.T) {
 				tc.current(&s)
 			}
 			setSponsorship(t, f, ctx, s)
-			_, err := ms.GrantSponsorship(ctx, grantMsg(func(m *types.MsgGrantSponsorship) {
+			_, err := ms.GrantSponsorship(asSponsor(ctx), grantMsg(func(m *types.MsgGrantSponsorship) {
 				raise(m)
 				if tc.mut != nil {
 					tc.mut(m)
@@ -280,7 +345,7 @@ func TestGrantSponsorship_Raise(t *testing.T) {
 	require.NoError(t, f.feegrants.GrantAllowance(ctx, granter, grantee, &feegrant.BasicAllowance{SpendLimit: uvna(10)}))
 
 	atom := sdk.NewInt64Coin("uatom", 7)
-	_, err := ms.GrantSponsorship(ctx, grantMsg(func(m *types.MsgGrantSponsorship) {
+	_, err := ms.GrantSponsorship(asSponsor(ctx), grantMsg(func(m *types.MsgGrantSponsorship) {
 		m.SpendLimit, m.Period, m.Expiration = uvna(150).Add(atom), &period, &later
 		m.CoversFees, m.FeeSpendLimit = true, uvna(20)
 	}))
@@ -314,7 +379,7 @@ func TestGrantSponsorship_RaiseAfterCycleEnd(t *testing.T) {
 	})
 
 	tooEarly := now.Add(period - time.Minute)
-	_, err := ms.GrantSponsorship(ctx, grantMsg(func(m *types.MsgGrantSponsorship) {
+	_, err := ms.GrantSponsorship(asSponsor(ctx), grantMsg(func(m *types.MsgGrantSponsorship) {
 		m.SpendLimit, m.Period, m.Expiration = uvna(150), &period, &tooEarly
 	}))
 	require.ErrorIs(t, err, types.ErrSponsorshipNotRaised)
@@ -325,7 +390,7 @@ func TestGrantSponsorship_RaiseAfterCycleEnd(t *testing.T) {
 	require.Equal(t, &ended, s.Expiration)
 
 	later := now.Add(2 * period)
-	_, err = ms.GrantSponsorship(ctx, grantMsg(func(m *types.MsgGrantSponsorship) {
+	_, err = ms.GrantSponsorship(asSponsor(ctx), grantMsg(func(m *types.MsgGrantSponsorship) {
 		m.SpendLimit, m.Period, m.Expiration = uvna(150), &period, &later
 	}))
 	require.NoError(t, err)
@@ -345,11 +410,11 @@ func TestGrantSponsorship_RaiseAtCycleBoundary(t *testing.T) {
 	})
 
 	cycleEnd, after := now.Add(period), now.Add(period+time.Nanosecond)
-	_, err := ms.GrantSponsorship(ctx, grantMsg(func(m *types.MsgGrantSponsorship) {
+	_, err := ms.GrantSponsorship(asSponsor(ctx), grantMsg(func(m *types.MsgGrantSponsorship) {
 		m.SpendLimit, m.Period, m.Expiration = uvna(100), &period, &cycleEnd
 	}))
 	require.ErrorIs(t, err, types.ErrSponsorshipNotRaised)
-	_, err = ms.GrantSponsorship(ctx, grantMsg(func(m *types.MsgGrantSponsorship) {
+	_, err = ms.GrantSponsorship(asSponsor(ctx), grantMsg(func(m *types.MsgGrantSponsorship) {
 		m.SpendLimit, m.Period, m.Expiration = uvna(100), &period, &after
 	}))
 	require.NoError(t, err)
@@ -366,7 +431,7 @@ func TestGrantSponsorship_RaiseWithoutPeriodKeepsBalance(t *testing.T) {
 		SpendLimit: uvna(100), RemainingSpend: uvna(10), Expiration: &ended, Created: now.Add(-48 * time.Hour),
 	})
 
-	_, err := ms.GrantSponsorship(ctx, grantMsg(func(m *types.MsgGrantSponsorship) {
+	_, err := ms.GrantSponsorship(asSponsor(ctx), grantMsg(func(m *types.MsgGrantSponsorship) {
 		m.SpendLimit, m.Expiration = uvna(150), &later
 	}))
 	require.NoError(t, err)
@@ -377,7 +442,7 @@ func TestGrantSponsorship_RaiseToCoverFees(t *testing.T) {
 	f, ms, ctx := setupMsgServer(t)
 	setSponsorship(t, f, ctx, types.Sponsorship{SponsorCorporationId: testCorpID, SponsoredCorporationId: sponsoredID})
 
-	_, err := ms.GrantSponsorship(ctx, grantMsg(func(m *types.MsgGrantSponsorship) { m.CoversFees, m.FeeSpendLimit = true, uvna(3) }))
+	_, err := ms.GrantSponsorship(asSponsor(ctx), grantMsg(func(m *types.MsgGrantSponsorship) { m.CoversFees, m.FeeSpendLimit = true, uvna(3) }))
 	require.NoError(t, err)
 	require.Equal(t, uvna(3), getSponsorshipOf(t, f, ctx, testCorpID).FeeSpendLimit)
 	_, err = sponsorAllowance(t, f, ctx)
@@ -386,7 +451,7 @@ func TestGrantSponsorship_RaiseToCoverFees(t *testing.T) {
 
 func TestGrantSponsorship_FeeLimitDroppedWithoutFees(t *testing.T) {
 	f, ms, ctx := setupMsgServer(t)
-	_, err := ms.GrantSponsorship(ctx, grantMsg(func(m *types.MsgGrantSponsorship) { m.FeeSpendLimit = uvna(3) }))
+	_, err := ms.GrantSponsorship(asSponsor(ctx), grantMsg(func(m *types.MsgGrantSponsorship) { m.FeeSpendLimit = uvna(3) }))
 	require.NoError(t, err)
 	require.Empty(t, getSponsorshipOf(t, f, ctx, testCorpID).FeeSpendLimit)
 }

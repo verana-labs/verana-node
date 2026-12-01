@@ -189,7 +189,7 @@ type ModuleInputs struct {
 	DelegationKeeper   types.DelegationKeeper
 	CorporationKeeper  types.CorporationKeeper
 	ExchangeRateKeeper types.ExchangeRateKeeper
-	DistributionKeeper types.DistributionKeeper `optional:"true"`
+	DistributionKeeper types.DistributionKeeper
 }
 
 type ModuleOutputs struct {

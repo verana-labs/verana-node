@@ -1,7 +1,7 @@
 package types
 
 import (
-	"fmt"
+	"context"
 
 	errorsmod "cosmossdk.io/errors"
 	sdk "github.com/cosmos/cosmos-sdk/types"
@@ -9,31 +9,37 @@ import (
 )
 
 // IsOwnPolicyAddress reports whether account is the corporation's
-// policy_address. Decoded addresses are compared: bech32 accepts both cases.
+// policy_address.
 func IsOwnPolicyAddress(policyAddress, account string) bool {
-	policy, err := sdk.AccAddressFromBech32(policyAddress)
+	return SameAccount(policyAddress, account)
+}
+
+// SameAccount reports whether a and b are the same account. Decoded addresses
+// are compared: bech32 accepts both cases.
+func SameAccount(a, b string) bool {
+	x, err := sdk.AccAddressFromBech32(a)
 	if err != nil {
 		return false
 	}
-	addr, err := sdk.AccAddressFromBech32(account)
-	return err == nil && addr.Equals(policy)
+	y, err := sdk.AccAddressFromBech32(b)
+	return err == nil && y.Equals(x)
 }
 
 // ValidateBasic performs stateless validation on MsgGrantDelegateAuthorization.
 func (msg *MsgGrantDelegateAuthorization) ValidateBasic() error {
 	// corporation is mandatory
 	if _, err := sdk.AccAddressFromBech32(msg.Corporation); err != nil {
-		return fmt.Errorf("invalid corporation address: %w", err)
+		return errorsmod.Wrapf(sdkerrors.ErrInvalidAddress, "corporation: %s", err)
 	}
 
 	// signer is mandatory
 	if _, err := sdk.AccAddressFromBech32(msg.Signer); err != nil {
-		return fmt.Errorf("invalid signer address: %w", err)
+		return errorsmod.Wrapf(sdkerrors.ErrInvalidAddress, "signer: %s", err)
 	}
 
 	// grantee is mandatory
 	if _, err := sdk.AccAddressFromBech32(msg.Grantee); err != nil {
-		return fmt.Errorf("invalid grantee address: %w", err)
+		return errorsmod.Wrapf(sdkerrors.ErrInvalidAddress, "grantee: %s", err)
 	}
 
 	if err := ValidateMsgTypes(msg.MsgTypes, DelegateAuthorizationMsgTypes); err != nil {
@@ -67,18 +73,72 @@ func (msg *MsgGrantDelegateAuthorization) ValidateBasic() error {
 func (msg *MsgRevokeDelegateAuthorization) ValidateBasic() error {
 	// corporation is mandatory
 	if _, err := sdk.AccAddressFromBech32(msg.Corporation); err != nil {
-		return fmt.Errorf("invalid corporation address: %w", err)
+		return errorsmod.Wrapf(sdkerrors.ErrInvalidAddress, "corporation: %s", err)
 	}
 
 	// signer is mandatory
 	if _, err := sdk.AccAddressFromBech32(msg.Signer); err != nil {
-		return fmt.Errorf("invalid signer address: %w", err)
+		return errorsmod.Wrapf(sdkerrors.ErrInvalidAddress, "signer: %s", err)
 	}
 
 	// grantee is mandatory
 	if _, err := sdk.AccAddressFromBech32(msg.Grantee); err != nil {
-		return fmt.Errorf("invalid grantee address: %w", err)
+		return errorsmod.Wrapf(sdkerrors.ErrInvalidAddress, "grantee: %s", err)
 	}
 
 	return nil
+}
+
+// ValidateBasic performs the stateless checks of MOD-DE-MSG-10-2.
+func (msg *MsgGrantSponsorship) ValidateBasic() error {
+	if _, err := sdk.AccAddressFromBech32(msg.Signer); err != nil {
+		return errorsmod.Wrapf(sdkerrors.ErrInvalidAddress, "signer: %s", err)
+	}
+	if msg.SponsoredCorporationId == 0 {
+		return errorsmod.Wrap(ErrInvalidSponsorship, "sponsored_corporation_id must be set")
+	}
+	if len(msg.MsgTypes) > 0 {
+		if err := ValidatePermittedMsgTypes(msg.MsgTypes, SponsorshipMsgTypes); err != nil {
+			return err
+		}
+	}
+	if len(msg.SpendLimit) > 0 && !msg.SpendLimit.IsValid() {
+		return errorsmod.Wrap(ErrInvalidSpendLimit, "spend_limit")
+	}
+	if msg.Period != nil {
+		if *msg.Period <= 0 {
+			return errorsmod.Wrap(ErrInvalidSponsorship, "period must be a positive duration")
+		}
+		if len(msg.SpendLimit) == 0 || msg.Expiration == nil {
+			return errorsmod.Wrap(ErrInvalidSponsorship, "period requires spend_limit and expiration")
+		}
+	}
+	if len(msg.FeeSpendLimit) > 0 && !msg.FeeSpendLimit.IsValid() {
+		return errorsmod.Wrap(ErrInvalidSpendLimit, "fee_spend_limit")
+	}
+	return nil
+}
+
+// ValidateBasic performs the stateless checks of MOD-DE-MSG-11-2.
+func (msg *MsgRevokeSponsorship) ValidateBasic() error {
+	if _, err := sdk.AccAddressFromBech32(msg.Corporation); err != nil {
+		return errorsmod.Wrapf(sdkerrors.ErrInvalidAddress, "corporation: %s", err)
+	}
+	if _, err := sdk.AccAddressFromBech32(msg.Signer); err != nil {
+		return errorsmod.Wrapf(sdkerrors.ErrInvalidAddress, "signer: %s", err)
+	}
+	if msg.SponsoredCorporationId == 0 {
+		return errorsmod.Wrap(ErrInvalidSponsorship, "sponsored_corporation_id must be set")
+	}
+	return nil
+}
+
+// CanSpend reports whether addr can spend amt, reading only the denoms of amt.
+func CanSpend(ctx context.Context, bk BankKeeper, addr sdk.AccAddress, amt sdk.Coins) bool {
+	for _, c := range amt {
+		if bk.SpendableCoin(ctx, addr, c.Denom).Amount.LT(c.Amount) {
+			return false
+		}
+	}
+	return true
 }

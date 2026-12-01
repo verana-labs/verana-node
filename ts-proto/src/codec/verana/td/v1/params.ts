@@ -22,8 +22,8 @@ export interface Params {
   /** immutable */
   tuPegValueGenesis: string;
   /**
-   * the rate in force; an update that sends another value stores it as pending
-   * until the next epoch boundary, one that sends this rate keeps a pending value
+   * the rate in force; an update sends it unchanged and stores a new rate
+   * through pending_tu_decay_rate
    */
   tuDecayRate: string;
   /** immutable */

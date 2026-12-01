@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"strconv"
 
 	"cosmossdk.io/collections"
@@ -31,6 +32,12 @@ func (k Keeper) GrantVSOperatorAuthorization(
 	if vsOperator == "" {
 		return fmt.Errorf("vs_operator cannot be empty")
 	}
+	vsOperatorAddr, err := sdk.AccAddressFromBech32(vsOperator)
+	if err != nil {
+		return fmt.Errorf("invalid vs_operator address: %w", err)
+	}
+	// Stored and indexed in its canonical spelling.
+	vsOperator = vsOperatorAddr.String()
 	// vs_operator MUST NOT be the corporation's own policy_address.
 	co, err := k.corporationKeeper().ResolveCorporationByID(ctx, corporationID)
 	if err != nil {
@@ -38,6 +45,9 @@ func (k Keeper) GrantVSOperatorAuthorization(
 	}
 	if types.IsOwnPolicyAddress(co.PolicyAddress, vsOperator) {
 		return types.ErrOwnPolicyAddress
+	}
+	if err := k.checkNotSponsored(ctx, corporationID, vsOperator); err != nil {
+		return err
 	}
 	if len(record.SpendLimit) > 0 && !record.SpendLimit.IsValid() {
 		return fmt.Errorf("invalid spend_limit")
@@ -80,15 +90,11 @@ func (k Keeper) GrantVSOperatorAuthorization(
 
 	// Mutual exclusivity: no DelegateAuthorization may exist for
 	// (corporation_id, vs_operator).
-	vsOperatorAddr, err := sdk.AccAddressFromBech32(vsOperator)
-	if err != nil {
-		return fmt.Errorf("invalid vs_operator address: %w", err)
-	}
-	hasOA, err := k.DelegateAuthorizations.Has(ctx, collections.Join(corporationID, vsOperatorAddr))
+	hasDA, err := k.DelegateAuthorizations.Has(ctx, collections.Join(corporationID, vsOperatorAddr))
 	if err != nil {
 		return fmt.Errorf("failed to check DelegateAuthorization: %w", err)
 	}
-	if hasOA {
+	if hasDA {
 		return types.ErrDelegateAuthzExistsMutex
 	}
 
@@ -280,7 +286,8 @@ func (k Keeper) SyncVSOperatorAuthorization(ctx context.Context, participantID u
 
 // recomputeFeeAllowance implements [MOD-DE-MSG-5-5]: one PeriodicAllowance over
 // the live feegrant records (union of msg_types, sum of fee_spend_limit), their
-// window ends queued. None left: revoke.
+// window ends queued. None left: revoke. Unchanged with an allowance in the
+// slot: kept.
 func (k Keeper) recomputeFeeAllowance(ctx context.Context, vsoa types.VSOperatorAuthorization) error {
 	period, err := k.vsRef.K.VsAccountFeePeriod(ctx)
 	if err != nil {
@@ -315,6 +322,29 @@ func (k Keeper) recomputeFeeAllowance(ctx context.Context, vsoa types.VSOperator
 	if len(feegrantMsgTypes) == 0 {
 		return k.RevokeFeeAllowance(ctx, vsoa.CorporationId, vsoa.VsOperator)
 	}
+	fg, err := k.getFeeGrant(ctx, collections.Join(vsoa.CorporationId, vsoa.VsOperator))
+	if err != nil {
+		return err
+	}
+	if fg != nil && fg.SpendLimit.Equal(total) && sameMsgTypes(fg.MsgTypes, feegrantMsgTypes) {
+		held, err := k.slotHeld(ctx, vsoa.CorporationId, vsoa.VsOperator)
+		if err != nil || held {
+			return err
+		}
+	}
 	reset := sdk.UnwrapSDKContext(ctx).BlockTime().Add(period)
 	return k.GrantFeeAllowance(ctx, vsoa.CorporationId, vsoa.VsOperator, feegrantMsgTypes, &reset, total, &period)
+}
+
+// sameMsgTypes reports whether a and b hold the same values; neither repeats one.
+func sameMsgTypes(a, b []types.MsgType) bool {
+	if len(a) != len(b) {
+		return false
+	}
+	for _, mt := range b {
+		if !slices.Contains(a, mt) {
+			return false
+		}
+	}
+	return true
 }

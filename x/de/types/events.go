@@ -9,9 +9,7 @@ const (
 	EventTypeRevokeVSOperatorAuthorization = "revoke_vs_operator_authorization"
 	EventTypeUpdateVSOperatorAuthorization = "update_vs_operator_authorization"
 
-	// Emitted whenever an AUTHZ-CHECK path mutates an authorization between grant
-	// and revoke (spend debit or cycle renewal). Carries only ids: the indexer
-	// re-reads authoritative state via ABCI at that height.
+	// Emitted when AUTHZ-CHECK-3 debits or resets a VS operator authorization record.
 	EventTypeVSOperatorAuthorizationUpdated = "vs_operator_authorization_updated"
 
 	EventTypeGrantSponsorship  = "grant_sponsorship"
@@ -30,6 +28,10 @@ const (
 	AttributeKeyParticipantID = "participant_id"
 
 	AttributeKeyGrantorCorporationID = "grantor_corporation_id"
+	AttributeKeyMsgTypes             = "msg_types"
+	AttributeKeyExpiration           = "expiration"
+	AttributeKeySpendLimit           = "spend_limit"
+	AttributeKeyPeriod               = "period"
 
 	AttributeKeySponsorCorporationID   = "sponsor_corporation_id"
 	AttributeKeySponsoredCorporationID = "sponsored_corporation_id"

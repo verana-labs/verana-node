@@ -86,7 +86,7 @@ func NewKeeper(
 
 	sb := collections.NewSchemaBuilder(storeService)
 
-	corpOpKeyCodec := collections.PairKeyCodec(collections.Uint64Key, collections.StringKey)
+	corpAccountKey := collections.PairKeyCodec(collections.Uint64Key, collections.StringKey)
 
 	k := Keeper{
 		storeService:   storeService,
@@ -106,7 +106,7 @@ func NewKeeper(
 			collections.PairKeyCodec(collections.Uint64Key, sdk.AccAddressKey), codec.CollValue[types.DelegateAuthorization](cdc)),
 
 		FeeGrants: collections.NewMap(sb, types.FeeGrantKey, "fee_grant",
-			corpOpKeyCodec, codec.CollValue[types.FeeGrant](cdc)),
+			corpAccountKey, codec.CollValue[types.FeeGrant](cdc)),
 
 		Sponsorships: collections.NewMap(sb, types.SponsorshipKey, "sponsorship",
 			collections.PairKeyCodec(collections.Uint64Key, collections.Uint64Key), codec.CollValue[types.Sponsorship](cdc)),
@@ -114,7 +114,7 @@ func NewKeeper(
 		VSOperatorAuthorizations: collections.NewMap(sb, types.VSOperatorAuthorizationKey, "vs_operator_authorization",
 			collections.Uint64Key, codec.CollValue[types.VSOperatorAuthorization](cdc)),
 		VSOAByCorpOp: collections.NewMap(sb, types.VSOAByCorpOpKey, "vsoa_by_corp_op",
-			corpOpKeyCodec, collections.Uint64Value),
+			corpAccountKey, collections.Uint64Value),
 		VSOAByParticipant: collections.NewMap(sb, types.VSOAByParticipantKey, "vsoa_by_participant",
 			collections.Uint64Key, collections.Uint64Value),
 		VSOACorpByOperator: collections.NewMap(sb, types.VSOACorpByOperatorKey, "vsoa_corp_by_operator",

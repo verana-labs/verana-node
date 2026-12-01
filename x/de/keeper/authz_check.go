@@ -6,6 +6,7 @@ import (
 	"slices"
 	"time"
 
+	errorsmod "cosmossdk.io/errors"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 
 	"github.com/verana-labs/verana-node/x/de/types"
@@ -29,9 +30,8 @@ func (k Keeper) CheckDelegateAuthorization(
 
 // ConsumeDelegateSpend implements [AUTHZ-CHECK-1] step 3: it verifies the
 // delegate authorization's remaining_spend covers the consumed amount and
-// debits it, per denom the spend_limit lists. Callers pass what the method
-// debits for the corporation, in every denom. It is a no-op when no spend_limit
-// is configured. It reuses checkDelegateAuthorizationCore so the period-reset /
+// debits it (debitSpend). Callers pass what the method debits for the
+// corporation, in every denom. It is a no-op when no spend_limit is configured. It reuses checkDelegateAuthorizationCore so the period-reset /
 // expiry / msg_type invariant holds at debit time. The debit is reverted with
 // the transaction if any later step in the handler fails.
 func (k Keeper) ConsumeDelegateSpend(
@@ -49,30 +49,25 @@ func (k Keeper) ConsumeDelegateSpend(
 	if err != nil {
 		return err
 	}
-	amount = limitedDenoms(amount, da.SpendLimit)
-	if amount.IsZero() {
+	if len(da.SpendLimit) == 0 {
 		return nil
 	}
-	if !da.RemainingSpend.IsAllGTE(amount) {
-		return fmt.Errorf("%w: spend %s exceeds remaining %s",
-			types.ErrAuthzSpendLimitExceeded, amount.String(), da.RemainingSpend.String())
+	if da.RemainingSpend, err = debitSpend(da.RemainingSpend, amount); err != nil {
+		return err
 	}
-	da.RemainingSpend = da.RemainingSpend.Sub(amount...)
 	if err := k.setDelegateAuthorization(ctx, da); err != nil {
 		return fmt.Errorf("failed to debit delegate spend: %w", err)
 	}
 	return nil
 }
 
-// limitedDenoms returns the coins of amount whose denom limit lists.
-func limitedDenoms(amount, limit sdk.Coins) sdk.Coins {
-	var out sdk.Coins
-	for _, c := range amount {
-		if found, _ := limit.Find(c.Denom); found {
-			out = append(out, c)
-		}
+// debitSpend returns remaining less amount. Every denom of amount must be
+// covered: a denom the spend limit does not list is not.
+func debitSpend(remaining, amount sdk.Coins) (sdk.Coins, error) {
+	if !remaining.IsAllGTE(amount) {
+		return nil, errorsmod.Wrapf(types.ErrAuthzSpendLimitExceeded, "spend %s exceeds remaining %s", amount, remaining)
 	}
-	return out
+	return remaining.Sub(amount...), nil
 }
 
 // checkDelegateAuthorizationCore performs the period-renewal / expiration +
@@ -116,7 +111,7 @@ func (k Keeper) checkDelegateAuthorizationCore(
 
 	// 3. Check that the requested msg type is authorized.
 	if !slices.Contains(da.MsgTypes, msgType) {
-		return types.DelegateAuthorization{}, fmt.Errorf("%w: %s", types.ErrAuthzMsgTypeNotFound, msgType)
+		return types.DelegateAuthorization{}, errorsmod.Wrapf(types.ErrAuthzMsgTypeNotFound, "%s", msgType)
 	}
 
 	// 4. GF-CHECK-2.

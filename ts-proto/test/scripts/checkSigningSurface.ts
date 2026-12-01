@@ -179,6 +179,11 @@ assert.equal(xrUpdateRoundTrip.rate, 10800);
 const xrUpdateHighRate = MsgUpdateExchangeRate.fromPartial({ id: 1, rate: 2 ** 63 });
 assert.equal(xrUpdateConverter.toAmino(xrUpdateHighRate).rate, "9223372036854775808");
 assert.equal(xrUpdateConverter.fromAmino(xrUpdateConverter.toAmino(xrUpdateHighRate)).rate, 2 ** 63);
+// a uint64 that a number cannot hold exactly is refused, not rounded
+assert.throws(() => xrUpdateConverter.fromAmino({ signer: "s", id: "1", rate: "9007199254740993" }));
+assert.throws(() => xrUpdateConverter.fromAmino({ signer: "s", id: "1", rate: "18446744073709551615" }));
+assert.throws(() => xrUpdateConverter.fromAmino({ signer: "s", id: "1", rate: "18446744073709551617" }));
+assert.throws(() => xrUpdateConverter.fromAmino({ signer: "s", id: "1", rate: "-2048" }));
 
 const xrSetStateConverter = amino.register[veranaTypeUrls.MsgSetExchangeRateState];
 const xrSetStateMsg = MsgSetExchangeRateState.fromPartial({

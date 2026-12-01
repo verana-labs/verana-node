@@ -5,7 +5,9 @@ import (
 	"fmt"
 
 	"cosmossdk.io/collections"
+	errorsmod "cosmossdk.io/errors"
 	sdk "github.com/cosmos/cosmos-sdk/types"
+	sdkerrors "github.com/cosmos/cosmos-sdk/types/errors"
 
 	"github.com/verana-labs/verana-node/x/de/types"
 )
@@ -38,7 +40,7 @@ func (ms msgServer) RevokeDelegateAuthorization(goCtx context.Context, msg *type
 	// A DelegateAuthorization MUST exist for (co.id, grantee).
 	grantee, err := sdk.AccAddressFromBech32(msg.Grantee)
 	if err != nil {
-		return nil, fmt.Errorf("invalid grantee address: %w", err)
+		return nil, errorsmod.Wrapf(sdkerrors.ErrInvalidAddress, "grantee: %s", err)
 	}
 	key := collections.Join(co.Id, grantee)
 	has, err := ms.DelegateAuthorizations.Has(ctx, key)
@@ -57,7 +59,7 @@ func (ms msgServer) RevokeDelegateAuthorization(goCtx context.Context, msg *type
 		return nil, fmt.Errorf("failed to revoke fee allowance: %w", err)
 	}
 
-	if err := ms.emitDelegateAuthorizationEvent(ctx, types.EventTypeRevokeDelegateAuthorization, co.Id, grantee, msg); err != nil {
+	if err := ms.emitDelegateAuthorizationEvent(ctx, types.EventTypeRevokeDelegateAuthorization, co.Id, grantee, group, msg); err != nil {
 		return nil, err
 	}
 	return &types.MsgRevokeDelegateAuthorizationResponse{}, nil

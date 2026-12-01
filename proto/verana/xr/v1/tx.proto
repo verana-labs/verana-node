@@ -40,25 +40,22 @@ message ExchangeRateAuthorization {
 service Msg {
   option (cosmos.msg.v1.service) = true;
 
-  // UpdateParams defines a (governance) operation for updating the module
-  // parameters. The authority defaults to the x/gov module account.
+  // [MOD-XR-MSG-6] Update Module Parameters, executed through a council proposal.
   rpc UpdateParams(MsgUpdateParams) returns (MsgUpdateParamsResponse);
 
-  // CreateExchangeRate defines a governance operation for creating an exchange rate.
+  // [MOD-XR-MSG-1] Create Exchange Rate, executed through a council proposal.
   rpc CreateExchangeRate(MsgCreateExchangeRate) returns (MsgCreateExchangeRateResponse);
 
-  // UpdateExchangeRate defines a feeder operation for updating an exchange rate.
+  // [MOD-XR-MSG-2] Update Exchange Rate, signed by a feeder of the entry.
   rpc UpdateExchangeRate(MsgUpdateExchangeRate) returns (MsgUpdateExchangeRateResponse);
 
-  // SetExchangeRateState defines a governance operation for enabling or disabling an exchange rate.
+  // [MOD-XR-MSG-3] Set Exchange Rate State, executed through a council proposal.
   rpc SetExchangeRateState(MsgSetExchangeRateState) returns (MsgSetExchangeRateStateResponse);
 
-  // GrantExchangeRateAuthorization defines a governance operation authorizing a
-  // feeder to update a given exchange rate. [MOD-XR-MSG-4]
+  // [MOD-XR-MSG-4] Grant Exchange Rate Authorization, executed through a council proposal.
   rpc GrantExchangeRateAuthorization(MsgGrantExchangeRateAuthorization) returns (MsgGrantExchangeRateAuthorizationResponse);
 
-  // RevokeExchangeRateAuthorization defines a governance operation revoking a
-  // feeder's authorization for a given exchange rate. [MOD-XR-MSG-5]
+  // [MOD-XR-MSG-5] Revoke Exchange Rate Authorization, executed through a council proposal.
   rpc RevokeExchangeRateAuthorization(MsgRevokeExchangeRateAuthorization) returns (MsgRevokeExchangeRateAuthorizationResponse);
 }
 
@@ -77,6 +74,9 @@ message MsgCreateExchangeRate {
   uint64 rate = 6;
   uint32 rate_scale = 7;
   google.protobuf.Duration validity_duration = 8 [(gogoproto.nullable) = false, (gogoproto.stdduration) = true];
+
+  reserved 9;
+  reserved "state";
 }
 
 // MsgCreateExchangeRateResponse defines the response for MsgCreateExchangeRate.

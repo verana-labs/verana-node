@@ -1,6 +1,7 @@
 package keeper_test
 
 import (
+	"strings"
 	"testing"
 	"time"
 
@@ -95,6 +96,7 @@ func TestCheckVSOA_MsgTypeNotAuthorized(t *testing.T) {
 
 	err := k.CheckVSOperatorAuthorizationOnParticipant(ctx, 1, vsOp, 10, mtEcosystem)
 	require.ErrorIs(t, err, types.ErrAuthzMsgTypeNotFound)
+	require.Equal(t, "de/1107", abciCode(err))
 	err = k.CheckVSOperatorAuthorizationOnParticipant(ctx, 1, vsOp, 10, types.MsgType_MSG_TYPE_RECORD_CREDENTIAL_PRESENTATION)
 	require.ErrorIs(t, err, types.ErrAuthzMsgTypeNotFound)
 }
@@ -108,6 +110,8 @@ func TestCheckVSOA_Success(t *testing.T) {
 	}))
 
 	require.NoError(t, k.CheckVSOperatorAuthorizationOnParticipant(ctx, 1, vsOp, 10, mtIssuance))
+	require.NoError(t, k.CheckVSOperatorAuthorizationOnParticipant(ctx, 1, strings.ToUpper(vsOp), 10, mtIssuance), "any bech32 spelling")
+	require.NoError(t, k.ConsumeRecordSpend(ctx, 1, strings.ToUpper(vsOp), 10, sdk.NewCoins(sdk.NewInt64Coin("uvna", 1))))
 }
 
 // Period with a cycle not yet started: no reset.

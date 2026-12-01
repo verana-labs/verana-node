@@ -3,7 +3,7 @@
  *
  * Adds a GFD to an existing Ecosystem. Moved from `verana.tr.v1` to
  * `verana.gf.v1` in v4-rc2 and now uses `ecosystem_id` (replacing `tr_id`).
- * When `ecosystem_id == 0`, the GF target is the signing Corporation's own
+ * When `ecosystem_id == 0`, the GF target is the corporation's own
  * CGF instead.
  *
  * Depends on: test:de-grant-auth, test:ec-create

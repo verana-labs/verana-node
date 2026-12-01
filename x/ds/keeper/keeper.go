@@ -30,6 +30,7 @@ type Keeper struct {
 	Params          collections.Item[types.Params]
 	ValidatorBlocks collections.Map[sdk.ValAddress, types.ValidatorBlocks]
 	EpochBlocks     collections.Item[uint64]
+	UnmeasuredBlock collections.Item[bool]
 }
 
 func NewKeeper(
@@ -61,6 +62,7 @@ func NewKeeper(
 		Params:          collections.NewItem(sb, types.ParamsKey, "params", codec.CollValue[types.Params](cdc)),
 		ValidatorBlocks: collections.NewMap(sb, types.ValidatorBlocksKey, "validator_blocks", sdk.ValAddressKey, codec.CollValue[types.ValidatorBlocks](cdc)),
 		EpochBlocks:     collections.NewItem(sb, types.EpochBlocksKey, "epoch_blocks", collections.Uint64Value),
+		UnmeasuredBlock: collections.NewItem(sb, types.UnmeasuredBlockKey, "unmeasured_block", collections.BoolValue),
 	}
 
 	schema, err := sb.Build()
@@ -82,4 +84,11 @@ func (k Keeper) SetTrustDepositKeeper(td types.TrustDepositKeeper) {
 // GetAuthority returns the module's authority.
 func (k Keeper) GetAuthority() []byte {
 	return k.authority
+}
+
+// councilAccount is the council account as the address codec spells it;
+// NewKeeper checked that it encodes.
+func (k Keeper) councilAccount() string {
+	s, _ := k.addressCodec.BytesToString(k.authority)
+	return s
 }

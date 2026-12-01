@@ -9,7 +9,7 @@ import { aminoToDuration, clean, durationToAmino, u64ToStrIfNonZero } from "./ut
 
 // MOD-GF Msgs extracted from x/tr in v4-rc2. ecosystem_id is the optional
 // polymorphic subject discriminator: when zero/absent, the target is the
-// signing corporation's own CGF; when set, the target is that Ecosystem.
+// the corporation's own CGF; when set, the target is that Ecosystem.
 
 export const MsgAddGovernanceFrameworkDocumentAminoConverter: AminoConverter = {
   aminoType: "verana/x/gf/MsgAddGovernanceFrameworkDocument",

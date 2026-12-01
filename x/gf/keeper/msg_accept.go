@@ -76,10 +76,8 @@ func (ms msgServer) AcceptGovernanceFrameworkVersion(goCtx context.Context, msg 
 		ev.Uint(events.AttrEcosystemID, e.Id)
 	}
 	ev.Uint(types.AttributeKeyVersion, uint64(msg.Version)).Time(events.AttrNow, now)
-	if group {
-		if err := ev.Msg(ms.cdc, msg); err != nil {
-			return nil, err
-		}
+	if err := ev.Msg(ctx, group, ms.cdc, msg); err != nil {
+		return nil, err
 	}
 	ev.Emit(ctx)
 
@@ -98,19 +96,33 @@ func (ms msgServer) AcceptCorporationGovernanceFramework(goCtx context.Context, 
 	if !ok {
 		return nil, cerrors.Wrapf(types.ErrSubjectNotFound, "corporation %d", msg.CorporationId)
 	}
+	delegate, err := sdk.AccAddressFromBech32(msg.Signer)
+	if err != nil {
+		return nil, err
+	}
+	authorized, err := ms.delegationKeeper.HasDelegateAuthorization(ctx, co.Id, delegate)
+	if err != nil {
+		return nil, err
+	}
+	if !authorized {
+		return nil, cerrors.Wrapf(detypes.ErrAuthzNotFound, "corporation %d, delegate %s", co.Id, msg.Signer)
+	}
 	if msg.Version != co.ActiveVersion {
 		return nil, cerrors.Wrapf(types.ErrInvalidVersion, "version must be %d, the active version of corporation %d", co.ActiveVersion, co.Id)
 	}
-	if err := ms.delegationKeeper.SetDelegateAcceptedCGFVersion(ctx, co.Id, msg.Signer, msg.Version); err != nil {
+	if err := ms.delegationKeeper.SetDelegateAcceptedCGFVersion(ctx, co.Id, delegate.String(), msg.Version); err != nil {
 		return nil, err
 	}
 
-	events.New(types.ModuleName, types.EventTypeAcceptCorporationGovernanceFramework).
+	ev := events.New(types.ModuleName, types.EventTypeAcceptCorporationGovernanceFramework).
 		Uint(events.AttrCorporationID, co.Id).
 		Str(types.AttributeKeySigner, msg.Signer).
 		Uint(types.AttributeKeyVersion, uint64(msg.Version)).
-		Time(events.AttrNow, ctx.BlockTime()).
-		Emit(ctx)
+		Time(events.AttrNow, ctx.BlockTime())
+	if err := ev.Msg(ctx, false, ms.cdc, msg); err != nil {
+		return nil, err
+	}
+	ev.Emit(ctx)
 
 	return &types.MsgAcceptCorporationGovernanceFrameworkResponse{}, nil
 }

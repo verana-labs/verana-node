@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"time"
 
+	errorsmod "cosmossdk.io/errors"
 	"cosmossdk.io/math"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	credentialschematypes "github.com/verana-labs/verana-node/x/cs/types"
@@ -121,7 +122,7 @@ func (ms msgServer) executeStartParticipantVP(ctx sdk.Context, msg *types.MsgSta
 	if validationFeesInDenom > 0 {
 		senderAddr, err := sdk.AccAddressFromBech32(msg.Corporation)
 		if err != nil {
-			return 0, fmt.Errorf("invalid authority address: %w", err)
+			return 0, fmt.Errorf("invalid corporation address: %w", err)
 		}
 
 		feesI64, err := uint64ToInt64(validationFeesInDenom, "validation_fees")
@@ -156,7 +157,7 @@ func (ms msgServer) executeStartParticipantVP(ctx sdk.Context, msg *types.MsgSta
 		requestedVerificationFees = msg.VerificationFees.Value
 	}
 
-	// Resolve the signing corporation account (policy_address) to its uint64 id.
+	// Resolve the message's corporation account (policy_address) to its uint64 id.
 	corporationId, err := ms.corpIDFromAccount(ctx, msg.Corporation)
 	if err != nil {
 		return 0, err
@@ -212,7 +213,7 @@ func (ms msgServer) executeStartParticipantVP(ctx sdk.Context, msg *types.MsgSta
 			Period:        msg.VsOperatorAuthzPeriod,
 		}
 		if err := ms.delegationKeeper.GrantVSOperatorAuthorization(ctx, corporationId, msg.VsOperator, record); err != nil {
-			return 0, fmt.Errorf("failed to grant VS operator authorization: %w", err)
+			return 0, errorsmod.Wrap(err, "failed to grant VS operator authorization")
 		}
 	}
 

@@ -5,9 +5,9 @@ import "cosmossdk.io/errors"
 var (
 	ErrInvalidSigner = errors.Register(ModuleName, 1100, "expected council account as only signer")
 
-	ErrInvalidSubject          = errors.Register(ModuleName, 1101, "invalid GF subject: must be either ecosystem_id or corporation")
+	ErrInvalidSubject          = errors.Register(ModuleName, 1101, "invalid governance framework subject")
 	ErrSubjectNotFound         = errors.Register(ModuleName, 1102, "GF subject not found")
-	ErrSubjectNotControlled    = errors.Register(ModuleName, 1103, "signing corporation is not the controller of the target subject")
+	ErrSubjectNotControlled    = errors.Register(ModuleName, 1103, "message's corporation is not the controller of the target subject")
 	ErrInvalidVersion          = errors.Register(ModuleName, 1104, "invalid governance framework version")
 	ErrInvalidLanguage         = errors.Register(ModuleName, 1105, "invalid BCP 47 language tag")
 	ErrInvalidURL              = errors.Register(ModuleName, 1106, "invalid URL")
@@ -18,4 +18,5 @@ var (
 	ErrGFNotAccepted           = errors.Register(ModuleName, 1112, "governance framework version not accepted")
 	ErrAcceptanceGraceTooShort = errors.Register(ModuleName, 1113, "acceptance_grace is shorter than gf_acceptance_grace_min")
 	ErrControllerAcceptance    = errors.Register(ModuleName, 1114, "the controller of an ecosystem accepts nothing")
+	ErrMissingDocument         = errors.Register(ModuleName, 1115, "governance framework version has no document")
 )
