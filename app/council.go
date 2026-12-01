@@ -3,6 +3,7 @@ package app
 import (
 	"fmt"
 
+	"github.com/cosmos/cosmos-sdk/baseapp"
 	circuittypes "github.com/cosmos/cosmos-sdk/contrib/x/circuit/types"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	"github.com/cosmos/cosmos-sdk/types/query"
@@ -83,23 +84,6 @@ func (app *App) assertGenesisCouncil(ctx sdk.Context) error {
 		}
 	}
 
-	proposals, err := app.GroupKeeper.ProposalsByGroupPolicy(ctx, &group.QueryProposalsByGroupPolicyRequest{Address: CouncilAuthority, Pagination: &query.PageRequest{Limit: 1000}})
-	if err != nil {
-		return err
-	}
-	for _, p := range proposals.Proposals {
-		if p.Status != group.PROPOSAL_STATUS_SUBMITTED && p.Status != group.PROPOSAL_STATUS_ACCEPTED {
-			continue
-		}
-		msgs, err := p.GetMsgs()
-		if err != nil {
-			return err
-		}
-		if err := app.PoaKeeper.CheckMessages(ctx, msgs); err != nil {
-			return fmt.Errorf("council proposal %d in genesis: %w", p.Id, err)
-		}
-	}
-
 	bond, err := app.PoaKeeper.ValidatorBond(ctx)
 	if err != nil {
 		return err
@@ -151,4 +135,38 @@ func (app *App) assertCouncilNotDelegated(ctx sdk.Context) error {
 		}
 		return false, nil
 	})
+}
+
+const messageRouterType = "github.com/cosmos/cosmos-sdk/baseapp/baseapp.MessageRouter"
+
+// groupRouter is the router x/group executes proposals through: the council fence runs on each message at execution.
+type groupRouter struct {
+	inner baseapp.MessageRouter
+	fence poaante.Fence
+}
+
+func (r *groupRouter) Handler(msg sdk.Msg) baseapp.MsgServiceHandler {
+	if r.inner == nil {
+		return nil
+	}
+	return r.fenced(r.inner.Handler(msg))
+}
+
+func (r *groupRouter) HandlerByTypeURL(typeURL string) baseapp.MsgServiceHandler {
+	if r.inner == nil {
+		return nil
+	}
+	return r.fenced(r.inner.HandlerByTypeURL(typeURL))
+}
+
+func (r *groupRouter) fenced(handler baseapp.MsgServiceHandler) baseapp.MsgServiceHandler {
+	if handler == nil || r.fence == nil {
+		return nil
+	}
+	return func(ctx sdk.Context, msg sdk.Msg) (*sdk.Result, error) {
+		if err := r.fence.CheckMessages(ctx, []sdk.Msg{msg}); err != nil {
+			return nil, err
+		}
+		return handler(ctx, msg)
+	}
 }

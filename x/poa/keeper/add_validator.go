@@ -27,9 +27,6 @@ func (k Keeper) addValidator(ctx sdk.Context, msg *types.MsgAddValidator) error 
 	if !member {
 		return errorsmod.Wrap(types.ErrNotCouncilMember, msg.ValidatorAddress)
 	}
-	if err := k.checkPendingSeatDrop(ctx, msg.ValidatorAddress); err != nil {
-		return err
-	}
 
 	params, err := k.staking.GetParams(ctx)
 	if err != nil {

@@ -6,7 +6,6 @@ import (
 	errorsmod "cosmossdk.io/errors"
 	circuittypes "github.com/cosmos/cosmos-sdk/contrib/x/circuit/types"
 	sdk "github.com/cosmos/cosmos-sdk/types"
-	"github.com/cosmos/cosmos-sdk/types/query"
 	"github.com/cosmos/cosmos-sdk/x/authz"
 	consensustypes "github.com/cosmos/cosmos-sdk/x/consensus/types"
 	stakingtypes "github.com/cosmos/cosmos-sdk/x/staking/types"
@@ -16,11 +15,15 @@ import (
 	"github.com/verana-labs/verana-node/x/poa/types"
 )
 
-// CheckMessages runs at submission; x/group executes proposals without the ante.
+// CheckMessages runs in the ante and again on each message x/group executes, through the app's group router.
 func (k Keeper) CheckMessages(ctx context.Context, msgs []sdk.Msg) error {
-	unseated := k.unseated(msgs)
+	unseated := map[string]bool{}
 	for _, msg := range msgs {
 		switch m := msg.(type) {
+		case *types.MsgRemoveValidator:
+			k.markUnseated(unseated, m.ValidatorAddress)
+		case *types.MsgSelfRemoveValidator:
+			k.markUnseated(unseated, m.ValidatorAddress)
 		case *stakingtypes.MsgDelegate, *stakingtypes.MsgUndelegate, *stakingtypes.MsgBeginRedelegate, *stakingtypes.MsgCancelUnbondingDelegation:
 			return errorsmod.Wrap(types.ErrMsgNotAllowed, sdk.MsgTypeURL(msg))
 		case *stakingtypes.MsgCreateValidator:
@@ -84,24 +87,11 @@ func (k Keeper) CheckMessages(ctx context.Context, msgs []sdk.Msg) error {
 	return nil
 }
 
-// unseated lists the validators that msgs remove.
-func (k Keeper) unseated(msgs []sdk.Msg) map[string]bool {
-	out := map[string]bool{}
-	for _, msg := range msgs {
-		var addr string
-		switch m := msg.(type) {
-		case *types.MsgRemoveValidator:
-			addr = m.ValidatorAddress
-		case *types.MsgSelfRemoveValidator:
-			addr = m.ValidatorAddress
-		default:
-			continue
-		}
-		if canonical, err := k.canonical(addr); err == nil {
-			out[canonical] = true
-		}
+// markUnseated records a validator removed earlier in the same messages; x/group runs them in order.
+func (k Keeper) markUnseated(unseated map[string]bool, addr string) {
+	if canonical, err := k.canonical(addr); err == nil {
+		unseated[canonical] = true
 	}
-	return out
 }
 
 // canonical rewrites a bech32 address the way the keeper compares it; bech32 is case-insensitive.
@@ -221,6 +211,7 @@ func (k Keeper) checkCouncilGrant(ctx context.Context, granter string) error {
 }
 
 // A consensus-level authority would replace the council account in the SDK modules.
+// A consensus-level authority would replace the council account in the SDK modules.
 func (k Keeper) checkConsensusAuthority(ctx context.Context, m *consensustypes.MsgUpdateParams) error {
 	if m.Auth == nil || m.Auth.Authority == "" {
 		return nil
@@ -254,63 +245,4 @@ func (k Keeper) checkSeatRelease(ctx context.Context, addr string, unseated map[
 		return errorsmod.Wrapf(types.ErrCouncilIntegrity, "seat %s still runs a validator; remove it in the same tx or proposal", addr)
 	}
 	return nil
-}
-
-// checkPendingSeatDrop refuses a validator for a seat that an open council proposal drops without that validator.
-func (k Keeper) checkPendingSeatDrop(ctx context.Context, addr string) error {
-	addr, err := k.canonical(addr)
-	if err != nil {
-		return err
-	}
-	councilID, err := k.CouncilGroupID(ctx)
-	if err != nil {
-		return err
-	}
-	req := &group.QueryProposalsByGroupPolicyRequest{Address: k.authority, Pagination: &query.PageRequest{Limit: 1000}}
-	for {
-		res, err := k.groups.ProposalsByGroupPolicy(ctx, req)
-		if err != nil {
-			return err
-		}
-		for _, p := range res.Proposals {
-			if p.Status != group.PROPOSAL_STATUS_SUBMITTED && p.Status != group.PROPOSAL_STATUS_ACCEPTED {
-				continue
-			}
-			msgs, err := p.GetMsgs()
-			if err != nil {
-				return err
-			}
-			if k.dropsSeat(msgs, councilID, addr) {
-				return errorsmod.Wrapf(types.ErrCouncilIntegrity, "council proposal %d drops seat %s", p.Id, addr)
-			}
-		}
-		if res.Pagination == nil || len(res.Pagination.NextKey) == 0 {
-			return nil
-		}
-		req.Pagination.Key = res.Pagination.NextKey
-	}
-}
-
-func (k Keeper) dropsSeat(msgs []sdk.Msg, councilID uint64, addr string) bool {
-	if k.unseated(msgs)[addr] {
-		return false
-	}
-	for _, msg := range msgs {
-		switch m := msg.(type) {
-		case *group.MsgUpdateGroupMembers:
-			if m.GroupId != councilID {
-				continue
-			}
-			for _, u := range m.MemberUpdates {
-				if member, err := k.canonical(u.Address); err == nil && member == addr && u.Weight == "0" {
-					return true
-				}
-			}
-		case *authz.MsgExec:
-			if inner, err := m.GetMessages(); err == nil && k.dropsSeat(inner, councilID, addr) {
-				return true
-			}
-		}
-	}
-	return false
 }

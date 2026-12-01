@@ -17,7 +17,6 @@ import (
 	codectypes "github.com/cosmos/cosmos-sdk/codec/types"
 	"github.com/cosmos/cosmos-sdk/crypto/keys/ed25519"
 	sdk "github.com/cosmos/cosmos-sdk/types"
-	"github.com/cosmos/cosmos-sdk/x/authz"
 	stakingtypes "github.com/cosmos/cosmos-sdk/x/staking/types"
 	"github.com/stretchr/testify/require"
 	"github.com/verana-labs/cosmos-group"
@@ -95,10 +94,9 @@ func (c *mockCorporations) GetCorporationByPolicyAddress(_ context.Context, addr
 }
 
 type mockGroups struct {
-	groupID   uint64
-	members   []string
-	windows   group.DecisionPolicyWindows
-	proposals []*group.Proposal
+	groupID uint64
+	members []string
+	windows group.DecisionPolicyWindows
 }
 
 func (g *mockGroups) GroupPolicyInfo(_ context.Context, req *group.QueryGroupPolicyInfoRequest) (*group.QueryGroupPolicyInfoResponse, error) {
@@ -118,13 +116,6 @@ func (g *mockGroups) GroupMembers(context.Context, *group.QueryGroupMembersReque
 		res.Members = append(res.Members, &group.GroupMember{GroupId: g.groupID, Member: &group.Member{Address: m, Weight: "1"}})
 	}
 	return res, nil
-}
-
-func (g *mockGroups) ProposalsByGroupPolicy(_ context.Context, req *group.QueryProposalsByGroupPolicyRequest) (*group.QueryProposalsByGroupPolicyResponse, error) {
-	if req.Address != authority {
-		return &group.QueryProposalsByGroupPolicyResponse{}, nil
-	}
-	return &group.QueryProposalsByGroupPolicyResponse{Proposals: g.proposals}, nil
 }
 
 type mockRouter struct{ msgs []sdk.Msg }
@@ -204,37 +195,6 @@ func TestAddValidator_AcceptsUppercaseMember(t *testing.T) {
 	_, err := f.msg.AddValidator(f.ctx, msg)
 	require.NoError(t, err)
 	require.Len(t, f.router.msgs, 1)
-}
-
-func TestAddValidator_RejectsSeatAPendingProposalDrops(t *testing.T) {
-	f := newFixture(t)
-	member := f.member.String()
-	pending := func(status group.ProposalStatus, msgs ...sdk.Msg) {
-		p := &group.Proposal{Id: uint64(len(f.groups.proposals) + 1), GroupPolicyAddress: authority, Status: status}
-		require.NoError(t, p.SetMsgs(msgs))
-		f.groups.proposals = []*group.Proposal{p}
-	}
-	drop := &group.MsgUpdateGroupMembers{Admin: authority, GroupId: 1, MemberUpdates: []group.MemberRequest{{Address: strings.ToUpper(member), Weight: "0"}}}
-
-	for _, status := range []group.ProposalStatus{group.PROPOSAL_STATUS_SUBMITTED, group.PROPOSAL_STATUS_ACCEPTED} {
-		pending(status, drop)
-		_, err := f.msg.AddValidator(f.ctx, addMsg(f))
-		require.ErrorIs(t, err, types.ErrCouncilIntegrity, status.String())
-	}
-	exec := authz.NewMsgExec(sdk.MustAccAddressFromBech32(authority), []sdk.Msg{drop})
-	pending(group.PROPOSAL_STATUS_SUBMITTED, &exec)
-	_, err := f.msg.AddValidator(f.ctx, addMsg(f))
-	require.ErrorIs(t, err, types.ErrCouncilIntegrity)
-
-	pending(group.PROPOSAL_STATUS_SUBMITTED, drop, &types.MsgRemoveValidator{Authority: authority, ValidatorAddress: member})
-	_, err = f.msg.AddValidator(f.ctx, addMsg(f))
-	require.NoError(t, err)
-	pending(group.PROPOSAL_STATUS_REJECTED, drop)
-	_, err = f.msg.AddValidator(f.ctx, addMsg(f))
-	require.NoError(t, err)
-	pending(group.PROPOSAL_STATUS_SUBMITTED, &group.MsgUpdateGroupMembers{Admin: member, GroupId: 2, MemberUpdates: []group.MemberRequest{{Address: member, Weight: "0"}}})
-	_, err = f.msg.AddValidator(f.ctx, addMsg(f))
-	require.NoError(t, err)
 }
 
 func TestAddValidator_RejectsWhenFull(t *testing.T) {

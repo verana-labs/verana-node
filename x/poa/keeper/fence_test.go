@@ -104,9 +104,12 @@ func TestCheckMessages_SeatDropsOnlyWithItsValidator(t *testing.T) {
 	f.groups.members = append(f.groups.members, types.GroupPolicyAddress(3).String())
 
 	drop := &group.MsgUpdateGroupMembers{GroupId: 1, MemberUpdates: []group.MemberRequest{{Address: member, Weight: "0"}}}
+	remove := &types.MsgRemoveValidator{Authority: authority, ValidatorAddress: member}
 	require.ErrorIs(t, check(f, drop), types.ErrCouncilIntegrity)
-	require.NoError(t, check(f, drop, &types.MsgRemoveValidator{Authority: authority, ValidatorAddress: member}))
-	require.NoError(t, check(f, &group.MsgSubmitProposal{Messages: []*codectypes.Any{anyOf(t, drop), anyOf(t, &types.MsgRemoveValidator{Authority: authority, ValidatorAddress: member})}}))
+	require.NoError(t, check(f, remove, drop))
+	require.NoError(t, check(f, &group.MsgSubmitProposal{Messages: []*codectypes.Any{anyOf(t, remove), anyOf(t, drop)}}))
+	// x/group runs the messages in order, so the validator leaves first
+	require.ErrorIs(t, check(f, drop, remove), types.ErrCouncilIntegrity)
 
 	f.staking.validators[sdk.ValAddress(f.member).String()] = stakingtypes.Validator{OperatorAddress: sdk.ValAddress(f.member).String(), Status: stakingtypes.Unbonding, Tokens: math.ZeroInt()}
 	require.NoError(t, check(f, drop))
@@ -155,7 +158,7 @@ func TestCheckMessages_UppercaseAddressesAreStillTheCouncil(t *testing.T) {
 	f.groups.members = append(f.groups.members, types.GroupPolicyAddress(3).String())
 	drop := &group.MsgUpdateGroupMembers{GroupId: 1, MemberUpdates: []group.MemberRequest{{Address: strings.ToUpper(other), Weight: "0"}}}
 	require.ErrorIs(t, check(f, drop), types.ErrCouncilIntegrity)
-	require.NoError(t, check(f, drop, &types.MsgRemoveValidator{Authority: authority, ValidatorAddress: other}))
+	require.NoError(t, check(f, &types.MsgRemoveValidator{Authority: authority, ValidatorAddress: other}, drop))
 }
 
 func TestCheckMessages_CouncilSeatsStayWeightOneAndNonEmpty(t *testing.T) {

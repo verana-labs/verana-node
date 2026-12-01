@@ -218,32 +218,6 @@ func TestInitChain_RejectsCorporationWithoutPolicy(t *testing.T) {
 	require.ErrorContains(t, initChain(t, a, gs), "has no group policy")
 }
 
-func TestInitChain_RejectsCorporationNotAdministeringItsPolicy(t *testing.T) {
-	a := newTestApp(t)
-	gs, corps := councilGenesis(t, a, 3)
-	mutateCouncil(t, a, gs, func(cg *group.GenesisState) {
-		for _, p := range cg.GroupPolicies {
-			if p.Address == corps[1].policy.String() {
-				p.Admin = corps[1].member().String()
-			}
-		}
-	})
-	require.ErrorContains(t, initChain(t, a, gs), "must administer its own policy")
-}
-
-func TestInitChain_RejectsCorporationNotAdministeringItsGroup(t *testing.T) {
-	a := newTestApp(t)
-	gs, corps := councilGenesis(t, a, 3)
-	mutateCouncil(t, a, gs, func(cg *group.GenesisState) {
-		for _, g := range cg.Groups {
-			if g.Admin == corps[1].policy.String() {
-				g.Admin = corps[1].member().String()
-			}
-		}
-	})
-	require.ErrorContains(t, initChain(t, a, gs), "must administer its own group")
-}
-
 func TestInitChain_RejectsCouncilPolicyBelowTwoThirds(t *testing.T) {
 	windows := &group.DecisionPolicyWindows{VotingPeriod: time.Hour}
 	for _, policy := range []group.DecisionPolicy{
@@ -285,6 +259,32 @@ func TestInitChain_RejectsDelegatedCouncilAuthority(t *testing.T) {
 		})
 	})
 	require.ErrorContains(t, initChain(t, a, gs), "circuit breaker permission")
+}
+
+func TestInitChain_RejectsCorporationNotAdministeringItsPolicy(t *testing.T) {
+	a := newTestApp(t)
+	gs, corps := councilGenesis(t, a, 3)
+	mutateCouncil(t, a, gs, func(cg *group.GenesisState) {
+		for _, p := range cg.GroupPolicies {
+			if p.Address == corps[1].policy.String() {
+				p.Admin = corps[1].member().String()
+			}
+		}
+	})
+	require.ErrorContains(t, initChain(t, a, gs), "must administer its own policy")
+}
+
+func TestInitChain_RejectsCorporationNotAdministeringItsGroup(t *testing.T) {
+	a := newTestApp(t)
+	gs, corps := councilGenesis(t, a, 3)
+	mutateCouncil(t, a, gs, func(cg *group.GenesisState) {
+		for _, g := range cg.Groups {
+			if g.Admin == corps[1].policy.String() {
+				g.Admin = corps[1].member().String()
+			}
+		}
+	})
+	require.ErrorContains(t, initChain(t, a, gs), "must administer its own group")
 }
 
 func TestInitChain_RejectsValidatorOutsideCouncil(t *testing.T) {
@@ -331,13 +331,21 @@ func prebake(t *testing.T, cg *group.GenesisState, status group.ProposalStatus, 
 	cg.Proposals = []*group.Proposal{p}
 }
 
-func TestInitChain_RejectsPrebakedFencedProposal(t *testing.T) {
+// Genesis proposals are fenced when they execute, against the state of that block.
+func TestInitChain_PrebakedFencedProposalFailsAtExecution(t *testing.T) {
 	a := newTestApp(t)
-	gs, _ := councilGenesis(t, a, 3)
+	gs, corps := councilGenesis(t, a, 3)
 	mutateCouncil(t, a, gs, func(cg *group.GenesisState) {
-		prebake(t, cg, group.PROPOSAL_STATUS_SUBMITTED, &stakingtypes.MsgDelegate{DelegatorAddress: app.CouncilAuthority, ValidatorAddress: "v", Amount: sdk.NewInt64Coin("stake", 1)})
+		prebake(t, cg, group.PROPOSAL_STATUS_ACCEPTED, &stakingtypes.MsgDelegate{DelegatorAddress: app.CouncilAuthority, ValidatorAddress: "v", Amount: sdk.NewInt64Coin("stake", 1)})
 	})
-	require.ErrorContains(t, initChain(t, a, gs), "not allowed")
+	require.NoError(t, initChain(t, a, gs))
+	c := &liveChain{app: a, now: time.Unix(0, 0).UTC()}
+	c.block(t)
+	res := c.block(t, c.signed(t, corps[0].key, &group.MsgExec{ProposalId: 1, Executor: corps[0].member().String()}))
+	require.Zero(t, res.TxResults[0].Code, res.TxResults[0].Log)
+	_, ok := lastProposal(t, res.TxResults[0])
+	require.False(t, ok)
+	require.Contains(t, res.TxResults[0].Log+fmt.Sprint(res.TxResults[0].Events), "not allowed under proof of authority")
 }
 
 func TestInitChain_KeepsHistoricalProposals(t *testing.T) {
@@ -776,45 +784,119 @@ func TestProposal_ICAHostStaysFenced(t *testing.T) {
 	require.Contains(t, c.app.ICAHostKeeper.GetParams(c.app.NewContext(true)).AllowMessages, multiSend)
 }
 
-// A seat drop is checked at submission, so a validator seated before it executes would outlive the seat.
-func TestProposal_PendingSeatDropBlocksItsValidator(t *testing.T) {
+// councilProposal builds a council proposal filed by proposer.
+func councilProposal(t *testing.T, proposer corp, msgs ...sdk.Msg) *group.MsgSubmitProposal {
+	t.Helper()
+	p := &group.MsgSubmitProposal{GroupPolicyAddress: app.CouncilAuthority, Proposers: []string{proposer.policy.String()}, Title: "t", Summary: "s"}
+	require.NoError(t, p.SetMsgs(msgs))
+	return p
+}
+
+// voteAndExec has the given corporations vote yes on a council proposal, executes it and reports success.
+func (c *liveChain) voteAndExec(t *testing.T, corps []corp, voters []int, id uint64) bool {
+	t.Helper()
+	var votes [][]byte
+	for _, i := range voters {
+		votes = append(votes, c.asCorp(t, corps[i], &group.MsgVote{ProposalId: id, Voter: corps[i].policy.String(), Option: group.VOTE_OPTION_YES}))
+	}
+	c.block(t, votes...)
+	res := c.block(t, c.signed(t, corps[0].key, &group.MsgExec{ProposalId: id, Executor: corps[0].member().String()}))
+	require.Zero(t, res.TxResults[0].Code, res.TxResults[0].Log)
+	_, ok := lastProposal(t, res.TxResults[0])
+	return ok
+}
+
+// seatAndCheck asserts that the seat still runs its validator and that an export imports.
+func seatAndCheck(t *testing.T, c *liveChain, seat corp) {
+	t.Helper()
+	ctx := c.app.NewContext(true)
+	member, err := c.app.PoaKeeper.IsCouncilMember(ctx, seat.policy.String())
+	require.NoError(t, err)
+	require.True(t, member)
+	v, err := c.app.StakingKeeper.GetValidator(ctx, sdk.ValAddress(seat.policy))
+	require.NoError(t, err)
+	require.True(t, v.Tokens.IsPositive())
+	exported, err := c.app.ExportAppStateAndValidators(false, nil, nil)
+	require.NoError(t, err)
+	require.NoError(t, initChainWith(newTestApp(t), exported.AppState, nil))
+}
+
+func dropSeat(seat corp) *group.MsgUpdateGroupMembers {
+	return &group.MsgUpdateGroupMembers{Admin: app.CouncilAuthority, GroupId: 1, MemberUpdates: []group.MemberRequest{{Address: seat.policy.String(), Weight: "0"}}}
+}
+
+func addValidatorMsg(t *testing.T, seat corp) *poatypes.MsgAddValidator {
+	t.Helper()
+	pk, err := codectypes.NewAnyWithValue(ed25519.GenPrivKey().PubKey())
+	require.NoError(t, err)
+	return &poatypes.MsgAddValidator{Authority: app.CouncilAuthority, ValidatorAddress: seat.policy.String(), Description: poatypes.Description{Moniker: "x"}, Pubkey: pk}
+}
+
+func fourSeatChain(t *testing.T) (*liveChain, []corp) {
+	t.Helper()
 	a := newTestApp(t)
 	gs, corps := councilGenesis(t, a, 4)
 	require.NoError(t, initChain(t, a, gs))
 	c := &liveChain{app: a, now: time.Unix(0, 0).UTC()}
 	c.block(t)
-	seat := corps[2].policy.String()
+	return c, corps
+}
 
-	drop := &group.MsgSubmitProposal{GroupPolicyAddress: app.CouncilAuthority, Proposers: []string{corps[0].policy.String()}, Title: "t", Summary: "s"}
-	require.NoError(t, drop.SetMsgs([]sdk.Msg{&group.MsgUpdateGroupMembers{
-		Admin: app.CouncilAuthority, GroupId: 1, MemberUpdates: []group.MemberRequest{{Address: seat, Weight: "0"}},
-	}}))
-	res := c.block(t, c.asCorp(t, corps[0], drop))
+// A seat drop filed before its seat got a validator fails when it executes.
+func TestProposal_SeatDropFailsOnceItsSeatValidates(t *testing.T) {
+	c, corps := fourSeatChain(t)
+	res := c.block(t, c.asCorp(t, corps[0], councilProposal(t, corps[0], dropSeat(corps[2]))))
 	require.Zero(t, res.TxResults[0].Code, res.TxResults[0].Log)
 	dropID, _ := lastProposal(t, res.TxResults[0])
 
-	pk, err := codectypes.NewAnyWithValue(ed25519.GenPrivKey().PubKey())
-	require.NoError(t, err)
-	exec := c.councilVote(t, corps, []int{0, 1, 3}, &poatypes.MsgAddValidator{
-		Authority: app.CouncilAuthority, ValidatorAddress: seat, Description: poatypes.Description{Moniker: "x"}, Pubkey: pk,
-	})
-	_, ok := lastProposal(t, exec)
-	require.False(t, ok)
+	_, ok := lastProposal(t, c.councilVote(t, corps, []int{0, 1, 3}, addValidatorMsg(t, corps[2])))
+	require.True(t, ok)
+	require.False(t, c.voteAndExec(t, corps, []int{0, 1, 3}, dropID))
+	seatAndCheck(t, c, corps[2])
+}
 
+// A corporation proposal holding the council seat drop fails when it executes after the seat got a validator.
+func TestProposal_NestedSeatDropAfterItsSeatValidates(t *testing.T) {
+	c, corps := fourSeatChain(t)
+	pc := &group.MsgSubmitProposal{GroupPolicyAddress: corps[0].policy.String(), Proposers: []string{corps[0].member().String()}, Title: "t", Summary: "s"}
+	require.NoError(t, pc.SetMsgs([]sdk.Msg{councilProposal(t, corps[0], dropSeat(corps[2]))}))
+	res := c.block(t, c.signed(t, corps[0].key, pc))
+	require.Zero(t, res.TxResults[0].Code, res.TxResults[0].Log)
+	pcID, _ := lastProposal(t, res.TxResults[0])
+
+	_, ok := lastProposal(t, c.councilVote(t, corps, []int{0, 1, 3}, addValidatorMsg(t, corps[2])))
+	require.True(t, ok)
+	res = c.block(t, c.signed(t, corps[0].key, &group.MsgVote{ProposalId: pcID, Voter: corps[0].member().String(), Option: group.VOTE_OPTION_YES, Exec: group.Exec_EXEC_TRY}))
+	require.Zero(t, res.TxResults[0].Code, res.TxResults[0].Log)
+	_, ok = lastProposal(t, res.TxResults[0])
+	require.False(t, ok)
+	seatAndCheck(t, c, corps[2])
+}
+
+// The ante checks a whole tx before it runs; the drop filed after the seat validates in the same tx still fails.
+func TestProposal_SeatDropInTheTxThatSeatsItsValidator(t *testing.T) {
+	c, corps := fourSeatChain(t)
+	res := c.block(t, c.asCorp(t, corps[0], councilProposal(t, corps[0], addValidatorMsg(t, corps[2]))))
+	require.Zero(t, res.TxResults[0].Code, res.TxResults[0].Log)
+	addID, _ := lastProposal(t, res.TxResults[0])
 	var votes [][]byte
 	for _, i := range []int{0, 1, 3} {
-		votes = append(votes, c.asCorp(t, corps[i], &group.MsgVote{ProposalId: dropID, Voter: corps[i].policy.String(), Option: group.VOTE_OPTION_YES}))
+		votes = append(votes, c.asCorp(t, corps[i], &group.MsgVote{ProposalId: addID, Voter: corps[i].policy.String(), Option: group.VOTE_OPTION_YES}))
 	}
 	c.block(t, votes...)
-	res = c.block(t, c.signed(t, corps[0].key, &group.MsgExec{ProposalId: dropID, Executor: corps[0].member().String()}))
-	_, ok = lastProposal(t, res.TxResults[0])
-	require.True(t, ok)
 
-	_, err = a.StakingKeeper.GetValidator(a.NewContext(true), sdk.ValAddress(corps[2].policy))
-	require.ErrorIs(t, err, stakingtypes.ErrNoValidatorFound)
-	exported, err := a.ExportAppStateAndValidators(false, nil, nil)
-	require.NoError(t, err)
-	require.NoError(t, initChainWith(newTestApp(t), exported.AppState, nil))
+	corpSubmit := &group.MsgSubmitProposal{GroupPolicyAddress: corps[0].policy.String(), Proposers: []string{corps[0].member().String()}, Title: "t", Summary: "s", Exec: group.Exec_EXEC_TRY}
+	require.NoError(t, corpSubmit.SetMsgs([]sdk.Msg{councilProposal(t, corps[0], dropSeat(corps[2]))}))
+	res = c.block(t, c.signed(t, corps[0].key, &group.MsgExec{ProposalId: addID, Executor: corps[0].member().String()}, corpSubmit))
+	require.Zero(t, res.TxResults[0].Code, res.TxResults[0].Log)
+	results := map[string]int{}
+	for _, ev := range res.TxResults[0].Events {
+		if ev.Type == "cosmos.group.v1.EventExec" {
+			results[attr(ev, "result")]++
+		}
+	}
+	require.Equal(t, map[string]int{group.PROPOSAL_EXECUTOR_RESULT_SUCCESS.String(): 1, group.PROPOSAL_EXECUTOR_RESULT_FAILURE.String(): 1}, results)
+	seatAndCheck(t, c, corps[2])
 }
 
 func TestSetGenesisCouncil_RejectsTwoCorporations(t *testing.T) {
