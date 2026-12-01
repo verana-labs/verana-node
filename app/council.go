@@ -4,6 +4,7 @@ import (
 	"fmt"
 
 	"github.com/cosmos/cosmos-sdk/baseapp"
+	"github.com/cosmos/cosmos-sdk/codec"
 	circuittypes "github.com/cosmos/cosmos-sdk/contrib/x/circuit/types"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	"github.com/cosmos/cosmos-sdk/types/query"
@@ -159,23 +160,35 @@ func (r *groupRouter) HandlerByTypeURL(typeURL string) baseapp.MsgServiceHandler
 }
 
 // proposalRouter is the router x/group dispatches through: the fenced router,
-// with each message's context marked as executed through a proposal.
-type proposalRouter struct{ *groupRouter }
+// with each message's context marked with the group policy executing it.
+type proposalRouter struct {
+	*groupRouter
+	cdc codec.Codec
+}
 
 func (r *proposalRouter) Handler(msg sdk.Msg) baseapp.MsgServiceHandler {
-	return inProposal(r.groupRouter.Handler(msg))
+	return r.inProposal(r.groupRouter.Handler(msg))
 }
 
 func (r *proposalRouter) HandlerByTypeURL(typeURL string) baseapp.MsgServiceHandler {
-	return inProposal(r.groupRouter.HandlerByTypeURL(typeURL))
+	return r.inProposal(r.groupRouter.HandlerByTypeURL(typeURL))
 }
 
-func inProposal(handler baseapp.MsgServiceHandler) baseapp.MsgServiceHandler {
+// inProposal marks the message with its signer, which x/group verified to be the executing policy.
+func (r *proposalRouter) inProposal(handler baseapp.MsgServiceHandler) baseapp.MsgServiceHandler {
 	if handler == nil {
 		return nil
 	}
 	return func(ctx sdk.Context, msg sdk.Msg) (*sdk.Result, error) {
-		return handler(events.WithProposal(ctx), msg)
+		signers, _, err := r.cdc.GetMsgV1Signers(msg)
+		if err != nil {
+			return nil, err
+		}
+		var policy sdk.AccAddress
+		if len(signers) > 0 {
+			policy = signers[0]
+		}
+		return handler(events.WithProposalPolicy(ctx, policy), msg)
 	}
 }
 
