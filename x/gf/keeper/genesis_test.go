@@ -15,6 +15,7 @@ func TestKeeperGenesis_InitExportRoundTrip(t *testing.T) {
 	k, ctx := keepertest.GfKeeperWithDelegation(t, mockDelegation{}, &mockEcosystem{}, &mockCorporation{})
 
 	t0 := time.Date(2026, 5, 22, 12, 0, 0, 0, time.UTC)
+	ctx = ctx.WithBlockTime(t0)
 
 	original := types.GenesisState{
 		Params: types.DefaultParams(),
@@ -111,6 +112,7 @@ func TestKeeperGenesis_NetworkDraftStaysDraft(t *testing.T) {
 func TestKeeperGenesis_NetworkAndAcceptancesRoundTrip(t *testing.T) {
 	k, ctx := keepertest.GfKeeperWithDelegation(t, mockDelegation{}, &mockEcosystem{}, &mockCorporation{})
 	at := time.Date(2026, 2, 1, 0, 0, 0, 0, time.UTC)
+	ctx = ctx.WithBlockTime(at)
 	gs := types.DefaultGenesis()
 	gs.Versions[0].Created, gs.Versions[0].ActiveSince = at, &at
 	gs.Documents[0].Created = at
@@ -134,4 +136,18 @@ func TestKeeperGenesis_RefusesInvalidState(t *testing.T) {
 	gs.NetworkGovernance.NetworkGovernanceFrameworkVersions = []uint64{1, 2}
 	gs.GfvCounter = 2
 	require.ErrorIs(t, k.InitGenesis(ctx, *gs), types.ErrMissingDefaultLang)
+}
+
+// [NGG] version 1 is active from the first genesis time, which an export keeps.
+func TestKeeperGenesis_RefusesVersion1ActiveAfterGenesisTime(t *testing.T) {
+	k, ctx := keepertest.GfKeeperWithDelegation(t, mockDelegation{}, &mockEcosystem{}, &mockCorporation{})
+	genesis := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
+	ctx = ctx.WithBlockTime(genesis)
+	later := genesis.Add(time.Nanosecond)
+	gs := types.DefaultGenesis()
+	gs.Versions[0].ActiveSince = &later
+	require.ErrorIs(t, k.InitGenesis(ctx, *gs), types.ErrInvalidVersion)
+
+	gs.Versions[0].ActiveSince = &genesis
+	require.NoError(t, k.InitGenesis(ctx, *gs))
 }

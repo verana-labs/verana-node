@@ -15,7 +15,7 @@ func (k Keeper) InitGenesis(ctx sdk.Context, gs types.GenesisState) error {
 		return err
 	}
 	// [NGG] Version 1 of the network framework is created and active at
-	// genesis time unless the genesis sets those times.
+	// genesis time unless the genesis sets those times; an export keeps them.
 	var genesisNGF uint64
 	if ids := gs.NetworkGovernance.NetworkGovernanceFrameworkVersions; len(ids) > 0 {
 		genesisNGF = ids[0]
@@ -29,6 +29,8 @@ func (k Keeper) InitGenesis(ctx sdk.Context, gs types.GenesisState) error {
 			}
 			if gfv.ActiveSince == nil {
 				gfv.ActiveSince = &now
+			} else if gfv.ActiveSince.After(now) {
+				return types.ErrInvalidVersion.Wrapf("version 1 of the network governance framework is active since %s, after the genesis time %s", gfv.ActiveSince, now)
 			}
 		}
 		if err := k.GFVersion.Set(ctx, gfv.Id, gfv); err != nil {
