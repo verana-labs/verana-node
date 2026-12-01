@@ -6,6 +6,7 @@ import (
 
 	"cosmossdk.io/math"
 	sdk "github.com/cosmos/cosmos-sdk/types"
+	authtypes "github.com/cosmos/cosmos-sdk/x/auth/types"
 	"github.com/stretchr/testify/require"
 
 	"github.com/verana-labs/verana-node/x/ds/keeper"
@@ -16,6 +17,8 @@ func TestMsgUpdateParams(t *testing.T) {
 	f := initFixture(t)
 	ms := keeper.NewMsgServerImpl(f.keeper)
 	authority := f.authority(t)
+	blocked := sdk.AccAddress(authtypes.NewModuleAddress("bonded_tokens_pool")).String()
+	f.bank.blocked[blocked] = true
 
 	withEdit := func(edit func(p *types.Params)) types.Params {
 		p := types.DefaultParams()
@@ -41,6 +44,13 @@ func TestMsgUpdateParams(t *testing.T) {
 			name: "resulting min uptime above target",
 			input: &types.MsgUpdateParams{Signer: authority, Params: withEdit(func(p *types.Params) {
 				p.ValidatorMinUptime = math.LegacyMustNewDecFromStr("0.995")
+			})},
+			expErr: types.ErrInvalidParams,
+		},
+		{
+			name: "foundation account blocked",
+			input: &types.MsgUpdateParams{Signer: authority, Params: withEdit(func(p *types.Params) {
+				p.FoundationAccount = blocked
 			})},
 			expErr: types.ErrInvalidParams,
 		},
