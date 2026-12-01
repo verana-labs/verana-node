@@ -1,6 +1,7 @@
 package trustdeposit_test
 
 import (
+	stdmath "math"
 	"testing"
 	"time"
 
@@ -203,4 +204,55 @@ func TestGenesisEpochOriginAfterGenesisTime(t *testing.T) {
 	k, ctx := keepertest.TrustdepositKeeper(t)
 	ctx = ctx.WithBlockTime(origin.Add(-time.Second))
 	require.Panics(t, func() { trustdeposit.InitGenesis(ctx, k, gs) })
+}
+
+func TestInitGenesis_RefusesInvalidState(t *testing.T) {
+	origin := time.Unix(1_700_000_000, 0).UTC()
+	subSecond := origin.Add(750 * time.Millisecond)
+	last := uint64(stdmath.MaxUint64)
+	for _, tc := range []struct {
+		desc string
+		edit func(*types.GenesisState)
+	}{
+		{"epoch_length zero", func(gs *types.GenesisState) { gs.Params.EpochLength = 0 }},
+		{"peg value above tu_peg_value_genesis", func(gs *types.GenesisState) {
+			gs.Params.MainFiatCurrency, gs.Params.TuPegValueGenesis = "JPY", math.LegacyOneDec()
+		}},
+		{"epoch_origin with a fraction of a second", func(gs *types.GenesisState) { gs.EpochOrigin = &subSecond }},
+		{"last closed epoch beyond the range", func(gs *types.GenesisState) {
+			gs.TuPegValue = math.LegacyMustNewDecFromStr("99.9")
+			gs.EpochOrigin, gs.LastClosedEpoch = &origin, &last
+		}},
+	} {
+		t.Run(tc.desc, func(t *testing.T) {
+			k, ctx := keepertest.TrustdepositKeeper(t)
+			gs := *types.DefaultGenesis()
+			tc.edit(&gs)
+			require.Panics(t, func() { trustdeposit.InitGenesis(ctx, k, gs) })
+		})
+	}
+}
+
+func TestGenesisEndBlockExport(t *testing.T) {
+	k, ctx := keepertest.TrustdepositKeeper(t)
+	genesisTime := time.Unix(1_700_000_000, 400).UTC()
+	trustdeposit.InitGenesis(ctx.WithBlockTime(genesisTime), k, *types.DefaultGenesis())
+
+	am := trustdeposit.NewAppModule(nil, k, nil, nil)
+	require.NoError(t, am.EndBlock(ctx.WithBlockTime(genesisTime.Add(2*24*time.Hour+time.Hour))))
+	got := trustdeposit.ExportGenesis(ctx, k)
+
+	require.NoError(t, got.Validate())
+	require.Equal(t, math.LegacyMustNewDecFromStr("99.8001"), got.TuPegValue)
+	require.Equal(t, time.Unix(1_700_000_000, 0).UTC(), *got.EpochOrigin)
+	require.Equal(t, uint64(1), *got.LastClosedEpoch)
+
+	// the import keeps the grid whatever its genesis time
+	k2, ctx2 := keepertest.TrustdepositKeeper(t)
+	ctx2 = ctx2.WithBlockTime(genesisTime)
+	trustdeposit.InitGenesis(ctx2, k2, *got)
+	require.NoError(t, trustdeposit.NewAppModule(nil, k2, nil, nil).EndBlock(ctx2.WithBlockTime(genesisTime.Add(3*24*time.Hour))))
+	again := trustdeposit.ExportGenesis(ctx2, k2)
+	require.Equal(t, uint64(2), *again.LastClosedEpoch)
+	require.Equal(t, math.LegacyMustNewDecFromStr("99.7002999"), again.TuPegValue)
 }

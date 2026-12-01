@@ -32,7 +32,7 @@ message GenesisState {
     (gogoproto.nullable) = false
   ];
 
-  // epoch_origin is the start of epoch 0; the genesis time when absent.
+  // epoch_origin is the start of epoch 0, in whole seconds; the genesis time truncated to the second when absent.
   google.protobuf.Timestamp epoch_origin = 6 [(gogoproto.stdtime) = true];
 
   // last_closed_epoch is null when no epoch is closed.

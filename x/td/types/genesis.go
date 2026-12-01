@@ -3,6 +3,7 @@ package types
 import (
 	"fmt"
 	"math"
+	"time"
 )
 
 // DefaultIndex is the default global index
@@ -76,6 +77,8 @@ func (gs GenesisState) validateTuIndex() error {
 		return fmt.Errorf("last_closed_epoch requires epoch_origin")
 	case gs.EpochOrigin != nil && gs.EpochOrigin.Unix() < 0:
 		return fmt.Errorf("epoch_origin must not be before 1970: %s", gs.EpochOrigin)
+	case gs.EpochOrigin != nil && gs.EpochOrigin.Nanosecond() != 0:
+		return fmt.Errorf("epoch_origin must be whole seconds: %s", gs.EpochOrigin.Format(time.RFC3339Nano))
 	case gs.LastClosedEpoch != nil && *gs.LastClosedEpoch >= uint64(math.MaxInt64/int64(gs.Params.EpochLength)):
 		return fmt.Errorf("last_closed_epoch out of range for epoch_length %s: %d", gs.Params.EpochLength, *gs.LastClosedEpoch)
 	}

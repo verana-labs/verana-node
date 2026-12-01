@@ -79,6 +79,8 @@ func TestParams_Validate(t *testing.T) {
 		{"tu_peg_value_genesis not a power of ten", func(p *types.Params) { p.TuPegValueGenesis = dec("50") }, false},
 		{"tu_peg_value_genesis fraction", func(p *types.Params) { p.TuPegValueGenesis = dec("0.1") }, false},
 		{"epoch_length zero", func(p *types.Params) { p.EpochLength = 0 }, false},
+		{"epoch_length below one minute", func(p *types.Params) { p.EpochLength = time.Minute - time.Nanosecond }, false},
+		{"epoch_length one minute", func(p *types.Params) { p.EpochLength = time.Minute }, true},
 		{"vna_total_supply zero", func(p *types.Params) { p.VnaTotalSupply = 0 }, false},
 	}
 	for _, tc := range tests {

@@ -19,6 +19,7 @@ func TestGenesisState_Validate(t *testing.T) {
 	}
 	origin := time.Unix(1_700_000_000, 0).UTC()
 	beforeUnix := time.Unix(-1, 0).UTC()
+	subSecond := time.Unix(1_700_000_000, 1).UTC()
 	closed := uint64(3)
 	// 106751 daily epochs fit in a time.Duration
 	lastInRange, lastOutOfRange := uint64(106_750), uint64(106_751)
@@ -133,6 +134,25 @@ func TestGenesisState_Validate(t *testing.T) {
 				Params:          types.DefaultParams(),
 				TuPegValue:      math.LegacyMustNewDecFromStr("99.9"),
 				LastClosedEpoch: &closed,
+			},
+			valid: false,
+		},
+		{
+			desc: "peg value decayed to 0 after closed epochs",
+			genState: &types.GenesisState{
+				Params:          types.DefaultParams(),
+				TuPegValue:      math.LegacyZeroDec(),
+				EpochOrigin:     &origin,
+				LastClosedEpoch: &closed,
+			},
+			valid: true,
+		},
+		{
+			desc: "origin with a fraction of a second",
+			genState: &types.GenesisState{
+				Params:      types.DefaultParams(),
+				TuPegValue:  types.DefaultTuPegValueGenesis,
+				EpochOrigin: &subSecond,
 			},
 			valid: false,
 		},

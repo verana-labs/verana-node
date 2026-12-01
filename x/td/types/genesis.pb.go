@@ -42,7 +42,7 @@ type GenesisState struct {
 	PendingTuDecayRate *cosmossdk_io_math.LegacyDec `protobuf:"bytes,4,opt,name=pending_tu_decay_rate,json=pendingTuDecayRate,proto3,customtype=cosmossdk.io/math.LegacyDec" json:"pending_tu_decay_rate,omitempty"`
 	// tu_peg_value is the trust unit index; tu_peg_value_genesis until an epoch is closed.
 	TuPegValue cosmossdk_io_math.LegacyDec `protobuf:"bytes,5,opt,name=tu_peg_value,json=tuPegValue,proto3,customtype=cosmossdk.io/math.LegacyDec" json:"tu_peg_value"`
-	// epoch_origin is the start of epoch 0; the genesis time when absent.
+	// epoch_origin is the start of epoch 0, in whole seconds; the genesis time truncated to the second when absent.
 	EpochOrigin *time.Time `protobuf:"bytes,6,opt,name=epoch_origin,json=epochOrigin,proto3,stdtime" json:"epoch_origin,omitempty"`
 	// last_closed_epoch is null when no epoch is closed.
 	LastClosedEpoch *uint64 `protobuf:"bytes,7,opt,name=last_closed_epoch,json=lastClosedEpoch,proto3,wktptr" json:"last_closed_epoch,omitempty"`

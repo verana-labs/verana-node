@@ -1834,7 +1834,7 @@ type GenesisState struct {
 	PendingTuDecayRate string `protobuf:"bytes,4,opt,name=pending_tu_decay_rate,json=pendingTuDecayRate,proto3" json:"pending_tu_decay_rate,omitempty"`
 	// tu_peg_value is the trust unit index; tu_peg_value_genesis until an epoch is closed.
 	TuPegValue string `protobuf:"bytes,5,opt,name=tu_peg_value,json=tuPegValue,proto3" json:"tu_peg_value,omitempty"`
-	// epoch_origin is the start of epoch 0; the genesis time when absent.
+	// epoch_origin is the start of epoch 0, in whole seconds; the genesis time truncated to the second when absent.
 	EpochOrigin *timestamppb.Timestamp `protobuf:"bytes,6,opt,name=epoch_origin,json=epochOrigin,proto3" json:"epoch_origin,omitempty"`
 	// last_closed_epoch is null when no epoch is closed.
 	LastClosedEpoch *wrapperspb.UInt64Value `protobuf:"bytes,7,opt,name=last_closed_epoch,json=lastClosedEpoch,proto3" json:"last_closed_epoch,omitempty"`
