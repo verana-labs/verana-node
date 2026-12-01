@@ -2,6 +2,7 @@ package keeper_test
 
 import (
 	"errors"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -103,11 +104,14 @@ func TestGrantSponsorship_OnlyThroughOwnProposal(t *testing.T) {
 	}
 }
 
-// Sponsorship values are matched by type, so a value with no message yet is accepted.
-func TestGrantSponsorship_ValueWithoutMessage(t *testing.T) {
+// Sponsorship values are matched by type, so every permitted value is accepted, with or without a message.
+func TestGrantSponsorship_EveryPermittedValue(t *testing.T) {
 	f, ms, ctx := setupMsgServer(t)
-	mts := []types.MsgType{types.MsgType_MSG_TYPE_REGISTER_VERIFIABLE_SERVICE}
-	require.Empty(t, mts[0].URLs())
+	var mts []types.MsgType
+	for mt := range types.SponsorshipMsgTypes {
+		mts = append(mts, mt)
+	}
+	slices.Sort(mts)
 	_, err := ms.GrantSponsorship(asSponsor(ctx), grantMsg(func(m *types.MsgGrantSponsorship) { m.MsgTypes = mts }))
 	require.NoError(t, err)
 	require.Equal(t, mts, getSponsorshipOf(t, f, ctx, testCorpID).MsgTypes)
