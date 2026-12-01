@@ -511,6 +511,8 @@ func TestAuthorities_AreTheCouncil(t *testing.T) {
 	require.Equal(t, app.CouncilAuthority, a.GfKeeper.GetAuthority())
 	require.Equal(t, app.CouncilAuthority, a.ParticipantKeeper.GetAuthority())
 	require.Equal(t, app.CouncilAuthority, a.TrustdepositKeeper.GetAuthority())
+	require.Equal(t, council.Bytes(), a.VsKeeper.GetAuthority())
+	require.Equal(t, council.Bytes(), a.DsKeeper.GetAuthority())
 }
 
 func TestModuleAccounts_OnlyTransferMints(t *testing.T) {
