@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"cosmossdk.io/collections"
+	errorsmod "cosmossdk.io/errors"
 	"cosmossdk.io/log/v2"
 	cmtproto "github.com/cometbft/cometbft/proto/tendermint/types"
 	dbm "github.com/cosmos/cosmos-db"
@@ -190,7 +191,13 @@ func newSelfGrantEnv(t *testing.T) selfGrantEnv {
 // fee-granting record, the state the handlers accepted before refusing it.
 func (e selfGrantEnv) seedSelfVSOA(t *testing.T, p pptypes.Participant) uint64 {
 	t.Helper()
-	X, de := e.pX.String(), e.a.DeKeeper
+	return e.seedVSOA(t, p, e.pX.String())
+}
+
+// seedVSOA stores p for X with a fee-granting record for op.
+func (e selfGrantEnv) seedVSOA(t *testing.T, p pptypes.Participant, op string) uint64 {
+	t.Helper()
+	X, de := op, e.a.DeKeeper
 	p.CorporationId, p.VsOperator = 2, X
 	id, err := e.a.ParticipantKeeper.CreateParticipant(e.ctx, p)
 	require.NoError(t, err)
@@ -458,4 +465,46 @@ func TestDeFeeAllowance_SlotOwnership(t *testing.T) {
 	own, err := a.FeeGrantKeeper.GetAllowance(later, p, m)
 	require.NoError(t, err)
 	require.Equal(t, &feegrant.BasicAllowance{SpendLimit: limit}, own)
+}
+
+// The validator's transaction aborts with the module's error, naming the slot,
+// when the applicant corporation's own allowance holds its VS operator's slot.
+func TestSelfFeeGrant_ValidateWithForeignAllowance(t *testing.T) {
+	e := newSelfGrantEnv(t)
+	a, ctx := e.a, e.ctx
+	require.NoError(t, a.TrustdepositKeeper.SetParams(ctx, tdtypes.DefaultParams()))
+	require.NoError(t, a.CredentialschemaKeeper.CredentialSchema.Set(ctx, 2, cstypes.CredentialSchema{
+		Id: 2, EcosystemId: 1, IssuerOnboardingMode: cstypes.IssuerOnboardingMode_ISSUER_ONBOARDING_MODE_ECOSYSTEM_ONBOARDING_PROCESS,
+		IssuerValidationValidityPeriod: 365, PricingAssetType: cstypes.PricingAssetType_COIN, PricingAsset: "uvna",
+	}))
+	from := ctx.BlockTime().Add(-time.Hour)
+	rootID, err := a.ParticipantKeeper.CreateParticipant(ctx, pptypes.Participant{
+		Role: pptypes.ParticipantRole_ECOSYSTEM, SchemaId: 2, CorporationId: 1, Did: "did:example:root2",
+		EffectiveFrom: &from, OpState: pptypes.OnboardingState_VALIDATED,
+	})
+	require.NoError(t, err)
+	_, err = e.des.GrantDelegateAuthorization(ctx, &detypes.MsgGrantDelegateAuthorization{
+		Corporation: e.pE.String(), Signer: e.pE.String(), Grantee: e.opE.String(),
+		MsgTypes: []detypes.MsgType{detypes.MsgType_MSG_TYPE_VALIDATE_ONBOARDING},
+	})
+	require.NoError(t, err)
+
+	op := sdk.AccAddress([]byte("vs_operator_X_______"))
+	now := ctx.BlockTime()
+	id := e.seedVSOA(t, pptypes.Participant{
+		Role: pptypes.ParticipantRole_ISSUER, SchemaId: 2, ValidatorParticipantId: rootID, Did: "did:example:issuerx3",
+		Created: &now, Modified: &now, OpState: pptypes.OnboardingState_PENDING, OpLastStateChange: &now,
+	}, op.String())
+	own := &feegrant.BasicAllowance{}
+	require.NoError(t, a.FeeGrantKeeper.GrantAllowance(ctx, e.pX, op, own))
+
+	_, err = e.pps.SetParticipantOPToValidated(ctx, &pptypes.MsgSetParticipantOPToValidated{Corporation: e.pE.String(), Signer: e.opE.String(), Id: id})
+	require.ErrorIs(t, err, detypes.ErrFeeAllowanceNotOwned)
+	require.ErrorContains(t, err, "granter "+e.pX.String()+", grantee "+op.String())
+	codespace, code, _ := errorsmod.ABCIInfo(err, false)
+	require.Equal(t, detypes.ModuleName, codespace)
+	require.Equal(t, detypes.ErrFeeAllowanceNotOwned.ABCICode(), code)
+	got, err := a.FeeGrantKeeper.GetAllowance(ctx, e.pX, op)
+	require.NoError(t, err)
+	require.Equal(t, own, got)
 }

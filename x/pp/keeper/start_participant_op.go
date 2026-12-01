@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"time"
 
+	errorsmod "cosmossdk.io/errors"
 	"cosmossdk.io/math"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	credentialschematypes "github.com/verana-labs/verana-node/x/cs/types"
@@ -212,7 +213,7 @@ func (ms msgServer) executeStartParticipantVP(ctx sdk.Context, msg *types.MsgSta
 			Period:        msg.VsOperatorAuthzPeriod,
 		}
 		if err := ms.delegationKeeper.GrantVSOperatorAuthorization(ctx, corporationId, msg.VsOperator, record); err != nil {
-			return 0, fmt.Errorf("failed to grant VS operator authorization: %w", err)
+			return 0, errorsmod.Wrap(err, "failed to grant VS operator authorization")
 		}
 	}
 
