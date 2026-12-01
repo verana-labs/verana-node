@@ -3773,7 +3773,7 @@ func (x *MsgReclaimTrustDepositYieldResponse) GetClaimedAmount() uint64 {
 }
 
 // MsgSlashTrustDeposit defines the message for slashing a corporation's trust deposit
-// This can only be executed by the governance module
+// Only the council account signs it
 type MsgSlashTrustDeposit struct {
 	state         protoimpl.MessageState
 	sizeCache     protoimpl.SizeCache

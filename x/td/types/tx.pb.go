@@ -230,7 +230,7 @@ func (m *MsgReclaimTrustDepositYieldResponse) GetClaimedAmount() uint64 {
 }
 
 // MsgSlashTrustDeposit defines the message for slashing a corporation's trust deposit
-// This can only be executed by the governance module
+// Only the council account signs it
 type MsgSlashTrustDeposit struct {
 	// signer is the council account.
 	Signer string `protobuf:"bytes,1,opt,name=signer,proto3" json:"signer,omitempty"`

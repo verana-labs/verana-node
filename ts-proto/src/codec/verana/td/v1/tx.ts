@@ -51,7 +51,7 @@ export interface MsgReclaimTrustDepositYieldResponse {
 
 /**
  * MsgSlashTrustDeposit defines the message for slashing a corporation's trust deposit
- * This can only be executed by the governance module
+ * Only the council account signs it
  */
 export interface MsgSlashTrustDeposit {
   /** signer is the council account. */

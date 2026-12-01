@@ -65,7 +65,7 @@ message MsgReclaimTrustDepositYieldResponse {
 }
 
 // MsgSlashTrustDeposit defines the message for slashing a corporation's trust deposit
-// This can only be executed by the governance module
+// Only the council account signs it
 message MsgSlashTrustDeposit {
   option (cosmos.msg.v1.signer) = "signer";
   option (amino.name) = "verana/x/td/MsgSlashTrustDeposit";
