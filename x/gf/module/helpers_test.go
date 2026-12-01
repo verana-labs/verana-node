@@ -28,8 +28,8 @@ func (stubDelegationKeeper) SetDelegateAcceptedCGFVersion(_ context.Context, _ u
 
 type stubEcosystemKeeper struct{}
 
-func (*stubEcosystemKeeper) GetEcosystemView(_ context.Context, _ uint64) (types.EcosystemView, bool) {
-	return types.EcosystemView{}, false
+func (*stubEcosystemKeeper) GetEcosystemView(_ context.Context, _ uint64) (types.EcosystemView, bool, error) {
+	return types.EcosystemView{}, false, nil
 }
 func (*stubEcosystemKeeper) SetEcosystemActiveVersion(_ context.Context, _ uint64, _ uint32, _ time.Time) error {
 	return nil

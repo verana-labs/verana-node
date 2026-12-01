@@ -55,7 +55,10 @@ func (ms msgServer) AcceptGovernanceFrameworkVersion(goCtx context.Context, msg 
 		}
 		ev.Bool(types.AttributeKeyNetwork, true)
 	} else {
-		e, ok := ms.ecosystemKeeper().GetEcosystemView(ctx, msg.EcosystemId)
+		e, ok, err := ms.ecosystemKeeper().GetEcosystemView(ctx, msg.EcosystemId)
+		if err != nil {
+			return nil, err
+		}
 		if !ok {
 			return nil, cerrors.Wrapf(types.ErrSubjectNotFound, "ecosystem %d", msg.EcosystemId)
 		}

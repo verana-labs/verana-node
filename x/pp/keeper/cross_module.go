@@ -48,7 +48,7 @@ func (a CoAsParticipantCorporationKeeper) ResolveDIDOwner(ctx context.Context, d
 	return a.k.ResolveDIDOwner(ctx, did)
 }
 
-// PpAsDIDOwnerResolver adapts the pp keeper for ec/co SetParticipantDIDResolver.
+// PpAsDIDOwnerResolver adapts the pp keeper for co.SetParticipantDIDResolver.
 type PpAsDIDOwnerResolver struct{ k Keeper }
 
 func NewPpAsDIDOwnerResolver(k Keeper) PpAsDIDOwnerResolver { return PpAsDIDOwnerResolver{k: k} }

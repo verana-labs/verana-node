@@ -26,10 +26,9 @@ func TestMsgServerCreateCredentialSchema(t *testing.T) {
 
 	authority := sdk.AccAddress([]byte("test_authority______")).String()
 	delegate := sdk.AccAddress([]byte("test_delegate_______")).String()
-	validDid := "did:example:123456789abcdefghi"
 
 	// First create a trust registry with authority as controller
-	trID := mockTrk.CreateMockEcosystem(authority, validDid)
+	trID := mockTrk.CreateMockEcosystem(authority)
 
 	// Schema with placeholder $id (will be replaced with canonical $id)
 	validJsonSchemaWithPlaceholder := `{
@@ -263,9 +262,8 @@ func TestCanonicalIdInjection(t *testing.T) {
 
 	authority := sdk.AccAddress([]byte("test_authority______")).String()
 	delegate := sdk.AccAddress([]byte("test_delegate_______")).String()
-	validDid := "did:example:123456789abcdefghi"
 
-	trID := mockTrk.CreateMockEcosystem(authority, validDid)
+	trID := mockTrk.CreateMockEcosystem(authority)
 
 	testCases := []struct {
 		name        string
@@ -382,9 +380,8 @@ func TestQueryCanonicalId(t *testing.T) {
 
 	authority := sdk.AccAddress([]byte("test_authority______")).String()
 	delegate := sdk.AccAddress([]byte("test_delegate_______")).String()
-	validDid := "did:example:123456789abcdefghi"
 
-	trID := mockTrk.CreateMockEcosystem(authority, validDid)
+	trID := mockTrk.CreateMockEcosystem(authority)
 
 	schemaNoId := `{
   "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -465,7 +462,7 @@ func TestCredentialSchemaEvents_GroupPathCarriesMsg(t *testing.T) {
 	_, ms, mockTrk, ctx := setupMsgServer(t)
 	corporation := sdk.AccAddress([]byte("test_authority______")).String()
 	delegate := sdk.AccAddress([]byte("test_delegate_______")).String()
-	trID := mockTrk.CreateMockEcosystem(corporation, "did:example:123456789abcdefghi")
+	trID := mockTrk.CreateMockEcosystem(corporation)
 	schema := `{"$schema": "https://json-schema.org/draft/2020-12/schema", "type": "object", "properties": {"name": {"type": "string"}}}`
 
 	_, err := ms.CreateCredentialSchema(ctx, keeper.CreateMsgWithValidityPeriods(corporation, delegate, trID, schema, 365, 365, 180, 180, 180, 2, 2, 2, 1, "tu", "sha384"))
@@ -493,9 +490,8 @@ func TestUpdateCredentialSchema(t *testing.T) {
 
 	authority := sdk.AccAddress([]byte("test_authority______")).String()
 	delegate := sdk.AccAddress([]byte("test_delegate_______")).String()
-	validDid := "did:example:123456789abcdefghi"
 
-	trID := mockTrk.CreateMockEcosystem(authority, validDid)
+	trID := mockTrk.CreateMockEcosystem(authority)
 
 	validJsonSchema := `{
         "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -589,9 +585,8 @@ func TestArchiveCredentialSchema(t *testing.T) {
 
 	authority := sdk.AccAddress([]byte("test_authority______")).String()
 	delegate := sdk.AccAddress([]byte("test_delegate_______")).String()
-	validDid := "did:example:123456789abcdefghi"
 
-	trID := mockTrk.CreateMockEcosystem(authority, validDid)
+	trID := mockTrk.CreateMockEcosystem(authority)
 
 	validJsonSchema := `{
         "$schema": "https://json-schema.org/draft/2020-12/schema",

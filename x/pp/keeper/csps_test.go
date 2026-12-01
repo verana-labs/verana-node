@@ -263,7 +263,8 @@ func (k *TrackingCredentialSchemaKeeper) GetCredentialSchemaById(ctx sdk.Context
 // policy_address → CorporationView so the linked TrackingCorporationKeeper can
 // resolve signers back to a corp.id matching ec.CorporationId.
 type TrackingEcosystemKeeper struct {
-	ecosystems map[uint64]ectypes.Ecosystem
+	// owners maps an ecosystem id to its corporation id.
+	owners map[uint64]uint64
 	// corporationByPolicyAddr is shared with TrackingCorporationKeeper so the
 	// signer→corp.id resolution mirrors the on-chain co_keeper.
 	corporationByPolicyAddr map[string]types.CorporationView
@@ -271,43 +272,28 @@ type TrackingEcosystemKeeper struct {
 
 func NewTrackingEcosystemKeeper() *TrackingEcosystemKeeper {
 	return &TrackingEcosystemKeeper{
-		ecosystems:              make(map[uint64]ectypes.Ecosystem),
+		owners:                  make(map[uint64]uint64),
 		corporationByPolicyAddr: make(map[string]types.CorporationView),
 	}
 }
 
-func (k *TrackingEcosystemKeeper) GetEcosystem(ctx context.Context, id uint64) (ectypes.Ecosystem, error) {
-	if ec, ok := k.ecosystems[id]; ok {
-		return ec, nil
+func (k *TrackingEcosystemKeeper) EcosystemCorporationID(_ context.Context, id uint64) (uint64, error) {
+	if owner, ok := k.owners[id]; ok {
+		return owner, nil
 	}
-	return ectypes.Ecosystem{}, ectypes.ErrEcosystemNotFound
-}
-
-func (k *TrackingEcosystemKeeper) ResolveDIDOwner(_ context.Context, did string) (uint64, bool, error) {
-	for _, ec := range k.ecosystems {
-		if ec.Did == did {
-			return ec.CorporationId, true, nil
-		}
-	}
-	return 0, false, nil
+	return 0, ectypes.ErrEcosystemNotFound
 }
 
 // CreateMockEcosystem registers an Ecosystem owned by the given signing
 // `creator` (a bech32 policy_address). Also wires the policy_address →
 // CorporationView mapping so a TrackingCorporationKeeper built from this
 // keeper resolves the signer to a corp.id matching ec.CorporationId.
-func (k *TrackingEcosystemKeeper) CreateMockEcosystem(creator string, did string) uint64 {
-	id := uint64(len(k.ecosystems) + 1)
+func (k *TrackingEcosystemKeeper) CreateMockEcosystem(creator string) uint64 {
+	id := uint64(len(k.owners) + 1)
 	// Use the same numeric id for corp.id so callers don't need to thread a
 	// separate corporation id through tests.
 	corpID := id
-	k.ecosystems[id] = ectypes.Ecosystem{
-		Id:            id,
-		Did:           did,
-		CorporationId: corpID,
-		ActiveVersion: 1,
-		Language:      "en",
-	}
+	k.owners[id] = corpID
 	k.corporationByPolicyAddr[creator] = types.CorporationView{
 		Id:            corpID,
 		PolicyAddress: creator,
@@ -467,14 +453,12 @@ func TestAgentRewardsDistribution(t *testing.T) {
 	agent := agentAddr.String()
 	walletAgent := walletAgentAddr.String()
 
-	validDid := "did:example:123456789abcdefghi"
-
 	// Setup initial balance for creator (enough to cover all fees)
 	initialBalance := sdk.NewCoins(sdk.NewInt64Coin(types.BondDenom, 100000))
 	bankKeeper.SetBalance(creator, initialBalance)
 
 	// Create trust registry
-	trID := trkKeeper.CreateMockEcosystem(ecosystem, validDid)
+	trID := trkKeeper.CreateMockEcosystem(ecosystem)
 
 	// Create credential schema with GRANTOR mode
 	csKeeper.UpdateMockCredentialSchema(1, trID,
@@ -714,14 +698,12 @@ func TestAgentRewardsWithZeroFees(t *testing.T) {
 	agent := agentAddr.String()
 	walletAgent := walletAgentAddr.String()
 
-	validDid := "did:example:123456789abcdefghi"
-
 	// Setup initial balance
 	initialBalance := sdk.NewCoins(sdk.NewInt64Coin(types.BondDenom, 100000))
 	bankKeeper.SetBalance(creator, initialBalance)
 
 	// Create trust registry
-	trID := trkKeeper.CreateMockEcosystem(ecosystem, validDid)
+	trID := trkKeeper.CreateMockEcosystem(ecosystem)
 
 	// Create credential schema
 	csKeeper.UpdateMockCredentialSchema(1, trID,
@@ -829,14 +811,12 @@ func TestAgentRewardsWithDiscount(t *testing.T) {
 	agent := agentAddr.String()
 	walletAgent := walletAgentAddr.String()
 
-	validDid := "did:example:123456789abcdefghi"
-
 	// Setup initial balance
 	initialBalance := sdk.NewCoins(sdk.NewInt64Coin(types.BondDenom, 100000))
 	bankKeeper.SetBalance(creator, initialBalance)
 
 	// Create trust registry
-	trID := trkKeeper.CreateMockEcosystem(ecosystem, validDid)
+	trID := trkKeeper.CreateMockEcosystem(ecosystem)
 
 	// Create credential schema
 	csKeeper.UpdateMockCredentialSchema(1, trID,
@@ -981,11 +961,9 @@ func TestParticipantSession_VSToVS_NoAgents(t *testing.T) {
 	agent := agentAddr.String()
 	walletAgent := walletAgentAddr.String()
 
-	validDid := "did:example:123456789abcdefghi"
-
 	bankKeeper.SetBalance(creator, sdk.NewCoins(sdk.NewInt64Coin(types.BondDenom, 100000)))
 
-	trID := trkKeeper.CreateMockEcosystem(ecosystem, validDid)
+	trID := trkKeeper.CreateMockEcosystem(ecosystem)
 	csKeeper.UpdateMockCredentialSchema(1, trID,
 		cstypes.IssuerOnboardingMode_ISSUER_ONBOARDING_MODE_GRANTOR_ONBOARDING_PROCESS,
 		cstypes.VerifierOnboardingMode_VERIFIER_ONBOARDING_MODE_GRANTOR_ONBOARDING_PROCESS)
@@ -1087,7 +1065,7 @@ func TestParticipantSession_NonNativeCoinPricing(t *testing.T) {
 		sdk.NewInt64Coin(pricingCoin, 100000),
 	))
 
-	trID := trkKeeper.CreateMockEcosystem(ecosystem, "did:example:nnc")
+	trID := trkKeeper.CreateMockEcosystem(ecosystem)
 	csKeeper.UpdateMockCredentialSchema(1, trID,
 		cstypes.IssuerOnboardingMode_ISSUER_ONBOARDING_MODE_GRANTOR_ONBOARDING_PROCESS,
 		cstypes.VerifierOnboardingMode_VERIFIER_ONBOARDING_MODE_GRANTOR_ONBOARDING_PROCESS)
@@ -1150,7 +1128,7 @@ func TestParticipantSession_FiatPricing(t *testing.T) {
 	ecosystem := sdk.AccAddress([]byte("fiat_ecosystem______")).String()
 	bankKeeper.SetBalance(creator, sdk.NewCoins(sdk.NewInt64Coin(types.BondDenom, 100000)))
 
-	trID := trkKeeper.CreateMockEcosystem(ecosystem, "did:example:fiat")
+	trID := trkKeeper.CreateMockEcosystem(ecosystem)
 	csKeeper.UpdateMockCredentialSchema(1, trID,
 		cstypes.IssuerOnboardingMode_ISSUER_ONBOARDING_MODE_GRANTOR_ONBOARDING_PROCESS,
 		cstypes.VerifierOnboardingMode_VERIFIER_ONBOARDING_MODE_GRANTOR_ONBOARDING_PROCESS)
@@ -1223,7 +1201,7 @@ func TestParticipantSession_DigestIssuanceOnly(t *testing.T) {
 	corp := sdk.AccAddress([]byte("dg_corp_____________")).String()
 	ecosystem := sdk.AccAddress([]byte("dg_ecosystem________")).String()
 
-	trID := trkKeeper.CreateMockEcosystem(ecosystem, "did:example:dg")
+	trID := trkKeeper.CreateMockEcosystem(ecosystem)
 	csKeeper.UpdateMockCredentialSchema(1, trID,
 		cstypes.IssuerOnboardingMode_ISSUER_ONBOARDING_MODE_OPEN,
 		cstypes.VerifierOnboardingMode_VERIFIER_ONBOARDING_MODE_OPEN)
@@ -1313,8 +1291,8 @@ func TestParticipantSession_CrossSchemaIssuer(t *testing.T) {
 	))
 
 	// S1 is priced in the native denom, S2 in uusdc.
-	ec1 := trkKeeper.CreateMockEcosystem(eco1, "did:example:xs1")
-	ec2 := trkKeeper.CreateMockEcosystem(eco2, "did:example:xs2")
+	ec1 := trkKeeper.CreateMockEcosystem(eco1)
+	ec2 := trkKeeper.CreateMockEcosystem(eco2)
 	csKeeper.UpdateMockCredentialSchema(1, ec1,
 		cstypes.IssuerOnboardingMode_ISSUER_ONBOARDING_MODE_OPEN,
 		cstypes.VerifierOnboardingMode_VERIFIER_ONBOARDING_MODE_OPEN)
@@ -1449,7 +1427,7 @@ func TestParticipantSession_SameSchemaIssuer(t *testing.T) {
 		sdk.NewInt64Coin(pricingCoin, 100000),
 	))
 
-	trID := trkKeeper.CreateMockEcosystem(ecosystem, "did:example:ss")
+	trID := trkKeeper.CreateMockEcosystem(ecosystem)
 	csKeeper.UpdateMockCredentialSchema(1, trID,
 		cstypes.IssuerOnboardingMode_ISSUER_ONBOARDING_MODE_OPEN,
 		cstypes.VerifierOnboardingMode_VERIFIER_ONBOARDING_MODE_OPEN)
@@ -1517,7 +1495,7 @@ func TestParticipantSession_CrossCorporationIssuer(t *testing.T) {
 	ecosystem := sdk.AccAddress([]byte("xc_ecosystem________")).String()
 	bankKeeper.SetBalance(verifierCorp, sdk.NewCoins(sdk.NewInt64Coin(types.BondDenom, 100000)))
 
-	trID := trkKeeper.CreateMockEcosystem(ecosystem, "did:example:xc")
+	trID := trkKeeper.CreateMockEcosystem(ecosystem)
 	csKeeper.UpdateMockCredentialSchema(1, trID,
 		cstypes.IssuerOnboardingMode_ISSUER_ONBOARDING_MODE_OPEN,
 		cstypes.VerifierOnboardingMode_VERIFIER_ONBOARDING_MODE_OPEN)

@@ -83,47 +83,32 @@ func ParticipantKeeperWithTrustDeposit(t testing.TB) (keeper.Keeper, *MockCreden
 // CorporationView so the linked MockParticipantCorporationKeeper can resolve signers
 // back to a corp.id matching ec.CorporationId.
 type MockParticipantEcosystemKeeper struct {
-	ecosystems              map[uint64]ectypes.Ecosystem
+	owners                  map[uint64]uint64
 	corporationByPolicyAddr map[string]types.CorporationView
 }
 
 func NewMockParticipantEcosystemKeeper() *MockParticipantEcosystemKeeper {
 	return &MockParticipantEcosystemKeeper{
-		ecosystems:              make(map[uint64]ectypes.Ecosystem),
+		owners:                  make(map[uint64]uint64),
 		corporationByPolicyAddr: make(map[string]types.CorporationView),
 	}
 }
 
-func (k *MockParticipantEcosystemKeeper) GetEcosystem(ctx context.Context, id uint64) (ectypes.Ecosystem, error) {
-	if ec, ok := k.ecosystems[id]; ok {
-		return ec, nil
+func (k *MockParticipantEcosystemKeeper) EcosystemCorporationID(_ context.Context, id uint64) (uint64, error) {
+	if owner, ok := k.owners[id]; ok {
+		return owner, nil
 	}
-	return ectypes.Ecosystem{}, ectypes.ErrEcosystemNotFound
-}
-
-func (k *MockParticipantEcosystemKeeper) ResolveDIDOwner(_ context.Context, did string) (uint64, bool, error) {
-	for _, ec := range k.ecosystems {
-		if ec.Did == did {
-			return ec.CorporationId, true, nil
-		}
-	}
-	return 0, false, nil
+	return 0, ectypes.ErrEcosystemNotFound
 }
 
 // CreateMockEcosystem registers an Ecosystem owned by the given signing
 // `corporation` (a bech32 policy_address). Also wires the policy_address →
 // CorporationView mapping so the paired MockParticipantCorporationKeeper resolves
 // the signer to a corp.id matching ec.CorporationId.
-func (k *MockParticipantEcosystemKeeper) CreateMockEcosystem(corporation string, did string) uint64 {
-	id := uint64(len(k.ecosystems) + 1)
+func (k *MockParticipantEcosystemKeeper) CreateMockEcosystem(corporation string) uint64 {
+	id := uint64(len(k.owners) + 1)
 	corpID := id
-	k.ecosystems[id] = ectypes.Ecosystem{
-		Id:            id,
-		Did:           did,
-		CorporationId: corpID,
-		ActiveVersion: 1,
-		Language:      "en",
-	}
+	k.owners[id] = corpID
 	k.corporationByPolicyAddr[corporation] = types.CorporationView{
 		Id:            corpID,
 		PolicyAddress: corporation,

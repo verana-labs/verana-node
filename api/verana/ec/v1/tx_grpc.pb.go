@@ -35,7 +35,7 @@ type MsgClient interface {
 	UpdateParams(ctx context.Context, in *MsgUpdateParams, opts ...grpc.CallOption) (*MsgUpdateParamsResponse, error)
 	// [MOD-ES-MSG-1] Create New Ecosystem.
 	CreateEcosystem(ctx context.Context, in *MsgCreateEcosystem, opts ...grpc.CallOption) (*MsgCreateEcosystemResponse, error)
-	// [MOD-ES-MSG-2] Update Ecosystem (rotate did).
+	// [MOD-ES-MSG-2] Update Ecosystem: change the identifier entry.
 	UpdateEcosystem(ctx context.Context, in *MsgUpdateEcosystem, opts ...grpc.CallOption) (*MsgUpdateEcosystemResponse, error)
 	// [MOD-ES-MSG-3] Archive/unarchive Ecosystem.
 	ArchiveEcosystem(ctx context.Context, in *MsgArchiveEcosystem, opts ...grpc.CallOption) (*MsgArchiveEcosystemResponse, error)
@@ -99,7 +99,7 @@ type MsgServer interface {
 	UpdateParams(context.Context, *MsgUpdateParams) (*MsgUpdateParamsResponse, error)
 	// [MOD-ES-MSG-1] Create New Ecosystem.
 	CreateEcosystem(context.Context, *MsgCreateEcosystem) (*MsgCreateEcosystemResponse, error)
-	// [MOD-ES-MSG-2] Update Ecosystem (rotate did).
+	// [MOD-ES-MSG-2] Update Ecosystem: change the identifier entry.
 	UpdateEcosystem(context.Context, *MsgUpdateEcosystem) (*MsgUpdateEcosystemResponse, error)
 	// [MOD-ES-MSG-3] Archive/unarchive Ecosystem.
 	ArchiveEcosystem(context.Context, *MsgArchiveEcosystem) (*MsgArchiveEcosystemResponse, error)

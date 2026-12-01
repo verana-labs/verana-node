@@ -30,7 +30,7 @@ func TestOnboardingTrustDepositEscrow(t *testing.T) {
 
 	applicant := sdk.AccAddress([]byte("escrow_applicant___")).String()
 	validator := sdk.AccAddress([]byte("escrow_validator___")).String()
-	eco := trkKeeper.CreateMockEcosystem(validator, "did:example:escrow-eco")
+	eco := trkKeeper.CreateMockEcosystem(validator)
 	csKeeper.UpdateMockCredentialSchema(1, eco,
 		cstypes.IssuerOnboardingMode_ISSUER_ONBOARDING_MODE_GRANTOR_ONBOARDING_PROCESS,
 		cstypes.VerifierOnboardingMode_VERIFIER_ONBOARDING_MODE_GRANTOR_ONBOARDING_PROCESS)

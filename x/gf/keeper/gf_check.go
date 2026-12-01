@@ -44,7 +44,10 @@ func (k Keeper) CheckDelegateCGFAcceptance(ctx context.Context, corporationID ui
 
 // CheckEcosystemGFAcceptance runs GF-CHECK-3 for corporationID acting in ecosystemID.
 func (k Keeper) CheckEcosystemGFAcceptance(ctx context.Context, ecosystemID, corporationID uint64, now time.Time) error {
-	e, ok := k.ecosystemKeeper().GetEcosystemView(ctx, ecosystemID)
+	e, ok, err := k.ecosystemKeeper().GetEcosystemView(ctx, ecosystemID)
+	if err != nil {
+		return err
+	}
 	if !ok {
 		return errorsmod.Wrapf(types.ErrSubjectNotFound, "ecosystem %d", ecosystemID)
 	}

@@ -43,13 +43,13 @@ func TestAuthzCheck5_CredentialSchema(t *testing.T) {
 		})
 		t.Run(name+": AUTHZ-CHECK-1 gets the resolved id", func(t *testing.T) {
 			k, ec, _, del, ctx := keepertest.CredentialschemaKeeperWithMocks(t)
-			corpID := ec.CreateMockEcosystem(corporation, "did:example:cs") // corporation id == ecosystem id
+			corpID := ec.CreateMockEcosystem(corporation) // corporation id == ecosystem id
 			_ = run(keeper.NewMsgServerImpl(k), ctx)
 			require.Equal(t, []uint64{corpID}, del.DelegateAuthCorpIDs)
 		})
 		t.Run(name+": a delegate refusal keeps the delegation module's code", func(t *testing.T) {
 			k, ec, _, del, ctx := keepertest.CredentialschemaKeeperWithMocks(t)
-			ec.CreateMockEcosystem(corporation, "did:example:cs")
+			ec.CreateMockEcosystem(corporation)
 			del.DelegateAuthErr = detypes.ErrAuthzNotFound
 			codespace, code, _ := errorsmod.ABCIInfo(run(keeper.NewMsgServerImpl(k), ctx), false)
 			require.Equal(t, detypes.ModuleName, codespace)
@@ -57,7 +57,7 @@ func TestAuthzCheck5_CredentialSchema(t *testing.T) {
 		})
 		t.Run(name+": group-proposal path skips AUTHZ-CHECK-1", func(t *testing.T) {
 			k, ec, _, del, ctx := keepertest.CredentialschemaKeeperWithMocks(t)
-			ec.CreateMockEcosystem(corporation, "did:example:cs")
+			ec.CreateMockEcosystem(corporation)
 			signer = corporation
 			defer func() { signer = delegate }()
 			_ = run(keeper.NewMsgServerImpl(k), ctx)

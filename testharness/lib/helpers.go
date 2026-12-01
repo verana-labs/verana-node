@@ -23,6 +23,7 @@ import (
 	ectypes "github.com/verana-labs/verana-node/x/ec/types"
 	gftypes "github.com/verana-labs/verana-node/x/gf/types"
 	tdtypes "github.com/verana-labs/verana-node/x/td/types"
+	vstypes "github.com/verana-labs/verana-node/x/vs/types"
 
 	"github.com/ignite/cli/v28/ignite/pkg/cosmosaccount"
 	"github.com/ignite/cli/v28/ignite/pkg/cosmosclient"
@@ -52,14 +53,8 @@ const (
 	CREDENTIAL_HOLDER_NAME         = "Credential_Holder"
 )
 
-// GenerateUniqueDID generates a unique DID
 // GenerateUniqueDID generates a unique DID with proper randomness
 func GenerateUniqueDID(client cosmosclient.Client, ctx context.Context) string {
-	listRegs, err := ListTrustRegistries(client, ctx, 1000)
-	if err != nil {
-		panic(fmt.Sprintf("Failed to list trust registries: %v", err))
-	}
-
 	// Create a more random base by including timestamp and random bytes
 	baseDid := "did:example:"
 
@@ -68,7 +63,7 @@ func GenerateUniqueDID(client cosmosclient.Client, ctx context.Context) string {
 
 	// Generate 8 random bytes
 	randomBytes := make([]byte, 8)
-	_, err = rand.Read(randomBytes)
+	_, err := rand.Read(randomBytes)
 	if err != nil {
 		panic(fmt.Sprintf("Failed to generate random bytes: %v", err))
 	}
@@ -76,30 +71,7 @@ func GenerateUniqueDID(client cosmosclient.Client, ctx context.Context) string {
 	// Create a unique identifier by combining timestamp and random bytes
 	uniqueID := fmt.Sprintf("%x%x", timestamp, randomBytes)
 
-	// Ensure the DID doesn't already exist
-	did := baseDid + uniqueID
-	if IsDidUsed(listRegs, did) {
-		// In the extremely unlikely case of a collision, try again with more randomness
-		time.Sleep(time.Millisecond) // Ensure different timestamp
-		return GenerateUniqueDID(client, ctx)
-	}
-
-	return did
-}
-
-// CreateNewEcosystem creates a new ecosystem and returns its ID
-func CreateNewEcosystem(client cosmosclient.Client, ctx context.Context, account cosmosaccount.Account, did string) string {
-	ecosystemIDStr, err := CreateEcosystem(client,
-		ctx,
-		account,
-		did,
-		"https://example.com/governance-framework.pdf",
-		"sha384-MzNNbQTWCSUSi0bbz7dbua+RcENv7C6FvlmYJ1Y+I727HsPOHdzwELMYO9Mz68M26",
-		"en")
-	if err != nil {
-		panic(fmt.Sprintf("Failed to create ecosystem: %v", err))
-	}
-	return ecosystemIDStr
+	return baseDid + uniqueID
 }
 
 // CreateSimpleCredentialSchema creates a credential schema and returns its ID
@@ -1926,13 +1898,13 @@ func AcceptCorporationGovernanceFramework(client cosmosclient.Client, ctx contex
 	return nil
 }
 
-// CreateEcosystemWithAuthority creates an ecosystem where authority and delegate are different.
+// CreateEcosystemWithAuthority creates an ecosystem identified by vid, registering its service entry when needed.
 func CreateEcosystemWithAuthority(
 	client cosmosclient.Client,
 	ctx context.Context,
 	delegateAccount cosmosaccount.Account,
 	authority string,
-	did string,
+	vid string,
 	docURL string,
 	docHash string,
 	language string,
@@ -1942,10 +1914,14 @@ func CreateEcosystemWithAuthority(
 		return "", fmt.Errorf("failed to get delegate address: %w", err)
 	}
 
+	vsID, err := EnsureVerifiableService(client, ctx, delegateAccount, authority, vid)
+	if err != nil {
+		return "", err
+	}
 	msg := &ectypes.MsgCreateEcosystem{
 		Corporation:  authority,
 		Signer:       delegateAddr,
-		Did:          did,
+		VsId:         vsID,
 		Language:     language,
 		DocUrl:       docURL,
 		DocDigestSri: docHash,
@@ -2065,25 +2041,29 @@ func IncreaseActiveGFVersionWithAuthority(
 	return nil
 }
 
-// UpdateEcosystemWithAuthority updates an ecosystem with separate authority/delegate.
+// UpdateEcosystemWithAuthority moves an ecosystem to the service entry of vid, registering it when needed.
 func UpdateEcosystemWithAuthority(
 	client cosmosclient.Client,
 	ctx context.Context,
 	delegateAccount cosmosaccount.Account,
 	authority string,
 	ecosystemID uint64,
-	did string,
+	vid string,
 ) error {
 	delegateAddr, err := delegateAccount.Address(addressPrefix)
 	if err != nil {
 		return fmt.Errorf("failed to get delegate address: %w", err)
 	}
 
+	vsID, err := EnsureVerifiableService(client, ctx, delegateAccount, authority, vid)
+	if err != nil {
+		return err
+	}
 	msg := &ectypes.MsgUpdateEcosystem{
 		Corporation: authority,
 		Signer:      delegateAddr,
 		Id:          ecosystemID,
-		Did:         did,
+		VsId:        vsID,
 	}
 
 	txResp, err := client.BroadcastTx(ctx, delegateAccount, msg)
@@ -2522,4 +2502,37 @@ func CancelPermissionVPLastRequestWithAuthority(
 	}
 
 	return nil
+}
+
+// EnsureVerifiableService returns the id of the service entry of vid, registering it for authority through the delegate when none exists.
+func EnsureVerifiableService(client cosmosclient.Client, ctx context.Context, delegateAccount cosmosaccount.Account, authority, vid string) (uint64, error) {
+	if resp, err := vstypes.NewQueryClient(client.Context()).GetVerifiableService(ctx, &vstypes.QueryGetVerifiableServiceRequest{Vid: vid}); err == nil {
+		return resp.VerifiableService.Id, nil
+	}
+	delegateAddr, err := delegateAccount.Address(addressPrefix)
+	if err != nil {
+		return 0, fmt.Errorf("failed to get delegate address: %w", err)
+	}
+	txResp, err := client.BroadcastTx(ctx, delegateAccount, &vstypes.MsgRegisterVerifiableService{
+		Corporation: authority,
+		Signer:      delegateAddr,
+		Vid:         vid,
+	})
+	if err != nil {
+		return 0, fmt.Errorf("failed to broadcast RegisterVerifiableService: %w", err)
+	}
+	if txResp.TxResponse.Code != 0 {
+		return 0, fmt.Errorf("RegisterVerifiableService failed with code %d: %s", txResp.TxResponse.Code, txResp.TxResponse.RawLog)
+	}
+	for _, event := range txResp.TxResponse.Events {
+		if event.Type != "register_verifiable_service" {
+			continue
+		}
+		for _, attr := range event.Attributes {
+			if attr.Key == "vs_id" {
+				return strconv.ParseUint(attr.Value, 10, 64)
+			}
+		}
+	}
+	return 0, fmt.Errorf("vs_id not found in RegisterVerifiableService events")
 }

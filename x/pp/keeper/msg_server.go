@@ -745,7 +745,7 @@ func (ms msgServer) validateCreateRootParticipantAuthority(ctx sdk.Context, msg 
 	}
 
 	// Load ecosystem and verify message's corporation controls it
-	ec, err := ms.ecosystemKeeper.GetEcosystem(ctx, cs.EcosystemId)
+	owner, err := ms.ecosystemKeeper.EcosystemCorporationID(ctx, cs.EcosystemId)
 	if err != nil {
 		return fmt.Errorf("ecosystem not found: %w", err)
 	}
@@ -753,7 +753,7 @@ func (ms msgServer) validateCreateRootParticipantAuthority(ctx sdk.Context, msg 
 	if err != nil {
 		return err
 	}
-	if ec.CorporationId != corpID {
+	if owner != corpID {
 		return fmt.Errorf("corporation does not control the ecosystem")
 	}
 
@@ -1209,18 +1209,17 @@ func (ms msgServer) checkEcosystemControllerOption(ctx sdk.Context, authority st
 		return false
 	}
 
-	// load Ecosystem ec from cs.ecosystem_id
-	ec, err := ms.ecosystemKeeper.GetEcosystem(ctx, cs.EcosystemId)
+	owner, err := ms.ecosystemKeeper.EcosystemCorporationID(ctx, cs.EcosystemId)
 	if err != nil {
 		return false
 	}
 
-	// resolve the signing policy_address → co.Id and compare with ec.CorporationId
+	// resolve the signing policy_address → co.Id and compare with the ecosystem's corporation
 	corpID, err := ms.corpIDFromAccount(ctx, authority)
 	if err != nil {
 		return false
 	}
-	return ec.CorporationId == corpID
+	return owner == corpID
 }
 
 // [MOD-PP-MSG-9-3] Revoke Participant execution

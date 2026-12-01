@@ -2,6 +2,7 @@ package keeper_test
 
 import (
 	"context"
+	"errors"
 	"testing"
 	"time"
 
@@ -73,14 +74,15 @@ func (m *recordingDelegation) SetDelegateAcceptedCGFVersion(_ context.Context, c
 type mockEcosystem struct {
 	view     types.EcosystemView
 	found    bool
+	err      error
 	setFn    func(uint64, uint32) error
 	deadline time.Time
 	gotID    uint64
 }
 
-func (m *mockEcosystem) GetEcosystemView(_ context.Context, id uint64) (types.EcosystemView, bool) {
+func (m *mockEcosystem) GetEcosystemView(_ context.Context, id uint64) (types.EcosystemView, bool, error) {
 	m.gotID = id
-	return m.view, m.found
+	return m.view, m.found, m.err
 }
 func (m *mockEcosystem) SetEcosystemActiveVersion(_ context.Context, id uint64, v uint32, deadline time.Time) error {
 	m.deadline = deadline
@@ -278,6 +280,14 @@ func TestAddGovernanceFrameworkDocument(t *testing.T) {
 		ms := keeper.NewMsgServerImpl(k)
 		_, err := ms.AddGovernanceFrameworkDocument(ctx, validMsg(testCorp, testDelegate, 42, 1))
 		require.ErrorIs(t, err, types.ErrSubjectNotFound)
+
+		// a failed ecosystem lookup is returned as it is, not as a missing subject
+		lookupErr := errors.New("service entry lookup failed")
+		eco = &mockEcosystem{err: lookupErr}
+		k, ctx = keepertest.GfKeeperWithDelegation(t, mockDelegation{}, eco, corp)
+		_, err = keeper.NewMsgServerImpl(k).AddGovernanceFrameworkDocument(ctx, validMsg(testCorp, testDelegate, 42, 1))
+		require.ErrorIs(t, err, lookupErr)
+		require.NotErrorIs(t, err, types.ErrSubjectNotFound)
 	})
 
 	t.Run("AUTHZ-CHECK-5: unregistered corporation aborts before AUTHZ-CHECK-1", func(t *testing.T) {

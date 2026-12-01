@@ -141,6 +141,7 @@ func RunCorpCreateJourney(ctx context.Context, client cosmosclient.Client) error
 		policyAddr, delegateAddr, delegateAddr,
 		[]detypes.MsgType{
 			detypes.MsgType_MSG_TYPE_CREATE_ECOSYSTEM,
+			detypes.MsgType_MSG_TYPE_REGISTER_VERIFIABLE_SERVICE,
 			detypes.MsgType_MSG_TYPE_UPDATE_ECOSYSTEM,
 			detypes.MsgType_MSG_TYPE_ARCHIVE_ECOSYSTEM,
 			detypes.MsgType_MSG_TYPE_ADD_GOVERNANCE_FRAMEWORK_DOCUMENT,
