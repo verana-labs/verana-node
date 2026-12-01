@@ -396,6 +396,29 @@ func TestRevokeDelegateAuthorization(t *testing.T) {
 	require.ErrorIs(t, err, types.ErrDelegateAuthzNotFound)
 }
 
+// A fee grant imported in upper case is revoked with its delegate authorization.
+func TestRevokeDelegateAuthorization_ImportedFeeGrant(t *testing.T) {
+	f, ms, ctx := setupMsgServer(t)
+	corporation := acc("corp________________")
+	delegate := acc("delegate____________")
+	require.NoError(t, f.keeper.InitGenesis(ctx, types.GenesisState{
+		DelegateAuthorizations: []types.DelegateAuthorization{{CorporationId: testCorpID, Delegate: delegate, MsgTypes: []types.MsgType{mtEcosystem}}},
+		FeeGrants: []types.FeeGrant{{GrantorCorporationId: testCorpID, Grantee: strings.ToUpper(delegate), MsgTypes: []types.MsgType{mtEcosystem},
+			SpendLimit: uvna(10), RemainingSpend: uvna(10)}},
+	}))
+	granter := sdk.MustAccAddressFromBech32(corpPolicyAddr(testCorpID))
+	require.NoError(t, f.feegrants.GrantAllowance(ctx, granter, sdk.MustAccAddressFromBech32(delegate), &feegrant.BasicAllowance{SpendLimit: uvna(10)}))
+
+	_, err := ms.RevokeDelegateAuthorization(ctx, &types.MsgRevokeDelegateAuthorization{
+		Corporation: corporation, Signer: corporation, Grantee: delegate,
+	})
+	require.NoError(t, err)
+	got, err := f.keeper.ExportGenesis(ctx)
+	require.NoError(t, err)
+	require.Empty(t, got.FeeGrants)
+	require.Empty(t, f.feegrants.grants)
+}
+
 // The events carry the entry key and the message parameters.
 func TestDelegateAuthorization_Events(t *testing.T) {
 	_, ms, ctx := setupMsgServer(t)
@@ -575,10 +598,12 @@ func TestGrantVSOperatorAuthorization_SingleCorp(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, uint64(1), corp)
 
-	// A different corporation cannot also authorize the same vs_operator.
-	err = k.GrantVSOperatorAuthorization(ctx, 2, vsOp,
-		types.ParticipantAuthorizationRecord{ParticipantId: 2, MsgTypes: []types.MsgType{mtValidated}})
-	require.ErrorIs(t, err, types.ErrVSOAOtherCorporation)
+	// A different corporation cannot also authorize the same vs_operator, in any spelling.
+	for _, op := range []string{vsOp, strings.ToUpper(vsOp)} {
+		err = k.GrantVSOperatorAuthorization(ctx, 2, op,
+			types.ParticipantAuthorizationRecord{ParticipantId: 2, MsgTypes: []types.MsgType{mtValidated}})
+		require.ErrorIs(t, err, types.ErrVSOAOtherCorporation)
+	}
 
 	// Revoking the last record frees the vs_operator for another corporation.
 	require.NoError(t, k.RevokeVSOperatorAuthorization(ctx, 1))
@@ -586,6 +611,23 @@ func TestGrantVSOperatorAuthorization_SingleCorp(t *testing.T) {
 	require.ErrorIs(t, err, collections.ErrNotFound)
 	require.NoError(t, k.GrantVSOperatorAuthorization(ctx, 2, vsOp,
 		types.ParticipantAuthorizationRecord{ParticipantId: 2, MsgTypes: []types.MsgType{mtValidated}}))
+}
+
+// Both spellings of one account are one VS operator authorization and one fee grant.
+func TestGrantVSOperatorAuthorization_CanonicalOperator(t *testing.T) {
+	f, _, ctx := setupMsgServer(t)
+	k := f.keeper
+	vsOp := acc("vsop________________")
+	require.NoError(t, k.GrantVSOperatorAuthorization(ctx, 1, strings.ToUpper(vsOp), feegrantRecord(10, 5)))
+	require.NoError(t, k.GrantVSOperatorAuthorization(ctx, 1, vsOp, feegrantRecord(11, 3)))
+
+	vsoa, err := k.VSOperatorAuthorizations.Get(ctx, 1)
+	require.NoError(t, err)
+	require.Equal(t, vsOp, vsoa.VsOperator)
+	require.Len(t, vsoa.Records, 2)
+	fg, err := k.FeeGrants.Get(ctx, collections.Join(uint64(1), vsOp))
+	require.NoError(t, err)
+	require.Equal(t, uvna(8), fg.SpendLimit)
 }
 
 // The single-corp check must not grow with the number of other VSOAs.

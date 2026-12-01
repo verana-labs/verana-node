@@ -52,13 +52,14 @@ func (gs GenesisState) Validate() error {
 		if fg.GrantorCorporationId == 0 {
 			return fmt.Errorf("fee_grants[%d]: grantor_corporation_id cannot be 0", i)
 		}
-		if _, err := sdk.AccAddressFromBech32(fg.Grantee); err != nil {
+		grantee, err := sdk.AccAddressFromBech32(fg.Grantee)
+		if err != nil {
 			return fmt.Errorf("fee_grants[%d]: invalid grantee address: %w", i, err)
 		}
 		if err := ValidateMsgTypes(fg.MsgTypes, FeeGrantMsgTypes); err != nil {
 			return fmt.Errorf("fee_grants[%d]: %w", i, err)
 		}
-		key := fmt.Sprintf("%d/%s", fg.GrantorCorporationId, fg.Grantee)
+		key := fmt.Sprintf("%d/%s", fg.GrantorCorporationId, grantee)
 		if fgKeys[key] {
 			return fmt.Errorf("fee_grants[%d]: duplicate (grantor_corporation_id, grantee) %s", i, key)
 		}
@@ -66,8 +67,9 @@ func (gs GenesisState) Validate() error {
 	}
 
 	// VSOperatorAuthorization: id (key) non-zero + unique; (corporation_id,
-	// vs_operator) unique; the entry exists iff it has at least one record;
-	// each record's participant_id is globally unique across all VSOAs.
+	// vs_operator) unique and without a delegate authorization; the entry exists
+	// iff it has at least one record; each record's participant_id is globally
+	// unique across all VSOAs.
 	vsoaIDs := make(map[uint64]bool)
 	vsoaCorpOp := make(map[string]bool)
 	participantIDs := make(map[uint64]bool)
@@ -82,12 +84,16 @@ func (gs GenesisState) Validate() error {
 		if vsoa.CorporationId == 0 {
 			return fmt.Errorf("vs_operator_authorizations[%d]: corporation_id cannot be 0", i)
 		}
-		if _, err := sdk.AccAddressFromBech32(vsoa.VsOperator); err != nil {
+		vsOperator, err := sdk.AccAddressFromBech32(vsoa.VsOperator)
+		if err != nil {
 			return fmt.Errorf("vs_operator_authorizations[%d]: invalid vs_operator address: %w", i, err)
 		}
-		idx := fmt.Sprintf("%d/%s", vsoa.CorporationId, vsoa.VsOperator)
+		idx := fmt.Sprintf("%d/%s", vsoa.CorporationId, vsOperator)
 		if vsoaCorpOp[idx] {
 			return fmt.Errorf("vs_operator_authorizations[%d]: duplicate (corporation_id, vs_operator) %s", i, idx)
+		}
+		if daKeys[idx] {
+			return fmt.Errorf("vs_operator_authorizations[%d]: (corporation_id, vs_operator) %s also has a delegate authorization", i, idx)
 		}
 		vsoaCorpOp[idx] = true
 		if len(vsoa.Records) == 0 {

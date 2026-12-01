@@ -12,7 +12,7 @@ import (
 
 func TestGenesisState_Validate(t *testing.T) {
 	addr := sdk.AccAddress([]byte("delegate____________")).String()
-	withOA := func(mts ...types.MsgType) *types.GenesisState {
+	withDA := func(mts ...types.MsgType) *types.GenesisState {
 		return &types.GenesisState{DelegateAuthorizations: []types.DelegateAuthorization{
 			{CorporationId: 1, Delegate: addr, MsgTypes: mts},
 		}}
@@ -33,6 +33,11 @@ func TestGenesisState_Validate(t *testing.T) {
 		return &types.GenesisState{VsOperatorAuthorizations: []types.VSOperatorAuthorization{
 			{Id: 1, CorporationId: 1, VsOperator: addr, Records: []types.ParticipantAuthorizationRecord{{ParticipantId: 1, MsgTypes: mts}}},
 		}}
+	}
+	digest := []types.MsgType{types.MsgType_MSG_TYPE_STORE_DIGEST}
+	vsoa := func(id, corporationID uint64, vsOperator string) types.VSOperatorAuthorization {
+		return types.VSOperatorAuthorization{Id: id, CorporationId: corporationID, VsOperator: vsOperator,
+			Records: []types.ParticipantAuthorizationRecord{{ParticipantId: id, MsgTypes: []types.MsgType{types.MsgType_MSG_TYPE_VALIDATE_ONBOARDING}}}}
 	}
 	period, exp := time.Hour, time.Unix(100, 0)
 	withSp := func(s ...types.Sponsorship) *types.GenesisState {
@@ -60,9 +65,9 @@ func TestGenesisState_Validate(t *testing.T) {
 			},
 			valid: false,
 		},
-		{desc: "delegate authorization delegable value", genState: withOA(types.MsgType_MSG_TYPE_STORE_DIGEST), valid: true},
-		{desc: "delegate authorization issuance value", genState: withOA(types.MsgType_MSG_TYPE_RECORD_CREDENTIAL_ISSUANCE), valid: false},
-		{desc: "delegate authorization without values", genState: withOA(), valid: false},
+		{desc: "delegate authorization delegable value", genState: withDA(types.MsgType_MSG_TYPE_STORE_DIGEST), valid: true},
+		{desc: "delegate authorization issuance value", genState: withDA(types.MsgType_MSG_TYPE_RECORD_CREDENTIAL_ISSUANCE), valid: false},
+		{desc: "delegate authorization without values", genState: withDA(), valid: false},
 		{desc: "delegate authorization without corporation", genState: withDAs(types.DelegateAuthorization{Delegate: addr}), valid: false},
 		{desc: "delegate authorization invalid delegate", genState: withDAs(types.DelegateAuthorization{CorporationId: 1, Delegate: "x"}), valid: false},
 		{desc: "delegate authorizations of two corporations", genState: withDAs(
@@ -99,6 +104,21 @@ func TestGenesisState_Validate(t *testing.T) {
 		}), valid: false},
 		{desc: "fee grant session value", genState: withFG(types.MsgType_MSG_TYPE_RECORD_CREDENTIAL_PRESENTATION), valid: true},
 		{desc: "fee grant unspecified value", genState: withFG(types.MsgType_MSG_TYPE_UNSPECIFIED), valid: false},
+		{desc: "fee grant duplicate key", genState: &types.GenesisState{FeeGrants: []types.FeeGrant{
+			{GrantorCorporationId: 1, Grantee: addr, MsgTypes: digest},
+			{GrantorCorporationId: 1, Grantee: strings.ToUpper(addr), MsgTypes: digest},
+		}}, valid: false},
+		{desc: "vs operator authorization duplicate key", genState: &types.GenesisState{VsOperatorAuthorizations: []types.VSOperatorAuthorization{
+			vsoa(1, 1, addr), vsoa(2, 1, strings.ToUpper(addr)),
+		}}, valid: false},
+		{desc: "delegate that is a vs operator of its corporation", genState: &types.GenesisState{
+			DelegateAuthorizations:   []types.DelegateAuthorization{{CorporationId: 1, Delegate: addr, MsgTypes: digest}},
+			VsOperatorAuthorizations: []types.VSOperatorAuthorization{vsoa(1, 1, strings.ToUpper(addr))},
+		}, valid: false},
+		{desc: "delegate that is a vs operator of another corporation", genState: &types.GenesisState{
+			DelegateAuthorizations:   []types.DelegateAuthorization{{CorporationId: 1, Delegate: addr, MsgTypes: digest}},
+			VsOperatorAuthorizations: []types.VSOperatorAuthorization{vsoa(1, 2, addr)},
+		}, valid: true},
 		{desc: "record vs value", genState: withRecord(types.MsgType_MSG_TYPE_VALIDATE_ONBOARDING), valid: true},
 		{desc: "record non-vs value", genState: withRecord(types.MsgType_MSG_TYPE_CREATE_ECOSYSTEM), valid: false},
 		{desc: "sponsorship", genState: withSp(types.Sponsorship{SponsorCorporationId: 1, SponsoredCorporationId: 2}), valid: true},

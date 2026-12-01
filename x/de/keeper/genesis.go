@@ -20,7 +20,13 @@ func (k Keeper) InitGenesis(ctx context.Context, genState types.GenesisState) er
 		}
 	}
 
+	// Accounts are keyed in their canonical spelling, as the runtime writes them.
 	for _, fg := range genState.FeeGrants {
+		grantee, err := sdk.AccAddressFromBech32(fg.Grantee)
+		if err != nil {
+			return fmt.Errorf("invalid fee grant grantee: %w", err)
+		}
+		fg.Grantee = grantee.String()
 		key := collections.Join(fg.GrantorCorporationId, fg.Grantee)
 		if err := k.FeeGrants.Set(ctx, key, fg); err != nil {
 			return fmt.Errorf("failed to set fee grant: %w", err)
@@ -29,6 +35,11 @@ func (k Keeper) InitGenesis(ctx context.Context, genState types.GenesisState) er
 
 	var maxVSOAID uint64
 	for _, vsoa := range genState.VsOperatorAuthorizations {
+		vsOperator, err := sdk.AccAddressFromBech32(vsoa.VsOperator)
+		if err != nil {
+			return fmt.Errorf("invalid vs_operator: %w", err)
+		}
+		vsoa.VsOperator = vsOperator.String()
 		if err := k.VSOperatorAuthorizations.Set(ctx, vsoa.Id, vsoa); err != nil {
 			return fmt.Errorf("failed to set vs operator authorization: %w", err)
 		}
