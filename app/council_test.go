@@ -352,12 +352,13 @@ func TestInitChain_SeatIgnoresNetworkFrameworkAcceptance(t *testing.T) {
 	gs, corps := councilGenesis(t, a, 3)
 	at := time.Unix(0, 0).UTC()
 	mutate(t, a, gs, gftypes.ModuleName, func(g *gftypes.GenesisState) {
-		g.Versions = append(g.Versions, gftypes.GovernanceFrameworkVersion{Id: 2, Created: at, Version: 2, ActiveSince: &at})
+		gfvID, gfdID := g.GfvCounter+1, g.GfdCounter+1
+		g.Versions = append(g.Versions, gftypes.GovernanceFrameworkVersion{Id: gfvID, Created: at, Version: 2, ActiveSince: &at})
 		g.Documents = append(g.Documents, gftypes.GovernanceFrameworkDocument{
-			Id: 2, GfvId: 2, Created: at, Language: "en", Url: gftypes.DefaultNGFDocURL, DigestSri: gftypes.DefaultNGFDocDigestSRI,
+			Id: gfdID, GfvId: gfvID, Created: at, Language: "en", Url: gftypes.DefaultNGFDocURL, DigestSri: gftypes.DefaultNGFDocDigestSRI,
 		})
-		g.GfvCounter, g.GfdCounter = 2, 2
-		g.NetworkGovernance = gftypes.NetworkGovernance{NetworkGovernanceFrameworkVersions: []uint64{1, 2}, NgfAcceptanceDeadline: &at}
+		g.GfvCounter, g.GfdCounter = gfvID, gfdID
+		g.NetworkGovernance = gftypes.NetworkGovernance{NetworkGovernanceFrameworkVersions: []uint64{1, gfvID}, NgfAcceptanceDeadline: &at}
 	})
 	mutateCouncil(t, a, gs, func(cg *group.GenesisState) {
 		prebake(t, cg, group.PROPOSAL_STATUS_SUBMITTED, &group.MsgUpdateGroupMembers{
