@@ -40,7 +40,7 @@ func (ms msgServer) authorize(ctx sdk.Context, corporation, signer string, msgTy
 //  2. AUTHZ-CHECK: delegationKeeper.CheckDelegateAuthorization for the
 //     (corporation, signer, msgTypeURL) tuple, skipped on the group-proposal path.
 //  3. AUTHZ-CHECK-5: resolve msg.Corporation policy_address → co.id; reject
-//     if no Corporation is registered for the signing account.
+//     if no Corporation is registered for the corporation account.
 //  4. DID consistency precondition (MOD-ES-MSG-1-2-1): for every existing
 //     Ecosystem entry with the same did, its corporation_id MUST equal
 //     co.Id; else abort. (NOT a DID-uniqueness check — same did may be
