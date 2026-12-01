@@ -2,6 +2,7 @@ package keeper_test
 
 import (
 	"errors"
+	"strings"
 	"testing"
 	"time"
 
@@ -187,6 +188,12 @@ func TestGrantSponsorship_SlotTaken(t *testing.T) {
 		}, func(m *types.MsgGrantSponsorship) { m.CoversFees = true }},
 		{"VS account of the sponsor", func(t *testing.T, f *fixture, ctx sdk.Context) {
 			require.NoError(t, f.keeper.VSOAByCorpOp.Set(ctx, collections.Join(testCorpID, sponsored), 4))
+		}, nil},
+		{"fee grant to the upper-case spelling", func(t *testing.T, f *fixture, ctx sdk.Context) {
+			require.NoError(t, f.keeper.FeeGrants.Set(ctx, collections.Join(testCorpID, strings.ToUpper(sponsored)), types.FeeGrant{}))
+		}, func(m *types.MsgGrantSponsorship) { m.CoversFees = true }},
+		{"VS account in the upper-case spelling", func(t *testing.T, f *fixture, ctx sdk.Context) {
+			require.NoError(t, f.keeper.VSOAByCorpOp.Set(ctx, collections.Join(testCorpID, strings.ToUpper(sponsored)), 4))
 		}, nil},
 		{"allowance with no sponsorship", plainAllowance, nil},
 		{"allowance with a sponsorship that pays no fees", func(t *testing.T, f *fixture, ctx sdk.Context) {

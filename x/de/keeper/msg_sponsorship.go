@@ -3,6 +3,7 @@ package keeper
 import (
 	"context"
 	"errors"
+	"strings"
 	"time"
 
 	"cosmossdk.io/collections"
@@ -165,12 +166,15 @@ func (ms msgServer) RevokeSponsorship(goCtx context.Context, msg *types.MsgRevok
 // checkSponsorshipSlot refuses a slot held by another allowance; ownsSlot means
 // a fee-covering sponsorship already holds it.
 func (k Keeper) checkSponsorshipSlot(ctx context.Context, co, sponsored types.CorporationView, ownsSlot bool) error {
-	slot := collections.Join(co.Id, sponsored.PolicyAddress)
-	if has, err := k.FeeGrants.Has(ctx, slot); err != nil || has {
-		return slotErr(err, "is the grantee of a fee grant of the sponsor")
-	}
-	if has, err := k.VSOAByCorpOp.Has(ctx, slot); err != nil || has {
-		return slotErr(err, "is a VS account of the sponsor")
+	// Both indexes keep the account as spelled; bech32 has one lower and one upper form.
+	for _, spelling := range []string{strings.ToLower(sponsored.PolicyAddress), strings.ToUpper(sponsored.PolicyAddress)} {
+		slot := collections.Join(co.Id, spelling)
+		if has, err := k.FeeGrants.Has(ctx, slot); err != nil || has {
+			return slotErr(err, "is the grantee of a fee grant of the sponsor")
+		}
+		if has, err := k.VSOAByCorpOp.Has(ctx, slot); err != nil || has {
+			return slotErr(err, "is a VS account of the sponsor")
+		}
 	}
 	if ownsSlot {
 		return nil
