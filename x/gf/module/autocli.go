@@ -74,11 +74,21 @@ func (am AppModule) AutoCLIOptions() *autocliv1.ModuleOptions {
 			RpcCommandOptions: []*autocliv1.RpcCommandOptions{
 				{
 					RpcMethod: "AddGovernanceFrameworkDocument",
-					Skip:      true, // custom command in cli_tx.go
+					Use:       "add-governance-framework-document [doc-language] [doc-url] [doc-digest-sri] [version]",
+					Short:     "[MOD-GF-MSG-1] Add a document to a draft governance framework version",
+					Long:      "Add or replace a document of a draft version of an ecosystem's framework (--corporation and --ecosystem-id), of the corporation's own framework (--corporation) or, signed by the council, of the network framework (--network). The signer (--from) is an authorized delegate, the corporation's policy_address on the group-proposal path, or the council account on the network path.",
+					PositionalArgs: []*autocliv1.PositionalArgDescriptor{
+						{ProtoField: "doc_language"},
+						{ProtoField: "doc_url"},
+						{ProtoField: "doc_digest_sri"},
+						{ProtoField: "version"},
+					},
 				},
 				{
 					RpcMethod: "IncreaseActiveGovernanceFrameworkVersion",
-					Skip:      true, // custom command in cli_tx.go
+					Use:       "increase-active-gf-version",
+					Short:     "[MOD-GF-MSG-2] Activate the next governance framework version",
+					Long:      "Activate the next version of an ecosystem's framework (--corporation and --ecosystem-id), of the corporation's own framework (--corporation) or, signed by the council, of the network framework (--network). The next version must exist and have a document in the subject's language. The signer (--from) is an authorized delegate, the corporation's policy_address on the group-proposal path, or the council account on the network path.",
 				},
 				{
 					RpcMethod: "UpdateParams",
