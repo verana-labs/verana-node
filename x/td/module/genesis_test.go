@@ -1,6 +1,7 @@
 package trustdeposit_test
 
 import (
+	"fmt"
 	stdmath "math"
 	"testing"
 	"time"
@@ -213,22 +214,24 @@ func TestInitGenesis_RefusesInvalidState(t *testing.T) {
 	for _, tc := range []struct {
 		desc string
 		edit func(*types.GenesisState)
+		want string
 	}{
-		{"epoch_length zero", func(gs *types.GenesisState) { gs.Params.EpochLength = 0 }},
+		{"epoch_length zero", func(gs *types.GenesisState) { gs.Params.EpochLength = 0 }, "epoch_length must be at least"},
 		{"peg value above tu_peg_value_genesis", func(gs *types.GenesisState) {
 			gs.Params.MainFiatCurrency, gs.Params.TuPegValueGenesis = "JPY", math.LegacyOneDec()
-		}},
-		{"epoch_origin with a fraction of a second", func(gs *types.GenesisState) { gs.EpochOrigin = &subSecond }},
+		}, "tu_peg_value must be in [0, 1.000000000000000000]"},
+		{"epoch_origin with a fraction of a second", func(gs *types.GenesisState) { gs.EpochOrigin = &subSecond }, "epoch_origin must be whole seconds"},
 		{"last closed epoch beyond the range", func(gs *types.GenesisState) {
 			gs.TuPegValue = math.LegacyMustNewDecFromStr("99.9")
 			gs.EpochOrigin, gs.LastClosedEpoch = &origin, &last
-		}},
+		}, "last_closed_epoch out of range"},
 	} {
 		t.Run(tc.desc, func(t *testing.T) {
 			k, ctx := keepertest.TrustdepositKeeper(t)
 			gs := *types.DefaultGenesis()
 			tc.edit(&gs)
-			require.Panics(t, func() { trustdeposit.InitGenesis(ctx, k, gs) })
+			defer func() { require.Contains(t, fmt.Sprint(recover()), tc.want) }()
+			trustdeposit.InitGenesis(ctx.WithBlockTime(origin.Add(24*time.Hour)), k, gs)
 		})
 	}
 }
