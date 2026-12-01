@@ -23,17 +23,17 @@ func IsOwnPolicyAddress(policyAddress, account string) bool {
 func (msg *MsgGrantDelegateAuthorization) ValidateBasic() error {
 	// corporation is mandatory
 	if _, err := sdk.AccAddressFromBech32(msg.Corporation); err != nil {
-		return fmt.Errorf("invalid corporation address: %w", err)
+		return errorsmod.Wrapf(sdkerrors.ErrInvalidAddress, "corporation: %s", err)
 	}
 
 	// signer is mandatory
 	if _, err := sdk.AccAddressFromBech32(msg.Signer); err != nil {
-		return fmt.Errorf("invalid signer address: %w", err)
+		return errorsmod.Wrapf(sdkerrors.ErrInvalidAddress, "signer: %s", err)
 	}
 
 	// grantee is mandatory
 	if _, err := sdk.AccAddressFromBech32(msg.Grantee); err != nil {
-		return fmt.Errorf("invalid grantee address: %w", err)
+		return errorsmod.Wrapf(sdkerrors.ErrInvalidAddress, "grantee: %s", err)
 	}
 
 	if err := ValidateMsgTypes(msg.MsgTypes, DelegateAuthorizationMsgTypes); err != nil {
@@ -83,17 +83,17 @@ func (msg *MsgGrantDelegateAuthorization) ValidateBasic() error {
 func (msg *MsgRevokeDelegateAuthorization) ValidateBasic() error {
 	// corporation is mandatory
 	if _, err := sdk.AccAddressFromBech32(msg.Corporation); err != nil {
-		return fmt.Errorf("invalid corporation address: %w", err)
+		return errorsmod.Wrapf(sdkerrors.ErrInvalidAddress, "corporation: %s", err)
 	}
 
 	// signer is mandatory
 	if _, err := sdk.AccAddressFromBech32(msg.Signer); err != nil {
-		return fmt.Errorf("invalid signer address: %w", err)
+		return errorsmod.Wrapf(sdkerrors.ErrInvalidAddress, "signer: %s", err)
 	}
 
 	// grantee is mandatory
 	if _, err := sdk.AccAddressFromBech32(msg.Grantee); err != nil {
-		return fmt.Errorf("invalid grantee address: %w", err)
+		return errorsmod.Wrapf(sdkerrors.ErrInvalidAddress, "grantee: %s", err)
 	}
 
 	return nil
