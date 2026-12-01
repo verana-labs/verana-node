@@ -25,6 +25,9 @@ func DefaultGenesis() *types.GenesisState {
 // InitGenesis initializes the module's state from a provided genesis state.
 func InitGenesis(ctx sdk.Context, k keeper.Keeper, genState types.GenesisState) {
 	// Set module parameters
+	if err := genState.Params.Validate(); err != nil {
+		panic(err)
+	}
 	if err := k.SetParams(ctx, genState.Params); err != nil {
 		panic(err)
 	}

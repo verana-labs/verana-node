@@ -18,3 +18,10 @@ func TestGenesis(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, gs.Params, got.Params)
 }
+
+func TestInitGenesis_RefusesInvalidParams(t *testing.T) {
+	f := initFixture(t)
+	gs := *types.DefaultGenesis()
+	gs.Params.VsAccountFeePeriod = 0
+	require.ErrorIs(t, f.keeper.InitGenesis(f.ctx, gs), types.ErrInvalidParams)
+}
