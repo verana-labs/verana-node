@@ -1,6 +1,9 @@
 package app
 
 import (
+	"context"
+	"errors"
+	"fmt"
 	"testing"
 	"time"
 
@@ -507,4 +510,61 @@ func TestSelfFeeGrant_ValidateWithForeignAllowance(t *testing.T) {
 	got, err := a.FeeGrantKeeper.GetAllowance(ctx, e.pX, op)
 	require.NoError(t, err)
 	require.Equal(t, own, got)
+}
+
+// failingGrants is the adapter with a GrantAllowance that runs fail first.
+type failingGrants struct {
+	deFeegrantAdapter
+	fail func() error
+}
+
+func (f failingGrants) GrantAllowance(ctx context.Context, granter, grantee sdk.AccAddress, allowance feegrant.FeeAllowanceI) error {
+	if err := f.fail(); err != nil {
+		return err
+	}
+	return f.deFeegrantAdapter.GrantAllowance(ctx, granter, grantee, allowance)
+}
+
+// A window-end recompute that fails or panics after revoking the old allowance
+// leaves the x/feegrant slot and the entry as they were.
+func TestDeEndBlock_FailedRecomputeKeepsAllowance(t *testing.T) {
+	for name, fail := range map[string]func() error{
+		"error": func() error { return errors.New("grant failed") },
+		"panic": func() error { panic("grant panicked") },
+	} {
+		t.Run(name, func(t *testing.T) {
+			e := newSelfGrantEnv(t)
+			a, ctx := e.a, e.ctx
+			op := sdk.AccAddress([]byte("vs_operator_X_______"))
+			now := ctx.BlockTime()
+			past, until := now.Add(-time.Hour), now.Add(time.Hour)
+			for i, fee := range []int64{5, 3} {
+				end := until.Add(time.Duration(i) * time.Hour)
+				id, err := a.ParticipantKeeper.CreateParticipant(ctx, pptypes.Participant{
+					Role: pptypes.ParticipantRole_ISSUER, SchemaId: 1, CorporationId: 2, ValidatorParticipantId: e.rootID,
+					Did: fmt.Sprintf("did:example:issuer-end-%d", i), Created: &now, Modified: &now,
+					EffectiveFrom: &past, EffectiveUntil: &end, OpState: pptypes.OnboardingState_VALIDATED,
+				})
+				require.NoError(t, err)
+				require.NoError(t, a.DeKeeper.GrantVSOperatorAuthorization(ctx, 2, op.String(), detypes.ParticipantAuthorizationRecord{
+					ParticipantId: id, MsgTypes: []detypes.MsgType{detypes.MsgType_MSG_TYPE_RECORD_CREDENTIAL_ISSUANCE},
+					WithFeegrant: true, FeeSpendLimit: sdk.NewCoins(sdk.NewInt64Coin("uvna", fee)),
+				}))
+			}
+			before, err := a.FeeGrantKeeper.GetAllowance(ctx, e.pX, op)
+			require.NoError(t, err)
+
+			a.DeKeeper.SetFeegrantKeeper(failingGrants{newDeFeegrantAdapter(a.FeeGrantKeeper), fail})
+			due := ctx.WithBlockTime(until).WithEventManager(sdk.NewEventManager())
+			require.NoError(t, a.DeKeeper.EndBlock(due))
+
+			after, err := a.FeeGrantKeeper.GetAllowance(due, e.pX, op)
+			require.NoError(t, err)
+			require.Equal(t, before, after)
+			fg, err := a.DeKeeper.FeeGrants.Get(due, collections.Join(uint64(2), op.String()))
+			require.NoError(t, err)
+			require.Equal(t, sdk.NewCoins(sdk.NewInt64Coin("uvna", 8)), fg.SpendLimit)
+			require.Empty(t, due.EventManager().Events())
+		})
+	}
 }
