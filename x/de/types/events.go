@@ -22,7 +22,6 @@ const (
 
 	AttributeKeyCorporation   = "corporation"
 	AttributeKeyCorporationID = "corporation_id"
-	AttributeKeyDelegate      = "delegate"
 	AttributeKeyGrantee       = "grantee"
 	AttributeKeyWithFeegrant  = "with_feegrant"
 	AttributeKeyTimestamp     = "timestamp"
@@ -33,6 +32,10 @@ const (
 	AttributeKeyParticipantID = "participant_id"
 
 	AttributeKeyGrantorCorporationID = "grantor_corporation_id"
+	AttributeKeyMsgTypes             = "msg_types"
+	AttributeKeyExpiration           = "expiration"
+	AttributeKeySpendLimit           = "spend_limit"
+	AttributeKeyPeriod               = "period"
 
 	AttributeKeySponsorCorporationID   = "sponsor_corporation_id"
 	AttributeKeySponsoredCorporationID = "sponsored_corporation_id"

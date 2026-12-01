@@ -1,6 +1,7 @@
 package keeper_test
 
 import (
+	"errors"
 	"testing"
 	"time"
 
@@ -9,6 +10,7 @@ import (
 	feegrant "github.com/cosmos/cosmos-sdk/x/feegrant"
 	"github.com/stretchr/testify/require"
 
+	"github.com/verana-labs/verana-node/util/events"
 	"github.com/verana-labs/verana-node/x/de/keeper"
 	"github.com/verana-labs/verana-node/x/de/types"
 )
@@ -48,7 +50,7 @@ func grantMsg(mut func(*types.MsgGrantSponsorship)) *types.MsgGrantSponsorship {
 func TestGrantSponsorship_Create(t *testing.T) {
 	f, ms, ctx := setupMsgServer(t)
 	now := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
-	ctx = ctx.WithBlockTime(now)
+	ctx = events.WithProposal(ctx.WithBlockTime(now))
 	exp, period := now.Add(time.Hour), 24*time.Hour
 
 	_, err := ms.GrantSponsorship(ctx, grantMsg(func(m *types.MsgGrantSponsorship) {
@@ -83,6 +85,41 @@ func TestGrantSponsorship_ValueWithoutMessage(t *testing.T) {
 	_, err := ms.GrantSponsorship(ctx, grantMsg(func(m *types.MsgGrantSponsorship) { m.MsgTypes = mts }))
 	require.NoError(t, err)
 	require.Equal(t, mts, getSponsorshipOf(t, f, ctx, testCorpID).MsgTypes)
+}
+
+// A failed read of the x/feegrant slot aborts; only a missing allowance is an empty slot.
+func TestSponsorship_AllowanceReadError(t *testing.T) {
+	store := errors.New("store unavailable")
+	revoke := &types.MsgRevokeSponsorship{Corporation: sponsorPolicy, Signer: sponsorPolicy, SponsoredCorporationId: sponsoredID}
+	for _, tc := range []struct {
+		name     string
+		existing *types.Sponsorship
+		run      func(types.MsgServer, sdk.Context) error
+	}{
+		{"grant", nil, func(ms types.MsgServer, ctx sdk.Context) error {
+			_, err := ms.GrantSponsorship(ctx, grantMsg(nil))
+			return err
+		}},
+		{"re-grant with covers_fees", &types.Sponsorship{CoversFees: true}, func(ms types.MsgServer, ctx sdk.Context) error {
+			_, err := ms.GrantSponsorship(ctx, grantMsg(func(m *types.MsgGrantSponsorship) { m.CoversFees = true }))
+			return err
+		}},
+		{"revoke", &types.Sponsorship{}, func(ms types.MsgServer, ctx sdk.Context) error {
+			_, err := ms.RevokeSponsorship(ctx, revoke)
+			return err
+		}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			f, ms, ctx := setupMsgServer(t)
+			if tc.existing != nil {
+				s := *tc.existing
+				s.SponsorCorporationId, s.SponsoredCorporationId = testCorpID, sponsoredID
+				setSponsorship(t, f, ctx, s)
+			}
+			f.feegrants.getErr = store
+			require.ErrorIs(t, tc.run(ms, ctx), store)
+		})
+	}
 }
 
 func TestGrantSponsorship_Corporations(t *testing.T) {

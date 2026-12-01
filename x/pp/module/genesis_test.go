@@ -400,3 +400,10 @@ func TestGenesisValidation(t *testing.T) {
 		})
 	}
 }
+
+func TestInitGenesis_RefusesInvalidParams(t *testing.T) {
+	k, _, _, _, ctx, _ := keepertest.ParticipantKeeper(t)
+	gs := *types.DefaultGenesis()
+	gs.Params.AccreditationMaxEntriesPerParticipation = 1
+	require.Panics(t, func() { participant.InitGenesis(ctx, k, gs) })
+}

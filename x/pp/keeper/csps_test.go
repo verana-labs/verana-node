@@ -1352,7 +1352,7 @@ func TestParticipantSession_DigestIssuanceOnly(t *testing.T) {
 			require.NoError(t, err)
 
 			if tc.stored {
-				require.Equal(t, []keepertest.MockDigestRecord{{Authority: corp, Digest: tc.digest}}, digestKeeper.Stored)
+				require.Equal(t, []keepertest.MockDigestRecord{{Corporation: corp, Digest: tc.digest}}, digestKeeper.Stored)
 			} else {
 				require.Empty(t, digestKeeper.Stored)
 			}

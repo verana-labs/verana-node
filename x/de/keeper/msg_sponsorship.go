@@ -90,7 +90,7 @@ func (ms msgServer) GrantSponsorship(goCtx context.Context, msg *types.MsgGrantS
 	if !found {
 		ev.Time(events.AttrNow, now)
 	}
-	if err := ev.Msg(ms.cdc, msg); err != nil {
+	if err := ev.Msg(ctx, false, ms.cdc, msg); err != nil {
 		return nil, err
 	}
 	ev.Emit(ctx)
@@ -133,7 +133,11 @@ func (ms msgServer) RevokeSponsorship(goCtx context.Context, msg *types.MsgRevok
 		return nil, err
 	}
 	fk := ms.feegrantKeeper()
-	if _, err := fk.GetAllowance(ctx, granter, grantee); err == nil {
+	current, err := allowanceInSlot(ctx, fk, granter, grantee)
+	if err != nil {
+		return nil, err
+	}
+	if current != nil {
 		if err := fk.RevokeAllowance(ctx, granter, grantee); err != nil {
 			return nil, err
 		}
@@ -147,10 +151,8 @@ func (ms msgServer) RevokeSponsorship(goCtx context.Context, msg *types.MsgRevok
 		Uint(types.AttributeKeySponsorCorporationID, co.Id).
 		Uint(types.AttributeKeySponsoredCorporationID, sponsored.Id).
 		Bool(types.AttributeKeySponsorCleared, cleared)
-	if group {
-		if err := ev.Msg(ms.cdc, msg); err != nil {
-			return nil, err
-		}
+	if err := ev.Msg(ctx, group, ms.cdc, msg); err != nil {
+		return nil, err
 	}
 	ev.Emit(ctx)
 	return &types.MsgRevokeSponsorshipResponse{}, nil
@@ -173,10 +175,11 @@ func (k Keeper) checkSponsorshipSlot(ctx context.Context, co, sponsored types.Co
 	if err != nil {
 		return err
 	}
-	if _, err := k.feegrantKeeper().GetAllowance(ctx, granter, grantee); err == nil {
-		return slotErr(nil, "holds an allowance of the sponsor")
+	current, err := allowanceInSlot(ctx, k.feegrantKeeper(), granter, grantee)
+	if err != nil || current == nil {
+		return err
 	}
-	return nil
+	return slotErr(nil, "holds an allowance of the sponsor")
 }
 
 // checkNotSponsored refuses an account that is the policy_address of a corporation
@@ -317,7 +320,11 @@ func (k Keeper) grantSponsorshipAllowance(ctx context.Context, co, sponsored typ
 		return err
 	}
 	fk := k.feegrantKeeper()
-	if _, err := fk.GetAllowance(ctx, granter, grantee); err == nil {
+	current, err := allowanceInSlot(ctx, fk, granter, grantee)
+	if err != nil {
+		return err
+	}
+	if current != nil {
 		if err := fk.RevokeAllowance(ctx, granter, grantee); err != nil {
 			return err
 		}

@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"strconv"
 
 	"cosmossdk.io/collections"
@@ -279,7 +280,8 @@ func (k Keeper) SyncVSOperatorAuthorization(ctx context.Context, participantID u
 
 // recomputeFeeAllowance implements [MOD-DE-MSG-5-5]: one PeriodicAllowance over
 // the live feegrant records (union of msg_types, sum of fee_spend_limit), their
-// window ends queued. None left: revoke.
+// window ends queued. None left: revoke. Unchanged with an allowance in the
+// slot: kept.
 func (k Keeper) recomputeFeeAllowance(ctx context.Context, vsoa types.VSOperatorAuthorization) error {
 	period, err := k.vsRef.K.VsAccountFeePeriod(ctx)
 	if err != nil {
@@ -314,6 +316,29 @@ func (k Keeper) recomputeFeeAllowance(ctx context.Context, vsoa types.VSOperator
 	if len(feegrantMsgTypes) == 0 {
 		return k.RevokeFeeAllowance(ctx, vsoa.CorporationId, vsoa.VsOperator)
 	}
+	fg, err := k.getFeeGrant(ctx, collections.Join(vsoa.CorporationId, vsoa.VsOperator))
+	if err != nil {
+		return err
+	}
+	if fg != nil && fg.SpendLimit.Equal(total) && sameMsgTypes(fg.MsgTypes, feegrantMsgTypes) {
+		held, err := k.slotHeld(ctx, vsoa.CorporationId, vsoa.VsOperator)
+		if err != nil || held {
+			return err
+		}
+	}
 	reset := sdk.UnwrapSDKContext(ctx).BlockTime().Add(period)
 	return k.GrantFeeAllowance(ctx, vsoa.CorporationId, vsoa.VsOperator, feegrantMsgTypes, &reset, total, &period)
+}
+
+// sameMsgTypes reports whether a and b hold the same values; neither repeats one.
+func sameMsgTypes(a, b []types.MsgType) bool {
+	if len(a) != len(b) {
+		return false
+	}
+	for _, mt := range b {
+		if !slices.Contains(a, mt) {
+			return false
+		}
+	}
+	return true
 }

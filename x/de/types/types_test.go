@@ -113,3 +113,17 @@ func TestMsgRevokeSponsorship_ValidateBasic(t *testing.T) {
 		})
 	}
 }
+
+func TestDelegateAuthorizationMsgs_ValidateBasicAddresses(t *testing.T) {
+	addr := sdk.AccAddress([]byte("some_account________")).String()
+	for name, msg := range map[string]sdk.HasValidateBasic{
+		"grant corporation":  &types.MsgGrantDelegateAuthorization{Corporation: "bad", Signer: addr, Grantee: addr},
+		"grant signer":       &types.MsgGrantDelegateAuthorization{Corporation: addr, Signer: "bad", Grantee: addr},
+		"grant grantee":      &types.MsgGrantDelegateAuthorization{Corporation: addr, Signer: addr, Grantee: "bad"},
+		"revoke corporation": &types.MsgRevokeDelegateAuthorization{Corporation: "bad", Signer: addr, Grantee: addr},
+		"revoke signer":      &types.MsgRevokeDelegateAuthorization{Corporation: addr, Signer: "bad", Grantee: addr},
+		"revoke grantee":     &types.MsgRevokeDelegateAuthorization{Corporation: addr, Signer: addr, Grantee: "bad"},
+	} {
+		require.ErrorIs(t, msg.ValidateBasic(), sdkerrors.ErrInvalidAddress, name)
+	}
+}

@@ -5,7 +5,9 @@ import (
 	"strconv"
 	"time"
 
+	errorsmod "cosmossdk.io/errors"
 	sdk "github.com/cosmos/cosmos-sdk/types"
+	"github.com/verana-labs/verana-node/util/events"
 	cstypes "github.com/verana-labs/verana-node/x/cs/types"
 	"github.com/verana-labs/verana-node/x/pp/types"
 )
@@ -87,6 +89,7 @@ func (ms msgServer) executeSetParticipantVPToValidated(
 	now time.Time,
 	vpExp *time.Time,
 	effectiveUntil *time.Time,
+	group bool,
 ) (*types.MsgSetParticipantOPToValidatedResponse, error) {
 
 	// Guard: cannot validate a slashed participant that has not been repaid
@@ -176,28 +179,28 @@ func (ms msgServer) executeSetParticipantVPToValidated(
 	// operation cycle on first activation and recomputes the aggregate fee
 	// allowance. No-op if no record.
 	if err := ms.delegationKeeper.SyncVSOperatorAuthorization(ctx, applicantParticipant.Id); err != nil {
-		return nil, fmt.Errorf("failed to sync VS operator authorization: %w", err)
+		return nil, errorsmod.Wrap(err, "failed to sync VS operator authorization")
 	}
 
-	ctx.EventManager().EmitEvents(sdk.Events{
-		sdk.NewEvent(
-			types.EventTypeSetParticipantOPToValidated,
-			sdk.NewAttribute(types.AttributeKeyParticipantID, strconv.FormatUint(msg.Id, 10)),
-			sdk.NewAttribute(types.AttributeKeyCorporation, msg.Corporation),
-			sdk.NewAttribute(types.AttributeKeyCorporationID, strconv.FormatUint(applicantParticipant.CorporationId, 10)),
-			sdk.NewAttribute(types.AttributeKeySigner, msg.Signer),
-			sdk.NewAttribute(types.AttributeKeyValidatorParticipantID, strconv.FormatUint(applicantParticipant.ValidatorParticipantId, 10)),
-			sdk.NewAttribute(types.AttributeKeyOpSummaryDigest, msg.OpSummaryDigest),
-			sdk.NewAttribute(types.AttributeKeyEffectiveUntil, formatTimePtr(applicantParticipant.EffectiveUntil)),
-			sdk.NewAttribute(types.AttributeKeyValidationFees, strconv.FormatUint(msg.ValidationFees, 10)),
-			sdk.NewAttribute(types.AttributeKeyIssuanceFees, strconv.FormatUint(msg.IssuanceFees, 10)),
-			sdk.NewAttribute(types.AttributeKeyVerificationFees, strconv.FormatUint(msg.VerificationFees, 10)),
-			sdk.NewAttribute(types.AttributeKeyIssuanceFeeDiscount, strconv.FormatUint(applicantParticipant.IssuanceFeeDiscount, 10)),
-			sdk.NewAttribute(types.AttributeKeyVerificationFeeDiscount, strconv.FormatUint(applicantParticipant.VerificationFeeDiscount, 10)),
-			sdk.NewAttribute(types.AttributeKeyOpExp, formatTimePtr(vpExp)),
-			sdk.NewAttribute(types.AttributeKeyTimestamp, now.String()),
-		),
-	})
+	if err := events.EmitWithMsg(ctx, sdk.NewEvent(
+		types.EventTypeSetParticipantOPToValidated,
+		sdk.NewAttribute(types.AttributeKeyParticipantID, strconv.FormatUint(msg.Id, 10)),
+		sdk.NewAttribute(types.AttributeKeyCorporation, msg.Corporation),
+		sdk.NewAttribute(types.AttributeKeyCorporationID, strconv.FormatUint(applicantParticipant.CorporationId, 10)),
+		sdk.NewAttribute(types.AttributeKeySigner, msg.Signer),
+		sdk.NewAttribute(types.AttributeKeyValidatorParticipantID, strconv.FormatUint(applicantParticipant.ValidatorParticipantId, 10)),
+		sdk.NewAttribute(types.AttributeKeyOpSummaryDigest, msg.OpSummaryDigest),
+		sdk.NewAttribute(types.AttributeKeyEffectiveUntil, formatTimePtr(applicantParticipant.EffectiveUntil)),
+		sdk.NewAttribute(types.AttributeKeyValidationFees, strconv.FormatUint(msg.ValidationFees, 10)),
+		sdk.NewAttribute(types.AttributeKeyIssuanceFees, strconv.FormatUint(msg.IssuanceFees, 10)),
+		sdk.NewAttribute(types.AttributeKeyVerificationFees, strconv.FormatUint(msg.VerificationFees, 10)),
+		sdk.NewAttribute(types.AttributeKeyIssuanceFeeDiscount, strconv.FormatUint(applicantParticipant.IssuanceFeeDiscount, 10)),
+		sdk.NewAttribute(types.AttributeKeyVerificationFeeDiscount, strconv.FormatUint(applicantParticipant.VerificationFeeDiscount, 10)),
+		sdk.NewAttribute(types.AttributeKeyOpExp, formatTimePtr(vpExp)),
+		sdk.NewAttribute(types.AttributeKeyTimestamp, now.String()),
+	), group, ms.cdc, msg); err != nil {
+		return nil, err
+	}
 
 	return &types.MsgSetParticipantOPToValidatedResponse{}, nil
 }

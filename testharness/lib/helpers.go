@@ -16,7 +16,6 @@ import (
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	authtypes "github.com/cosmos/cosmos-sdk/x/auth/types"
 	banktypes "github.com/cosmos/cosmos-sdk/x/bank/types"
-	minttypes "github.com/cosmos/cosmos-sdk/x/mint/types"
 	protocolpooltypes "github.com/cosmos/cosmos-sdk/x/protocolpool/types"
 	"github.com/verana-labs/cosmos-group"
 	cotypes "github.com/verana-labs/verana-node/x/co/types"
@@ -1269,40 +1268,6 @@ func GetProtocolPoolAddress(client cosmosclient.Client, ctx context.Context) (st
 	return protocolPoolAddr.String(), nil
 }
 
-// GetBlocksPerYear queries the mint module to get blocks_per_year
-func GetBlocksPerYear(client cosmosclient.Client, ctx context.Context) (uint64, error) {
-	mintClient := minttypes.NewQueryClient(client.Context())
-	resp, err := mintClient.Params(ctx, &minttypes.QueryParamsRequest{})
-	if err != nil {
-		return 0, fmt.Errorf("failed to query mint parameters: %v", err)
-	}
-	return resp.Params.BlocksPerYear, nil
-}
-
-// GetDust gets the dust value from trust deposit module
-// Note: Dust is not exposed via query endpoint, so we default to zero
-// This matches the blockchain behavior where dust defaults to zero if not set
-func GetDust(client cosmosclient.Client, ctx context.Context) (math.LegacyDec, error) {
-	// Dust is stored internally in the keeper but not exposed via query
-	// Default to zero as per blockchain code: dust defaults to zero if not set
-	return math.LegacyZeroDec(), nil
-}
-
-// CalculateYieldAllowance calculates the yield allowance per block
-// allowance = dust + trust_deposit_balance * trust_deposit_max_yield_rate / blocks_per_year
-func CalculateYieldAllowance(
-	trustDepositBalance math.Int,
-	maxYieldRate math.LegacyDec,
-	blocksPerYear uint64,
-	dust math.LegacyDec,
-) math.LegacyDec {
-	trustDepositBalanceDec := math.LegacyNewDecFromInt(trustDepositBalance)
-	blocksPerYearDec := math.LegacyNewDec(int64(blocksPerYear))
-	perBlockYieldRate := maxYieldRate.Quo(blocksPerYearDec)
-	perBlockYield := trustDepositBalanceDec.Mul(perBlockYieldRate)
-	return dust.Add(perBlockYield)
-}
-
 // GetAllKnownTrustDeposits queries all known accounts and returns their trust deposits
 func GetAllKnownTrustDeposits(client cosmosclient.Client, ctx context.Context) ([]struct {
 	Address string
@@ -2209,7 +2174,7 @@ func GrantDelegateAuthorizationWithSpendViaGroup(
 	authzSpendLimit sdk.Coins,
 	authzSpendLimitPeriod *time.Duration,
 ) error {
-	return submitGrantOpAuthzViaGroup(client, ctx, admin, voter2, policyAddr, &detypes.MsgGrantDelegateAuthorization{
+	return submitGrantDelegateAuthorizationViaGroup(client, ctx, admin, voter2, policyAddr, &detypes.MsgGrantDelegateAuthorization{
 		Corporation:           policyAddr,
 		Signer:                policyAddr, // group-proposal path: signer == corporation policy_address
 		Grantee:               granteeAddr,
@@ -2232,7 +2197,7 @@ func GrantDelegateAuthorizationWithFeegrantViaGroup(
 	feegrantSpendLimitPeriod *time.Duration,
 	expiration *time.Time,
 ) error {
-	return submitGrantOpAuthzViaGroup(client, ctx, admin, voter2, policyAddr, &detypes.MsgGrantDelegateAuthorization{
+	return submitGrantDelegateAuthorizationViaGroup(client, ctx, admin, voter2, policyAddr, &detypes.MsgGrantDelegateAuthorization{
 		Corporation:              policyAddr,
 		Signer:                   policyAddr, // group-proposal path: signer == corporation policy_address
 		Grantee:                  granteeAddr,
@@ -2244,8 +2209,8 @@ func GrantDelegateAuthorizationWithFeegrantViaGroup(
 	})
 }
 
-// submitGrantOpAuthzViaGroup submits the grant via a group proposal and votes it through.
-func submitGrantOpAuthzViaGroup(
+// submitGrantDelegateAuthorizationViaGroup submits the grant via a group proposal and votes it through.
+func submitGrantDelegateAuthorizationViaGroup(
 	client cosmosclient.Client,
 	ctx context.Context,
 	admin cosmosaccount.Account,
@@ -2276,41 +2241,6 @@ func submitGrantOpAuthzViaGroup(
 	fmt.Println("    - Waiting for proposal execution to complete...")
 	time.Sleep(1 * time.Second)
 	fmt.Printf("✅ Granted delegate authorization for %s via group proposal\n", grantMsg.Grantee)
-	return nil
-}
-
-// GrantSelfDelegation grants a delegate self-delegation so they can execute messages
-// with corporation=signer (same address): signer == corporation bypasses
-// AUTHZ-CHECK-1 (corporation acting alone).
-func GrantSelfDelegation(
-	client cosmosclient.Client,
-	ctx context.Context,
-	account cosmosaccount.Account,
-	msgTypes []detypes.MsgType,
-) error {
-	addr, err := account.Address(addressPrefix)
-	if err != nil {
-		return fmt.Errorf("failed to get account address: %w", err)
-	}
-
-	msg := &detypes.MsgGrantDelegateAuthorization{
-		Corporation: addr,
-		Signer:      addr,
-		Grantee:     addr,
-		MsgTypes:    msgTypes,
-	}
-
-	txResp, err := client.BroadcastTx(ctx, account, msg)
-	if err != nil {
-		return fmt.Errorf("failed to broadcast self-delegation: %w", err)
-	}
-
-	if txResp.TxResponse.Code != 0 {
-		return fmt.Errorf("self-delegation failed with code %d: %s",
-			txResp.TxResponse.Code, txResp.TxResponse.RawLog)
-	}
-
-	fmt.Printf("✅ Granted self-delegation for %s\n", addr)
 	return nil
 }
 

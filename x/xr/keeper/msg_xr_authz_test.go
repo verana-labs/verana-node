@@ -160,6 +160,24 @@ func TestRevokeExchangeRateAuthorization_Success(t *testing.T) {
 	require.ErrorIs(t, err, types.ErrAuthorizationNotFound)
 }
 
+func TestRevokeExchangeRateAuthorization_NonAuthority(t *testing.T) {
+	f := initFixture(t)
+	ms := keeper.NewMsgServerImpl(f.keeper)
+
+	id := createActiveExchangeRate(t, f, ms)
+	op := stdFeeder()
+	grantXRAuthz(t, f, ms, id, op, 0, 0)
+
+	_, err := ms.RevokeExchangeRateAuthorization(f.ctx, &types.MsgRevokeExchangeRateAuthorization{
+		Signer: sdk.AccAddress([]byte("not_gov_authority___")).String(),
+		XrId:   id,
+		Feeder: op,
+	})
+	require.ErrorIs(t, err, types.ErrInvalidSigner)
+	_, err = f.keeper.ExchangeRateAuthorizations.Get(f.ctx, collections.Join(id, op))
+	require.NoError(t, err)
+}
+
 func TestRevokeExchangeRateAuthorization_Missing(t *testing.T) {
 	f := initFixture(t)
 	ms := keeper.NewMsgServerImpl(f.keeper)

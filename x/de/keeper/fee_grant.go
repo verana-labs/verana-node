@@ -4,9 +4,11 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 
 	"cosmossdk.io/collections"
+	errorsmod "cosmossdk.io/errors"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	feegrant "github.com/cosmos/cosmos-sdk/x/feegrant"
 
@@ -67,13 +69,16 @@ func (k Keeper) GrantFeeAllowance(
 			return err
 		}
 		// The module never overwrites an allowance it did not create.
-		if current, _ = fk.GetAllowance(ctx, granter, granteeAddr); current != nil {
+		if current, err = allowanceInSlot(ctx, fk, granter, granteeAddr); err != nil {
+			return err
+		}
+		if current != nil {
 			owned, err := ownsAllowance(existing, current, now)
 			if err != nil {
 				return err
 			}
 			if !owned {
-				return types.ErrFeeAllowanceNotOwned
+				return errorsmod.Wrapf(types.ErrFeeAllowanceNotOwned, "granter %s, grantee %s", granter, granteeAddr)
 			}
 		}
 	}
@@ -126,7 +131,12 @@ func (k Keeper) GrantFeeAllowance(
 		}
 	}
 
-	feeAllowanceEvent(types.EventTypeGrantFeeAllowance, grantorCorporationID, grantee).Emit(ctx)
+	feeAllowanceEvent(types.EventTypeGrantFeeAllowance, grantorCorporationID, grantee).
+		Str(types.AttributeKeyMsgTypes, msgTypeNames(msgTypes)).
+		OptTime(types.AttributeKeyExpiration, expiration).
+		Coins(types.AttributeKeySpendLimit, spendLimit).
+		OptDuration(types.AttributeKeyPeriod, feeGrant.Period).
+		Emit(ctx)
 	return nil
 }
 
@@ -160,7 +170,11 @@ func (k Keeper) RevokeFeeAllowance(goCtx context.Context, grantorCorporationID u
 		if err != nil {
 			return err
 		}
-		if current, _ := fk.GetAllowance(ctx, granter, granteeAddr); current != nil {
+		current, err := allowanceInSlot(ctx, fk, granter, granteeAddr)
+		if err != nil {
+			return err
+		}
+		if current != nil {
 			owned, err := ownsAllowance(existing, current, ctx.BlockTime())
 			if err != nil {
 				return err
@@ -188,11 +202,35 @@ func (k Keeper) getFeeGrant(ctx context.Context, key collections.Pair[uint64, st
 	return &fg, nil
 }
 
+// slotHeld reports whether the corporation's slot to grantee holds an allowance.
+func (k Keeper) slotHeld(ctx context.Context, grantorCorporationID uint64, grantee string) (bool, error) {
+	fk := k.feegrantKeeper()
+	if fk == nil {
+		return true, nil
+	}
+	granter, granteeAddr, err := k.feeGrantAddrs(ctx, grantorCorporationID, grantee)
+	if err != nil {
+		return false, err
+	}
+	a, err := allowanceInSlot(ctx, fk, granter, granteeAddr)
+	return a != nil, err
+}
+
+// allowanceInSlot returns the allowance granter gave grantee, nil if none.
+func allowanceInSlot(ctx context.Context, fk types.FeegrantKeeper, granter, grantee sdk.AccAddress) (feegrant.FeeAllowanceI, error) {
+	a, err := fk.GetAllowance(ctx, granter, grantee)
+	if errors.Is(err, collections.ErrNotFound) {
+		return nil, nil
+	}
+	return a, err
+}
+
 // ownsAllowance is false with no entry, or when the entry ended by expiry while the allowance has not.
 func ownsAllowance(fg *types.FeeGrant, allowance feegrant.FeeAllowanceI, now time.Time) (bool, error) {
 	if fg == nil {
 		return false, nil
 	}
+	// A live entry owns the slot, even an allowance the corporation put there itself.
 	if fg.Period != nil || fg.Expiration == nil || fg.Expiration.After(now) {
 		return true, nil
 	}
@@ -200,7 +238,16 @@ func ownsAllowance(fg *types.FeeGrant, allowance feegrant.FeeAllowanceI, now tim
 	if err != nil {
 		return false, err
 	}
+	// Same boundary as the entry: the module's allowance carried its expiration.
 	return exp != nil && !exp.After(now), nil
+}
+
+func msgTypeNames(mts []types.MsgType) string {
+	names := make([]string, len(mts))
+	for i, mt := range mts {
+		names[i] = mt.String()
+	}
+	return strings.Join(names, ",")
 }
 
 func feeAllowanceEvent(eventType string, grantorCorporationID uint64, grantee string) *events.Event {

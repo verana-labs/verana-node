@@ -1,7 +1,6 @@
 package keeper
 
 import (
-	"bytes"
 	"context"
 	"fmt"
 
@@ -9,6 +8,8 @@ import (
 	errorsmod "cosmossdk.io/errors"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 
+	"github.com/verana-labs/verana-node/util/council"
+	"github.com/verana-labs/verana-node/util/events"
 	"github.com/verana-labs/verana-node/x/xr/types"
 )
 
@@ -18,14 +19,9 @@ func (ms msgServer) RevokeExchangeRateAuthorization(ctx context.Context, msg *ty
 		return nil, err
 	}
 
-	// authority MUST equal the council account.
-	authority, err := ms.addressCodec.StringToBytes(msg.Signer)
-	if err != nil {
-		return nil, errorsmod.Wrap(err, "invalid authority address")
-	}
-	if !bytes.Equal(ms.GetAuthority(), authority) {
-		expected, _ := ms.addressCodec.BytesToString(ms.GetAuthority())
-		return nil, errorsmod.Wrapf(types.ErrInvalidSigner, "invalid signer; expected %s, got %s", expected, msg.Signer)
+	// signer MUST be the council account.
+	if err := council.CheckSigner(ms.councilAccount(), msg.Signer, types.ErrInvalidSigner); err != nil {
+		return nil, err
 	}
 
 	// (xr_id, feeder) MUST exist.
@@ -39,13 +35,13 @@ func (ms msgServer) RevokeExchangeRateAuthorization(ctx context.Context, msg *ty
 	}
 
 	sdkCtx := sdk.UnwrapSDKContext(ctx)
-	sdkCtx.EventManager().EmitEvent(
-		sdk.NewEvent(
-			types.EventTypeRevokeExchangeRateAuthz,
-			sdk.NewAttribute(types.AttributeKeyID, fmt.Sprintf("%d", msg.XrId)),
-			sdk.NewAttribute(types.AttributeKeyFeeder, msg.Feeder),
-		),
-	)
+	if err := events.EmitWithMsg(sdkCtx, sdk.NewEvent(
+		types.EventTypeRevokeExchangeRateAuthz,
+		sdk.NewAttribute(types.AttributeKeyID, fmt.Sprintf("%d", msg.XrId)),
+		sdk.NewAttribute(types.AttributeKeyFeeder, msg.Feeder),
+	), false, ms.cdc, msg); err != nil {
+		return nil, err
+	}
 
 	return &types.MsgRevokeExchangeRateAuthorizationResponse{}, nil
 }

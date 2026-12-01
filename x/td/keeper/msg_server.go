@@ -9,6 +9,8 @@ import (
 	errorsmod "cosmossdk.io/errors"
 	"cosmossdk.io/math"
 	sdk "github.com/cosmos/cosmos-sdk/types"
+	"github.com/verana-labs/verana-node/util/council"
+	"github.com/verana-labs/verana-node/util/events"
 	detypes "github.com/verana-labs/verana-node/x/de/types"
 	"github.com/verana-labs/verana-node/x/td/types"
 )
@@ -62,13 +64,12 @@ func (k Keeper) AmountToShare(amount uint64, shareValue math.LegacyDec) math.Leg
 	return math.LegacyNewDecFromInt(math.NewIntFromUint64(amount)).Quo(shareValue)
 }
 
-// SlashTrustDeposit handles governance slashing of trust deposits
+// SlashTrustDeposit handles the council's slashing of trust deposits
 func (ms msgServer) SlashTrustDeposit(goCtx context.Context, msg *types.MsgSlashTrustDeposit) (*types.MsgSlashTrustDepositResponse, error) {
 	ctx := sdk.UnwrapSDKContext(goCtx)
 
-	// [CRITICAL] Authority check - only governance can call this
-	if ms.Keeper.authority != msg.Signer {
-		return nil, fmt.Errorf("invalid signer; expected %s, got %s", ms.Keeper.authority, msg.Signer)
+	if err := council.CheckSigner(ms.Keeper.authority, msg.Signer, types.ErrInvalidSigner); err != nil {
+		return nil, err
 	}
 
 	// [MOD-TD-MSG-5-2-1] Basic checks
@@ -135,16 +136,16 @@ func (ms msgServer) SlashTrustDeposit(goCtx context.Context, msg *types.MsgSlash
 	}
 
 	// Emit event
-	ctx.EventManager().EmitEvent(
-		sdk.NewEvent(
-			types.EventTypeSlashTrustDeposit,
-			sdk.NewAttribute(types.AttributeKeyCorporationID, strconv.FormatUint(msg.CorporationId, 10)),
-			sdk.NewAttribute(types.AttributeKeyAmount, msg.Deposit.String()),
-			sdk.NewAttribute(types.AttributeKeySlashCount, strconv.FormatUint(td.SlashCount, 10)),
-			sdk.NewAttribute("reason", msg.Reason),
-			sdk.NewAttribute(types.AttributeKeyTimestamp, ctx.BlockTime().String()),
-		),
-	)
+	if err := events.EmitWithMsg(ctx, sdk.NewEvent(
+		types.EventTypeSlashTrustDeposit,
+		sdk.NewAttribute(types.AttributeKeyCorporationID, strconv.FormatUint(msg.CorporationId, 10)),
+		sdk.NewAttribute(types.AttributeKeyAmount, msg.Deposit.String()),
+		sdk.NewAttribute(types.AttributeKeySlashCount, strconv.FormatUint(td.SlashCount, 10)),
+		sdk.NewAttribute("reason", msg.Reason),
+		sdk.NewAttribute(types.AttributeKeyTimestamp, ctx.BlockTime().String()),
+	), false, ms.cdc, msg); err != nil {
+		return nil, err
+	}
 
 	return &types.MsgSlashTrustDepositResponse{}, nil
 }
@@ -229,15 +230,15 @@ func (ms msgServer) RepaySlashedTrustDeposit(goCtx context.Context, msg *types.M
 	}
 
 	// Emit event
-	ctx.EventManager().EmitEvents(sdk.Events{
-		sdk.NewEvent(
-			types.EventTypeRepaySlashedTrustDeposit,
-			sdk.NewAttribute(types.AttributeKeyCorporationID, strconv.FormatUint(corpID, 10)),
-			sdk.NewAttribute(types.AttributeKeyAccount, account),
-			sdk.NewAttribute(types.AttributeKeyAmount, strconv.FormatUint(msg.Deposit, 10)),
-			sdk.NewAttribute(types.AttributeKeyTimestamp, ctx.BlockTime().String()),
-		),
-	})
+	if err := events.EmitWithMsg(ctx, sdk.NewEvent(
+		types.EventTypeRepaySlashedTrustDeposit,
+		sdk.NewAttribute(types.AttributeKeyCorporationID, strconv.FormatUint(corpID, 10)),
+		sdk.NewAttribute(types.AttributeKeyAccount, account),
+		sdk.NewAttribute(types.AttributeKeyAmount, strconv.FormatUint(msg.Deposit, 10)),
+		sdk.NewAttribute(types.AttributeKeyTimestamp, ctx.BlockTime().String()),
+	), group, ms.cdc, msg); err != nil {
+		return nil, err
+	}
 
 	return &types.MsgRepaySlashedTrustDepositResponse{}, nil
 }
