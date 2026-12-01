@@ -207,8 +207,14 @@ func TestAcceptCorporationGovernanceFramework(t *testing.T) {
 	})
 
 	t.Run("aborts without a delegate authorization", func(t *testing.T) {
-		k, ctx := networkKeeper(t, &recordingDelegation{acceptErr: detypes.ErrAuthzNotFound}, &mockEcosystem{}, corp)
+		k, ctx := networkKeeper(t, &recordingDelegation{missing: true}, &mockEcosystem{}, corp)
 		_, err := keeper.NewMsgServerImpl(k).AcceptCorporationGovernanceFramework(ctx, msg(2))
+		require.ErrorIs(t, err, detypes.ErrAuthzNotFound)
+	})
+
+	t.Run("checks the authorization before the version", func(t *testing.T) {
+		k, ctx := networkKeeper(t, &recordingDelegation{missing: true}, &mockEcosystem{}, corp)
+		_, err := keeper.NewMsgServerImpl(k).AcceptCorporationGovernanceFramework(ctx, msg(3))
 		require.ErrorIs(t, err, detypes.ErrAuthzNotFound)
 	})
 

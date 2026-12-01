@@ -34,6 +34,10 @@ func (adapterStubDel) CheckDelegateAuthorization(_ context.Context, _ uint64, _ 
 	return nil
 }
 
+func (adapterStubDel) HasDelegateAuthorization(_ context.Context, _ uint64, _ sdk.AccAddress) (bool, error) {
+	return true, nil
+}
+
 func (adapterStubDel) SetDelegateAcceptedCGFVersion(_ context.Context, _ uint64, _ string, _ uint32) error {
 	return nil
 }
