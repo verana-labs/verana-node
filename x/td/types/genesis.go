@@ -30,7 +30,7 @@ func (gs GenesisState) Validate() error {
 			return err
 		}
 	}
-	if err := gs.validateTuIndex(); err != nil {
+	if err := gs.ValidateTuIndex(); err != nil {
 		return err
 	}
 
@@ -65,8 +65,9 @@ func (gs GenesisState) Validate() error {
 	return nil
 }
 
-// validateTuIndex checks [TUG]: the index only declines from tu_peg_value_genesis, and only once an epoch is closed.
-func (gs GenesisState) validateTuIndex() error {
+// ValidateTuIndex checks [TUG]: the index only declines from tu_peg_value_genesis, and only once an epoch is closed.
+// It needs valid params; every state the chain reaches passes it, so InitGenesis runs it.
+func (gs GenesisState) ValidateTuIndex() error {
 	peg, genesisPeg := gs.TuPegValue, gs.Params.TuPegValueGenesis
 	switch {
 	case peg.IsNil() || peg.IsNegative() || peg.GT(genesisPeg):

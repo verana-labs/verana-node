@@ -15,21 +15,26 @@ import (
 
 // InitGenesis initializes the module's state from a provided genesis state.
 func InitGenesis(ctx sdk.Context, k keeper.Keeper, genState types.GenesisState) {
-	if err := genState.Validate(); err != nil {
-		panic(fmt.Sprintf("invalid td genesis state: %s", err))
-	}
-
 	// Set module parameters
+	if err := genState.Params.Validate(); err != nil {
+		panic(fmt.Sprintf("invalid params: %s", err))
+	}
 	if err := k.SetParams(ctx, genState.Params); err != nil {
 		panic(fmt.Sprintf("failed to set params: %s", err))
 	}
 
 	if genState.PendingTuDecayRate != nil {
+		if err := types.ValidateTuDecayRate(*genState.PendingTuDecayRate); err != nil {
+			panic(fmt.Sprintf("invalid pending tu_decay_rate: %s", err))
+		}
 		if err := k.PendingTuDecayRate.Set(ctx, *genState.PendingTuDecayRate); err != nil {
 			panic(fmt.Sprintf("failed to set pending tu_decay_rate: %s", err))
 		}
 	}
 
+	if err := genState.ValidateTuIndex(); err != nil {
+		panic(fmt.Sprintf("invalid trust unit index: %s", err))
+	}
 	if err := k.TuPegValue.Set(ctx, genState.TuPegValue); err != nil {
 		panic(fmt.Sprintf("failed to set tu_peg_value: %s", err))
 	}
