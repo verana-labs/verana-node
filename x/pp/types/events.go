@@ -8,7 +8,6 @@ const (
 	AttributeKeyTimestamp                        = "timestamp"
 	EventTypeStartParticipantOP                  = "start_participant_op"
 	AttributeKeyParticipantID                    = "participant_id"
-	AttributeKeyCreator                          = "creator"
 	AttributeKeySigner                           = "signer"
 	AttributeKeyCorporation                      = "corporation"
 	AttributeKeyCorporationID                    = "corporation_id"
