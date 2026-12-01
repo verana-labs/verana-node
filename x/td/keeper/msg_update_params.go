@@ -6,13 +6,15 @@ import (
 	errorsmod "cosmossdk.io/errors"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 
+	"github.com/verana-labs/verana-node/util/council"
+	"github.com/verana-labs/verana-node/util/events"
 	"github.com/verana-labs/verana-node/x/td/types"
 )
 
 // [MOD-TD-MSG-4] Update Module Parameters
 func (ms msgServer) UpdateParams(goCtx context.Context, req *types.MsgUpdateParams) (*types.MsgUpdateParamsResponse, error) {
-	if ms.GetAuthority() != req.Authority {
-		return nil, errorsmod.Wrapf(types.ErrInvalidSigner, "invalid authority; expected %s, got %s", ms.GetAuthority(), req.Authority)
+	if err := council.CheckSigner(ms.GetAuthority(), req.Signer, types.ErrInvalidSigner); err != nil {
+		return nil, err
 	}
 	ctx := sdk.UnwrapSDKContext(goCtx)
 	current := ms.GetParams(ctx)
@@ -53,9 +55,11 @@ func (ms msgServer) UpdateParams(goCtx context.Context, req *types.MsgUpdatePara
 	} else if found {
 		pending = rate.String()
 	}
-	attrs := append([]sdk.Attribute{sdk.NewAttribute(types.AttributeKeyAuthority, req.Authority)}, req.Params.EventAttributes()...)
+	attrs := append([]sdk.Attribute{sdk.NewAttribute(types.AttributeKeySigner, req.Signer)}, req.Params.EventAttributes()...)
 	attrs = append(attrs, sdk.NewAttribute(types.AttributeKeyPendingTuDecayRate, pending))
-	ctx.EventManager().EmitEvent(sdk.NewEvent(types.EventTypeUpdateParams, attrs...))
+	if err := events.EmitWithMsg(ctx, sdk.NewEvent(types.EventTypeUpdateParams, attrs...), false, ms.cdc, req); err != nil {
+		return nil, err
+	}
 
 	return &types.MsgUpdateParamsResponse{}, nil
 }

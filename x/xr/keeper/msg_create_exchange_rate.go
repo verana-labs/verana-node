@@ -1,7 +1,6 @@
 package keeper
 
 import (
-	"bytes"
 	"context"
 	"fmt"
 	"strings"
@@ -10,6 +9,8 @@ import (
 	errorsmod "cosmossdk.io/errors"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 
+	"github.com/verana-labs/verana-node/util/council"
+	"github.com/verana-labs/verana-node/util/events"
 	cstypes "github.com/verana-labs/verana-node/x/cs/types"
 	"github.com/verana-labs/verana-node/x/xr/types"
 )
@@ -20,15 +21,9 @@ func (ms msgServer) CreateExchangeRate(ctx context.Context, msg *types.MsgCreate
 		return nil, err
 	}
 
-	// Governance authority check
-	authority, err := ms.addressCodec.StringToBytes(msg.Authority)
-	if err != nil {
-		return nil, errorsmod.Wrap(err, "invalid authority address")
-	}
-
-	if !bytes.Equal(ms.GetAuthority(), authority) {
-		expectedAuthorityStr, _ := ms.addressCodec.BytesToString(ms.GetAuthority())
-		return nil, errorsmod.Wrapf(types.ErrInvalidSigner, "invalid authority; expected %s, got %s", expectedAuthorityStr, msg.Authority)
+	// The signer MUST be the council account.
+	if err := council.CheckSigner(ms.councilAccount(), msg.Signer, types.ErrInvalidSigner); err != nil {
+		return nil, err
 	}
 
 	// [MOD-XR-MSG-1-2-1] COIN assets MUST exist on-chain.
@@ -41,7 +36,7 @@ func (ms msgServer) CreateExchangeRate(ctx context.Context, msg *types.MsgCreate
 
 	// Check pair uniqueness
 	pairKey := buildPairKey(msg.BaseAssetType, msg.BaseAsset, msg.QuoteAssetType, msg.QuoteAsset)
-	_, err = ms.PairIndex.Get(ctx, pairKey)
+	_, err := ms.PairIndex.Get(ctx, pairKey)
 	if err == nil {
 		return nil, errorsmod.Wrapf(types.ErrDuplicatePair, "exchange rate pair already exists for %s", pairKey)
 	}
@@ -82,21 +77,21 @@ func (ms msgServer) CreateExchangeRate(ctx context.Context, msg *types.MsgCreate
 	}
 
 	// Emit event
-	sdkCtx.EventManager().EmitEvent(
-		sdk.NewEvent(
-			types.EventTypeCreateExchangeRate,
-			sdk.NewAttribute(types.AttributeKeyID, fmt.Sprintf("%d", id)),
-			sdk.NewAttribute(types.AttributeKeyAuthority, msg.Authority),
-			sdk.NewAttribute(types.AttributeKeyBaseAssetType, msg.BaseAssetType.String()),
-			sdk.NewAttribute(types.AttributeKeyBaseAsset, msg.BaseAsset),
-			sdk.NewAttribute(types.AttributeKeyQuoteAssetType, msg.QuoteAssetType.String()),
-			sdk.NewAttribute(types.AttributeKeyQuoteAsset, msg.QuoteAsset),
-			sdk.NewAttribute(types.AttributeKeyRate, msg.Rate),
-			sdk.NewAttribute(types.AttributeKeyRateScale, fmt.Sprintf("%d", msg.RateScale)),
-			sdk.NewAttribute(types.AttributeKeyValidityDuration, msg.ValidityDuration.String()),
-			sdk.NewAttribute(types.AttributeKeyExpires, xr.Expires.UTC().Format(time.RFC3339Nano)),
-		),
-	)
+	if err := events.EmitWithMsg(sdkCtx, sdk.NewEvent(
+		types.EventTypeCreateExchangeRate,
+		sdk.NewAttribute(types.AttributeKeyID, fmt.Sprintf("%d", id)),
+		sdk.NewAttribute(types.AttributeKeySigner, msg.Signer),
+		sdk.NewAttribute(types.AttributeKeyBaseAssetType, msg.BaseAssetType.String()),
+		sdk.NewAttribute(types.AttributeKeyBaseAsset, msg.BaseAsset),
+		sdk.NewAttribute(types.AttributeKeyQuoteAssetType, msg.QuoteAssetType.String()),
+		sdk.NewAttribute(types.AttributeKeyQuoteAsset, msg.QuoteAsset),
+		sdk.NewAttribute(types.AttributeKeyRate, msg.Rate),
+		sdk.NewAttribute(types.AttributeKeyRateScale, fmt.Sprintf("%d", msg.RateScale)),
+		sdk.NewAttribute(types.AttributeKeyValidityDuration, msg.ValidityDuration.String()),
+		sdk.NewAttribute(types.AttributeKeyExpires, xr.Expires.UTC().Format(time.RFC3339Nano)),
+	), false, ms.cdc, msg); err != nil {
+		return nil, err
+	}
 
 	return &types.MsgCreateExchangeRateResponse{Id: id}, nil
 }

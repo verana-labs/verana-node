@@ -8,6 +8,7 @@ import (
 	"cosmossdk.io/errors"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 
+	"github.com/verana-labs/verana-node/util/events"
 	detypes "github.com/verana-labs/verana-node/x/de/types"
 	"github.com/verana-labs/verana-node/x/ec/types"
 )
@@ -18,17 +19,18 @@ func NewMsgServerImpl(keeper Keeper) types.MsgServer { return &msgServer{Keeper:
 
 var _ types.MsgServer = msgServer{}
 
-// authorize runs AUTHZ-CHECK-5 (with GF-CHECK-1), then AUTHZ-CHECK-1 for the
-// delegate, and returns the resolved corporation.
-func (ms msgServer) authorize(ctx sdk.Context, corporation, delegate string, msgType detypes.MsgType) (types.CorporationView, error) {
-	co, err := ms.coKeeper.ResolveCorporationByPolicyAddress(ctx, corporation)
-	if err != nil {
-		return types.CorporationView{}, err
+// authorize runs AUTHZ-CHECK-5 (with GF-CHECK-1), then AUTHZ-CHECK-1 for a
+// delegate signer, and returns the resolved corporation and whether the signer
+// is on the group-proposal path.
+func (ms msgServer) authorize(ctx sdk.Context, corporation, signer string, msgType detypes.MsgType) (types.CorporationView, bool, error) {
+	co, group, err := ms.coKeeper.ResolveSigner(ctx, corporation, signer)
+	if err != nil || group {
+		return co, group, err
 	}
-	if err := ms.delegationKeeper.CheckDelegateAuthorization(ctx, co.Id, delegate, msgType, ctx.BlockTime()); err != nil {
-		return types.CorporationView{}, fmt.Errorf("authorization check failed: %w", err)
+	if err := ms.delegationKeeper.CheckDelegateAuthorization(ctx, co.Id, signer, msgType, ctx.BlockTime()); err != nil {
+		return types.CorporationView{}, false, fmt.Errorf("authorization check failed: %w", err)
 	}
-	return co, nil
+	return co, false, nil
 }
 
 // CreateEcosystem implements MOD-ES-MSG-1.
@@ -36,9 +38,9 @@ func (ms msgServer) authorize(ctx sdk.Context, corporation, delegate string, msg
 // Order of operations (atomic — any error rolls back the whole tx):
 //  1. ValidateBasic.
 //  2. AUTHZ-CHECK: delegationKeeper.CheckDelegateAuthorization for the
-//     (corporation, delegate, msgTypeURL) tuple.
+//     (corporation, signer, msgTypeURL) tuple, skipped on the group-proposal path.
 //  3. AUTHZ-CHECK-5: resolve msg.Corporation policy_address → co.id; reject
-//     if no Corporation is registered for the signing account.
+//     if no Corporation is registered for the corporation account.
 //  4. DID consistency precondition (MOD-ES-MSG-1-2-1): for every existing
 //     Ecosystem entry with the same did, its corporation_id MUST equal
 //     co.Id; else abort. (NOT a DID-uniqueness check — same did may be
@@ -53,7 +55,7 @@ func (ms msgServer) CreateEcosystem(goCtx context.Context, msg *types.MsgCreateE
 	ctx := sdk.UnwrapSDKContext(goCtx)
 	now := ctx.BlockTime()
 
-	co, err := ms.authorize(ctx, msg.Corporation, msg.Delegate, detypes.MsgType_MSG_TYPE_CREATE_ECOSYSTEM)
+	co, group, err := ms.authorize(ctx, msg.Corporation, msg.Signer, detypes.MsgType_MSG_TYPE_CREATE_ECOSYSTEM)
 	if err != nil {
 		return nil, err
 	}
@@ -96,14 +98,16 @@ func (ms msgServer) CreateEcosystem(goCtx context.Context, msg *types.MsgCreateE
 		return nil, fmt.Errorf("seed initial GF version: %w", err)
 	}
 
-	ctx.EventManager().EmitEvent(sdk.NewEvent(
+	if err := events.EmitWithMsg(ctx, sdk.NewEvent(
 		types.EventTypeCreateEcosystem,
 		sdk.NewAttribute(types.AttributeKeyEcosystemID, fmt.Sprintf("%d", ec.Id)),
 		sdk.NewAttribute(types.AttributeKeyCorporationID, fmt.Sprintf("%d", co.Id)),
-		sdk.NewAttribute(types.AttributeKeyDelegate, msg.Delegate),
+		sdk.NewAttribute(types.AttributeKeySigner, msg.Signer),
 		sdk.NewAttribute(types.AttributeKeyDID, msg.Did),
 		sdk.NewAttribute(types.AttributeKeyLanguage, msg.Language),
-	))
+	), group, ms.cdc, msg); err != nil {
+		return nil, err
+	}
 
 	return &types.MsgCreateEcosystemResponse{EcosystemId: ec.Id}, nil
 }
@@ -123,7 +127,7 @@ func (ms msgServer) UpdateEcosystem(goCtx context.Context, msg *types.MsgUpdateE
 	ctx := sdk.UnwrapSDKContext(goCtx)
 	now := ctx.BlockTime()
 
-	co, err := ms.authorize(ctx, msg.Corporation, msg.Delegate, detypes.MsgType_MSG_TYPE_UPDATE_ECOSYSTEM)
+	co, group, err := ms.authorize(ctx, msg.Corporation, msg.Signer, detypes.MsgType_MSG_TYPE_UPDATE_ECOSYSTEM)
 	if err != nil {
 		return nil, err
 	}
@@ -165,13 +169,15 @@ func (ms msgServer) UpdateEcosystem(goCtx context.Context, msg *types.MsgUpdateE
 		return nil, fmt.Errorf("persist ecosystem: %w", err)
 	}
 
-	ctx.EventManager().EmitEvent(sdk.NewEvent(
+	if err := events.EmitWithMsg(ctx, sdk.NewEvent(
 		types.EventTypeUpdateEcosystem,
 		sdk.NewAttribute(types.AttributeKeyEcosystemID, fmt.Sprintf("%d", ec.Id)),
 		sdk.NewAttribute(types.AttributeKeyCorporationID, fmt.Sprintf("%d", co.Id)),
-		sdk.NewAttribute(types.AttributeKeyDelegate, msg.Delegate),
+		sdk.NewAttribute(types.AttributeKeySigner, msg.Signer),
 		sdk.NewAttribute(types.AttributeKeyDID, ec.Did),
-	))
+	), group, ms.cdc, msg); err != nil {
+		return nil, err
+	}
 
 	return &types.MsgUpdateEcosystemResponse{}, nil
 }
@@ -184,7 +190,7 @@ func (ms msgServer) ArchiveEcosystem(goCtx context.Context, msg *types.MsgArchiv
 	ctx := sdk.UnwrapSDKContext(goCtx)
 	now := ctx.BlockTime()
 
-	co, err := ms.authorize(ctx, msg.Corporation, msg.Delegate, detypes.MsgType_MSG_TYPE_ARCHIVE_ECOSYSTEM)
+	co, group, err := ms.authorize(ctx, msg.Corporation, msg.Signer, detypes.MsgType_MSG_TYPE_ARCHIVE_ECOSYSTEM)
 	if err != nil {
 		return nil, err
 	}
@@ -214,14 +220,16 @@ func (ms msgServer) ArchiveEcosystem(goCtx context.Context, msg *types.MsgArchiv
 	if !msg.Archive {
 		status = "unarchived"
 	}
-	ctx.EventManager().EmitEvent(sdk.NewEvent(
+	if err := events.EmitWithMsg(ctx, sdk.NewEvent(
 		types.EventTypeArchiveEcosystem,
 		sdk.NewAttribute(types.AttributeKeyEcosystemID, fmt.Sprintf("%d", ec.Id)),
 		sdk.NewAttribute(types.AttributeKeyCorporationID, fmt.Sprintf("%d", co.Id)),
-		sdk.NewAttribute(types.AttributeKeyDelegate, msg.Delegate),
+		sdk.NewAttribute(types.AttributeKeySigner, msg.Signer),
 		sdk.NewAttribute(types.AttributeKeyDID, ec.Did),
 		sdk.NewAttribute(types.AttributeKeyArchiveStatus, status),
-	))
+	), group, ms.cdc, msg); err != nil {
+		return nil, err
+	}
 
 	return &types.MsgArchiveEcosystemResponse{}, nil
 }

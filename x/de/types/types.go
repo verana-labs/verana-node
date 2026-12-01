@@ -9,31 +9,37 @@ import (
 )
 
 // IsOwnPolicyAddress reports whether account is the corporation's
-// policy_address. Decoded addresses are compared: bech32 accepts both cases.
+// policy_address.
 func IsOwnPolicyAddress(policyAddress, account string) bool {
-	policy, err := sdk.AccAddressFromBech32(policyAddress)
+	return SameAccount(policyAddress, account)
+}
+
+// SameAccount reports whether a and b are the same account. Decoded addresses
+// are compared: bech32 accepts both cases.
+func SameAccount(a, b string) bool {
+	x, err := sdk.AccAddressFromBech32(a)
 	if err != nil {
 		return false
 	}
-	addr, err := sdk.AccAddressFromBech32(account)
-	return err == nil && addr.Equals(policy)
+	y, err := sdk.AccAddressFromBech32(b)
+	return err == nil && y.Equals(x)
 }
 
 // ValidateBasic performs stateless validation on MsgGrantDelegateAuthorization.
 func (msg *MsgGrantDelegateAuthorization) ValidateBasic() error {
 	// corporation is mandatory
 	if _, err := sdk.AccAddressFromBech32(msg.Corporation); err != nil {
-		return fmt.Errorf("invalid corporation address: %w", err)
+		return errorsmod.Wrapf(sdkerrors.ErrInvalidAddress, "corporation: %s", err)
 	}
 
-	// delegate is the signer; mandatory
-	if _, err := sdk.AccAddressFromBech32(msg.Delegate); err != nil {
-		return fmt.Errorf("invalid delegate address: %w", err)
+	// signer is mandatory
+	if _, err := sdk.AccAddressFromBech32(msg.Signer); err != nil {
+		return errorsmod.Wrapf(sdkerrors.ErrInvalidAddress, "signer: %s", err)
 	}
 
 	// grantee is mandatory
 	if _, err := sdk.AccAddressFromBech32(msg.Grantee); err != nil {
-		return fmt.Errorf("invalid grantee address: %w", err)
+		return errorsmod.Wrapf(sdkerrors.ErrInvalidAddress, "grantee: %s", err)
 	}
 
 	if err := ValidateMsgTypes(msg.MsgTypes, DelegateAuthorizationMsgTypes); err != nil {
@@ -83,17 +89,17 @@ func (msg *MsgGrantDelegateAuthorization) ValidateBasic() error {
 func (msg *MsgRevokeDelegateAuthorization) ValidateBasic() error {
 	// corporation is mandatory
 	if _, err := sdk.AccAddressFromBech32(msg.Corporation); err != nil {
-		return fmt.Errorf("invalid corporation address: %w", err)
+		return errorsmod.Wrapf(sdkerrors.ErrInvalidAddress, "corporation: %s", err)
 	}
 
-	// delegate is the signer; mandatory
-	if _, err := sdk.AccAddressFromBech32(msg.Delegate); err != nil {
-		return fmt.Errorf("invalid delegate address: %w", err)
+	// signer is mandatory
+	if _, err := sdk.AccAddressFromBech32(msg.Signer); err != nil {
+		return errorsmod.Wrapf(sdkerrors.ErrInvalidAddress, "signer: %s", err)
 	}
 
 	// grantee is mandatory
 	if _, err := sdk.AccAddressFromBech32(msg.Grantee); err != nil {
-		return fmt.Errorf("invalid grantee address: %w", err)
+		return errorsmod.Wrapf(sdkerrors.ErrInvalidAddress, "grantee: %s", err)
 	}
 
 	return nil

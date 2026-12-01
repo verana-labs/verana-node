@@ -9,6 +9,7 @@ import (
 	cerrors "cosmossdk.io/errors"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 
+	"github.com/verana-labs/verana-node/util/events"
 	detypes "github.com/verana-labs/verana-node/x/de/types"
 	"github.com/verana-labs/verana-node/x/gf/types"
 )
@@ -18,12 +19,12 @@ func (ms msgServer) IncreaseActiveGovernanceFrameworkVersion(goCtx context.Conte
 	if err := msg.ValidateBasic(); err != nil {
 		return nil, err
 	}
-	if msg.Authority != "" {
-		return nil, ms.checkNetworkPath(msg.Authority)
+	if msg.Network {
+		return nil, ms.checkNetworkPath(msg.Signer)
 	}
 	ctx := sdk.UnwrapSDKContext(goCtx)
 
-	coView, err := ms.authorize(ctx, msg.Corporation, msg.Delegate, detypes.MsgType_MSG_TYPE_INCREASE_ACTIVE_GOVERNANCE_FRAMEWORK_VERSION)
+	coView, group, err := ms.authorize(ctx, msg.Corporation, msg.Signer, detypes.MsgType_MSG_TYPE_INCREASE_ACTIVE_GOVERNANCE_FRAMEWORK_VERSION)
 	if err != nil {
 		return nil, err
 	}
@@ -77,15 +78,17 @@ func (ms msgServer) IncreaseActiveGovernanceFrameworkVersion(goCtx context.Conte
 		}
 	}
 
-	ctx.EventManager().EmitEvent(sdk.NewEvent(
+	if err := events.EmitWithMsg(ctx, sdk.NewEvent(
 		types.EventTypeIncreaseGFActive,
 		sdk.NewAttribute(types.AttributeKeyCorporation, msg.Corporation),
-		sdk.NewAttribute(types.AttributeKeyDelegate, msg.Delegate),
+		sdk.NewAttribute(types.AttributeKeySigner, msg.Signer),
 		sdk.NewAttribute(types.AttributeKeyEcosystemID, fmt.Sprintf("%d", msg.EcosystemId)),
 		sdk.NewAttribute(types.AttributeKeyGFVersionID, fmt.Sprintf("%d", gfv.Id)),
 		sdk.NewAttribute(types.AttributeKeyVersion, fmt.Sprintf("%d", nextVersion)),
 		sdk.NewAttribute(types.AttributeKeyActiveSince, now.Format(time.RFC3339)),
-	))
+	), group, ms.cdc, msg); err != nil {
+		return nil, err
+	}
 
 	return &types.MsgIncreaseActiveGovernanceFrameworkVersionResponse{}, nil
 }

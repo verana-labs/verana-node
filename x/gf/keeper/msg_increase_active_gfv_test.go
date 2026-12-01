@@ -38,7 +38,7 @@ func TestIncreaseActiveGovernanceFrameworkVersion(t *testing.T) {
 		// Now bump active_version 0 → 1.
 		_, err = ms.IncreaseActiveGovernanceFrameworkVersion(ctx, &types.MsgIncreaseActiveGovernanceFrameworkVersion{
 			Corporation: testCorp,
-			Delegate:    testDelegate,
+			Signer:      testDelegate,
 			EcosystemId: 0,
 		})
 		require.NoError(t, err)
@@ -50,6 +50,30 @@ func TestIncreaseActiveGovernanceFrameworkVersion(t *testing.T) {
 			require.Equal(t, now, *gfv.ActiveSince)
 			return false, nil
 		})
+	})
+
+	t.Run("the group-proposal path carries the message in the events", func(t *testing.T) {
+		corp := &mockCorporation{
+			view:  types.CorporationView{Id: 1, PolicyAddress: testCorp, Language: "en", ActiveVersion: 0},
+			found: true,
+		}
+		k, ctx := keepertest.GfKeeperWithDelegation(t, mockDelegation{}, &mockEcosystem{}, corp)
+		ms := keeper.NewMsgServerImpl(k)
+
+		_, err := ms.AddGovernanceFrameworkDocument(ctx, validMsg(testCorp, testDelegate, 0, 1))
+		require.NoError(t, err)
+		keepertest.RequireEventMsg(t, ctx, types.EventTypeAddGFDocument, nil)
+
+		add := validMsg(testCorp, testCorp, 0, 1)
+		add.DocLanguage = "fr"
+		_, err = ms.AddGovernanceFrameworkDocument(ctx, add)
+		require.NoError(t, err)
+		keepertest.RequireEventMsg(t, ctx, types.EventTypeAddGFDocument, add)
+
+		increase := &types.MsgIncreaseActiveGovernanceFrameworkVersion{Corporation: testCorp, Signer: testCorp}
+		_, err = ms.IncreaseActiveGovernanceFrameworkVersion(ctx, increase)
+		require.NoError(t, err)
+		keepertest.RequireEventMsg(t, ctx, types.EventTypeIncreaseGFActive, increase)
 	})
 
 	t.Run("MOD-GF-MSG-2-2-1: aborts when no next-version GFV exists", func(t *testing.T) {
@@ -64,7 +88,7 @@ func TestIncreaseActiveGovernanceFrameworkVersion(t *testing.T) {
 		// No MSG-1 first — nothing to activate.
 		_, err := ms.IncreaseActiveGovernanceFrameworkVersion(ctx, &types.MsgIncreaseActiveGovernanceFrameworkVersion{
 			Corporation: testCorp,
-			Delegate:    testDelegate,
+			Signer:      testDelegate,
 		})
 		require.ErrorIs(t, err, types.ErrNoActivatableVersion)
 	})
@@ -81,7 +105,7 @@ func TestIncreaseActiveGovernanceFrameworkVersion(t *testing.T) {
 		// MSG-1 adds an "fr" doc — default language is "en".
 		_, err := ms.AddGovernanceFrameworkDocument(ctx, &types.MsgAddGovernanceFrameworkDocument{
 			Corporation:  testCorp,
-			Delegate:     testDelegate,
+			Signer:       testDelegate,
 			EcosystemId:  0,
 			DocLanguage:  "fr",
 			DocUrl:       testURL,
@@ -92,7 +116,7 @@ func TestIncreaseActiveGovernanceFrameworkVersion(t *testing.T) {
 
 		_, err = ms.IncreaseActiveGovernanceFrameworkVersion(ctx, &types.MsgIncreaseActiveGovernanceFrameworkVersion{
 			Corporation: testCorp,
-			Delegate:    testDelegate,
+			Signer:      testDelegate,
 		})
 		require.ErrorIs(t, err, types.ErrMissingDefaultLang)
 	})
@@ -102,7 +126,7 @@ func TestIncreaseActiveGovernanceFrameworkVersion(t *testing.T) {
 		ms := keeper.NewMsgServerImpl(k)
 		_, err := ms.IncreaseActiveGovernanceFrameworkVersion(ctx, &types.MsgIncreaseActiveGovernanceFrameworkVersion{
 			Corporation: "",
-			Delegate:    testDelegate,
+			Signer:      testDelegate,
 		})
 		require.Error(t, err)
 	})
@@ -119,7 +143,7 @@ func TestIncreaseActiveGovernanceFrameworkVersion(t *testing.T) {
 		ms := keeper.NewMsgServerImpl(k)
 		_, err := ms.IncreaseActiveGovernanceFrameworkVersion(ctx, &types.MsgIncreaseActiveGovernanceFrameworkVersion{
 			Corporation: testCorp,
-			Delegate:    testDelegate,
+			Signer:      testDelegate,
 		})
 		require.Error(t, err)
 	})
@@ -131,7 +155,7 @@ func TestIncreaseActiveGovernanceFrameworkVersion(t *testing.T) {
 		ms := keeper.NewMsgServerImpl(k)
 		_, err := ms.IncreaseActiveGovernanceFrameworkVersion(ctx, &types.MsgIncreaseActiveGovernanceFrameworkVersion{
 			Corporation: testCorp,
-			Delegate:    testDelegate,
+			Signer:      testDelegate,
 		})
 		require.ErrorIs(t, err, cotypes.ErrCorporationNotRegistered)
 		require.Zero(t, del.calls)
@@ -150,7 +174,7 @@ func TestIncreaseActiveGovernanceFrameworkVersion(t *testing.T) {
 		ms := keeper.NewMsgServerImpl(k)
 		_, err := ms.IncreaseActiveGovernanceFrameworkVersion(ctx, &types.MsgIncreaseActiveGovernanceFrameworkVersion{
 			Corporation: testCorp,
-			Delegate:    testDelegate,
+			Signer:      testDelegate,
 			EcosystemId: 5,
 		})
 		require.ErrorIs(t, err, types.ErrSubjectNotControlled)
@@ -173,7 +197,7 @@ func TestIncreaseActiveGovernanceFrameworkVersion(t *testing.T) {
 
 		_, err = ms.IncreaseActiveGovernanceFrameworkVersion(ctx, &types.MsgIncreaseActiveGovernanceFrameworkVersion{
 			Corporation: testCorp,
-			Delegate:    testDelegate,
+			Signer:      testDelegate,
 		})
 		require.Error(t, err)
 		require.Contains(t, err.Error(), "forced setter failure")
@@ -200,7 +224,7 @@ func TestIncreaseActiveGovernanceFrameworkVersion(t *testing.T) {
 
 		_, err = ms.IncreaseActiveGovernanceFrameworkVersion(ctx, &types.MsgIncreaseActiveGovernanceFrameworkVersion{
 			Corporation: testCorp,
-			Delegate:    testDelegate,
+			Signer:      testDelegate,
 			EcosystemId: 7,
 		})
 		require.Error(t, err)

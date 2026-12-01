@@ -9,6 +9,8 @@ import (
 	errorsmod "cosmossdk.io/errors"
 	"cosmossdk.io/math"
 	sdk "github.com/cosmos/cosmos-sdk/types"
+	"github.com/verana-labs/verana-node/util/council"
+	"github.com/verana-labs/verana-node/util/events"
 	detypes "github.com/verana-labs/verana-node/x/de/types"
 	"github.com/verana-labs/verana-node/x/td/types"
 )
@@ -25,20 +27,21 @@ func NewMsgServerImpl(keeper Keeper) types.MsgServer {
 
 var _ types.MsgServer = msgServer{}
 
-// authorize runs AUTHZ-CHECK-5 (with GF-CHECK-1), then AUTHZ-CHECK-1 for the
-// delegate, and returns the resolved corporation id.
-func (ms msgServer) authorize(ctx sdk.Context, corporation, delegate string, msgType detypes.MsgType) (uint64, error) {
+// authorize runs AUTHZ-CHECK-5 (with GF-CHECK-1), then AUTHZ-CHECK-1 for a
+// delegate signer, and returns the resolved corporation id and whether the
+// signer is on the group-proposal path.
+func (ms msgServer) authorize(ctx sdk.Context, corporation, signer string, msgType detypes.MsgType) (uint64, bool, error) {
 	if ms.Keeper.delegationKeeper == nil {
-		return 0, fmt.Errorf("delegation keeper is required for delegate authorization")
+		return 0, false, fmt.Errorf("delegation keeper is required for delegate authorization")
 	}
-	co, err := ms.Keeper.coKeeper.ResolveCorporationByPolicyAddress(ctx, corporation)
-	if err != nil {
-		return 0, err
+	co, group, err := ms.Keeper.coKeeper.ResolveSigner(ctx, corporation, signer)
+	if err != nil || group {
+		return co.Id, group, err
 	}
-	if err := ms.Keeper.delegationKeeper.CheckDelegateAuthorization(ctx, co.Id, delegate, msgType, ctx.BlockTime()); err != nil {
-		return 0, fmt.Errorf("authorization check failed: %w", err)
+	if err := ms.Keeper.delegationKeeper.CheckDelegateAuthorization(ctx, co.Id, signer, msgType, ctx.BlockTime()); err != nil {
+		return 0, false, fmt.Errorf("authorization check failed: %w", err)
 	}
-	return co.Id, nil
+	return co.Id, false, nil
 }
 
 // ReclaimTrustDepositYield is refused: [MOD-TD-MSG-2] is void in v5, so the
@@ -61,13 +64,12 @@ func (k Keeper) AmountToShare(amount uint64, shareValue math.LegacyDec) math.Leg
 	return math.LegacyNewDecFromInt(math.NewIntFromUint64(amount)).Quo(shareValue)
 }
 
-// SlashTrustDeposit handles governance slashing of trust deposits
+// SlashTrustDeposit handles the council's slashing of trust deposits
 func (ms msgServer) SlashTrustDeposit(goCtx context.Context, msg *types.MsgSlashTrustDeposit) (*types.MsgSlashTrustDepositResponse, error) {
 	ctx := sdk.UnwrapSDKContext(goCtx)
 
-	// [CRITICAL] Authority check - only governance can call this
-	if ms.Keeper.authority != msg.Authority {
-		return nil, fmt.Errorf("invalid authority; expected %s, got %s", ms.Keeper.authority, msg.Authority)
+	if err := council.CheckSigner(ms.Keeper.authority, msg.Signer, types.ErrInvalidSigner); err != nil {
+		return nil, err
 	}
 
 	// [MOD-TD-MSG-5-2-1] Basic checks
@@ -134,16 +136,16 @@ func (ms msgServer) SlashTrustDeposit(goCtx context.Context, msg *types.MsgSlash
 	}
 
 	// Emit event
-	ctx.EventManager().EmitEvent(
-		sdk.NewEvent(
-			types.EventTypeSlashTrustDeposit,
-			sdk.NewAttribute(types.AttributeKeyCorporationID, strconv.FormatUint(msg.CorporationId, 10)),
-			sdk.NewAttribute(types.AttributeKeyAmount, msg.Deposit.String()),
-			sdk.NewAttribute(types.AttributeKeySlashCount, strconv.FormatUint(td.SlashCount, 10)),
-			sdk.NewAttribute("reason", msg.Reason),
-			sdk.NewAttribute(types.AttributeKeyTimestamp, ctx.BlockTime().String()),
-		),
-	)
+	if err := events.EmitWithMsg(ctx, sdk.NewEvent(
+		types.EventTypeSlashTrustDeposit,
+		sdk.NewAttribute(types.AttributeKeyCorporationID, strconv.FormatUint(msg.CorporationId, 10)),
+		sdk.NewAttribute(types.AttributeKeyAmount, msg.Deposit.String()),
+		sdk.NewAttribute(types.AttributeKeySlashCount, strconv.FormatUint(td.SlashCount, 10)),
+		sdk.NewAttribute("reason", msg.Reason),
+		sdk.NewAttribute(types.AttributeKeyTimestamp, ctx.BlockTime().String()),
+	), false, ms.cdc, msg); err != nil {
+		return nil, err
+	}
 
 	return &types.MsgSlashTrustDepositResponse{}, nil
 }
@@ -153,7 +155,7 @@ func (ms msgServer) RepaySlashedTrustDeposit(goCtx context.Context, msg *types.M
 	account := msg.Corporation
 
 	// [MOD-TD-MSG-6-2-1] [AUTHZ-CHECK]
-	corpID, err := ms.authorize(ctx, msg.Corporation, msg.Delegate, detypes.MsgType_MSG_TYPE_REPAY_SLASH)
+	corpID, group, err := ms.authorize(ctx, msg.Corporation, msg.Signer, detypes.MsgType_MSG_TYPE_REPAY_SLASH)
 	if err != nil {
 		return nil, err
 	}
@@ -209,12 +211,14 @@ func (ms msgServer) RepaySlashedTrustDeposit(goCtx context.Context, msg *types.M
 	// [MOD-TD-MSG-6-3] add amount to the TrustDeposit account (slashed coins were
 	// already burned at slash time per MOD-TD-MSG-5-3).
 	transferCoins := sdk.NewCoins(sdk.NewInt64Coin(types.BondDenom, int64(msg.Deposit)))
-	// AUTHZ-CHECK-1 step 3: debit the delegate's spend limit for the committed funds.
-	if err := ms.Keeper.delegationKeeper.ConsumeDelegateSpend(
-		ctx, corpID, msg.Delegate,
-		detypes.MsgType_MSG_TYPE_REPAY_SLASH, now, transferCoins,
-	); err != nil {
-		return nil, fmt.Errorf("failed to consume delegate spend: %w", err)
+	// AUTHZ-CHECK-1 step 3: the repayment is the consumed amount of a delegate.
+	if !group {
+		if err := ms.Keeper.delegationKeeper.ConsumeDelegateSpend(
+			ctx, corpID, msg.Signer,
+			detypes.MsgType_MSG_TYPE_REPAY_SLASH, now, transferCoins,
+		); err != nil {
+			return nil, fmt.Errorf("failed to consume delegate spend: %w", err)
+		}
 	}
 	if err := ms.Keeper.bankKeeper.SendCoinsFromAccountToModule(
 		ctx,
@@ -226,15 +230,15 @@ func (ms msgServer) RepaySlashedTrustDeposit(goCtx context.Context, msg *types.M
 	}
 
 	// Emit event
-	ctx.EventManager().EmitEvents(sdk.Events{
-		sdk.NewEvent(
-			types.EventTypeRepaySlashedTrustDeposit,
-			sdk.NewAttribute(types.AttributeKeyCorporationID, strconv.FormatUint(corpID, 10)),
-			sdk.NewAttribute(types.AttributeKeyAccount, account),
-			sdk.NewAttribute(types.AttributeKeyAmount, strconv.FormatUint(msg.Deposit, 10)),
-			sdk.NewAttribute(types.AttributeKeyTimestamp, ctx.BlockTime().String()),
-		),
-	})
+	if err := events.EmitWithMsg(ctx, sdk.NewEvent(
+		types.EventTypeRepaySlashedTrustDeposit,
+		sdk.NewAttribute(types.AttributeKeyCorporationID, strconv.FormatUint(corpID, 10)),
+		sdk.NewAttribute(types.AttributeKeyAccount, account),
+		sdk.NewAttribute(types.AttributeKeyAmount, strconv.FormatUint(msg.Deposit, 10)),
+		sdk.NewAttribute(types.AttributeKeyTimestamp, ctx.BlockTime().String()),
+	), group, ms.cdc, msg); err != nil {
+		return nil, err
+	}
 
 	return &types.MsgRepaySlashedTrustDepositResponse{}, nil
 }

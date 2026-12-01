@@ -468,7 +468,7 @@
         "corporation_id": {
           "type": "string",
           "format": "uint64",
-          "description": "corporation_id is the uint64 FK to Corporation.id (resolved from the\nsigning corporation account via AUTHZ-CHECK-5). Replaces former field 5."
+          "description": "corporation_id is the uint64 FK to Corporation.id (resolved from the\ncorporation account via AUTHZ-CHECK-5). Replaces former field 5."
         }
       }
     },

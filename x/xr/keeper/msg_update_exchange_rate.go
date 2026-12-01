@@ -9,6 +9,7 @@ import (
 	"cosmossdk.io/math"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 
+	"github.com/verana-labs/verana-node/util/events"
 	"github.com/verana-labs/verana-node/x/xr/types"
 )
 
@@ -30,10 +31,10 @@ func (ms msgServer) UpdateExchangeRate(ctx context.Context, msg *types.MsgUpdate
 
 	// [MOD-XR-MSG-2] Authorization: an ExchangeRateAuthorization (xr_id, feeder)
 	// MUST exist and MUST NOT be expired.
-	authzKey := collections.Join(msg.Id, msg.Feeder)
+	authzKey := collections.Join(msg.Id, msg.Signer)
 	authz, err := ms.ExchangeRateAuthorizations.Get(ctx, authzKey)
 	if err != nil {
-		return nil, errorsmod.Wrapf(types.ErrAuthorizationNotFound, "feeder %s is not authorized to update exchange rate %d", msg.Feeder, msg.Id)
+		return nil, errorsmod.Wrapf(types.ErrAuthorizationNotFound, "feeder %s is not authorized to update exchange rate %d", msg.Signer, msg.Id)
 	}
 	if !authz.Expiration.After(now) {
 		return nil, types.ErrAuthorizationExpired
@@ -78,14 +79,14 @@ func (ms msgServer) UpdateExchangeRate(ctx context.Context, msg *types.MsgUpdate
 	}
 
 	// Emit event
-	sdkCtx.EventManager().EmitEvent(
-		sdk.NewEvent(
-			types.EventTypeUpdateExchangeRate,
-			sdk.NewAttribute(types.AttributeKeyID, fmt.Sprintf("%d", msg.Id)),
-			sdk.NewAttribute(types.AttributeKeyFeeder, msg.Feeder),
-			sdk.NewAttribute(types.AttributeKeyRate, msg.Rate),
-		),
-	)
+	if err := events.EmitWithMsg(sdkCtx, sdk.NewEvent(
+		types.EventTypeUpdateExchangeRate,
+		sdk.NewAttribute(types.AttributeKeyID, fmt.Sprintf("%d", msg.Id)),
+		sdk.NewAttribute(types.AttributeKeyFeeder, msg.Signer),
+		sdk.NewAttribute(types.AttributeKeyRate, msg.Rate),
+	), false, ms.cdc, msg); err != nil {
+		return nil, err
+	}
 
 	return &types.MsgUpdateExchangeRateResponse{}, nil
 }

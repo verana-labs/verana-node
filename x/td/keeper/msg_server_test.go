@@ -3,6 +3,7 @@ package keeper_test
 import (
 	"context"
 	"fmt"
+	"strings"
 	"testing"
 
 	"cosmossdk.io/math"
@@ -12,6 +13,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	keepertest "github.com/verana-labs/verana-node/testutil/keeper"
+	"github.com/verana-labs/verana-node/util/events"
 	"github.com/verana-labs/verana-node/x/td/keeper"
 	"github.com/verana-labs/verana-node/x/td/types"
 )
@@ -32,7 +34,7 @@ func TestMsgServer(t *testing.T) {
 func TestMsgReclaimTrustDepositYield(t *testing.T) {
 	_, ms, ctx, _ := setupMsgServer(t)
 	addr := sdk.AccAddress([]byte("test_address")).String()
-	_, err := ms.ReclaimTrustDepositYield(ctx, &types.MsgReclaimTrustDepositYield{Corporation: addr, Delegate: addr})
+	_, err := ms.ReclaimTrustDepositYield(ctx, &types.MsgReclaimTrustDepositYield{Corporation: addr, Signer: addr})
 	require.ErrorIs(t, err, types.ErrMsgVoid)
 }
 
@@ -274,6 +276,33 @@ func setupMsgServerWithDelegation(t testing.TB) (keeper.Keeper, types.MsgServer,
 // TestMsgSlashTrustDeposit
 // ============================================================================
 
+// The signer is compared with the council account as an address, and a wrong
+// one is refused with the registered error.
+func TestMsgSlashTrustDeposit_CouncilSigner(t *testing.T) {
+	_, ms, ctx, coKeeper := setupMsgServer(t)
+	corpID := coKeeper.IDFor(sdk.AccAddress([]byte("slash_target_addr_1")).String())
+
+	_, err := ms.SlashTrustDeposit(ctx, &types.MsgSlashTrustDeposit{Signer: sdk.AccAddress([]byte("not_the_council_____")).String(), CorporationId: corpID, Deposit: math.NewInt(1)})
+	require.ErrorIs(t, err, types.ErrInvalidSigner)
+
+	_, err = ms.SlashTrustDeposit(ctx, &types.MsgSlashTrustDeposit{Signer: strings.ToUpper(govAuthority()), CorporationId: corpID, Deposit: math.ZeroInt()})
+	require.ErrorContains(t, err, "deposit must be greater than 0")
+}
+
+// Executed through a council proposal, the slash carries its message.
+func TestMsgSlashTrustDeposit_ProposalCarriesMsg(t *testing.T) {
+	k, ms, ctx, coKeeper := setupMsgServer(t)
+	corpID := coKeeper.IDFor(sdk.AccAddress([]byte("slash_target_addr_1")).String())
+	require.NoError(t, k.SetParams(ctx, defaultTestParams()))
+	require.NoError(t, k.TrustDeposit.Set(ctx, corpID, types.TrustDeposit{CorporationId: corpID, Share: math.LegacyNewDec(1000), Deposit: 1000}))
+
+	proposal := events.WithProposal(sdk.UnwrapSDKContext(ctx))
+	msg := &types.MsgSlashTrustDeposit{Signer: govAuthority(), CorporationId: corpID, Deposit: math.NewInt(10), Reason: "proposal"}
+	_, err := ms.SlashTrustDeposit(proposal, msg)
+	require.NoError(t, err)
+	keepertest.RequireEventMsg(t, proposal, types.EventTypeSlashTrustDeposit, msg)
+}
+
 func TestMsgSlashTrustDeposit(t *testing.T) {
 	k, ms, ctx, coKeeper := setupMsgServer(t)
 
@@ -292,17 +321,17 @@ func TestMsgSlashTrustDeposit(t *testing.T) {
 		{
 			name: "Invalid authority",
 			msg: &types.MsgSlashTrustDeposit{
-				Authority:     "verana1invalidauthority",
+				Signer:        "verana1invalidauthority",
 				CorporationId: corpID,
 				Deposit:       math.NewInt(100),
 			},
 			expErr:    true,
-			expErrMsg: "invalid authority",
+			expErrMsg: "invalid signer",
 		},
 		{
 			name: "Zero amount",
 			msg: &types.MsgSlashTrustDeposit{
-				Authority:     govAuthority(),
+				Signer:        govAuthority(),
 				CorporationId: corpID,
 				Deposit:       math.NewInt(0),
 			},
@@ -312,7 +341,7 @@ func TestMsgSlashTrustDeposit(t *testing.T) {
 		{
 			name: "Negative amount",
 			msg: &types.MsgSlashTrustDeposit{
-				Authority:     govAuthority(),
+				Signer:        govAuthority(),
 				CorporationId: corpID,
 				Deposit:       math.NewInt(-100),
 			},
@@ -322,7 +351,7 @@ func TestMsgSlashTrustDeposit(t *testing.T) {
 		{
 			name: "Trust deposit not found",
 			msg: &types.MsgSlashTrustDeposit{
-				Authority:     govAuthority(),
+				Signer:        govAuthority(),
 				CorporationId: 999, // no trust deposit for this id
 				Deposit:       math.NewInt(100),
 			},
@@ -343,7 +372,7 @@ func TestMsgSlashTrustDeposit(t *testing.T) {
 				require.NoError(t, err)
 			},
 			msg: &types.MsgSlashTrustDeposit{
-				Authority:     govAuthority(),
+				Signer:        govAuthority(),
 				CorporationId: corpID,
 				Deposit:       math.NewInt(200),
 			},
@@ -364,7 +393,7 @@ func TestMsgSlashTrustDeposit(t *testing.T) {
 				require.NoError(t, err)
 			},
 			msg: &types.MsgSlashTrustDeposit{
-				Authority:     govAuthority(),
+				Signer:        govAuthority(),
 				CorporationId: corpID,
 				Deposit:       math.NewInt(300),
 			},
@@ -397,7 +426,7 @@ func TestMsgSlashTrustDeposit(t *testing.T) {
 				require.NoError(t, err)
 			},
 			msg: &types.MsgSlashTrustDeposit{
-				Authority:     govAuthority(),
+				Signer:        govAuthority(),
 				CorporationId: corpID,
 				Deposit:       math.NewInt(100),
 			},
@@ -424,7 +453,7 @@ func TestMsgSlashTrustDeposit(t *testing.T) {
 				require.NoError(t, err)
 			},
 			msg: &types.MsgSlashTrustDeposit{
-				Authority:     govAuthority(),
+				Signer:        govAuthority(),
 				CorporationId: corpID,
 				Deposit:       math.NewInt(500),
 			},
@@ -483,7 +512,7 @@ func TestMsgRepaySlashedTrustDeposit(t *testing.T) {
 			name: "Trust deposit not found",
 			msg: &types.MsgRepaySlashedTrustDeposit{
 				Corporation: sdk.AccAddress([]byte("nonexistent_addr__")).String(),
-				Delegate:    testAccString,
+				Signer:      testAccString,
 				Deposit:     100,
 			},
 			expErr:    true,
@@ -506,7 +535,7 @@ func TestMsgRepaySlashedTrustDeposit(t *testing.T) {
 			},
 			msg: &types.MsgRepaySlashedTrustDeposit{
 				Corporation: testAccString,
-				Delegate:    testAccString,
+				Signer:      testAccString,
 				Deposit:     200, // outstanding is 300
 			},
 			expErr:    true,
@@ -530,7 +559,7 @@ func TestMsgRepaySlashedTrustDeposit(t *testing.T) {
 			},
 			msg: &types.MsgRepaySlashedTrustDeposit{
 				Corporation: testAccString,
-				Delegate:    testAccString,
+				Signer:      testAccString,
 				Deposit:     300,
 			},
 			expErr: false,
@@ -566,7 +595,7 @@ func TestMsgRepaySlashedTrustDeposit(t *testing.T) {
 			},
 			msg: &types.MsgRepaySlashedTrustDeposit{
 				Corporation: testAccString,
-				Delegate:    testAccString,
+				Signer:      testAccString,
 				Deposit:     300, // clears the remaining outstanding slash
 			},
 			expErr: false,
@@ -595,7 +624,7 @@ func TestMsgRepaySlashedTrustDeposit(t *testing.T) {
 			},
 			msg: &types.MsgRepaySlashedTrustDeposit{
 				Corporation: testAccString,
-				Delegate:    sdk.AccAddress([]byte("different_delegate")).String(),
+				Signer:      sdk.AccAddress([]byte("different_delegate")).String(),
 				Deposit:     100,
 			},
 			expErr: false,
@@ -651,7 +680,7 @@ func TestMsgRepaySlashedTrustDepositAuthz(t *testing.T) {
 		dk.ErrToReturn = fmt.Errorf("mock: delegate not authorized")
 		_, err = ms.RepaySlashedTrustDeposit(ctx, &types.MsgRepaySlashedTrustDeposit{
 			Corporation: testAccString,
-			Delegate:    delegateAddr,
+			Signer:      delegateAddr,
 			Deposit:     300,
 		})
 		require.Error(t, err)
@@ -674,10 +703,23 @@ func TestMsgRepaySlashedTrustDepositAuthz(t *testing.T) {
 		dk.ErrToReturn = nil
 		_, err = ms.RepaySlashedTrustDeposit(ctx, &types.MsgRepaySlashedTrustDeposit{
 			Corporation: testAccString,
-			Delegate:    delegateAddr,
+			Signer:      delegateAddr,
 			Deposit:     300,
 		})
 		require.NoError(t, err)
+		keepertest.RequireEventMsg(t, ctx, types.EventTypeRepaySlashedTrustDeposit, nil)
+	})
+
+	t.Run("The group-proposal path carries the message in the event", func(t *testing.T) {
+		td, err := k.TrustDeposit.Get(ctx, corpID)
+		require.NoError(t, err)
+		td.SlashedDeposit += 50
+		require.NoError(t, k.TrustDeposit.Set(ctx, corpID, td))
+
+		msg := &types.MsgRepaySlashedTrustDeposit{Corporation: testAccString, Signer: testAccString, Deposit: 50}
+		_, err = ms.RepaySlashedTrustDeposit(ctx, msg)
+		require.NoError(t, err)
+		keepertest.RequireEventMsg(t, ctx, types.EventTypeRepaySlashedTrustDeposit, msg)
 	})
 }
 

@@ -1,6 +1,7 @@
 package events_test
 
 import (
+	"context"
 	"testing"
 	"time"
 
@@ -117,7 +118,7 @@ func TestZeroValuesAreKept(t *testing.T) {
 	}, attrs(e))
 }
 
-func TestMsgCarriesProtoJSON(t *testing.T) {
+func TestMsgCarriesProtoJSONThroughAProposal(t *testing.T) {
 	cdc := codec.NewProtoCodec(codectypes.NewInterfaceRegistry())
 	msg := &banktypes.MsgSend{
 		FromAddress: "from",
@@ -125,12 +126,23 @@ func TestMsgCarriesProtoJSON(t *testing.T) {
 		Amount:      sdk.NewCoins(sdk.NewInt64Coin("uvna", 5)),
 	}
 
-	e := events.New("co", "set_sponsor")
-	require.NoError(t, e.Msg(cdc, msg))
-	require.Equal(t, [][2]string{
+	ctx := sdk.Context{}.WithContext(context.Background())
+	want := [][2]string{
 		{"module", "co"},
 		{"msg", `{"from_address":"from","to_address":"to","amount":[{"denom":"uvna","amount":"5"}]}`},
-	}, attrs(e.Event()))
+	}
+
+	e := events.New("co", "set_sponsor")
+	require.NoError(t, e.Msg(ctx, true, cdc, msg))
+	require.Equal(t, want, attrs(e.Event()), "the group path")
+
+	e = events.New("co", "set_sponsor")
+	require.NoError(t, e.Msg(events.WithProposal(ctx), false, cdc, msg))
+	require.Equal(t, want, attrs(e.Event()), "a context marked as a proposal execution")
+
+	e = events.New("co", "set_sponsor")
+	require.NoError(t, e.Msg(ctx, false, cdc, msg))
+	require.Equal(t, [][2]string{{"module", "co"}}, attrs(e.Event()), "a signed transaction carries the message itself")
 }
 
 func TestMsgReturnsMarshalError(t *testing.T) {
@@ -138,16 +150,52 @@ func TestMsgReturnsMarshalError(t *testing.T) {
 	msg := &authztypes.MsgExec{Grantee: "g", Msgs: []*codectypes.Any{{TypeUrl: "/unknown.Msg"}}}
 
 	e := events.New("co", "set_sponsor")
-	require.Error(t, e.Msg(cdc, msg))
+	require.Error(t, e.Msg(sdk.Context{}.WithContext(context.Background()), true, cdc, msg))
 	require.Equal(t, [][2]string{{"module", "co"}}, attrs(e.Event()))
 }
 
 func TestEmit(t *testing.T) {
-	ctx := sdk.Context{}.WithEventManager(sdk.NewEventManager())
+	ctx := sdk.Context{}.WithContext(context.Background()).WithEventManager(sdk.NewEventManager())
 	events.New("di", "store_digest").Uint("vs_id", 1).Emit(ctx)
 
 	evs := ctx.EventManager().Events()
 	require.Len(t, evs, 1)
 	require.Equal(t, "store_digest", evs[0].Type)
 	require.Equal(t, [][2]string{{"module", "di"}, {"vs_id", "1"}}, attrs(evs[0]))
+}
+
+func TestEmitWithMsg(t *testing.T) {
+	cdc := codec.NewProtoCodec(codectypes.NewInterfaceRegistry())
+	msg := &banktypes.MsgSend{FromAddress: "from", ToAddress: "to"}
+	ev := sdk.NewEvent("store_digest", sdk.NewAttribute("vs_id", "1"))
+
+	ctx := sdk.Context{}.WithContext(context.Background()).WithEventManager(sdk.NewEventManager())
+	require.NoError(t, events.EmitWithMsg(ctx, ev, false, cdc, msg))
+	require.NoError(t, events.EmitWithMsg(ctx, ev, true, cdc, msg))
+	evs := ctx.EventManager().Events()
+	require.Len(t, evs, 2)
+	require.Equal(t, [][2]string{{"vs_id", "1"}}, attrs(evs[0]))
+	require.Equal(t, [][2]string{{"vs_id", "1"}, {"msg", `{"from_address":"from","to_address":"to","amount":[]}`}}, attrs(evs[1]))
+
+	ctx = sdk.Context{}.WithContext(context.Background()).WithEventManager(sdk.NewEventManager())
+	bad := &authztypes.MsgExec{Grantee: "g", Msgs: []*codectypes.Any{{TypeUrl: "/unknown.Msg"}}}
+	require.Error(t, events.EmitWithMsg(ctx, ev, true, cdc, bad))
+	require.Empty(t, ctx.EventManager().Events())
+}
+
+func TestEmitWithMsg_ProposalContext(t *testing.T) {
+	cdc := codec.NewProtoCodec(codectypes.NewInterfaceRegistry())
+	msg := &banktypes.MsgSend{FromAddress: "from", ToAddress: "to"}
+	ev := sdk.NewEvent("store_digest", sdk.NewAttribute("vs_id", "1"))
+
+	ctx := sdk.Context{}.WithContext(context.Background()).WithEventManager(sdk.NewEventManager())
+	require.False(t, events.InProposal(ctx))
+	marked := events.WithProposal(ctx)
+	require.True(t, events.InProposal(marked))
+	require.False(t, events.InProposal(ctx), "the mark does not leak to the parent context")
+
+	require.NoError(t, events.EmitWithMsg(marked, ev, false, cdc, msg))
+	evs := marked.EventManager().Events()
+	require.Len(t, evs, 1)
+	require.Equal(t, [][2]string{{"vs_id", "1"}, {"msg", `{"from_address":"from","to_address":"to","amount":[]}`}}, attrs(evs[0]))
 }

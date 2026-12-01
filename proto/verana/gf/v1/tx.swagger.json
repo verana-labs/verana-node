@@ -37,7 +37,7 @@
         "parameters": [
           {
             "name": "body",
-            "description": "[MOD-GF-MSG-1] Adds (or replaces) a GovernanceFrameworkDocument for a draft\nversion owned by an Ecosystem or a Corporation.",
+            "description": "[MOD-GF-MSG-1] Adds (or replaces) a GovernanceFrameworkDocument for a draft\nversion of an Ecosystem, a Corporation or the network.",
             "in": "body",
             "required": true,
             "schema": {
@@ -71,7 +71,7 @@
         "parameters": [
           {
             "name": "body",
-            "description": "[MOD-GF-MSG-2] Activates the next governance framework version for an\nEcosystem or Corporation owned by the signing corporation.",
+            "description": "[MOD-GF-MSG-2] Activates the next governance framework version of an\nEcosystem controlled by `corporation`, of `corporation`, or of the network.",
             "in": "body",
             "required": true,
             "schema": {
@@ -153,16 +153,16 @@
       "properties": {
         "corporation": {
           "type": "string",
-          "description": "corporation is the signing corporation (group_policy_address)."
+          "description": "corporation is the policy_address of the corporation; absent on the\nnetwork path."
         },
-        "delegate": {
+        "signer": {
           "type": "string",
-          "description": "delegate is the account authorized by corporation to run this Msg."
+          "description": "signer is a delegate authorized by corporation, corporation itself on the\ngroup-proposal path, or the council account on the network path."
         },
         "ecosystem_id": {
           "type": "string",
           "format": "uint64",
-          "description": "ecosystem_id is optional. If set, the GF target is an Ecosystem owned by\n`corporation`. If zero, the GF target is the signing Corporation's own CGF."
+          "description": "ecosystem_id is optional. If set, the GF target is an Ecosystem controlled\nby `corporation`. If zero, the GF target is `corporation`'s own CGF."
         },
         "doc_language": {
           "type": "string",
@@ -181,12 +181,12 @@
           "format": "int64",
           "description": "version is the target governance framework version."
         },
-        "authority": {
-          "type": "string",
-          "description": "authority is the council account, set on the network path only."
+        "network": {
+          "type": "boolean",
+          "description": "network targets the network governance framework."
         }
       },
-      "description": "[MOD-GF-MSG-1] Adds (or replaces) a GovernanceFrameworkDocument for a draft\nversion owned by an Ecosystem or a Corporation."
+      "description": "[MOD-GF-MSG-1] Adds (or replaces) a GovernanceFrameworkDocument for a draft\nversion of an Ecosystem, a Corporation or the network."
     },
     "verana.gf.v1.MsgAddGovernanceFrameworkDocumentResponse": {
       "type": "object"
@@ -196,23 +196,23 @@
       "properties": {
         "corporation": {
           "type": "string",
-          "description": "corporation is the signing corporation (group_policy_address)."
+          "description": "corporation is the policy_address of the corporation; absent on the\nnetwork path."
         },
-        "delegate": {
+        "signer": {
           "type": "string",
-          "description": "delegate is the account authorized by corporation to run this Msg."
+          "description": "signer is a delegate authorized by corporation, corporation itself on the\ngroup-proposal path, or the council account on the network path."
         },
         "ecosystem_id": {
           "type": "string",
           "format": "uint64",
-          "description": "ecosystem_id is optional. If set, target is the Ecosystem; otherwise the\nsigning Corporation's own CGF."
+          "description": "ecosystem_id is optional. If set, target is the Ecosystem; otherwise\n`corporation`'s own CGF."
         },
-        "authority": {
-          "type": "string",
-          "description": "authority is the council account, set on the network path only."
+        "network": {
+          "type": "boolean",
+          "description": "network targets the network governance framework."
         }
       },
-      "description": "[MOD-GF-MSG-2] Activates the next governance framework version for an\nEcosystem or Corporation owned by the signing corporation."
+      "description": "[MOD-GF-MSG-2] Activates the next governance framework version of an\nEcosystem controlled by `corporation`, of `corporation`, or of the network."
     },
     "verana.gf.v1.MsgIncreaseActiveGovernanceFrameworkVersionResponse": {
       "type": "object"
@@ -220,9 +220,9 @@
     "verana.gf.v1.MsgUpdateParams": {
       "type": "object",
       "properties": {
-        "authority": {
+        "signer": {
           "type": "string",
-          "description": "authority is the council account."
+          "description": "signer is the council account."
         },
         "params": {
           "$ref": "#/definitions/verana.gf.v1.Params",

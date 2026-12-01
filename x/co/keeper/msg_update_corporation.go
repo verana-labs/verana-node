@@ -7,6 +7,7 @@ import (
 	"cosmossdk.io/errors"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 
+	"github.com/verana-labs/verana-node/util/events"
 	"github.com/verana-labs/verana-node/x/co/types"
 	detypes "github.com/verana-labs/verana-node/x/de/types"
 )
@@ -14,21 +15,23 @@ import (
 // UpdateCorporation implements MOD-CO-MSG-2.
 //
 // Rotates the DID of an existing Corporation. The corporation field on the msg
-// is the policy_address (= AUTHZ-CHECK-5 subject); the delegate must hold a
-// delegation from that Corporation for THIS msg type. Language is immutable.
+// is the policy_address (= AUTHZ-CHECK-5 subject); a delegate signer must hold
+// a delegation from that Corporation for THIS msg type. Language is immutable.
 func (ms msgServer) UpdateCorporation(goCtx context.Context, msg *types.MsgUpdateCorporation) (*types.MsgUpdateCorporationResponse, error) {
 	if err := msg.ValidateBasic(); err != nil {
 		return nil, err
 	}
 	ctx := sdk.UnwrapSDKContext(goCtx)
 
-	// AUTHZ-CHECK-5 (with GF-CHECK-1), then AUTHZ-CHECK-1 for the delegate.
-	co, err := ms.ResolveCorporationByPolicyAddress(ctx, msg.Corporation)
+	// AUTHZ-CHECK-5 (with GF-CHECK-1), then AUTHZ-CHECK-1 off the group path.
+	co, group, err := ms.ResolveSigner(ctx, msg.Corporation, msg.Signer)
 	if err != nil {
 		return nil, err
 	}
-	if err := ms.delegationKeeper.CheckDelegateAuthorization(ctx, co.Id, msg.Delegate, detypes.MsgType_MSG_TYPE_UPDATE_CORPORATION, ctx.BlockTime()); err != nil {
-		return nil, err
+	if !group {
+		if err := ms.delegationKeeper.CheckDelegateAuthorization(ctx, co.Id, msg.Signer, detypes.MsgType_MSG_TYPE_UPDATE_CORPORATION, ctx.BlockTime()); err != nil {
+			return nil, err
+		}
 	}
 
 	if msg.Did == co.Did {
@@ -62,12 +65,14 @@ func (ms msgServer) UpdateCorporation(goCtx context.Context, msg *types.MsgUpdat
 		return nil, fmt.Errorf("persist corporation: %w", err)
 	}
 
-	ctx.EventManager().EmitEvent(sdk.NewEvent(
+	if err := events.EmitWithMsg(ctx, sdk.NewEvent(
 		types.EventTypeUpdateCorporation,
 		sdk.NewAttribute(types.AttributeKeyCorporationID, fmt.Sprintf("%d", co.Id)),
 		sdk.NewAttribute(types.AttributeKeyPolicyAddress, co.PolicyAddress),
 		sdk.NewAttribute(types.AttributeKeyDID, msg.Did),
-	))
+	), group, ms.cdc, msg); err != nil {
+		return nil, err
+	}
 
 	return &types.MsgUpdateCorporationResponse{}, nil
 }

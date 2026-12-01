@@ -81,14 +81,14 @@ func validateVSOperatorAuthz(role ParticipantRole, vsOperator string, msgTypes [
 }
 
 func (msg *MsgStartParticipantOP) ValidateBasic() error {
-	// [MOD-PP-MSG-1-2-1] authority (group): signature must be verified
+	// [MOD-PP-MSG-1-2-1] corporation (account)
 	if _, err := sdk.AccAddressFromBech32(msg.Corporation); err != nil {
 		return fmt.Errorf("invalid corporation address: %w", err)
 	}
 
-	// [MOD-PP-MSG-1-2-1] delegate (account): signature must be verified
-	if _, err := sdk.AccAddressFromBech32(msg.Delegate); err != nil {
-		return fmt.Errorf("invalid delegate address: %w", err)
+	// [MOD-PP-MSG-1-2-1] signer (account): signature must be verified
+	if _, err := sdk.AccAddressFromBech32(msg.Signer); err != nil {
+		return fmt.Errorf("invalid signer address: %w", err)
 	}
 
 	if msg.ValidatorParticipantId == 0 {
@@ -149,14 +149,14 @@ func isValidCountryCode(code string) bool {
 }
 
 func (msg *MsgRenewParticipantOP) ValidateBasic() error {
-	// [MOD-PP-MSG-2-2-1] authority (group): signature must be verified
+	// [MOD-PP-MSG-2-2-1] corporation (account)
 	if _, err := sdk.AccAddressFromBech32(msg.Corporation); err != nil {
 		return fmt.Errorf("invalid corporation address: %w", err)
 	}
 
-	// [MOD-PP-MSG-2-2-1] delegate (account): signature must be verified
-	if _, err := sdk.AccAddressFromBech32(msg.Delegate); err != nil {
-		return fmt.Errorf("invalid delegate address: %w", err)
+	// [MOD-PP-MSG-2-2-1] signer (account): signature must be verified
+	if _, err := sdk.AccAddressFromBech32(msg.Signer); err != nil {
+		return fmt.Errorf("invalid signer address: %w", err)
 	}
 
 	// Validate participant ID
@@ -169,14 +169,14 @@ func (msg *MsgRenewParticipantOP) ValidateBasic() error {
 
 // ValidateBasic for MsgSetParticipantOPToValidated
 func (msg *MsgSetParticipantOPToValidated) ValidateBasic() error {
-	// [MOD-PP-MSG-3-2-1] authority (group): signature must be verified
+	// [MOD-PP-MSG-3-2-1] corporation (account)
 	if _, err := sdk.AccAddressFromBech32(msg.Corporation); err != nil {
 		return fmt.Errorf("invalid corporation address: %w", err)
 	}
 
-	// [MOD-PP-MSG-3-2-1] delegate (account): signature must be verified
-	if _, err := sdk.AccAddressFromBech32(msg.Delegate); err != nil {
-		return fmt.Errorf("invalid delegate address: %w", err)
+	// [MOD-PP-MSG-3-2-1] signer (account): signature must be verified
+	if _, err := sdk.AccAddressFromBech32(msg.Signer); err != nil {
+		return fmt.Errorf("invalid signer address: %w", err)
 	}
 
 	// Validate participant ID
@@ -203,14 +203,14 @@ func (msg *MsgSetParticipantOPToValidated) ValidateBasic() error {
 
 // ValidateBasic for MsgConfirmParticipantVPTermination
 func (msg *MsgCancelParticipantOPLastRequest) ValidateBasic() error {
-	// Validate authority address
+	// Validate corporation address
 	if _, err := sdk.AccAddressFromBech32(msg.Corporation); err != nil {
 		return fmt.Errorf("invalid corporation address: %w", err)
 	}
 
-	// Validate delegate address
-	if _, err := sdk.AccAddressFromBech32(msg.Delegate); err != nil {
-		return fmt.Errorf("invalid delegate address: %w", err)
+	// Validate signer address
+	if _, err := sdk.AccAddressFromBech32(msg.Signer); err != nil {
+		return fmt.Errorf("invalid signer address: %w", err)
 	}
 
 	// Validate participant ID
@@ -222,14 +222,14 @@ func (msg *MsgCancelParticipantOPLastRequest) ValidateBasic() error {
 }
 
 func (msg *MsgCreateRootParticipant) ValidateBasic() error {
-	// Validate authority address
+	// Validate corporation address
 	if _, err := sdk.AccAddressFromBech32(msg.Corporation); err != nil {
 		return fmt.Errorf("invalid corporation address: %w", err)
 	}
 
-	// Validate delegate address
-	if _, err := sdk.AccAddressFromBech32(msg.Delegate); err != nil {
-		return fmt.Errorf("invalid delegate address: %w", err)
+	// Validate signer address
+	if _, err := sdk.AccAddressFromBech32(msg.Signer); err != nil {
+		return fmt.Errorf("invalid signer address: %w", err)
 	}
 
 	// if a mandatory parameter is not present, transaction MUST abort
@@ -282,14 +282,14 @@ func (msg *MsgCreateRootParticipant) ValidateBasic() error {
 }
 
 func (msg *MsgSetParticipantEffectiveUntil) ValidateBasic() error {
-	// Validate authority address
+	// Validate corporation address
 	if _, err := sdk.AccAddressFromBech32(msg.Corporation); err != nil {
 		return fmt.Errorf("invalid corporation address: %w", err)
 	}
 
-	// Validate delegate address
-	if _, err := sdk.AccAddressFromBech32(msg.Delegate); err != nil {
-		return fmt.Errorf("invalid delegate address: %w", err)
+	// Validate signer address
+	if _, err := sdk.AccAddressFromBech32(msg.Signer); err != nil {
+		return fmt.Errorf("invalid signer address: %w", err)
 	}
 
 	// if a mandatory parameter is not present, transaction MUST abort
@@ -307,14 +307,14 @@ func (msg *MsgSetParticipantEffectiveUntil) ValidateBasic() error {
 }
 
 func (msg *MsgRevokeParticipant) ValidateBasic() error {
-	// Validate authority address
+	// Validate corporation address
 	if _, err := sdk.AccAddressFromBech32(msg.Corporation); err != nil {
 		return fmt.Errorf("invalid corporation address: %w", err)
 	}
 
-	// Validate delegate address
-	if _, err := sdk.AccAddressFromBech32(msg.Delegate); err != nil {
-		return fmt.Errorf("invalid delegate address: %w", err)
+	// Validate signer address
+	if _, err := sdk.AccAddressFromBech32(msg.Signer); err != nil {
+		return fmt.Errorf("invalid signer address: %w", err)
 	}
 
 	// Validate participant ID
@@ -329,8 +329,8 @@ func (msg *MsgTriggerResolver) ValidateBasic() error {
 	if _, err := sdk.AccAddressFromBech32(msg.Corporation); err != nil {
 		return fmt.Errorf("invalid corporation address: %w", err)
 	}
-	if _, err := sdk.AccAddressFromBech32(msg.Delegate); err != nil {
-		return fmt.Errorf("invalid delegate address: %w", err)
+	if _, err := sdk.AccAddressFromBech32(msg.Signer); err != nil {
+		return fmt.Errorf("invalid signer address: %w", err)
 	}
 	if msg.Id == 0 {
 		return fmt.Errorf("participant ID cannot be 0")
@@ -339,14 +339,14 @@ func (msg *MsgTriggerResolver) ValidateBasic() error {
 }
 
 func (msg *MsgCreateOrUpdateParticipantSession) ValidateBasic() error {
-	// [MOD-PP-MSG-10-2] authority (group): signature must be verified
+	// [MOD-PP-MSG-10-2] corporation (account)
 	if _, err := sdk.AccAddressFromBech32(msg.Corporation); err != nil {
 		return fmt.Errorf("invalid corporation address: %w", err)
 	}
 
 	// [MOD-PP-MSG-10-2] vs_account (account): signature must be verified
-	if _, err := sdk.AccAddressFromBech32(msg.VsAccount); err != nil {
-		return fmt.Errorf("invalid vs_account address: %w", err)
+	if _, err := sdk.AccAddressFromBech32(msg.Signer); err != nil {
+		return fmt.Errorf("invalid signer address: %w", err)
 	}
 
 	// Validate UUID format
@@ -371,14 +371,14 @@ func (msg *MsgCreateOrUpdateParticipantSession) ValidateBasic() error {
 }
 
 func (msg *MsgSlashParticipantTrustDeposit) ValidateBasic() error {
-	// [MOD-PP-MSG-12-2-1] authority (group): signature must be verified
+	// [MOD-PP-MSG-12-2-1] corporation (account)
 	if _, err := sdk.AccAddressFromBech32(msg.Corporation); err != nil {
 		return fmt.Errorf("invalid corporation address: %w", err)
 	}
 
-	// [MOD-PP-MSG-12-2-1] delegate (account): signature must be verified
-	if _, err := sdk.AccAddressFromBech32(msg.Delegate); err != nil {
-		return fmt.Errorf("invalid delegate address: %w", err)
+	// [MOD-PP-MSG-12-2-1] signer (account): signature must be verified
+	if _, err := sdk.AccAddressFromBech32(msg.Signer); err != nil {
+		return fmt.Errorf("invalid signer address: %w", err)
 	}
 
 	// if a mandatory parameter is not present, transaction MUST abort
@@ -399,14 +399,14 @@ func (msg *MsgSlashParticipantTrustDeposit) ValidateBasic() error {
 }
 
 func (msg *MsgRepayParticipantSlashedTrustDeposit) ValidateBasic() error {
-	// [MOD-PP-MSG-13-2-1] authority (group): signature must be verified
+	// [MOD-PP-MSG-13-2-1] corporation (account)
 	if _, err := sdk.AccAddressFromBech32(msg.Corporation); err != nil {
 		return fmt.Errorf("invalid corporation address: %w", err)
 	}
 
-	// [MOD-PP-MSG-13-2-1] delegate (account): signature must be verified
-	if _, err := sdk.AccAddressFromBech32(msg.Delegate); err != nil {
-		return fmt.Errorf("invalid delegate address: %w", err)
+	// [MOD-PP-MSG-13-2-1] signer (account): signature must be verified
+	if _, err := sdk.AccAddressFromBech32(msg.Signer); err != nil {
+		return fmt.Errorf("invalid signer address: %w", err)
 	}
 
 	// [MOD-PP-MSG-13-2-1] id MUST be a valid uint64
@@ -423,9 +423,9 @@ func (msg *MsgSelfCreateParticipant) ValidateBasic() error {
 		return fmt.Errorf("invalid corporation address: %w", err)
 	}
 
-	// [MOD-PP-MSG-14-2-1] delegate (account): signature must be verified
-	if _, err := sdk.AccAddressFromBech32(msg.Delegate); err != nil {
-		return fmt.Errorf("invalid delegate address: %w", err)
+	// [MOD-PP-MSG-14-2-1] signer (account): signature must be verified
+	if _, err := sdk.AccAddressFromBech32(msg.Signer); err != nil {
+		return fmt.Errorf("invalid signer address: %w", err)
 	}
 
 	// type (ParticipantRole) (mandatory): MUST be ISSUER or VERIFIER, else abort

@@ -22,13 +22,13 @@ func NewCoAsGFCorporationKeeper(k Keeper) gftypes.CorporationKeeper {
 	return CoAsGFCorporationKeeper{k: k}
 }
 
-// ResolveCorporationByPolicyAddress backs MOD-GF AUTHZ-CHECK-5.
-func (a CoAsGFCorporationKeeper) ResolveCorporationByPolicyAddress(ctx context.Context, policyAddress string) (gftypes.CorporationView, error) {
-	co, err := a.k.ResolveCorporationByPolicyAddress(ctx, policyAddress)
+// ResolveSigner backs the MOD-GF group-proposal path.
+func (a CoAsGFCorporationKeeper) ResolveSigner(ctx context.Context, corporation, signer string) (gftypes.CorporationView, bool, error) {
+	co, group, err := a.k.ResolveSigner(ctx, corporation, signer)
 	if err != nil {
-		return gftypes.CorporationView{}, err
+		return gftypes.CorporationView{}, false, err
 	}
-	return gfCorporationView(&co), nil
+	return gfCorporationView(&co), group, nil
 }
 
 func (a CoAsGFCorporationKeeper) GetByID(ctx context.Context, corporationID uint64) (gftypes.CorporationView, bool) {
@@ -61,7 +61,7 @@ func NewCoAsDeCorporationKeeper(k Keeper) detypes.CorporationKeeper {
 }
 
 // ResolveCorporationByPolicyAddress backs MOD-DE AUTHZ-CHECK-5, routing through
-// the canonical resolver so an unregistered signer aborts with
+// the canonical resolver so an unregistered corporation account aborts with
 // ErrCorporationNotRegistered (referencing MOD-CO-MSG-1).
 func (a CoAsDeCorporationKeeper) ResolveCorporationByPolicyAddress(ctx context.Context, policyAddress string) (detypes.CorporationView, error) {
 	co, err := a.k.ResolveCorporationByPolicyAddress(ctx, policyAddress)
@@ -69,6 +69,15 @@ func (a CoAsDeCorporationKeeper) ResolveCorporationByPolicyAddress(ctx context.C
 		return detypes.CorporationView{}, err
 	}
 	return detypes.CorporationView{Id: co.Id, PolicyAddress: co.PolicyAddress}, nil
+}
+
+// ResolveSigner backs the MOD-DE group-proposal path.
+func (a CoAsDeCorporationKeeper) ResolveSigner(ctx context.Context, corporation, signer string) (detypes.CorporationView, bool, error) {
+	co, group, err := a.k.ResolveSigner(ctx, corporation, signer)
+	if err != nil {
+		return detypes.CorporationView{}, false, err
+	}
+	return detypes.CorporationView{Id: co.Id, PolicyAddress: co.PolicyAddress}, group, nil
 }
 
 // ResolveCorporationByID resolves a corporation_id to its policy_address, used by

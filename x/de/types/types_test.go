@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	sdk "github.com/cosmos/cosmos-sdk/types"
+	sdkerrors "github.com/cosmos/cosmos-sdk/types/errors"
 	"github.com/stretchr/testify/require"
 
 	"github.com/verana-labs/verana-node/x/de/types"
@@ -38,7 +39,7 @@ func TestMsgGrantDelegateAuthorization_ValidateBasicMsgTypes(t *testing.T) {
 		{"unspecified", []types.MsgType{types.MsgType_MSG_TYPE_UNSPECIFIED}, false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			msg := &types.MsgGrantDelegateAuthorization{Corporation: corp, Delegate: corp, Grantee: op, MsgTypes: tc.mts}
+			msg := &types.MsgGrantDelegateAuthorization{Corporation: corp, Signer: corp, Grantee: op, MsgTypes: tc.mts}
 			err := msg.ValidateBasic()
 			if tc.ok {
 				require.NoError(t, err)
@@ -46,5 +47,19 @@ func TestMsgGrantDelegateAuthorization_ValidateBasicMsgTypes(t *testing.T) {
 				require.ErrorIs(t, err, types.ErrInvalidMsgType)
 			}
 		})
+	}
+}
+
+func TestDelegateAuthorizationMsgs_ValidateBasicAddresses(t *testing.T) {
+	addr := sdk.AccAddress([]byte("some_account________")).String()
+	for name, msg := range map[string]sdk.HasValidateBasic{
+		"grant corporation":  &types.MsgGrantDelegateAuthorization{Corporation: "bad", Signer: addr, Grantee: addr},
+		"grant signer":       &types.MsgGrantDelegateAuthorization{Corporation: addr, Signer: "bad", Grantee: addr},
+		"grant grantee":      &types.MsgGrantDelegateAuthorization{Corporation: addr, Signer: addr, Grantee: "bad"},
+		"revoke corporation": &types.MsgRevokeDelegateAuthorization{Corporation: "bad", Signer: addr, Grantee: addr},
+		"revoke signer":      &types.MsgRevokeDelegateAuthorization{Corporation: addr, Signer: "bad", Grantee: addr},
+		"revoke grantee":     &types.MsgRevokeDelegateAuthorization{Corporation: addr, Signer: addr, Grantee: "bad"},
+	} {
+		require.ErrorIs(t, msg.ValidateBasic(), sdkerrors.ErrInvalidAddress, name)
 	}
 }

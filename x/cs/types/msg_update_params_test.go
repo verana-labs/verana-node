@@ -12,11 +12,11 @@ import (
 func TestMsgUpdateParams_ValidateBasic(t *testing.T) {
 	authority := authtypes.NewModuleAddress("council").String()
 
-	require.Error(t, (&types.MsgUpdateParams{Authority: "invalid", Params: types.DefaultParams()}).ValidateBasic())
-	require.NoError(t, (&types.MsgUpdateParams{Authority: authority, Params: types.DefaultParams()}).ValidateBasic())
+	require.Error(t, (&types.MsgUpdateParams{Signer: "invalid", Params: types.DefaultParams()}).ValidateBasic())
+	require.NoError(t, (&types.MsgUpdateParams{Signer: authority, Params: types.DefaultParams()}).ValidateBasic())
 
 	// ranges come after the signer check, in the handler
 	p := types.DefaultParams()
 	p.CredentialSchemaSchemaMaxSize = 0
-	require.NoError(t, (&types.MsgUpdateParams{Authority: authority, Params: p}).ValidateBasic())
+	require.NoError(t, (&types.MsgUpdateParams{Signer: authority, Params: p}).ValidateBasic())
 }
