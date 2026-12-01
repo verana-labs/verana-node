@@ -199,3 +199,19 @@ func TestEmitWithMsg_ProposalContext(t *testing.T) {
 	require.Len(t, evs, 1)
 	require.Equal(t, [][2]string{{"vs_id", "1"}, {"msg", `{"from_address":"from","to_address":"to","amount":[]}`}}, attrs(evs[0]))
 }
+
+func TestProposalPolicy(t *testing.T) {
+	ctx := sdk.Context{}.WithContext(context.Background())
+	require.Nil(t, events.ProposalPolicy(ctx))
+
+	outer := events.WithProposalPolicy(ctx, sdk.AccAddress("outer_policy"))
+	require.True(t, events.InProposal(outer))
+	require.Equal(t, sdk.AccAddress("outer_policy"), events.ProposalPolicy(outer))
+	inner := events.WithProposalPolicy(outer, sdk.AccAddress("inner_policy"))
+	require.Equal(t, sdk.AccAddress("inner_policy"), events.ProposalPolicy(inner), "a nested proposal replaces the mark")
+	require.Equal(t, sdk.AccAddress("outer_policy"), events.ProposalPolicy(outer))
+
+	bare := events.WithProposal(ctx)
+	require.True(t, events.InProposal(bare))
+	require.Nil(t, events.ProposalPolicy(bare), "a mark with no policy")
+}

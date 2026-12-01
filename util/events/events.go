@@ -145,13 +145,25 @@ type proposalKey struct{}
 
 // WithProposal marks ctx as the execution of a message of a group proposal.
 func WithProposal(ctx sdk.Context) sdk.Context {
-	return ctx.WithValue(proposalKey{}, true)
+	return WithProposalPolicy(ctx, nil)
+}
+
+// WithProposalPolicy marks ctx as the execution of a message of a proposal of
+// the group policy account policy.
+func WithProposalPolicy(ctx sdk.Context, policy sdk.AccAddress) sdk.Context {
+	return ctx.WithValue(proposalKey{}, policy)
 }
 
 // InProposal reports whether ctx executes a message of a group proposal.
 func InProposal(ctx sdk.Context) bool {
-	v, _ := ctx.Value(proposalKey{}).(bool)
-	return v
+	_, ok := ctx.Value(proposalKey{}).(sdk.AccAddress)
+	return ok
+}
+
+// ProposalPolicy returns the group policy account whose proposal ctx executes, or nil.
+func ProposalPolicy(ctx sdk.Context) sdk.AccAddress {
+	policy, _ := ctx.Value(proposalKey{}).(sdk.AccAddress)
+	return policy
 }
 
 // EmitWithMsg emits ev with the parameters of msg under the rule of Msg.

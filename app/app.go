@@ -232,7 +232,7 @@ func New(
 		app         = &App{}
 		appBuilder  *runtime.AppBuilder
 		groupRouter = &groupRouter{}
-		proposals   = &proposalRouter{groupRouter}
+		proposals   = &proposalRouter{groupRouter: groupRouter}
 
 		// merge the AppConfig and other configuration in one config
 		appConfig = depinject.Configs(
@@ -308,6 +308,8 @@ func New(
 	app.DeKeeper.SetGovernanceFrameworkKeeper(app.GfKeeper)
 	// Wire MOD-VS into MOD-DE (vs_account_fee_period, MOD-DE-MSG-5-5).
 	app.DeKeeper.SetVerifiableServiceKeeper(app.VsKeeper)
+	// Wire MOD-TD into MOD-DE (max_gas_per_msg_type, the sponsorship fee allowance filter).
+	app.DeKeeper.SetNetworkFeeKeeper(app.TrustdepositKeeper)
 	// MOD-XR reads main_fiat_currency from MOD-TD.
 	app.XrKeeper.SetTrustDepositKeeper(app.TrustdepositKeeper)
 	// Wire MOD-TD into the distribution module (main_fiat_currency); x/td calls its epoch payout.
@@ -320,9 +322,10 @@ func New(
 	// build app
 	app.App = appBuilder.Build(db, baseAppOptions...)
 	groupRouter.inner, groupRouter.fence = app.MsgServiceRouter(), app.PoaKeeper
+	proposals.cdc = app.appCodec
 
 	// AUTHZ-CHECK-4 reads the fee granter the ante handler stores per tx.
-	app.SetAnteHandler(demodulekeeper.NewFeeGranterAnteHandler(app.AnteHandler()))
+	app.SetAnteHandler(demodulekeeper.NewFeeGranterAnteHandler(app.newAnteHandler()))
 
 	// register legacy modules
 	if err := app.registerIBCModules(appOpts); err != nil {

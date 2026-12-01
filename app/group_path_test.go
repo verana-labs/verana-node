@@ -1,18 +1,23 @@
 package app_test
 
 import (
+	"context"
 	"testing"
 	"time"
 
+	"cosmossdk.io/collections"
 	abci "github.com/cometbft/cometbft/abci/types"
 	codectypes "github.com/cosmos/cosmos-sdk/codec/types"
+	"github.com/cosmos/cosmos-sdk/testutil/testdata"
 	sdk "github.com/cosmos/cosmos-sdk/types"
+	sdkerrors "github.com/cosmos/cosmos-sdk/types/errors"
 	"github.com/cosmos/cosmos-sdk/x/authz"
 	"github.com/cosmos/gogoproto/proto"
 	"github.com/stretchr/testify/require"
 	"github.com/verana-labs/cosmos-group"
 
 	"github.com/verana-labs/verana-node/app"
+	"github.com/verana-labs/verana-node/util/council"
 	cotypes "github.com/verana-labs/verana-node/x/co/types"
 	cstypes "github.com/verana-labs/verana-node/x/cs/types"
 	detypes "github.com/verana-labs/verana-node/x/de/types"
@@ -292,4 +297,160 @@ func TestGroupPath_ValidatorMessagesCarryMsg(t *testing.T) {
 	exec := c.block(t, c.asCorp(t, corps[2], self)).TxResults[0]
 	requireExecuted(t, exec)
 	requireMsgEvent(t, c, exec, poatypes.EventTypeRemoveValidator, self, true)
+}
+
+// ownProposalRoute is a test-only non-delegable corporation message, signed by its owner's policy.
+type ownProposalRoute struct{ executed []string }
+
+func (r *ownProposalRoute) CreateDog(goCtx context.Context, msg *testdata.MsgCreateDog) (*testdata.MsgCreateDogResponse, error) {
+	if err := council.CheckProposal(sdk.UnwrapSDKContext(goCtx), msg.Owner); err != nil {
+		return nil, err
+	}
+	r.executed = append(r.executed, msg.Owner)
+	return &testdata.MsgCreateDogResponse{}, nil
+}
+
+// A non-delegable message runs only through a proposal of its own corporation:
+// not through x/authz, not even inside another corporation's proposal.
+func TestGroupPath_NonDelegableOnlyThroughOwnProposal(t *testing.T) {
+	c, corps := seatedChain(t)
+	route := &ownProposalRoute{}
+	testdata.RegisterInterfaces(c.app.InterfaceRegistry())
+	testdata.RegisterMsgServer(c.app.MsgServiceRouter(), route)
+	a, b, key := corps[1], corps[2], corps[0]
+	msgOf := func(co corp) *testdata.MsgCreateDog {
+		return &testdata.MsgCreateDog{Owner: co.policy.String(), Dog: &testdata.Dog{Name: "d"}}
+	}
+	generic := authz.NewGenericAuthorization(sdk.MsgTypeURL(&testdata.MsgCreateDog{}))
+	refusal := func(co corp) string { return "must be executed through a proposal of " + co.policy.String() }
+
+	requireExecuted(t, c.block(t, c.asCorp(t, a, msgOf(a))).TxResults[0])
+	require.Equal(t, []string{a.policy.String()}, route.executed)
+
+	grant, err := authz.NewMsgGrant(a.policy, key.member(), generic, nil)
+	require.NoError(t, err)
+	requireExecuted(t, c.block(t, c.asCorp(t, a, grant)).TxResults[0])
+	direct := authz.NewMsgExec(key.member(), []sdk.Msg{msgOf(a)})
+	res := c.block(t, c.signed(t, key.key, &direct)).TxResults[0]
+	require.Equal(t, sdkerrors.ErrUnauthorized.Codespace(), res.Codespace, res.Log)
+	require.Equal(t, sdkerrors.ErrUnauthorized.ABCICode(), res.Code, res.Log)
+	require.Contains(t, res.Log, refusal(a))
+
+	grant, err = authz.NewMsgGrant(b.policy, a.policy, generic, nil)
+	require.NoError(t, err)
+	requireExecuted(t, c.block(t, c.asCorp(t, b, grant)).TxResults[0])
+	nested := authz.NewMsgExec(a.policy, []sdk.Msg{msgOf(b)})
+	res = c.block(t, c.asCorp(t, a, &nested)).TxResults[0]
+	require.Zero(t, res.Code, res.Log)
+	_, ok := lastProposal(t, res)
+	require.False(t, ok, "corporation A's proposal runs no message of corporation B")
+	var logs string
+	for _, ev := range res.Events {
+		if ev.Type == "cosmos.group.v1.EventExec" {
+			logs += attr(ev, "logs")
+		}
+	}
+	require.Contains(t, logs, refusal(b))
+
+	requireExecuted(t, c.block(t, c.asCorp(t, b, msgOf(b))).TxResults[0])
+	require.Equal(t, []string{a.policy.String(), b.policy.String()}, route.executed)
+}
+
+// Grant Sponsorship is not delegable: only a proposal of the sponsor's own group runs it.
+func TestGroupPath_GrantSponsorshipOnlyThroughOwnProposal(t *testing.T) {
+	c, corps := seatedChain(t)
+	a, b, key := corps[1], corps[2], corps[0]
+	ctx := c.app.NewContext(true)
+	sponsored, err := c.app.CoKeeper.GetCorporationByPolicyAddress(ctx, key.policy.String())
+	require.NoError(t, err)
+	grantOf := func(co corp) *detypes.MsgGrantSponsorship {
+		return &detypes.MsgGrantSponsorship{Signer: co.policy.String(), SponsoredCorporationId: sponsored.Id}
+	}
+	has := func(co corp) bool {
+		sponsor, err := c.app.CoKeeper.GetCorporationByPolicyAddress(c.app.NewContext(true), co.policy.String())
+		require.NoError(t, err)
+		ok, err := c.app.DeKeeper.Sponsorships.Has(c.app.NewContext(true), collections.Join(sponsor.Id, sponsored.Id))
+		require.NoError(t, err)
+		return ok
+	}
+	generic := authz.NewGenericAuthorization(sdk.MsgTypeURL(&detypes.MsgGrantSponsorship{}))
+	refusal := func(co corp) string { return "must be executed through a proposal of " + co.policy.String() }
+
+	grant, err := authz.NewMsgGrant(a.policy, key.member(), generic, nil)
+	require.NoError(t, err)
+	requireExecuted(t, c.block(t, c.asCorp(t, a, grant)).TxResults[0])
+	direct := authz.NewMsgExec(key.member(), []sdk.Msg{grantOf(a)})
+	res := c.block(t, c.signed(t, key.key, &direct)).TxResults[0]
+	require.Equal(t, sdkerrors.ErrUnauthorized.Codespace(), res.Codespace, res.Log)
+	require.Equal(t, sdkerrors.ErrUnauthorized.ABCICode(), res.Code, res.Log)
+	require.Contains(t, res.Log, refusal(a))
+	require.False(t, has(a))
+
+	grant, err = authz.NewMsgGrant(a.policy, b.policy, generic, nil)
+	require.NoError(t, err)
+	requireExecuted(t, c.block(t, c.asCorp(t, a, grant)).TxResults[0])
+	nested := authz.NewMsgExec(b.policy, []sdk.Msg{grantOf(a)})
+	res = c.block(t, c.asCorp(t, b, &nested)).TxResults[0]
+	require.Zero(t, res.Code, res.Log)
+	_, ok := lastProposal(t, res)
+	require.False(t, ok, "corporation B's proposal runs no message of corporation A")
+	var logs string
+	for _, ev := range res.Events {
+		if ev.Type == "cosmos.group.v1.EventExec" {
+			logs += attr(ev, "logs")
+		}
+	}
+	require.Contains(t, logs, refusal(a))
+	require.False(t, has(a))
+
+	res = c.block(t, c.asCorp(t, a, grantOf(a))).TxResults[0]
+	requireExecuted(t, res)
+	requireMsgEvent(t, c, res, detypes.EventTypeGrantSponsorship, grantOf(a), true)
+	require.True(t, has(a))
+}
+
+// A nested group execution runs under its own policy, and an authz MsgExec inside
+// the sponsor's own proposal keeps that proposal's policy.
+func TestGroupPath_GrantSponsorshipNestedAndThroughOwnAuthz(t *testing.T) {
+	c, corps := seatedChain(t)
+	a := corps[1]
+	ctx := c.app.NewContext(true)
+	sponsored, err := c.app.CoKeeper.GetCorporationByPolicyAddress(ctx, corps[0].policy.String())
+	require.NoError(t, err)
+	has := func(policy string) bool {
+		sponsor, err := c.app.CoKeeper.GetCorporationByPolicyAddress(c.app.NewContext(true), policy)
+		require.NoError(t, err)
+		ok, err := c.app.DeKeeper.Sponsorships.Has(c.app.NewContext(true), collections.Join(sponsor.Id, sponsored.Id))
+		require.NoError(t, err)
+		return ok
+	}
+
+	// S's only member is A's policy, so A's proposal can submit and execute S's proposal.
+	policy, err := codectypes.NewAnyWithValue(&group.ThresholdDecisionPolicy{Threshold: "1", Windows: &group.DecisionPolicyWindows{VotingPeriod: time.Hour}})
+	require.NoError(t, err)
+	create := &cotypes.MsgCreateCorporation{
+		Signer: a.policy.String(), Members: []cotypes.Member{{Address: a.policy.String(), Weight: "1"}},
+		DecisionPolicy: policy, Did: "did:example:nested-sponsor", Language: "en",
+		DocUrl: "https://example.com/cgf.pdf", DocDigestSri: "sha384-MzNNbQTWCSUSi0bbz7dbua+RcENv7C6FvlmYJ1Y+I727HsPOHdzwELMYO9Mz68M26",
+	}
+	res := c.block(t, c.asCorp(t, a, create)).TxResults[0]
+	requireExecuted(t, res)
+	var s string
+	for _, ev := range res.Events {
+		if ev.Type == cotypes.EventTypeCreateCorporation {
+			s = attr(ev, cotypes.AttributeKeyPolicyAddress)
+		}
+	}
+	require.NotEmpty(t, s)
+
+	inner := &group.MsgSubmitProposal{GroupPolicyAddress: s, Proposers: []string{a.policy.String()}, Title: "t", Summary: "s", Exec: group.Exec_EXEC_TRY}
+	require.NoError(t, inner.SetMsgs([]sdk.Msg{&detypes.MsgGrantSponsorship{Signer: s, SponsoredCorporationId: sponsored.Id}}))
+	res = c.block(t, c.asCorp(t, a, inner)).TxResults[0]
+	requireExecuted(t, res)
+	require.True(t, has(s), "S's nested proposal runs S's message")
+
+	self := authz.NewMsgExec(a.policy, []sdk.Msg{&detypes.MsgGrantSponsorship{Signer: a.policy.String(), SponsoredCorporationId: sponsored.Id}})
+	res = c.block(t, c.asCorp(t, a, &self)).TxResults[0]
+	requireExecuted(t, res)
+	require.True(t, has(a.policy.String()), "an authz MsgExec inside A's own proposal keeps A's policy")
 }

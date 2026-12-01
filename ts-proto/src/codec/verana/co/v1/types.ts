@@ -26,6 +26,11 @@ export interface Corporation {
   modified: Date | undefined;
   language: string;
   activeVersion: number;
+  /**
+   * sponsor_corporation_id is the elected sponsor; 0 when the corporation
+   * funds itself.
+   */
+  sponsorCorporationId: number;
   /** accepted_ngf_version is the network governance framework version accepted. */
   acceptedNgfVersion: number;
   /**
@@ -49,6 +54,11 @@ export interface CorporationWithGF {
   language: string;
   activeVersion: number;
   versions: GovernanceFrameworkVersionWithDocs[];
+  /**
+   * sponsor_corporation_id is the elected sponsor; 0 when the corporation
+   * funds itself.
+   */
+  sponsorCorporationId: number;
   acceptedNgfVersion: number;
   acceptanceDeadline: Date | undefined;
 }
@@ -62,6 +72,7 @@ function createBaseCorporation(): Corporation {
     modified: undefined,
     language: "",
     activeVersion: 0,
+    sponsorCorporationId: 0,
     acceptedNgfVersion: 0,
     acceptanceDeadline: undefined,
   };
@@ -89,6 +100,9 @@ export const Corporation = {
     }
     if (message.activeVersion !== 0) {
       writer.uint32(56).uint32(message.activeVersion);
+    }
+    if (message.sponsorCorporationId !== 0) {
+      writer.uint32(64).uint64(message.sponsorCorporationId);
     }
     if (message.acceptedNgfVersion !== 0) {
       writer.uint32(72).uint32(message.acceptedNgfVersion);
@@ -155,6 +169,13 @@ export const Corporation = {
 
           message.activeVersion = reader.uint32();
           continue;
+        case 8:
+          if (tag !== 64) {
+            break;
+          }
+
+          message.sponsorCorporationId = longToNumber(reader.uint64() as Long);
+          continue;
         case 9:
           if (tag !== 72) {
             break;
@@ -187,6 +208,7 @@ export const Corporation = {
       modified: isSet(object.modified) ? fromJsonTimestamp(object.modified) : undefined,
       language: isSet(object.language) ? globalThis.String(object.language) : "",
       activeVersion: isSet(object.activeVersion) ? globalThis.Number(object.activeVersion) : 0,
+      sponsorCorporationId: isSet(object.sponsorCorporationId) ? globalThis.Number(object.sponsorCorporationId) : 0,
       acceptedNgfVersion: isSet(object.acceptedNgfVersion) ? globalThis.Number(object.acceptedNgfVersion) : 0,
       acceptanceDeadline: isSet(object.acceptanceDeadline) ? fromJsonTimestamp(object.acceptanceDeadline) : undefined,
     };
@@ -215,6 +237,9 @@ export const Corporation = {
     if (message.activeVersion !== 0) {
       obj.activeVersion = Math.round(message.activeVersion);
     }
+    if (message.sponsorCorporationId !== 0) {
+      obj.sponsorCorporationId = Math.round(message.sponsorCorporationId);
+    }
     if (message.acceptedNgfVersion !== 0) {
       obj.acceptedNgfVersion = Math.round(message.acceptedNgfVersion);
     }
@@ -236,6 +261,7 @@ export const Corporation = {
     message.modified = object.modified ?? undefined;
     message.language = object.language ?? "";
     message.activeVersion = object.activeVersion ?? 0;
+    message.sponsorCorporationId = object.sponsorCorporationId ?? 0;
     message.acceptedNgfVersion = object.acceptedNgfVersion ?? 0;
     message.acceptanceDeadline = object.acceptanceDeadline ?? undefined;
     return message;
@@ -252,6 +278,7 @@ function createBaseCorporationWithGF(): CorporationWithGF {
     language: "",
     activeVersion: 0,
     versions: [],
+    sponsorCorporationId: 0,
     acceptedNgfVersion: 0,
     acceptanceDeadline: undefined,
   };
@@ -282,6 +309,9 @@ export const CorporationWithGF = {
     }
     for (const v of message.versions) {
       GovernanceFrameworkVersionWithDocs.encode(v!, writer.uint32(66).fork()).ldelim();
+    }
+    if (message.sponsorCorporationId !== 0) {
+      writer.uint32(72).uint64(message.sponsorCorporationId);
     }
     if (message.acceptedNgfVersion !== 0) {
       writer.uint32(80).uint32(message.acceptedNgfVersion);
@@ -355,6 +385,13 @@ export const CorporationWithGF = {
 
           message.versions.push(GovernanceFrameworkVersionWithDocs.decode(reader, reader.uint32()));
           continue;
+        case 9:
+          if (tag !== 72) {
+            break;
+          }
+
+          message.sponsorCorporationId = longToNumber(reader.uint64() as Long);
+          continue;
         case 10:
           if (tag !== 80) {
             break;
@@ -390,6 +427,7 @@ export const CorporationWithGF = {
       versions: globalThis.Array.isArray(object?.versions)
         ? object.versions.map((e: any) => GovernanceFrameworkVersionWithDocs.fromJSON(e))
         : [],
+      sponsorCorporationId: isSet(object.sponsorCorporationId) ? globalThis.Number(object.sponsorCorporationId) : 0,
       acceptedNgfVersion: isSet(object.acceptedNgfVersion) ? globalThis.Number(object.acceptedNgfVersion) : 0,
       acceptanceDeadline: isSet(object.acceptanceDeadline) ? fromJsonTimestamp(object.acceptanceDeadline) : undefined,
     };
@@ -421,6 +459,9 @@ export const CorporationWithGF = {
     if (message.versions?.length) {
       obj.versions = message.versions.map((e) => GovernanceFrameworkVersionWithDocs.toJSON(e));
     }
+    if (message.sponsorCorporationId !== 0) {
+      obj.sponsorCorporationId = Math.round(message.sponsorCorporationId);
+    }
     if (message.acceptedNgfVersion !== 0) {
       obj.acceptedNgfVersion = Math.round(message.acceptedNgfVersion);
     }
@@ -443,6 +484,7 @@ export const CorporationWithGF = {
     message.language = object.language ?? "";
     message.activeVersion = object.activeVersion ?? 0;
     message.versions = object.versions?.map((e) => GovernanceFrameworkVersionWithDocs.fromPartial(e)) || [];
+    message.sponsorCorporationId = object.sponsorCorporationId ?? 0;
     message.acceptedNgfVersion = object.acceptedNgfVersion ?? 0;
     message.acceptanceDeadline = object.acceptanceDeadline ?? undefined;
     return message;
