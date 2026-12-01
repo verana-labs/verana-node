@@ -1,15 +1,19 @@
 package keeper_test
 
 import (
+	"errors"
+	"fmt"
 	"testing"
 	"time"
 
 	"cosmossdk.io/collections"
+	errorsmod "cosmossdk.io/errors"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	feegrant "github.com/cosmos/cosmos-sdk/x/feegrant"
 	"github.com/stretchr/testify/require"
 
 	"github.com/verana-labs/verana-node/x/de/types"
+	vstypes "github.com/verana-labs/verana-node/x/vs/types"
 )
 
 func slotAddrs(corpID uint64, grantee string) (sdk.AccAddress, sdk.AccAddress) {
@@ -133,6 +137,9 @@ func TestGrantFeeAllowance_ForeignAllowance(t *testing.T) {
 		MsgTypes: []types.MsgType{mtEcosystem}, WithFeegrant: true, FeegrantSpendLimit: uvna(10),
 	})
 	require.ErrorIs(t, err, types.ErrFeeAllowanceNotOwned)
+	codespace, code, _ := errorsmod.ABCIInfo(err, false)
+	require.Equal(t, types.ModuleName, codespace)
+	require.Equal(t, types.ErrFeeAllowanceNotOwned.ABCICode(), code)
 
 	_, err = ms.GrantDelegateAuthorization(ctx, &types.MsgGrantDelegateAuthorization{
 		Corporation: corp, Signer: corp, Grantee: grantee, MsgTypes: []types.MsgType{mtEcosystem},
@@ -245,11 +252,76 @@ func TestRevokeFeeAllowance_EntryWithoutAllowance(t *testing.T) {
 func TestFeeAllowance_Events(t *testing.T) {
 	f, _, ctx := setupMsgServer(t)
 	grantee := acc("grantee_____________")
-	want := map[string]string{"module": types.ModuleName, "grantor_corporation_id": "7", "grantee": grantee}
+	key := map[string]string{"module": types.ModuleName, "grantor_corporation_id": "7", "grantee": grantee}
+	with := func(kv ...string) map[string]string {
+		m := map[string]string{}
+		for k, v := range key {
+			m[k] = v
+		}
+		for i := 0; i < len(kv); i += 2 {
+			m[kv[i]] = kv[i+1]
+		}
+		return m
+	}
+	period := time.Hour
+	exp := ctx.BlockTime().Add(period)
 
+	require.NoError(t, f.keeper.GrantFeeAllowance(ctx, 7, grantee, []types.MsgType{mtEcosystem, mtSchema}, &exp, uvna(10), &period))
 	require.NoError(t, f.keeper.GrantFeeAllowance(ctx, 7, grantee, []types.MsgType{mtEcosystem}, nil, nil, nil))
-	require.Equal(t, []map[string]string{want}, eventAttrs(ctx, types.EventTypeGrantFeeAllowance))
+	require.Equal(t, []map[string]string{
+		with("msg_types", "MSG_TYPE_CREATE_ECOSYSTEM,MSG_TYPE_CREATE_CREDENTIAL_SCHEMA", "expiration", exp.UTC().Format(time.RFC3339), "spend_limit", "10uvna", "period", "3600"),
+		with("msg_types", "MSG_TYPE_CREATE_ECOSYSTEM"),
+	}, eventAttrs(ctx, types.EventTypeGrantFeeAllowance))
 
 	require.NoError(t, f.keeper.RevokeFeeAllowance(ctx, 7, grantee))
-	require.Equal(t, []map[string]string{want}, eventAttrs(ctx, types.EventTypeRevokeFeeAllowance))
+	require.Equal(t, []map[string]string{key}, eventAttrs(ctx, types.EventTypeRevokeFeeAllowance))
+}
+
+// The VS operator recompute carries the values it computed.
+func TestRecomputeFeeAllowance_EventCarriesComputedValues(t *testing.T) {
+	f, _, ctx := setupMsgServer(t)
+	vsOp := acc("vsop________________")
+	require.NoError(t, f.keeper.GrantVSOperatorAuthorization(ctx, 1, vsOp, feegrantRecord(10, 4)))
+
+	reset := ctx.BlockTime().Add(vstypes.DefaultVsAccountFeePeriod)
+	require.Equal(t, []map[string]string{{
+		"module": types.ModuleName, "grantor_corporation_id": "1", "grantee": vsOp,
+		"msg_types": "MSG_TYPE_RECORD_CREDENTIAL_ISSUANCE", "expiration": reset.UTC().Format(time.RFC3339),
+		"spend_limit": "4uvna", "period": "86400",
+	}}, eventAttrs(ctx, types.EventTypeGrantFeeAllowance))
+}
+
+// [MOD-DE-MSG-1-2] A recompute in another party's transaction inherits the
+// abort, and the error names the slot.
+func TestSyncVSOperatorAuthorization_ForeignAllowance(t *testing.T) {
+	f, _, ctx := setupMsgServer(t)
+	vsOp := acc("vsop________________")
+	f.participants.views[10] = types.ParticipantView{}
+	require.NoError(t, f.keeper.GrantVSOperatorAuthorization(ctx, 1, vsOp, feegrantRecord(10, 5)))
+	foreign := &feegrant.BasicAllowance{}
+	putSlot(f, 1, vsOp, foreign)
+
+	f.participants.views[10] = types.ParticipantView{Active: true}
+	err := f.keeper.SyncVSOperatorAuthorization(ctx, 10)
+	require.ErrorIs(t, err, types.ErrFeeAllowanceNotOwned)
+	granter, grantee := slotAddrs(1, vsOp)
+	require.ErrorContains(t, err, fmt.Sprintf("granter %s, grantee %s", granter, grantee))
+	require.Same(t, foreign, slot(f, 1, vsOp))
+}
+
+// Only a missing allowance is an empty slot: any other read error aborts.
+func TestFeeAllowance_SlotReadError(t *testing.T) {
+	f, _, ctx := setupMsgServer(t)
+	grantee, other := acc("grantee_____________"), acc("other_______________")
+	require.NoError(t, f.keeper.GrantFeeAllowance(ctx, 7, grantee, []types.MsgType{mtEcosystem}, nil, uvna(5), nil))
+	own := slot(f, 7, grantee)
+	foreign := &feegrant.BasicAllowance{}
+	putSlot(f, 7, other, foreign)
+	readErr := errors.New("unpack allowance")
+	f.feegrants.getErr = readErr
+
+	require.ErrorIs(t, f.keeper.GrantFeeAllowance(ctx, 7, other, []types.MsgType{mtEcosystem}, nil, uvna(9), nil), readErr)
+	require.Same(t, foreign, slot(f, 7, other))
+	require.ErrorIs(t, f.keeper.RevokeFeeAllowance(ctx, 7, grantee), readErr)
+	require.Same(t, own, slot(f, 7, grantee))
 }
