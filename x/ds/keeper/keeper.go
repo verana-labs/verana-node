@@ -85,3 +85,10 @@ func (k Keeper) SetTrustDepositKeeper(td types.TrustDepositKeeper) {
 func (k Keeper) GetAuthority() []byte {
 	return k.authority
 }
+
+// councilAccount is the council account as the address codec spells it;
+// NewKeeper checked that it encodes.
+func (k Keeper) councilAccount() string {
+	s, _ := k.addressCodec.BytesToString(k.authority)
+	return s
+}

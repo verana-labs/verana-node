@@ -10,6 +10,7 @@ import (
 	sdkerrors "github.com/cosmos/cosmos-sdk/types/errors"
 	stakingtypes "github.com/cosmos/cosmos-sdk/x/staking/types"
 
+	"github.com/verana-labs/verana-node/util/events"
 	"github.com/verana-labs/verana-node/x/poa/types"
 )
 
@@ -93,9 +94,8 @@ func (k Keeper) addValidator(ctx sdk.Context, msg *types.MsgAddValidator) error 
 	}
 	ctx.EventManager().EmitEvents(res.GetEvents())
 
-	ctx.EventManager().EmitEvent(sdk.NewEvent(types.EventTypeAddValidator,
+	return events.EmitWithMsg(ctx, sdk.NewEvent(types.EventTypeAddValidator,
 		sdk.NewAttribute(types.AttributeKeyValidator, msg.ValidatorAddress),
 		sdk.NewAttribute(types.AttributeKeyTokens, bond.Amount.String()),
-	))
-	return nil
+	), false, k.cdc, msg)
 }

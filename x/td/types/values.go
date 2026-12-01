@@ -11,7 +11,7 @@ import (
 	sdk "github.com/cosmos/cosmos-sdk/types"
 )
 
-// TuValue stores a ledger value as the big-endian unsigned integer of the value scaled by 10^18.
+// TuValue stores a ledger value or a rate as the big-endian unsigned integer of the value scaled by 10^18.
 var TuValue collcodec.ValueCodec[math.LegacyDec] = tuValueCodec{sdk.LegacyDecValue}
 
 // TsValue stores Unix seconds as an int64 varint.

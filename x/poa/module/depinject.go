@@ -6,6 +6,7 @@ import (
 	"cosmossdk.io/depinject"
 	"cosmossdk.io/depinject/appconfig"
 	"github.com/cosmos/cosmos-sdk/baseapp"
+	"github.com/cosmos/cosmos-sdk/codec"
 	stakingkeeper "github.com/cosmos/cosmos-sdk/x/staking/keeper"
 	groupkeeper "github.com/verana-labs/cosmos-group/keeper"
 
@@ -27,6 +28,7 @@ type ModuleInputs struct {
 	depinject.In
 
 	Config        *types.Module
+	Cdc           codec.Codec
 	AddressCodec  address.Codec
 	StakingKeeper *stakingkeeper.Keeper
 	CoKeeper      cokeeper.Keeper
@@ -45,6 +47,6 @@ func ProvideModule(in ModuleInputs) ModuleOutputs {
 	if in.Config.Authority == "" {
 		panic("x/poa requires an explicit authority")
 	}
-	k := keeper.NewKeeper(in.Config.Authority, in.AddressCodec, in.StakingKeeper, in.CoKeeper, in.GroupKeeper, in.Router)
+	k := keeper.NewKeeper(in.Config.Authority, in.Cdc, in.AddressCodec, in.StakingKeeper, in.CoKeeper, in.GroupKeeper, in.Router)
 	return ModuleOutputs{PoaKeeper: k, Module: NewAppModule(k)}
 }

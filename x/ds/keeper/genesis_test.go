@@ -58,3 +58,10 @@ func TestGenesis_RefusesInvalidCounters(t *testing.T) {
 	gs.EpochBlocks = 10
 	require.ErrorIs(t, f.keeper.InitGenesis(f.ctx, *gs), types.ErrInvalidGenesis)
 }
+
+func TestInitGenesis_RefusesInvalidParams(t *testing.T) {
+	f := initFixture(t)
+	p := types.DefaultParams()
+	p.FoundationBudget = math.LegacyNewDec(200000)
+	require.ErrorIs(t, f.keeper.InitGenesis(f.ctx, types.GenesisState{Params: p}), types.ErrInvalidParams)
+}

@@ -3082,7 +3082,7 @@ func (*MsgUpdateParamsResponse) Descriptor() ([]byte, []int) {
 }
 
 // [MOD-GF-MSG-1] Adds (or replaces) a GovernanceFrameworkDocument for a draft
-// version owned by an Ecosystem or a Corporation.
+// version of an Ecosystem, a Corporation or the network.
 type MsgAddGovernanceFrameworkDocument struct {
 	state         protoimpl.MessageState
 	sizeCache     protoimpl.SizeCache
@@ -3094,8 +3094,8 @@ type MsgAddGovernanceFrameworkDocument struct {
 	// signer is a delegate authorized by corporation, corporation itself on the
 	// group-proposal path, or the council account on the network path.
 	Signer string `protobuf:"bytes,2,opt,name=signer,proto3" json:"signer,omitempty"`
-	// ecosystem_id is optional. If set, the GF target is an Ecosystem owned by
-	// `corporation`. If zero, the GF target is the signing Corporation's own CGF.
+	// ecosystem_id is optional. If set, the GF target is an Ecosystem controlled
+	// by `corporation`. If zero, the GF target is `corporation`'s own CGF.
 	EcosystemId uint64 `protobuf:"varint,3,opt,name=ecosystem_id,json=ecosystemId,proto3" json:"ecosystem_id,omitempty"`
 	// doc_language is a BCP 47 language tag.
 	DocLanguage string `protobuf:"bytes,4,opt,name=doc_language,json=docLanguage,proto3" json:"doc_language,omitempty"`
@@ -3211,8 +3211,8 @@ func (*MsgAddGovernanceFrameworkDocumentResponse) Descriptor() ([]byte, []int) {
 	return file_verana_gf_v1_tx_proto_rawDescGZIP(), []int{3}
 }
 
-// [MOD-GF-MSG-2] Activates the next governance framework version for an
-// Ecosystem or Corporation owned by the signing corporation.
+// [MOD-GF-MSG-2] Activates the next governance framework version of an
+// Ecosystem controlled by `corporation`, of `corporation`, or of the network.
 type MsgIncreaseActiveGovernanceFrameworkVersion struct {
 	state         protoimpl.MessageState
 	sizeCache     protoimpl.SizeCache
@@ -3224,8 +3224,8 @@ type MsgIncreaseActiveGovernanceFrameworkVersion struct {
 	// signer is a delegate authorized by corporation, corporation itself on the
 	// group-proposal path, or the council account on the network path.
 	Signer string `protobuf:"bytes,2,opt,name=signer,proto3" json:"signer,omitempty"`
-	// ecosystem_id is optional. If set, target is the Ecosystem; otherwise the
-	// signing Corporation's own CGF.
+	// ecosystem_id is optional. If set, target is the Ecosystem; otherwise
+	// `corporation`'s own CGF.
 	EcosystemId uint64 `protobuf:"varint,3,opt,name=ecosystem_id,json=ecosystemId,proto3" json:"ecosystem_id,omitempty"`
 	// network targets the network governance framework.
 	Network bool `protobuf:"varint,4,opt,name=network,proto3" json:"network,omitempty"`

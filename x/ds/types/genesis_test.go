@@ -3,6 +3,7 @@ package types_test
 import (
 	"testing"
 
+	"cosmossdk.io/math"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	"github.com/stretchr/testify/require"
 
@@ -25,6 +26,7 @@ func TestGenesisState_Validate(t *testing.T) {
 		}, nil},
 		{"unmeasured block only", func(gs *types.GenesisState) { gs.UnmeasuredBlock = true }, nil},
 		{"invalid params", func(gs *types.GenesisState) { gs.Params.UnbondingPeriod = 0 }, types.ErrInvalidParams},
+		{"foundation_budget with the placeholder account", func(gs *types.GenesisState) { gs.Params.FoundationBudget = math.LegacyNewDec(200000) }, types.ErrInvalidParams},
 		{"invalid validator address", func(gs *types.GenesisState) {
 			gs.ValidatorBlocks, gs.EpochBlocks = []types.GenesisValidatorBlocks{{ValidatorAddress: "nope", MemberBlocks: 1}}, 1
 		}, types.ErrInvalidGenesis},

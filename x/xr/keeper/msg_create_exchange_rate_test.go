@@ -5,6 +5,7 @@ import (
 	"testing"
 	"time"
 
+	sdk "github.com/cosmos/cosmos-sdk/types"
 	"github.com/stretchr/testify/require"
 
 	cstypes "github.com/verana-labs/verana-node/x/cs/types"
@@ -40,7 +41,6 @@ func TestCreateExchangeRate_HappyPath(t *testing.T) {
 	require.Equal(t, "1", attrs[types.AttributeKeyXrID])
 	require.Equal(t, "2023-11-14T22:13:20Z", attrs[types.AttributeKeyUpdated])
 	require.Equal(t, "2023-11-14T22:23:20Z", attrs[types.AttributeKeyExpires])
-	require.Contains(t, attrs["msg"], `"rate":"100"`)
 }
 
 func TestCreateExchangeRate_NoUpperValidityBound(t *testing.T) {
@@ -81,7 +81,7 @@ func TestCreateExchangeRate_InvalidAssetType(t *testing.T) {
 
 func TestCreateExchangeRate_FiatMustBeISO4217(t *testing.T) {
 	f := initFixture(t)
-	for _, code := range []string{"usd", "USDT"} {
+	for _, code := range []string{"usd", "USDT", "ABC"} {
 		msg := createMsg(t, f)
 		msg.QuoteAsset = code
 		_, err := keeper.NewMsgServerImpl(f.keeper).CreateExchangeRate(f.ctx, msg)
@@ -172,4 +172,50 @@ func TestCreateExchangeRate_TokenfactoryDenom(t *testing.T) {
 	msg.BaseAsset = "factory/verana1abc/token"
 	_, err := keeper.NewMsgServerImpl(f.keeper).CreateExchangeRate(f.ctx, msg)
 	require.ErrorIs(t, err, types.ErrInvalidRequest)
+}
+
+func TestCreateExchangeRate_IBCDenomNeedsTrace(t *testing.T) {
+	f := initFixture(t)
+	ms := keeper.NewMsgServerImpl(f.keeper)
+	msg := createMsg(t, f)
+	msg.BaseAsset = "ibc/0000000000000000000000000000000000000000000000000000000000000000"
+	_, err := ms.CreateExchangeRate(f.ctx, msg)
+	require.ErrorIs(t, err, types.ErrInvalidRequest)
+	require.ErrorContains(t, err, "denom trace")
+
+	msg.BaseAsset = ibcAtom
+	_, err = ms.CreateExchangeRate(f.ctx, msg)
+	require.NoError(t, err)
+}
+
+func TestCreateExchangeRate_CounterReadError(t *testing.T) {
+	f := initFixture(t)
+	createRate(t, f, createMsg(t, f), true)
+	key := append(types.CounterKey.Bytes(), types.CounterKeyExchangeRate...)
+	sdk.UnwrapSDKContext(f.ctx).KVStore(f.storeKey).Set(key, []byte{1})
+
+	_, err := keeper.NewMsgServerImpl(f.keeper).CreateExchangeRate(f.ctx, genesisPairMsg(t, f))
+	require.Error(t, err)
+	xr, err := f.keeper.ExchangeRates.Get(f.ctx, 1)
+	require.NoError(t, err)
+	require.Equal(t, "uverana", xr.BaseAsset)
+}
+
+func TestCreateExchangeRate_IDCounterExhausted(t *testing.T) {
+	gs := genesisWithFeeEntry()
+	gs.NextExchangeRateId = math.MaxUint64
+	f := initFixture(t)
+	require.NoError(t, f.keeper.InitGenesis(f.ctx, gs))
+
+	_, err := keeper.NewMsgServerImpl(f.keeper).CreateExchangeRate(f.ctx, createMsg(t, f))
+	require.Error(t, err)
+	for _, id := range []uint64{0, 1} {
+		xr, err := f.keeper.ExchangeRates.Get(f.ctx, id)
+		if id == 0 {
+			require.Error(t, err)
+			continue
+		}
+		require.NoError(t, err)
+		require.Equal(t, "USD", xr.BaseAsset)
+	}
 }

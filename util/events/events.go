@@ -126,13 +126,41 @@ func (e *Event) Bytes(key string, v []byte) *Event {
 	return e.add(key, base64.StdEncoding.EncodeToString(v))
 }
 
-// Msg adds the parameters of a method executed through a proposal.
-func (e *Event) Msg(cdc codec.JSONCodec, msg proto.Message) error {
+// Msg adds the parameters of msg when the method runs through a proposal: on
+// the group-proposal path (proposal) or in a context marked by WithProposal.
+// A signed transaction carries the message itself.
+func (e *Event) Msg(ctx sdk.Context, proposal bool, cdc codec.JSONCodec, msg proto.Message) error {
+	if !proposal && !InProposal(ctx) {
+		return nil
+	}
 	bz, err := cdc.MarshalJSON(msg)
 	if err != nil {
 		return err
 	}
 	e.add(AttrMsg, string(bz))
+	return nil
+}
+
+type proposalKey struct{}
+
+// WithProposal marks ctx as the execution of a message of a group proposal.
+func WithProposal(ctx sdk.Context) sdk.Context {
+	return ctx.WithValue(proposalKey{}, true)
+}
+
+// InProposal reports whether ctx executes a message of a group proposal.
+func InProposal(ctx sdk.Context) bool {
+	v, _ := ctx.Value(proposalKey{}).(bool)
+	return v
+}
+
+// EmitWithMsg emits ev with the parameters of msg under the rule of Msg.
+func EmitWithMsg(ctx sdk.Context, ev sdk.Event, proposal bool, cdc codec.JSONCodec, msg proto.Message) error {
+	e := &Event{ev: ev}
+	if err := e.Msg(ctx, proposal, cdc, msg); err != nil {
+		return err
+	}
+	e.Emit(ctx)
 	return nil
 }
 

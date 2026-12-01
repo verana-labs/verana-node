@@ -12,7 +12,7 @@ import (
 )
 
 // TestAuthzCheck5_DelegateAuthorization verifies AUTHZ-CHECK-5 on the MOD-DE
-// delegable Grant/Revoke messages: an unregistered signing corporation aborts
+// delegable Grant/Revoke messages: an unregistered corporation account aborts
 // with ErrCorporationNotRegistered (the registered path is covered by the
 // existing Grant/Revoke happy-path tests via the permissive corp keeper).
 func TestAuthzCheck5_DelegateAuthorization(t *testing.T) {

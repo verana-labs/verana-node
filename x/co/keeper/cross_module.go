@@ -61,7 +61,7 @@ func NewCoAsDeCorporationKeeper(k Keeper) detypes.CorporationKeeper {
 }
 
 // ResolveCorporationByPolicyAddress backs MOD-DE AUTHZ-CHECK-5, routing through
-// the canonical resolver so an unregistered signer aborts with
+// the canonical resolver so an unregistered corporation account aborts with
 // ErrCorporationNotRegistered (referencing MOD-CO-MSG-1).
 func (a CoAsDeCorporationKeeper) ResolveCorporationByPolicyAddress(ctx context.Context, policyAddress string) (detypes.CorporationView, error) {
 	co, err := a.k.ResolveCorporationByPolicyAddress(ctx, policyAddress)

@@ -136,7 +136,7 @@ type Participant struct {
 	// vs_operator is the VS operator account.
 	VsOperator string `protobuf:"bytes,37,opt,name=vs_operator,json=vsOperator,proto3" json:"vs_operator,omitempty"`
 	// corporation_id is the uint64 FK to Corporation.id (resolved from the
-	// signing corporation account via AUTHZ-CHECK-5). Replaces former field 5.
+	// corporation account via AUTHZ-CHECK-5). Replaces former field 5.
 	CorporationId uint64 `protobuf:"varint,43,opt,name=corporation_id,json=corporationId,proto3" json:"corporation_id,omitempty"`
 }
 

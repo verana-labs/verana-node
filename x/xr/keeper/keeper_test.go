@@ -14,6 +14,7 @@ import (
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	moduletestutil "github.com/cosmos/cosmos-sdk/types/module/testutil"
 	authtypes "github.com/cosmos/cosmos-sdk/x/auth/types"
+	ibctransfertypes "github.com/cosmos/ibc-go/v11/modules/apps/transfer/types"
 	"github.com/stretchr/testify/require"
 
 	cstypes "github.com/verana-labs/verana-node/x/cs/types"
@@ -28,6 +29,7 @@ type fixture struct {
 	ctx          context.Context
 	keeper       keeper.Keeper
 	addressCodec address.Codec
+	storeKey     *storetypes.KVStoreKey
 }
 
 // mockBankKeeper treats every denom but "unknown" as existing on-chain.
@@ -41,6 +43,18 @@ func (mockBankKeeper) HasSupply(_ context.Context, denom string) bool { return d
 type mockTrustDepositKeeper struct{}
 
 func (mockTrustDepositKeeper) MainFiatCurrency(context.Context) string { return "USD" }
+
+const ibcAtom = "ibc/27394FB092D2ECCD56123C74F36E4C1F926001CEADA9CA97EA622B25F41E5EB2"
+
+// mockTransferKeeper knows the denom trace of ibcAtom only.
+type mockTransferKeeper struct{}
+
+func (mockTransferKeeper) GetDenomFromIBCDenom(_ sdk.Context, denom string) (ibctransfertypes.Denom, error) {
+	if denom != ibcAtom {
+		return ibctransfertypes.Denom{}, ibctransfertypes.ErrDenomNotFound
+	}
+	return ibctransfertypes.NewDenom("uatom", ibctransfertypes.NewHop("transfer", "channel-0")), nil
+}
 
 func initFixture(t *testing.T) *fixture {
 	t.Helper()
@@ -62,6 +76,7 @@ func initFixture(t *testing.T) *fixture {
 		mockBankKeeper{},
 	)
 	k.SetTrustDepositKeeper(mockTrustDepositKeeper{})
+	k.SetTransferKeeper(mockTransferKeeper{})
 
 	// Initialize params
 	if err := k.Params.Set(ctx, types.DefaultParams()); err != nil {
@@ -72,6 +87,7 @@ func initFixture(t *testing.T) *fixture {
 		ctx:          ctx,
 		keeper:       k,
 		addressCodec: addressCodec,
+		storeKey:     storeKey,
 	}
 }
 
@@ -204,4 +220,11 @@ func TestGenesisRate_Expired(t *testing.T) {
 	rate, _, err := f.keeper.LastGenesisRate(f.ctx)
 	require.NoError(t, err)
 	require.Equal(t, uint64(1_000_000), rate)
+}
+
+func TestKeeper_UnwiredTrustDepositKeeper(t *testing.T) {
+	f := initFixture(t)
+	encCfg := moduletestutil.MakeTestEncodingConfig(module.AppModule{})
+	k := keeper.NewKeeper(runtime.NewKVStoreService(f.storeKey), encCfg.Codec, f.addressCodec, f.keeper.GetAuthority(), mockBankKeeper{})
+	require.PanicsWithValue(t, "x/xr: SetTrustDepositKeeper was not called", func() { _, _, _ = k.GenesisRate(f.ctx) })
 }

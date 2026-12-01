@@ -43,4 +43,6 @@ const (
 	AttributeKeyEpoch                 = "epoch"
 	AttributeKeyTuPegValue            = "tu_peg_value"
 	AttributeKeyTuDecayRate           = "tu_decay_rate"
+	AttributeKeyAppliedTuDecayRate    = "applied_tu_decay_rate"
+	AttributeKeyPayoutError           = "payout_error"
 )

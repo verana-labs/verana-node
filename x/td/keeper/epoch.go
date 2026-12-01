@@ -3,6 +3,7 @@ package keeper
 import (
 	"context"
 	"errors"
+	"fmt"
 	"time"
 
 	"cosmossdk.io/collections"
@@ -39,9 +40,12 @@ func (k Keeper) ProcessEpochBoundaries(ctx sdk.Context) error {
 
 // closeEpoch performs the boundary steps of the Trust Unit Index for epoch.
 func (k Keeper) closeEpoch(ctx sdk.Context, epoch uint64) error {
+	payoutErr := ""
 	if k.distributionKeeper != nil {
-		if err := k.distributionKeeper.PayoutEpoch(ctx, epoch); err != nil {
-			return err
+		// a failed payout writes nothing and is skipped: the index never pauses
+		if err := k.payoutEpoch(ctx, epoch); err != nil {
+			payoutErr = err.Error()
+			k.Logger().Error("epoch payout skipped", "epoch", epoch, "error", err)
 		}
 	}
 	rate := k.GetParams(ctx).TuDecayRate
@@ -64,8 +68,27 @@ func (k Keeper) closeEpoch(ctx sdk.Context, epoch uint64) error {
 		Uint(types.AttributeKeyEpoch, epoch).
 		Dec(types.AttributeKeyTuPegValue, peg).
 		Dec(types.AttributeKeyTuDecayRate, rate).
-		Dec(types.AttributeKeyPendingTuDecayRate, applied).
+		Dec(types.AttributeKeyAppliedTuDecayRate, applied).
+		Str(types.AttributeKeyPayoutError, payoutErr).
 		Emit(ctx)
+	return nil
+}
+
+// payoutEpoch runs steps (1) and (2) in a cache context, written only on success; a panic is returned as an error.
+func (k Keeper) payoutEpoch(ctx sdk.Context, epoch uint64) error {
+	payoutCtx, write := ctx.CacheContext()
+	err := func() (err error) {
+		defer func() {
+			if r := recover(); r != nil {
+				err = fmt.Errorf("payout panicked: %v", r)
+			}
+		}()
+		return k.distributionKeeper.PayoutEpoch(payoutCtx, epoch)
+	}()
+	if err != nil {
+		return err
+	}
+	write()
 	return nil
 }
 

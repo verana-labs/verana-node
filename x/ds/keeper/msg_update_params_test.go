@@ -55,6 +55,13 @@ func TestMsgUpdateParams(t *testing.T) {
 			expErr: types.ErrInvalidParams,
 		},
 		{
+			name: "foundation_budget raised with the placeholder account",
+			input: &types.MsgUpdateParams{Signer: authority, Params: withEdit(func(p *types.Params) {
+				p.FoundationBudget = math.LegacyMustNewDecFromStr("200000")
+			})},
+			expErr: types.ErrInvalidParams,
+		},
+		{
 			name: "all good",
 			input: &types.MsgUpdateParams{Signer: authority, Params: withEdit(func(p *types.Params) {
 				p.ValidatorNodeBudget = math.LegacyMustNewDecFromStr("5000")
@@ -84,29 +91,27 @@ func TestMsgUpdateParams(t *testing.T) {
 	}
 }
 
-func TestMsgUpdateParams_EmitsMsg(t *testing.T) {
+func TestMsgUpdateParams_EmitsParamValues(t *testing.T) {
 	f := initFixture(t)
 	ms := keeper.NewMsgServerImpl(f.keeper)
+	authority := f.authority(t)
 
 	p := types.DefaultParams()
 	p.BondingEnabled = true
-	msg := &types.MsgUpdateParams{Signer: f.authority(t), Params: p}
-	_, err := ms.UpdateParams(f.ctx, msg)
+	_, err := ms.UpdateParams(f.ctx, &types.MsgUpdateParams{Signer: authority, Params: p})
 	require.NoError(t, err)
 
-	want, err := f.cdc.MarshalJSON(msg)
-	require.NoError(t, err)
-	var found bool
-	for _, ev := range f.ctx.EventManager().Events() {
-		if ev.Type != types.EventTypeUpdateModuleParameters {
-			continue
+	attrs := map[string]string{}
+	for _, ev := range sdk.UnwrapSDKContext(f.ctx).EventManager().Events() {
+		if ev.Type == types.EventTypeUpdateParams {
+			for _, a := range ev.Attributes {
+				attrs[a.Key] = a.Value
+			}
 		}
-		found = true
-		attrs := map[string]string{}
-		for _, a := range ev.Attributes {
-			attrs[a.Key] = a.Value
-		}
-		require.Equal(t, map[string]string{sdk.AttributeKeyModule: types.ModuleName, "msg": string(want)}, attrs)
 	}
-	require.True(t, found)
+	require.Equal(t, authority, attrs[types.AttributeKeySigner])
+	require.Equal(t, "true", attrs["bonding_enabled"])
+	require.Equal(t, p.FoundationAccount, attrs["foundation_account"])
+	require.Equal(t, "0.990000000000000000", attrs["validator_target_uptime"])
+	require.Len(t, attrs, 10)
 }

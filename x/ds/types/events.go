@@ -1,10 +1,11 @@
 package types
 
 const (
-	EventTypeUpdateModuleParameters = "update_module_parameters"
-	EventTypeCloseEpoch             = "close_epoch"
-	EventTypePayValidator           = "pay_validator"
+	EventTypeUpdateParams = "update_params"
+	EventTypeCloseEpoch   = "close_epoch"
+	EventTypePayValidator = "pay_validator"
 
+	AttributeKeySigner                = "signer"
 	AttributeKeyEpoch                 = "epoch"
 	AttributeKeyEpochBlocks           = "epoch_blocks"
 	AttributeKeySkipped               = "skipped"
