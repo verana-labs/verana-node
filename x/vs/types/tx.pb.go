@@ -12,18 +12,22 @@ import (
 	_ "github.com/cosmos/gogoproto/gogoproto"
 	grpc1 "github.com/cosmos/gogoproto/grpc"
 	proto "github.com/cosmos/gogoproto/proto"
+	github_com_cosmos_gogoproto_types "github.com/cosmos/gogoproto/types"
 	grpc "google.golang.org/grpc"
 	codes "google.golang.org/grpc/codes"
 	status "google.golang.org/grpc/status"
+	_ "google.golang.org/protobuf/types/known/durationpb"
 	io "io"
 	math "math"
 	math_bits "math/bits"
+	time "time"
 )
 
 // Reference imports to suppress errors if they are not otherwise used.
 var _ = proto.Marshal
 var _ = fmt.Errorf
 var _ = math.Inf
+var _ = time.Kitchen
 
 // This is a compile-time assertion to ensure that this generated file
 // is compatible with the proto package it is being compiled against.
@@ -124,37 +128,406 @@ func (m *MsgUpdateParamsResponse) XXX_DiscardUnknown() {
 
 var xxx_messageInfo_MsgUpdateParamsResponse proto.InternalMessageInfo
 
+// MsgRegisterVerifiableService registers a VID for corporation. On the
+// group-proposal path `signer` equals `corporation`.
+type MsgRegisterVerifiableService struct {
+	// corporation is the policy_address of the owner corporation.
+	Corporation string `protobuf:"bytes,1,opt,name=corporation,proto3" json:"corporation,omitempty"`
+	// signer is a delegate authorized by corporation, or corporation itself
+	// on the group-proposal path.
+	Signer string `protobuf:"bytes,2,opt,name=signer,proto3" json:"signer,omitempty"`
+	// vid is the identifier to register.
+	Vid string `protobuf:"bytes,3,opt,name=vid,proto3" json:"vid,omitempty"`
+	// vs_account is the account the service signs with; empty for none.
+	VsAccount string `protobuf:"bytes,4,opt,name=vs_account,json=vsAccount,proto3" json:"vs_account,omitempty"`
+}
+
+func (m *MsgRegisterVerifiableService) Reset()         { *m = MsgRegisterVerifiableService{} }
+func (m *MsgRegisterVerifiableService) String() string { return proto.CompactTextString(m) }
+func (*MsgRegisterVerifiableService) ProtoMessage()    {}
+func (*MsgRegisterVerifiableService) Descriptor() ([]byte, []int) {
+	return fileDescriptor_63be5bbb4a9fb507, []int{2}
+}
+func (m *MsgRegisterVerifiableService) XXX_Unmarshal(b []byte) error {
+	return m.Unmarshal(b)
+}
+func (m *MsgRegisterVerifiableService) XXX_Marshal(b []byte, deterministic bool) ([]byte, error) {
+	if deterministic {
+		return xxx_messageInfo_MsgRegisterVerifiableService.Marshal(b, m, deterministic)
+	} else {
+		b = b[:cap(b)]
+		n, err := m.MarshalToSizedBuffer(b)
+		if err != nil {
+			return nil, err
+		}
+		return b[:n], nil
+	}
+}
+func (m *MsgRegisterVerifiableService) XXX_Merge(src proto.Message) {
+	xxx_messageInfo_MsgRegisterVerifiableService.Merge(m, src)
+}
+func (m *MsgRegisterVerifiableService) XXX_Size() int {
+	return m.Size()
+}
+func (m *MsgRegisterVerifiableService) XXX_DiscardUnknown() {
+	xxx_messageInfo_MsgRegisterVerifiableService.DiscardUnknown(m)
+}
+
+var xxx_messageInfo_MsgRegisterVerifiableService proto.InternalMessageInfo
+
+func (m *MsgRegisterVerifiableService) GetCorporation() string {
+	if m != nil {
+		return m.Corporation
+	}
+	return ""
+}
+
+func (m *MsgRegisterVerifiableService) GetSigner() string {
+	if m != nil {
+		return m.Signer
+	}
+	return ""
+}
+
+func (m *MsgRegisterVerifiableService) GetVid() string {
+	if m != nil {
+		return m.Vid
+	}
+	return ""
+}
+
+func (m *MsgRegisterVerifiableService) GetVsAccount() string {
+	if m != nil {
+		return m.VsAccount
+	}
+	return ""
+}
+
+// MsgRegisterVerifiableServiceResponse returns the id of the registered entry.
+type MsgRegisterVerifiableServiceResponse struct {
+	Id uint64 `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
+}
+
+func (m *MsgRegisterVerifiableServiceResponse) Reset()         { *m = MsgRegisterVerifiableServiceResponse{} }
+func (m *MsgRegisterVerifiableServiceResponse) String() string { return proto.CompactTextString(m) }
+func (*MsgRegisterVerifiableServiceResponse) ProtoMessage()    {}
+func (*MsgRegisterVerifiableServiceResponse) Descriptor() ([]byte, []int) {
+	return fileDescriptor_63be5bbb4a9fb507, []int{3}
+}
+func (m *MsgRegisterVerifiableServiceResponse) XXX_Unmarshal(b []byte) error {
+	return m.Unmarshal(b)
+}
+func (m *MsgRegisterVerifiableServiceResponse) XXX_Marshal(b []byte, deterministic bool) ([]byte, error) {
+	if deterministic {
+		return xxx_messageInfo_MsgRegisterVerifiableServiceResponse.Marshal(b, m, deterministic)
+	} else {
+		b = b[:cap(b)]
+		n, err := m.MarshalToSizedBuffer(b)
+		if err != nil {
+			return nil, err
+		}
+		return b[:n], nil
+	}
+}
+func (m *MsgRegisterVerifiableServiceResponse) XXX_Merge(src proto.Message) {
+	xxx_messageInfo_MsgRegisterVerifiableServiceResponse.Merge(m, src)
+}
+func (m *MsgRegisterVerifiableServiceResponse) XXX_Size() int {
+	return m.Size()
+}
+func (m *MsgRegisterVerifiableServiceResponse) XXX_DiscardUnknown() {
+	xxx_messageInfo_MsgRegisterVerifiableServiceResponse.DiscardUnknown(m)
+}
+
+var xxx_messageInfo_MsgRegisterVerifiableServiceResponse proto.InternalMessageInfo
+
+func (m *MsgRegisterVerifiableServiceResponse) GetId() uint64 {
+	if m != nil {
+		return m.Id
+	}
+	return 0
+}
+
+// MsgUpdateVerifiableService sets, replaces or clears the VS account of an
+// entry of corporation. On the group-proposal path `signer` equals `corporation`.
+type MsgUpdateVerifiableService struct {
+	// corporation is the policy_address of the owner corporation.
+	Corporation string `protobuf:"bytes,1,opt,name=corporation,proto3" json:"corporation,omitempty"`
+	// signer is a delegate authorized by corporation, or corporation itself
+	// on the group-proposal path.
+	Signer string `protobuf:"bytes,2,opt,name=signer,proto3" json:"signer,omitempty"`
+	VsId   uint64 `protobuf:"varint,3,opt,name=vs_id,json=vsId,proto3" json:"vs_id,omitempty"`
+	// vs_account is the new VS account; empty clears it.
+	VsAccount string `protobuf:"bytes,4,opt,name=vs_account,json=vsAccount,proto3" json:"vs_account,omitempty"`
+}
+
+func (m *MsgUpdateVerifiableService) Reset()         { *m = MsgUpdateVerifiableService{} }
+func (m *MsgUpdateVerifiableService) String() string { return proto.CompactTextString(m) }
+func (*MsgUpdateVerifiableService) ProtoMessage()    {}
+func (*MsgUpdateVerifiableService) Descriptor() ([]byte, []int) {
+	return fileDescriptor_63be5bbb4a9fb507, []int{4}
+}
+func (m *MsgUpdateVerifiableService) XXX_Unmarshal(b []byte) error {
+	return m.Unmarshal(b)
+}
+func (m *MsgUpdateVerifiableService) XXX_Marshal(b []byte, deterministic bool) ([]byte, error) {
+	if deterministic {
+		return xxx_messageInfo_MsgUpdateVerifiableService.Marshal(b, m, deterministic)
+	} else {
+		b = b[:cap(b)]
+		n, err := m.MarshalToSizedBuffer(b)
+		if err != nil {
+			return nil, err
+		}
+		return b[:n], nil
+	}
+}
+func (m *MsgUpdateVerifiableService) XXX_Merge(src proto.Message) {
+	xxx_messageInfo_MsgUpdateVerifiableService.Merge(m, src)
+}
+func (m *MsgUpdateVerifiableService) XXX_Size() int {
+	return m.Size()
+}
+func (m *MsgUpdateVerifiableService) XXX_DiscardUnknown() {
+	xxx_messageInfo_MsgUpdateVerifiableService.DiscardUnknown(m)
+}
+
+var xxx_messageInfo_MsgUpdateVerifiableService proto.InternalMessageInfo
+
+func (m *MsgUpdateVerifiableService) GetCorporation() string {
+	if m != nil {
+		return m.Corporation
+	}
+	return ""
+}
+
+func (m *MsgUpdateVerifiableService) GetSigner() string {
+	if m != nil {
+		return m.Signer
+	}
+	return ""
+}
+
+func (m *MsgUpdateVerifiableService) GetVsId() uint64 {
+	if m != nil {
+		return m.VsId
+	}
+	return 0
+}
+
+func (m *MsgUpdateVerifiableService) GetVsAccount() string {
+	if m != nil {
+		return m.VsAccount
+	}
+	return ""
+}
+
+// MsgUpdateVerifiableServiceResponse defines the response for MsgUpdateVerifiableService.
+type MsgUpdateVerifiableServiceResponse struct {
+}
+
+func (m *MsgUpdateVerifiableServiceResponse) Reset()         { *m = MsgUpdateVerifiableServiceResponse{} }
+func (m *MsgUpdateVerifiableServiceResponse) String() string { return proto.CompactTextString(m) }
+func (*MsgUpdateVerifiableServiceResponse) ProtoMessage()    {}
+func (*MsgUpdateVerifiableServiceResponse) Descriptor() ([]byte, []int) {
+	return fileDescriptor_63be5bbb4a9fb507, []int{5}
+}
+func (m *MsgUpdateVerifiableServiceResponse) XXX_Unmarshal(b []byte) error {
+	return m.Unmarshal(b)
+}
+func (m *MsgUpdateVerifiableServiceResponse) XXX_Marshal(b []byte, deterministic bool) ([]byte, error) {
+	if deterministic {
+		return xxx_messageInfo_MsgUpdateVerifiableServiceResponse.Marshal(b, m, deterministic)
+	} else {
+		b = b[:cap(b)]
+		n, err := m.MarshalToSizedBuffer(b)
+		if err != nil {
+			return nil, err
+		}
+		return b[:n], nil
+	}
+}
+func (m *MsgUpdateVerifiableServiceResponse) XXX_Merge(src proto.Message) {
+	xxx_messageInfo_MsgUpdateVerifiableServiceResponse.Merge(m, src)
+}
+func (m *MsgUpdateVerifiableServiceResponse) XXX_Size() int {
+	return m.Size()
+}
+func (m *MsgUpdateVerifiableServiceResponse) XXX_DiscardUnknown() {
+	xxx_messageInfo_MsgUpdateVerifiableServiceResponse.DiscardUnknown(m)
+}
+
+var xxx_messageInfo_MsgUpdateVerifiableServiceResponse proto.InternalMessageInfo
+
+// MsgRotateVerifiableIdentifier replaces the identifier string of an entry.
+// Not delegable: signer is the owner's policy_address, executed through a
+// group proposal.
+type MsgRotateVerifiableIdentifier struct {
+	// signer is the policy_address of the owner corporation.
+	Signer string `protobuf:"bytes,1,opt,name=signer,proto3" json:"signer,omitempty"`
+	VsId   uint64 `protobuf:"varint,2,opt,name=vs_id,json=vsId,proto3" json:"vs_id,omitempty"`
+	// vid is the new identifier string.
+	Vid string `protobuf:"bytes,3,opt,name=vid,proto3" json:"vid,omitempty"`
+	// transition is the window during which the former string stays acceptable;
+	// defaults to vid_rotation_max_transition, 0 ends it at once.
+	Transition *time.Duration `protobuf:"bytes,4,opt,name=transition,proto3,stdduration" json:"transition,omitempty"`
+}
+
+func (m *MsgRotateVerifiableIdentifier) Reset()         { *m = MsgRotateVerifiableIdentifier{} }
+func (m *MsgRotateVerifiableIdentifier) String() string { return proto.CompactTextString(m) }
+func (*MsgRotateVerifiableIdentifier) ProtoMessage()    {}
+func (*MsgRotateVerifiableIdentifier) Descriptor() ([]byte, []int) {
+	return fileDescriptor_63be5bbb4a9fb507, []int{6}
+}
+func (m *MsgRotateVerifiableIdentifier) XXX_Unmarshal(b []byte) error {
+	return m.Unmarshal(b)
+}
+func (m *MsgRotateVerifiableIdentifier) XXX_Marshal(b []byte, deterministic bool) ([]byte, error) {
+	if deterministic {
+		return xxx_messageInfo_MsgRotateVerifiableIdentifier.Marshal(b, m, deterministic)
+	} else {
+		b = b[:cap(b)]
+		n, err := m.MarshalToSizedBuffer(b)
+		if err != nil {
+			return nil, err
+		}
+		return b[:n], nil
+	}
+}
+func (m *MsgRotateVerifiableIdentifier) XXX_Merge(src proto.Message) {
+	xxx_messageInfo_MsgRotateVerifiableIdentifier.Merge(m, src)
+}
+func (m *MsgRotateVerifiableIdentifier) XXX_Size() int {
+	return m.Size()
+}
+func (m *MsgRotateVerifiableIdentifier) XXX_DiscardUnknown() {
+	xxx_messageInfo_MsgRotateVerifiableIdentifier.DiscardUnknown(m)
+}
+
+var xxx_messageInfo_MsgRotateVerifiableIdentifier proto.InternalMessageInfo
+
+func (m *MsgRotateVerifiableIdentifier) GetSigner() string {
+	if m != nil {
+		return m.Signer
+	}
+	return ""
+}
+
+func (m *MsgRotateVerifiableIdentifier) GetVsId() uint64 {
+	if m != nil {
+		return m.VsId
+	}
+	return 0
+}
+
+func (m *MsgRotateVerifiableIdentifier) GetVid() string {
+	if m != nil {
+		return m.Vid
+	}
+	return ""
+}
+
+func (m *MsgRotateVerifiableIdentifier) GetTransition() *time.Duration {
+	if m != nil {
+		return m.Transition
+	}
+	return nil
+}
+
+// MsgRotateVerifiableIdentifierResponse defines the response for MsgRotateVerifiableIdentifier.
+type MsgRotateVerifiableIdentifierResponse struct {
+}
+
+func (m *MsgRotateVerifiableIdentifierResponse) Reset()         { *m = MsgRotateVerifiableIdentifierResponse{} }
+func (m *MsgRotateVerifiableIdentifierResponse) String() string { return proto.CompactTextString(m) }
+func (*MsgRotateVerifiableIdentifierResponse) ProtoMessage()    {}
+func (*MsgRotateVerifiableIdentifierResponse) Descriptor() ([]byte, []int) {
+	return fileDescriptor_63be5bbb4a9fb507, []int{7}
+}
+func (m *MsgRotateVerifiableIdentifierResponse) XXX_Unmarshal(b []byte) error {
+	return m.Unmarshal(b)
+}
+func (m *MsgRotateVerifiableIdentifierResponse) XXX_Marshal(b []byte, deterministic bool) ([]byte, error) {
+	if deterministic {
+		return xxx_messageInfo_MsgRotateVerifiableIdentifierResponse.Marshal(b, m, deterministic)
+	} else {
+		b = b[:cap(b)]
+		n, err := m.MarshalToSizedBuffer(b)
+		if err != nil {
+			return nil, err
+		}
+		return b[:n], nil
+	}
+}
+func (m *MsgRotateVerifiableIdentifierResponse) XXX_Merge(src proto.Message) {
+	xxx_messageInfo_MsgRotateVerifiableIdentifierResponse.Merge(m, src)
+}
+func (m *MsgRotateVerifiableIdentifierResponse) XXX_Size() int {
+	return m.Size()
+}
+func (m *MsgRotateVerifiableIdentifierResponse) XXX_DiscardUnknown() {
+	xxx_messageInfo_MsgRotateVerifiableIdentifierResponse.DiscardUnknown(m)
+}
+
+var xxx_messageInfo_MsgRotateVerifiableIdentifierResponse proto.InternalMessageInfo
+
 func init() {
 	proto.RegisterType((*MsgUpdateParams)(nil), "verana.vs.v1.MsgUpdateParams")
 	proto.RegisterType((*MsgUpdateParamsResponse)(nil), "verana.vs.v1.MsgUpdateParamsResponse")
+	proto.RegisterType((*MsgRegisterVerifiableService)(nil), "verana.vs.v1.MsgRegisterVerifiableService")
+	proto.RegisterType((*MsgRegisterVerifiableServiceResponse)(nil), "verana.vs.v1.MsgRegisterVerifiableServiceResponse")
+	proto.RegisterType((*MsgUpdateVerifiableService)(nil), "verana.vs.v1.MsgUpdateVerifiableService")
+	proto.RegisterType((*MsgUpdateVerifiableServiceResponse)(nil), "verana.vs.v1.MsgUpdateVerifiableServiceResponse")
+	proto.RegisterType((*MsgRotateVerifiableIdentifier)(nil), "verana.vs.v1.MsgRotateVerifiableIdentifier")
+	proto.RegisterType((*MsgRotateVerifiableIdentifierResponse)(nil), "verana.vs.v1.MsgRotateVerifiableIdentifierResponse")
 }
 
 func init() { proto.RegisterFile("verana/vs/v1/tx.proto", fileDescriptor_63be5bbb4a9fb507) }
 
 var fileDescriptor_63be5bbb4a9fb507 = []byte{
-	// 342 bytes of a gzipped FileDescriptorProto
-	0x1f, 0x8b, 0x08, 0x00, 0x00, 0x00, 0x00, 0x00, 0x02, 0xff, 0xe2, 0x12, 0x2d, 0x4b, 0x2d, 0x4a,
-	0xcc, 0x4b, 0xd4, 0x2f, 0x2b, 0xd6, 0x2f, 0x33, 0xd4, 0x2f, 0xa9, 0xd0, 0x2b, 0x28, 0xca, 0x2f,
-	0xc9, 0x17, 0xe2, 0x81, 0x08, 0xeb, 0x95, 0x15, 0xeb, 0x95, 0x19, 0x4a, 0x09, 0x26, 0xe6, 0x66,
-	0xe6, 0xe5, 0xeb, 0x83, 0x49, 0x88, 0x02, 0x29, 0xf1, 0xe4, 0xfc, 0xe2, 0xdc, 0xfc, 0x62, 0xfd,
-	0xdc, 0xe2, 0x74, 0x90, 0xc6, 0xdc, 0xe2, 0x74, 0xa8, 0x84, 0x24, 0x44, 0x22, 0x1e, 0xcc, 0xd3,
-	0x87, 0x70, 0xa0, 0x52, 0x22, 0xe9, 0xf9, 0xe9, 0xf9, 0x10, 0x71, 0x10, 0x0b, 0xa6, 0x01, 0xc5,
-	0x05, 0x05, 0x89, 0x45, 0x89, 0xb9, 0x50, 0x0d, 0x4a, 0x2b, 0x19, 0xb9, 0xf8, 0x7d, 0x8b, 0xd3,
-	0x43, 0x0b, 0x52, 0x12, 0x4b, 0x52, 0x03, 0xc0, 0x32, 0x42, 0x06, 0x5c, 0x6c, 0xc5, 0x99, 0xe9,
-	0x79, 0xa9, 0x45, 0x12, 0x8c, 0x0a, 0x8c, 0x1a, 0x9c, 0x4e, 0x12, 0x97, 0xb6, 0xe8, 0x8a, 0x40,
-	0xad, 0x71, 0x4c, 0x49, 0x29, 0x4a, 0x2d, 0x2e, 0x0e, 0x2e, 0x29, 0xca, 0xcc, 0x4b, 0x0f, 0x82,
-	0xaa, 0x13, 0x32, 0xe7, 0x62, 0x83, 0x98, 0x2a, 0xc1, 0xa4, 0xc0, 0xa8, 0xc1, 0x6d, 0x24, 0xa2,
-	0x87, 0xec, 0x39, 0x3d, 0x88, 0xb9, 0x4e, 0x9c, 0x27, 0xee, 0xc9, 0x33, 0xac, 0x78, 0xbe, 0x41,
-	0x8b, 0x31, 0x08, 0xaa, 0xdc, 0x4a, 0xbb, 0xe9, 0xf9, 0x06, 0x2d, 0xa8, 0x29, 0x5d, 0xcf, 0x37,
-	0x68, 0x49, 0x43, 0x5d, 0x5a, 0x01, 0x72, 0x2b, 0x9a, 0xbb, 0x94, 0x24, 0xb9, 0xc4, 0xd1, 0x84,
-	0x82, 0x52, 0x8b, 0x0b, 0xf2, 0xf3, 0x8a, 0x53, 0x8d, 0x92, 0xb8, 0x98, 0x7d, 0x8b, 0xd3, 0x85,
-	0x42, 0xb8, 0x78, 0x50, 0x7c, 0x22, 0x8b, 0xea, 0x0e, 0x34, 0xdd, 0x52, 0xaa, 0x78, 0xa5, 0x61,
-	0x86, 0x4b, 0xb1, 0x36, 0x80, 0xdc, 0xec, 0xe4, 0x7e, 0xe2, 0x91, 0x1c, 0xe3, 0x85, 0x47, 0x72,
-	0x8c, 0x0f, 0x1e, 0xc9, 0x31, 0x4e, 0x78, 0x2c, 0xc7, 0x70, 0xe1, 0xb1, 0x1c, 0xc3, 0x8d, 0xc7,
-	0x72, 0x0c, 0x51, 0xba, 0xe9, 0x99, 0x25, 0x19, 0xa5, 0x49, 0x7a, 0xc9, 0xf9, 0xb9, 0xfa, 0x10,
-	0x13, 0x75, 0x73, 0x12, 0x93, 0x8a, 0x61, 0xec, 0xbc, 0xfc, 0x94, 0x54, 0x88, 0x8f, 0x4a, 0x2a,
-	0x0b, 0x52, 0x8b, 0x93, 0xd8, 0xc0, 0x41, 0x6f, 0x0c, 0x08, 0x00, 0x00, 0xff, 0xff, 0x9d, 0xcd,
-	0xda, 0x9b, 0x19, 0x02, 0x00, 0x00,
+	// 661 bytes of a gzipped FileDescriptorProto
+	0x1f, 0x8b, 0x08, 0x00, 0x00, 0x00, 0x00, 0x00, 0x02, 0xff, 0xc4, 0x54, 0x4d, 0x6f, 0xd3, 0x40,
+	0x10, 0x8d, 0x9d, 0xb4, 0x52, 0xa7, 0x15, 0x1f, 0xa6, 0xa8, 0x89, 0xa1, 0x6e, 0x65, 0xb5, 0x10,
+	0x52, 0xd5, 0xee, 0x87, 0xd4, 0x4a, 0xb9, 0xa0, 0x46, 0x95, 0x50, 0x0f, 0x95, 0x90, 0x0b, 0x1c,
+	0xb8, 0x54, 0x4e, 0xbc, 0x5d, 0x56, 0x6a, 0xbc, 0xd1, 0xee, 0xc6, 0x2a, 0x42, 0x42, 0xa8, 0x47,
+	0x4e, 0x3d, 0xf2, 0x13, 0xe0, 0xd6, 0x03, 0x3f, 0xa2, 0xc7, 0x8a, 0x03, 0xe2, 0x04, 0xa8, 0x39,
+	0xf4, 0x6f, 0x20, 0x7b, 0x6d, 0x2b, 0x71, 0x70, 0x5a, 0xe0, 0xc0, 0x25, 0xda, 0xdd, 0x79, 0x9e,
+	0x99, 0xf7, 0xf2, 0x66, 0xe0, 0x6e, 0x80, 0x98, 0xeb, 0xbb, 0x76, 0xc0, 0xed, 0x60, 0xd5, 0x16,
+	0x47, 0x56, 0x87, 0x51, 0x41, 0xb5, 0x29, 0xf9, 0x6c, 0x05, 0xdc, 0x0a, 0x56, 0xf5, 0xdb, 0x6e,
+	0x9b, 0xf8, 0xd4, 0x8e, 0x7e, 0x25, 0x40, 0x9f, 0x69, 0x51, 0xde, 0xa6, 0xdc, 0x6e, 0x73, 0x1c,
+	0x7e, 0xd8, 0xe6, 0x38, 0x0e, 0x54, 0x64, 0x60, 0x3f, 0xba, 0xd9, 0xf2, 0x12, 0x87, 0xa6, 0x31,
+	0xc5, 0x54, 0xbe, 0x87, 0xa7, 0xf8, 0xd5, 0xc0, 0x94, 0xe2, 0x43, 0x64, 0x47, 0xb7, 0x66, 0xf7,
+	0xc0, 0xf6, 0xba, 0xcc, 0x15, 0x84, 0xfa, 0x49, 0xc2, 0x81, 0x0e, 0x3b, 0x2e, 0x73, 0xdb, 0x71,
+	0x42, 0xf3, 0x93, 0x02, 0x37, 0x77, 0x39, 0x7e, 0xde, 0xf1, 0x5c, 0x81, 0x9e, 0x46, 0x11, 0x6d,
+	0x05, 0xc6, 0x39, 0xc1, 0x3e, 0x62, 0x65, 0x65, 0x5e, 0xa9, 0x4e, 0x34, 0xca, 0x5f, 0x3e, 0x2f,
+	0x4f, 0xc7, 0x6d, 0x6c, 0x79, 0x1e, 0x43, 0x9c, 0xef, 0x09, 0x46, 0x7c, 0xec, 0xc4, 0x38, 0x6d,
+	0x13, 0xc6, 0x65, 0xd6, 0xb2, 0x3a, 0xaf, 0x54, 0x27, 0xd7, 0xa6, 0xad, 0x7e, 0xf2, 0x96, 0xcc,
+	0xdb, 0x98, 0x38, 0xfb, 0x3e, 0x57, 0xf8, 0x78, 0x79, 0x5a, 0x53, 0x9c, 0x18, 0x5e, 0x5f, 0x3a,
+	0xbe, 0x3c, 0xad, 0xc5, 0x59, 0xde, 0x5f, 0x9e, 0xd6, 0xee, 0xc5, 0x9d, 0x1e, 0x85, 0xbd, 0x66,
+	0xfa, 0x32, 0x2b, 0x30, 0x93, 0x79, 0x72, 0x10, 0xef, 0x50, 0x9f, 0x23, 0xf3, 0x58, 0x85, 0xfb,
+	0xbb, 0x1c, 0x3b, 0x08, 0x13, 0x2e, 0x10, 0x7b, 0x81, 0x18, 0x39, 0x20, 0x6e, 0xf3, 0x10, 0xed,
+	0x21, 0x16, 0x90, 0x16, 0xd2, 0xea, 0x30, 0xd9, 0xa2, 0xac, 0x43, 0xa5, 0x2e, 0x57, 0x12, 0xeb,
+	0x07, 0xf7, 0xe9, 0xa1, 0x5e, 0x53, 0x8f, 0x5b, 0x50, 0x0c, 0x88, 0x57, 0x2e, 0x86, 0x70, 0x27,
+	0x3c, 0x6a, 0x9b, 0x00, 0x01, 0xdf, 0x77, 0x5b, 0x2d, 0xda, 0xf5, 0x45, 0xb9, 0x74, 0x45, 0x9e,
+	0x89, 0x80, 0x6f, 0x49, 0x68, 0xfd, 0x51, 0x46, 0xa1, 0x4a, 0x46, 0xa1, 0x94, 0xf2, 0x9e, 0xb9,
+	0x01, 0x0b, 0xa3, 0x34, 0x48, 0xc4, 0xd2, 0x6e, 0x80, 0x4a, 0xbc, 0x48, 0x82, 0x92, 0xa3, 0x12,
+	0xcf, 0x3c, 0x51, 0x41, 0x4f, 0x85, 0xfd, 0xdf, 0xd2, 0xdd, 0x81, 0xb1, 0x80, 0xef, 0xc7, 0xe2,
+	0x95, 0x9c, 0x52, 0xc0, 0x77, 0xfe, 0x41, 0xbd, 0x8d, 0x8c, 0x7a, 0x0f, 0x7e, 0xeb, 0xaf, 0x21,
+	0xce, 0xe6, 0x02, 0x98, 0xf9, 0xd1, 0xd4, 0x75, 0x3d, 0x05, 0x66, 0x43, 0xc5, 0xa9, 0x18, 0x80,
+	0xed, 0x78, 0xc8, 0x17, 0xe4, 0x80, 0x20, 0xf6, 0x17, 0xa3, 0x94, 0xf2, 0x57, 0xfb, 0xf8, 0x0f,
+	0xfb, 0xe9, 0x31, 0x80, 0x60, 0xae, 0xcf, 0x49, 0xf4, 0x9f, 0x94, 0xa2, 0xa9, 0xab, 0x58, 0x72,
+	0x0f, 0x58, 0xc9, 0x1e, 0xb0, 0xb6, 0xe3, 0x3d, 0xd0, 0x28, 0x7d, 0xf8, 0x31, 0xa7, 0x38, 0x7d,
+	0x9f, 0xd4, 0xab, 0x19, 0x65, 0xca, 0x59, 0x5f, 0x49, 0x52, 0x3b, 0xdb, 0xe6, 0x43, 0x58, 0x1c,
+	0x49, 0x32, 0x91, 0x63, 0xed, 0x6b, 0x11, 0x8a, 0xbb, 0x1c, 0x6b, 0xcf, 0x60, 0x6a, 0x60, 0x9f,
+	0xcc, 0x0e, 0x6e, 0x83, 0xcc, 0x0c, 0xeb, 0x8b, 0x23, 0xc3, 0xa9, 0x6b, 0xdf, 0x40, 0x25, 0x7f,
+	0xbc, 0x6b, 0x43, 0x39, 0x72, 0xb1, 0xfa, 0xda, 0xf5, 0xb1, 0x69, 0xf1, 0x2e, 0xcc, 0xe4, 0x8d,
+	0x47, 0x35, 0xa7, 0xfd, 0xe1, 0xc2, 0x2b, 0xd7, 0x45, 0xa6, 0x65, 0xdf, 0x82, 0x3e, 0xc2, 0x5c,
+	0x4b, 0xc3, 0x44, 0x72, 0xc1, 0xfa, 0xfa, 0x1f, 0x80, 0x93, 0xfa, 0xfa, 0xd8, 0xbb, 0x70, 0x5b,
+	0x37, 0x9e, 0x9c, 0x5d, 0x18, 0xca, 0xf9, 0x85, 0xa1, 0xfc, 0xbc, 0x30, 0x94, 0x93, 0x9e, 0x51,
+	0x38, 0xef, 0x19, 0x85, 0x6f, 0x3d, 0xa3, 0xf0, 0x72, 0x19, 0x13, 0xf1, 0xaa, 0xdb, 0xb4, 0x5a,
+	0xb4, 0x6d, 0xcb, 0xfc, 0xcb, 0x87, 0x6e, 0x93, 0x27, 0x67, 0x9f, 0x7a, 0x48, 0x3a, 0x4a, 0xbc,
+	0xee, 0x20, 0xde, 0x1c, 0x8f, 0x9c, 0xb9, 0xfe, 0x2b, 0x00, 0x00, 0xff, 0xff, 0x5c, 0x56, 0xb6,
+	0x36, 0x33, 0x07, 0x00, 0x00,
 }
 
 // Reference imports to suppress errors if they are not otherwise used.
@@ -171,6 +544,12 @@ const _ = grpc.SupportPackageIsVersion4
 type MsgClient interface {
 	// [MOD-VS-MSG-4] Update Module Parameters, executed through a council proposal.
 	UpdateParams(ctx context.Context, in *MsgUpdateParams, opts ...grpc.CallOption) (*MsgUpdateParamsResponse, error)
+	// RegisterVerifiableService registers a VID owned by the corporation [MOD-VS-MSG-1].
+	RegisterVerifiableService(ctx context.Context, in *MsgRegisterVerifiableService, opts ...grpc.CallOption) (*MsgRegisterVerifiableServiceResponse, error)
+	// UpdateVerifiableService sets, replaces or clears the VS account of an entry [MOD-VS-MSG-2].
+	UpdateVerifiableService(ctx context.Context, in *MsgUpdateVerifiableService, opts ...grpc.CallOption) (*MsgUpdateVerifiableServiceResponse, error)
+	// RotateVerifiableIdentifier replaces the identifier string of an entry [MOD-VS-MSG-3].
+	RotateVerifiableIdentifier(ctx context.Context, in *MsgRotateVerifiableIdentifier, opts ...grpc.CallOption) (*MsgRotateVerifiableIdentifierResponse, error)
 }
 
 type msgClient struct {
@@ -190,10 +569,43 @@ func (c *msgClient) UpdateParams(ctx context.Context, in *MsgUpdateParams, opts 
 	return out, nil
 }
 
+func (c *msgClient) RegisterVerifiableService(ctx context.Context, in *MsgRegisterVerifiableService, opts ...grpc.CallOption) (*MsgRegisterVerifiableServiceResponse, error) {
+	out := new(MsgRegisterVerifiableServiceResponse)
+	err := c.cc.Invoke(ctx, "/verana.vs.v1.Msg/RegisterVerifiableService", in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *msgClient) UpdateVerifiableService(ctx context.Context, in *MsgUpdateVerifiableService, opts ...grpc.CallOption) (*MsgUpdateVerifiableServiceResponse, error) {
+	out := new(MsgUpdateVerifiableServiceResponse)
+	err := c.cc.Invoke(ctx, "/verana.vs.v1.Msg/UpdateVerifiableService", in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *msgClient) RotateVerifiableIdentifier(ctx context.Context, in *MsgRotateVerifiableIdentifier, opts ...grpc.CallOption) (*MsgRotateVerifiableIdentifierResponse, error) {
+	out := new(MsgRotateVerifiableIdentifierResponse)
+	err := c.cc.Invoke(ctx, "/verana.vs.v1.Msg/RotateVerifiableIdentifier", in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // MsgServer is the server API for Msg service.
 type MsgServer interface {
 	// [MOD-VS-MSG-4] Update Module Parameters, executed through a council proposal.
 	UpdateParams(context.Context, *MsgUpdateParams) (*MsgUpdateParamsResponse, error)
+	// RegisterVerifiableService registers a VID owned by the corporation [MOD-VS-MSG-1].
+	RegisterVerifiableService(context.Context, *MsgRegisterVerifiableService) (*MsgRegisterVerifiableServiceResponse, error)
+	// UpdateVerifiableService sets, replaces or clears the VS account of an entry [MOD-VS-MSG-2].
+	UpdateVerifiableService(context.Context, *MsgUpdateVerifiableService) (*MsgUpdateVerifiableServiceResponse, error)
+	// RotateVerifiableIdentifier replaces the identifier string of an entry [MOD-VS-MSG-3].
+	RotateVerifiableIdentifier(context.Context, *MsgRotateVerifiableIdentifier) (*MsgRotateVerifiableIdentifierResponse, error)
 }
 
 // UnimplementedMsgServer can be embedded to have forward compatible implementations.
@@ -202,6 +614,15 @@ type UnimplementedMsgServer struct {
 
 func (*UnimplementedMsgServer) UpdateParams(ctx context.Context, req *MsgUpdateParams) (*MsgUpdateParamsResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method UpdateParams not implemented")
+}
+func (*UnimplementedMsgServer) RegisterVerifiableService(ctx context.Context, req *MsgRegisterVerifiableService) (*MsgRegisterVerifiableServiceResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method RegisterVerifiableService not implemented")
+}
+func (*UnimplementedMsgServer) UpdateVerifiableService(ctx context.Context, req *MsgUpdateVerifiableService) (*MsgUpdateVerifiableServiceResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method UpdateVerifiableService not implemented")
+}
+func (*UnimplementedMsgServer) RotateVerifiableIdentifier(ctx context.Context, req *MsgRotateVerifiableIdentifier) (*MsgRotateVerifiableIdentifierResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method RotateVerifiableIdentifier not implemented")
 }
 
 func RegisterMsgServer(s grpc1.Server, srv MsgServer) {
@@ -226,6 +647,60 @@ func _Msg_UpdateParams_Handler(srv interface{}, ctx context.Context, dec func(in
 	return interceptor(ctx, in, info, handler)
 }
 
+func _Msg_RegisterVerifiableService_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(MsgRegisterVerifiableService)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MsgServer).RegisterVerifiableService(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: "/verana.vs.v1.Msg/RegisterVerifiableService",
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MsgServer).RegisterVerifiableService(ctx, req.(*MsgRegisterVerifiableService))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Msg_UpdateVerifiableService_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(MsgUpdateVerifiableService)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MsgServer).UpdateVerifiableService(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: "/verana.vs.v1.Msg/UpdateVerifiableService",
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MsgServer).UpdateVerifiableService(ctx, req.(*MsgUpdateVerifiableService))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Msg_RotateVerifiableIdentifier_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(MsgRotateVerifiableIdentifier)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MsgServer).RotateVerifiableIdentifier(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: "/verana.vs.v1.Msg/RotateVerifiableIdentifier",
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MsgServer).RotateVerifiableIdentifier(ctx, req.(*MsgRotateVerifiableIdentifier))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 var Msg_serviceDesc = _Msg_serviceDesc
 var _Msg_serviceDesc = grpc.ServiceDesc{
 	ServiceName: "verana.vs.v1.Msg",
@@ -234,6 +709,18 @@ var _Msg_serviceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "UpdateParams",
 			Handler:    _Msg_UpdateParams_Handler,
+		},
+		{
+			MethodName: "RegisterVerifiableService",
+			Handler:    _Msg_RegisterVerifiableService_Handler,
+		},
+		{
+			MethodName: "UpdateVerifiableService",
+			Handler:    _Msg_UpdateVerifiableService_Handler,
+		},
+		{
+			MethodName: "RotateVerifiableIdentifier",
+			Handler:    _Msg_RotateVerifiableIdentifier_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},
@@ -303,6 +790,232 @@ func (m *MsgUpdateParamsResponse) MarshalToSizedBuffer(dAtA []byte) (int, error)
 	return len(dAtA) - i, nil
 }
 
+func (m *MsgRegisterVerifiableService) Marshal() (dAtA []byte, err error) {
+	size := m.Size()
+	dAtA = make([]byte, size)
+	n, err := m.MarshalToSizedBuffer(dAtA[:size])
+	if err != nil {
+		return nil, err
+	}
+	return dAtA[:n], nil
+}
+
+func (m *MsgRegisterVerifiableService) MarshalTo(dAtA []byte) (int, error) {
+	size := m.Size()
+	return m.MarshalToSizedBuffer(dAtA[:size])
+}
+
+func (m *MsgRegisterVerifiableService) MarshalToSizedBuffer(dAtA []byte) (int, error) {
+	i := len(dAtA)
+	_ = i
+	var l int
+	_ = l
+	if len(m.VsAccount) > 0 {
+		i -= len(m.VsAccount)
+		copy(dAtA[i:], m.VsAccount)
+		i = encodeVarintTx(dAtA, i, uint64(len(m.VsAccount)))
+		i--
+		dAtA[i] = 0x22
+	}
+	if len(m.Vid) > 0 {
+		i -= len(m.Vid)
+		copy(dAtA[i:], m.Vid)
+		i = encodeVarintTx(dAtA, i, uint64(len(m.Vid)))
+		i--
+		dAtA[i] = 0x1a
+	}
+	if len(m.Signer) > 0 {
+		i -= len(m.Signer)
+		copy(dAtA[i:], m.Signer)
+		i = encodeVarintTx(dAtA, i, uint64(len(m.Signer)))
+		i--
+		dAtA[i] = 0x12
+	}
+	if len(m.Corporation) > 0 {
+		i -= len(m.Corporation)
+		copy(dAtA[i:], m.Corporation)
+		i = encodeVarintTx(dAtA, i, uint64(len(m.Corporation)))
+		i--
+		dAtA[i] = 0xa
+	}
+	return len(dAtA) - i, nil
+}
+
+func (m *MsgRegisterVerifiableServiceResponse) Marshal() (dAtA []byte, err error) {
+	size := m.Size()
+	dAtA = make([]byte, size)
+	n, err := m.MarshalToSizedBuffer(dAtA[:size])
+	if err != nil {
+		return nil, err
+	}
+	return dAtA[:n], nil
+}
+
+func (m *MsgRegisterVerifiableServiceResponse) MarshalTo(dAtA []byte) (int, error) {
+	size := m.Size()
+	return m.MarshalToSizedBuffer(dAtA[:size])
+}
+
+func (m *MsgRegisterVerifiableServiceResponse) MarshalToSizedBuffer(dAtA []byte) (int, error) {
+	i := len(dAtA)
+	_ = i
+	var l int
+	_ = l
+	if m.Id != 0 {
+		i = encodeVarintTx(dAtA, i, uint64(m.Id))
+		i--
+		dAtA[i] = 0x8
+	}
+	return len(dAtA) - i, nil
+}
+
+func (m *MsgUpdateVerifiableService) Marshal() (dAtA []byte, err error) {
+	size := m.Size()
+	dAtA = make([]byte, size)
+	n, err := m.MarshalToSizedBuffer(dAtA[:size])
+	if err != nil {
+		return nil, err
+	}
+	return dAtA[:n], nil
+}
+
+func (m *MsgUpdateVerifiableService) MarshalTo(dAtA []byte) (int, error) {
+	size := m.Size()
+	return m.MarshalToSizedBuffer(dAtA[:size])
+}
+
+func (m *MsgUpdateVerifiableService) MarshalToSizedBuffer(dAtA []byte) (int, error) {
+	i := len(dAtA)
+	_ = i
+	var l int
+	_ = l
+	if len(m.VsAccount) > 0 {
+		i -= len(m.VsAccount)
+		copy(dAtA[i:], m.VsAccount)
+		i = encodeVarintTx(dAtA, i, uint64(len(m.VsAccount)))
+		i--
+		dAtA[i] = 0x22
+	}
+	if m.VsId != 0 {
+		i = encodeVarintTx(dAtA, i, uint64(m.VsId))
+		i--
+		dAtA[i] = 0x18
+	}
+	if len(m.Signer) > 0 {
+		i -= len(m.Signer)
+		copy(dAtA[i:], m.Signer)
+		i = encodeVarintTx(dAtA, i, uint64(len(m.Signer)))
+		i--
+		dAtA[i] = 0x12
+	}
+	if len(m.Corporation) > 0 {
+		i -= len(m.Corporation)
+		copy(dAtA[i:], m.Corporation)
+		i = encodeVarintTx(dAtA, i, uint64(len(m.Corporation)))
+		i--
+		dAtA[i] = 0xa
+	}
+	return len(dAtA) - i, nil
+}
+
+func (m *MsgUpdateVerifiableServiceResponse) Marshal() (dAtA []byte, err error) {
+	size := m.Size()
+	dAtA = make([]byte, size)
+	n, err := m.MarshalToSizedBuffer(dAtA[:size])
+	if err != nil {
+		return nil, err
+	}
+	return dAtA[:n], nil
+}
+
+func (m *MsgUpdateVerifiableServiceResponse) MarshalTo(dAtA []byte) (int, error) {
+	size := m.Size()
+	return m.MarshalToSizedBuffer(dAtA[:size])
+}
+
+func (m *MsgUpdateVerifiableServiceResponse) MarshalToSizedBuffer(dAtA []byte) (int, error) {
+	i := len(dAtA)
+	_ = i
+	var l int
+	_ = l
+	return len(dAtA) - i, nil
+}
+
+func (m *MsgRotateVerifiableIdentifier) Marshal() (dAtA []byte, err error) {
+	size := m.Size()
+	dAtA = make([]byte, size)
+	n, err := m.MarshalToSizedBuffer(dAtA[:size])
+	if err != nil {
+		return nil, err
+	}
+	return dAtA[:n], nil
+}
+
+func (m *MsgRotateVerifiableIdentifier) MarshalTo(dAtA []byte) (int, error) {
+	size := m.Size()
+	return m.MarshalToSizedBuffer(dAtA[:size])
+}
+
+func (m *MsgRotateVerifiableIdentifier) MarshalToSizedBuffer(dAtA []byte) (int, error) {
+	i := len(dAtA)
+	_ = i
+	var l int
+	_ = l
+	if m.Transition != nil {
+		n2, err2 := github_com_cosmos_gogoproto_types.StdDurationMarshalTo(*m.Transition, dAtA[i-github_com_cosmos_gogoproto_types.SizeOfStdDuration(*m.Transition):])
+		if err2 != nil {
+			return 0, err2
+		}
+		i -= n2
+		i = encodeVarintTx(dAtA, i, uint64(n2))
+		i--
+		dAtA[i] = 0x22
+	}
+	if len(m.Vid) > 0 {
+		i -= len(m.Vid)
+		copy(dAtA[i:], m.Vid)
+		i = encodeVarintTx(dAtA, i, uint64(len(m.Vid)))
+		i--
+		dAtA[i] = 0x1a
+	}
+	if m.VsId != 0 {
+		i = encodeVarintTx(dAtA, i, uint64(m.VsId))
+		i--
+		dAtA[i] = 0x10
+	}
+	if len(m.Signer) > 0 {
+		i -= len(m.Signer)
+		copy(dAtA[i:], m.Signer)
+		i = encodeVarintTx(dAtA, i, uint64(len(m.Signer)))
+		i--
+		dAtA[i] = 0xa
+	}
+	return len(dAtA) - i, nil
+}
+
+func (m *MsgRotateVerifiableIdentifierResponse) Marshal() (dAtA []byte, err error) {
+	size := m.Size()
+	dAtA = make([]byte, size)
+	n, err := m.MarshalToSizedBuffer(dAtA[:size])
+	if err != nil {
+		return nil, err
+	}
+	return dAtA[:n], nil
+}
+
+func (m *MsgRotateVerifiableIdentifierResponse) MarshalTo(dAtA []byte) (int, error) {
+	size := m.Size()
+	return m.MarshalToSizedBuffer(dAtA[:size])
+}
+
+func (m *MsgRotateVerifiableIdentifierResponse) MarshalToSizedBuffer(dAtA []byte) (int, error) {
+	i := len(dAtA)
+	_ = i
+	var l int
+	_ = l
+	return len(dAtA) - i, nil
+}
+
 func encodeVarintTx(dAtA []byte, offset int, v uint64) int {
 	offset -= sovTx(v)
 	base := offset
@@ -330,6 +1043,109 @@ func (m *MsgUpdateParams) Size() (n int) {
 }
 
 func (m *MsgUpdateParamsResponse) Size() (n int) {
+	if m == nil {
+		return 0
+	}
+	var l int
+	_ = l
+	return n
+}
+
+func (m *MsgRegisterVerifiableService) Size() (n int) {
+	if m == nil {
+		return 0
+	}
+	var l int
+	_ = l
+	l = len(m.Corporation)
+	if l > 0 {
+		n += 1 + l + sovTx(uint64(l))
+	}
+	l = len(m.Signer)
+	if l > 0 {
+		n += 1 + l + sovTx(uint64(l))
+	}
+	l = len(m.Vid)
+	if l > 0 {
+		n += 1 + l + sovTx(uint64(l))
+	}
+	l = len(m.VsAccount)
+	if l > 0 {
+		n += 1 + l + sovTx(uint64(l))
+	}
+	return n
+}
+
+func (m *MsgRegisterVerifiableServiceResponse) Size() (n int) {
+	if m == nil {
+		return 0
+	}
+	var l int
+	_ = l
+	if m.Id != 0 {
+		n += 1 + sovTx(uint64(m.Id))
+	}
+	return n
+}
+
+func (m *MsgUpdateVerifiableService) Size() (n int) {
+	if m == nil {
+		return 0
+	}
+	var l int
+	_ = l
+	l = len(m.Corporation)
+	if l > 0 {
+		n += 1 + l + sovTx(uint64(l))
+	}
+	l = len(m.Signer)
+	if l > 0 {
+		n += 1 + l + sovTx(uint64(l))
+	}
+	if m.VsId != 0 {
+		n += 1 + sovTx(uint64(m.VsId))
+	}
+	l = len(m.VsAccount)
+	if l > 0 {
+		n += 1 + l + sovTx(uint64(l))
+	}
+	return n
+}
+
+func (m *MsgUpdateVerifiableServiceResponse) Size() (n int) {
+	if m == nil {
+		return 0
+	}
+	var l int
+	_ = l
+	return n
+}
+
+func (m *MsgRotateVerifiableIdentifier) Size() (n int) {
+	if m == nil {
+		return 0
+	}
+	var l int
+	_ = l
+	l = len(m.Signer)
+	if l > 0 {
+		n += 1 + l + sovTx(uint64(l))
+	}
+	if m.VsId != 0 {
+		n += 1 + sovTx(uint64(m.VsId))
+	}
+	l = len(m.Vid)
+	if l > 0 {
+		n += 1 + l + sovTx(uint64(l))
+	}
+	if m.Transition != nil {
+		l = github_com_cosmos_gogoproto_types.SizeOfStdDuration(*m.Transition)
+		n += 1 + l + sovTx(uint64(l))
+	}
+	return n
+}
+
+func (m *MsgRotateVerifiableIdentifierResponse) Size() (n int) {
 	if m == nil {
 		return 0
 	}
@@ -486,6 +1302,687 @@ func (m *MsgUpdateParamsResponse) Unmarshal(dAtA []byte) error {
 		}
 		if fieldNum <= 0 {
 			return fmt.Errorf("proto: MsgUpdateParamsResponse: illegal tag %d (wire type %d)", fieldNum, wire)
+		}
+		switch fieldNum {
+		default:
+			iNdEx = preIndex
+			skippy, err := skipTx(dAtA[iNdEx:])
+			if err != nil {
+				return err
+			}
+			if (skippy < 0) || (iNdEx+skippy) < 0 {
+				return ErrInvalidLengthTx
+			}
+			if (iNdEx + skippy) > l {
+				return io.ErrUnexpectedEOF
+			}
+			iNdEx += skippy
+		}
+	}
+
+	if iNdEx > l {
+		return io.ErrUnexpectedEOF
+	}
+	return nil
+}
+func (m *MsgRegisterVerifiableService) Unmarshal(dAtA []byte) error {
+	l := len(dAtA)
+	iNdEx := 0
+	for iNdEx < l {
+		preIndex := iNdEx
+		var wire uint64
+		for shift := uint(0); ; shift += 7 {
+			if shift >= 64 {
+				return ErrIntOverflowTx
+			}
+			if iNdEx >= l {
+				return io.ErrUnexpectedEOF
+			}
+			b := dAtA[iNdEx]
+			iNdEx++
+			wire |= uint64(b&0x7F) << shift
+			if b < 0x80 {
+				break
+			}
+		}
+		fieldNum := int32(wire >> 3)
+		wireType := int(wire & 0x7)
+		if wireType == 4 {
+			return fmt.Errorf("proto: MsgRegisterVerifiableService: wiretype end group for non-group")
+		}
+		if fieldNum <= 0 {
+			return fmt.Errorf("proto: MsgRegisterVerifiableService: illegal tag %d (wire type %d)", fieldNum, wire)
+		}
+		switch fieldNum {
+		case 1:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field Corporation", wireType)
+			}
+			var stringLen uint64
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowTx
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				stringLen |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			intStringLen := int(stringLen)
+			if intStringLen < 0 {
+				return ErrInvalidLengthTx
+			}
+			postIndex := iNdEx + intStringLen
+			if postIndex < 0 {
+				return ErrInvalidLengthTx
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			m.Corporation = string(dAtA[iNdEx:postIndex])
+			iNdEx = postIndex
+		case 2:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field Signer", wireType)
+			}
+			var stringLen uint64
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowTx
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				stringLen |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			intStringLen := int(stringLen)
+			if intStringLen < 0 {
+				return ErrInvalidLengthTx
+			}
+			postIndex := iNdEx + intStringLen
+			if postIndex < 0 {
+				return ErrInvalidLengthTx
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			m.Signer = string(dAtA[iNdEx:postIndex])
+			iNdEx = postIndex
+		case 3:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field Vid", wireType)
+			}
+			var stringLen uint64
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowTx
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				stringLen |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			intStringLen := int(stringLen)
+			if intStringLen < 0 {
+				return ErrInvalidLengthTx
+			}
+			postIndex := iNdEx + intStringLen
+			if postIndex < 0 {
+				return ErrInvalidLengthTx
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			m.Vid = string(dAtA[iNdEx:postIndex])
+			iNdEx = postIndex
+		case 4:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field VsAccount", wireType)
+			}
+			var stringLen uint64
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowTx
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				stringLen |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			intStringLen := int(stringLen)
+			if intStringLen < 0 {
+				return ErrInvalidLengthTx
+			}
+			postIndex := iNdEx + intStringLen
+			if postIndex < 0 {
+				return ErrInvalidLengthTx
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			m.VsAccount = string(dAtA[iNdEx:postIndex])
+			iNdEx = postIndex
+		default:
+			iNdEx = preIndex
+			skippy, err := skipTx(dAtA[iNdEx:])
+			if err != nil {
+				return err
+			}
+			if (skippy < 0) || (iNdEx+skippy) < 0 {
+				return ErrInvalidLengthTx
+			}
+			if (iNdEx + skippy) > l {
+				return io.ErrUnexpectedEOF
+			}
+			iNdEx += skippy
+		}
+	}
+
+	if iNdEx > l {
+		return io.ErrUnexpectedEOF
+	}
+	return nil
+}
+func (m *MsgRegisterVerifiableServiceResponse) Unmarshal(dAtA []byte) error {
+	l := len(dAtA)
+	iNdEx := 0
+	for iNdEx < l {
+		preIndex := iNdEx
+		var wire uint64
+		for shift := uint(0); ; shift += 7 {
+			if shift >= 64 {
+				return ErrIntOverflowTx
+			}
+			if iNdEx >= l {
+				return io.ErrUnexpectedEOF
+			}
+			b := dAtA[iNdEx]
+			iNdEx++
+			wire |= uint64(b&0x7F) << shift
+			if b < 0x80 {
+				break
+			}
+		}
+		fieldNum := int32(wire >> 3)
+		wireType := int(wire & 0x7)
+		if wireType == 4 {
+			return fmt.Errorf("proto: MsgRegisterVerifiableServiceResponse: wiretype end group for non-group")
+		}
+		if fieldNum <= 0 {
+			return fmt.Errorf("proto: MsgRegisterVerifiableServiceResponse: illegal tag %d (wire type %d)", fieldNum, wire)
+		}
+		switch fieldNum {
+		case 1:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field Id", wireType)
+			}
+			m.Id = 0
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowTx
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				m.Id |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+		default:
+			iNdEx = preIndex
+			skippy, err := skipTx(dAtA[iNdEx:])
+			if err != nil {
+				return err
+			}
+			if (skippy < 0) || (iNdEx+skippy) < 0 {
+				return ErrInvalidLengthTx
+			}
+			if (iNdEx + skippy) > l {
+				return io.ErrUnexpectedEOF
+			}
+			iNdEx += skippy
+		}
+	}
+
+	if iNdEx > l {
+		return io.ErrUnexpectedEOF
+	}
+	return nil
+}
+func (m *MsgUpdateVerifiableService) Unmarshal(dAtA []byte) error {
+	l := len(dAtA)
+	iNdEx := 0
+	for iNdEx < l {
+		preIndex := iNdEx
+		var wire uint64
+		for shift := uint(0); ; shift += 7 {
+			if shift >= 64 {
+				return ErrIntOverflowTx
+			}
+			if iNdEx >= l {
+				return io.ErrUnexpectedEOF
+			}
+			b := dAtA[iNdEx]
+			iNdEx++
+			wire |= uint64(b&0x7F) << shift
+			if b < 0x80 {
+				break
+			}
+		}
+		fieldNum := int32(wire >> 3)
+		wireType := int(wire & 0x7)
+		if wireType == 4 {
+			return fmt.Errorf("proto: MsgUpdateVerifiableService: wiretype end group for non-group")
+		}
+		if fieldNum <= 0 {
+			return fmt.Errorf("proto: MsgUpdateVerifiableService: illegal tag %d (wire type %d)", fieldNum, wire)
+		}
+		switch fieldNum {
+		case 1:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field Corporation", wireType)
+			}
+			var stringLen uint64
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowTx
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				stringLen |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			intStringLen := int(stringLen)
+			if intStringLen < 0 {
+				return ErrInvalidLengthTx
+			}
+			postIndex := iNdEx + intStringLen
+			if postIndex < 0 {
+				return ErrInvalidLengthTx
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			m.Corporation = string(dAtA[iNdEx:postIndex])
+			iNdEx = postIndex
+		case 2:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field Signer", wireType)
+			}
+			var stringLen uint64
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowTx
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				stringLen |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			intStringLen := int(stringLen)
+			if intStringLen < 0 {
+				return ErrInvalidLengthTx
+			}
+			postIndex := iNdEx + intStringLen
+			if postIndex < 0 {
+				return ErrInvalidLengthTx
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			m.Signer = string(dAtA[iNdEx:postIndex])
+			iNdEx = postIndex
+		case 3:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field VsId", wireType)
+			}
+			m.VsId = 0
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowTx
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				m.VsId |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+		case 4:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field VsAccount", wireType)
+			}
+			var stringLen uint64
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowTx
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				stringLen |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			intStringLen := int(stringLen)
+			if intStringLen < 0 {
+				return ErrInvalidLengthTx
+			}
+			postIndex := iNdEx + intStringLen
+			if postIndex < 0 {
+				return ErrInvalidLengthTx
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			m.VsAccount = string(dAtA[iNdEx:postIndex])
+			iNdEx = postIndex
+		default:
+			iNdEx = preIndex
+			skippy, err := skipTx(dAtA[iNdEx:])
+			if err != nil {
+				return err
+			}
+			if (skippy < 0) || (iNdEx+skippy) < 0 {
+				return ErrInvalidLengthTx
+			}
+			if (iNdEx + skippy) > l {
+				return io.ErrUnexpectedEOF
+			}
+			iNdEx += skippy
+		}
+	}
+
+	if iNdEx > l {
+		return io.ErrUnexpectedEOF
+	}
+	return nil
+}
+func (m *MsgUpdateVerifiableServiceResponse) Unmarshal(dAtA []byte) error {
+	l := len(dAtA)
+	iNdEx := 0
+	for iNdEx < l {
+		preIndex := iNdEx
+		var wire uint64
+		for shift := uint(0); ; shift += 7 {
+			if shift >= 64 {
+				return ErrIntOverflowTx
+			}
+			if iNdEx >= l {
+				return io.ErrUnexpectedEOF
+			}
+			b := dAtA[iNdEx]
+			iNdEx++
+			wire |= uint64(b&0x7F) << shift
+			if b < 0x80 {
+				break
+			}
+		}
+		fieldNum := int32(wire >> 3)
+		wireType := int(wire & 0x7)
+		if wireType == 4 {
+			return fmt.Errorf("proto: MsgUpdateVerifiableServiceResponse: wiretype end group for non-group")
+		}
+		if fieldNum <= 0 {
+			return fmt.Errorf("proto: MsgUpdateVerifiableServiceResponse: illegal tag %d (wire type %d)", fieldNum, wire)
+		}
+		switch fieldNum {
+		default:
+			iNdEx = preIndex
+			skippy, err := skipTx(dAtA[iNdEx:])
+			if err != nil {
+				return err
+			}
+			if (skippy < 0) || (iNdEx+skippy) < 0 {
+				return ErrInvalidLengthTx
+			}
+			if (iNdEx + skippy) > l {
+				return io.ErrUnexpectedEOF
+			}
+			iNdEx += skippy
+		}
+	}
+
+	if iNdEx > l {
+		return io.ErrUnexpectedEOF
+	}
+	return nil
+}
+func (m *MsgRotateVerifiableIdentifier) Unmarshal(dAtA []byte) error {
+	l := len(dAtA)
+	iNdEx := 0
+	for iNdEx < l {
+		preIndex := iNdEx
+		var wire uint64
+		for shift := uint(0); ; shift += 7 {
+			if shift >= 64 {
+				return ErrIntOverflowTx
+			}
+			if iNdEx >= l {
+				return io.ErrUnexpectedEOF
+			}
+			b := dAtA[iNdEx]
+			iNdEx++
+			wire |= uint64(b&0x7F) << shift
+			if b < 0x80 {
+				break
+			}
+		}
+		fieldNum := int32(wire >> 3)
+		wireType := int(wire & 0x7)
+		if wireType == 4 {
+			return fmt.Errorf("proto: MsgRotateVerifiableIdentifier: wiretype end group for non-group")
+		}
+		if fieldNum <= 0 {
+			return fmt.Errorf("proto: MsgRotateVerifiableIdentifier: illegal tag %d (wire type %d)", fieldNum, wire)
+		}
+		switch fieldNum {
+		case 1:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field Signer", wireType)
+			}
+			var stringLen uint64
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowTx
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				stringLen |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			intStringLen := int(stringLen)
+			if intStringLen < 0 {
+				return ErrInvalidLengthTx
+			}
+			postIndex := iNdEx + intStringLen
+			if postIndex < 0 {
+				return ErrInvalidLengthTx
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			m.Signer = string(dAtA[iNdEx:postIndex])
+			iNdEx = postIndex
+		case 2:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field VsId", wireType)
+			}
+			m.VsId = 0
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowTx
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				m.VsId |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+		case 3:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field Vid", wireType)
+			}
+			var stringLen uint64
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowTx
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				stringLen |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			intStringLen := int(stringLen)
+			if intStringLen < 0 {
+				return ErrInvalidLengthTx
+			}
+			postIndex := iNdEx + intStringLen
+			if postIndex < 0 {
+				return ErrInvalidLengthTx
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			m.Vid = string(dAtA[iNdEx:postIndex])
+			iNdEx = postIndex
+		case 4:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field Transition", wireType)
+			}
+			var msglen int
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowTx
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				msglen |= int(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			if msglen < 0 {
+				return ErrInvalidLengthTx
+			}
+			postIndex := iNdEx + msglen
+			if postIndex < 0 {
+				return ErrInvalidLengthTx
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			if m.Transition == nil {
+				m.Transition = new(time.Duration)
+			}
+			if err := github_com_cosmos_gogoproto_types.StdDurationUnmarshal(m.Transition, dAtA[iNdEx:postIndex]); err != nil {
+				return err
+			}
+			iNdEx = postIndex
+		default:
+			iNdEx = preIndex
+			skippy, err := skipTx(dAtA[iNdEx:])
+			if err != nil {
+				return err
+			}
+			if (skippy < 0) || (iNdEx+skippy) < 0 {
+				return ErrInvalidLengthTx
+			}
+			if (iNdEx + skippy) > l {
+				return io.ErrUnexpectedEOF
+			}
+			iNdEx += skippy
+		}
+	}
+
+	if iNdEx > l {
+		return io.ErrUnexpectedEOF
+	}
+	return nil
+}
+func (m *MsgRotateVerifiableIdentifierResponse) Unmarshal(dAtA []byte) error {
+	l := len(dAtA)
+	iNdEx := 0
+	for iNdEx < l {
+		preIndex := iNdEx
+		var wire uint64
+		for shift := uint(0); ; shift += 7 {
+			if shift >= 64 {
+				return ErrIntOverflowTx
+			}
+			if iNdEx >= l {
+				return io.ErrUnexpectedEOF
+			}
+			b := dAtA[iNdEx]
+			iNdEx++
+			wire |= uint64(b&0x7F) << shift
+			if b < 0x80 {
+				break
+			}
+		}
+		fieldNum := int32(wire >> 3)
+		wireType := int(wire & 0x7)
+		if wireType == 4 {
+			return fmt.Errorf("proto: MsgRotateVerifiableIdentifierResponse: wiretype end group for non-group")
+		}
+		if fieldNum <= 0 {
+			return fmt.Errorf("proto: MsgRotateVerifiableIdentifierResponse: illegal tag %d (wire type %d)", fieldNum, wire)
 		}
 		switch fieldNum {
 		default:

@@ -16,6 +16,74 @@
     "application/json"
   ],
   "paths": {
+    "/verana.vs.v1.Msg/RegisterVerifiableService": {
+      "post": {
+        "summary": "RegisterVerifiableService registers a VID owned by the corporation [MOD-VS-MSG-1].",
+        "operationId": "Msg_RegisterVerifiableService",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/verana.vs.v1.MsgRegisterVerifiableServiceResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/google.rpc.Status"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "body",
+            "description": "MsgRegisterVerifiableService registers a VID for corporation. On the\ngroup-proposal path `signer` equals `corporation`.",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/verana.vs.v1.MsgRegisterVerifiableService"
+            }
+          }
+        ],
+        "tags": [
+          "Msg"
+        ]
+      }
+    },
+    "/verana.vs.v1.Msg/RotateVerifiableIdentifier": {
+      "post": {
+        "summary": "RotateVerifiableIdentifier replaces the identifier string of an entry [MOD-VS-MSG-3].",
+        "operationId": "Msg_RotateVerifiableIdentifier",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/verana.vs.v1.MsgRotateVerifiableIdentifierResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/google.rpc.Status"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "body",
+            "description": "MsgRotateVerifiableIdentifier replaces the identifier string of an entry.\nNot delegable: signer is the owner's policy_address, executed through a\ngroup proposal.",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/verana.vs.v1.MsgRotateVerifiableIdentifier"
+            }
+          }
+        ],
+        "tags": [
+          "Msg"
+        ]
+      }
+    },
     "/verana.vs.v1.Msg/UpdateParams": {
       "post": {
         "summary": "[MOD-VS-MSG-4] Update Module Parameters, executed through a council proposal.",
@@ -42,6 +110,40 @@
             "required": true,
             "schema": {
               "$ref": "#/definitions/verana.vs.v1.MsgUpdateParams"
+            }
+          }
+        ],
+        "tags": [
+          "Msg"
+        ]
+      }
+    },
+    "/verana.vs.v1.Msg/UpdateVerifiableService": {
+      "post": {
+        "summary": "UpdateVerifiableService sets, replaces or clears the VS account of an entry [MOD-VS-MSG-2].",
+        "operationId": "Msg_UpdateVerifiableService",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/verana.vs.v1.MsgUpdateVerifiableServiceResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/google.rpc.Status"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "body",
+            "description": "MsgUpdateVerifiableService sets, replaces or clears the VS account of an\nentry of corporation. On the group-proposal path `signer` equals `corporation`.",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/verana.vs.v1.MsgUpdateVerifiableService"
             }
           }
         ],
@@ -80,6 +182,64 @@
         }
       }
     },
+    "verana.vs.v1.MsgRegisterVerifiableService": {
+      "type": "object",
+      "properties": {
+        "corporation": {
+          "type": "string",
+          "description": "corporation is the policy_address of the owner corporation."
+        },
+        "signer": {
+          "type": "string",
+          "description": "signer is a delegate authorized by corporation, or corporation itself\non the group-proposal path."
+        },
+        "vid": {
+          "type": "string",
+          "description": "vid is the identifier to register."
+        },
+        "vs_account": {
+          "type": "string",
+          "description": "vs_account is the account the service signs with; empty for none."
+        }
+      },
+      "description": "MsgRegisterVerifiableService registers a VID for corporation. On the\ngroup-proposal path `signer` equals `corporation`."
+    },
+    "verana.vs.v1.MsgRegisterVerifiableServiceResponse": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uint64"
+        }
+      },
+      "description": "MsgRegisterVerifiableServiceResponse returns the id of the registered entry."
+    },
+    "verana.vs.v1.MsgRotateVerifiableIdentifier": {
+      "type": "object",
+      "properties": {
+        "signer": {
+          "type": "string",
+          "description": "signer is the policy_address of the owner corporation."
+        },
+        "vs_id": {
+          "type": "string",
+          "format": "uint64"
+        },
+        "vid": {
+          "type": "string",
+          "description": "vid is the new identifier string."
+        },
+        "transition": {
+          "type": "string",
+          "description": "transition is the window during which the former string stays acceptable;\ndefaults to vid_rotation_max_transition, 0 ends it at once."
+        }
+      },
+      "description": "MsgRotateVerifiableIdentifier replaces the identifier string of an entry.\nNot delegable: signer is the owner's policy_address, executed through a\ngroup proposal."
+    },
+    "verana.vs.v1.MsgRotateVerifiableIdentifierResponse": {
+      "type": "object",
+      "description": "MsgRotateVerifiableIdentifierResponse defines the response for MsgRotateVerifiableIdentifier."
+    },
     "verana.vs.v1.MsgUpdateParams": {
       "type": "object",
       "properties": {
@@ -97,6 +257,32 @@
     "verana.vs.v1.MsgUpdateParamsResponse": {
       "type": "object",
       "description": "MsgUpdateParamsResponse defines the response structure for executing a\nMsgUpdateParams message."
+    },
+    "verana.vs.v1.MsgUpdateVerifiableService": {
+      "type": "object",
+      "properties": {
+        "corporation": {
+          "type": "string",
+          "description": "corporation is the policy_address of the owner corporation."
+        },
+        "signer": {
+          "type": "string",
+          "description": "signer is a delegate authorized by corporation, or corporation itself\non the group-proposal path."
+        },
+        "vs_id": {
+          "type": "string",
+          "format": "uint64"
+        },
+        "vs_account": {
+          "type": "string",
+          "description": "vs_account is the new VS account; empty clears it."
+        }
+      },
+      "description": "MsgUpdateVerifiableService sets, replaces or clears the VS account of an\nentry of corporation. On the group-proposal path `signer` equals `corporation`."
+    },
+    "verana.vs.v1.MsgUpdateVerifiableServiceResponse": {
+      "type": "object",
+      "description": "MsgUpdateVerifiableServiceResponse defines the response for MsgUpdateVerifiableService."
     },
     "verana.vs.v1.Params": {
       "type": "object",

@@ -19,7 +19,9 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	Query_Params_FullMethodName = "/verana.vs.v1.Query/Params"
+	Query_Params_FullMethodName                 = "/verana.vs.v1.Query/Params"
+	Query_GetVerifiableService_FullMethodName   = "/verana.vs.v1.Query/GetVerifiableService"
+	Query_ListVerifiableServices_FullMethodName = "/verana.vs.v1.Query/ListVerifiableServices"
 )
 
 // QueryClient is the client API for Query service.
@@ -30,6 +32,10 @@ const (
 type QueryClient interface {
 	// [MOD-VS-QRY-3] List Module Parameters.
 	Params(ctx context.Context, in *QueryParamsRequest, opts ...grpc.CallOption) (*QueryParamsResponse, error)
+	// GetVerifiableService returns the entry with the given id or current vid [MOD-VS-QRY-1].
+	GetVerifiableService(ctx context.Context, in *QueryGetVerifiableServiceRequest, opts ...grpc.CallOption) (*QueryGetVerifiableServiceResponse, error)
+	// ListVerifiableServices lists the entries of a VS account, ordered by id [MOD-VS-QRY-2].
+	ListVerifiableServices(ctx context.Context, in *QueryListVerifiableServicesRequest, opts ...grpc.CallOption) (*QueryListVerifiableServicesResponse, error)
 }
 
 type queryClient struct {
@@ -50,6 +56,26 @@ func (c *queryClient) Params(ctx context.Context, in *QueryParamsRequest, opts .
 	return out, nil
 }
 
+func (c *queryClient) GetVerifiableService(ctx context.Context, in *QueryGetVerifiableServiceRequest, opts ...grpc.CallOption) (*QueryGetVerifiableServiceResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(QueryGetVerifiableServiceResponse)
+	err := c.cc.Invoke(ctx, Query_GetVerifiableService_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *queryClient) ListVerifiableServices(ctx context.Context, in *QueryListVerifiableServicesRequest, opts ...grpc.CallOption) (*QueryListVerifiableServicesResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(QueryListVerifiableServicesResponse)
+	err := c.cc.Invoke(ctx, Query_ListVerifiableServices_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // QueryServer is the server API for Query service.
 // All implementations must embed UnimplementedQueryServer
 // for forward compatibility.
@@ -58,6 +84,10 @@ func (c *queryClient) Params(ctx context.Context, in *QueryParamsRequest, opts .
 type QueryServer interface {
 	// [MOD-VS-QRY-3] List Module Parameters.
 	Params(context.Context, *QueryParamsRequest) (*QueryParamsResponse, error)
+	// GetVerifiableService returns the entry with the given id or current vid [MOD-VS-QRY-1].
+	GetVerifiableService(context.Context, *QueryGetVerifiableServiceRequest) (*QueryGetVerifiableServiceResponse, error)
+	// ListVerifiableServices lists the entries of a VS account, ordered by id [MOD-VS-QRY-2].
+	ListVerifiableServices(context.Context, *QueryListVerifiableServicesRequest) (*QueryListVerifiableServicesResponse, error)
 	mustEmbedUnimplementedQueryServer()
 }
 
@@ -70,6 +100,12 @@ type UnimplementedQueryServer struct{}
 
 func (UnimplementedQueryServer) Params(context.Context, *QueryParamsRequest) (*QueryParamsResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method Params not implemented")
+}
+func (UnimplementedQueryServer) GetVerifiableService(context.Context, *QueryGetVerifiableServiceRequest) (*QueryGetVerifiableServiceResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetVerifiableService not implemented")
+}
+func (UnimplementedQueryServer) ListVerifiableServices(context.Context, *QueryListVerifiableServicesRequest) (*QueryListVerifiableServicesResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ListVerifiableServices not implemented")
 }
 func (UnimplementedQueryServer) mustEmbedUnimplementedQueryServer() {}
 func (UnimplementedQueryServer) testEmbeddedByValue()               {}
@@ -110,6 +146,42 @@ func _Query_Params_Handler(srv interface{}, ctx context.Context, dec func(interf
 	return interceptor(ctx, in, info, handler)
 }
 
+func _Query_GetVerifiableService_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(QueryGetVerifiableServiceRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(QueryServer).GetVerifiableService(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Query_GetVerifiableService_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(QueryServer).GetVerifiableService(ctx, req.(*QueryGetVerifiableServiceRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Query_ListVerifiableServices_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(QueryListVerifiableServicesRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(QueryServer).ListVerifiableServices(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Query_ListVerifiableServices_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(QueryServer).ListVerifiableServices(ctx, req.(*QueryListVerifiableServicesRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // Query_ServiceDesc is the grpc.ServiceDesc for Query service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -120,6 +192,14 @@ var Query_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "Params",
 			Handler:    _Query_Params_Handler,
+		},
+		{
+			MethodName: "GetVerifiableService",
+			Handler:    _Query_GetVerifiableService_Handler,
+		},
+		{
+			MethodName: "ListVerifiableServices",
+			Handler:    _Query_ListVerifiableServices_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

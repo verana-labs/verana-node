@@ -23,6 +23,7 @@ import (
 	"github.com/verana-labs/verana-node/x/co/types"
 	dekeeper "github.com/verana-labs/verana-node/x/de/keeper"
 	gfkeeper "github.com/verana-labs/verana-node/x/gf/keeper"
+	vskeeper "github.com/verana-labs/verana-node/x/vs/keeper"
 )
 
 var (
@@ -148,6 +149,7 @@ type ModuleInputs struct {
 	GroupKeeper      groupkeeper.Keeper
 	GFKeeper         gfkeeper.Keeper
 	DeKeeper         dekeeper.Keeper
+	VsKeeper         vskeeper.Keeper
 }
 
 type ModuleOutputs struct {
@@ -182,6 +184,7 @@ func ProvideModule(in ModuleInputs) ModuleOutputs {
 	// AUTHZ-CHECK-1, and MOD-DE needs MOD-CO for AUTHZ-CHECK-5. Wire MOD-CO into
 	// MOD-DE post-construction via the shared *corpKeeperRef.
 	in.DeKeeper.SetCorporationKeeper(cokeeper.NewCoAsDeCorporationKeeper(k))
+	in.VsKeeper.SetCorporationKeeper(cokeeper.NewCoAsVSCorporationKeeper(k))
 
 	m := NewAppModule(in.Cdc, k)
 	return ModuleOutputs{CoKeeper: k, Module: m}

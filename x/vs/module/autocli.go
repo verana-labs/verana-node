@@ -17,6 +17,26 @@ func (am AppModule) AutoCLIOptions() *autocliv1.ModuleOptions {
 					Use:       "params",
 					Short:     "Shows the parameters of the module",
 				},
+				{
+					RpcMethod: "GetVerifiableService",
+					Use:       "get",
+					Short:     "Get a verifiable service entry by id or by its current vid",
+					Long:      "[MOD-VS-QRY-1] Pass exactly one of --id and --vid.",
+					FlagOptions: map[string]*autocliv1.FlagOptions{
+						"id":  {Name: "id", Usage: "id of the entry"},
+						"vid": {Name: "vid", Usage: "current identifier string of the entry"},
+					},
+				},
+				{
+					RpcMethod:      "ListVerifiableServices",
+					Use:            "list [vs-account]",
+					Short:          "List the verifiable service entries of a VS account",
+					Long:           "[MOD-VS-QRY-2] Entries whose vs_account is the given account, ordered by id.",
+					PositionalArgs: []*autocliv1.PositionalArgDescriptor{{ProtoField: "vs_account"}},
+					FlagOptions: map[string]*autocliv1.FlagOptions{
+						"response_max_size": {Name: "response-max-size", Usage: "maximum number of entries, 1 to 1024 (default 64)"},
+					},
+				},
 			},
 		},
 		Tx: &autocliv1.ServiceCommandDescriptor{
@@ -26,6 +46,45 @@ func (am AppModule) AutoCLIOptions() *autocliv1.ModuleOptions {
 				{
 					RpcMethod: "UpdateParams",
 					Skip:      true, // skipped because authority gated
+				},
+				{
+					RpcMethod: "RegisterVerifiableService",
+					Use:       "register-verifiable-service [corporation] [vid]",
+					Short:     "Register a VID owned by the corporation",
+					Long:      "[MOD-VS-MSG-1] The signer (--from) is a delegate of the corporation, or its policy_address on the group-proposal path. The vs_registration_deposit is paid from the corporation's funding account.",
+					PositionalArgs: []*autocliv1.PositionalArgDescriptor{
+						{ProtoField: "corporation"},
+						{ProtoField: "vid"},
+					},
+					FlagOptions: map[string]*autocliv1.FlagOptions{
+						"vs_account": {Name: "vs-account", Usage: "account the service signs with"},
+					},
+				},
+				{
+					RpcMethod: "UpdateVerifiableService",
+					Use:       "update-verifiable-service [corporation] [vs-id]",
+					Short:     "Set, replace or clear the VS account of an entry",
+					Long:      "[MOD-VS-MSG-2] Without --vs-account the VS account is cleared. The signer (--from) is a delegate of the corporation, or its policy_address on the group-proposal path.",
+					PositionalArgs: []*autocliv1.PositionalArgDescriptor{
+						{ProtoField: "corporation"},
+						{ProtoField: "vs_id"},
+					},
+					FlagOptions: map[string]*autocliv1.FlagOptions{
+						"vs_account": {Name: "vs-account", Usage: "new VS account; omit to clear it"},
+					},
+				},
+				{
+					RpcMethod: "RotateVerifiableIdentifier",
+					Use:       "rotate-verifiable-identifier [vs-id] [vid]",
+					Short:     "Replace the identifier string of an entry",
+					Long:      "[MOD-VS-MSG-3] Not delegable: the signer (--from) is the corporation's policy_address, so the message runs through a group proposal (--generate-only). --transition defaults to vid_rotation_max_transition; 0s ends the former string at once.",
+					PositionalArgs: []*autocliv1.PositionalArgDescriptor{
+						{ProtoField: "vs_id"},
+						{ProtoField: "vid"},
+					},
+					FlagOptions: map[string]*autocliv1.FlagOptions{
+						"transition": {Name: "transition", Usage: "transition window of the former vid in whole seconds, e.g. 72h; 0s ends it at once (default vid_rotation_max_transition)"},
+					},
 				},
 			},
 		},

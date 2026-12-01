@@ -18,7 +18,6 @@ var (
 	ErrEcosystemBarred                   = errors.Register(ModuleName, 1110, "corporation has barred participations in the ecosystem")
 	ErrNoDebt                            = errors.Register(ModuleName, 1111, "no unrepaid slash")
 	ErrParticipationTrustDepositNotFound = errors.Register(ModuleName, 1112, "participation trust deposit not found")
-	ErrVerifiableServiceNotFound         = errors.Register(ModuleName, 1113, "verifiable service not found")
 	ErrCorporationNotFound               = errors.Register(ModuleName, 1114, "corporation not found")
 	ErrNoChange                          = errors.Register(ModuleName, 1115, "nothing to change")
 	ErrParticipationOfAnotherCorporation = errors.Register(ModuleName, 1116, "participation belongs to another corporation")

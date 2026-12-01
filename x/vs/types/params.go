@@ -1,11 +1,9 @@
 package types
 
 import (
-	"strconv"
 	"time"
 
 	errorsmod "cosmossdk.io/errors"
-	sdk "github.com/cosmos/cosmos-sdk/types"
 )
 
 const (
@@ -38,21 +36,11 @@ func DefaultParams() Params {
 
 // Validate checks [MOD-VS-MSG-4-2-1]; the deposits are unsigned, so never below 0.
 func (p Params) Validate() error {
-	if p.VidRotationMaxTransition <= 0 {
-		return errorsmod.Wrap(ErrInvalidParams, "vid_rotation_max_transition must be positive")
+	if p.VidRotationMaxTransition <= 0 || p.VidRotationMaxTransition%time.Second != 0 {
+		return errorsmod.Wrap(ErrInvalidParams, "vid_rotation_max_transition must be a positive whole number of seconds")
 	}
 	if p.VsAccountFeePeriod <= 0 {
 		return errorsmod.Wrap(ErrInvalidParams, "vs_account_fee_period must be positive")
 	}
 	return nil
-}
-
-// EventAttributes lists every parameter value for the update event.
-func (p Params) EventAttributes() []sdk.Attribute {
-	return []sdk.Attribute{
-		sdk.NewAttribute("vs_registration_deposit", strconv.FormatUint(p.VsRegistrationDeposit, 10)),
-		sdk.NewAttribute("ecosystem_creation_deposit", strconv.FormatUint(p.EcosystemCreationDeposit, 10)),
-		sdk.NewAttribute("vid_rotation_max_transition", p.VidRotationMaxTransition.String()),
-		sdk.NewAttribute("vs_account_fee_period", p.VsAccountFeePeriod.String()),
-	}
 }

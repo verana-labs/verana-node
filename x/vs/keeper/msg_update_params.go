@@ -22,12 +22,12 @@ func (k msgServer) UpdateParams(ctx context.Context, req *types.MsgUpdateParams)
 		return nil, err
 	}
 
-	if err := events.EmitWithMsg(sdk.UnwrapSDKContext(ctx), sdk.NewEvent(
-		types.EventTypeUpdateParams,
-		append([]sdk.Attribute{sdk.NewAttribute(types.AttributeKeySigner, req.Signer)}, req.Params.EventAttributes()...)...,
-	), false, k.cdc, req); err != nil {
+	sdkCtx := sdk.UnwrapSDKContext(ctx)
+	ev := events.New(types.ModuleName, types.EventTypeUpdateModuleParameters)
+	if err := ev.Msg(sdkCtx, false, k.cdc, req); err != nil {
 		return nil, err
 	}
+	ev.Emit(sdkCtx)
 
 	return &types.MsgUpdateParamsResponse{}, nil
 }

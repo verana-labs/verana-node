@@ -7,6 +7,7 @@ import (
 
 	cokeeper "github.com/verana-labs/verana-node/x/co/keeper"
 	"github.com/verana-labs/verana-node/x/td/types"
+	vstypes "github.com/verana-labs/verana-node/x/vs/types"
 )
 
 // CoAsTDCorporationKeeper adapts the concrete x/co keeper to
@@ -34,10 +35,10 @@ func (a CoAsTDCorporationKeeper) HasCorporation(ctx context.Context, id uint64) 
 	return a.k.Corporation.Has(ctx, id)
 }
 
-// noVerifiableServiceKeeper stands for x/vs until its service entries exist:
-// no VerifiableService entry exists, so every lookup aborts as the spec requires.
+// noVerifiableServiceKeeper is the pre-wiring default until SetVerifiableServiceKeeper
+// wires x/vs: every lookup aborts.
 type noVerifiableServiceKeeper struct{}
 
 func (noVerifiableServiceKeeper) GetVerifiableServiceCorporationID(_ context.Context, vsID uint64) (uint64, error) {
-	return 0, errorsmod.Wrapf(types.ErrVerifiableServiceNotFound, "VerifiableService[%d]", vsID)
+	return 0, errorsmod.Wrapf(vstypes.ErrVerifiableServiceNotFound, "VerifiableService[%d]", vsID)
 }

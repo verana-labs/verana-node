@@ -2,9 +2,11 @@ syntax = "proto3";
 package verana.vs.v1;
 
 import "amino/amino.proto";
+import "cosmos_proto/cosmos.proto";
 import "gogoproto/gogo.proto";
 import "google/api/annotations.proto";
 import "verana/vs/v1/params.proto";
+import "verana/vs/v1/types.proto";
 
 option go_package = "github.com/verana-labs/verana-node/x/vs/types";
 
@@ -13,6 +15,16 @@ service Query {
   // [MOD-VS-QRY-3] List Module Parameters.
   rpc Params(QueryParamsRequest) returns (QueryParamsResponse) {
     option (google.api.http).get = "/vs/v1/params";
+  }
+
+  // GetVerifiableService returns the entry with the given id or current vid [MOD-VS-QRY-1].
+  rpc GetVerifiableService(QueryGetVerifiableServiceRequest) returns (QueryGetVerifiableServiceResponse) {
+    option (google.api.http).get = "/vs/v1/get";
+  }
+
+  // ListVerifiableServices lists the entries of a VS account, ordered by id [MOD-VS-QRY-2].
+  rpc ListVerifiableServices(QueryListVerifiableServicesRequest) returns (QueryListVerifiableServicesResponse) {
+    option (google.api.http).get = "/vs/v1/list";
   }
 }
 
@@ -25,4 +37,27 @@ message QueryParamsResponse {
     (gogoproto.nullable) = false,
     (amino.dont_omitempty) = true
   ];
+}
+
+// QueryGetVerifiableServiceRequest takes exactly one of id and vid.
+message QueryGetVerifiableServiceRequest {
+  uint64 id = 1;
+  string vid = 2;
+}
+
+// QueryGetVerifiableServiceResponse returns the matching entry.
+message QueryGetVerifiableServiceResponse {
+  VerifiableService verifiable_service = 1 [(gogoproto.nullable) = false];
+}
+
+// QueryListVerifiableServicesRequest lists the entries whose vs_account is the given account.
+message QueryListVerifiableServicesRequest {
+  string vs_account = 1 [(cosmos_proto.scalar) = "cosmos.AddressString"];
+  // response_max_size is between 1 and 1,024; 64 when 0.
+  uint32 response_max_size = 2;
+}
+
+// QueryListVerifiableServicesResponse returns the entries ordered by id.
+message QueryListVerifiableServicesResponse {
+  repeated VerifiableService verifiable_services = 1 [(gogoproto.nullable) = false];
 }

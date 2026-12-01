@@ -1,10 +1,15 @@
 package types_test
 
 import (
+	"math"
+	"strings"
 	"testing"
+	"time"
 
+	sdk "github.com/cosmos/cosmos-sdk/types"
 	"github.com/stretchr/testify/require"
 
+	detypes "github.com/verana-labs/verana-node/x/de/types"
 	"github.com/verana-labs/verana-node/x/vs/types"
 )
 
@@ -14,4 +19,72 @@ func TestGenesisState_Validate(t *testing.T) {
 	gs := types.DefaultGenesis()
 	gs.Params.VsAccountFeePeriod = 0
 	require.Error(t, gs.Validate())
+
+	created := time.Unix(1, 0).UTC()
+	acc1 := sdk.AccAddress(make([]byte, 20)).String()
+	acc2 := sdk.AccAddress(append(make([]byte, 19), 1)).String()
+	hour, zero := time.Hour, time.Duration(0)
+	halfSecond, oneAndHalf := 500*time.Millisecond, 1500*time.Millisecond
+	tooLong := (math.MaxUint32 + 1) * time.Second
+	entry := func(id, corp uint64, vid, account string) types.VerifiableService {
+		return types.VerifiableService{Id: id, CorporationId: corp, Vid: vid, VsAccount: account, Created: created}
+	}
+	configured := func(mut func(*types.VerifiableService)) types.VerifiableService {
+		vs := entry(1, 1, "did:x:a", acc1)
+		vs.MsgTypes = []detypes.MsgType{detypes.MsgType_MSG_TYPE_STORE_DIGEST}
+		mut(&vs)
+		return vs
+	}
+
+	testCases := []struct {
+		name    string
+		entries []types.VerifiableService
+		next    uint64
+		valid   bool
+	}{
+		{"valid", []types.VerifiableService{entry(1, 1, "did:x:a", acc1), entry(2, 1, "did:x:b", acc1), entry(3, 2, "did:x:c", "")}, 4, true},
+		{"valid configuration", []types.VerifiableService{configured(func(vs *types.VerifiableService) {
+			vs.Period = &hour
+			vs.FeeSpendLimit = sdk.NewCoins(sdk.NewInt64Coin("uvna", 1))
+		})}, 2, true},
+		{"id zero", []types.VerifiableService{entry(0, 1, "did:x:a", "")}, 2, false},
+		{"corporation zero", []types.VerifiableService{entry(1, 0, "did:x:a", "")}, 2, false},
+		{"duplicate id", []types.VerifiableService{entry(1, 1, "did:x:a", ""), entry(1, 1, "did:x:b", "")}, 2, false},
+		{"id not below next", []types.VerifiableService{entry(2, 1, "did:x:a", "")}, 2, false},
+		{"duplicate vid", []types.VerifiableService{entry(1, 1, "did:x:a", ""), entry(2, 2, "did:x:a", "")}, 3, false},
+		{"invalid vid", []types.VerifiableService{entry(1, 1, "no scheme", "")}, 2, false},
+		{"vs_account serves two corporations", []types.VerifiableService{entry(1, 1, "did:x:a", acc2), entry(2, 2, "did:x:b", acc2)}, 3, false},
+		{"vs_account serves two corporations in another spelling", []types.VerifiableService{entry(1, 1, "did:x:a", acc2), entry(2, 2, "did:x:b", strings.ToUpper(acc2))}, 3, false},
+		{"invalid vs_account", []types.VerifiableService{entry(1, 1, "did:x:a", "bad")}, 2, false},
+		{"missing created", []types.VerifiableService{{Id: 1, CorporationId: 1, Vid: "did:x:a"}}, 2, false},
+		{"sub-second created", []types.VerifiableService{{Id: 1, CorporationId: 1, Vid: "did:x:a", Created: created.Add(500 * time.Millisecond)}}, 2, false},
+		{"configuration without vs_account", []types.VerifiableService{configured(func(vs *types.VerifiableService) { vs.VsAccount = "" })}, 2, false},
+		{"period without msg_types", []types.VerifiableService{configured(func(vs *types.VerifiableService) {
+			vs.MsgTypes = nil
+			vs.Period = &hour
+		})}, 2, false},
+		{"msg type not permitted", []types.VerifiableService{configured(func(vs *types.VerifiableService) {
+			vs.MsgTypes = []detypes.MsgType{detypes.MsgType_MSG_TYPE_UPDATE_CORPORATION}
+		})}, 2, false},
+		{"zero period", []types.VerifiableService{configured(func(vs *types.VerifiableService) { vs.Period = &zero })}, 2, false},
+		{"sub-second period", []types.VerifiableService{configured(func(vs *types.VerifiableService) { vs.Period = &halfSecond })}, 2, false},
+		{"fractional period", []types.VerifiableService{configured(func(vs *types.VerifiableService) { vs.Period = &oneAndHalf })}, 2, false},
+		{"period beyond uint32 seconds", []types.VerifiableService{configured(func(vs *types.VerifiableService) { vs.Period = &tooLong })}, 2, false},
+		{"zero fee spend limit", []types.VerifiableService{configured(func(vs *types.VerifiableService) {
+			vs.FeeSpendLimit = sdk.Coins{sdk.NewInt64Coin("uvna", 0)}
+		})}, 2, false},
+	}
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			gs := types.DefaultGenesis()
+			gs.VerifiableServices = tc.entries
+			gs.NextVerifiableServiceId = tc.next
+			err := gs.Validate()
+			if tc.valid {
+				require.NoError(t, err)
+			} else {
+				require.Error(t, err)
+			}
+		})
+	}
 }
