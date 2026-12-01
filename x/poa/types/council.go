@@ -3,6 +3,8 @@ package types
 import (
 	"encoding/binary"
 
+	errorsmod "cosmossdk.io/errors"
+	"cosmossdk.io/math"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	authtypes "github.com/cosmos/cosmos-sdk/x/auth/types"
 	"github.com/verana-labs/cosmos-group"
@@ -36,4 +38,20 @@ func CouncilAuthorityBech32(prefix string) string {
 
 func ValidatorBond(denom string) sdk.Coin {
 	return sdk.NewCoin(denom, sdk.DefaultPowerReduction)
+}
+
+// CheckCouncilDecisionPolicy requires a percentage policy at CouncilPercentage or more.
+func CheckCouncilDecisionPolicy(policy group.DecisionPolicy) error {
+	pct, ok := policy.(*group.PercentageDecisionPolicy)
+	if !ok {
+		return errorsmod.Wrap(ErrCouncilIntegrity, "council policy must be a percentage policy")
+	}
+	got, err := math.LegacyNewDecFromStr(pct.Percentage)
+	if err != nil {
+		return err
+	}
+	if got.LT(math.LegacyMustNewDecFromStr(CouncilPercentage)) {
+		return errorsmod.Wrapf(ErrCouncilIntegrity, "council percentage %s below %s", pct.Percentage, CouncilPercentage)
+	}
+	return nil
 }

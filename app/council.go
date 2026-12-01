@@ -43,6 +43,16 @@ func (app *App) assertGenesisCouncil(ctx sdk.Context) error {
 	if info.Info.Admin != CouncilAuthority {
 		return fmt.Errorf("council group admin must be the policy, got %s", info.Info.Admin)
 	}
+	decision, err := policy.Info.GetDecisionPolicy()
+	if err != nil {
+		return err
+	}
+	if err := poatypes.CheckCouncilDecisionPolicy(decision); err != nil {
+		return err
+	}
+	if err := app.assertCouncilNotDelegated(ctx); err != nil {
+		return err
+	}
 	members, err := app.GroupKeeper.GroupMembers(ctx, &group.QueryGroupMembersRequest{GroupId: policy.Info.GroupId, Pagination: &query.PageRequest{Limit: 1000}})
 	if err != nil {
 		return err
@@ -63,6 +73,13 @@ func (app *App) assertGenesisCouncil(ctx sdk.Context) error {
 		}
 		if corp.Info.Admin != m.Member.Address {
 			return fmt.Errorf("corporation %s must administer its own policy, admin is %s", m.Member.Address, corp.Info.Admin)
+		}
+		own, err := app.GroupKeeper.GroupInfo(ctx, &group.QueryGroupInfoRequest{GroupId: corp.Info.GroupId})
+		if err != nil {
+			return err
+		}
+		if own.Info.Admin != m.Member.Address {
+			return fmt.Errorf("corporation %s must administer its own group, admin is %s", m.Member.Address, own.Info.Admin)
 		}
 	}
 
@@ -111,6 +128,24 @@ func (app *App) assertGenesisCouncil(ctx sdk.Context) error {
 		}
 	}
 	return app.assertICAHostFenced(ctx)
+}
+
+// assertCouncilNotDelegated refuses a genesis that hands the council account's authority to another account.
+func (app *App) assertCouncilNotDelegated(ctx sdk.Context) error {
+	if cp := app.GetConsensusParams(ctx); cp.Authority != nil && cp.Authority.Authority != "" {
+		addr, err := sdk.AccAddressFromBech32(cp.Authority.Authority)
+		if err != nil || addr.String() != CouncilAuthority {
+			return fmt.Errorf("consensus authority must be empty or the council account, got %s", cp.Authority.Authority)
+		}
+	}
+	grants, err := app.AuthzKeeper.GranterGrants(ctx, &authz.QueryGranterGrantsRequest{Granter: CouncilAuthority})
+	if err != nil {
+		return err
+	}
+	if len(grants.Grants) > 0 {
+		return fmt.Errorf("the council account grants %d authorizations", len(grants.Grants))
+	}
+	return nil
 }
 
 func (app *App) assertICAHostFenced(ctx sdk.Context) error {

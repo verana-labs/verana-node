@@ -21,7 +21,9 @@ import (
 	simtestutil "github.com/cosmos/cosmos-sdk/testutil/sims"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	authtypes "github.com/cosmos/cosmos-sdk/x/auth/types"
+	"github.com/cosmos/cosmos-sdk/x/authz"
 	banktypes "github.com/cosmos/cosmos-sdk/x/bank/types"
+	consensustypes "github.com/cosmos/cosmos-sdk/x/consensus/types"
 	stakingtypes "github.com/cosmos/cosmos-sdk/x/staking/types"
 	upgradetypes "github.com/cosmos/cosmos-sdk/x/upgrade/types"
 	gogoproto "github.com/cosmos/gogoproto/proto"
@@ -93,9 +95,15 @@ func initChain(t *testing.T, a *app.App, gs map[string]json.RawMessage) error {
 	t.Helper()
 	bz, err := json.Marshal(gs)
 	require.NoError(t, err)
-	_, err = a.InitChain(&abci.RequestInitChain{
-		ChainId: "council-test", AppStateBytes: bz,
-		ConsensusParams: simtestutil.DefaultConsensusParams, Time: time.Unix(0, 0).UTC(),
+	return initChainWith(a, bz, nil)
+}
+
+// initChainWith starts the chain with the given consensus-level authority; a real genesis leaves it empty.
+func initChainWith(a *app.App, appState []byte, auth *cmtproto.AuthorityParams) error {
+	params := *simtestutil.DefaultConsensusParams
+	params.Authority = auth
+	_, err := a.InitChain(&abci.RequestInitChain{
+		ChainId: "council-test", AppStateBytes: appState, ConsensusParams: &params, Time: time.Unix(0, 0).UTC(),
 	})
 	return err
 }
@@ -219,6 +227,53 @@ func TestInitChain_RejectsCorporationNotAdministeringItsPolicy(t *testing.T) {
 		}
 	})
 	require.ErrorContains(t, initChain(t, a, gs), "must administer its own policy")
+}
+
+func TestInitChain_RejectsCorporationNotAdministeringItsGroup(t *testing.T) {
+	a := newTestApp(t)
+	gs, corps := councilGenesis(t, a, 3)
+	mutateCouncil(t, a, gs, func(cg *group.GenesisState) {
+		for _, g := range cg.Groups {
+			if g.Admin == corps[1].policy.String() {
+				g.Admin = corps[1].member().String()
+			}
+		}
+	})
+	require.ErrorContains(t, initChain(t, a, gs), "must administer its own group")
+}
+
+func TestInitChain_RejectsCouncilPolicyBelowTwoThirds(t *testing.T) {
+	windows := &group.DecisionPolicyWindows{VotingPeriod: time.Hour}
+	for _, policy := range []group.DecisionPolicy{
+		&group.PercentageDecisionPolicy{Percentage: "0.5", Windows: windows},
+		&group.ThresholdDecisionPolicy{Threshold: "1", Windows: windows},
+	} {
+		a := newTestApp(t)
+		gs, _ := councilGenesis(t, a, 3)
+		mutateCouncil(t, a, gs, func(cg *group.GenesisState) {
+			require.NoError(t, cg.GroupPolicies[0].SetDecisionPolicy(policy))
+		})
+		require.ErrorIs(t, initChain(t, a, gs), poatypes.ErrCouncilIntegrity)
+	}
+}
+
+func TestInitChain_RejectsDelegatedCouncilAuthority(t *testing.T) {
+	a := newTestApp(t)
+	gs, corps := councilGenesis(t, a, 3)
+	key := corps[1].member().String()
+	bz, err := json.Marshal(gs)
+	require.NoError(t, err)
+	require.ErrorContains(t, initChainWith(a, bz, &cmtproto.AuthorityParams{Authority: key}), "consensus authority")
+
+	a = newTestApp(t)
+	gs, _ = councilGenesis(t, a, 3)
+	exp := time.Unix(3600, 0).UTC()
+	auth, err := codectypes.NewAnyWithValue(authz.NewGenericAuthorization(sdk.MsgTypeURL(&poatypes.MsgAddValidator{})))
+	require.NoError(t, err)
+	mutate(t, a, gs, authz.ModuleName, func(g *authz.GenesisState) {
+		g.Authorization = append(g.Authorization, authz.GrantAuthorization{Granter: app.CouncilAuthority, Grantee: key, Authorization: auth, Expiration: &exp})
+	})
+	require.ErrorContains(t, initChain(t, a, gs), "council account grants")
 }
 
 func TestInitChain_RejectsValidatorOutsideCouncil(t *testing.T) {
@@ -669,6 +724,67 @@ func TestProposal_CouncilAdmitsCorporation(t *testing.T) {
 	require.True(t, member)
 }
 
+func TestProposal_CouncilAuthorityIsNotDelegable(t *testing.T) {
+	c, corps := seatedChain(t)
+	exp := c.now.Add(time.Hour)
+	grant, err := authz.NewMsgGrant(sdk.MustAccAddressFromBech32(app.CouncilAuthority), corps[1].member(),
+		authz.NewGenericAuthorization(sdk.MsgTypeURL(&poatypes.MsgAddValidator{})), &exp)
+	require.NoError(t, err)
+	cp := simtestutil.DefaultConsensusParams
+	consensus := &consensustypes.MsgUpdateParams{
+		Authority: app.CouncilAuthority, Block: cp.Block, Evidence: cp.Evidence, Validator: cp.Validator,
+		Auth: &cmtproto.AuthorityParams{Authority: corps[1].member().String()},
+	}
+	for _, msg := range []sdk.Msg{grant, consensus} {
+		submit := &group.MsgSubmitProposal{GroupPolicyAddress: app.CouncilAuthority, Proposers: []string{corps[0].policy.String()}, Title: "t", Summary: "s"}
+		require.NoError(t, submit.SetMsgs([]sdk.Msg{msg}))
+		res := c.block(t, c.asCorp(t, corps[0], submit))
+		require.Equal(t, poatypes.ErrCouncilIntegrity.ABCICode(), res.TxResults[0].Code, res.TxResults[0].Log)
+		require.Equal(t, poatypes.ModuleName, res.TxResults[0].Codespace)
+	}
+}
+
+// A seat drop is checked at submission, so a validator seated before it executes would outlive the seat.
+func TestProposal_PendingSeatDropBlocksItsValidator(t *testing.T) {
+	a := newTestApp(t)
+	gs, corps := councilGenesis(t, a, 4)
+	require.NoError(t, initChain(t, a, gs))
+	c := &liveChain{app: a, now: time.Unix(0, 0).UTC()}
+	c.block(t)
+	seat := corps[2].policy.String()
+
+	drop := &group.MsgSubmitProposal{GroupPolicyAddress: app.CouncilAuthority, Proposers: []string{corps[0].policy.String()}, Title: "t", Summary: "s"}
+	require.NoError(t, drop.SetMsgs([]sdk.Msg{&group.MsgUpdateGroupMembers{
+		Admin: app.CouncilAuthority, GroupId: 1, MemberUpdates: []group.MemberRequest{{Address: seat, Weight: "0"}},
+	}}))
+	res := c.block(t, c.asCorp(t, corps[0], drop))
+	require.Zero(t, res.TxResults[0].Code, res.TxResults[0].Log)
+	dropID, _ := lastProposal(t, res.TxResults[0])
+
+	pk, err := codectypes.NewAnyWithValue(ed25519.GenPrivKey().PubKey())
+	require.NoError(t, err)
+	exec := c.councilVote(t, corps, []int{0, 1, 3}, &poatypes.MsgAddValidator{
+		Authority: app.CouncilAuthority, ValidatorAddress: seat, Description: poatypes.Description{Moniker: "x"}, Pubkey: pk,
+	})
+	_, ok := lastProposal(t, exec)
+	require.False(t, ok)
+
+	var votes [][]byte
+	for _, i := range []int{0, 1, 3} {
+		votes = append(votes, c.asCorp(t, corps[i], &group.MsgVote{ProposalId: dropID, Voter: corps[i].policy.String(), Option: group.VOTE_OPTION_YES}))
+	}
+	c.block(t, votes...)
+	res = c.block(t, c.signed(t, corps[0].key, &group.MsgExec{ProposalId: dropID, Executor: corps[0].member().String()}))
+	_, ok = lastProposal(t, res.TxResults[0])
+	require.True(t, ok)
+
+	_, err = a.StakingKeeper.GetValidator(a.NewContext(true), sdk.ValAddress(corps[2].policy))
+	require.ErrorIs(t, err, stakingtypes.ErrNoValidatorFound)
+	exported, err := a.ExportAppStateAndValidators(false, nil, nil)
+	require.NoError(t, err)
+	require.NoError(t, initChainWith(newTestApp(t), exported.AppState, nil))
+}
+
 func TestSetGenesisCouncil_RejectsTwoCorporations(t *testing.T) {
 	a := newTestApp(t)
 	gs := a.DefaultGenesis()
@@ -677,6 +793,40 @@ func TestSetGenesisCouncil_RejectsTwoCorporations(t *testing.T) {
 		{Did: "did:example:b", Language: "en", Members: []string{sdk.AccAddress(secp256k1.GenPrivKey().PubKey().Address()).String()}},
 	}}
 	require.ErrorContains(t, app.SetGenesisCouncil(a.AppCodec(), gs, spec, time.Unix(0, 0).UTC()), "at least 3")
+}
+
+func TestSetGenesisCouncil_RejectsPercentageBelowTwoThirds(t *testing.T) {
+	a := newTestApp(t)
+	spec := app.GenesisCouncil{Percentage: "0.5", VotingPeriod: time.Hour}
+	for i := 0; i < 3; i++ {
+		spec.Corporations = append(spec.Corporations, app.GenesisCorporation{
+			Did: fmt.Sprintf("did:example:corp%d", i), Language: "en", Members: []string{sdk.AccAddress(secp256k1.GenPrivKey().PubKey().Address()).String()},
+		})
+	}
+	require.ErrorIs(t, app.SetGenesisCouncil(a.AppCodec(), a.DefaultGenesis(), spec, time.Unix(0, 0).UTC()), poatypes.ErrCouncilIntegrity)
+}
+
+func TestSetGenesisCouncil_ChecksValidatorSet(t *testing.T) {
+	a := newTestApp(t)
+	spec := func(validators ...cryptotypes.PubKey) app.GenesisCouncil {
+		c := app.GenesisCouncil{Percentage: poatypes.CouncilPercentage, VotingPeriod: time.Hour, MaxValidators: 2}
+		for i := 0; i < 3; i++ {
+			gc := app.GenesisCorporation{Did: fmt.Sprintf("did:example:corp%d", i), Language: "en", Members: []string{sdk.AccAddress(secp256k1.GenPrivKey().PubKey().Address()).String()}}
+			if i < len(validators) {
+				gc.Validator = &app.GenesisValidator{Moniker: fmt.Sprint(i), PubKey: validators[i]}
+			}
+			c.Corporations = append(c.Corporations, gc)
+		}
+		return c
+	}
+	seat := func(c app.GenesisCouncil) error {
+		return app.SetGenesisCouncil(a.AppCodec(), a.DefaultGenesis(), c, time.Unix(0, 0).UTC())
+	}
+	pk := ed25519.GenPrivKey().PubKey()
+	require.ErrorContains(t, seat(spec()), "at least one validator")
+	require.ErrorContains(t, seat(spec(pk, pk)), "consensus key")
+	require.ErrorContains(t, seat(spec(pk, ed25519.GenPrivKey().PubKey(), ed25519.GenPrivKey().PubKey())), "max_validators")
+	require.NoError(t, seat(spec(pk, ed25519.GenPrivKey().PubKey())))
 }
 
 func TestSetGenesisCouncil_FundsCorporationsWithSupply(t *testing.T) {
@@ -698,6 +848,7 @@ func TestSetGenesisCouncil_FundsCorporationsWithSupply(t *testing.T) {
 			Did: fmt.Sprintf("did:example:other%d", i), Language: "en", Members: []string{corps[i].member().String()}, Funds: extra,
 		})
 	}
+	spec.Corporations[2].Validator = &app.GenesisValidator{Moniker: "v", PubKey: ed25519.GenPrivKey().PubKey()}
 	require.NoError(t, app.SetGenesisCouncil(a.AppCodec(), fresh, spec, time.Unix(0, 0).UTC()))
 	var bank banktypes.GenesisState
 	a.AppCodec().MustUnmarshalJSON(fresh[banktypes.ModuleName], &bank)
@@ -720,6 +871,7 @@ func TestSetGenesisCouncil_CorporationWindows(t *testing.T) {
 	}
 	spec.Corporations[0].VotingPeriod = 2 * time.Hour
 	spec.Corporations[0].MinExecutionPeriod = 30 * time.Minute
+	spec.Corporations[2].Validator = &app.GenesisValidator{Moniker: "v", PubKey: ed25519.GenPrivKey().PubKey()}
 	require.NoError(t, app.SetGenesisCouncil(a.AppCodec(), gs, spec, time.Unix(0, 0).UTC()))
 
 	var gg group.GenesisState

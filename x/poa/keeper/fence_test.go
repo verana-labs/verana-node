@@ -6,11 +6,13 @@ import (
 	"time"
 
 	"cosmossdk.io/math"
+	cmtproto "github.com/cometbft/cometbft/proto/tendermint/types"
 	codectypes "github.com/cosmos/cosmos-sdk/codec/types"
 	"github.com/cosmos/cosmos-sdk/crypto/keys/ed25519"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	"github.com/cosmos/cosmos-sdk/x/authz"
 	banktypes "github.com/cosmos/cosmos-sdk/x/bank/types"
+	consensustypes "github.com/cosmos/cosmos-sdk/x/consensus/types"
 	stakingtypes "github.com/cosmos/cosmos-sdk/x/staking/types"
 	"github.com/stretchr/testify/require"
 	"github.com/verana-labs/cosmos-group"
@@ -167,6 +169,27 @@ func TestCheckMessages_CouncilSeatsStayWeightOneAndNonEmpty(t *testing.T) {
 	require.NoError(t, check(f, swap))
 	otherGroup := &group.MsgUpdateGroupMembers{GroupId: 2, MemberUpdates: []group.MemberRequest{{Address: newcomer, Weight: "3"}}}
 	require.NoError(t, check(f, otherGroup))
+}
+
+func TestCheckMessages_CouncilAuthorityIsNotDelegable(t *testing.T) {
+	f := newFixture(t)
+	other := f.member.String()
+	grant := func(granter string) *authz.MsgGrant {
+		return &authz.MsgGrant{Granter: granter, Grantee: other, Grant: authz.Grant{Authorization: anyOf(t, authz.NewGenericAuthorization(sdk.MsgTypeURL(&types.MsgAddValidator{})))}}
+	}
+	require.ErrorIs(t, check(f, grant(authority)), types.ErrCouncilIntegrity)
+	require.ErrorIs(t, check(f, grant(strings.ToUpper(authority))), types.ErrCouncilIntegrity)
+	require.ErrorIs(t, check(f, &group.MsgSubmitProposal{Messages: []*codectypes.Any{anyOf(t, grant(authority))}}), types.ErrCouncilIntegrity)
+	require.NoError(t, check(f, grant(other)))
+
+	consensus := func(auth *cmtproto.AuthorityParams) *consensustypes.MsgUpdateParams {
+		return &consensustypes.MsgUpdateParams{Authority: authority, Auth: auth}
+	}
+	require.ErrorIs(t, check(f, consensus(&cmtproto.AuthorityParams{Authority: other})), types.ErrCouncilIntegrity)
+	require.ErrorIs(t, check(f, &group.MsgSubmitProposal{Messages: []*codectypes.Any{anyOf(t, consensus(&cmtproto.AuthorityParams{Authority: other}))}}), types.ErrCouncilIntegrity)
+	require.NoError(t, check(f, consensus(nil)))
+	require.NoError(t, check(f, consensus(&cmtproto.AuthorityParams{})))
+	require.NoError(t, check(f, consensus(&cmtproto.AuthorityParams{Authority: strings.ToUpper(authority)})))
 }
 
 func TestRemoveValidator_RefusesTheLastBondedValidator(t *testing.T) {
