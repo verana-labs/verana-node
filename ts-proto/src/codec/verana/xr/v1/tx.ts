@@ -1453,10 +1453,7 @@ export const MsgUpdateParamsResponse = {
 
 /** Msg defines the Msg service. */
 export interface Msg {
-  /**
-   * UpdateParams defines a (governance) operation for updating the module
-   * parameters. The signer is the council account.
-   */
+  /** UpdateParams updates the module parameters; the council account signs it. */
   UpdateParams(request: MsgUpdateParams): Promise<MsgUpdateParamsResponse>;
   /** CreateExchangeRate defines a governance operation for creating an exchange rate. */
   CreateExchangeRate(request: MsgCreateExchangeRate): Promise<MsgCreateExchangeRateResponse>;

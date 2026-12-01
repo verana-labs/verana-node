@@ -13,8 +13,7 @@ option go_package = "github.com/verana-labs/verana-node/x/ec/types";
 service Msg {
   option (cosmos.msg.v1.service) = true;
 
-  // UpdateParams defines a (governance) operation for updating the module
-  // parameters. The signer is the council account.
+  // UpdateParams updates the module parameters; the council account signs it.
   rpc UpdateParams(MsgUpdateParams) returns (MsgUpdateParamsResponse);
 
   // [MOD-ES-MSG-1] Create New Ecosystem.

@@ -31,8 +31,7 @@ const (
 //
 // Msg defines the Msg service.
 type MsgClient interface {
-	// UpdateParams defines a (governance) operation for updating the module
-	// parameters. The signer is the council account.
+	// UpdateParams updates the module parameters; the council account signs it.
 	UpdateParams(ctx context.Context, in *MsgUpdateParams, opts ...grpc.CallOption) (*MsgUpdateParamsResponse, error)
 	// [MOD-ES-MSG-1] Create New Ecosystem.
 	CreateEcosystem(ctx context.Context, in *MsgCreateEcosystem, opts ...grpc.CallOption) (*MsgCreateEcosystemResponse, error)
@@ -96,8 +95,7 @@ func (c *msgClient) ArchiveEcosystem(ctx context.Context, in *MsgArchiveEcosyste
 //
 // Msg defines the Msg service.
 type MsgServer interface {
-	// UpdateParams defines a (governance) operation for updating the module
-	// parameters. The signer is the council account.
+	// UpdateParams updates the module parameters; the council account signs it.
 	UpdateParams(context.Context, *MsgUpdateParams) (*MsgUpdateParamsResponse, error)
 	// [MOD-ES-MSG-1] Create New Ecosystem.
 	CreateEcosystem(context.Context, *MsgCreateEcosystem) (*MsgCreateEcosystemResponse, error)

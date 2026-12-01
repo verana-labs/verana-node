@@ -3015,10 +3015,7 @@ export const MsgTriggerResolverResponse = {
 
 /** Msg defines the Msg service. */
 export interface Msg {
-  /**
-   * UpdateParams defines a (governance) operation for updating the module
-   * parameters. The signer is the council account.
-   */
+  /** UpdateParams updates the module parameters; the council account signs it. */
   UpdateParams(request: MsgUpdateParams): Promise<MsgUpdateParamsResponse>;
   StartParticipantOP(request: MsgStartParticipantOP): Promise<MsgStartParticipantOPResponse>;
   RenewParticipantOP(request: MsgRenewParticipantOP): Promise<MsgRenewParticipantOPResponse>;

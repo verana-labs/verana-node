@@ -3,6 +3,7 @@ package keeper
 import (
 	"context"
 
+	errorsmod "cosmossdk.io/errors"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 
 	"github.com/verana-labs/verana-node/util/council"
@@ -14,27 +15,37 @@ func (ms msgServer) UpdateParams(goCtx context.Context, req *types.MsgUpdatePara
 	if err := council.CheckSigner(ms.GetAuthority(), req.Signer, types.ErrInvalidSigner); err != nil {
 		return nil, err
 	}
-	if err := req.Params.Validate(); err != nil {
-		return nil, err
-	}
-
 	ctx := sdk.UnwrapSDKContext(goCtx)
 	current := ms.GetParams(ctx)
 	if err := req.Params.CheckImmutable(current); err != nil {
 		return nil, err
 	}
-
-	// [MOD-TD-MSG-4-3] a new tu_decay_rate waits for the next epoch boundary;
-	// the rate in force is not a new value and keeps a pending one.
-	next := req.Params
-	next.TuDecayRate = current.TuDecayRate
-	if !req.Params.TuDecayRate.Equal(current.TuDecayRate) {
-		if err := ms.PendingTuDecayRate.Set(ctx, req.Params.TuDecayRate); err != nil {
+	// [MOD-TD-MSG-4-3] tu_decay_rate changes only through the pending rate
+	if req.Params.TuDecayRate.IsNil() || !req.Params.TuDecayRate.Equal(current.TuDecayRate) {
+		return nil, errorsmod.Wrapf(types.ErrInvalidParams, "tu_decay_rate must be the rate in force %s; send a new rate as pending_tu_decay_rate", current.TuDecayRate)
+	}
+	if err := req.Params.Validate(); err != nil {
+		return nil, err
+	}
+	if req.PendingTuDecayRate != nil {
+		if err := types.ValidateTuDecayRate(*req.PendingTuDecayRate); err != nil {
 			return nil, err
 		}
 	}
-	if err := ms.SetParams(ctx, next); err != nil {
+
+	if err := ms.SetParams(ctx, req.Params); err != nil {
 		return nil, err
+	}
+	if rate := req.PendingTuDecayRate; rate != nil {
+		var err error
+		if rate.Equal(current.TuDecayRate) {
+			err = ms.PendingTuDecayRate.Remove(ctx)
+		} else {
+			err = ms.PendingTuDecayRate.Set(ctx, *rate)
+		}
+		if err != nil {
+			return nil, err
+		}
 	}
 
 	pending := ""
@@ -43,7 +54,7 @@ func (ms msgServer) UpdateParams(goCtx context.Context, req *types.MsgUpdatePara
 	} else if found {
 		pending = rate.String()
 	}
-	attrs := append([]sdk.Attribute{sdk.NewAttribute(types.AttributeKeySigner, req.Signer)}, next.EventAttributes()...)
+	attrs := append([]sdk.Attribute{sdk.NewAttribute(types.AttributeKeySigner, req.Signer)}, req.Params.EventAttributes()...)
 	attrs = append(attrs, sdk.NewAttribute(types.AttributeKeyPendingTuDecayRate, pending))
 	ctx.EventManager().EmitEvent(sdk.NewEvent(types.EventTypeUpdateParams, attrs...))
 

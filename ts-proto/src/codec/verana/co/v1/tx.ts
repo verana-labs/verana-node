@@ -701,10 +701,7 @@ export const MsgUpdateCorporationResponse = {
 
 /** Msg defines the Msg service. */
 export interface Msg {
-  /**
-   * UpdateParams defines a (governance) operation for updating the module
-   * parameters. The signer is the council account.
-   */
+  /** UpdateParams updates the module parameters; the council account signs it. */
   UpdateParams(request: MsgUpdateParams): Promise<MsgUpdateParamsResponse>;
   /**
    * [MOD-CO-MSG-1] Create New Corporation — atomically create an x/group

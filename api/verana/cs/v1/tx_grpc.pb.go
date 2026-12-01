@@ -31,8 +31,7 @@ const (
 //
 // Msg defines the Msg service.
 type MsgClient interface {
-	// UpdateParams defines a (governance) operation for updating the module
-	// parameters. The signer is the council account.
+	// UpdateParams updates the module parameters; the council account signs it.
 	UpdateParams(ctx context.Context, in *MsgUpdateParams, opts ...grpc.CallOption) (*MsgUpdateParamsResponse, error)
 	// CreateCredentialSchema defines a method for creating a new credential schema.
 	CreateCredentialSchema(ctx context.Context, in *MsgCreateCredentialSchema, opts ...grpc.CallOption) (*MsgCreateCredentialSchemaResponse, error)
@@ -96,8 +95,7 @@ func (c *msgClient) ArchiveCredentialSchema(ctx context.Context, in *MsgArchiveC
 //
 // Msg defines the Msg service.
 type MsgServer interface {
-	// UpdateParams defines a (governance) operation for updating the module
-	// parameters. The signer is the council account.
+	// UpdateParams updates the module parameters; the council account signs it.
 	UpdateParams(context.Context, *MsgUpdateParams) (*MsgUpdateParamsResponse, error)
 	// CreateCredentialSchema defines a method for creating a new credential schema.
 	CreateCredentialSchema(context.Context, *MsgCreateCredentialSchema) (*MsgCreateCredentialSchemaResponse, error)

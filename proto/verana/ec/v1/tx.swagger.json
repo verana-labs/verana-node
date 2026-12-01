@@ -120,7 +120,7 @@
     },
     "/verana.ec.v1.Msg/UpdateParams": {
       "post": {
-        "summary": "UpdateParams defines a (governance) operation for updating the module\nparameters. The signer is the council account.",
+        "summary": "UpdateParams updates the module parameters; the council account signs it.",
         "operationId": "Msg_UpdateParams",
         "responses": {
           "200": {

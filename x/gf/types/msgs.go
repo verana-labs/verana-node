@@ -31,7 +31,7 @@ func (m *MsgUpdateParams) ValidateBasic() error {
 	if m.Signer == "" {
 		return errors.Wrap(sdkerrors.ErrInvalidAddress, "signer is required")
 	}
-	return m.Params.Validate()
+	return nil
 }
 
 // ValidateBasic on MsgAddGovernanceFrameworkDocument.
