@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"cosmossdk.io/math"
+	authtypes "github.com/cosmos/cosmos-sdk/x/auth/types"
 	"github.com/stretchr/testify/require"
 
 	"github.com/verana-labs/verana-node/x/ds/types"
@@ -29,6 +30,11 @@ func TestParams_Validate(t *testing.T) {
 		{"default", func(p *types.Params) {}, true},
 		{"budgets set", func(p *types.Params) {
 			p.ValidatorNodeBudget, p.CouncilBudget, p.FoundationBudget = dec("5000"), dec("100000"), dec("200000")
+			p.FoundationAccount = authtypes.NewModuleAddress("treasury").String()
+		}, true},
+		{"foundation_budget paid to the placeholder", func(p *types.Params) { p.FoundationBudget = dec("0.000000000000000001") }, false},
+		{"other budgets with the placeholder", func(p *types.Params) {
+			p.ValidatorNodeBudget, p.CouncilBudget = dec("5000"), dec("100000")
 		}, true},
 		{"validator_node_budget negative", func(p *types.Params) { p.ValidatorNodeBudget = dec("-1") }, false},
 		{"council_budget negative", func(p *types.Params) { p.CouncilBudget = dec("-1") }, false},

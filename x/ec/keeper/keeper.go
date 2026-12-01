@@ -18,7 +18,7 @@ import (
 // only the Ecosystem entity + the (did, corporation_id) consistency index
 // + the per-module counter for ec ids.
 type Keeper struct {
-	cdc          codec.BinaryCodec
+	cdc          codec.Codec
 	storeService store.KVStoreService
 	logger       log.Logger
 	authority    string
@@ -38,7 +38,7 @@ type Keeper struct {
 }
 
 func NewKeeper(
-	cdc codec.BinaryCodec,
+	cdc codec.Codec,
 	storeService store.KVStoreService,
 	logger log.Logger,
 	authority string,

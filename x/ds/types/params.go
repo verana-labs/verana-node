@@ -79,8 +79,13 @@ func (p Params) Validate() error {
 		p.ValidatorTargetUptime.GT(math.LegacyOneDec()) {
 		return errorsmod.Wrap(ErrInvalidParams, "0 <= validator_min_uptime <= validator_target_uptime <= 1 must hold")
 	}
-	if _, err := sdk.AccAddressFromBech32(p.FoundationAccount); err != nil {
+	foundation, err := sdk.AccAddressFromBech32(p.FoundationAccount)
+	if err != nil {
 		return errorsmod.Wrapf(ErrInvalidParams, "foundation_account must be a valid account: %s", err)
+	}
+	// the placeholder has no key, so it cannot hold the foundation budget
+	if p.FoundationBudget.IsPositive() && foundation.Equals(authtypes.NewModuleAddress(FoundationPlaceholder)) {
+		return errorsmod.Wrap(ErrInvalidParams, "foundation_account must be set before foundation_budget is above 0")
 	}
 	if p.UnbondingPeriod <= 0 {
 		return errorsmod.Wrap(ErrInvalidParams, "unbonding_period must be positive")

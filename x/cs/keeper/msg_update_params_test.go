@@ -1,6 +1,7 @@
 package keeper_test
 
 import (
+	"strings"
 	"testing"
 
 	sdk "github.com/cosmos/cosmos-sdk/types"
@@ -44,6 +45,14 @@ func TestMsgUpdateParams(t *testing.T) {
 			name: "all good",
 			input: &types.MsgUpdateParams{
 				Signer: k.GetAuthority(),
+				Params: params,
+			},
+			expErr: false,
+		},
+		{
+			name: "the council account in upper case",
+			input: &types.MsgUpdateParams{
+				Signer: strings.ToUpper(k.GetAuthority()),
 				Params: params,
 			},
 			expErr: false,

@@ -1,7 +1,6 @@
 package keeper
 
 import (
-	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -127,13 +126,11 @@ func (k Keeper) GetAuthority() []byte {
 	return k.authority
 }
 
-func (k Keeper) checkAuthority(signer string) error {
-	bz, err := k.addressCodec.StringToBytes(signer)
-	if err != nil || !bytes.Equal(k.authority, bz) {
-		expected, _ := k.addressCodec.BytesToString(k.authority)
-		return errorsmod.Wrapf(types.ErrInvalidSigner, "invalid signer; expected %s, got %s", expected, signer)
-	}
-	return nil
+// councilAccount is the council account as the address codec spells it;
+// NewKeeper checked that it encodes.
+func (k Keeper) councilAccount() string {
+	s, _ := k.addressCodec.BytesToString(k.authority)
+	return s
 }
 
 // GetNextID returns the next auto-incremented ID for the given entity type.

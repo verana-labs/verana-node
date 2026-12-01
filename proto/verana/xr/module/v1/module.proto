@@ -9,6 +9,6 @@ option go_package = "github.com/verana-labs/verana-node/x/xr/types";
 message Module {
   option (cosmos.app.v1alpha1.module) = {go_import: "github.com/verana-labs/verana-node/x/xr"};
 
-  // authority is the council account.
+  // authority is the council account. Required.
   string authority = 1;
 }

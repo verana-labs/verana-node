@@ -8,6 +8,7 @@ import (
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	sdkerrors "github.com/cosmos/cosmos-sdk/types/errors"
 
+	"github.com/verana-labs/verana-node/util/iso4217"
 	cstypes "github.com/verana-labs/verana-node/x/cs/types"
 )
 
@@ -100,7 +101,7 @@ func ValidateAsset(at cstypes.PricingAssetType, asset string) error {
 			return errorsmod.Wrapf(ErrInvalidAsset, "%q: %s", asset, err)
 		}
 	case cstypes.PricingAssetType_FIAT:
-		if !cstypes.IsISO4217Currency(asset) {
+		if _, ok := iso4217.MinorUnits(asset); !ok {
 			return errorsmod.Wrapf(ErrInvalidAsset, "%q is not an ISO-4217 currency code", asset)
 		}
 	default:

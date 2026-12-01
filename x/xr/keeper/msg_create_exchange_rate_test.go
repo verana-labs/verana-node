@@ -41,7 +41,6 @@ func TestCreateExchangeRate_HappyPath(t *testing.T) {
 	require.Equal(t, "1", attrs[types.AttributeKeyXrID])
 	require.Equal(t, "2023-11-14T22:13:20Z", attrs[types.AttributeKeyUpdated])
 	require.Equal(t, "2023-11-14T22:23:20Z", attrs[types.AttributeKeyExpires])
-	require.Contains(t, attrs["msg"], `"rate":"100"`)
 }
 
 func TestCreateExchangeRate_NoUpperValidityBound(t *testing.T) {

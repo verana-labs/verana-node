@@ -11,7 +11,7 @@ export const protobufPackage = "verana.xr.module.v1";
 
 /** Module is the config object for the module. */
 export interface Module {
-  /** authority is the council account. */
+  /** authority is the council account. Required. */
   authority: string;
 }
 

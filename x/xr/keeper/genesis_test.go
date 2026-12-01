@@ -112,3 +112,10 @@ func TestInitGenesis_Validates(t *testing.T) {
 		})
 	}
 }
+
+func TestInitGenesis_RefusesInvalidParams(t *testing.T) {
+	f := initFixture(t)
+	gs := *types.DefaultGenesis()
+	gs.Params.TwapWindow = 0
+	require.ErrorIs(t, f.keeper.InitGenesis(f.ctx, gs), types.ErrInvalidParams)
+}
