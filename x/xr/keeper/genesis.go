@@ -6,6 +6,7 @@ import (
 	"fmt"
 
 	"cosmossdk.io/collections"
+	errorsmod "cosmossdk.io/errors"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 
 	"github.com/verana-labs/verana-node/x/xr/types"
@@ -41,7 +42,7 @@ func (k Keeper) InitGenesis(ctx context.Context, genState types.GenesisState) er
 			return fmt.Errorf("exchange rate authorization references unknown xr_id %d: %w", authz.XrId, err)
 		}
 		if authz.MaxDeviationBps == 0 && k.isGenesisPair(ctx, &xr) {
-			return fmt.Errorf("exchange rate authorization (%d, %s) of the genesis exchange rate needs max_deviation_bps", authz.XrId, authz.Feeder)
+			return errorsmod.Wrapf(types.ErrInvalidMaxDeviation, "exchange rate authorization (%d, %s): max_deviation_bps is mandatory on the genesis exchange rate", authz.XrId, authz.Feeder)
 		}
 		if err := k.ExchangeRateAuthorizations.Set(ctx, collections.Join(authz.XrId, sdk.AccAddress(feeder)), authz.Record()); err != nil {
 			return fmt.Errorf("failed to set exchange rate authorization (%d, %s): %w", authz.XrId, authz.Feeder, err)

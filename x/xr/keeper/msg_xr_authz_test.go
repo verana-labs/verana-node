@@ -90,6 +90,7 @@ func TestGrantExchangeRateAuthorization_MaxDeviationOutOfRange(t *testing.T) {
 	msg.MaxDeviationBps = 10001
 	_, err := keeper.NewMsgServerImpl(f.keeper).GrantExchangeRateAuthorization(f.ctx, msg)
 	require.ErrorIs(t, err, types.ErrInvalidMaxDeviation)
+	require.ErrorContains(t, err, "must be in range (0, 10000], got 10001")
 }
 
 func TestGrantExchangeRateAuthorization_InvalidMinInterval(t *testing.T) {
@@ -145,6 +146,7 @@ func TestGrantExchangeRateAuthorization_GenesisPairNeedsMaxDeviation(t *testing.
 
 	_, err := ms.GrantExchangeRateAuthorization(f.ctx, msg)
 	require.ErrorIs(t, err, types.ErrInvalidMaxDeviation)
+	require.NotContains(t, err.Error(), "range")
 
 	msg.MaxDeviationBps = 1000
 	_, err = ms.GrantExchangeRateAuthorization(f.ctx, msg)

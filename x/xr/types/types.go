@@ -141,7 +141,7 @@ func validateBounds(minInterval time.Duration, bps uint32) error {
 		return errorsmod.Wrapf(ErrInvalidMinInterval, "got %s", minInterval)
 	}
 	if bps > maxDeviationBps {
-		return ErrInvalidMaxDeviation
+		return errorsmod.Wrapf(ErrInvalidMaxDeviation, "max_deviation_bps must be in range (0, 10000], got %d", bps)
 	}
 	return nil
 }
