@@ -27,6 +27,17 @@ func TestMsgUpdateParams(t *testing.T) {
 		require.NoError(t, err)
 	})
 
+	t.Run("rejects another signer", func(t *testing.T) {
+		k, ctx := keepertest.GfKeeperWithDelegation(t, mockDelegation{}, &mockEcosystem{}, &mockCorporation{})
+		ms := keeper.NewMsgServerImpl(k)
+
+		_, err := ms.UpdateParams(ctx, &types.MsgUpdateParams{
+			Authority: authtypes.NewModuleAddress("other").String(),
+			Params:    types.DefaultParams(),
+		})
+		require.ErrorIs(t, err, types.ErrInvalidSigner)
+	})
+
 	t.Run("rejects zero gf_acceptance_grace_min", func(t *testing.T) {
 		k, ctx := keepertest.GfKeeperWithDelegation(t, mockDelegation{}, &mockEcosystem{}, &mockCorporation{})
 		ms := keeper.NewMsgServerImpl(k)
