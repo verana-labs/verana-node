@@ -13,7 +13,7 @@ const (
 var (
 	// DelegateAuthorizationKey is the prefix for DelegateAuthorization storage,
 	// keyed by (corporation_id, delegate).
-	DelegateAuthorizationKey = collections.NewPrefix("oa_de")
+	DelegateAuthorizationKey = collections.NewPrefix("da_de")
 
 	// FeeGrantKey is the prefix for FeeGrant storage, keyed by the composite
 	// (grantor_corporation_id, grantee).
