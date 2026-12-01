@@ -9,21 +9,53 @@ import (
 	"github.com/verana-labs/verana-node/x/td/types"
 )
 
+// [MOD-TD-MSG-4] Update Module Parameters
 func (ms msgServer) UpdateParams(goCtx context.Context, req *types.MsgUpdateParams) (*types.MsgUpdateParamsResponse, error) {
 	if ms.GetAuthority() != req.Authority {
 		return nil, errorsmod.Wrapf(types.ErrInvalidSigner, "invalid authority; expected %s, got %s", ms.GetAuthority(), req.Authority)
 	}
-
 	ctx := sdk.UnwrapSDKContext(goCtx)
-
-	// trust_deposit_share_value is protocol state the BeginBlocker mutates each
-	// block, not a governable parameter — preserve the live value so a params
-	// update cannot reset it and corrupt every holder's yield.
-	req.Params.TrustDepositShareValue = ms.GetParams(ctx).TrustDepositShareValue
+	current := ms.GetParams(ctx)
+	if err := req.Params.CheckImmutable(current); err != nil {
+		return nil, err
+	}
+	// [MOD-TD-MSG-4-3] tu_decay_rate changes only through the pending rate
+	if req.Params.TuDecayRate.IsNil() || !req.Params.TuDecayRate.Equal(current.TuDecayRate) {
+		return nil, errorsmod.Wrapf(types.ErrInvalidParams, "tu_decay_rate must be the rate in force %s; send a new rate as pending_tu_decay_rate", current.TuDecayRate)
+	}
+	if err := req.Params.Validate(); err != nil {
+		return nil, err
+	}
+	if req.PendingTuDecayRate != nil {
+		if err := types.ValidateTuDecayRate(*req.PendingTuDecayRate); err != nil {
+			return nil, err
+		}
+	}
 
 	if err := ms.SetParams(ctx, req.Params); err != nil {
 		return nil, err
 	}
+	if rate := req.PendingTuDecayRate; rate != nil {
+		var err error
+		if rate.Equal(current.TuDecayRate) {
+			err = ms.PendingTuDecayRate.Remove(ctx)
+		} else {
+			err = ms.PendingTuDecayRate.Set(ctx, *rate)
+		}
+		if err != nil {
+			return nil, err
+		}
+	}
+
+	pending := ""
+	if rate, found, err := ms.GetPendingTuDecayRate(ctx); err != nil {
+		return nil, err
+	} else if found {
+		pending = rate.String()
+	}
+	attrs := append([]sdk.Attribute{sdk.NewAttribute(types.AttributeKeyAuthority, req.Authority)}, req.Params.EventAttributes()...)
+	attrs = append(attrs, sdk.NewAttribute(types.AttributeKeyPendingTuDecayRate, pending))
+	ctx.EventManager().EmitEvent(sdk.NewEvent(types.EventTypeUpdateParams, attrs...))
 
 	return &types.MsgUpdateParamsResponse{}, nil
 }

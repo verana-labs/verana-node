@@ -39,7 +39,7 @@ func (m *MsgUpdateParams) ValidateBasic() error {
 	if m.Authority == "" {
 		return errors.Wrap(sdkerrors.ErrInvalidAddress, "authority is required")
 	}
-	return m.Params.Validate()
+	return nil
 }
 
 // ValidateBasic on MsgAddGovernanceFrameworkDocument.

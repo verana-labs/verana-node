@@ -185,7 +185,7 @@
     },
     "/verana.xr.v1.Msg/UpdateParams": {
       "post": {
-        "summary": "UpdateParams defines a (governance) operation for updating the module\nparameters. The authority defaults to the x/gov module account.",
+        "summary": "UpdateParams updates the module parameters; the council account signs it.",
         "operationId": "Msg_UpdateParams",
         "responses": {
           "200": {
@@ -264,7 +264,7 @@
       "properties": {
         "authority": {
           "type": "string",
-          "description": "authority is the address that controls the module (defaults to x/gov unless overwritten)."
+          "description": "authority is the council account."
         },
         "base_asset_type": {
           "$ref": "#/definitions/verana.cs.v1.PricingAssetType"
@@ -309,7 +309,7 @@
       "properties": {
         "authority": {
           "type": "string",
-          "description": "authority is the gov module account."
+          "description": "authority is the council account."
         },
         "xr_id": {
           "type": "string",
@@ -346,7 +346,7 @@
       "properties": {
         "authority": {
           "type": "string",
-          "description": "authority is the gov module account."
+          "description": "authority is the council account."
         },
         "xr_id": {
           "type": "string",
@@ -369,7 +369,7 @@
       "properties": {
         "authority": {
           "type": "string",
-          "description": "authority is the address that controls the module (defaults to x/gov unless overwritten)."
+          "description": "authority is the council account."
         },
         "id": {
           "type": "string",
@@ -415,7 +415,7 @@
       "properties": {
         "authority": {
           "type": "string",
-          "description": "authority is the address that controls the module (defaults to x/gov unless overwritten)."
+          "description": "authority is the council account."
         },
         "params": {
           "$ref": "#/definitions/verana.xr.v1.Params",
@@ -431,9 +431,8 @@
     "verana.xr.v1.Params": {
       "type": "object",
       "properties": {
-        "max_validity_duration": {
-          "type": "string",
-          "description": "max_validity_duration is the maximum allowed validity duration for an exchange rate."
+        "twap_window": {
+          "type": "string"
         }
       },
       "description": "Params defines the parameters for the module."

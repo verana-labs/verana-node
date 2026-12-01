@@ -7826,7 +7826,7 @@ type MsgCreateExchangeRate struct {
 	sizeCache     protoimpl.SizeCache
 	unknownFields protoimpl.UnknownFields
 
-	// authority is the address that controls the module (defaults to x/gov unless overwritten).
+	// authority is the council account.
 	Authority        string               `protobuf:"bytes,1,opt,name=authority,proto3" json:"authority,omitempty"`
 	BaseAssetType    v1.PricingAssetType  `protobuf:"varint,2,opt,name=base_asset_type,json=baseAssetType,proto3,enum=verana.cs.v1.PricingAssetType" json:"base_asset_type,omitempty"`
 	BaseAsset        string               `protobuf:"bytes,3,opt,name=base_asset,json=baseAsset,proto3" json:"base_asset,omitempty"`
@@ -8045,7 +8045,7 @@ type MsgUpdateParams struct {
 	sizeCache     protoimpl.SizeCache
 	unknownFields protoimpl.UnknownFields
 
-	// authority is the address that controls the module (defaults to x/gov unless overwritten).
+	// authority is the council account.
 	Authority string `protobuf:"bytes,1,opt,name=authority,proto3" json:"authority,omitempty"`
 	// params defines the module parameters to update.
 	//
@@ -8093,7 +8093,7 @@ type MsgSetExchangeRateState struct {
 	sizeCache     protoimpl.SizeCache
 	unknownFields protoimpl.UnknownFields
 
-	// authority is the address that controls the module (defaults to x/gov unless overwritten).
+	// authority is the council account.
 	Authority string `protobuf:"bytes,1,opt,name=authority,proto3" json:"authority,omitempty"`
 	// id is the exchange rate entry to toggle.
 	Id uint64 `protobuf:"varint,2,opt,name=id,proto3" json:"id,omitempty"`
@@ -8175,7 +8175,7 @@ type MsgGrantExchangeRateAuthorization struct {
 	sizeCache     protoimpl.SizeCache
 	unknownFields protoimpl.UnknownFields
 
-	// authority is the gov module account.
+	// authority is the council account.
 	Authority string `protobuf:"bytes,1,opt,name=authority,proto3" json:"authority,omitempty"`
 	// xr_id is the exchange rate the feeder is authorized to update.
 	XrId uint64 `protobuf:"varint,2,opt,name=xr_id,json=xrId,proto3" json:"xr_id,omitempty"`
@@ -8284,7 +8284,7 @@ type MsgRevokeExchangeRateAuthorization struct {
 	sizeCache     protoimpl.SizeCache
 	unknownFields protoimpl.UnknownFields
 
-	// authority is the gov module account.
+	// authority is the council account.
 	Authority string `protobuf:"bytes,1,opt,name=authority,proto3" json:"authority,omitempty"`
 	// xr_id is the exchange rate the authorization is for.
 	XrId uint64 `protobuf:"varint,2,opt,name=xr_id,json=xrId,proto3" json:"xr_id,omitempty"`

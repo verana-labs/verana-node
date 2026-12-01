@@ -116,7 +116,7 @@
     },
     "/verana.td.v1.Msg/UpdateParams": {
       "post": {
-        "summary": "UpdateParams defines a (governance) operation for updating the module\nparameters. The authority defaults to the x/gov module account.",
+        "summary": "UpdateParams updates the module parameters; the council account signs it.",
         "operationId": "Msg_UpdateParams",
         "responses": {
           "200": {
@@ -178,6 +178,19 @@
         }
       }
     },
+    "verana.td.v1.MaxGasEntry": {
+      "type": "object",
+      "properties": {
+        "msg_type_url": {
+          "type": "string"
+        },
+        "max_gas": {
+          "type": "string",
+          "format": "uint64"
+        }
+      },
+      "description": "MaxGasEntry is one entry of the max_gas_per_msg_type map."
+    },
     "verana.td.v1.MsgReclaimTrustDepositYield": {
       "type": "object",
       "properties": {
@@ -229,7 +242,7 @@
       "properties": {
         "authority": {
           "type": "string",
-          "description": "authority is the address that controls the module (defaults to x/gov unless overwritten)."
+          "description": "authority is the council account."
         },
         "corporation_id": {
           "type": "string",
@@ -245,7 +258,7 @@
           "description": "reason for the slash. Implementation-defined: MOD-TD-MSG-5-1 defines no\nsuch parameter; it is recorded on the slash event only."
         }
       },
-      "title": "MsgSlashTrustDeposit defines the message for slashing a corporation's trust deposit\nThis can only be executed by the governance module"
+      "title": "MsgSlashTrustDeposit defines the message for slashing a corporation's trust deposit\nThis can only be executed through a council proposal"
     },
     "verana.td.v1.MsgSlashTrustDepositResponse": {
       "type": "object",
@@ -256,11 +269,15 @@
       "properties": {
         "authority": {
           "type": "string",
-          "description": "authority is the address that controls the module (defaults to x/gov unless overwritten)."
+          "description": "authority is the council account."
         },
         "params": {
           "$ref": "#/definitions/verana.td.v1.Params",
           "description": "params defines the module parameters to update.\n\nNOTE: All parameters must be supplied."
+        },
+        "pending_tu_decay_rate": {
+          "type": "string",
+          "description": "pending_tu_decay_rate, when set, replaces the tu_decay_rate waiting for the\nnext epoch boundary; the rate in force clears it. Unset keeps it."
         }
       },
       "description": "MsgUpdateParams is the Msg/UpdateParams request type."
@@ -272,28 +289,46 @@
     "verana.td.v1.Params": {
       "type": "object",
       "properties": {
-        "trust_deposit_share_value": {
-          "type": "string"
-        },
         "trust_deposit_rate": {
           "type": "string"
         },
-        "wallet_user_agent_reward_rate": {
+        "main_fiat_currency": {
+          "type": "string",
+          "title": "immutable"
+        },
+        "tu_peg_value_genesis": {
+          "type": "string",
+          "title": "immutable"
+        },
+        "tu_decay_rate": {
+          "type": "string",
+          "title": "the rate in force; an update sends it unchanged and stores a new rate\nthrough pending_tu_decay_rate"
+        },
+        "epoch_length": {
+          "type": "string",
+          "title": "immutable"
+        },
+        "vua_reward_rate": {
           "type": "string"
         },
-        "user_agent_reward_rate": {
+        "vna_total_supply": {
+          "type": "string",
+          "format": "uint64",
+          "title": "immutable"
+        },
+        "network_gas_price": {
           "type": "string"
         },
-        "trust_deposit_max_yield_rate": {
-          "type": "string",
-          "title": "trust_deposit_max_yield_rate is the maximum annualized yield rate (e.g. 0.15 for 15%)"
-        },
-        "trust_deposit_block_reward_share": {
-          "type": "string",
-          "title": "trust_deposit_block_reward_share is the fraction of block rewards allocated to trust deposit yield (e.g. \"0.2\" for 20%)"
+        "max_gas_per_msg_type": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/verana.td.v1.MaxGasEntry"
+          },
+          "title": "one entry per protobuf type URL"
         }
       },
-      "description": "Params defines the parameters for the module."
+      "description": "Params holds the Trust Deposit and Trust Unit Index, Native denom and\nNetwork fees groups of GlobalVariables."
     }
   }
 }

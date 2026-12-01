@@ -13,14 +13,21 @@ export const protobufPackage = "verana.td.v1";
 
 /** MsgUpdateParams is the Msg/UpdateParams request type. */
 export interface MsgUpdateParams {
-  /** authority is the address that controls the module (defaults to x/gov unless overwritten). */
+  /** authority is the council account. */
   authority: string;
   /**
    * params defines the module parameters to update.
    *
    * NOTE: All parameters must be supplied.
    */
-  params: Params | undefined;
+  params:
+    | Params
+    | undefined;
+  /**
+   * pending_tu_decay_rate, when set, replaces the tu_decay_rate waiting for the
+   * next epoch boundary; the rate in force clears it. Unset keeps it.
+   */
+  pendingTuDecayRate: string;
 }
 
 /**
@@ -48,10 +55,10 @@ export interface MsgReclaimTrustDepositYieldResponse {
 
 /**
  * MsgSlashTrustDeposit defines the message for slashing a corporation's trust deposit
- * This can only be executed by the governance module
+ * This can only be executed through a council proposal
  */
 export interface MsgSlashTrustDeposit {
-  /** authority is the address that controls the module (defaults to x/gov unless overwritten). */
+  /** authority is the council account. */
   authority: string;
   /** corporation_id is the registered Corporation id whose trust deposit will be slashed */
   corporationId: number;
@@ -85,7 +92,7 @@ export interface MsgRepaySlashedTrustDepositResponse {
 }
 
 function createBaseMsgUpdateParams(): MsgUpdateParams {
-  return { authority: "", params: undefined };
+  return { authority: "", params: undefined, pendingTuDecayRate: "" };
 }
 
 export const MsgUpdateParams = {
@@ -95,6 +102,9 @@ export const MsgUpdateParams = {
     }
     if (message.params !== undefined) {
       Params.encode(message.params, writer.uint32(18).fork()).ldelim();
+    }
+    if (message.pendingTuDecayRate !== "") {
+      writer.uint32(26).string(message.pendingTuDecayRate);
     }
     return writer;
   },
@@ -120,6 +130,13 @@ export const MsgUpdateParams = {
 
           message.params = Params.decode(reader, reader.uint32());
           continue;
+        case 3:
+          if (tag !== 26) {
+            break;
+          }
+
+          message.pendingTuDecayRate = reader.string();
+          continue;
       }
       if ((tag & 7) === 4 || tag === 0) {
         break;
@@ -133,6 +150,7 @@ export const MsgUpdateParams = {
     return {
       authority: isSet(object.authority) ? globalThis.String(object.authority) : "",
       params: isSet(object.params) ? Params.fromJSON(object.params) : undefined,
+      pendingTuDecayRate: isSet(object.pendingTuDecayRate) ? globalThis.String(object.pendingTuDecayRate) : "",
     };
   },
 
@@ -143,6 +161,9 @@ export const MsgUpdateParams = {
     }
     if (message.params !== undefined) {
       obj.params = Params.toJSON(message.params);
+    }
+    if (message.pendingTuDecayRate !== "") {
+      obj.pendingTuDecayRate = message.pendingTuDecayRate;
     }
     return obj;
   },
@@ -156,6 +177,7 @@ export const MsgUpdateParams = {
     message.params = (object.params !== undefined && object.params !== null)
       ? Params.fromPartial(object.params)
       : undefined;
+    message.pendingTuDecayRate = object.pendingTuDecayRate ?? "";
     return message;
   },
 };
@@ -623,10 +645,7 @@ export const MsgRepaySlashedTrustDepositResponse = {
 
 /** Msg defines the Msg service. */
 export interface Msg {
-  /**
-   * UpdateParams defines a (governance) operation for updating the module
-   * parameters. The authority defaults to the x/gov module account.
-   */
+  /** UpdateParams updates the module parameters; the council account signs it. */
   UpdateParams(request: MsgUpdateParams): Promise<MsgUpdateParamsResponse>;
   ReclaimTrustDepositYield(request: MsgReclaimTrustDepositYield): Promise<MsgReclaimTrustDepositYieldResponse>;
   /** SlashTrustDeposit defines a governance operation to slash a corporation's trust deposit */

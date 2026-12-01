@@ -13,7 +13,7 @@ export const protobufPackage = "verana.gf.v1";
 
 /** MsgUpdateParams is the Msg/UpdateParams request type. */
 export interface MsgUpdateParams {
-  /** authority is the address that controls the module (defaults to x/gov). */
+  /** authority is the council account. */
   authority: string;
   /**
    * params defines the module parameters to update.
@@ -575,10 +575,7 @@ export const MsgIncreaseActiveGovernanceFrameworkVersionResponse = {
 
 /** Msg defines the Msg service. */
 export interface Msg {
-  /**
-   * UpdateParams defines a (governance) operation for updating the module
-   * parameters. The authority defaults to the x/gov module account.
-   */
+  /** UpdateParams updates the module parameters; the council account signs it. */
   UpdateParams(request: MsgUpdateParams): Promise<MsgUpdateParamsResponse>;
   /** [MOD-GF-MSG-1] Add Governance Framework Document */
   AddGovernanceFrameworkDocument(

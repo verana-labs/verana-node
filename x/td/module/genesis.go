@@ -12,8 +12,20 @@ import (
 // InitGenesis initializes the module's state from a provided genesis state.
 func InitGenesis(ctx sdk.Context, k keeper.Keeper, genState types.GenesisState) {
 	// Set module parameters
+	if err := genState.Params.Validate(); err != nil {
+		panic(fmt.Sprintf("invalid params: %s", err))
+	}
 	if err := k.SetParams(ctx, genState.Params); err != nil {
 		panic(fmt.Sprintf("failed to set params: %s", err))
+	}
+
+	if genState.PendingTuDecayRate != nil {
+		if err := types.ValidateTuDecayRate(*genState.PendingTuDecayRate); err != nil {
+			panic(fmt.Sprintf("invalid pending tu_decay_rate: %s", err))
+		}
+		if err := k.PendingTuDecayRate.Set(ctx, *genState.PendingTuDecayRate); err != nil {
+			panic(fmt.Sprintf("failed to set pending tu_decay_rate: %s", err))
+		}
 	}
 
 	// Initialize dust
@@ -75,9 +87,16 @@ func ExportGenesis(ctx sdk.Context, k keeper.Keeper) *types.GenesisState {
 	genesis.TrustDeposits = trustDeposits
 
 	// Export dust
-	dust, err := k.Dust.Get(ctx)
-	if err == nil {
+	if dust, err := k.Dust.Get(ctx); err == nil {
 		genesis.Dust = dust
+	}
+
+	pending, found, err := k.GetPendingTuDecayRate(ctx)
+	if err != nil {
+		panic(fmt.Errorf("failed to export pending tu_decay_rate: %w", err))
+	}
+	if found {
+		genesis.PendingTuDecayRate = &pending
 	}
 
 	return genesis

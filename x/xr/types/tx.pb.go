@@ -244,7 +244,7 @@ func (m *ExchangeRateAuthorization) GetMaxDeviationBps() uint32 {
 
 // MsgCreateExchangeRate is the Msg/CreateExchangeRate request type.
 type MsgCreateExchangeRate struct {
-	// authority is the address that controls the module (defaults to x/gov unless overwritten).
+	// authority is the council account.
 	Authority        string                 `protobuf:"bytes,1,opt,name=authority,proto3" json:"authority,omitempty"`
 	BaseAssetType    types.PricingAssetType `protobuf:"varint,2,opt,name=base_asset_type,json=baseAssetType,proto3,enum=verana.cs.v1.PricingAssetType" json:"base_asset_type,omitempty"`
 	BaseAsset        string                 `protobuf:"bytes,3,opt,name=base_asset,json=baseAsset,proto3" json:"base_asset,omitempty"`
@@ -500,7 +500,7 @@ var xxx_messageInfo_MsgUpdateExchangeRateResponse proto.InternalMessageInfo
 
 // MsgUpdateParams is the Msg/UpdateParams request type.
 type MsgUpdateParams struct {
-	// authority is the address that controls the module (defaults to x/gov unless overwritten).
+	// authority is the council account.
 	Authority string `protobuf:"bytes,1,opt,name=authority,proto3" json:"authority,omitempty"`
 	// params defines the module parameters to update.
 	//
@@ -557,7 +557,7 @@ func (m *MsgUpdateParams) GetParams() Params {
 
 // MsgSetExchangeRateState is the Msg/SetExchangeRateState request type.
 type MsgSetExchangeRateState struct {
-	// authority is the address that controls the module (defaults to x/gov unless overwritten).
+	// authority is the council account.
 	Authority string `protobuf:"bytes,1,opt,name=authority,proto3" json:"authority,omitempty"`
 	// id is the exchange rate entry to toggle.
 	Id uint64 `protobuf:"varint,2,opt,name=id,proto3" json:"id,omitempty"`
@@ -658,7 +658,7 @@ var xxx_messageInfo_MsgSetExchangeRateStateResponse proto.InternalMessageInfo
 
 // MsgGrantExchangeRateAuthorization is the Msg/GrantExchangeRateAuthorization request type. [MOD-XR-MSG-4]
 type MsgGrantExchangeRateAuthorization struct {
-	// authority is the gov module account.
+	// authority is the council account.
 	Authority string `protobuf:"bytes,1,opt,name=authority,proto3" json:"authority,omitempty"`
 	// xr_id is the exchange rate the feeder is authorized to update.
 	XrId uint64 `protobuf:"varint,2,opt,name=xr_id,json=xrId,proto3" json:"xr_id,omitempty"`
@@ -790,7 +790,7 @@ var xxx_messageInfo_MsgGrantExchangeRateAuthorizationResponse proto.InternalMess
 
 // MsgRevokeExchangeRateAuthorization is the Msg/RevokeExchangeRateAuthorization request type. [MOD-XR-MSG-5]
 type MsgRevokeExchangeRateAuthorization struct {
-	// authority is the gov module account.
+	// authority is the council account.
 	Authority string `protobuf:"bytes,1,opt,name=authority,proto3" json:"authority,omitempty"`
 	// xr_id is the exchange rate the authorization is for.
 	XrId uint64 `protobuf:"varint,2,opt,name=xr_id,json=xrId,proto3" json:"xr_id,omitempty"`
@@ -1032,8 +1032,7 @@ const _ = grpc.SupportPackageIsVersion4
 //
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://godoc.org/google.golang.org/grpc#ClientConn.NewStream.
 type MsgClient interface {
-	// UpdateParams defines a (governance) operation for updating the module
-	// parameters. The authority defaults to the x/gov module account.
+	// UpdateParams updates the module parameters; the council account signs it.
 	UpdateParams(ctx context.Context, in *MsgUpdateParams, opts ...grpc.CallOption) (*MsgUpdateParamsResponse, error)
 	// CreateExchangeRate defines a governance operation for creating an exchange rate.
 	CreateExchangeRate(ctx context.Context, in *MsgCreateExchangeRate, opts ...grpc.CallOption) (*MsgCreateExchangeRateResponse, error)
@@ -1113,8 +1112,7 @@ func (c *msgClient) RevokeExchangeRateAuthorization(ctx context.Context, in *Msg
 
 // MsgServer is the server API for Msg service.
 type MsgServer interface {
-	// UpdateParams defines a (governance) operation for updating the module
-	// parameters. The authority defaults to the x/gov module account.
+	// UpdateParams updates the module parameters; the council account signs it.
 	UpdateParams(context.Context, *MsgUpdateParams) (*MsgUpdateParamsResponse, error)
 	// CreateExchangeRate defines a governance operation for creating an exchange rate.
 	CreateExchangeRate(context.Context, *MsgCreateExchangeRate) (*MsgCreateExchangeRateResponse, error)

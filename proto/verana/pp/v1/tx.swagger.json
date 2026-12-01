@@ -405,7 +405,7 @@
     },
     "/verana.pp.v1.Msg/UpdateParams": {
       "post": {
-        "summary": "UpdateParams defines a (governance) operation for updating the module\nparameters. The authority defaults to the x/gov module account.",
+        "summary": "UpdateParams updates the module parameters; the council account signs it.",
         "operationId": "Msg_UpdateParams",
         "responses": {
           "200": {
@@ -1010,7 +1010,7 @@
       "properties": {
         "authority": {
           "type": "string",
-          "description": "authority is the address that controls the module (defaults to x/gov unless overwritten)."
+          "description": "authority is the council account."
         },
         "params": {
           "$ref": "#/definitions/verana.pp.v1.Params",
@@ -1035,6 +1035,12 @@
     },
     "verana.pp.v1.Params": {
       "type": "object",
+      "properties": {
+        "accreditation_max_entries_per_participation": {
+          "type": "integer",
+          "format": "int64"
+        }
+      },
       "description": "Params defines the parameters for the module."
     },
     "verana.pp.v1.ParticipantRole": {

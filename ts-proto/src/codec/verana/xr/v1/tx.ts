@@ -45,7 +45,7 @@ export interface ExchangeRateAuthorization {
 
 /** MsgCreateExchangeRate is the Msg/CreateExchangeRate request type. */
 export interface MsgCreateExchangeRate {
-  /** authority is the address that controls the module (defaults to x/gov unless overwritten). */
+  /** authority is the council account. */
   authority: string;
   baseAssetType: PricingAssetType;
   baseAsset: string;
@@ -78,7 +78,7 @@ export interface MsgUpdateExchangeRateResponse {
 
 /** MsgUpdateParams is the Msg/UpdateParams request type. */
 export interface MsgUpdateParams {
-  /** authority is the address that controls the module (defaults to x/gov unless overwritten). */
+  /** authority is the council account. */
   authority: string;
   /**
    * params defines the module parameters to update.
@@ -90,7 +90,7 @@ export interface MsgUpdateParams {
 
 /** MsgSetExchangeRateState is the Msg/SetExchangeRateState request type. */
 export interface MsgSetExchangeRateState {
-  /** authority is the address that controls the module (defaults to x/gov unless overwritten). */
+  /** authority is the council account. */
   authority: string;
   /** id is the exchange rate entry to toggle. */
   id: number;
@@ -104,7 +104,7 @@ export interface MsgSetExchangeRateStateResponse {
 
 /** MsgGrantExchangeRateAuthorization is the Msg/GrantExchangeRateAuthorization request type. [MOD-XR-MSG-4] */
 export interface MsgGrantExchangeRateAuthorization {
-  /** authority is the gov module account. */
+  /** authority is the council account. */
   authority: string;
   /** xr_id is the exchange rate the feeder is authorized to update. */
   xrId: number;
@@ -128,7 +128,7 @@ export interface MsgGrantExchangeRateAuthorizationResponse {
 
 /** MsgRevokeExchangeRateAuthorization is the Msg/RevokeExchangeRateAuthorization request type. [MOD-XR-MSG-5] */
 export interface MsgRevokeExchangeRateAuthorization {
-  /** authority is the gov module account. */
+  /** authority is the council account. */
   authority: string;
   /** xr_id is the exchange rate the authorization is for. */
   xrId: number;
@@ -1453,10 +1453,7 @@ export const MsgUpdateParamsResponse = {
 
 /** Msg defines the Msg service. */
 export interface Msg {
-  /**
-   * UpdateParams defines a (governance) operation for updating the module
-   * parameters. The authority defaults to the x/gov module account.
-   */
+  /** UpdateParams updates the module parameters; the council account signs it. */
   UpdateParams(request: MsgUpdateParams): Promise<MsgUpdateParamsResponse>;
   /** CreateExchangeRate defines a governance operation for creating an exchange rate. */
   CreateExchangeRate(request: MsgCreateExchangeRate): Promise<MsgCreateExchangeRateResponse>;
