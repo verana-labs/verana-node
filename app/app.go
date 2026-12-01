@@ -55,22 +55,19 @@ import (
 	_ "github.com/cosmos/cosmos-sdk/x/auth/tx/config" // import for side-effects
 	authtypes "github.com/cosmos/cosmos-sdk/x/auth/types"
 	_ "github.com/cosmos/cosmos-sdk/x/auth/vesting" // import for side-effects
+	"github.com/cosmos/cosmos-sdk/x/authz"
 	authzkeeper "github.com/cosmos/cosmos-sdk/x/authz/keeper"
 	_ "github.com/cosmos/cosmos-sdk/x/authz/module" // import for side-effects
 	_ "github.com/cosmos/cosmos-sdk/x/bank"         // import for side-effects
 	bankkeeper "github.com/cosmos/cosmos-sdk/x/bank/keeper"
 	_ "github.com/cosmos/cosmos-sdk/x/consensus" // import for side-effects
 	consensuskeeper "github.com/cosmos/cosmos-sdk/x/consensus/keeper"
-	_ "github.com/cosmos/cosmos-sdk/x/distribution" // import for side-effects
-	distrkeeper "github.com/cosmos/cosmos-sdk/x/distribution/keeper"
 	_ "github.com/cosmos/cosmos-sdk/x/evidence" // import for side-effects
 	evidencekeeper "github.com/cosmos/cosmos-sdk/x/evidence/keeper"
 	feegrantkeeper "github.com/cosmos/cosmos-sdk/x/feegrant/keeper"
 	_ "github.com/cosmos/cosmos-sdk/x/feegrant/module" // import for side-effects
 	"github.com/cosmos/cosmos-sdk/x/genutil"
 	genutiltypes "github.com/cosmos/cosmos-sdk/x/genutil/types"
-	_ "github.com/cosmos/cosmos-sdk/x/mint" // import for side-effects
-	mintkeeper "github.com/cosmos/cosmos-sdk/x/mint/keeper"
 	_ "github.com/cosmos/cosmos-sdk/x/params" // import for side-effects
 	paramskeeper "github.com/cosmos/cosmos-sdk/x/params/keeper"
 	paramstypes "github.com/cosmos/cosmos-sdk/x/params/types"
@@ -85,6 +82,7 @@ import (
 	icahostkeeper "github.com/cosmos/ibc-go/v11/modules/apps/27-interchain-accounts/host/keeper"
 	ibctransferkeeper "github.com/cosmos/ibc-go/v11/modules/apps/transfer/keeper"
 	ibckeeper "github.com/cosmos/ibc-go/v11/modules/core/keeper"
+	"github.com/verana-labs/cosmos-group"
 	groupkeeper "github.com/verana-labs/cosmos-group/keeper"
 	_ "github.com/verana-labs/cosmos-group/module" // import for side-effects
 
@@ -133,11 +131,9 @@ type App struct {
 	AccountKeeper         authkeeper.AccountKeeper
 	BankKeeper            bankkeeper.Keeper
 	StakingKeeper         *stakingkeeper.Keeper
-	DistrKeeper           distrkeeper.Keeper
 	ConsensusParamsKeeper consensuskeeper.Keeper
 
 	SlashingKeeper       slashingkeeper.Keeper
-	MintKeeper           mintkeeper.Keeper
 	CrisisKeeper         *crisiskeeper.Keeper
 	UpgradeKeeper        *upgradekeeper.Keeper
 	ParamsKeeper         paramskeeper.Keeper
@@ -165,7 +161,6 @@ type App struct {
 	DiKeeper               dimodulekeeper.Keeper
 	XrKeeper               xrmodulekeeper.Keeper
 	PoaKeeper              poamodulekeeper.Keeper
-	inGenesis              bool
 	// this line is used by starport scaffolding # stargate/app/keeperDeclaration
 
 	// simulation manager
@@ -230,8 +225,9 @@ func New(
 	baseAppOptions ...func(*baseapp.BaseApp),
 ) (*App, error) {
 	var (
-		app        = &App{}
-		appBuilder *runtime.AppBuilder
+		app         = &App{}
+		appBuilder  *runtime.AppBuilder
+		groupRouter = &groupRouter{}
 
 		// merge the AppConfig and other configuration in one config
 		appConfig = depinject.Configs(
@@ -244,6 +240,7 @@ func New(
 				// Passing the getter, the app IBC Keeper will always be accessible.
 				// This needs to be removed after IBC supports App Wiring.
 				app.GetIBCKeeper,
+				groupRouter,
 
 				// here alternative options can be supplied to the DI container.
 				// those options can be used f.e to override the default behavior of some modules.
@@ -251,6 +248,10 @@ func New(
 				// read the depinject documentation and depinject module wiring for more information
 				// on available options and how to use them.
 			),
+			// x/group and x/authz dispatch through the fenced router; every other module keeps the plain one
+			depinject.BindInterface(messageRouterType, "github.com/cosmos/cosmos-sdk/baseapp/*baseapp.MsgServiceRouter"),
+			depinject.BindInterfaceInModule(group.ModuleName, messageRouterType, groupRouterType),
+			depinject.BindInterfaceInModule(authz.ModuleName, messageRouterType, groupRouterType),
 		)
 	)
 
@@ -263,10 +264,8 @@ func New(
 		&app.AccountKeeper,
 		&app.BankKeeper,
 		&app.StakingKeeper,
-		&app.DistrKeeper,
 		&app.ConsensusParamsKeeper,
 		&app.SlashingKeeper,
-		&app.MintKeeper,
 		&app.CrisisKeeper,
 		&app.UpgradeKeeper,
 		&app.ParamsKeeper,
@@ -306,6 +305,7 @@ func New(
 
 	// build app
 	app.App = appBuilder.Build(db, baseAppOptions...)
+	groupRouter.inner, groupRouter.fence = app.MsgServiceRouter(), app.PoaKeeper
 
 	// AUTHZ-CHECK-4 reads the fee granter the ante handler stores per tx.
 	app.SetAnteHandler(demodulekeeper.NewFeeGranterAnteHandler(app.AnteHandler()))
@@ -343,8 +343,6 @@ func New(
 		if err := app.UpgradeKeeper.SetModuleVersionMap(ctx, app.ModuleManager.GetVersionMap()); err != nil {
 			return nil, err
 		}
-		app.inGenesis = true
-		defer func() { app.inGenesis = false }()
 		res, err := app.App.InitChainer(ctx, req)
 		if err != nil {
 			return nil, err

@@ -6,12 +6,16 @@ import (
 	"time"
 
 	"cosmossdk.io/math"
+	cmtproto "github.com/cometbft/cometbft/proto/tendermint/types"
 	codectypes "github.com/cosmos/cosmos-sdk/codec/types"
+	circuittypes "github.com/cosmos/cosmos-sdk/contrib/x/circuit/types"
 	"github.com/cosmos/cosmos-sdk/crypto/keys/ed25519"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	"github.com/cosmos/cosmos-sdk/x/authz"
 	banktypes "github.com/cosmos/cosmos-sdk/x/bank/types"
+	consensustypes "github.com/cosmos/cosmos-sdk/x/consensus/types"
 	stakingtypes "github.com/cosmos/cosmos-sdk/x/staking/types"
+	icahosttypes "github.com/cosmos/ibc-go/v11/modules/apps/27-interchain-accounts/host/types"
 	"github.com/stretchr/testify/require"
 	"github.com/verana-labs/cosmos-group"
 
@@ -26,43 +30,37 @@ func anyOf(t *testing.T, m sdk.Msg) *codectypes.Any {
 	return a
 }
 
-func check(f *fixture, inGenesis bool, msgs ...sdk.Msg) error {
-	return f.k.CheckMessages(f.ctx, msgs, inGenesis)
+func check(f *fixture, msgs ...sdk.Msg) error {
+	return f.k.CheckMessages(f.ctx, msgs)
 }
 
 func TestCheckMessages_BlocksDelegationEverywhere(t *testing.T) {
 	f := newFixture(t)
 	for _, msg := range []sdk.Msg{&stakingtypes.MsgDelegate{}, &stakingtypes.MsgUndelegate{}, &stakingtypes.MsgBeginRedelegate{}, &stakingtypes.MsgCancelUnbondingDelegation{}} {
-		require.ErrorIs(t, check(f, false, msg), types.ErrMsgNotAllowed, sdk.MsgTypeURL(msg))
+		require.ErrorIs(t, check(f, msg), types.ErrMsgNotAllowed, sdk.MsgTypeURL(msg))
 	}
 	exec := &authz.MsgExec{Msgs: []*codectypes.Any{anyOf(t, &stakingtypes.MsgDelegate{})}}
-	require.ErrorIs(t, check(f, false, exec), types.ErrMsgNotAllowed)
+	require.ErrorIs(t, check(f, exec), types.ErrMsgNotAllowed)
 	prop := &group.MsgSubmitProposal{Messages: []*codectypes.Any{anyOf(t, exec)}}
-	require.ErrorIs(t, check(f, false, prop), types.ErrMsgNotAllowed)
-	require.NoError(t, check(f, false, &banktypes.MsgSend{}, &stakingtypes.MsgEditValidator{}))
+	require.ErrorIs(t, check(f, prop), types.ErrMsgNotAllowed)
+	require.NoError(t, check(f, &banktypes.MsgSend{}, &stakingtypes.MsgEditValidator{}))
 }
 
-func TestCheckMessages_CreateValidatorOnlyAtGenesisFromMemberWithFixedBond(t *testing.T) {
+func TestCheckMessages_RefusesCreateValidator(t *testing.T) {
 	f := newFixture(t)
-	valoper := sdk.ValAddress(f.member).String()
-	ok := &stakingtypes.MsgCreateValidator{ValidatorAddress: valoper, Value: types.ValidatorBond(denom)}
-	require.NoError(t, check(f, true, ok))
-	require.ErrorIs(t, check(f, false, ok), types.ErrMsgNotAllowed)
-	require.ErrorIs(t, check(f, false, &group.MsgSubmitProposal{Messages: []*codectypes.Any{anyOf(t, ok)}}), types.ErrMsgNotAllowed)
-	require.ErrorIs(t, check(f, true, &stakingtypes.MsgCreateValidator{ValidatorAddress: valoper, Value: sdk.NewInt64Coin(denom, 2_000_000)}), types.ErrInvalidBond)
-	require.ErrorIs(t, check(f, true, &stakingtypes.MsgCreateValidator{ValidatorAddress: valoper, Value: sdk.NewInt64Coin("stake", 1_000_000)}), types.ErrInvalidBond)
-	f.groups.members = nil
-	require.ErrorIs(t, check(f, true, ok), types.ErrNotCouncilMember)
+	create := &stakingtypes.MsgCreateValidator{ValidatorAddress: sdk.ValAddress(f.member).String(), Value: types.ValidatorBond(denom)}
+	require.ErrorIs(t, check(f, create), types.ErrMsgNotAllowed)
+	require.ErrorIs(t, check(f, &group.MsgSubmitProposal{Messages: []*codectypes.Any{anyOf(t, create)}}), types.ErrMsgNotAllowed)
 }
 
 func TestCheckMessages_CouncilAdminMustStayThePolicy(t *testing.T) {
 	f := newFixture(t)
 	other := f.member.String()
-	require.ErrorIs(t, check(f, false, &group.MsgUpdateGroupAdmin{GroupId: 1, NewAdmin: other}), types.ErrCouncilIntegrity)
-	require.NoError(t, check(f, false, &group.MsgUpdateGroupAdmin{GroupId: 1, NewAdmin: authority}))
-	require.NoError(t, check(f, false, &group.MsgUpdateGroupAdmin{GroupId: 2, NewAdmin: other}))
-	require.ErrorIs(t, check(f, false, &group.MsgUpdateGroupPolicyAdmin{GroupPolicyAddress: authority, NewAdmin: other}), types.ErrCouncilIntegrity)
-	require.NoError(t, check(f, false, &group.MsgUpdateGroupPolicyAdmin{GroupPolicyAddress: other, NewAdmin: other}))
+	require.ErrorIs(t, check(f, &group.MsgUpdateGroupAdmin{GroupId: 1, NewAdmin: other}), types.ErrCouncilIntegrity)
+	require.NoError(t, check(f, &group.MsgUpdateGroupAdmin{GroupId: 1, NewAdmin: authority}))
+	require.NoError(t, check(f, &group.MsgUpdateGroupAdmin{GroupId: 2, NewAdmin: other}))
+	require.ErrorIs(t, check(f, &group.MsgUpdateGroupPolicyAdmin{GroupPolicyAddress: authority, NewAdmin: other}), types.ErrCouncilIntegrity)
+	require.NoError(t, check(f, &group.MsgUpdateGroupPolicyAdmin{GroupPolicyAddress: other, NewAdmin: other}))
 }
 
 func TestCheckMessages_CouncilRuleCannotDropBelowTwoThirds(t *testing.T) {
@@ -73,13 +71,13 @@ func TestCheckMessages_CouncilRuleCannotDropBelowTwoThirds(t *testing.T) {
 		return m
 	}
 	windows := &group.DecisionPolicyWindows{VotingPeriod: 30 * time.Second, MinExecutionPeriod: 10 * time.Second}
-	require.ErrorIs(t, check(f, false, policy(&group.PercentageDecisionPolicy{Percentage: "0.2", Windows: windows})), types.ErrCouncilIntegrity)
-	require.ErrorIs(t, check(f, false, policy(&group.ThresholdDecisionPolicy{Threshold: "1", Windows: windows})), types.ErrCouncilIntegrity)
-	require.NoError(t, check(f, false, policy(&group.PercentageDecisionPolicy{Percentage: "0.75", Windows: windows})))
-	require.NoError(t, check(f, false, policy(&group.PercentageDecisionPolicy{Percentage: types.CouncilPercentage, Windows: windows})))
+	require.ErrorIs(t, check(f, policy(&group.PercentageDecisionPolicy{Percentage: "0.2", Windows: windows})), types.ErrCouncilIntegrity)
+	require.ErrorIs(t, check(f, policy(&group.ThresholdDecisionPolicy{Threshold: "1", Windows: windows})), types.ErrCouncilIntegrity)
+	require.NoError(t, check(f, policy(&group.PercentageDecisionPolicy{Percentage: "0.75", Windows: windows})))
+	require.NoError(t, check(f, policy(&group.PercentageDecisionPolicy{Percentage: types.CouncilPercentage, Windows: windows})))
 	other := policy(&group.PercentageDecisionPolicy{Percentage: "0.1", Windows: windows})
 	other.GroupPolicyAddress = f.member.String()
-	require.NoError(t, check(f, false, other))
+	require.NoError(t, check(f, other))
 }
 
 func TestCheckMessages_CouncilWindowsCannotShrink(t *testing.T) {
@@ -89,35 +87,60 @@ func TestCheckMessages_CouncilWindowsCannotShrink(t *testing.T) {
 		require.NoError(t, m.SetDecisionPolicy(&group.PercentageDecisionPolicy{Percentage: types.CouncilPercentage, Windows: &group.DecisionPolicyWindows{VotingPeriod: voting, MinExecutionPeriod: minExec}}))
 		return m
 	}
-	require.ErrorIs(t, check(f, false, policy(time.Second, 10*time.Second)), types.ErrCouncilIntegrity)
-	require.ErrorIs(t, check(f, false, policy(30*time.Second, 0)), types.ErrCouncilIntegrity)
-	require.NoError(t, check(f, false, policy(30*time.Second, 10*time.Second)))
-	require.NoError(t, check(f, false, policy(time.Hour, time.Minute)))
+	require.ErrorIs(t, check(f, policy(time.Second, 10*time.Second)), types.ErrCouncilIntegrity)
+	require.ErrorIs(t, check(f, policy(30*time.Second, 0)), types.ErrCouncilIntegrity)
+	require.NoError(t, check(f, policy(30*time.Second, 10*time.Second)))
+	require.NoError(t, check(f, policy(time.Hour, time.Minute)))
 
 	noWindows := &group.MsgUpdateGroupPolicyDecisionPolicy{Admin: authority, GroupPolicyAddress: authority}
 	require.NoError(t, noWindows.SetDecisionPolicy(&group.PercentageDecisionPolicy{Percentage: types.CouncilPercentage}))
-	require.ErrorIs(t, check(f, false, noWindows), types.ErrCouncilIntegrity)
+	require.ErrorIs(t, check(f, noWindows), types.ErrCouncilIntegrity)
 }
 
-func TestCheckMessages_SeatLeavesOnlyWithItsValidator(t *testing.T) {
+func TestCheckMessages_SeatDropsOnlyWithItsValidator(t *testing.T) {
 	f := newFixture(t)
 	f.seat(t, stakingtypes.Bonded)
 	member := f.member.String()
-	other := sdk.AccAddress(ed25519.GenPrivKey().PubKey().Address()).String()
-	f.groups.members = append(f.groups.members, other)
+	f.groups.members = append(f.groups.members, types.GroupPolicyAddress(3).String())
 
 	drop := &group.MsgUpdateGroupMembers{GroupId: 1, MemberUpdates: []group.MemberRequest{{Address: member, Weight: "0"}}}
-	require.ErrorIs(t, check(f, false, drop), types.ErrCouncilIntegrity)
-	require.NoError(t, check(f, false, drop, &types.MsgRemoveValidator{Authority: authority, ValidatorAddress: member}))
-	require.NoError(t, check(f, false, &group.MsgSubmitProposal{Messages: []*codectypes.Any{anyOf(t, drop), anyOf(t, &types.MsgRemoveValidator{Authority: authority, ValidatorAddress: member})}}))
-
-	leave := &group.MsgLeaveGroup{GroupId: 1, Address: member}
-	require.ErrorIs(t, check(f, false, leave), types.ErrCouncilIntegrity)
-	require.NoError(t, check(f, false, &types.MsgSelfRemoveValidator{ValidatorAddress: member}, leave))
+	remove := &types.MsgRemoveValidator{Authority: authority, ValidatorAddress: member}
+	require.ErrorIs(t, check(f, drop), types.ErrCouncilIntegrity)
+	require.NoError(t, check(f, remove, drop))
+	require.NoError(t, check(f, &group.MsgSubmitProposal{Messages: []*codectypes.Any{anyOf(t, remove), anyOf(t, drop)}}))
+	// x/group runs the messages in order, so the validator leaves first
+	require.ErrorIs(t, check(f, drop, remove), types.ErrCouncilIntegrity)
 
 	f.staking.validators[sdk.ValAddress(f.member).String()] = stakingtypes.Validator{OperatorAddress: sdk.ValAddress(f.member).String(), Status: stakingtypes.Unbonding, Tokens: math.ZeroInt()}
-	require.NoError(t, check(f, false, drop))
-	require.NoError(t, check(f, false, leave))
+	require.NoError(t, check(f, drop))
+}
+
+func TestCheckMessages_RefusesCouncilLeave(t *testing.T) {
+	f := newFixture(t)
+	member := f.member.String()
+	f.groups.members = append(f.groups.members, types.GroupPolicyAddress(3).String())
+	leave := &group.MsgLeaveGroup{GroupId: 1, Address: member}
+	require.ErrorIs(t, check(f, leave), types.ErrCouncilIntegrity)
+	require.ErrorIs(t, check(f, &types.MsgSelfRemoveValidator{ValidatorAddress: member}, leave), types.ErrCouncilIntegrity)
+	require.ErrorIs(t, check(f, &group.MsgSubmitProposal{Messages: []*codectypes.Any{anyOf(t, leave)}}), types.ErrCouncilIntegrity)
+	require.NoError(t, check(f, &group.MsgLeaveGroup{GroupId: 2, Address: member}))
+}
+
+func TestCheckMessages_CouncilMembersMustBeCorporations(t *testing.T) {
+	f := newFixture(t)
+	corp := types.GroupPolicyAddress(3).String()
+	key := sdk.AccAddress(ed25519.GenPrivKey().PubKey().Address()).String()
+	f.corps.policies[corp] = true
+
+	add := func(addr string) *group.MsgUpdateGroupMembers {
+		return &group.MsgUpdateGroupMembers{GroupId: 1, MemberUpdates: []group.MemberRequest{{Address: addr, Weight: "1"}}}
+	}
+	require.NoError(t, check(f, add(corp)))
+	require.NoError(t, check(f, add(strings.ToUpper(corp))))
+	require.ErrorIs(t, check(f, add(key)), types.ErrNotACorporation)
+	require.ErrorIs(t, check(f, &group.MsgSubmitProposal{Messages: []*codectypes.Any{anyOf(t, add(key))}}), types.ErrNotACorporation)
+	require.NoError(t, check(f, &group.MsgUpdateGroupMembers{GroupId: 2, MemberUpdates: []group.MemberRequest{{Address: key, Weight: "1"}}}))
+	require.NoError(t, check(f, &group.MsgUpdateGroupMembers{GroupId: 1, MemberUpdates: []group.MemberRequest{{Address: key, Weight: "0"}}}))
 }
 
 func TestCheckMessages_UppercaseAddressesAreStillTheCouncil(t *testing.T) {
@@ -127,32 +150,83 @@ func TestCheckMessages_UppercaseAddressesAreStillTheCouncil(t *testing.T) {
 
 	policy := &group.MsgUpdateGroupPolicyDecisionPolicy{Admin: authority, GroupPolicyAddress: upper}
 	require.NoError(t, policy.SetDecisionPolicy(&group.ThresholdDecisionPolicy{Threshold: "1", Windows: &group.DecisionPolicyWindows{VotingPeriod: time.Minute, MinExecutionPeriod: time.Minute}}))
-	require.ErrorIs(t, check(f, false, policy), types.ErrCouncilIntegrity)
-	require.ErrorIs(t, check(f, false, &group.MsgUpdateGroupPolicyAdmin{Admin: authority, GroupPolicyAddress: upper, NewAdmin: other}), types.ErrCouncilIntegrity)
-	require.NoError(t, check(f, false, &group.MsgUpdateGroupAdmin{GroupId: 1, NewAdmin: upper}))
+	require.ErrorIs(t, check(f, policy), types.ErrCouncilIntegrity)
+	require.ErrorIs(t, check(f, &group.MsgUpdateGroupPolicyAdmin{Admin: authority, GroupPolicyAddress: upper, NewAdmin: other}), types.ErrCouncilIntegrity)
+	require.NoError(t, check(f, &group.MsgUpdateGroupAdmin{GroupId: 1, NewAdmin: upper}))
 
 	f.seat(t, stakingtypes.Bonded)
-	f.groups.members = append(f.groups.members, sdk.AccAddress(ed25519.GenPrivKey().PubKey().Address()).String())
+	f.groups.members = append(f.groups.members, types.GroupPolicyAddress(3).String())
 	drop := &group.MsgUpdateGroupMembers{GroupId: 1, MemberUpdates: []group.MemberRequest{{Address: strings.ToUpper(other), Weight: "0"}}}
-	require.ErrorIs(t, check(f, false, drop), types.ErrCouncilIntegrity)
-	require.NoError(t, check(f, false, drop, &types.MsgRemoveValidator{Authority: authority, ValidatorAddress: other}))
+	require.ErrorIs(t, check(f, drop), types.ErrCouncilIntegrity)
+	require.NoError(t, check(f, &types.MsgRemoveValidator{Authority: authority, ValidatorAddress: other}, drop))
 }
 
 func TestCheckMessages_CouncilSeatsStayWeightOneAndNonEmpty(t *testing.T) {
 	f := newFixture(t)
 	member := f.member.String()
-	newcomer := sdk.AccAddress([]byte("newcomer____________")).String()
+	newcomer := types.GroupPolicyAddress(3).String()
+	f.corps.policies[newcomer] = true
 	weighted := &group.MsgUpdateGroupMembers{GroupId: 1, MemberUpdates: []group.MemberRequest{{Address: newcomer, Weight: "3"}}}
-	require.ErrorIs(t, check(f, false, weighted), types.ErrCouncilIntegrity)
+	require.ErrorIs(t, check(f, weighted), types.ErrCouncilIntegrity)
 	emptied := &group.MsgUpdateGroupMembers{GroupId: 1, MemberUpdates: []group.MemberRequest{{Address: member, Weight: "0"}}}
-	require.ErrorIs(t, check(f, false, emptied), types.ErrCouncilIntegrity)
+	require.ErrorIs(t, check(f, emptied), types.ErrCouncilIntegrity)
 	swap := &group.MsgUpdateGroupMembers{GroupId: 1, MemberUpdates: []group.MemberRequest{{Address: member, Weight: "0"}, {Address: newcomer, Weight: "1"}}}
-	require.NoError(t, check(f, false, swap))
+	require.NoError(t, check(f, swap))
 	otherGroup := &group.MsgUpdateGroupMembers{GroupId: 2, MemberUpdates: []group.MemberRequest{{Address: newcomer, Weight: "3"}}}
-	require.NoError(t, check(f, false, otherGroup))
-	require.ErrorIs(t, check(f, false, &group.MsgLeaveGroup{GroupId: 1, Address: member}), types.ErrCouncilIntegrity)
-	f.groups.members = append(f.groups.members, newcomer)
-	require.NoError(t, check(f, false, &group.MsgLeaveGroup{GroupId: 1, Address: member}))
+	require.NoError(t, check(f, otherGroup))
+}
+
+func TestCheckMessages_CouncilAuthorityIsNotDelegable(t *testing.T) {
+	f := newFixture(t)
+	other := f.member.String()
+	grant := func(granter string) *authz.MsgGrant {
+		return &authz.MsgGrant{Granter: granter, Grantee: other, Grant: authz.Grant{Authorization: anyOf(t, authz.NewGenericAuthorization(sdk.MsgTypeURL(&types.MsgAddValidator{})))}}
+	}
+	require.ErrorIs(t, check(f, grant(authority)), types.ErrCouncilIntegrity)
+	require.ErrorIs(t, check(f, grant(strings.ToUpper(authority))), types.ErrCouncilIntegrity)
+	require.ErrorIs(t, check(f, &group.MsgSubmitProposal{Messages: []*codectypes.Any{anyOf(t, grant(authority))}}), types.ErrCouncilIntegrity)
+	require.NoError(t, check(f, grant(other)))
+
+	consensus := func(auth *cmtproto.AuthorityParams) *consensustypes.MsgUpdateParams {
+		return &consensustypes.MsgUpdateParams{Authority: authority, Auth: auth}
+	}
+	require.ErrorIs(t, check(f, consensus(&cmtproto.AuthorityParams{Authority: other})), types.ErrCouncilIntegrity)
+	require.ErrorIs(t, check(f, &group.MsgSubmitProposal{Messages: []*codectypes.Any{anyOf(t, consensus(&cmtproto.AuthorityParams{Authority: other}))}}), types.ErrCouncilIntegrity)
+	require.NoError(t, check(f, consensus(nil)))
+	require.NoError(t, check(f, consensus(&cmtproto.AuthorityParams{})))
+	require.NoError(t, check(f, consensus(&cmtproto.AuthorityParams{Authority: authority})))
+	require.ErrorIs(t, check(f, consensus(&cmtproto.AuthorityParams{Authority: strings.ToUpper(authority)})), types.ErrCouncilIntegrity)
+
+	circuit := func(granter string, level circuittypes.Permissions_Level) *circuittypes.MsgAuthorizeCircuitBreaker {
+		return &circuittypes.MsgAuthorizeCircuitBreaker{Granter: granter, Grantee: other, Permissions: &circuittypes.Permissions{Level: level}}
+	}
+	require.ErrorIs(t, check(f, circuit(authority, circuittypes.Permissions_LEVEL_SUPER_ADMIN)), types.ErrCouncilIntegrity)
+	require.ErrorIs(t, check(f, circuit(authority, circuittypes.Permissions_LEVEL_SOME_MSGS)), types.ErrCouncilIntegrity)
+	require.ErrorIs(t, check(f, &group.MsgSubmitProposal{Messages: []*codectypes.Any{anyOf(t, circuit(authority, circuittypes.Permissions_LEVEL_ALL_MSGS))}}), types.ErrCouncilIntegrity)
+	require.NoError(t, check(f, circuit(authority, circuittypes.Permissions_LEVEL_NONE_UNSPECIFIED)))
+	require.NoError(t, check(f, circuit(other, circuittypes.Permissions_LEVEL_SUPER_ADMIN)))
+
+	trip := func(urls ...string) *circuittypes.MsgTripCircuitBreaker {
+		return &circuittypes.MsgTripCircuitBreaker{Authority: authority, MsgTypeUrls: urls}
+	}
+	for _, url := range []string{sdk.MsgTypeURL(&group.MsgSubmitProposal{}), sdk.MsgTypeURL(&group.MsgVote{}), sdk.MsgTypeURL(&group.MsgExec{}), sdk.MsgTypeURL(&circuittypes.MsgResetCircuitBreaker{})} {
+		require.ErrorIs(t, check(f, trip(sdk.MsgTypeURL(&banktypes.MsgSend{}), url)), types.ErrCouncilIntegrity, url)
+	}
+	require.NoError(t, check(f, trip(sdk.MsgTypeURL(&banktypes.MsgSend{}))))
+}
+
+func TestCheckMessages_ICAHostStaysFenced(t *testing.T) {
+	f := newFixture(t)
+	host := func(enabled bool, allow ...string) *icahosttypes.MsgUpdateParams {
+		return &icahosttypes.MsgUpdateParams{Signer: authority, Params: icahosttypes.Params{HostEnabled: enabled, AllowMessages: allow}}
+	}
+	send := sdk.MsgTypeURL(&banktypes.MsgSend{})
+	for _, fenced := range []string{"*", sdk.MsgTypeURL(&stakingtypes.MsgCreateValidator{}), sdk.MsgTypeURL(&stakingtypes.MsgDelegate{}), sdk.MsgTypeURL(&authz.MsgExec{}), sdk.MsgTypeURL(&group.MsgSubmitProposal{})} {
+		require.ErrorIs(t, check(f, host(true, send, fenced)), types.ErrICAHostAllowList, fenced)
+	}
+	require.ErrorIs(t, check(f, &group.MsgSubmitProposal{Messages: []*codectypes.Any{anyOf(t, host(true, "*"))}}), types.ErrICAHostAllowList)
+	require.NoError(t, check(f, host(true, send)))
+	require.NoError(t, check(f, host(false, "*")))
 }
 
 func TestRemoveValidator_RefusesTheLastBondedValidator(t *testing.T) {

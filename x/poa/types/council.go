@@ -2,29 +2,38 @@ package types
 
 import (
 	"encoding/binary"
-	"strconv"
-	"time"
 
+	errorsmod "cosmossdk.io/errors"
+	"cosmossdk.io/math"
+	circuittypes "github.com/cosmos/cosmos-sdk/contrib/x/circuit/types"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	authtypes "github.com/cosmos/cosmos-sdk/x/auth/types"
+	"github.com/cosmos/cosmos-sdk/x/authz"
+	stakingtypes "github.com/cosmos/cosmos-sdk/x/staking/types"
+	icahosttypes "github.com/cosmos/ibc-go/v11/modules/apps/27-interchain-accounts/host/types"
 	"github.com/verana-labs/cosmos-group"
 )
 
 // groupPolicyTablePrefix mirrors x/group's keeper.GroupPolicyTablePrefix (pinned by test).
 const groupPolicyTablePrefix byte = 0x20
 
-func CouncilPolicyAddress(seq uint64) sdk.AccAddress {
+// GroupPolicyCredential is the module credential x/group derives for policy sequence seq.
+func GroupPolicyCredential(seq uint64) *authtypes.ModuleCredential {
 	dk := make([]byte, 8)
 	binary.BigEndian.PutUint64(dk, seq)
 	cred, err := authtypes.NewModuleCredential(group.ModuleName, []byte{groupPolicyTablePrefix}, dk)
 	if err != nil {
 		panic(err)
 	}
-	return sdk.AccAddress(cred.Address())
+	return cred
+}
+
+func GroupPolicyAddress(seq uint64) sdk.AccAddress {
+	return sdk.AccAddress(GroupPolicyCredential(seq).Address())
 }
 
 func CouncilAuthorityBech32(prefix string) string {
-	s, err := sdk.Bech32ifyAddressBytes(prefix, CouncilPolicyAddress(1))
+	s, err := sdk.Bech32ifyAddressBytes(prefix, GroupPolicyAddress(1))
 	if err != nil {
 		panic(err)
 	}
@@ -35,28 +44,60 @@ func ValidatorBond(denom string) sdk.Coin {
 	return sdk.NewCoin(denom, sdk.DefaultPowerReduction)
 }
 
-func CouncilGenesis(policyAddr string, members []string, metadata, percentage string, votingPeriod, minExecutionPeriod time.Duration, now time.Time) (*group.GenesisState, error) {
-	gs := group.NewGenesisState()
-	gs.GroupSeq = 1
-	gs.Groups = []*group.GroupInfo{{
-		Id: 1, Admin: policyAddr, Metadata: metadata, Version: 1,
-		TotalWeight: strconv.Itoa(len(members)), CreatedAt: now,
-	}}
-	for _, m := range members {
-		gs.GroupMembers = append(gs.GroupMembers, &group.GroupMember{
-			GroupId: 1, Member: &group.Member{Address: m, Weight: "1", AddedAt: now},
-		})
+// CheckCouncilDecisionPolicy requires a percentage policy at CouncilPercentage or more.
+func CheckCouncilDecisionPolicy(policy group.DecisionPolicy) error {
+	pct, ok := policy.(*group.PercentageDecisionPolicy)
+	if !ok {
+		return errorsmod.Wrap(ErrCouncilIntegrity, "council policy must be a percentage policy")
 	}
-	policy := &group.GroupPolicyInfo{
-		Address: policyAddr, GroupId: 1, Admin: policyAddr, Metadata: metadata, Version: 1, CreatedAt: now,
+	got, err := math.LegacyNewDecFromStr(pct.Percentage)
+	if err != nil {
+		return err
 	}
-	if err := policy.SetDecisionPolicy(&group.PercentageDecisionPolicy{
-		Percentage: percentage,
-		Windows:    &group.DecisionPolicyWindows{VotingPeriod: votingPeriod, MinExecutionPeriod: minExecutionPeriod},
-	}); err != nil {
-		return nil, err
+	if got.LT(math.LegacyMustNewDecFromStr(CouncilPercentage)) {
+		return errorsmod.Wrapf(ErrCouncilIntegrity, "council percentage %s below %s", pct.Percentage, CouncilPercentage)
 	}
-	gs.GroupPolicySeq = 1
-	gs.GroupPolicies = []*group.GroupPolicyInfo{policy}
-	return gs, nil
+	return nil
+}
+
+// icaHostFenced lists what an interchain account must not run: ICA packets bypass the ante.
+var icaHostFenced = map[string]bool{
+	sdk.MsgTypeURL(&authz.MsgExec{}):                             true,
+	sdk.MsgTypeURL(&group.MsgSubmitProposal{}):                   true,
+	sdk.MsgTypeURL(&stakingtypes.MsgCreateValidator{}):           true,
+	sdk.MsgTypeURL(&stakingtypes.MsgDelegate{}):                  true,
+	sdk.MsgTypeURL(&stakingtypes.MsgUndelegate{}):                true,
+	sdk.MsgTypeURL(&stakingtypes.MsgBeginRedelegate{}):           true,
+	sdk.MsgTypeURL(&stakingtypes.MsgCancelUnbondingDelegation{}): true,
+}
+
+// CheckICAHostParams refuses an enabled ICA host whose allow-list reaches a fenced message.
+func CheckICAHostParams(params icahosttypes.Params) error {
+	if !params.HostEnabled {
+		return nil
+	}
+	for _, m := range params.AllowMessages {
+		if m == icahosttypes.AllowAllHostMsgs || icaHostFenced[m] {
+			return errorsmod.Wrapf(ErrICAHostAllowList, "allow_messages must not include %q", m)
+		}
+	}
+	return nil
+}
+
+// councilPath lists what the council needs to act, and so to reset a circuit breaker.
+var councilPath = map[string]bool{
+	sdk.MsgTypeURL(&group.MsgSubmitProposal{}):             true,
+	sdk.MsgTypeURL(&group.MsgVote{}):                       true,
+	sdk.MsgTypeURL(&group.MsgExec{}):                       true,
+	sdk.MsgTypeURL(&circuittypes.MsgResetCircuitBreaker{}): true,
+}
+
+// CheckCircuitDisable refuses disabling a message on the council's path; nothing could re-enable it.
+func CheckCircuitDisable(typeURLs []string) error {
+	for _, u := range typeURLs {
+		if councilPath[u] {
+			return errorsmod.Wrapf(ErrCouncilIntegrity, "the council needs %s", u)
+		}
+	}
+	return nil
 }
