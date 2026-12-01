@@ -11,10 +11,7 @@ export const protobufPackage = "verana.xr.module.v1";
 
 /** Module is the config object for the module. */
 export interface Module {
-  /**
-   * authority defines the custom module authority.
-   * If not set, defaults to the governance module.
-   */
+  /** authority is the council account. */
   authority: string;
 }
 
