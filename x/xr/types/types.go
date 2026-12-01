@@ -15,9 +15,9 @@ var iso4217Regex = regexp.MustCompile(`^[A-Z]{3}$`)
 
 // ValidateBasic performs stateless validation on MsgCreateExchangeRate.
 func (msg *MsgCreateExchangeRate) ValidateBasic() error {
-	// Validate authority address
+	// Validate signer address
 	if _, err := sdk.AccAddressFromBech32(msg.Signer); err != nil {
-		return fmt.Errorf("invalid authority address: %w", err)
+		return fmt.Errorf("invalid signer address: %w", err)
 	}
 
 	// Validate base_asset_type is valid (1, 2, or 3)
@@ -101,9 +101,9 @@ func (msg *MsgUpdateExchangeRate) ValidateBasic() error {
 
 // ValidateBasic performs stateless validation on MsgSetExchangeRateState.
 func (msg *MsgSetExchangeRateState) ValidateBasic() error {
-	// Validate authority address
+	// Validate signer address
 	if _, err := sdk.AccAddressFromBech32(msg.Signer); err != nil {
-		return fmt.Errorf("invalid authority address: %w", err)
+		return fmt.Errorf("invalid signer address: %w", err)
 	}
 
 	// id must be > 0
@@ -117,7 +117,7 @@ func (msg *MsgSetExchangeRateState) ValidateBasic() error {
 // ValidateBasic performs stateless validation on MsgGrantExchangeRateAuthorization. [MOD-XR-MSG-4-2-1]
 func (msg *MsgGrantExchangeRateAuthorization) ValidateBasic() error {
 	if _, err := sdk.AccAddressFromBech32(msg.Signer); err != nil {
-		return fmt.Errorf("invalid authority address: %w", err)
+		return fmt.Errorf("invalid signer address: %w", err)
 	}
 	if _, err := sdk.AccAddressFromBech32(msg.Feeder); err != nil {
 		return fmt.Errorf("invalid feeder address: %w", err)
@@ -143,7 +143,7 @@ func (msg *MsgGrantExchangeRateAuthorization) ValidateBasic() error {
 // ValidateBasic performs stateless validation on MsgRevokeExchangeRateAuthorization. [MOD-XR-MSG-5]
 func (msg *MsgRevokeExchangeRateAuthorization) ValidateBasic() error {
 	if _, err := sdk.AccAddressFromBech32(msg.Signer); err != nil {
-		return fmt.Errorf("invalid authority address: %w", err)
+		return fmt.Errorf("invalid signer address: %w", err)
 	}
 	if _, err := sdk.AccAddressFromBech32(msg.Feeder); err != nil {
 		return fmt.Errorf("invalid feeder address: %w", err)

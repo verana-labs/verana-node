@@ -124,7 +124,7 @@ func (ms msgServer) validateCreateOrUpdateParticipantSessionPreconditions(ctx sd
 		return err
 	}
 	if primaryCorpAcct != msg.Corporation {
-		return fmt.Errorf("%s participant authority does not match authority", primaryRole)
+		return fmt.Errorf("%s participant corporation does not match the message's corporation", primaryRole)
 	}
 
 	// [AUTHZ-CHECK-3] MUST pass for the primary participant. Resolve co.id once and
@@ -355,7 +355,7 @@ func (ms msgServer) validateCreateOrUpdateParticipantSessionFees(ctx sdk.Context
 	// corporation (payer) account MUST have sufficient available balance in every denom.
 	authorityAddr, err := sdk.AccAddressFromBech32(msg.Corporation)
 	if err != nil {
-		return nil, fmt.Errorf("invalid authority address: %w", err)
+		return nil, fmt.Errorf("invalid corporation address: %w", err)
 	}
 	for _, coin := range plan.required {
 		if !ms.bankKeeper.HasBalance(ctx, authorityAddr, coin) {
@@ -373,7 +373,7 @@ func (ms msgServer) executeCreateOrUpdateParticipantSession(ctx sdk.Context, msg
 
 	authorityAddr, err := sdk.AccAddressFromBech32(msg.Corporation)
 	if err != nil {
-		return fmt.Errorf("invalid authority address: %w", err)
+		return fmt.Errorf("invalid corporation address: %w", err)
 	}
 
 	// Payer participant (issuer or verifier) accumulates its own trust deposit.

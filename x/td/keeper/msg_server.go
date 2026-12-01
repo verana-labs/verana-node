@@ -64,7 +64,7 @@ func (k Keeper) AmountToShare(amount uint64, shareValue math.LegacyDec) math.Leg
 	return math.LegacyNewDecFromInt(math.NewIntFromUint64(amount)).Quo(shareValue)
 }
 
-// SlashTrustDeposit handles governance slashing of trust deposits
+// SlashTrustDeposit handles the council's slashing of trust deposits
 func (ms msgServer) SlashTrustDeposit(goCtx context.Context, msg *types.MsgSlashTrustDeposit) (*types.MsgSlashTrustDepositResponse, error) {
 	ctx := sdk.UnwrapSDKContext(goCtx)
 

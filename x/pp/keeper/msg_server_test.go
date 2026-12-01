@@ -336,7 +336,7 @@ func TestRenewParticipantVP(t *testing.T) {
 				Signer:      sdk.AccAddress([]byte("wrong_creator")).String(),
 				Id:          applicantParticipantID,
 			},
-			err: "authority is not the participant authority",
+			err: "corporation is not the participant's corporation",
 		},
 		{
 			name: "Successful Renewal",
@@ -1213,7 +1213,7 @@ func TestSetParticipantVPToValidated(t *testing.T) {
 
 		resp, err := ms.SetParticipantOPToValidated(ctx, msg)
 		require.Error(t, err)
-		require.Contains(t, err.Error(), "authority must be validator participant authority")
+		require.Contains(t, err.Error(), "corporation must be the validator participant's corporation")
 		require.Nil(t, resp)
 	})
 
@@ -2639,7 +2639,7 @@ func TestCancelParticipantVPLastRequest(t *testing.T) {
 
 		resp, err := ms.CancelParticipantOPLastRequest(ctx, msg)
 		require.Error(t, err)
-		require.Contains(t, err.Error(), "authority is not the participant authority")
+		require.Contains(t, err.Error(), "corporation is not the participant's corporation")
 		require.Nil(t, resp)
 	})
 
@@ -3078,7 +3078,7 @@ func TestAdjustParticipant(t *testing.T) {
 				EffectiveUntil: &newEffectiveUntil,
 			},
 			expectErr:  true,
-			errMessage: "authority is not the validator participant authority",
+			errMessage: "corporation is not the validator participant's corporation",
 		},
 		{
 			name: "Valid - adjust participant with NULL effective_until (VP managed)",
@@ -3250,7 +3250,7 @@ func TestRevokeParticipant(t *testing.T) {
 				Id:          wrongAuthParticipantID,
 			},
 			expectErr:  true,
-			errMessage: "authority is not authorized to revoke this participant",
+			errMessage: "corporation is not authorized to revoke this participant",
 		},
 		{
 			name: "Valid self revocation through the group-proposal path",
@@ -3595,7 +3595,7 @@ func TestCreateOrUpdateParticipantSession(t *testing.T) {
 				WalletAgentParticipantId: walletAgentParticipantID,
 			},
 			expectErr:  true,
-			errMessage: "issuer participant authority does not match authority",
+			errMessage: "issuer participant corporation does not match the message's corporation",
 		},
 		{
 			name: "VS operator authz check fails on participant",
@@ -3746,7 +3746,7 @@ func TestCreateOrUpdateParticipantSession(t *testing.T) {
 				WalletAgentParticipantId: walletAgentParticipantID,
 			},
 			expectErr:  true,
-			errMessage: "verifier participant authority does not match authority",
+			errMessage: "verifier participant corporation does not match the message's corporation",
 		},
 		{
 			name: "Issuer and verifier schema mismatch",
@@ -4481,7 +4481,7 @@ func TestSlashParticipantTrustDeposit(t *testing.T) {
 			Amount:      10,
 		})
 		require.Error(t, err)
-		require.Contains(t, err.Error(), "authority is not authorized to slash this participant")
+		require.Contains(t, err.Error(), "corporation is not authorized to slash this participant")
 		require.Nil(t, resp)
 	})
 
@@ -4494,7 +4494,7 @@ func TestSlashParticipantTrustDeposit(t *testing.T) {
 			Amount:      10,
 		})
 		require.Error(t, err)
-		require.Contains(t, err.Error(), "authority is not authorized to slash this participant")
+		require.Contains(t, err.Error(), "corporation is not authorized to slash this participant")
 		require.Nil(t, resp)
 	})
 
@@ -4789,7 +4789,7 @@ func TestRepayParticipantSlashedTrustDeposit(t *testing.T) {
 			Id:          otherParticipantID,
 		})
 		require.Error(t, err)
-		require.Contains(t, err.Error(), "authority is not the owner of this participant")
+		require.Contains(t, err.Error(), "corporation is not the owner of this participant")
 		require.Nil(t, resp)
 	})
 

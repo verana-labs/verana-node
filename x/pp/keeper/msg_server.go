@@ -139,7 +139,7 @@ func (ms msgServer) RenewParticipantOP(goCtx context.Context, msg *types.MsgRene
 		return nil, err
 	}
 	if applicantCorpAcct != msg.Corporation {
-		return nil, fmt.Errorf("authority is not the participant authority")
+		return nil, fmt.Errorf("corporation is not the participant's corporation")
 	}
 
 	// [MOD-PP-MSG-2-2-2] applicant_participant.op_state MUST be VALIDATED to allow renewal.
@@ -480,7 +480,7 @@ func (ms msgServer) SetParticipantOPToValidated(goCtx context.Context, msg *type
 		return nil, err
 	}
 	if validatorCorpAcct != msg.Corporation {
-		return nil, fmt.Errorf("authority must be validator participant authority")
+		return nil, fmt.Errorf("corporation must be the validator participant's corporation")
 	}
 
 	// [MOD-PP-MSG-3-2-4] Overlap checks (use resolved effectiveUntil)
@@ -549,7 +549,7 @@ func (ms msgServer) CancelParticipantOPLastRequest(goCtx context.Context, msg *t
 		return nil, err
 	}
 	if applicantCorpAcct != msg.Corporation {
-		return nil, fmt.Errorf("authority is not the participant authority")
+		return nil, fmt.Errorf("corporation is not the participant's corporation")
 	}
 
 	// applicant_participant.op_state MUST be PENDING
@@ -982,7 +982,7 @@ func (ms msgServer) validateAdjustParticipantAdvancedChecks(ctx sdk.Context, msg
 	// 1. ECOSYSTEM root participants (no validator).
 	if applicantParticipant.ValidatorParticipantId == 0 {
 		if applicantParticipant.Role != types.ParticipantRole_ECOSYSTEM || applicantParticipant.CorporationId != msgCorpId {
-			return fmt.Errorf("authority is not the participant authority")
+			return fmt.Errorf("corporation is not the participant's corporation")
 		}
 		return nil
 	}
@@ -1007,7 +1007,7 @@ func (ms msgServer) validateAdjustParticipantAdvancedChecks(ctx sdk.Context, msg
 	// 2. Self-created participants: the owner corporation controls adjustment.
 	if selfCreated {
 		if applicantParticipant.CorporationId != msgCorpId {
-			return fmt.Errorf("authority is not the participant authority")
+			return fmt.Errorf("corporation is not the participant's corporation")
 		}
 		return nil
 	}
@@ -1018,7 +1018,7 @@ func (ms msgServer) validateAdjustParticipantAdvancedChecks(ctx sdk.Context, msg
 		return fmt.Errorf("effective_until cannot be after validation expiration")
 	}
 	if validatorParticipant.CorporationId != msgCorpId {
-		return fmt.Errorf("authority is not the validator participant authority")
+		return fmt.Errorf("corporation is not the validator participant's corporation")
 	}
 	return nil
 }
@@ -1181,7 +1181,7 @@ func (ms msgServer) validateRevokeParticipantAdvancedChecks(ctx sdk.Context, msg
 		return nil
 	}
 
-	return fmt.Errorf("authority is not authorized to revoke this participant")
+	return fmt.Errorf("corporation is not authorized to revoke this participant")
 }
 
 // Option #1: executed by a validator ancestor
@@ -1451,7 +1451,7 @@ func (ms msgServer) validateSlashParticipantValidatorParticipants(ctx sdk.Contex
 	if ms.checkEcosystemControllerOption(ctx, msg.Corporation, applicantParticipant) {
 		return nil
 	}
-	return fmt.Errorf("authority is not authorized to slash this participant")
+	return fmt.Errorf("corporation is not authorized to slash this participant")
 }
 
 // [MOD-PP-MSG-12-3] Slash Participant Trust Deposit execution
@@ -1513,7 +1513,7 @@ func (ms msgServer) RepayParticipantSlashedTrustDeposit(goCtx context.Context, m
 		return nil, err
 	}
 	if applicantCorpAcct != msg.Corporation {
-		return nil, fmt.Errorf("authority is not the owner of this participant")
+		return nil, fmt.Errorf("corporation is not the owner of this participant")
 	}
 
 	// [MOD-PP-MSG-13-2] spec: "MUST abort if participant not exist with slashed not null".
@@ -1529,7 +1529,7 @@ func (ms msgServer) RepayParticipantSlashedTrustDeposit(goCtx context.Context, m
 	// [MOD-PP-MSG-13-2-2] corporation MUST have at least the outstanding amount in its balance.
 	authorityAddr, err := sdk.AccAddressFromBech32(msg.Corporation)
 	if err != nil {
-		return nil, fmt.Errorf("invalid authority address: %w", err)
+		return nil, fmt.Errorf("invalid corporation address: %w", err)
 	}
 	owed := applicantParticipant.SlashedDeposit - applicantParticipant.RepaidDeposit
 	owedI64, err := uint64ToInt64(owed, "owed_slashed_deposit")

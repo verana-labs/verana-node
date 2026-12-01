@@ -121,7 +121,7 @@ func (ms msgServer) executeStartParticipantVP(ctx sdk.Context, msg *types.MsgSta
 	if validationFeesInDenom > 0 {
 		senderAddr, err := sdk.AccAddressFromBech32(msg.Corporation)
 		if err != nil {
-			return 0, fmt.Errorf("invalid authority address: %w", err)
+			return 0, fmt.Errorf("invalid corporation address: %w", err)
 		}
 
 		feesI64, err := uint64ToInt64(validationFeesInDenom, "validation_fees")
