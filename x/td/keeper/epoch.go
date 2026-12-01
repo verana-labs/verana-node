@@ -75,17 +75,21 @@ func (k Keeper) closeEpoch(ctx sdk.Context, epoch uint64) error {
 }
 
 // payoutEpoch runs steps (1) and (2) in a cache context, written only on success; a panic is returned as an error.
-func (k Keeper) payoutEpoch(ctx sdk.Context, epoch uint64) (err error) {
+func (k Keeper) payoutEpoch(ctx sdk.Context, epoch uint64) error {
 	payoutCtx, write := ctx.CacheContext()
-	defer func() {
-		if r := recover(); r != nil {
-			err = fmt.Errorf("payout panicked: %v", r)
-		}
+	err := func() (err error) {
+		defer func() {
+			if r := recover(); r != nil {
+				err = fmt.Errorf("payout panicked: %v", r)
+			}
+		}()
+		return k.distributionKeeper.PayoutEpoch(payoutCtx, epoch)
 	}()
-	if err = k.distributionKeeper.PayoutEpoch(payoutCtx, epoch); err == nil {
-		write()
+	if err != nil {
+		return err
 	}
-	return err
+	write()
+	return nil
 }
 
 // NativeDenomPrice returns P(now), the price of one base unit of native denom in minor units of the
