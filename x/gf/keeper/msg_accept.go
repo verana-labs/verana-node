@@ -76,10 +76,8 @@ func (ms msgServer) AcceptGovernanceFrameworkVersion(goCtx context.Context, msg 
 		ev.Uint(events.AttrEcosystemID, e.Id)
 	}
 	ev.Uint(types.AttributeKeyVersion, uint64(msg.Version)).Time(events.AttrNow, now)
-	if group {
-		if err := ev.Msg(ms.cdc, msg); err != nil {
-			return nil, err
-		}
+	if err := ev.Msg(ctx, group, ms.cdc, msg); err != nil {
+		return nil, err
 	}
 	ev.Emit(ctx)
 
@@ -116,12 +114,15 @@ func (ms msgServer) AcceptCorporationGovernanceFramework(goCtx context.Context, 
 		return nil, err
 	}
 
-	events.New(types.ModuleName, types.EventTypeAcceptCorporationGovernanceFramework).
+	ev := events.New(types.ModuleName, types.EventTypeAcceptCorporationGovernanceFramework).
 		Uint(events.AttrCorporationID, co.Id).
 		Str(types.AttributeKeySigner, msg.Signer).
 		Uint(types.AttributeKeyVersion, uint64(msg.Version)).
-		Time(events.AttrNow, ctx.BlockTime()).
-		Emit(ctx)
+		Time(events.AttrNow, ctx.BlockTime())
+	if err := ev.Msg(ctx, false, ms.cdc, msg); err != nil {
+		return nil, err
+	}
+	ev.Emit(ctx)
 
 	return &types.MsgAcceptCorporationGovernanceFrameworkResponse{}, nil
 }

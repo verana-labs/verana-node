@@ -128,7 +128,7 @@ func (m *MsgUpdateParamsResponse) XXX_DiscardUnknown() {
 var xxx_messageInfo_MsgUpdateParamsResponse proto.InternalMessageInfo
 
 // [MOD-GF-MSG-1] Adds (or replaces) a GovernanceFrameworkDocument for a draft
-// version owned by an Ecosystem, a Corporation or the network.
+// version of an Ecosystem, a Corporation or the network.
 type MsgAddGovernanceFrameworkDocument struct {
 	// corporation is the policy_address of the corporation; absent on the
 	// network path.
@@ -136,8 +136,8 @@ type MsgAddGovernanceFrameworkDocument struct {
 	// signer is a delegate authorized by corporation, corporation itself on the
 	// group-proposal path, or the council account on the network path.
 	Signer string `protobuf:"bytes,2,opt,name=signer,proto3" json:"signer,omitempty"`
-	// ecosystem_id is optional. If set, the GF target is an Ecosystem owned by
-	// `corporation`. If zero, the GF target is the signing Corporation's own CGF.
+	// ecosystem_id is optional. If set, the GF target is an Ecosystem controlled
+	// by `corporation`. If zero, the GF target is `corporation`'s own CGF.
 	EcosystemId uint64 `protobuf:"varint,3,opt,name=ecosystem_id,json=ecosystemId,proto3" json:"ecosystem_id,omitempty"`
 	// doc_language is a BCP 47 language tag.
 	DocLanguage string `protobuf:"bytes,4,opt,name=doc_language,json=docLanguage,proto3" json:"doc_language,omitempty"`
@@ -281,7 +281,7 @@ func (m *MsgAddGovernanceFrameworkDocumentResponse) XXX_DiscardUnknown() {
 var xxx_messageInfo_MsgAddGovernanceFrameworkDocumentResponse proto.InternalMessageInfo
 
 // [MOD-GF-MSG-2] Activates the next governance framework version of an
-// Ecosystem or Corporation owned by the signing corporation, or of the network.
+// Ecosystem controlled by `corporation`, of `corporation`, or of the network.
 type MsgIncreaseActiveGovernanceFrameworkVersion struct {
 	// corporation is the policy_address of the corporation; absent on the
 	// network path.
@@ -289,8 +289,8 @@ type MsgIncreaseActiveGovernanceFrameworkVersion struct {
 	// signer is a delegate authorized by corporation, corporation itself on the
 	// group-proposal path, or the council account on the network path.
 	Signer string `protobuf:"bytes,2,opt,name=signer,proto3" json:"signer,omitempty"`
-	// ecosystem_id is optional. If set, target is the Ecosystem; otherwise the
-	// signing Corporation's own CGF.
+	// ecosystem_id is optional. If set, target is the Ecosystem; otherwise
+	// `corporation`'s own CGF.
 	EcosystemId uint64 `protobuf:"varint,3,opt,name=ecosystem_id,json=ecosystemId,proto3" json:"ecosystem_id,omitempty"`
 	// network targets the network governance framework.
 	Network bool `protobuf:"varint,4,opt,name=network,proto3" json:"network,omitempty"`
@@ -725,8 +725,7 @@ const _ = grpc.SupportPackageIsVersion4
 //
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://godoc.org/google.golang.org/grpc#ClientConn.NewStream.
 type MsgClient interface {
-	// UpdateParams defines a (governance) operation for updating the module
-	// parameters. The authority defaults to the x/gov module account.
+	// UpdateParams updates the module parameters; the council account signs it.
 	UpdateParams(ctx context.Context, in *MsgUpdateParams, opts ...grpc.CallOption) (*MsgUpdateParamsResponse, error)
 	// [MOD-GF-MSG-1] Add Governance Framework Document
 	AddGovernanceFrameworkDocument(ctx context.Context, in *MsgAddGovernanceFrameworkDocument, opts ...grpc.CallOption) (*MsgAddGovernanceFrameworkDocumentResponse, error)
@@ -793,8 +792,7 @@ func (c *msgClient) AcceptCorporationGovernanceFramework(ctx context.Context, in
 
 // MsgServer is the server API for Msg service.
 type MsgServer interface {
-	// UpdateParams defines a (governance) operation for updating the module
-	// parameters. The authority defaults to the x/gov module account.
+	// UpdateParams updates the module parameters; the council account signs it.
 	UpdateParams(context.Context, *MsgUpdateParams) (*MsgUpdateParamsResponse, error)
 	// [MOD-GF-MSG-1] Add Governance Framework Document
 	AddGovernanceFrameworkDocument(context.Context, *MsgAddGovernanceFrameworkDocument) (*MsgAddGovernanceFrameworkDocumentResponse, error)

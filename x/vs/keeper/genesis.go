@@ -8,6 +8,9 @@ import (
 
 // InitGenesis initializes the module's state from a provided genesis state.
 func (k Keeper) InitGenesis(ctx context.Context, genState types.GenesisState) error {
+	if err := genState.Params.Validate(); err != nil {
+		return err
+	}
 	return k.Params.Set(ctx, genState.Params)
 }
 

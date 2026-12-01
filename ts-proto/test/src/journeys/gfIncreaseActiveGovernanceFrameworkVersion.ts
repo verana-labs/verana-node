@@ -3,7 +3,7 @@
  *
  * Activates the next governance-framework version for an Ecosystem. Moved
  * from `verana.tr.v1` to `verana.gf.v1` in v4-rc2; `ecosystem_id == 0`
- * targets the signing Corporation's own CGF.
+ * targets the corporation's own CGF.
  *
  * Depends on: test:de-grant-auth, test:ec-create, test:gf-add-doc
  *

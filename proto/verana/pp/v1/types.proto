@@ -61,7 +61,7 @@ message Participant {
   // vs_operator is the VS operator account.
   string vs_operator = 37 [(cosmos_proto.scalar) = "cosmos.AddressString"];
   // corporation_id is the uint64 FK to Corporation.id (resolved from the
-  // signing corporation account via AUTHZ-CHECK-5). Replaces former field 5.
+  // corporation account via AUTHZ-CHECK-5). Replaces former field 5.
   uint64 corporation_id = 43;
 }
 

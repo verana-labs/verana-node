@@ -538,8 +538,7 @@ const _ = grpc.SupportPackageIsVersion4
 //
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://godoc.org/google.golang.org/grpc#ClientConn.NewStream.
 type MsgClient interface {
-	// UpdateParams defines a (governance) operation for updating the module
-	// parameters. The authority defaults to the x/gov module account.
+	// UpdateParams updates the module parameters; the council account signs it.
 	UpdateParams(ctx context.Context, in *MsgUpdateParams, opts ...grpc.CallOption) (*MsgUpdateParamsResponse, error)
 	// [MOD-CO-MSG-1] Create New Corporation — atomically create an x/group
 	// group + group policy and register the resulting policy_address as a new
@@ -587,8 +586,7 @@ func (c *msgClient) UpdateCorporation(ctx context.Context, in *MsgUpdateCorporat
 
 // MsgServer is the server API for Msg service.
 type MsgServer interface {
-	// UpdateParams defines a (governance) operation for updating the module
-	// parameters. The authority defaults to the x/gov module account.
+	// UpdateParams updates the module parameters; the council account signs it.
 	UpdateParams(context.Context, *MsgUpdateParams) (*MsgUpdateParamsResponse, error)
 	// [MOD-CO-MSG-1] Create New Corporation — atomically create an x/group
 	// group + group policy and register the resulting policy_address as a new

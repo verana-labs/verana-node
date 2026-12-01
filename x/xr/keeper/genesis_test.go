@@ -46,3 +46,10 @@ func TestGenesisRoundtripAuthorizations(t *testing.T) {
 	require.Equal(t, uint32(500), imported.MaxDeviationBps)
 	require.True(t, imported.Expiration.Equal(ts))
 }
+
+func TestInitGenesis_RefusesInvalidParams(t *testing.T) {
+	f := initFixture(t)
+	gs := *types.DefaultGenesis()
+	gs.Params.TwapWindow = 0
+	require.ErrorIs(t, f.keeper.InitGenesis(f.ctx, gs), types.ErrInvalidParams)
+}

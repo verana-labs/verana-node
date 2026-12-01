@@ -3,6 +3,7 @@ package keeper_test
 import (
 	"testing"
 
+	"cosmossdk.io/math"
 	"github.com/stretchr/testify/require"
 
 	keepertest "github.com/verana-labs/verana-node/testutil/keeper"
@@ -17,4 +18,10 @@ func TestParamsQuery(t *testing.T) {
 	response, err := keeper.Params(ctx, &types.QueryParamsRequest{})
 	require.NoError(t, err)
 	require.Equal(t, &types.QueryParamsResponse{Params: params}, response)
+
+	pending := math.LegacyMustNewDecFromStr("0.002")
+	require.NoError(t, keeper.PendingTuDecayRate.Set(ctx, pending))
+	response, err = keeper.Params(ctx, &types.QueryParamsRequest{})
+	require.NoError(t, err)
+	require.Equal(t, &types.QueryParamsResponse{Params: params, PendingTuDecayRate: &pending}, response)
 }

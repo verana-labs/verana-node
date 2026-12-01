@@ -86,10 +86,8 @@ func (ms msgServer) IncreaseActiveGovernanceFrameworkVersion(goCtx context.Conte
 		Uint(types.AttributeKeyVersion, uint64(nextVersion)).
 		Time(types.AttributeKeyActiveSince, now).
 		Time(types.AttributeKeyAcceptanceDeadline, deadline)
-	if group {
-		if err := ev.Msg(ms.cdc, msg); err != nil {
-			return nil, err
-		}
+	if err := ev.Msg(ctx, group, ms.cdc, msg); err != nil {
+		return nil, err
 	}
 	ev.Emit(ctx)
 
@@ -140,7 +138,7 @@ func (ms msgServer) increaseActiveNetworkVersion(ctx sdk.Context, msg *types.Msg
 		Uint(types.AttributeKeyVersion, uint64(gfv.Version)).
 		Time(types.AttributeKeyActiveSince, now).
 		Time(types.AttributeKeyAcceptanceDeadline, deadline)
-	if err := ev.Msg(ms.cdc, msg); err != nil {
+	if err := ev.Msg(ctx, true, ms.cdc, msg); err != nil {
 		return nil, err
 	}
 	ev.Emit(ctx)

@@ -17,6 +17,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	keepertest "github.com/verana-labs/verana-node/testutil/keeper"
+	"github.com/verana-labs/verana-node/util/events"
 	"github.com/verana-labs/verana-node/x/pp/keeper"
 	"github.com/verana-labs/verana-node/x/pp/types"
 )
@@ -336,7 +337,7 @@ func TestRenewParticipantVP(t *testing.T) {
 				Signer:      sdk.AccAddress([]byte("wrong_creator")).String(),
 				Id:          applicantParticipantID,
 			},
-			err: "authority is not the participant authority",
+			err: "corporation is not the participant's corporation",
 		},
 		{
 			name: "Successful Renewal",
@@ -764,13 +765,15 @@ func TestRenewParticipantVP_FeeAndDepositAccumulation(t *testing.T) {
 		applicantParticipantID, err := k.CreateParticipant(sdkCtx, applicantParticipant)
 		require.NoError(t, err)
 
-		resp, err := ms.RenewParticipantOP(ctx, &types.MsgRenewParticipantOP{
+		msg := &types.MsgRenewParticipantOP{
 			Corporation: creator,
 			Signer:      creator,
 			Id:          applicantParticipantID,
-		})
+		}
+		resp, err := ms.RenewParticipantOP(ctx, msg)
 		require.NoError(t, err)
 		require.NotNil(t, resp)
+		keepertest.RequireEventMsg(t, ctx, types.EventTypeRenewParticipantOP, msg)
 
 		participant, err := k.GetParticipantByID(sdkCtx, applicantParticipantID)
 		require.NoError(t, err)
@@ -1211,7 +1214,7 @@ func TestSetParticipantVPToValidated(t *testing.T) {
 
 		resp, err := ms.SetParticipantOPToValidated(ctx, msg)
 		require.Error(t, err)
-		require.Contains(t, err.Error(), "authority must be validator participant authority")
+		require.Contains(t, err.Error(), "corporation must be the validator participant's corporation")
 		require.Nil(t, resp)
 	})
 
@@ -2426,17 +2429,19 @@ func TestSetParticipantVPToValidated_GroupPath(t *testing.T) {
 
 	delKeeper.DelegateAuthErr = fmt.Errorf("delegate not authorized")
 	delKeeper.VSOperatorAuthErr = fmt.Errorf("not a vs operator")
-	_, err = ms.SetParticipantOPToValidated(ctx, &types.MsgSetParticipantOPToValidated{
+	msg := &types.MsgSetParticipantOPToValidated{
 		Corporation:     validatorAddr,
 		Signer:          validatorAddr,
 		Id:              participantID,
 		EffectiveUntil:  &futureTime,
 		OpSummaryDigest: "sha384-validDigest",
-	})
+	}
+	_, err = ms.SetParticipantOPToValidated(ctx, msg)
 	require.NoError(t, err)
 	require.Empty(t, delKeeper.DelegateAuthCorpIDs)
 	require.Empty(t, delKeeper.VSOACheckMsgTypes)
 	require.Empty(t, delKeeper.DelegateSpendCalls)
+	keepertest.RequireEventMsg(t, ctx, types.EventTypeSetParticipantOPToValidated, msg)
 }
 
 // TestMsgServerCreateRootParticipant is superseded by TestCreateRootParticipant which has
@@ -2551,6 +2556,7 @@ func TestCancelParticipantVPLastRequest(t *testing.T) {
 		resp, err := ms.CancelParticipantOPLastRequest(ctx, msg)
 		require.NoError(t, err)
 		require.NotNil(t, resp)
+		keepertest.RequireEventMsg(t, ctx, types.EventTypeCancelParticipantOPLastRequest, msg)
 
 		// Participant is retained and transitioned to TERMINATED.
 		got, err := k.GetParticipantByID(sdkCtx, participantID)
@@ -2634,7 +2640,7 @@ func TestCancelParticipantVPLastRequest(t *testing.T) {
 
 		resp, err := ms.CancelParticipantOPLastRequest(ctx, msg)
 		require.Error(t, err)
-		require.Contains(t, err.Error(), "authority is not the participant authority")
+		require.Contains(t, err.Error(), "corporation is not the participant's corporation")
 		require.Nil(t, resp)
 	})
 
@@ -3073,7 +3079,7 @@ func TestAdjustParticipant(t *testing.T) {
 				EffectiveUntil: &newEffectiveUntil,
 			},
 			expectErr:  true,
-			errMessage: "authority is not the validator participant authority",
+			errMessage: "corporation is not the validator participant's corporation",
 		},
 		{
 			name: "Valid - adjust participant with NULL effective_until (VP managed)",
@@ -3245,7 +3251,16 @@ func TestRevokeParticipant(t *testing.T) {
 				Id:          wrongAuthParticipantID,
 			},
 			expectErr:  true,
-			errMessage: "authority is not authorized to revoke this participant",
+			errMessage: "corporation is not authorized to revoke this participant",
+		},
+		{
+			name: "Valid self revocation through the group-proposal path",
+			msg: &types.MsgRevokeParticipant{
+				Corporation: authority,
+				Signer:      authority,
+				Id:          wrongAuthParticipantID,
+			},
+			expectErr: false,
 		},
 	}
 
@@ -3265,6 +3280,11 @@ func TestRevokeParticipant(t *testing.T) {
 				participant, err := k.GetParticipantByID(sdkCtx, tc.msg.Id)
 				require.NoError(t, err)
 				require.NotNil(t, participant.Revoked)
+				if tc.msg.Signer == tc.msg.Corporation {
+					keepertest.RequireEventMsg(t, ctx, types.EventTypeRevokeParticipant, tc.msg)
+				} else {
+					keepertest.RequireEventMsg(t, ctx, types.EventTypeRevokeParticipant, nil)
+				}
 			}
 		})
 	}
@@ -3576,7 +3596,7 @@ func TestCreateOrUpdateParticipantSession(t *testing.T) {
 				WalletAgentParticipantId: walletAgentParticipantID,
 			},
 			expectErr:  true,
-			errMessage: "issuer participant authority does not match authority",
+			errMessage: "issuer participant corporation does not match the message's corporation",
 		},
 		{
 			name: "VS operator authz check fails on participant",
@@ -3727,7 +3747,7 @@ func TestCreateOrUpdateParticipantSession(t *testing.T) {
 				WalletAgentParticipantId: walletAgentParticipantID,
 			},
 			expectErr:  true,
-			errMessage: "verifier participant authority does not match authority",
+			errMessage: "verifier participant corporation does not match the message's corporation",
 		},
 		{
 			name: "Issuer and verifier schema mismatch",
@@ -3795,6 +3815,24 @@ func TestCreateOrUpdateParticipantSession(t *testing.T) {
 				require.True(t, foundRecord, "Session doesn't contain the expected session record")
 			}
 		})
+	}
+
+	// Executed through a proposal, the session message is carried in the event.
+	for _, tc := range testCases {
+		if tc.expectErr {
+			continue
+		}
+		proposal := events.WithProposal(sdkCtx)
+		_, err := ms.CreateOrUpdateParticipantSession(proposal, tc.msg)
+		require.NoError(t, err)
+		keepertest.RequireEventMsg(t, proposal, types.EventTypeCreateOrUpdateParticipantSession, tc.msg)
+
+		// The VS operator may sign in any bech32 spelling.
+		upper := *tc.msg
+		upper.Signer = strings.ToUpper(tc.msg.Signer)
+		_, err = ms.CreateOrUpdateParticipantSession(ctx, &upper)
+		require.NoError(t, err)
+		break
 	}
 }
 
@@ -4462,7 +4500,7 @@ func TestSlashParticipantTrustDeposit(t *testing.T) {
 			Amount:      10,
 		})
 		require.Error(t, err)
-		require.Contains(t, err.Error(), "authority is not authorized to slash this participant")
+		require.Contains(t, err.Error(), "corporation is not authorized to slash this participant")
 		require.Nil(t, resp)
 	})
 
@@ -4475,7 +4513,7 @@ func TestSlashParticipantTrustDeposit(t *testing.T) {
 			Amount:      10,
 		})
 		require.Error(t, err)
-		require.Contains(t, err.Error(), "authority is not authorized to slash this participant")
+		require.Contains(t, err.Error(), "corporation is not authorized to slash this participant")
 		require.Nil(t, resp)
 	})
 
@@ -4753,13 +4791,15 @@ func TestRepayParticipantSlashedTrustDeposit(t *testing.T) {
 		otherParticipantID, err := k.CreateParticipant(sdkCtx, newParticipant)
 		require.NoError(t, err)
 		// Slash it
-		_, err = ms.SlashParticipantTrustDeposit(ctx, &types.MsgSlashParticipantTrustDeposit{
+		slash := &types.MsgSlashParticipantTrustDeposit{
 			Corporation: validatorAddr,
 			Signer:      validatorAddr,
 			Id:          otherParticipantID,
 			Amount:      100,
-		})
+		}
+		_, err = ms.SlashParticipantTrustDeposit(ctx, slash)
 		require.NoError(t, err)
+		keepertest.RequireEventMsg(t, ctx, types.EventTypeSlashParticipantTrustDeposit, slash)
 
 		// Try to repay with wrong authority
 		resp, err := ms.RepayParticipantSlashedTrustDeposit(ctx, &types.MsgRepayParticipantSlashedTrustDeposit{
@@ -4768,7 +4808,7 @@ func TestRepayParticipantSlashedTrustDeposit(t *testing.T) {
 			Id:          otherParticipantID,
 		})
 		require.Error(t, err)
-		require.Contains(t, err.Error(), "authority is not the owner of this participant")
+		require.Contains(t, err.Error(), "corporation is not the owner of this participant")
 		require.Nil(t, resp)
 	})
 
@@ -4851,11 +4891,11 @@ func TestRepayParticipantSlashedTrustDeposit(t *testing.T) {
 		require.NoError(t, k.UpdateParticipant(sdkCtx, participant))
 
 		spendsBefore := len(delKeeper.DelegateSpendCalls)
-		_, err = ms.RepayParticipantSlashedTrustDeposit(ctx, &types.MsgRepayParticipantSlashedTrustDeposit{
-			Corporation: authority, Signer: authority, Id: applicantParticipantID,
-		})
+		msg := &types.MsgRepayParticipantSlashedTrustDeposit{Corporation: authority, Signer: authority, Id: applicantParticipantID}
+		_, err = ms.RepayParticipantSlashedTrustDeposit(ctx, msg)
 		require.NoError(t, err)
 		require.Len(t, delKeeper.DelegateSpendCalls, spendsBefore)
+		keepertest.RequireEventMsg(t, ctx, types.EventTypeRepayParticipantSlashedTrustDeposit, msg)
 	})
 }
 
@@ -6991,15 +7031,17 @@ func TestVSOA_StartParticipantOPSkipsWithoutMsgTypes(t *testing.T) {
 	validatorPermID := vsoaValidator(t, k, sdkCtx, trkKeeper, creator, now, past)
 	delKeeper.Reset()
 
-	_, err := ms.StartParticipantOP(ctx, &types.MsgStartParticipantOP{
+	start := &types.MsgStartParticipantOP{
 		Corporation:            creator,
 		Signer:                 creator,
 		Role:                   types.ParticipantRole_ISSUER,
 		ValidatorParticipantId: validatorPermID,
 		Did:                    "did:example:vsoa-issuer2",
-	})
+	}
+	_, err := ms.StartParticipantOP(ctx, start)
 	require.NoError(t, err)
 	require.Len(t, delKeeper.GrantVSOACalls, 0)
+	keepertest.RequireEventMsg(t, ctx, types.EventTypeStartParticipantOP, start)
 }
 
 func TestVSOA_ValidatedSyncsRecord(t *testing.T) {
@@ -7082,10 +7124,12 @@ func TestVSOA_SetEffectiveUntilSyncsRecord(t *testing.T) {
 	require.NoError(t, err)
 	delKeeper.Reset()
 
-	_, err = ms.SetParticipantEffectiveUntil(ctx, &types.MsgSetParticipantEffectiveUntil{
+	setUntil := &types.MsgSetParticipantEffectiveUntil{
 		Corporation: validatorAddr, Signer: validatorAddr, Id: applicantPermID, EffectiveUntil: &future2,
-	})
+	}
+	_, err = ms.SetParticipantEffectiveUntil(ctx, setUntil)
 	require.NoError(t, err)
+	keepertest.RequireEventMsg(t, ctx, types.EventTypeSetParticipantEffectiveUntil, setUntil)
 
 	require.Equal(t, []uint64{applicantPermID}, delKeeper.SyncVSOACalls)
 }
@@ -7136,13 +7180,15 @@ func TestVSOA_SelfCreateActiveRecord(t *testing.T) {
 		delKeeper.Reset()
 		corp := sdk.AccAddress([]byte("vsoa_self_issuer_b__")).String()
 		trkKeeper.RegisterCorp(corp)
-		_, err := ms.SelfCreateParticipant(ctx, &types.MsgSelfCreateParticipant{
+		msg := &types.MsgSelfCreateParticipant{
 			Corporation: corp, Signer: corp, Role: types.ParticipantRole_ISSUER,
 			ValidatorParticipantId: ecosystemPermID, Did: "did:example:vsoa-self-b",
 			EffectiveFrom: &future, EffectiveUntil: &farFuture, VerificationFees: 100, ValidationFees: 50,
-		})
+		}
+		_, err := ms.SelfCreateParticipant(ctx, msg)
 		require.NoError(t, err)
 		require.Len(t, delKeeper.GrantVSOACalls, 0)
+		keepertest.RequireEventMsg(t, ctx, types.EventTypeCreateParticipant, msg)
 	})
 }
 
@@ -7167,15 +7213,17 @@ func TestVSOA_CreateRootActiveRecord(t *testing.T) {
 
 	vsOp := sdk.AccAddress([]byte("vsoa_root_vsop_a____")).String()
 	period := 30 * 24 * time.Hour
-	resp, err := ms.CreateRootParticipant(ctx, &types.MsgCreateRootParticipant{
+	msg := &types.MsgCreateRootParticipant{
 		Corporation: authority, Signer: authority, SchemaId: 1, Did: did,
 		ValidationFees: 100, IssuanceFees: 50, VerificationFees: 25,
 		EffectiveFrom: &future, EffectiveUntil: &farFuture,
 		VsOperator: vsOp, VsOperatorAuthzMsgTypes: []detypes.MsgType{detypes.MsgType_MSG_TYPE_VALIDATE_ONBOARDING},
 		VsOperatorAuthzSpendLimit: sdk.NewCoins(sdk.NewInt64Coin(types.BondDenom, 1000)),
 		VsOperatorAuthzPeriod:     &period,
-	})
+	}
+	resp, err := ms.CreateRootParticipant(ctx, msg)
 	require.NoError(t, err)
+	keepertest.RequireEventMsg(t, ctx, types.EventTypeCreateRootParticipant, msg)
 	require.Len(t, delKeeper.GrantVSOACalls, 1)
 	require.Equal(t, vsOp, delKeeper.GrantVSOACalls[0].VsOperator)
 	require.Equal(t, resp.Id, delKeeper.GrantVSOACalls[0].Record.ParticipantId)

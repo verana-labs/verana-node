@@ -16,5 +16,13 @@ func (k Keeper) Params(goCtx context.Context, req *types.QueryParamsRequest) (*t
 	}
 	ctx := sdk.UnwrapSDKContext(goCtx)
 
-	return &types.QueryParamsResponse{Params: k.GetParams(ctx)}, nil
+	res := &types.QueryParamsResponse{Params: k.GetParams(ctx)}
+	rate, found, err := k.GetPendingTuDecayRate(ctx)
+	if err != nil {
+		return nil, status.Error(codes.Internal, err.Error())
+	}
+	if found {
+		res.PendingTuDecayRate = &rate
+	}
+	return res, nil
 }

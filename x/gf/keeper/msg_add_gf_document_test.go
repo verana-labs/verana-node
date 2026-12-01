@@ -352,7 +352,7 @@ func TestAddGovernanceFrameworkDocument(t *testing.T) {
 	})
 
 	t.Run("MOD-GF-MSG-1-3: ecosystem subject creates GFV with ecosystem_id set", func(t *testing.T) {
-		// AUTHZ-CHECK-5 resolves signing corporation to co.id = 1; ecosystem #7 is controlled by corp id 1.
+		// AUTHZ-CHECK-5 resolves message's corporation to co.id = 1; ecosystem #7 is controlled by corp id 1.
 		corp := &mockCorporation{
 			view:  types.CorporationView{Id: 1, PolicyAddress: testCorp, Language: "en", ActiveVersion: 0},
 			found: true,

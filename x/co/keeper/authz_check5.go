@@ -54,7 +54,7 @@ func (k Keeper) GetCorporationByPolicyAddress(ctx context.Context, policyAddress
 	id, err := k.CorporationByPolicyAddr.Get(ctx, policyAddress)
 	if stderrors.Is(err, collections.ErrNotFound) {
 		return types.Corporation{}, errors.Wrapf(types.ErrCorporationNotRegistered,
-			"signing account %s has not been registered as the policy_address of a Corporation (see MOD-CO-MSG-1)", policyAddress)
+			"corporation account %s has not been registered as the policy_address of a Corporation (see MOD-CO-MSG-1)", policyAddress)
 	}
 	if err != nil {
 		return types.Corporation{}, err

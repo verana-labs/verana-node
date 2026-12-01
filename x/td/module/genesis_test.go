@@ -160,3 +160,16 @@ func TestGenesisRoundtripPendingTuDecayRate(t *testing.T) {
 	require.NotNil(t, got.PendingTuDecayRate)
 	require.Equal(t, pending, *got.PendingTuDecayRate)
 }
+
+func TestInitGenesis_RefusesInvalidParams(t *testing.T) {
+	k, ctx := keepertest.TrustdepositKeeper(t)
+	gs := *types.DefaultGenesis()
+	gs.Params.EpochLength = 0
+	require.Panics(t, func() { trustdeposit.InitGenesis(ctx, k, gs) })
+
+	k, ctx = keepertest.TrustdepositKeeper(t)
+	gs = *types.DefaultGenesis()
+	pending := math.LegacyMustNewDecFromStr("0.9")
+	gs.PendingTuDecayRate = &pending
+	require.Panics(t, func() { trustdeposit.InitGenesis(ctx, k, gs) })
+}

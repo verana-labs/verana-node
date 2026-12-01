@@ -58,6 +58,13 @@ func (k Keeper) GetAuthority() []byte {
 	return k.authority
 }
 
+// councilAccount is the council account as the address codec spells it;
+// NewKeeper checked that it encodes.
+func (k Keeper) councilAccount() string {
+	s, _ := k.addressCodec.BytesToString(k.authority)
+	return s
+}
+
 // VsAccountFeePeriod returns GlobalVariables.vs_account_fee_period.
 func (k Keeper) VsAccountFeePeriod(ctx context.Context) (time.Duration, error) {
 	params, err := k.Params.Get(ctx)

@@ -9,9 +9,11 @@ import (
 	"cosmossdk.io/collections"
 	storetypes "github.com/cosmos/cosmos-sdk/store/v2/types"
 	sdk "github.com/cosmos/cosmos-sdk/types"
+	sdkerrors "github.com/cosmos/cosmos-sdk/types/errors"
 	feegrant "github.com/cosmos/cosmos-sdk/x/feegrant"
 	"github.com/stretchr/testify/require"
 
+	keepertest "github.com/verana-labs/verana-node/testutil/keeper"
 	"github.com/verana-labs/verana-node/x/de/keeper"
 	"github.com/verana-labs/verana-node/x/de/types"
 	vstypes "github.com/verana-labs/verana-node/x/vs/types"
@@ -185,7 +187,7 @@ func TestGrantDelegateAuthorization_MutualExclusivity(t *testing.T) {
 	corporation := acc("corp________________")
 	grantee := acc("grantee_____________")
 
-	// Resolve the signing corporation to its co.id (same path MSG-3 uses).
+	// Resolve the message's corporation to its co.id (same path MSG-3 uses).
 	co, err := f.corpKeeper.ResolveCorporationByPolicyAddress(ctx, corporation)
 	require.NoError(t, err)
 	// A VSOperatorAuthorization for (co.id, grantee) blocks the delegate grant.
@@ -206,18 +208,32 @@ func TestGrantDelegateAuthorization_DelegatePath(t *testing.T) {
 	delegate := acc("delegate____________")
 	grantee := acc("grantee_____________")
 
-	// Corp authorizes the delegate for the de grant message (group-proposal path).
-	_, err := ms.GrantDelegateAuthorization(ctx, &types.MsgGrantDelegateAuthorization{
+	// Corp authorizes the delegate for the de grant message (group-proposal
+	// path): the event carries the message.
+	grant := &types.MsgGrantDelegateAuthorization{
 		Corporation: corporation, Signer: corporation, Grantee: delegate,
-		MsgTypes: []types.MsgType{types.MsgType_MSG_TYPE_GRANT_DELEGATE_AUTHORIZATION},
-	})
+		MsgTypes: []types.MsgType{types.MsgType_MSG_TYPE_GRANT_DELEGATE_AUTHORIZATION, types.MsgType_MSG_TYPE_REVOKE_DELEGATE_AUTHORIZATION},
+	}
+	_, err := ms.GrantDelegateAuthorization(ctx, grant)
 	require.NoError(t, err)
+	keepertest.RequireEventMsg(t, ctx, types.EventTypeGrantDelegateAuthorization, grant)
 
 	// The authorized delegate grants to a third party on the corporation's behalf.
 	_, err = ms.GrantDelegateAuthorization(ctx, &types.MsgGrantDelegateAuthorization{
 		Corporation: corporation, Signer: delegate, Grantee: grantee,
 		MsgTypes: []types.MsgType{mtEcosystem},
 	})
+	require.NoError(t, err)
+	keepertest.RequireEventMsg(t, ctx, types.EventTypeGrantDelegateAuthorization, nil)
+
+	_, err = ms.RevokeDelegateAuthorization(ctx, &types.MsgRevokeDelegateAuthorization{Corporation: corporation, Signer: delegate, Grantee: grantee})
+	require.NoError(t, err)
+	keepertest.RequireEventMsg(t, ctx, types.EventTypeRevokeDelegateAuthorization, nil)
+	revoke := &types.MsgRevokeDelegateAuthorization{Corporation: corporation, Signer: corporation, Grantee: delegate}
+	_, err = ms.RevokeDelegateAuthorization(ctx, revoke)
+	require.NoError(t, err)
+	keepertest.RequireEventMsg(t, ctx, types.EventTypeRevokeDelegateAuthorization, revoke)
+	_, err = ms.GrantDelegateAuthorization(ctx, grant)
 	require.NoError(t, err)
 
 	// A delegate does not grant to itself, in any spelling.
@@ -226,8 +242,13 @@ func TestGrantDelegateAuthorization_DelegatePath(t *testing.T) {
 			Corporation: corporation, Signer: delegate, Grantee: self,
 			MsgTypes: []types.MsgType{mtEcosystem},
 		})
-		require.ErrorContains(t, err, "grantee must not be the signer")
+		require.ErrorIs(t, err, types.ErrGranteeIsSigner)
 	}
+
+	_, err = ms.GrantDelegateAuthorization(ctx, &types.MsgGrantDelegateAuthorization{
+		Corporation: corporation, Signer: delegate, Grantee: "verana1invalid", MsgTypes: []types.MsgType{mtEcosystem},
+	})
+	require.ErrorIs(t, err, sdkerrors.ErrInvalidAddress)
 
 	// An unauthorized delegate is rejected by AUTHZ-CHECK-1.
 	stranger := acc("stranger____________")

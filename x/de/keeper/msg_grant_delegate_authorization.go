@@ -7,8 +7,11 @@ import (
 	"strconv"
 
 	"cosmossdk.io/collections"
+	errorsmod "cosmossdk.io/errors"
 	sdk "github.com/cosmos/cosmos-sdk/types"
+	sdkerrors "github.com/cosmos/cosmos-sdk/types/errors"
 
+	"github.com/verana-labs/verana-node/util/events"
 	"github.com/verana-labs/verana-node/x/de/types"
 )
 
@@ -55,14 +58,14 @@ func (ms msgServer) GrantDelegateAuthorization(goCtx context.Context, msg *types
 	// A delegate does not grant an authorization to itself, in any spelling.
 	grantee, err := sdk.AccAddressFromBech32(msg.Grantee)
 	if err != nil {
-		return nil, fmt.Errorf("invalid grantee address: %w", err)
+		return nil, errorsmod.Wrapf(sdkerrors.ErrInvalidAddress, "grantee: %s", err)
 	}
 	signer, err := sdk.AccAddressFromBech32(msg.Signer)
 	if err != nil {
-		return nil, fmt.Errorf("invalid signer address: %w", err)
+		return nil, errorsmod.Wrapf(sdkerrors.ErrInvalidAddress, "signer: %s", err)
 	}
 	if grantee.Equals(signer) {
-		return nil, fmt.Errorf("grantee must not be the signer")
+		return nil, types.ErrGranteeIsSigner
 	}
 
 	// Mutual exclusivity: a VSOperatorAuthorization MUST NOT exist for
@@ -144,16 +147,16 @@ func (ms msgServer) GrantDelegateAuthorization(goCtx context.Context, msg *types
 	}
 
 	// 3. Emit events.
-	ctx.EventManager().EmitEvents(sdk.Events{
-		sdk.NewEvent(
-			types.EventTypeGrantDelegateAuthorization,
-			sdk.NewAttribute(types.AttributeKeyAuthzID, strconv.FormatUint(daID, 10)),
-			sdk.NewAttribute(types.AttributeKeyCorporationID, strconv.FormatUint(co.Id, 10)),
-			sdk.NewAttribute(types.AttributeKeyGrantee, msg.Grantee),
-			sdk.NewAttribute(types.AttributeKeyWithFeegrant, fmt.Sprintf("%t", msg.WithFeegrant)),
-			sdk.NewAttribute(types.AttributeKeyTimestamp, now.String()),
-		),
-	})
+	if err := events.EmitWithMsg(ctx, sdk.NewEvent(
+		types.EventTypeGrantDelegateAuthorization,
+		sdk.NewAttribute(types.AttributeKeyAuthzID, strconv.FormatUint(daID, 10)),
+		sdk.NewAttribute(types.AttributeKeyCorporationID, strconv.FormatUint(co.Id, 10)),
+		sdk.NewAttribute(types.AttributeKeyGrantee, msg.Grantee),
+		sdk.NewAttribute(types.AttributeKeyWithFeegrant, fmt.Sprintf("%t", msg.WithFeegrant)),
+		sdk.NewAttribute(types.AttributeKeyTimestamp, now.String()),
+	), group, ms.cdc, msg); err != nil {
+		return nil, err
+	}
 
 	return &types.MsgGrantDelegateAuthorizationResponse{}, nil
 }

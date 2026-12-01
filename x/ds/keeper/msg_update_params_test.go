@@ -45,6 +45,13 @@ func TestMsgUpdateParams(t *testing.T) {
 			expErr: types.ErrInvalidParams,
 		},
 		{
+			name: "foundation_budget raised with the placeholder account",
+			input: &types.MsgUpdateParams{Signer: authority, Params: withEdit(func(p *types.Params) {
+				p.FoundationBudget = math.LegacyMustNewDecFromStr("200000")
+			})},
+			expErr: types.ErrInvalidParams,
+		},
+		{
 			name: "all good",
 			input: &types.MsgUpdateParams{Signer: authority, Params: withEdit(func(p *types.Params) {
 				p.ValidatorNodeBudget = math.LegacyMustNewDecFromStr("5000")
