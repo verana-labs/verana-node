@@ -13,8 +13,7 @@ option go_package = "github.com/verana-labs/verana-node/x/td/types";
 service Msg {
   option (cosmos.msg.v1.service) = true;
 
-  // UpdateParams defines a (governance) operation for updating the module
-  // parameters. The authority defaults to the x/gov module account.
+  // UpdateParams updates the module parameters; the council account signs it.
   rpc UpdateParams(MsgUpdateParams) returns (MsgUpdateParamsResponse);
   rpc ReclaimTrustDepositYield(MsgReclaimTrustDepositYield) returns (MsgReclaimTrustDepositYieldResponse);
   // SlashTrustDeposit defines a governance operation to slash a corporation's trust deposit
@@ -27,7 +26,7 @@ message MsgUpdateParams {
   option (cosmos.msg.v1.signer) = "authority";
   option (amino.name) = "verana/x/td/MsgUpdateParams";
 
-  // authority is the address that controls the module (defaults to x/gov unless overwritten).
+  // authority is the council account.
   string authority = 1 [(cosmos_proto.scalar) = "cosmos.AddressString"];
 
   // params defines the module parameters to update.
@@ -68,12 +67,12 @@ message MsgReclaimTrustDepositYieldResponse {
 }
 
 // MsgSlashTrustDeposit defines the message for slashing a corporation's trust deposit
-// This can only be executed by the governance module
+// This can only be executed through a council proposal
 message MsgSlashTrustDeposit {
   option (cosmos.msg.v1.signer) = "authority";
   option (amino.name) = "verana/x/td/MsgSlashTrustDeposit";
 
-  // authority is the address that controls the module (defaults to x/gov unless overwritten).
+  // authority is the council account.
   string authority = 1 [(cosmos_proto.scalar) = "cosmos.AddressString"];
   // corporation_id is the registered Corporation id whose trust deposit will be slashed
   uint64 corporation_id = 5;

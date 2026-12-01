@@ -3682,7 +3682,7 @@ type MsgUpdateParams struct {
 	sizeCache     protoimpl.SizeCache
 	unknownFields protoimpl.UnknownFields
 
-	// authority is the address that controls the module (defaults to x/gov unless overwritten).
+	// authority is the council account.
 	Authority string `protobuf:"bytes,1,opt,name=authority,proto3" json:"authority,omitempty"`
 	// params defines the module parameters to update.
 	//
@@ -3846,13 +3846,13 @@ func (x *MsgReclaimTrustDepositYieldResponse) GetClaimedAmount() uint64 {
 }
 
 // MsgSlashTrustDeposit defines the message for slashing a corporation's trust deposit
-// This can only be executed by the governance module
+// This can only be executed through a council proposal
 type MsgSlashTrustDeposit struct {
 	state         protoimpl.MessageState
 	sizeCache     protoimpl.SizeCache
 	unknownFields protoimpl.UnknownFields
 
-	// authority is the address that controls the module (defaults to x/gov unless overwritten).
+	// authority is the council account.
 	Authority string `protobuf:"bytes,1,opt,name=authority,proto3" json:"authority,omitempty"`
 	// corporation_id is the registered Corporation id whose trust deposit will be slashed
 	CorporationId uint64 `protobuf:"varint,5,opt,name=corporation_id,json=corporationId,proto3" json:"corporation_id,omitempty"`

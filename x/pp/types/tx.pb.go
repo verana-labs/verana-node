@@ -41,7 +41,7 @@ const _ = proto.GoGoProtoPackageIsVersion3 // please upgrade the proto package
 
 // MsgUpdateParams is the Msg/UpdateParams request type.
 type MsgUpdateParams struct {
-	// authority is the address that controls the module (defaults to x/gov unless overwritten).
+	// authority is the council account.
 	Authority string `protobuf:"bytes,1,opt,name=authority,proto3" json:"authority,omitempty"`
 	// params defines the module parameters to update.
 	//
@@ -1937,8 +1937,7 @@ const _ = grpc.SupportPackageIsVersion4
 //
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://godoc.org/google.golang.org/grpc#ClientConn.NewStream.
 type MsgClient interface {
-	// UpdateParams defines a (governance) operation for updating the module
-	// parameters. The authority defaults to the x/gov module account.
+	// UpdateParams updates the module parameters; the council account signs it.
 	UpdateParams(ctx context.Context, in *MsgUpdateParams, opts ...grpc.CallOption) (*MsgUpdateParamsResponse, error)
 	StartParticipantOP(ctx context.Context, in *MsgStartParticipantOP, opts ...grpc.CallOption) (*MsgStartParticipantOPResponse, error)
 	RenewParticipantOP(ctx context.Context, in *MsgRenewParticipantOP, opts ...grpc.CallOption) (*MsgRenewParticipantOPResponse, error)
@@ -2083,8 +2082,7 @@ func (c *msgClient) TriggerResolver(ctx context.Context, in *MsgTriggerResolver,
 
 // MsgServer is the server API for Msg service.
 type MsgServer interface {
-	// UpdateParams defines a (governance) operation for updating the module
-	// parameters. The authority defaults to the x/gov module account.
+	// UpdateParams updates the module parameters; the council account signs it.
 	UpdateParams(context.Context, *MsgUpdateParams) (*MsgUpdateParamsResponse, error)
 	StartParticipantOP(context.Context, *MsgStartParticipantOP) (*MsgStartParticipantOPResponse, error)
 	RenewParticipantOP(context.Context, *MsgRenewParticipantOP) (*MsgRenewParticipantOPResponse, error)

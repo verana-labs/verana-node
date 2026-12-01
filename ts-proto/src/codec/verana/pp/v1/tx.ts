@@ -18,7 +18,7 @@ export const protobufPackage = "verana.pp.v1";
 
 /** MsgUpdateParams is the Msg/UpdateParams request type. */
 export interface MsgUpdateParams {
-  /** authority is the address that controls the module (defaults to x/gov unless overwritten). */
+  /** authority is the council account. */
   authority: string;
   /**
    * params defines the module parameters to update.
@@ -2976,10 +2976,7 @@ export const MsgTriggerResolverResponse = {
 
 /** Msg defines the Msg service. */
 export interface Msg {
-  /**
-   * UpdateParams defines a (governance) operation for updating the module
-   * parameters. The authority defaults to the x/gov module account.
-   */
+  /** UpdateParams updates the module parameters; the council account signs it. */
   UpdateParams(request: MsgUpdateParams): Promise<MsgUpdateParamsResponse>;
   StartParticipantOP(request: MsgStartParticipantOP): Promise<MsgStartParticipantOPResponse>;
   RenewParticipantOP(request: MsgRenewParticipantOP): Promise<MsgRenewParticipantOPResponse>;

@@ -18,8 +18,7 @@ option go_package = "github.com/verana-labs/verana-node/x/pp/types";
 service Msg {
   option (cosmos.msg.v1.service) = true;
 
-  // UpdateParams defines a (governance) operation for updating the module
-  // parameters. The authority defaults to the x/gov module account.
+  // UpdateParams updates the module parameters; the council account signs it.
   rpc UpdateParams(MsgUpdateParams) returns (MsgUpdateParamsResponse);
   rpc StartParticipantOP(MsgStartParticipantOP) returns (MsgStartParticipantOPResponse);
   rpc RenewParticipantOP(MsgRenewParticipantOP) returns (MsgRenewParticipantOPResponse);
@@ -42,7 +41,7 @@ message MsgUpdateParams {
   option (cosmos.msg.v1.signer) = "authority";
   option (amino.name) = "verana/x/pp/MsgUpdateParams";
 
-  // authority is the address that controls the module (defaults to x/gov unless overwritten).
+  // authority is the council account.
   string authority = 1 [(cosmos_proto.scalar) = "cosmos.AddressString"];
 
   // params defines the module parameters to update.

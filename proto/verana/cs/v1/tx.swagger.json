@@ -117,7 +117,7 @@
     },
     "/verana.cs.v1.Msg/UpdateParams": {
       "post": {
-        "summary": "UpdateParams defines a (governance) operation for updating the module\nparameters. The authority defaults to the x/gov module account.",
+        "summary": "UpdateParams updates the module parameters; the council account signs it.",
         "operationId": "Msg_UpdateParams",
         "responses": {
           "200": {
@@ -312,7 +312,7 @@
       "properties": {
         "authority": {
           "type": "string",
-          "description": "authority is the address that controls the module (defaults to x/gov unless overwritten)."
+          "description": "authority is the council account."
         },
         "params": {
           "$ref": "#/definitions/verana.cs.v1.Params",

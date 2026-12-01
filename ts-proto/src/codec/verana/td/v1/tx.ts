@@ -13,7 +13,7 @@ export const protobufPackage = "verana.td.v1";
 
 /** MsgUpdateParams is the Msg/UpdateParams request type. */
 export interface MsgUpdateParams {
-  /** authority is the address that controls the module (defaults to x/gov unless overwritten). */
+  /** authority is the council account. */
   authority: string;
   /**
    * params defines the module parameters to update.
@@ -55,10 +55,10 @@ export interface MsgReclaimTrustDepositYieldResponse {
 
 /**
  * MsgSlashTrustDeposit defines the message for slashing a corporation's trust deposit
- * This can only be executed by the governance module
+ * This can only be executed through a council proposal
  */
 export interface MsgSlashTrustDeposit {
-  /** authority is the address that controls the module (defaults to x/gov unless overwritten). */
+  /** authority is the council account. */
   authority: string;
   /** corporation_id is the registered Corporation id whose trust deposit will be slashed */
   corporationId: number;
@@ -645,10 +645,7 @@ export const MsgRepaySlashedTrustDepositResponse = {
 
 /** Msg defines the Msg service. */
 export interface Msg {
-  /**
-   * UpdateParams defines a (governance) operation for updating the module
-   * parameters. The authority defaults to the x/gov module account.
-   */
+  /** UpdateParams updates the module parameters; the council account signs it. */
   UpdateParams(request: MsgUpdateParams): Promise<MsgUpdateParamsResponse>;
   ReclaimTrustDepositYield(request: MsgReclaimTrustDepositYield): Promise<MsgReclaimTrustDepositYieldResponse>;
   /** SlashTrustDeposit defines a governance operation to slash a corporation's trust deposit */

@@ -116,7 +116,7 @@
     },
     "/verana.td.v1.Msg/UpdateParams": {
       "post": {
-        "summary": "UpdateParams defines a (governance) operation for updating the module\nparameters. The authority defaults to the x/gov module account.",
+        "summary": "UpdateParams updates the module parameters; the council account signs it.",
         "operationId": "Msg_UpdateParams",
         "responses": {
           "200": {
@@ -242,7 +242,7 @@
       "properties": {
         "authority": {
           "type": "string",
-          "description": "authority is the address that controls the module (defaults to x/gov unless overwritten)."
+          "description": "authority is the council account."
         },
         "corporation_id": {
           "type": "string",
@@ -258,7 +258,7 @@
           "description": "reason for the slash. Implementation-defined: MOD-TD-MSG-5-1 defines no\nsuch parameter; it is recorded on the slash event only."
         }
       },
-      "title": "MsgSlashTrustDeposit defines the message for slashing a corporation's trust deposit\nThis can only be executed by the governance module"
+      "title": "MsgSlashTrustDeposit defines the message for slashing a corporation's trust deposit\nThis can only be executed through a council proposal"
     },
     "verana.td.v1.MsgSlashTrustDepositResponse": {
       "type": "object",
@@ -269,7 +269,7 @@
       "properties": {
         "authority": {
           "type": "string",
-          "description": "authority is the address that controls the module (defaults to x/gov unless overwritten)."
+          "description": "authority is the council account."
         },
         "params": {
           "$ref": "#/definitions/verana.td.v1.Params",
