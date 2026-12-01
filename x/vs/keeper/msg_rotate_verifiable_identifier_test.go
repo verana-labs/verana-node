@@ -112,3 +112,16 @@ func TestRotateVerifiableIdentifier_OnlyThroughOwnProposal(t *testing.T) {
 	_, err = ms.RotateVerifiableIdentifier(events.WithProposalPolicy(f.ctx, sdk.MustAccAddressFromBech32(corp)), msg)
 	require.NoError(t, err)
 }
+
+// AUTHZ-CHECK-5: the signer runs its own proposal but is not a corporation.
+func TestRotateVerifiableIdentifier_SignerNotACorporation(t *testing.T) {
+	f := initFixture(t)
+	ms := keeper.NewMsgServerImpl(f.keeper)
+	f.corporation(7, 1)
+	id := f.register(t, 7, vid1, "")
+	stranger := addr(6, false)
+
+	_, err := ms.RotateVerifiableIdentifier(events.WithProposalPolicy(f.ctx, stranger),
+		&types.MsgRotateVerifiableIdentifier{Signer: stranger.String(), VsId: id, Vid: "did:web:x.example"})
+	require.ErrorContains(t, err, "corporation not registered")
+}
