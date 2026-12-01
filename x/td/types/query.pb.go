@@ -73,7 +73,8 @@ var xxx_messageInfo_QueryParamsRequest proto.InternalMessageInfo
 type QueryParamsResponse struct {
 	// params holds all the parameters of this module.
 	Params Params `protobuf:"bytes,1,opt,name=params,proto3" json:"params"`
-	// pending_tu_decay_rate is the tu_decay_rate applied at the next epoch boundary; null when none.
+	// pending_tu_decay_rate is the tu_decay_rate applied at the first epoch boundary processed after the update,
+	// including one in the same block or a catch-up; null when none.
 	PendingTuDecayRate *cosmossdk_io_math.LegacyDec `protobuf:"bytes,2,opt,name=pending_tu_decay_rate,json=pendingTuDecayRate,proto3,customtype=cosmossdk.io/math.LegacyDec" json:"pending_tu_decay_rate,omitempty"`
 }
 

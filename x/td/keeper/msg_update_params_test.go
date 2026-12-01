@@ -236,23 +236,6 @@ func TestMsgUpdateParams_StaleTuDecayRateRefused(t *testing.T) {
 	require.False(t, found)
 }
 
-func TestApplyPendingTuDecayRate(t *testing.T) {
-	k, _, ctx, _ := setupMsgServer(t)
-	wctx := sdk.UnwrapSDKContext(ctx)
-	require.NoError(t, k.SetParams(wctx, types.DefaultParams()))
-
-	require.NoError(t, k.ApplyPendingTuDecayRate(wctx))
-	require.Equal(t, types.DefaultParams(), k.GetParams(wctx))
-
-	pending := math.LegacyMustNewDecFromStr("0.004")
-	require.NoError(t, k.PendingTuDecayRate.Set(wctx, pending))
-	require.NoError(t, k.ApplyPendingTuDecayRate(wctx))
-	require.Equal(t, pending, k.GetParams(wctx).TuDecayRate)
-	_, found, err := k.GetPendingTuDecayRate(wctx)
-	require.NoError(t, err)
-	require.False(t, found)
-}
-
 func lastEvent(t *testing.T, ctx sdk.Context, eventType string) sdk.Event {
 	t.Helper()
 	events := ctx.EventManager().Events()

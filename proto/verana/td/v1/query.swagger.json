@@ -175,7 +175,7 @@
         },
         "pending_tu_decay_rate": {
           "type": "string",
-          "description": "pending_tu_decay_rate is the tu_decay_rate applied at the next epoch boundary; null when none."
+          "description": "pending_tu_decay_rate is the tu_decay_rate applied at the first epoch boundary processed after the update,\nincluding one in the same block or a catch-up; null when none."
         }
       },
       "description": "QueryParamsResponse is response type for the Query/Params RPC method."

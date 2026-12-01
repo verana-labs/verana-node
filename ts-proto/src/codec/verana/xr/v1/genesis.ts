@@ -20,7 +20,7 @@ export interface GenesisState {
     | undefined;
   /** exchange_rates is the list of all exchange rate entries. */
   exchangeRates: ExchangeRate[];
-  /** next_exchange_rate_id is the next auto-increment ID for exchange rates. */
+  /** next_exchange_rate_id is the last exchange rate id assigned; the next one is above it. */
   nextExchangeRateId: number;
   /** exchange_rate_authorizations is the list of all exchange rate authorizations. */
   exchangeRateAuthorizations: ExchangeRateAuthorization[];

@@ -277,7 +277,7 @@
         },
         "pending_tu_decay_rate": {
           "type": "string",
-          "description": "pending_tu_decay_rate, when set, replaces the tu_decay_rate waiting for the\nnext epoch boundary; the rate in force clears it. Unset keeps it."
+          "description": "pending_tu_decay_rate, when set, replaces the tu_decay_rate waiting for the\nfirst epoch boundary processed after the update, including one in the same\nblock or a catch-up; the rate in force clears it. Unset keeps it."
         }
       },
       "description": "MsgUpdateParams is the Msg/UpdateParams request type."

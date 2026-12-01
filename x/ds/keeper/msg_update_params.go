@@ -3,6 +3,7 @@ package keeper
 import (
 	"context"
 
+	errorsmod "cosmossdk.io/errors"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 
 	"github.com/verana-labs/verana-node/util/council"
@@ -18,6 +19,9 @@ func (k msgServer) UpdateParams(ctx context.Context, req *types.MsgUpdateParams)
 	if err := req.Params.Validate(); err != nil {
 		return nil, err
 	}
+	if err := k.validateFoundationAccount(req.Params); err != nil {
+		return nil, err
+	}
 	if err := k.Params.Set(ctx, req.Params); err != nil {
 		return nil, err
 	}
@@ -30,4 +34,12 @@ func (k msgServer) UpdateParams(ctx context.Context, req *types.MsgUpdateParams)
 	}
 
 	return &types.MsgUpdateParamsResponse{}, nil
+}
+
+// validateFoundationAccount checks, after Params.Validate, that the foundation account can receive its payout.
+func (k Keeper) validateFoundationAccount(p types.Params) error {
+	if k.bank.BlockedAddr(sdk.MustAccAddressFromBech32(p.FoundationAccount)) {
+		return errorsmod.Wrapf(types.ErrInvalidParams, "foundation_account %s cannot receive funds", p.FoundationAccount)
+	}
+	return nil
 }

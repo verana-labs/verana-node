@@ -12,7 +12,7 @@ import {
   dateToIsoAmino,
   durationToAmino,
   isoToDate,
-  strToU64,
+  strToU64Num,
   u32ToAmino,
   u64ToStr,
 } from "./util/helpers";
@@ -25,10 +25,9 @@ export const MsgCreateExchangeRateAminoConverter: AminoConverter = {
     base_asset: m.baseAsset || undefined,
     quote_asset_type: m.quoteAssetType ?? 0,
     quote_asset: m.quoteAsset || undefined,
-    rate: m.rate || undefined,
+    rate: u64ToStr(m.rate),
     rate_scale: u32ToAmino(m.rateScale),
     validity_duration: durationToAmino(m.validityDuration),
-    state: m.state ? true : undefined,
   }),
   fromAmino: (a: any): MsgCreateExchangeRate =>
     MsgCreateExchangeRate.fromPartial({
@@ -37,10 +36,9 @@ export const MsgCreateExchangeRateAminoConverter: AminoConverter = {
       baseAsset: a.base_asset ?? "",
       quoteAssetType: a.quote_asset_type ?? 0,
       quoteAsset: a.quote_asset ?? "",
-      rate: a.rate ?? "",
+      rate: strToU64Num(a.rate),
       rateScale: a.rate_scale ?? 0,
       validityDuration: aminoToDuration(a.validity_duration),
-      state: a.state ?? false,
     }),
 };
 
@@ -49,13 +47,13 @@ export const MsgUpdateExchangeRateAminoConverter: AminoConverter = {
   toAmino: (m: MsgUpdateExchangeRate) => clean({
     signer: m.signer || undefined,
     id: u64ToStr(m.id),
-    rate: m.rate || undefined,
+    rate: u64ToStr(m.rate),
   }),
   fromAmino: (a: any): MsgUpdateExchangeRate =>
     MsgUpdateExchangeRate.fromPartial({
       signer: a.signer ?? "",
-      id: strToU64(a.id) != null ? Number(strToU64(a.id)!.toString()) : 0,
-      rate: a.rate ?? "",
+      id: strToU64Num(a.id),
+      rate: strToU64Num(a.rate),
     }),
 };
 
@@ -69,7 +67,7 @@ export const MsgSetExchangeRateStateAminoConverter: AminoConverter = {
   fromAmino: (a: any): MsgSetExchangeRateState =>
     MsgSetExchangeRateState.fromPartial({
       signer: a.signer ?? "",
-      id: strToU64(a.id) != null ? Number(strToU64(a.id)!.toString()) : 0,
+      id: strToU64Num(a.id),
       state: a.state ?? false,
     }),
 };
@@ -87,7 +85,7 @@ export const MsgGrantExchangeRateAuthorizationAminoConverter: AminoConverter = {
   fromAmino: (a: any): MsgGrantExchangeRateAuthorization =>
     MsgGrantExchangeRateAuthorization.fromPartial({
       signer: a.signer ?? "",
-      xrId: strToU64(a.xr_id) != null ? Number(strToU64(a.xr_id)!.toString()) : 0,
+      xrId: strToU64Num(a.xr_id),
       feeder: a.feeder ?? "",
       expiration: isoToDate(a.expiration),
       minInterval: aminoToDuration(a.min_interval),
@@ -105,7 +103,7 @@ export const MsgRevokeExchangeRateAuthorizationAminoConverter: AminoConverter = 
   fromAmino: (a: any): MsgRevokeExchangeRateAuthorization =>
     MsgRevokeExchangeRateAuthorization.fromPartial({
       signer: a.signer ?? "",
-      xrId: strToU64(a.xr_id) != null ? Number(strToU64(a.xr_id)!.toString()) : 0,
+      xrId: strToU64Num(a.xr_id),
       feeder: a.feeder ?? "",
     }),
 };
