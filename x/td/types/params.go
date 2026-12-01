@@ -17,6 +17,8 @@ const (
 	DefaultMainFiatCurrency = "USD"
 	DefaultEpochLength      = 24 * time.Hour
 	DefaultVnaTotalSupply   = uint64(1_000_000_000_000_000)
+	// bounds the boundaries one block closes after a halt
+	MinEpochLength = time.Minute
 )
 
 var (
@@ -86,8 +88,8 @@ func (p Params) Validate() error {
 	if err := validateRate("tu_decay_rate", p.TuDecayRate, MaxTuDecayRate); err != nil {
 		return err
 	}
-	if p.EpochLength <= 0 {
-		return errorsmod.Wrap(ErrInvalidParams, "epoch_length must be positive")
+	if p.EpochLength < MinEpochLength {
+		return errorsmod.Wrapf(ErrInvalidParams, "epoch_length must be at least %s: %s", MinEpochLength, p.EpochLength)
 	}
 	if err := validateRate("vua_reward_rate", p.VuaRewardRate, math.LegacyOneDec()); err != nil {
 		return err

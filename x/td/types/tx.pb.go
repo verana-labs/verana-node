@@ -41,7 +41,8 @@ type MsgUpdateParams struct {
 	// NOTE: All parameters must be supplied.
 	Params Params `protobuf:"bytes,2,opt,name=params,proto3" json:"params"`
 	// pending_tu_decay_rate, when set, replaces the tu_decay_rate waiting for the
-	// next epoch boundary; the rate in force clears it. Unset keeps it.
+	// first epoch boundary processed after the update, including one in the same
+	// block or a catch-up; the rate in force clears it. Unset keeps it.
 	PendingTuDecayRate *cosmossdk_io_math.LegacyDec `protobuf:"bytes,3,opt,name=pending_tu_decay_rate,json=pendingTuDecayRate,proto3,customtype=cosmossdk.io/math.LegacyDec" json:"pending_tu_decay_rate,omitempty"`
 }
 
