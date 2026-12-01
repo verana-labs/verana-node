@@ -30,12 +30,16 @@ const (
 	fiat  = "USD"
 )
 
-var poolAddr = authtypes.NewModuleAddress(types.ModuleName)
+var (
+	poolAddr       = authtypes.NewModuleAddress(types.ModuleName)
+	foundationAddr = sdk.AccAddress([]byte("foundation__________"))
+)
 
 type mockBank struct {
 	balances map[string]math.Int
 	burned   math.Int
 	blocked  map[string]bool
+	burnErr  error
 }
 
 func (b *mockBank) GetBalance(_ context.Context, addr sdk.AccAddress, d string) sdk.Coin {
@@ -46,6 +50,9 @@ func (b *mockBank) GetBalance(_ context.Context, addr sdk.AccAddress, d string) 
 }
 
 func (b *mockBank) SendCoinsFromModuleToAccount(_ context.Context, module string, to sdk.AccAddress, amt sdk.Coins) error {
+	if b.BlockedAddr(to) {
+		return errors.New("not allowed to receive funds")
+	}
 	from := authtypes.NewModuleAddress(module).String()
 	a := amt.AmountOf(denom)
 	if b.GetBalance(nil, authtypes.NewModuleAddress(module), denom).Amount.LT(a) {
@@ -57,6 +64,9 @@ func (b *mockBank) SendCoinsFromModuleToAccount(_ context.Context, module string
 }
 
 func (b *mockBank) BurnCoins(_ context.Context, module string, amt sdk.Coins) error {
+	if b.burnErr != nil {
+		return b.burnErr
+	}
 	from := authtypes.NewModuleAddress(module).String()
 	b.balances[from] = b.balances[from].Sub(amt.AmountOf(denom))
 	b.burned = b.burned.Add(amt.AmountOf(denom))

@@ -75,9 +75,10 @@ func (k Keeper) CountBlock(ctx context.Context) error {
 	return k.EpochBlocks.Set(ctx, n+1)
 }
 
-// PayoutEpoch performs steps (1) and (2) of the boundary of epoch: it pays out
-// the pool per [DIST-1] from the counters of the closed epoch, or skips the
-// payout when the epoch has no block or no valid rate, then resets the counters.
+// PayoutEpoch performs steps (1) and (2) of the boundary of epoch: it resets
+// the counters and pays out the pool per [DIST-1], or skips the payout when the
+// epoch has no block or no valid rate. A failed payment stays in the pool; only
+// a failure to read or reset the counters is returned.
 func (k Keeper) PayoutEpoch(ctx context.Context, epoch uint64) error {
 	epochBlocks, err := k.epochBlocks(ctx)
 	if err != nil {
@@ -116,7 +117,7 @@ func (k Keeper) PayoutEpoch(ctx context.Context, epoch uint64) error {
 
 	params, err := k.Params.Get(ctx)
 	if err != nil {
-		return err
+		return skip()
 	}
 	denom := tdtypes.BondDenom
 	fiat := k.td.K.MainFiatCurrency(ctx)
@@ -146,40 +147,43 @@ func (k Keeper) PayoutEpoch(ctx context.Context, epoch uint64) error {
 	}
 	ev.Bool(types.AttributeKeySkipped, false)
 
-	paid := math.ZeroInt()
+	// an amount whose payment fails is carried over in the pool, not burned
 	for i, addr := range addrs {
-		if err := k.pay(ctx, sdk.AccAddress(addr), denom, dues[i]); err != nil {
-			return err
-		}
-		ev.Addr(types.AttributeKeyValidator, sdk.AccAddress(addr)).
+		pv := events.New(types.ModuleName, types.EventTypePayValidator).
+			Uint(types.AttributeKeyEpoch, epoch).
+			Addr(types.AttributeKeyValidator, sdk.AccAddress(addr)).
 			Uint(types.AttributeKeySignedBlocks, blocks[i].SignedBlocks).
 			Uint(types.AttributeKeyMemberBlocks, blocks[i].MemberBlocks).
 			Int(types.AttributeKeyValidatorPayout, dues[i])
-		paid = paid.Add(dues[i])
+		pv.Str(types.AttributeKeyPayoutError, k.pay(sdkCtx, sdk.AccAddress(addr), denom, dues[i])).Emit(sdkCtx)
+		pool = pool.Sub(dues[i])
 	}
-	pool = pool.Sub(paid)
 
 	council := math.MinInt(councilBudget, pool)
-	if err := k.pay(ctx, k.authority, denom, council); err != nil {
-		return err
-	}
 	pool = pool.Sub(council)
+	ev.Int(types.AttributeKeyCouncilPayout, council).
+		Str(types.AttributeKeyCouncilPayoutError, k.pay(sdkCtx, k.authority, denom, council))
 	foundation := math.MinInt(foundationBudget, pool)
-	if err := k.pay(ctx, sdk.MustAccAddressFromBech32(params.FoundationAccount), denom, foundation); err != nil {
-		return err
-	}
 	pool = pool.Sub(foundation)
+	ev.Int(types.AttributeKeyFoundationPayout, foundation)
+	if to, err := sdk.AccAddressFromBech32(params.FoundationAccount); err != nil {
+		ev.Str(types.AttributeKeyFoundationPayoutError, err.Error())
+	} else {
+		ev.Str(types.AttributeKeyFoundationPayoutError, k.pay(sdkCtx, to, denom, foundation))
+	}
 
 	// no bonding mechanism exists yet, so item 4 pays nothing whatever bonding_enabled says
+	burned := pool
 	if pool.IsPositive() {
-		if err := k.bank.BurnCoins(ctx, types.ModuleName, sdk.NewCoins(sdk.NewCoin(denom, pool))); err != nil {
-			return err
+		cacheCtx, write := sdkCtx.CacheContext()
+		if err := k.bank.BurnCoins(cacheCtx, types.ModuleName, sdk.NewCoins(sdk.NewCoin(denom, pool))); err != nil {
+			ev.Str(types.AttributeKeyBurnError, err.Error())
+			burned = math.ZeroInt()
+		} else {
+			write()
 		}
 	}
-	ev.Int(types.AttributeKeyCouncilPayout, council).
-		Int(types.AttributeKeyFoundationPayout, foundation).
-		Int(types.AttributeKeyBurned, pool).
-		Emit(sdkCtx)
+	ev.Int(types.AttributeKeyBurned, burned).Emit(sdkCtx)
 	return nil
 }
 
@@ -207,11 +211,17 @@ func (k Keeper) toNative(ctx context.Context, fiat, denom string, amount math.Le
 	return k.xr.GetPrice(ctx, cstypes.PricingAssetType_FIAT, fiat, cstypes.PricingAssetType_COIN, denom, amount.TruncateInt())
 }
 
-func (k Keeper) pay(ctx context.Context, to sdk.AccAddress, denom string, amount math.Int) error {
+// pay sends amount from the pool in its own cache context and returns the error text of a failed send.
+func (k Keeper) pay(ctx sdk.Context, to sdk.AccAddress, denom string, amount math.Int) string {
 	if !amount.IsPositive() {
-		return nil
+		return ""
 	}
-	return k.bank.SendCoinsFromModuleToAccount(ctx, types.ModuleName, to, sdk.NewCoins(sdk.NewCoin(denom, amount)))
+	cacheCtx, write := ctx.CacheContext()
+	if err := k.bank.SendCoinsFromModuleToAccount(cacheCtx, types.ModuleName, to, sdk.NewCoins(sdk.NewCoin(denom, amount))); err != nil {
+		return err.Error()
+	}
+	write()
+	return ""
 }
 
 func (k Keeper) epochBlocks(ctx context.Context) (uint64, error) {

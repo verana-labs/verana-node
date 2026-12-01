@@ -1,6 +1,7 @@
 package keeper_test
 
 import (
+	"errors"
 	"testing"
 
 	"cosmossdk.io/math"
@@ -78,6 +79,7 @@ func setBudgets(t *testing.T, f *fixture, edit func(p *types.Params)) types.Para
 	p.ValidatorNodeBudget = math.LegacyNewDec(1000)
 	p.CouncilBudget = math.LegacyNewDec(300)
 	p.FoundationBudget = math.LegacyNewDec(200)
+	p.FoundationAccount = foundationAddr.String()
 	if edit != nil {
 		edit(&p)
 	}
@@ -97,14 +99,33 @@ func setBlocks(t *testing.T, f *fixture, epochBlocks uint64, counters map[string
 
 func closeEpochAttrs(t *testing.T, ctx sdk.Context) []abci.EventAttribute {
 	t.Helper()
-	var out []abci.EventAttribute
+	evs := eventsOf(ctx, types.EventTypeCloseEpoch)
+	require.Len(t, evs, 1)
+	return evs[0]
+}
+
+func eventsOf(ctx sdk.Context, eventType string) [][]abci.EventAttribute {
+	var out [][]abci.EventAttribute
 	for _, ev := range ctx.EventManager().ABCIEvents() {
-		if ev.Type == types.EventTypeCloseEpoch {
-			require.Nil(t, out, "one close_epoch event")
-			out = ev.Attributes
+		if ev.Type == eventType {
+			out = append(out, ev.Attributes)
 		}
 	}
-	require.NotNil(t, out)
+	return out
+}
+
+// payValidatorAttrs returns the pay_validator attributes by validator.
+func payValidatorAttrs(t *testing.T, ctx sdk.Context) map[string]map[string]string {
+	t.Helper()
+	out := map[string]map[string]string{}
+	for _, attrs := range eventsOf(ctx, types.EventTypePayValidator) {
+		m := map[string]string{}
+		for _, a := range attrs {
+			m[a.Key] = a.Value
+		}
+		require.NotContains(t, out, m[types.AttributeKeyValidator])
+		out[m[types.AttributeKeyValidator]] = m
+	}
 	return out
 }
 
@@ -167,11 +188,31 @@ func TestPayoutEpoch(t *testing.T) {
 	require.Equal(t, []string{"7"}, attrValues(attrs, types.AttributeKeyEpoch))
 	require.Equal(t, []string{"100"}, attrValues(attrs, types.AttributeKeyEpochBlocks))
 	require.Equal(t, []string{"false"}, attrValues(attrs, types.AttributeKeySkipped))
-	require.Len(t, attrValues(attrs, types.AttributeKeyValidator), 4)
-	require.ElementsMatch(t, []string{"2000", "1111", "0", "1000"}, attrValues(attrs, types.AttributeKeyValidatorPayout))
+	require.Empty(t, attrValues(attrs, types.AttributeKeyValidator))
 	require.Equal(t, []string{"600"}, attrValues(attrs, types.AttributeKeyCouncilPayout))
 	require.Equal(t, []string{"400"}, attrValues(attrs, types.AttributeKeyFoundationPayout))
 	require.Equal(t, []string{"4889"}, attrValues(attrs, types.AttributeKeyBurned))
+
+	pays := payValidatorAttrs(t, f.ctx)
+	require.Len(t, pays, 4)
+	for _, tc := range []struct {
+		val                    sdk.ValAddress
+		signed, member, payout string
+	}{
+		{full, "100", "100", "2000"},
+		{partial, "95", "100", "1111"},
+		{low, "89", "100", "0"},
+		{joined, "50", "50", "1000"},
+	} {
+		require.Equal(t, map[string]string{
+			sdk.AttributeKeyModule:            types.ModuleName,
+			types.AttributeKeyEpoch:           "7",
+			types.AttributeKeyValidator:       sdk.AccAddress(tc.val).String(),
+			types.AttributeKeySignedBlocks:    tc.signed,
+			types.AttributeKeyMemberBlocks:    tc.member,
+			types.AttributeKeyValidatorPayout: tc.payout,
+		}, pays[sdk.AccAddress(tc.val).String()])
+	}
 }
 
 func TestPayoutEpoch_UptimeFactor(t *testing.T) {
@@ -243,6 +284,7 @@ func TestPayoutEpoch_Skipped(t *testing.T) {
 			require.Equal(t, []string{"3"}, attrValues(attrs, types.AttributeKeyEpoch))
 			require.Equal(t, []string{"true"}, attrValues(attrs, types.AttributeKeySkipped))
 			require.Empty(t, attrValues(attrs, types.AttributeKeyBurned))
+			require.Empty(t, eventsOf(f.ctx, types.EventTypePayValidator))
 		})
 	}
 }
@@ -328,4 +370,58 @@ func TestPayoutEpoch_BondingEnabledBurnsRemainder(t *testing.T) {
 
 	require.NoError(t, f.keeper.PayoutEpoch(f.ctx, 1))
 	requireAmount(t, 4000, f.bank.burned)
+}
+
+func TestPayoutEpoch_FailedPaymentStaysInPool(t *testing.T) {
+	tests := []struct {
+		name               string
+		fail               func(f *fixture, full sdk.ValAddress, p types.Params)
+		full, pool, burned int64
+		errKey             string
+	}{
+		{"validator", func(f *fixture, full sdk.ValAddress, _ types.Params) {
+			f.bank.blocked[sdk.AccAddress(full).String()] = true
+		}, 0, 2000, 6000, types.AttributeKeyPayoutError},
+		{"council", func(f *fixture, _ sdk.ValAddress, _ types.Params) {
+			f.bank.blocked[sdk.AccAddress(f.keeper.GetAuthority()).String()] = true
+		}, 2000, 600, 6000, types.AttributeKeyCouncilPayoutError},
+		{"foundation", func(f *fixture, _ sdk.ValAddress, p types.Params) {
+			f.bank.blocked[p.FoundationAccount] = true
+		}, 2000, 400, 6000, types.AttributeKeyFoundationPayoutError},
+		{"burn", func(f *fixture, _ sdk.ValAddress, _ types.Params) {
+			f.bank.burnErr = errors.New("burn refused")
+		}, 2000, 6000, 0, types.AttributeKeyBurnError},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			f := initFixture(t)
+			p := setBudgets(t, f, nil)
+			full, _ := f.addValidator(t, "full", 10)
+			joined, _ := f.addValidator(t, "joined", 10)
+			setBlocks(t, f, 100, map[string]types.ValidatorBlocks{
+				full.String():   {SignedBlocks: 100, MemberBlocks: 100},
+				joined.String(): {SignedBlocks: 50, MemberBlocks: 50},
+			})
+			f.fundPool(10_000)
+			tc.fail(f, full, p)
+
+			require.NoError(t, f.keeper.PayoutEpoch(f.ctx, 4))
+			requireAmount(t, tc.full, f.balance(sdk.AccAddress(full)))
+			requireAmount(t, 1000, f.balance(sdk.AccAddress(joined)))
+			requireAmount(t, tc.pool, f.balance(poolAddr))
+			requireAmount(t, tc.burned, f.bank.burned)
+			requireCountersReset(t, f)
+
+			attrs := closeEpochAttrs(t, f.ctx)
+			require.Equal(t, []string{"600"}, attrValues(attrs, types.AttributeKeyCouncilPayout))
+			require.Equal(t, []string{"400"}, attrValues(attrs, types.AttributeKeyFoundationPayout))
+			require.Equal(t, []string{math.NewInt(tc.burned).String()}, attrValues(attrs, types.AttributeKeyBurned))
+			errs := attrValues(attrs, tc.errKey)
+			if tc.errKey == types.AttributeKeyPayoutError {
+				errs = []string{payValidatorAttrs(t, f.ctx)[sdk.AccAddress(full).String()][tc.errKey]}
+			}
+			require.Len(t, errs, 1)
+			require.NotEmpty(t, errs[0])
+		})
+	}
 }
