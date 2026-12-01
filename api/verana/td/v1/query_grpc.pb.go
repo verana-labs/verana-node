@@ -19,8 +19,9 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	Query_Params_FullMethodName          = "/verana.td.v1.Query/Params"
-	Query_GetTrustDeposit_FullMethodName = "/verana.td.v1.Query/GetTrustDeposit"
+	Query_Params_FullMethodName             = "/verana.td.v1.Query/Params"
+	Query_GetTrustDeposit_FullMethodName    = "/verana.td.v1.Query/GetTrustDeposit"
+	Query_GetNetworkGasPrice_FullMethodName = "/verana.td.v1.Query/GetNetworkGasPrice"
 )
 
 // QueryClient is the client API for Query service.
@@ -32,6 +33,8 @@ type QueryClient interface {
 	// Parameters queries the parameters of the module.
 	Params(ctx context.Context, in *QueryParamsRequest, opts ...grpc.CallOption) (*QueryParamsResponse, error)
 	GetTrustDeposit(ctx context.Context, in *QueryGetTrustDepositRequest, opts ...grpc.CallOption) (*QueryGetTrustDepositResponse, error)
+	// GetNetworkGasPrice returns the network gas price in force and the gas caps of fee-granted transactions.
+	GetNetworkGasPrice(ctx context.Context, in *QueryGetNetworkGasPriceRequest, opts ...grpc.CallOption) (*QueryGetNetworkGasPriceResponse, error)
 }
 
 type queryClient struct {
@@ -62,6 +65,16 @@ func (c *queryClient) GetTrustDeposit(ctx context.Context, in *QueryGetTrustDepo
 	return out, nil
 }
 
+func (c *queryClient) GetNetworkGasPrice(ctx context.Context, in *QueryGetNetworkGasPriceRequest, opts ...grpc.CallOption) (*QueryGetNetworkGasPriceResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(QueryGetNetworkGasPriceResponse)
+	err := c.cc.Invoke(ctx, Query_GetNetworkGasPrice_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // QueryServer is the server API for Query service.
 // All implementations must embed UnimplementedQueryServer
 // for forward compatibility.
@@ -71,6 +84,8 @@ type QueryServer interface {
 	// Parameters queries the parameters of the module.
 	Params(context.Context, *QueryParamsRequest) (*QueryParamsResponse, error)
 	GetTrustDeposit(context.Context, *QueryGetTrustDepositRequest) (*QueryGetTrustDepositResponse, error)
+	// GetNetworkGasPrice returns the network gas price in force and the gas caps of fee-granted transactions.
+	GetNetworkGasPrice(context.Context, *QueryGetNetworkGasPriceRequest) (*QueryGetNetworkGasPriceResponse, error)
 	mustEmbedUnimplementedQueryServer()
 }
 
@@ -86,6 +101,9 @@ func (UnimplementedQueryServer) Params(context.Context, *QueryParamsRequest) (*Q
 }
 func (UnimplementedQueryServer) GetTrustDeposit(context.Context, *QueryGetTrustDepositRequest) (*QueryGetTrustDepositResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method GetTrustDeposit not implemented")
+}
+func (UnimplementedQueryServer) GetNetworkGasPrice(context.Context, *QueryGetNetworkGasPriceRequest) (*QueryGetNetworkGasPriceResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetNetworkGasPrice not implemented")
 }
 func (UnimplementedQueryServer) mustEmbedUnimplementedQueryServer() {}
 func (UnimplementedQueryServer) testEmbeddedByValue()               {}
@@ -144,6 +162,24 @@ func _Query_GetTrustDeposit_Handler(srv interface{}, ctx context.Context, dec fu
 	return interceptor(ctx, in, info, handler)
 }
 
+func _Query_GetNetworkGasPrice_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(QueryGetNetworkGasPriceRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(QueryServer).GetNetworkGasPrice(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Query_GetNetworkGasPrice_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(QueryServer).GetNetworkGasPrice(ctx, req.(*QueryGetNetworkGasPriceRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // Query_ServiceDesc is the grpc.ServiceDesc for Query service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -158,6 +194,10 @@ var Query_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetTrustDeposit",
 			Handler:    _Query_GetTrustDeposit_Handler,
+		},
+		{
+			MethodName: "GetNetworkGasPrice",
+			Handler:    _Query_GetNetworkGasPrice_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

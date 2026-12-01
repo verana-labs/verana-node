@@ -27,6 +27,8 @@ var (
 	TuPegValueKey      = collections.NewPrefix(5)
 	EpochOriginKey     = collections.NewPrefix(6)
 	LastClosedEpochKey = collections.NewPrefix(7)
+	// NetworkGasPriceNativeKey holds the gas price of the current epoch in native denom base units.
+	NetworkGasPriceNativeKey = collections.NewPrefix(8)
 )
 
 const (

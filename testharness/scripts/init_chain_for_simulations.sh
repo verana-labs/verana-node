@@ -87,6 +87,9 @@ cat > "$COUNCIL_FILE" <<EOF
  {"did":"did:example:council-2","language":"en","members":["council_member1"],"funds":"10000000uvna"},
  {"did":"did:example:council-3","language":"en","members":["council_member2"],"funds":"10000000uvna"}]}
 EOF
+# Genesis exchange rate (XRG), fed by the validator key: without it no fee can be computed.
+python3 "$(dirname "$0")/../../scripts/add_genesis_exchange_rate.py" "$GENESIS_JSON_PATH" "$($BINARY keys show $VALIDATOR_NAME -a --keyring-backend test)"
+
 $BINARY genesis add-council "$COUNCIL_FILE" \
     --voting-period 30s \
     --min-execution-period 0s \
@@ -97,10 +100,6 @@ if [ $? -ne 0 ]; then
     log "Error: Failed to seat the council."
     exit 1
 fi
-
-# Set minimum-gas-prices to 0uvna (allows 0 fees for accurate balance tracking)
-log "Setting minimum gas prices to 0uvna (allows 0 fees for simulations)..."
-sedi 's/^minimum-gas-prices = .*/minimum-gas-prices = "0uvna"/' "$APP_TOML_PATH"
 
 # Configure ports in app.toml
 sedi "s/:1317/:$API_PORT/" "$APP_TOML_PATH"
@@ -210,15 +209,7 @@ log "=========================================="
 log "Council: corporations of cooluser, council_member1, council_member2 (2 of 3 to pass)"
 log "Ballot: 30s, min execution: 0s"
 log ""
-log "Next steps:"
-log "  1. Set FEES=0 environment variable for accurate balance tracking:"
-log "     export FEES=0uvna"
-log "  2. Start the chain: veranad start"
-log "  3. Run proposal setup: go run cmd/main.go 20"
-log "  4. Run simulations: go run cmd/main.go 21 (or 22)"
-log ""
-log "Note: FEES=0uvna is required to accurately track balances after reclaiming"
-log "      (otherwise 750000uvna per transaction makes tracking difficult)"
+log "The chain starts below; then run the TS client tests: cd ts-proto/test && npm run test:co-ec-gf"
 log "=========================================="
 
 # Start the chain

@@ -34,6 +34,8 @@ type (
 		// Unix seconds
 		EpochOrigin     collections.Item[int64]
 		LastClosedEpoch collections.Item[uint64]
+		// network_gas_price_native of the current epoch (NET-FEE-1)
+		NetworkGasPriceNative collections.Item[math.LegacyDec]
 		// external keeper
 		bankKeeper         types.BankKeeper
 		delegationKeeper   types.DelegationKeeper
@@ -61,22 +63,23 @@ func NewKeeper(
 	}
 
 	return Keeper{
-		cdc:                cdc,
-		storeService:       storeService,
-		authority:          authority,
-		logger:             logger,
-		TrustDeposit:       collections.NewMap(sb, types.TrustDepositKey, "trust_deposit", collections.Uint64Key, codec.CollValue[types.TrustDeposit](cdc)),
-		Dust:               collections.NewItem(sb, types.DustKey, "dust", collections.StringValue),
-		PendingTuDecayRate: collections.NewItem(sb, types.PendingTuDecayRateKey, "pending_tu_decay_rate", types.TuValue),
-		ShareValue:         collections.NewItem(sb, types.ShareValueKey, "share_value", sdk.LegacyDecValue),
-		TuPegValue:         collections.NewItem(sb, types.TuPegValueKey, "tu_peg_value", types.TuValue),
-		EpochOrigin:        collections.NewItem(sb, types.EpochOriginKey, "epoch_origin", types.TsValue),
-		LastClosedEpoch:    collections.NewItem(sb, types.LastClosedEpochKey, "last_closed_epoch", types.U64Value),
-		bankKeeper:         bankKeeper,
-		delegationKeeper:   delegationKeeper,
-		coKeeper:           coKeeper,
-		xrKeeper:           xrKeeper,
-		distributionKeeper: distributionKeeper,
+		cdc:                   cdc,
+		storeService:          storeService,
+		authority:             authority,
+		logger:                logger,
+		TrustDeposit:          collections.NewMap(sb, types.TrustDepositKey, "trust_deposit", collections.Uint64Key, codec.CollValue[types.TrustDeposit](cdc)),
+		Dust:                  collections.NewItem(sb, types.DustKey, "dust", collections.StringValue),
+		PendingTuDecayRate:    collections.NewItem(sb, types.PendingTuDecayRateKey, "pending_tu_decay_rate", types.TuValue),
+		ShareValue:            collections.NewItem(sb, types.ShareValueKey, "share_value", sdk.LegacyDecValue),
+		TuPegValue:            collections.NewItem(sb, types.TuPegValueKey, "tu_peg_value", types.TuValue),
+		EpochOrigin:           collections.NewItem(sb, types.EpochOriginKey, "epoch_origin", types.TsValue),
+		LastClosedEpoch:       collections.NewItem(sb, types.LastClosedEpochKey, "last_closed_epoch", types.U64Value),
+		NetworkGasPriceNative: collections.NewItem(sb, types.NetworkGasPriceNativeKey, "network_gas_price_native", types.TuValue),
+		bankKeeper:            bankKeeper,
+		delegationKeeper:      delegationKeeper,
+		coKeeper:              coKeeper,
+		xrKeeper:              xrKeeper,
+		distributionKeeper:    distributionKeeper,
 	}
 }
 

@@ -275,3 +275,30 @@ func TestNativeDenomPrice_Unavailable(t *testing.T) {
 	_, err := k.NativeDenomPrice(ctx)
 	require.ErrorIs(t, err, xr.Err)
 }
+
+// A boundary step writes only when it succeeds, and a panic comes back as an error with the panic's text.
+func TestIsolatedStep(t *testing.T) {
+	k, ctx, _, _ := setupIndex(t)
+	set := func(ctx sdk.Context) error { return k.LastClosedEpoch.Set(ctx, 7) }
+
+	err := keeper.Isolated(ctx, "step", func(ctx sdk.Context) error {
+		require.NoError(t, set(ctx))
+		return types.ErrInvalidParams
+	})
+	require.ErrorIs(t, err, types.ErrInvalidParams)
+	has, err := k.LastClosedEpoch.Has(ctx)
+	require.NoError(t, err)
+	require.False(t, has, "a failed step writes nothing")
+
+	err = keeper.Isolated(ctx, "step", func(ctx sdk.Context) error {
+		require.NoError(t, set(ctx))
+		panic(types.ErrInvalidParams.Wrap("boom"))
+	})
+	require.EqualError(t, err, "step panicked: boom: invalid parameters")
+	has, err = k.LastClosedEpoch.Has(ctx)
+	require.NoError(t, err)
+	require.False(t, has, "a panicking step writes nothing")
+
+	require.NoError(t, keeper.Isolated(ctx, "step", set))
+	requireLastClosed(t, ctx, k, 7)
+}

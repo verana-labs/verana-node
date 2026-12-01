@@ -38,6 +38,10 @@ message GenesisState {
 
   // last_closed_epoch is null when no epoch is closed.
   google.protobuf.UInt64Value last_closed_epoch = 7 [(gogoproto.wktpointer) = true];
+
+  // network_gas_price_native is the gas price of the current epoch in native denom base units;
+  // null at the first genesis, where it is computed from network_gas_price and the genesis exchange rate.
+  string network_gas_price_native = 9 [(gogoproto.customtype) = "cosmossdk.io/math.LegacyDec"];
 }
 
 // TrustDepositRecord defines a trust deposit entry for genesis state

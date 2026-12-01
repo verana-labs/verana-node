@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"cosmossdk.io/log/v2"
+	"cosmossdk.io/math"
 	cmtproto "github.com/cometbft/cometbft/proto/tendermint/types"
 	dbm "github.com/cosmos/cosmos-db"
 	"github.com/cosmos/cosmos-sdk/codec"
@@ -75,15 +76,27 @@ func (m *MockTDCorporationKeeper) GetCorporationByPolicyAddress(_ context.Contex
 	return types.CorporationView{Id: m.IDFor(addr), PolicyAddress: addr}, nil
 }
 
-// MockGenesisRateKeeper serves the genesis exchange rate entry; Err makes it unavailable.
+// testGenesisRate prices 1 minor unit of the main fiat currency at 10^6 uvna.
+const testGenesisRate = 1_000_000
+
+// TestNetworkGasPriceNative is the gas price the test keeper starts with.
+var TestNetworkGasPriceNative = math.LegacyMustNewDecFromStr("0.25")
+
+// MockGenesisRateKeeper serves the genesis exchange rate entry; Err makes it unavailable, LastErr makes it missing.
 type MockGenesisRateKeeper struct {
-	Rate  uint64
-	Scale uint32
-	Err   error
+	Rate    uint64
+	Scale   uint32
+	Err     error
+	LastErr error
 }
 
 func (m *MockGenesisRateKeeper) GenesisRate(context.Context) (uint64, uint32, error) {
 	return m.Rate, m.Scale, m.Err
+}
+
+// LastGenesisRate serves the stored rate whatever Err says.
+func (m *MockGenesisRateKeeper) LastGenesisRate(context.Context) (uint64, uint32, error) {
+	return m.Rate, m.Scale, m.LastErr
 }
 
 // MockDistributionKeeper records the epochs paid out; OnPayout runs inside each call.
@@ -134,19 +147,20 @@ func newTrustdepositKeeper(
 	require.NoError(t, k.SetParams(ctx, types.DefaultParams()))
 	require.NoError(t, k.TuPegValue.Set(ctx, types.DefaultTuPegValueGenesis))
 	require.NoError(t, k.EpochOrigin.Set(ctx, ctx.BlockTime().Unix()))
+	require.NoError(t, k.NetworkGasPriceNative.Set(ctx, TestNetworkGasPriceNative))
 
 	return k, ctx
 }
 
 func TrustdepositKeeper(t testing.TB) (keeper.Keeper, sdk.Context) {
-	return newTrustdepositKeeper(t, &MockDelegationKeeper{}, NewMockTDCorporationKeeper(), &MockGenesisRateKeeper{}, nil)
+	return newTrustdepositKeeper(t, &MockDelegationKeeper{}, NewMockTDCorporationKeeper(), &MockGenesisRateKeeper{Rate: testGenesisRate}, nil)
 }
 
 // TrustdepositKeeperWithDelegation creates a keeper with a MockDelegationKeeper for AUTHZ testing.
 // The returned MockDelegationKeeper can be configured to return errors via ErrToReturn.
 func TrustdepositKeeperWithDelegation(t testing.TB) (keeper.Keeper, sdk.Context, *MockDelegationKeeper) {
 	delegationKeeper := &MockDelegationKeeper{}
-	k, ctx := newTrustdepositKeeper(t, delegationKeeper, NewMockTDCorporationKeeper(), &MockGenesisRateKeeper{}, nil)
+	k, ctx := newTrustdepositKeeper(t, delegationKeeper, NewMockTDCorporationKeeper(), &MockGenesisRateKeeper{Rate: testGenesisRate}, nil)
 	return k, ctx, delegationKeeper
 }
 
@@ -156,7 +170,7 @@ func TrustdepositKeeperWithDelegation(t testing.TB) (keeper.Keeper, sdk.Context,
 func TrustdepositKeeperWithCorp(t testing.TB) (keeper.Keeper, sdk.Context, *MockDelegationKeeper, *MockTDCorporationKeeper) {
 	delegationKeeper := &MockDelegationKeeper{}
 	coKeeper := NewMockTDCorporationKeeper()
-	k, ctx := newTrustdepositKeeper(t, delegationKeeper, coKeeper, &MockGenesisRateKeeper{}, nil)
+	k, ctx := newTrustdepositKeeper(t, delegationKeeper, coKeeper, &MockGenesisRateKeeper{Rate: testGenesisRate}, nil)
 	return k, ctx, delegationKeeper, coKeeper
 }
 

@@ -7,24 +7,29 @@ import (
 	context "context"
 	cosmossdk_io_math "cosmossdk.io/math"
 	fmt "fmt"
+	_ "github.com/cosmos/cosmos-proto"
 	_ "github.com/cosmos/cosmos-sdk/types/query"
 	_ "github.com/cosmos/cosmos-sdk/types/tx/amino"
 	_ "github.com/cosmos/gogoproto/gogoproto"
 	grpc1 "github.com/cosmos/gogoproto/grpc"
 	proto "github.com/cosmos/gogoproto/proto"
+	github_com_cosmos_gogoproto_types "github.com/cosmos/gogoproto/types"
 	_ "google.golang.org/genproto/googleapis/api/annotations"
 	grpc "google.golang.org/grpc"
 	codes "google.golang.org/grpc/codes"
 	status "google.golang.org/grpc/status"
+	_ "google.golang.org/protobuf/types/known/timestamppb"
 	io "io"
 	math "math"
 	math_bits "math/bits"
+	time "time"
 )
 
 // Reference imports to suppress errors if they are not otherwise used.
 var _ = proto.Marshal
 var _ = fmt.Errorf
 var _ = math.Inf
+var _ = time.Kitchen
 
 // This is a compile-time assertion to ensure that this generated file
 // is compatible with the proto package it is being compiled against.
@@ -208,49 +213,171 @@ func (m *QueryGetTrustDepositResponse) GetTrustDeposit() TrustDeposit {
 	return TrustDeposit{}
 }
 
+// QueryGetNetworkGasPriceRequest is request type for the GetNetworkGasPrice RPC method.
+type QueryGetNetworkGasPriceRequest struct {
+}
+
+func (m *QueryGetNetworkGasPriceRequest) Reset()         { *m = QueryGetNetworkGasPriceRequest{} }
+func (m *QueryGetNetworkGasPriceRequest) String() string { return proto.CompactTextString(m) }
+func (*QueryGetNetworkGasPriceRequest) ProtoMessage()    {}
+func (*QueryGetNetworkGasPriceRequest) Descriptor() ([]byte, []int) {
+	return fileDescriptor_1e3f9fbb2238b25c, []int{4}
+}
+func (m *QueryGetNetworkGasPriceRequest) XXX_Unmarshal(b []byte) error {
+	return m.Unmarshal(b)
+}
+func (m *QueryGetNetworkGasPriceRequest) XXX_Marshal(b []byte, deterministic bool) ([]byte, error) {
+	if deterministic {
+		return xxx_messageInfo_QueryGetNetworkGasPriceRequest.Marshal(b, m, deterministic)
+	} else {
+		b = b[:cap(b)]
+		n, err := m.MarshalToSizedBuffer(b)
+		if err != nil {
+			return nil, err
+		}
+		return b[:n], nil
+	}
+}
+func (m *QueryGetNetworkGasPriceRequest) XXX_Merge(src proto.Message) {
+	xxx_messageInfo_QueryGetNetworkGasPriceRequest.Merge(m, src)
+}
+func (m *QueryGetNetworkGasPriceRequest) XXX_Size() int {
+	return m.Size()
+}
+func (m *QueryGetNetworkGasPriceRequest) XXX_DiscardUnknown() {
+	xxx_messageInfo_QueryGetNetworkGasPriceRequest.DiscardUnknown(m)
+}
+
+var xxx_messageInfo_QueryGetNetworkGasPriceRequest proto.InternalMessageInfo
+
+// QueryGetNetworkGasPriceResponse is response type for the GetNetworkGasPrice RPC method.
+type QueryGetNetworkGasPriceResponse struct {
+	// network_gas_price is the price of one unit of gas in minor units of the main fiat currency.
+	NetworkGasPrice cosmossdk_io_math.LegacyDec `protobuf:"bytes,1,opt,name=network_gas_price,json=networkGasPrice,proto3,customtype=cosmossdk.io/math.LegacyDec" json:"network_gas_price"`
+	// network_gas_price_native is the price of one unit of gas in native denom base units for the current epoch.
+	NetworkGasPriceNative cosmossdk_io_math.LegacyDec `protobuf:"bytes,2,opt,name=network_gas_price_native,json=networkGasPriceNative,proto3,customtype=cosmossdk.io/math.LegacyDec" json:"network_gas_price_native"`
+	// epoch is the current epoch number.
+	Epoch uint64 `protobuf:"varint,3,opt,name=epoch,proto3" json:"epoch,omitempty"`
+	// epoch_ends is the start of the next epoch, after which network_gas_price_native may change.
+	EpochEnds time.Time `protobuf:"bytes,4,opt,name=epoch_ends,json=epochEnds,proto3,stdtime" json:"epoch_ends"`
+	// max_gas_per_msg_type is the gas cap per message type of a fee-granted transaction.
+	MaxGasPerMsgType []MaxGasEntry `protobuf:"bytes,5,rep,name=max_gas_per_msg_type,json=maxGasPerMsgType,proto3" json:"max_gas_per_msg_type"`
+}
+
+func (m *QueryGetNetworkGasPriceResponse) Reset()         { *m = QueryGetNetworkGasPriceResponse{} }
+func (m *QueryGetNetworkGasPriceResponse) String() string { return proto.CompactTextString(m) }
+func (*QueryGetNetworkGasPriceResponse) ProtoMessage()    {}
+func (*QueryGetNetworkGasPriceResponse) Descriptor() ([]byte, []int) {
+	return fileDescriptor_1e3f9fbb2238b25c, []int{5}
+}
+func (m *QueryGetNetworkGasPriceResponse) XXX_Unmarshal(b []byte) error {
+	return m.Unmarshal(b)
+}
+func (m *QueryGetNetworkGasPriceResponse) XXX_Marshal(b []byte, deterministic bool) ([]byte, error) {
+	if deterministic {
+		return xxx_messageInfo_QueryGetNetworkGasPriceResponse.Marshal(b, m, deterministic)
+	} else {
+		b = b[:cap(b)]
+		n, err := m.MarshalToSizedBuffer(b)
+		if err != nil {
+			return nil, err
+		}
+		return b[:n], nil
+	}
+}
+func (m *QueryGetNetworkGasPriceResponse) XXX_Merge(src proto.Message) {
+	xxx_messageInfo_QueryGetNetworkGasPriceResponse.Merge(m, src)
+}
+func (m *QueryGetNetworkGasPriceResponse) XXX_Size() int {
+	return m.Size()
+}
+func (m *QueryGetNetworkGasPriceResponse) XXX_DiscardUnknown() {
+	xxx_messageInfo_QueryGetNetworkGasPriceResponse.DiscardUnknown(m)
+}
+
+var xxx_messageInfo_QueryGetNetworkGasPriceResponse proto.InternalMessageInfo
+
+func (m *QueryGetNetworkGasPriceResponse) GetEpoch() uint64 {
+	if m != nil {
+		return m.Epoch
+	}
+	return 0
+}
+
+func (m *QueryGetNetworkGasPriceResponse) GetEpochEnds() time.Time {
+	if m != nil {
+		return m.EpochEnds
+	}
+	return time.Time{}
+}
+
+func (m *QueryGetNetworkGasPriceResponse) GetMaxGasPerMsgType() []MaxGasEntry {
+	if m != nil {
+		return m.MaxGasPerMsgType
+	}
+	return nil
+}
+
 func init() {
 	proto.RegisterType((*QueryParamsRequest)(nil), "verana.td.v1.QueryParamsRequest")
 	proto.RegisterType((*QueryParamsResponse)(nil), "verana.td.v1.QueryParamsResponse")
 	proto.RegisterType((*QueryGetTrustDepositRequest)(nil), "verana.td.v1.QueryGetTrustDepositRequest")
 	proto.RegisterType((*QueryGetTrustDepositResponse)(nil), "verana.td.v1.QueryGetTrustDepositResponse")
+	proto.RegisterType((*QueryGetNetworkGasPriceRequest)(nil), "verana.td.v1.QueryGetNetworkGasPriceRequest")
+	proto.RegisterType((*QueryGetNetworkGasPriceResponse)(nil), "verana.td.v1.QueryGetNetworkGasPriceResponse")
 }
 
 func init() { proto.RegisterFile("verana/td/v1/query.proto", fileDescriptor_1e3f9fbb2238b25c) }
 
 var fileDescriptor_1e3f9fbb2238b25c = []byte{
-	// 502 bytes of a gzipped FileDescriptorProto
-	0x1f, 0x8b, 0x08, 0x00, 0x00, 0x00, 0x00, 0x00, 0x02, 0xff, 0x8c, 0x52, 0x41, 0x6b, 0x13, 0x41,
-	0x14, 0xce, 0x94, 0x1a, 0xe8, 0xd8, 0x58, 0x1c, 0x53, 0x88, 0x49, 0xdd, 0xc4, 0x88, 0x50, 0x03,
-	0xdd, 0x21, 0xf5, 0xe0, 0x3d, 0x44, 0x8a, 0xe0, 0x41, 0x97, 0x9e, 0xbc, 0x2c, 0xb3, 0x3b, 0x8f,
-	0xed, 0x62, 0x77, 0x66, 0xbb, 0x33, 0x1b, 0x0c, 0xe2, 0xc5, 0xbb, 0x20, 0xf8, 0x0f, 0x3c, 0x79,
-	0xf4, 0x67, 0xf4, 0x58, 0xf0, 0x22, 0x1e, 0x8a, 0x24, 0x82, 0xbf, 0x42, 0x90, 0x9d, 0x99, 0x42,
-	0x56, 0x83, 0x78, 0x59, 0x1e, 0xef, 0x7d, 0xef, 0x7b, 0xdf, 0xf7, 0xed, 0xe0, 0xce, 0x0c, 0x0a,
-	0x26, 0x18, 0xd5, 0x9c, 0xce, 0xc6, 0xf4, 0xac, 0x84, 0x62, 0xee, 0xe7, 0x85, 0xd4, 0x92, 0x6c,
-	0xdb, 0x89, 0xaf, 0xb9, 0x3f, 0x1b, 0x77, 0x6f, 0xb2, 0x2c, 0x15, 0x92, 0x9a, 0xaf, 0x05, 0x74,
-	0x47, 0xb1, 0x54, 0x99, 0x54, 0x34, 0x62, 0x0a, 0xec, 0x26, 0x9d, 0x8d, 0x23, 0xd0, 0x6c, 0x4c,
-	0x73, 0x96, 0xa4, 0x82, 0xe9, 0x54, 0x0a, 0x87, 0x6d, 0x27, 0x32, 0x91, 0xa6, 0xa4, 0x55, 0xe5,
-	0xba, 0x7b, 0x89, 0x94, 0xc9, 0x29, 0x50, 0x96, 0xa7, 0x94, 0x09, 0x21, 0xb5, 0x59, 0x51, 0x6e,
-	0x7a, 0xbb, 0x26, 0x2d, 0x67, 0x05, 0xcb, 0xae, 0x46, 0x75, 0xd5, 0x7a, 0x9e, 0x83, 0x9b, 0x0c,
-	0xdb, 0x98, 0x3c, 0xaf, 0xa4, 0x3c, 0x33, 0xf0, 0x00, 0xce, 0x4a, 0x50, 0x7a, 0xf8, 0x11, 0xe1,
-	0x5b, 0xb5, 0xb6, 0xca, 0xa5, 0x50, 0x40, 0x1e, 0xe1, 0xa6, 0xe5, 0xed, 0xa0, 0x01, 0xda, 0xbf,
-	0x7e, 0xd8, 0xf6, 0x57, 0x4d, 0xfb, 0x16, 0x3d, 0xd9, 0x3a, 0xbf, 0xec, 0x37, 0x3e, 0xfd, 0xfc,
-	0x3c, 0x42, 0x81, 0x83, 0x93, 0x00, 0xef, 0xe6, 0x20, 0x78, 0x2a, 0x92, 0x50, 0x97, 0x21, 0x87,
-	0x98, 0xcd, 0xc3, 0x82, 0x69, 0xe8, 0x6c, 0x0c, 0xd0, 0xfe, 0xd6, 0xa4, 0xff, 0xed, 0xb2, 0xdf,
-	0xb3, 0xf1, 0x28, 0xfe, 0xd2, 0x4f, 0x25, 0xcd, 0x98, 0x3e, 0xf1, 0x9f, 0x42, 0xc2, 0xe2, 0xf9,
-	0x14, 0xe2, 0x80, 0xb8, 0xed, 0xe3, 0x72, 0x5a, 0xed, 0x06, 0x4c, 0xc3, 0x70, 0x8a, 0x7b, 0x46,
-	0xe3, 0x11, 0xe8, 0xe3, 0xa2, 0x54, 0x7a, 0x0a, 0xb9, 0x54, 0xa9, 0x76, 0x1e, 0xc8, 0x7d, 0x7c,
-	0x23, 0x96, 0x45, 0x2e, 0x0b, 0x13, 0x52, 0x98, 0x72, 0x73, 0x6b, 0x33, 0x68, 0xad, 0x74, 0x9f,
-	0xf0, 0x21, 0xe0, 0xbd, 0xf5, 0x2c, 0xce, 0xf2, 0x63, 0xdc, 0xd2, 0x55, 0x3f, 0xe4, 0x76, 0xe0,
-	0x9c, 0x77, 0xeb, 0xce, 0x57, 0x57, 0x27, 0x9b, 0x95, 0xff, 0x60, 0x5b, 0xaf, 0xf4, 0x0e, 0x7f,
-	0x21, 0x7c, 0xcd, 0xdc, 0x21, 0x1c, 0x37, 0x6d, 0x4e, 0x64, 0x50, 0xe7, 0xf8, 0xfb, 0x3f, 0x74,
-	0xef, 0xfe, 0x03, 0x61, 0xf5, 0x0d, 0x77, 0xdf, 0x7e, 0xf9, 0xf1, 0x61, 0x63, 0x87, 0xb4, 0x6a,
-	0xff, 0x9d, 0xbc, 0x43, 0x78, 0xe7, 0x0f, 0x4b, 0xe4, 0xc1, 0x1a, 0xb6, 0xf5, 0xe1, 0x75, 0x47,
-	0xff, 0x03, 0x75, 0x0a, 0xee, 0x19, 0x05, 0x77, 0x48, 0xcf, 0x29, 0x48, 0x40, 0xd3, 0xd7, 0xf5,
-	0xe8, 0xdf, 0x4c, 0x8e, 0xce, 0x17, 0x1e, 0xba, 0x58, 0x78, 0xe8, 0xfb, 0xc2, 0x43, 0xef, 0x97,
-	0x5e, 0xe3, 0x62, 0xe9, 0x35, 0xbe, 0x2e, 0xbd, 0xc6, 0x8b, 0x83, 0x24, 0xd5, 0x27, 0x65, 0xe4,
-	0xc7, 0x32, 0xa3, 0xf6, 0xe8, 0xc1, 0x29, 0x8b, 0xd4, 0x55, 0x2d, 0x24, 0x07, 0xfa, 0xaa, 0xa2,
-	0x36, 0xcf, 0x36, 0x6a, 0x9a, 0x77, 0xfb, 0xf0, 0x77, 0x00, 0x00, 0x00, 0xff, 0xff, 0x27, 0x2f,
-	0x03, 0x11, 0x89, 0x03, 0x00, 0x00,
+	// 737 bytes of a gzipped FileDescriptorProto
+	0x1f, 0x8b, 0x08, 0x00, 0x00, 0x00, 0x00, 0x00, 0x02, 0xff, 0x9c, 0x54, 0x41, 0x4f, 0x13, 0x41,
+	0x14, 0xee, 0x52, 0x20, 0x76, 0x00, 0x81, 0xb1, 0x24, 0x4b, 0xc1, 0xb6, 0xd6, 0x98, 0x20, 0xb1,
+	0x3b, 0x29, 0x1e, 0xbc, 0xd7, 0x92, 0xc6, 0x44, 0x10, 0x37, 0x3d, 0x99, 0x98, 0xcd, 0x74, 0x77,
+	0x5c, 0x56, 0xd8, 0x99, 0x65, 0x67, 0x5a, 0x69, 0x8c, 0x17, 0xaf, 0xc4, 0x84, 0xc4, 0x8b, 0x67,
+	0x4f, 0x1e, 0x3d, 0xf8, 0x23, 0x38, 0x12, 0xbd, 0x18, 0x0f, 0x68, 0xc0, 0xc4, 0xbf, 0x61, 0x76,
+	0x66, 0x36, 0xe9, 0x42, 0x55, 0xe2, 0x65, 0x33, 0xf3, 0xde, 0xf7, 0xde, 0xfb, 0xde, 0x7b, 0xdf,
+	0x2c, 0x30, 0xfb, 0x24, 0xc6, 0x14, 0x23, 0xe1, 0xa1, 0x7e, 0x03, 0xed, 0xf5, 0x48, 0x3c, 0xb0,
+	0xa2, 0x98, 0x09, 0x06, 0xa7, 0x95, 0xc7, 0x12, 0x9e, 0xd5, 0x6f, 0x94, 0xe6, 0x71, 0x18, 0x50,
+	0x86, 0xe4, 0x57, 0x01, 0x4a, 0xab, 0x2e, 0xe3, 0x21, 0xe3, 0xa8, 0x8b, 0x39, 0x51, 0x91, 0xa8,
+	0xdf, 0xe8, 0x12, 0x81, 0x1b, 0x28, 0xc2, 0x7e, 0x40, 0xb1, 0x08, 0x18, 0xd5, 0xd8, 0x45, 0x85,
+	0x75, 0xe4, 0x0d, 0xa9, 0x8b, 0x76, 0x15, 0x7d, 0xe6, 0x33, 0x65, 0x4f, 0x4e, 0xda, 0xba, 0xec,
+	0x33, 0xe6, 0xef, 0x12, 0x84, 0xa3, 0x00, 0x61, 0x4a, 0x99, 0x90, 0xd9, 0xd2, 0x98, 0x8a, 0xf6,
+	0xca, 0x5b, 0xb7, 0xf7, 0x0c, 0x89, 0x20, 0x24, 0x5c, 0xe0, 0x30, 0x4a, 0xeb, 0x65, 0xda, 0x8a,
+	0x70, 0x8c, 0xc3, 0x34, 0x36, 0xdb, 0xb1, 0x18, 0x44, 0x44, 0x7b, 0x6a, 0x45, 0x00, 0x1f, 0x27,
+	0x6d, 0x6c, 0x49, 0xb8, 0x4d, 0xf6, 0x7a, 0x84, 0x8b, 0xda, 0x7b, 0x03, 0x5c, 0xcb, 0x98, 0x79,
+	0xc4, 0x28, 0x27, 0xf0, 0x1e, 0x98, 0x54, 0x79, 0x4d, 0xa3, 0x6a, 0xac, 0x4c, 0xad, 0x15, 0xad,
+	0xe1, 0x81, 0x59, 0x0a, 0xdd, 0x2c, 0x1c, 0x9d, 0x54, 0x72, 0x1f, 0x7e, 0x7d, 0x5c, 0x35, 0x6c,
+	0x0d, 0x87, 0x36, 0x58, 0x88, 0x08, 0xf5, 0x02, 0xea, 0x3b, 0xa2, 0xe7, 0x78, 0xc4, 0xc5, 0x03,
+	0x27, 0xc6, 0x82, 0x98, 0x63, 0x55, 0x63, 0xa5, 0xd0, 0xac, 0x7c, 0x3b, 0xa9, 0x2c, 0xa9, 0x09,
+	0x71, 0x6f, 0xc7, 0x0a, 0x18, 0x0a, 0xb1, 0xd8, 0xb6, 0x1e, 0x12, 0x1f, 0xbb, 0x83, 0x16, 0x71,
+	0x6d, 0xa8, 0xa3, 0x3b, 0xbd, 0x56, 0x12, 0x6b, 0x63, 0x41, 0x6a, 0x2d, 0xb0, 0x24, 0x39, 0xb6,
+	0x89, 0xe8, 0xc4, 0x3d, 0x2e, 0x5a, 0x24, 0x62, 0x3c, 0x10, 0xba, 0x07, 0x78, 0x0b, 0x5c, 0x75,
+	0x59, 0x1c, 0xb1, 0x58, 0x4e, 0xd1, 0x09, 0x3c, 0x59, 0x6b, 0xdc, 0x9e, 0x19, 0xb2, 0x3e, 0xf0,
+	0x6a, 0x04, 0x2c, 0x8f, 0xce, 0xa2, 0x5b, 0x5e, 0x07, 0x33, 0x22, 0xb1, 0x3b, 0x9e, 0x72, 0xe8,
+	0xce, 0x4b, 0xd9, 0xce, 0x87, 0x43, 0x9b, 0xe3, 0x49, 0xff, 0xf6, 0xb4, 0x18, 0xb2, 0xd5, 0xaa,
+	0xa0, 0x9c, 0x96, 0xd9, 0x24, 0xe2, 0x05, 0x8b, 0x77, 0xda, 0x98, 0x6f, 0xc5, 0x81, 0x4b, 0xd2,
+	0x99, 0xbf, 0xcb, 0x83, 0xca, 0x1f, 0x21, 0x9a, 0xcc, 0x53, 0x30, 0x4f, 0x95, 0xcb, 0xf1, 0x71,
+	0xa2, 0xac, 0xc0, 0x25, 0x92, 0x50, 0xa1, 0xd9, 0x48, 0x8a, 0xfe, 0x63, 0x8c, 0x9f, 0x3f, 0xd5,
+	0x81, 0xd6, 0x61, 0x32, 0xd4, 0x59, 0x9a, 0x2d, 0x03, 0x9f, 0x03, 0xf3, 0x42, 0x7a, 0x27, 0xd1,
+	0x74, 0x3f, 0x5d, 0xd4, 0x7f, 0x54, 0x59, 0x38, 0x57, 0x65, 0x53, 0xe6, 0x83, 0x45, 0x30, 0x41,
+	0x22, 0xe6, 0x6e, 0x9b, 0x79, 0xb9, 0x15, 0x75, 0x81, 0xf7, 0x01, 0x90, 0x07, 0x87, 0x50, 0x8f,
+	0x9b, 0xe3, 0x7a, 0xd4, 0x4a, 0xf9, 0x56, 0xaa, 0x7c, 0xab, 0x93, 0x2a, 0xbf, 0x79, 0x25, 0xe1,
+	0x73, 0xf8, 0xbd, 0x62, 0xd8, 0x05, 0x19, 0xb7, 0x4e, 0x3d, 0x0e, 0x1f, 0x81, 0x62, 0x88, 0xf7,
+	0x55, 0x0b, 0x24, 0x76, 0x42, 0xee, 0x3b, 0x89, 0xe4, 0xcd, 0x89, 0x6a, 0x7e, 0x65, 0x6a, 0x6d,
+	0x31, 0xbb, 0xb9, 0x0d, 0xbc, 0xdf, 0xc6, 0x7c, 0x9d, 0x8a, 0x78, 0xa0, 0x17, 0x37, 0x17, 0x4a,
+	0xd3, 0x16, 0x89, 0x37, 0xb8, 0xdf, 0x19, 0x44, 0x64, 0xed, 0x20, 0x0f, 0x26, 0xe4, 0x6a, 0xa0,
+	0x07, 0x26, 0x95, 0xc8, 0x61, 0x35, 0x9b, 0xe6, 0xe2, 0x23, 0x2a, 0xdd, 0xf8, 0x0b, 0x42, 0xed,
+	0xb3, 0xb6, 0xf0, 0xfa, 0xcb, 0xcf, 0xb7, 0x63, 0xb3, 0x70, 0x26, 0xf3, 0x68, 0xe1, 0x1b, 0x03,
+	0xcc, 0x9e, 0xd3, 0x23, 0xbc, 0x3d, 0x22, 0xdb, 0x68, 0xe5, 0x97, 0x56, 0x2f, 0x03, 0xd5, 0x0c,
+	0x6e, 0x4a, 0x06, 0xd7, 0xe1, 0x92, 0x66, 0xe0, 0x13, 0x81, 0x5e, 0x66, 0xdf, 0xcd, 0x2b, 0x78,
+	0x60, 0x00, 0x78, 0x51, 0x95, 0xf0, 0xce, 0xe8, 0x3a, 0xa3, 0xf5, 0x5d, 0xaa, 0x5f, 0x12, 0xad,
+	0x89, 0x99, 0x92, 0x18, 0x84, 0x73, 0x29, 0x31, 0xcc, 0xeb, 0x52, 0x90, 0xcd, 0xf6, 0xd1, 0x69,
+	0xd9, 0x38, 0x3e, 0x2d, 0x1b, 0x3f, 0x4e, 0xcb, 0xc6, 0xe1, 0x59, 0x39, 0x77, 0x7c, 0x56, 0xce,
+	0x7d, 0x3d, 0x2b, 0xe7, 0x9e, 0xd4, 0xfd, 0x40, 0x6c, 0xf7, 0xba, 0x96, 0xcb, 0x42, 0xa4, 0x8a,
+	0xd5, 0x77, 0x71, 0x97, 0xa7, 0x67, 0xca, 0x3c, 0x82, 0xf6, 0x93, 0x7c, 0xf2, 0x0f, 0xd8, 0x9d,
+	0x94, 0x82, 0xba, 0xfb, 0x3b, 0x00, 0x00, 0xff, 0xff, 0xee, 0x3b, 0x92, 0xf1, 0x10, 0x06, 0x00,
+	0x00,
 }
 
 // Reference imports to suppress errors if they are not otherwise used.
@@ -268,6 +395,8 @@ type QueryClient interface {
 	// Parameters queries the parameters of the module.
 	Params(ctx context.Context, in *QueryParamsRequest, opts ...grpc.CallOption) (*QueryParamsResponse, error)
 	GetTrustDeposit(ctx context.Context, in *QueryGetTrustDepositRequest, opts ...grpc.CallOption) (*QueryGetTrustDepositResponse, error)
+	// GetNetworkGasPrice returns the network gas price in force and the gas caps of fee-granted transactions.
+	GetNetworkGasPrice(ctx context.Context, in *QueryGetNetworkGasPriceRequest, opts ...grpc.CallOption) (*QueryGetNetworkGasPriceResponse, error)
 }
 
 type queryClient struct {
@@ -296,11 +425,22 @@ func (c *queryClient) GetTrustDeposit(ctx context.Context, in *QueryGetTrustDepo
 	return out, nil
 }
 
+func (c *queryClient) GetNetworkGasPrice(ctx context.Context, in *QueryGetNetworkGasPriceRequest, opts ...grpc.CallOption) (*QueryGetNetworkGasPriceResponse, error) {
+	out := new(QueryGetNetworkGasPriceResponse)
+	err := c.cc.Invoke(ctx, "/verana.td.v1.Query/GetNetworkGasPrice", in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // QueryServer is the server API for Query service.
 type QueryServer interface {
 	// Parameters queries the parameters of the module.
 	Params(context.Context, *QueryParamsRequest) (*QueryParamsResponse, error)
 	GetTrustDeposit(context.Context, *QueryGetTrustDepositRequest) (*QueryGetTrustDepositResponse, error)
+	// GetNetworkGasPrice returns the network gas price in force and the gas caps of fee-granted transactions.
+	GetNetworkGasPrice(context.Context, *QueryGetNetworkGasPriceRequest) (*QueryGetNetworkGasPriceResponse, error)
 }
 
 // UnimplementedQueryServer can be embedded to have forward compatible implementations.
@@ -312,6 +452,9 @@ func (*UnimplementedQueryServer) Params(ctx context.Context, req *QueryParamsReq
 }
 func (*UnimplementedQueryServer) GetTrustDeposit(ctx context.Context, req *QueryGetTrustDepositRequest) (*QueryGetTrustDepositResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method GetTrustDeposit not implemented")
+}
+func (*UnimplementedQueryServer) GetNetworkGasPrice(ctx context.Context, req *QueryGetNetworkGasPriceRequest) (*QueryGetNetworkGasPriceResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetNetworkGasPrice not implemented")
 }
 
 func RegisterQueryServer(s grpc1.Server, srv QueryServer) {
@@ -354,6 +497,24 @@ func _Query_GetTrustDeposit_Handler(srv interface{}, ctx context.Context, dec fu
 	return interceptor(ctx, in, info, handler)
 }
 
+func _Query_GetNetworkGasPrice_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(QueryGetNetworkGasPriceRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(QueryServer).GetNetworkGasPrice(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: "/verana.td.v1.Query/GetNetworkGasPrice",
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(QueryServer).GetNetworkGasPrice(ctx, req.(*QueryGetNetworkGasPriceRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 var Query_serviceDesc = _Query_serviceDesc
 var _Query_serviceDesc = grpc.ServiceDesc{
 	ServiceName: "verana.td.v1.Query",
@@ -366,6 +527,10 @@ var _Query_serviceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetTrustDeposit",
 			Handler:    _Query_GetTrustDeposit_Handler,
+		},
+		{
+			MethodName: "GetNetworkGasPrice",
+			Handler:    _Query_GetNetworkGasPrice_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},
@@ -501,6 +666,99 @@ func (m *QueryGetTrustDepositResponse) MarshalToSizedBuffer(dAtA []byte) (int, e
 	return len(dAtA) - i, nil
 }
 
+func (m *QueryGetNetworkGasPriceRequest) Marshal() (dAtA []byte, err error) {
+	size := m.Size()
+	dAtA = make([]byte, size)
+	n, err := m.MarshalToSizedBuffer(dAtA[:size])
+	if err != nil {
+		return nil, err
+	}
+	return dAtA[:n], nil
+}
+
+func (m *QueryGetNetworkGasPriceRequest) MarshalTo(dAtA []byte) (int, error) {
+	size := m.Size()
+	return m.MarshalToSizedBuffer(dAtA[:size])
+}
+
+func (m *QueryGetNetworkGasPriceRequest) MarshalToSizedBuffer(dAtA []byte) (int, error) {
+	i := len(dAtA)
+	_ = i
+	var l int
+	_ = l
+	return len(dAtA) - i, nil
+}
+
+func (m *QueryGetNetworkGasPriceResponse) Marshal() (dAtA []byte, err error) {
+	size := m.Size()
+	dAtA = make([]byte, size)
+	n, err := m.MarshalToSizedBuffer(dAtA[:size])
+	if err != nil {
+		return nil, err
+	}
+	return dAtA[:n], nil
+}
+
+func (m *QueryGetNetworkGasPriceResponse) MarshalTo(dAtA []byte) (int, error) {
+	size := m.Size()
+	return m.MarshalToSizedBuffer(dAtA[:size])
+}
+
+func (m *QueryGetNetworkGasPriceResponse) MarshalToSizedBuffer(dAtA []byte) (int, error) {
+	i := len(dAtA)
+	_ = i
+	var l int
+	_ = l
+	if len(m.MaxGasPerMsgType) > 0 {
+		for iNdEx := len(m.MaxGasPerMsgType) - 1; iNdEx >= 0; iNdEx-- {
+			{
+				size, err := m.MaxGasPerMsgType[iNdEx].MarshalToSizedBuffer(dAtA[:i])
+				if err != nil {
+					return 0, err
+				}
+				i -= size
+				i = encodeVarintQuery(dAtA, i, uint64(size))
+			}
+			i--
+			dAtA[i] = 0x2a
+		}
+	}
+	n3, err3 := github_com_cosmos_gogoproto_types.StdTimeMarshalTo(m.EpochEnds, dAtA[i-github_com_cosmos_gogoproto_types.SizeOfStdTime(m.EpochEnds):])
+	if err3 != nil {
+		return 0, err3
+	}
+	i -= n3
+	i = encodeVarintQuery(dAtA, i, uint64(n3))
+	i--
+	dAtA[i] = 0x22
+	if m.Epoch != 0 {
+		i = encodeVarintQuery(dAtA, i, uint64(m.Epoch))
+		i--
+		dAtA[i] = 0x18
+	}
+	{
+		size := m.NetworkGasPriceNative.Size()
+		i -= size
+		if _, err := m.NetworkGasPriceNative.MarshalTo(dAtA[i:]); err != nil {
+			return 0, err
+		}
+		i = encodeVarintQuery(dAtA, i, uint64(size))
+	}
+	i--
+	dAtA[i] = 0x12
+	{
+		size := m.NetworkGasPrice.Size()
+		i -= size
+		if _, err := m.NetworkGasPrice.MarshalTo(dAtA[i:]); err != nil {
+			return 0, err
+		}
+		i = encodeVarintQuery(dAtA, i, uint64(size))
+	}
+	i--
+	dAtA[i] = 0xa
+	return len(dAtA) - i, nil
+}
+
 func encodeVarintQuery(dAtA []byte, offset int, v uint64) int {
 	offset -= sovQuery(v)
 	base := offset
@@ -556,6 +814,39 @@ func (m *QueryGetTrustDepositResponse) Size() (n int) {
 	_ = l
 	l = m.TrustDeposit.Size()
 	n += 1 + l + sovQuery(uint64(l))
+	return n
+}
+
+func (m *QueryGetNetworkGasPriceRequest) Size() (n int) {
+	if m == nil {
+		return 0
+	}
+	var l int
+	_ = l
+	return n
+}
+
+func (m *QueryGetNetworkGasPriceResponse) Size() (n int) {
+	if m == nil {
+		return 0
+	}
+	var l int
+	_ = l
+	l = m.NetworkGasPrice.Size()
+	n += 1 + l + sovQuery(uint64(l))
+	l = m.NetworkGasPriceNative.Size()
+	n += 1 + l + sovQuery(uint64(l))
+	if m.Epoch != 0 {
+		n += 1 + sovQuery(uint64(m.Epoch))
+	}
+	l = github_com_cosmos_gogoproto_types.SizeOfStdTime(m.EpochEnds)
+	n += 1 + l + sovQuery(uint64(l))
+	if len(m.MaxGasPerMsgType) > 0 {
+		for _, e := range m.MaxGasPerMsgType {
+			l = e.Size()
+			n += 1 + l + sovQuery(uint64(l))
+		}
+	}
 	return n
 }
 
@@ -862,6 +1153,260 @@ func (m *QueryGetTrustDepositResponse) Unmarshal(dAtA []byte) error {
 				return io.ErrUnexpectedEOF
 			}
 			if err := m.TrustDeposit.Unmarshal(dAtA[iNdEx:postIndex]); err != nil {
+				return err
+			}
+			iNdEx = postIndex
+		default:
+			iNdEx = preIndex
+			skippy, err := skipQuery(dAtA[iNdEx:])
+			if err != nil {
+				return err
+			}
+			if (skippy < 0) || (iNdEx+skippy) < 0 {
+				return ErrInvalidLengthQuery
+			}
+			if (iNdEx + skippy) > l {
+				return io.ErrUnexpectedEOF
+			}
+			iNdEx += skippy
+		}
+	}
+
+	if iNdEx > l {
+		return io.ErrUnexpectedEOF
+	}
+	return nil
+}
+func (m *QueryGetNetworkGasPriceRequest) Unmarshal(dAtA []byte) error {
+	l := len(dAtA)
+	iNdEx := 0
+	for iNdEx < l {
+		preIndex := iNdEx
+		var wire uint64
+		for shift := uint(0); ; shift += 7 {
+			if shift >= 64 {
+				return ErrIntOverflowQuery
+			}
+			if iNdEx >= l {
+				return io.ErrUnexpectedEOF
+			}
+			b := dAtA[iNdEx]
+			iNdEx++
+			wire |= uint64(b&0x7F) << shift
+			if b < 0x80 {
+				break
+			}
+		}
+		fieldNum := int32(wire >> 3)
+		wireType := int(wire & 0x7)
+		if wireType == 4 {
+			return fmt.Errorf("proto: QueryGetNetworkGasPriceRequest: wiretype end group for non-group")
+		}
+		if fieldNum <= 0 {
+			return fmt.Errorf("proto: QueryGetNetworkGasPriceRequest: illegal tag %d (wire type %d)", fieldNum, wire)
+		}
+		switch fieldNum {
+		default:
+			iNdEx = preIndex
+			skippy, err := skipQuery(dAtA[iNdEx:])
+			if err != nil {
+				return err
+			}
+			if (skippy < 0) || (iNdEx+skippy) < 0 {
+				return ErrInvalidLengthQuery
+			}
+			if (iNdEx + skippy) > l {
+				return io.ErrUnexpectedEOF
+			}
+			iNdEx += skippy
+		}
+	}
+
+	if iNdEx > l {
+		return io.ErrUnexpectedEOF
+	}
+	return nil
+}
+func (m *QueryGetNetworkGasPriceResponse) Unmarshal(dAtA []byte) error {
+	l := len(dAtA)
+	iNdEx := 0
+	for iNdEx < l {
+		preIndex := iNdEx
+		var wire uint64
+		for shift := uint(0); ; shift += 7 {
+			if shift >= 64 {
+				return ErrIntOverflowQuery
+			}
+			if iNdEx >= l {
+				return io.ErrUnexpectedEOF
+			}
+			b := dAtA[iNdEx]
+			iNdEx++
+			wire |= uint64(b&0x7F) << shift
+			if b < 0x80 {
+				break
+			}
+		}
+		fieldNum := int32(wire >> 3)
+		wireType := int(wire & 0x7)
+		if wireType == 4 {
+			return fmt.Errorf("proto: QueryGetNetworkGasPriceResponse: wiretype end group for non-group")
+		}
+		if fieldNum <= 0 {
+			return fmt.Errorf("proto: QueryGetNetworkGasPriceResponse: illegal tag %d (wire type %d)", fieldNum, wire)
+		}
+		switch fieldNum {
+		case 1:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field NetworkGasPrice", wireType)
+			}
+			var stringLen uint64
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowQuery
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				stringLen |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			intStringLen := int(stringLen)
+			if intStringLen < 0 {
+				return ErrInvalidLengthQuery
+			}
+			postIndex := iNdEx + intStringLen
+			if postIndex < 0 {
+				return ErrInvalidLengthQuery
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			if err := m.NetworkGasPrice.Unmarshal(dAtA[iNdEx:postIndex]); err != nil {
+				return err
+			}
+			iNdEx = postIndex
+		case 2:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field NetworkGasPriceNative", wireType)
+			}
+			var stringLen uint64
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowQuery
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				stringLen |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			intStringLen := int(stringLen)
+			if intStringLen < 0 {
+				return ErrInvalidLengthQuery
+			}
+			postIndex := iNdEx + intStringLen
+			if postIndex < 0 {
+				return ErrInvalidLengthQuery
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			if err := m.NetworkGasPriceNative.Unmarshal(dAtA[iNdEx:postIndex]); err != nil {
+				return err
+			}
+			iNdEx = postIndex
+		case 3:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field Epoch", wireType)
+			}
+			m.Epoch = 0
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowQuery
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				m.Epoch |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+		case 4:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field EpochEnds", wireType)
+			}
+			var msglen int
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowQuery
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				msglen |= int(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			if msglen < 0 {
+				return ErrInvalidLengthQuery
+			}
+			postIndex := iNdEx + msglen
+			if postIndex < 0 {
+				return ErrInvalidLengthQuery
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			if err := github_com_cosmos_gogoproto_types.StdTimeUnmarshal(&m.EpochEnds, dAtA[iNdEx:postIndex]); err != nil {
+				return err
+			}
+			iNdEx = postIndex
+		case 5:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field MaxGasPerMsgType", wireType)
+			}
+			var msglen int
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowQuery
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				msglen |= int(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			if msglen < 0 {
+				return ErrInvalidLengthQuery
+			}
+			postIndex := iNdEx + msglen
+			if postIndex < 0 {
+				return ErrInvalidLengthQuery
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			m.MaxGasPerMsgType = append(m.MaxGasPerMsgType, MaxGasEntry{})
+			if err := m.MaxGasPerMsgType[len(m.MaxGasPerMsgType)-1].Unmarshal(dAtA[iNdEx:postIndex]); err != nil {
 				return err
 			}
 			iNdEx = postIndex

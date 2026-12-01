@@ -106,6 +106,26 @@ func TestEmptyGenesis(t *testing.T) {
 	require.Empty(t, exported.TrustDeposits)
 }
 
+// [TUG] an exported genesis carries network_gas_price_native unchanged, whatever the rate now.
+func TestInitGenesisKeepsExportedNetworkGasPriceNative(t *testing.T) {
+	price := math.LegacyMustNewDecFromStr("0.123456789012345678")
+	gs := types.GenesisState{Params: types.DefaultParams(), TuPegValue: types.DefaultTuPegValueGenesis, NetworkGasPriceNative: &price}
+	k, ctx, xr, _ := keepertest.TrustdepositKeeperWithIndex(t)
+	xr.Rate = 7
+	trustdeposit.InitGenesis(ctx, k, gs)
+	require.Equal(t, price, *trustdeposit.ExportGenesis(ctx, k).NetworkGasPriceNative)
+}
+
+// A carried network_gas_price_native of 0 or less is refused: the clamp could never lift it.
+func TestInitGenesisRefusesNonPositiveNetworkGasPriceNative(t *testing.T) {
+	for _, v := range []string{"0", "-0.25"} {
+		price := math.LegacyMustNewDecFromStr(v)
+		gs := types.GenesisState{Params: types.DefaultParams(), TuPegValue: types.DefaultTuPegValueGenesis, NetworkGasPriceNative: &price}
+		k, ctx := keepertest.TrustdepositKeeper(t)
+		require.PanicsWithValue(t, "network_gas_price_native must be positive: "+price.String(), func() { trustdeposit.InitGenesis(ctx, k, gs) }, v)
+	}
+}
+
 // TestImportExportGenesisWithTrustDeposits tests that import/export preserves state
 func TestImportExportGenesisWithTrustDeposits(t *testing.T) {
 	// Create keeper and context
