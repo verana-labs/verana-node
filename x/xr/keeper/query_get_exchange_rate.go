@@ -17,6 +17,9 @@ func (q queryServer) GetExchangeRate(ctx context.Context, req *types.QueryGetExc
 	if req == nil {
 		return nil, status.Error(codes.InvalidArgument, "invalid request")
 	}
+	if _, ok := types.StateFilter_name[int32(req.State)]; !ok {
+		return nil, status.Errorf(codes.InvalidArgument, "invalid state filter %d", req.State)
+	}
 
 	id := req.Id
 	var (
