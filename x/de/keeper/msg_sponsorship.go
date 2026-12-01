@@ -11,6 +11,7 @@ import (
 	sdkerrors "github.com/cosmos/cosmos-sdk/types/errors"
 	feegrant "github.com/cosmos/cosmos-sdk/x/feegrant"
 
+	"github.com/verana-labs/verana-node/util/council"
 	"github.com/verana-labs/verana-node/util/events"
 	"github.com/verana-labs/verana-node/x/de/types"
 )
@@ -21,6 +22,9 @@ func (ms msgServer) GrantSponsorship(goCtx context.Context, msg *types.MsgGrantS
 	now := ctx.BlockTime()
 
 	// [MOD-DE-MSG-10-2] Basic checks.
+	if err := council.CheckProposal(ctx, msg.Signer); err != nil {
+		return nil, err
+	}
 	co, err := ms.corporationKeeper().ResolveCorporationByPolicyAddress(ctx, msg.Signer)
 	if err != nil {
 		return nil, err

@@ -5,6 +5,7 @@ import (
 	"testing"
 	"time"
 
+	"cosmossdk.io/collections"
 	abci "github.com/cometbft/cometbft/abci/types"
 	codectypes "github.com/cosmos/cosmos-sdk/codec/types"
 	"github.com/cosmos/cosmos-sdk/testutil/testdata"
@@ -334,4 +335,57 @@ func TestGroupPath_NonDelegableOnlyThroughOwnProposal(t *testing.T) {
 
 	requireExecuted(t, c.block(t, c.asCorp(t, b, msgOf(b))).TxResults[0])
 	require.Equal(t, []string{a.policy.String(), b.policy.String()}, route.executed)
+}
+
+// Grant Sponsorship is not delegable: only a proposal of the sponsor's own group runs it.
+func TestGroupPath_GrantSponsorshipOnlyThroughOwnProposal(t *testing.T) {
+	c, corps := seatedChain(t)
+	a, b, key := corps[1], corps[2], corps[0]
+	ctx := c.app.NewContext(true)
+	sponsored, err := c.app.CoKeeper.GetCorporationByPolicyAddress(ctx, key.policy.String())
+	require.NoError(t, err)
+	grantOf := func(co corp) *detypes.MsgGrantSponsorship {
+		return &detypes.MsgGrantSponsorship{Signer: co.policy.String(), SponsoredCorporationId: sponsored.Id}
+	}
+	has := func(co corp) bool {
+		sponsor, err := c.app.CoKeeper.GetCorporationByPolicyAddress(c.app.NewContext(true), co.policy.String())
+		require.NoError(t, err)
+		ok, err := c.app.DeKeeper.Sponsorships.Has(c.app.NewContext(true), collections.Join(sponsor.Id, sponsored.Id))
+		require.NoError(t, err)
+		return ok
+	}
+	generic := authz.NewGenericAuthorization(sdk.MsgTypeURL(&detypes.MsgGrantSponsorship{}))
+	refusal := func(co corp) string { return "must be executed through a proposal of " + co.policy.String() }
+
+	grant, err := authz.NewMsgGrant(a.policy, key.member(), generic, nil)
+	require.NoError(t, err)
+	requireExecuted(t, c.block(t, c.asCorp(t, a, grant)).TxResults[0])
+	direct := authz.NewMsgExec(key.member(), []sdk.Msg{grantOf(a)})
+	res := c.block(t, c.signed(t, key.key, &direct)).TxResults[0]
+	require.Equal(t, sdkerrors.ErrUnauthorized.Codespace(), res.Codespace, res.Log)
+	require.Equal(t, sdkerrors.ErrUnauthorized.ABCICode(), res.Code, res.Log)
+	require.Contains(t, res.Log, refusal(a))
+	require.False(t, has(a))
+
+	grant, err = authz.NewMsgGrant(a.policy, b.policy, generic, nil)
+	require.NoError(t, err)
+	requireExecuted(t, c.block(t, c.asCorp(t, a, grant)).TxResults[0])
+	nested := authz.NewMsgExec(b.policy, []sdk.Msg{grantOf(a)})
+	res = c.block(t, c.asCorp(t, b, &nested)).TxResults[0]
+	require.Zero(t, res.Code, res.Log)
+	_, ok := lastProposal(t, res)
+	require.False(t, ok, "corporation B's proposal runs no message of corporation A")
+	var logs string
+	for _, ev := range res.Events {
+		if ev.Type == "cosmos.group.v1.EventExec" {
+			logs += attr(ev, "logs")
+		}
+	}
+	require.Contains(t, logs, refusal(a))
+	require.False(t, has(a))
+
+	res = c.block(t, c.asCorp(t, a, grantOf(a))).TxResults[0]
+	requireExecuted(t, res)
+	requireMsgEvent(t, c, res, detypes.EventTypeGrantSponsorship, grantOf(a), true)
+	require.True(t, has(a))
 }

@@ -16,6 +16,7 @@ import (
 	ibctransfertypes "github.com/cosmos/ibc-go/v11/modules/apps/transfer/types"
 	"github.com/stretchr/testify/require"
 
+	"github.com/verana-labs/verana-node/util/events"
 	cotypes "github.com/verana-labs/verana-node/x/co/types"
 	dekeeper "github.com/verana-labs/verana-node/x/de/keeper"
 	detypes "github.com/verana-labs/verana-node/x/de/types"
@@ -100,7 +101,7 @@ func TestGrantSponsorship_AllowanceFilter(t *testing.T) {
 	}
 	require.NoError(t, a.TrustdepositKeeper.SetParams(ctx, params))
 
-	_, err := dekeeper.NewMsgServerImpl(a.DeKeeper).GrantSponsorship(ctx, &detypes.MsgGrantSponsorship{
+	_, err := dekeeper.NewMsgServerImpl(a.DeKeeper).GrantSponsorship(events.WithProposalPolicy(ctx, sponsor), &detypes.MsgGrantSponsorship{
 		Signer: sponsor.String(), SponsoredCorporationId: 4, CoversFees: true,
 	})
 	require.NoError(t, err)
