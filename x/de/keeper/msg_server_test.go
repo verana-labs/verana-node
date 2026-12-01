@@ -628,6 +628,11 @@ func TestGrantVSOperatorAuthorization_CanonicalOperator(t *testing.T) {
 	fg, err := k.FeeGrants.Get(ctx, collections.Join(uint64(1), vsOp))
 	require.NoError(t, err)
 	require.Equal(t, uvna(8), fg.SpendLimit)
+	require.NoError(t, k.CheckVSOperatorAuthorizationOnParticipant(ctx, 1, strings.ToUpper(vsOp), 10, mtIssuance))
+	list, err := keeper.NewQueryServerImpl(k).ListVSOperatorAuthorizations(ctx,
+		&types.QueryListVSOperatorAuthorizationsRequest{VsOperator: strings.ToUpper(vsOp)})
+	require.NoError(t, err)
+	require.Len(t, list.VsOperatorAuthorizations, 1)
 }
 
 // The single-corp check must not grow with the number of other VSOAs.
