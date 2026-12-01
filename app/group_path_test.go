@@ -389,3 +389,49 @@ func TestGroupPath_GrantSponsorshipOnlyThroughOwnProposal(t *testing.T) {
 	requireMsgEvent(t, c, res, detypes.EventTypeGrantSponsorship, grantOf(a), true)
 	require.True(t, has(a))
 }
+
+// A nested group execution runs under its own policy, and an authz MsgExec inside
+// the sponsor's own proposal keeps that proposal's policy.
+func TestGroupPath_GrantSponsorshipNestedAndThroughOwnAuthz(t *testing.T) {
+	c, corps := seatedChain(t)
+	a := corps[1]
+	ctx := c.app.NewContext(true)
+	sponsored, err := c.app.CoKeeper.GetCorporationByPolicyAddress(ctx, corps[0].policy.String())
+	require.NoError(t, err)
+	has := func(policy string) bool {
+		sponsor, err := c.app.CoKeeper.GetCorporationByPolicyAddress(c.app.NewContext(true), policy)
+		require.NoError(t, err)
+		ok, err := c.app.DeKeeper.Sponsorships.Has(c.app.NewContext(true), collections.Join(sponsor.Id, sponsored.Id))
+		require.NoError(t, err)
+		return ok
+	}
+
+	// S's only member is A's policy, so A's proposal can submit and execute S's proposal.
+	policy, err := codectypes.NewAnyWithValue(&group.ThresholdDecisionPolicy{Threshold: "1", Windows: &group.DecisionPolicyWindows{VotingPeriod: time.Hour}})
+	require.NoError(t, err)
+	create := &cotypes.MsgCreateCorporation{
+		Signer: a.policy.String(), Members: []cotypes.Member{{Address: a.policy.String(), Weight: "1"}},
+		DecisionPolicy: policy, Did: "did:example:nested-sponsor", Language: "en",
+		DocUrl: "https://example.com/cgf.pdf", DocDigestSri: "sha384-MzNNbQTWCSUSi0bbz7dbua+RcENv7C6FvlmYJ1Y+I727HsPOHdzwELMYO9Mz68M26",
+	}
+	res := c.block(t, c.asCorp(t, a, create)).TxResults[0]
+	requireExecuted(t, res)
+	var s string
+	for _, ev := range res.Events {
+		if ev.Type == cotypes.EventTypeCreateCorporation {
+			s = attr(ev, cotypes.AttributeKeyPolicyAddress)
+		}
+	}
+	require.NotEmpty(t, s)
+
+	inner := &group.MsgSubmitProposal{GroupPolicyAddress: s, Proposers: []string{a.policy.String()}, Title: "t", Summary: "s", Exec: group.Exec_EXEC_TRY}
+	require.NoError(t, inner.SetMsgs([]sdk.Msg{&detypes.MsgGrantSponsorship{Signer: s, SponsoredCorporationId: sponsored.Id}}))
+	res = c.block(t, c.asCorp(t, a, inner)).TxResults[0]
+	requireExecuted(t, res)
+	require.True(t, has(s), "S's nested proposal runs S's message")
+
+	self := authz.NewMsgExec(a.policy, []sdk.Msg{&detypes.MsgGrantSponsorship{Signer: a.policy.String(), SponsoredCorporationId: sponsored.Id}})
+	res = c.block(t, c.asCorp(t, a, &self)).TxResults[0]
+	requireExecuted(t, res)
+	require.True(t, has(a.policy.String()), "an authz MsgExec inside A's own proposal keeps A's policy")
+}
