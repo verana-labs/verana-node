@@ -21,7 +21,7 @@ func (ms msgServer) GrantExchangeRateAuthorization(ctx context.Context, msg *typ
 	}
 
 	// [MOD-XR-MSG-4-2-1] signer MUST be the council account.
-	if err := council.CheckSigner(sdk.AccAddress(ms.GetAuthority()).String(), msg.Signer, types.ErrInvalidSigner); err != nil {
+	if err := council.CheckSigner(ms.councilAccount(), msg.Signer, types.ErrInvalidSigner); err != nil {
 		return nil, err
 	}
 

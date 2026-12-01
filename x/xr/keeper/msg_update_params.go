@@ -12,7 +12,7 @@ import (
 
 // [MOD-XR-MSG-6] Update Module Parameters
 func (k msgServer) UpdateParams(ctx context.Context, req *types.MsgUpdateParams) (*types.MsgUpdateParamsResponse, error) {
-	if err := council.CheckSigner(sdk.AccAddress(k.GetAuthority()).String(), req.Signer, types.ErrInvalidSigner); err != nil {
+	if err := council.CheckSigner(k.councilAccount(), req.Signer, types.ErrInvalidSigner); err != nil {
 		return nil, err
 	}
 	if err := req.Params.Validate(); err != nil {
