@@ -20,6 +20,7 @@ import (
 	dstypes "github.com/verana-labs/verana-node/x/ds/types"
 	ectypes "github.com/verana-labs/verana-node/x/ec/types"
 	gftypes "github.com/verana-labs/verana-node/x/gf/types"
+	poatypes "github.com/verana-labs/verana-node/x/poa/types"
 	pptypes "github.com/verana-labs/verana-node/x/pp/types"
 	tdtypes "github.com/verana-labs/verana-node/x/td/types"
 	vstypes "github.com/verana-labs/verana-node/x/vs/types"
@@ -249,4 +250,27 @@ func TestGroupPath_CreateCorporationThroughAProposal(t *testing.T) {
 	res := c.block(t, c.asCorp(t, corps[1], msg))
 	requireExecuted(t, res.TxResults[0])
 	requireMsgEvent(t, c, res.TxResults[0], cotypes.EventTypeCreateCorporation, msg, true)
+}
+
+// The validator messages always run through a council or corporation proposal, so their events carry the message.
+func TestGroupPath_ValidatorMessagesCarryMsg(t *testing.T) {
+	c, corps := seatedChain(t)
+	for _, seat := range corps[1:] {
+		add := addValidatorMsg(t, seat)
+		res := c.councilVote(t, corps, []int{0, 1}, add)
+		requireExecuted(t, res)
+		requireMsgEvent(t, c, res, poatypes.EventTypeAddValidator, add, true)
+		c.block(t)
+	}
+
+	remove := &poatypes.MsgRemoveValidator{Authority: app.CouncilAuthority, ValidatorAddress: corps[1].policy.String()}
+	res := c.councilVote(t, corps, []int{0, 1}, remove)
+	requireExecuted(t, res)
+	requireMsgEvent(t, c, res, poatypes.EventTypeRemoveValidator, remove, true)
+	c.block(t)
+
+	self := &poatypes.MsgSelfRemoveValidator{ValidatorAddress: corps[2].policy.String()}
+	exec := c.block(t, c.asCorp(t, corps[2], self)).TxResults[0]
+	requireExecuted(t, exec)
+	requireMsgEvent(t, c, exec, poatypes.EventTypeRemoveValidator, self, true)
 }
