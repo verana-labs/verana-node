@@ -28,7 +28,9 @@ import (
 	"github.com/stretchr/testify/require"
 
 	cotypes "github.com/verana-labs/verana-node/x/co/types"
+	demodulekeeper "github.com/verana-labs/verana-node/x/de/keeper"
 	detypes "github.com/verana-labs/verana-node/x/de/types"
+	gftypes "github.com/verana-labs/verana-node/x/gf/types"
 	poatypes "github.com/verana-labs/verana-node/x/poa/types"
 	pptypes "github.com/verana-labs/verana-node/x/pp/types"
 )
@@ -259,4 +261,31 @@ func TestVSOperatorFeeGrantCheckUsesTxFeeGranter(t *testing.T) {
 func execMsg(e *feeGranterEnv, msgs ...sdk.Msg) sdk.Msg {
 	m := authz.NewMsgExec(e.execAddr(), msgs)
 	return &m
+}
+
+// [MOD-DE-MSG-3-4] a delegate with no funds accepts its corporation's framework
+// through the fee allowance of its grant.
+func TestDelegateFeeAllowancePaysCGFAcceptance(t *testing.T) {
+	e := newFeeGranterEnv(t)
+	delegate := secp256k1.GenPrivKey()
+	addr := sdk.AccAddress(delegate.PubKey().Address())
+
+	ctx := e.nextBlockCtx()
+	co, err := e.app.CoKeeper.Corporation.Get(ctx, 4)
+	require.NoError(t, err)
+	co.ActiveVersion = 1
+	require.NoError(t, e.app.CoKeeper.Corporation.Set(ctx, co.Id, co))
+	_, err = demodulekeeper.NewMsgServerImpl(e.app.DeKeeper).GrantDelegateAuthorization(ctx, &detypes.MsgGrantDelegateAuthorization{
+		Corporation: e.corp.String(), Signer: e.corp.String(), Grantee: addr.String(),
+		MsgTypes: []detypes.MsgType{detypes.MsgType_MSG_TYPE_STORE_DIGEST}, WithFeegrant: true,
+		FeegrantSpendLimit: sdk.NewCoins(sdk.NewInt64Coin("uvna", 1e6)),
+	})
+	require.NoError(t, err)
+	e.finalize(t)
+
+	before := e.uvna(e.corp)
+	res := e.finalize(t, e.signedTx(t, delegate, e.corp, &gftypes.MsgAcceptCorporationGovernanceFramework{Signer: addr.String(), CorporationId: 4, Version: 1}))[0]
+	require.Zero(t, res.Code, res.Log)
+	require.Equal(t, before-1000, e.uvna(e.corp))
+	require.Zero(t, e.uvna(addr))
 }
