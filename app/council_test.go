@@ -23,6 +23,7 @@ import (
 	authtypes "github.com/cosmos/cosmos-sdk/x/auth/types"
 	banktypes "github.com/cosmos/cosmos-sdk/x/bank/types"
 	stakingtypes "github.com/cosmos/cosmos-sdk/x/staking/types"
+	upgradetypes "github.com/cosmos/cosmos-sdk/x/upgrade/types"
 	gogoproto "github.com/cosmos/gogoproto/proto"
 	icagenesistypes "github.com/cosmos/ibc-go/v11/modules/apps/27-interchain-accounts/genesis/types"
 	icatypes "github.com/cosmos/ibc-go/v11/modules/apps/27-interchain-accounts/types"
@@ -436,6 +437,19 @@ func TestAuthorities_AreTheCouncil(t *testing.T) {
 	require.Equal(t, app.CouncilAuthority, a.TransferKeeper.GetAuthority())
 	require.Equal(t, app.CouncilAuthority, a.ICAHostKeeper.GetAuthority())
 	require.Equal(t, app.CouncilAuthority, a.ICAControllerKeeper.GetAuthority())
+	upgrade, err := a.UpgradeKeeper.Authority(a.NewContext(true), &upgradetypes.QueryAuthorityRequest{})
+	require.NoError(t, err)
+	require.Equal(t, app.CouncilAuthority, upgrade.Address)
+	require.Equal(t, council.Bytes(), a.CircuitBreakerKeeper.GetAuthority())
+	require.Equal(t, app.CouncilAuthority, a.ProtocolPoolKeeper.GetAuthority())
+	require.Equal(t, app.CouncilAuthority, a.CoKeeper.GetAuthority())
+	require.Equal(t, app.CouncilAuthority, a.CredentialschemaKeeper.GetAuthority())
+	require.Equal(t, council.Bytes(), a.DeKeeper.GetAuthority())
+	require.Equal(t, council.Bytes(), a.DiKeeper.GetAuthority())
+	require.Equal(t, app.CouncilAuthority, a.EcosystemKeeper.GetAuthority())
+	require.Equal(t, app.CouncilAuthority, a.GfKeeper.GetAuthority())
+	require.Equal(t, app.CouncilAuthority, a.ParticipantKeeper.GetAuthority())
+	require.Equal(t, app.CouncilAuthority, a.TrustdepositKeeper.GetAuthority())
 }
 
 func TestModuleAccounts_OnlyTransferMints(t *testing.T) {
