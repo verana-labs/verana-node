@@ -61,6 +61,17 @@ func requireExecuted(t *testing.T, res *abci.ExecTxResult) {
 	require.True(t, ok, logs)
 }
 
+// acceptCGF is the delegate's acceptance of the governance framework in force of owner, without which GF-CHECK-2 refuses it.
+func acceptCGF(t *testing.T, c *liveChain, owner corp, delegate sdk.AccAddress) *gftypes.MsgAcceptCorporationGovernanceFramework {
+	t.Helper()
+	ctx := c.app.NewContext(true)
+	id, err := c.app.CoKeeper.CorporationByPolicyAddr.Get(ctx, owner.policy.String())
+	require.NoError(t, err)
+	co, err := c.app.CoKeeper.Corporation.Get(ctx, id)
+	require.NoError(t, err)
+	return &gftypes.MsgAcceptCorporationGovernanceFramework{Signer: delegate.String(), CorporationId: id, Version: co.ActiveVersion}
+}
+
 func TestGroupPath_StoreDigestThroughSubmitVoteExec(t *testing.T) {
 	c, corps := seatedChain(t)
 	co := corps[1]
@@ -142,6 +153,8 @@ func TestGroupPath_DelegateEventCarriesNoMsg(t *testing.T) {
 	}
 	res := c.block(t, c.asCorp(t, co, grant))
 	requireExecuted(t, res.TxResults[0])
+	res = c.block(t, c.signed(t, delegate.key, acceptCGF(t, c, co, delegate.member())))
+	require.Zero(t, res.TxResults[0].Code, res.TxResults[0].Log)
 
 	msg := &ditypes.MsgStoreDigest{Corporation: policy, Signer: delegate.member().String(), Digest: "sha384-by-delegate"}
 	res = c.block(t, c.signed(t, delegate.key, msg))
@@ -161,6 +174,7 @@ func TestGroupPath_PolicyAsDelegateOfAnotherCorporation(t *testing.T) {
 		MsgTypes: []detypes.MsgType{detypes.MsgType_MSG_TYPE_STORE_DIGEST},
 	}
 	requireExecuted(t, c.block(t, c.asCorp(t, owner, grant)).TxResults[0])
+	requireExecuted(t, c.block(t, c.asCorp(t, acting, acceptCGF(t, c, owner, acting.policy))).TxResults[0])
 
 	msg := &ditypes.MsgStoreDigest{Corporation: owner.policy.String(), Signer: acting.policy.String(), Digest: "sha384-policy-as-delegate"}
 	res := c.block(t, c.asCorp(t, acting, msg))
@@ -180,6 +194,8 @@ func TestGroupPath_AuthzExecMarksOnlyInsideAProposal(t *testing.T) {
 		MsgTypes: []detypes.MsgType{detypes.MsgType_MSG_TYPE_STORE_DIGEST},
 	}
 	requireExecuted(t, c.block(t, c.asCorp(t, owner, grant)).TxResults[0])
+	res := c.block(t, c.signed(t, delegate.key, acceptCGF(t, c, owner, delegate.member())))
+	require.Zero(t, res.TxResults[0].Code, res.TxResults[0].Log)
 
 	storeDigestURL := sdk.MsgTypeURL(&ditypes.MsgStoreDigest{})
 	for _, grantee := range []sdk.AccAddress{acting.member(), acting.policy} {
@@ -191,7 +207,7 @@ func TestGroupPath_AuthzExecMarksOnlyInsideAProposal(t *testing.T) {
 
 	direct := &ditypes.MsgStoreDigest{Corporation: owner.policy.String(), Signer: delegate.member().String(), Digest: "sha384-authz-direct"}
 	exec := authz.NewMsgExec(acting.member(), []sdk.Msg{direct})
-	res := c.block(t, c.signed(t, acting.key, &exec))
+	res = c.block(t, c.signed(t, acting.key, &exec))
 	require.Zero(t, res.TxResults[0].Code, res.TxResults[0].Log)
 	requireMsgEvent(t, c, res.TxResults[0], ditypes.EventTypeStoreDigest, direct, false)
 
@@ -226,7 +242,7 @@ func TestGroupPath_CouncilProposalCarriesMsg(t *testing.T) {
 
 	carried := map[string]bool{}
 	for _, ev := range res.Events {
-		if ev.Type == "update_params" {
+		if ev.Type == "update_params" || ev.Type == gftypes.EventTypeUpdateModuleParameters {
 			carried[attr(ev, "msg")] = true
 		}
 	}
