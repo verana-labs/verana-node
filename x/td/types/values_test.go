@@ -4,8 +4,10 @@ import (
 	"testing"
 
 	"cosmossdk.io/math"
+	storetypes "github.com/cosmos/cosmos-sdk/store/v2/types"
 	"github.com/stretchr/testify/require"
 
+	keepertest "github.com/verana-labs/verana-node/testutil/keeper"
 	"github.com/verana-labs/verana-node/x/td/types"
 )
 
@@ -62,4 +64,17 @@ func TestU64Value_Invalid(t *testing.T) {
 		_, err = types.TsValue.Decode(bz)
 		require.Error(t, err, "%x", bz)
 	}
+}
+
+func TestPendingTuDecayRateStoredAsTuValue(t *testing.T) {
+	k, ctx := keepertest.TrustdepositKeeper(t)
+	rate := math.LegacyMustNewDecFromStr("0.002")
+	require.NoError(t, k.PendingTuDecayRate.Set(ctx, rate))
+
+	want, err := types.TuValue.Encode(rate)
+	require.NoError(t, err)
+	keys := ctx.MultiStore().(interface {
+		StoreKeysByName() map[string]storetypes.StoreKey
+	}).StoreKeysByName()
+	require.Equal(t, want, ctx.KVStore(keys[types.StoreKey]).Get(types.PendingTuDecayRateKey))
 }

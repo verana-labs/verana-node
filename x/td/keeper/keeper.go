@@ -67,7 +67,7 @@ func NewKeeper(
 		logger:             logger,
 		TrustDeposit:       collections.NewMap(sb, types.TrustDepositKey, "trust_deposit", collections.Uint64Key, codec.CollValue[types.TrustDeposit](cdc)),
 		Dust:               collections.NewItem(sb, types.DustKey, "dust", collections.StringValue),
-		PendingTuDecayRate: collections.NewItem(sb, types.PendingTuDecayRateKey, "pending_tu_decay_rate", sdk.LegacyDecValue),
+		PendingTuDecayRate: collections.NewItem(sb, types.PendingTuDecayRateKey, "pending_tu_decay_rate", types.TuValue),
 		ShareValue:         collections.NewItem(sb, types.ShareValueKey, "share_value", sdk.LegacyDecValue),
 		TuPegValue:         collections.NewItem(sb, types.TuPegValueKey, "tu_peg_value", types.TuValue),
 		EpochOrigin:        collections.NewItem(sb, types.EpochOriginKey, "epoch_origin", types.TsValue),
