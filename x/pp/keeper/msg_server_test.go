@@ -3826,6 +3826,12 @@ func TestCreateOrUpdateParticipantSession(t *testing.T) {
 		_, err := ms.CreateOrUpdateParticipantSession(proposal, tc.msg)
 		require.NoError(t, err)
 		keepertest.RequireEventMsg(t, proposal, types.EventTypeCreateOrUpdateParticipantSession, tc.msg)
+
+		// The VS operator may sign in any bech32 spelling.
+		upper := *tc.msg
+		upper.Signer = strings.ToUpper(tc.msg.Signer)
+		_, err = ms.CreateOrUpdateParticipantSession(ctx, &upper)
+		require.NoError(t, err)
 		break
 	}
 }

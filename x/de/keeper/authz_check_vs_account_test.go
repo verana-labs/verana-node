@@ -1,6 +1,7 @@
 package keeper_test
 
 import (
+	"strings"
 	"testing"
 	"time"
 
@@ -35,6 +36,7 @@ func TestCheckVSAccount_ActiveOrNullPrimary(t *testing.T) {
 	vs := vsAccountEntry(vsAccount)
 	require.NoError(t, f.keeper.CheckVSAccountAuthorization(f.ctx, testCorpID, vsAccount, &types.AccreditationView{Id: 4, Active: true}, vs, mtIssuance))
 	require.NoError(t, f.keeper.CheckVSAccountAuthorization(f.ctx, testCorpID, vsAccount, nil, vs, mtIssuance))
+	require.NoError(t, f.keeper.CheckVSAccountAuthorization(f.ctx, testCorpID, strings.ToUpper(vsAccount), nil, vs, mtIssuance), "any bech32 spelling")
 }
 
 func TestCheckVSAccount_WrongCorporation(t *testing.T) {

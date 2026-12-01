@@ -30,7 +30,7 @@ func (k Keeper) CheckVSAccountAuthorization(
 	if perm != nil && !perm.Active {
 		return errorsmod.Wrapf(types.ErrAccreditationNotActive, "accreditation %d", perm.Id)
 	}
-	if vs.CorporationId != corporationID || vs.VsAccount != signer {
+	if vs.CorporationId != corporationID || !types.SameAccount(vs.VsAccount, signer) {
 		return errorsmod.Wrapf(types.ErrVSAccountNotAuthorized,
 			"%s is not the VS account of entry %d of corporation %d", signer, vs.Id, corporationID)
 	}

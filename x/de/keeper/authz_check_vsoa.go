@@ -56,7 +56,7 @@ func (k Keeper) CheckVSOperatorAuthorizationOnParticipant(
 	}
 
 	// 3. Record MUST belong to VSOperatorAuthorization[corporationID, vsOperator].
-	if vsoa.CorporationId != corporationID || vsoa.VsOperator != vsOperator {
+	if vsoa.CorporationId != corporationID || !types.SameAccount(vsoa.VsOperator, vsOperator) {
 		return types.ErrVSOperatorAuthzNotFound
 	}
 
@@ -116,7 +116,7 @@ func (k Keeper) ConsumeRecordSpend(
 	if err != nil {
 		return fmt.Errorf("failed to load VSOperatorAuthorization %d: %w", vsoaID, err)
 	}
-	if vsoa.CorporationId != corporationID || vsoa.VsOperator != vsOperator {
+	if vsoa.CorporationId != corporationID || !types.SameAccount(vsoa.VsOperator, vsOperator) {
 		return types.ErrVSOperatorAuthzNotFound
 	}
 	idx := -1

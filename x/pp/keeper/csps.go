@@ -114,7 +114,7 @@ func (ms msgServer) validateCreateOrUpdateParticipantSessionPreconditions(ctx sd
 	}
 
 	// if participant.vs_operator is not equal to vs_account, abort
-	if primaryParticipant.VsOperator != msg.Signer {
+	if !detypes.SameAccount(primaryParticipant.VsOperator, msg.Signer) {
 		return fmt.Errorf("%s participant vs_operator does not match vs_account", primaryRole)
 	}
 
@@ -543,7 +543,7 @@ func (ms msgServer) validateSessionAccess(ctx sdk.Context, msg *types.MsgCreateO
 	}
 
 	// existing_entry.vs_operator MUST be equal to vs_account
-	if existingSession.VsOperator != msg.Signer {
+	if !detypes.SameAccount(existingSession.VsOperator, msg.Signer) {
 		return fmt.Errorf("session vs_operator does not match: expected %s, got %s", existingSession.VsOperator, msg.Signer)
 	}
 
