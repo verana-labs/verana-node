@@ -314,7 +314,7 @@ Expected: abort with authorization error (AUTHZ-CHECK-1 fails).
 | doc_digest_sri | "sha256-dmVyYW5h" |
 | version | 2 |
 
-Expected: GFV(v2, corp_id=corp_a_id, ecosystem_id=null) created; GFD created for it; `add_gf_document` event emitted.
+Expected: GFV(v2, corp_id=corp_a_id, ecosystem_id=null) created; GFD created for it; `add_governance_framework_document` event emitted.
 
 **Step 2 — Replace same-language doc for same version**
 Send again with doc_url = "https://corp-a.example.com/cgf-v2-updated.pdf", version = 2.  
