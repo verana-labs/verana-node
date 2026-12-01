@@ -1,9 +1,7 @@
 package keeper
 
 import (
-	"cosmossdk.io/errors"
-	sdkerrors "github.com/cosmos/cosmos-sdk/types/errors"
-
+	"github.com/verana-labs/verana-node/util/council"
 	"github.com/verana-labs/verana-node/x/gf/types"
 )
 
@@ -17,11 +15,10 @@ func NewMsgServerImpl(k Keeper) types.MsgServer {
 
 var _ types.MsgServer = msgServer{}
 
-// checkNetworkPath checks the council signer of the network path. The node
-// has no network governance framework to act on yet.
-func (ms msgServer) checkNetworkPath(authority string) error {
-	if authority != ms.GetAuthority() {
-		return errors.Wrapf(sdkerrors.ErrUnauthorized, "expected %s got %s", ms.GetAuthority(), authority)
+// checkNetworkPath checks the council signer of the network path.
+func (ms msgServer) checkNetworkPath(signer string) error {
+	if err := council.CheckSigner(ms.GetAuthority(), signer, types.ErrInvalidSigner); err != nil {
+		return err
 	}
-	return types.ErrNetworkPathUnavailable
+	return nil
 }

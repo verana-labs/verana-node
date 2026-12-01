@@ -36,6 +36,8 @@ import (
 
 	"github.com/verana-labs/verana-node/app"
 	cotypes "github.com/verana-labs/verana-node/x/co/types"
+	dstypes "github.com/verana-labs/verana-node/x/ds/types"
+	gftypes "github.com/verana-labs/verana-node/x/gf/types"
 	poakeeper "github.com/verana-labs/verana-node/x/poa/keeper"
 	poatypes "github.com/verana-labs/verana-node/x/poa/types"
 )
@@ -344,6 +346,35 @@ func TestInitChain_KeepsHistoricalProposals(t *testing.T) {
 	require.NoError(t, initChain(t, a, gs))
 }
 
+// GOV-1 seats a corporation through the AUTHZ-CHECK-5 index alone: a lapsed
+// network framework acceptance stops the corporation's own acts, not its seat.
+func TestInitChain_SeatIgnoresNetworkFrameworkAcceptance(t *testing.T) {
+	a := newTestApp(t)
+	gs, corps := councilGenesis(t, a, 3)
+	at := time.Unix(0, 0).UTC()
+	mutate(t, a, gs, gftypes.ModuleName, func(g *gftypes.GenesisState) {
+		gfvID, gfdID := g.GfvCounter+1, g.GfdCounter+1
+		g.Versions = append(g.Versions, gftypes.GovernanceFrameworkVersion{Id: gfvID, Created: at, Version: 2, ActiveSince: &at})
+		g.Documents = append(g.Documents, gftypes.GovernanceFrameworkDocument{
+			Id: gfdID, GfvId: gfvID, Created: at, Language: "en", Url: gftypes.DefaultNGFDocURL, DigestSri: gftypes.DefaultNGFDocDigestSRI,
+		})
+		g.GfvCounter, g.GfdCounter = gfvID, gfdID
+		g.NetworkGovernance = gftypes.NetworkGovernance{NetworkGovernanceFrameworkVersions: []uint64{1, gfvID}, NgfAcceptanceDeadline: &at}
+	})
+	mutateCouncil(t, a, gs, func(cg *group.GenesisState) {
+		prebake(t, cg, group.PROPOSAL_STATUS_SUBMITTED, &group.MsgUpdateGroupMembers{
+			Admin: app.CouncilAuthority, GroupId: 1,
+			MemberUpdates: []group.MemberRequest{{Address: corps[1].policy.String(), Weight: "1"}},
+		})
+	})
+	require.NoError(t, initChain(t, a, gs))
+	(&liveChain{app: a, now: at}).block(t)
+
+	ctx := a.NewContext(true).WithBlockTime(at.Add(time.Second))
+	_, err := a.CoKeeper.ResolveCorporationByPolicyAddress(ctx, corps[1].policy.String())
+	require.ErrorIs(t, err, gftypes.ErrGFNotAccepted)
+}
+
 func TestGenesisValidator_SignsBlocks(t *testing.T) {
 	a := newTestApp(t)
 	gs, corps := councilGenesis(t, a, 3)
@@ -366,6 +397,34 @@ func TestGenesisValidator_SignsBlocks(t *testing.T) {
 	info, err := a.SlashingKeeper.GetValidatorSigningInfo(a.NewContext(true), consAddr)
 	require.NoError(t, err)
 	require.Equal(t, consAddr.String(), info.Address)
+}
+
+func TestGenesisValidator_CountedPerBlock(t *testing.T) {
+	a := newTestApp(t)
+	gs, corps := councilGenesis(t, a, 3)
+	require.NoError(t, initChain(t, a, gs))
+	c := &liveChain{app: a, now: time.Unix(0, 0).UTC()}
+	c.block(t)
+
+	c.height++
+	c.now = c.now.Add(time.Second)
+	_, err := a.FinalizeBlock(&abci.RequestFinalizeBlock{
+		Height: c.height, Time: c.now,
+		DecidedLastCommit: abci.CommitInfo{Votes: []abci.VoteInfo{{
+			Validator: abci.Validator{Address: corps[0].cons.PubKey().Address(), Power: 1}, BlockIdFlag: cmtproto.BlockIDFlagCommit,
+		}}},
+	})
+	require.NoError(t, err)
+	_, err = a.Commit()
+	require.NoError(t, err)
+
+	ctx := a.NewContext(true)
+	got, err := a.DsKeeper.ValidatorBlocks.Get(ctx, sdk.ValAddress(corps[0].policy))
+	require.NoError(t, err)
+	require.Equal(t, dstypes.ValidatorBlocks{SignedBlocks: 1, MemberBlocks: 1}, got)
+	n, err := a.DsKeeper.EpochBlocks.Get(ctx)
+	require.NoError(t, err)
+	require.Equal(t, uint64(1), n)
 }
 
 func TestSeatAndUnseat_ThroughStaking(t *testing.T) {
@@ -1144,4 +1203,21 @@ func TestSetGenesisCouncil_AddsBondToNotBondedPool(t *testing.T) {
 	require.Len(t, staking.Validators, 1)
 	require.Equal(t, sdk.ValAddress(corps[0].policy).String(), staking.Validators[0].OperatorAddress)
 	require.Equal(t, math.LegacyNewDecFromInt(sdk.DefaultPowerReduction), staking.Delegations[0].Shares)
+}
+
+func TestInitChain_CreatesDistributionPoolAccount(t *testing.T) {
+	a := newTestApp(t)
+	gs, corps := councilGenesis(t, a, 3)
+	require.NoError(t, initChain(t, a, gs))
+	(&liveChain{app: a, now: time.Unix(0, 0).UTC()}).block(t)
+
+	ctx := a.NewContext(true)
+	pool := authtypes.NewModuleAddress(dstypes.ModuleName)
+	acc, ok := a.AccountKeeper.GetAccount(ctx, pool).(sdk.ModuleAccountI)
+	require.True(t, ok)
+	require.True(t, acc.HasPermission(authtypes.Burner))
+
+	coins := sdk.NewCoins(sdk.NewInt64Coin(sdk.DefaultBondDenom, 1))
+	require.NoError(t, a.BankKeeper.SendCoins(ctx, corps[0].member(), pool, coins))
+	require.NoError(t, a.BankKeeper.BurnCoins(ctx, dstypes.ModuleName, coins))
 }

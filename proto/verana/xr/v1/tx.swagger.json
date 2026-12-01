@@ -18,7 +18,7 @@
   "paths": {
     "/verana.xr.v1.Msg/CreateExchangeRate": {
       "post": {
-        "summary": "CreateExchangeRate defines a governance operation for creating an exchange rate.",
+        "summary": "[MOD-XR-MSG-1] Create Exchange Rate, executed through a council proposal.",
         "operationId": "Msg_CreateExchangeRate",
         "responses": {
           "200": {
@@ -52,7 +52,7 @@
     },
     "/verana.xr.v1.Msg/GrantExchangeRateAuthorization": {
       "post": {
-        "summary": "GrantExchangeRateAuthorization defines a governance operation authorizing an\nfeeder to update a given exchange rate. [MOD-XR-MSG-4]",
+        "summary": "[MOD-XR-MSG-4] Grant Exchange Rate Authorization, executed through a council proposal.",
         "operationId": "Msg_GrantExchangeRateAuthorization",
         "responses": {
           "200": {
@@ -85,7 +85,7 @@
     },
     "/verana.xr.v1.Msg/RevokeExchangeRateAuthorization": {
       "post": {
-        "summary": "RevokeExchangeRateAuthorization defines a governance operation revoking an\nfeeder's authorization for a given exchange rate. [MOD-XR-MSG-5]",
+        "summary": "[MOD-XR-MSG-5] Revoke Exchange Rate Authorization, executed through a council proposal.",
         "operationId": "Msg_RevokeExchangeRateAuthorization",
         "responses": {
           "200": {
@@ -118,7 +118,7 @@
     },
     "/verana.xr.v1.Msg/SetExchangeRateState": {
       "post": {
-        "summary": "SetExchangeRateState defines a governance operation for enabling or disabling an exchange rate.",
+        "summary": "[MOD-XR-MSG-3] Set Exchange Rate State, executed through a council proposal.",
         "operationId": "Msg_SetExchangeRateState",
         "responses": {
           "200": {
@@ -152,7 +152,7 @@
     },
     "/verana.xr.v1.Msg/UpdateExchangeRate": {
       "post": {
-        "summary": "UpdateExchangeRate defines a feeder operation for updating an exchange rate.",
+        "summary": "[MOD-XR-MSG-2] Update Exchange Rate, signed by a feeder of the entry.",
         "operationId": "Msg_UpdateExchangeRate",
         "responses": {
           "200": {
@@ -185,7 +185,7 @@
     },
     "/verana.xr.v1.Msg/UpdateParams": {
       "post": {
-        "summary": "UpdateParams updates the module parameters; the council account signs it.",
+        "summary": "[MOD-XR-MSG-6] Update Module Parameters, executed through a council proposal.",
         "operationId": "Msg_UpdateParams",
         "responses": {
           "200": {
@@ -262,9 +262,9 @@
     "verana.xr.v1.MsgCreateExchangeRate": {
       "type": "object",
       "properties": {
-        "authority": {
+        "signer": {
           "type": "string",
-          "description": "authority is the council account."
+          "description": "signer is the council account."
         },
         "base_asset_type": {
           "$ref": "#/definitions/verana.cs.v1.PricingAssetType"
@@ -279,7 +279,8 @@
           "type": "string"
         },
         "rate": {
-          "type": "string"
+          "type": "string",
+          "format": "uint64"
         },
         "rate_scale": {
           "type": "integer",
@@ -287,9 +288,6 @@
         },
         "validity_duration": {
           "type": "string"
-        },
-        "state": {
-          "type": "boolean"
         }
       },
       "description": "MsgCreateExchangeRate is the Msg/CreateExchangeRate request type."
@@ -307,9 +305,9 @@
     "verana.xr.v1.MsgGrantExchangeRateAuthorization": {
       "type": "object",
       "properties": {
-        "authority": {
+        "signer": {
           "type": "string",
-          "description": "authority is the council account."
+          "description": "signer is the council account."
         },
         "xr_id": {
           "type": "string",
@@ -332,7 +330,7 @@
         "max_deviation_bps": {
           "type": "integer",
           "format": "int64",
-          "description": "max_deviation_bps is the max allowed rate change in basis points, (0, 10000] (optional circuit breaker)."
+          "description": "max_deviation_bps is the max rate change in basis points, (0, 10000]; mandatory on the genesis exchange rate."
         }
       },
       "title": "MsgGrantExchangeRateAuthorization is the Msg/GrantExchangeRateAuthorization request type. [MOD-XR-MSG-4]"
@@ -344,9 +342,9 @@
     "verana.xr.v1.MsgRevokeExchangeRateAuthorization": {
       "type": "object",
       "properties": {
-        "authority": {
+        "signer": {
           "type": "string",
-          "description": "authority is the council account."
+          "description": "signer is the council account."
         },
         "xr_id": {
           "type": "string",
@@ -367,9 +365,9 @@
     "verana.xr.v1.MsgSetExchangeRateState": {
       "type": "object",
       "properties": {
-        "authority": {
+        "signer": {
           "type": "string",
-          "description": "authority is the council account."
+          "description": "signer is the council account."
         },
         "id": {
           "type": "string",
@@ -390,9 +388,9 @@
     "verana.xr.v1.MsgUpdateExchangeRate": {
       "type": "object",
       "properties": {
-        "feeder": {
+        "signer": {
           "type": "string",
-          "description": "feeder is the authorized feeder executing this message."
+          "description": "signer is a feeder of the exchange rate."
         },
         "id": {
           "type": "string",
@@ -401,6 +399,7 @@
         },
         "rate": {
           "type": "string",
+          "format": "uint64",
           "description": "rate is the new exchange rate value."
         }
       },
@@ -413,9 +412,9 @@
     "verana.xr.v1.MsgUpdateParams": {
       "type": "object",
       "properties": {
-        "authority": {
+        "signer": {
           "type": "string",
-          "description": "authority is the council account."
+          "description": "signer is the council account."
         },
         "params": {
           "$ref": "#/definitions/verana.xr.v1.Params",

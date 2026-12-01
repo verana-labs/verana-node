@@ -18,7 +18,7 @@ import (
 
 type (
 	Keeper struct {
-		cdc          codec.BinaryCodec
+		cdc          codec.Codec
 		storeService store.KVStoreService
 		logger       log.Logger
 
@@ -30,21 +30,29 @@ type (
 		Dust               collections.Item[string] // Accumulated fractional yield (stored as string)
 		PendingTuDecayRate collections.Item[math.LegacyDec]
 		ShareValue         collections.Item[math.LegacyDec]
+		TuPegValue         collections.Item[math.LegacyDec]
+		// Unix seconds
+		EpochOrigin     collections.Item[int64]
+		LastClosedEpoch collections.Item[uint64]
 		// external keeper
-		bankKeeper       types.BankKeeper
-		delegationKeeper types.DelegationKeeper
-		coKeeper         types.CorporationKeeper
+		bankKeeper         types.BankKeeper
+		delegationKeeper   types.DelegationKeeper
+		coKeeper           types.CorporationKeeper
+		xrKeeper           types.ExchangeRateKeeper
+		distributionKeeper types.DistributionKeeper
 	}
 )
 
 func NewKeeper(
-	cdc codec.BinaryCodec,
+	cdc codec.Codec,
 	storeService store.KVStoreService,
 	logger log.Logger,
 	authority string,
 	bankKeeper types.BankKeeper,
 	delegationKeeper types.DelegationKeeper,
 	coKeeper types.CorporationKeeper,
+	xrKeeper types.ExchangeRateKeeper,
+	distributionKeeper types.DistributionKeeper,
 ) Keeper {
 	sb := collections.NewSchemaBuilder(storeService)
 
@@ -59,11 +67,16 @@ func NewKeeper(
 		logger:             logger,
 		TrustDeposit:       collections.NewMap(sb, types.TrustDepositKey, "trust_deposit", collections.Uint64Key, codec.CollValue[types.TrustDeposit](cdc)),
 		Dust:               collections.NewItem(sb, types.DustKey, "dust", collections.StringValue),
-		PendingTuDecayRate: collections.NewItem(sb, types.PendingTuDecayRateKey, "pending_tu_decay_rate", sdk.LegacyDecValue),
+		PendingTuDecayRate: collections.NewItem(sb, types.PendingTuDecayRateKey, "pending_tu_decay_rate", types.TuValue),
 		ShareValue:         collections.NewItem(sb, types.ShareValueKey, "share_value", sdk.LegacyDecValue),
+		TuPegValue:         collections.NewItem(sb, types.TuPegValueKey, "tu_peg_value", types.TuValue),
+		EpochOrigin:        collections.NewItem(sb, types.EpochOriginKey, "epoch_origin", types.TsValue),
+		LastClosedEpoch:    collections.NewItem(sb, types.LastClosedEpochKey, "last_closed_epoch", types.U64Value),
 		bankKeeper:         bankKeeper,
 		delegationKeeper:   delegationKeeper,
 		coKeeper:           coKeeper,
+		xrKeeper:           xrKeeper,
+		distributionKeeper: distributionKeeper,
 	}
 }
 

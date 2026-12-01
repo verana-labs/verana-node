@@ -3,6 +3,7 @@ package keeper
 import (
 	"context"
 	"errors"
+	"time"
 
 	gftypes "github.com/verana-labs/verana-node/x/gf/types"
 )
@@ -18,7 +19,11 @@ func NewStubCorporationKeeper() gftypes.CorporationKeeper {
 	return StubCorporationKeeper{}
 }
 
-func (StubCorporationKeeper) ResolveCorporationByPolicyAddress(_ context.Context, policyAddress string) (gftypes.CorporationView, error) {
+func (StubCorporationKeeper) ResolveSigner(_ context.Context, corporation, _ string) (gftypes.CorporationView, bool, error) {
+	return gftypes.CorporationView{}, false, errors.New("corporation keeper not wired: cannot resolve " + corporation)
+}
+
+func (StubCorporationKeeper) GetCorporationByPolicyAddress(_ context.Context, policyAddress string) (gftypes.CorporationView, error) {
 	return gftypes.CorporationView{}, errors.New("corporation keeper not wired: cannot resolve " + policyAddress)
 }
 
@@ -26,7 +31,11 @@ func (StubCorporationKeeper) GetByID(_ context.Context, _ uint64) (gftypes.Corpo
 	return gftypes.CorporationView{}, false
 }
 
-func (StubCorporationKeeper) SetActiveVersion(_ context.Context, _ uint64, _ uint32) error {
+func (StubCorporationKeeper) SetActiveVersion(_ context.Context, _ uint64, _ uint32, _ time.Time) error {
+	return errors.New("corporation keeper not wired")
+}
+
+func (StubCorporationKeeper) SetAcceptedNgfVersion(_ context.Context, _ uint64, _ uint32) error {
 	return errors.New("corporation keeper not wired")
 }
 
@@ -49,6 +58,6 @@ func (StubEcosystemKeeper) GetEcosystemView(_ context.Context, _ uint64) (gftype
 	return gftypes.EcosystemView{}, false
 }
 
-func (StubEcosystemKeeper) SetEcosystemActiveVersion(_ context.Context, _ uint64, _ uint32) error {
+func (StubEcosystemKeeper) SetEcosystemActiveVersion(_ context.Context, _ uint64, _ uint32, _ time.Time) error {
 	return errors.New("ecosystem keeper not wired")
 }

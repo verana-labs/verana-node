@@ -3,12 +3,14 @@ package keeper
 import (
 	errorsmod "cosmossdk.io/errors"
 	sdk "github.com/cosmos/cosmos-sdk/types"
+	"github.com/cosmos/gogoproto/proto"
 
+	"github.com/verana-labs/verana-node/util/events"
 	"github.com/verana-labs/verana-node/x/poa/types"
 )
 
 // removeValidator undelegates the self-bond; it returns to the operator after unbonding_time.
-func (k Keeper) removeValidator(ctx sdk.Context, validatorAddress string) error {
+func (k Keeper) removeValidator(ctx sdk.Context, validatorAddress string, msg proto.Message) error {
 	accAddr, err := k.addressCodec.StringToBytes(validatorAddress)
 	if err != nil {
 		return err
@@ -38,11 +40,10 @@ func (k Keeper) removeValidator(ctx sdk.Context, validatorAddress string) error 
 		return err
 	}
 
-	ctx.EventManager().EmitEvent(sdk.NewEvent(types.EventTypeRemoveValidator,
+	return events.EmitWithMsg(ctx, sdk.NewEvent(types.EventTypeRemoveValidator,
 		sdk.NewAttribute(types.AttributeKeyValidator, validatorAddress),
 		sdk.NewAttribute(types.AttributeKeyTokens, amount.String()),
-	))
-	return nil
+	), false, k.cdc, msg)
 }
 
 func (k Keeper) bondedValidators(ctx sdk.Context) (int, error) {

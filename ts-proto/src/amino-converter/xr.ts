@@ -12,7 +12,7 @@ import {
   dateToIsoAmino,
   durationToAmino,
   isoToDate,
-  strToU64,
+  strToU64Num,
   u32ToAmino,
   u64ToStr,
 } from "./util/helpers";
@@ -20,56 +20,54 @@ import {
 export const MsgCreateExchangeRateAminoConverter: AminoConverter = {
   aminoType: "verana/x/xr/MsgCreateExchangeRate",
   toAmino: (m: MsgCreateExchangeRate) => clean({
-    authority: m.authority || undefined,
+    signer: m.signer || undefined,
     base_asset_type: m.baseAssetType ?? 0,
     base_asset: m.baseAsset || undefined,
     quote_asset_type: m.quoteAssetType ?? 0,
     quote_asset: m.quoteAsset || undefined,
-    rate: m.rate || undefined,
+    rate: u64ToStr(m.rate),
     rate_scale: u32ToAmino(m.rateScale),
     validity_duration: durationToAmino(m.validityDuration),
-    state: m.state ? true : undefined,
   }),
   fromAmino: (a: any): MsgCreateExchangeRate =>
     MsgCreateExchangeRate.fromPartial({
-      authority: a.authority ?? "",
+      signer: a.signer ?? "",
       baseAssetType: a.base_asset_type ?? 0,
       baseAsset: a.base_asset ?? "",
       quoteAssetType: a.quote_asset_type ?? 0,
       quoteAsset: a.quote_asset ?? "",
-      rate: a.rate ?? "",
+      rate: strToU64Num(a.rate),
       rateScale: a.rate_scale ?? 0,
       validityDuration: aminoToDuration(a.validity_duration),
-      state: a.state ?? false,
     }),
 };
 
 export const MsgUpdateExchangeRateAminoConverter: AminoConverter = {
   aminoType: "verana/x/xr/MsgUpdateExchangeRate",
   toAmino: (m: MsgUpdateExchangeRate) => clean({
-    feeder: m.feeder || undefined,
+    signer: m.signer || undefined,
     id: u64ToStr(m.id),
-    rate: m.rate || undefined,
+    rate: u64ToStr(m.rate),
   }),
   fromAmino: (a: any): MsgUpdateExchangeRate =>
     MsgUpdateExchangeRate.fromPartial({
-      feeder: a.feeder ?? "",
-      id: strToU64(a.id) != null ? Number(strToU64(a.id)!.toString()) : 0,
-      rate: a.rate ?? "",
+      signer: a.signer ?? "",
+      id: strToU64Num(a.id),
+      rate: strToU64Num(a.rate),
     }),
 };
 
 export const MsgSetExchangeRateStateAminoConverter: AminoConverter = {
   aminoType: "verana/x/xr/MsgSetExchangeRateState",
   toAmino: (m: MsgSetExchangeRateState) => clean({
-    authority: m.authority || undefined,
+    signer: m.signer || undefined,
     id: u64ToStr(m.id),
     state: m.state ? true : undefined,
   }),
   fromAmino: (a: any): MsgSetExchangeRateState =>
     MsgSetExchangeRateState.fromPartial({
-      authority: a.authority ?? "",
-      id: strToU64(a.id) != null ? Number(strToU64(a.id)!.toString()) : 0,
+      signer: a.signer ?? "",
+      id: strToU64Num(a.id),
       state: a.state ?? false,
     }),
 };
@@ -77,7 +75,7 @@ export const MsgSetExchangeRateStateAminoConverter: AminoConverter = {
 export const MsgGrantExchangeRateAuthorizationAminoConverter: AminoConverter = {
   aminoType: "verana/x/xr/MsgGrantXrAuthz",
   toAmino: (m: MsgGrantExchangeRateAuthorization) => clean({
-    authority: m.authority || undefined,
+    signer: m.signer || undefined,
     xr_id: u64ToStr(m.xrId),
     feeder: m.feeder || undefined,
     expiration: dateToIsoAmino(m.expiration),
@@ -86,8 +84,8 @@ export const MsgGrantExchangeRateAuthorizationAminoConverter: AminoConverter = {
   }),
   fromAmino: (a: any): MsgGrantExchangeRateAuthorization =>
     MsgGrantExchangeRateAuthorization.fromPartial({
-      authority: a.authority ?? "",
-      xrId: strToU64(a.xr_id) != null ? Number(strToU64(a.xr_id)!.toString()) : 0,
+      signer: a.signer ?? "",
+      xrId: strToU64Num(a.xr_id),
       feeder: a.feeder ?? "",
       expiration: isoToDate(a.expiration),
       minInterval: aminoToDuration(a.min_interval),
@@ -98,14 +96,14 @@ export const MsgGrantExchangeRateAuthorizationAminoConverter: AminoConverter = {
 export const MsgRevokeExchangeRateAuthorizationAminoConverter: AminoConverter = {
   aminoType: "verana/x/xr/MsgRevokeXrAuthz",
   toAmino: (m: MsgRevokeExchangeRateAuthorization) => clean({
-    authority: m.authority || undefined,
+    signer: m.signer || undefined,
     xr_id: u64ToStr(m.xrId),
     feeder: m.feeder || undefined,
   }),
   fromAmino: (a: any): MsgRevokeExchangeRateAuthorization =>
     MsgRevokeExchangeRateAuthorization.fromPartial({
-      authority: a.authority ?? "",
-      xrId: strToU64(a.xr_id) != null ? Number(strToU64(a.xr_id)!.toString()) : 0,
+      signer: a.signer ?? "",
+      xrId: strToU64Num(a.xr_id),
       feeder: a.feeder ?? "",
     }),
 };

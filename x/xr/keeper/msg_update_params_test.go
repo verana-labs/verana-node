@@ -7,6 +7,7 @@ import (
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	"github.com/stretchr/testify/require"
 
+	"github.com/verana-labs/verana-node/util/events"
 	"github.com/verana-labs/verana-node/x/xr/keeper"
 	"github.com/verana-labs/verana-node/x/xr/types"
 )
@@ -27,23 +28,23 @@ func TestMsgUpdateParams(t *testing.T) {
 		expErr error
 	}{
 		{
-			name:   "invalid authority",
-			input:  &types.MsgUpdateParams{Authority: "invalid", Params: params},
+			name:   "invalid signer",
+			input:  &types.MsgUpdateParams{Signer: "invalid", Params: params},
 			expErr: types.ErrInvalidSigner,
 		},
 		{
 			name:   "zero twap_window is rejected",
-			input:  &types.MsgUpdateParams{Authority: authorityStr, Params: types.Params{}},
+			input:  &types.MsgUpdateParams{Signer: authorityStr, Params: types.Params{}},
 			expErr: types.ErrInvalidParams,
 		},
 		{
 			name:   "negative twap_window is rejected",
-			input:  &types.MsgUpdateParams{Authority: authorityStr, Params: types.NewParams(-time.Minute)},
+			input:  &types.MsgUpdateParams{Signer: authorityStr, Params: types.NewParams(-time.Minute)},
 			expErr: types.ErrInvalidParams,
 		},
 		{
 			name:  "all good",
-			input: &types.MsgUpdateParams{Authority: authorityStr, Params: types.NewParams(15 * time.Minute)},
+			input: &types.MsgUpdateParams{Signer: authorityStr, Params: types.NewParams(15 * time.Minute)},
 		},
 	}
 
@@ -62,22 +63,15 @@ func TestMsgUpdateParams(t *testing.T) {
 	}
 }
 
-func TestMsgUpdateParams_EmitsParamValues(t *testing.T) {
+func TestMsgUpdateParams_EmitsMsg(t *testing.T) {
 	f := initFixture(t)
 	ms := keeper.NewMsgServerImpl(f.keeper)
-	authorityStr, err := f.addressCodec.BytesToString(f.keeper.GetAuthority())
+	f.ctx = events.WithProposal(sdk.UnwrapSDKContext(f.ctx))
+
+	_, err := ms.UpdateParams(f.ctx, &types.MsgUpdateParams{Signer: f.authority(t), Params: types.NewParams(15 * time.Minute)})
 	require.NoError(t, err)
 
-	_, err = ms.UpdateParams(f.ctx, &types.MsgUpdateParams{Authority: authorityStr, Params: types.NewParams(15 * time.Minute)})
-	require.NoError(t, err)
-
-	attrs := map[string]string{}
-	for _, ev := range sdk.UnwrapSDKContext(f.ctx).EventManager().Events() {
-		if ev.Type == types.EventTypeUpdateParams {
-			for _, a := range ev.Attributes {
-				attrs[a.Key] = a.Value
-			}
-		}
-	}
-	require.Equal(t, map[string]string{types.AttributeKeyAuthority: authorityStr, "twap_window": "15m0s"}, attrs)
+	attrs := eventAttrs(t, f, types.EventTypeUpdateModuleParameters)
+	require.Equal(t, types.ModuleName, attrs["module"])
+	require.Contains(t, attrs["msg"], `"twap_window":"900s"`)
 }

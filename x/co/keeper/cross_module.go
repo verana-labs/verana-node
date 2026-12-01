@@ -3,6 +3,7 @@ package keeper
 import (
 	"context"
 	"fmt"
+	"time"
 
 	sdk "github.com/cosmos/cosmos-sdk/types"
 
@@ -22,9 +23,18 @@ func NewCoAsGFCorporationKeeper(k Keeper) gftypes.CorporationKeeper {
 	return CoAsGFCorporationKeeper{k: k}
 }
 
-// ResolveCorporationByPolicyAddress backs MOD-GF AUTHZ-CHECK-5.
-func (a CoAsGFCorporationKeeper) ResolveCorporationByPolicyAddress(ctx context.Context, policyAddress string) (gftypes.CorporationView, error) {
-	co, err := a.k.ResolveCorporationByPolicyAddress(ctx, policyAddress)
+// ResolveSigner backs the MOD-GF group-proposal path.
+func (a CoAsGFCorporationKeeper) ResolveSigner(ctx context.Context, corporation, signer string) (gftypes.CorporationView, bool, error) {
+	co, group, err := a.k.ResolveSigner(ctx, corporation, signer)
+	if err != nil {
+		return gftypes.CorporationView{}, false, err
+	}
+	return gfCorporationView(&co), group, nil
+}
+
+// GetCorporationByPolicyAddress backs AUTHZ-CHECK-5 without GF-CHECK-1.
+func (a CoAsGFCorporationKeeper) GetCorporationByPolicyAddress(ctx context.Context, policyAddress string) (gftypes.CorporationView, error) {
+	co, err := a.k.GetCorporationByPolicyAddress(ctx, policyAddress)
 	if err != nil {
 		return gftypes.CorporationView{}, err
 	}
@@ -41,10 +51,12 @@ func (a CoAsGFCorporationKeeper) GetByID(ctx context.Context, corporationID uint
 
 func gfCorporationView(co *types.Corporation) gftypes.CorporationView {
 	return gftypes.CorporationView{
-		Id:            co.Id,
-		PolicyAddress: co.PolicyAddress,
-		Language:      co.Language,
-		ActiveVersion: co.ActiveVersion,
+		Id:                 co.Id,
+		PolicyAddress:      co.PolicyAddress,
+		Language:           co.Language,
+		ActiveVersion:      co.ActiveVersion,
+		AcceptedNgfVersion: co.AcceptedNgfVersion,
+		AcceptanceDeadline: co.AcceptanceDeadline,
 	}
 }
 
@@ -61,7 +73,7 @@ func NewCoAsDeCorporationKeeper(k Keeper) detypes.CorporationKeeper {
 }
 
 // ResolveCorporationByPolicyAddress backs MOD-DE AUTHZ-CHECK-5, routing through
-// the canonical resolver so an unregistered signer aborts with
+// the canonical resolver so an unregistered corporation account aborts with
 // ErrCorporationNotRegistered (referencing MOD-CO-MSG-1).
 func (a CoAsDeCorporationKeeper) ResolveCorporationByPolicyAddress(ctx context.Context, policyAddress string) (detypes.CorporationView, error) {
 	co, err := a.k.ResolveCorporationByPolicyAddress(ctx, policyAddress)
@@ -69,6 +81,15 @@ func (a CoAsDeCorporationKeeper) ResolveCorporationByPolicyAddress(ctx context.C
 		return detypes.CorporationView{}, err
 	}
 	return detypes.CorporationView{Id: co.Id, PolicyAddress: co.PolicyAddress}, nil
+}
+
+// ResolveSigner backs the MOD-DE group-proposal path.
+func (a CoAsDeCorporationKeeper) ResolveSigner(ctx context.Context, corporation, signer string) (detypes.CorporationView, bool, error) {
+	co, group, err := a.k.ResolveSigner(ctx, corporation, signer)
+	if err != nil {
+		return detypes.CorporationView{}, false, err
+	}
+	return detypes.CorporationView{Id: co.Id, PolicyAddress: co.PolicyAddress}, group, nil
 }
 
 // ResolveCorporationByID resolves a corporation_id to its policy_address, used by
@@ -82,12 +103,23 @@ func (a CoAsDeCorporationKeeper) ResolveCorporationByID(ctx context.Context, id 
 }
 
 // SetActiveVersion is called by MOD-GF MSG-2 (IncreaseActiveGovernanceFrameworkVersion).
-func (a CoAsGFCorporationKeeper) SetActiveVersion(ctx context.Context, corporationID uint64, newVersion uint32) error {
+func (a CoAsGFCorporationKeeper) SetActiveVersion(ctx context.Context, corporationID uint64, newVersion uint32, acceptanceDeadline time.Time) error {
 	co, err := a.k.Corporation.Get(ctx, corporationID)
 	if err != nil {
 		return fmt.Errorf("corporation %d not found: %w", corporationID, err)
 	}
 	co.ActiveVersion = newVersion
+	co.AcceptanceDeadline = &acceptanceDeadline
 	co.Modified = sdk.UnwrapSDKContext(ctx).BlockTime()
+	return a.k.Corporation.Set(ctx, co.Id, co)
+}
+
+// SetAcceptedNgfVersion is called by MOD-GF MSG-3 (AcceptGovernanceFrameworkVersion).
+func (a CoAsGFCorporationKeeper) SetAcceptedNgfVersion(ctx context.Context, corporationID uint64, version uint32) error {
+	co, err := a.k.Corporation.Get(ctx, corporationID)
+	if err != nil {
+		return fmt.Errorf("corporation %d not found: %w", corporationID, err)
+	}
+	co.AcceptedNgfVersion = version
 	return a.k.Corporation.Set(ctx, co.Id, co)
 }

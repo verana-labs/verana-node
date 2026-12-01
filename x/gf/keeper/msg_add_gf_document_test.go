@@ -6,6 +6,7 @@ import (
 	"time"
 
 	cerrors "cosmossdk.io/errors"
+	sdk "github.com/cosmos/cosmos-sdk/types"
 	sdkerrors "github.com/cosmos/cosmos-sdk/types/errors"
 	"github.com/stretchr/testify/require"
 
@@ -30,29 +31,59 @@ func (m mockDelegation) CheckDelegateAuthorization(_ context.Context, _ uint64, 
 	return m.err
 }
 
-// recordingDelegation records the AUTHZ-CHECK-1 calls it receives.
-type recordingDelegation struct {
-	calls     int
-	gotCorpID uint64
+func (m mockDelegation) HasDelegateAuthorization(_ context.Context, _ uint64, _ sdk.AccAddress) (bool, error) {
+	return m.err == nil, nil
 }
 
-func (m *recordingDelegation) CheckDelegateAuthorization(_ context.Context, corporationID uint64, _ string, _ detypes.MsgType, _ time.Time) error {
+func (m mockDelegation) SetDelegateAcceptedCGFVersion(_ context.Context, _ uint64, _ string, _ uint32) error {
+	return m.err
+}
+
+// recordingDelegation records the AUTHZ-CHECK-1 calls and the acceptances it receives.
+type recordingDelegation struct {
+	calls       int
+	gotCorpID   uint64
+	gotMsgType  detypes.MsgType
+	missing     bool
+	accepted    uint32
+	acceptedBy  string
+	acceptedFor uint64
+}
+
+func (m *recordingDelegation) CheckDelegateAuthorization(_ context.Context, corporationID uint64, _ string, msgType detypes.MsgType, _ time.Time) error {
 	m.calls++
 	m.gotCorpID = corporationID
+	m.gotMsgType = msgType
+	return nil
+}
+
+func (m *recordingDelegation) HasDelegateAuthorization(_ context.Context, _ uint64, _ sdk.AccAddress) (bool, error) {
+	return !m.missing, nil
+}
+
+func (m *recordingDelegation) SetDelegateAcceptedCGFVersion(_ context.Context, corporationID uint64, delegate string, version uint32) error {
+	if m.missing {
+		return detypes.ErrAuthzNotFound
+	}
+	m.accepted, m.acceptedBy, m.acceptedFor = version, delegate, corporationID
 	return nil
 }
 
 // mockEcosystem implements types.EcosystemKeeper.
 type mockEcosystem struct {
-	view  types.EcosystemView
-	found bool
-	setFn func(uint64, uint32) error
+	view     types.EcosystemView
+	found    bool
+	setFn    func(uint64, uint32) error
+	deadline time.Time
+	gotID    uint64
 }
 
-func (m *mockEcosystem) GetEcosystemView(_ context.Context, _ uint64) (types.EcosystemView, bool) {
+func (m *mockEcosystem) GetEcosystemView(_ context.Context, id uint64) (types.EcosystemView, bool) {
+	m.gotID = id
 	return m.view, m.found
 }
-func (m *mockEcosystem) SetEcosystemActiveVersion(_ context.Context, id uint64, v uint32) error {
+func (m *mockEcosystem) SetEcosystemActiveVersion(_ context.Context, id uint64, v uint32, deadline time.Time) error {
+	m.deadline = deadline
 	if m.setFn != nil {
 		return m.setFn(id, v)
 	}
@@ -61,12 +92,26 @@ func (m *mockEcosystem) SetEcosystemActiveVersion(_ context.Context, id uint64, 
 
 // mockCorporation implements types.CorporationKeeper.
 type mockCorporation struct {
-	view  types.CorporationView
-	found bool
-	setFn func(uint64, uint32) error
+	view     types.CorporationView
+	found    bool
+	setFn    func(uint64, uint32) error
+	deadline time.Time
+	// gfCheck1Err fails GF-CHECK-1, which only ResolveSigner runs.
+	gfCheck1Err error
+	acceptedNgf uint32
 }
 
-func (m *mockCorporation) ResolveCorporationByPolicyAddress(_ context.Context, _ string) (types.CorporationView, error) {
+func (m *mockCorporation) ResolveSigner(_ context.Context, corporation, signer string) (types.CorporationView, bool, error) {
+	if !m.found {
+		return types.CorporationView{}, false, cotypes.ErrCorporationNotRegistered
+	}
+	if m.gfCheck1Err != nil {
+		return types.CorporationView{}, false, m.gfCheck1Err
+	}
+	return m.view, signer == corporation, nil
+}
+
+func (m *mockCorporation) GetCorporationByPolicyAddress(_ context.Context, _ string) (types.CorporationView, error) {
 	if !m.found {
 		return types.CorporationView{}, cotypes.ErrCorporationNotRegistered
 	}
@@ -75,17 +120,22 @@ func (m *mockCorporation) ResolveCorporationByPolicyAddress(_ context.Context, _
 func (m *mockCorporation) GetByID(_ context.Context, _ uint64) (types.CorporationView, bool) {
 	return m.view, m.found
 }
-func (m *mockCorporation) SetActiveVersion(_ context.Context, id uint64, v uint32) error {
+func (m *mockCorporation) SetActiveVersion(_ context.Context, id uint64, v uint32, deadline time.Time) error {
+	m.deadline = deadline
 	if m.setFn != nil {
 		return m.setFn(id, v)
 	}
+	return nil
+}
+func (m *mockCorporation) SetAcceptedNgfVersion(_ context.Context, _ uint64, v uint32) error {
+	m.acceptedNgf = v
 	return nil
 }
 
 func validMsg(corp, op string, ecoID uint64, version uint32) *types.MsgAddGovernanceFrameworkDocument {
 	return &types.MsgAddGovernanceFrameworkDocument{
 		Corporation:  corp,
-		Delegate:     op,
+		Signer:       op,
 		EcosystemId:  ecoID,
 		DocLanguage:  "en",
 		DocUrl:       testURL,
@@ -120,6 +170,19 @@ func TestAddGovernanceFrameworkDocument(t *testing.T) {
 			return false, nil
 		})
 		require.Equal(t, 1, gfvCount)
+
+		attrs := eventAttrs(ctx, types.EventTypeAddGovernanceFrameworkDocument)
+		require.Equal(t, "1", attrs["corporation_id"])
+		require.Equal(t, "1", attrs[types.AttributeKeyGFVersionID])
+		require.Equal(t, "1", attrs[types.AttributeKeyGFDocID])
+		require.NotContains(t, attrs, "msg")
+	})
+
+	t.Run("AUTHZ-CHECK-5 runs GF-CHECK-1", func(t *testing.T) {
+		corp := &mockCorporation{view: types.CorporationView{Id: 1, PolicyAddress: testCorp, Language: "en"}, found: true, gfCheck1Err: types.ErrGFNotAccepted}
+		k, ctx := keepertest.GfKeeperWithDelegation(t, mockDelegation{}, &mockEcosystem{}, corp)
+		_, err := keeper.NewMsgServerImpl(k).AddGovernanceFrameworkDocument(ctx, validMsg(testCorp, testDelegate, 0, 1))
+		require.ErrorIs(t, err, types.ErrGFNotAccepted)
 	})
 
 	t.Run("MOD-GF-MSG-1-2-1: AUTHZ-CHECK-1 failure aborts", func(t *testing.T) {
@@ -132,6 +195,20 @@ func TestAddGovernanceFrameworkDocument(t *testing.T) {
 		ms := keeper.NewMsgServerImpl(k)
 		_, err := ms.AddGovernanceFrameworkDocument(ctx, validMsg(testCorp, testDelegate, 0, 1))
 		require.Error(t, err)
+	})
+
+	t.Run("MOD-GF-MSG-1-2-1: group-proposal path skips AUTHZ-CHECK-1 and carries the message", func(t *testing.T) {
+		corp := &mockCorporation{view: types.CorporationView{Id: 1, PolicyAddress: testCorp, Language: "en"}, found: true}
+		k, ctx := keepertest.GfKeeperWithDelegation(t,
+			mockDelegation{err: cerrors.Wrap(sdkerrors.ErrUnauthorized, "unauthorized")},
+			&mockEcosystem{}, corp,
+		)
+		_, err := keeper.NewMsgServerImpl(k).AddGovernanceFrameworkDocument(ctx, validMsg(testCorp, testCorp, 0, 1))
+		require.NoError(t, err)
+
+		attrs := eventAttrs(ctx, types.EventTypeAddGovernanceFrameworkDocument)
+		require.Equal(t, "1", attrs["corporation_id"])
+		require.Contains(t, attrs["msg"], `"signer":"`+testCorp+`"`)
 	})
 
 	t.Run("MOD-GF-MSG-1-2-1: ecosystem not controlled by signer aborts", func(t *testing.T) {
@@ -275,7 +352,7 @@ func TestAddGovernanceFrameworkDocument(t *testing.T) {
 	})
 
 	t.Run("MOD-GF-MSG-1-3: ecosystem subject creates GFV with ecosystem_id set", func(t *testing.T) {
-		// AUTHZ-CHECK-5 resolves signing corporation to co.id = 1; ecosystem #7 is controlled by corp id 1.
+		// AUTHZ-CHECK-5 resolves message's corporation to co.id = 1; ecosystem #7 is controlled by corp id 1.
 		corp := &mockCorporation{
 			view:  types.CorporationView{Id: 1, PolicyAddress: testCorp, Language: "en", ActiveVersion: 0},
 			found: true,
@@ -296,26 +373,4 @@ func TestAddGovernanceFrameworkDocument(t *testing.T) {
 			return false, nil
 		})
 	})
-}
-
-// [MOD-GF-MSG-1-2-1] / [MOD-GF-MSG-2-2-1] the network path is signed by the
-// council account; there is no network framework to act on yet.
-func TestGovernanceFrameworkNetworkPath(t *testing.T) {
-	k, ctx := keepertest.GfKeeperWithDelegation(t, mockDelegation{}, &mockEcosystem{}, &mockCorporation{})
-	ms := keeper.NewMsgServerImpl(k)
-	doc := func(authority string) *types.MsgAddGovernanceFrameworkDocument {
-		m := validMsg("", "", 0, 1)
-		m.Authority = authority
-		return m
-	}
-
-	_, err := ms.AddGovernanceFrameworkDocument(ctx, doc(testDelegate))
-	require.ErrorIs(t, err, sdkerrors.ErrUnauthorized)
-	_, err = ms.IncreaseActiveGovernanceFrameworkVersion(ctx, &types.MsgIncreaseActiveGovernanceFrameworkVersion{Authority: testDelegate})
-	require.ErrorIs(t, err, sdkerrors.ErrUnauthorized)
-
-	_, err = ms.AddGovernanceFrameworkDocument(ctx, doc(k.GetAuthority()))
-	require.ErrorIs(t, err, types.ErrNetworkPathUnavailable)
-	_, err = ms.IncreaseActiveGovernanceFrameworkVersion(ctx, &types.MsgIncreaseActiveGovernanceFrameworkVersion{Authority: k.GetAuthority()})
-	require.ErrorIs(t, err, types.ErrNetworkPathUnavailable)
 }

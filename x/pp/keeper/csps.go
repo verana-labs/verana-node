@@ -114,17 +114,17 @@ func (ms msgServer) validateCreateOrUpdateParticipantSessionPreconditions(ctx sd
 	}
 
 	// if participant.vs_operator is not equal to vs_account, abort
-	if primaryParticipant.VsOperator != msg.VsAccount {
+	if !detypes.SameAccount(primaryParticipant.VsOperator, msg.Signer) {
 		return fmt.Errorf("%s participant vs_operator does not match vs_account", primaryRole)
 	}
 
-	// if participant.corporation_id is not the signing corporation, abort
+	// if participant.corporation_id is not the message's corporation, abort
 	primaryCorpAcct, err := ms.corpAccountFromID(ctx, primaryParticipant.CorporationId)
 	if err != nil {
 		return err
 	}
 	if primaryCorpAcct != msg.Corporation {
-		return fmt.Errorf("%s participant authority does not match authority", primaryRole)
+		return fmt.Errorf("%s participant corporation does not match the message's corporation", primaryRole)
 	}
 
 	// [AUTHZ-CHECK-3] MUST pass for the primary participant. Resolve co.id once and
@@ -140,7 +140,7 @@ func (ms msgServer) validateCreateOrUpdateParticipantSessionPreconditions(ctx sd
 	if err := ms.delegationKeeper.CheckVSOperatorAuthorizationOnParticipant(
 		ctx,
 		primaryCorpID,
-		msg.VsAccount,
+		msg.Signer,
 		primaryParticipant.Id,
 		primaryMsgType,
 	); err != nil {
@@ -355,7 +355,7 @@ func (ms msgServer) validateCreateOrUpdateParticipantSessionFees(ctx sdk.Context
 	// corporation (payer) account MUST have sufficient available balance in every denom.
 	authorityAddr, err := sdk.AccAddressFromBech32(msg.Corporation)
 	if err != nil {
-		return nil, fmt.Errorf("invalid authority address: %w", err)
+		return nil, fmt.Errorf("invalid corporation address: %w", err)
 	}
 	for _, coin := range plan.required {
 		if !ms.bankKeeper.HasBalance(ctx, authorityAddr, coin) {
@@ -373,7 +373,7 @@ func (ms msgServer) executeCreateOrUpdateParticipantSession(ctx sdk.Context, msg
 
 	authorityAddr, err := sdk.AccAddressFromBech32(msg.Corporation)
 	if err != nil {
-		return fmt.Errorf("invalid authority address: %w", err)
+		return fmt.Errorf("invalid corporation address: %w", err)
 	}
 
 	// Payer participant (issuer or verifier) accumulates its own trust deposit.
@@ -543,8 +543,8 @@ func (ms msgServer) validateSessionAccess(ctx sdk.Context, msg *types.MsgCreateO
 	}
 
 	// existing_entry.vs_operator MUST be equal to vs_account
-	if existingSession.VsOperator != msg.VsAccount {
-		return fmt.Errorf("session vs_operator does not match: expected %s, got %s", existingSession.VsOperator, msg.VsAccount)
+	if !detypes.SameAccount(existingSession.VsOperator, msg.Signer) {
+		return fmt.Errorf("session vs_operator does not match: expected %s, got %s", existingSession.VsOperator, msg.Signer)
 	}
 
 	return nil
@@ -558,7 +558,7 @@ func (ms msgServer) createOrUpdateSession(ctx sdk.Context, msg *types.MsgCreateO
 	session := &types.ParticipantSession{
 		Id:            msg.Id,
 		CorporationId: corporationId,
-		VsOperator:    msg.VsAccount,
+		VsOperator:    msg.Signer,
 		Modified:      &now,
 	}
 

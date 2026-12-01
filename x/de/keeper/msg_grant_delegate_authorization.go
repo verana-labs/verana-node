@@ -3,11 +3,15 @@ package keeper
 import (
 	"context"
 	"fmt"
+	"slices"
 	"strconv"
 
 	"cosmossdk.io/collections"
+	errorsmod "cosmossdk.io/errors"
 	sdk "github.com/cosmos/cosmos-sdk/types"
+	sdkerrors "github.com/cosmos/cosmos-sdk/types/errors"
 
+	"github.com/verana-labs/verana-node/util/events"
 	"github.com/verana-labs/verana-node/x/de/types"
 )
 
@@ -18,28 +22,21 @@ func (ms msgServer) GrantDelegateAuthorization(goCtx context.Context, msg *types
 
 	// [MOD-DE-MSG-3-2] Basic checks (stateful).
 
-	// [AUTHZ-CHECK-5] Signing corporation account MUST be a registered Corporation;
-	// resolve it to co.id.
-	co, err := ms.corporationKeeper().ResolveCorporationByPolicyAddress(ctx, msg.Corporation)
+	// [AUTHZ-CHECK-5] Corporation account MUST be a registered Corporation;
+	// resolve it to co.id. AUTHZ-CHECK applies off the group-proposal path.
+	co, group, err := ms.corporationKeeper().ResolveSigner(ctx, msg.Corporation, msg.Signer)
 	if err != nil {
 		return nil, err
 	}
-
-	// Group-proposal path: delegate equals corporation and AUTHZ-CHECK-5 alone
-	// applies. Otherwise AUTHZ-CHECK MUST pass for the delegate.
-	if msg.Delegate != msg.Corporation {
+	if !group {
 		if err := ms.CheckDelegateAuthorization(
 			ctx,
 			co.Id,
-			msg.Delegate,
+			msg.Signer,
 			types.MsgType_MSG_TYPE_GRANT_DELEGATE_AUTHORIZATION,
 			now,
 		); err != nil {
 			return nil, err
-		}
-		// [MOD-DE-MSG-3] A delegate cannot grant itself new msg_types (escalation).
-		if msg.Grantee == msg.Delegate {
-			return nil, fmt.Errorf("delegate cannot grant authorization to itself; use a group proposal")
 		}
 	}
 
@@ -56,6 +53,19 @@ func (ms msgServer) GrantDelegateAuthorization(goCtx context.Context, msg *types
 	// grantee MUST NOT be the corporation's own policy_address.
 	if types.IsOwnPolicyAddress(co.PolicyAddress, msg.Grantee) {
 		return nil, types.ErrOwnPolicyAddress
+	}
+
+	// A delegate does not grant an authorization to itself, in any spelling.
+	grantee, err := sdk.AccAddressFromBech32(msg.Grantee)
+	if err != nil {
+		return nil, errorsmod.Wrapf(sdkerrors.ErrInvalidAddress, "grantee: %s", err)
+	}
+	signer, err := sdk.AccAddressFromBech32(msg.Signer)
+	if err != nil {
+		return nil, errorsmod.Wrapf(sdkerrors.ErrInvalidAddress, "signer: %s", err)
+	}
+	if grantee.Equals(signer) {
+		return nil, types.ErrGranteeIsSigner
 	}
 
 	// Mutual exclusivity: a VSOperatorAuthorization MUST NOT exist for
@@ -87,14 +97,16 @@ func (ms msgServer) GrantDelegateAuthorization(goCtx context.Context, msg *types
 	}
 
 	// Seed runtime balances at grant time per [MOD-DE-MSG-3] / AUTHZ-CHECK-1.
+	// A re-grant keeps the delegate's governance framework acceptance.
 	da := types.DelegateAuthorization{
-		Id:             daID,
-		CorporationId:  co.Id,
-		Delegate:       msg.Grantee,
-		MsgTypes:       msg.MsgTypes,
-		SpendLimit:     msg.AuthzSpendLimit,
-		RemainingSpend: msg.AuthzSpendLimit,
-		Expiration:     msg.Expiration,
+		Id:                 daID,
+		CorporationId:      co.Id,
+		Delegate:           msg.Grantee,
+		MsgTypes:           msg.MsgTypes,
+		SpendLimit:         msg.AuthzSpendLimit,
+		RemainingSpend:     msg.AuthzSpendLimit,
+		Expiration:         msg.Expiration,
+		AcceptedCgfVersion: existing.AcceptedCgfVersion,
 	}
 	// period is ignored without a spend limit; storing it otherwise would make
 	// the authorization auto-renew its expiration forever.
@@ -119,11 +131,13 @@ func (ms msgServer) GrantDelegateAuthorization(goCtx context.Context, msg *types
 		if len(msg.FeegrantSpendLimit) == 0 {
 			feegrantPeriod = nil
 		}
+		// The allowance also pays the delegate's acceptance of the corporation's framework.
+		feeMsgTypes := append(slices.Clone(msg.MsgTypes), types.MsgType_MSG_TYPE_ACCEPT_CORPORATION_GOVERNANCE_FRAMEWORK)
 		if err := ms.GrantFeeAllowance(
 			ctx,
 			co.Id,
 			msg.Grantee,
-			msg.MsgTypes,
+			feeMsgTypes,
 			msg.Expiration,
 			msg.FeegrantSpendLimit,
 			feegrantPeriod,
@@ -133,16 +147,16 @@ func (ms msgServer) GrantDelegateAuthorization(goCtx context.Context, msg *types
 	}
 
 	// 3. Emit events.
-	ctx.EventManager().EmitEvents(sdk.Events{
-		sdk.NewEvent(
-			types.EventTypeGrantDelegateAuthorization,
-			sdk.NewAttribute(types.AttributeKeyAuthzID, strconv.FormatUint(daID, 10)),
-			sdk.NewAttribute(types.AttributeKeyCorporationID, strconv.FormatUint(co.Id, 10)),
-			sdk.NewAttribute(types.AttributeKeyGrantee, msg.Grantee),
-			sdk.NewAttribute(types.AttributeKeyWithFeegrant, fmt.Sprintf("%t", msg.WithFeegrant)),
-			sdk.NewAttribute(types.AttributeKeyTimestamp, now.String()),
-		),
-	})
+	if err := events.EmitWithMsg(ctx, sdk.NewEvent(
+		types.EventTypeGrantDelegateAuthorization,
+		sdk.NewAttribute(types.AttributeKeyAuthzID, strconv.FormatUint(daID, 10)),
+		sdk.NewAttribute(types.AttributeKeyCorporationID, strconv.FormatUint(co.Id, 10)),
+		sdk.NewAttribute(types.AttributeKeyGrantee, msg.Grantee),
+		sdk.NewAttribute(types.AttributeKeyWithFeegrant, fmt.Sprintf("%t", msg.WithFeegrant)),
+		sdk.NewAttribute(types.AttributeKeyTimestamp, now.String()),
+	), group, ms.cdc, msg); err != nil {
+		return nil, err
+	}
 
 	return &types.MsgGrantDelegateAuthorizationResponse{}, nil
 }

@@ -30,7 +30,7 @@ func (k Keeper) CheckVSAccountAuthorization(
 	if perm != nil && !perm.Active {
 		return errorsmod.Wrapf(types.ErrAccreditationNotActive, "accreditation %d", perm.Id)
 	}
-	if vs.CorporationId != corporationID || vs.VsAccount != signer {
+	if vs.CorporationId != corporationID || !types.SameAccount(vs.VsAccount, signer) {
 		return errorsmod.Wrapf(types.ErrVSAccountNotAuthorized,
 			"%s is not the VS account of entry %d of corporation %d", signer, vs.Id, corporationID)
 	}
@@ -60,8 +60,8 @@ func (k Keeper) CheckVSAccountAuthorization(
 }
 
 // ConsumeVSAccountSpend implements [AUTHZ-CHECK-3] step 6: when entry vsID has a
-// budget, its remaining spend MUST cover amount, which is then deducted per
-// denom. The entry itself is not written. Callers run
+// budget, its remaining spend MUST cover the consumed amount, which is then
+// deducted (debitSpend). The entry itself is not written. Callers run
 // CheckVSAccountAuthorization first, so the cycle is current.
 func (k Keeper) ConsumeVSAccountSpend(ctx context.Context, vsID uint64, amount sdk.Coins) error {
 	if amount.IsZero() {
@@ -71,11 +71,9 @@ func (k Keeper) ConsumeVSAccountSpend(ctx context.Context, vsID uint64, amount s
 	if err != nil || !found {
 		return err
 	}
-	if !budget.RemainingSpend.IsAllGTE(amount) {
-		return fmt.Errorf("%w: spend %s exceeds remaining %s",
-			types.ErrAuthzSpendLimitExceeded, amount.String(), budget.RemainingSpend.String())
+	if budget.RemainingSpend, err = debitSpend(budget.RemainingSpend, amount); err != nil {
+		return err
 	}
-	budget.RemainingSpend = budget.RemainingSpend.Sub(amount...)
 	return k.vsBudgetRef.S.Set(ctx, vsID, budget)
 }
 

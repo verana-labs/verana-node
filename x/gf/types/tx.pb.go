@@ -12,18 +12,22 @@ import (
 	_ "github.com/cosmos/gogoproto/gogoproto"
 	grpc1 "github.com/cosmos/gogoproto/grpc"
 	proto "github.com/cosmos/gogoproto/proto"
+	github_com_cosmos_gogoproto_types "github.com/cosmos/gogoproto/types"
 	grpc "google.golang.org/grpc"
 	codes "google.golang.org/grpc/codes"
 	status "google.golang.org/grpc/status"
+	_ "google.golang.org/protobuf/types/known/durationpb"
 	io "io"
 	math "math"
 	math_bits "math/bits"
+	time "time"
 )
 
 // Reference imports to suppress errors if they are not otherwise used.
 var _ = proto.Marshal
 var _ = fmt.Errorf
 var _ = math.Inf
+var _ = time.Kitchen
 
 // This is a compile-time assertion to ensure that this generated file
 // is compatible with the proto package it is being compiled against.
@@ -33,8 +37,8 @@ const _ = proto.GoGoProtoPackageIsVersion3 // please upgrade the proto package
 
 // MsgUpdateParams is the Msg/UpdateParams request type.
 type MsgUpdateParams struct {
-	// authority is the council account.
-	Authority string `protobuf:"bytes,1,opt,name=authority,proto3" json:"authority,omitempty"`
+	// signer is the council account.
+	Signer string `protobuf:"bytes,1,opt,name=signer,proto3" json:"signer,omitempty"`
 	// params defines the module parameters to update.
 	// NOTE: All parameters must be supplied.
 	Params Params `protobuf:"bytes,2,opt,name=params,proto3" json:"params"`
@@ -73,9 +77,9 @@ func (m *MsgUpdateParams) XXX_DiscardUnknown() {
 
 var xxx_messageInfo_MsgUpdateParams proto.InternalMessageInfo
 
-func (m *MsgUpdateParams) GetAuthority() string {
+func (m *MsgUpdateParams) GetSigner() string {
 	if m != nil {
-		return m.Authority
+		return m.Signer
 	}
 	return ""
 }
@@ -124,14 +128,16 @@ func (m *MsgUpdateParamsResponse) XXX_DiscardUnknown() {
 var xxx_messageInfo_MsgUpdateParamsResponse proto.InternalMessageInfo
 
 // [MOD-GF-MSG-1] Adds (or replaces) a GovernanceFrameworkDocument for a draft
-// version owned by an Ecosystem or a Corporation.
+// version of an Ecosystem, a Corporation or the network.
 type MsgAddGovernanceFrameworkDocument struct {
-	// corporation is the signing corporation (group_policy_address).
+	// corporation is the policy_address of the corporation; absent on the
+	// network path.
 	Corporation string `protobuf:"bytes,1,opt,name=corporation,proto3" json:"corporation,omitempty"`
-	// delegate is the account authorized by corporation to run this Msg.
-	Delegate string `protobuf:"bytes,2,opt,name=delegate,proto3" json:"delegate,omitempty"`
-	// ecosystem_id is optional. If set, the GF target is an Ecosystem owned by
-	// `corporation`. If zero, the GF target is the signing Corporation's own CGF.
+	// signer is a delegate authorized by corporation, corporation itself on the
+	// group-proposal path, or the council account on the network path.
+	Signer string `protobuf:"bytes,2,opt,name=signer,proto3" json:"signer,omitempty"`
+	// ecosystem_id is optional. If set, the GF target is an Ecosystem controlled
+	// by `corporation`. If zero, the GF target is `corporation`'s own CGF.
 	EcosystemId uint64 `protobuf:"varint,3,opt,name=ecosystem_id,json=ecosystemId,proto3" json:"ecosystem_id,omitempty"`
 	// doc_language is a BCP 47 language tag.
 	DocLanguage string `protobuf:"bytes,4,opt,name=doc_language,json=docLanguage,proto3" json:"doc_language,omitempty"`
@@ -141,8 +147,8 @@ type MsgAddGovernanceFrameworkDocument struct {
 	DocDigestSri string `protobuf:"bytes,6,opt,name=doc_digest_sri,json=docDigestSri,proto3" json:"doc_digest_sri,omitempty"`
 	// version is the target governance framework version.
 	Version uint32 `protobuf:"varint,7,opt,name=version,proto3" json:"version,omitempty"`
-	// authority is the council account, set on the network path only.
-	Authority string `protobuf:"bytes,8,opt,name=authority,proto3" json:"authority,omitempty"`
+	// network targets the network governance framework.
+	Network bool `protobuf:"varint,8,opt,name=network,proto3" json:"network,omitempty"`
 }
 
 func (m *MsgAddGovernanceFrameworkDocument) Reset()         { *m = MsgAddGovernanceFrameworkDocument{} }
@@ -185,9 +191,9 @@ func (m *MsgAddGovernanceFrameworkDocument) GetCorporation() string {
 	return ""
 }
 
-func (m *MsgAddGovernanceFrameworkDocument) GetDelegate() string {
+func (m *MsgAddGovernanceFrameworkDocument) GetSigner() string {
 	if m != nil {
-		return m.Delegate
+		return m.Signer
 	}
 	return ""
 }
@@ -227,11 +233,11 @@ func (m *MsgAddGovernanceFrameworkDocument) GetVersion() uint32 {
 	return 0
 }
 
-func (m *MsgAddGovernanceFrameworkDocument) GetAuthority() string {
+func (m *MsgAddGovernanceFrameworkDocument) GetNetwork() bool {
 	if m != nil {
-		return m.Authority
+		return m.Network
 	}
-	return ""
+	return false
 }
 
 type MsgAddGovernanceFrameworkDocumentResponse struct {
@@ -274,18 +280,23 @@ func (m *MsgAddGovernanceFrameworkDocumentResponse) XXX_DiscardUnknown() {
 
 var xxx_messageInfo_MsgAddGovernanceFrameworkDocumentResponse proto.InternalMessageInfo
 
-// [MOD-GF-MSG-2] Activates the next governance framework version for an
-// Ecosystem or Corporation owned by the signing corporation.
+// [MOD-GF-MSG-2] Activates the next governance framework version of an
+// Ecosystem controlled by `corporation`, of `corporation`, or of the network.
 type MsgIncreaseActiveGovernanceFrameworkVersion struct {
-	// corporation is the signing corporation (group_policy_address).
+	// corporation is the policy_address of the corporation; absent on the
+	// network path.
 	Corporation string `protobuf:"bytes,1,opt,name=corporation,proto3" json:"corporation,omitempty"`
-	// delegate is the account authorized by corporation to run this Msg.
-	Delegate string `protobuf:"bytes,2,opt,name=delegate,proto3" json:"delegate,omitempty"`
-	// ecosystem_id is optional. If set, target is the Ecosystem; otherwise the
-	// signing Corporation's own CGF.
+	// signer is a delegate authorized by corporation, corporation itself on the
+	// group-proposal path, or the council account on the network path.
+	Signer string `protobuf:"bytes,2,opt,name=signer,proto3" json:"signer,omitempty"`
+	// ecosystem_id is optional. If set, target is the Ecosystem; otherwise
+	// `corporation`'s own CGF.
 	EcosystemId uint64 `protobuf:"varint,3,opt,name=ecosystem_id,json=ecosystemId,proto3" json:"ecosystem_id,omitempty"`
-	// authority is the council account, set on the network path only.
-	Authority string `protobuf:"bytes,4,opt,name=authority,proto3" json:"authority,omitempty"`
+	// network targets the network governance framework.
+	Network bool `protobuf:"varint,4,opt,name=network,proto3" json:"network,omitempty"`
+	// acceptance_grace is the grace period, from the activation, during which the
+	// parties that accepted a former version keep acting.
+	AcceptanceGrace time.Duration `protobuf:"bytes,5,opt,name=acceptance_grace,json=acceptanceGrace,proto3,stdduration" json:"acceptance_grace"`
 }
 
 func (m *MsgIncreaseActiveGovernanceFrameworkVersion) Reset() {
@@ -332,9 +343,9 @@ func (m *MsgIncreaseActiveGovernanceFrameworkVersion) GetCorporation() string {
 	return ""
 }
 
-func (m *MsgIncreaseActiveGovernanceFrameworkVersion) GetDelegate() string {
+func (m *MsgIncreaseActiveGovernanceFrameworkVersion) GetSigner() string {
 	if m != nil {
-		return m.Delegate
+		return m.Signer
 	}
 	return ""
 }
@@ -346,11 +357,18 @@ func (m *MsgIncreaseActiveGovernanceFrameworkVersion) GetEcosystemId() uint64 {
 	return 0
 }
 
-func (m *MsgIncreaseActiveGovernanceFrameworkVersion) GetAuthority() string {
+func (m *MsgIncreaseActiveGovernanceFrameworkVersion) GetNetwork() bool {
 	if m != nil {
-		return m.Authority
+		return m.Network
 	}
-	return ""
+	return false
+}
+
+func (m *MsgIncreaseActiveGovernanceFrameworkVersion) GetAcceptanceGrace() time.Duration {
+	if m != nil {
+		return m.AcceptanceGrace
+	}
+	return 0
 }
 
 type MsgIncreaseActiveGovernanceFrameworkVersionResponse struct {
@@ -393,6 +411,237 @@ func (m *MsgIncreaseActiveGovernanceFrameworkVersionResponse) XXX_DiscardUnknown
 
 var xxx_messageInfo_MsgIncreaseActiveGovernanceFrameworkVersionResponse proto.InternalMessageInfo
 
+// [MOD-GF-MSG-3] Records the acceptance by a corporation of the version in force
+// of the network governance framework, or of an ecosystem's.
+type MsgAcceptGovernanceFrameworkVersion struct {
+	// corporation is the policy_address of the accepting corporation.
+	Corporation string `protobuf:"bytes,1,opt,name=corporation,proto3" json:"corporation,omitempty"`
+	// signer is a delegate authorized by corporation, or corporation itself
+	// on the group-proposal path.
+	Signer string `protobuf:"bytes,2,opt,name=signer,proto3" json:"signer,omitempty"`
+	// ecosystem_id is the ecosystem whose framework is accepted; zero when network is true.
+	EcosystemId uint64 `protobuf:"varint,3,opt,name=ecosystem_id,json=ecosystemId,proto3" json:"ecosystem_id,omitempty"`
+	// network accepts the network governance framework.
+	Network bool `protobuf:"varint,4,opt,name=network,proto3" json:"network,omitempty"`
+	// version is the version accepted, the version in force.
+	Version uint32 `protobuf:"varint,5,opt,name=version,proto3" json:"version,omitempty"`
+}
+
+func (m *MsgAcceptGovernanceFrameworkVersion) Reset()         { *m = MsgAcceptGovernanceFrameworkVersion{} }
+func (m *MsgAcceptGovernanceFrameworkVersion) String() string { return proto.CompactTextString(m) }
+func (*MsgAcceptGovernanceFrameworkVersion) ProtoMessage()    {}
+func (*MsgAcceptGovernanceFrameworkVersion) Descriptor() ([]byte, []int) {
+	return fileDescriptor_c91e7c6576fbd22a, []int{6}
+}
+func (m *MsgAcceptGovernanceFrameworkVersion) XXX_Unmarshal(b []byte) error {
+	return m.Unmarshal(b)
+}
+func (m *MsgAcceptGovernanceFrameworkVersion) XXX_Marshal(b []byte, deterministic bool) ([]byte, error) {
+	if deterministic {
+		return xxx_messageInfo_MsgAcceptGovernanceFrameworkVersion.Marshal(b, m, deterministic)
+	} else {
+		b = b[:cap(b)]
+		n, err := m.MarshalToSizedBuffer(b)
+		if err != nil {
+			return nil, err
+		}
+		return b[:n], nil
+	}
+}
+func (m *MsgAcceptGovernanceFrameworkVersion) XXX_Merge(src proto.Message) {
+	xxx_messageInfo_MsgAcceptGovernanceFrameworkVersion.Merge(m, src)
+}
+func (m *MsgAcceptGovernanceFrameworkVersion) XXX_Size() int {
+	return m.Size()
+}
+func (m *MsgAcceptGovernanceFrameworkVersion) XXX_DiscardUnknown() {
+	xxx_messageInfo_MsgAcceptGovernanceFrameworkVersion.DiscardUnknown(m)
+}
+
+var xxx_messageInfo_MsgAcceptGovernanceFrameworkVersion proto.InternalMessageInfo
+
+func (m *MsgAcceptGovernanceFrameworkVersion) GetCorporation() string {
+	if m != nil {
+		return m.Corporation
+	}
+	return ""
+}
+
+func (m *MsgAcceptGovernanceFrameworkVersion) GetSigner() string {
+	if m != nil {
+		return m.Signer
+	}
+	return ""
+}
+
+func (m *MsgAcceptGovernanceFrameworkVersion) GetEcosystemId() uint64 {
+	if m != nil {
+		return m.EcosystemId
+	}
+	return 0
+}
+
+func (m *MsgAcceptGovernanceFrameworkVersion) GetNetwork() bool {
+	if m != nil {
+		return m.Network
+	}
+	return false
+}
+
+func (m *MsgAcceptGovernanceFrameworkVersion) GetVersion() uint32 {
+	if m != nil {
+		return m.Version
+	}
+	return 0
+}
+
+type MsgAcceptGovernanceFrameworkVersionResponse struct {
+}
+
+func (m *MsgAcceptGovernanceFrameworkVersionResponse) Reset() {
+	*m = MsgAcceptGovernanceFrameworkVersionResponse{}
+}
+func (m *MsgAcceptGovernanceFrameworkVersionResponse) String() string {
+	return proto.CompactTextString(m)
+}
+func (*MsgAcceptGovernanceFrameworkVersionResponse) ProtoMessage() {}
+func (*MsgAcceptGovernanceFrameworkVersionResponse) Descriptor() ([]byte, []int) {
+	return fileDescriptor_c91e7c6576fbd22a, []int{7}
+}
+func (m *MsgAcceptGovernanceFrameworkVersionResponse) XXX_Unmarshal(b []byte) error {
+	return m.Unmarshal(b)
+}
+func (m *MsgAcceptGovernanceFrameworkVersionResponse) XXX_Marshal(b []byte, deterministic bool) ([]byte, error) {
+	if deterministic {
+		return xxx_messageInfo_MsgAcceptGovernanceFrameworkVersionResponse.Marshal(b, m, deterministic)
+	} else {
+		b = b[:cap(b)]
+		n, err := m.MarshalToSizedBuffer(b)
+		if err != nil {
+			return nil, err
+		}
+		return b[:n], nil
+	}
+}
+func (m *MsgAcceptGovernanceFrameworkVersionResponse) XXX_Merge(src proto.Message) {
+	xxx_messageInfo_MsgAcceptGovernanceFrameworkVersionResponse.Merge(m, src)
+}
+func (m *MsgAcceptGovernanceFrameworkVersionResponse) XXX_Size() int {
+	return m.Size()
+}
+func (m *MsgAcceptGovernanceFrameworkVersionResponse) XXX_DiscardUnknown() {
+	xxx_messageInfo_MsgAcceptGovernanceFrameworkVersionResponse.DiscardUnknown(m)
+}
+
+var xxx_messageInfo_MsgAcceptGovernanceFrameworkVersionResponse proto.InternalMessageInfo
+
+// [MOD-GF-MSG-4] Records the acceptance by a delegate of the version in force of
+// the governance framework of the corporation that authorized it.
+type MsgAcceptCorporationGovernanceFramework struct {
+	// signer is the delegate, the account that holds the authorization.
+	Signer string `protobuf:"bytes,1,opt,name=signer,proto3" json:"signer,omitempty"`
+	// corporation_id is the corporation whose framework is accepted.
+	CorporationId uint64 `protobuf:"varint,2,opt,name=corporation_id,json=corporationId,proto3" json:"corporation_id,omitempty"`
+	// version is the version accepted, the version in force.
+	Version uint32 `protobuf:"varint,3,opt,name=version,proto3" json:"version,omitempty"`
+}
+
+func (m *MsgAcceptCorporationGovernanceFramework) Reset() {
+	*m = MsgAcceptCorporationGovernanceFramework{}
+}
+func (m *MsgAcceptCorporationGovernanceFramework) String() string { return proto.CompactTextString(m) }
+func (*MsgAcceptCorporationGovernanceFramework) ProtoMessage()    {}
+func (*MsgAcceptCorporationGovernanceFramework) Descriptor() ([]byte, []int) {
+	return fileDescriptor_c91e7c6576fbd22a, []int{8}
+}
+func (m *MsgAcceptCorporationGovernanceFramework) XXX_Unmarshal(b []byte) error {
+	return m.Unmarshal(b)
+}
+func (m *MsgAcceptCorporationGovernanceFramework) XXX_Marshal(b []byte, deterministic bool) ([]byte, error) {
+	if deterministic {
+		return xxx_messageInfo_MsgAcceptCorporationGovernanceFramework.Marshal(b, m, deterministic)
+	} else {
+		b = b[:cap(b)]
+		n, err := m.MarshalToSizedBuffer(b)
+		if err != nil {
+			return nil, err
+		}
+		return b[:n], nil
+	}
+}
+func (m *MsgAcceptCorporationGovernanceFramework) XXX_Merge(src proto.Message) {
+	xxx_messageInfo_MsgAcceptCorporationGovernanceFramework.Merge(m, src)
+}
+func (m *MsgAcceptCorporationGovernanceFramework) XXX_Size() int {
+	return m.Size()
+}
+func (m *MsgAcceptCorporationGovernanceFramework) XXX_DiscardUnknown() {
+	xxx_messageInfo_MsgAcceptCorporationGovernanceFramework.DiscardUnknown(m)
+}
+
+var xxx_messageInfo_MsgAcceptCorporationGovernanceFramework proto.InternalMessageInfo
+
+func (m *MsgAcceptCorporationGovernanceFramework) GetSigner() string {
+	if m != nil {
+		return m.Signer
+	}
+	return ""
+}
+
+func (m *MsgAcceptCorporationGovernanceFramework) GetCorporationId() uint64 {
+	if m != nil {
+		return m.CorporationId
+	}
+	return 0
+}
+
+func (m *MsgAcceptCorporationGovernanceFramework) GetVersion() uint32 {
+	if m != nil {
+		return m.Version
+	}
+	return 0
+}
+
+type MsgAcceptCorporationGovernanceFrameworkResponse struct {
+}
+
+func (m *MsgAcceptCorporationGovernanceFrameworkResponse) Reset() {
+	*m = MsgAcceptCorporationGovernanceFrameworkResponse{}
+}
+func (m *MsgAcceptCorporationGovernanceFrameworkResponse) String() string {
+	return proto.CompactTextString(m)
+}
+func (*MsgAcceptCorporationGovernanceFrameworkResponse) ProtoMessage() {}
+func (*MsgAcceptCorporationGovernanceFrameworkResponse) Descriptor() ([]byte, []int) {
+	return fileDescriptor_c91e7c6576fbd22a, []int{9}
+}
+func (m *MsgAcceptCorporationGovernanceFrameworkResponse) XXX_Unmarshal(b []byte) error {
+	return m.Unmarshal(b)
+}
+func (m *MsgAcceptCorporationGovernanceFrameworkResponse) XXX_Marshal(b []byte, deterministic bool) ([]byte, error) {
+	if deterministic {
+		return xxx_messageInfo_MsgAcceptCorporationGovernanceFrameworkResponse.Marshal(b, m, deterministic)
+	} else {
+		b = b[:cap(b)]
+		n, err := m.MarshalToSizedBuffer(b)
+		if err != nil {
+			return nil, err
+		}
+		return b[:n], nil
+	}
+}
+func (m *MsgAcceptCorporationGovernanceFrameworkResponse) XXX_Merge(src proto.Message) {
+	xxx_messageInfo_MsgAcceptCorporationGovernanceFrameworkResponse.Merge(m, src)
+}
+func (m *MsgAcceptCorporationGovernanceFrameworkResponse) XXX_Size() int {
+	return m.Size()
+}
+func (m *MsgAcceptCorporationGovernanceFrameworkResponse) XXX_DiscardUnknown() {
+	xxx_messageInfo_MsgAcceptCorporationGovernanceFrameworkResponse.DiscardUnknown(m)
+}
+
+var xxx_messageInfo_MsgAcceptCorporationGovernanceFrameworkResponse proto.InternalMessageInfo
+
 func init() {
 	proto.RegisterType((*MsgUpdateParams)(nil), "verana.gf.v1.MsgUpdateParams")
 	proto.RegisterType((*MsgUpdateParamsResponse)(nil), "verana.gf.v1.MsgUpdateParamsResponse")
@@ -400,52 +649,68 @@ func init() {
 	proto.RegisterType((*MsgAddGovernanceFrameworkDocumentResponse)(nil), "verana.gf.v1.MsgAddGovernanceFrameworkDocumentResponse")
 	proto.RegisterType((*MsgIncreaseActiveGovernanceFrameworkVersion)(nil), "verana.gf.v1.MsgIncreaseActiveGovernanceFrameworkVersion")
 	proto.RegisterType((*MsgIncreaseActiveGovernanceFrameworkVersionResponse)(nil), "verana.gf.v1.MsgIncreaseActiveGovernanceFrameworkVersionResponse")
+	proto.RegisterType((*MsgAcceptGovernanceFrameworkVersion)(nil), "verana.gf.v1.MsgAcceptGovernanceFrameworkVersion")
+	proto.RegisterType((*MsgAcceptGovernanceFrameworkVersionResponse)(nil), "verana.gf.v1.MsgAcceptGovernanceFrameworkVersionResponse")
+	proto.RegisterType((*MsgAcceptCorporationGovernanceFramework)(nil), "verana.gf.v1.MsgAcceptCorporationGovernanceFramework")
+	proto.RegisterType((*MsgAcceptCorporationGovernanceFrameworkResponse)(nil), "verana.gf.v1.MsgAcceptCorporationGovernanceFrameworkResponse")
 }
 
 func init() { proto.RegisterFile("verana/gf/v1/tx.proto", fileDescriptor_c91e7c6576fbd22a) }
 
 var fileDescriptor_c91e7c6576fbd22a = []byte{
-	// 638 bytes of a gzipped FileDescriptorProto
-	0x1f, 0x8b, 0x08, 0x00, 0x00, 0x00, 0x00, 0x00, 0x02, 0xff, 0xcc, 0x54, 0xcf, 0x4f, 0x13, 0x41,
-	0x14, 0xee, 0x50, 0x28, 0x30, 0x45, 0x8d, 0x1b, 0x0c, 0xcb, 0x1a, 0xd7, 0xd2, 0x68, 0x52, 0x21,
-	0xdd, 0x0d, 0xa0, 0x12, 0x89, 0x97, 0x12, 0x22, 0x21, 0xb1, 0x89, 0x59, 0xc4, 0x83, 0x97, 0x66,
-	0xd8, 0x19, 0x86, 0x8d, 0xdd, 0x9d, 0xcd, 0xcc, 0x74, 0x85, 0x9b, 0xf1, 0xc8, 0xc9, 0xb3, 0x27,
-	0x8f, 0x1c, 0x89, 0xf1, 0xe0, 0x9f, 0xc0, 0x91, 0x78, 0xf2, 0x64, 0x0c, 0x1c, 0xfa, 0x6f, 0x98,
-	0xd9, 0x1f, 0x85, 0x16, 0xd3, 0x16, 0x4f, 0x5e, 0x36, 0x3b, 0xef, 0xfb, 0xbe, 0x37, 0xef, 0x7d,
-	0x6f, 0x66, 0xe0, 0x9d, 0x88, 0x70, 0x14, 0x20, 0x9b, 0xee, 0xda, 0xd1, 0xa2, 0x2d, 0xf7, 0xad,
-	0x90, 0x33, 0xc9, 0xb4, 0xa9, 0x24, 0x6c, 0xd1, 0x5d, 0x2b, 0x5a, 0x34, 0x6e, 0x23, 0xdf, 0x0b,
-	0x98, 0x1d, 0x7f, 0x13, 0x82, 0x31, 0xe3, 0x32, 0xe1, 0x33, 0x61, 0xfb, 0x82, 0x2a, 0xa1, 0x2f,
-	0x68, 0x0a, 0xcc, 0x26, 0x40, 0x23, 0x5e, 0xd9, 0xc9, 0x22, 0x85, 0xa6, 0x29, 0xa3, 0x2c, 0x89,
-	0xab, 0xbf, 0x4c, 0xd0, 0x55, 0x41, 0x88, 0x38, 0xf2, 0x53, 0x41, 0xf9, 0x2b, 0x80, 0xb7, 0xea,
-	0x82, 0x6e, 0x87, 0x18, 0x49, 0xf2, 0x2a, 0x46, 0xb4, 0xa7, 0x70, 0x12, 0xb5, 0xe4, 0x1e, 0xe3,
-	0x9e, 0x3c, 0xd0, 0x41, 0x09, 0x54, 0x26, 0xd7, 0xf4, 0x1f, 0xdf, 0xaa, 0xd3, 0xe9, 0x4e, 0x35,
-	0x8c, 0x39, 0x11, 0x62, 0x4b, 0x72, 0x2f, 0xa0, 0xce, 0x05, 0x55, 0x5b, 0x81, 0x85, 0x24, 0xb7,
-	0x3e, 0x52, 0x02, 0x95, 0xe2, 0xd2, 0xb4, 0x75, 0xb9, 0x45, 0x2b, 0xc9, 0xbe, 0x36, 0x79, 0xf2,
-	0xeb, 0x7e, 0xee, 0xa8, 0x7d, 0x3c, 0x0f, 0x9c, 0x94, 0xbe, 0x6a, 0x7d, 0x6c, 0x1f, 0xcf, 0x5f,
-	0x24, 0x3a, 0x6c, 0x1f, 0xcf, 0xdf, 0x4d, 0x4b, 0xde, 0x57, 0x45, 0xf7, 0x14, 0x58, 0x9e, 0x85,
-	0x33, 0x3d, 0x21, 0x87, 0x88, 0x90, 0x05, 0x82, 0x94, 0xbf, 0xe4, 0xe1, 0x5c, 0x5d, 0xd0, 0x1a,
-	0xc6, 0x1b, 0x2c, 0x22, 0x3c, 0x40, 0x81, 0x4b, 0x5e, 0x70, 0xe4, 0x93, 0xf7, 0x8c, 0xbf, 0x5b,
-	0x67, 0x6e, 0xcb, 0x27, 0x81, 0xd4, 0x56, 0x61, 0xd1, 0x65, 0x3c, 0x64, 0x1c, 0x49, 0x8f, 0x05,
-	0x03, 0x7b, 0xbc, 0x4c, 0xd6, 0x1e, 0xc3, 0x09, 0x4c, 0x9a, 0x84, 0x22, 0x49, 0xe2, 0x3e, 0xfb,
-	0x09, 0x3b, 0x4c, 0x6d, 0x0e, 0x4e, 0x11, 0x97, 0x89, 0x03, 0x21, 0x89, 0xdf, 0xf0, 0xb0, 0x9e,
-	0x2f, 0x81, 0xca, 0xa8, 0x53, 0xec, 0xc4, 0x36, 0xb1, 0xa2, 0x60, 0xe6, 0x36, 0x9a, 0x28, 0xa0,
-	0x2d, 0x44, 0x89, 0x3e, 0xaa, 0x92, 0x3b, 0x45, 0xcc, 0xdc, 0x97, 0x69, 0x48, 0x9b, 0x81, 0xe3,
-	0x8a, 0xd2, 0xe2, 0x4d, 0x7d, 0x2c, 0x46, 0x0b, 0x98, 0xb9, 0xdb, 0xbc, 0xa9, 0x3d, 0x80, 0x37,
-	0x15, 0x80, 0x3d, 0x4a, 0x84, 0x6c, 0x08, 0xee, 0xe9, 0x85, 0x18, 0x57, 0x19, 0xd7, 0xe3, 0xe0,
-	0x16, 0xf7, 0x34, 0x1d, 0x8e, 0x47, 0x84, 0x0b, 0xd5, 0xf2, 0x78, 0x09, 0x54, 0x6e, 0x38, 0xd9,
-	0xb2, 0x7b, 0xe4, 0x13, 0x43, 0x8f, 0x7c, 0x75, 0x49, 0xcd, 0xaa, 0xda, 0x33, 0xab, 0xfe, 0xe6,
-	0x97, 0x17, 0xe0, 0xa3, 0x81, 0xa4, 0xce, 0x3c, 0xbf, 0x8f, 0xc0, 0x85, 0xba, 0xa0, 0x9b, 0x81,
-	0xcb, 0x09, 0x12, 0xa4, 0xe6, 0x4a, 0x2f, 0x22, 0x7f, 0x11, 0xbe, 0x49, 0x1b, 0xf9, 0x2f, 0x27,
-	0xdb, 0xe5, 0xee, 0xe8, 0xf0, 0xee, 0x3e, 0x57, 0xee, 0xae, 0xf4, 0xb8, 0x3b, 0xac, 0x15, 0xe5,
-	0x27, 0x70, 0xf9, 0x1a, 0xf4, 0xcc, 0xf1, 0xa5, 0xcf, 0x79, 0x98, 0xaf, 0x0b, 0xaa, 0xbd, 0x86,
-	0x53, 0x5d, 0xaf, 0xc2, 0xbd, 0xee, 0xdb, 0xdc, 0x73, 0x01, 0x8d, 0x87, 0x7d, 0xe1, 0x2c, 0xbb,
-	0x76, 0x08, 0xa0, 0x39, 0xe0, 0x72, 0xda, 0x57, 0x32, 0xf5, 0x17, 0x18, 0x2b, 0xd7, 0x14, 0x74,
-	0x8a, 0x39, 0x02, 0xb0, 0x32, 0xf4, 0xc9, 0x7a, 0x76, 0x65, 0x97, 0x61, 0xa5, 0x46, 0xed, 0x9f,
-	0xa5, 0x59, 0xa9, 0xc6, 0xd8, 0x07, 0xf5, 0x62, 0xae, 0x6d, 0x9c, 0x9c, 0x99, 0xe0, 0xf4, 0xcc,
-	0x04, 0xbf, 0xcf, 0x4c, 0xf0, 0xe9, 0xdc, 0xcc, 0x9d, 0x9e, 0x9b, 0xb9, 0x9f, 0xe7, 0x66, 0xee,
-	0x6d, 0x95, 0x7a, 0x72, 0xaf, 0xb5, 0x63, 0xb9, 0xcc, 0xb7, 0x93, 0xdd, 0xaa, 0x4d, 0xb4, 0x23,
-	0xb2, 0xff, 0x80, 0x61, 0x92, 0x1c, 0x21, 0x79, 0x10, 0x12, 0xb1, 0x53, 0x88, 0x9f, 0xff, 0xe5,
-	0x3f, 0x01, 0x00, 0x00, 0xff, 0xff, 0x0f, 0xeb, 0x95, 0xfa, 0x9d, 0x06, 0x00, 0x00,
+	// 825 bytes of a gzipped FileDescriptorProto
+	0x1f, 0x8b, 0x08, 0x00, 0x00, 0x00, 0x00, 0x00, 0x02, 0xff, 0xdc, 0x56, 0x4d, 0x4f, 0x3b, 0x45,
+	0x18, 0xef, 0xb4, 0xb4, 0xc0, 0x94, 0x17, 0xdd, 0x60, 0x58, 0xd6, 0xb8, 0x94, 0x0a, 0xb1, 0x42,
+	0xba, 0x6b, 0x4b, 0x08, 0xa1, 0x09, 0x87, 0x56, 0x42, 0x43, 0x62, 0x8d, 0x59, 0xc4, 0x83, 0x97,
+	0x66, 0xbb, 0x3b, 0x8c, 0x1b, 0xbb, 0x3b, 0xcd, 0xcc, 0xb6, 0xc2, 0xcd, 0x78, 0x93, 0x13, 0x47,
+	0x63, 0xfc, 0x00, 0x78, 0xe3, 0xe0, 0x87, 0xe0, 0xe0, 0x81, 0x78, 0xf2, 0xa4, 0x06, 0x0e, 0x9c,
+	0xfd, 0x06, 0x66, 0xf6, 0x8d, 0xed, 0x82, 0x6d, 0xe1, 0xf4, 0xcf, 0xff, 0x42, 0xf6, 0x79, 0xf9,
+	0x3d, 0xf3, 0x7b, 0x7e, 0x0f, 0xcf, 0x4c, 0xe1, 0x7b, 0x03, 0x44, 0x75, 0x47, 0x57, 0xf1, 0xa9,
+	0x3a, 0xa8, 0xa8, 0xee, 0x99, 0xd2, 0xa3, 0xc4, 0x25, 0xc2, 0x9c, 0xef, 0x56, 0xf0, 0xa9, 0x32,
+	0xa8, 0x48, 0xef, 0xea, 0xb6, 0xe5, 0x10, 0xd5, 0xfb, 0xeb, 0x27, 0x48, 0xcb, 0x06, 0x61, 0x36,
+	0x61, 0xaa, 0xcd, 0x30, 0x07, 0xda, 0x0c, 0x07, 0x81, 0x15, 0x3f, 0xd0, 0xf6, 0x2c, 0xd5, 0x37,
+	0x82, 0xd0, 0x12, 0x26, 0x98, 0xf8, 0x7e, 0xfe, 0x15, 0x78, 0x65, 0x4c, 0x08, 0xee, 0x22, 0xd5,
+	0xb3, 0x3a, 0xfd, 0x53, 0xd5, 0xec, 0x53, 0xdd, 0xb5, 0x88, 0x13, 0x16, 0x1c, 0x62, 0xd8, 0xd3,
+	0xa9, 0x6e, 0x07, 0x05, 0x8b, 0xbf, 0x02, 0xb8, 0xd8, 0x62, 0xf8, 0xa4, 0x67, 0xea, 0x2e, 0xfa,
+	0xc2, 0x8b, 0x08, 0x9f, 0xc0, 0x1c, 0xb3, 0xb0, 0x83, 0xa8, 0x08, 0x0a, 0xa0, 0x34, 0xdb, 0x10,
+	0xff, 0xf8, 0xad, 0xbc, 0x14, 0xd0, 0xa8, 0x9b, 0x26, 0x45, 0x8c, 0x1d, 0xbb, 0xd4, 0x72, 0xb0,
+	0x16, 0xe4, 0x09, 0xbb, 0x30, 0xe7, 0x57, 0x15, 0xd3, 0x05, 0x50, 0xca, 0x57, 0x97, 0x94, 0x78,
+	0xf3, 0x8a, 0x5f, 0xb7, 0x31, 0x7b, 0xf3, 0xd7, 0x6a, 0xea, 0xea, 0xe1, 0x7a, 0x13, 0x68, 0x41,
+	0x7a, 0x6d, 0xeb, 0x87, 0x87, 0xeb, 0xcd, 0xa0, 0xca, 0xc5, 0xc3, 0xf5, 0xe6, 0xfb, 0x01, 0xd3,
+	0x33, 0xce, 0x35, 0xc1, 0xab, 0xb8, 0x02, 0x97, 0x13, 0x2e, 0x0d, 0xb1, 0x1e, 0x71, 0x18, 0x2a,
+	0xfe, 0x98, 0x81, 0x6b, 0x2d, 0x86, 0xeb, 0xa6, 0xd9, 0x24, 0x03, 0x44, 0x1d, 0xdd, 0x31, 0xd0,
+	0x21, 0xd5, 0x6d, 0xf4, 0x1d, 0xa1, 0xdf, 0x1e, 0x10, 0xa3, 0x6f, 0x23, 0xc7, 0x15, 0x6a, 0x30,
+	0x6f, 0x10, 0xda, 0x23, 0xbe, 0x38, 0x63, 0xbb, 0x8b, 0x27, 0xc7, 0x44, 0x49, 0x4f, 0x28, 0xca,
+	0x1a, 0x9c, 0x43, 0x06, 0x61, 0xe7, 0xcc, 0x45, 0x76, 0xdb, 0x32, 0xc5, 0x4c, 0x01, 0x94, 0xa6,
+	0xb4, 0x7c, 0xe4, 0x3b, 0x32, 0x79, 0x8a, 0x49, 0x8c, 0x76, 0x57, 0x77, 0x70, 0x5f, 0xc7, 0x48,
+	0x9c, 0xe2, 0xa5, 0xb5, 0xbc, 0x49, 0x8c, 0xcf, 0x02, 0x97, 0xb0, 0x0c, 0xa7, 0x79, 0x4a, 0x9f,
+	0x76, 0xc5, 0xac, 0x17, 0xcd, 0x99, 0xc4, 0x38, 0xa1, 0x5d, 0x61, 0x1d, 0x2e, 0xf0, 0x80, 0x69,
+	0x61, 0xc4, 0xdc, 0x36, 0xa3, 0x96, 0x98, 0xf3, 0xe2, 0xbc, 0xe2, 0x81, 0xe7, 0x3c, 0xa6, 0x96,
+	0x20, 0xc2, 0xe9, 0x01, 0xa2, 0x8c, 0xb7, 0x3b, 0x5d, 0x00, 0xa5, 0x79, 0x2d, 0x34, 0x79, 0xc4,
+	0x41, 0x2e, 0xd7, 0x47, 0x9c, 0x29, 0x80, 0xd2, 0x8c, 0x16, 0x9a, 0xb5, 0xfd, 0xc4, 0x50, 0xca,
+	0x89, 0xa1, 0x8c, 0x56, 0xb9, 0xb8, 0x05, 0x3f, 0x1e, 0x9b, 0x14, 0x0d, 0xee, 0xdf, 0x34, 0xdc,
+	0x6a, 0x31, 0x7c, 0xe4, 0x18, 0x14, 0xe9, 0x0c, 0xd5, 0x0d, 0xd7, 0x1a, 0xa0, 0x67, 0x80, 0x5f,
+	0x05, 0xac, 0xdf, 0xb8, 0x11, 0xc6, 0x64, 0x9c, 0x1a, 0x92, 0x51, 0xf8, 0x1c, 0xbe, 0xa3, 0x1b,
+	0x06, 0xea, 0xb9, 0xbc, 0x91, 0x36, 0xa6, 0xba, 0x81, 0xbc, 0x11, 0xe6, 0xab, 0x2b, 0x8a, 0xbf,
+	0xb0, 0x4a, 0xb8, 0xb0, 0xca, 0x41, 0xb0, 0xb0, 0x8d, 0x19, 0xbe, 0x23, 0x3f, 0xfd, 0xbd, 0x0a,
+	0xb4, 0xc5, 0x47, 0x70, 0x93, 0x63, 0x6b, 0xcd, 0xc4, 0x58, 0x76, 0x13, 0x63, 0x99, 0x54, 0xc3,
+	0xe2, 0x0e, 0xdc, 0x7e, 0x41, 0x7a, 0x34, 0xaa, 0x9f, 0xd3, 0xf0, 0x43, 0x3e, 0x58, 0x8f, 0xd6,
+	0xdb, 0x31, 0xa2, 0xd8, 0x76, 0x64, 0x87, 0xb6, 0xa3, 0xa6, 0x24, 0xc4, 0x96, 0x93, 0x3b, 0xe0,
+	0xab, 0x70, 0x18, 0x6a, 0x5a, 0xf6, 0xfe, 0x8d, 0xc7, 0x69, 0x13, 0x69, 0x79, 0x0b, 0xe0, 0x47,
+	0x51, 0xfe, 0xa7, 0x8f, 0x02, 0x3c, 0x03, 0x7d, 0xc5, 0x75, 0xbc, 0x01, 0x17, 0x62, 0xa2, 0x72,
+	0x55, 0xd2, 0x9e, 0x2a, 0xf3, 0x31, 0xaf, 0xaf, 0x4b, 0xd8, 0x7d, 0x66, 0xb8, 0xfb, 0x6a, 0xa2,
+	0xfb, 0xe2, 0xb3, 0xdd, 0xc7, 0x79, 0x1f, 0x16, 0x2b, 0x50, 0x9d, 0xb0, 0xa3, 0x50, 0x85, 0xea,
+	0xef, 0x59, 0x98, 0x69, 0x31, 0x2c, 0x7c, 0x09, 0xe7, 0x86, 0x1e, 0xa0, 0x0f, 0x86, 0x9f, 0x8f,
+	0xc4, 0xa5, 0x2f, 0x6d, 0x8c, 0x0c, 0x87, 0xd5, 0x85, 0x0b, 0x00, 0xe5, 0x31, 0x0f, 0x82, 0xfa,
+	0xa4, 0xd2, 0x68, 0x80, 0xb4, 0xfb, 0x42, 0x40, 0x44, 0xe6, 0x0a, 0xc0, 0xd2, 0xc4, 0x97, 0xdc,
+	0xde, 0x93, 0x53, 0x26, 0x85, 0x4a, 0xf5, 0x57, 0x43, 0x23, 0xaa, 0x97, 0x00, 0x16, 0xc6, 0x2e,
+	0x79, 0xe5, 0xa9, 0x10, 0x63, 0x20, 0xd2, 0xde, 0x8b, 0x21, 0x11, 0xa5, 0x5f, 0x00, 0x5c, 0x9f,
+	0x68, 0x57, 0x76, 0xfe, 0xe7, 0x8c, 0xd1, 0x30, 0x69, 0xff, 0x55, 0xb0, 0x90, 0x9e, 0x94, 0xfd,
+	0x9e, 0xff, 0xa8, 0x69, 0x34, 0x6f, 0xee, 0x64, 0x70, 0x7b, 0x27, 0x83, 0x7f, 0xee, 0x64, 0x70,
+	0x79, 0x2f, 0xa7, 0x6e, 0xef, 0xe5, 0xd4, 0x9f, 0xf7, 0x72, 0xea, 0xeb, 0x32, 0xb6, 0xdc, 0x6f,
+	0xfa, 0x1d, 0xc5, 0x20, 0xb6, 0xea, 0x9f, 0x54, 0xee, 0xea, 0x1d, 0x16, 0x7e, 0x3b, 0xc4, 0x44,
+	0xfe, 0x6e, 0xb9, 0xe7, 0x3d, 0xc4, 0x3a, 0x39, 0xef, 0x5d, 0xd8, 0xfe, 0x2f, 0x00, 0x00, 0xff,
+	0xff, 0x3c, 0x20, 0xcc, 0xa4, 0x5a, 0x0a, 0x00, 0x00,
 }
 
 // Reference imports to suppress errors if they are not otherwise used.
@@ -466,6 +731,10 @@ type MsgClient interface {
 	AddGovernanceFrameworkDocument(ctx context.Context, in *MsgAddGovernanceFrameworkDocument, opts ...grpc.CallOption) (*MsgAddGovernanceFrameworkDocumentResponse, error)
 	// [MOD-GF-MSG-2] Increase Active Governance Framework Version
 	IncreaseActiveGovernanceFrameworkVersion(ctx context.Context, in *MsgIncreaseActiveGovernanceFrameworkVersion, opts ...grpc.CallOption) (*MsgIncreaseActiveGovernanceFrameworkVersionResponse, error)
+	// [MOD-GF-MSG-3] Accept Governance Framework Version
+	AcceptGovernanceFrameworkVersion(ctx context.Context, in *MsgAcceptGovernanceFrameworkVersion, opts ...grpc.CallOption) (*MsgAcceptGovernanceFrameworkVersionResponse, error)
+	// [MOD-GF-MSG-4] Accept Corporation Governance Framework
+	AcceptCorporationGovernanceFramework(ctx context.Context, in *MsgAcceptCorporationGovernanceFramework, opts ...grpc.CallOption) (*MsgAcceptCorporationGovernanceFrameworkResponse, error)
 }
 
 type msgClient struct {
@@ -503,6 +772,24 @@ func (c *msgClient) IncreaseActiveGovernanceFrameworkVersion(ctx context.Context
 	return out, nil
 }
 
+func (c *msgClient) AcceptGovernanceFrameworkVersion(ctx context.Context, in *MsgAcceptGovernanceFrameworkVersion, opts ...grpc.CallOption) (*MsgAcceptGovernanceFrameworkVersionResponse, error) {
+	out := new(MsgAcceptGovernanceFrameworkVersionResponse)
+	err := c.cc.Invoke(ctx, "/verana.gf.v1.Msg/AcceptGovernanceFrameworkVersion", in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *msgClient) AcceptCorporationGovernanceFramework(ctx context.Context, in *MsgAcceptCorporationGovernanceFramework, opts ...grpc.CallOption) (*MsgAcceptCorporationGovernanceFrameworkResponse, error) {
+	out := new(MsgAcceptCorporationGovernanceFrameworkResponse)
+	err := c.cc.Invoke(ctx, "/verana.gf.v1.Msg/AcceptCorporationGovernanceFramework", in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // MsgServer is the server API for Msg service.
 type MsgServer interface {
 	// UpdateParams updates the module parameters; the council account signs it.
@@ -511,6 +798,10 @@ type MsgServer interface {
 	AddGovernanceFrameworkDocument(context.Context, *MsgAddGovernanceFrameworkDocument) (*MsgAddGovernanceFrameworkDocumentResponse, error)
 	// [MOD-GF-MSG-2] Increase Active Governance Framework Version
 	IncreaseActiveGovernanceFrameworkVersion(context.Context, *MsgIncreaseActiveGovernanceFrameworkVersion) (*MsgIncreaseActiveGovernanceFrameworkVersionResponse, error)
+	// [MOD-GF-MSG-3] Accept Governance Framework Version
+	AcceptGovernanceFrameworkVersion(context.Context, *MsgAcceptGovernanceFrameworkVersion) (*MsgAcceptGovernanceFrameworkVersionResponse, error)
+	// [MOD-GF-MSG-4] Accept Corporation Governance Framework
+	AcceptCorporationGovernanceFramework(context.Context, *MsgAcceptCorporationGovernanceFramework) (*MsgAcceptCorporationGovernanceFrameworkResponse, error)
 }
 
 // UnimplementedMsgServer can be embedded to have forward compatible implementations.
@@ -525,6 +816,12 @@ func (*UnimplementedMsgServer) AddGovernanceFrameworkDocument(ctx context.Contex
 }
 func (*UnimplementedMsgServer) IncreaseActiveGovernanceFrameworkVersion(ctx context.Context, req *MsgIncreaseActiveGovernanceFrameworkVersion) (*MsgIncreaseActiveGovernanceFrameworkVersionResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method IncreaseActiveGovernanceFrameworkVersion not implemented")
+}
+func (*UnimplementedMsgServer) AcceptGovernanceFrameworkVersion(ctx context.Context, req *MsgAcceptGovernanceFrameworkVersion) (*MsgAcceptGovernanceFrameworkVersionResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method AcceptGovernanceFrameworkVersion not implemented")
+}
+func (*UnimplementedMsgServer) AcceptCorporationGovernanceFramework(ctx context.Context, req *MsgAcceptCorporationGovernanceFramework) (*MsgAcceptCorporationGovernanceFrameworkResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method AcceptCorporationGovernanceFramework not implemented")
 }
 
 func RegisterMsgServer(s grpc1.Server, srv MsgServer) {
@@ -585,6 +882,42 @@ func _Msg_IncreaseActiveGovernanceFrameworkVersion_Handler(srv interface{}, ctx 
 	return interceptor(ctx, in, info, handler)
 }
 
+func _Msg_AcceptGovernanceFrameworkVersion_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(MsgAcceptGovernanceFrameworkVersion)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MsgServer).AcceptGovernanceFrameworkVersion(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: "/verana.gf.v1.Msg/AcceptGovernanceFrameworkVersion",
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MsgServer).AcceptGovernanceFrameworkVersion(ctx, req.(*MsgAcceptGovernanceFrameworkVersion))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Msg_AcceptCorporationGovernanceFramework_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(MsgAcceptCorporationGovernanceFramework)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MsgServer).AcceptCorporationGovernanceFramework(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: "/verana.gf.v1.Msg/AcceptCorporationGovernanceFramework",
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MsgServer).AcceptCorporationGovernanceFramework(ctx, req.(*MsgAcceptCorporationGovernanceFramework))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 var Msg_serviceDesc = _Msg_serviceDesc
 var _Msg_serviceDesc = grpc.ServiceDesc{
 	ServiceName: "verana.gf.v1.Msg",
@@ -601,6 +934,14 @@ var _Msg_serviceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "IncreaseActiveGovernanceFrameworkVersion",
 			Handler:    _Msg_IncreaseActiveGovernanceFrameworkVersion_Handler,
+		},
+		{
+			MethodName: "AcceptGovernanceFrameworkVersion",
+			Handler:    _Msg_AcceptGovernanceFrameworkVersion_Handler,
+		},
+		{
+			MethodName: "AcceptCorporationGovernanceFramework",
+			Handler:    _Msg_AcceptCorporationGovernanceFramework_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},
@@ -637,10 +978,10 @@ func (m *MsgUpdateParams) MarshalToSizedBuffer(dAtA []byte) (int, error) {
 	}
 	i--
 	dAtA[i] = 0x12
-	if len(m.Authority) > 0 {
-		i -= len(m.Authority)
-		copy(dAtA[i:], m.Authority)
-		i = encodeVarintTx(dAtA, i, uint64(len(m.Authority)))
+	if len(m.Signer) > 0 {
+		i -= len(m.Signer)
+		copy(dAtA[i:], m.Signer)
+		i = encodeVarintTx(dAtA, i, uint64(len(m.Signer)))
 		i--
 		dAtA[i] = 0xa
 	}
@@ -690,12 +1031,15 @@ func (m *MsgAddGovernanceFrameworkDocument) MarshalToSizedBuffer(dAtA []byte) (i
 	_ = i
 	var l int
 	_ = l
-	if len(m.Authority) > 0 {
-		i -= len(m.Authority)
-		copy(dAtA[i:], m.Authority)
-		i = encodeVarintTx(dAtA, i, uint64(len(m.Authority)))
+	if m.Network {
 		i--
-		dAtA[i] = 0x42
+		if m.Network {
+			dAtA[i] = 1
+		} else {
+			dAtA[i] = 0
+		}
+		i--
+		dAtA[i] = 0x40
 	}
 	if m.Version != 0 {
 		i = encodeVarintTx(dAtA, i, uint64(m.Version))
@@ -728,10 +1072,10 @@ func (m *MsgAddGovernanceFrameworkDocument) MarshalToSizedBuffer(dAtA []byte) (i
 		i--
 		dAtA[i] = 0x18
 	}
-	if len(m.Delegate) > 0 {
-		i -= len(m.Delegate)
-		copy(dAtA[i:], m.Delegate)
-		i = encodeVarintTx(dAtA, i, uint64(len(m.Delegate)))
+	if len(m.Signer) > 0 {
+		i -= len(m.Signer)
+		copy(dAtA[i:], m.Signer)
+		i = encodeVarintTx(dAtA, i, uint64(len(m.Signer)))
 		i--
 		dAtA[i] = 0x12
 	}
@@ -788,22 +1132,33 @@ func (m *MsgIncreaseActiveGovernanceFrameworkVersion) MarshalToSizedBuffer(dAtA 
 	_ = i
 	var l int
 	_ = l
-	if len(m.Authority) > 0 {
-		i -= len(m.Authority)
-		copy(dAtA[i:], m.Authority)
-		i = encodeVarintTx(dAtA, i, uint64(len(m.Authority)))
+	n2, err2 := github_com_cosmos_gogoproto_types.StdDurationMarshalTo(m.AcceptanceGrace, dAtA[i-github_com_cosmos_gogoproto_types.SizeOfStdDuration(m.AcceptanceGrace):])
+	if err2 != nil {
+		return 0, err2
+	}
+	i -= n2
+	i = encodeVarintTx(dAtA, i, uint64(n2))
+	i--
+	dAtA[i] = 0x2a
+	if m.Network {
 		i--
-		dAtA[i] = 0x22
+		if m.Network {
+			dAtA[i] = 1
+		} else {
+			dAtA[i] = 0
+		}
+		i--
+		dAtA[i] = 0x20
 	}
 	if m.EcosystemId != 0 {
 		i = encodeVarintTx(dAtA, i, uint64(m.EcosystemId))
 		i--
 		dAtA[i] = 0x18
 	}
-	if len(m.Delegate) > 0 {
-		i -= len(m.Delegate)
-		copy(dAtA[i:], m.Delegate)
-		i = encodeVarintTx(dAtA, i, uint64(len(m.Delegate)))
+	if len(m.Signer) > 0 {
+		i -= len(m.Signer)
+		copy(dAtA[i:], m.Signer)
+		i = encodeVarintTx(dAtA, i, uint64(len(m.Signer)))
 		i--
 		dAtA[i] = 0x12
 	}
@@ -840,6 +1195,149 @@ func (m *MsgIncreaseActiveGovernanceFrameworkVersionResponse) MarshalToSizedBuff
 	return len(dAtA) - i, nil
 }
 
+func (m *MsgAcceptGovernanceFrameworkVersion) Marshal() (dAtA []byte, err error) {
+	size := m.Size()
+	dAtA = make([]byte, size)
+	n, err := m.MarshalToSizedBuffer(dAtA[:size])
+	if err != nil {
+		return nil, err
+	}
+	return dAtA[:n], nil
+}
+
+func (m *MsgAcceptGovernanceFrameworkVersion) MarshalTo(dAtA []byte) (int, error) {
+	size := m.Size()
+	return m.MarshalToSizedBuffer(dAtA[:size])
+}
+
+func (m *MsgAcceptGovernanceFrameworkVersion) MarshalToSizedBuffer(dAtA []byte) (int, error) {
+	i := len(dAtA)
+	_ = i
+	var l int
+	_ = l
+	if m.Version != 0 {
+		i = encodeVarintTx(dAtA, i, uint64(m.Version))
+		i--
+		dAtA[i] = 0x28
+	}
+	if m.Network {
+		i--
+		if m.Network {
+			dAtA[i] = 1
+		} else {
+			dAtA[i] = 0
+		}
+		i--
+		dAtA[i] = 0x20
+	}
+	if m.EcosystemId != 0 {
+		i = encodeVarintTx(dAtA, i, uint64(m.EcosystemId))
+		i--
+		dAtA[i] = 0x18
+	}
+	if len(m.Signer) > 0 {
+		i -= len(m.Signer)
+		copy(dAtA[i:], m.Signer)
+		i = encodeVarintTx(dAtA, i, uint64(len(m.Signer)))
+		i--
+		dAtA[i] = 0x12
+	}
+	if len(m.Corporation) > 0 {
+		i -= len(m.Corporation)
+		copy(dAtA[i:], m.Corporation)
+		i = encodeVarintTx(dAtA, i, uint64(len(m.Corporation)))
+		i--
+		dAtA[i] = 0xa
+	}
+	return len(dAtA) - i, nil
+}
+
+func (m *MsgAcceptGovernanceFrameworkVersionResponse) Marshal() (dAtA []byte, err error) {
+	size := m.Size()
+	dAtA = make([]byte, size)
+	n, err := m.MarshalToSizedBuffer(dAtA[:size])
+	if err != nil {
+		return nil, err
+	}
+	return dAtA[:n], nil
+}
+
+func (m *MsgAcceptGovernanceFrameworkVersionResponse) MarshalTo(dAtA []byte) (int, error) {
+	size := m.Size()
+	return m.MarshalToSizedBuffer(dAtA[:size])
+}
+
+func (m *MsgAcceptGovernanceFrameworkVersionResponse) MarshalToSizedBuffer(dAtA []byte) (int, error) {
+	i := len(dAtA)
+	_ = i
+	var l int
+	_ = l
+	return len(dAtA) - i, nil
+}
+
+func (m *MsgAcceptCorporationGovernanceFramework) Marshal() (dAtA []byte, err error) {
+	size := m.Size()
+	dAtA = make([]byte, size)
+	n, err := m.MarshalToSizedBuffer(dAtA[:size])
+	if err != nil {
+		return nil, err
+	}
+	return dAtA[:n], nil
+}
+
+func (m *MsgAcceptCorporationGovernanceFramework) MarshalTo(dAtA []byte) (int, error) {
+	size := m.Size()
+	return m.MarshalToSizedBuffer(dAtA[:size])
+}
+
+func (m *MsgAcceptCorporationGovernanceFramework) MarshalToSizedBuffer(dAtA []byte) (int, error) {
+	i := len(dAtA)
+	_ = i
+	var l int
+	_ = l
+	if m.Version != 0 {
+		i = encodeVarintTx(dAtA, i, uint64(m.Version))
+		i--
+		dAtA[i] = 0x18
+	}
+	if m.CorporationId != 0 {
+		i = encodeVarintTx(dAtA, i, uint64(m.CorporationId))
+		i--
+		dAtA[i] = 0x10
+	}
+	if len(m.Signer) > 0 {
+		i -= len(m.Signer)
+		copy(dAtA[i:], m.Signer)
+		i = encodeVarintTx(dAtA, i, uint64(len(m.Signer)))
+		i--
+		dAtA[i] = 0xa
+	}
+	return len(dAtA) - i, nil
+}
+
+func (m *MsgAcceptCorporationGovernanceFrameworkResponse) Marshal() (dAtA []byte, err error) {
+	size := m.Size()
+	dAtA = make([]byte, size)
+	n, err := m.MarshalToSizedBuffer(dAtA[:size])
+	if err != nil {
+		return nil, err
+	}
+	return dAtA[:n], nil
+}
+
+func (m *MsgAcceptCorporationGovernanceFrameworkResponse) MarshalTo(dAtA []byte) (int, error) {
+	size := m.Size()
+	return m.MarshalToSizedBuffer(dAtA[:size])
+}
+
+func (m *MsgAcceptCorporationGovernanceFrameworkResponse) MarshalToSizedBuffer(dAtA []byte) (int, error) {
+	i := len(dAtA)
+	_ = i
+	var l int
+	_ = l
+	return len(dAtA) - i, nil
+}
+
 func encodeVarintTx(dAtA []byte, offset int, v uint64) int {
 	offset -= sovTx(v)
 	base := offset
@@ -857,7 +1355,7 @@ func (m *MsgUpdateParams) Size() (n int) {
 	}
 	var l int
 	_ = l
-	l = len(m.Authority)
+	l = len(m.Signer)
 	if l > 0 {
 		n += 1 + l + sovTx(uint64(l))
 	}
@@ -885,7 +1383,7 @@ func (m *MsgAddGovernanceFrameworkDocument) Size() (n int) {
 	if l > 0 {
 		n += 1 + l + sovTx(uint64(l))
 	}
-	l = len(m.Delegate)
+	l = len(m.Signer)
 	if l > 0 {
 		n += 1 + l + sovTx(uint64(l))
 	}
@@ -907,9 +1405,8 @@ func (m *MsgAddGovernanceFrameworkDocument) Size() (n int) {
 	if m.Version != 0 {
 		n += 1 + sovTx(uint64(m.Version))
 	}
-	l = len(m.Authority)
-	if l > 0 {
-		n += 1 + l + sovTx(uint64(l))
+	if m.Network {
+		n += 2
 	}
 	return n
 }
@@ -933,21 +1430,85 @@ func (m *MsgIncreaseActiveGovernanceFrameworkVersion) Size() (n int) {
 	if l > 0 {
 		n += 1 + l + sovTx(uint64(l))
 	}
-	l = len(m.Delegate)
+	l = len(m.Signer)
 	if l > 0 {
 		n += 1 + l + sovTx(uint64(l))
 	}
 	if m.EcosystemId != 0 {
 		n += 1 + sovTx(uint64(m.EcosystemId))
 	}
-	l = len(m.Authority)
-	if l > 0 {
-		n += 1 + l + sovTx(uint64(l))
+	if m.Network {
+		n += 2
 	}
+	l = github_com_cosmos_gogoproto_types.SizeOfStdDuration(m.AcceptanceGrace)
+	n += 1 + l + sovTx(uint64(l))
 	return n
 }
 
 func (m *MsgIncreaseActiveGovernanceFrameworkVersionResponse) Size() (n int) {
+	if m == nil {
+		return 0
+	}
+	var l int
+	_ = l
+	return n
+}
+
+func (m *MsgAcceptGovernanceFrameworkVersion) Size() (n int) {
+	if m == nil {
+		return 0
+	}
+	var l int
+	_ = l
+	l = len(m.Corporation)
+	if l > 0 {
+		n += 1 + l + sovTx(uint64(l))
+	}
+	l = len(m.Signer)
+	if l > 0 {
+		n += 1 + l + sovTx(uint64(l))
+	}
+	if m.EcosystemId != 0 {
+		n += 1 + sovTx(uint64(m.EcosystemId))
+	}
+	if m.Network {
+		n += 2
+	}
+	if m.Version != 0 {
+		n += 1 + sovTx(uint64(m.Version))
+	}
+	return n
+}
+
+func (m *MsgAcceptGovernanceFrameworkVersionResponse) Size() (n int) {
+	if m == nil {
+		return 0
+	}
+	var l int
+	_ = l
+	return n
+}
+
+func (m *MsgAcceptCorporationGovernanceFramework) Size() (n int) {
+	if m == nil {
+		return 0
+	}
+	var l int
+	_ = l
+	l = len(m.Signer)
+	if l > 0 {
+		n += 1 + l + sovTx(uint64(l))
+	}
+	if m.CorporationId != 0 {
+		n += 1 + sovTx(uint64(m.CorporationId))
+	}
+	if m.Version != 0 {
+		n += 1 + sovTx(uint64(m.Version))
+	}
+	return n
+}
+
+func (m *MsgAcceptCorporationGovernanceFrameworkResponse) Size() (n int) {
 	if m == nil {
 		return 0
 	}
@@ -993,7 +1554,7 @@ func (m *MsgUpdateParams) Unmarshal(dAtA []byte) error {
 		switch fieldNum {
 		case 1:
 			if wireType != 2 {
-				return fmt.Errorf("proto: wrong wireType = %d for field Authority", wireType)
+				return fmt.Errorf("proto: wrong wireType = %d for field Signer", wireType)
 			}
 			var stringLen uint64
 			for shift := uint(0); ; shift += 7 {
@@ -1021,7 +1582,7 @@ func (m *MsgUpdateParams) Unmarshal(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			m.Authority = string(dAtA[iNdEx:postIndex])
+			m.Signer = string(dAtA[iNdEx:postIndex])
 			iNdEx = postIndex
 		case 2:
 			if wireType != 2 {
@@ -1190,7 +1751,7 @@ func (m *MsgAddGovernanceFrameworkDocument) Unmarshal(dAtA []byte) error {
 			iNdEx = postIndex
 		case 2:
 			if wireType != 2 {
-				return fmt.Errorf("proto: wrong wireType = %d for field Delegate", wireType)
+				return fmt.Errorf("proto: wrong wireType = %d for field Signer", wireType)
 			}
 			var stringLen uint64
 			for shift := uint(0); ; shift += 7 {
@@ -1218,7 +1779,7 @@ func (m *MsgAddGovernanceFrameworkDocument) Unmarshal(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			m.Delegate = string(dAtA[iNdEx:postIndex])
+			m.Signer = string(dAtA[iNdEx:postIndex])
 			iNdEx = postIndex
 		case 3:
 			if wireType != 0 {
@@ -1355,10 +1916,10 @@ func (m *MsgAddGovernanceFrameworkDocument) Unmarshal(dAtA []byte) error {
 				}
 			}
 		case 8:
-			if wireType != 2 {
-				return fmt.Errorf("proto: wrong wireType = %d for field Authority", wireType)
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field Network", wireType)
 			}
-			var stringLen uint64
+			var v int
 			for shift := uint(0); ; shift += 7 {
 				if shift >= 64 {
 					return ErrIntOverflowTx
@@ -1368,24 +1929,12 @@ func (m *MsgAddGovernanceFrameworkDocument) Unmarshal(dAtA []byte) error {
 				}
 				b := dAtA[iNdEx]
 				iNdEx++
-				stringLen |= uint64(b&0x7F) << shift
+				v |= int(b&0x7F) << shift
 				if b < 0x80 {
 					break
 				}
 			}
-			intStringLen := int(stringLen)
-			if intStringLen < 0 {
-				return ErrInvalidLengthTx
-			}
-			postIndex := iNdEx + intStringLen
-			if postIndex < 0 {
-				return ErrInvalidLengthTx
-			}
-			if postIndex > l {
-				return io.ErrUnexpectedEOF
-			}
-			m.Authority = string(dAtA[iNdEx:postIndex])
-			iNdEx = postIndex
+			m.Network = bool(v != 0)
 		default:
 			iNdEx = preIndex
 			skippy, err := skipTx(dAtA[iNdEx:])
@@ -1520,7 +2069,7 @@ func (m *MsgIncreaseActiveGovernanceFrameworkVersion) Unmarshal(dAtA []byte) err
 			iNdEx = postIndex
 		case 2:
 			if wireType != 2 {
-				return fmt.Errorf("proto: wrong wireType = %d for field Delegate", wireType)
+				return fmt.Errorf("proto: wrong wireType = %d for field Signer", wireType)
 			}
 			var stringLen uint64
 			for shift := uint(0); ; shift += 7 {
@@ -1548,7 +2097,7 @@ func (m *MsgIncreaseActiveGovernanceFrameworkVersion) Unmarshal(dAtA []byte) err
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			m.Delegate = string(dAtA[iNdEx:postIndex])
+			m.Signer = string(dAtA[iNdEx:postIndex])
 			iNdEx = postIndex
 		case 3:
 			if wireType != 0 {
@@ -1570,10 +2119,10 @@ func (m *MsgIncreaseActiveGovernanceFrameworkVersion) Unmarshal(dAtA []byte) err
 				}
 			}
 		case 4:
-			if wireType != 2 {
-				return fmt.Errorf("proto: wrong wireType = %d for field Authority", wireType)
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field Network", wireType)
 			}
-			var stringLen uint64
+			var v int
 			for shift := uint(0); ; shift += 7 {
 				if shift >= 64 {
 					return ErrIntOverflowTx
@@ -1583,23 +2132,44 @@ func (m *MsgIncreaseActiveGovernanceFrameworkVersion) Unmarshal(dAtA []byte) err
 				}
 				b := dAtA[iNdEx]
 				iNdEx++
-				stringLen |= uint64(b&0x7F) << shift
+				v |= int(b&0x7F) << shift
 				if b < 0x80 {
 					break
 				}
 			}
-			intStringLen := int(stringLen)
-			if intStringLen < 0 {
+			m.Network = bool(v != 0)
+		case 5:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field AcceptanceGrace", wireType)
+			}
+			var msglen int
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowTx
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				msglen |= int(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			if msglen < 0 {
 				return ErrInvalidLengthTx
 			}
-			postIndex := iNdEx + intStringLen
+			postIndex := iNdEx + msglen
 			if postIndex < 0 {
 				return ErrInvalidLengthTx
 			}
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			m.Authority = string(dAtA[iNdEx:postIndex])
+			if err := github_com_cosmos_gogoproto_types.StdDurationUnmarshal(&m.AcceptanceGrace, dAtA[iNdEx:postIndex]); err != nil {
+				return err
+			}
 			iNdEx = postIndex
 		default:
 			iNdEx = preIndex
@@ -1649,6 +2219,398 @@ func (m *MsgIncreaseActiveGovernanceFrameworkVersionResponse) Unmarshal(dAtA []b
 		}
 		if fieldNum <= 0 {
 			return fmt.Errorf("proto: MsgIncreaseActiveGovernanceFrameworkVersionResponse: illegal tag %d (wire type %d)", fieldNum, wire)
+		}
+		switch fieldNum {
+		default:
+			iNdEx = preIndex
+			skippy, err := skipTx(dAtA[iNdEx:])
+			if err != nil {
+				return err
+			}
+			if (skippy < 0) || (iNdEx+skippy) < 0 {
+				return ErrInvalidLengthTx
+			}
+			if (iNdEx + skippy) > l {
+				return io.ErrUnexpectedEOF
+			}
+			iNdEx += skippy
+		}
+	}
+
+	if iNdEx > l {
+		return io.ErrUnexpectedEOF
+	}
+	return nil
+}
+func (m *MsgAcceptGovernanceFrameworkVersion) Unmarshal(dAtA []byte) error {
+	l := len(dAtA)
+	iNdEx := 0
+	for iNdEx < l {
+		preIndex := iNdEx
+		var wire uint64
+		for shift := uint(0); ; shift += 7 {
+			if shift >= 64 {
+				return ErrIntOverflowTx
+			}
+			if iNdEx >= l {
+				return io.ErrUnexpectedEOF
+			}
+			b := dAtA[iNdEx]
+			iNdEx++
+			wire |= uint64(b&0x7F) << shift
+			if b < 0x80 {
+				break
+			}
+		}
+		fieldNum := int32(wire >> 3)
+		wireType := int(wire & 0x7)
+		if wireType == 4 {
+			return fmt.Errorf("proto: MsgAcceptGovernanceFrameworkVersion: wiretype end group for non-group")
+		}
+		if fieldNum <= 0 {
+			return fmt.Errorf("proto: MsgAcceptGovernanceFrameworkVersion: illegal tag %d (wire type %d)", fieldNum, wire)
+		}
+		switch fieldNum {
+		case 1:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field Corporation", wireType)
+			}
+			var stringLen uint64
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowTx
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				stringLen |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			intStringLen := int(stringLen)
+			if intStringLen < 0 {
+				return ErrInvalidLengthTx
+			}
+			postIndex := iNdEx + intStringLen
+			if postIndex < 0 {
+				return ErrInvalidLengthTx
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			m.Corporation = string(dAtA[iNdEx:postIndex])
+			iNdEx = postIndex
+		case 2:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field Signer", wireType)
+			}
+			var stringLen uint64
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowTx
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				stringLen |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			intStringLen := int(stringLen)
+			if intStringLen < 0 {
+				return ErrInvalidLengthTx
+			}
+			postIndex := iNdEx + intStringLen
+			if postIndex < 0 {
+				return ErrInvalidLengthTx
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			m.Signer = string(dAtA[iNdEx:postIndex])
+			iNdEx = postIndex
+		case 3:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field EcosystemId", wireType)
+			}
+			m.EcosystemId = 0
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowTx
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				m.EcosystemId |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+		case 4:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field Network", wireType)
+			}
+			var v int
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowTx
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				v |= int(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			m.Network = bool(v != 0)
+		case 5:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field Version", wireType)
+			}
+			m.Version = 0
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowTx
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				m.Version |= uint32(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+		default:
+			iNdEx = preIndex
+			skippy, err := skipTx(dAtA[iNdEx:])
+			if err != nil {
+				return err
+			}
+			if (skippy < 0) || (iNdEx+skippy) < 0 {
+				return ErrInvalidLengthTx
+			}
+			if (iNdEx + skippy) > l {
+				return io.ErrUnexpectedEOF
+			}
+			iNdEx += skippy
+		}
+	}
+
+	if iNdEx > l {
+		return io.ErrUnexpectedEOF
+	}
+	return nil
+}
+func (m *MsgAcceptGovernanceFrameworkVersionResponse) Unmarshal(dAtA []byte) error {
+	l := len(dAtA)
+	iNdEx := 0
+	for iNdEx < l {
+		preIndex := iNdEx
+		var wire uint64
+		for shift := uint(0); ; shift += 7 {
+			if shift >= 64 {
+				return ErrIntOverflowTx
+			}
+			if iNdEx >= l {
+				return io.ErrUnexpectedEOF
+			}
+			b := dAtA[iNdEx]
+			iNdEx++
+			wire |= uint64(b&0x7F) << shift
+			if b < 0x80 {
+				break
+			}
+		}
+		fieldNum := int32(wire >> 3)
+		wireType := int(wire & 0x7)
+		if wireType == 4 {
+			return fmt.Errorf("proto: MsgAcceptGovernanceFrameworkVersionResponse: wiretype end group for non-group")
+		}
+		if fieldNum <= 0 {
+			return fmt.Errorf("proto: MsgAcceptGovernanceFrameworkVersionResponse: illegal tag %d (wire type %d)", fieldNum, wire)
+		}
+		switch fieldNum {
+		default:
+			iNdEx = preIndex
+			skippy, err := skipTx(dAtA[iNdEx:])
+			if err != nil {
+				return err
+			}
+			if (skippy < 0) || (iNdEx+skippy) < 0 {
+				return ErrInvalidLengthTx
+			}
+			if (iNdEx + skippy) > l {
+				return io.ErrUnexpectedEOF
+			}
+			iNdEx += skippy
+		}
+	}
+
+	if iNdEx > l {
+		return io.ErrUnexpectedEOF
+	}
+	return nil
+}
+func (m *MsgAcceptCorporationGovernanceFramework) Unmarshal(dAtA []byte) error {
+	l := len(dAtA)
+	iNdEx := 0
+	for iNdEx < l {
+		preIndex := iNdEx
+		var wire uint64
+		for shift := uint(0); ; shift += 7 {
+			if shift >= 64 {
+				return ErrIntOverflowTx
+			}
+			if iNdEx >= l {
+				return io.ErrUnexpectedEOF
+			}
+			b := dAtA[iNdEx]
+			iNdEx++
+			wire |= uint64(b&0x7F) << shift
+			if b < 0x80 {
+				break
+			}
+		}
+		fieldNum := int32(wire >> 3)
+		wireType := int(wire & 0x7)
+		if wireType == 4 {
+			return fmt.Errorf("proto: MsgAcceptCorporationGovernanceFramework: wiretype end group for non-group")
+		}
+		if fieldNum <= 0 {
+			return fmt.Errorf("proto: MsgAcceptCorporationGovernanceFramework: illegal tag %d (wire type %d)", fieldNum, wire)
+		}
+		switch fieldNum {
+		case 1:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field Signer", wireType)
+			}
+			var stringLen uint64
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowTx
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				stringLen |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			intStringLen := int(stringLen)
+			if intStringLen < 0 {
+				return ErrInvalidLengthTx
+			}
+			postIndex := iNdEx + intStringLen
+			if postIndex < 0 {
+				return ErrInvalidLengthTx
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			m.Signer = string(dAtA[iNdEx:postIndex])
+			iNdEx = postIndex
+		case 2:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field CorporationId", wireType)
+			}
+			m.CorporationId = 0
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowTx
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				m.CorporationId |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+		case 3:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field Version", wireType)
+			}
+			m.Version = 0
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowTx
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				m.Version |= uint32(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+		default:
+			iNdEx = preIndex
+			skippy, err := skipTx(dAtA[iNdEx:])
+			if err != nil {
+				return err
+			}
+			if (skippy < 0) || (iNdEx+skippy) < 0 {
+				return ErrInvalidLengthTx
+			}
+			if (iNdEx + skippy) > l {
+				return io.ErrUnexpectedEOF
+			}
+			iNdEx += skippy
+		}
+	}
+
+	if iNdEx > l {
+		return io.ErrUnexpectedEOF
+	}
+	return nil
+}
+func (m *MsgAcceptCorporationGovernanceFrameworkResponse) Unmarshal(dAtA []byte) error {
+	l := len(dAtA)
+	iNdEx := 0
+	for iNdEx < l {
+		preIndex := iNdEx
+		var wire uint64
+		for shift := uint(0); ; shift += 7 {
+			if shift >= 64 {
+				return ErrIntOverflowTx
+			}
+			if iNdEx >= l {
+				return io.ErrUnexpectedEOF
+			}
+			b := dAtA[iNdEx]
+			iNdEx++
+			wire |= uint64(b&0x7F) << shift
+			if b < 0x80 {
+				break
+			}
+		}
+		fieldNum := int32(wire >> 3)
+		wireType := int(wire & 0x7)
+		if wireType == 4 {
+			return fmt.Errorf("proto: MsgAcceptCorporationGovernanceFrameworkResponse: wiretype end group for non-group")
+		}
+		if fieldNum <= 0 {
+			return fmt.Errorf("proto: MsgAcceptCorporationGovernanceFrameworkResponse: illegal tag %d (wire type %d)", fieldNum, wire)
 		}
 		switch fieldNum {
 		default:

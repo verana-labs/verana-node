@@ -8,16 +8,27 @@ export const clean = <T extends Record<string, any>>(o: T): T => {
 };
 
 export const u64ToStr = (v?: Long | string | number | null) =>
-  v != null ? Long.fromValue(v).toString() : undefined;
+  v != null ? Long.fromValue(v, true).toString() : undefined;
 
 export const u64ToStrIfNonZero = (v?: Long | string | number | null) => {
   if (v == null) return undefined;
-  const value = Long.fromValue(v);
+  const value = Long.fromValue(v, true);
   return value.isZero() ? undefined : value.toString();
 };
 
 export const strToU64 = (s?: string | null) =>
-  s != null ? Long.fromString(s) : undefined;
+  s != null ? Long.fromString(s, true) : undefined;
+
+// strToU64Num refuses a uint64 that a number cannot hold exactly instead of rounding it.
+export const strToU64Num = (s?: string | null): number => {
+  if (s == null) return 0;
+  const v = Long.fromString(s, true);
+  const n = v.toNumber();
+  if (v.toString() !== s || n >= 2 ** 64 || !Long.fromNumber(n, true).equals(v)) {
+    throw new Error(`uint64 ${s} has no exact number form`);
+  }
+  return n;
+};
 
 export const u32ToAmino = (n?: number | null) =>
   n == null ? undefined : (((n >>> 0) === 0) ? undefined : (n >>> 0));

@@ -30,7 +30,7 @@ type ParamSubspace interface {
 // EcosystemKeeper is the cross-module surface MOD-CS needs from MOD-ES:
 // fetch the Ecosystem row that owns a CredentialSchema (by ecosystem_id) so
 // the ownership check can compare ec.CorporationId against the resolved
-// signing corporation. Replaces the legacy TrustRegistryKeeper.
+// message's corporation. Replaces the legacy TrustRegistryKeeper.
 type EcosystemKeeper interface {
 	Ecosystem
 }
@@ -53,6 +53,7 @@ type CorporationView struct {
 // validate ec.CorporationId ownership.
 type CorporationKeeper interface {
 	ResolveCorporationByPolicyAddress(ctx context.Context, policyAddress string) (CorporationView, error)
+	ResolveSigner(ctx context.Context, corporation, signer string) (CorporationView, bool, error)
 }
 
 // DelegationKeeper backs AUTHZ-CHECK for delegable Msgs in x/cs.

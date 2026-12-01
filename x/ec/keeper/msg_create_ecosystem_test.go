@@ -6,6 +6,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	keepertest "github.com/verana-labs/verana-node/testutil/keeper"
 	cotypes "github.com/verana-labs/verana-node/x/co/types"
 	"github.com/verana-labs/verana-node/x/ec/keeper"
 	"github.com/verana-labs/verana-node/x/ec/types"
@@ -22,7 +23,7 @@ func validCreateMsg(t *testing.T) *types.MsgCreateEcosystem {
 	t.Helper()
 	return &types.MsgCreateEcosystem{
 		Corporation:  tkCorp,
-		Delegate:     tkOp,
+		Signer:       tkOp,
 		Did:          "did:example:ec1",
 		Language:     "en",
 		DocUrl:       "https://example.com/ec.pdf",
@@ -94,6 +95,49 @@ func TestCreateEcosystem_AuthzDenied(t *testing.T) {
 	_, err := ms.CreateEcosystem(ctx, validCreateMsg(t))
 	require.ErrorIs(t, err, errAuthDenied)
 	require.Equal(t, 1, del.calls)
+}
+
+// On the group-proposal path the corporation acts alone: no AUTHZ-CHECK-1.
+func TestCreateEcosystem_GroupPath(t *testing.T) {
+	del := &mockDelegation{err: errAuthDenied}
+	co := newMockCorporation()
+	co.register(tkCorp, 1)
+	k, ctx := ecKeeper(t, del, co, &mockGF{})
+	msg := validCreateMsg(t)
+	msg.Signer = tkCorp
+
+	_, err := keeper.NewMsgServerImpl(k).CreateEcosystem(ctx, msg)
+	require.NoError(t, err)
+	require.Zero(t, del.calls)
+}
+
+// On the group-proposal path the event carries the message; a delegate's
+// transaction carries it itself.
+func TestEcosystemEvents_GroupPathCarriesMsg(t *testing.T) {
+	co := newMockCorporation()
+	co.register(tkCorp, 1)
+	k, ctx := ecKeeper(t, &mockDelegation{}, co, &mockGF{})
+	ms := keeper.NewMsgServerImpl(k)
+
+	_, err := ms.CreateEcosystem(ctx, validCreateMsg(t))
+	require.NoError(t, err)
+	keepertest.RequireEventMsg(t, ctx, types.EventTypeCreateEcosystem, nil)
+
+	create := validCreateMsg(t)
+	create.Signer = tkCorp
+	_, err = ms.CreateEcosystem(ctx, create)
+	require.NoError(t, err)
+	keepertest.RequireEventMsg(t, ctx, types.EventTypeCreateEcosystem, create)
+
+	update := &types.MsgUpdateEcosystem{Corporation: tkCorp, Signer: tkCorp, Id: 1, Did: "did:example:rotated"}
+	_, err = ms.UpdateEcosystem(ctx, update)
+	require.NoError(t, err)
+	keepertest.RequireEventMsg(t, ctx, types.EventTypeUpdateEcosystem, update)
+
+	archive := &types.MsgArchiveEcosystem{Corporation: tkCorp, Signer: tkCorp, Id: 1, Archive: true}
+	_, err = ms.ArchiveEcosystem(ctx, archive)
+	require.NoError(t, err)
+	keepertest.RequireEventMsg(t, ctx, types.EventTypeArchiveEcosystem, archive)
 }
 
 // TestCreateEcosystem_CorporationNotRegistered pins AUTHZ-CHECK-5: signer must

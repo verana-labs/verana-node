@@ -10,6 +10,7 @@ import (
 	"github.com/cosmos/cosmos-sdk/x/authz"
 	"github.com/verana-labs/cosmos-group"
 
+	"github.com/verana-labs/verana-node/util/events"
 	poaante "github.com/verana-labs/verana-node/x/poa/ante"
 	poatypes "github.com/verana-labs/verana-node/x/poa/types"
 )
@@ -132,11 +133,12 @@ func (app *App) assertCouncilNotDelegated(ctx sdk.Context) error {
 }
 
 const (
-	messageRouterType = "github.com/cosmos/cosmos-sdk/baseapp/baseapp.MessageRouter"
-	groupRouterType   = "github.com/verana-labs/verana-node/app/*app.groupRouter"
+	messageRouterType  = "github.com/cosmos/cosmos-sdk/baseapp/baseapp.MessageRouter"
+	groupRouterType    = "github.com/verana-labs/verana-node/app/*app.groupRouter"
+	proposalRouterType = "github.com/verana-labs/verana-node/app/*app.proposalRouter"
 )
 
-// groupRouter is the router x/group and x/authz dispatch through: the council fence runs on each message at execution.
+// groupRouter is the router x/authz dispatches through, and x/group through proposalRouter: the council fence runs on each message at execution.
 type groupRouter struct {
 	inner baseapp.MessageRouter
 	fence poaante.Fence
@@ -154,6 +156,27 @@ func (r *groupRouter) HandlerByTypeURL(typeURL string) baseapp.MsgServiceHandler
 		return nil
 	}
 	return r.fenced(r.inner.HandlerByTypeURL(typeURL))
+}
+
+// proposalRouter is the router x/group dispatches through: the fenced router,
+// with each message's context marked as executed through a proposal.
+type proposalRouter struct{ *groupRouter }
+
+func (r *proposalRouter) Handler(msg sdk.Msg) baseapp.MsgServiceHandler {
+	return inProposal(r.groupRouter.Handler(msg))
+}
+
+func (r *proposalRouter) HandlerByTypeURL(typeURL string) baseapp.MsgServiceHandler {
+	return inProposal(r.groupRouter.HandlerByTypeURL(typeURL))
+}
+
+func inProposal(handler baseapp.MsgServiceHandler) baseapp.MsgServiceHandler {
+	if handler == nil {
+		return nil
+	}
+	return func(ctx sdk.Context, msg sdk.Msg) (*sdk.Result, error) {
+		return handler(events.WithProposal(ctx), msg)
+	}
 }
 
 func (r *groupRouter) fenced(handler baseapp.MsgServiceHandler) baseapp.MsgServiceHandler {

@@ -6,6 +6,7 @@
 
 /* eslint-disable */
 import * as _m0 from "protobufjs/minimal";
+import { Duration } from "../../../google/protobuf/duration";
 import { Params } from "./params";
 import Long = require("long");
 
@@ -13,8 +14,8 @@ export const protobufPackage = "verana.gf.v1";
 
 /** MsgUpdateParams is the Msg/UpdateParams request type. */
 export interface MsgUpdateParams {
-  /** authority is the council account. */
-  authority: string;
+  /** signer is the council account. */
+  signer: string;
   /**
    * params defines the module parameters to update.
    * NOTE: All parameters must be supplied.
@@ -27,16 +28,22 @@ export interface MsgUpdateParamsResponse {
 
 /**
  * [MOD-GF-MSG-1] Adds (or replaces) a GovernanceFrameworkDocument for a draft
- * version owned by an Ecosystem or a Corporation.
+ * version of an Ecosystem, a Corporation or the network.
  */
 export interface MsgAddGovernanceFrameworkDocument {
-  /** corporation is the signing corporation (group_policy_address). */
-  corporation: string;
-  /** delegate is the account authorized by corporation to run this Msg. */
-  delegate: string;
   /**
-   * ecosystem_id is optional. If set, the GF target is an Ecosystem owned by
-   * `corporation`. If zero, the GF target is the signing Corporation's own CGF.
+   * corporation is the policy_address of the corporation; absent on the
+   * network path.
+   */
+  corporation: string;
+  /**
+   * signer is a delegate authorized by corporation, corporation itself on the
+   * group-proposal path, or the council account on the network path.
+   */
+  signer: string;
+  /**
+   * ecosystem_id is optional. If set, the GF target is an Ecosystem controlled
+   * by `corporation`. If zero, the GF target is `corporation`'s own CGF.
    */
   ecosystemId: number;
   /** doc_language is a BCP 47 language tag. */
@@ -47,42 +54,92 @@ export interface MsgAddGovernanceFrameworkDocument {
   docDigestSri: string;
   /** version is the target governance framework version. */
   version: number;
-  /** authority is the council account, set on the network path only. */
-  authority: string;
+  /** network targets the network governance framework. */
+  network: boolean;
 }
 
 export interface MsgAddGovernanceFrameworkDocumentResponse {
 }
 
 /**
- * [MOD-GF-MSG-2] Activates the next governance framework version for an
- * Ecosystem or Corporation owned by the signing corporation.
+ * [MOD-GF-MSG-2] Activates the next governance framework version of an
+ * Ecosystem controlled by `corporation`, of `corporation`, or of the network.
  */
 export interface MsgIncreaseActiveGovernanceFrameworkVersion {
-  /** corporation is the signing corporation (group_policy_address). */
-  corporation: string;
-  /** delegate is the account authorized by corporation to run this Msg. */
-  delegate: string;
   /**
-   * ecosystem_id is optional. If set, target is the Ecosystem; otherwise the
-   * signing Corporation's own CGF.
+   * corporation is the policy_address of the corporation; absent on the
+   * network path.
+   */
+  corporation: string;
+  /**
+   * signer is a delegate authorized by corporation, corporation itself on the
+   * group-proposal path, or the council account on the network path.
+   */
+  signer: string;
+  /**
+   * ecosystem_id is optional. If set, target is the Ecosystem; otherwise
+   * `corporation`'s own CGF.
    */
   ecosystemId: number;
-  /** authority is the council account, set on the network path only. */
-  authority: string;
+  /** network targets the network governance framework. */
+  network: boolean;
+  /**
+   * acceptance_grace is the grace period, from the activation, during which the
+   * parties that accepted a former version keep acting.
+   */
+  acceptanceGrace: Duration | undefined;
 }
 
 export interface MsgIncreaseActiveGovernanceFrameworkVersionResponse {
 }
 
+/**
+ * [MOD-GF-MSG-3] Records the acceptance by a corporation of the version in force
+ * of the network governance framework, or of an ecosystem's.
+ */
+export interface MsgAcceptGovernanceFrameworkVersion {
+  /** corporation is the policy_address of the accepting corporation. */
+  corporation: string;
+  /**
+   * signer is a delegate authorized by corporation, or corporation itself
+   * on the group-proposal path.
+   */
+  signer: string;
+  /** ecosystem_id is the ecosystem whose framework is accepted; zero when network is true. */
+  ecosystemId: number;
+  /** network accepts the network governance framework. */
+  network: boolean;
+  /** version is the version accepted, the version in force. */
+  version: number;
+}
+
+export interface MsgAcceptGovernanceFrameworkVersionResponse {
+}
+
+/**
+ * [MOD-GF-MSG-4] Records the acceptance by a delegate of the version in force of
+ * the governance framework of the corporation that authorized it.
+ */
+export interface MsgAcceptCorporationGovernanceFramework {
+  /** signer is the delegate, the account that holds the authorization. */
+  signer: string;
+  /** corporation_id is the corporation whose framework is accepted. */
+  corporationId: number;
+  /** version is the version accepted, the version in force. */
+  version: number;
+}
+
+export interface MsgAcceptCorporationGovernanceFrameworkResponse {
+}
+
 function createBaseMsgUpdateParams(): MsgUpdateParams {
-  return { authority: "", params: undefined };
+  return { signer: "", params: undefined };
 }
 
 export const MsgUpdateParams = {
   encode(message: MsgUpdateParams, writer: _m0.Writer = _m0.Writer.create()): _m0.Writer {
-    if (message.authority !== "") {
-      writer.uint32(10).string(message.authority);
+    if (message.signer !== "") {
+      writer.uint32(10).string(message.signer);
     }
     if (message.params !== undefined) {
       Params.encode(message.params, writer.uint32(18).fork()).ldelim();
@@ -102,7 +159,7 @@ export const MsgUpdateParams = {
             break;
           }
 
-          message.authority = reader.string();
+          message.signer = reader.string();
           continue;
         case 2:
           if (tag !== 18) {
@@ -122,15 +179,15 @@ export const MsgUpdateParams = {
 
   fromJSON(object: any): MsgUpdateParams {
     return {
-      authority: isSet(object.authority) ? globalThis.String(object.authority) : "",
+      signer: isSet(object.signer) ? globalThis.String(object.signer) : "",
       params: isSet(object.params) ? Params.fromJSON(object.params) : undefined,
     };
   },
 
   toJSON(message: MsgUpdateParams): unknown {
     const obj: any = {};
-    if (message.authority !== "") {
-      obj.authority = message.authority;
+    if (message.signer !== "") {
+      obj.signer = message.signer;
     }
     if (message.params !== undefined) {
       obj.params = Params.toJSON(message.params);
@@ -143,7 +200,7 @@ export const MsgUpdateParams = {
   },
   fromPartial<I extends Exact<DeepPartial<MsgUpdateParams>, I>>(object: I): MsgUpdateParams {
     const message = createBaseMsgUpdateParams();
-    message.authority = object.authority ?? "";
+    message.signer = object.signer ?? "";
     message.params = (object.params !== undefined && object.params !== null)
       ? Params.fromPartial(object.params)
       : undefined;
@@ -197,13 +254,13 @@ export const MsgUpdateParamsResponse = {
 function createBaseMsgAddGovernanceFrameworkDocument(): MsgAddGovernanceFrameworkDocument {
   return {
     corporation: "",
-    delegate: "",
+    signer: "",
     ecosystemId: 0,
     docLanguage: "",
     docUrl: "",
     docDigestSri: "",
     version: 0,
-    authority: "",
+    network: false,
   };
 }
 
@@ -212,8 +269,8 @@ export const MsgAddGovernanceFrameworkDocument = {
     if (message.corporation !== "") {
       writer.uint32(10).string(message.corporation);
     }
-    if (message.delegate !== "") {
-      writer.uint32(18).string(message.delegate);
+    if (message.signer !== "") {
+      writer.uint32(18).string(message.signer);
     }
     if (message.ecosystemId !== 0) {
       writer.uint32(24).uint64(message.ecosystemId);
@@ -230,8 +287,8 @@ export const MsgAddGovernanceFrameworkDocument = {
     if (message.version !== 0) {
       writer.uint32(56).uint32(message.version);
     }
-    if (message.authority !== "") {
-      writer.uint32(66).string(message.authority);
+    if (message.network !== false) {
+      writer.uint32(64).bool(message.network);
     }
     return writer;
   },
@@ -255,7 +312,7 @@ export const MsgAddGovernanceFrameworkDocument = {
             break;
           }
 
-          message.delegate = reader.string();
+          message.signer = reader.string();
           continue;
         case 3:
           if (tag !== 24) {
@@ -293,11 +350,11 @@ export const MsgAddGovernanceFrameworkDocument = {
           message.version = reader.uint32();
           continue;
         case 8:
-          if (tag !== 66) {
+          if (tag !== 64) {
             break;
           }
 
-          message.authority = reader.string();
+          message.network = reader.bool();
           continue;
       }
       if ((tag & 7) === 4 || tag === 0) {
@@ -311,13 +368,13 @@ export const MsgAddGovernanceFrameworkDocument = {
   fromJSON(object: any): MsgAddGovernanceFrameworkDocument {
     return {
       corporation: isSet(object.corporation) ? globalThis.String(object.corporation) : "",
-      delegate: isSet(object.delegate) ? globalThis.String(object.delegate) : "",
+      signer: isSet(object.signer) ? globalThis.String(object.signer) : "",
       ecosystemId: isSet(object.ecosystemId) ? globalThis.Number(object.ecosystemId) : 0,
       docLanguage: isSet(object.docLanguage) ? globalThis.String(object.docLanguage) : "",
       docUrl: isSet(object.docUrl) ? globalThis.String(object.docUrl) : "",
       docDigestSri: isSet(object.docDigestSri) ? globalThis.String(object.docDigestSri) : "",
       version: isSet(object.version) ? globalThis.Number(object.version) : 0,
-      authority: isSet(object.authority) ? globalThis.String(object.authority) : "",
+      network: isSet(object.network) ? globalThis.Boolean(object.network) : false,
     };
   },
 
@@ -326,8 +383,8 @@ export const MsgAddGovernanceFrameworkDocument = {
     if (message.corporation !== "") {
       obj.corporation = message.corporation;
     }
-    if (message.delegate !== "") {
-      obj.delegate = message.delegate;
+    if (message.signer !== "") {
+      obj.signer = message.signer;
     }
     if (message.ecosystemId !== 0) {
       obj.ecosystemId = Math.round(message.ecosystemId);
@@ -344,8 +401,8 @@ export const MsgAddGovernanceFrameworkDocument = {
     if (message.version !== 0) {
       obj.version = Math.round(message.version);
     }
-    if (message.authority !== "") {
-      obj.authority = message.authority;
+    if (message.network !== false) {
+      obj.network = message.network;
     }
     return obj;
   },
@@ -360,13 +417,13 @@ export const MsgAddGovernanceFrameworkDocument = {
   ): MsgAddGovernanceFrameworkDocument {
     const message = createBaseMsgAddGovernanceFrameworkDocument();
     message.corporation = object.corporation ?? "";
-    message.delegate = object.delegate ?? "";
+    message.signer = object.signer ?? "";
     message.ecosystemId = object.ecosystemId ?? 0;
     message.docLanguage = object.docLanguage ?? "";
     message.docUrl = object.docUrl ?? "";
     message.docDigestSri = object.docDigestSri ?? "";
     message.version = object.version ?? 0;
-    message.authority = object.authority ?? "";
+    message.network = object.network ?? false;
     return message;
   },
 };
@@ -419,7 +476,7 @@ export const MsgAddGovernanceFrameworkDocumentResponse = {
 };
 
 function createBaseMsgIncreaseActiveGovernanceFrameworkVersion(): MsgIncreaseActiveGovernanceFrameworkVersion {
-  return { corporation: "", delegate: "", ecosystemId: 0, authority: "" };
+  return { corporation: "", signer: "", ecosystemId: 0, network: false, acceptanceGrace: undefined };
 }
 
 export const MsgIncreaseActiveGovernanceFrameworkVersion = {
@@ -427,14 +484,17 @@ export const MsgIncreaseActiveGovernanceFrameworkVersion = {
     if (message.corporation !== "") {
       writer.uint32(10).string(message.corporation);
     }
-    if (message.delegate !== "") {
-      writer.uint32(18).string(message.delegate);
+    if (message.signer !== "") {
+      writer.uint32(18).string(message.signer);
     }
     if (message.ecosystemId !== 0) {
       writer.uint32(24).uint64(message.ecosystemId);
     }
-    if (message.authority !== "") {
-      writer.uint32(34).string(message.authority);
+    if (message.network !== false) {
+      writer.uint32(32).bool(message.network);
+    }
+    if (message.acceptanceGrace !== undefined) {
+      Duration.encode(message.acceptanceGrace, writer.uint32(42).fork()).ldelim();
     }
     return writer;
   },
@@ -458,7 +518,7 @@ export const MsgIncreaseActiveGovernanceFrameworkVersion = {
             break;
           }
 
-          message.delegate = reader.string();
+          message.signer = reader.string();
           continue;
         case 3:
           if (tag !== 24) {
@@ -468,11 +528,18 @@ export const MsgIncreaseActiveGovernanceFrameworkVersion = {
           message.ecosystemId = longToNumber(reader.uint64() as Long);
           continue;
         case 4:
-          if (tag !== 34) {
+          if (tag !== 32) {
             break;
           }
 
-          message.authority = reader.string();
+          message.network = reader.bool();
+          continue;
+        case 5:
+          if (tag !== 42) {
+            break;
+          }
+
+          message.acceptanceGrace = Duration.decode(reader, reader.uint32());
           continue;
       }
       if ((tag & 7) === 4 || tag === 0) {
@@ -486,9 +553,10 @@ export const MsgIncreaseActiveGovernanceFrameworkVersion = {
   fromJSON(object: any): MsgIncreaseActiveGovernanceFrameworkVersion {
     return {
       corporation: isSet(object.corporation) ? globalThis.String(object.corporation) : "",
-      delegate: isSet(object.delegate) ? globalThis.String(object.delegate) : "",
+      signer: isSet(object.signer) ? globalThis.String(object.signer) : "",
       ecosystemId: isSet(object.ecosystemId) ? globalThis.Number(object.ecosystemId) : 0,
-      authority: isSet(object.authority) ? globalThis.String(object.authority) : "",
+      network: isSet(object.network) ? globalThis.Boolean(object.network) : false,
+      acceptanceGrace: isSet(object.acceptanceGrace) ? Duration.fromJSON(object.acceptanceGrace) : undefined,
     };
   },
 
@@ -497,14 +565,17 @@ export const MsgIncreaseActiveGovernanceFrameworkVersion = {
     if (message.corporation !== "") {
       obj.corporation = message.corporation;
     }
-    if (message.delegate !== "") {
-      obj.delegate = message.delegate;
+    if (message.signer !== "") {
+      obj.signer = message.signer;
     }
     if (message.ecosystemId !== 0) {
       obj.ecosystemId = Math.round(message.ecosystemId);
     }
-    if (message.authority !== "") {
-      obj.authority = message.authority;
+    if (message.network !== false) {
+      obj.network = message.network;
+    }
+    if (message.acceptanceGrace !== undefined) {
+      obj.acceptanceGrace = Duration.toJSON(message.acceptanceGrace);
     }
     return obj;
   },
@@ -519,9 +590,12 @@ export const MsgIncreaseActiveGovernanceFrameworkVersion = {
   ): MsgIncreaseActiveGovernanceFrameworkVersion {
     const message = createBaseMsgIncreaseActiveGovernanceFrameworkVersion();
     message.corporation = object.corporation ?? "";
-    message.delegate = object.delegate ?? "";
+    message.signer = object.signer ?? "";
     message.ecosystemId = object.ecosystemId ?? 0;
-    message.authority = object.authority ?? "";
+    message.network = object.network ?? false;
+    message.acceptanceGrace = (object.acceptanceGrace !== undefined && object.acceptanceGrace !== null)
+      ? Duration.fromPartial(object.acceptanceGrace)
+      : undefined;
     return message;
   },
 };
@@ -573,6 +647,316 @@ export const MsgIncreaseActiveGovernanceFrameworkVersionResponse = {
   },
 };
 
+function createBaseMsgAcceptGovernanceFrameworkVersion(): MsgAcceptGovernanceFrameworkVersion {
+  return { corporation: "", signer: "", ecosystemId: 0, network: false, version: 0 };
+}
+
+export const MsgAcceptGovernanceFrameworkVersion = {
+  encode(message: MsgAcceptGovernanceFrameworkVersion, writer: _m0.Writer = _m0.Writer.create()): _m0.Writer {
+    if (message.corporation !== "") {
+      writer.uint32(10).string(message.corporation);
+    }
+    if (message.signer !== "") {
+      writer.uint32(18).string(message.signer);
+    }
+    if (message.ecosystemId !== 0) {
+      writer.uint32(24).uint64(message.ecosystemId);
+    }
+    if (message.network !== false) {
+      writer.uint32(32).bool(message.network);
+    }
+    if (message.version !== 0) {
+      writer.uint32(40).uint32(message.version);
+    }
+    return writer;
+  },
+
+  decode(input: _m0.Reader | Uint8Array, length?: number): MsgAcceptGovernanceFrameworkVersion {
+    const reader = input instanceof _m0.Reader ? input : _m0.Reader.create(input);
+    let end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseMsgAcceptGovernanceFrameworkVersion();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1:
+          if (tag !== 10) {
+            break;
+          }
+
+          message.corporation = reader.string();
+          continue;
+        case 2:
+          if (tag !== 18) {
+            break;
+          }
+
+          message.signer = reader.string();
+          continue;
+        case 3:
+          if (tag !== 24) {
+            break;
+          }
+
+          message.ecosystemId = longToNumber(reader.uint64() as Long);
+          continue;
+        case 4:
+          if (tag !== 32) {
+            break;
+          }
+
+          message.network = reader.bool();
+          continue;
+        case 5:
+          if (tag !== 40) {
+            break;
+          }
+
+          message.version = reader.uint32();
+          continue;
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skipType(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): MsgAcceptGovernanceFrameworkVersion {
+    return {
+      corporation: isSet(object.corporation) ? globalThis.String(object.corporation) : "",
+      signer: isSet(object.signer) ? globalThis.String(object.signer) : "",
+      ecosystemId: isSet(object.ecosystemId) ? globalThis.Number(object.ecosystemId) : 0,
+      network: isSet(object.network) ? globalThis.Boolean(object.network) : false,
+      version: isSet(object.version) ? globalThis.Number(object.version) : 0,
+    };
+  },
+
+  toJSON(message: MsgAcceptGovernanceFrameworkVersion): unknown {
+    const obj: any = {};
+    if (message.corporation !== "") {
+      obj.corporation = message.corporation;
+    }
+    if (message.signer !== "") {
+      obj.signer = message.signer;
+    }
+    if (message.ecosystemId !== 0) {
+      obj.ecosystemId = Math.round(message.ecosystemId);
+    }
+    if (message.network !== false) {
+      obj.network = message.network;
+    }
+    if (message.version !== 0) {
+      obj.version = Math.round(message.version);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<MsgAcceptGovernanceFrameworkVersion>, I>>(
+    base?: I,
+  ): MsgAcceptGovernanceFrameworkVersion {
+    return MsgAcceptGovernanceFrameworkVersion.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<MsgAcceptGovernanceFrameworkVersion>, I>>(
+    object: I,
+  ): MsgAcceptGovernanceFrameworkVersion {
+    const message = createBaseMsgAcceptGovernanceFrameworkVersion();
+    message.corporation = object.corporation ?? "";
+    message.signer = object.signer ?? "";
+    message.ecosystemId = object.ecosystemId ?? 0;
+    message.network = object.network ?? false;
+    message.version = object.version ?? 0;
+    return message;
+  },
+};
+
+function createBaseMsgAcceptGovernanceFrameworkVersionResponse(): MsgAcceptGovernanceFrameworkVersionResponse {
+  return {};
+}
+
+export const MsgAcceptGovernanceFrameworkVersionResponse = {
+  encode(_: MsgAcceptGovernanceFrameworkVersionResponse, writer: _m0.Writer = _m0.Writer.create()): _m0.Writer {
+    return writer;
+  },
+
+  decode(input: _m0.Reader | Uint8Array, length?: number): MsgAcceptGovernanceFrameworkVersionResponse {
+    const reader = input instanceof _m0.Reader ? input : _m0.Reader.create(input);
+    let end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseMsgAcceptGovernanceFrameworkVersionResponse();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skipType(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(_: any): MsgAcceptGovernanceFrameworkVersionResponse {
+    return {};
+  },
+
+  toJSON(_: MsgAcceptGovernanceFrameworkVersionResponse): unknown {
+    const obj: any = {};
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<MsgAcceptGovernanceFrameworkVersionResponse>, I>>(
+    base?: I,
+  ): MsgAcceptGovernanceFrameworkVersionResponse {
+    return MsgAcceptGovernanceFrameworkVersionResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<MsgAcceptGovernanceFrameworkVersionResponse>, I>>(
+    _: I,
+  ): MsgAcceptGovernanceFrameworkVersionResponse {
+    const message = createBaseMsgAcceptGovernanceFrameworkVersionResponse();
+    return message;
+  },
+};
+
+function createBaseMsgAcceptCorporationGovernanceFramework(): MsgAcceptCorporationGovernanceFramework {
+  return { signer: "", corporationId: 0, version: 0 };
+}
+
+export const MsgAcceptCorporationGovernanceFramework = {
+  encode(message: MsgAcceptCorporationGovernanceFramework, writer: _m0.Writer = _m0.Writer.create()): _m0.Writer {
+    if (message.signer !== "") {
+      writer.uint32(10).string(message.signer);
+    }
+    if (message.corporationId !== 0) {
+      writer.uint32(16).uint64(message.corporationId);
+    }
+    if (message.version !== 0) {
+      writer.uint32(24).uint32(message.version);
+    }
+    return writer;
+  },
+
+  decode(input: _m0.Reader | Uint8Array, length?: number): MsgAcceptCorporationGovernanceFramework {
+    const reader = input instanceof _m0.Reader ? input : _m0.Reader.create(input);
+    let end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseMsgAcceptCorporationGovernanceFramework();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1:
+          if (tag !== 10) {
+            break;
+          }
+
+          message.signer = reader.string();
+          continue;
+        case 2:
+          if (tag !== 16) {
+            break;
+          }
+
+          message.corporationId = longToNumber(reader.uint64() as Long);
+          continue;
+        case 3:
+          if (tag !== 24) {
+            break;
+          }
+
+          message.version = reader.uint32();
+          continue;
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skipType(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): MsgAcceptCorporationGovernanceFramework {
+    return {
+      signer: isSet(object.signer) ? globalThis.String(object.signer) : "",
+      corporationId: isSet(object.corporationId) ? globalThis.Number(object.corporationId) : 0,
+      version: isSet(object.version) ? globalThis.Number(object.version) : 0,
+    };
+  },
+
+  toJSON(message: MsgAcceptCorporationGovernanceFramework): unknown {
+    const obj: any = {};
+    if (message.signer !== "") {
+      obj.signer = message.signer;
+    }
+    if (message.corporationId !== 0) {
+      obj.corporationId = Math.round(message.corporationId);
+    }
+    if (message.version !== 0) {
+      obj.version = Math.round(message.version);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<MsgAcceptCorporationGovernanceFramework>, I>>(
+    base?: I,
+  ): MsgAcceptCorporationGovernanceFramework {
+    return MsgAcceptCorporationGovernanceFramework.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<MsgAcceptCorporationGovernanceFramework>, I>>(
+    object: I,
+  ): MsgAcceptCorporationGovernanceFramework {
+    const message = createBaseMsgAcceptCorporationGovernanceFramework();
+    message.signer = object.signer ?? "";
+    message.corporationId = object.corporationId ?? 0;
+    message.version = object.version ?? 0;
+    return message;
+  },
+};
+
+function createBaseMsgAcceptCorporationGovernanceFrameworkResponse(): MsgAcceptCorporationGovernanceFrameworkResponse {
+  return {};
+}
+
+export const MsgAcceptCorporationGovernanceFrameworkResponse = {
+  encode(_: MsgAcceptCorporationGovernanceFrameworkResponse, writer: _m0.Writer = _m0.Writer.create()): _m0.Writer {
+    return writer;
+  },
+
+  decode(input: _m0.Reader | Uint8Array, length?: number): MsgAcceptCorporationGovernanceFrameworkResponse {
+    const reader = input instanceof _m0.Reader ? input : _m0.Reader.create(input);
+    let end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseMsgAcceptCorporationGovernanceFrameworkResponse();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skipType(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(_: any): MsgAcceptCorporationGovernanceFrameworkResponse {
+    return {};
+  },
+
+  toJSON(_: MsgAcceptCorporationGovernanceFrameworkResponse): unknown {
+    const obj: any = {};
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<MsgAcceptCorporationGovernanceFrameworkResponse>, I>>(
+    base?: I,
+  ): MsgAcceptCorporationGovernanceFrameworkResponse {
+    return MsgAcceptCorporationGovernanceFrameworkResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<MsgAcceptCorporationGovernanceFrameworkResponse>, I>>(
+    _: I,
+  ): MsgAcceptCorporationGovernanceFrameworkResponse {
+    const message = createBaseMsgAcceptCorporationGovernanceFrameworkResponse();
+    return message;
+  },
+};
+
 /** Msg defines the Msg service. */
 export interface Msg {
   /** UpdateParams updates the module parameters; the council account signs it. */
@@ -585,6 +969,14 @@ export interface Msg {
   IncreaseActiveGovernanceFrameworkVersion(
     request: MsgIncreaseActiveGovernanceFrameworkVersion,
   ): Promise<MsgIncreaseActiveGovernanceFrameworkVersionResponse>;
+  /** [MOD-GF-MSG-3] Accept Governance Framework Version */
+  AcceptGovernanceFrameworkVersion(
+    request: MsgAcceptGovernanceFrameworkVersion,
+  ): Promise<MsgAcceptGovernanceFrameworkVersionResponse>;
+  /** [MOD-GF-MSG-4] Accept Corporation Governance Framework */
+  AcceptCorporationGovernanceFramework(
+    request: MsgAcceptCorporationGovernanceFramework,
+  ): Promise<MsgAcceptCorporationGovernanceFrameworkResponse>;
 }
 
 export const MsgServiceName = "verana.gf.v1.Msg";
@@ -597,6 +989,8 @@ export class MsgClientImpl implements Msg {
     this.UpdateParams = this.UpdateParams.bind(this);
     this.AddGovernanceFrameworkDocument = this.AddGovernanceFrameworkDocument.bind(this);
     this.IncreaseActiveGovernanceFrameworkVersion = this.IncreaseActiveGovernanceFrameworkVersion.bind(this);
+    this.AcceptGovernanceFrameworkVersion = this.AcceptGovernanceFrameworkVersion.bind(this);
+    this.AcceptCorporationGovernanceFramework = this.AcceptCorporationGovernanceFramework.bind(this);
   }
   UpdateParams(request: MsgUpdateParams): Promise<MsgUpdateParamsResponse> {
     const data = MsgUpdateParams.encode(request).finish();
@@ -618,6 +1012,22 @@ export class MsgClientImpl implements Msg {
     const data = MsgIncreaseActiveGovernanceFrameworkVersion.encode(request).finish();
     const promise = this.rpc.request(this.service, "IncreaseActiveGovernanceFrameworkVersion", data);
     return promise.then((data) => MsgIncreaseActiveGovernanceFrameworkVersionResponse.decode(_m0.Reader.create(data)));
+  }
+
+  AcceptGovernanceFrameworkVersion(
+    request: MsgAcceptGovernanceFrameworkVersion,
+  ): Promise<MsgAcceptGovernanceFrameworkVersionResponse> {
+    const data = MsgAcceptGovernanceFrameworkVersion.encode(request).finish();
+    const promise = this.rpc.request(this.service, "AcceptGovernanceFrameworkVersion", data);
+    return promise.then((data) => MsgAcceptGovernanceFrameworkVersionResponse.decode(_m0.Reader.create(data)));
+  }
+
+  AcceptCorporationGovernanceFramework(
+    request: MsgAcceptCorporationGovernanceFramework,
+  ): Promise<MsgAcceptCorporationGovernanceFrameworkResponse> {
+    const data = MsgAcceptCorporationGovernanceFramework.encode(request).finish();
+    const promise = this.rpc.request(this.service, "AcceptCorporationGovernanceFramework", data);
+    return promise.then((data) => MsgAcceptCorporationGovernanceFrameworkResponse.decode(_m0.Reader.create(data)));
   }
 }
 

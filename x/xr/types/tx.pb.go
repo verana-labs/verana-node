@@ -37,14 +37,14 @@ var _ = time.Kitchen
 // proto package needs to be updated.
 const _ = proto.GoGoProtoPackageIsVersion3 // please upgrade the proto package
 
-// ExchangeRate defines the storage type for an exchange rate entry.
+// ExchangeRate is an exchange rate entry.
 type ExchangeRate struct {
 	Id               uint64                 `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
 	BaseAssetType    types.PricingAssetType `protobuf:"varint,2,opt,name=base_asset_type,json=baseAssetType,proto3,enum=verana.cs.v1.PricingAssetType" json:"base_asset_type,omitempty"`
 	BaseAsset        string                 `protobuf:"bytes,3,opt,name=base_asset,json=baseAsset,proto3" json:"base_asset,omitempty"`
 	QuoteAssetType   types.PricingAssetType `protobuf:"varint,4,opt,name=quote_asset_type,json=quoteAssetType,proto3,enum=verana.cs.v1.PricingAssetType" json:"quote_asset_type,omitempty"`
 	QuoteAsset       string                 `protobuf:"bytes,5,opt,name=quote_asset,json=quoteAsset,proto3" json:"quote_asset,omitempty"`
-	Rate             string                 `protobuf:"bytes,6,opt,name=rate,proto3" json:"rate,omitempty"`
+	Rate             uint64                 `protobuf:"varint,6,opt,name=rate,proto3" json:"rate,omitempty"`
 	RateScale        uint32                 `protobuf:"varint,7,opt,name=rate_scale,json=rateScale,proto3" json:"rate_scale,omitempty"`
 	ValidityDuration time.Duration          `protobuf:"bytes,8,opt,name=validity_duration,json=validityDuration,proto3,stdduration" json:"validity_duration"`
 	Expires          time.Time              `protobuf:"bytes,9,opt,name=expires,proto3,stdtime" json:"expires"`
@@ -120,11 +120,11 @@ func (m *ExchangeRate) GetQuoteAsset() string {
 	return ""
 }
 
-func (m *ExchangeRate) GetRate() string {
+func (m *ExchangeRate) GetRate() uint64 {
 	if m != nil {
 		return m.Rate
 	}
-	return ""
+	return 0
 }
 
 func (m *ExchangeRate) GetRateScale() uint32 {
@@ -162,10 +162,7 @@ func (m *ExchangeRate) GetUpdated() time.Time {
 	return time.Time{}
 }
 
-// ExchangeRateAuthorization designates which feeder account is authorized to
-// push fresh values for a given ExchangeRate, with optional anti-spam
-// (min_interval) and circuit-breaker (max_deviation_bps) bounds. Keyed by
-// (xr_id, feeder). Zero min_interval / max_deviation_bps means "unset".
+// ExchangeRateAuthorization designates a feeder; a zero min_interval or max_deviation_bps is unset.
 type ExchangeRateAuthorization struct {
 	XrId            uint64        `protobuf:"varint,1,opt,name=xr_id,json=xrId,proto3" json:"xr_id,omitempty"`
 	Feeder          string        `protobuf:"bytes,2,opt,name=feeder,proto3" json:"feeder,omitempty"`
@@ -244,16 +241,15 @@ func (m *ExchangeRateAuthorization) GetMaxDeviationBps() uint32 {
 
 // MsgCreateExchangeRate is the Msg/CreateExchangeRate request type.
 type MsgCreateExchangeRate struct {
-	// authority is the council account.
-	Authority        string                 `protobuf:"bytes,1,opt,name=authority,proto3" json:"authority,omitempty"`
+	// signer is the council account.
+	Signer           string                 `protobuf:"bytes,1,opt,name=signer,proto3" json:"signer,omitempty"`
 	BaseAssetType    types.PricingAssetType `protobuf:"varint,2,opt,name=base_asset_type,json=baseAssetType,proto3,enum=verana.cs.v1.PricingAssetType" json:"base_asset_type,omitempty"`
 	BaseAsset        string                 `protobuf:"bytes,3,opt,name=base_asset,json=baseAsset,proto3" json:"base_asset,omitempty"`
 	QuoteAssetType   types.PricingAssetType `protobuf:"varint,4,opt,name=quote_asset_type,json=quoteAssetType,proto3,enum=verana.cs.v1.PricingAssetType" json:"quote_asset_type,omitempty"`
 	QuoteAsset       string                 `protobuf:"bytes,5,opt,name=quote_asset,json=quoteAsset,proto3" json:"quote_asset,omitempty"`
-	Rate             string                 `protobuf:"bytes,6,opt,name=rate,proto3" json:"rate,omitempty"`
+	Rate             uint64                 `protobuf:"varint,6,opt,name=rate,proto3" json:"rate,omitempty"`
 	RateScale        uint32                 `protobuf:"varint,7,opt,name=rate_scale,json=rateScale,proto3" json:"rate_scale,omitempty"`
 	ValidityDuration time.Duration          `protobuf:"bytes,8,opt,name=validity_duration,json=validityDuration,proto3,stdduration" json:"validity_duration"`
-	State            bool                   `protobuf:"varint,9,opt,name=state,proto3" json:"state,omitempty"`
 }
 
 func (m *MsgCreateExchangeRate) Reset()         { *m = MsgCreateExchangeRate{} }
@@ -289,9 +285,9 @@ func (m *MsgCreateExchangeRate) XXX_DiscardUnknown() {
 
 var xxx_messageInfo_MsgCreateExchangeRate proto.InternalMessageInfo
 
-func (m *MsgCreateExchangeRate) GetAuthority() string {
+func (m *MsgCreateExchangeRate) GetSigner() string {
 	if m != nil {
-		return m.Authority
+		return m.Signer
 	}
 	return ""
 }
@@ -324,11 +320,11 @@ func (m *MsgCreateExchangeRate) GetQuoteAsset() string {
 	return ""
 }
 
-func (m *MsgCreateExchangeRate) GetRate() string {
+func (m *MsgCreateExchangeRate) GetRate() uint64 {
 	if m != nil {
 		return m.Rate
 	}
-	return ""
+	return 0
 }
 
 func (m *MsgCreateExchangeRate) GetRateScale() uint32 {
@@ -343,13 +339,6 @@ func (m *MsgCreateExchangeRate) GetValidityDuration() time.Duration {
 		return m.ValidityDuration
 	}
 	return 0
-}
-
-func (m *MsgCreateExchangeRate) GetState() bool {
-	if m != nil {
-		return m.State
-	}
-	return false
 }
 
 // MsgCreateExchangeRateResponse defines the response for MsgCreateExchangeRate.
@@ -399,12 +388,12 @@ func (m *MsgCreateExchangeRateResponse) GetId() uint64 {
 
 // MsgUpdateExchangeRate is the Msg/UpdateExchangeRate request type. [MOD-XR-MSG-2]
 type MsgUpdateExchangeRate struct {
-	// feeder is the authorized feeder executing this message.
-	Feeder string `protobuf:"bytes,1,opt,name=feeder,proto3" json:"feeder,omitempty"`
+	// signer is a feeder of the exchange rate.
+	Signer string `protobuf:"bytes,1,opt,name=signer,proto3" json:"signer,omitempty"`
 	// id is the exchange rate entry to update.
 	Id uint64 `protobuf:"varint,2,opt,name=id,proto3" json:"id,omitempty"`
 	// rate is the new exchange rate value.
-	Rate string `protobuf:"bytes,3,opt,name=rate,proto3" json:"rate,omitempty"`
+	Rate uint64 `protobuf:"varint,3,opt,name=rate,proto3" json:"rate,omitempty"`
 }
 
 func (m *MsgUpdateExchangeRate) Reset()         { *m = MsgUpdateExchangeRate{} }
@@ -440,9 +429,9 @@ func (m *MsgUpdateExchangeRate) XXX_DiscardUnknown() {
 
 var xxx_messageInfo_MsgUpdateExchangeRate proto.InternalMessageInfo
 
-func (m *MsgUpdateExchangeRate) GetFeeder() string {
+func (m *MsgUpdateExchangeRate) GetSigner() string {
 	if m != nil {
-		return m.Feeder
+		return m.Signer
 	}
 	return ""
 }
@@ -454,11 +443,11 @@ func (m *MsgUpdateExchangeRate) GetId() uint64 {
 	return 0
 }
 
-func (m *MsgUpdateExchangeRate) GetRate() string {
+func (m *MsgUpdateExchangeRate) GetRate() uint64 {
 	if m != nil {
 		return m.Rate
 	}
-	return ""
+	return 0
 }
 
 // MsgUpdateExchangeRateResponse defines the response for MsgUpdateExchangeRate.
@@ -500,8 +489,8 @@ var xxx_messageInfo_MsgUpdateExchangeRateResponse proto.InternalMessageInfo
 
 // MsgUpdateParams is the Msg/UpdateParams request type.
 type MsgUpdateParams struct {
-	// authority is the council account.
-	Authority string `protobuf:"bytes,1,opt,name=authority,proto3" json:"authority,omitempty"`
+	// signer is the council account.
+	Signer string `protobuf:"bytes,1,opt,name=signer,proto3" json:"signer,omitempty"`
 	// params defines the module parameters to update.
 	//
 	// NOTE: All parameters must be supplied.
@@ -541,9 +530,9 @@ func (m *MsgUpdateParams) XXX_DiscardUnknown() {
 
 var xxx_messageInfo_MsgUpdateParams proto.InternalMessageInfo
 
-func (m *MsgUpdateParams) GetAuthority() string {
+func (m *MsgUpdateParams) GetSigner() string {
 	if m != nil {
-		return m.Authority
+		return m.Signer
 	}
 	return ""
 }
@@ -557,8 +546,8 @@ func (m *MsgUpdateParams) GetParams() Params {
 
 // MsgSetExchangeRateState is the Msg/SetExchangeRateState request type.
 type MsgSetExchangeRateState struct {
-	// authority is the council account.
-	Authority string `protobuf:"bytes,1,opt,name=authority,proto3" json:"authority,omitempty"`
+	// signer is the council account.
+	Signer string `protobuf:"bytes,1,opt,name=signer,proto3" json:"signer,omitempty"`
 	// id is the exchange rate entry to toggle.
 	Id uint64 `protobuf:"varint,2,opt,name=id,proto3" json:"id,omitempty"`
 	// state is the desired state: true for enabled, false for disabled.
@@ -598,9 +587,9 @@ func (m *MsgSetExchangeRateState) XXX_DiscardUnknown() {
 
 var xxx_messageInfo_MsgSetExchangeRateState proto.InternalMessageInfo
 
-func (m *MsgSetExchangeRateState) GetAuthority() string {
+func (m *MsgSetExchangeRateState) GetSigner() string {
 	if m != nil {
-		return m.Authority
+		return m.Signer
 	}
 	return ""
 }
@@ -658,8 +647,8 @@ var xxx_messageInfo_MsgSetExchangeRateStateResponse proto.InternalMessageInfo
 
 // MsgGrantExchangeRateAuthorization is the Msg/GrantExchangeRateAuthorization request type. [MOD-XR-MSG-4]
 type MsgGrantExchangeRateAuthorization struct {
-	// authority is the council account.
-	Authority string `protobuf:"bytes,1,opt,name=authority,proto3" json:"authority,omitempty"`
+	// signer is the council account.
+	Signer string `protobuf:"bytes,1,opt,name=signer,proto3" json:"signer,omitempty"`
 	// xr_id is the exchange rate the feeder is authorized to update.
 	XrId uint64 `protobuf:"varint,2,opt,name=xr_id,json=xrId,proto3" json:"xr_id,omitempty"`
 	// feeder is the account authorized to update the exchange rate.
@@ -668,7 +657,7 @@ type MsgGrantExchangeRateAuthorization struct {
 	Expiration *time.Time `protobuf:"bytes,4,opt,name=expiration,proto3,stdtime" json:"expiration,omitempty"`
 	// min_interval is the minimum time between successful updates (optional anti-spam).
 	MinInterval *time.Duration `protobuf:"bytes,5,opt,name=min_interval,json=minInterval,proto3,stdduration" json:"min_interval,omitempty"`
-	// max_deviation_bps is the max allowed rate change in basis points, (0, 10000] (optional circuit breaker).
+	// max_deviation_bps is the max rate change in basis points, (0, 10000]; mandatory on the genesis exchange rate.
 	MaxDeviationBps uint32 `protobuf:"varint,6,opt,name=max_deviation_bps,json=maxDeviationBps,proto3" json:"max_deviation_bps,omitempty"`
 }
 
@@ -705,9 +694,9 @@ func (m *MsgGrantExchangeRateAuthorization) XXX_DiscardUnknown() {
 
 var xxx_messageInfo_MsgGrantExchangeRateAuthorization proto.InternalMessageInfo
 
-func (m *MsgGrantExchangeRateAuthorization) GetAuthority() string {
+func (m *MsgGrantExchangeRateAuthorization) GetSigner() string {
 	if m != nil {
-		return m.Authority
+		return m.Signer
 	}
 	return ""
 }
@@ -790,8 +779,8 @@ var xxx_messageInfo_MsgGrantExchangeRateAuthorizationResponse proto.InternalMess
 
 // MsgRevokeExchangeRateAuthorization is the Msg/RevokeExchangeRateAuthorization request type. [MOD-XR-MSG-5]
 type MsgRevokeExchangeRateAuthorization struct {
-	// authority is the council account.
-	Authority string `protobuf:"bytes,1,opt,name=authority,proto3" json:"authority,omitempty"`
+	// signer is the council account.
+	Signer string `protobuf:"bytes,1,opt,name=signer,proto3" json:"signer,omitempty"`
 	// xr_id is the exchange rate the authorization is for.
 	XrId uint64 `protobuf:"varint,2,opt,name=xr_id,json=xrId,proto3" json:"xr_id,omitempty"`
 	// feeder is the account whose authorization is revoked.
@@ -831,9 +820,9 @@ func (m *MsgRevokeExchangeRateAuthorization) XXX_DiscardUnknown() {
 
 var xxx_messageInfo_MsgRevokeExchangeRateAuthorization proto.InternalMessageInfo
 
-func (m *MsgRevokeExchangeRateAuthorization) GetAuthority() string {
+func (m *MsgRevokeExchangeRateAuthorization) GetSigner() string {
 	if m != nil {
-		return m.Authority
+		return m.Signer
 	}
 	return ""
 }
@@ -951,73 +940,73 @@ func init() {
 func init() { proto.RegisterFile("verana/xr/v1/tx.proto", fileDescriptor_0e3efaf0ecb4b2bb) }
 
 var fileDescriptor_0e3efaf0ecb4b2bb = []byte{
-	// 1056 bytes of a gzipped FileDescriptorProto
+	// 1044 bytes of a gzipped FileDescriptorProto
 	0x1f, 0x8b, 0x08, 0x00, 0x00, 0x00, 0x00, 0x00, 0x02, 0xff, 0xec, 0x57, 0xbb, 0x6f, 0x23, 0x45,
-	0x18, 0xcf, 0xf8, 0x75, 0xf1, 0xe7, 0x3c, 0x2e, 0x8b, 0x4f, 0xb7, 0x31, 0xc4, 0x76, 0x36, 0x42,
-	0x32, 0x3e, 0xb2, 0x7b, 0x09, 0xe8, 0x0e, 0xa5, 0x40, 0x8a, 0x09, 0x77, 0x5c, 0x61, 0x29, 0xda,
-	0x04, 0x09, 0xd1, 0x58, 0x63, 0xef, 0x64, 0xb3, 0xc2, 0xfb, 0x60, 0x67, 0x6c, 0x39, 0x57, 0x21,
-	0xca, 0x03, 0xa4, 0x2b, 0x29, 0x28, 0x28, 0xe9, 0x88, 0x10, 0x2d, 0xfd, 0x95, 0x27, 0x44, 0x41,
-	0x05, 0x28, 0x29, 0xd2, 0xf3, 0x17, 0xa0, 0x9d, 0x7d, 0xf8, 0xb1, 0x9b, 0xd8, 0x09, 0x42, 0xa2,
-	0xb8, 0x26, 0xd9, 0x99, 0xef, 0xfb, 0x7d, 0xef, 0xef, 0x37, 0x32, 0xdc, 0xe9, 0x13, 0x17, 0x5b,
-	0x58, 0x19, 0xb8, 0x4a, 0x7f, 0x4b, 0x61, 0x03, 0xd9, 0x71, 0x6d, 0x66, 0x0b, 0x0b, 0xfe, 0xb5,
-	0x3c, 0x70, 0xe5, 0xfe, 0x56, 0x69, 0x05, 0x9b, 0x86, 0x65, 0x2b, 0xfc, 0xaf, 0xaf, 0x50, 0xba,
-	0xdb, 0xb1, 0xa9, 0x69, 0x53, 0xc5, 0xa4, 0xba, 0x07, 0x34, 0xa9, 0x1e, 0x08, 0x56, 0x7d, 0x41,
-	0x8b, 0x9f, 0x14, 0xff, 0x10, 0x88, 0x8a, 0xba, 0xad, 0xdb, 0xfe, 0xbd, 0xf7, 0x15, 0xdc, 0x96,
-	0x75, 0xdb, 0xd6, 0xbb, 0x44, 0xe1, 0xa7, 0x76, 0xef, 0x48, 0xd1, 0x7a, 0x2e, 0x66, 0x86, 0x6d,
-	0x05, 0xf2, 0xca, 0xa4, 0x9c, 0x19, 0x26, 0xa1, 0x0c, 0x9b, 0x4e, 0xe8, 0x71, 0x2c, 0x05, 0x07,
-	0xbb, 0xd8, 0x0c, 0x3d, 0x8a, 0x81, 0xa8, 0x43, 0x79, 0x76, 0x27, 0x0e, 0x09, 0x24, 0xd2, 0x57,
-	0x19, 0x58, 0xf8, 0x70, 0xd0, 0x39, 0xc6, 0x96, 0x4e, 0x54, 0xcc, 0x88, 0xb0, 0x04, 0x29, 0x43,
-	0x13, 0x51, 0x15, 0xd5, 0x32, 0x6a, 0xca, 0xd0, 0x84, 0x47, 0xb0, 0xdc, 0xc6, 0x94, 0xb4, 0x30,
-	0xa5, 0x84, 0xb5, 0x3c, 0xa8, 0x98, 0xaa, 0xa2, 0xda, 0xd2, 0x76, 0x59, 0x0e, 0x6a, 0xd3, 0xa1,
-	0x72, 0x7f, 0x4b, 0xde, 0x77, 0x8d, 0x8e, 0x61, 0xe9, 0xbb, 0x9e, 0xda, 0xe1, 0x89, 0x43, 0xd4,
-	0x45, 0x0f, 0x16, 0x1d, 0x85, 0x35, 0x80, 0xa1, 0x1d, 0x31, 0x5d, 0x45, 0xb5, 0xbc, 0x9a, 0x8f,
-	0x54, 0x84, 0x8f, 0xe0, 0xf6, 0xe7, 0x3d, 0x9b, 0x8d, 0xf9, 0xc9, 0xcc, 0xe4, 0x67, 0x89, 0xe3,
-	0x86, 0x8e, 0x2a, 0x50, 0x18, 0xb1, 0x24, 0x66, 0xb9, 0x27, 0x18, 0x2a, 0x09, 0x02, 0x64, 0x5c,
-	0xcc, 0x88, 0x98, 0xe3, 0x12, 0xfe, 0xed, 0x45, 0xe7, 0xfd, 0x6f, 0xd1, 0x0e, 0xee, 0x12, 0xf1,
-	0x56, 0x15, 0xd5, 0x16, 0xd5, 0xbc, 0x77, 0x73, 0xe0, 0x5d, 0x08, 0xfb, 0xb0, 0xd2, 0xc7, 0x5d,
-	0x43, 0x33, 0xd8, 0x49, 0x2b, 0x6c, 0x8b, 0x38, 0x5f, 0x45, 0xb5, 0xc2, 0xf6, 0xaa, 0xec, 0xf7,
-	0x45, 0x0e, 0xfb, 0x22, 0xef, 0x05, 0x0a, 0x8d, 0xf9, 0x17, 0x7f, 0x54, 0xe6, 0xbe, 0xfd, 0xb3,
-	0x82, 0xd4, 0xdb, 0x21, 0x3a, 0x94, 0x09, 0xef, 0xc3, 0x2d, 0x32, 0x70, 0x0c, 0x97, 0x50, 0x31,
-	0xcf, 0xed, 0x94, 0x62, 0x76, 0x0e, 0xc3, 0xfe, 0xfa, 0x86, 0x9e, 0x7b, 0x86, 0x42, 0x90, 0x50,
-	0x84, 0x2c, 0x65, 0x5e, 0x16, 0x50, 0x45, 0xb5, 0x79, 0xd5, 0x3f, 0x78, 0x56, 0x7b, 0x8e, 0x86,
-	0x19, 0xd1, 0xc4, 0xc2, 0x75, 0xac, 0x06, 0x20, 0xe9, 0xbb, 0x14, 0xac, 0x8e, 0x4e, 0xc3, 0x6e,
-	0x8f, 0x1d, 0xdb, 0xae, 0xf1, 0xd4, 0x8f, 0xf9, 0x35, 0xc8, 0x0e, 0xdc, 0x56, 0x34, 0x1d, 0x99,
-	0x81, 0xfb, 0x44, 0x13, 0xee, 0x43, 0xee, 0x88, 0x10, 0x8d, 0xb8, 0x7c, 0x2c, 0xf2, 0x0d, 0xf1,
-	0xd7, 0x9f, 0x37, 0x8b, 0xc1, 0xb8, 0xef, 0x6a, 0x9a, 0x4b, 0x28, 0x3d, 0x60, 0xae, 0x61, 0xe9,
-	0x6a, 0xa0, 0x27, 0xec, 0x01, 0xf0, 0x2c, 0xfc, 0x2a, 0xa6, 0xaf, 0x11, 0xe7, 0x08, 0x4e, 0x78,
-	0x04, 0x0b, 0xa6, 0x61, 0xb5, 0x0c, 0x8b, 0x11, 0xb7, 0x8f, 0xbb, 0x7c, 0x58, 0x66, 0xec, 0x46,
-	0xc1, 0x34, 0xac, 0x27, 0x01, 0x4e, 0xa8, 0xc3, 0x8a, 0x89, 0x07, 0x2d, 0x8d, 0xf4, 0x0d, 0xae,
-	0xd7, 0x6a, 0x3b, 0x94, 0x0f, 0xcd, 0xa2, 0xba, 0x6c, 0xe2, 0xc1, 0x5e, 0x78, 0xdf, 0x70, 0xa8,
-	0xf4, 0x77, 0x1a, 0xee, 0x34, 0xa9, 0xfe, 0x81, 0x4b, 0x30, 0x23, 0x63, 0x5b, 0xf3, 0x00, 0xf2,
-	0xd8, 0xaf, 0x15, 0x3b, 0xe1, 0xe5, 0xb9, 0xaa, 0x10, 0x43, 0xd5, 0x57, 0xdb, 0xf5, 0xdf, 0x6c,
-	0x57, 0xb4, 0x1d, 0xf9, 0x91, 0xed, 0xd8, 0x79, 0xf7, 0xcb, 0x8b, 0xd3, 0xfa, 0xb0, 0xf8, 0xcf,
-	0x2e, 0x4e, 0xeb, 0xeb, 0x21, 0x67, 0x7a, 0xac, 0x99, 0xd8, 0x5a, 0x49, 0x81, 0xb5, 0x44, 0x81,
-	0x4a, 0xa8, 0x63, 0x5b, 0x34, 0xc6, 0x98, 0xd2, 0xf7, 0x88, 0x4f, 0xc9, 0xc7, 0x7c, 0xa7, 0xc6,
-	0xa6, 0x64, 0xb8, 0x2b, 0x68, 0xc6, 0x5d, 0xf1, 0x6d, 0xa7, 0x22, 0x36, 0x0e, 0xab, 0x9b, 0x1e,
-	0x56, 0x77, 0x67, 0xcb, 0x4b, 0x2b, 0x00, 0x24, 0xe5, 0x14, 0x0f, 0x44, 0xaa, 0xf0, 0x9c, 0xe2,
-	0x82, 0x30, 0x27, 0xe9, 0x27, 0x04, 0xcb, 0x91, 0xc6, 0x3e, 0x7f, 0x4a, 0x6e, 0x3c, 0xe3, 0x0f,
-	0x21, 0xe7, 0x3f, 0x46, 0x3c, 0x8f, 0xc2, 0x76, 0x51, 0x1e, 0x7d, 0x54, 0x65, 0xdf, 0x7a, 0x23,
-	0xef, 0xb5, 0xf3, 0x87, 0x8b, 0xd3, 0x3a, 0x52, 0x03, 0xf5, 0x1d, 0x39, 0xde, 0xaf, 0xd7, 0x13,
-	0x73, 0xf3, 0x4d, 0x48, 0x3f, 0x22, 0xb8, 0xdb, 0xa4, 0xfa, 0x01, 0x61, 0xa3, 0x39, 0x1d, 0xb0,
-	0x7f, 0xb3, 0xa0, 0x93, 0x0d, 0x88, 0x26, 0x2b, 0x3d, 0x3a, 0x59, 0x0f, 0xe2, 0x91, 0x6e, 0x4c,
-	0x44, 0x9a, 0x14, 0x95, 0xb4, 0x0e, 0x95, 0x4b, 0x44, 0x51, 0x27, 0xbe, 0x4e, 0xc3, 0x7a, 0x93,
-	0xea, 0x8f, 0x5d, 0x6c, 0xb1, 0xcb, 0xa9, 0xf9, 0xa6, 0xe9, 0x45, 0x94, 0x9e, 0x4a, 0xa4, 0xf4,
-	0xf4, 0x8d, 0x28, 0x3d, 0x33, 0x13, 0xa5, 0xa3, 0xa9, 0x94, 0x9e, 0x9d, 0x85, 0x02, 0xd0, 0x8c,
-	0x94, 0x9e, 0x4b, 0xa4, 0xf4, 0x59, 0x66, 0x8c, 0x97, 0xfe, 0x13, 0xd7, 0x2b, 0xf8, 0x53, 0xe9,
-	0x1e, 0xbc, 0x35, 0xb5, 0x1b, 0x51, 0xef, 0x7e, 0x43, 0x20, 0x35, 0xa9, 0xae, 0x92, 0xbe, 0xfd,
-	0x19, 0xf9, 0xbf, 0x36, 0x6f, 0x47, 0x89, 0x97, 0xe0, 0x8d, 0x89, 0x12, 0xf8, 0x19, 0x84, 0x35,
-	0x78, 0x1b, 0xea, 0xd3, 0xb3, 0x8a, 0x8a, 0xb0, 0xca, 0x97, 0x72, 0x74, 0x51, 0x43, 0xd1, 0xf6,
-	0x2f, 0x59, 0x48, 0x37, 0xa9, 0x2e, 0x1c, 0xc2, 0xc2, 0x18, 0xd3, 0xac, 0x8d, 0x33, 0xc4, 0x04,
-	0xbc, 0xf4, 0xe6, 0x95, 0xe2, 0x88, 0x97, 0x8f, 0x40, 0x48, 0x78, 0xa9, 0x37, 0x62, 0xe0, 0xb8,
-	0x52, 0xe9, 0xde, 0x0c, 0x4a, 0xa3, 0x7e, 0x12, 0xb8, 0x7e, 0xe3, 0x92, 0x20, 0xa7, 0xf8, 0xb9,
-	0x9c, 0x93, 0x85, 0x2e, 0x14, 0x13, 0xa9, 0x2d, 0x5e, 0x8e, 0x24, 0xb5, 0xd2, 0xe6, 0x4c, 0x6a,
-	0x91, 0xb7, 0x67, 0x08, 0xca, 0x53, 0x48, 0x47, 0x89, 0x59, 0xbc, 0x1a, 0x50, 0x7a, 0x78, 0x4d,
-	0x40, 0x14, 0xcc, 0x37, 0x08, 0x2a, 0xd3, 0xb6, 0xe8, 0x7e, 0xcc, 0xf8, 0x14, 0x44, 0xe9, 0xbd,
-	0xeb, 0x22, 0xc2, 0x78, 0x4a, 0xd9, 0x2f, 0xbc, 0x87, 0xaa, 0xf1, 0xf8, 0xc5, 0x59, 0x19, 0xbd,
-	0x3c, 0x2b, 0xa3, 0xbf, 0xce, 0xca, 0xe8, 0xf9, 0x79, 0x79, 0xee, 0xe5, 0x79, 0x79, 0xee, 0xf7,
-	0xf3, 0xf2, 0xdc, 0xa7, 0x9b, 0xba, 0xc1, 0x8e, 0x7b, 0x6d, 0xb9, 0x63, 0x9b, 0x8a, 0xef, 0x64,
-	0xb3, 0x8b, 0xdb, 0x34, 0xfc, 0xb6, 0x6c, 0x8d, 0xf8, 0xcb, 0xc5, 0x7f, 0x8b, 0xb5, 0x73, 0x9c,
-	0xdb, 0xde, 0xf9, 0x27, 0x00, 0x00, 0xff, 0xff, 0xfc, 0x05, 0xf2, 0x14, 0x86, 0x0e, 0x00, 0x00,
+	0x18, 0xcf, 0xf8, 0x75, 0xf1, 0x97, 0x5c, 0x1e, 0x4b, 0x4e, 0xb7, 0x31, 0xc4, 0x76, 0x36, 0x42,
+	0x32, 0xce, 0x65, 0xf7, 0x92, 0x2b, 0x0e, 0xa5, 0x40, 0x8a, 0x09, 0x77, 0x1c, 0x92, 0xa5, 0x68,
+	0x13, 0x24, 0x44, 0x63, 0x8d, 0xbd, 0x93, 0xcd, 0x0a, 0xef, 0x83, 0x99, 0xb1, 0xe5, 0x5c, 0x85,
+	0xa0, 0x3b, 0x84, 0x74, 0x25, 0x05, 0x05, 0x15, 0x82, 0x2e, 0x05, 0x2d, 0xfd, 0x49, 0x34, 0x27,
+	0x2a, 0x2a, 0x38, 0x25, 0x45, 0xfe, 0x0d, 0xb4, 0xb3, 0x8f, 0xf8, 0xb1, 0x89, 0xed, 0x03, 0x24,
+	0x0a, 0x9a, 0x64, 0x67, 0xbe, 0xe7, 0xef, 0x7b, 0xfc, 0x46, 0x86, 0x3b, 0x5d, 0x42, 0xb1, 0x83,
+	0xb5, 0x1e, 0xd5, 0xba, 0xdb, 0x1a, 0xef, 0xa9, 0x1e, 0x75, 0xb9, 0x2b, 0xcd, 0x07, 0xd7, 0x6a,
+	0x8f, 0xaa, 0xdd, 0xed, 0xc2, 0x32, 0xb6, 0x2d, 0xc7, 0xd5, 0xc4, 0xdf, 0x40, 0xa1, 0x70, 0xb7,
+	0xe5, 0x32, 0xdb, 0x65, 0x9a, 0xcd, 0x4c, 0xdf, 0xd0, 0x66, 0x66, 0x28, 0x58, 0x0d, 0x04, 0x0d,
+	0x71, 0xd2, 0x82, 0x43, 0x28, 0x5a, 0x31, 0x5d, 0xd3, 0x0d, 0xee, 0xfd, 0xaf, 0xf0, 0xb6, 0x68,
+	0xba, 0xae, 0xd9, 0x26, 0x9a, 0x38, 0x35, 0x3b, 0xc7, 0x9a, 0xd1, 0xa1, 0x98, 0x5b, 0xae, 0x13,
+	0xca, 0x4b, 0xc3, 0x72, 0x6e, 0xd9, 0x84, 0x71, 0x6c, 0x7b, 0x51, 0xc4, 0x01, 0x08, 0x1e, 0xa6,
+	0xd8, 0x8e, 0x22, 0xca, 0xa1, 0xa8, 0xc5, 0x04, 0xba, 0x53, 0x8f, 0x84, 0x12, 0xe5, 0xeb, 0x0c,
+	0xcc, 0x7f, 0xd0, 0x6b, 0x9d, 0x60, 0xc7, 0x24, 0x3a, 0xe6, 0x44, 0x5a, 0x80, 0x94, 0x65, 0xc8,
+	0xa8, 0x8c, 0x2a, 0x19, 0x3d, 0x65, 0x19, 0xd2, 0x23, 0x58, 0x6c, 0x62, 0x46, 0x1a, 0x98, 0x31,
+	0xc2, 0x1b, 0xbe, 0xa9, 0x9c, 0x2a, 0xa3, 0xca, 0xc2, 0x4e, 0x51, 0x0d, 0x6b, 0xd3, 0x62, 0x6a,
+	0x77, 0x5b, 0x3d, 0xa0, 0x56, 0xcb, 0x72, 0xcc, 0x3d, 0x5f, 0xed, 0xe8, 0xd4, 0x23, 0xfa, 0x6d,
+	0xdf, 0x2c, 0x3e, 0x4a, 0x6b, 0x00, 0x57, 0x7e, 0xe4, 0x74, 0x19, 0x55, 0xf2, 0x7a, 0x3e, 0x56,
+	0x91, 0x3e, 0x84, 0xa5, 0xcf, 0x3b, 0x2e, 0x1f, 0x88, 0x93, 0x99, 0x28, 0xce, 0x82, 0xb0, 0xbb,
+	0x0a, 0x54, 0x82, 0xb9, 0x3e, 0x4f, 0x72, 0x56, 0x44, 0x82, 0x2b, 0x25, 0x49, 0x82, 0x0c, 0xc5,
+	0x9c, 0xc8, 0x39, 0x81, 0x51, 0x7c, 0xfb, 0xd9, 0xf9, 0xff, 0x1b, 0xac, 0x85, 0xdb, 0x44, 0xbe,
+	0x55, 0x46, 0x95, 0xdb, 0x7a, 0xde, 0xbf, 0x39, 0xf4, 0x2f, 0xa4, 0x03, 0x58, 0xee, 0xe2, 0xb6,
+	0x65, 0x58, 0xfc, 0xb4, 0x11, 0xb5, 0x45, 0x9e, 0x2d, 0xa3, 0xca, 0xdc, 0xce, 0xaa, 0x1a, 0xf4,
+	0x45, 0x8d, 0xfa, 0xa2, 0xee, 0x87, 0x0a, 0xb5, 0xd9, 0x17, 0x7f, 0x94, 0x66, 0xbe, 0xfd, 0xb3,
+	0x84, 0xf4, 0xa5, 0xc8, 0x3a, 0x92, 0x49, 0xef, 0xc1, 0x2d, 0xd2, 0xf3, 0x2c, 0x4a, 0x98, 0x9c,
+	0x17, 0x7e, 0x0a, 0x23, 0x7e, 0x8e, 0xa2, 0xfe, 0x06, 0x8e, 0x9e, 0xfb, 0x8e, 0x22, 0x23, 0x69,
+	0x05, 0xb2, 0x8c, 0xfb, 0x28, 0xa0, 0x8c, 0x2a, 0xb3, 0x7a, 0x70, 0xf0, 0xbd, 0x76, 0x3c, 0x03,
+	0x73, 0x62, 0xc8, 0x73, 0xd3, 0x78, 0x0d, 0x8d, 0x94, 0xef, 0x52, 0xb0, 0xda, 0x3f, 0x0d, 0x7b,
+	0x1d, 0x7e, 0xe2, 0x52, 0xeb, 0x69, 0x90, 0xf3, 0x1b, 0x90, 0xed, 0xd1, 0x46, 0x3c, 0x1d, 0x99,
+	0x1e, 0x7d, 0x62, 0x48, 0xf7, 0x21, 0x77, 0x4c, 0x88, 0x41, 0xa8, 0x18, 0x8b, 0x7c, 0x4d, 0xfe,
+	0xed, 0xe7, 0xad, 0x95, 0x70, 0xdc, 0xf7, 0x0c, 0x83, 0x12, 0xc6, 0x0e, 0x39, 0xb5, 0x1c, 0x53,
+	0x0f, 0xf5, 0xa4, 0x7d, 0x00, 0x81, 0x22, 0xa8, 0x62, 0x7a, 0x8a, 0x3c, 0xfb, 0xec, 0xa4, 0x47,
+	0x30, 0x6f, 0x5b, 0x4e, 0xc3, 0x72, 0x38, 0xa1, 0x5d, 0xdc, 0x16, 0xc3, 0x32, 0x61, 0x37, 0xe6,
+	0x6c, 0xcb, 0x79, 0x12, 0xda, 0x49, 0x55, 0x58, 0xb6, 0x71, 0xaf, 0x61, 0x90, 0xae, 0x25, 0xf4,
+	0x1a, 0x4d, 0x8f, 0x89, 0xa1, 0xb9, 0xad, 0x2f, 0xda, 0xb8, 0xb7, 0x1f, 0xdd, 0xd7, 0x3c, 0xa6,
+	0xbc, 0x4a, 0xc3, 0x9d, 0x3a, 0x33, 0xdf, 0xa7, 0x04, 0x73, 0x32, 0xb0, 0x35, 0xf7, 0x21, 0xc7,
+	0x2c, 0xd3, 0x21, 0x54, 0xd4, 0xe6, 0xc6, 0x2a, 0x04, 0x7a, 0xff, 0xef, 0xd5, 0xbf, 0xb2, 0x57,
+	0xbb, 0xdb, 0x5f, 0x5e, 0x9e, 0x55, 0xc3, 0x1a, 0x3f, 0xbb, 0x3c, 0xab, 0xae, 0x47, 0xa4, 0xe8,
+	0xd3, 0x62, 0x62, 0xef, 0x3e, 0xca, 0xcc, 0xe6, 0x97, 0x20, 0xdc, 0x20, 0x45, 0x83, 0xb5, 0x44,
+	0x2d, 0x9d, 0x30, 0xcf, 0x75, 0xd8, 0x08, 0x3f, 0x2a, 0xdf, 0x23, 0x31, 0x13, 0x1f, 0x8b, 0x0d,
+	0xfa, 0x9b, 0x33, 0x11, 0xf8, 0x4e, 0xc5, 0xdc, 0x1b, 0x55, 0x34, 0x7d, 0x55, 0xd1, 0xb1, 0x00,
+	0x47, 0x13, 0x51, 0x4a, 0x02, 0xd3, 0xa8, 0x20, 0xc2, 0xa4, 0xfc, 0x84, 0x60, 0x31, 0xd6, 0x38,
+	0x10, 0x0f, 0xc7, 0x6b, 0x64, 0xff, 0x10, 0x72, 0xc1, 0xa3, 0x23, 0x10, 0xcc, 0xed, 0xac, 0xa8,
+	0xfd, 0x8f, 0xa7, 0x1a, 0xf8, 0xad, 0xe5, 0xfd, 0xe6, 0xfd, 0x78, 0x79, 0x56, 0x45, 0x7a, 0xa8,
+	0xbe, 0xbb, 0x39, 0x04, 0xe9, 0xcd, 0x44, 0x48, 0x81, 0xbd, 0xf2, 0x03, 0x82, 0xbb, 0x75, 0x66,
+	0x1e, 0x12, 0xde, 0x0f, 0xe5, 0x90, 0xff, 0x33, 0x15, 0x8f, 0x69, 0x35, 0xdd, 0x47, 0xab, 0xbb,
+	0x0f, 0x86, 0x12, 0xdc, 0x18, 0x4a, 0x30, 0x29, 0x19, 0x65, 0x1d, 0x4a, 0xd7, 0x88, 0xe2, 0xba,
+	0x7f, 0x95, 0x86, 0xf5, 0x3a, 0x33, 0x1f, 0x53, 0xec, 0xf0, 0xeb, 0x69, 0x77, 0x7a, 0x54, 0x31,
+	0x51, 0xa7, 0x12, 0x89, 0x3a, 0xfd, 0x5a, 0x44, 0x9d, 0x99, 0x88, 0xa8, 0xd1, 0x58, 0xa2, 0xce,
+	0x4e, 0xb2, 0xde, 0x68, 0x42, 0xa2, 0xce, 0x25, 0x12, 0xf5, 0xd8, 0x89, 0x12, 0x15, 0xff, 0x84,
+	0xfa, 0x75, 0x7e, 0xaa, 0x6c, 0xc2, 0x3b, 0x63, 0x9b, 0x10, 0xb7, 0xec, 0x57, 0x04, 0x4a, 0x9d,
+	0x99, 0x3a, 0xe9, 0xba, 0x9f, 0x91, 0xff, 0x5e, 0xcf, 0x76, 0xef, 0x0d, 0x21, 0x7f, 0x6b, 0x08,
+	0x79, 0x90, 0x78, 0x04, 0xfd, 0x1e, 0x54, 0xc7, 0x83, 0x89, 0xb1, 0xaf, 0x8a, 0xcd, 0xeb, 0xdf,
+	0xc6, 0x48, 0xb4, 0xf3, 0x4b, 0x16, 0xd2, 0x75, 0x66, 0x4a, 0x47, 0x30, 0x3f, 0xc0, 0x22, 0x6b,
+	0x83, 0x1c, 0x30, 0x64, 0x5e, 0x78, 0xfb, 0x46, 0x71, 0xcc, 0xb9, 0xc7, 0x20, 0x25, 0xbc, 0xb9,
+	0x1b, 0x23, 0xc6, 0xa3, 0x4a, 0x85, 0xcd, 0x09, 0x94, 0xfa, 0xe3, 0x24, 0xf0, 0xf8, 0xc6, 0x35,
+	0x49, 0x8e, 0x89, 0x73, 0x3d, 0xdf, 0x4a, 0x6d, 0x58, 0x49, 0xe4, 0xaf, 0xd1, 0x72, 0x24, 0xa9,
+	0x15, 0xb6, 0x26, 0x52, 0x8b, 0xa3, 0x3d, 0x43, 0x50, 0x1c, 0x43, 0x31, 0xda, 0x88, 0xc7, 0x9b,
+	0x0d, 0x0a, 0x0f, 0xa7, 0x34, 0x88, 0x93, 0xf9, 0x06, 0x41, 0x69, 0xec, 0xf2, 0x8c, 0x38, 0x1f,
+	0x63, 0x51, 0x78, 0x77, 0x5a, 0x8b, 0x28, 0x9f, 0x42, 0xf6, 0x0b, 0xff, 0x29, 0xaa, 0x3d, 0x7e,
+	0x71, 0x5e, 0x44, 0x2f, 0xcf, 0x8b, 0xe8, 0xd5, 0x79, 0x11, 0x3d, 0xbf, 0x28, 0xce, 0xbc, 0xbc,
+	0x28, 0xce, 0xfc, 0x7e, 0x51, 0x9c, 0xf9, 0x74, 0xcb, 0xb4, 0xf8, 0x49, 0xa7, 0xa9, 0xb6, 0x5c,
+	0x5b, 0x0b, 0x82, 0x6c, 0xb5, 0x71, 0x93, 0x45, 0xdf, 0x8e, 0x6b, 0x90, 0x60, 0xb9, 0xc4, 0xaf,
+	0xaa, 0x66, 0x4e, 0xf0, 0xd9, 0x83, 0xbf, 0x02, 0x00, 0x00, 0xff, 0xff, 0xa4, 0xae, 0x59, 0xfc,
+	0x50, 0x0e, 0x00, 0x00,
 }
 
 // Reference imports to suppress errors if they are not otherwise used.
@@ -1032,19 +1021,17 @@ const _ = grpc.SupportPackageIsVersion4
 //
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://godoc.org/google.golang.org/grpc#ClientConn.NewStream.
 type MsgClient interface {
-	// UpdateParams updates the module parameters; the council account signs it.
+	// [MOD-XR-MSG-6] Update Module Parameters, executed through a council proposal.
 	UpdateParams(ctx context.Context, in *MsgUpdateParams, opts ...grpc.CallOption) (*MsgUpdateParamsResponse, error)
-	// CreateExchangeRate defines a governance operation for creating an exchange rate.
+	// [MOD-XR-MSG-1] Create Exchange Rate, executed through a council proposal.
 	CreateExchangeRate(ctx context.Context, in *MsgCreateExchangeRate, opts ...grpc.CallOption) (*MsgCreateExchangeRateResponse, error)
-	// UpdateExchangeRate defines a feeder operation for updating an exchange rate.
+	// [MOD-XR-MSG-2] Update Exchange Rate, signed by a feeder of the entry.
 	UpdateExchangeRate(ctx context.Context, in *MsgUpdateExchangeRate, opts ...grpc.CallOption) (*MsgUpdateExchangeRateResponse, error)
-	// SetExchangeRateState defines a governance operation for enabling or disabling an exchange rate.
+	// [MOD-XR-MSG-3] Set Exchange Rate State, executed through a council proposal.
 	SetExchangeRateState(ctx context.Context, in *MsgSetExchangeRateState, opts ...grpc.CallOption) (*MsgSetExchangeRateStateResponse, error)
-	// GrantExchangeRateAuthorization defines a governance operation authorizing an
-	// feeder to update a given exchange rate. [MOD-XR-MSG-4]
+	// [MOD-XR-MSG-4] Grant Exchange Rate Authorization, executed through a council proposal.
 	GrantExchangeRateAuthorization(ctx context.Context, in *MsgGrantExchangeRateAuthorization, opts ...grpc.CallOption) (*MsgGrantExchangeRateAuthorizationResponse, error)
-	// RevokeExchangeRateAuthorization defines a governance operation revoking an
-	// feeder's authorization for a given exchange rate. [MOD-XR-MSG-5]
+	// [MOD-XR-MSG-5] Revoke Exchange Rate Authorization, executed through a council proposal.
 	RevokeExchangeRateAuthorization(ctx context.Context, in *MsgRevokeExchangeRateAuthorization, opts ...grpc.CallOption) (*MsgRevokeExchangeRateAuthorizationResponse, error)
 }
 
@@ -1112,19 +1099,17 @@ func (c *msgClient) RevokeExchangeRateAuthorization(ctx context.Context, in *Msg
 
 // MsgServer is the server API for Msg service.
 type MsgServer interface {
-	// UpdateParams updates the module parameters; the council account signs it.
+	// [MOD-XR-MSG-6] Update Module Parameters, executed through a council proposal.
 	UpdateParams(context.Context, *MsgUpdateParams) (*MsgUpdateParamsResponse, error)
-	// CreateExchangeRate defines a governance operation for creating an exchange rate.
+	// [MOD-XR-MSG-1] Create Exchange Rate, executed through a council proposal.
 	CreateExchangeRate(context.Context, *MsgCreateExchangeRate) (*MsgCreateExchangeRateResponse, error)
-	// UpdateExchangeRate defines a feeder operation for updating an exchange rate.
+	// [MOD-XR-MSG-2] Update Exchange Rate, signed by a feeder of the entry.
 	UpdateExchangeRate(context.Context, *MsgUpdateExchangeRate) (*MsgUpdateExchangeRateResponse, error)
-	// SetExchangeRateState defines a governance operation for enabling or disabling an exchange rate.
+	// [MOD-XR-MSG-3] Set Exchange Rate State, executed through a council proposal.
 	SetExchangeRateState(context.Context, *MsgSetExchangeRateState) (*MsgSetExchangeRateStateResponse, error)
-	// GrantExchangeRateAuthorization defines a governance operation authorizing an
-	// feeder to update a given exchange rate. [MOD-XR-MSG-4]
+	// [MOD-XR-MSG-4] Grant Exchange Rate Authorization, executed through a council proposal.
 	GrantExchangeRateAuthorization(context.Context, *MsgGrantExchangeRateAuthorization) (*MsgGrantExchangeRateAuthorizationResponse, error)
-	// RevokeExchangeRateAuthorization defines a governance operation revoking an
-	// feeder's authorization for a given exchange rate. [MOD-XR-MSG-5]
+	// [MOD-XR-MSG-5] Revoke Exchange Rate Authorization, executed through a council proposal.
 	RevokeExchangeRateAuthorization(context.Context, *MsgRevokeExchangeRateAuthorization) (*MsgRevokeExchangeRateAuthorizationResponse, error)
 }
 
@@ -1356,12 +1341,10 @@ func (m *ExchangeRate) MarshalToSizedBuffer(dAtA []byte) (int, error) {
 		i--
 		dAtA[i] = 0x38
 	}
-	if len(m.Rate) > 0 {
-		i -= len(m.Rate)
-		copy(dAtA[i:], m.Rate)
-		i = encodeVarintTx(dAtA, i, uint64(len(m.Rate)))
+	if m.Rate != 0 {
+		i = encodeVarintTx(dAtA, i, uint64(m.Rate))
 		i--
-		dAtA[i] = 0x32
+		dAtA[i] = 0x30
 	}
 	if len(m.QuoteAsset) > 0 {
 		i -= len(m.QuoteAsset)
@@ -1471,16 +1454,6 @@ func (m *MsgCreateExchangeRate) MarshalToSizedBuffer(dAtA []byte) (int, error) {
 	_ = i
 	var l int
 	_ = l
-	if m.State {
-		i--
-		if m.State {
-			dAtA[i] = 1
-		} else {
-			dAtA[i] = 0
-		}
-		i--
-		dAtA[i] = 0x48
-	}
 	n6, err6 := github_com_cosmos_gogoproto_types.StdDurationMarshalTo(m.ValidityDuration, dAtA[i-github_com_cosmos_gogoproto_types.SizeOfStdDuration(m.ValidityDuration):])
 	if err6 != nil {
 		return 0, err6
@@ -1494,12 +1467,10 @@ func (m *MsgCreateExchangeRate) MarshalToSizedBuffer(dAtA []byte) (int, error) {
 		i--
 		dAtA[i] = 0x38
 	}
-	if len(m.Rate) > 0 {
-		i -= len(m.Rate)
-		copy(dAtA[i:], m.Rate)
-		i = encodeVarintTx(dAtA, i, uint64(len(m.Rate)))
+	if m.Rate != 0 {
+		i = encodeVarintTx(dAtA, i, uint64(m.Rate))
 		i--
-		dAtA[i] = 0x32
+		dAtA[i] = 0x30
 	}
 	if len(m.QuoteAsset) > 0 {
 		i -= len(m.QuoteAsset)
@@ -1525,10 +1496,10 @@ func (m *MsgCreateExchangeRate) MarshalToSizedBuffer(dAtA []byte) (int, error) {
 		i--
 		dAtA[i] = 0x10
 	}
-	if len(m.Authority) > 0 {
-		i -= len(m.Authority)
-		copy(dAtA[i:], m.Authority)
-		i = encodeVarintTx(dAtA, i, uint64(len(m.Authority)))
+	if len(m.Signer) > 0 {
+		i -= len(m.Signer)
+		copy(dAtA[i:], m.Signer)
+		i = encodeVarintTx(dAtA, i, uint64(len(m.Signer)))
 		i--
 		dAtA[i] = 0xa
 	}
@@ -1583,22 +1554,20 @@ func (m *MsgUpdateExchangeRate) MarshalToSizedBuffer(dAtA []byte) (int, error) {
 	_ = i
 	var l int
 	_ = l
-	if len(m.Rate) > 0 {
-		i -= len(m.Rate)
-		copy(dAtA[i:], m.Rate)
-		i = encodeVarintTx(dAtA, i, uint64(len(m.Rate)))
+	if m.Rate != 0 {
+		i = encodeVarintTx(dAtA, i, uint64(m.Rate))
 		i--
-		dAtA[i] = 0x1a
+		dAtA[i] = 0x18
 	}
 	if m.Id != 0 {
 		i = encodeVarintTx(dAtA, i, uint64(m.Id))
 		i--
 		dAtA[i] = 0x10
 	}
-	if len(m.Feeder) > 0 {
-		i -= len(m.Feeder)
-		copy(dAtA[i:], m.Feeder)
-		i = encodeVarintTx(dAtA, i, uint64(len(m.Feeder)))
+	if len(m.Signer) > 0 {
+		i -= len(m.Signer)
+		copy(dAtA[i:], m.Signer)
+		i = encodeVarintTx(dAtA, i, uint64(len(m.Signer)))
 		i--
 		dAtA[i] = 0xa
 	}
@@ -1658,10 +1627,10 @@ func (m *MsgUpdateParams) MarshalToSizedBuffer(dAtA []byte) (int, error) {
 	}
 	i--
 	dAtA[i] = 0x12
-	if len(m.Authority) > 0 {
-		i -= len(m.Authority)
-		copy(dAtA[i:], m.Authority)
-		i = encodeVarintTx(dAtA, i, uint64(len(m.Authority)))
+	if len(m.Signer) > 0 {
+		i -= len(m.Signer)
+		copy(dAtA[i:], m.Signer)
+		i = encodeVarintTx(dAtA, i, uint64(len(m.Signer)))
 		i--
 		dAtA[i] = 0xa
 	}
@@ -1703,10 +1672,10 @@ func (m *MsgSetExchangeRateState) MarshalToSizedBuffer(dAtA []byte) (int, error)
 		i--
 		dAtA[i] = 0x10
 	}
-	if len(m.Authority) > 0 {
-		i -= len(m.Authority)
-		copy(dAtA[i:], m.Authority)
-		i = encodeVarintTx(dAtA, i, uint64(len(m.Authority)))
+	if len(m.Signer) > 0 {
+		i -= len(m.Signer)
+		copy(dAtA[i:], m.Signer)
+		i = encodeVarintTx(dAtA, i, uint64(len(m.Signer)))
 		i--
 		dAtA[i] = 0xa
 	}
@@ -1793,10 +1762,10 @@ func (m *MsgGrantExchangeRateAuthorization) MarshalToSizedBuffer(dAtA []byte) (i
 		i--
 		dAtA[i] = 0x10
 	}
-	if len(m.Authority) > 0 {
-		i -= len(m.Authority)
-		copy(dAtA[i:], m.Authority)
-		i = encodeVarintTx(dAtA, i, uint64(len(m.Authority)))
+	if len(m.Signer) > 0 {
+		i -= len(m.Signer)
+		copy(dAtA[i:], m.Signer)
+		i = encodeVarintTx(dAtA, i, uint64(len(m.Signer)))
 		i--
 		dAtA[i] = 0xa
 	}
@@ -1858,10 +1827,10 @@ func (m *MsgRevokeExchangeRateAuthorization) MarshalToSizedBuffer(dAtA []byte) (
 		i--
 		dAtA[i] = 0x10
 	}
-	if len(m.Authority) > 0 {
-		i -= len(m.Authority)
-		copy(dAtA[i:], m.Authority)
-		i = encodeVarintTx(dAtA, i, uint64(len(m.Authority)))
+	if len(m.Signer) > 0 {
+		i -= len(m.Signer)
+		copy(dAtA[i:], m.Signer)
+		i = encodeVarintTx(dAtA, i, uint64(len(m.Signer)))
 		i--
 		dAtA[i] = 0xa
 	}
@@ -1948,9 +1917,8 @@ func (m *ExchangeRate) Size() (n int) {
 	if l > 0 {
 		n += 1 + l + sovTx(uint64(l))
 	}
-	l = len(m.Rate)
-	if l > 0 {
-		n += 1 + l + sovTx(uint64(l))
+	if m.Rate != 0 {
+		n += 1 + sovTx(uint64(m.Rate))
 	}
 	if m.RateScale != 0 {
 		n += 1 + sovTx(uint64(m.RateScale))
@@ -1996,7 +1964,7 @@ func (m *MsgCreateExchangeRate) Size() (n int) {
 	}
 	var l int
 	_ = l
-	l = len(m.Authority)
+	l = len(m.Signer)
 	if l > 0 {
 		n += 1 + l + sovTx(uint64(l))
 	}
@@ -2014,18 +1982,14 @@ func (m *MsgCreateExchangeRate) Size() (n int) {
 	if l > 0 {
 		n += 1 + l + sovTx(uint64(l))
 	}
-	l = len(m.Rate)
-	if l > 0 {
-		n += 1 + l + sovTx(uint64(l))
+	if m.Rate != 0 {
+		n += 1 + sovTx(uint64(m.Rate))
 	}
 	if m.RateScale != 0 {
 		n += 1 + sovTx(uint64(m.RateScale))
 	}
 	l = github_com_cosmos_gogoproto_types.SizeOfStdDuration(m.ValidityDuration)
 	n += 1 + l + sovTx(uint64(l))
-	if m.State {
-		n += 2
-	}
 	return n
 }
 
@@ -2047,16 +2011,15 @@ func (m *MsgUpdateExchangeRate) Size() (n int) {
 	}
 	var l int
 	_ = l
-	l = len(m.Feeder)
+	l = len(m.Signer)
 	if l > 0 {
 		n += 1 + l + sovTx(uint64(l))
 	}
 	if m.Id != 0 {
 		n += 1 + sovTx(uint64(m.Id))
 	}
-	l = len(m.Rate)
-	if l > 0 {
-		n += 1 + l + sovTx(uint64(l))
+	if m.Rate != 0 {
+		n += 1 + sovTx(uint64(m.Rate))
 	}
 	return n
 }
@@ -2076,7 +2039,7 @@ func (m *MsgUpdateParams) Size() (n int) {
 	}
 	var l int
 	_ = l
-	l = len(m.Authority)
+	l = len(m.Signer)
 	if l > 0 {
 		n += 1 + l + sovTx(uint64(l))
 	}
@@ -2091,7 +2054,7 @@ func (m *MsgSetExchangeRateState) Size() (n int) {
 	}
 	var l int
 	_ = l
-	l = len(m.Authority)
+	l = len(m.Signer)
 	if l > 0 {
 		n += 1 + l + sovTx(uint64(l))
 	}
@@ -2119,7 +2082,7 @@ func (m *MsgGrantExchangeRateAuthorization) Size() (n int) {
 	}
 	var l int
 	_ = l
-	l = len(m.Authority)
+	l = len(m.Signer)
 	if l > 0 {
 		n += 1 + l + sovTx(uint64(l))
 	}
@@ -2159,7 +2122,7 @@ func (m *MsgRevokeExchangeRateAuthorization) Size() (n int) {
 	}
 	var l int
 	_ = l
-	l = len(m.Authority)
+	l = len(m.Signer)
 	if l > 0 {
 		n += 1 + l + sovTx(uint64(l))
 	}
@@ -2348,10 +2311,10 @@ func (m *ExchangeRate) Unmarshal(dAtA []byte) error {
 			m.QuoteAsset = string(dAtA[iNdEx:postIndex])
 			iNdEx = postIndex
 		case 6:
-			if wireType != 2 {
+			if wireType != 0 {
 				return fmt.Errorf("proto: wrong wireType = %d for field Rate", wireType)
 			}
-			var stringLen uint64
+			m.Rate = 0
 			for shift := uint(0); ; shift += 7 {
 				if shift >= 64 {
 					return ErrIntOverflowTx
@@ -2361,24 +2324,11 @@ func (m *ExchangeRate) Unmarshal(dAtA []byte) error {
 				}
 				b := dAtA[iNdEx]
 				iNdEx++
-				stringLen |= uint64(b&0x7F) << shift
+				m.Rate |= uint64(b&0x7F) << shift
 				if b < 0x80 {
 					break
 				}
 			}
-			intStringLen := int(stringLen)
-			if intStringLen < 0 {
-				return ErrInvalidLengthTx
-			}
-			postIndex := iNdEx + intStringLen
-			if postIndex < 0 {
-				return ErrInvalidLengthTx
-			}
-			if postIndex > l {
-				return io.ErrUnexpectedEOF
-			}
-			m.Rate = string(dAtA[iNdEx:postIndex])
-			iNdEx = postIndex
 		case 7:
 			if wireType != 0 {
 				return fmt.Errorf("proto: wrong wireType = %d for field RateScale", wireType)
@@ -2755,7 +2705,7 @@ func (m *MsgCreateExchangeRate) Unmarshal(dAtA []byte) error {
 		switch fieldNum {
 		case 1:
 			if wireType != 2 {
-				return fmt.Errorf("proto: wrong wireType = %d for field Authority", wireType)
+				return fmt.Errorf("proto: wrong wireType = %d for field Signer", wireType)
 			}
 			var stringLen uint64
 			for shift := uint(0); ; shift += 7 {
@@ -2783,7 +2733,7 @@ func (m *MsgCreateExchangeRate) Unmarshal(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			m.Authority = string(dAtA[iNdEx:postIndex])
+			m.Signer = string(dAtA[iNdEx:postIndex])
 			iNdEx = postIndex
 		case 2:
 			if wireType != 0 {
@@ -2888,10 +2838,10 @@ func (m *MsgCreateExchangeRate) Unmarshal(dAtA []byte) error {
 			m.QuoteAsset = string(dAtA[iNdEx:postIndex])
 			iNdEx = postIndex
 		case 6:
-			if wireType != 2 {
+			if wireType != 0 {
 				return fmt.Errorf("proto: wrong wireType = %d for field Rate", wireType)
 			}
-			var stringLen uint64
+			m.Rate = 0
 			for shift := uint(0); ; shift += 7 {
 				if shift >= 64 {
 					return ErrIntOverflowTx
@@ -2901,24 +2851,11 @@ func (m *MsgCreateExchangeRate) Unmarshal(dAtA []byte) error {
 				}
 				b := dAtA[iNdEx]
 				iNdEx++
-				stringLen |= uint64(b&0x7F) << shift
+				m.Rate |= uint64(b&0x7F) << shift
 				if b < 0x80 {
 					break
 				}
 			}
-			intStringLen := int(stringLen)
-			if intStringLen < 0 {
-				return ErrInvalidLengthTx
-			}
-			postIndex := iNdEx + intStringLen
-			if postIndex < 0 {
-				return ErrInvalidLengthTx
-			}
-			if postIndex > l {
-				return io.ErrUnexpectedEOF
-			}
-			m.Rate = string(dAtA[iNdEx:postIndex])
-			iNdEx = postIndex
 		case 7:
 			if wireType != 0 {
 				return fmt.Errorf("proto: wrong wireType = %d for field RateScale", wireType)
@@ -2971,26 +2908,6 @@ func (m *MsgCreateExchangeRate) Unmarshal(dAtA []byte) error {
 				return err
 			}
 			iNdEx = postIndex
-		case 9:
-			if wireType != 0 {
-				return fmt.Errorf("proto: wrong wireType = %d for field State", wireType)
-			}
-			var v int
-			for shift := uint(0); ; shift += 7 {
-				if shift >= 64 {
-					return ErrIntOverflowTx
-				}
-				if iNdEx >= l {
-					return io.ErrUnexpectedEOF
-				}
-				b := dAtA[iNdEx]
-				iNdEx++
-				v |= int(b&0x7F) << shift
-				if b < 0x80 {
-					break
-				}
-			}
-			m.State = bool(v != 0)
 		default:
 			iNdEx = preIndex
 			skippy, err := skipTx(dAtA[iNdEx:])
@@ -3112,7 +3029,7 @@ func (m *MsgUpdateExchangeRate) Unmarshal(dAtA []byte) error {
 		switch fieldNum {
 		case 1:
 			if wireType != 2 {
-				return fmt.Errorf("proto: wrong wireType = %d for field Feeder", wireType)
+				return fmt.Errorf("proto: wrong wireType = %d for field Signer", wireType)
 			}
 			var stringLen uint64
 			for shift := uint(0); ; shift += 7 {
@@ -3140,7 +3057,7 @@ func (m *MsgUpdateExchangeRate) Unmarshal(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			m.Feeder = string(dAtA[iNdEx:postIndex])
+			m.Signer = string(dAtA[iNdEx:postIndex])
 			iNdEx = postIndex
 		case 2:
 			if wireType != 0 {
@@ -3162,10 +3079,10 @@ func (m *MsgUpdateExchangeRate) Unmarshal(dAtA []byte) error {
 				}
 			}
 		case 3:
-			if wireType != 2 {
+			if wireType != 0 {
 				return fmt.Errorf("proto: wrong wireType = %d for field Rate", wireType)
 			}
-			var stringLen uint64
+			m.Rate = 0
 			for shift := uint(0); ; shift += 7 {
 				if shift >= 64 {
 					return ErrIntOverflowTx
@@ -3175,24 +3092,11 @@ func (m *MsgUpdateExchangeRate) Unmarshal(dAtA []byte) error {
 				}
 				b := dAtA[iNdEx]
 				iNdEx++
-				stringLen |= uint64(b&0x7F) << shift
+				m.Rate |= uint64(b&0x7F) << shift
 				if b < 0x80 {
 					break
 				}
 			}
-			intStringLen := int(stringLen)
-			if intStringLen < 0 {
-				return ErrInvalidLengthTx
-			}
-			postIndex := iNdEx + intStringLen
-			if postIndex < 0 {
-				return ErrInvalidLengthTx
-			}
-			if postIndex > l {
-				return io.ErrUnexpectedEOF
-			}
-			m.Rate = string(dAtA[iNdEx:postIndex])
-			iNdEx = postIndex
 		default:
 			iNdEx = preIndex
 			skippy, err := skipTx(dAtA[iNdEx:])
@@ -3295,7 +3199,7 @@ func (m *MsgUpdateParams) Unmarshal(dAtA []byte) error {
 		switch fieldNum {
 		case 1:
 			if wireType != 2 {
-				return fmt.Errorf("proto: wrong wireType = %d for field Authority", wireType)
+				return fmt.Errorf("proto: wrong wireType = %d for field Signer", wireType)
 			}
 			var stringLen uint64
 			for shift := uint(0); ; shift += 7 {
@@ -3323,7 +3227,7 @@ func (m *MsgUpdateParams) Unmarshal(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			m.Authority = string(dAtA[iNdEx:postIndex])
+			m.Signer = string(dAtA[iNdEx:postIndex])
 			iNdEx = postIndex
 		case 2:
 			if wireType != 2 {
@@ -3410,7 +3314,7 @@ func (m *MsgSetExchangeRateState) Unmarshal(dAtA []byte) error {
 		switch fieldNum {
 		case 1:
 			if wireType != 2 {
-				return fmt.Errorf("proto: wrong wireType = %d for field Authority", wireType)
+				return fmt.Errorf("proto: wrong wireType = %d for field Signer", wireType)
 			}
 			var stringLen uint64
 			for shift := uint(0); ; shift += 7 {
@@ -3438,7 +3342,7 @@ func (m *MsgSetExchangeRateState) Unmarshal(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			m.Authority = string(dAtA[iNdEx:postIndex])
+			m.Signer = string(dAtA[iNdEx:postIndex])
 			iNdEx = postIndex
 		case 2:
 			if wireType != 0 {
@@ -3581,7 +3485,7 @@ func (m *MsgGrantExchangeRateAuthorization) Unmarshal(dAtA []byte) error {
 		switch fieldNum {
 		case 1:
 			if wireType != 2 {
-				return fmt.Errorf("proto: wrong wireType = %d for field Authority", wireType)
+				return fmt.Errorf("proto: wrong wireType = %d for field Signer", wireType)
 			}
 			var stringLen uint64
 			for shift := uint(0); ; shift += 7 {
@@ -3609,7 +3513,7 @@ func (m *MsgGrantExchangeRateAuthorization) Unmarshal(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			m.Authority = string(dAtA[iNdEx:postIndex])
+			m.Signer = string(dAtA[iNdEx:postIndex])
 			iNdEx = postIndex
 		case 2:
 			if wireType != 0 {
@@ -3855,7 +3759,7 @@ func (m *MsgRevokeExchangeRateAuthorization) Unmarshal(dAtA []byte) error {
 		switch fieldNum {
 		case 1:
 			if wireType != 2 {
-				return fmt.Errorf("proto: wrong wireType = %d for field Authority", wireType)
+				return fmt.Errorf("proto: wrong wireType = %d for field Signer", wireType)
 			}
 			var stringLen uint64
 			for shift := uint(0); ; shift += 7 {
@@ -3883,7 +3787,7 @@ func (m *MsgRevokeExchangeRateAuthorization) Unmarshal(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			m.Authority = string(dAtA[iNdEx:postIndex])
+			m.Signer = string(dAtA[iNdEx:postIndex])
 			iNdEx = postIndex
 		case 2:
 			if wireType != 0 {

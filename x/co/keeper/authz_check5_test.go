@@ -2,6 +2,7 @@ package keeper_test
 
 import (
 	"errors"
+	"strings"
 	"testing"
 	"time"
 
@@ -51,6 +52,35 @@ func TestAuthzCheck5_GFCheck1Aborts(t *testing.T) {
 	require.ErrorIs(t, err, gf.ngfErr)
 }
 
+func TestResolveSigner(t *testing.T) {
+	gf := &mockGF{}
+	k, ctx := keepertest.CoKeeper(t, &mockDelegation{}, &mockGroup{policy: tkPolicy}, gf)
+	_, err := keeper.NewMsgServerImpl(k).CreateCorporation(ctx, validCreateMsg(t))
+	require.NoError(t, err)
+
+	co, group, err := k.ResolveSigner(ctx, tkPolicy, tkPolicy)
+	require.NoError(t, err)
+	require.True(t, group)
+	require.Equal(t, uint64(1), co.Id)
+
+	_, group, err = k.ResolveSigner(ctx, tkPolicy, strings.ToUpper(tkPolicy))
+	require.NoError(t, err)
+	require.True(t, group)
+
+	co, group, err = k.ResolveSigner(ctx, tkPolicy, tkOp)
+	require.NoError(t, err)
+	require.False(t, group)
+	require.Equal(t, uint64(1), co.Id)
+	require.Equal(t, 3, gf.ngfCalls)
+
+	_, _, err = k.ResolveSigner(ctx, tkCorp, tkCorp)
+	require.ErrorIs(t, err, types.ErrCorporationNotRegistered)
+
+	gf.ngfErr = errors.New("accept network governance framework version 2")
+	_, _, err = k.ResolveSigner(ctx, tkPolicy, tkPolicy)
+	require.ErrorIs(t, err, gf.ngfErr)
+}
+
 func TestGetCorporationByPolicyAddress_NoGFCheck1(t *testing.T) {
 	gf := &mockGF{ngfErr: errors.New("not accepted")}
 	k, ctx := keepertest.CoKeeper(t, &mockDelegation{}, &mockGroup{policy: tkPolicy}, gf)
@@ -74,7 +104,7 @@ func TestAuthzCheck5_AdaptersRunGFCheck1(t *testing.T) {
 	require.NoError(t, err)
 	gf.ngfErr = errors.New("not accepted")
 
-	_, err = keeper.NewCoAsGFCorporationKeeper(k).ResolveCorporationByPolicyAddress(ctx, tkPolicy)
+	_, _, err = keeper.NewCoAsGFCorporationKeeper(k).ResolveSigner(ctx, tkPolicy, tkPolicy)
 	require.ErrorIs(t, err, gf.ngfErr)
 	_, err = keeper.NewCoAsDeCorporationKeeper(k).ResolveCorporationByPolicyAddress(ctx, tkPolicy)
 	require.ErrorIs(t, err, gf.ngfErr)

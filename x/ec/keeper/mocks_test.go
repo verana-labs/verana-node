@@ -51,6 +51,11 @@ func (m *mockCorporation) ResolveCorporationByPolicyAddress(_ context.Context, a
 	return v, nil
 }
 
+func (m *mockCorporation) ResolveSigner(ctx context.Context, corporation, signer string) (types.CorporationView, bool, error) {
+	v, err := m.ResolveCorporationByPolicyAddress(ctx, corporation)
+	return v, err == nil && signer == corporation, err
+}
+
 func (m *mockCorporation) ResolveDIDOwner(_ context.Context, did string) (uint64, bool, error) {
 	if id, ok := m.didOwners[did]; ok {
 		return id, true, nil
@@ -83,6 +88,7 @@ type mockGF struct {
 	listCalls int
 	listArgs  struct {
 		ecID          uint64
+		language      string
 		activeVersion uint32
 		activeOnly    bool
 		preferredLang string
@@ -98,9 +104,10 @@ func (m *mockGF) CreateInitialGFVersionForEcosystem(_ context.Context, ecID uint
 	return m.createErr
 }
 
-func (m *mockGF) ListVersionsByEcosystem(_ context.Context, ecID uint64, activeVersion uint32, activeOnly bool, preferredLang string) ([]gftypes.GovernanceFrameworkVersionWithDocs, error) {
+func (m *mockGF) ListVersionsByEcosystem(_ context.Context, ecID uint64, language string, activeVersion uint32, activeOnly bool, preferredLang string) ([]gftypes.GovernanceFrameworkVersionWithDocs, error) {
 	m.listCalls++
 	m.listArgs.ecID = ecID
+	m.listArgs.language = language
 	m.listArgs.activeVersion = activeVersion
 	m.listArgs.activeOnly = activeOnly
 	m.listArgs.preferredLang = preferredLang

@@ -8,6 +8,7 @@ import (
 	"cosmossdk.io/collections"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 
+	"github.com/verana-labs/verana-node/util/events"
 	"github.com/verana-labs/verana-node/x/de/types"
 )
 
@@ -18,20 +19,17 @@ func (ms msgServer) RevokeDelegateAuthorization(goCtx context.Context, msg *type
 
 	// [MOD-DE-MSG-4-2] Basic checks (stateful).
 
-	// [AUTHZ-CHECK-5] Signing corporation account MUST be a registered Corporation;
-	// resolve it to co.id.
-	co, err := ms.corporationKeeper().ResolveCorporationByPolicyAddress(ctx, msg.Corporation)
+	// [AUTHZ-CHECK-5] Corporation account MUST be a registered Corporation;
+	// resolve it to co.id. AUTHZ-CHECK applies off the group-proposal path.
+	co, group, err := ms.corporationKeeper().ResolveSigner(ctx, msg.Corporation, msg.Signer)
 	if err != nil {
 		return nil, err
 	}
-
-	// Group-proposal path: delegate equals corporation and AUTHZ-CHECK-5 alone
-	// applies. Otherwise AUTHZ-CHECK MUST pass for the delegate.
-	if msg.Delegate != msg.Corporation {
+	if !group {
 		if err := ms.CheckDelegateAuthorization(
 			ctx,
 			co.Id,
-			msg.Delegate,
+			msg.Signer,
 			types.MsgType_MSG_TYPE_REVOKE_DELEGATE_AUTHORIZATION,
 			now,
 		); err != nil {
@@ -64,15 +62,15 @@ func (ms msgServer) RevokeDelegateAuthorization(goCtx context.Context, msg *type
 	}
 
 	// 3. Emit events.
-	ctx.EventManager().EmitEvent(
-		sdk.NewEvent(
-			types.EventTypeRevokeDelegateAuthorization,
-			sdk.NewAttribute(types.AttributeKeyAuthzID, strconv.FormatUint(existing.Id, 10)),
-			sdk.NewAttribute(types.AttributeKeyCorporationID, strconv.FormatUint(co.Id, 10)),
-			sdk.NewAttribute(types.AttributeKeyGrantee, msg.Grantee),
-			sdk.NewAttribute(types.AttributeKeyTimestamp, now.String()),
-		),
-	)
+	if err := events.EmitWithMsg(ctx, sdk.NewEvent(
+		types.EventTypeRevokeDelegateAuthorization,
+		sdk.NewAttribute(types.AttributeKeyAuthzID, strconv.FormatUint(existing.Id, 10)),
+		sdk.NewAttribute(types.AttributeKeyCorporationID, strconv.FormatUint(co.Id, 10)),
+		sdk.NewAttribute(types.AttributeKeyGrantee, msg.Grantee),
+		sdk.NewAttribute(types.AttributeKeyTimestamp, now.String()),
+	), group, ms.cdc, msg); err != nil {
+		return nil, err
+	}
 
 	return &types.MsgRevokeDelegateAuthorizationResponse{}, nil
 }

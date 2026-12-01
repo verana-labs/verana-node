@@ -1,6 +1,12 @@
 import assert from "node:assert/strict";
 import { createVeranaAminoTypes, createVeranaRegistry, veranaTypeUrls } from "../../src/signing";
 import { MsgGrantDelegateAuthorization } from "../../src/codec/verana/de/v1/tx";
+import {
+  MsgAcceptCorporationGovernanceFramework,
+  MsgAcceptGovernanceFrameworkVersion,
+  MsgAddGovernanceFrameworkDocument,
+  MsgIncreaseActiveGovernanceFrameworkVersion,
+} from "../../src/codec/verana/gf/v1/tx";
 import { MsgStoreDigest } from "../../src/codec/verana/di/v1/tx";
 import { MsgSelfCreateParticipant, MsgStartParticipantOP } from "../../src/codec/verana/pp/v1/tx";
 import { ParticipantRole } from "../../src/codec/verana/pp/v1/types";
@@ -20,6 +26,8 @@ const requiredMappings = [
   "MsgCreateCorporation",
   "MsgCreateEcosystem",
   "MsgAddGovernanceFrameworkDocument",
+  "MsgAcceptGovernanceFrameworkVersion",
+  "MsgAcceptCorporationGovernanceFramework",
   "MsgCreateCredentialSchema",
   "MsgSelfCreateParticipant",
   "MsgReclaimTrustDepositYield",
@@ -40,7 +48,7 @@ for (const key of requiredMappings) {
 const deConverter = amino.register[veranaTypeUrls.MsgGrantDelegateAuthorization];
 const deMsg = MsgGrantDelegateAuthorization.fromPartial({
   corporation: "verana1authority0000000000000000000000000000000",
-  delegate: "verana1delegate0000000000000000000000000000000",
+  signer: "verana1delegate0000000000000000000000000000000",
   grantee: "verana1grantee00000000000000000000000000000000",
   msgTypes: [MsgType.MSG_TYPE_CREATE_ECOSYSTEM, MsgType.MSG_TYPE_SELF_CREATE_ACCREDITATION],
   expiration: new Date("2026-04-01T12:00:00.123Z"),
@@ -84,10 +92,57 @@ assert.ok(
   "an absent period must not be written",
 );
 
+// The gf messages as the chain's aminojson writes them: zero values omitted,
+// uint64 as strings, a Duration as total nanoseconds.
+const thirtyDays = { seconds: 2592000, nanos: 0 };
+const gfCases: Array<[string, string, unknown, Record<string, unknown>]> = [
+  [
+    veranaTypeUrls.MsgIncreaseActiveGovernanceFrameworkVersion,
+    "verana/x/gf/MsgIncreaseActiveGovernanceFrameworkVersion",
+    MsgIncreaseActiveGovernanceFrameworkVersion.fromPartial({ signer: "council", network: true, acceptanceGrace: thirtyDays }),
+    { acceptance_grace: "2592000000000000", network: true, signer: "council" },
+  ],
+  [
+    veranaTypeUrls.MsgIncreaseActiveGovernanceFrameworkVersion,
+    "verana/x/gf/MsgIncreaseActiveGovernanceFrameworkVersion",
+    MsgIncreaseActiveGovernanceFrameworkVersion.fromPartial({ corporation: "corp", signer: "del", ecosystemId: 7, acceptanceGrace: thirtyDays }),
+    { acceptance_grace: "2592000000000000", corporation: "corp", ecosystem_id: "7", signer: "del" },
+  ],
+  [
+    veranaTypeUrls.MsgAddGovernanceFrameworkDocument,
+    "verana/x/gf/MsgAddGovernanceFrameworkDocument",
+    MsgAddGovernanceFrameworkDocument.fromPartial({ signer: "council", network: true, docLanguage: "en", version: 2 }),
+    { doc_language: "en", network: true, signer: "council", version: 2 },
+  ],
+  [
+    veranaTypeUrls.MsgAcceptGovernanceFrameworkVersion,
+    "verana/x/gf/MsgAcceptGFVersion",
+    MsgAcceptGovernanceFrameworkVersion.fromPartial({ corporation: "corp", signer: "del", network: true, version: 1 }),
+    { corporation: "corp", network: true, signer: "del", version: 1 },
+  ],
+  [
+    veranaTypeUrls.MsgAcceptGovernanceFrameworkVersion,
+    "verana/x/gf/MsgAcceptGFVersion",
+    MsgAcceptGovernanceFrameworkVersion.fromPartial({ corporation: "corp", signer: "del", ecosystemId: 7, version: 3 }),
+    { corporation: "corp", ecosystem_id: "7", signer: "del", version: 3 },
+  ],
+  [
+    veranaTypeUrls.MsgAcceptCorporationGovernanceFramework,
+    "verana/x/gf/MsgAcceptCorporationGF",
+    MsgAcceptCorporationGovernanceFramework.fromPartial({ signer: "del", corporationId: 1, version: 2 }),
+    { corporation_id: "1", signer: "del", version: 2 },
+  ],
+];
+for (const [typeUrl, aminoType, msg, want] of gfCases) {
+  const converter = amino.register[typeUrl];
+  assert.equal(converter.aminoType, aminoType);
+  assert.deepEqual(converter.toAmino(msg), want, typeUrl);
+}
+
 const diConverter = amino.register[veranaTypeUrls.MsgStoreDigest];
 const diMsg = MsgStoreDigest.fromPartial({
   corporation: "verana1corp0000000000000000000000000000000000",
-  delegate: "verana1delegate0000000000000000000000000000000",
+  signer: "verana1delegate0000000000000000000000000000000",
   digest: "sha256-abc123",
 });
 const diRoundTrip = diConverter.fromAmino(diConverter.toAmino(diMsg));
@@ -95,33 +150,46 @@ assert.equal(diRoundTrip.digest, "sha256-abc123");
 
 const xrCreateConverter = amino.register[veranaTypeUrls.MsgCreateExchangeRate];
 const xrCreateMsg = MsgCreateExchangeRate.fromPartial({
-  authority: "verana1authority0000000000000000000000000000000",
-  baseAssetType: 1,
+  signer: "verana1authority0000000000000000000000000000000",
+  baseAssetType: 3,
   baseAsset: "EUR",
-  quoteAssetType: 1,
+  quoteAssetType: 3,
   quoteAsset: "USD",
-  rate: "1.0705",
+  rate: 10705,
   rateScale: 4,
   validityDuration: { seconds: 1800, nanos: 9 },
 });
-const xrCreateRoundTrip = xrCreateConverter.fromAmino(xrCreateConverter.toAmino(xrCreateMsg));
+const xrCreateAmino = xrCreateConverter.toAmino(xrCreateMsg);
+assert.equal(xrCreateAmino.rate, "10705");
+const xrCreateRoundTrip = xrCreateConverter.fromAmino(xrCreateAmino);
 assert.equal(xrCreateRoundTrip.baseAsset, "EUR");
+assert.equal(xrCreateRoundTrip.rate, 10705);
 assert.equal(xrCreateRoundTrip.validityDuration?.seconds, 1800);
 assert.equal(xrCreateRoundTrip.validityDuration?.nanos, 9);
 
 const xrUpdateConverter = amino.register[veranaTypeUrls.MsgUpdateExchangeRate];
 const xrUpdateMsg = MsgUpdateExchangeRate.fromPartial({
-  feeder: "verana1feeder000000000000000000000000000000000",
+  signer: "verana1feeder000000000000000000000000000000000",
   id: 12,
-  rate: "1.0800",
+  rate: 10800,
 });
 const xrUpdateRoundTrip = xrUpdateConverter.fromAmino(xrUpdateConverter.toAmino(xrUpdateMsg));
 assert.equal(xrUpdateRoundTrip.id, 12);
-assert.equal(xrUpdateRoundTrip.rate, "1.0800");
+assert.equal(xrUpdateRoundTrip.signer, "verana1feeder000000000000000000000000000000000");
+assert.equal(xrUpdateRoundTrip.rate, 10800);
+// uint64 rates past 2^63 stay unsigned in the sign bytes
+const xrUpdateHighRate = MsgUpdateExchangeRate.fromPartial({ id: 1, rate: 2 ** 63 });
+assert.equal(xrUpdateConverter.toAmino(xrUpdateHighRate).rate, "9223372036854775808");
+assert.equal(xrUpdateConverter.fromAmino(xrUpdateConverter.toAmino(xrUpdateHighRate)).rate, 2 ** 63);
+// a uint64 that a number cannot hold exactly is refused, not rounded
+assert.throws(() => xrUpdateConverter.fromAmino({ signer: "s", id: "1", rate: "9007199254740993" }));
+assert.throws(() => xrUpdateConverter.fromAmino({ signer: "s", id: "1", rate: "18446744073709551615" }));
+assert.throws(() => xrUpdateConverter.fromAmino({ signer: "s", id: "1", rate: "18446744073709551617" }));
+assert.throws(() => xrUpdateConverter.fromAmino({ signer: "s", id: "1", rate: "-2048" }));
 
 const xrSetStateConverter = amino.register[veranaTypeUrls.MsgSetExchangeRateState];
 const xrSetStateMsg = MsgSetExchangeRateState.fromPartial({
-  authority: "verana1authority0000000000000000000000000000000",
+  signer: "verana1authority0000000000000000000000000000000",
   id: 12,
   state: false,
 });
@@ -131,7 +199,7 @@ assert.equal(xrSetStateRoundTrip.state, false);
 
 const xrGrantConverter = amino.register[veranaTypeUrls.MsgGrantExchangeRateAuthorization];
 const xrGrantMsg = MsgGrantExchangeRateAuthorization.fromPartial({
-  authority: "verana1authority0000000000000000000000000000000",
+  signer: "verana1authority0000000000000000000000000000000",
   xrId: 12,
   feeder: "verana1feeder000000000000000000000000000000000",
   expiration: new Date("2026-09-01T08:30:00.456Z"),
@@ -147,7 +215,7 @@ assert.equal(xrGrantRoundTrip.maxDeviationBps, 250);
 
 const xrRevokeConverter = amino.register[veranaTypeUrls.MsgRevokeExchangeRateAuthorization];
 const xrRevokeMsg = MsgRevokeExchangeRateAuthorization.fromPartial({
-  authority: "verana1authority0000000000000000000000000000000",
+  signer: "verana1authority0000000000000000000000000000000",
   xrId: 12,
   feeder: "verana1feeder000000000000000000000000000000000",
 });
@@ -158,7 +226,7 @@ assert.equal(xrRevokeRoundTrip.feeder, "verana1feeder000000000000000000000000000
 const permConverter = amino.register[veranaTypeUrls.MsgSelfCreateParticipant];
 const permMsg = MsgSelfCreateParticipant.fromPartial({
   corporation: "verana1authority0000000000000000000000000000000",
-  delegate: "verana1delegate0000000000000000000000000000000",
+  signer: "verana1delegate0000000000000000000000000000000",
   role: ParticipantRole.VERIFIER,
   validatorParticipantId: 17,
   did: "did:verana:test:perm",
@@ -179,7 +247,7 @@ assert.equal(permRoundTrip.vsOperatorAuthzPeriod?.nanos, 11);
 const startVpConverter = amino.register[veranaTypeUrls.MsgStartParticipantOP];
 const startVpMsg = MsgStartParticipantOP.fromPartial({
   corporation: "verana1authority0000000000000000000000000000000",
-  delegate: "verana1delegate0000000000000000000000000000000",
+  signer: "verana1delegate0000000000000000000000000000000",
   role: ParticipantRole.VALIDATOR,
   validatorParticipantId: 21,
   did: "did:verana:test:vp",

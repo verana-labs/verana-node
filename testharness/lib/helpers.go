@@ -123,8 +123,8 @@ func CreateSimpleCredentialSchema(
 		IssuerOnboardingMode:   uint32(issuerMode),
 		VerifierOnboardingMode: uint32(verifierMode),
 		HolderOnboardingMode:   uint32(cschema.HolderOnboardingMode_HOLDER_ONBOARDING_MODE_PERMISSIONLESS),
-		PricingAssetType:       uint32(cschema.PricingAssetType_TU),
-		PricingAsset:           "tu",
+		PricingAssetType:       uint32(cschema.PricingAssetType_FIAT),
+		PricingAsset:           "USD",
 		DigestAlgorithm:        "sha384",
 		// Validity periods are mandatory - use 0 (never expire) as default
 		IssuerGrantorValidationValidityPeriod:   &cschema.OptionalUInt32{Value: 0},
@@ -392,7 +392,7 @@ func RenewPermissionVP(client cosmosclient.Client, ctx context.Context, account 
 	// Set authority and delegate to the account address
 	msgToSend := permtypes.MsgRenewParticipantOP{
 		Corporation: accountAddr,
-		Delegate:    accountAddr,
+		Signer:      accountAddr,
 		Id:          msg.Id,
 	}
 
@@ -480,7 +480,7 @@ func ReclaimTrustDepositYieldWithResponse(client cosmosclient.Client, ctx contex
 
 	msg := tdtypes.MsgReclaimTrustDepositYield{
 		Corporation: creatorAddr,
-		Delegate:    creatorAddr,
+		Signer:      creatorAddr,
 	}
 
 	txResp, err := client.BroadcastTx(ctx, creator, &msg)
@@ -532,7 +532,7 @@ func RepaySlashedTrustDeposit(client cosmosclient.Client, ctx context.Context, d
 
 	msg := tdtypes.MsgRepaySlashedTrustDeposit{
 		Corporation: authorityAddr,
-		Delegate:    delegateAddr,
+		Signer:      delegateAddr,
 		Deposit:     amount,
 	}
 
@@ -561,7 +561,7 @@ func ReclaimTrustDepositYieldWithAuthority(client cosmosclient.Client, ctx conte
 
 	msg := tdtypes.MsgReclaimTrustDepositYield{
 		Corporation: authorityAddr,
-		Delegate:    delegateAddr,
+		Signer:      delegateAddr,
 	}
 
 	txResp, err := client.BroadcastTx(ctx, delegateAccount, &msg)
@@ -730,7 +730,7 @@ func AddGovernanceFrameworkDocument(
 	// For v4 spec, authority and delegate are both the creator's address
 	msgWithCreator := gftypes.MsgAddGovernanceFrameworkDocument{
 		Corporation:  creatorAddr,
-		Delegate:     creatorAddr,
+		Signer:       creatorAddr,
 		EcosystemId:  msg.EcosystemId,
 		DocLanguage:  msg.DocLanguage,
 		DocUrl:       msg.DocUrl,
@@ -771,9 +771,10 @@ func IncreaseActiveGovernanceFrameworkVersion(
 	// Create the complete message with authority and delegate addresses
 	// For v4 spec, authority and delegate are both the creator's address
 	msgWithCreator := gftypes.MsgIncreaseActiveGovernanceFrameworkVersion{
-		Corporation: creatorAddr,
-		Delegate:    creatorAddr,
-		EcosystemId: msg.EcosystemId,
+		Corporation:     creatorAddr,
+		Signer:          creatorAddr,
+		EcosystemId:     msg.EcosystemId,
+		AcceptanceGrace: gftypes.DefaultGfAcceptanceGraceMin,
 	}
 
 	txResp, err := client.BroadcastTx(ctx, creator, &msgWithCreator)
@@ -841,7 +842,7 @@ func RevokePermission(client cosmosclient.Client, ctx context.Context, delegate 
 
 	msg := permtypes.MsgRevokeParticipant{
 		Corporation: authority,
-		Delegate:    delegateAddr,
+		Signer:      delegateAddr,
 		Id:          id,
 	}
 
@@ -872,7 +873,7 @@ func AdjustPermission(client cosmosclient.Client, ctx context.Context, delegate 
 
 	msg := permtypes.MsgSetParticipantEffectiveUntil{
 		Corporation:    authority,
-		Delegate:       delegateAddr,
+		Signer:         delegateAddr,
 		Id:             id,
 		EffectiveUntil: effectiveUntil,
 	}
@@ -915,7 +916,7 @@ func UpdateCredentialSchema(
 	// For v4 spec, authority and delegate are both the creator's address
 	msgWithCreator := cschema.MsgUpdateCredentialSchema{
 		Corporation: creatorAddr,
-		Delegate:    creatorAddr,
+		Signer:      creatorAddr,
 		Id:          schemaID,
 		// Always set OptionalUInt32 fields (mandatory in new version)
 		IssuerGrantorValidationValidityPeriod: &cschema.OptionalUInt32{
@@ -964,7 +965,7 @@ func ArchiveCredentialSchema(client cosmosclient.Client, ctx context.Context, cr
 	// For v4 spec, authority and delegate are both the creator's address
 	msgWithCreator := cschema.MsgArchiveCredentialSchema{
 		Corporation: creatorAddr,
-		Delegate:    creatorAddr,
+		Signer:      creatorAddr,
 		Id:          msg.Id,
 		Archive:     msg.Archive,
 	}
@@ -999,7 +1000,7 @@ func CancelPermissionVPLastRequest(client cosmosclient.Client, ctx context.Conte
 	// Create complete message with authority/delegate addresses
 	msgComplete := permtypes.MsgCancelParticipantOPLastRequest{
 		Corporation: applicantAddr,
-		Delegate:    applicantAddr,
+		Signer:      applicantAddr,
 		Id:          msg.Id,
 	}
 
@@ -1031,7 +1032,7 @@ func SlashPermissionTrustDeposit(client cosmosclient.Client, ctx context.Context
 
 	msg := &permtypes.MsgSlashParticipantTrustDeposit{
 		Corporation: authority,
-		Delegate:    actorAddr,
+		Signer:      actorAddr,
 		Id:          id,
 		Amount:      amount,
 		Reason:      reason,
@@ -1062,7 +1063,7 @@ func RepayPermissionSlashedTrustDeposit(client cosmosclient.Client, ctx context.
 
 	msg := &permtypes.MsgRepayParticipantSlashedTrustDeposit{
 		Corporation: authority,
-		Delegate:    actorAddr,
+		Signer:      actorAddr,
 		Id:          id,
 	}
 
@@ -1087,7 +1088,7 @@ func CreatePermission(client cosmosclient.Client, ctx context.Context, actor cos
 
 	fullMsg := &permtypes.MsgSelfCreateParticipant{
 		Corporation:                  authority,
-		Delegate:                     actorAddr,
+		Signer:                       actorAddr,
 		Role:                         msg.Role,
 		ValidatorParticipantId:       msg.ValidatorParticipantId,
 		Did:                          msg.Did,
@@ -1135,7 +1136,7 @@ func CreatePermissionSession(
 	// Create the session creation message
 	msg := &permtypes.MsgCreateOrUpdateParticipantSession{
 		Corporation:              authorityAddr,
-		VsAccount:                delegateAddr,
+		Signer:                   delegateAddr,
 		Id:                       sessionID,
 		IssuerParticipantId:      issuerPermID,
 		VerifierParticipantId:    verifierPermID,
@@ -1568,7 +1569,7 @@ func CreateRootPermissionWithError(client cosmosclient.Client, ctx context.Conte
 	// [MOD-PP-MSG-7-1] spec v4 draft 13 mandates permission_type and vs_operator.
 	fullMsg := &permtypes.MsgCreateRootParticipant{
 		Corporation:      creatorAddr,
-		Delegate:         creatorAddr,
+		Signer:           creatorAddr,
 		SchemaId:         msg.SchemaId,
 		Did:              msg.Did,
 		EffectiveFrom:    msg.EffectiveFrom,
@@ -1606,7 +1607,7 @@ func CreateRootPermissionAndGetID(client cosmosclient.Client, ctx context.Contex
 	// [MOD-PP-MSG-7-1] spec v4 draft 13 mandates permission_type and vs_operator.
 	fullMsg := &permtypes.MsgCreateRootParticipant{
 		Corporation:      creatorAddr,
-		Delegate:         creatorAddr,
+		Signer:           creatorAddr,
 		SchemaId:         msg.SchemaId,
 		Did:              msg.Did,
 		EffectiveFrom:    msg.EffectiveFrom,
@@ -1668,7 +1669,7 @@ func StartPermissionVPWithError(client cosmosclient.Client, ctx context.Context,
 	// Create the message
 	fullMsg := &permtypes.MsgStartParticipantOP{
 		Corporation:            msg.Corporation,
-		Delegate:               creatorAddr,
+		Signer:                 creatorAddr,
 		Role:                   msg.Role,
 		Did:                    msg.Did,
 		ValidatorParticipantId: msg.ValidatorParticipantId,
@@ -1706,7 +1707,7 @@ func RevokePermissionWithError(client cosmosclient.Client, ctx context.Context,
 
 	fullMsg := &permtypes.MsgRevokeParticipant{
 		Corporation: authority,
-		Delegate:    delegateAddr,
+		Signer:      delegateAddr,
 		Id:          id,
 	}
 
@@ -1748,7 +1749,7 @@ func CreateInactiveValidatorPermission(client cosmosclient.Client, ctx context.C
 	// [MOD-PP-MSG-7-1] spec v4 draft 13 mandates permission_type and vs_operator.
 	msg := &permtypes.MsgCreateRootParticipant{
 		Corporation:    creatorAddr,
-		Delegate:       creatorAddr,
+		Signer:         creatorAddr,
 		SchemaId:       schemaID,
 		Did:            did,
 		EffectiveFrom:  &futureTime, // Future = not yet active
@@ -2176,7 +2177,7 @@ func GrantDelegateAuthorizationWithSpendViaGroup(
 ) error {
 	return submitGrantDelegateAuthorizationViaGroup(client, ctx, admin, voter2, policyAddr, &detypes.MsgGrantDelegateAuthorization{
 		Corporation:           policyAddr,
-		Delegate:              policyAddr, // group-proposal path: delegate == corporation policy_address
+		Signer:                policyAddr, // group-proposal path: signer == corporation policy_address
 		Grantee:               granteeAddr,
 		MsgTypes:              msgTypes,
 		AuthzSpendLimit:       authzSpendLimit,
@@ -2199,7 +2200,7 @@ func GrantDelegateAuthorizationWithFeegrantViaGroup(
 ) error {
 	return submitGrantDelegateAuthorizationViaGroup(client, ctx, admin, voter2, policyAddr, &detypes.MsgGrantDelegateAuthorization{
 		Corporation:              policyAddr,
-		Delegate:                 policyAddr, // group-proposal path: delegate == corporation policy_address
+		Signer:                   policyAddr, // group-proposal path: signer == corporation policy_address
 		Grantee:                  granteeAddr,
 		MsgTypes:                 msgTypes,
 		WithFeegrant:             true,
@@ -2241,6 +2242,49 @@ func submitGrantDelegateAuthorizationViaGroup(
 	fmt.Println("    - Waiting for proposal execution to complete...")
 	time.Sleep(1 * time.Second)
 	fmt.Printf("✅ Granted delegate authorization for %s via group proposal\n", grantMsg.Grantee)
+	return AcceptCorporationGovernanceFramework(client, ctx, policyAddr, grantMsg.Grantee)
+}
+
+// AcceptCorporationGovernanceFramework has a delegate accept the version in
+// force of the governance framework of the corporation at policyAddr, without
+// which GF-CHECK-2 refuses its authorization. A re-grant keeps the acceptance,
+// so a delegate that already accepted that version sends nothing; a delegate
+// not in the keyring cannot sign and is skipped.
+func AcceptCorporationGovernanceFramework(client cosmosclient.Client, ctx context.Context, policyAddr, delegateAddr string) error {
+	delegate, err := client.AccountRegistry.GetByAddress(delegateAddr)
+	if err != nil {
+		fmt.Printf("    - %s is not in the keyring, skipping its governance framework acceptance\n", delegateAddr)
+		return nil
+	}
+	corpID, err := ResolveCorporationIDByAddress(client, ctx, policyAddr)
+	if err != nil {
+		return err
+	}
+	co, err := QueryCorporation(client, ctx, corpID)
+	if err != nil {
+		return err
+	}
+	authz, err := detypes.NewQueryClient(client.Context()).ListDelegateAuthorizations(ctx, &detypes.QueryListDelegateAuthorizationsRequest{
+		CorporationId: corpID, Delegate: delegateAddr, ResponseMaxSize: 1,
+	})
+	if err != nil {
+		return err
+	}
+	if len(authz.DelegateAuthorizations) == 1 && authz.DelegateAuthorizations[0].AcceptedCgfVersion == co.Corporation.ActiveVersion {
+		return nil
+	}
+	txResp, err := client.BroadcastTx(ctx, delegate, &gftypes.MsgAcceptCorporationGovernanceFramework{
+		Signer:        delegateAddr,
+		CorporationId: corpID,
+		Version:       co.Corporation.ActiveVersion,
+	})
+	if err != nil {
+		return fmt.Errorf("failed to accept the governance framework of corporation %d: %w", corpID, err)
+	}
+	if txResp.TxResponse.Code != 0 {
+		return fmt.Errorf("accepting the governance framework of corporation %d failed with code %d: %s", corpID, txResp.TxResponse.Code, txResp.TxResponse.RawLog)
+	}
+	fmt.Printf("✅ %s accepted version %d of the governance framework of corporation %d\n", delegateAddr, co.Corporation.ActiveVersion, corpID)
 	return nil
 }
 
@@ -2262,7 +2306,7 @@ func CreateEcosystemWithAuthority(
 
 	msg := &ectypes.MsgCreateEcosystem{
 		Corporation:  authority,
-		Delegate:     delegateAddr,
+		Signer:       delegateAddr,
 		Did:          did,
 		Language:     language,
 		DocUrl:       docURL,
@@ -2323,7 +2367,7 @@ func AddGFDWithAuthority(
 
 	msg := &gftypes.MsgAddGovernanceFrameworkDocument{
 		Corporation:  authority,
-		Delegate:     delegateAddr,
+		Signer:       delegateAddr,
 		EcosystemId:  ecosystemID,
 		DocLanguage:  docLanguage,
 		DocUrl:       docURL,
@@ -2361,9 +2405,10 @@ func IncreaseActiveGFVersionWithAuthority(
 	}
 
 	msg := &gftypes.MsgIncreaseActiveGovernanceFrameworkVersion{
-		Corporation: authority,
-		Delegate:    delegateAddr,
-		EcosystemId: ecosystemID,
+		Corporation:     authority,
+		Signer:          delegateAddr,
+		EcosystemId:     ecosystemID,
+		AcceptanceGrace: gftypes.DefaultGfAcceptanceGraceMin,
 	}
 
 	txResp, err := client.BroadcastTx(ctx, delegateAccount, msg)
@@ -2398,7 +2443,7 @@ func UpdateEcosystemWithAuthority(
 
 	msg := &ectypes.MsgUpdateEcosystem{
 		Corporation: authority,
-		Delegate:    delegateAddr,
+		Signer:      delegateAddr,
 		Id:          ecosystemID,
 		Did:         did,
 	}
@@ -2435,7 +2480,7 @@ func ArchiveEcosystemWithAuthority(
 
 	msg := &ectypes.MsgArchiveEcosystem{
 		Corporation: authority,
-		Delegate:    delegateAddr,
+		Signer:      delegateAddr,
 		Id:          ecosystemID,
 		Archive:     archive,
 	}
@@ -2471,7 +2516,7 @@ func UpdateCorporationWithAuthority(
 
 	msg := &cotypes.MsgUpdateCorporation{
 		Corporation: authority,
-		Delegate:    delegateAddr,
+		Signer:      delegateAddr,
 		Did:         newDID,
 	}
 
@@ -2509,14 +2554,14 @@ func CreateCredentialSchemaWithAuthority(
 
 	msg := &cschema.MsgCreateCredentialSchema{
 		Corporation:                             authority,
-		Delegate:                                delegateAddr,
+		Signer:                                  delegateAddr,
 		EcosystemId:                             ecosystemID,
 		JsonSchema:                              schemaData,
 		IssuerOnboardingMode:                    uint32(issuerMode),
 		VerifierOnboardingMode:                  uint32(verifierMode),
 		HolderOnboardingMode:                    uint32(cschema.HolderOnboardingMode_HOLDER_ONBOARDING_MODE_PERMISSIONLESS),
-		PricingAssetType:                        uint32(cschema.PricingAssetType_TU),
-		PricingAsset:                            "tu",
+		PricingAssetType:                        uint32(cschema.PricingAssetType_FIAT),
+		PricingAsset:                            "USD",
 		DigestAlgorithm:                         "sha384",
 		IssuerGrantorValidationValidityPeriod:   &cschema.OptionalUInt32{Value: 0},
 		VerifierGrantorValidationValidityPeriod: &cschema.OptionalUInt32{Value: 0},
@@ -2580,7 +2625,7 @@ func UpdateCredentialSchemaWithAuthority(
 
 	msg := &cschema.MsgUpdateCredentialSchema{
 		Corporation:                             authority,
-		Delegate:                                delegateAddr,
+		Signer:                                  delegateAddr,
 		Id:                                      csID,
 		IssuerGrantorValidationValidityPeriod:   &cschema.OptionalUInt32{Value: issuerGrantorValidityPeriod},
 		VerifierGrantorValidationValidityPeriod: &cschema.OptionalUInt32{Value: verifierGrantorValidityPeriod},
@@ -2621,7 +2666,7 @@ func ArchiveCredentialSchemaWithAuthority(
 
 	msg := &cschema.MsgArchiveCredentialSchema{
 		Corporation: authority,
-		Delegate:    delegateAddr,
+		Signer:      delegateAddr,
 		Id:          csID,
 		Archive:     archive,
 	}
@@ -2659,7 +2704,7 @@ func StartPermissionVPWithAuthority(
 
 	msg := &permtypes.MsgStartParticipantOP{
 		Corporation:            authority,
-		Delegate:               delegateAddr,
+		Signer:                 delegateAddr,
 		Role:                   permType,
 		ValidatorParticipantId: validatorPermId,
 		Did:                    did,
@@ -2715,7 +2760,7 @@ func RenewPermissionVPWithAuthority(
 
 	msg := &permtypes.MsgRenewParticipantOP{
 		Corporation: authority,
-		Delegate:    delegateAddr,
+		Signer:      delegateAddr,
 		Id:          permID,
 	}
 
@@ -2756,7 +2801,7 @@ func CreateRootPermissionWithAuthority(
 	// [MOD-PP-MSG-7-3] spec v4 draft 13: handler hardcodes perm.type = ECOSYSTEM.
 	msg := &permtypes.MsgCreateRootParticipant{
 		Corporation:      authority,
-		Delegate:         delegateAddr,
+		Signer:           delegateAddr,
 		SchemaId:         schemaID,
 		Did:              did,
 		EffectiveFrom:    effectiveFrom,
@@ -2821,7 +2866,7 @@ func CancelPermissionVPLastRequestWithAuthority(
 
 	msg := &permtypes.MsgCancelParticipantOPLastRequest{
 		Corporation: authority,
-		Delegate:    delegateAddr,
+		Signer:      delegateAddr,
 		Id:          permID,
 	}
 

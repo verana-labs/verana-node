@@ -29,14 +29,14 @@ func (m msgServer) RemoveValidator(goCtx context.Context, msg *types.MsgRemoveVa
 	if msg.Authority != m.authority {
 		return nil, errorsmod.Wrapf(types.ErrInvalidSigner, "expected %s got %s", m.authority, msg.Authority)
 	}
-	if err := m.removeValidator(sdk.UnwrapSDKContext(goCtx), msg.ValidatorAddress); err != nil {
+	if err := m.removeValidator(sdk.UnwrapSDKContext(goCtx), msg.ValidatorAddress, msg); err != nil {
 		return nil, err
 	}
 	return &types.MsgRemoveValidatorResponse{}, nil
 }
 
 func (m msgServer) SelfRemoveValidator(goCtx context.Context, msg *types.MsgSelfRemoveValidator) (*types.MsgSelfRemoveValidatorResponse, error) {
-	if err := m.removeValidator(sdk.UnwrapSDKContext(goCtx), msg.ValidatorAddress); err != nil {
+	if err := m.removeValidator(sdk.UnwrapSDKContext(goCtx), msg.ValidatorAddress, msg); err != nil {
 		return nil, err
 	}
 	return &types.MsgSelfRemoveValidatorResponse{}, nil

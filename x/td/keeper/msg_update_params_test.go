@@ -33,89 +33,89 @@ func TestMsgUpdateParams(t *testing.T) {
 		expErr error
 	}{
 		{
-			name:   "invalid authority",
-			input:  &types.MsgUpdateParams{Authority: "invalid", Params: params},
+			name:   "invalid signer",
+			input:  &types.MsgUpdateParams{Signer: "invalid", Params: params},
 			expErr: types.ErrInvalidSigner,
 		},
 		{
 			name:   "empty params",
-			input:  &types.MsgUpdateParams{Authority: k.GetAuthority(), Params: types.Params{}},
+			input:  &types.MsgUpdateParams{Signer: k.GetAuthority(), Params: types.Params{}},
 			expErr: types.ErrImmutableParam,
 		},
 		{
 			name: "trust_deposit_rate above 1",
-			input: &types.MsgUpdateParams{Authority: k.GetAuthority(), Params: withEdit(func(p *types.Params) {
+			input: &types.MsgUpdateParams{Signer: k.GetAuthority(), Params: withEdit(func(p *types.Params) {
 				p.TrustDepositRate = math.LegacyMustNewDecFromStr("1.01")
 			})},
 			expErr: types.ErrInvalidParams,
 		},
 		{
 			name:   "pending_tu_decay_rate above 0.01",
-			input:  &types.MsgUpdateParams{Authority: k.GetAuthority(), Params: params, PendingTuDecayRate: rate("0.02")},
+			input:  &types.MsgUpdateParams{Signer: k.GetAuthority(), Params: params, PendingTuDecayRate: rate("0.02")},
 			expErr: types.ErrInvalidParams,
 		},
 		{
 			name:   "pending_tu_decay_rate negative",
-			input:  &types.MsgUpdateParams{Authority: k.GetAuthority(), Params: params, PendingTuDecayRate: rate("-0.001")},
+			input:  &types.MsgUpdateParams{Signer: k.GetAuthority(), Params: params, PendingTuDecayRate: rate("-0.001")},
 			expErr: types.ErrInvalidParams,
 		},
 		{
 			name:   "pending_tu_decay_rate empty",
-			input:  &types.MsgUpdateParams{Authority: k.GetAuthority(), Params: params, PendingTuDecayRate: &math.LegacyDec{}},
+			input:  &types.MsgUpdateParams{Signer: k.GetAuthority(), Params: params, PendingTuDecayRate: &math.LegacyDec{}},
 			expErr: types.ErrInvalidParams,
 		},
 		{
 			name: "tu_decay_rate other than the rate in force",
-			input: &types.MsgUpdateParams{Authority: k.GetAuthority(), Params: withEdit(func(p *types.Params) {
+			input: &types.MsgUpdateParams{Signer: k.GetAuthority(), Params: withEdit(func(p *types.Params) {
 				p.TuDecayRate = math.LegacyMustNewDecFromStr("0.002")
 			})},
 			expErr: types.ErrInvalidParams,
 		},
 		{
 			name: "tu_decay_rate missing",
-			input: &types.MsgUpdateParams{Authority: k.GetAuthority(), Params: withEdit(func(p *types.Params) {
+			input: &types.MsgUpdateParams{Signer: k.GetAuthority(), Params: withEdit(func(p *types.Params) {
 				p.TuDecayRate = math.LegacyDec{}
 			})},
 			expErr: types.ErrInvalidParams,
 		},
 		{
 			name: "main_fiat_currency is immutable",
-			input: &types.MsgUpdateParams{Authority: k.GetAuthority(), Params: withEdit(func(p *types.Params) {
+			input: &types.MsgUpdateParams{Signer: k.GetAuthority(), Params: withEdit(func(p *types.Params) {
 				p.MainFiatCurrency = "EUR"
 			})},
 			expErr: types.ErrImmutableParam,
 		},
 		{
 			name: "tu_peg_value_genesis is immutable",
-			input: &types.MsgUpdateParams{Authority: k.GetAuthority(), Params: withEdit(func(p *types.Params) {
+			input: &types.MsgUpdateParams{Signer: k.GetAuthority(), Params: withEdit(func(p *types.Params) {
 				p.TuPegValueGenesis = math.LegacyNewDec(1000)
 			})},
 			expErr: types.ErrImmutableParam,
 		},
 		{
 			name: "epoch_length is immutable",
-			input: &types.MsgUpdateParams{Authority: k.GetAuthority(), Params: withEdit(func(p *types.Params) {
+			input: &types.MsgUpdateParams{Signer: k.GetAuthority(), Params: withEdit(func(p *types.Params) {
 				p.EpochLength = time.Hour
 			})},
 			expErr: types.ErrImmutableParam,
 		},
 		{
 			name: "epoch_length zero is refused as immutable",
-			input: &types.MsgUpdateParams{Authority: k.GetAuthority(), Params: withEdit(func(p *types.Params) {
+			input: &types.MsgUpdateParams{Signer: k.GetAuthority(), Params: withEdit(func(p *types.Params) {
 				p.EpochLength = 0
 			})},
 			expErr: types.ErrImmutableParam,
 		},
 		{
 			name: "vna_total_supply is immutable",
-			input: &types.MsgUpdateParams{Authority: k.GetAuthority(), Params: withEdit(func(p *types.Params) {
+			input: &types.MsgUpdateParams{Signer: k.GetAuthority(), Params: withEdit(func(p *types.Params) {
 				p.VnaTotalSupply = 1
 			})},
 			expErr: types.ErrImmutableParam,
 		},
 		{
 			name: "mutable values",
-			input: &types.MsgUpdateParams{Authority: k.GetAuthority(), Params: withEdit(func(p *types.Params) {
+			input: &types.MsgUpdateParams{Signer: k.GetAuthority(), Params: withEdit(func(p *types.Params) {
 				p.TrustDepositRate = math.LegacyMustNewDecFromStr("0.1")
 				p.VuaRewardRate = math.LegacyMustNewDecFromStr("0.02")
 				p.NetworkGasPrice = math.LegacyMustNewDecFromStr("0.5")
@@ -148,7 +148,7 @@ func TestMsgUpdateParams_EmitsParamValues(t *testing.T) {
 	next.NetworkGasPrice = math.LegacyMustNewDecFromStr("0.5")
 	next.MaxGasPerMsgType = []types.MaxGasEntry{{MsgTypeUrl: "/cosmos.group.v1.MsgVote", MaxGas: 100000}}
 	pending := math.LegacyMustNewDecFromStr("0.002")
-	_, err := ms.UpdateParams(wctx, &types.MsgUpdateParams{Authority: k.GetAuthority(), Params: next, PendingTuDecayRate: &pending})
+	_, err := ms.UpdateParams(wctx, &types.MsgUpdateParams{Signer: k.GetAuthority(), Params: next, PendingTuDecayRate: &pending})
 	require.NoError(t, err)
 
 	ev := lastEvent(t, wctx, types.EventTypeUpdateParams)
@@ -156,7 +156,7 @@ func TestMsgUpdateParams_EmitsParamValues(t *testing.T) {
 	for _, a := range ev.Attributes {
 		attrs[a.Key] = a.Value
 	}
-	require.Equal(t, k.GetAuthority(), attrs[types.AttributeKeyAuthority])
+	require.Equal(t, k.GetAuthority(), attrs[types.AttributeKeySigner])
 	require.Equal(t, "0.500000000000000000", attrs["network_gas_price"])
 	require.Equal(t, "0.001000000000000000", attrs["tu_decay_rate"])
 	require.Equal(t, "0.002000000000000000", attrs[types.AttributeKeyPendingTuDecayRate])
@@ -176,7 +176,7 @@ func TestMsgUpdateParams_PendingTuDecayRate(t *testing.T) {
 	inForce := types.DefaultParams().TuDecayRate
 
 	send := func(p types.Params, pending string) error {
-		msg := &types.MsgUpdateParams{Authority: k.GetAuthority(), Params: p}
+		msg := &types.MsgUpdateParams{Signer: k.GetAuthority(), Params: p}
 		if pending != "" {
 			r := math.LegacyMustNewDecFromStr(pending)
 			msg.PendingTuDecayRate = &r
@@ -228,26 +228,9 @@ func TestMsgUpdateParams_StaleTuDecayRateRefused(t *testing.T) {
 	before.TuDecayRate = math.LegacyMustNewDecFromStr("0.005")
 	require.NoError(t, k.SetParams(wctx, before))
 
-	_, err := ms.UpdateParams(wctx, &types.MsgUpdateParams{Authority: k.GetAuthority(), Params: draft})
+	_, err := ms.UpdateParams(wctx, &types.MsgUpdateParams{Signer: k.GetAuthority(), Params: draft})
 	require.ErrorIs(t, err, types.ErrInvalidParams)
 	require.Equal(t, before, k.GetParams(wctx))
-	_, found, err := k.GetPendingTuDecayRate(wctx)
-	require.NoError(t, err)
-	require.False(t, found)
-}
-
-func TestApplyPendingTuDecayRate(t *testing.T) {
-	k, _, ctx, _ := setupMsgServer(t)
-	wctx := sdk.UnwrapSDKContext(ctx)
-	require.NoError(t, k.SetParams(wctx, types.DefaultParams()))
-
-	require.NoError(t, k.ApplyPendingTuDecayRate(wctx))
-	require.Equal(t, types.DefaultParams(), k.GetParams(wctx))
-
-	pending := math.LegacyMustNewDecFromStr("0.004")
-	require.NoError(t, k.PendingTuDecayRate.Set(wctx, pending))
-	require.NoError(t, k.ApplyPendingTuDecayRate(wctx))
-	require.Equal(t, pending, k.GetParams(wctx).TuDecayRate)
 	_, found, err := k.GetPendingTuDecayRate(wctx)
 	require.NoError(t, err)
 	require.False(t, found)

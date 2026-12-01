@@ -314,7 +314,7 @@ Expected: abort with authorization error (AUTHZ-CHECK-1 fails).
 | doc_digest_sri | "sha256-dmVyYW5h" |
 | version | 2 |
 
-Expected: GFV(v2, corp_id=corp_a_id, ecosystem_id=null) created; GFD created for it; `add_gf_document` event emitted.
+Expected: GFV(v2, corp_id=corp_a_id, ecosystem_id=null) created; GFD created for it; `add_governance_framework_document` event emitted.
 
 **Step 2 — Replace same-language doc for same version**
 Send again with doc_url = "https://corp-a.example.com/cgf-v2-updated.pdf", version = 2.  
@@ -364,7 +364,7 @@ Expected: abort with authorization error.
 | delegate | co_delegate_addr |
 | ecosystem_id | (not set) |
 
-Expected: corp.active_version bumped 1→2; corp.modified updated; gfv(v2).active_since set to block_time; `increase_active_gfv` event emitted.
+Expected: corp.active_version bumped 1→2; corp.modified updated; gfv(v2).active_since set to block_time; `increase_active_governance_framework_version` event emitted.
 
 **Step 2 — Attempt to promote again (no v3 exists)**
 Send IncreaseActiveGFV again immediately.  
