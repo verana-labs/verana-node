@@ -4,11 +4,13 @@ import (
 	"context"
 
 	errorsmod "cosmossdk.io/errors"
+	circuittypes "github.com/cosmos/cosmos-sdk/contrib/x/circuit/types"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	"github.com/cosmos/cosmos-sdk/types/query"
 	"github.com/cosmos/cosmos-sdk/x/authz"
 	consensustypes "github.com/cosmos/cosmos-sdk/x/consensus/types"
 	stakingtypes "github.com/cosmos/cosmos-sdk/x/staking/types"
+	icahosttypes "github.com/cosmos/ibc-go/v11/modules/apps/27-interchain-accounts/host/types"
 	"github.com/verana-labs/cosmos-group"
 
 	"github.com/verana-labs/verana-node/x/poa/types"
@@ -44,7 +46,17 @@ func (k Keeper) CheckMessages(ctx context.Context, msgs []sdk.Msg) error {
 				return err
 			}
 		case *authz.MsgGrant:
-			if err := k.checkCouncilGrant(ctx, m); err != nil {
+			if err := k.checkCouncilGrant(ctx, m.Granter); err != nil {
+				return err
+			}
+		case *circuittypes.MsgAuthorizeCircuitBreaker:
+			if m.Permissions != nil && m.Permissions.Level != circuittypes.Permissions_LEVEL_NONE_UNSPECIFIED {
+				if err := k.checkCouncilGrant(ctx, m.Granter); err != nil {
+					return err
+				}
+			}
+		case *icahosttypes.MsgUpdateParams:
+			if err := types.CheckICAHostParams(m.Params); err != nil {
 				return err
 			}
 		case *consensustypes.MsgUpdateParams:
@@ -200,8 +212,8 @@ func (k Keeper) checkCouncilMembers(ctx context.Context, m *group.MsgUpdateGroup
 }
 
 // The council account's authority is not delegable.
-func (k Keeper) checkCouncilGrant(ctx context.Context, m *authz.MsgGrant) error {
-	council, err := k.isCouncil(ctx, 0, m.Granter)
+func (k Keeper) checkCouncilGrant(ctx context.Context, granter string) error {
+	council, err := k.isCouncil(ctx, 0, granter)
 	if err != nil || !council {
 		return err
 	}

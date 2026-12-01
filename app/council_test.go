@@ -15,6 +15,7 @@ import (
 	dbm "github.com/cosmos/cosmos-db"
 	"github.com/cosmos/cosmos-sdk/baseapp"
 	codectypes "github.com/cosmos/cosmos-sdk/codec/types"
+	circuittypes "github.com/cosmos/cosmos-sdk/contrib/x/circuit/types"
 	"github.com/cosmos/cosmos-sdk/crypto/keys/ed25519"
 	"github.com/cosmos/cosmos-sdk/crypto/keys/secp256k1"
 	cryptotypes "github.com/cosmos/cosmos-sdk/crypto/types"
@@ -28,6 +29,7 @@ import (
 	upgradetypes "github.com/cosmos/cosmos-sdk/x/upgrade/types"
 	gogoproto "github.com/cosmos/gogoproto/proto"
 	icagenesistypes "github.com/cosmos/ibc-go/v11/modules/apps/27-interchain-accounts/genesis/types"
+	icahosttypes "github.com/cosmos/ibc-go/v11/modules/apps/27-interchain-accounts/host/types"
 	icatypes "github.com/cosmos/ibc-go/v11/modules/apps/27-interchain-accounts/types"
 	"github.com/stretchr/testify/require"
 	"github.com/verana-labs/cosmos-group"
@@ -274,6 +276,15 @@ func TestInitChain_RejectsDelegatedCouncilAuthority(t *testing.T) {
 		g.Authorization = append(g.Authorization, authz.GrantAuthorization{Granter: app.CouncilAuthority, Grantee: key, Authorization: auth, Expiration: &exp})
 	})
 	require.ErrorContains(t, initChain(t, a, gs), "council account grants")
+
+	a = newTestApp(t)
+	gs, _ = councilGenesis(t, a, 3)
+	mutate(t, a, gs, circuittypes.ModuleName, func(g *circuittypes.GenesisState) {
+		g.AccountPermissions = append(g.AccountPermissions, &circuittypes.GenesisAccountPermissions{
+			Address: key, Permissions: &circuittypes.Permissions{Level: circuittypes.Permissions_LEVEL_SUPER_ADMIN},
+		})
+	})
+	require.ErrorContains(t, initChain(t, a, gs), "circuit breaker permission")
 }
 
 func TestInitChain_RejectsValidatorOutsideCouncil(t *testing.T) {
@@ -735,13 +746,34 @@ func TestProposal_CouncilAuthorityIsNotDelegable(t *testing.T) {
 		Authority: app.CouncilAuthority, Block: cp.Block, Evidence: cp.Evidence, Validator: cp.Validator,
 		Auth: &cmtproto.AuthorityParams{Authority: corps[1].member().String()},
 	}
-	for _, msg := range []sdk.Msg{grant, consensus} {
+	circuit := &circuittypes.MsgAuthorizeCircuitBreaker{
+		Granter: app.CouncilAuthority, Grantee: corps[1].member().String(), Permissions: &circuittypes.Permissions{Level: circuittypes.Permissions_LEVEL_SUPER_ADMIN},
+	}
+	for _, msg := range []sdk.Msg{grant, consensus, circuit} {
 		submit := &group.MsgSubmitProposal{GroupPolicyAddress: app.CouncilAuthority, Proposers: []string{corps[0].policy.String()}, Title: "t", Summary: "s"}
 		require.NoError(t, submit.SetMsgs([]sdk.Msg{msg}))
 		res := c.block(t, c.asCorp(t, corps[0], submit))
 		require.Equal(t, poatypes.ErrCouncilIntegrity.ABCICode(), res.TxResults[0].Code, res.TxResults[0].Log)
 		require.Equal(t, poatypes.ModuleName, res.TxResults[0].Codespace)
 	}
+}
+
+func TestProposal_ICAHostStaysFenced(t *testing.T) {
+	c, corps := seatedChain(t)
+	host := func(allow ...string) *icahosttypes.MsgUpdateParams {
+		return &icahosttypes.MsgUpdateParams{Signer: app.CouncilAuthority, Params: icahosttypes.Params{HostEnabled: true, AllowMessages: allow}}
+	}
+	for _, allow := range []string{"*", sdk.MsgTypeURL(&stakingtypes.MsgCreateValidator{})} {
+		submit := &group.MsgSubmitProposal{GroupPolicyAddress: app.CouncilAuthority, Proposers: []string{corps[0].policy.String()}, Title: "t", Summary: "s"}
+		require.NoError(t, submit.SetMsgs([]sdk.Msg{host(allow)}))
+		res := c.block(t, c.asCorp(t, corps[0], submit))
+		require.Equal(t, poatypes.ErrMsgNotAllowed.ABCICode(), res.TxResults[0].Code, res.TxResults[0].Log)
+	}
+	multiSend := sdk.MsgTypeURL(&banktypes.MsgMultiSend{})
+	exec := c.councilVote(t, corps, []int{0, 1}, host(sdk.MsgTypeURL(&banktypes.MsgSend{}), multiSend))
+	_, ok := lastProposal(t, exec)
+	require.True(t, ok)
+	require.Contains(t, c.app.ICAHostKeeper.GetParams(c.app.NewContext(true)).AllowMessages, multiSend)
 }
 
 // A seat drop is checked at submission, so a validator seated before it executes would outlive the seat.

@@ -7,6 +7,9 @@ import (
 	"cosmossdk.io/math"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	authtypes "github.com/cosmos/cosmos-sdk/x/auth/types"
+	"github.com/cosmos/cosmos-sdk/x/authz"
+	stakingtypes "github.com/cosmos/cosmos-sdk/x/staking/types"
+	icahosttypes "github.com/cosmos/ibc-go/v11/modules/apps/27-interchain-accounts/host/types"
 	"github.com/verana-labs/cosmos-group"
 )
 
@@ -52,6 +55,30 @@ func CheckCouncilDecisionPolicy(policy group.DecisionPolicy) error {
 	}
 	if got.LT(math.LegacyMustNewDecFromStr(CouncilPercentage)) {
 		return errorsmod.Wrapf(ErrCouncilIntegrity, "council percentage %s below %s", pct.Percentage, CouncilPercentage)
+	}
+	return nil
+}
+
+// icaHostFenced lists what an interchain account must not run: ICA packets bypass the ante.
+var icaHostFenced = map[string]bool{
+	sdk.MsgTypeURL(&authz.MsgExec{}):                             true,
+	sdk.MsgTypeURL(&group.MsgSubmitProposal{}):                   true,
+	sdk.MsgTypeURL(&stakingtypes.MsgCreateValidator{}):           true,
+	sdk.MsgTypeURL(&stakingtypes.MsgDelegate{}):                  true,
+	sdk.MsgTypeURL(&stakingtypes.MsgUndelegate{}):                true,
+	sdk.MsgTypeURL(&stakingtypes.MsgBeginRedelegate{}):           true,
+	sdk.MsgTypeURL(&stakingtypes.MsgCancelUnbondingDelegation{}): true,
+}
+
+// CheckICAHostParams refuses an enabled ICA host whose allow-list reaches a fenced message.
+func CheckICAHostParams(params icahosttypes.Params) error {
+	if !params.HostEnabled {
+		return nil
+	}
+	for _, m := range params.AllowMessages {
+		if m == icahosttypes.AllowAllHostMsgs || icaHostFenced[m] {
+			return errorsmod.Wrapf(ErrMsgNotAllowed, "ica host allow_messages must not include %q", m)
+		}
 	}
 	return nil
 }

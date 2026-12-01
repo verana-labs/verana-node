@@ -3,10 +3,10 @@ package app
 import (
 	"fmt"
 
+	circuittypes "github.com/cosmos/cosmos-sdk/contrib/x/circuit/types"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	"github.com/cosmos/cosmos-sdk/types/query"
 	"github.com/cosmos/cosmos-sdk/x/authz"
-	stakingtypes "github.com/cosmos/cosmos-sdk/x/staking/types"
 	"github.com/verana-labs/cosmos-group"
 
 	poaante "github.com/verana-labs/verana-node/x/poa/ante"
@@ -127,7 +127,7 @@ func (app *App) assertGenesisCouncil(ctx sdk.Context) error {
 			return fmt.Errorf("validator %s is not a council member", v.OperatorAddress)
 		}
 	}
-	return app.assertICAHostFenced(ctx)
+	return poatypes.CheckICAHostParams(app.ICAHostKeeper.GetParams(ctx))
 }
 
 // assertCouncilNotDelegated refuses a genesis that hands the council account's authority to another account.
@@ -145,27 +145,10 @@ func (app *App) assertCouncilNotDelegated(ctx sdk.Context) error {
 	if len(grants.Grants) > 0 {
 		return fmt.Errorf("the council account grants %d authorizations", len(grants.Grants))
 	}
-	return nil
-}
-
-func (app *App) assertICAHostFenced(ctx sdk.Context) error {
-	params := app.ICAHostKeeper.GetParams(ctx)
-	if !params.HostEnabled {
-		return nil
-	}
-	fenced := map[string]bool{
-		sdk.MsgTypeURL(&authz.MsgExec{}):                             true,
-		sdk.MsgTypeURL(&group.MsgSubmitProposal{}):                   true,
-		sdk.MsgTypeURL(&stakingtypes.MsgCreateValidator{}):           true,
-		sdk.MsgTypeURL(&stakingtypes.MsgDelegate{}):                  true,
-		sdk.MsgTypeURL(&stakingtypes.MsgUndelegate{}):                true,
-		sdk.MsgTypeURL(&stakingtypes.MsgBeginRedelegate{}):           true,
-		sdk.MsgTypeURL(&stakingtypes.MsgCancelUnbondingDelegation{}): true,
-	}
-	for _, m := range params.AllowMessages {
-		if m == "*" || fenced[m] {
-			return fmt.Errorf("ica host allow_messages must not include %q", m)
+	return app.CircuitBreakerKeeper.Permissions.Walk(ctx, nil, func(addr []byte, p circuittypes.Permissions) (bool, error) {
+		if p.Level != circuittypes.Permissions_LEVEL_NONE_UNSPECIFIED {
+			return true, fmt.Errorf("circuit breaker permission for %s: only the council account trips breakers", sdk.AccAddress(addr))
 		}
-	}
-	return nil
+		return false, nil
+	})
 }
