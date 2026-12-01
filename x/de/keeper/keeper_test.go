@@ -63,7 +63,8 @@ func (m *mockCorpKeeper) GetCorporationByPolicyAddress(ctx context.Context, addr
 		return types.CorporationView{}, false, err
 	}
 	var id uint64
-	if _, err := fmt.Sscanf(string(bz), "corp_policy_%08d", &id); err != nil || m.missing[id] {
+	// The policy address index holds the canonical spelling only.
+	if _, err := fmt.Sscanf(string(bz), "corp_policy_%08d", &id); err != nil || m.missing[id] || addr != corpPolicyAddr(id) {
 		return types.CorporationView{}, false, nil
 	}
 	co, err := m.ResolveCorporationByID(ctx, id)
