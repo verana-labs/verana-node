@@ -1310,7 +1310,7 @@ func (ms msgServer) CreateOrUpdateParticipantSession(goCtx context.Context, msg 
 		return nil, err
 	}
 
-	// [AUTHZ-CHECK-3] step 6: debit the record spend_limit per matching denom.
+	// [AUTHZ-CHECK-3] step 6: debit the record spend_limit; an unlisted denom is refused.
 	// plan.required is the full outflow across every denom, so COIN-priced fees
 	// also count (primary = verifier else issuer).
 	primaryParticipantID := msg.IssuerParticipantId
