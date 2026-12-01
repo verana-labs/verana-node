@@ -117,26 +117,45 @@ func (gs GenesisState) Validate() error {
 
 	spKeys := make(map[[2]uint64]bool)
 	for i, s := range gs.Sponsorships {
-		if s.SponsorCorporationId == 0 || s.SponsoredCorporationId == 0 {
-			return fmt.Errorf("sponsorships[%d]: corporation ids cannot be 0", i)
-		}
-		if s.SponsorCorporationId == s.SponsoredCorporationId {
-			return fmt.Errorf("sponsorships[%d]: a corporation cannot sponsor itself", i)
+		if err := s.Validate(); err != nil {
+			return fmt.Errorf("sponsorships[%d]: %w", i, err)
 		}
 		key := [2]uint64{s.SponsorCorporationId, s.SponsoredCorporationId}
 		if spKeys[key] {
 			return fmt.Errorf("sponsorships[%d]: duplicate (sponsor_corporation_id, sponsored_corporation_id) %v", i, key)
 		}
 		spKeys[key] = true
-		if len(s.MsgTypes) > 0 {
-			if err := ValidateMsgTypes(s.MsgTypes, SponsorshipMsgTypes); err != nil {
-				return fmt.Errorf("sponsorships[%d]: %w", i, err)
-			}
-		}
-		if s.Period != nil && s.Expiration == nil {
-			return fmt.Errorf("sponsorships[%d]: period requires expiration", i)
-		}
 	}
 
+	return nil
+}
+
+// Validate checks the invariants of a Sponsorship that the runtime relies on.
+func (s *Sponsorship) Validate() error {
+	if s.SponsorCorporationId == 0 || s.SponsoredCorporationId == 0 {
+		return fmt.Errorf("corporation ids cannot be 0")
+	}
+	if s.SponsorCorporationId == s.SponsoredCorporationId {
+		return fmt.Errorf("a corporation cannot sponsor itself")
+	}
+	if len(s.MsgTypes) > 0 {
+		if err := ValidatePermittedMsgTypes(s.MsgTypes, SponsorshipMsgTypes); err != nil {
+			return err
+		}
+	}
+	for _, c := range []sdk.Coins{s.SpendLimit, s.RemainingSpend, s.FeeSpendLimit} {
+		if len(c) > 0 && !c.IsValid() {
+			return fmt.Errorf("invalid coins %s", c)
+		}
+	}
+	if !s.SpendLimit.IsAllGTE(s.RemainingSpend) {
+		return fmt.Errorf("remaining_spend %s must be within spend_limit %s", s.RemainingSpend, s.SpendLimit)
+	}
+	if s.Period != nil && (*s.Period <= 0 || len(s.SpendLimit) == 0 || s.Expiration == nil) {
+		return fmt.Errorf("period must be positive, with spend_limit and expiration")
+	}
+	if !s.CoversFees && len(s.FeeSpendLimit) > 0 {
+		return fmt.Errorf("fee_spend_limit requires covers_fees")
+	}
 	return nil
 }
