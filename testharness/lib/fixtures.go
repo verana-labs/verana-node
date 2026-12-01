@@ -90,7 +90,6 @@ type JourneyResult struct {
 	DepositHolderAddress string
 	InitialDepositAmount string
 	FinalDepositAmount   string
-	AmountReclaimed      string
 
 	// Journey 12 fields
 	RevocationTimestamp string

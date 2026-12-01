@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"time"
 
+	errorsmod "cosmossdk.io/errors"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 
 	"github.com/verana-labs/verana-node/util/events"
@@ -37,7 +38,7 @@ func (ms msgServer) StoreDigest(goCtx context.Context, msg *types.MsgStoreDigest
 			detypes.MsgType_MSG_TYPE_STORE_DIGEST,
 			now,
 		); err != nil {
-			return nil, fmt.Errorf("authorization check failed: %w", err)
+			return nil, errorsmod.Wrap(err, "authorization check failed")
 		}
 	}
 

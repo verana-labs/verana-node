@@ -30,7 +30,7 @@ const requiredMappings = [
   "MsgAcceptCorporationGovernanceFramework",
   "MsgCreateCredentialSchema",
   "MsgSelfCreateParticipant",
-  "MsgReclaimTrustDepositYield",
+  "MsgRepaySlash",
   "MsgGrantDelegateAuthorization",
   "MsgStoreDigest",
   "MsgCreateExchangeRate",

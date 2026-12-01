@@ -314,6 +314,8 @@ func New(
 	app.XrKeeper.SetTrustDepositKeeper(app.TrustdepositKeeper)
 	// Wire MOD-TD into the distribution module (main_fiat_currency); x/td calls its epoch payout.
 	app.DsKeeper.SetTrustDepositKeeper(app.TrustdepositKeeper)
+	// MOD-TD reads the ecosystem of a participation's schema from MOD-CS (BAR-CHECK-2).
+	app.TrustdepositKeeper.SetCredentialSchemaKeeper(app.CredentialschemaKeeper)
 
 	// add to default baseapp options
 	// enable optimistic execution

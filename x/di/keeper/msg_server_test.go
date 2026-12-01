@@ -1,10 +1,10 @@
 package keeper_test
 
 import (
-	"fmt"
 	"strings"
 	"testing"
 
+	errorsmod "cosmossdk.io/errors"
 	addresscodec "github.com/cosmos/cosmos-sdk/codec/address"
 	"github.com/cosmos/cosmos-sdk/runtime"
 	storetypes "github.com/cosmos/cosmos-sdk/store/v2/types"
@@ -15,6 +15,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	keepertest "github.com/verana-labs/verana-node/testutil/keeper"
+	detypes "github.com/verana-labs/verana-node/x/de/types"
 	"github.com/verana-labs/verana-node/x/di/keeper"
 	module "github.com/verana-labs/verana-node/x/di/module"
 	"github.com/verana-labs/verana-node/x/di/types"
@@ -113,7 +114,7 @@ func TestStoreDigest_InvalidSigner(t *testing.T) {
 
 func TestStoreDigest_AuthzFailure(t *testing.T) {
 	mock := &keepertest.MockDelegationKeeper{
-		ErrToReturn: fmt.Errorf("not authorized"),
+		ErrToReturn: detypes.ErrAuthzNotFound,
 	}
 	f := initFixtureWithMock(t, mock)
 	ms := keeper.NewMsgServerImpl(f.keeper)
@@ -129,6 +130,9 @@ func TestStoreDigest_AuthzFailure(t *testing.T) {
 	require.Error(t, err)
 	require.Nil(t, resp)
 	require.Contains(t, err.Error(), "authorization check failed")
+	codespace, code, _ := errorsmod.ABCIInfo(err, false)
+	require.Equal(t, detypes.ModuleName, codespace)
+	require.Equal(t, detypes.ErrAuthzNotFound.ABCICode(), code)
 }
 
 func TestStoreDigest_AuthzSuccess(t *testing.T) {

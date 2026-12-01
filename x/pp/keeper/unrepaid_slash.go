@@ -4,12 +4,15 @@ import (
 	"fmt"
 
 	"cosmossdk.io/collections"
+	errorsmod "cosmossdk.io/errors"
 	sdk "github.com/cosmos/cosmos-sdk/types"
+
+	tdtypes "github.com/verana-labs/verana-node/x/td/types"
 )
 
 // [MOD-PP-MSG-1-2-5] / [MOD-PP-MSG-2-2-4] / [MOD-PP-MSG-14-2-5] unrepaid slash
-// checks: a corporation with an unrepaid ecosystem slash in ecosystemId, or an
-// unrepaid network slash on its trust deposit, cannot obtain a new Participant.
+// checks: a corporation with an unrepaid ecosystem slash in ecosystemId, or a
+// barred trust deposit (network debt or exclusion), cannot obtain a new Participant.
 // The amount comparison (not repaid == nil) stays correct after a repay and a
 // second slash.
 func (ms msgServer) checkUnrepaidSlash(ctx sdk.Context, corporationId uint64, ecosystemId uint64) error {
@@ -34,12 +37,12 @@ func (ms msgServer) checkUnrepaidSlash(ctx sdk.Context, corporationId uint64, ec
 	if found {
 		return fmt.Errorf("corporation has an unrepaid slash on participant %d in this ecosystem: repay it via RepayParticipantSlashedTrustDeposit first", blockedID)
 	}
-	hasNetworkSlash, err := ms.trustDeposit.HasUnrepaidSlash(ctx, corporationId)
+	barred, err := ms.trustDeposit.CorporationBarred(ctx, corporationId)
 	if err != nil {
 		return err
 	}
-	if hasNetworkSlash {
-		return fmt.Errorf("corporation trust deposit has an unrepaid slash: repay it via RepaySlashedTrustDeposit first")
+	if barred {
+		return errorsmod.Wrap(tdtypes.ErrBarred, "corporation has an unrepaid network slash or a network exclusion")
 	}
 	return nil
 }
