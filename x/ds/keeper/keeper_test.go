@@ -157,7 +157,7 @@ func (f *fixture) authority(t *testing.T) string {
 	return s
 }
 
-// addValidator seats a validator with the given tokens and returns its
+// addValidator seats a bonded validator with the given tokens and returns its
 // operator address and consensus address.
 func (f *fixture) addValidator(t *testing.T, seed string, tokens int64) (sdk.ValAddress, sdk.ConsAddress) {
 	t.Helper()
@@ -171,6 +171,7 @@ func (f *fixture) addValidator(t *testing.T, seed string, tokens int64) (sdk.Val
 		OperatorAddress: op.String(),
 		ConsensusPubkey: anyPk,
 		Tokens:          math.NewInt(tokens),
+		Status:          stakingtypes.Bonded,
 	})
 	return op, sdk.ConsAddress(pk.Address())
 }

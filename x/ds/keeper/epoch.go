@@ -18,13 +18,19 @@ import (
 )
 
 // CountBlock adds the block to the open epoch: a member block for every
-// validator of the set, jailed ones included, and a signed block for each
-// whose signature the block's last commit carries.
+// seated validator in the block's last commit or out of the active set, jailed
+// ones included, and a signed block when the last commit carries its signature.
 func (k Keeper) CountBlock(ctx context.Context) error {
-	sdkCtx := sdk.UnwrapSDKContext(ctx)
-	signed := make(map[string]bool, len(sdkCtx.VoteInfos()))
-	for _, v := range sdkCtx.VoteInfos() {
-		signed[string(v.Validator.Address)] = comet.BlockIDFlag(v.BlockIdFlag) != comet.BlockIDFlagAbsent
+	votes := sdk.UnwrapSDKContext(ctx).VoteInfos()
+	// the first block of a chain has no last commit to measure
+	if len(votes) == 0 {
+		return nil
+	}
+	// whether each validator the last commit lists signed it
+	lastCommit := make(map[string]bool, len(votes))
+	for _, v := range votes {
+		flag := comet.BlockIDFlag(v.BlockIdFlag)
+		lastCommit[string(v.Validator.Address)] = flag == comet.BlockIDFlagCommit || flag == comet.BlockIDFlagNil
 	}
 
 	validators, err := k.staking.GetAllValidators(ctx)
@@ -32,7 +38,7 @@ func (k Keeper) CountBlock(ctx context.Context) error {
 		return err
 	}
 	for _, v := range validators {
-		// removed validators keep a record with no tokens until unbonding completes
+		// x/poa seats a validator while it holds tokens: a removal or a slash to zero ends the seat
 		if !v.Tokens.IsPositive() {
 			continue
 		}
@@ -44,12 +50,17 @@ func (k Keeper) CountBlock(ctx context.Context) error {
 		if err != nil {
 			return err
 		}
+		// a bonded validator reaches the last commit three blocks after its bonding and is measured from there
+		signed, listed := lastCommit[string(cons)]
+		if !listed && v.IsBonded() {
+			continue
+		}
 		b, err := k.ValidatorBlocks.Get(ctx, op)
 		if err != nil && !errors.Is(err, collections.ErrNotFound) {
 			return err
 		}
 		b.MemberBlocks++
-		if signed[string(cons)] {
+		if signed {
 			b.SignedBlocks++
 		}
 		if err := k.ValidatorBlocks.Set(ctx, op, b); err != nil {

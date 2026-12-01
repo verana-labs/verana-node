@@ -7,6 +7,7 @@ import (
 	abci "github.com/cometbft/cometbft/abci/types"
 	cmtproto "github.com/cometbft/cometbft/proto/tendermint/types"
 	sdk "github.com/cosmos/cosmos-sdk/types"
+	stakingtypes "github.com/cosmos/cosmos-sdk/x/staking/types"
 	"github.com/stretchr/testify/require"
 
 	"github.com/verana-labs/verana-node/x/ds/types"
@@ -21,38 +22,53 @@ func TestCountBlock(t *testing.T) {
 	signer, signerCons := f.addValidator(t, "signer", 10)
 	absent, absentCons := f.addValidator(t, "absent", 10)
 	nilVoter, nilCons := f.addValidator(t, "nil", 10)
+	unknown, unknownCons := f.addValidator(t, "unknown", 10)
 	jailed, _ := f.addValidator(t, "jailed", 10)
-	f.staking.validators[3].Jailed = true
+	f.staking.validators[4].Jailed, f.staking.validators[4].Status = true, stakingtypes.Unbonding
+	unbonded, _ := f.addValidator(t, "unbonded", 10)
+	f.staking.validators[5].Status = stakingtypes.Unbonded
+	seated, seatedCons := f.addValidator(t, "seated", 10)
 	removed, removedCons := f.addValidator(t, "removed", 0)
 
-	ctx := f.ctx.WithVoteInfos([]abci.VoteInfo{
-		vote(signerCons, cmtproto.BlockIDFlagCommit),
-		vote(absentCons, cmtproto.BlockIDFlagAbsent),
-		vote(nilCons, cmtproto.BlockIDFlagNil),
-		vote(removedCons, cmtproto.BlockIDFlagCommit),
-	})
-	require.NoError(t, f.keeper.CountBlock(ctx))
-	require.NoError(t, f.keeper.CountBlock(ctx.WithVoteInfos(nil)))
+	lastCommit := func(extra ...abci.VoteInfo) sdk.Context {
+		return f.ctx.WithVoteInfos(append([]abci.VoteInfo{
+			vote(signerCons, cmtproto.BlockIDFlagCommit),
+			vote(absentCons, cmtproto.BlockIDFlagAbsent),
+			vote(nilCons, cmtproto.BlockIDFlagNil),
+			vote(unknownCons, cmtproto.BlockIDFlagUnknown),
+			vote(removedCons, cmtproto.BlockIDFlagCommit),
+		}, extra...))
+	}
+	// the first block of a chain has no last commit
+	require.NoError(t, f.keeper.CountBlock(f.ctx))
+	// seated is bonded but reaches the last commit only in the fourth block
+	require.NoError(t, f.keeper.CountBlock(lastCommit()))
+	require.NoError(t, f.keeper.CountBlock(lastCommit()))
+	require.NoError(t, f.keeper.CountBlock(lastCommit()))
+	require.NoError(t, f.keeper.CountBlock(lastCommit(vote(seatedCons, cmtproto.BlockIDFlagCommit))))
 
 	for _, tc := range []struct {
 		val            sdk.ValAddress
 		signed, member uint64
 	}{
-		{signer, 1, 2},
-		{absent, 0, 2},
-		{nilVoter, 1, 2},
-		{jailed, 0, 2},
+		{signer, 4, 4},
+		{absent, 0, 4},
+		{nilVoter, 4, 4},
+		{unknown, 0, 4},
+		{jailed, 0, 4},
+		{unbonded, 0, 4},
+		{seated, 1, 1},
 	} {
-		got, err := f.keeper.ValidatorBlocks.Get(ctx, tc.val)
+		got, err := f.keeper.ValidatorBlocks.Get(f.ctx, tc.val)
 		require.NoError(t, err)
 		require.Equal(t, types.ValidatorBlocks{SignedBlocks: tc.signed, MemberBlocks: tc.member}, got)
 	}
-	has, err := f.keeper.ValidatorBlocks.Has(ctx, removed)
+	has, err := f.keeper.ValidatorBlocks.Has(f.ctx, removed)
 	require.NoError(t, err)
 	require.False(t, has)
-	n, err := f.keeper.EpochBlocks.Get(ctx)
+	n, err := f.keeper.EpochBlocks.Get(f.ctx)
 	require.NoError(t, err)
-	require.Equal(t, uint64(2), n)
+	require.Equal(t, uint64(4), n)
 }
 
 // budgets in minor units; the mock rate converts 1 minor unit to 2 uvna.

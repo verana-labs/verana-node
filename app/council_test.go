@@ -329,10 +329,10 @@ func TestGenesisValidator_CountedPerBlock(t *testing.T) {
 	ctx := a.NewContext(true)
 	got, err := a.DsKeeper.ValidatorBlocks.Get(ctx, sdk.ValAddress(corps[0].policy))
 	require.NoError(t, err)
-	require.Equal(t, dstypes.ValidatorBlocks{SignedBlocks: 1, MemberBlocks: 2}, got)
+	require.Equal(t, dstypes.ValidatorBlocks{SignedBlocks: 1, MemberBlocks: 1}, got)
 	n, err := a.DsKeeper.EpochBlocks.Get(ctx)
 	require.NoError(t, err)
-	require.Equal(t, uint64(2), n)
+	require.Equal(t, uint64(1), n)
 }
 
 func TestSeatAndUnseat_ThroughStaking(t *testing.T) {
