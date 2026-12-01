@@ -165,23 +165,25 @@ func TestModule_AutoCLIOptions(t *testing.T) {
 		queryRPCs[c.RpcMethod] = true
 	}
 	require.True(t, queryRPCs["GetGovernanceFrameworkVersion"])
-	require.True(t, queryRPCs["ListGovernanceFrameworkVersions"])
+	require.True(t, queryRPCs["GetEcosystemAcceptance"])
 	require.True(t, queryRPCs["Params"])
 
 	txRPCs := map[string]*autocliv1.RpcCommandOptions{}
 	for _, c := range opts.Tx.RpcCommandOptions {
 		txRPCs[c.RpcMethod] = c
 	}
-	require.NotNil(t, txRPCs["UpdateParams"])
+	for _, m := range []string{"AddGovernanceFrameworkDocument", "IncreaseActiveGovernanceFrameworkVersion", "AcceptGovernanceFrameworkVersion", "AcceptCorporationGovernanceFramework", "UpdateParams"} {
+		require.NotNil(t, txRPCs[m], m)
+	}
 
 	// The network path has no corporation, and the signer comes from --from.
 	for _, m := range []string{"AddGovernanceFrameworkDocument", "IncreaseActiveGovernanceFrameworkVersion"} {
-		require.NotNil(t, txRPCs[m], m)
 		require.False(t, txRPCs[m].Skip, m)
 		for _, a := range txRPCs[m].PositionalArgs {
 			require.NotContains(t, []string{"corporation", "signer", "network"}, a.ProtoField, m)
 		}
 	}
+	require.Equal(t, "acceptance_grace", txRPCs["IncreaseActiveGovernanceFrameworkVersion"].PositionalArgs[0].ProtoField)
 	_, custom := any(mod).(autocli.HasCustomTxCommand)
 	require.False(t, custom)
 }

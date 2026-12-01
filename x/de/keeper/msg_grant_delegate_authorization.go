@@ -3,6 +3,7 @@ package keeper
 import (
 	"context"
 	"fmt"
+	"slices"
 	"strconv"
 
 	"cosmossdk.io/collections"
@@ -96,14 +97,16 @@ func (ms msgServer) GrantDelegateAuthorization(goCtx context.Context, msg *types
 	}
 
 	// Seed runtime balances at grant time per [MOD-DE-MSG-3] / AUTHZ-CHECK-1.
+	// A re-grant keeps the delegate's governance framework acceptance.
 	da := types.DelegateAuthorization{
-		Id:             daID,
-		CorporationId:  co.Id,
-		Delegate:       msg.Grantee,
-		MsgTypes:       msg.MsgTypes,
-		SpendLimit:     msg.AuthzSpendLimit,
-		RemainingSpend: msg.AuthzSpendLimit,
-		Expiration:     msg.Expiration,
+		Id:                 daID,
+		CorporationId:      co.Id,
+		Delegate:           msg.Grantee,
+		MsgTypes:           msg.MsgTypes,
+		SpendLimit:         msg.AuthzSpendLimit,
+		RemainingSpend:     msg.AuthzSpendLimit,
+		Expiration:         msg.Expiration,
+		AcceptedCgfVersion: existing.AcceptedCgfVersion,
 	}
 	// period is ignored without a spend limit; storing it otherwise would make
 	// the authorization auto-renew its expiration forever.
@@ -128,11 +131,13 @@ func (ms msgServer) GrantDelegateAuthorization(goCtx context.Context, msg *types
 		if len(msg.FeegrantSpendLimit) == 0 {
 			feegrantPeriod = nil
 		}
+		// The allowance also pays the delegate's acceptance of the corporation's framework.
+		feeMsgTypes := append(slices.Clone(msg.MsgTypes), types.MsgType_MSG_TYPE_ACCEPT_CORPORATION_GOVERNANCE_FRAMEWORK)
 		if err := ms.GrantFeeAllowance(
 			ctx,
 			co.Id,
 			msg.Grantee,
-			msg.MsgTypes,
+			feeMsgTypes,
 			msg.Expiration,
 			msg.FeegrantSpendLimit,
 			feegrantPeriod,
