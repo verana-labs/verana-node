@@ -258,7 +258,7 @@
     },
     "verana.co.v1.Params": {
       "type": "object",
-      "description": "Params defines the parameters for the x/co module.\nThe module has no parameters at this time; the message is kept for forward\ncompatibility so that gov-proposed parameter changes can land without proto\nmigrations."
+      "description": "Params defines the parameters for the x/co module.\nThe module has no parameters at this time; the message is kept for forward\ncompatibility so that parameters the council adds later can land without proto\nmigrations."
     }
   }
 }
