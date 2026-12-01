@@ -174,10 +174,13 @@ func TestGroupPath_PolicyAsDelegateOfAnotherCorporation(t *testing.T) {
 		MsgTypes: []detypes.MsgType{detypes.MsgType_MSG_TYPE_STORE_DIGEST},
 	}
 	requireExecuted(t, c.block(t, c.asCorp(t, owner, grant)).TxResults[0])
-	requireExecuted(t, c.block(t, c.asCorp(t, acting, acceptCGF(t, c, owner, acting.policy))).TxResults[0])
+	accept := acceptCGF(t, c, owner, acting.policy)
+	res := c.block(t, c.asCorp(t, acting, accept))
+	requireExecuted(t, res.TxResults[0])
+	requireMsgEvent(t, c, res.TxResults[0], gftypes.EventTypeAcceptCorporationGovernanceFramework, accept, true)
 
 	msg := &ditypes.MsgStoreDigest{Corporation: owner.policy.String(), Signer: acting.policy.String(), Digest: "sha384-policy-as-delegate"}
-	res := c.block(t, c.asCorp(t, acting, msg))
+	res = c.block(t, c.asCorp(t, acting, msg))
 	requireExecuted(t, res.TxResults[0])
 	requireMsgEvent(t, c, res.TxResults[0], ditypes.EventTypeStoreDigest, msg, true)
 }
