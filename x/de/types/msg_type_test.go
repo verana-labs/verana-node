@@ -3,6 +3,7 @@ package types_test
 import (
 	"testing"
 
+	errorsmod "cosmossdk.io/errors"
 	"github.com/stretchr/testify/require"
 
 	"github.com/verana-labs/verana-node/x/de/types"
@@ -136,6 +137,20 @@ func TestMsgTypeURLs(t *testing.T) {
 	require.ErrorIs(t, err, types.ErrInvalidMsgType)
 }
 
+// Sponsorship lists are matched by value, so a value with no message yet is accepted.
+func TestValidatePermittedMsgTypes(t *testing.T) {
+	require.Empty(t, types.MsgType_MSG_TYPE_REGISTER_VERIFIABLE_SERVICE.URLs())
+	require.NoError(t, types.ValidatePermittedMsgTypes(msgTypes(2, 10, 11, 17, 21, 32), types.SponsorshipMsgTypes))
+	require.NoError(t, types.ValidatePermittedMsgTypes([]types.MsgType{types.MsgType_MSG_TYPE_REGISTER_VERIFIABLE_SERVICE}, types.SponsorshipMsgTypes))
+	for _, list := range [][]types.MsgType{nil, msgTypes(12)} {
+		err := types.ValidatePermittedMsgTypes(list, types.SponsorshipMsgTypes)
+		require.ErrorIs(t, err, types.ErrInvalidMsgType)
+		codespace, code, _ := errorsmod.ABCIInfo(err, false)
+		require.Equal(t, types.ModuleName, codespace)
+		require.Equal(t, types.ErrInvalidMsgType.ABCICode(), code)
+	}
+}
+
 func TestValidateMsgTypes(t *testing.T) {
 	cases := []struct {
 		name string
@@ -153,8 +168,6 @@ func TestValidateMsgTypes(t *testing.T) {
 		{"fee grant session", msgTypes(17, 32), types.FeeGrantMsgTypes, true},
 		{"vs ok", msgTypes(12, 17, 20, 24, 32), types.VerifiableServiceMsgTypes, true},
 		{"vs other value", msgTypes(10), types.VerifiableServiceMsgTypes, false},
-		{"sponsorship ok", msgTypes(2, 10, 11, 17, 21, 32), types.SponsorshipMsgTypes, true},
-		{"sponsorship other value", msgTypes(12), types.SponsorshipMsgTypes, false},
 		{"permitted but no message yet", msgTypes(25), types.VerifiableServiceMsgTypes, false},
 		{"cgf acceptance has no message yet", msgTypes(31), types.FeeGrantMsgTypes, false},
 	}
