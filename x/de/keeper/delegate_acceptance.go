@@ -11,13 +11,17 @@ import (
 
 // HasDelegateAuthorization reports whether corporationID authorizes delegate.
 func (k Keeper) HasDelegateAuthorization(ctx context.Context, corporationID uint64, delegate sdk.AccAddress) (bool, error) {
-	return k.DelegateAuthorizationByCorpDelegate.Has(ctx, collections.Join(corporationID, delegate.String()))
+	return k.DelegateAuthorizations.Has(ctx, collections.Join(corporationID, delegate))
 }
 
 // SetDelegateAcceptedCGFVersion records that delegate accepted version of the
 // governance framework of corporationID (MOD-GF-MSG-4-3).
 func (k Keeper) SetDelegateAcceptedCGFVersion(ctx context.Context, corporationID uint64, delegate string, version uint32) error {
-	da, found, err := k.getDelegateAuthorizationByCorpDelegate(ctx, corporationID, delegate)
+	addr, err := sdk.AccAddressFromBech32(delegate)
+	if err != nil {
+		return err
+	}
+	da, found, err := k.getDelegateAuthorization(ctx, corporationID, addr)
 	if err != nil {
 		return err
 	}
@@ -25,5 +29,5 @@ func (k Keeper) SetDelegateAcceptedCGFVersion(ctx context.Context, corporationID
 		return types.ErrAuthzNotFound
 	}
 	da.AcceptedCgfVersion = version
-	return k.DelegateAuthorizations.Set(ctx, da.Id, da)
+	return k.setDelegateAuthorization(ctx, da)
 }

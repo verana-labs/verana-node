@@ -32,6 +32,12 @@ func (k Keeper) GrantVSOperatorAuthorization(
 	if vsOperator == "" {
 		return fmt.Errorf("vs_operator cannot be empty")
 	}
+	vsOperatorAddr, err := sdk.AccAddressFromBech32(vsOperator)
+	if err != nil {
+		return fmt.Errorf("invalid vs_operator address: %w", err)
+	}
+	// Stored and indexed in its canonical spelling.
+	vsOperator = vsOperatorAddr.String()
 	// vs_operator MUST NOT be the corporation's own policy_address.
 	co, err := k.corporationKeeper().ResolveCorporationByID(ctx, corporationID)
 	if err != nil {
@@ -84,11 +90,11 @@ func (k Keeper) GrantVSOperatorAuthorization(
 
 	// Mutual exclusivity: no DelegateAuthorization may exist for
 	// (corporation_id, vs_operator).
-	hasOA, err := k.DelegateAuthorizationByCorpDelegate.Has(ctx, collections.Join(corporationID, vsOperator))
+	hasDA, err := k.DelegateAuthorizations.Has(ctx, collections.Join(corporationID, vsOperatorAddr))
 	if err != nil {
-		return fmt.Errorf("failed to check DelegateAuthorization index: %w", err)
+		return fmt.Errorf("failed to check DelegateAuthorization: %w", err)
 	}
-	if hasOA {
+	if hasDA {
 		return types.ErrDelegateAuthzExistsMutex
 	}
 

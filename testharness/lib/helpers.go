@@ -26,6 +26,8 @@ import (
 
 	"github.com/ignite/cli/v28/ignite/pkg/cosmosaccount"
 	"github.com/ignite/cli/v28/ignite/pkg/cosmosclient"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 
 	cschema "github.com/verana-labs/verana-node/x/cs/types"
 	permtypes "github.com/verana-labs/verana-node/x/pp/types"
@@ -2195,18 +2197,15 @@ func GrantDelegateAuthorizationWithFeegrantViaGroup(
 	granteeAddr string,
 	msgTypes []detypes.MsgType,
 	feegrantSpendLimit sdk.Coins,
-	feegrantSpendLimitPeriod *time.Duration,
 	expiration *time.Time,
 ) error {
 	return submitGrantDelegateAuthorizationViaGroup(client, ctx, admin, voter2, policyAddr, &detypes.MsgGrantDelegateAuthorization{
-		Corporation:              policyAddr,
-		Signer:                   policyAddr, // group-proposal path: signer == corporation policy_address
-		Grantee:                  granteeAddr,
-		MsgTypes:                 msgTypes,
-		WithFeegrant:             true,
-		FeegrantSpendLimit:       feegrantSpendLimit,
-		FeegrantSpendLimitPeriod: feegrantSpendLimitPeriod,
-		Expiration:               expiration,
+		Corporation:        policyAddr,
+		Signer:             policyAddr, // group-proposal path: signer == corporation policy_address
+		Grantee:            granteeAddr,
+		MsgTypes:           msgTypes,
+		FeegrantSpendLimit: feegrantSpendLimit,
+		Expiration:         expiration,
 	})
 }
 
@@ -2264,13 +2263,13 @@ func AcceptCorporationGovernanceFramework(client cosmosclient.Client, ctx contex
 	if err != nil {
 		return err
 	}
-	authz, err := detypes.NewQueryClient(client.Context()).ListDelegateAuthorizations(ctx, &detypes.QueryListDelegateAuthorizationsRequest{
-		CorporationId: corpID, Delegate: delegateAddr, ResponseMaxSize: 1,
+	authz, err := detypes.NewQueryClient(client.Context()).GetDelegateAuthorization(ctx, &detypes.QueryGetDelegateAuthorizationRequest{
+		CorporationId: corpID, Delegate: delegateAddr,
 	})
-	if err != nil {
+	if err != nil && status.Code(err) != codes.NotFound {
 		return err
 	}
-	if len(authz.DelegateAuthorizations) == 1 && authz.DelegateAuthorizations[0].AcceptedCgfVersion == co.Corporation.ActiveVersion {
+	if err == nil && authz.DelegateAuthorization.AcceptedCgfVersion == co.Corporation.ActiveVersion {
 		return nil
 	}
 	txResp, err := client.BroadcastTx(ctx, delegate, &gftypes.MsgAcceptCorporationGovernanceFramework{

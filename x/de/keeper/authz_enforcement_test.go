@@ -2,10 +2,12 @@ package keeper_test
 
 import (
 	"errors"
+	"fmt"
 	"testing"
 	"time"
 
 	"cosmossdk.io/collections"
+	errorsmod "cosmossdk.io/errors"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	"github.com/stretchr/testify/require"
 
@@ -37,18 +39,17 @@ func TestDelegateAuthzPeriodRenewal(t *testing.T) {
 	})
 	require.NoError(t, err)
 
-	list, err := qs.ListDelegateAuthorizations(ctx, &types.QueryListDelegateAuthorizationsRequest{Delegate: grantee})
+	key := &types.QueryGetDelegateAuthorizationRequest{CorporationId: testCorpID, Delegate: grantee}
+	got, err := qs.GetDelegateAuthorization(ctx, key)
 	require.NoError(t, err)
-	require.Len(t, list.DelegateAuthorizations, 1)
-	id := list.DelegateAuthorizations[0].Id
 	// Seeded at grant time.
-	require.Equal(t, spend, list.DelegateAuthorizations[0].RemainingSpend)
+	require.Equal(t, spend, got.DelegateAuthorization.RemainingSpend)
 
 	// Check well past expiry: must succeed (auto-renew), not abort.
 	checkAt := now.Add(90 * time.Minute)
 	require.NoError(t, f.keeper.CheckDelegateAuthorization(ctx, testCorpID, grantee, mtEcosystem, checkAt))
 
-	got, err := qs.GetDelegateAuthorization(ctx, &types.QueryGetDelegateAuthorizationRequest{Id: id})
+	got, err = qs.GetDelegateAuthorization(ctx, key)
 	require.NoError(t, err)
 	require.True(t, got.DelegateAuthorization.Expiration.After(checkAt), "expiration rolled forward")
 	require.Equal(t, spend, got.DelegateAuthorization.RemainingSpend, "remaining reset on renewal")
@@ -84,8 +85,16 @@ func TestDelegateAuthzMsgTypeMembership(t *testing.T) {
 	require.NoError(t, err)
 
 	require.NoError(t, f.keeper.CheckDelegateAuthorization(ctx, testCorpID, grantee, mtEcosystem, now))
-	require.ErrorIs(t, f.keeper.CheckDelegateAuthorization(ctx, testCorpID, grantee, mtSchema, now), types.ErrAuthzMsgTypeNotFound)
+	err = f.keeper.CheckDelegateAuthorization(ctx, testCorpID, grantee, mtSchema, now)
+	require.ErrorIs(t, err, types.ErrAuthzMsgTypeNotFound)
+	require.Equal(t, "de/1107", abciCode(err))
 	require.ErrorIs(t, f.keeper.CheckDelegateAuthorization(ctx, testCorpID, grantee, types.MsgType_MSG_TYPE_UNSPECIFIED, now), types.ErrAuthzMsgTypeNotFound)
+}
+
+// abciCode is the codespace/code a client receives for err.
+func abciCode(err error) string {
+	codespace, code, _ := errorsmod.ABCIInfo(err, false)
+	return fmt.Sprintf("%s/%d", codespace, code)
 }
 
 // [MOD-DE-MSG-1] FeeGrant seeds remaining_spend at grant.
@@ -136,13 +145,10 @@ func TestConsumeDelegateSpend(t *testing.T) {
 		AuthzSpendLimit: sdk.NewCoins(sdk.NewInt64Coin("uvna", 100)),
 	})
 	require.NoError(t, err)
-	list, err := qs.ListDelegateAuthorizations(ctx, &types.QueryListDelegateAuthorizationsRequest{Delegate: grantee})
-	require.NoError(t, err)
-	id := list.DelegateAuthorizations[0].Id
 
 	// Debit 60 -> remaining 40.
 	require.NoError(t, f.keeper.ConsumeDelegateSpend(ctx, testCorpID, grantee, mtEcosystem, now, sdk.NewCoins(sdk.NewInt64Coin("uvna", 60))))
-	got, err := qs.GetDelegateAuthorization(ctx, &types.QueryGetDelegateAuthorizationRequest{Id: id})
+	got, err := qs.GetDelegateAuthorization(ctx, &types.QueryGetDelegateAuthorizationRequest{CorporationId: testCorpID, Delegate: grantee})
 	require.NoError(t, err)
 	require.Equal(t, sdk.NewCoins(sdk.NewInt64Coin("uvna", 40)), got.DelegateAuthorization.RemainingSpend)
 
@@ -154,7 +160,7 @@ func TestConsumeDelegateSpend(t *testing.T) {
 	// A denom the limit does not list is not covered.
 	require.ErrorIs(t, f.keeper.ConsumeDelegateSpend(ctx, testCorpID, grantee, mtEcosystem, now,
 		sdk.NewCoins(sdk.NewInt64Coin("uvna", 10), sdk.NewInt64Coin("uusd", 500))), types.ErrAuthzSpendLimitExceeded)
-	got, err = qs.GetDelegateAuthorization(ctx, &types.QueryGetDelegateAuthorizationRequest{Id: id})
+	got, err = qs.GetDelegateAuthorization(ctx, &types.QueryGetDelegateAuthorizationRequest{CorporationId: testCorpID, Delegate: grantee})
 	require.NoError(t, err)
 	require.Equal(t, sdk.NewCoins(sdk.NewInt64Coin("uvna", 40)), got.DelegateAuthorization.RemainingSpend)
 

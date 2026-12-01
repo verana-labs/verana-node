@@ -31,7 +31,7 @@ func (q queryServer) ListVSOperatorAuthorizations(ctx context.Context, req *type
 			return false, nil
 		}
 		// Filter by vs_operator if specified
-		if req.VsOperator != "" && vsoa.VsOperator != req.VsOperator {
+		if req.VsOperator != "" && !types.SameAccount(vsoa.VsOperator, req.VsOperator) {
 			return false, nil
 		}
 
