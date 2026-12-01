@@ -38,7 +38,8 @@ type GenesisState struct {
 	TrustDeposits []TrustDepositRecord `protobuf:"bytes,2,rep,name=trust_deposits,json=trustDeposits,proto3" json:"trust_deposits"`
 	// dust is the accumulated fractional yield carried forward
 	Dust string `protobuf:"bytes,3,opt,name=dust,proto3" json:"dust,omitempty"`
-	// pending_tu_decay_rate is the tu_decay_rate applied at the next epoch boundary; null when none.
+	// pending_tu_decay_rate is the tu_decay_rate applied at the first epoch boundary processed after the update,
+	// including one in the same block or a catch-up; null when none.
 	PendingTuDecayRate *cosmossdk_io_math.LegacyDec `protobuf:"bytes,4,opt,name=pending_tu_decay_rate,json=pendingTuDecayRate,proto3,customtype=cosmossdk.io/math.LegacyDec" json:"pending_tu_decay_rate,omitempty"`
 	// tu_peg_value is the trust unit index; tu_peg_value_genesis until an epoch is closed.
 	TuPegValue cosmossdk_io_math.LegacyDec `protobuf:"bytes,5,opt,name=tu_peg_value,json=tuPegValue,proto3,customtype=cosmossdk.io/math.LegacyDec" json:"tu_peg_value"`
