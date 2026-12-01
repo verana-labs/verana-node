@@ -25,7 +25,8 @@ export interface MsgUpdateParams {
     | undefined;
   /**
    * pending_tu_decay_rate, when set, replaces the tu_decay_rate waiting for the
-   * next epoch boundary; the rate in force clears it. Unset keeps it.
+   * first epoch boundary processed after the update, including one in the same
+   * block or a catch-up; the rate in force clears it. Unset keeps it.
    */
   pendingTuDecayRate: string;
 }

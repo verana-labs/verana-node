@@ -22,7 +22,10 @@ export interface QueryParamsResponse {
   params:
     | Params
     | undefined;
-  /** pending_tu_decay_rate is the tu_decay_rate applied at the next epoch boundary; null when none. */
+  /**
+   * pending_tu_decay_rate is the tu_decay_rate applied at the first epoch boundary processed after the update,
+   * including one in the same block or a catch-up; null when none.
+   */
   pendingTuDecayRate: string;
 }
 

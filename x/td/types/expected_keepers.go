@@ -54,3 +54,16 @@ type CorporationKeeper interface {
 	ResolveSigner(ctx context.Context, corporation, signer string) (CorporationView, bool, error)
 	GetCorporationByPolicyAddress(ctx context.Context, policyAddress string) (CorporationView, error)
 }
+
+// ExchangeRateKeeper reads the genesis exchange rate entry of [XRG].
+type ExchangeRateKeeper interface {
+	// GenesisRate returns rate and rate_scale of the entry; it fails while the entry is disabled or expired.
+	GenesisRate(ctx context.Context) (uint64, uint32, error)
+}
+
+// DistributionKeeper performs steps (1) and (2) of an epoch boundary: the signed-block ratios and the payout or its skip.
+// PayoutEpoch should return errors, not panic. An error or a panic skips the payout: its writes and events are
+// discarded and the epoch still closes.
+type DistributionKeeper interface {
+	PayoutEpoch(ctx context.Context, epoch uint64) error
+}
