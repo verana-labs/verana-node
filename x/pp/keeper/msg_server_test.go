@@ -17,6 +17,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	keepertest "github.com/verana-labs/verana-node/testutil/keeper"
+	"github.com/verana-labs/verana-node/util/events"
 	"github.com/verana-labs/verana-node/x/pp/keeper"
 	"github.com/verana-labs/verana-node/x/pp/types"
 )
@@ -3814,6 +3815,18 @@ func TestCreateOrUpdateParticipantSession(t *testing.T) {
 				require.True(t, foundRecord, "Session doesn't contain the expected session record")
 			}
 		})
+	}
+
+	// Executed through a proposal, the session message is carried in the event.
+	for _, tc := range testCases {
+		if tc.expectErr {
+			continue
+		}
+		proposal := events.WithProposal(sdkCtx)
+		_, err := ms.CreateOrUpdateParticipantSession(proposal, tc.msg)
+		require.NoError(t, err)
+		keepertest.RequireEventMsg(t, proposal, types.EventTypeCreateOrUpdateParticipantSession, tc.msg)
+		break
 	}
 }
 

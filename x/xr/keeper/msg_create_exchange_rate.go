@@ -10,6 +10,7 @@ import (
 	sdk "github.com/cosmos/cosmos-sdk/types"
 
 	"github.com/verana-labs/verana-node/util/council"
+	"github.com/verana-labs/verana-node/util/events"
 	cstypes "github.com/verana-labs/verana-node/x/cs/types"
 	"github.com/verana-labs/verana-node/x/xr/types"
 )
@@ -76,21 +77,21 @@ func (ms msgServer) CreateExchangeRate(ctx context.Context, msg *types.MsgCreate
 	}
 
 	// Emit event
-	sdkCtx.EventManager().EmitEvent(
-		sdk.NewEvent(
-			types.EventTypeCreateExchangeRate,
-			sdk.NewAttribute(types.AttributeKeyID, fmt.Sprintf("%d", id)),
-			sdk.NewAttribute(types.AttributeKeySigner, msg.Signer),
-			sdk.NewAttribute(types.AttributeKeyBaseAssetType, msg.BaseAssetType.String()),
-			sdk.NewAttribute(types.AttributeKeyBaseAsset, msg.BaseAsset),
-			sdk.NewAttribute(types.AttributeKeyQuoteAssetType, msg.QuoteAssetType.String()),
-			sdk.NewAttribute(types.AttributeKeyQuoteAsset, msg.QuoteAsset),
-			sdk.NewAttribute(types.AttributeKeyRate, msg.Rate),
-			sdk.NewAttribute(types.AttributeKeyRateScale, fmt.Sprintf("%d", msg.RateScale)),
-			sdk.NewAttribute(types.AttributeKeyValidityDuration, msg.ValidityDuration.String()),
-			sdk.NewAttribute(types.AttributeKeyExpires, xr.Expires.UTC().Format(time.RFC3339Nano)),
-		),
-	)
+	if err := events.EmitWithMsg(sdkCtx, sdk.NewEvent(
+		types.EventTypeCreateExchangeRate,
+		sdk.NewAttribute(types.AttributeKeyID, fmt.Sprintf("%d", id)),
+		sdk.NewAttribute(types.AttributeKeySigner, msg.Signer),
+		sdk.NewAttribute(types.AttributeKeyBaseAssetType, msg.BaseAssetType.String()),
+		sdk.NewAttribute(types.AttributeKeyBaseAsset, msg.BaseAsset),
+		sdk.NewAttribute(types.AttributeKeyQuoteAssetType, msg.QuoteAssetType.String()),
+		sdk.NewAttribute(types.AttributeKeyQuoteAsset, msg.QuoteAsset),
+		sdk.NewAttribute(types.AttributeKeyRate, msg.Rate),
+		sdk.NewAttribute(types.AttributeKeyRateScale, fmt.Sprintf("%d", msg.RateScale)),
+		sdk.NewAttribute(types.AttributeKeyValidityDuration, msg.ValidityDuration.String()),
+		sdk.NewAttribute(types.AttributeKeyExpires, xr.Expires.UTC().Format(time.RFC3339Nano)),
+	), false, ms.cdc, msg); err != nil {
+		return nil, err
+	}
 
 	return &types.MsgCreateExchangeRateResponse{Id: id}, nil
 }

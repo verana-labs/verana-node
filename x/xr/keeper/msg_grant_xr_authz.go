@@ -10,6 +10,7 @@ import (
 	sdk "github.com/cosmos/cosmos-sdk/types"
 
 	"github.com/verana-labs/verana-node/util/council"
+	"github.com/verana-labs/verana-node/util/events"
 	"github.com/verana-labs/verana-node/x/xr/types"
 )
 
@@ -53,16 +54,16 @@ func (ms msgServer) GrantExchangeRateAuthorization(ctx context.Context, msg *typ
 		return nil, errorsmod.Wrap(err, "failed to store exchange rate authorization")
 	}
 
-	sdkCtx.EventManager().EmitEvent(
-		sdk.NewEvent(
-			types.EventTypeGrantExchangeRateAuthz,
-			sdk.NewAttribute(types.AttributeKeyID, fmt.Sprintf("%d", msg.XrId)),
-			sdk.NewAttribute(types.AttributeKeyFeeder, msg.Feeder),
-			sdk.NewAttribute(types.AttributeKeyExpiration, authz.Expiration.UTC().Format(time.RFC3339Nano)),
-			sdk.NewAttribute(types.AttributeKeyMinInterval, fmt.Sprintf("%d", authz.MinInterval)),
-			sdk.NewAttribute(types.AttributeKeyMaxDeviationBps, fmt.Sprintf("%d", authz.MaxDeviationBps)),
-		),
-	)
+	if err := events.EmitWithMsg(sdkCtx, sdk.NewEvent(
+		types.EventTypeGrantExchangeRateAuthz,
+		sdk.NewAttribute(types.AttributeKeyID, fmt.Sprintf("%d", msg.XrId)),
+		sdk.NewAttribute(types.AttributeKeyFeeder, msg.Feeder),
+		sdk.NewAttribute(types.AttributeKeyExpiration, authz.Expiration.UTC().Format(time.RFC3339Nano)),
+		sdk.NewAttribute(types.AttributeKeyMinInterval, fmt.Sprintf("%d", authz.MinInterval)),
+		sdk.NewAttribute(types.AttributeKeyMaxDeviationBps, fmt.Sprintf("%d", authz.MaxDeviationBps)),
+	), false, ms.cdc, msg); err != nil {
+		return nil, err
+	}
 
 	return &types.MsgGrantExchangeRateAuthorizationResponse{}, nil
 }

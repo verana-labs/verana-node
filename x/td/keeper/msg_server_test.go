@@ -13,6 +13,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	keepertest "github.com/verana-labs/verana-node/testutil/keeper"
+	"github.com/verana-labs/verana-node/util/events"
 	"github.com/verana-labs/verana-node/x/td/keeper"
 	"github.com/verana-labs/verana-node/x/td/types"
 )
@@ -286,6 +287,20 @@ func TestMsgSlashTrustDeposit_CouncilSigner(t *testing.T) {
 
 	_, err = ms.SlashTrustDeposit(ctx, &types.MsgSlashTrustDeposit{Signer: strings.ToUpper(govAuthority()), CorporationId: corpID, Deposit: math.ZeroInt()})
 	require.ErrorContains(t, err, "deposit must be greater than 0")
+}
+
+// Executed through a council proposal, the slash carries its message.
+func TestMsgSlashTrustDeposit_ProposalCarriesMsg(t *testing.T) {
+	k, ms, ctx, coKeeper := setupMsgServer(t)
+	corpID := coKeeper.IDFor(sdk.AccAddress([]byte("slash_target_addr_1")).String())
+	require.NoError(t, k.SetParams(ctx, defaultTestParams()))
+	require.NoError(t, k.TrustDeposit.Set(ctx, corpID, types.TrustDeposit{CorporationId: corpID, Share: math.LegacyNewDec(1000), Deposit: 1000}))
+
+	proposal := events.WithProposal(sdk.UnwrapSDKContext(ctx))
+	msg := &types.MsgSlashTrustDeposit{Signer: govAuthority(), CorporationId: corpID, Deposit: math.NewInt(10), Reason: "proposal"}
+	_, err := ms.SlashTrustDeposit(proposal, msg)
+	require.NoError(t, err)
+	keepertest.RequireEventMsg(t, proposal, types.EventTypeSlashTrustDeposit, msg)
 }
 
 func TestMsgSlashTrustDeposit(t *testing.T) {

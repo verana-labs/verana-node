@@ -9,6 +9,7 @@ import (
 	sdk "github.com/cosmos/cosmos-sdk/types"
 
 	"github.com/verana-labs/verana-node/util/council"
+	"github.com/verana-labs/verana-node/util/events"
 	"github.com/verana-labs/verana-node/x/xr/types"
 )
 
@@ -34,13 +35,13 @@ func (ms msgServer) RevokeExchangeRateAuthorization(ctx context.Context, msg *ty
 	}
 
 	sdkCtx := sdk.UnwrapSDKContext(ctx)
-	sdkCtx.EventManager().EmitEvent(
-		sdk.NewEvent(
-			types.EventTypeRevokeExchangeRateAuthz,
-			sdk.NewAttribute(types.AttributeKeyID, fmt.Sprintf("%d", msg.XrId)),
-			sdk.NewAttribute(types.AttributeKeyFeeder, msg.Feeder),
-		),
-	)
+	if err := events.EmitWithMsg(sdkCtx, sdk.NewEvent(
+		types.EventTypeRevokeExchangeRateAuthz,
+		sdk.NewAttribute(types.AttributeKeyID, fmt.Sprintf("%d", msg.XrId)),
+		sdk.NewAttribute(types.AttributeKeyFeeder, msg.Feeder),
+	), false, ms.cdc, msg); err != nil {
+		return nil, err
+	}
 
 	return &types.MsgRevokeExchangeRateAuthorizationResponse{}, nil
 }

@@ -1334,19 +1334,19 @@ func (ms msgServer) CreateOrUpdateParticipantSession(goCtx context.Context, msg 
 	}
 
 	// Emit events
-	ctx.EventManager().EmitEvents(sdk.Events{
-		sdk.NewEvent(
-			types.EventTypeCreateOrUpdateParticipantSession,
-			sdk.NewAttribute(types.AttributeKeyCorporation, msg.Corporation),
-			sdk.NewAttribute(types.AttributeKeySigner, msg.Signer),
-			sdk.NewAttribute(types.AttributeKeySessionID, msg.Id),
-			sdk.NewAttribute(types.AttributeKeyIssuerParticipantID, strconv.FormatUint(msg.IssuerParticipantId, 10)),
-			sdk.NewAttribute(types.AttributeKeyVerifierParticipantID, strconv.FormatUint(msg.VerifierParticipantId, 10)),
-			sdk.NewAttribute(types.AttributeKeyAgentParticipantID, strconv.FormatUint(msg.AgentParticipantId, 10)),
-			sdk.NewAttribute(types.AttributeKeyWalletAgentParticipantID, strconv.FormatUint(msg.WalletAgentParticipantId, 10)),
-			sdk.NewAttribute(types.AttributeKeyTimestamp, now.String()),
-		),
-	})
+	if err := events.EmitWithMsg(ctx, sdk.NewEvent(
+		types.EventTypeCreateOrUpdateParticipantSession,
+		sdk.NewAttribute(types.AttributeKeyCorporation, msg.Corporation),
+		sdk.NewAttribute(types.AttributeKeySigner, msg.Signer),
+		sdk.NewAttribute(types.AttributeKeySessionID, msg.Id),
+		sdk.NewAttribute(types.AttributeKeyIssuerParticipantID, strconv.FormatUint(msg.IssuerParticipantId, 10)),
+		sdk.NewAttribute(types.AttributeKeyVerifierParticipantID, strconv.FormatUint(msg.VerifierParticipantId, 10)),
+		sdk.NewAttribute(types.AttributeKeyAgentParticipantID, strconv.FormatUint(msg.AgentParticipantId, 10)),
+		sdk.NewAttribute(types.AttributeKeyWalletAgentParticipantID, strconv.FormatUint(msg.WalletAgentParticipantId, 10)),
+		sdk.NewAttribute(types.AttributeKeyTimestamp, now.String()),
+	), false, ms.cdc, msg); err != nil {
+		return nil, err
+	}
 
 	return &types.MsgCreateOrUpdateParticipantSessionResponse{
 		Id: msg.Id,

@@ -8,6 +8,7 @@ import (
 	sdk "github.com/cosmos/cosmos-sdk/types"
 
 	"github.com/verana-labs/verana-node/util/council"
+	"github.com/verana-labs/verana-node/util/events"
 	"github.com/verana-labs/verana-node/x/xr/types"
 )
 
@@ -41,14 +42,14 @@ func (ms msgServer) SetExchangeRateState(ctx context.Context, msg *types.MsgSetE
 	}
 
 	// Emit event
-	sdkCtx.EventManager().EmitEvent(
-		sdk.NewEvent(
-			types.EventTypeSetExchangeRateState,
-			sdk.NewAttribute(types.AttributeKeyID, fmt.Sprintf("%d", msg.Id)),
-			sdk.NewAttribute(types.AttributeKeySigner, msg.Signer),
-			sdk.NewAttribute(types.AttributeKeyState, fmt.Sprintf("%t", xr.State)),
-		),
-	)
+	if err := events.EmitWithMsg(sdkCtx, sdk.NewEvent(
+		types.EventTypeSetExchangeRateState,
+		sdk.NewAttribute(types.AttributeKeyID, fmt.Sprintf("%d", msg.Id)),
+		sdk.NewAttribute(types.AttributeKeySigner, msg.Signer),
+		sdk.NewAttribute(types.AttributeKeyState, fmt.Sprintf("%t", xr.State)),
+	), false, ms.cdc, msg); err != nil {
+		return nil, err
+	}
 
 	return &types.MsgSetExchangeRateStateResponse{}, nil
 }

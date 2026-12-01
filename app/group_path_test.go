@@ -2,18 +2,28 @@ package app_test
 
 import (
 	"testing"
+	"time"
 
 	abci "github.com/cometbft/cometbft/abci/types"
+	codectypes "github.com/cosmos/cosmos-sdk/codec/types"
 	sdk "github.com/cosmos/cosmos-sdk/types"
+	"github.com/cosmos/cosmos-sdk/x/authz"
 	"github.com/cosmos/gogoproto/proto"
 	"github.com/stretchr/testify/require"
 	"github.com/verana-labs/cosmos-group"
 
+	"github.com/verana-labs/verana-node/app"
 	cotypes "github.com/verana-labs/verana-node/x/co/types"
+	cstypes "github.com/verana-labs/verana-node/x/cs/types"
 	detypes "github.com/verana-labs/verana-node/x/de/types"
 	ditypes "github.com/verana-labs/verana-node/x/di/types"
+	dstypes "github.com/verana-labs/verana-node/x/ds/types"
 	ectypes "github.com/verana-labs/verana-node/x/ec/types"
 	gftypes "github.com/verana-labs/verana-node/x/gf/types"
+	pptypes "github.com/verana-labs/verana-node/x/pp/types"
+	tdtypes "github.com/verana-labs/verana-node/x/td/types"
+	vstypes "github.com/verana-labs/verana-node/x/vs/types"
+	xrtypes "github.com/verana-labs/verana-node/x/xr/types"
 )
 
 // requireMsgEvent checks that the event of the given type carries msg as its parameters, or none.
@@ -136,4 +146,107 @@ func TestGroupPath_DelegateEventCarriesNoMsg(t *testing.T) {
 	res = c.block(t, c.signed(t, delegate.key, msg))
 	require.Zero(t, res.TxResults[0].Code, res.TxResults[0].Log)
 	requireMsgEvent(t, c, res.TxResults[0], ditypes.EventTypeStoreDigest, msg, false)
+}
+
+// A corporation's group acting as the delegate of another corporation runs
+// through a proposal, so its event carries the message although the signer is
+// not the message's corporation.
+func TestGroupPath_PolicyAsDelegateOfAnotherCorporation(t *testing.T) {
+	c, corps := seatedChain(t)
+	owner, acting := corps[2], corps[1]
+
+	grant := &detypes.MsgGrantDelegateAuthorization{
+		Corporation: owner.policy.String(), Signer: owner.policy.String(), Grantee: acting.policy.String(),
+		MsgTypes: []detypes.MsgType{detypes.MsgType_MSG_TYPE_STORE_DIGEST},
+	}
+	requireExecuted(t, c.block(t, c.asCorp(t, owner, grant)).TxResults[0])
+
+	msg := &ditypes.MsgStoreDigest{Corporation: owner.policy.String(), Signer: acting.policy.String(), Digest: "sha384-policy-as-delegate"}
+	res := c.block(t, c.asCorp(t, acting, msg))
+	requireExecuted(t, res.TxResults[0])
+	requireMsgEvent(t, c, res.TxResults[0], ditypes.EventTypeStoreDigest, msg, true)
+}
+
+// x/authz dispatch is not a proposal: the transaction carries the message. A
+// proposal holding an authz MsgExec still marks the messages it dispatches.
+func TestGroupPath_AuthzExecMarksOnlyInsideAProposal(t *testing.T) {
+	c, corps := seatedChain(t)
+	owner, acting := corps[2], corps[1]
+	delegate := corps[0]
+
+	grant := &detypes.MsgGrantDelegateAuthorization{
+		Corporation: owner.policy.String(), Signer: owner.policy.String(), Grantee: delegate.member().String(),
+		MsgTypes: []detypes.MsgType{detypes.MsgType_MSG_TYPE_STORE_DIGEST},
+	}
+	requireExecuted(t, c.block(t, c.asCorp(t, owner, grant)).TxResults[0])
+
+	storeDigestURL := sdk.MsgTypeURL(&ditypes.MsgStoreDigest{})
+	for _, grantee := range []sdk.AccAddress{acting.member(), acting.policy} {
+		authzGrant, err := authz.NewMsgGrant(delegate.member(), grantee, authz.NewGenericAuthorization(storeDigestURL), nil)
+		require.NoError(t, err)
+		res := c.block(t, c.signed(t, delegate.key, authzGrant))
+		require.Zero(t, res.TxResults[0].Code, res.TxResults[0].Log)
+	}
+
+	direct := &ditypes.MsgStoreDigest{Corporation: owner.policy.String(), Signer: delegate.member().String(), Digest: "sha384-authz-direct"}
+	exec := authz.NewMsgExec(acting.member(), []sdk.Msg{direct})
+	res := c.block(t, c.signed(t, acting.key, &exec))
+	require.Zero(t, res.TxResults[0].Code, res.TxResults[0].Log)
+	requireMsgEvent(t, c, res.TxResults[0], ditypes.EventTypeStoreDigest, direct, false)
+
+	inner := &ditypes.MsgStoreDigest{Corporation: owner.policy.String(), Signer: delegate.member().String(), Digest: "sha384-authz-in-proposal"}
+	proposed := authz.NewMsgExec(acting.policy, []sdk.Msg{inner})
+	res = c.block(t, c.asCorp(t, acting, &proposed))
+	requireExecuted(t, res.TxResults[0])
+	requireMsgEvent(t, c, res.TxResults[0], ditypes.EventTypeStoreDigest, inner, true)
+}
+
+// A council proposal carries the parameters of the council-only messages it executes.
+func TestGroupPath_CouncilProposalCarriesMsg(t *testing.T) {
+	c, corps := seatedChain(t)
+	ctx := c.app.NewContext(true)
+	dsParams, err := c.app.DsKeeper.Params.Get(ctx)
+	require.NoError(t, err)
+	vsParams, err := c.app.VsKeeper.Params.Get(ctx)
+	require.NoError(t, err)
+	xrParams, err := c.app.XrKeeper.Params.Get(ctx)
+	require.NoError(t, err)
+	msgs := []sdk.Msg{
+		&cstypes.MsgUpdateParams{Signer: app.CouncilAuthority, Params: c.app.CredentialschemaKeeper.GetParams(ctx)},
+		&dstypes.MsgUpdateParams{Signer: app.CouncilAuthority, Params: dsParams},
+		&gftypes.MsgUpdateParams{Signer: app.CouncilAuthority, Params: c.app.GfKeeper.GetParams(ctx)},
+		&pptypes.MsgUpdateParams{Signer: app.CouncilAuthority, Params: c.app.ParticipantKeeper.GetParams(ctx)},
+		&tdtypes.MsgUpdateParams{Signer: app.CouncilAuthority, Params: c.app.TrustdepositKeeper.GetParams(ctx)},
+		&vstypes.MsgUpdateParams{Signer: app.CouncilAuthority, Params: vsParams},
+		&xrtypes.MsgUpdateParams{Signer: app.CouncilAuthority, Params: xrParams},
+	}
+	res := c.councilVote(t, corps, []int{0, 1}, msgs...)
+	requireExecuted(t, res)
+
+	carried := map[string]bool{}
+	for _, ev := range res.Events {
+		if ev.Type == "update_params" {
+			carried[attr(ev, "msg")] = true
+		}
+	}
+	for _, m := range msgs {
+		want, err := c.app.AppCodec().MarshalJSON(m.(proto.Message))
+		require.NoError(t, err)
+		require.True(t, carried[string(want)], "%T", m)
+	}
+}
+
+// Create Corporation is not delegable, but executed through a proposal its event carries the message too.
+func TestGroupPath_CreateCorporationThroughAProposal(t *testing.T) {
+	c, corps := seatedChain(t)
+	policy, err := codectypes.NewAnyWithValue(&group.ThresholdDecisionPolicy{Threshold: "1", Windows: &group.DecisionPolicyWindows{VotingPeriod: time.Hour}})
+	require.NoError(t, err)
+	msg := &cotypes.MsgCreateCorporation{
+		Signer: corps[1].policy.String(), Members: []cotypes.Member{{Address: corps[1].member().String(), Weight: "1"}},
+		DecisionPolicy: policy, Did: "did:example:created-by-proposal", Language: "en",
+		DocUrl: "https://example.com/cgf.pdf", DocDigestSri: "sha384-MzNNbQTWCSUSi0bbz7dbua+RcENv7C6FvlmYJ1Y+I727HsPOHdzwELMYO9Mz68M26",
+	}
+	res := c.block(t, c.asCorp(t, corps[1], msg))
+	requireExecuted(t, res.TxResults[0])
+	requireMsgEvent(t, c, res.TxResults[0], cotypes.EventTypeCreateCorporation, msg, true)
 }

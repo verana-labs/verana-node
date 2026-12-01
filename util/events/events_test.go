@@ -1,6 +1,7 @@
 package events_test
 
 import (
+	"context"
 	"testing"
 	"time"
 
@@ -143,7 +144,7 @@ func TestMsgReturnsMarshalError(t *testing.T) {
 }
 
 func TestEmit(t *testing.T) {
-	ctx := sdk.Context{}.WithEventManager(sdk.NewEventManager())
+	ctx := sdk.Context{}.WithContext(context.Background()).WithEventManager(sdk.NewEventManager())
 	events.New("di", "store_digest").Uint("vs_id", 1).Emit(ctx)
 
 	evs := ctx.EventManager().Events()
@@ -157,7 +158,7 @@ func TestEmitWithMsg(t *testing.T) {
 	msg := &banktypes.MsgSend{FromAddress: "from", ToAddress: "to"}
 	ev := sdk.NewEvent("store_digest", sdk.NewAttribute("vs_id", "1"))
 
-	ctx := sdk.Context{}.WithEventManager(sdk.NewEventManager())
+	ctx := sdk.Context{}.WithContext(context.Background()).WithEventManager(sdk.NewEventManager())
 	require.NoError(t, events.EmitWithMsg(ctx, ev, false, cdc, msg))
 	require.NoError(t, events.EmitWithMsg(ctx, ev, true, cdc, msg))
 	evs := ctx.EventManager().Events()
@@ -165,8 +166,25 @@ func TestEmitWithMsg(t *testing.T) {
 	require.Equal(t, [][2]string{{"vs_id", "1"}}, attrs(evs[0]))
 	require.Equal(t, [][2]string{{"vs_id", "1"}, {"msg", `{"from_address":"from","to_address":"to","amount":[]}`}}, attrs(evs[1]))
 
-	ctx = sdk.Context{}.WithEventManager(sdk.NewEventManager())
+	ctx = sdk.Context{}.WithContext(context.Background()).WithEventManager(sdk.NewEventManager())
 	bad := &authztypes.MsgExec{Grantee: "g", Msgs: []*codectypes.Any{{TypeUrl: "/unknown.Msg"}}}
 	require.Error(t, events.EmitWithMsg(ctx, ev, true, cdc, bad))
 	require.Empty(t, ctx.EventManager().Events())
+}
+
+func TestEmitWithMsg_ProposalContext(t *testing.T) {
+	cdc := codec.NewProtoCodec(codectypes.NewInterfaceRegistry())
+	msg := &banktypes.MsgSend{FromAddress: "from", ToAddress: "to"}
+	ev := sdk.NewEvent("store_digest", sdk.NewAttribute("vs_id", "1"))
+
+	ctx := sdk.Context{}.WithContext(context.Background()).WithEventManager(sdk.NewEventManager())
+	require.False(t, events.InProposal(ctx))
+	marked := events.WithProposal(ctx)
+	require.True(t, events.InProposal(marked))
+	require.False(t, events.InProposal(ctx), "the mark does not leak to the parent context")
+
+	require.NoError(t, events.EmitWithMsg(marked, ev, false, cdc, msg))
+	evs := marked.EventManager().Events()
+	require.Len(t, evs, 1)
+	require.Equal(t, [][2]string{{"vs_id", "1"}, {"msg", `{"from_address":"from","to_address":"to","amount":[]}`}}, attrs(evs[0]))
 }

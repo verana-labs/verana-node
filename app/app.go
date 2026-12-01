@@ -232,6 +232,7 @@ func New(
 		app         = &App{}
 		appBuilder  *runtime.AppBuilder
 		groupRouter = &groupRouter{}
+		proposals   = &proposalRouter{groupRouter}
 
 		// merge the AppConfig and other configuration in one config
 		appConfig = depinject.Configs(
@@ -245,6 +246,7 @@ func New(
 				// This needs to be removed after IBC supports App Wiring.
 				app.GetIBCKeeper,
 				groupRouter,
+				proposals,
 
 				// here alternative options can be supplied to the DI container.
 				// those options can be used f.e to override the default behavior of some modules.
@@ -252,9 +254,9 @@ func New(
 				// read the depinject documentation and depinject module wiring for more information
 				// on available options and how to use them.
 			),
-			// x/group and x/authz dispatch through the fenced router; every other module keeps the plain one
+			// x/group and x/authz dispatch through the fenced router, x/group marking proposal executions; every other module keeps the plain one
 			depinject.BindInterface(messageRouterType, "github.com/cosmos/cosmos-sdk/baseapp/*baseapp.MsgServiceRouter"),
-			depinject.BindInterfaceInModule(group.ModuleName, messageRouterType, groupRouterType),
+			depinject.BindInterfaceInModule(group.ModuleName, messageRouterType, proposalRouterType),
 			depinject.BindInterfaceInModule(authz.ModuleName, messageRouterType, groupRouterType),
 		)
 	)

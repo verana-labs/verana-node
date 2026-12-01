@@ -6,6 +6,7 @@ import (
 	sdk "github.com/cosmos/cosmos-sdk/types"
 
 	"github.com/verana-labs/verana-node/util/council"
+	"github.com/verana-labs/verana-node/util/events"
 	"github.com/verana-labs/verana-node/x/gf/types"
 )
 
@@ -21,9 +22,11 @@ func (ms msgServer) UpdateParams(goCtx context.Context, msg *types.MsgUpdatePara
 	if err := ms.SetParams(ctx, msg.Params); err != nil {
 		return nil, err
 	}
-	ctx.EventManager().EmitEvent(sdk.NewEvent(
+	if err := events.EmitWithMsg(ctx, sdk.NewEvent(
 		types.EventTypeUpdateParams,
 		append([]sdk.Attribute{sdk.NewAttribute(types.AttributeKeySigner, msg.Signer)}, msg.Params.EventAttributes()...)...,
-	))
+	), false, ms.cdc, msg); err != nil {
+		return nil, err
+	}
 	return &types.MsgUpdateParamsResponse{}, nil
 }

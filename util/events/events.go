@@ -136,10 +136,24 @@ func (e *Event) Msg(cdc codec.JSONCodec, msg proto.Message) error {
 	return nil
 }
 
+type proposalKey struct{}
+
+// WithProposal marks ctx as the execution of a message of a group proposal.
+func WithProposal(ctx sdk.Context) sdk.Context {
+	return ctx.WithValue(proposalKey{}, true)
+}
+
+// InProposal reports whether ctx executes a message of a group proposal.
+func InProposal(ctx sdk.Context) bool {
+	v, _ := ctx.Value(proposalKey{}).(bool)
+	return v
+}
+
 // EmitWithMsg emits ev, with the parameters of msg when the method runs through
-// a proposal: its transaction carries the proposal id, not the message.
+// a proposal (proposal, or a context marked by WithProposal): its transaction
+// carries the proposal id, not the message.
 func EmitWithMsg(ctx sdk.Context, ev sdk.Event, proposal bool, cdc codec.JSONCodec, msg proto.Message) error {
-	if proposal {
+	if proposal || InProposal(ctx) {
 		a, err := msgAttribute(cdc, msg)
 		if err != nil {
 			return err

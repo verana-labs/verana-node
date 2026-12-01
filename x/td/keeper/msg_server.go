@@ -136,16 +136,16 @@ func (ms msgServer) SlashTrustDeposit(goCtx context.Context, msg *types.MsgSlash
 	}
 
 	// Emit event
-	ctx.EventManager().EmitEvent(
-		sdk.NewEvent(
-			types.EventTypeSlashTrustDeposit,
-			sdk.NewAttribute(types.AttributeKeyCorporationID, strconv.FormatUint(msg.CorporationId, 10)),
-			sdk.NewAttribute(types.AttributeKeyAmount, msg.Deposit.String()),
-			sdk.NewAttribute(types.AttributeKeySlashCount, strconv.FormatUint(td.SlashCount, 10)),
-			sdk.NewAttribute("reason", msg.Reason),
-			sdk.NewAttribute(types.AttributeKeyTimestamp, ctx.BlockTime().String()),
-		),
-	)
+	if err := events.EmitWithMsg(ctx, sdk.NewEvent(
+		types.EventTypeSlashTrustDeposit,
+		sdk.NewAttribute(types.AttributeKeyCorporationID, strconv.FormatUint(msg.CorporationId, 10)),
+		sdk.NewAttribute(types.AttributeKeyAmount, msg.Deposit.String()),
+		sdk.NewAttribute(types.AttributeKeySlashCount, strconv.FormatUint(td.SlashCount, 10)),
+		sdk.NewAttribute("reason", msg.Reason),
+		sdk.NewAttribute(types.AttributeKeyTimestamp, ctx.BlockTime().String()),
+	), false, ms.cdc, msg); err != nil {
+		return nil, err
+	}
 
 	return &types.MsgSlashTrustDepositResponse{}, nil
 }
