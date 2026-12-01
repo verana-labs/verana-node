@@ -2,10 +2,12 @@ package keeper_test
 
 import (
 	"errors"
+	"fmt"
 	"testing"
 	"time"
 
 	"cosmossdk.io/collections"
+	errorsmod "cosmossdk.io/errors"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	"github.com/stretchr/testify/require"
 
@@ -83,8 +85,16 @@ func TestDelegateAuthzMsgTypeMembership(t *testing.T) {
 	require.NoError(t, err)
 
 	require.NoError(t, f.keeper.CheckDelegateAuthorization(ctx, testCorpID, grantee, mtEcosystem, now))
-	require.ErrorIs(t, f.keeper.CheckDelegateAuthorization(ctx, testCorpID, grantee, mtSchema, now), types.ErrAuthzMsgTypeNotFound)
+	err = f.keeper.CheckDelegateAuthorization(ctx, testCorpID, grantee, mtSchema, now)
+	require.ErrorIs(t, err, types.ErrAuthzMsgTypeNotFound)
+	require.Equal(t, "de/1107", abciCode(err))
 	require.ErrorIs(t, f.keeper.CheckDelegateAuthorization(ctx, testCorpID, grantee, types.MsgType_MSG_TYPE_UNSPECIFIED, now), types.ErrAuthzMsgTypeNotFound)
+}
+
+// abciCode is the codespace/code a client receives for err.
+func abciCode(err error) string {
+	codespace, code, _ := errorsmod.ABCIInfo(err, false)
+	return fmt.Sprintf("%s/%d", codespace, code)
 }
 
 // [MOD-DE-MSG-1] FeeGrant seeds remaining_spend at grant.

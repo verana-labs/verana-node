@@ -96,6 +96,7 @@ func TestCheckVSOA_MsgTypeNotAuthorized(t *testing.T) {
 
 	err := k.CheckVSOperatorAuthorizationOnParticipant(ctx, 1, vsOp, 10, mtEcosystem)
 	require.ErrorIs(t, err, types.ErrAuthzMsgTypeNotFound)
+	require.Equal(t, "de/1107", abciCode(err))
 	err = k.CheckVSOperatorAuthorizationOnParticipant(ctx, 1, vsOp, 10, types.MsgType_MSG_TYPE_RECORD_CREDENTIAL_PRESENTATION)
 	require.ErrorIs(t, err, types.ErrAuthzMsgTypeNotFound)
 }

@@ -6,6 +6,7 @@ import (
 	"slices"
 	"time"
 
+	errorsmod "cosmossdk.io/errors"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 
 	"github.com/verana-labs/verana-node/x/de/types"
@@ -116,7 +117,7 @@ func (k Keeper) checkDelegateAuthorizationCore(
 
 	// 3. Check that the requested msg type is authorized.
 	if !slices.Contains(da.MsgTypes, msgType) {
-		return types.DelegateAuthorization{}, fmt.Errorf("%w: %s", types.ErrAuthzMsgTypeNotFound, msgType)
+		return types.DelegateAuthorization{}, errorsmod.Wrapf(types.ErrAuthzMsgTypeNotFound, "%s", msgType)
 	}
 
 	// 4. GF-CHECK-2.

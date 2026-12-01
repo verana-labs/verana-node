@@ -6,6 +6,7 @@ import (
 	"slices"
 	"strconv"
 
+	errorsmod "cosmossdk.io/errors"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 
 	"github.com/verana-labs/verana-node/x/de/types"
@@ -74,7 +75,7 @@ func (k Keeper) CheckVSOperatorAuthorizationOnParticipant(
 
 	// 4. msg_type MUST be in record.msg_types.
 	if !slices.Contains(rec.MsgTypes, msgType) {
-		return fmt.Errorf("%w: %s", types.ErrAuthzMsgTypeNotFound, msgType)
+		return errorsmod.Wrapf(types.ErrAuthzMsgTypeNotFound, "%s", msgType)
 	}
 
 	// 5. Operation-budget cycle. Never aborts: expiration is the cycle clock,

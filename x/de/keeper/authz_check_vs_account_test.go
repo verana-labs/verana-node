@@ -69,6 +69,7 @@ func TestCheckVSAccount_MsgTypeNotAuthorized(t *testing.T) {
 	vsAccount := acc("vs_account__________")
 	err := f.keeper.CheckVSAccountAuthorization(f.ctx, testCorpID, vsAccount, nil, vsAccountEntry(vsAccount), types.MsgType_MSG_TYPE_STORE_DIGEST)
 	require.ErrorIs(t, err, types.ErrAuthzMsgTypeNotFound)
+	require.Equal(t, "de/1107", abciCode(err))
 }
 
 // GF-CHECK-2 never applies to a VS account.
