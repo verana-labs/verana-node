@@ -110,12 +110,12 @@ func TestGenesisValidateNetworkGovernance(t *testing.T) {
 		}, nil},
 		{"requires a document for version 1", func(gs *types.GenesisState) {
 			gs.Documents = nil
-		}, types.ErrMissingDefaultLang},
+		}, types.ErrMissingDocument},
 		{"requires a document for an active version", func(gs *types.GenesisState) {
 			gs.Versions = append(gs.Versions, activeV2)
 			gs.NetworkGovernance.NetworkGovernanceFrameworkVersions = []uint64{1, 2}
 			gs.GfvCounter = 2
-		}, types.ErrMissingDefaultLang},
+		}, types.ErrMissingDocument},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {

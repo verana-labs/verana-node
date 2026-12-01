@@ -126,7 +126,7 @@ func (ng NetworkGovernance) validate(versions map[uint64]GovernanceFrameworkVers
 			return ErrInvalidVersion.Wrapf("network_governance_framework_versions[%d]: version %d is not active", i, gfv.Version)
 		}
 		if (i == 0 || gfv.ActiveSince != nil) && docCount[id] == 0 {
-			return ErrMissingDefaultLang.Wrapf("version %d of the network governance framework has no document", gfv.Version)
+			return ErrMissingDocument.Wrapf("network_governance_framework_versions[%d]: version %d", i, gfv.Version)
 		}
 	}
 	for id, gfv := range versions {

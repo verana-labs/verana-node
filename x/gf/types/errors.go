@@ -18,4 +18,5 @@ var (
 	ErrGFNotAccepted           = errors.Register(ModuleName, 1112, "governance framework version not accepted")
 	ErrAcceptanceGraceTooShort = errors.Register(ModuleName, 1113, "acceptance_grace is shorter than gf_acceptance_grace_min")
 	ErrControllerAcceptance    = errors.Register(ModuleName, 1114, "the controller of an ecosystem accepts nothing")
+	ErrMissingDocument         = errors.Register(ModuleName, 1115, "governance framework version has no document")
 )

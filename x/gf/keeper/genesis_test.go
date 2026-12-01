@@ -135,7 +135,7 @@ func TestKeeperGenesis_RefusesInvalidState(t *testing.T) {
 	gs.Versions = append(gs.Versions, types.GovernanceFrameworkVersion{Id: 2, Version: 2, Created: at, ActiveSince: &at})
 	gs.NetworkGovernance.NetworkGovernanceFrameworkVersions = []uint64{1, 2}
 	gs.GfvCounter = 2
-	require.ErrorIs(t, k.InitGenesis(ctx, *gs), types.ErrMissingDefaultLang)
+	require.ErrorIs(t, k.InitGenesis(ctx, *gs), types.ErrMissingDocument)
 }
 
 // [NGG] version 1 is active from the first genesis time, which an export keeps.

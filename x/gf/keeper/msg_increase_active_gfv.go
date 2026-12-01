@@ -115,7 +115,7 @@ func (ms msgServer) increaseActiveNetworkVersion(ctx sdk.Context, msg *types.Msg
 		return nil, fmt.Errorf("lookup gfd: %w", err)
 	}
 	if !hasDoc {
-		return nil, cerrors.Wrapf(types.ErrMissingDefaultLang, "network governance framework version %d has no document", gfv.Version)
+		return nil, cerrors.Wrapf(types.ErrMissingDocument, "network governance framework version %d", gfv.Version)
 	}
 	if err := ms.checkAcceptanceGrace(ctx, msg.AcceptanceGrace); err != nil {
 		return nil, err

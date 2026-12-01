@@ -136,7 +136,7 @@ func TestIncreaseActiveNetworkVersionNeedsDocument(t *testing.T) {
 	_, err = keeper.NewMsgServerImpl(k).IncreaseActiveGovernanceFrameworkVersion(ctx, &types.MsgIncreaseActiveGovernanceFrameworkVersion{
 		Signer: k.GetAuthority(), Network: true, AcceptanceGrace: types.DefaultGfAcceptanceGraceMin,
 	})
-	require.ErrorIs(t, err, types.ErrMissingDefaultLang)
+	require.ErrorIs(t, err, types.ErrMissingDocument)
 }
 
 // [MOD-GF-MSG-2-3] a second activation during a grace replaces the deadline.
