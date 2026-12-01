@@ -8,7 +8,7 @@ import (
 	"github.com/verana-labs/verana-node/x/cs/types"
 )
 
-// checkSchemaOwnership enforces that the signing corporation, resolved by
+// checkSchemaOwnership enforces that the message's corporation, resolved by
 // AUTHZ-CHECK-5 to corporationID, controls the Ecosystem that owns cs.
 func (k Keeper) checkSchemaOwnership(ctx sdk.Context, cs types.CredentialSchema, corporationID uint64) error {
 	ec, err := k.ecosystemKeeper.GetEcosystem(ctx, cs.EcosystemId)

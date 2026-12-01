@@ -8,6 +8,7 @@ import (
 	"cosmossdk.io/collections"
 	errorsmod "cosmossdk.io/errors"
 	sdk "github.com/cosmos/cosmos-sdk/types"
+	sdkerrors "github.com/cosmos/cosmos-sdk/types/errors"
 	"github.com/cosmos/gogoproto/proto"
 
 	"github.com/verana-labs/verana-node/util/events"
@@ -51,16 +52,16 @@ func (ms msgServer) GrantDelegateAuthorization(goCtx context.Context, msg *types
 
 	grantee, err := sdk.AccAddressFromBech32(msg.Grantee)
 	if err != nil {
-		return nil, fmt.Errorf("invalid grantee address: %w", err)
+		return nil, errorsmod.Wrapf(sdkerrors.ErrInvalidAddress, "grantee: %s", err)
 	}
 
 	signer, err := sdk.AccAddressFromBech32(msg.Signer)
 	if err != nil {
-		return nil, fmt.Errorf("invalid signer address: %w", err)
+		return nil, errorsmod.Wrapf(sdkerrors.ErrInvalidAddress, "signer: %s", err)
 	}
 	// A delegate does not grant an authorization to itself.
 	if grantee.Equals(signer) {
-		return nil, fmt.Errorf("grantee must not be the signer")
+		return nil, types.ErrGranteeIsSigner
 	}
 
 	// Mutual exclusivity: grantee MUST NOT be a VS account of the corporation.
@@ -74,18 +75,8 @@ func (ms msgServer) GrantDelegateAuthorization(goCtx context.Context, msg *types
 
 	// grantee MUST NOT be the policy_address of a corporation co sponsors: the
 	// sponsorship holds that x/feegrant slot.
-	sponsored, found, err := ms.corporationKeeper().GetCorporationByPolicyAddress(ctx, grantee.String())
-	if err != nil {
+	if err := ms.checkNotSponsored(ctx, co.Id, grantee.String()); err != nil {
 		return nil, err
-	}
-	if found {
-		sponsoring, err := ms.Sponsorships.Has(ctx, collections.Join(co.Id, sponsored.Id))
-		if err != nil {
-			return nil, err
-		}
-		if sponsoring {
-			return nil, errorsmod.Wrapf(types.ErrSponsorshipSlotTaken, "grantee is the policy_address of sponsored corporation %d", sponsored.Id)
-		}
 	}
 
 	// [MOD-DE-MSG-3-4] Execution: create, or update keeping accepted_cgf_version.
@@ -128,24 +119,23 @@ func (ms msgServer) GrantDelegateAuthorization(goCtx context.Context, msg *types
 			msg.FeegrantSpendLimit,
 			msg.FeegrantSpendLimitPeriod,
 		); err != nil {
-			return nil, fmt.Errorf("failed to grant fee allowance: %w", err)
+			return nil, errorsmod.Wrap(err, "failed to grant fee allowance")
 		}
 	}
 
-	if err := ms.emitDelegateAuthorizationEvent(ctx, types.EventTypeGrantDelegateAuthorization, co.Id, grantee, msg); err != nil {
+	if err := ms.emitDelegateAuthorizationEvent(ctx, types.EventTypeGrantDelegateAuthorization, co.Id, grantee, group, msg); err != nil {
 		return nil, err
 	}
 	return &types.MsgGrantDelegateAuthorizationResponse{}, nil
 }
 
 // emitDelegateAuthorizationEvent emits the event of MOD-DE-MSG-3 or MOD-DE-MSG-4.
-// It always carries the message: the delegate may itself be a group policy
-// account executing through a proposal.
-func (k Keeper) emitDelegateAuthorizationEvent(ctx sdk.Context, eventType string, corporationID uint64, delegate sdk.AccAddress, msg proto.Message) error {
+// It carries the message on the group path and inside any proposal.
+func (k Keeper) emitDelegateAuthorizationEvent(ctx sdk.Context, eventType string, corporationID uint64, delegate sdk.AccAddress, group bool, msg proto.Message) error {
 	ev := events.New(types.ModuleName, eventType).
 		Uint(events.AttrCorporationID, corporationID).
 		Addr(types.AttributeKeyDelegate, delegate)
-	if err := ev.Msg(k.cdc, msg); err != nil {
+	if err := ev.Msg(ctx, group, k.cdc, msg); err != nil {
 		return err
 	}
 	ev.Emit(ctx)

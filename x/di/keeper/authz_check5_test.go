@@ -54,6 +54,7 @@ func TestAuthzCheck5_StoreDigestOrder(t *testing.T) {
 	_, err = ms.StoreDigest(f.ctx, msg)
 	require.NoError(t, err)
 	require.Equal(t, []uint64{1}, mock.DelegateAuthCorpIDs)
+	keepertest.RequireEventMsg(t, f.ctx, types.EventTypeStoreDigest, nil)
 }
 
 // On the group-proposal path the corporation stores the digest alone.
@@ -62,11 +63,13 @@ func TestStoreDigest_GroupPath(t *testing.T) {
 	f := initFixtureWithMock(t, mock)
 	corporation := sdk.AccAddress([]byte("registered_corp_____")).String()
 
-	_, err := keeper.NewMsgServerImpl(f.keeper).StoreDigest(f.ctx, &types.MsgStoreDigest{
+	msg := &types.MsgStoreDigest{
 		Corporation: corporation,
 		Signer:      corporation,
 		Digest:      "sha256-abc123def456",
-	})
+	}
+	_, err := keeper.NewMsgServerImpl(f.keeper).StoreDigest(f.ctx, msg)
 	require.NoError(t, err)
 	require.Empty(t, mock.DelegateAuthCorpIDs)
+	keepertest.RequireEventMsg(t, f.ctx, types.EventTypeStoreDigest, msg)
 }

@@ -46,6 +46,16 @@ func TestGenesis_Sponsorships(t *testing.T) {
 	require.Equal(t, genesisState.Sponsorships, got.Sponsorships)
 }
 
+// InitChain does not run ValidateGenesis: InitGenesis refuses a sponsorship the runtime cannot hold.
+func TestGenesis_InvalidSponsorship(t *testing.T) {
+	zero, exp := time.Duration(0), time.Date(2030, 1, 1, 0, 0, 0, 0, time.UTC)
+	f := initFixture(t)
+	err := f.keeper.InitGenesis(f.ctx, types.GenesisState{Sponsorships: []types.Sponsorship{
+		{SponsorCorporationId: 1, SponsoredCorporationId: 2, SpendLimit: uvna(10), RemainingSpend: uvna(10), Period: &zero, Expiration: &exp},
+	}})
+	require.ErrorContains(t, err, "period")
+}
+
 func TestGenesis_RebuildsDelegateIndex(t *testing.T) {
 	vsOp := acc("vsop_genesis________")
 	genesisState := types.GenesisState{

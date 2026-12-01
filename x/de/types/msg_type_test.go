@@ -3,6 +3,7 @@ package types_test
 import (
 	"testing"
 
+	errorsmod "cosmossdk.io/errors"
 	"github.com/stretchr/testify/require"
 
 	"github.com/verana-labs/verana-node/x/de/types"
@@ -133,7 +134,26 @@ func TestMsgTypeURLs(t *testing.T) {
 	}, urls)
 
 	_, err = types.MsgTypeURLs(msgTypes(1, 25))
+	requireMsgTypeCode(t, err)
+}
+
+// requireMsgTypeCode checks that err reaches the client as the registered msg type error.
+func requireMsgTypeCode(t *testing.T, err error) {
+	t.Helper()
 	require.ErrorIs(t, err, types.ErrInvalidMsgType)
+	codespace, code, _ := errorsmod.ABCIInfo(err, false)
+	require.Equal(t, types.ModuleName, codespace)
+	require.Equal(t, types.ErrInvalidMsgType.ABCICode(), code)
+}
+
+// Sponsorship lists are matched by value: every permitted value is accepted, with or without a message.
+func TestValidatePermittedMsgTypes(t *testing.T) {
+	for mt := range types.SponsorshipMsgTypes {
+		require.NoError(t, types.ValidatePermittedMsgTypes([]types.MsgType{mt}, types.SponsorshipMsgTypes), mt.String())
+	}
+	for _, list := range [][]types.MsgType{nil, msgTypes(12)} {
+		requireMsgTypeCode(t, types.ValidatePermittedMsgTypes(list, types.SponsorshipMsgTypes))
+	}
 }
 
 func TestValidateMsgTypes(t *testing.T) {
@@ -153,8 +173,6 @@ func TestValidateMsgTypes(t *testing.T) {
 		{"fee grant session", msgTypes(17, 32), types.FeeGrantMsgTypes, true},
 		{"vs ok", msgTypes(12, 17, 20, 24, 32), types.VerifiableServiceMsgTypes, true},
 		{"vs other value", msgTypes(10), types.VerifiableServiceMsgTypes, false},
-		{"sponsorship ok", msgTypes(2, 10, 11, 17, 21, 32), types.SponsorshipMsgTypes, true},
-		{"sponsorship other value", msgTypes(12), types.SponsorshipMsgTypes, false},
 		{"permitted but no message yet", msgTypes(25), types.VerifiableServiceMsgTypes, false},
 		{"cgf acceptance has no message yet", msgTypes(31), types.FeeGrantMsgTypes, false},
 	}
@@ -164,7 +182,7 @@ func TestValidateMsgTypes(t *testing.T) {
 			if tc.ok {
 				require.NoError(t, err)
 			} else {
-				require.ErrorIs(t, err, types.ErrInvalidMsgType)
+				requireMsgTypeCode(t, err)
 			}
 		})
 	}

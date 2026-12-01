@@ -1,0 +1,61 @@
+package keeper_test
+
+import (
+	"testing"
+	"time"
+
+	sdk "github.com/cosmos/cosmos-sdk/types"
+	"github.com/stretchr/testify/require"
+
+	keepertest "github.com/verana-labs/verana-node/testutil/keeper"
+	"github.com/verana-labs/verana-node/util/events"
+	cstypes "github.com/verana-labs/verana-node/x/cs/types"
+	"github.com/verana-labs/verana-node/x/xr/keeper"
+	"github.com/verana-labs/verana-node/x/xr/types"
+)
+
+// Executed through a proposal, every xr method carries its message; signed
+// directly, it does not.
+func TestExchangeRateEvents_CarryMsgThroughAProposal(t *testing.T) {
+	f := initFixture(t)
+	ms := keeper.NewMsgServerImpl(f.keeper)
+	proposal := events.WithProposal(sdk.UnwrapSDKContext(f.ctx))
+	council, err := f.addressCodec.BytesToString(f.keeper.GetAuthority())
+	require.NoError(t, err)
+	feeder := stdFeeder()
+
+	create := &types.MsgCreateExchangeRate{Signer: council, BaseAssetType: cstypes.PricingAssetType_COIN, BaseAsset: "uverana",
+		QuoteAssetType: cstypes.PricingAssetType_FIAT, QuoteAsset: "EUR", Rate: "100", RateScale: 2, ValidityDuration: time.Hour}
+	res, err := ms.CreateExchangeRate(proposal, create)
+	require.NoError(t, err)
+	keepertest.RequireEventMsg(t, proposal, types.EventTypeCreateExchangeRate, create)
+
+	state := &types.MsgSetExchangeRateState{Signer: council, Id: res.Id, State: true}
+	_, err = ms.SetExchangeRateState(proposal, state)
+	require.NoError(t, err)
+	keepertest.RequireEventMsg(t, proposal, types.EventTypeSetExchangeRateState, state)
+
+	exp := sdk.UnwrapSDKContext(f.ctx).BlockTime().Add(time.Hour)
+	grant := &types.MsgGrantExchangeRateAuthorization{Signer: council, XrId: res.Id, Feeder: feeder, Expiration: &exp}
+	_, err = ms.GrantExchangeRateAuthorization(proposal, grant)
+	require.NoError(t, err)
+	keepertest.RequireEventMsg(t, proposal, types.EventTypeGrantExchangeRateAuthz, grant)
+
+	_, err = ms.UpdateExchangeRate(f.ctx, &types.MsgUpdateExchangeRate{Signer: feeder, Id: res.Id, Rate: "101"})
+	require.NoError(t, err)
+	keepertest.RequireEventMsg(t, f.ctx, types.EventTypeUpdateExchangeRate, nil)
+	update := &types.MsgUpdateExchangeRate{Signer: feeder, Id: res.Id, Rate: "102"}
+	_, err = ms.UpdateExchangeRate(proposal, update)
+	require.NoError(t, err)
+	keepertest.RequireEventMsg(t, proposal, types.EventTypeUpdateExchangeRate, update)
+
+	revoke := &types.MsgRevokeExchangeRateAuthorization{Signer: council, XrId: res.Id, Feeder: feeder}
+	_, err = ms.RevokeExchangeRateAuthorization(proposal, revoke)
+	require.NoError(t, err)
+	keepertest.RequireEventMsg(t, proposal, types.EventTypeRevokeExchangeRateAuthz, revoke)
+
+	params := &types.MsgUpdateParams{Signer: council, Params: types.DefaultParams()}
+	_, err = ms.UpdateParams(proposal, params)
+	require.NoError(t, err)
+	keepertest.RequireEventMsg(t, proposal, types.EventTypeUpdateParams, params)
+}

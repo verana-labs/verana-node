@@ -27,8 +27,8 @@ func (k Keeper) emitVSOperatorAuthzUpdated(ctx context.Context, vsoaID, particip
 }
 
 // CheckVSOperatorAuthorizationOnParticipant implements [AUTHZ-CHECK-3]. Callers
-// MUST resolve the signing corporation account to its co.id via AUTHZ-CHECK-5
-// and pass corporationID, not the signing account. The spend debit (step 6) is
+// MUST resolve the message's corporation account to its co.id via AUTHZ-CHECK-5
+// and pass corporationID, not the account. The spend debit (step 6) is
 // applied separately by ConsumeRecordSpend, once the caller knows the amount.
 func (k Keeper) CheckVSOperatorAuthorizationOnParticipant(
 	ctx context.Context,
@@ -97,7 +97,8 @@ func (k Keeper) CheckVSOperatorAuthorizationOnParticipant(
 }
 
 // ConsumeRecordSpend implements [AUTHZ-CHECK-3] step 6: debits the participant's
-// VSOA record remaining_spend by `amount`. No-op when no spend_limit or amount is zero.
+// VSOA record remaining_spend by `amount` (debitSpend). No-op when no
+// spend_limit or amount is zero.
 func (k Keeper) ConsumeRecordSpend(
 	ctx context.Context,
 	corporationID uint64,
@@ -133,11 +134,9 @@ func (k Keeper) ConsumeRecordSpend(
 	if len(rec.SpendLimit) == 0 {
 		return nil
 	}
-	if !rec.RemainingSpend.IsAllGTE(amount) {
-		return fmt.Errorf("%w: spend %s exceeds remaining %s",
-			types.ErrAuthzSpendLimitExceeded, amount.String(), rec.RemainingSpend.String())
+	if rec.RemainingSpend, err = debitSpend(rec.RemainingSpend, amount); err != nil {
+		return err
 	}
-	rec.RemainingSpend = rec.RemainingSpend.Sub(amount...)
 	if err := k.VSOperatorAuthorizations.Set(ctx, vsoaID, vsoa); err != nil {
 		return fmt.Errorf("failed to debit record spend: %w", err)
 	}

@@ -73,6 +73,9 @@ func (k Keeper) InitGenesis(ctx context.Context, genState types.GenesisState) er
 	}
 
 	for _, s := range genState.Sponsorships {
+		if err := s.Validate(); err != nil {
+			return fmt.Errorf("sponsorship (%d, %d): %w", s.SponsorCorporationId, s.SponsoredCorporationId, err)
+		}
 		if err := k.Sponsorships.Set(ctx, collections.Join(s.SponsorCorporationId, s.SponsoredCorporationId), s); err != nil {
 			return fmt.Errorf("failed to set sponsorship: %w", err)
 		}

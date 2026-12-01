@@ -43,8 +43,7 @@ message ExchangeRateAuthorization {
 service Msg {
   option (cosmos.msg.v1.service) = true;
 
-  // UpdateParams defines a (governance) operation for updating the module
-  // parameters. The authority defaults to the x/gov module account.
+  // UpdateParams updates the module parameters; the council account signs it.
   rpc UpdateParams(MsgUpdateParams) returns (MsgUpdateParamsResponse);
 
   // CreateExchangeRate defines a governance operation for creating an exchange rate.

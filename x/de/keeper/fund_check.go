@@ -30,7 +30,7 @@ func (k Keeper) ResolveDebitAccount(ctx context.Context, corporationID uint64, m
 		if err != nil {
 			return nil, err
 		}
-		if sponsorCovers(&s, msgType, totals) && k.bankKeeper.SpendableCoins(ctx, spAddr).IsAllGTE(totals) {
+		if sponsorCovers(&s, msgType, totals) && types.CanSpend(ctx, k.bankKeeper, spAddr, totals) {
 			if len(s.SpendLimit) > 0 {
 				s.RemainingSpend = s.RemainingSpend.Sub(totals...)
 				if err := k.Sponsorships.Set(ctx, collections.Join(sp.Id, co.Id), s); err != nil {
@@ -50,7 +50,7 @@ func (k Keeper) ResolveDebitAccount(ctx context.Context, corporationID uint64, m
 	if err != nil {
 		return nil, err
 	}
-	if !k.bankKeeper.SpendableCoins(ctx, coAddr).IsAllGTE(totals) {
+	if !types.CanSpend(ctx, k.bankKeeper, coAddr, totals) {
 		return nil, errorsmod.Wrapf(types.ErrNoFundingAccount, "corporation %d must cover %s", co.Id, totals)
 	}
 	return coAddr, nil

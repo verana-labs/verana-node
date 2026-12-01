@@ -277,11 +277,11 @@ type MockDigestKeeper struct {
 }
 
 type MockDigestRecord struct {
-	Authority string
-	Digest    string
+	Corporation string
+	Digest      string
 }
 
-func (m *MockDigestKeeper) StoreDigestModuleCall(_ context.Context, authority, digest string) error {
-	m.Stored = append(m.Stored, MockDigestRecord{Authority: authority, Digest: digest})
+func (m *MockDigestKeeper) StoreDigestModuleCall(_ context.Context, corporation, digest string) error {
+	m.Stored = append(m.Stored, MockDigestRecord{Corporation: corporation, Digest: digest})
 	return nil
 }

@@ -86,7 +86,7 @@
     },
     "/verana.co.v1.Msg/UpdateParams": {
       "post": {
-        "summary": "UpdateParams defines a (governance) operation for updating the module\nparameters. The authority defaults to the x/gov module account.",
+        "summary": "UpdateParams updates the module parameters; the council account signs it.",
         "operationId": "Msg_UpdateParams",
         "responses": {
           "200": {
@@ -260,7 +260,7 @@
     },
     "verana.co.v1.Params": {
       "type": "object",
-      "description": "Params defines the parameters for the x/co module.\nThe module has no parameters at this time; the message is kept for forward\ncompatibility so that gov-proposed parameter changes can land without proto\nmigrations."
+      "description": "Params defines the parameters for the x/co module.\nThe module has no parameters at this time; the message is kept for forward\ncompatibility so that parameters the council adds later can land without proto\nmigrations."
     }
   }
 }

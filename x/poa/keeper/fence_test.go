@@ -6,12 +6,16 @@ import (
 	"time"
 
 	"cosmossdk.io/math"
+	cmtproto "github.com/cometbft/cometbft/proto/tendermint/types"
 	codectypes "github.com/cosmos/cosmos-sdk/codec/types"
+	circuittypes "github.com/cosmos/cosmos-sdk/contrib/x/circuit/types"
 	"github.com/cosmos/cosmos-sdk/crypto/keys/ed25519"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	"github.com/cosmos/cosmos-sdk/x/authz"
 	banktypes "github.com/cosmos/cosmos-sdk/x/bank/types"
+	consensustypes "github.com/cosmos/cosmos-sdk/x/consensus/types"
 	stakingtypes "github.com/cosmos/cosmos-sdk/x/staking/types"
+	icahosttypes "github.com/cosmos/ibc-go/v11/modules/apps/27-interchain-accounts/host/types"
 	"github.com/stretchr/testify/require"
 	"github.com/verana-labs/cosmos-group"
 
@@ -100,9 +104,12 @@ func TestCheckMessages_SeatDropsOnlyWithItsValidator(t *testing.T) {
 	f.groups.members = append(f.groups.members, types.GroupPolicyAddress(3).String())
 
 	drop := &group.MsgUpdateGroupMembers{GroupId: 1, MemberUpdates: []group.MemberRequest{{Address: member, Weight: "0"}}}
+	remove := &types.MsgRemoveValidator{Authority: authority, ValidatorAddress: member}
 	require.ErrorIs(t, check(f, drop), types.ErrCouncilIntegrity)
-	require.NoError(t, check(f, drop, &types.MsgRemoveValidator{Authority: authority, ValidatorAddress: member}))
-	require.NoError(t, check(f, &group.MsgSubmitProposal{Messages: []*codectypes.Any{anyOf(t, drop), anyOf(t, &types.MsgRemoveValidator{Authority: authority, ValidatorAddress: member})}}))
+	require.NoError(t, check(f, remove, drop))
+	require.NoError(t, check(f, &group.MsgSubmitProposal{Messages: []*codectypes.Any{anyOf(t, remove), anyOf(t, drop)}}))
+	// x/group runs the messages in order, so the validator leaves first
+	require.ErrorIs(t, check(f, drop, remove), types.ErrCouncilIntegrity)
 
 	f.staking.validators[sdk.ValAddress(f.member).String()] = stakingtypes.Validator{OperatorAddress: sdk.ValAddress(f.member).String(), Status: stakingtypes.Unbonding, Tokens: math.ZeroInt()}
 	require.NoError(t, check(f, drop))
@@ -151,7 +158,7 @@ func TestCheckMessages_UppercaseAddressesAreStillTheCouncil(t *testing.T) {
 	f.groups.members = append(f.groups.members, types.GroupPolicyAddress(3).String())
 	drop := &group.MsgUpdateGroupMembers{GroupId: 1, MemberUpdates: []group.MemberRequest{{Address: strings.ToUpper(other), Weight: "0"}}}
 	require.ErrorIs(t, check(f, drop), types.ErrCouncilIntegrity)
-	require.NoError(t, check(f, drop, &types.MsgRemoveValidator{Authority: authority, ValidatorAddress: other}))
+	require.NoError(t, check(f, &types.MsgRemoveValidator{Authority: authority, ValidatorAddress: other}, drop))
 }
 
 func TestCheckMessages_CouncilSeatsStayWeightOneAndNonEmpty(t *testing.T) {
@@ -167,6 +174,59 @@ func TestCheckMessages_CouncilSeatsStayWeightOneAndNonEmpty(t *testing.T) {
 	require.NoError(t, check(f, swap))
 	otherGroup := &group.MsgUpdateGroupMembers{GroupId: 2, MemberUpdates: []group.MemberRequest{{Address: newcomer, Weight: "3"}}}
 	require.NoError(t, check(f, otherGroup))
+}
+
+func TestCheckMessages_CouncilAuthorityIsNotDelegable(t *testing.T) {
+	f := newFixture(t)
+	other := f.member.String()
+	grant := func(granter string) *authz.MsgGrant {
+		return &authz.MsgGrant{Granter: granter, Grantee: other, Grant: authz.Grant{Authorization: anyOf(t, authz.NewGenericAuthorization(sdk.MsgTypeURL(&types.MsgAddValidator{})))}}
+	}
+	require.ErrorIs(t, check(f, grant(authority)), types.ErrCouncilIntegrity)
+	require.ErrorIs(t, check(f, grant(strings.ToUpper(authority))), types.ErrCouncilIntegrity)
+	require.ErrorIs(t, check(f, &group.MsgSubmitProposal{Messages: []*codectypes.Any{anyOf(t, grant(authority))}}), types.ErrCouncilIntegrity)
+	require.NoError(t, check(f, grant(other)))
+
+	consensus := func(auth *cmtproto.AuthorityParams) *consensustypes.MsgUpdateParams {
+		return &consensustypes.MsgUpdateParams{Authority: authority, Auth: auth}
+	}
+	require.ErrorIs(t, check(f, consensus(&cmtproto.AuthorityParams{Authority: other})), types.ErrCouncilIntegrity)
+	require.ErrorIs(t, check(f, &group.MsgSubmitProposal{Messages: []*codectypes.Any{anyOf(t, consensus(&cmtproto.AuthorityParams{Authority: other}))}}), types.ErrCouncilIntegrity)
+	require.NoError(t, check(f, consensus(nil)))
+	require.NoError(t, check(f, consensus(&cmtproto.AuthorityParams{})))
+	require.NoError(t, check(f, consensus(&cmtproto.AuthorityParams{Authority: authority})))
+	require.ErrorIs(t, check(f, consensus(&cmtproto.AuthorityParams{Authority: strings.ToUpper(authority)})), types.ErrCouncilIntegrity)
+
+	circuit := func(granter string, level circuittypes.Permissions_Level) *circuittypes.MsgAuthorizeCircuitBreaker {
+		return &circuittypes.MsgAuthorizeCircuitBreaker{Granter: granter, Grantee: other, Permissions: &circuittypes.Permissions{Level: level}}
+	}
+	require.ErrorIs(t, check(f, circuit(authority, circuittypes.Permissions_LEVEL_SUPER_ADMIN)), types.ErrCouncilIntegrity)
+	require.ErrorIs(t, check(f, circuit(authority, circuittypes.Permissions_LEVEL_SOME_MSGS)), types.ErrCouncilIntegrity)
+	require.ErrorIs(t, check(f, &group.MsgSubmitProposal{Messages: []*codectypes.Any{anyOf(t, circuit(authority, circuittypes.Permissions_LEVEL_ALL_MSGS))}}), types.ErrCouncilIntegrity)
+	require.NoError(t, check(f, circuit(authority, circuittypes.Permissions_LEVEL_NONE_UNSPECIFIED)))
+	require.NoError(t, check(f, circuit(other, circuittypes.Permissions_LEVEL_SUPER_ADMIN)))
+
+	trip := func(urls ...string) *circuittypes.MsgTripCircuitBreaker {
+		return &circuittypes.MsgTripCircuitBreaker{Authority: authority, MsgTypeUrls: urls}
+	}
+	for _, url := range []string{sdk.MsgTypeURL(&group.MsgSubmitProposal{}), sdk.MsgTypeURL(&group.MsgVote{}), sdk.MsgTypeURL(&group.MsgExec{}), sdk.MsgTypeURL(&circuittypes.MsgResetCircuitBreaker{})} {
+		require.ErrorIs(t, check(f, trip(sdk.MsgTypeURL(&banktypes.MsgSend{}), url)), types.ErrCouncilIntegrity, url)
+	}
+	require.NoError(t, check(f, trip(sdk.MsgTypeURL(&banktypes.MsgSend{}))))
+}
+
+func TestCheckMessages_ICAHostStaysFenced(t *testing.T) {
+	f := newFixture(t)
+	host := func(enabled bool, allow ...string) *icahosttypes.MsgUpdateParams {
+		return &icahosttypes.MsgUpdateParams{Signer: authority, Params: icahosttypes.Params{HostEnabled: enabled, AllowMessages: allow}}
+	}
+	send := sdk.MsgTypeURL(&banktypes.MsgSend{})
+	for _, fenced := range []string{"*", sdk.MsgTypeURL(&stakingtypes.MsgCreateValidator{}), sdk.MsgTypeURL(&stakingtypes.MsgDelegate{}), sdk.MsgTypeURL(&authz.MsgExec{}), sdk.MsgTypeURL(&group.MsgSubmitProposal{})} {
+		require.ErrorIs(t, check(f, host(true, send, fenced)), types.ErrICAHostAllowList, fenced)
+	}
+	require.ErrorIs(t, check(f, &group.MsgSubmitProposal{Messages: []*codectypes.Any{anyOf(t, host(true, "*"))}}), types.ErrICAHostAllowList)
+	require.NoError(t, check(f, host(true, send)))
+	require.NoError(t, check(f, host(false, "*")))
 }
 
 func TestRemoveValidator_RefusesTheLastBondedValidator(t *testing.T) {
