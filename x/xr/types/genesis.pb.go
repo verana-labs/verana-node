@@ -30,7 +30,7 @@ type GenesisState struct {
 	Params Params `protobuf:"bytes,1,opt,name=params,proto3" json:"params"`
 	// exchange_rates is the list of all exchange rate entries.
 	ExchangeRates []ExchangeRate `protobuf:"bytes,2,rep,name=exchange_rates,json=exchangeRates,proto3" json:"exchange_rates"`
-	// next_exchange_rate_id is the next auto-increment ID for exchange rates.
+	// next_exchange_rate_id is the last exchange rate id assigned; the next one is above it.
 	NextExchangeRateId uint64 `protobuf:"varint,3,opt,name=next_exchange_rate_id,json=nextExchangeRateId,proto3" json:"next_exchange_rate_id,omitempty"`
 	// exchange_rate_authorizations is the list of all exchange rate authorizations.
 	ExchangeRateAuthorizations []ExchangeRateAuthorization `protobuf:"bytes,4,rep,name=exchange_rate_authorizations,json=exchangeRateAuthorizations,proto3" json:"exchange_rate_authorizations"`

@@ -2,7 +2,6 @@ package keeper
 
 import (
 	"context"
-	"fmt"
 
 	"cosmossdk.io/collections"
 	errorsmod "cosmossdk.io/errors"
@@ -18,30 +17,35 @@ func (ms msgServer) RevokeExchangeRateAuthorization(ctx context.Context, msg *ty
 	if err := msg.ValidateBasic(); err != nil {
 		return nil, err
 	}
-
-	// signer MUST be the council account.
 	if err := council.CheckSigner(ms.councilAccount(), msg.Signer, types.ErrInvalidSigner); err != nil {
 		return nil, err
 	}
+	feederBz, err := ms.addressCodec.StringToBytes(msg.Feeder)
+	if err != nil {
+		return nil, errorsmod.Wrap(err, "invalid feeder address")
+	}
+	feeder := sdk.AccAddress(feederBz)
 
-	// (xr_id, feeder) MUST exist.
-	key := collections.Join(msg.XrId, msg.Feeder)
-	if _, err := ms.ExchangeRateAuthorizations.Get(ctx, key); err != nil {
+	key := collections.Join(msg.XrId, feeder)
+	has, err := ms.ExchangeRateAuthorizations.Has(ctx, key)
+	if err != nil {
+		return nil, err
+	}
+	if !has {
 		return nil, errorsmod.Wrapf(types.ErrAuthorizationNotFound, "no authorization for xr_id %d feeder %s", msg.XrId, msg.Feeder)
 	}
-
 	if err := ms.ExchangeRateAuthorizations.Remove(ctx, key); err != nil {
 		return nil, errorsmod.Wrap(err, "failed to delete exchange rate authorization")
 	}
 
 	sdkCtx := sdk.UnwrapSDKContext(ctx)
-	if err := events.EmitWithMsg(sdkCtx, sdk.NewEvent(
-		types.EventTypeRevokeExchangeRateAuthz,
-		sdk.NewAttribute(types.AttributeKeyID, fmt.Sprintf("%d", msg.XrId)),
-		sdk.NewAttribute(types.AttributeKeyFeeder, msg.Feeder),
-	), false, ms.cdc, msg); err != nil {
+	ev := events.New(types.ModuleName, types.EventTypeRevokeExchangeRateAuthorization).
+		Uint(types.AttributeKeyXrID, msg.XrId).
+		Addr(types.AttributeKeyFeeder, feeder)
+	if err := ev.Msg(sdkCtx, false, ms.cdc, msg); err != nil {
 		return nil, err
 	}
+	ev.Emit(sdkCtx)
 
 	return &types.MsgRevokeExchangeRateAuthorizationResponse{}, nil
 }

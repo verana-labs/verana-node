@@ -22,10 +22,10 @@ func TestExchangeRateEvents_CarryMsgThroughAProposal(t *testing.T) {
 	proposal := events.WithProposal(sdk.UnwrapSDKContext(f.ctx))
 	council, err := f.addressCodec.BytesToString(f.keeper.GetAuthority())
 	require.NoError(t, err)
-	feeder := stdFeeder()
+	feeder := testAccount("feeder")
 
 	create := &types.MsgCreateExchangeRate{Signer: council, BaseAssetType: cstypes.PricingAssetType_COIN, BaseAsset: "uverana",
-		QuoteAssetType: cstypes.PricingAssetType_FIAT, QuoteAsset: "EUR", Rate: "100", RateScale: 2, ValidityDuration: time.Hour}
+		QuoteAssetType: cstypes.PricingAssetType_FIAT, QuoteAsset: "EUR", Rate: 100, RateScale: 2, ValidityDuration: time.Hour}
 	res, err := ms.CreateExchangeRate(proposal, create)
 	require.NoError(t, err)
 	keepertest.RequireEventMsg(t, proposal, types.EventTypeCreateExchangeRate, create)
@@ -39,12 +39,12 @@ func TestExchangeRateEvents_CarryMsgThroughAProposal(t *testing.T) {
 	grant := &types.MsgGrantExchangeRateAuthorization{Signer: council, XrId: res.Id, Feeder: feeder, Expiration: &exp}
 	_, err = ms.GrantExchangeRateAuthorization(proposal, grant)
 	require.NoError(t, err)
-	keepertest.RequireEventMsg(t, proposal, types.EventTypeGrantExchangeRateAuthz, grant)
+	keepertest.RequireEventMsg(t, proposal, types.EventTypeGrantExchangeRateAuthorization, grant)
 
-	_, err = ms.UpdateExchangeRate(f.ctx, &types.MsgUpdateExchangeRate{Signer: feeder, Id: res.Id, Rate: "101"})
+	_, err = ms.UpdateExchangeRate(f.ctx, &types.MsgUpdateExchangeRate{Signer: feeder, Id: res.Id, Rate: 101})
 	require.NoError(t, err)
 	keepertest.RequireEventMsg(t, f.ctx, types.EventTypeUpdateExchangeRate, nil)
-	update := &types.MsgUpdateExchangeRate{Signer: feeder, Id: res.Id, Rate: "102"}
+	update := &types.MsgUpdateExchangeRate{Signer: feeder, Id: res.Id, Rate: 102}
 	_, err = ms.UpdateExchangeRate(proposal, update)
 	require.NoError(t, err)
 	keepertest.RequireEventMsg(t, proposal, types.EventTypeUpdateExchangeRate, update)
@@ -52,10 +52,10 @@ func TestExchangeRateEvents_CarryMsgThroughAProposal(t *testing.T) {
 	revoke := &types.MsgRevokeExchangeRateAuthorization{Signer: council, XrId: res.Id, Feeder: feeder}
 	_, err = ms.RevokeExchangeRateAuthorization(proposal, revoke)
 	require.NoError(t, err)
-	keepertest.RequireEventMsg(t, proposal, types.EventTypeRevokeExchangeRateAuthz, revoke)
+	keepertest.RequireEventMsg(t, proposal, types.EventTypeRevokeExchangeRateAuthorization, revoke)
 
 	params := &types.MsgUpdateParams{Signer: council, Params: types.DefaultParams()}
 	_, err = ms.UpdateParams(proposal, params)
 	require.NoError(t, err)
-	keepertest.RequireEventMsg(t, proposal, types.EventTypeUpdateParams, params)
+	keepertest.RequireEventMsg(t, proposal, types.EventTypeUpdateModuleParameters, params)
 }
