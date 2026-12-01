@@ -9,6 +9,7 @@ import (
 	"cosmossdk.io/collections"
 	storetypes "github.com/cosmos/cosmos-sdk/store/v2/types"
 	sdk "github.com/cosmos/cosmos-sdk/types"
+	sdkerrors "github.com/cosmos/cosmos-sdk/types/errors"
 	feegrant "github.com/cosmos/cosmos-sdk/x/feegrant"
 	"github.com/stretchr/testify/require"
 
@@ -195,8 +196,13 @@ func TestGrantDelegateAuthorization_DelegatePath(t *testing.T) {
 			Corporation: corporation, Signer: delegate, Grantee: self,
 			MsgTypes: []types.MsgType{mtEcosystem},
 		})
-		require.ErrorContains(t, err, "grantee must not be the signer")
+		require.ErrorIs(t, err, types.ErrGranteeIsSigner)
 	}
+
+	_, err = ms.GrantDelegateAuthorization(ctx, &types.MsgGrantDelegateAuthorization{
+		Corporation: corporation, Signer: delegate, Grantee: "verana1invalid", MsgTypes: []types.MsgType{mtEcosystem},
+	})
+	require.ErrorIs(t, err, sdkerrors.ErrInvalidAddress)
 
 	// An unauthorized delegate is rejected by AUTHZ-CHECK-1.
 	stranger := acc("stranger____________")

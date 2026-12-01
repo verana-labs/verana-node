@@ -30,4 +30,5 @@ var (
 	ErrAccreditationNotActive      = errors.Register(ModuleName, 1119, "primary entry is not an active accreditation")
 	ErrVSAccountNotAuthorized      = errors.Register(ModuleName, 1120, "signer is not an authorized VS account of the corporation's service entry")
 	ErrVSAccountFeeGrantNotEnabled = errors.Register(ModuleName, 1121, "service entry has an empty fee_spend_limit: the corporation does not pay this VS account's fees")
+	ErrGranteeIsSigner             = errors.Register(ModuleName, 1129, "grantee must not be the signer")
 )
