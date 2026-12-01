@@ -69,9 +69,9 @@ func (ms msgServer) StoreDigest(goCtx context.Context, msg *types.MsgStoreDigest
 // It can be called directly by the perm module (CreateOrUpdatePermissionSession)
 // with no signer/AUTHZ checks. It applies the same digest validation as the Msg
 // path [DI-MIN-2].
-func (k Keeper) StoreDigestModuleCall(ctx context.Context, authority, digest string) error {
-	if _, err := sdk.AccAddressFromBech32(authority); err != nil {
-		return fmt.Errorf("invalid authority address: %w", err)
+func (k Keeper) StoreDigestModuleCall(ctx context.Context, corporation, digest string) error {
+	if _, err := sdk.AccAddressFromBech32(corporation); err != nil {
+		return fmt.Errorf("invalid corporation address: %w", err)
 	}
 	if err := types.ValidateDigestString(digest); err != nil {
 		return err
@@ -91,7 +91,7 @@ func (k Keeper) StoreDigestModuleCall(ctx context.Context, authority, digest str
 		return fmt.Errorf("failed to store digest: %w", err)
 	}
 
-	sdkCtx.EventManager().EmitEvent(storeDigestEvent(authority, "", digest, types.AttributeValueSourceModuleCall, now))
+	sdkCtx.EventManager().EmitEvent(storeDigestEvent(corporation, "", digest, types.AttributeValueSourceModuleCall, now))
 
 	return nil
 }

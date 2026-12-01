@@ -8,5 +8,4 @@ const (
 	AttributeKeyCorporationID = "corporation_id"
 	AttributeKeyPolicyAddress = "policy_address"
 	AttributeKeyDID           = "did"
-	AttributeKeyAuthority     = "authority"
 )

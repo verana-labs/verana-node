@@ -14,7 +14,7 @@ service Msg {
   option (cosmos.msg.v1.service) = true;
 
   // UpdateParams defines a (governance) operation for updating the module
-  // parameters. The authority defaults to the x/gov module account.
+  // parameters. The signer is the council account.
   rpc UpdateParams(MsgUpdateParams) returns (MsgUpdateParamsResponse);
   rpc ReclaimTrustDepositYield(MsgReclaimTrustDepositYield) returns (MsgReclaimTrustDepositYieldResponse);
   // SlashTrustDeposit defines a governance operation to slash a corporation's trust deposit

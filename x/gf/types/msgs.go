@@ -26,7 +26,7 @@ func validateSigner(corporation, signer string, network bool, ecosystemID uint64
 	return nil
 }
 
-// ValidateBasic on MsgUpdateParams: authority must be present.
+// ValidateBasic on MsgUpdateParams: signer must be present.
 func (m *MsgUpdateParams) ValidateBasic() error {
 	if m.Signer == "" {
 		return errors.Wrap(sdkerrors.ErrInvalidAddress, "signer is required")

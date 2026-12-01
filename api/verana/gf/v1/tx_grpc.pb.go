@@ -31,7 +31,7 @@ const (
 // Msg defines the Msg service.
 type MsgClient interface {
 	// UpdateParams defines a (governance) operation for updating the module
-	// parameters. The authority defaults to the x/gov module account.
+	// parameters. The signer is the council account.
 	UpdateParams(ctx context.Context, in *MsgUpdateParams, opts ...grpc.CallOption) (*MsgUpdateParamsResponse, error)
 	// [MOD-GF-MSG-1] Add Governance Framework Document
 	AddGovernanceFrameworkDocument(ctx context.Context, in *MsgAddGovernanceFrameworkDocument, opts ...grpc.CallOption) (*MsgAddGovernanceFrameworkDocumentResponse, error)
@@ -84,7 +84,7 @@ func (c *msgClient) IncreaseActiveGovernanceFrameworkVersion(ctx context.Context
 // Msg defines the Msg service.
 type MsgServer interface {
 	// UpdateParams defines a (governance) operation for updating the module
-	// parameters. The authority defaults to the x/gov module account.
+	// parameters. The signer is the council account.
 	UpdateParams(context.Context, *MsgUpdateParams) (*MsgUpdateParamsResponse, error)
 	// [MOD-GF-MSG-1] Add Governance Framework Document
 	AddGovernanceFrameworkDocument(context.Context, *MsgAddGovernanceFrameworkDocument) (*MsgAddGovernanceFrameworkDocumentResponse, error)

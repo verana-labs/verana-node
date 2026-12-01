@@ -632,7 +632,7 @@ export const MsgRepaySlashedTrustDepositResponse = {
 export interface Msg {
   /**
    * UpdateParams defines a (governance) operation for updating the module
-   * parameters. The authority defaults to the x/gov module account.
+   * parameters. The signer is the council account.
    */
   UpdateParams(request: MsgUpdateParams): Promise<MsgUpdateParamsResponse>;
   ReclaimTrustDepositYield(request: MsgReclaimTrustDepositYield): Promise<MsgReclaimTrustDepositYieldResponse>;
