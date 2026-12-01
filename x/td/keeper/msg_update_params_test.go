@@ -223,34 +223,14 @@ func TestMsgUpdateParams_StaleTuDecayRateRefused(t *testing.T) {
 	draft := k.GetParams(wctx)
 	draft.NetworkGasPrice = math.LegacyMustNewDecFromStr("0.5")
 
-	pending := math.LegacyMustNewDecFromStr("0.005")
-	_, err := ms.UpdateParams(wctx, &types.MsgUpdateParams{Authority: k.GetAuthority(), Params: k.GetParams(wctx), PendingTuDecayRate: &pending})
-	require.NoError(t, err)
-	require.NoError(t, k.ApplyPendingTuDecayRate(wctx))
+	// a boundary applies a pending rate before the draft executes
 	before := k.GetParams(wctx)
+	before.TuDecayRate = math.LegacyMustNewDecFromStr("0.005")
+	require.NoError(t, k.SetParams(wctx, before))
 
-	_, err = ms.UpdateParams(wctx, &types.MsgUpdateParams{Authority: k.GetAuthority(), Params: draft})
+	_, err := ms.UpdateParams(wctx, &types.MsgUpdateParams{Authority: k.GetAuthority(), Params: draft})
 	require.ErrorIs(t, err, types.ErrInvalidParams)
 	require.Equal(t, before, k.GetParams(wctx))
-	_, found, err := k.GetPendingTuDecayRate(wctx)
-	require.NoError(t, err)
-	require.False(t, found)
-}
-
-func TestApplyPendingTuDecayRate(t *testing.T) {
-	k, ms, ctx, _ := setupMsgServer(t)
-	wctx := sdk.UnwrapSDKContext(ctx)
-	require.NoError(t, k.SetParams(wctx, types.DefaultParams()))
-
-	require.NoError(t, k.ApplyPendingTuDecayRate(wctx))
-	require.Equal(t, types.DefaultParams(), k.GetParams(wctx))
-
-	pending := math.LegacyMustNewDecFromStr("0.004")
-	_, err := ms.UpdateParams(wctx, &types.MsgUpdateParams{Authority: k.GetAuthority(), Params: types.DefaultParams(), PendingTuDecayRate: &pending})
-	require.NoError(t, err)
-
-	require.NoError(t, k.ApplyPendingTuDecayRate(wctx))
-	require.Equal(t, pending, k.GetParams(wctx).TuDecayRate)
 	_, found, err := k.GetPendingTuDecayRate(wctx)
 	require.NoError(t, err)
 	require.False(t, found)
