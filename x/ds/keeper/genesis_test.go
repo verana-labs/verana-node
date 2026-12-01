@@ -23,7 +23,8 @@ func TestGenesis(t *testing.T) {
 			{ValidatorAddress: a, SignedBlocks: 9, MemberBlocks: 10},
 			{ValidatorAddress: b, SignedBlocks: 0, MemberBlocks: 4},
 		},
-		EpochBlocks: 10,
+		EpochBlocks:     10,
+		UnmeasuredBlock: true,
 	}
 
 	require.NoError(t, f.keeper.InitGenesis(f.ctx, gs))
@@ -55,5 +56,5 @@ func TestGenesis_RefusesInvalidCounters(t *testing.T) {
 	gs := types.DefaultGenesis()
 	gs.ValidatorBlocks = []types.GenesisValidatorBlocks{{ValidatorAddress: sdk.ValAddress([]byte("validator-a_________")).String()}}
 	gs.EpochBlocks = 10
-	require.Error(t, f.keeper.InitGenesis(f.ctx, *gs))
+	require.ErrorIs(t, f.keeper.InitGenesis(f.ctx, *gs), types.ErrInvalidGenesis)
 }

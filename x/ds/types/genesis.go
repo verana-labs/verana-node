@@ -1,8 +1,7 @@
 package types
 
 import (
-	"fmt"
-
+	errorsmod "cosmossdk.io/errors"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 )
 
@@ -23,14 +22,14 @@ func (gs GenesisState) Validate() error {
 	for _, vb := range gs.ValidatorBlocks {
 		addr, err := sdk.ValAddressFromBech32(vb.ValidatorAddress)
 		if err != nil {
-			return fmt.Errorf("invalid validator address %q: %w", vb.ValidatorAddress, err)
+			return errorsmod.Wrapf(ErrInvalidGenesis, "invalid validator address %q: %s", vb.ValidatorAddress, err)
 		}
 		if _, dup := seen[string(addr)]; dup {
-			return fmt.Errorf("duplicate validator blocks for %s", vb.ValidatorAddress)
+			return errorsmod.Wrapf(ErrInvalidGenesis, "duplicate validator blocks for %s", vb.ValidatorAddress)
 		}
 		seen[string(addr)] = struct{}{}
 		if vb.MemberBlocks == 0 || vb.SignedBlocks > vb.MemberBlocks || vb.MemberBlocks > gs.EpochBlocks {
-			return fmt.Errorf("validator blocks of %s must satisfy signed_blocks <= member_blocks <= epoch_blocks with member_blocks > 0", vb.ValidatorAddress)
+			return errorsmod.Wrapf(ErrInvalidGenesis, "validator blocks of %s must satisfy signed_blocks <= member_blocks <= epoch_blocks with member_blocks > 0", vb.ValidatorAddress)
 		}
 	}
 	return nil

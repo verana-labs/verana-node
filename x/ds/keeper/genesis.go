@@ -30,6 +30,11 @@ func (k Keeper) InitGenesis(ctx context.Context, genState types.GenesisState) er
 			return err
 		}
 	}
+	if genState.UnmeasuredBlock {
+		if err := k.UnmeasuredBlock.Set(ctx, true); err != nil {
+			return err
+		}
+	}
 	if genState.EpochBlocks == 0 {
 		return nil
 	}
@@ -55,6 +60,10 @@ func (k Keeper) ExportGenesis(ctx context.Context) (*types.GenesisState, error) 
 		return nil, err
 	}
 	gs.EpochBlocks, err = k.epochBlocks(ctx)
+	if err != nil {
+		return nil, err
+	}
+	gs.UnmeasuredBlock, err = k.UnmeasuredBlock.Has(ctx)
 	if err != nil {
 		return nil, err
 	}

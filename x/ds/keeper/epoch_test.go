@@ -71,6 +71,9 @@ func TestCountBlock(t *testing.T) {
 	n, err := f.keeper.EpochBlocks.Get(f.ctx)
 	require.NoError(t, err)
 	require.Equal(t, uint64(4), n)
+	unmeasured, err := f.keeper.UnmeasuredBlock.Get(f.ctx)
+	require.NoError(t, err)
+	require.True(t, unmeasured)
 }
 
 // budgets in minor units; the mock rate converts 1 minor unit to 2 uvna.
@@ -152,6 +155,9 @@ func requireCountersReset(t *testing.T, f *fixture) {
 	defer empty.Close()
 	require.False(t, empty.Valid())
 	has, err := f.keeper.EpochBlocks.Has(f.ctx)
+	require.NoError(t, err)
+	require.False(t, has)
+	has, err = f.keeper.UnmeasuredBlock.Has(f.ctx)
 	require.NoError(t, err)
 	require.False(t, has)
 }
@@ -376,6 +382,25 @@ func TestPayoutEpoch_BondingEnabledBurnsRemainder(t *testing.T) {
 
 	require.NoError(t, f.keeper.PayoutEpoch(f.ctx, 1))
 	requireAmount(t, 4000, f.bank.burned)
+}
+
+func TestPayoutEpoch_UnmeasuredBlockIsPaid(t *testing.T) {
+	f := initFixture(t)
+	p := setBudgets(t, f, nil)
+	f.addValidator(t, "val", 10)
+	// the epoch's only block has no last commit: it is produced, so the epoch is paid
+	require.NoError(t, f.keeper.CountBlock(f.ctx))
+	f.fundPool(10_000)
+
+	require.NoError(t, f.keeper.PayoutEpoch(f.ctx, 0))
+	requireAmount(t, 600, f.balance(f.keeper.GetAuthority()))
+	requireAmount(t, 400, f.balance(sdk.MustAccAddressFromBech32(p.FoundationAccount)))
+	requireAmount(t, 9000, f.bank.burned)
+	requireCountersReset(t, f)
+	attrs := closeEpochAttrs(t, f.ctx)
+	require.Equal(t, []string{"0"}, attrValues(attrs, types.AttributeKeyEpochBlocks))
+	require.Equal(t, []string{"false"}, attrValues(attrs, types.AttributeKeySkipped))
+	require.Empty(t, eventsOf(f.ctx, types.EventTypePayValidator))
 }
 
 func TestPayoutEpoch_FailedPaymentStaysInPool(t *testing.T) {

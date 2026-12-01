@@ -17,7 +17,7 @@ export const protobufPackage = "verana.ds.v1";
 export interface ValidatorBlocks {
   /** blocks whose last commit carries its signature */
   signedBlocks: number;
-  /** blocks during which it was a member of the validator set */
+  /** blocks it is measured over: listed in the last commit, or out of the active set */
   memberBlocks: number;
 }
 

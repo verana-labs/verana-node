@@ -22,9 +22,9 @@ import (
 // ones included, and a signed block when the last commit carries its signature.
 func (k Keeper) CountBlock(ctx context.Context) error {
 	votes := sdk.UnwrapSDKContext(ctx).VoteInfos()
-	// the first block of a chain has no last commit to measure
+	// the first block of a chain has no last commit to measure, but the epoch has a block
 	if len(votes) == 0 {
-		return nil
+		return k.UnmeasuredBlock.Set(ctx, true)
 	}
 	// whether each validator the last commit lists signed it
 	lastCommit := make(map[string]bool, len(votes))
@@ -84,6 +84,10 @@ func (k Keeper) PayoutEpoch(ctx context.Context, epoch uint64) error {
 	if err != nil {
 		return err
 	}
+	unmeasured, err := k.UnmeasuredBlock.Has(ctx)
+	if err != nil {
+		return err
+	}
 	var addrs []sdk.ValAddress
 	var blocks []types.ValidatorBlocks
 	err = k.ValidatorBlocks.Walk(ctx, nil, func(addr sdk.ValAddress, b types.ValidatorBlocks) (bool, error) {
@@ -99,6 +103,9 @@ func (k Keeper) PayoutEpoch(ctx context.Context, epoch uint64) error {
 	if err := k.EpochBlocks.Remove(ctx); err != nil {
 		return err
 	}
+	if err := k.UnmeasuredBlock.Remove(ctx); err != nil {
+		return err
+	}
 
 	sdkCtx := sdk.UnwrapSDKContext(ctx)
 	ev := events.New(types.ModuleName, types.EventTypeCloseEpoch).
@@ -108,7 +115,7 @@ func (k Keeper) PayoutEpoch(ctx context.Context, epoch uint64) error {
 		ev.Bool(types.AttributeKeySkipped, true).Emit(sdkCtx)
 		return nil
 	}
-	if epochBlocks == 0 {
+	if epochBlocks == 0 && !unmeasured {
 		return skip()
 	}
 	if _, _, err := k.xr.GenesisRate(ctx); err != nil {
