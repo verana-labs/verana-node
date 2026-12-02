@@ -14,7 +14,6 @@ const requiredRegistry = [
   "MsgCreateEcosystem",
   "MsgAddGovernanceFrameworkDocument",
   "MsgCreateCredentialSchema",
-  "MsgSelfCreateParticipant",
   "MsgRepaySlash",
   "MsgGrantDelegateAuthorization",
   "MsgStoreDigest",

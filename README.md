@@ -16,7 +16,7 @@ Key capabilities:
 - **Ecosystem Management**: Create and govern trust ecosystems, a public registry of registries, across trust domains
 - **Corporation & Governance Framework**: Register on-chain corporations and publish versioned governance framework documents
 - **Credential Schemas**: Define credential schemas with custom issuance and verification policies
-- **Participant Roles & Permissions**: Manage issuer, verifier, and grantor roles and their permissions
+- **Accreditations**: Accredit ecosystems, issuers, verifiers and grantors on a credential schema, with validator onboarding and expiry
 - **Delegated Operations**: Authorize delegates to execute messages on behalf of an authority (AUTHZ-CHECK delegation)
 - **Trust Deposit**: Trust units minted from deposits, with slashing, repayment and exclusion
 - **Supporting Registries**: On-chain exchange-rate and content-digest primitives
@@ -36,7 +36,7 @@ Verana is composed of the following Cosmos SDK modules (spec v4-rc2):
 | Corporation | `x/co` | MOD-CO | On-chain corporations that own ecosystems and govern via group policies |
 | Governance Framework | `x/gf` | MOD-GF | Governance framework documents and versioning |
 | Credential Schema | `x/cs` | MOD-CS | Credential schema definitions with issuance/verification policies |
-| Participant | `x/pp` | MOD-PP | Participant roles and permissions: issuer, verifier, grantor (formerly Permission) |
+| Accreditation | `x/ac` | MOD-AC | Accreditations of a verifiable service: issuer, verifier, grantor and ecosystem roles |
 | Delegation | `x/de` | MOD-DE | Delegate authorizations that delegate message execution (AUTHZ-CHECK) |
 | Trust Deposit | `x/td` | MOD-TD | Trust unit ledger, slashing, repayment and exclusion |
 | Exchange Rate | `x/xr` | MOD-XR | Token/credit exchange-rate management |
@@ -47,7 +47,8 @@ Verana is composed of the following Cosmos SDK modules (spec v4-rc2):
 > **This section is temporary.** It reflects module readiness for the current devnet
 > bring-up against spec v4-rc2 and will be removed as the remaining v4-rc2 PRs merge.
 
-All nine modules are wired into the chain, so every transaction is submittable on devnet.
+All nine modules are wired into the chain, so every transaction is submittable on devnet,
+except the Accreditation (`x/ac`) messages, which are not wired yet.
 What differs is how far each module has been aligned with the v4-rc2 entity model:
 
 **Built to the v4-rc2 entity model (current devnet focus)**
@@ -60,7 +61,7 @@ What differs is how far each module has been aligned with the v4-rc2 entity mode
 **Implemented but predating v4-rc2, under active rework (use with caution)**
 
 - **Credential Schema** (`x/cs`)
-- **Participant** (`x/pp`, formerly Permission)
+- **Accreditation** (`x/ac`): entity, expiry and queries; its messages are not wired yet
 - **Trust Deposit** (`x/td`)
 - **Digest** (`x/di`)
 - **Exchange Rate** (`x/xr`)

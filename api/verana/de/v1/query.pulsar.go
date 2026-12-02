@@ -964,1016 +964,6 @@ func (x *fastReflection_QueryListDelegateAuthorizationsResponse) ProtoMethods() 
 }
 
 var (
-	md_QueryListVSOperatorAuthorizationsRequest                   protoreflect.MessageDescriptor
-	fd_QueryListVSOperatorAuthorizationsRequest_corporation_id    protoreflect.FieldDescriptor
-	fd_QueryListVSOperatorAuthorizationsRequest_vs_operator       protoreflect.FieldDescriptor
-	fd_QueryListVSOperatorAuthorizationsRequest_response_max_size protoreflect.FieldDescriptor
-)
-
-func init() {
-	file_verana_de_v1_query_proto_init()
-	md_QueryListVSOperatorAuthorizationsRequest = File_verana_de_v1_query_proto.Messages().ByName("QueryListVSOperatorAuthorizationsRequest")
-	fd_QueryListVSOperatorAuthorizationsRequest_corporation_id = md_QueryListVSOperatorAuthorizationsRequest.Fields().ByName("corporation_id")
-	fd_QueryListVSOperatorAuthorizationsRequest_vs_operator = md_QueryListVSOperatorAuthorizationsRequest.Fields().ByName("vs_operator")
-	fd_QueryListVSOperatorAuthorizationsRequest_response_max_size = md_QueryListVSOperatorAuthorizationsRequest.Fields().ByName("response_max_size")
-}
-
-var _ protoreflect.Message = (*fastReflection_QueryListVSOperatorAuthorizationsRequest)(nil)
-
-type fastReflection_QueryListVSOperatorAuthorizationsRequest QueryListVSOperatorAuthorizationsRequest
-
-func (x *QueryListVSOperatorAuthorizationsRequest) ProtoReflect() protoreflect.Message {
-	return (*fastReflection_QueryListVSOperatorAuthorizationsRequest)(x)
-}
-
-func (x *QueryListVSOperatorAuthorizationsRequest) slowProtoReflect() protoreflect.Message {
-	mi := &file_verana_de_v1_query_proto_msgTypes[2]
-	if protoimpl.UnsafeEnabled && x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-var _fastReflection_QueryListVSOperatorAuthorizationsRequest_messageType fastReflection_QueryListVSOperatorAuthorizationsRequest_messageType
-var _ protoreflect.MessageType = fastReflection_QueryListVSOperatorAuthorizationsRequest_messageType{}
-
-type fastReflection_QueryListVSOperatorAuthorizationsRequest_messageType struct{}
-
-func (x fastReflection_QueryListVSOperatorAuthorizationsRequest_messageType) Zero() protoreflect.Message {
-	return (*fastReflection_QueryListVSOperatorAuthorizationsRequest)(nil)
-}
-func (x fastReflection_QueryListVSOperatorAuthorizationsRequest_messageType) New() protoreflect.Message {
-	return new(fastReflection_QueryListVSOperatorAuthorizationsRequest)
-}
-func (x fastReflection_QueryListVSOperatorAuthorizationsRequest_messageType) Descriptor() protoreflect.MessageDescriptor {
-	return md_QueryListVSOperatorAuthorizationsRequest
-}
-
-// Descriptor returns message descriptor, which contains only the protobuf
-// type information for the message.
-func (x *fastReflection_QueryListVSOperatorAuthorizationsRequest) Descriptor() protoreflect.MessageDescriptor {
-	return md_QueryListVSOperatorAuthorizationsRequest
-}
-
-// Type returns the message type, which encapsulates both Go and protobuf
-// type information. If the Go type information is not needed,
-// it is recommended that the message descriptor be used instead.
-func (x *fastReflection_QueryListVSOperatorAuthorizationsRequest) Type() protoreflect.MessageType {
-	return _fastReflection_QueryListVSOperatorAuthorizationsRequest_messageType
-}
-
-// New returns a newly allocated and mutable empty message.
-func (x *fastReflection_QueryListVSOperatorAuthorizationsRequest) New() protoreflect.Message {
-	return new(fastReflection_QueryListVSOperatorAuthorizationsRequest)
-}
-
-// Interface unwraps the message reflection interface and
-// returns the underlying ProtoMessage interface.
-func (x *fastReflection_QueryListVSOperatorAuthorizationsRequest) Interface() protoreflect.ProtoMessage {
-	return (*QueryListVSOperatorAuthorizationsRequest)(x)
-}
-
-// Range iterates over every populated field in an undefined order,
-// calling f for each field descriptor and value encountered.
-// Range returns immediately if f returns false.
-// While iterating, mutating operations may only be performed
-// on the current field descriptor.
-func (x *fastReflection_QueryListVSOperatorAuthorizationsRequest) Range(f func(protoreflect.FieldDescriptor, protoreflect.Value) bool) {
-	if x.CorporationId != uint64(0) {
-		value := protoreflect.ValueOfUint64(x.CorporationId)
-		if !f(fd_QueryListVSOperatorAuthorizationsRequest_corporation_id, value) {
-			return
-		}
-	}
-	if x.VsOperator != "" {
-		value := protoreflect.ValueOfString(x.VsOperator)
-		if !f(fd_QueryListVSOperatorAuthorizationsRequest_vs_operator, value) {
-			return
-		}
-	}
-	if x.ResponseMaxSize != uint32(0) {
-		value := protoreflect.ValueOfUint32(x.ResponseMaxSize)
-		if !f(fd_QueryListVSOperatorAuthorizationsRequest_response_max_size, value) {
-			return
-		}
-	}
-}
-
-// Has reports whether a field is populated.
-//
-// Some fields have the property of nullability where it is possible to
-// distinguish between the default value of a field and whether the field
-// was explicitly populated with the default value. Singular message fields,
-// member fields of a oneof, and proto2 scalar fields are nullable. Such
-// fields are populated only if explicitly set.
-//
-// In other cases (aside from the nullable cases above),
-// a proto3 scalar field is populated if it contains a non-zero value, and
-// a repeated field is populated if it is non-empty.
-func (x *fastReflection_QueryListVSOperatorAuthorizationsRequest) Has(fd protoreflect.FieldDescriptor) bool {
-	switch fd.FullName() {
-	case "verana.de.v1.QueryListVSOperatorAuthorizationsRequest.corporation_id":
-		return x.CorporationId != uint64(0)
-	case "verana.de.v1.QueryListVSOperatorAuthorizationsRequest.vs_operator":
-		return x.VsOperator != ""
-	case "verana.de.v1.QueryListVSOperatorAuthorizationsRequest.response_max_size":
-		return x.ResponseMaxSize != uint32(0)
-	default:
-		if fd.IsExtension() {
-			panic(fmt.Errorf("proto3 declared messages do not support extensions: verana.de.v1.QueryListVSOperatorAuthorizationsRequest"))
-		}
-		panic(fmt.Errorf("message verana.de.v1.QueryListVSOperatorAuthorizationsRequest does not contain field %s", fd.FullName()))
-	}
-}
-
-// Clear clears the field such that a subsequent Has call reports false.
-//
-// Clearing an extension field clears both the extension type and value
-// associated with the given field number.
-//
-// Clear is a mutating operation and unsafe for concurrent use.
-func (x *fastReflection_QueryListVSOperatorAuthorizationsRequest) Clear(fd protoreflect.FieldDescriptor) {
-	switch fd.FullName() {
-	case "verana.de.v1.QueryListVSOperatorAuthorizationsRequest.corporation_id":
-		x.CorporationId = uint64(0)
-	case "verana.de.v1.QueryListVSOperatorAuthorizationsRequest.vs_operator":
-		x.VsOperator = ""
-	case "verana.de.v1.QueryListVSOperatorAuthorizationsRequest.response_max_size":
-		x.ResponseMaxSize = uint32(0)
-	default:
-		if fd.IsExtension() {
-			panic(fmt.Errorf("proto3 declared messages do not support extensions: verana.de.v1.QueryListVSOperatorAuthorizationsRequest"))
-		}
-		panic(fmt.Errorf("message verana.de.v1.QueryListVSOperatorAuthorizationsRequest does not contain field %s", fd.FullName()))
-	}
-}
-
-// Get retrieves the value for a field.
-//
-// For unpopulated scalars, it returns the default value, where
-// the default value of a bytes scalar is guaranteed to be a copy.
-// For unpopulated composite types, it returns an empty, read-only view
-// of the value; to obtain a mutable reference, use Mutable.
-func (x *fastReflection_QueryListVSOperatorAuthorizationsRequest) Get(descriptor protoreflect.FieldDescriptor) protoreflect.Value {
-	switch descriptor.FullName() {
-	case "verana.de.v1.QueryListVSOperatorAuthorizationsRequest.corporation_id":
-		value := x.CorporationId
-		return protoreflect.ValueOfUint64(value)
-	case "verana.de.v1.QueryListVSOperatorAuthorizationsRequest.vs_operator":
-		value := x.VsOperator
-		return protoreflect.ValueOfString(value)
-	case "verana.de.v1.QueryListVSOperatorAuthorizationsRequest.response_max_size":
-		value := x.ResponseMaxSize
-		return protoreflect.ValueOfUint32(value)
-	default:
-		if descriptor.IsExtension() {
-			panic(fmt.Errorf("proto3 declared messages do not support extensions: verana.de.v1.QueryListVSOperatorAuthorizationsRequest"))
-		}
-		panic(fmt.Errorf("message verana.de.v1.QueryListVSOperatorAuthorizationsRequest does not contain field %s", descriptor.FullName()))
-	}
-}
-
-// Set stores the value for a field.
-//
-// For a field belonging to a oneof, it implicitly clears any other field
-// that may be currently set within the same oneof.
-// For extension fields, it implicitly stores the provided ExtensionType.
-// When setting a composite type, it is unspecified whether the stored value
-// aliases the source's memory in any way. If the composite value is an
-// empty, read-only value, then it panics.
-//
-// Set is a mutating operation and unsafe for concurrent use.
-func (x *fastReflection_QueryListVSOperatorAuthorizationsRequest) Set(fd protoreflect.FieldDescriptor, value protoreflect.Value) {
-	switch fd.FullName() {
-	case "verana.de.v1.QueryListVSOperatorAuthorizationsRequest.corporation_id":
-		x.CorporationId = value.Uint()
-	case "verana.de.v1.QueryListVSOperatorAuthorizationsRequest.vs_operator":
-		x.VsOperator = value.Interface().(string)
-	case "verana.de.v1.QueryListVSOperatorAuthorizationsRequest.response_max_size":
-		x.ResponseMaxSize = uint32(value.Uint())
-	default:
-		if fd.IsExtension() {
-			panic(fmt.Errorf("proto3 declared messages do not support extensions: verana.de.v1.QueryListVSOperatorAuthorizationsRequest"))
-		}
-		panic(fmt.Errorf("message verana.de.v1.QueryListVSOperatorAuthorizationsRequest does not contain field %s", fd.FullName()))
-	}
-}
-
-// Mutable returns a mutable reference to a composite type.
-//
-// If the field is unpopulated, it may allocate a composite value.
-// For a field belonging to a oneof, it implicitly clears any other field
-// that may be currently set within the same oneof.
-// For extension fields, it implicitly stores the provided ExtensionType
-// if not already stored.
-// It panics if the field does not contain a composite type.
-//
-// Mutable is a mutating operation and unsafe for concurrent use.
-func (x *fastReflection_QueryListVSOperatorAuthorizationsRequest) Mutable(fd protoreflect.FieldDescriptor) protoreflect.Value {
-	switch fd.FullName() {
-	case "verana.de.v1.QueryListVSOperatorAuthorizationsRequest.corporation_id":
-		panic(fmt.Errorf("field corporation_id of message verana.de.v1.QueryListVSOperatorAuthorizationsRequest is not mutable"))
-	case "verana.de.v1.QueryListVSOperatorAuthorizationsRequest.vs_operator":
-		panic(fmt.Errorf("field vs_operator of message verana.de.v1.QueryListVSOperatorAuthorizationsRequest is not mutable"))
-	case "verana.de.v1.QueryListVSOperatorAuthorizationsRequest.response_max_size":
-		panic(fmt.Errorf("field response_max_size of message verana.de.v1.QueryListVSOperatorAuthorizationsRequest is not mutable"))
-	default:
-		if fd.IsExtension() {
-			panic(fmt.Errorf("proto3 declared messages do not support extensions: verana.de.v1.QueryListVSOperatorAuthorizationsRequest"))
-		}
-		panic(fmt.Errorf("message verana.de.v1.QueryListVSOperatorAuthorizationsRequest does not contain field %s", fd.FullName()))
-	}
-}
-
-// NewField returns a new value that is assignable to the field
-// for the given descriptor. For scalars, this returns the default value.
-// For lists, maps, and messages, this returns a new, empty, mutable value.
-func (x *fastReflection_QueryListVSOperatorAuthorizationsRequest) NewField(fd protoreflect.FieldDescriptor) protoreflect.Value {
-	switch fd.FullName() {
-	case "verana.de.v1.QueryListVSOperatorAuthorizationsRequest.corporation_id":
-		return protoreflect.ValueOfUint64(uint64(0))
-	case "verana.de.v1.QueryListVSOperatorAuthorizationsRequest.vs_operator":
-		return protoreflect.ValueOfString("")
-	case "verana.de.v1.QueryListVSOperatorAuthorizationsRequest.response_max_size":
-		return protoreflect.ValueOfUint32(uint32(0))
-	default:
-		if fd.IsExtension() {
-			panic(fmt.Errorf("proto3 declared messages do not support extensions: verana.de.v1.QueryListVSOperatorAuthorizationsRequest"))
-		}
-		panic(fmt.Errorf("message verana.de.v1.QueryListVSOperatorAuthorizationsRequest does not contain field %s", fd.FullName()))
-	}
-}
-
-// WhichOneof reports which field within the oneof is populated,
-// returning nil if none are populated.
-// It panics if the oneof descriptor does not belong to this message.
-func (x *fastReflection_QueryListVSOperatorAuthorizationsRequest) WhichOneof(d protoreflect.OneofDescriptor) protoreflect.FieldDescriptor {
-	switch d.FullName() {
-	default:
-		panic(fmt.Errorf("%s is not a oneof field in verana.de.v1.QueryListVSOperatorAuthorizationsRequest", d.FullName()))
-	}
-	panic("unreachable")
-}
-
-// GetUnknown retrieves the entire list of unknown fields.
-// The caller may only mutate the contents of the RawFields
-// if the mutated bytes are stored back into the message with SetUnknown.
-func (x *fastReflection_QueryListVSOperatorAuthorizationsRequest) GetUnknown() protoreflect.RawFields {
-	return x.unknownFields
-}
-
-// SetUnknown stores an entire list of unknown fields.
-// The raw fields must be syntactically valid according to the wire format.
-// An implementation may panic if this is not the case.
-// Once stored, the caller must not mutate the content of the RawFields.
-// An empty RawFields may be passed to clear the fields.
-//
-// SetUnknown is a mutating operation and unsafe for concurrent use.
-func (x *fastReflection_QueryListVSOperatorAuthorizationsRequest) SetUnknown(fields protoreflect.RawFields) {
-	x.unknownFields = fields
-}
-
-// IsValid reports whether the message is valid.
-//
-// An invalid message is an empty, read-only value.
-//
-// An invalid message often corresponds to a nil pointer of the concrete
-// message type, but the details are implementation dependent.
-// Validity is not part of the protobuf data model, and may not
-// be preserved in marshaling or other operations.
-func (x *fastReflection_QueryListVSOperatorAuthorizationsRequest) IsValid() bool {
-	return x != nil
-}
-
-// ProtoMethods returns optional fastReflectionFeature-path implementations of various operations.
-// This method may return nil.
-//
-// The returned methods type is identical to
-// "google.golang.org/protobuf/runtime/protoiface".Methods.
-// Consult the protoiface package documentation for details.
-func (x *fastReflection_QueryListVSOperatorAuthorizationsRequest) ProtoMethods() *protoiface.Methods {
-	size := func(input protoiface.SizeInput) protoiface.SizeOutput {
-		x := input.Message.Interface().(*QueryListVSOperatorAuthorizationsRequest)
-		if x == nil {
-			return protoiface.SizeOutput{
-				NoUnkeyedLiterals: input.NoUnkeyedLiterals,
-				Size:              0,
-			}
-		}
-		options := runtime.SizeInputToOptions(input)
-		_ = options
-		var n int
-		var l int
-		_ = l
-		if x.CorporationId != 0 {
-			n += 1 + runtime.Sov(uint64(x.CorporationId))
-		}
-		l = len(x.VsOperator)
-		if l > 0 {
-			n += 1 + l + runtime.Sov(uint64(l))
-		}
-		if x.ResponseMaxSize != 0 {
-			n += 1 + runtime.Sov(uint64(x.ResponseMaxSize))
-		}
-		if x.unknownFields != nil {
-			n += len(x.unknownFields)
-		}
-		return protoiface.SizeOutput{
-			NoUnkeyedLiterals: input.NoUnkeyedLiterals,
-			Size:              n,
-		}
-	}
-
-	marshal := func(input protoiface.MarshalInput) (protoiface.MarshalOutput, error) {
-		x := input.Message.Interface().(*QueryListVSOperatorAuthorizationsRequest)
-		if x == nil {
-			return protoiface.MarshalOutput{
-				NoUnkeyedLiterals: input.NoUnkeyedLiterals,
-				Buf:               input.Buf,
-			}, nil
-		}
-		options := runtime.MarshalInputToOptions(input)
-		_ = options
-		size := options.Size(x)
-		dAtA := make([]byte, size)
-		i := len(dAtA)
-		_ = i
-		var l int
-		_ = l
-		if x.unknownFields != nil {
-			i -= len(x.unknownFields)
-			copy(dAtA[i:], x.unknownFields)
-		}
-		if x.ResponseMaxSize != 0 {
-			i = runtime.EncodeVarint(dAtA, i, uint64(x.ResponseMaxSize))
-			i--
-			dAtA[i] = 0x18
-		}
-		if len(x.VsOperator) > 0 {
-			i -= len(x.VsOperator)
-			copy(dAtA[i:], x.VsOperator)
-			i = runtime.EncodeVarint(dAtA, i, uint64(len(x.VsOperator)))
-			i--
-			dAtA[i] = 0x12
-		}
-		if x.CorporationId != 0 {
-			i = runtime.EncodeVarint(dAtA, i, uint64(x.CorporationId))
-			i--
-			dAtA[i] = 0x8
-		}
-		if input.Buf != nil {
-			input.Buf = append(input.Buf, dAtA...)
-		} else {
-			input.Buf = dAtA
-		}
-		return protoiface.MarshalOutput{
-			NoUnkeyedLiterals: input.NoUnkeyedLiterals,
-			Buf:               input.Buf,
-		}, nil
-	}
-	unmarshal := func(input protoiface.UnmarshalInput) (protoiface.UnmarshalOutput, error) {
-		x := input.Message.Interface().(*QueryListVSOperatorAuthorizationsRequest)
-		if x == nil {
-			return protoiface.UnmarshalOutput{
-				NoUnkeyedLiterals: input.NoUnkeyedLiterals,
-				Flags:             input.Flags,
-			}, nil
-		}
-		options := runtime.UnmarshalInputToOptions(input)
-		_ = options
-		dAtA := input.Buf
-		l := len(dAtA)
-		iNdEx := 0
-		for iNdEx < l {
-			preIndex := iNdEx
-			var wire uint64
-			for shift := uint(0); ; shift += 7 {
-				if shift >= 64 {
-					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, runtime.ErrIntOverflow
-				}
-				if iNdEx >= l {
-					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, io.ErrUnexpectedEOF
-				}
-				b := dAtA[iNdEx]
-				iNdEx++
-				wire |= uint64(b&0x7F) << shift
-				if b < 0x80 {
-					break
-				}
-			}
-			fieldNum := int32(wire >> 3)
-			wireType := int(wire & 0x7)
-			if wireType == 4 {
-				return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, fmt.Errorf("proto: QueryListVSOperatorAuthorizationsRequest: wiretype end group for non-group")
-			}
-			if fieldNum <= 0 {
-				return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, fmt.Errorf("proto: QueryListVSOperatorAuthorizationsRequest: illegal tag %d (wire type %d)", fieldNum, wire)
-			}
-			switch fieldNum {
-			case 1:
-				if wireType != 0 {
-					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, fmt.Errorf("proto: wrong wireType = %d for field CorporationId", wireType)
-				}
-				x.CorporationId = 0
-				for shift := uint(0); ; shift += 7 {
-					if shift >= 64 {
-						return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, runtime.ErrIntOverflow
-					}
-					if iNdEx >= l {
-						return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, io.ErrUnexpectedEOF
-					}
-					b := dAtA[iNdEx]
-					iNdEx++
-					x.CorporationId |= uint64(b&0x7F) << shift
-					if b < 0x80 {
-						break
-					}
-				}
-			case 2:
-				if wireType != 2 {
-					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, fmt.Errorf("proto: wrong wireType = %d for field VsOperator", wireType)
-				}
-				var stringLen uint64
-				for shift := uint(0); ; shift += 7 {
-					if shift >= 64 {
-						return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, runtime.ErrIntOverflow
-					}
-					if iNdEx >= l {
-						return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, io.ErrUnexpectedEOF
-					}
-					b := dAtA[iNdEx]
-					iNdEx++
-					stringLen |= uint64(b&0x7F) << shift
-					if b < 0x80 {
-						break
-					}
-				}
-				intStringLen := int(stringLen)
-				if intStringLen < 0 {
-					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, runtime.ErrInvalidLength
-				}
-				postIndex := iNdEx + intStringLen
-				if postIndex < 0 {
-					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, runtime.ErrInvalidLength
-				}
-				if postIndex > l {
-					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, io.ErrUnexpectedEOF
-				}
-				x.VsOperator = string(dAtA[iNdEx:postIndex])
-				iNdEx = postIndex
-			case 3:
-				if wireType != 0 {
-					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, fmt.Errorf("proto: wrong wireType = %d for field ResponseMaxSize", wireType)
-				}
-				x.ResponseMaxSize = 0
-				for shift := uint(0); ; shift += 7 {
-					if shift >= 64 {
-						return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, runtime.ErrIntOverflow
-					}
-					if iNdEx >= l {
-						return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, io.ErrUnexpectedEOF
-					}
-					b := dAtA[iNdEx]
-					iNdEx++
-					x.ResponseMaxSize |= uint32(b&0x7F) << shift
-					if b < 0x80 {
-						break
-					}
-				}
-			default:
-				iNdEx = preIndex
-				skippy, err := runtime.Skip(dAtA[iNdEx:])
-				if err != nil {
-					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, err
-				}
-				if (skippy < 0) || (iNdEx+skippy) < 0 {
-					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, runtime.ErrInvalidLength
-				}
-				if (iNdEx + skippy) > l {
-					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, io.ErrUnexpectedEOF
-				}
-				if !options.DiscardUnknown {
-					x.unknownFields = append(x.unknownFields, dAtA[iNdEx:iNdEx+skippy]...)
-				}
-				iNdEx += skippy
-			}
-		}
-
-		if iNdEx > l {
-			return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, io.ErrUnexpectedEOF
-		}
-		return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, nil
-	}
-	return &protoiface.Methods{
-		NoUnkeyedLiterals: struct{}{},
-		Flags:             protoiface.SupportMarshalDeterministic | protoiface.SupportUnmarshalDiscardUnknown,
-		Size:              size,
-		Marshal:           marshal,
-		Unmarshal:         unmarshal,
-		Merge:             nil,
-		CheckInitialized:  nil,
-	}
-}
-
-var _ protoreflect.List = (*_QueryListVSOperatorAuthorizationsResponse_1_list)(nil)
-
-type _QueryListVSOperatorAuthorizationsResponse_1_list struct {
-	list *[]*VSOperatorAuthorization
-}
-
-func (x *_QueryListVSOperatorAuthorizationsResponse_1_list) Len() int {
-	if x.list == nil {
-		return 0
-	}
-	return len(*x.list)
-}
-
-func (x *_QueryListVSOperatorAuthorizationsResponse_1_list) Get(i int) protoreflect.Value {
-	return protoreflect.ValueOfMessage((*x.list)[i].ProtoReflect())
-}
-
-func (x *_QueryListVSOperatorAuthorizationsResponse_1_list) Set(i int, value protoreflect.Value) {
-	valueUnwrapped := value.Message()
-	concreteValue := valueUnwrapped.Interface().(*VSOperatorAuthorization)
-	(*x.list)[i] = concreteValue
-}
-
-func (x *_QueryListVSOperatorAuthorizationsResponse_1_list) Append(value protoreflect.Value) {
-	valueUnwrapped := value.Message()
-	concreteValue := valueUnwrapped.Interface().(*VSOperatorAuthorization)
-	*x.list = append(*x.list, concreteValue)
-}
-
-func (x *_QueryListVSOperatorAuthorizationsResponse_1_list) AppendMutable() protoreflect.Value {
-	v := new(VSOperatorAuthorization)
-	*x.list = append(*x.list, v)
-	return protoreflect.ValueOfMessage(v.ProtoReflect())
-}
-
-func (x *_QueryListVSOperatorAuthorizationsResponse_1_list) Truncate(n int) {
-	for i := n; i < len(*x.list); i++ {
-		(*x.list)[i] = nil
-	}
-	*x.list = (*x.list)[:n]
-}
-
-func (x *_QueryListVSOperatorAuthorizationsResponse_1_list) NewElement() protoreflect.Value {
-	v := new(VSOperatorAuthorization)
-	return protoreflect.ValueOfMessage(v.ProtoReflect())
-}
-
-func (x *_QueryListVSOperatorAuthorizationsResponse_1_list) IsValid() bool {
-	return x.list != nil
-}
-
-var (
-	md_QueryListVSOperatorAuthorizationsResponse                            protoreflect.MessageDescriptor
-	fd_QueryListVSOperatorAuthorizationsResponse_vs_operator_authorizations protoreflect.FieldDescriptor
-)
-
-func init() {
-	file_verana_de_v1_query_proto_init()
-	md_QueryListVSOperatorAuthorizationsResponse = File_verana_de_v1_query_proto.Messages().ByName("QueryListVSOperatorAuthorizationsResponse")
-	fd_QueryListVSOperatorAuthorizationsResponse_vs_operator_authorizations = md_QueryListVSOperatorAuthorizationsResponse.Fields().ByName("vs_operator_authorizations")
-}
-
-var _ protoreflect.Message = (*fastReflection_QueryListVSOperatorAuthorizationsResponse)(nil)
-
-type fastReflection_QueryListVSOperatorAuthorizationsResponse QueryListVSOperatorAuthorizationsResponse
-
-func (x *QueryListVSOperatorAuthorizationsResponse) ProtoReflect() protoreflect.Message {
-	return (*fastReflection_QueryListVSOperatorAuthorizationsResponse)(x)
-}
-
-func (x *QueryListVSOperatorAuthorizationsResponse) slowProtoReflect() protoreflect.Message {
-	mi := &file_verana_de_v1_query_proto_msgTypes[3]
-	if protoimpl.UnsafeEnabled && x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-var _fastReflection_QueryListVSOperatorAuthorizationsResponse_messageType fastReflection_QueryListVSOperatorAuthorizationsResponse_messageType
-var _ protoreflect.MessageType = fastReflection_QueryListVSOperatorAuthorizationsResponse_messageType{}
-
-type fastReflection_QueryListVSOperatorAuthorizationsResponse_messageType struct{}
-
-func (x fastReflection_QueryListVSOperatorAuthorizationsResponse_messageType) Zero() protoreflect.Message {
-	return (*fastReflection_QueryListVSOperatorAuthorizationsResponse)(nil)
-}
-func (x fastReflection_QueryListVSOperatorAuthorizationsResponse_messageType) New() protoreflect.Message {
-	return new(fastReflection_QueryListVSOperatorAuthorizationsResponse)
-}
-func (x fastReflection_QueryListVSOperatorAuthorizationsResponse_messageType) Descriptor() protoreflect.MessageDescriptor {
-	return md_QueryListVSOperatorAuthorizationsResponse
-}
-
-// Descriptor returns message descriptor, which contains only the protobuf
-// type information for the message.
-func (x *fastReflection_QueryListVSOperatorAuthorizationsResponse) Descriptor() protoreflect.MessageDescriptor {
-	return md_QueryListVSOperatorAuthorizationsResponse
-}
-
-// Type returns the message type, which encapsulates both Go and protobuf
-// type information. If the Go type information is not needed,
-// it is recommended that the message descriptor be used instead.
-func (x *fastReflection_QueryListVSOperatorAuthorizationsResponse) Type() protoreflect.MessageType {
-	return _fastReflection_QueryListVSOperatorAuthorizationsResponse_messageType
-}
-
-// New returns a newly allocated and mutable empty message.
-func (x *fastReflection_QueryListVSOperatorAuthorizationsResponse) New() protoreflect.Message {
-	return new(fastReflection_QueryListVSOperatorAuthorizationsResponse)
-}
-
-// Interface unwraps the message reflection interface and
-// returns the underlying ProtoMessage interface.
-func (x *fastReflection_QueryListVSOperatorAuthorizationsResponse) Interface() protoreflect.ProtoMessage {
-	return (*QueryListVSOperatorAuthorizationsResponse)(x)
-}
-
-// Range iterates over every populated field in an undefined order,
-// calling f for each field descriptor and value encountered.
-// Range returns immediately if f returns false.
-// While iterating, mutating operations may only be performed
-// on the current field descriptor.
-func (x *fastReflection_QueryListVSOperatorAuthorizationsResponse) Range(f func(protoreflect.FieldDescriptor, protoreflect.Value) bool) {
-	if len(x.VsOperatorAuthorizations) != 0 {
-		value := protoreflect.ValueOfList(&_QueryListVSOperatorAuthorizationsResponse_1_list{list: &x.VsOperatorAuthorizations})
-		if !f(fd_QueryListVSOperatorAuthorizationsResponse_vs_operator_authorizations, value) {
-			return
-		}
-	}
-}
-
-// Has reports whether a field is populated.
-//
-// Some fields have the property of nullability where it is possible to
-// distinguish between the default value of a field and whether the field
-// was explicitly populated with the default value. Singular message fields,
-// member fields of a oneof, and proto2 scalar fields are nullable. Such
-// fields are populated only if explicitly set.
-//
-// In other cases (aside from the nullable cases above),
-// a proto3 scalar field is populated if it contains a non-zero value, and
-// a repeated field is populated if it is non-empty.
-func (x *fastReflection_QueryListVSOperatorAuthorizationsResponse) Has(fd protoreflect.FieldDescriptor) bool {
-	switch fd.FullName() {
-	case "verana.de.v1.QueryListVSOperatorAuthorizationsResponse.vs_operator_authorizations":
-		return len(x.VsOperatorAuthorizations) != 0
-	default:
-		if fd.IsExtension() {
-			panic(fmt.Errorf("proto3 declared messages do not support extensions: verana.de.v1.QueryListVSOperatorAuthorizationsResponse"))
-		}
-		panic(fmt.Errorf("message verana.de.v1.QueryListVSOperatorAuthorizationsResponse does not contain field %s", fd.FullName()))
-	}
-}
-
-// Clear clears the field such that a subsequent Has call reports false.
-//
-// Clearing an extension field clears both the extension type and value
-// associated with the given field number.
-//
-// Clear is a mutating operation and unsafe for concurrent use.
-func (x *fastReflection_QueryListVSOperatorAuthorizationsResponse) Clear(fd protoreflect.FieldDescriptor) {
-	switch fd.FullName() {
-	case "verana.de.v1.QueryListVSOperatorAuthorizationsResponse.vs_operator_authorizations":
-		x.VsOperatorAuthorizations = nil
-	default:
-		if fd.IsExtension() {
-			panic(fmt.Errorf("proto3 declared messages do not support extensions: verana.de.v1.QueryListVSOperatorAuthorizationsResponse"))
-		}
-		panic(fmt.Errorf("message verana.de.v1.QueryListVSOperatorAuthorizationsResponse does not contain field %s", fd.FullName()))
-	}
-}
-
-// Get retrieves the value for a field.
-//
-// For unpopulated scalars, it returns the default value, where
-// the default value of a bytes scalar is guaranteed to be a copy.
-// For unpopulated composite types, it returns an empty, read-only view
-// of the value; to obtain a mutable reference, use Mutable.
-func (x *fastReflection_QueryListVSOperatorAuthorizationsResponse) Get(descriptor protoreflect.FieldDescriptor) protoreflect.Value {
-	switch descriptor.FullName() {
-	case "verana.de.v1.QueryListVSOperatorAuthorizationsResponse.vs_operator_authorizations":
-		if len(x.VsOperatorAuthorizations) == 0 {
-			return protoreflect.ValueOfList(&_QueryListVSOperatorAuthorizationsResponse_1_list{})
-		}
-		listValue := &_QueryListVSOperatorAuthorizationsResponse_1_list{list: &x.VsOperatorAuthorizations}
-		return protoreflect.ValueOfList(listValue)
-	default:
-		if descriptor.IsExtension() {
-			panic(fmt.Errorf("proto3 declared messages do not support extensions: verana.de.v1.QueryListVSOperatorAuthorizationsResponse"))
-		}
-		panic(fmt.Errorf("message verana.de.v1.QueryListVSOperatorAuthorizationsResponse does not contain field %s", descriptor.FullName()))
-	}
-}
-
-// Set stores the value for a field.
-//
-// For a field belonging to a oneof, it implicitly clears any other field
-// that may be currently set within the same oneof.
-// For extension fields, it implicitly stores the provided ExtensionType.
-// When setting a composite type, it is unspecified whether the stored value
-// aliases the source's memory in any way. If the composite value is an
-// empty, read-only value, then it panics.
-//
-// Set is a mutating operation and unsafe for concurrent use.
-func (x *fastReflection_QueryListVSOperatorAuthorizationsResponse) Set(fd protoreflect.FieldDescriptor, value protoreflect.Value) {
-	switch fd.FullName() {
-	case "verana.de.v1.QueryListVSOperatorAuthorizationsResponse.vs_operator_authorizations":
-		lv := value.List()
-		clv := lv.(*_QueryListVSOperatorAuthorizationsResponse_1_list)
-		x.VsOperatorAuthorizations = *clv.list
-	default:
-		if fd.IsExtension() {
-			panic(fmt.Errorf("proto3 declared messages do not support extensions: verana.de.v1.QueryListVSOperatorAuthorizationsResponse"))
-		}
-		panic(fmt.Errorf("message verana.de.v1.QueryListVSOperatorAuthorizationsResponse does not contain field %s", fd.FullName()))
-	}
-}
-
-// Mutable returns a mutable reference to a composite type.
-//
-// If the field is unpopulated, it may allocate a composite value.
-// For a field belonging to a oneof, it implicitly clears any other field
-// that may be currently set within the same oneof.
-// For extension fields, it implicitly stores the provided ExtensionType
-// if not already stored.
-// It panics if the field does not contain a composite type.
-//
-// Mutable is a mutating operation and unsafe for concurrent use.
-func (x *fastReflection_QueryListVSOperatorAuthorizationsResponse) Mutable(fd protoreflect.FieldDescriptor) protoreflect.Value {
-	switch fd.FullName() {
-	case "verana.de.v1.QueryListVSOperatorAuthorizationsResponse.vs_operator_authorizations":
-		if x.VsOperatorAuthorizations == nil {
-			x.VsOperatorAuthorizations = []*VSOperatorAuthorization{}
-		}
-		value := &_QueryListVSOperatorAuthorizationsResponse_1_list{list: &x.VsOperatorAuthorizations}
-		return protoreflect.ValueOfList(value)
-	default:
-		if fd.IsExtension() {
-			panic(fmt.Errorf("proto3 declared messages do not support extensions: verana.de.v1.QueryListVSOperatorAuthorizationsResponse"))
-		}
-		panic(fmt.Errorf("message verana.de.v1.QueryListVSOperatorAuthorizationsResponse does not contain field %s", fd.FullName()))
-	}
-}
-
-// NewField returns a new value that is assignable to the field
-// for the given descriptor. For scalars, this returns the default value.
-// For lists, maps, and messages, this returns a new, empty, mutable value.
-func (x *fastReflection_QueryListVSOperatorAuthorizationsResponse) NewField(fd protoreflect.FieldDescriptor) protoreflect.Value {
-	switch fd.FullName() {
-	case "verana.de.v1.QueryListVSOperatorAuthorizationsResponse.vs_operator_authorizations":
-		list := []*VSOperatorAuthorization{}
-		return protoreflect.ValueOfList(&_QueryListVSOperatorAuthorizationsResponse_1_list{list: &list})
-	default:
-		if fd.IsExtension() {
-			panic(fmt.Errorf("proto3 declared messages do not support extensions: verana.de.v1.QueryListVSOperatorAuthorizationsResponse"))
-		}
-		panic(fmt.Errorf("message verana.de.v1.QueryListVSOperatorAuthorizationsResponse does not contain field %s", fd.FullName()))
-	}
-}
-
-// WhichOneof reports which field within the oneof is populated,
-// returning nil if none are populated.
-// It panics if the oneof descriptor does not belong to this message.
-func (x *fastReflection_QueryListVSOperatorAuthorizationsResponse) WhichOneof(d protoreflect.OneofDescriptor) protoreflect.FieldDescriptor {
-	switch d.FullName() {
-	default:
-		panic(fmt.Errorf("%s is not a oneof field in verana.de.v1.QueryListVSOperatorAuthorizationsResponse", d.FullName()))
-	}
-	panic("unreachable")
-}
-
-// GetUnknown retrieves the entire list of unknown fields.
-// The caller may only mutate the contents of the RawFields
-// if the mutated bytes are stored back into the message with SetUnknown.
-func (x *fastReflection_QueryListVSOperatorAuthorizationsResponse) GetUnknown() protoreflect.RawFields {
-	return x.unknownFields
-}
-
-// SetUnknown stores an entire list of unknown fields.
-// The raw fields must be syntactically valid according to the wire format.
-// An implementation may panic if this is not the case.
-// Once stored, the caller must not mutate the content of the RawFields.
-// An empty RawFields may be passed to clear the fields.
-//
-// SetUnknown is a mutating operation and unsafe for concurrent use.
-func (x *fastReflection_QueryListVSOperatorAuthorizationsResponse) SetUnknown(fields protoreflect.RawFields) {
-	x.unknownFields = fields
-}
-
-// IsValid reports whether the message is valid.
-//
-// An invalid message is an empty, read-only value.
-//
-// An invalid message often corresponds to a nil pointer of the concrete
-// message type, but the details are implementation dependent.
-// Validity is not part of the protobuf data model, and may not
-// be preserved in marshaling or other operations.
-func (x *fastReflection_QueryListVSOperatorAuthorizationsResponse) IsValid() bool {
-	return x != nil
-}
-
-// ProtoMethods returns optional fastReflectionFeature-path implementations of various operations.
-// This method may return nil.
-//
-// The returned methods type is identical to
-// "google.golang.org/protobuf/runtime/protoiface".Methods.
-// Consult the protoiface package documentation for details.
-func (x *fastReflection_QueryListVSOperatorAuthorizationsResponse) ProtoMethods() *protoiface.Methods {
-	size := func(input protoiface.SizeInput) protoiface.SizeOutput {
-		x := input.Message.Interface().(*QueryListVSOperatorAuthorizationsResponse)
-		if x == nil {
-			return protoiface.SizeOutput{
-				NoUnkeyedLiterals: input.NoUnkeyedLiterals,
-				Size:              0,
-			}
-		}
-		options := runtime.SizeInputToOptions(input)
-		_ = options
-		var n int
-		var l int
-		_ = l
-		if len(x.VsOperatorAuthorizations) > 0 {
-			for _, e := range x.VsOperatorAuthorizations {
-				l = options.Size(e)
-				n += 1 + l + runtime.Sov(uint64(l))
-			}
-		}
-		if x.unknownFields != nil {
-			n += len(x.unknownFields)
-		}
-		return protoiface.SizeOutput{
-			NoUnkeyedLiterals: input.NoUnkeyedLiterals,
-			Size:              n,
-		}
-	}
-
-	marshal := func(input protoiface.MarshalInput) (protoiface.MarshalOutput, error) {
-		x := input.Message.Interface().(*QueryListVSOperatorAuthorizationsResponse)
-		if x == nil {
-			return protoiface.MarshalOutput{
-				NoUnkeyedLiterals: input.NoUnkeyedLiterals,
-				Buf:               input.Buf,
-			}, nil
-		}
-		options := runtime.MarshalInputToOptions(input)
-		_ = options
-		size := options.Size(x)
-		dAtA := make([]byte, size)
-		i := len(dAtA)
-		_ = i
-		var l int
-		_ = l
-		if x.unknownFields != nil {
-			i -= len(x.unknownFields)
-			copy(dAtA[i:], x.unknownFields)
-		}
-		if len(x.VsOperatorAuthorizations) > 0 {
-			for iNdEx := len(x.VsOperatorAuthorizations) - 1; iNdEx >= 0; iNdEx-- {
-				encoded, err := options.Marshal(x.VsOperatorAuthorizations[iNdEx])
-				if err != nil {
-					return protoiface.MarshalOutput{
-						NoUnkeyedLiterals: input.NoUnkeyedLiterals,
-						Buf:               input.Buf,
-					}, err
-				}
-				i -= len(encoded)
-				copy(dAtA[i:], encoded)
-				i = runtime.EncodeVarint(dAtA, i, uint64(len(encoded)))
-				i--
-				dAtA[i] = 0xa
-			}
-		}
-		if input.Buf != nil {
-			input.Buf = append(input.Buf, dAtA...)
-		} else {
-			input.Buf = dAtA
-		}
-		return protoiface.MarshalOutput{
-			NoUnkeyedLiterals: input.NoUnkeyedLiterals,
-			Buf:               input.Buf,
-		}, nil
-	}
-	unmarshal := func(input protoiface.UnmarshalInput) (protoiface.UnmarshalOutput, error) {
-		x := input.Message.Interface().(*QueryListVSOperatorAuthorizationsResponse)
-		if x == nil {
-			return protoiface.UnmarshalOutput{
-				NoUnkeyedLiterals: input.NoUnkeyedLiterals,
-				Flags:             input.Flags,
-			}, nil
-		}
-		options := runtime.UnmarshalInputToOptions(input)
-		_ = options
-		dAtA := input.Buf
-		l := len(dAtA)
-		iNdEx := 0
-		for iNdEx < l {
-			preIndex := iNdEx
-			var wire uint64
-			for shift := uint(0); ; shift += 7 {
-				if shift >= 64 {
-					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, runtime.ErrIntOverflow
-				}
-				if iNdEx >= l {
-					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, io.ErrUnexpectedEOF
-				}
-				b := dAtA[iNdEx]
-				iNdEx++
-				wire |= uint64(b&0x7F) << shift
-				if b < 0x80 {
-					break
-				}
-			}
-			fieldNum := int32(wire >> 3)
-			wireType := int(wire & 0x7)
-			if wireType == 4 {
-				return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, fmt.Errorf("proto: QueryListVSOperatorAuthorizationsResponse: wiretype end group for non-group")
-			}
-			if fieldNum <= 0 {
-				return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, fmt.Errorf("proto: QueryListVSOperatorAuthorizationsResponse: illegal tag %d (wire type %d)", fieldNum, wire)
-			}
-			switch fieldNum {
-			case 1:
-				if wireType != 2 {
-					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, fmt.Errorf("proto: wrong wireType = %d for field VsOperatorAuthorizations", wireType)
-				}
-				var msglen int
-				for shift := uint(0); ; shift += 7 {
-					if shift >= 64 {
-						return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, runtime.ErrIntOverflow
-					}
-					if iNdEx >= l {
-						return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, io.ErrUnexpectedEOF
-					}
-					b := dAtA[iNdEx]
-					iNdEx++
-					msglen |= int(b&0x7F) << shift
-					if b < 0x80 {
-						break
-					}
-				}
-				if msglen < 0 {
-					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, runtime.ErrInvalidLength
-				}
-				postIndex := iNdEx + msglen
-				if postIndex < 0 {
-					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, runtime.ErrInvalidLength
-				}
-				if postIndex > l {
-					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, io.ErrUnexpectedEOF
-				}
-				x.VsOperatorAuthorizations = append(x.VsOperatorAuthorizations, &VSOperatorAuthorization{})
-				if err := options.Unmarshal(dAtA[iNdEx:postIndex], x.VsOperatorAuthorizations[len(x.VsOperatorAuthorizations)-1]); err != nil {
-					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, err
-				}
-				iNdEx = postIndex
-			default:
-				iNdEx = preIndex
-				skippy, err := runtime.Skip(dAtA[iNdEx:])
-				if err != nil {
-					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, err
-				}
-				if (skippy < 0) || (iNdEx+skippy) < 0 {
-					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, runtime.ErrInvalidLength
-				}
-				if (iNdEx + skippy) > l {
-					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, io.ErrUnexpectedEOF
-				}
-				if !options.DiscardUnknown {
-					x.unknownFields = append(x.unknownFields, dAtA[iNdEx:iNdEx+skippy]...)
-				}
-				iNdEx += skippy
-			}
-		}
-
-		if iNdEx > l {
-			return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, io.ErrUnexpectedEOF
-		}
-		return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, nil
-	}
-	return &protoiface.Methods{
-		NoUnkeyedLiterals: struct{}{},
-		Flags:             protoiface.SupportMarshalDeterministic | protoiface.SupportUnmarshalDiscardUnknown,
-		Size:              size,
-		Marshal:           marshal,
-		Unmarshal:         unmarshal,
-		Merge:             nil,
-		CheckInitialized:  nil,
-	}
-}
-
-var (
 	md_QueryGetDelegateAuthorizationRequest                protoreflect.MessageDescriptor
 	fd_QueryGetDelegateAuthorizationRequest_corporation_id protoreflect.FieldDescriptor
 	fd_QueryGetDelegateAuthorizationRequest_delegate       protoreflect.FieldDescriptor
@@ -1995,7 +985,7 @@ func (x *QueryGetDelegateAuthorizationRequest) ProtoReflect() protoreflect.Messa
 }
 
 func (x *QueryGetDelegateAuthorizationRequest) slowProtoReflect() protoreflect.Message {
-	mi := &file_verana_de_v1_query_proto_msgTypes[4]
+	mi := &file_verana_de_v1_query_proto_msgTypes[2]
 	if protoimpl.UnsafeEnabled && x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2461,7 +1451,7 @@ func (x *QueryGetDelegateAuthorizationResponse) ProtoReflect() protoreflect.Mess
 }
 
 func (x *QueryGetDelegateAuthorizationResponse) slowProtoReflect() protoreflect.Message {
-	mi := &file_verana_de_v1_query_proto_msgTypes[5]
+	mi := &file_verana_de_v1_query_proto_msgTypes[3]
 	if protoimpl.UnsafeEnabled && x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2877,845 +1867,6 @@ func (x *fastReflection_QueryGetDelegateAuthorizationResponse) ProtoMethods() *p
 }
 
 var (
-	md_QueryGetVSOperatorAuthorizationRequest    protoreflect.MessageDescriptor
-	fd_QueryGetVSOperatorAuthorizationRequest_id protoreflect.FieldDescriptor
-)
-
-func init() {
-	file_verana_de_v1_query_proto_init()
-	md_QueryGetVSOperatorAuthorizationRequest = File_verana_de_v1_query_proto.Messages().ByName("QueryGetVSOperatorAuthorizationRequest")
-	fd_QueryGetVSOperatorAuthorizationRequest_id = md_QueryGetVSOperatorAuthorizationRequest.Fields().ByName("id")
-}
-
-var _ protoreflect.Message = (*fastReflection_QueryGetVSOperatorAuthorizationRequest)(nil)
-
-type fastReflection_QueryGetVSOperatorAuthorizationRequest QueryGetVSOperatorAuthorizationRequest
-
-func (x *QueryGetVSOperatorAuthorizationRequest) ProtoReflect() protoreflect.Message {
-	return (*fastReflection_QueryGetVSOperatorAuthorizationRequest)(x)
-}
-
-func (x *QueryGetVSOperatorAuthorizationRequest) slowProtoReflect() protoreflect.Message {
-	mi := &file_verana_de_v1_query_proto_msgTypes[6]
-	if protoimpl.UnsafeEnabled && x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-var _fastReflection_QueryGetVSOperatorAuthorizationRequest_messageType fastReflection_QueryGetVSOperatorAuthorizationRequest_messageType
-var _ protoreflect.MessageType = fastReflection_QueryGetVSOperatorAuthorizationRequest_messageType{}
-
-type fastReflection_QueryGetVSOperatorAuthorizationRequest_messageType struct{}
-
-func (x fastReflection_QueryGetVSOperatorAuthorizationRequest_messageType) Zero() protoreflect.Message {
-	return (*fastReflection_QueryGetVSOperatorAuthorizationRequest)(nil)
-}
-func (x fastReflection_QueryGetVSOperatorAuthorizationRequest_messageType) New() protoreflect.Message {
-	return new(fastReflection_QueryGetVSOperatorAuthorizationRequest)
-}
-func (x fastReflection_QueryGetVSOperatorAuthorizationRequest_messageType) Descriptor() protoreflect.MessageDescriptor {
-	return md_QueryGetVSOperatorAuthorizationRequest
-}
-
-// Descriptor returns message descriptor, which contains only the protobuf
-// type information for the message.
-func (x *fastReflection_QueryGetVSOperatorAuthorizationRequest) Descriptor() protoreflect.MessageDescriptor {
-	return md_QueryGetVSOperatorAuthorizationRequest
-}
-
-// Type returns the message type, which encapsulates both Go and protobuf
-// type information. If the Go type information is not needed,
-// it is recommended that the message descriptor be used instead.
-func (x *fastReflection_QueryGetVSOperatorAuthorizationRequest) Type() protoreflect.MessageType {
-	return _fastReflection_QueryGetVSOperatorAuthorizationRequest_messageType
-}
-
-// New returns a newly allocated and mutable empty message.
-func (x *fastReflection_QueryGetVSOperatorAuthorizationRequest) New() protoreflect.Message {
-	return new(fastReflection_QueryGetVSOperatorAuthorizationRequest)
-}
-
-// Interface unwraps the message reflection interface and
-// returns the underlying ProtoMessage interface.
-func (x *fastReflection_QueryGetVSOperatorAuthorizationRequest) Interface() protoreflect.ProtoMessage {
-	return (*QueryGetVSOperatorAuthorizationRequest)(x)
-}
-
-// Range iterates over every populated field in an undefined order,
-// calling f for each field descriptor and value encountered.
-// Range returns immediately if f returns false.
-// While iterating, mutating operations may only be performed
-// on the current field descriptor.
-func (x *fastReflection_QueryGetVSOperatorAuthorizationRequest) Range(f func(protoreflect.FieldDescriptor, protoreflect.Value) bool) {
-	if x.Id != uint64(0) {
-		value := protoreflect.ValueOfUint64(x.Id)
-		if !f(fd_QueryGetVSOperatorAuthorizationRequest_id, value) {
-			return
-		}
-	}
-}
-
-// Has reports whether a field is populated.
-//
-// Some fields have the property of nullability where it is possible to
-// distinguish between the default value of a field and whether the field
-// was explicitly populated with the default value. Singular message fields,
-// member fields of a oneof, and proto2 scalar fields are nullable. Such
-// fields are populated only if explicitly set.
-//
-// In other cases (aside from the nullable cases above),
-// a proto3 scalar field is populated if it contains a non-zero value, and
-// a repeated field is populated if it is non-empty.
-func (x *fastReflection_QueryGetVSOperatorAuthorizationRequest) Has(fd protoreflect.FieldDescriptor) bool {
-	switch fd.FullName() {
-	case "verana.de.v1.QueryGetVSOperatorAuthorizationRequest.id":
-		return x.Id != uint64(0)
-	default:
-		if fd.IsExtension() {
-			panic(fmt.Errorf("proto3 declared messages do not support extensions: verana.de.v1.QueryGetVSOperatorAuthorizationRequest"))
-		}
-		panic(fmt.Errorf("message verana.de.v1.QueryGetVSOperatorAuthorizationRequest does not contain field %s", fd.FullName()))
-	}
-}
-
-// Clear clears the field such that a subsequent Has call reports false.
-//
-// Clearing an extension field clears both the extension type and value
-// associated with the given field number.
-//
-// Clear is a mutating operation and unsafe for concurrent use.
-func (x *fastReflection_QueryGetVSOperatorAuthorizationRequest) Clear(fd protoreflect.FieldDescriptor) {
-	switch fd.FullName() {
-	case "verana.de.v1.QueryGetVSOperatorAuthorizationRequest.id":
-		x.Id = uint64(0)
-	default:
-		if fd.IsExtension() {
-			panic(fmt.Errorf("proto3 declared messages do not support extensions: verana.de.v1.QueryGetVSOperatorAuthorizationRequest"))
-		}
-		panic(fmt.Errorf("message verana.de.v1.QueryGetVSOperatorAuthorizationRequest does not contain field %s", fd.FullName()))
-	}
-}
-
-// Get retrieves the value for a field.
-//
-// For unpopulated scalars, it returns the default value, where
-// the default value of a bytes scalar is guaranteed to be a copy.
-// For unpopulated composite types, it returns an empty, read-only view
-// of the value; to obtain a mutable reference, use Mutable.
-func (x *fastReflection_QueryGetVSOperatorAuthorizationRequest) Get(descriptor protoreflect.FieldDescriptor) protoreflect.Value {
-	switch descriptor.FullName() {
-	case "verana.de.v1.QueryGetVSOperatorAuthorizationRequest.id":
-		value := x.Id
-		return protoreflect.ValueOfUint64(value)
-	default:
-		if descriptor.IsExtension() {
-			panic(fmt.Errorf("proto3 declared messages do not support extensions: verana.de.v1.QueryGetVSOperatorAuthorizationRequest"))
-		}
-		panic(fmt.Errorf("message verana.de.v1.QueryGetVSOperatorAuthorizationRequest does not contain field %s", descriptor.FullName()))
-	}
-}
-
-// Set stores the value for a field.
-//
-// For a field belonging to a oneof, it implicitly clears any other field
-// that may be currently set within the same oneof.
-// For extension fields, it implicitly stores the provided ExtensionType.
-// When setting a composite type, it is unspecified whether the stored value
-// aliases the source's memory in any way. If the composite value is an
-// empty, read-only value, then it panics.
-//
-// Set is a mutating operation and unsafe for concurrent use.
-func (x *fastReflection_QueryGetVSOperatorAuthorizationRequest) Set(fd protoreflect.FieldDescriptor, value protoreflect.Value) {
-	switch fd.FullName() {
-	case "verana.de.v1.QueryGetVSOperatorAuthorizationRequest.id":
-		x.Id = value.Uint()
-	default:
-		if fd.IsExtension() {
-			panic(fmt.Errorf("proto3 declared messages do not support extensions: verana.de.v1.QueryGetVSOperatorAuthorizationRequest"))
-		}
-		panic(fmt.Errorf("message verana.de.v1.QueryGetVSOperatorAuthorizationRequest does not contain field %s", fd.FullName()))
-	}
-}
-
-// Mutable returns a mutable reference to a composite type.
-//
-// If the field is unpopulated, it may allocate a composite value.
-// For a field belonging to a oneof, it implicitly clears any other field
-// that may be currently set within the same oneof.
-// For extension fields, it implicitly stores the provided ExtensionType
-// if not already stored.
-// It panics if the field does not contain a composite type.
-//
-// Mutable is a mutating operation and unsafe for concurrent use.
-func (x *fastReflection_QueryGetVSOperatorAuthorizationRequest) Mutable(fd protoreflect.FieldDescriptor) protoreflect.Value {
-	switch fd.FullName() {
-	case "verana.de.v1.QueryGetVSOperatorAuthorizationRequest.id":
-		panic(fmt.Errorf("field id of message verana.de.v1.QueryGetVSOperatorAuthorizationRequest is not mutable"))
-	default:
-		if fd.IsExtension() {
-			panic(fmt.Errorf("proto3 declared messages do not support extensions: verana.de.v1.QueryGetVSOperatorAuthorizationRequest"))
-		}
-		panic(fmt.Errorf("message verana.de.v1.QueryGetVSOperatorAuthorizationRequest does not contain field %s", fd.FullName()))
-	}
-}
-
-// NewField returns a new value that is assignable to the field
-// for the given descriptor. For scalars, this returns the default value.
-// For lists, maps, and messages, this returns a new, empty, mutable value.
-func (x *fastReflection_QueryGetVSOperatorAuthorizationRequest) NewField(fd protoreflect.FieldDescriptor) protoreflect.Value {
-	switch fd.FullName() {
-	case "verana.de.v1.QueryGetVSOperatorAuthorizationRequest.id":
-		return protoreflect.ValueOfUint64(uint64(0))
-	default:
-		if fd.IsExtension() {
-			panic(fmt.Errorf("proto3 declared messages do not support extensions: verana.de.v1.QueryGetVSOperatorAuthorizationRequest"))
-		}
-		panic(fmt.Errorf("message verana.de.v1.QueryGetVSOperatorAuthorizationRequest does not contain field %s", fd.FullName()))
-	}
-}
-
-// WhichOneof reports which field within the oneof is populated,
-// returning nil if none are populated.
-// It panics if the oneof descriptor does not belong to this message.
-func (x *fastReflection_QueryGetVSOperatorAuthorizationRequest) WhichOneof(d protoreflect.OneofDescriptor) protoreflect.FieldDescriptor {
-	switch d.FullName() {
-	default:
-		panic(fmt.Errorf("%s is not a oneof field in verana.de.v1.QueryGetVSOperatorAuthorizationRequest", d.FullName()))
-	}
-	panic("unreachable")
-}
-
-// GetUnknown retrieves the entire list of unknown fields.
-// The caller may only mutate the contents of the RawFields
-// if the mutated bytes are stored back into the message with SetUnknown.
-func (x *fastReflection_QueryGetVSOperatorAuthorizationRequest) GetUnknown() protoreflect.RawFields {
-	return x.unknownFields
-}
-
-// SetUnknown stores an entire list of unknown fields.
-// The raw fields must be syntactically valid according to the wire format.
-// An implementation may panic if this is not the case.
-// Once stored, the caller must not mutate the content of the RawFields.
-// An empty RawFields may be passed to clear the fields.
-//
-// SetUnknown is a mutating operation and unsafe for concurrent use.
-func (x *fastReflection_QueryGetVSOperatorAuthorizationRequest) SetUnknown(fields protoreflect.RawFields) {
-	x.unknownFields = fields
-}
-
-// IsValid reports whether the message is valid.
-//
-// An invalid message is an empty, read-only value.
-//
-// An invalid message often corresponds to a nil pointer of the concrete
-// message type, but the details are implementation dependent.
-// Validity is not part of the protobuf data model, and may not
-// be preserved in marshaling or other operations.
-func (x *fastReflection_QueryGetVSOperatorAuthorizationRequest) IsValid() bool {
-	return x != nil
-}
-
-// ProtoMethods returns optional fastReflectionFeature-path implementations of various operations.
-// This method may return nil.
-//
-// The returned methods type is identical to
-// "google.golang.org/protobuf/runtime/protoiface".Methods.
-// Consult the protoiface package documentation for details.
-func (x *fastReflection_QueryGetVSOperatorAuthorizationRequest) ProtoMethods() *protoiface.Methods {
-	size := func(input protoiface.SizeInput) protoiface.SizeOutput {
-		x := input.Message.Interface().(*QueryGetVSOperatorAuthorizationRequest)
-		if x == nil {
-			return protoiface.SizeOutput{
-				NoUnkeyedLiterals: input.NoUnkeyedLiterals,
-				Size:              0,
-			}
-		}
-		options := runtime.SizeInputToOptions(input)
-		_ = options
-		var n int
-		var l int
-		_ = l
-		if x.Id != 0 {
-			n += 1 + runtime.Sov(uint64(x.Id))
-		}
-		if x.unknownFields != nil {
-			n += len(x.unknownFields)
-		}
-		return protoiface.SizeOutput{
-			NoUnkeyedLiterals: input.NoUnkeyedLiterals,
-			Size:              n,
-		}
-	}
-
-	marshal := func(input protoiface.MarshalInput) (protoiface.MarshalOutput, error) {
-		x := input.Message.Interface().(*QueryGetVSOperatorAuthorizationRequest)
-		if x == nil {
-			return protoiface.MarshalOutput{
-				NoUnkeyedLiterals: input.NoUnkeyedLiterals,
-				Buf:               input.Buf,
-			}, nil
-		}
-		options := runtime.MarshalInputToOptions(input)
-		_ = options
-		size := options.Size(x)
-		dAtA := make([]byte, size)
-		i := len(dAtA)
-		_ = i
-		var l int
-		_ = l
-		if x.unknownFields != nil {
-			i -= len(x.unknownFields)
-			copy(dAtA[i:], x.unknownFields)
-		}
-		if x.Id != 0 {
-			i = runtime.EncodeVarint(dAtA, i, uint64(x.Id))
-			i--
-			dAtA[i] = 0x8
-		}
-		if input.Buf != nil {
-			input.Buf = append(input.Buf, dAtA...)
-		} else {
-			input.Buf = dAtA
-		}
-		return protoiface.MarshalOutput{
-			NoUnkeyedLiterals: input.NoUnkeyedLiterals,
-			Buf:               input.Buf,
-		}, nil
-	}
-	unmarshal := func(input protoiface.UnmarshalInput) (protoiface.UnmarshalOutput, error) {
-		x := input.Message.Interface().(*QueryGetVSOperatorAuthorizationRequest)
-		if x == nil {
-			return protoiface.UnmarshalOutput{
-				NoUnkeyedLiterals: input.NoUnkeyedLiterals,
-				Flags:             input.Flags,
-			}, nil
-		}
-		options := runtime.UnmarshalInputToOptions(input)
-		_ = options
-		dAtA := input.Buf
-		l := len(dAtA)
-		iNdEx := 0
-		for iNdEx < l {
-			preIndex := iNdEx
-			var wire uint64
-			for shift := uint(0); ; shift += 7 {
-				if shift >= 64 {
-					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, runtime.ErrIntOverflow
-				}
-				if iNdEx >= l {
-					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, io.ErrUnexpectedEOF
-				}
-				b := dAtA[iNdEx]
-				iNdEx++
-				wire |= uint64(b&0x7F) << shift
-				if b < 0x80 {
-					break
-				}
-			}
-			fieldNum := int32(wire >> 3)
-			wireType := int(wire & 0x7)
-			if wireType == 4 {
-				return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, fmt.Errorf("proto: QueryGetVSOperatorAuthorizationRequest: wiretype end group for non-group")
-			}
-			if fieldNum <= 0 {
-				return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, fmt.Errorf("proto: QueryGetVSOperatorAuthorizationRequest: illegal tag %d (wire type %d)", fieldNum, wire)
-			}
-			switch fieldNum {
-			case 1:
-				if wireType != 0 {
-					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, fmt.Errorf("proto: wrong wireType = %d for field Id", wireType)
-				}
-				x.Id = 0
-				for shift := uint(0); ; shift += 7 {
-					if shift >= 64 {
-						return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, runtime.ErrIntOverflow
-					}
-					if iNdEx >= l {
-						return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, io.ErrUnexpectedEOF
-					}
-					b := dAtA[iNdEx]
-					iNdEx++
-					x.Id |= uint64(b&0x7F) << shift
-					if b < 0x80 {
-						break
-					}
-				}
-			default:
-				iNdEx = preIndex
-				skippy, err := runtime.Skip(dAtA[iNdEx:])
-				if err != nil {
-					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, err
-				}
-				if (skippy < 0) || (iNdEx+skippy) < 0 {
-					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, runtime.ErrInvalidLength
-				}
-				if (iNdEx + skippy) > l {
-					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, io.ErrUnexpectedEOF
-				}
-				if !options.DiscardUnknown {
-					x.unknownFields = append(x.unknownFields, dAtA[iNdEx:iNdEx+skippy]...)
-				}
-				iNdEx += skippy
-			}
-		}
-
-		if iNdEx > l {
-			return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, io.ErrUnexpectedEOF
-		}
-		return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, nil
-	}
-	return &protoiface.Methods{
-		NoUnkeyedLiterals: struct{}{},
-		Flags:             protoiface.SupportMarshalDeterministic | protoiface.SupportUnmarshalDiscardUnknown,
-		Size:              size,
-		Marshal:           marshal,
-		Unmarshal:         unmarshal,
-		Merge:             nil,
-		CheckInitialized:  nil,
-	}
-}
-
-var (
-	md_QueryGetVSOperatorAuthorizationResponse                           protoreflect.MessageDescriptor
-	fd_QueryGetVSOperatorAuthorizationResponse_vs_operator_authorization protoreflect.FieldDescriptor
-)
-
-func init() {
-	file_verana_de_v1_query_proto_init()
-	md_QueryGetVSOperatorAuthorizationResponse = File_verana_de_v1_query_proto.Messages().ByName("QueryGetVSOperatorAuthorizationResponse")
-	fd_QueryGetVSOperatorAuthorizationResponse_vs_operator_authorization = md_QueryGetVSOperatorAuthorizationResponse.Fields().ByName("vs_operator_authorization")
-}
-
-var _ protoreflect.Message = (*fastReflection_QueryGetVSOperatorAuthorizationResponse)(nil)
-
-type fastReflection_QueryGetVSOperatorAuthorizationResponse QueryGetVSOperatorAuthorizationResponse
-
-func (x *QueryGetVSOperatorAuthorizationResponse) ProtoReflect() protoreflect.Message {
-	return (*fastReflection_QueryGetVSOperatorAuthorizationResponse)(x)
-}
-
-func (x *QueryGetVSOperatorAuthorizationResponse) slowProtoReflect() protoreflect.Message {
-	mi := &file_verana_de_v1_query_proto_msgTypes[7]
-	if protoimpl.UnsafeEnabled && x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-var _fastReflection_QueryGetVSOperatorAuthorizationResponse_messageType fastReflection_QueryGetVSOperatorAuthorizationResponse_messageType
-var _ protoreflect.MessageType = fastReflection_QueryGetVSOperatorAuthorizationResponse_messageType{}
-
-type fastReflection_QueryGetVSOperatorAuthorizationResponse_messageType struct{}
-
-func (x fastReflection_QueryGetVSOperatorAuthorizationResponse_messageType) Zero() protoreflect.Message {
-	return (*fastReflection_QueryGetVSOperatorAuthorizationResponse)(nil)
-}
-func (x fastReflection_QueryGetVSOperatorAuthorizationResponse_messageType) New() protoreflect.Message {
-	return new(fastReflection_QueryGetVSOperatorAuthorizationResponse)
-}
-func (x fastReflection_QueryGetVSOperatorAuthorizationResponse_messageType) Descriptor() protoreflect.MessageDescriptor {
-	return md_QueryGetVSOperatorAuthorizationResponse
-}
-
-// Descriptor returns message descriptor, which contains only the protobuf
-// type information for the message.
-func (x *fastReflection_QueryGetVSOperatorAuthorizationResponse) Descriptor() protoreflect.MessageDescriptor {
-	return md_QueryGetVSOperatorAuthorizationResponse
-}
-
-// Type returns the message type, which encapsulates both Go and protobuf
-// type information. If the Go type information is not needed,
-// it is recommended that the message descriptor be used instead.
-func (x *fastReflection_QueryGetVSOperatorAuthorizationResponse) Type() protoreflect.MessageType {
-	return _fastReflection_QueryGetVSOperatorAuthorizationResponse_messageType
-}
-
-// New returns a newly allocated and mutable empty message.
-func (x *fastReflection_QueryGetVSOperatorAuthorizationResponse) New() protoreflect.Message {
-	return new(fastReflection_QueryGetVSOperatorAuthorizationResponse)
-}
-
-// Interface unwraps the message reflection interface and
-// returns the underlying ProtoMessage interface.
-func (x *fastReflection_QueryGetVSOperatorAuthorizationResponse) Interface() protoreflect.ProtoMessage {
-	return (*QueryGetVSOperatorAuthorizationResponse)(x)
-}
-
-// Range iterates over every populated field in an undefined order,
-// calling f for each field descriptor and value encountered.
-// Range returns immediately if f returns false.
-// While iterating, mutating operations may only be performed
-// on the current field descriptor.
-func (x *fastReflection_QueryGetVSOperatorAuthorizationResponse) Range(f func(protoreflect.FieldDescriptor, protoreflect.Value) bool) {
-	if x.VsOperatorAuthorization != nil {
-		value := protoreflect.ValueOfMessage(x.VsOperatorAuthorization.ProtoReflect())
-		if !f(fd_QueryGetVSOperatorAuthorizationResponse_vs_operator_authorization, value) {
-			return
-		}
-	}
-}
-
-// Has reports whether a field is populated.
-//
-// Some fields have the property of nullability where it is possible to
-// distinguish between the default value of a field and whether the field
-// was explicitly populated with the default value. Singular message fields,
-// member fields of a oneof, and proto2 scalar fields are nullable. Such
-// fields are populated only if explicitly set.
-//
-// In other cases (aside from the nullable cases above),
-// a proto3 scalar field is populated if it contains a non-zero value, and
-// a repeated field is populated if it is non-empty.
-func (x *fastReflection_QueryGetVSOperatorAuthorizationResponse) Has(fd protoreflect.FieldDescriptor) bool {
-	switch fd.FullName() {
-	case "verana.de.v1.QueryGetVSOperatorAuthorizationResponse.vs_operator_authorization":
-		return x.VsOperatorAuthorization != nil
-	default:
-		if fd.IsExtension() {
-			panic(fmt.Errorf("proto3 declared messages do not support extensions: verana.de.v1.QueryGetVSOperatorAuthorizationResponse"))
-		}
-		panic(fmt.Errorf("message verana.de.v1.QueryGetVSOperatorAuthorizationResponse does not contain field %s", fd.FullName()))
-	}
-}
-
-// Clear clears the field such that a subsequent Has call reports false.
-//
-// Clearing an extension field clears both the extension type and value
-// associated with the given field number.
-//
-// Clear is a mutating operation and unsafe for concurrent use.
-func (x *fastReflection_QueryGetVSOperatorAuthorizationResponse) Clear(fd protoreflect.FieldDescriptor) {
-	switch fd.FullName() {
-	case "verana.de.v1.QueryGetVSOperatorAuthorizationResponse.vs_operator_authorization":
-		x.VsOperatorAuthorization = nil
-	default:
-		if fd.IsExtension() {
-			panic(fmt.Errorf("proto3 declared messages do not support extensions: verana.de.v1.QueryGetVSOperatorAuthorizationResponse"))
-		}
-		panic(fmt.Errorf("message verana.de.v1.QueryGetVSOperatorAuthorizationResponse does not contain field %s", fd.FullName()))
-	}
-}
-
-// Get retrieves the value for a field.
-//
-// For unpopulated scalars, it returns the default value, where
-// the default value of a bytes scalar is guaranteed to be a copy.
-// For unpopulated composite types, it returns an empty, read-only view
-// of the value; to obtain a mutable reference, use Mutable.
-func (x *fastReflection_QueryGetVSOperatorAuthorizationResponse) Get(descriptor protoreflect.FieldDescriptor) protoreflect.Value {
-	switch descriptor.FullName() {
-	case "verana.de.v1.QueryGetVSOperatorAuthorizationResponse.vs_operator_authorization":
-		value := x.VsOperatorAuthorization
-		return protoreflect.ValueOfMessage(value.ProtoReflect())
-	default:
-		if descriptor.IsExtension() {
-			panic(fmt.Errorf("proto3 declared messages do not support extensions: verana.de.v1.QueryGetVSOperatorAuthorizationResponse"))
-		}
-		panic(fmt.Errorf("message verana.de.v1.QueryGetVSOperatorAuthorizationResponse does not contain field %s", descriptor.FullName()))
-	}
-}
-
-// Set stores the value for a field.
-//
-// For a field belonging to a oneof, it implicitly clears any other field
-// that may be currently set within the same oneof.
-// For extension fields, it implicitly stores the provided ExtensionType.
-// When setting a composite type, it is unspecified whether the stored value
-// aliases the source's memory in any way. If the composite value is an
-// empty, read-only value, then it panics.
-//
-// Set is a mutating operation and unsafe for concurrent use.
-func (x *fastReflection_QueryGetVSOperatorAuthorizationResponse) Set(fd protoreflect.FieldDescriptor, value protoreflect.Value) {
-	switch fd.FullName() {
-	case "verana.de.v1.QueryGetVSOperatorAuthorizationResponse.vs_operator_authorization":
-		x.VsOperatorAuthorization = value.Message().Interface().(*VSOperatorAuthorization)
-	default:
-		if fd.IsExtension() {
-			panic(fmt.Errorf("proto3 declared messages do not support extensions: verana.de.v1.QueryGetVSOperatorAuthorizationResponse"))
-		}
-		panic(fmt.Errorf("message verana.de.v1.QueryGetVSOperatorAuthorizationResponse does not contain field %s", fd.FullName()))
-	}
-}
-
-// Mutable returns a mutable reference to a composite type.
-//
-// If the field is unpopulated, it may allocate a composite value.
-// For a field belonging to a oneof, it implicitly clears any other field
-// that may be currently set within the same oneof.
-// For extension fields, it implicitly stores the provided ExtensionType
-// if not already stored.
-// It panics if the field does not contain a composite type.
-//
-// Mutable is a mutating operation and unsafe for concurrent use.
-func (x *fastReflection_QueryGetVSOperatorAuthorizationResponse) Mutable(fd protoreflect.FieldDescriptor) protoreflect.Value {
-	switch fd.FullName() {
-	case "verana.de.v1.QueryGetVSOperatorAuthorizationResponse.vs_operator_authorization":
-		if x.VsOperatorAuthorization == nil {
-			x.VsOperatorAuthorization = new(VSOperatorAuthorization)
-		}
-		return protoreflect.ValueOfMessage(x.VsOperatorAuthorization.ProtoReflect())
-	default:
-		if fd.IsExtension() {
-			panic(fmt.Errorf("proto3 declared messages do not support extensions: verana.de.v1.QueryGetVSOperatorAuthorizationResponse"))
-		}
-		panic(fmt.Errorf("message verana.de.v1.QueryGetVSOperatorAuthorizationResponse does not contain field %s", fd.FullName()))
-	}
-}
-
-// NewField returns a new value that is assignable to the field
-// for the given descriptor. For scalars, this returns the default value.
-// For lists, maps, and messages, this returns a new, empty, mutable value.
-func (x *fastReflection_QueryGetVSOperatorAuthorizationResponse) NewField(fd protoreflect.FieldDescriptor) protoreflect.Value {
-	switch fd.FullName() {
-	case "verana.de.v1.QueryGetVSOperatorAuthorizationResponse.vs_operator_authorization":
-		m := new(VSOperatorAuthorization)
-		return protoreflect.ValueOfMessage(m.ProtoReflect())
-	default:
-		if fd.IsExtension() {
-			panic(fmt.Errorf("proto3 declared messages do not support extensions: verana.de.v1.QueryGetVSOperatorAuthorizationResponse"))
-		}
-		panic(fmt.Errorf("message verana.de.v1.QueryGetVSOperatorAuthorizationResponse does not contain field %s", fd.FullName()))
-	}
-}
-
-// WhichOneof reports which field within the oneof is populated,
-// returning nil if none are populated.
-// It panics if the oneof descriptor does not belong to this message.
-func (x *fastReflection_QueryGetVSOperatorAuthorizationResponse) WhichOneof(d protoreflect.OneofDescriptor) protoreflect.FieldDescriptor {
-	switch d.FullName() {
-	default:
-		panic(fmt.Errorf("%s is not a oneof field in verana.de.v1.QueryGetVSOperatorAuthorizationResponse", d.FullName()))
-	}
-	panic("unreachable")
-}
-
-// GetUnknown retrieves the entire list of unknown fields.
-// The caller may only mutate the contents of the RawFields
-// if the mutated bytes are stored back into the message with SetUnknown.
-func (x *fastReflection_QueryGetVSOperatorAuthorizationResponse) GetUnknown() protoreflect.RawFields {
-	return x.unknownFields
-}
-
-// SetUnknown stores an entire list of unknown fields.
-// The raw fields must be syntactically valid according to the wire format.
-// An implementation may panic if this is not the case.
-// Once stored, the caller must not mutate the content of the RawFields.
-// An empty RawFields may be passed to clear the fields.
-//
-// SetUnknown is a mutating operation and unsafe for concurrent use.
-func (x *fastReflection_QueryGetVSOperatorAuthorizationResponse) SetUnknown(fields protoreflect.RawFields) {
-	x.unknownFields = fields
-}
-
-// IsValid reports whether the message is valid.
-//
-// An invalid message is an empty, read-only value.
-//
-// An invalid message often corresponds to a nil pointer of the concrete
-// message type, but the details are implementation dependent.
-// Validity is not part of the protobuf data model, and may not
-// be preserved in marshaling or other operations.
-func (x *fastReflection_QueryGetVSOperatorAuthorizationResponse) IsValid() bool {
-	return x != nil
-}
-
-// ProtoMethods returns optional fastReflectionFeature-path implementations of various operations.
-// This method may return nil.
-//
-// The returned methods type is identical to
-// "google.golang.org/protobuf/runtime/protoiface".Methods.
-// Consult the protoiface package documentation for details.
-func (x *fastReflection_QueryGetVSOperatorAuthorizationResponse) ProtoMethods() *protoiface.Methods {
-	size := func(input protoiface.SizeInput) protoiface.SizeOutput {
-		x := input.Message.Interface().(*QueryGetVSOperatorAuthorizationResponse)
-		if x == nil {
-			return protoiface.SizeOutput{
-				NoUnkeyedLiterals: input.NoUnkeyedLiterals,
-				Size:              0,
-			}
-		}
-		options := runtime.SizeInputToOptions(input)
-		_ = options
-		var n int
-		var l int
-		_ = l
-		if x.VsOperatorAuthorization != nil {
-			l = options.Size(x.VsOperatorAuthorization)
-			n += 1 + l + runtime.Sov(uint64(l))
-		}
-		if x.unknownFields != nil {
-			n += len(x.unknownFields)
-		}
-		return protoiface.SizeOutput{
-			NoUnkeyedLiterals: input.NoUnkeyedLiterals,
-			Size:              n,
-		}
-	}
-
-	marshal := func(input protoiface.MarshalInput) (protoiface.MarshalOutput, error) {
-		x := input.Message.Interface().(*QueryGetVSOperatorAuthorizationResponse)
-		if x == nil {
-			return protoiface.MarshalOutput{
-				NoUnkeyedLiterals: input.NoUnkeyedLiterals,
-				Buf:               input.Buf,
-			}, nil
-		}
-		options := runtime.MarshalInputToOptions(input)
-		_ = options
-		size := options.Size(x)
-		dAtA := make([]byte, size)
-		i := len(dAtA)
-		_ = i
-		var l int
-		_ = l
-		if x.unknownFields != nil {
-			i -= len(x.unknownFields)
-			copy(dAtA[i:], x.unknownFields)
-		}
-		if x.VsOperatorAuthorization != nil {
-			encoded, err := options.Marshal(x.VsOperatorAuthorization)
-			if err != nil {
-				return protoiface.MarshalOutput{
-					NoUnkeyedLiterals: input.NoUnkeyedLiterals,
-					Buf:               input.Buf,
-				}, err
-			}
-			i -= len(encoded)
-			copy(dAtA[i:], encoded)
-			i = runtime.EncodeVarint(dAtA, i, uint64(len(encoded)))
-			i--
-			dAtA[i] = 0xa
-		}
-		if input.Buf != nil {
-			input.Buf = append(input.Buf, dAtA...)
-		} else {
-			input.Buf = dAtA
-		}
-		return protoiface.MarshalOutput{
-			NoUnkeyedLiterals: input.NoUnkeyedLiterals,
-			Buf:               input.Buf,
-		}, nil
-	}
-	unmarshal := func(input protoiface.UnmarshalInput) (protoiface.UnmarshalOutput, error) {
-		x := input.Message.Interface().(*QueryGetVSOperatorAuthorizationResponse)
-		if x == nil {
-			return protoiface.UnmarshalOutput{
-				NoUnkeyedLiterals: input.NoUnkeyedLiterals,
-				Flags:             input.Flags,
-			}, nil
-		}
-		options := runtime.UnmarshalInputToOptions(input)
-		_ = options
-		dAtA := input.Buf
-		l := len(dAtA)
-		iNdEx := 0
-		for iNdEx < l {
-			preIndex := iNdEx
-			var wire uint64
-			for shift := uint(0); ; shift += 7 {
-				if shift >= 64 {
-					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, runtime.ErrIntOverflow
-				}
-				if iNdEx >= l {
-					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, io.ErrUnexpectedEOF
-				}
-				b := dAtA[iNdEx]
-				iNdEx++
-				wire |= uint64(b&0x7F) << shift
-				if b < 0x80 {
-					break
-				}
-			}
-			fieldNum := int32(wire >> 3)
-			wireType := int(wire & 0x7)
-			if wireType == 4 {
-				return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, fmt.Errorf("proto: QueryGetVSOperatorAuthorizationResponse: wiretype end group for non-group")
-			}
-			if fieldNum <= 0 {
-				return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, fmt.Errorf("proto: QueryGetVSOperatorAuthorizationResponse: illegal tag %d (wire type %d)", fieldNum, wire)
-			}
-			switch fieldNum {
-			case 1:
-				if wireType != 2 {
-					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, fmt.Errorf("proto: wrong wireType = %d for field VsOperatorAuthorization", wireType)
-				}
-				var msglen int
-				for shift := uint(0); ; shift += 7 {
-					if shift >= 64 {
-						return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, runtime.ErrIntOverflow
-					}
-					if iNdEx >= l {
-						return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, io.ErrUnexpectedEOF
-					}
-					b := dAtA[iNdEx]
-					iNdEx++
-					msglen |= int(b&0x7F) << shift
-					if b < 0x80 {
-						break
-					}
-				}
-				if msglen < 0 {
-					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, runtime.ErrInvalidLength
-				}
-				postIndex := iNdEx + msglen
-				if postIndex < 0 {
-					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, runtime.ErrInvalidLength
-				}
-				if postIndex > l {
-					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, io.ErrUnexpectedEOF
-				}
-				if x.VsOperatorAuthorization == nil {
-					x.VsOperatorAuthorization = &VSOperatorAuthorization{}
-				}
-				if err := options.Unmarshal(dAtA[iNdEx:postIndex], x.VsOperatorAuthorization); err != nil {
-					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, err
-				}
-				iNdEx = postIndex
-			default:
-				iNdEx = preIndex
-				skippy, err := runtime.Skip(dAtA[iNdEx:])
-				if err != nil {
-					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, err
-				}
-				if (skippy < 0) || (iNdEx+skippy) < 0 {
-					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, runtime.ErrInvalidLength
-				}
-				if (iNdEx + skippy) > l {
-					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, io.ErrUnexpectedEOF
-				}
-				if !options.DiscardUnknown {
-					x.unknownFields = append(x.unknownFields, dAtA[iNdEx:iNdEx+skippy]...)
-				}
-				iNdEx += skippy
-			}
-		}
-
-		if iNdEx > l {
-			return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, io.ErrUnexpectedEOF
-		}
-		return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, nil
-	}
-	return &protoiface.Methods{
-		NoUnkeyedLiterals: struct{}{},
-		Flags:             protoiface.SupportMarshalDeterministic | protoiface.SupportUnmarshalDiscardUnknown,
-		Size:              size,
-		Marshal:           marshal,
-		Unmarshal:         unmarshal,
-		Merge:             nil,
-		CheckInitialized:  nil,
-	}
-}
-
-var (
 	md_QueryGetSponsorshipRequest                          protoreflect.MessageDescriptor
 	fd_QueryGetSponsorshipRequest_sponsor_corporation_id   protoreflect.FieldDescriptor
 	fd_QueryGetSponsorshipRequest_sponsored_corporation_id protoreflect.FieldDescriptor
@@ -3737,7 +1888,7 @@ func (x *QueryGetSponsorshipRequest) ProtoReflect() protoreflect.Message {
 }
 
 func (x *QueryGetSponsorshipRequest) slowProtoReflect() protoreflect.Message {
-	mi := &file_verana_de_v1_query_proto_msgTypes[8]
+	mi := &file_verana_de_v1_query_proto_msgTypes[4]
 	if protoimpl.UnsafeEnabled && x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4187,7 +2338,7 @@ func (x *QueryGetSponsorshipResponse) ProtoReflect() protoreflect.Message {
 }
 
 func (x *QueryGetSponsorshipResponse) slowProtoReflect() protoreflect.Message {
-	mi := &file_verana_de_v1_query_proto_msgTypes[9]
+	mi := &file_verana_de_v1_query_proto_msgTypes[5]
 	if protoimpl.UnsafeEnabled && x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4624,7 +2775,7 @@ func (x *QueryListSponsorshipsRequest) ProtoReflect() protoreflect.Message {
 }
 
 func (x *QueryListSponsorshipsRequest) slowProtoReflect() protoreflect.Message {
-	mi := &file_verana_de_v1_query_proto_msgTypes[10]
+	mi := &file_verana_de_v1_query_proto_msgTypes[6]
 	if protoimpl.UnsafeEnabled && x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5076,7 +3227,7 @@ func (x *ListedSponsorship) ProtoReflect() protoreflect.Message {
 }
 
 func (x *ListedSponsorship) slowProtoReflect() protoreflect.Message {
-	mi := &file_verana_de_v1_query_proto_msgTypes[11]
+	mi := &file_verana_de_v1_query_proto_msgTypes[7]
 	if protoimpl.UnsafeEnabled && x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5614,7 +3765,7 @@ func (x *QueryListSponsorshipsResponse) ProtoReflect() protoreflect.Message {
 }
 
 func (x *QueryListSponsorshipsResponse) slowProtoReflect() protoreflect.Message {
-	mi := &file_verana_de_v1_query_proto_msgTypes[12]
+	mi := &file_verana_de_v1_query_proto_msgTypes[8]
 	if protoimpl.UnsafeEnabled && x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6134,99 +4285,6 @@ func (x *QueryListDelegateAuthorizationsResponse) GetDelegateAuthorizations() []
 	return nil
 }
 
-// QueryListVSOperatorAuthorizationsRequest is the request type for the
-// Query/ListVSOperatorAuthorizations RPC method.
-type QueryListVSOperatorAuthorizationsRequest struct {
-	state         protoimpl.MessageState
-	sizeCache     protoimpl.SizeCache
-	unknownFields protoimpl.UnknownFields
-
-	// corporation_id filters by the corporation that granted the authorization.
-	CorporationId uint64 `protobuf:"varint,1,opt,name=corporation_id,json=corporationId,proto3" json:"corporation_id,omitempty"`
-	// vs_operator filters by the VS operator account.
-	VsOperator string `protobuf:"bytes,2,opt,name=vs_operator,json=vsOperator,proto3" json:"vs_operator,omitempty"`
-	// response_max_size limits the number of results. Must be 1-1024, defaults to 64.
-	ResponseMaxSize uint32 `protobuf:"varint,3,opt,name=response_max_size,json=responseMaxSize,proto3" json:"response_max_size,omitempty"`
-}
-
-func (x *QueryListVSOperatorAuthorizationsRequest) Reset() {
-	*x = QueryListVSOperatorAuthorizationsRequest{}
-	if protoimpl.UnsafeEnabled {
-		mi := &file_verana_de_v1_query_proto_msgTypes[2]
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		ms.StoreMessageInfo(mi)
-	}
-}
-
-func (x *QueryListVSOperatorAuthorizationsRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*QueryListVSOperatorAuthorizationsRequest) ProtoMessage() {}
-
-// Deprecated: Use QueryListVSOperatorAuthorizationsRequest.ProtoReflect.Descriptor instead.
-func (*QueryListVSOperatorAuthorizationsRequest) Descriptor() ([]byte, []int) {
-	return file_verana_de_v1_query_proto_rawDescGZIP(), []int{2}
-}
-
-func (x *QueryListVSOperatorAuthorizationsRequest) GetCorporationId() uint64 {
-	if x != nil {
-		return x.CorporationId
-	}
-	return 0
-}
-
-func (x *QueryListVSOperatorAuthorizationsRequest) GetVsOperator() string {
-	if x != nil {
-		return x.VsOperator
-	}
-	return ""
-}
-
-func (x *QueryListVSOperatorAuthorizationsRequest) GetResponseMaxSize() uint32 {
-	if x != nil {
-		return x.ResponseMaxSize
-	}
-	return 0
-}
-
-// QueryListVSOperatorAuthorizationsResponse is the response type for the
-// Query/ListVSOperatorAuthorizations RPC method.
-type QueryListVSOperatorAuthorizationsResponse struct {
-	state         protoimpl.MessageState
-	sizeCache     protoimpl.SizeCache
-	unknownFields protoimpl.UnknownFields
-
-	VsOperatorAuthorizations []*VSOperatorAuthorization `protobuf:"bytes,1,rep,name=vs_operator_authorizations,json=vsOperatorAuthorizations,proto3" json:"vs_operator_authorizations,omitempty"`
-}
-
-func (x *QueryListVSOperatorAuthorizationsResponse) Reset() {
-	*x = QueryListVSOperatorAuthorizationsResponse{}
-	if protoimpl.UnsafeEnabled {
-		mi := &file_verana_de_v1_query_proto_msgTypes[3]
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		ms.StoreMessageInfo(mi)
-	}
-}
-
-func (x *QueryListVSOperatorAuthorizationsResponse) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*QueryListVSOperatorAuthorizationsResponse) ProtoMessage() {}
-
-// Deprecated: Use QueryListVSOperatorAuthorizationsResponse.ProtoReflect.Descriptor instead.
-func (*QueryListVSOperatorAuthorizationsResponse) Descriptor() ([]byte, []int) {
-	return file_verana_de_v1_query_proto_rawDescGZIP(), []int{3}
-}
-
-func (x *QueryListVSOperatorAuthorizationsResponse) GetVsOperatorAuthorizations() []*VSOperatorAuthorization {
-	if x != nil {
-		return x.VsOperatorAuthorizations
-	}
-	return nil
-}
-
 // QueryGetDelegateAuthorizationRequest is the request type for the
 // Query/GetDelegateAuthorization RPC method.
 type QueryGetDelegateAuthorizationRequest struct {
@@ -6243,7 +4301,7 @@ type QueryGetDelegateAuthorizationRequest struct {
 func (x *QueryGetDelegateAuthorizationRequest) Reset() {
 	*x = QueryGetDelegateAuthorizationRequest{}
 	if protoimpl.UnsafeEnabled {
-		mi := &file_verana_de_v1_query_proto_msgTypes[4]
+		mi := &file_verana_de_v1_query_proto_msgTypes[2]
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		ms.StoreMessageInfo(mi)
 	}
@@ -6257,7 +4315,7 @@ func (*QueryGetDelegateAuthorizationRequest) ProtoMessage() {}
 
 // Deprecated: Use QueryGetDelegateAuthorizationRequest.ProtoReflect.Descriptor instead.
 func (*QueryGetDelegateAuthorizationRequest) Descriptor() ([]byte, []int) {
-	return file_verana_de_v1_query_proto_rawDescGZIP(), []int{4}
+	return file_verana_de_v1_query_proto_rawDescGZIP(), []int{2}
 }
 
 func (x *QueryGetDelegateAuthorizationRequest) GetCorporationId() uint64 {
@@ -6287,7 +4345,7 @@ type QueryGetDelegateAuthorizationResponse struct {
 func (x *QueryGetDelegateAuthorizationResponse) Reset() {
 	*x = QueryGetDelegateAuthorizationResponse{}
 	if protoimpl.UnsafeEnabled {
-		mi := &file_verana_de_v1_query_proto_msgTypes[5]
+		mi := &file_verana_de_v1_query_proto_msgTypes[3]
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		ms.StoreMessageInfo(mi)
 	}
@@ -6301,87 +4359,12 @@ func (*QueryGetDelegateAuthorizationResponse) ProtoMessage() {}
 
 // Deprecated: Use QueryGetDelegateAuthorizationResponse.ProtoReflect.Descriptor instead.
 func (*QueryGetDelegateAuthorizationResponse) Descriptor() ([]byte, []int) {
-	return file_verana_de_v1_query_proto_rawDescGZIP(), []int{5}
+	return file_verana_de_v1_query_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *QueryGetDelegateAuthorizationResponse) GetDelegateAuthorization() *DelegateAuthorization {
 	if x != nil {
 		return x.DelegateAuthorization
-	}
-	return nil
-}
-
-// QueryGetVSOperatorAuthorizationRequest is the request type for the
-// Query/GetVSOperatorAuthorization RPC method.
-type QueryGetVSOperatorAuthorizationRequest struct {
-	state         protoimpl.MessageState
-	sizeCache     protoimpl.SizeCache
-	unknownFields protoimpl.UnknownFields
-
-	// id is the VSOperatorAuthorization id to fetch.
-	Id uint64 `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
-}
-
-func (x *QueryGetVSOperatorAuthorizationRequest) Reset() {
-	*x = QueryGetVSOperatorAuthorizationRequest{}
-	if protoimpl.UnsafeEnabled {
-		mi := &file_verana_de_v1_query_proto_msgTypes[6]
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		ms.StoreMessageInfo(mi)
-	}
-}
-
-func (x *QueryGetVSOperatorAuthorizationRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*QueryGetVSOperatorAuthorizationRequest) ProtoMessage() {}
-
-// Deprecated: Use QueryGetVSOperatorAuthorizationRequest.ProtoReflect.Descriptor instead.
-func (*QueryGetVSOperatorAuthorizationRequest) Descriptor() ([]byte, []int) {
-	return file_verana_de_v1_query_proto_rawDescGZIP(), []int{6}
-}
-
-func (x *QueryGetVSOperatorAuthorizationRequest) GetId() uint64 {
-	if x != nil {
-		return x.Id
-	}
-	return 0
-}
-
-// QueryGetVSOperatorAuthorizationResponse is the response type for the
-// Query/GetVSOperatorAuthorization RPC method.
-type QueryGetVSOperatorAuthorizationResponse struct {
-	state         protoimpl.MessageState
-	sizeCache     protoimpl.SizeCache
-	unknownFields protoimpl.UnknownFields
-
-	VsOperatorAuthorization *VSOperatorAuthorization `protobuf:"bytes,1,opt,name=vs_operator_authorization,json=vsOperatorAuthorization,proto3" json:"vs_operator_authorization,omitempty"`
-}
-
-func (x *QueryGetVSOperatorAuthorizationResponse) Reset() {
-	*x = QueryGetVSOperatorAuthorizationResponse{}
-	if protoimpl.UnsafeEnabled {
-		mi := &file_verana_de_v1_query_proto_msgTypes[7]
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		ms.StoreMessageInfo(mi)
-	}
-}
-
-func (x *QueryGetVSOperatorAuthorizationResponse) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*QueryGetVSOperatorAuthorizationResponse) ProtoMessage() {}
-
-// Deprecated: Use QueryGetVSOperatorAuthorizationResponse.ProtoReflect.Descriptor instead.
-func (*QueryGetVSOperatorAuthorizationResponse) Descriptor() ([]byte, []int) {
-	return file_verana_de_v1_query_proto_rawDescGZIP(), []int{7}
-}
-
-func (x *QueryGetVSOperatorAuthorizationResponse) GetVsOperatorAuthorization() *VSOperatorAuthorization {
-	if x != nil {
-		return x.VsOperatorAuthorization
 	}
 	return nil
 }
@@ -6400,7 +4383,7 @@ type QueryGetSponsorshipRequest struct {
 func (x *QueryGetSponsorshipRequest) Reset() {
 	*x = QueryGetSponsorshipRequest{}
 	if protoimpl.UnsafeEnabled {
-		mi := &file_verana_de_v1_query_proto_msgTypes[8]
+		mi := &file_verana_de_v1_query_proto_msgTypes[4]
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		ms.StoreMessageInfo(mi)
 	}
@@ -6414,7 +4397,7 @@ func (*QueryGetSponsorshipRequest) ProtoMessage() {}
 
 // Deprecated: Use QueryGetSponsorshipRequest.ProtoReflect.Descriptor instead.
 func (*QueryGetSponsorshipRequest) Descriptor() ([]byte, []int) {
-	return file_verana_de_v1_query_proto_rawDescGZIP(), []int{8}
+	return file_verana_de_v1_query_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *QueryGetSponsorshipRequest) GetSponsorCorporationId() uint64 {
@@ -6444,7 +4427,7 @@ type QueryGetSponsorshipResponse struct {
 func (x *QueryGetSponsorshipResponse) Reset() {
 	*x = QueryGetSponsorshipResponse{}
 	if protoimpl.UnsafeEnabled {
-		mi := &file_verana_de_v1_query_proto_msgTypes[9]
+		mi := &file_verana_de_v1_query_proto_msgTypes[5]
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		ms.StoreMessageInfo(mi)
 	}
@@ -6458,7 +4441,7 @@ func (*QueryGetSponsorshipResponse) ProtoMessage() {}
 
 // Deprecated: Use QueryGetSponsorshipResponse.ProtoReflect.Descriptor instead.
 func (*QueryGetSponsorshipResponse) Descriptor() ([]byte, []int) {
-	return file_verana_de_v1_query_proto_rawDescGZIP(), []int{9}
+	return file_verana_de_v1_query_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *QueryGetSponsorshipResponse) GetSponsorship() *Sponsorship {
@@ -6484,7 +4467,7 @@ type QueryListSponsorshipsRequest struct {
 func (x *QueryListSponsorshipsRequest) Reset() {
 	*x = QueryListSponsorshipsRequest{}
 	if protoimpl.UnsafeEnabled {
-		mi := &file_verana_de_v1_query_proto_msgTypes[10]
+		mi := &file_verana_de_v1_query_proto_msgTypes[6]
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		ms.StoreMessageInfo(mi)
 	}
@@ -6498,7 +4481,7 @@ func (*QueryListSponsorshipsRequest) ProtoMessage() {}
 
 // Deprecated: Use QueryListSponsorshipsRequest.ProtoReflect.Descriptor instead.
 func (*QueryListSponsorshipsRequest) Descriptor() ([]byte, []int) {
-	return file_verana_de_v1_query_proto_rawDescGZIP(), []int{10}
+	return file_verana_de_v1_query_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *QueryListSponsorshipsRequest) GetSponsorCorporationId() uint64 {
@@ -6530,7 +4513,7 @@ type ListedSponsorship struct {
 func (x *ListedSponsorship) Reset() {
 	*x = ListedSponsorship{}
 	if protoimpl.UnsafeEnabled {
-		mi := &file_verana_de_v1_query_proto_msgTypes[11]
+		mi := &file_verana_de_v1_query_proto_msgTypes[7]
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		ms.StoreMessageInfo(mi)
 	}
@@ -6544,7 +4527,7 @@ func (*ListedSponsorship) ProtoMessage() {}
 
 // Deprecated: Use ListedSponsorship.ProtoReflect.Descriptor instead.
 func (*ListedSponsorship) Descriptor() ([]byte, []int) {
-	return file_verana_de_v1_query_proto_rawDescGZIP(), []int{11}
+	return file_verana_de_v1_query_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *ListedSponsorship) GetSponsorship() *Sponsorship {
@@ -6574,7 +4557,7 @@ type QueryListSponsorshipsResponse struct {
 func (x *QueryListSponsorshipsResponse) Reset() {
 	*x = QueryListSponsorshipsResponse{}
 	if protoimpl.UnsafeEnabled {
-		mi := &file_verana_de_v1_query_proto_msgTypes[12]
+		mi := &file_verana_de_v1_query_proto_msgTypes[8]
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		ms.StoreMessageInfo(mi)
 	}
@@ -6588,7 +4571,7 @@ func (*QueryListSponsorshipsResponse) ProtoMessage() {}
 
 // Deprecated: Use QueryListSponsorshipsResponse.ProtoReflect.Descriptor instead.
 func (*QueryListSponsorshipsResponse) Descriptor() ([]byte, []int) {
-	return file_verana_de_v1_query_proto_rawDescGZIP(), []int{12}
+	return file_verana_de_v1_query_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *QueryListSponsorshipsResponse) GetSponsorships() []*ListedSponsorship {
@@ -6630,167 +4613,111 @@ var file_verana_de_v1_query_proto_rawDesc = []byte{
 	0x61, 0x6e, 0x61, 0x2e, 0x64, 0x65, 0x2e, 0x76, 0x31, 0x2e, 0x44, 0x65, 0x6c, 0x65, 0x67, 0x61,
 	0x74, 0x65, 0x41, 0x75, 0x74, 0x68, 0x6f, 0x72, 0x69, 0x7a, 0x61, 0x74, 0x69, 0x6f, 0x6e, 0x42,
 	0x04, 0xc8, 0xde, 0x1f, 0x00, 0x52, 0x16, 0x64, 0x65, 0x6c, 0x65, 0x67, 0x61, 0x74, 0x65, 0x41,
-	0x75, 0x74, 0x68, 0x6f, 0x72, 0x69, 0x7a, 0x61, 0x74, 0x69, 0x6f, 0x6e, 0x73, 0x22, 0xb8, 0x01,
-	0x0a, 0x28, 0x51, 0x75, 0x65, 0x72, 0x79, 0x4c, 0x69, 0x73, 0x74, 0x56, 0x53, 0x4f, 0x70, 0x65,
-	0x72, 0x61, 0x74, 0x6f, 0x72, 0x41, 0x75, 0x74, 0x68, 0x6f, 0x72, 0x69, 0x7a, 0x61, 0x74, 0x69,
-	0x6f, 0x6e, 0x73, 0x52, 0x65, 0x71, 0x75, 0x65, 0x73, 0x74, 0x12, 0x25, 0x0a, 0x0e, 0x63, 0x6f,
-	0x72, 0x70, 0x6f, 0x72, 0x61, 0x74, 0x69, 0x6f, 0x6e, 0x5f, 0x69, 0x64, 0x18, 0x01, 0x20, 0x01,
-	0x28, 0x04, 0x52, 0x0d, 0x63, 0x6f, 0x72, 0x70, 0x6f, 0x72, 0x61, 0x74, 0x69, 0x6f, 0x6e, 0x49,
-	0x64, 0x12, 0x39, 0x0a, 0x0b, 0x76, 0x73, 0x5f, 0x6f, 0x70, 0x65, 0x72, 0x61, 0x74, 0x6f, 0x72,
-	0x18, 0x02, 0x20, 0x01, 0x28, 0x09, 0x42, 0x18, 0xd2, 0xb4, 0x2d, 0x14, 0x63, 0x6f, 0x73, 0x6d,
-	0x6f, 0x73, 0x2e, 0x41, 0x64, 0x64, 0x72, 0x65, 0x73, 0x73, 0x53, 0x74, 0x72, 0x69, 0x6e, 0x67,
-	0x52, 0x0a, 0x76, 0x73, 0x4f, 0x70, 0x65, 0x72, 0x61, 0x74, 0x6f, 0x72, 0x12, 0x2a, 0x0a, 0x11,
-	0x72, 0x65, 0x73, 0x70, 0x6f, 0x6e, 0x73, 0x65, 0x5f, 0x6d, 0x61, 0x78, 0x5f, 0x73, 0x69, 0x7a,
-	0x65, 0x18, 0x03, 0x20, 0x01, 0x28, 0x0d, 0x52, 0x0f, 0x72, 0x65, 0x73, 0x70, 0x6f, 0x6e, 0x73,
-	0x65, 0x4d, 0x61, 0x78, 0x53, 0x69, 0x7a, 0x65, 0x22, 0x96, 0x01, 0x0a, 0x29, 0x51, 0x75, 0x65,
-	0x72, 0x79, 0x4c, 0x69, 0x73, 0x74, 0x56, 0x53, 0x4f, 0x70, 0x65, 0x72, 0x61, 0x74, 0x6f, 0x72,
-	0x41, 0x75, 0x74, 0x68, 0x6f, 0x72, 0x69, 0x7a, 0x61, 0x74, 0x69, 0x6f, 0x6e, 0x73, 0x52, 0x65,
-	0x73, 0x70, 0x6f, 0x6e, 0x73, 0x65, 0x12, 0x69, 0x0a, 0x1a, 0x76, 0x73, 0x5f, 0x6f, 0x70, 0x65,
-	0x72, 0x61, 0x74, 0x6f, 0x72, 0x5f, 0x61, 0x75, 0x74, 0x68, 0x6f, 0x72, 0x69, 0x7a, 0x61, 0x74,
-	0x69, 0x6f, 0x6e, 0x73, 0x18, 0x01, 0x20, 0x03, 0x28, 0x0b, 0x32, 0x25, 0x2e, 0x76, 0x65, 0x72,
-	0x61, 0x6e, 0x61, 0x2e, 0x64, 0x65, 0x2e, 0x76, 0x31, 0x2e, 0x56, 0x53, 0x4f, 0x70, 0x65, 0x72,
-	0x61, 0x74, 0x6f, 0x72, 0x41, 0x75, 0x74, 0x68, 0x6f, 0x72, 0x69, 0x7a, 0x61, 0x74, 0x69, 0x6f,
-	0x6e, 0x42, 0x04, 0xc8, 0xde, 0x1f, 0x00, 0x52, 0x18, 0x76, 0x73, 0x4f, 0x70, 0x65, 0x72, 0x61,
-	0x74, 0x6f, 0x72, 0x41, 0x75, 0x74, 0x68, 0x6f, 0x72, 0x69, 0x7a, 0x61, 0x74, 0x69, 0x6f, 0x6e,
-	0x73, 0x22, 0x83, 0x01, 0x0a, 0x24, 0x51, 0x75, 0x65, 0x72, 0x79, 0x47, 0x65, 0x74, 0x44, 0x65,
-	0x6c, 0x65, 0x67, 0x61, 0x74, 0x65, 0x41, 0x75, 0x74, 0x68, 0x6f, 0x72, 0x69, 0x7a, 0x61, 0x74,
-	0x69, 0x6f, 0x6e, 0x52, 0x65, 0x71, 0x75, 0x65, 0x73, 0x74, 0x12, 0x25, 0x0a, 0x0e, 0x63, 0x6f,
-	0x72, 0x70, 0x6f, 0x72, 0x61, 0x74, 0x69, 0x6f, 0x6e, 0x5f, 0x69, 0x64, 0x18, 0x01, 0x20, 0x01,
-	0x28, 0x04, 0x52, 0x0d, 0x63, 0x6f, 0x72, 0x70, 0x6f, 0x72, 0x61, 0x74, 0x69, 0x6f, 0x6e, 0x49,
-	0x64, 0x12, 0x34, 0x0a, 0x08, 0x64, 0x65, 0x6c, 0x65, 0x67, 0x61, 0x74, 0x65, 0x18, 0x02, 0x20,
-	0x01, 0x28, 0x09, 0x42, 0x18, 0xd2, 0xb4, 0x2d, 0x14, 0x63, 0x6f, 0x73, 0x6d, 0x6f, 0x73, 0x2e,
-	0x41, 0x64, 0x64, 0x72, 0x65, 0x73, 0x73, 0x53, 0x74, 0x72, 0x69, 0x6e, 0x67, 0x52, 0x08, 0x64,
-	0x65, 0x6c, 0x65, 0x67, 0x61, 0x74, 0x65, 0x22, 0x89, 0x01, 0x0a, 0x25, 0x51, 0x75, 0x65, 0x72,
-	0x79, 0x47, 0x65, 0x74, 0x44, 0x65, 0x6c, 0x65, 0x67, 0x61, 0x74, 0x65, 0x41, 0x75, 0x74, 0x68,
-	0x6f, 0x72, 0x69, 0x7a, 0x61, 0x74, 0x69, 0x6f, 0x6e, 0x52, 0x65, 0x73, 0x70, 0x6f, 0x6e, 0x73,
-	0x65, 0x12, 0x60, 0x0a, 0x16, 0x64, 0x65, 0x6c, 0x65, 0x67, 0x61, 0x74, 0x65, 0x5f, 0x61, 0x75,
-	0x74, 0x68, 0x6f, 0x72, 0x69, 0x7a, 0x61, 0x74, 0x69, 0x6f, 0x6e, 0x18, 0x01, 0x20, 0x01, 0x28,
-	0x0b, 0x32, 0x23, 0x2e, 0x76, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x2e, 0x64, 0x65, 0x2e, 0x76, 0x31,
-	0x2e, 0x44, 0x65, 0x6c, 0x65, 0x67, 0x61, 0x74, 0x65, 0x41, 0x75, 0x74, 0x68, 0x6f, 0x72, 0x69,
-	0x7a, 0x61, 0x74, 0x69, 0x6f, 0x6e, 0x42, 0x04, 0xc8, 0xde, 0x1f, 0x00, 0x52, 0x15, 0x64, 0x65,
-	0x6c, 0x65, 0x67, 0x61, 0x74, 0x65, 0x41, 0x75, 0x74, 0x68, 0x6f, 0x72, 0x69, 0x7a, 0x61, 0x74,
-	0x69, 0x6f, 0x6e, 0x22, 0x38, 0x0a, 0x26, 0x51, 0x75, 0x65, 0x72, 0x79, 0x47, 0x65, 0x74, 0x56,
-	0x53, 0x4f, 0x70, 0x65, 0x72, 0x61, 0x74, 0x6f, 0x72, 0x41, 0x75, 0x74, 0x68, 0x6f, 0x72, 0x69,
-	0x7a, 0x61, 0x74, 0x69, 0x6f, 0x6e, 0x52, 0x65, 0x71, 0x75, 0x65, 0x73, 0x74, 0x12, 0x0e, 0x0a,
-	0x02, 0x69, 0x64, 0x18, 0x01, 0x20, 0x01, 0x28, 0x04, 0x52, 0x02, 0x69, 0x64, 0x22, 0x92, 0x01,
-	0x0a, 0x27, 0x51, 0x75, 0x65, 0x72, 0x79, 0x47, 0x65, 0x74, 0x56, 0x53, 0x4f, 0x70, 0x65, 0x72,
-	0x61, 0x74, 0x6f, 0x72, 0x41, 0x75, 0x74, 0x68, 0x6f, 0x72, 0x69, 0x7a, 0x61, 0x74, 0x69, 0x6f,
-	0x6e, 0x52, 0x65, 0x73, 0x70, 0x6f, 0x6e, 0x73, 0x65, 0x12, 0x67, 0x0a, 0x19, 0x76, 0x73, 0x5f,
-	0x6f, 0x70, 0x65, 0x72, 0x61, 0x74, 0x6f, 0x72, 0x5f, 0x61, 0x75, 0x74, 0x68, 0x6f, 0x72, 0x69,
-	0x7a, 0x61, 0x74, 0x69, 0x6f, 0x6e, 0x18, 0x01, 0x20, 0x01, 0x28, 0x0b, 0x32, 0x25, 0x2e, 0x76,
-	0x65, 0x72, 0x61, 0x6e, 0x61, 0x2e, 0x64, 0x65, 0x2e, 0x76, 0x31, 0x2e, 0x56, 0x53, 0x4f, 0x70,
-	0x65, 0x72, 0x61, 0x74, 0x6f, 0x72, 0x41, 0x75, 0x74, 0x68, 0x6f, 0x72, 0x69, 0x7a, 0x61, 0x74,
-	0x69, 0x6f, 0x6e, 0x42, 0x04, 0xc8, 0xde, 0x1f, 0x00, 0x52, 0x17, 0x76, 0x73, 0x4f, 0x70, 0x65,
-	0x72, 0x61, 0x74, 0x6f, 0x72, 0x41, 0x75, 0x74, 0x68, 0x6f, 0x72, 0x69, 0x7a, 0x61, 0x74, 0x69,
-	0x6f, 0x6e, 0x22, 0x8c, 0x01, 0x0a, 0x1a, 0x51, 0x75, 0x65, 0x72, 0x79, 0x47, 0x65, 0x74, 0x53,
-	0x70, 0x6f, 0x6e, 0x73, 0x6f, 0x72, 0x73, 0x68, 0x69, 0x70, 0x52, 0x65, 0x71, 0x75, 0x65, 0x73,
+	0x75, 0x74, 0x68, 0x6f, 0x72, 0x69, 0x7a, 0x61, 0x74, 0x69, 0x6f, 0x6e, 0x73, 0x22, 0x83, 0x01,
+	0x0a, 0x24, 0x51, 0x75, 0x65, 0x72, 0x79, 0x47, 0x65, 0x74, 0x44, 0x65, 0x6c, 0x65, 0x67, 0x61,
+	0x74, 0x65, 0x41, 0x75, 0x74, 0x68, 0x6f, 0x72, 0x69, 0x7a, 0x61, 0x74, 0x69, 0x6f, 0x6e, 0x52,
+	0x65, 0x71, 0x75, 0x65, 0x73, 0x74, 0x12, 0x25, 0x0a, 0x0e, 0x63, 0x6f, 0x72, 0x70, 0x6f, 0x72,
+	0x61, 0x74, 0x69, 0x6f, 0x6e, 0x5f, 0x69, 0x64, 0x18, 0x01, 0x20, 0x01, 0x28, 0x04, 0x52, 0x0d,
+	0x63, 0x6f, 0x72, 0x70, 0x6f, 0x72, 0x61, 0x74, 0x69, 0x6f, 0x6e, 0x49, 0x64, 0x12, 0x34, 0x0a,
+	0x08, 0x64, 0x65, 0x6c, 0x65, 0x67, 0x61, 0x74, 0x65, 0x18, 0x02, 0x20, 0x01, 0x28, 0x09, 0x42,
+	0x18, 0xd2, 0xb4, 0x2d, 0x14, 0x63, 0x6f, 0x73, 0x6d, 0x6f, 0x73, 0x2e, 0x41, 0x64, 0x64, 0x72,
+	0x65, 0x73, 0x73, 0x53, 0x74, 0x72, 0x69, 0x6e, 0x67, 0x52, 0x08, 0x64, 0x65, 0x6c, 0x65, 0x67,
+	0x61, 0x74, 0x65, 0x22, 0x89, 0x01, 0x0a, 0x25, 0x51, 0x75, 0x65, 0x72, 0x79, 0x47, 0x65, 0x74,
+	0x44, 0x65, 0x6c, 0x65, 0x67, 0x61, 0x74, 0x65, 0x41, 0x75, 0x74, 0x68, 0x6f, 0x72, 0x69, 0x7a,
+	0x61, 0x74, 0x69, 0x6f, 0x6e, 0x52, 0x65, 0x73, 0x70, 0x6f, 0x6e, 0x73, 0x65, 0x12, 0x60, 0x0a,
+	0x16, 0x64, 0x65, 0x6c, 0x65, 0x67, 0x61, 0x74, 0x65, 0x5f, 0x61, 0x75, 0x74, 0x68, 0x6f, 0x72,
+	0x69, 0x7a, 0x61, 0x74, 0x69, 0x6f, 0x6e, 0x18, 0x01, 0x20, 0x01, 0x28, 0x0b, 0x32, 0x23, 0x2e,
+	0x76, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x2e, 0x64, 0x65, 0x2e, 0x76, 0x31, 0x2e, 0x44, 0x65, 0x6c,
+	0x65, 0x67, 0x61, 0x74, 0x65, 0x41, 0x75, 0x74, 0x68, 0x6f, 0x72, 0x69, 0x7a, 0x61, 0x74, 0x69,
+	0x6f, 0x6e, 0x42, 0x04, 0xc8, 0xde, 0x1f, 0x00, 0x52, 0x15, 0x64, 0x65, 0x6c, 0x65, 0x67, 0x61,
+	0x74, 0x65, 0x41, 0x75, 0x74, 0x68, 0x6f, 0x72, 0x69, 0x7a, 0x61, 0x74, 0x69, 0x6f, 0x6e, 0x22,
+	0x8c, 0x01, 0x0a, 0x1a, 0x51, 0x75, 0x65, 0x72, 0x79, 0x47, 0x65, 0x74, 0x53, 0x70, 0x6f, 0x6e,
+	0x73, 0x6f, 0x72, 0x73, 0x68, 0x69, 0x70, 0x52, 0x65, 0x71, 0x75, 0x65, 0x73, 0x74, 0x12, 0x34,
+	0x0a, 0x16, 0x73, 0x70, 0x6f, 0x6e, 0x73, 0x6f, 0x72, 0x5f, 0x63, 0x6f, 0x72, 0x70, 0x6f, 0x72,
+	0x61, 0x74, 0x69, 0x6f, 0x6e, 0x5f, 0x69, 0x64, 0x18, 0x01, 0x20, 0x01, 0x28, 0x04, 0x52, 0x14,
+	0x73, 0x70, 0x6f, 0x6e, 0x73, 0x6f, 0x72, 0x43, 0x6f, 0x72, 0x70, 0x6f, 0x72, 0x61, 0x74, 0x69,
+	0x6f, 0x6e, 0x49, 0x64, 0x12, 0x38, 0x0a, 0x18, 0x73, 0x70, 0x6f, 0x6e, 0x73, 0x6f, 0x72, 0x65,
+	0x64, 0x5f, 0x63, 0x6f, 0x72, 0x70, 0x6f, 0x72, 0x61, 0x74, 0x69, 0x6f, 0x6e, 0x5f, 0x69, 0x64,
+	0x18, 0x02, 0x20, 0x01, 0x28, 0x04, 0x52, 0x16, 0x73, 0x70, 0x6f, 0x6e, 0x73, 0x6f, 0x72, 0x65,
+	0x64, 0x43, 0x6f, 0x72, 0x70, 0x6f, 0x72, 0x61, 0x74, 0x69, 0x6f, 0x6e, 0x49, 0x64, 0x22, 0x60,
+	0x0a, 0x1b, 0x51, 0x75, 0x65, 0x72, 0x79, 0x47, 0x65, 0x74, 0x53, 0x70, 0x6f, 0x6e, 0x73, 0x6f,
+	0x72, 0x73, 0x68, 0x69, 0x70, 0x52, 0x65, 0x73, 0x70, 0x6f, 0x6e, 0x73, 0x65, 0x12, 0x41, 0x0a,
+	0x0b, 0x73, 0x70, 0x6f, 0x6e, 0x73, 0x6f, 0x72, 0x73, 0x68, 0x69, 0x70, 0x18, 0x01, 0x20, 0x01,
+	0x28, 0x0b, 0x32, 0x19, 0x2e, 0x76, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x2e, 0x64, 0x65, 0x2e, 0x76,
+	0x31, 0x2e, 0x53, 0x70, 0x6f, 0x6e, 0x73, 0x6f, 0x72, 0x73, 0x68, 0x69, 0x70, 0x42, 0x04, 0xc8,
+	0xde, 0x1f, 0x00, 0x52, 0x0b, 0x73, 0x70, 0x6f, 0x6e, 0x73, 0x6f, 0x72, 0x73, 0x68, 0x69, 0x70,
+	0x22, 0x80, 0x01, 0x0a, 0x1c, 0x51, 0x75, 0x65, 0x72, 0x79, 0x4c, 0x69, 0x73, 0x74, 0x53, 0x70,
+	0x6f, 0x6e, 0x73, 0x6f, 0x72, 0x73, 0x68, 0x69, 0x70, 0x73, 0x52, 0x65, 0x71, 0x75, 0x65, 0x73,
 	0x74, 0x12, 0x34, 0x0a, 0x16, 0x73, 0x70, 0x6f, 0x6e, 0x73, 0x6f, 0x72, 0x5f, 0x63, 0x6f, 0x72,
 	0x70, 0x6f, 0x72, 0x61, 0x74, 0x69, 0x6f, 0x6e, 0x5f, 0x69, 0x64, 0x18, 0x01, 0x20, 0x01, 0x28,
 	0x04, 0x52, 0x14, 0x73, 0x70, 0x6f, 0x6e, 0x73, 0x6f, 0x72, 0x43, 0x6f, 0x72, 0x70, 0x6f, 0x72,
-	0x61, 0x74, 0x69, 0x6f, 0x6e, 0x49, 0x64, 0x12, 0x38, 0x0a, 0x18, 0x73, 0x70, 0x6f, 0x6e, 0x73,
-	0x6f, 0x72, 0x65, 0x64, 0x5f, 0x63, 0x6f, 0x72, 0x70, 0x6f, 0x72, 0x61, 0x74, 0x69, 0x6f, 0x6e,
-	0x5f, 0x69, 0x64, 0x18, 0x02, 0x20, 0x01, 0x28, 0x04, 0x52, 0x16, 0x73, 0x70, 0x6f, 0x6e, 0x73,
-	0x6f, 0x72, 0x65, 0x64, 0x43, 0x6f, 0x72, 0x70, 0x6f, 0x72, 0x61, 0x74, 0x69, 0x6f, 0x6e, 0x49,
-	0x64, 0x22, 0x60, 0x0a, 0x1b, 0x51, 0x75, 0x65, 0x72, 0x79, 0x47, 0x65, 0x74, 0x53, 0x70, 0x6f,
-	0x6e, 0x73, 0x6f, 0x72, 0x73, 0x68, 0x69, 0x70, 0x52, 0x65, 0x73, 0x70, 0x6f, 0x6e, 0x73, 0x65,
-	0x12, 0x41, 0x0a, 0x0b, 0x73, 0x70, 0x6f, 0x6e, 0x73, 0x6f, 0x72, 0x73, 0x68, 0x69, 0x70, 0x18,
-	0x01, 0x20, 0x01, 0x28, 0x0b, 0x32, 0x19, 0x2e, 0x76, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x2e, 0x64,
-	0x65, 0x2e, 0x76, 0x31, 0x2e, 0x53, 0x70, 0x6f, 0x6e, 0x73, 0x6f, 0x72, 0x73, 0x68, 0x69, 0x70,
-	0x42, 0x04, 0xc8, 0xde, 0x1f, 0x00, 0x52, 0x0b, 0x73, 0x70, 0x6f, 0x6e, 0x73, 0x6f, 0x72, 0x73,
-	0x68, 0x69, 0x70, 0x22, 0x80, 0x01, 0x0a, 0x1c, 0x51, 0x75, 0x65, 0x72, 0x79, 0x4c, 0x69, 0x73,
-	0x74, 0x53, 0x70, 0x6f, 0x6e, 0x73, 0x6f, 0x72, 0x73, 0x68, 0x69, 0x70, 0x73, 0x52, 0x65, 0x71,
-	0x75, 0x65, 0x73, 0x74, 0x12, 0x34, 0x0a, 0x16, 0x73, 0x70, 0x6f, 0x6e, 0x73, 0x6f, 0x72, 0x5f,
-	0x63, 0x6f, 0x72, 0x70, 0x6f, 0x72, 0x61, 0x74, 0x69, 0x6f, 0x6e, 0x5f, 0x69, 0x64, 0x18, 0x01,
-	0x20, 0x01, 0x28, 0x04, 0x52, 0x14, 0x73, 0x70, 0x6f, 0x6e, 0x73, 0x6f, 0x72, 0x43, 0x6f, 0x72,
-	0x70, 0x6f, 0x72, 0x61, 0x74, 0x69, 0x6f, 0x6e, 0x49, 0x64, 0x12, 0x2a, 0x0a, 0x11, 0x72, 0x65,
-	0x73, 0x70, 0x6f, 0x6e, 0x73, 0x65, 0x5f, 0x6d, 0x61, 0x78, 0x5f, 0x73, 0x69, 0x7a, 0x65, 0x18,
-	0x02, 0x20, 0x01, 0x28, 0x0d, 0x52, 0x0f, 0x72, 0x65, 0x73, 0x70, 0x6f, 0x6e, 0x73, 0x65, 0x4d,
-	0x61, 0x78, 0x53, 0x69, 0x7a, 0x65, 0x22, 0x6e, 0x0a, 0x11, 0x4c, 0x69, 0x73, 0x74, 0x65, 0x64,
-	0x53, 0x70, 0x6f, 0x6e, 0x73, 0x6f, 0x72, 0x73, 0x68, 0x69, 0x70, 0x12, 0x41, 0x0a, 0x0b, 0x73,
-	0x70, 0x6f, 0x6e, 0x73, 0x6f, 0x72, 0x73, 0x68, 0x69, 0x70, 0x18, 0x01, 0x20, 0x01, 0x28, 0x0b,
-	0x32, 0x19, 0x2e, 0x76, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x2e, 0x64, 0x65, 0x2e, 0x76, 0x31, 0x2e,
+	0x61, 0x74, 0x69, 0x6f, 0x6e, 0x49, 0x64, 0x12, 0x2a, 0x0a, 0x11, 0x72, 0x65, 0x73, 0x70, 0x6f,
+	0x6e, 0x73, 0x65, 0x5f, 0x6d, 0x61, 0x78, 0x5f, 0x73, 0x69, 0x7a, 0x65, 0x18, 0x02, 0x20, 0x01,
+	0x28, 0x0d, 0x52, 0x0f, 0x72, 0x65, 0x73, 0x70, 0x6f, 0x6e, 0x73, 0x65, 0x4d, 0x61, 0x78, 0x53,
+	0x69, 0x7a, 0x65, 0x22, 0x6e, 0x0a, 0x11, 0x4c, 0x69, 0x73, 0x74, 0x65, 0x64, 0x53, 0x70, 0x6f,
+	0x6e, 0x73, 0x6f, 0x72, 0x73, 0x68, 0x69, 0x70, 0x12, 0x41, 0x0a, 0x0b, 0x73, 0x70, 0x6f, 0x6e,
+	0x73, 0x6f, 0x72, 0x73, 0x68, 0x69, 0x70, 0x18, 0x01, 0x20, 0x01, 0x28, 0x0b, 0x32, 0x19, 0x2e,
+	0x76, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x2e, 0x64, 0x65, 0x2e, 0x76, 0x31, 0x2e, 0x53, 0x70, 0x6f,
+	0x6e, 0x73, 0x6f, 0x72, 0x73, 0x68, 0x69, 0x70, 0x42, 0x04, 0xc8, 0xde, 0x1f, 0x00, 0x52, 0x0b,
+	0x73, 0x70, 0x6f, 0x6e, 0x73, 0x6f, 0x72, 0x73, 0x68, 0x69, 0x70, 0x12, 0x16, 0x0a, 0x06, 0x61,
+	0x63, 0x74, 0x69, 0x76, 0x65, 0x18, 0x02, 0x20, 0x01, 0x28, 0x08, 0x52, 0x06, 0x61, 0x63, 0x74,
+	0x69, 0x76, 0x65, 0x22, 0x6a, 0x0a, 0x1d, 0x51, 0x75, 0x65, 0x72, 0x79, 0x4c, 0x69, 0x73, 0x74,
+	0x53, 0x70, 0x6f, 0x6e, 0x73, 0x6f, 0x72, 0x73, 0x68, 0x69, 0x70, 0x73, 0x52, 0x65, 0x73, 0x70,
+	0x6f, 0x6e, 0x73, 0x65, 0x12, 0x49, 0x0a, 0x0c, 0x73, 0x70, 0x6f, 0x6e, 0x73, 0x6f, 0x72, 0x73,
+	0x68, 0x69, 0x70, 0x73, 0x18, 0x01, 0x20, 0x03, 0x28, 0x0b, 0x32, 0x1f, 0x2e, 0x76, 0x65, 0x72,
+	0x61, 0x6e, 0x61, 0x2e, 0x64, 0x65, 0x2e, 0x76, 0x31, 0x2e, 0x4c, 0x69, 0x73, 0x74, 0x65, 0x64,
 	0x53, 0x70, 0x6f, 0x6e, 0x73, 0x6f, 0x72, 0x73, 0x68, 0x69, 0x70, 0x42, 0x04, 0xc8, 0xde, 0x1f,
-	0x00, 0x52, 0x0b, 0x73, 0x70, 0x6f, 0x6e, 0x73, 0x6f, 0x72, 0x73, 0x68, 0x69, 0x70, 0x12, 0x16,
-	0x0a, 0x06, 0x61, 0x63, 0x74, 0x69, 0x76, 0x65, 0x18, 0x02, 0x20, 0x01, 0x28, 0x08, 0x52, 0x06,
-	0x61, 0x63, 0x74, 0x69, 0x76, 0x65, 0x22, 0x6a, 0x0a, 0x1d, 0x51, 0x75, 0x65, 0x72, 0x79, 0x4c,
-	0x69, 0x73, 0x74, 0x53, 0x70, 0x6f, 0x6e, 0x73, 0x6f, 0x72, 0x73, 0x68, 0x69, 0x70, 0x73, 0x52,
-	0x65, 0x73, 0x70, 0x6f, 0x6e, 0x73, 0x65, 0x12, 0x49, 0x0a, 0x0c, 0x73, 0x70, 0x6f, 0x6e, 0x73,
-	0x6f, 0x72, 0x73, 0x68, 0x69, 0x70, 0x73, 0x18, 0x01, 0x20, 0x03, 0x28, 0x0b, 0x32, 0x1f, 0x2e,
-	0x76, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x2e, 0x64, 0x65, 0x2e, 0x76, 0x31, 0x2e, 0x4c, 0x69, 0x73,
-	0x74, 0x65, 0x64, 0x53, 0x70, 0x6f, 0x6e, 0x73, 0x6f, 0x72, 0x73, 0x68, 0x69, 0x70, 0x42, 0x04,
-	0xc8, 0xde, 0x1f, 0x00, 0x52, 0x0c, 0x73, 0x70, 0x6f, 0x6e, 0x73, 0x6f, 0x72, 0x73, 0x68, 0x69,
-	0x70, 0x73, 0x32, 0xc3, 0x07, 0x0a, 0x05, 0x51, 0x75, 0x65, 0x72, 0x79, 0x12, 0xa4, 0x01, 0x0a,
-	0x1a, 0x4c, 0x69, 0x73, 0x74, 0x44, 0x65, 0x6c, 0x65, 0x67, 0x61, 0x74, 0x65, 0x41, 0x75, 0x74,
-	0x68, 0x6f, 0x72, 0x69, 0x7a, 0x61, 0x74, 0x69, 0x6f, 0x6e, 0x73, 0x12, 0x34, 0x2e, 0x76, 0x65,
-	0x72, 0x61, 0x6e, 0x61, 0x2e, 0x64, 0x65, 0x2e, 0x76, 0x31, 0x2e, 0x51, 0x75, 0x65, 0x72, 0x79,
-	0x4c, 0x69, 0x73, 0x74, 0x44, 0x65, 0x6c, 0x65, 0x67, 0x61, 0x74, 0x65, 0x41, 0x75, 0x74, 0x68,
-	0x6f, 0x72, 0x69, 0x7a, 0x61, 0x74, 0x69, 0x6f, 0x6e, 0x73, 0x52, 0x65, 0x71, 0x75, 0x65, 0x73,
-	0x74, 0x1a, 0x35, 0x2e, 0x76, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x2e, 0x64, 0x65, 0x2e, 0x76, 0x31,
-	0x2e, 0x51, 0x75, 0x65, 0x72, 0x79, 0x4c, 0x69, 0x73, 0x74, 0x44, 0x65, 0x6c, 0x65, 0x67, 0x61,
-	0x74, 0x65, 0x41, 0x75, 0x74, 0x68, 0x6f, 0x72, 0x69, 0x7a, 0x61, 0x74, 0x69, 0x6f, 0x6e, 0x73,
-	0x52, 0x65, 0x73, 0x70, 0x6f, 0x6e, 0x73, 0x65, 0x22, 0x19, 0x82, 0xd3, 0xe4, 0x93, 0x02, 0x13,
-	0x12, 0x11, 0x2f, 0x64, 0x65, 0x2f, 0x76, 0x31, 0x2f, 0x61, 0x75, 0x74, 0x68, 0x7a, 0x2f, 0x6c,
-	0x69, 0x73, 0x74, 0x12, 0xad, 0x01, 0x0a, 0x1c, 0x4c, 0x69, 0x73, 0x74, 0x56, 0x53, 0x4f, 0x70,
-	0x65, 0x72, 0x61, 0x74, 0x6f, 0x72, 0x41, 0x75, 0x74, 0x68, 0x6f, 0x72, 0x69, 0x7a, 0x61, 0x74,
-	0x69, 0x6f, 0x6e, 0x73, 0x12, 0x36, 0x2e, 0x76, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x2e, 0x64, 0x65,
-	0x2e, 0x76, 0x31, 0x2e, 0x51, 0x75, 0x65, 0x72, 0x79, 0x4c, 0x69, 0x73, 0x74, 0x56, 0x53, 0x4f,
-	0x70, 0x65, 0x72, 0x61, 0x74, 0x6f, 0x72, 0x41, 0x75, 0x74, 0x68, 0x6f, 0x72, 0x69, 0x7a, 0x61,
-	0x74, 0x69, 0x6f, 0x6e, 0x73, 0x52, 0x65, 0x71, 0x75, 0x65, 0x73, 0x74, 0x1a, 0x37, 0x2e, 0x76,
-	0x65, 0x72, 0x61, 0x6e, 0x61, 0x2e, 0x64, 0x65, 0x2e, 0x76, 0x31, 0x2e, 0x51, 0x75, 0x65, 0x72,
-	0x79, 0x4c, 0x69, 0x73, 0x74, 0x56, 0x53, 0x4f, 0x70, 0x65, 0x72, 0x61, 0x74, 0x6f, 0x72, 0x41,
+	0x00, 0x52, 0x0c, 0x73, 0x70, 0x6f, 0x6e, 0x73, 0x6f, 0x72, 0x73, 0x68, 0x69, 0x70, 0x73, 0x32,
+	0xe5, 0x04, 0x0a, 0x05, 0x51, 0x75, 0x65, 0x72, 0x79, 0x12, 0xa4, 0x01, 0x0a, 0x1a, 0x4c, 0x69,
+	0x73, 0x74, 0x44, 0x65, 0x6c, 0x65, 0x67, 0x61, 0x74, 0x65, 0x41, 0x75, 0x74, 0x68, 0x6f, 0x72,
+	0x69, 0x7a, 0x61, 0x74, 0x69, 0x6f, 0x6e, 0x73, 0x12, 0x34, 0x2e, 0x76, 0x65, 0x72, 0x61, 0x6e,
+	0x61, 0x2e, 0x64, 0x65, 0x2e, 0x76, 0x31, 0x2e, 0x51, 0x75, 0x65, 0x72, 0x79, 0x4c, 0x69, 0x73,
+	0x74, 0x44, 0x65, 0x6c, 0x65, 0x67, 0x61, 0x74, 0x65, 0x41, 0x75, 0x74, 0x68, 0x6f, 0x72, 0x69,
+	0x7a, 0x61, 0x74, 0x69, 0x6f, 0x6e, 0x73, 0x52, 0x65, 0x71, 0x75, 0x65, 0x73, 0x74, 0x1a, 0x35,
+	0x2e, 0x76, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x2e, 0x64, 0x65, 0x2e, 0x76, 0x31, 0x2e, 0x51, 0x75,
+	0x65, 0x72, 0x79, 0x4c, 0x69, 0x73, 0x74, 0x44, 0x65, 0x6c, 0x65, 0x67, 0x61, 0x74, 0x65, 0x41,
 	0x75, 0x74, 0x68, 0x6f, 0x72, 0x69, 0x7a, 0x61, 0x74, 0x69, 0x6f, 0x6e, 0x73, 0x52, 0x65, 0x73,
-	0x70, 0x6f, 0x6e, 0x73, 0x65, 0x22, 0x1c, 0x82, 0xd3, 0xe4, 0x93, 0x02, 0x16, 0x12, 0x14, 0x2f,
-	0x64, 0x65, 0x2f, 0x76, 0x31, 0x2f, 0x76, 0x73, 0x2d, 0x61, 0x75, 0x74, 0x68, 0x7a, 0x2f, 0x6c,
-	0x69, 0x73, 0x74, 0x12, 0x9d, 0x01, 0x0a, 0x18, 0x47, 0x65, 0x74, 0x44, 0x65, 0x6c, 0x65, 0x67,
-	0x61, 0x74, 0x65, 0x41, 0x75, 0x74, 0x68, 0x6f, 0x72, 0x69, 0x7a, 0x61, 0x74, 0x69, 0x6f, 0x6e,
-	0x12, 0x32, 0x2e, 0x76, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x2e, 0x64, 0x65, 0x2e, 0x76, 0x31, 0x2e,
-	0x51, 0x75, 0x65, 0x72, 0x79, 0x47, 0x65, 0x74, 0x44, 0x65, 0x6c, 0x65, 0x67, 0x61, 0x74, 0x65,
-	0x41, 0x75, 0x74, 0x68, 0x6f, 0x72, 0x69, 0x7a, 0x61, 0x74, 0x69, 0x6f, 0x6e, 0x52, 0x65, 0x71,
-	0x75, 0x65, 0x73, 0x74, 0x1a, 0x33, 0x2e, 0x76, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x2e, 0x64, 0x65,
-	0x2e, 0x76, 0x31, 0x2e, 0x51, 0x75, 0x65, 0x72, 0x79, 0x47, 0x65, 0x74, 0x44, 0x65, 0x6c, 0x65,
-	0x67, 0x61, 0x74, 0x65, 0x41, 0x75, 0x74, 0x68, 0x6f, 0x72, 0x69, 0x7a, 0x61, 0x74, 0x69, 0x6f,
-	0x6e, 0x52, 0x65, 0x73, 0x70, 0x6f, 0x6e, 0x73, 0x65, 0x22, 0x18, 0x82, 0xd3, 0xe4, 0x93, 0x02,
-	0x12, 0x12, 0x10, 0x2f, 0x64, 0x65, 0x2f, 0x76, 0x31, 0x2f, 0x61, 0x75, 0x74, 0x68, 0x7a, 0x2f,
-	0x67, 0x65, 0x74, 0x12, 0xab, 0x01, 0x0a, 0x1a, 0x47, 0x65, 0x74, 0x56, 0x53, 0x4f, 0x70, 0x65,
-	0x72, 0x61, 0x74, 0x6f, 0x72, 0x41, 0x75, 0x74, 0x68, 0x6f, 0x72, 0x69, 0x7a, 0x61, 0x74, 0x69,
-	0x6f, 0x6e, 0x12, 0x34, 0x2e, 0x76, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x2e, 0x64, 0x65, 0x2e, 0x76,
-	0x31, 0x2e, 0x51, 0x75, 0x65, 0x72, 0x79, 0x47, 0x65, 0x74, 0x56, 0x53, 0x4f, 0x70, 0x65, 0x72,
-	0x61, 0x74, 0x6f, 0x72, 0x41, 0x75, 0x74, 0x68, 0x6f, 0x72, 0x69, 0x7a, 0x61, 0x74, 0x69, 0x6f,
-	0x6e, 0x52, 0x65, 0x71, 0x75, 0x65, 0x73, 0x74, 0x1a, 0x35, 0x2e, 0x76, 0x65, 0x72, 0x61, 0x6e,
-	0x61, 0x2e, 0x64, 0x65, 0x2e, 0x76, 0x31, 0x2e, 0x51, 0x75, 0x65, 0x72, 0x79, 0x47, 0x65, 0x74,
-	0x56, 0x53, 0x4f, 0x70, 0x65, 0x72, 0x61, 0x74, 0x6f, 0x72, 0x41, 0x75, 0x74, 0x68, 0x6f, 0x72,
-	0x69, 0x7a, 0x61, 0x74, 0x69, 0x6f, 0x6e, 0x52, 0x65, 0x73, 0x70, 0x6f, 0x6e, 0x73, 0x65, 0x22,
-	0x20, 0x82, 0xd3, 0xe4, 0x93, 0x02, 0x1a, 0x12, 0x18, 0x2f, 0x64, 0x65, 0x2f, 0x76, 0x31, 0x2f,
-	0x76, 0x73, 0x2d, 0x61, 0x75, 0x74, 0x68, 0x7a, 0x2f, 0x67, 0x65, 0x74, 0x2f, 0x7b, 0x69, 0x64,
-	0x7d, 0x12, 0x85, 0x01, 0x0a, 0x0e, 0x47, 0x65, 0x74, 0x53, 0x70, 0x6f, 0x6e, 0x73, 0x6f, 0x72,
-	0x73, 0x68, 0x69, 0x70, 0x12, 0x28, 0x2e, 0x76, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x2e, 0x64, 0x65,
-	0x2e, 0x76, 0x31, 0x2e, 0x51, 0x75, 0x65, 0x72, 0x79, 0x47, 0x65, 0x74, 0x53, 0x70, 0x6f, 0x6e,
-	0x73, 0x6f, 0x72, 0x73, 0x68, 0x69, 0x70, 0x52, 0x65, 0x71, 0x75, 0x65, 0x73, 0x74, 0x1a, 0x29,
-	0x2e, 0x76, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x2e, 0x64, 0x65, 0x2e, 0x76, 0x31, 0x2e, 0x51, 0x75,
-	0x65, 0x72, 0x79, 0x47, 0x65, 0x74, 0x53, 0x70, 0x6f, 0x6e, 0x73, 0x6f, 0x72, 0x73, 0x68, 0x69,
-	0x70, 0x52, 0x65, 0x73, 0x70, 0x6f, 0x6e, 0x73, 0x65, 0x22, 0x1e, 0x82, 0xd3, 0xe4, 0x93, 0x02,
-	0x18, 0x12, 0x16, 0x2f, 0x64, 0x65, 0x2f, 0x76, 0x31, 0x2f, 0x73, 0x70, 0x6f, 0x6e, 0x73, 0x6f,
-	0x72, 0x73, 0x68, 0x69, 0x70, 0x2f, 0x67, 0x65, 0x74, 0x12, 0x8c, 0x01, 0x0a, 0x10, 0x4c, 0x69,
-	0x73, 0x74, 0x53, 0x70, 0x6f, 0x6e, 0x73, 0x6f, 0x72, 0x73, 0x68, 0x69, 0x70, 0x73, 0x12, 0x2a,
-	0x2e, 0x76, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x2e, 0x64, 0x65, 0x2e, 0x76, 0x31, 0x2e, 0x51, 0x75,
-	0x65, 0x72, 0x79, 0x4c, 0x69, 0x73, 0x74, 0x53, 0x70, 0x6f, 0x6e, 0x73, 0x6f, 0x72, 0x73, 0x68,
-	0x69, 0x70, 0x73, 0x52, 0x65, 0x71, 0x75, 0x65, 0x73, 0x74, 0x1a, 0x2b, 0x2e, 0x76, 0x65, 0x72,
-	0x61, 0x6e, 0x61, 0x2e, 0x64, 0x65, 0x2e, 0x76, 0x31, 0x2e, 0x51, 0x75, 0x65, 0x72, 0x79, 0x4c,
-	0x69, 0x73, 0x74, 0x53, 0x70, 0x6f, 0x6e, 0x73, 0x6f, 0x72, 0x73, 0x68, 0x69, 0x70, 0x73, 0x52,
-	0x65, 0x73, 0x70, 0x6f, 0x6e, 0x73, 0x65, 0x22, 0x1f, 0x82, 0xd3, 0xe4, 0x93, 0x02, 0x19, 0x12,
-	0x17, 0x2f, 0x64, 0x65, 0x2f, 0x76, 0x31, 0x2f, 0x73, 0x70, 0x6f, 0x6e, 0x73, 0x6f, 0x72, 0x73,
-	0x68, 0x69, 0x70, 0x2f, 0x6c, 0x69, 0x73, 0x74, 0x42, 0xaa, 0x01, 0x0a, 0x10, 0x63, 0x6f, 0x6d,
-	0x2e, 0x76, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x2e, 0x64, 0x65, 0x2e, 0x76, 0x31, 0x42, 0x0a, 0x51,
-	0x75, 0x65, 0x72, 0x79, 0x50, 0x72, 0x6f, 0x74, 0x6f, 0x50, 0x01, 0x5a, 0x38, 0x67, 0x69, 0x74,
-	0x68, 0x75, 0x62, 0x2e, 0x63, 0x6f, 0x6d, 0x2f, 0x76, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x2d, 0x6c,
-	0x61, 0x62, 0x73, 0x2f, 0x76, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x2d, 0x6e, 0x6f, 0x64, 0x65, 0x2f,
-	0x61, 0x70, 0x69, 0x2f, 0x76, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x2f, 0x64, 0x65, 0x2f, 0x76, 0x31,
-	0x3b, 0x64, 0x65, 0x76, 0x31, 0xa2, 0x02, 0x03, 0x56, 0x44, 0x58, 0xaa, 0x02, 0x0c, 0x56, 0x65,
-	0x72, 0x61, 0x6e, 0x61, 0x2e, 0x44, 0x65, 0x2e, 0x56, 0x31, 0xca, 0x02, 0x0c, 0x56, 0x65, 0x72,
-	0x61, 0x6e, 0x61, 0x5c, 0x44, 0x65, 0x5c, 0x56, 0x31, 0xe2, 0x02, 0x18, 0x56, 0x65, 0x72, 0x61,
-	0x6e, 0x61, 0x5c, 0x44, 0x65, 0x5c, 0x56, 0x31, 0x5c, 0x47, 0x50, 0x42, 0x4d, 0x65, 0x74, 0x61,
-	0x64, 0x61, 0x74, 0x61, 0xea, 0x02, 0x0e, 0x56, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x3a, 0x3a, 0x44,
-	0x65, 0x3a, 0x3a, 0x56, 0x31, 0x62, 0x06, 0x70, 0x72, 0x6f, 0x74, 0x6f, 0x33,
+	0x70, 0x6f, 0x6e, 0x73, 0x65, 0x22, 0x19, 0x82, 0xd3, 0xe4, 0x93, 0x02, 0x13, 0x12, 0x11, 0x2f,
+	0x64, 0x65, 0x2f, 0x76, 0x31, 0x2f, 0x61, 0x75, 0x74, 0x68, 0x7a, 0x2f, 0x6c, 0x69, 0x73, 0x74,
+	0x12, 0x9d, 0x01, 0x0a, 0x18, 0x47, 0x65, 0x74, 0x44, 0x65, 0x6c, 0x65, 0x67, 0x61, 0x74, 0x65,
+	0x41, 0x75, 0x74, 0x68, 0x6f, 0x72, 0x69, 0x7a, 0x61, 0x74, 0x69, 0x6f, 0x6e, 0x12, 0x32, 0x2e,
+	0x76, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x2e, 0x64, 0x65, 0x2e, 0x76, 0x31, 0x2e, 0x51, 0x75, 0x65,
+	0x72, 0x79, 0x47, 0x65, 0x74, 0x44, 0x65, 0x6c, 0x65, 0x67, 0x61, 0x74, 0x65, 0x41, 0x75, 0x74,
+	0x68, 0x6f, 0x72, 0x69, 0x7a, 0x61, 0x74, 0x69, 0x6f, 0x6e, 0x52, 0x65, 0x71, 0x75, 0x65, 0x73,
+	0x74, 0x1a, 0x33, 0x2e, 0x76, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x2e, 0x64, 0x65, 0x2e, 0x76, 0x31,
+	0x2e, 0x51, 0x75, 0x65, 0x72, 0x79, 0x47, 0x65, 0x74, 0x44, 0x65, 0x6c, 0x65, 0x67, 0x61, 0x74,
+	0x65, 0x41, 0x75, 0x74, 0x68, 0x6f, 0x72, 0x69, 0x7a, 0x61, 0x74, 0x69, 0x6f, 0x6e, 0x52, 0x65,
+	0x73, 0x70, 0x6f, 0x6e, 0x73, 0x65, 0x22, 0x18, 0x82, 0xd3, 0xe4, 0x93, 0x02, 0x12, 0x12, 0x10,
+	0x2f, 0x64, 0x65, 0x2f, 0x76, 0x31, 0x2f, 0x61, 0x75, 0x74, 0x68, 0x7a, 0x2f, 0x67, 0x65, 0x74,
+	0x12, 0x85, 0x01, 0x0a, 0x0e, 0x47, 0x65, 0x74, 0x53, 0x70, 0x6f, 0x6e, 0x73, 0x6f, 0x72, 0x73,
+	0x68, 0x69, 0x70, 0x12, 0x28, 0x2e, 0x76, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x2e, 0x64, 0x65, 0x2e,
+	0x76, 0x31, 0x2e, 0x51, 0x75, 0x65, 0x72, 0x79, 0x47, 0x65, 0x74, 0x53, 0x70, 0x6f, 0x6e, 0x73,
+	0x6f, 0x72, 0x73, 0x68, 0x69, 0x70, 0x52, 0x65, 0x71, 0x75, 0x65, 0x73, 0x74, 0x1a, 0x29, 0x2e,
+	0x76, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x2e, 0x64, 0x65, 0x2e, 0x76, 0x31, 0x2e, 0x51, 0x75, 0x65,
+	0x72, 0x79, 0x47, 0x65, 0x74, 0x53, 0x70, 0x6f, 0x6e, 0x73, 0x6f, 0x72, 0x73, 0x68, 0x69, 0x70,
+	0x52, 0x65, 0x73, 0x70, 0x6f, 0x6e, 0x73, 0x65, 0x22, 0x1e, 0x82, 0xd3, 0xe4, 0x93, 0x02, 0x18,
+	0x12, 0x16, 0x2f, 0x64, 0x65, 0x2f, 0x76, 0x31, 0x2f, 0x73, 0x70, 0x6f, 0x6e, 0x73, 0x6f, 0x72,
+	0x73, 0x68, 0x69, 0x70, 0x2f, 0x67, 0x65, 0x74, 0x12, 0x8c, 0x01, 0x0a, 0x10, 0x4c, 0x69, 0x73,
+	0x74, 0x53, 0x70, 0x6f, 0x6e, 0x73, 0x6f, 0x72, 0x73, 0x68, 0x69, 0x70, 0x73, 0x12, 0x2a, 0x2e,
+	0x76, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x2e, 0x64, 0x65, 0x2e, 0x76, 0x31, 0x2e, 0x51, 0x75, 0x65,
+	0x72, 0x79, 0x4c, 0x69, 0x73, 0x74, 0x53, 0x70, 0x6f, 0x6e, 0x73, 0x6f, 0x72, 0x73, 0x68, 0x69,
+	0x70, 0x73, 0x52, 0x65, 0x71, 0x75, 0x65, 0x73, 0x74, 0x1a, 0x2b, 0x2e, 0x76, 0x65, 0x72, 0x61,
+	0x6e, 0x61, 0x2e, 0x64, 0x65, 0x2e, 0x76, 0x31, 0x2e, 0x51, 0x75, 0x65, 0x72, 0x79, 0x4c, 0x69,
+	0x73, 0x74, 0x53, 0x70, 0x6f, 0x6e, 0x73, 0x6f, 0x72, 0x73, 0x68, 0x69, 0x70, 0x73, 0x52, 0x65,
+	0x73, 0x70, 0x6f, 0x6e, 0x73, 0x65, 0x22, 0x1f, 0x82, 0xd3, 0xe4, 0x93, 0x02, 0x19, 0x12, 0x17,
+	0x2f, 0x64, 0x65, 0x2f, 0x76, 0x31, 0x2f, 0x73, 0x70, 0x6f, 0x6e, 0x73, 0x6f, 0x72, 0x73, 0x68,
+	0x69, 0x70, 0x2f, 0x6c, 0x69, 0x73, 0x74, 0x42, 0xaa, 0x01, 0x0a, 0x10, 0x63, 0x6f, 0x6d, 0x2e,
+	0x76, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x2e, 0x64, 0x65, 0x2e, 0x76, 0x31, 0x42, 0x0a, 0x51, 0x75,
+	0x65, 0x72, 0x79, 0x50, 0x72, 0x6f, 0x74, 0x6f, 0x50, 0x01, 0x5a, 0x38, 0x67, 0x69, 0x74, 0x68,
+	0x75, 0x62, 0x2e, 0x63, 0x6f, 0x6d, 0x2f, 0x76, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x2d, 0x6c, 0x61,
+	0x62, 0x73, 0x2f, 0x76, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x2d, 0x6e, 0x6f, 0x64, 0x65, 0x2f, 0x61,
+	0x70, 0x69, 0x2f, 0x76, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x2f, 0x64, 0x65, 0x2f, 0x76, 0x31, 0x3b,
+	0x64, 0x65, 0x76, 0x31, 0xa2, 0x02, 0x03, 0x56, 0x44, 0x58, 0xaa, 0x02, 0x0c, 0x56, 0x65, 0x72,
+	0x61, 0x6e, 0x61, 0x2e, 0x44, 0x65, 0x2e, 0x56, 0x31, 0xca, 0x02, 0x0c, 0x56, 0x65, 0x72, 0x61,
+	0x6e, 0x61, 0x5c, 0x44, 0x65, 0x5c, 0x56, 0x31, 0xe2, 0x02, 0x18, 0x56, 0x65, 0x72, 0x61, 0x6e,
+	0x61, 0x5c, 0x44, 0x65, 0x5c, 0x56, 0x31, 0x5c, 0x47, 0x50, 0x42, 0x4d, 0x65, 0x74, 0x61, 0x64,
+	0x61, 0x74, 0x61, 0xea, 0x02, 0x0e, 0x56, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x3a, 0x3a, 0x44, 0x65,
+	0x3a, 0x3a, 0x56, 0x31, 0x62, 0x06, 0x70, 0x72, 0x6f, 0x74, 0x6f, 0x33,
 }
 
 var (
@@ -6805,50 +4732,39 @@ func file_verana_de_v1_query_proto_rawDescGZIP() []byte {
 	return file_verana_de_v1_query_proto_rawDescData
 }
 
-var file_verana_de_v1_query_proto_msgTypes = make([]protoimpl.MessageInfo, 13)
+var file_verana_de_v1_query_proto_msgTypes = make([]protoimpl.MessageInfo, 9)
 var file_verana_de_v1_query_proto_goTypes = []interface{}{
-	(*QueryListDelegateAuthorizationsRequest)(nil),    // 0: verana.de.v1.QueryListDelegateAuthorizationsRequest
-	(*QueryListDelegateAuthorizationsResponse)(nil),   // 1: verana.de.v1.QueryListDelegateAuthorizationsResponse
-	(*QueryListVSOperatorAuthorizationsRequest)(nil),  // 2: verana.de.v1.QueryListVSOperatorAuthorizationsRequest
-	(*QueryListVSOperatorAuthorizationsResponse)(nil), // 3: verana.de.v1.QueryListVSOperatorAuthorizationsResponse
-	(*QueryGetDelegateAuthorizationRequest)(nil),      // 4: verana.de.v1.QueryGetDelegateAuthorizationRequest
-	(*QueryGetDelegateAuthorizationResponse)(nil),     // 5: verana.de.v1.QueryGetDelegateAuthorizationResponse
-	(*QueryGetVSOperatorAuthorizationRequest)(nil),    // 6: verana.de.v1.QueryGetVSOperatorAuthorizationRequest
-	(*QueryGetVSOperatorAuthorizationResponse)(nil),   // 7: verana.de.v1.QueryGetVSOperatorAuthorizationResponse
-	(*QueryGetSponsorshipRequest)(nil),                // 8: verana.de.v1.QueryGetSponsorshipRequest
-	(*QueryGetSponsorshipResponse)(nil),               // 9: verana.de.v1.QueryGetSponsorshipResponse
-	(*QueryListSponsorshipsRequest)(nil),              // 10: verana.de.v1.QueryListSponsorshipsRequest
-	(*ListedSponsorship)(nil),                         // 11: verana.de.v1.ListedSponsorship
-	(*QueryListSponsorshipsResponse)(nil),             // 12: verana.de.v1.QueryListSponsorshipsResponse
-	(*DelegateAuthorization)(nil),                     // 13: verana.de.v1.DelegateAuthorization
-	(*VSOperatorAuthorization)(nil),                   // 14: verana.de.v1.VSOperatorAuthorization
-	(*Sponsorship)(nil),                               // 15: verana.de.v1.Sponsorship
+	(*QueryListDelegateAuthorizationsRequest)(nil),  // 0: verana.de.v1.QueryListDelegateAuthorizationsRequest
+	(*QueryListDelegateAuthorizationsResponse)(nil), // 1: verana.de.v1.QueryListDelegateAuthorizationsResponse
+	(*QueryGetDelegateAuthorizationRequest)(nil),    // 2: verana.de.v1.QueryGetDelegateAuthorizationRequest
+	(*QueryGetDelegateAuthorizationResponse)(nil),   // 3: verana.de.v1.QueryGetDelegateAuthorizationResponse
+	(*QueryGetSponsorshipRequest)(nil),              // 4: verana.de.v1.QueryGetSponsorshipRequest
+	(*QueryGetSponsorshipResponse)(nil),             // 5: verana.de.v1.QueryGetSponsorshipResponse
+	(*QueryListSponsorshipsRequest)(nil),            // 6: verana.de.v1.QueryListSponsorshipsRequest
+	(*ListedSponsorship)(nil),                       // 7: verana.de.v1.ListedSponsorship
+	(*QueryListSponsorshipsResponse)(nil),           // 8: verana.de.v1.QueryListSponsorshipsResponse
+	(*DelegateAuthorization)(nil),                   // 9: verana.de.v1.DelegateAuthorization
+	(*Sponsorship)(nil),                             // 10: verana.de.v1.Sponsorship
 }
 var file_verana_de_v1_query_proto_depIdxs = []int32{
-	13, // 0: verana.de.v1.QueryListDelegateAuthorizationsResponse.delegate_authorizations:type_name -> verana.de.v1.DelegateAuthorization
-	14, // 1: verana.de.v1.QueryListVSOperatorAuthorizationsResponse.vs_operator_authorizations:type_name -> verana.de.v1.VSOperatorAuthorization
-	13, // 2: verana.de.v1.QueryGetDelegateAuthorizationResponse.delegate_authorization:type_name -> verana.de.v1.DelegateAuthorization
-	14, // 3: verana.de.v1.QueryGetVSOperatorAuthorizationResponse.vs_operator_authorization:type_name -> verana.de.v1.VSOperatorAuthorization
-	15, // 4: verana.de.v1.QueryGetSponsorshipResponse.sponsorship:type_name -> verana.de.v1.Sponsorship
-	15, // 5: verana.de.v1.ListedSponsorship.sponsorship:type_name -> verana.de.v1.Sponsorship
-	11, // 6: verana.de.v1.QueryListSponsorshipsResponse.sponsorships:type_name -> verana.de.v1.ListedSponsorship
-	0,  // 7: verana.de.v1.Query.ListDelegateAuthorizations:input_type -> verana.de.v1.QueryListDelegateAuthorizationsRequest
-	2,  // 8: verana.de.v1.Query.ListVSOperatorAuthorizations:input_type -> verana.de.v1.QueryListVSOperatorAuthorizationsRequest
-	4,  // 9: verana.de.v1.Query.GetDelegateAuthorization:input_type -> verana.de.v1.QueryGetDelegateAuthorizationRequest
-	6,  // 10: verana.de.v1.Query.GetVSOperatorAuthorization:input_type -> verana.de.v1.QueryGetVSOperatorAuthorizationRequest
-	8,  // 11: verana.de.v1.Query.GetSponsorship:input_type -> verana.de.v1.QueryGetSponsorshipRequest
-	10, // 12: verana.de.v1.Query.ListSponsorships:input_type -> verana.de.v1.QueryListSponsorshipsRequest
-	1,  // 13: verana.de.v1.Query.ListDelegateAuthorizations:output_type -> verana.de.v1.QueryListDelegateAuthorizationsResponse
-	3,  // 14: verana.de.v1.Query.ListVSOperatorAuthorizations:output_type -> verana.de.v1.QueryListVSOperatorAuthorizationsResponse
-	5,  // 15: verana.de.v1.Query.GetDelegateAuthorization:output_type -> verana.de.v1.QueryGetDelegateAuthorizationResponse
-	7,  // 16: verana.de.v1.Query.GetVSOperatorAuthorization:output_type -> verana.de.v1.QueryGetVSOperatorAuthorizationResponse
-	9,  // 17: verana.de.v1.Query.GetSponsorship:output_type -> verana.de.v1.QueryGetSponsorshipResponse
-	12, // 18: verana.de.v1.Query.ListSponsorships:output_type -> verana.de.v1.QueryListSponsorshipsResponse
-	13, // [13:19] is the sub-list for method output_type
-	7,  // [7:13] is the sub-list for method input_type
-	7,  // [7:7] is the sub-list for extension type_name
-	7,  // [7:7] is the sub-list for extension extendee
-	0,  // [0:7] is the sub-list for field type_name
+	9,  // 0: verana.de.v1.QueryListDelegateAuthorizationsResponse.delegate_authorizations:type_name -> verana.de.v1.DelegateAuthorization
+	9,  // 1: verana.de.v1.QueryGetDelegateAuthorizationResponse.delegate_authorization:type_name -> verana.de.v1.DelegateAuthorization
+	10, // 2: verana.de.v1.QueryGetSponsorshipResponse.sponsorship:type_name -> verana.de.v1.Sponsorship
+	10, // 3: verana.de.v1.ListedSponsorship.sponsorship:type_name -> verana.de.v1.Sponsorship
+	7,  // 4: verana.de.v1.QueryListSponsorshipsResponse.sponsorships:type_name -> verana.de.v1.ListedSponsorship
+	0,  // 5: verana.de.v1.Query.ListDelegateAuthorizations:input_type -> verana.de.v1.QueryListDelegateAuthorizationsRequest
+	2,  // 6: verana.de.v1.Query.GetDelegateAuthorization:input_type -> verana.de.v1.QueryGetDelegateAuthorizationRequest
+	4,  // 7: verana.de.v1.Query.GetSponsorship:input_type -> verana.de.v1.QueryGetSponsorshipRequest
+	6,  // 8: verana.de.v1.Query.ListSponsorships:input_type -> verana.de.v1.QueryListSponsorshipsRequest
+	1,  // 9: verana.de.v1.Query.ListDelegateAuthorizations:output_type -> verana.de.v1.QueryListDelegateAuthorizationsResponse
+	3,  // 10: verana.de.v1.Query.GetDelegateAuthorization:output_type -> verana.de.v1.QueryGetDelegateAuthorizationResponse
+	5,  // 11: verana.de.v1.Query.GetSponsorship:output_type -> verana.de.v1.QueryGetSponsorshipResponse
+	8,  // 12: verana.de.v1.Query.ListSponsorships:output_type -> verana.de.v1.QueryListSponsorshipsResponse
+	9,  // [9:13] is the sub-list for method output_type
+	5,  // [5:9] is the sub-list for method input_type
+	5,  // [5:5] is the sub-list for extension type_name
+	5,  // [5:5] is the sub-list for extension extendee
+	0,  // [0:5] is the sub-list for field type_name
 }
 
 func init() { file_verana_de_v1_query_proto_init() }
@@ -6883,30 +4799,6 @@ func file_verana_de_v1_query_proto_init() {
 			}
 		}
 		file_verana_de_v1_query_proto_msgTypes[2].Exporter = func(v interface{}, i int) interface{} {
-			switch v := v.(*QueryListVSOperatorAuthorizationsRequest); i {
-			case 0:
-				return &v.state
-			case 1:
-				return &v.sizeCache
-			case 2:
-				return &v.unknownFields
-			default:
-				return nil
-			}
-		}
-		file_verana_de_v1_query_proto_msgTypes[3].Exporter = func(v interface{}, i int) interface{} {
-			switch v := v.(*QueryListVSOperatorAuthorizationsResponse); i {
-			case 0:
-				return &v.state
-			case 1:
-				return &v.sizeCache
-			case 2:
-				return &v.unknownFields
-			default:
-				return nil
-			}
-		}
-		file_verana_de_v1_query_proto_msgTypes[4].Exporter = func(v interface{}, i int) interface{} {
 			switch v := v.(*QueryGetDelegateAuthorizationRequest); i {
 			case 0:
 				return &v.state
@@ -6918,7 +4810,7 @@ func file_verana_de_v1_query_proto_init() {
 				return nil
 			}
 		}
-		file_verana_de_v1_query_proto_msgTypes[5].Exporter = func(v interface{}, i int) interface{} {
+		file_verana_de_v1_query_proto_msgTypes[3].Exporter = func(v interface{}, i int) interface{} {
 			switch v := v.(*QueryGetDelegateAuthorizationResponse); i {
 			case 0:
 				return &v.state
@@ -6930,31 +4822,7 @@ func file_verana_de_v1_query_proto_init() {
 				return nil
 			}
 		}
-		file_verana_de_v1_query_proto_msgTypes[6].Exporter = func(v interface{}, i int) interface{} {
-			switch v := v.(*QueryGetVSOperatorAuthorizationRequest); i {
-			case 0:
-				return &v.state
-			case 1:
-				return &v.sizeCache
-			case 2:
-				return &v.unknownFields
-			default:
-				return nil
-			}
-		}
-		file_verana_de_v1_query_proto_msgTypes[7].Exporter = func(v interface{}, i int) interface{} {
-			switch v := v.(*QueryGetVSOperatorAuthorizationResponse); i {
-			case 0:
-				return &v.state
-			case 1:
-				return &v.sizeCache
-			case 2:
-				return &v.unknownFields
-			default:
-				return nil
-			}
-		}
-		file_verana_de_v1_query_proto_msgTypes[8].Exporter = func(v interface{}, i int) interface{} {
+		file_verana_de_v1_query_proto_msgTypes[4].Exporter = func(v interface{}, i int) interface{} {
 			switch v := v.(*QueryGetSponsorshipRequest); i {
 			case 0:
 				return &v.state
@@ -6966,7 +4834,7 @@ func file_verana_de_v1_query_proto_init() {
 				return nil
 			}
 		}
-		file_verana_de_v1_query_proto_msgTypes[9].Exporter = func(v interface{}, i int) interface{} {
+		file_verana_de_v1_query_proto_msgTypes[5].Exporter = func(v interface{}, i int) interface{} {
 			switch v := v.(*QueryGetSponsorshipResponse); i {
 			case 0:
 				return &v.state
@@ -6978,7 +4846,7 @@ func file_verana_de_v1_query_proto_init() {
 				return nil
 			}
 		}
-		file_verana_de_v1_query_proto_msgTypes[10].Exporter = func(v interface{}, i int) interface{} {
+		file_verana_de_v1_query_proto_msgTypes[6].Exporter = func(v interface{}, i int) interface{} {
 			switch v := v.(*QueryListSponsorshipsRequest); i {
 			case 0:
 				return &v.state
@@ -6990,7 +4858,7 @@ func file_verana_de_v1_query_proto_init() {
 				return nil
 			}
 		}
-		file_verana_de_v1_query_proto_msgTypes[11].Exporter = func(v interface{}, i int) interface{} {
+		file_verana_de_v1_query_proto_msgTypes[7].Exporter = func(v interface{}, i int) interface{} {
 			switch v := v.(*ListedSponsorship); i {
 			case 0:
 				return &v.state
@@ -7002,7 +4870,7 @@ func file_verana_de_v1_query_proto_init() {
 				return nil
 			}
 		}
-		file_verana_de_v1_query_proto_msgTypes[12].Exporter = func(v interface{}, i int) interface{} {
+		file_verana_de_v1_query_proto_msgTypes[8].Exporter = func(v interface{}, i int) interface{} {
 			switch v := v.(*QueryListSponsorshipsResponse); i {
 			case 0:
 				return &v.state
@@ -7021,7 +4889,7 @@ func file_verana_de_v1_query_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: file_verana_de_v1_query_proto_rawDesc,
 			NumEnums:      0,
-			NumMessages:   13,
+			NumMessages:   9,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

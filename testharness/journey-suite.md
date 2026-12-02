@@ -14,7 +14,7 @@
 | Module | Spec prefix |
 |--------|-------------|
 | MOD-CS | Credential Schema |
-| MOD-PP | Permission |
+| MOD-AC | Accreditation |
 | MOD-TD | Trust Deposit |
 | MOD-DI | Digest |
 | MOD-XR | Exchange Rate |
@@ -176,8 +176,8 @@ Planned (not implementing now):
 ```
   J201: CS authz setup
   J202: CS authz operations
-  J301: Perm authz setup
-  J302–J310: Perm operations (skipped, rewrite pending)
+  J301: group and funded accounts (J313 uses them)
+  J302–J312, J314: removed with x/pp; the AC journeys are pending
   J501: DI store digest
   J601–J603: XR exchange rates
 ```
@@ -698,9 +698,9 @@ Spec: similar to J101 but for Credential Schema module.
 ### J202 — CS Authz Operations
 Spec: MOD-CS-MSG-1 through MOD-CS-MSG-7 + queries.
 
-### J301 — Perm Authz Setup
-Spec: MOD-PP-MSG-1 through MOD-PP-MSG-15.  
-Blocked: J302-J310 currently skipped pending AUTHZ-CHECK-5 rewrite.
+### J301 — Group and Funded Accounts
+Sets up a group and funds its accounts; J313 uses them.  
+J302–J312 and J314 were removed with x/pp; the AC journeys are pending.
 
 ### J501 — DI Store Digest
 Spec: MOD-DI-MSG-1 (StoreDigest).

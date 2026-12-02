@@ -18,6 +18,7 @@ import (
 
 	"github.com/verana-labs/verana-node/app"
 	"github.com/verana-labs/verana-node/util/council"
+	actypes "github.com/verana-labs/verana-node/x/ac/types"
 	cotypes "github.com/verana-labs/verana-node/x/co/types"
 	cstypes "github.com/verana-labs/verana-node/x/cs/types"
 	detypes "github.com/verana-labs/verana-node/x/de/types"
@@ -26,7 +27,6 @@ import (
 	ectypes "github.com/verana-labs/verana-node/x/ec/types"
 	gftypes "github.com/verana-labs/verana-node/x/gf/types"
 	poatypes "github.com/verana-labs/verana-node/x/poa/types"
-	pptypes "github.com/verana-labs/verana-node/x/pp/types"
 	tdtypes "github.com/verana-labs/verana-node/x/td/types"
 	vstypes "github.com/verana-labs/verana-node/x/vs/types"
 	xrtypes "github.com/verana-labs/verana-node/x/xr/types"
@@ -237,11 +237,13 @@ func TestGroupPath_CouncilProposalCarriesMsg(t *testing.T) {
 	require.NoError(t, err)
 	xrParams, err := c.app.XrKeeper.Params.Get(ctx)
 	require.NoError(t, err)
+	acParams, err := c.app.AcKeeper.Params.Get(ctx)
+	require.NoError(t, err)
 	msgs := []sdk.Msg{
+		&actypes.MsgUpdateParams{Signer: app.CouncilAuthority, Params: acParams},
 		&cstypes.MsgUpdateParams{Signer: app.CouncilAuthority, Params: c.app.CredentialschemaKeeper.GetParams(ctx)},
 		&dstypes.MsgUpdateParams{Signer: app.CouncilAuthority, Params: dsParams},
 		&gftypes.MsgUpdateParams{Signer: app.CouncilAuthority, Params: c.app.GfKeeper.GetParams(ctx)},
-		&pptypes.MsgUpdateParams{Signer: app.CouncilAuthority, Params: c.app.ParticipantKeeper.GetParams(ctx)},
 		&tdtypes.MsgUpdateParams{Signer: app.CouncilAuthority, Params: c.app.TrustdepositKeeper.GetParams(ctx)},
 		&vstypes.MsgUpdateParams{Signer: app.CouncilAuthority, Params: vsParams},
 		&xrtypes.MsgUpdateParams{Signer: app.CouncilAuthority, Params: xrParams},
@@ -251,7 +253,7 @@ func TestGroupPath_CouncilProposalCarriesMsg(t *testing.T) {
 
 	carried := map[string]bool{}
 	for _, ev := range res.Events {
-		if ev.Type == "update_params" || ev.Type == gftypes.EventTypeUpdateModuleParameters {
+		if ev.Type == "update_params" || ev.Type == gftypes.EventTypeUpdateModuleParameters || ev.Type == actypes.EventTypeUpdateModuleParameters {
 			carried[attr(ev, "msg")] = true
 		}
 	}

@@ -116,108 +116,6 @@ func (x *_GenesisState_3_list) IsValid() bool {
 	return x.list != nil
 }
 
-var _ protoreflect.List = (*_GenesisState_4_list)(nil)
-
-type _GenesisState_4_list struct {
-	list *[]*VSOperatorAuthorization
-}
-
-func (x *_GenesisState_4_list) Len() int {
-	if x.list == nil {
-		return 0
-	}
-	return len(*x.list)
-}
-
-func (x *_GenesisState_4_list) Get(i int) protoreflect.Value {
-	return protoreflect.ValueOfMessage((*x.list)[i].ProtoReflect())
-}
-
-func (x *_GenesisState_4_list) Set(i int, value protoreflect.Value) {
-	valueUnwrapped := value.Message()
-	concreteValue := valueUnwrapped.Interface().(*VSOperatorAuthorization)
-	(*x.list)[i] = concreteValue
-}
-
-func (x *_GenesisState_4_list) Append(value protoreflect.Value) {
-	valueUnwrapped := value.Message()
-	concreteValue := valueUnwrapped.Interface().(*VSOperatorAuthorization)
-	*x.list = append(*x.list, concreteValue)
-}
-
-func (x *_GenesisState_4_list) AppendMutable() protoreflect.Value {
-	v := new(VSOperatorAuthorization)
-	*x.list = append(*x.list, v)
-	return protoreflect.ValueOfMessage(v.ProtoReflect())
-}
-
-func (x *_GenesisState_4_list) Truncate(n int) {
-	for i := n; i < len(*x.list); i++ {
-		(*x.list)[i] = nil
-	}
-	*x.list = (*x.list)[:n]
-}
-
-func (x *_GenesisState_4_list) NewElement() protoreflect.Value {
-	v := new(VSOperatorAuthorization)
-	return protoreflect.ValueOfMessage(v.ProtoReflect())
-}
-
-func (x *_GenesisState_4_list) IsValid() bool {
-	return x.list != nil
-}
-
-var _ protoreflect.List = (*_GenesisState_8_list)(nil)
-
-type _GenesisState_8_list struct {
-	list *[]*WindowEndQueueEntry
-}
-
-func (x *_GenesisState_8_list) Len() int {
-	if x.list == nil {
-		return 0
-	}
-	return len(*x.list)
-}
-
-func (x *_GenesisState_8_list) Get(i int) protoreflect.Value {
-	return protoreflect.ValueOfMessage((*x.list)[i].ProtoReflect())
-}
-
-func (x *_GenesisState_8_list) Set(i int, value protoreflect.Value) {
-	valueUnwrapped := value.Message()
-	concreteValue := valueUnwrapped.Interface().(*WindowEndQueueEntry)
-	(*x.list)[i] = concreteValue
-}
-
-func (x *_GenesisState_8_list) Append(value protoreflect.Value) {
-	valueUnwrapped := value.Message()
-	concreteValue := valueUnwrapped.Interface().(*WindowEndQueueEntry)
-	*x.list = append(*x.list, concreteValue)
-}
-
-func (x *_GenesisState_8_list) AppendMutable() protoreflect.Value {
-	v := new(WindowEndQueueEntry)
-	*x.list = append(*x.list, v)
-	return protoreflect.ValueOfMessage(v.ProtoReflect())
-}
-
-func (x *_GenesisState_8_list) Truncate(n int) {
-	for i := n; i < len(*x.list); i++ {
-		(*x.list)[i] = nil
-	}
-	*x.list = (*x.list)[:n]
-}
-
-func (x *_GenesisState_8_list) NewElement() protoreflect.Value {
-	v := new(WindowEndQueueEntry)
-	return protoreflect.ValueOfMessage(v.ProtoReflect())
-}
-
-func (x *_GenesisState_8_list) IsValid() bool {
-	return x.list != nil
-}
-
 var _ protoreflect.List = (*_GenesisState_9_list)(nil)
 
 type _GenesisState_9_list struct {
@@ -270,13 +168,10 @@ func (x *_GenesisState_9_list) IsValid() bool {
 }
 
 var (
-	md_GenesisState                            protoreflect.MessageDescriptor
-	fd_GenesisState_delegate_authorizations    protoreflect.FieldDescriptor
-	fd_GenesisState_fee_grants                 protoreflect.FieldDescriptor
-	fd_GenesisState_vs_operator_authorizations protoreflect.FieldDescriptor
-	fd_GenesisState_vsoa_seq                   protoreflect.FieldDescriptor
-	fd_GenesisState_window_end_queue           protoreflect.FieldDescriptor
-	fd_GenesisState_sponsorships               protoreflect.FieldDescriptor
+	md_GenesisState                         protoreflect.MessageDescriptor
+	fd_GenesisState_delegate_authorizations protoreflect.FieldDescriptor
+	fd_GenesisState_fee_grants              protoreflect.FieldDescriptor
+	fd_GenesisState_sponsorships            protoreflect.FieldDescriptor
 )
 
 func init() {
@@ -284,9 +179,6 @@ func init() {
 	md_GenesisState = File_verana_de_v1_genesis_proto.Messages().ByName("GenesisState")
 	fd_GenesisState_delegate_authorizations = md_GenesisState.Fields().ByName("delegate_authorizations")
 	fd_GenesisState_fee_grants = md_GenesisState.Fields().ByName("fee_grants")
-	fd_GenesisState_vs_operator_authorizations = md_GenesisState.Fields().ByName("vs_operator_authorizations")
-	fd_GenesisState_vsoa_seq = md_GenesisState.Fields().ByName("vsoa_seq")
-	fd_GenesisState_window_end_queue = md_GenesisState.Fields().ByName("window_end_queue")
 	fd_GenesisState_sponsorships = md_GenesisState.Fields().ByName("sponsorships")
 }
 
@@ -367,24 +259,6 @@ func (x *fastReflection_GenesisState) Range(f func(protoreflect.FieldDescriptor,
 			return
 		}
 	}
-	if len(x.VsOperatorAuthorizations) != 0 {
-		value := protoreflect.ValueOfList(&_GenesisState_4_list{list: &x.VsOperatorAuthorizations})
-		if !f(fd_GenesisState_vs_operator_authorizations, value) {
-			return
-		}
-	}
-	if x.VsoaSeq != uint64(0) {
-		value := protoreflect.ValueOfUint64(x.VsoaSeq)
-		if !f(fd_GenesisState_vsoa_seq, value) {
-			return
-		}
-	}
-	if len(x.WindowEndQueue) != 0 {
-		value := protoreflect.ValueOfList(&_GenesisState_8_list{list: &x.WindowEndQueue})
-		if !f(fd_GenesisState_window_end_queue, value) {
-			return
-		}
-	}
 	if len(x.Sponsorships) != 0 {
 		value := protoreflect.ValueOfList(&_GenesisState_9_list{list: &x.Sponsorships})
 		if !f(fd_GenesisState_sponsorships, value) {
@@ -410,12 +284,6 @@ func (x *fastReflection_GenesisState) Has(fd protoreflect.FieldDescriptor) bool 
 		return len(x.DelegateAuthorizations) != 0
 	case "verana.de.v1.GenesisState.fee_grants":
 		return len(x.FeeGrants) != 0
-	case "verana.de.v1.GenesisState.vs_operator_authorizations":
-		return len(x.VsOperatorAuthorizations) != 0
-	case "verana.de.v1.GenesisState.vsoa_seq":
-		return x.VsoaSeq != uint64(0)
-	case "verana.de.v1.GenesisState.window_end_queue":
-		return len(x.WindowEndQueue) != 0
 	case "verana.de.v1.GenesisState.sponsorships":
 		return len(x.Sponsorships) != 0
 	default:
@@ -438,12 +306,6 @@ func (x *fastReflection_GenesisState) Clear(fd protoreflect.FieldDescriptor) {
 		x.DelegateAuthorizations = nil
 	case "verana.de.v1.GenesisState.fee_grants":
 		x.FeeGrants = nil
-	case "verana.de.v1.GenesisState.vs_operator_authorizations":
-		x.VsOperatorAuthorizations = nil
-	case "verana.de.v1.GenesisState.vsoa_seq":
-		x.VsoaSeq = uint64(0)
-	case "verana.de.v1.GenesisState.window_end_queue":
-		x.WindowEndQueue = nil
 	case "verana.de.v1.GenesisState.sponsorships":
 		x.Sponsorships = nil
 	default:
@@ -473,21 +335,6 @@ func (x *fastReflection_GenesisState) Get(descriptor protoreflect.FieldDescripto
 			return protoreflect.ValueOfList(&_GenesisState_3_list{})
 		}
 		listValue := &_GenesisState_3_list{list: &x.FeeGrants}
-		return protoreflect.ValueOfList(listValue)
-	case "verana.de.v1.GenesisState.vs_operator_authorizations":
-		if len(x.VsOperatorAuthorizations) == 0 {
-			return protoreflect.ValueOfList(&_GenesisState_4_list{})
-		}
-		listValue := &_GenesisState_4_list{list: &x.VsOperatorAuthorizations}
-		return protoreflect.ValueOfList(listValue)
-	case "verana.de.v1.GenesisState.vsoa_seq":
-		value := x.VsoaSeq
-		return protoreflect.ValueOfUint64(value)
-	case "verana.de.v1.GenesisState.window_end_queue":
-		if len(x.WindowEndQueue) == 0 {
-			return protoreflect.ValueOfList(&_GenesisState_8_list{})
-		}
-		listValue := &_GenesisState_8_list{list: &x.WindowEndQueue}
 		return protoreflect.ValueOfList(listValue)
 	case "verana.de.v1.GenesisState.sponsorships":
 		if len(x.Sponsorships) == 0 {
@@ -523,16 +370,6 @@ func (x *fastReflection_GenesisState) Set(fd protoreflect.FieldDescriptor, value
 		lv := value.List()
 		clv := lv.(*_GenesisState_3_list)
 		x.FeeGrants = *clv.list
-	case "verana.de.v1.GenesisState.vs_operator_authorizations":
-		lv := value.List()
-		clv := lv.(*_GenesisState_4_list)
-		x.VsOperatorAuthorizations = *clv.list
-	case "verana.de.v1.GenesisState.vsoa_seq":
-		x.VsoaSeq = value.Uint()
-	case "verana.de.v1.GenesisState.window_end_queue":
-		lv := value.List()
-		clv := lv.(*_GenesisState_8_list)
-		x.WindowEndQueue = *clv.list
 	case "verana.de.v1.GenesisState.sponsorships":
 		lv := value.List()
 		clv := lv.(*_GenesisState_9_list)
@@ -569,26 +406,12 @@ func (x *fastReflection_GenesisState) Mutable(fd protoreflect.FieldDescriptor) p
 		}
 		value := &_GenesisState_3_list{list: &x.FeeGrants}
 		return protoreflect.ValueOfList(value)
-	case "verana.de.v1.GenesisState.vs_operator_authorizations":
-		if x.VsOperatorAuthorizations == nil {
-			x.VsOperatorAuthorizations = []*VSOperatorAuthorization{}
-		}
-		value := &_GenesisState_4_list{list: &x.VsOperatorAuthorizations}
-		return protoreflect.ValueOfList(value)
-	case "verana.de.v1.GenesisState.window_end_queue":
-		if x.WindowEndQueue == nil {
-			x.WindowEndQueue = []*WindowEndQueueEntry{}
-		}
-		value := &_GenesisState_8_list{list: &x.WindowEndQueue}
-		return protoreflect.ValueOfList(value)
 	case "verana.de.v1.GenesisState.sponsorships":
 		if x.Sponsorships == nil {
 			x.Sponsorships = []*Sponsorship{}
 		}
 		value := &_GenesisState_9_list{list: &x.Sponsorships}
 		return protoreflect.ValueOfList(value)
-	case "verana.de.v1.GenesisState.vsoa_seq":
-		panic(fmt.Errorf("field vsoa_seq of message verana.de.v1.GenesisState is not mutable"))
 	default:
 		if fd.IsExtension() {
 			panic(fmt.Errorf("proto3 declared messages do not support extensions: verana.de.v1.GenesisState"))
@@ -608,14 +431,6 @@ func (x *fastReflection_GenesisState) NewField(fd protoreflect.FieldDescriptor) 
 	case "verana.de.v1.GenesisState.fee_grants":
 		list := []*FeeGrant{}
 		return protoreflect.ValueOfList(&_GenesisState_3_list{list: &list})
-	case "verana.de.v1.GenesisState.vs_operator_authorizations":
-		list := []*VSOperatorAuthorization{}
-		return protoreflect.ValueOfList(&_GenesisState_4_list{list: &list})
-	case "verana.de.v1.GenesisState.vsoa_seq":
-		return protoreflect.ValueOfUint64(uint64(0))
-	case "verana.de.v1.GenesisState.window_end_queue":
-		list := []*WindowEndQueueEntry{}
-		return protoreflect.ValueOfList(&_GenesisState_8_list{list: &list})
 	case "verana.de.v1.GenesisState.sponsorships":
 		list := []*Sponsorship{}
 		return protoreflect.ValueOfList(&_GenesisState_9_list{list: &list})
@@ -700,21 +515,6 @@ func (x *fastReflection_GenesisState) ProtoMethods() *protoiface.Methods {
 				n += 1 + l + runtime.Sov(uint64(l))
 			}
 		}
-		if len(x.VsOperatorAuthorizations) > 0 {
-			for _, e := range x.VsOperatorAuthorizations {
-				l = options.Size(e)
-				n += 1 + l + runtime.Sov(uint64(l))
-			}
-		}
-		if x.VsoaSeq != 0 {
-			n += 1 + runtime.Sov(uint64(x.VsoaSeq))
-		}
-		if len(x.WindowEndQueue) > 0 {
-			for _, e := range x.WindowEndQueue {
-				l = options.Size(e)
-				n += 1 + l + runtime.Sov(uint64(l))
-			}
-		}
 		if len(x.Sponsorships) > 0 {
 			for _, e := range x.Sponsorships {
 				l = options.Size(e)
@@ -764,43 +564,6 @@ func (x *fastReflection_GenesisState) ProtoMethods() *protoiface.Methods {
 				i = runtime.EncodeVarint(dAtA, i, uint64(len(encoded)))
 				i--
 				dAtA[i] = 0x4a
-			}
-		}
-		if len(x.WindowEndQueue) > 0 {
-			for iNdEx := len(x.WindowEndQueue) - 1; iNdEx >= 0; iNdEx-- {
-				encoded, err := options.Marshal(x.WindowEndQueue[iNdEx])
-				if err != nil {
-					return protoiface.MarshalOutput{
-						NoUnkeyedLiterals: input.NoUnkeyedLiterals,
-						Buf:               input.Buf,
-					}, err
-				}
-				i -= len(encoded)
-				copy(dAtA[i:], encoded)
-				i = runtime.EncodeVarint(dAtA, i, uint64(len(encoded)))
-				i--
-				dAtA[i] = 0x42
-			}
-		}
-		if x.VsoaSeq != 0 {
-			i = runtime.EncodeVarint(dAtA, i, uint64(x.VsoaSeq))
-			i--
-			dAtA[i] = 0x38
-		}
-		if len(x.VsOperatorAuthorizations) > 0 {
-			for iNdEx := len(x.VsOperatorAuthorizations) - 1; iNdEx >= 0; iNdEx-- {
-				encoded, err := options.Marshal(x.VsOperatorAuthorizations[iNdEx])
-				if err != nil {
-					return protoiface.MarshalOutput{
-						NoUnkeyedLiterals: input.NoUnkeyedLiterals,
-						Buf:               input.Buf,
-					}, err
-				}
-				i -= len(encoded)
-				copy(dAtA[i:], encoded)
-				i = runtime.EncodeVarint(dAtA, i, uint64(len(encoded)))
-				i--
-				dAtA[i] = 0x22
 			}
 		}
 		if len(x.FeeGrants) > 0 {
@@ -952,93 +715,6 @@ func (x *fastReflection_GenesisState) ProtoMethods() *protoiface.Methods {
 					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, err
 				}
 				iNdEx = postIndex
-			case 4:
-				if wireType != 2 {
-					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, fmt.Errorf("proto: wrong wireType = %d for field VsOperatorAuthorizations", wireType)
-				}
-				var msglen int
-				for shift := uint(0); ; shift += 7 {
-					if shift >= 64 {
-						return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, runtime.ErrIntOverflow
-					}
-					if iNdEx >= l {
-						return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, io.ErrUnexpectedEOF
-					}
-					b := dAtA[iNdEx]
-					iNdEx++
-					msglen |= int(b&0x7F) << shift
-					if b < 0x80 {
-						break
-					}
-				}
-				if msglen < 0 {
-					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, runtime.ErrInvalidLength
-				}
-				postIndex := iNdEx + msglen
-				if postIndex < 0 {
-					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, runtime.ErrInvalidLength
-				}
-				if postIndex > l {
-					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, io.ErrUnexpectedEOF
-				}
-				x.VsOperatorAuthorizations = append(x.VsOperatorAuthorizations, &VSOperatorAuthorization{})
-				if err := options.Unmarshal(dAtA[iNdEx:postIndex], x.VsOperatorAuthorizations[len(x.VsOperatorAuthorizations)-1]); err != nil {
-					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, err
-				}
-				iNdEx = postIndex
-			case 7:
-				if wireType != 0 {
-					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, fmt.Errorf("proto: wrong wireType = %d for field VsoaSeq", wireType)
-				}
-				x.VsoaSeq = 0
-				for shift := uint(0); ; shift += 7 {
-					if shift >= 64 {
-						return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, runtime.ErrIntOverflow
-					}
-					if iNdEx >= l {
-						return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, io.ErrUnexpectedEOF
-					}
-					b := dAtA[iNdEx]
-					iNdEx++
-					x.VsoaSeq |= uint64(b&0x7F) << shift
-					if b < 0x80 {
-						break
-					}
-				}
-			case 8:
-				if wireType != 2 {
-					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, fmt.Errorf("proto: wrong wireType = %d for field WindowEndQueue", wireType)
-				}
-				var msglen int
-				for shift := uint(0); ; shift += 7 {
-					if shift >= 64 {
-						return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, runtime.ErrIntOverflow
-					}
-					if iNdEx >= l {
-						return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, io.ErrUnexpectedEOF
-					}
-					b := dAtA[iNdEx]
-					iNdEx++
-					msglen |= int(b&0x7F) << shift
-					if b < 0x80 {
-						break
-					}
-				}
-				if msglen < 0 {
-					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, runtime.ErrInvalidLength
-				}
-				postIndex := iNdEx + msglen
-				if postIndex < 0 {
-					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, runtime.ErrInvalidLength
-				}
-				if postIndex > l {
-					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, io.ErrUnexpectedEOF
-				}
-				x.WindowEndQueue = append(x.WindowEndQueue, &WindowEndQueueEntry{})
-				if err := options.Unmarshal(dAtA[iNdEx:postIndex], x.WindowEndQueue[len(x.WindowEndQueue)-1]); err != nil {
-					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, err
-				}
-				iNdEx = postIndex
 			case 9:
 				if wireType != 2 {
 					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, fmt.Errorf("proto: wrong wireType = %d for field Sponsorships", wireType)
@@ -1131,12 +807,6 @@ type GenesisState struct {
 	DelegateAuthorizations []*DelegateAuthorization `protobuf:"bytes,2,rep,name=delegate_authorizations,json=delegateAuthorizations,proto3" json:"delegate_authorizations,omitempty"`
 	// fee_grants is a list of all FeeGrant objects
 	FeeGrants []*FeeGrant `protobuf:"bytes,3,rep,name=fee_grants,json=feeGrants,proto3" json:"fee_grants,omitempty"`
-	// vs_operator_authorizations is a list of all VSOperatorAuthorization objects
-	VsOperatorAuthorizations []*VSOperatorAuthorization `protobuf:"bytes,4,rep,name=vs_operator_authorizations,json=vsOperatorAuthorizations,proto3" json:"vs_operator_authorizations,omitempty"`
-	// Id sequences, exported so ids are never re-issued after a delete.
-	VsoaSeq uint64 `protobuf:"varint,7,opt,name=vsoa_seq,json=vsoaSeq,proto3" json:"vsoa_seq,omitempty"`
-	// window_end_queue is the pending window-end queue of MOD-DE-MSG-5-5.
-	WindowEndQueue []*WindowEndQueueEntry `protobuf:"bytes,8,rep,name=window_end_queue,json=windowEndQueue,proto3" json:"window_end_queue,omitempty"`
 	// sponsorships is a list of all Sponsorship objects
 	Sponsorships []*Sponsorship `protobuf:"bytes,9,rep,name=sponsorships,proto3" json:"sponsorships,omitempty"`
 }
@@ -1175,27 +845,6 @@ func (x *GenesisState) GetFeeGrants() []*FeeGrant {
 	return nil
 }
 
-func (x *GenesisState) GetVsOperatorAuthorizations() []*VSOperatorAuthorization {
-	if x != nil {
-		return x.VsOperatorAuthorizations
-	}
-	return nil
-}
-
-func (x *GenesisState) GetVsoaSeq() uint64 {
-	if x != nil {
-		return x.VsoaSeq
-	}
-	return 0
-}
-
-func (x *GenesisState) GetWindowEndQueue() []*WindowEndQueueEntry {
-	if x != nil {
-		return x.WindowEndQueue
-	}
-	return nil
-}
-
 func (x *GenesisState) GetSponsorships() []*Sponsorship {
 	if x != nil {
 		return x.Sponsorships
@@ -1212,7 +861,7 @@ var file_verana_de_v1_genesis_proto_rawDesc = []byte{
 	0x6f, 0x2f, 0x61, 0x6d, 0x69, 0x6e, 0x6f, 0x2e, 0x70, 0x72, 0x6f, 0x74, 0x6f, 0x1a, 0x14, 0x67,
 	0x6f, 0x67, 0x6f, 0x70, 0x72, 0x6f, 0x74, 0x6f, 0x2f, 0x67, 0x6f, 0x67, 0x6f, 0x2e, 0x70, 0x72,
 	0x6f, 0x74, 0x6f, 0x1a, 0x18, 0x76, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x2f, 0x64, 0x65, 0x2f, 0x76,
-	0x31, 0x2f, 0x74, 0x79, 0x70, 0x65, 0x73, 0x2e, 0x70, 0x72, 0x6f, 0x74, 0x6f, 0x22, 0xcd, 0x03,
+	0x31, 0x2f, 0x74, 0x79, 0x70, 0x65, 0x73, 0x2e, 0x70, 0x72, 0x6f, 0x74, 0x6f, 0x22, 0xf4, 0x01,
 	0x0a, 0x0c, 0x47, 0x65, 0x6e, 0x65, 0x73, 0x69, 0x73, 0x53, 0x74, 0x61, 0x74, 0x65, 0x12, 0x62,
 	0x0a, 0x17, 0x64, 0x65, 0x6c, 0x65, 0x67, 0x61, 0x74, 0x65, 0x5f, 0x61, 0x75, 0x74, 0x68, 0x6f,
 	0x72, 0x69, 0x7a, 0x61, 0x74, 0x69, 0x6f, 0x6e, 0x73, 0x18, 0x02, 0x20, 0x03, 0x28, 0x0b, 0x32,
@@ -1224,36 +873,22 @@ var file_verana_de_v1_genesis_proto_rawDesc = []byte{
 	0x18, 0x03, 0x20, 0x03, 0x28, 0x0b, 0x32, 0x16, 0x2e, 0x76, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x2e,
 	0x64, 0x65, 0x2e, 0x76, 0x31, 0x2e, 0x46, 0x65, 0x65, 0x47, 0x72, 0x61, 0x6e, 0x74, 0x42, 0x04,
 	0xc8, 0xde, 0x1f, 0x00, 0x52, 0x09, 0x66, 0x65, 0x65, 0x47, 0x72, 0x61, 0x6e, 0x74, 0x73, 0x12,
-	0x69, 0x0a, 0x1a, 0x76, 0x73, 0x5f, 0x6f, 0x70, 0x65, 0x72, 0x61, 0x74, 0x6f, 0x72, 0x5f, 0x61,
-	0x75, 0x74, 0x68, 0x6f, 0x72, 0x69, 0x7a, 0x61, 0x74, 0x69, 0x6f, 0x6e, 0x73, 0x18, 0x04, 0x20,
-	0x03, 0x28, 0x0b, 0x32, 0x25, 0x2e, 0x76, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x2e, 0x64, 0x65, 0x2e,
-	0x76, 0x31, 0x2e, 0x56, 0x53, 0x4f, 0x70, 0x65, 0x72, 0x61, 0x74, 0x6f, 0x72, 0x41, 0x75, 0x74,
-	0x68, 0x6f, 0x72, 0x69, 0x7a, 0x61, 0x74, 0x69, 0x6f, 0x6e, 0x42, 0x04, 0xc8, 0xde, 0x1f, 0x00,
-	0x52, 0x18, 0x76, 0x73, 0x4f, 0x70, 0x65, 0x72, 0x61, 0x74, 0x6f, 0x72, 0x41, 0x75, 0x74, 0x68,
-	0x6f, 0x72, 0x69, 0x7a, 0x61, 0x74, 0x69, 0x6f, 0x6e, 0x73, 0x12, 0x19, 0x0a, 0x08, 0x76, 0x73,
-	0x6f, 0x61, 0x5f, 0x73, 0x65, 0x71, 0x18, 0x07, 0x20, 0x01, 0x28, 0x04, 0x52, 0x07, 0x76, 0x73,
-	0x6f, 0x61, 0x53, 0x65, 0x71, 0x12, 0x51, 0x0a, 0x10, 0x77, 0x69, 0x6e, 0x64, 0x6f, 0x77, 0x5f,
-	0x65, 0x6e, 0x64, 0x5f, 0x71, 0x75, 0x65, 0x75, 0x65, 0x18, 0x08, 0x20, 0x03, 0x28, 0x0b, 0x32,
-	0x21, 0x2e, 0x76, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x2e, 0x64, 0x65, 0x2e, 0x76, 0x31, 0x2e, 0x57,
-	0x69, 0x6e, 0x64, 0x6f, 0x77, 0x45, 0x6e, 0x64, 0x51, 0x75, 0x65, 0x75, 0x65, 0x45, 0x6e, 0x74,
-	0x72, 0x79, 0x42, 0x04, 0xc8, 0xde, 0x1f, 0x00, 0x52, 0x0e, 0x77, 0x69, 0x6e, 0x64, 0x6f, 0x77,
-	0x45, 0x6e, 0x64, 0x51, 0x75, 0x65, 0x75, 0x65, 0x12, 0x43, 0x0a, 0x0c, 0x73, 0x70, 0x6f, 0x6e,
-	0x73, 0x6f, 0x72, 0x73, 0x68, 0x69, 0x70, 0x73, 0x18, 0x09, 0x20, 0x03, 0x28, 0x0b, 0x32, 0x19,
-	0x2e, 0x76, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x2e, 0x64, 0x65, 0x2e, 0x76, 0x31, 0x2e, 0x53, 0x70,
-	0x6f, 0x6e, 0x73, 0x6f, 0x72, 0x73, 0x68, 0x69, 0x70, 0x42, 0x04, 0xc8, 0xde, 0x1f, 0x00, 0x52,
-	0x0c, 0x73, 0x70, 0x6f, 0x6e, 0x73, 0x6f, 0x72, 0x73, 0x68, 0x69, 0x70, 0x73, 0x42, 0xac, 0x01,
-	0x0a, 0x10, 0x63, 0x6f, 0x6d, 0x2e, 0x76, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x2e, 0x64, 0x65, 0x2e,
-	0x76, 0x31, 0x42, 0x0c, 0x47, 0x65, 0x6e, 0x65, 0x73, 0x69, 0x73, 0x50, 0x72, 0x6f, 0x74, 0x6f,
-	0x50, 0x01, 0x5a, 0x38, 0x67, 0x69, 0x74, 0x68, 0x75, 0x62, 0x2e, 0x63, 0x6f, 0x6d, 0x2f, 0x76,
-	0x65, 0x72, 0x61, 0x6e, 0x61, 0x2d, 0x6c, 0x61, 0x62, 0x73, 0x2f, 0x76, 0x65, 0x72, 0x61, 0x6e,
-	0x61, 0x2d, 0x6e, 0x6f, 0x64, 0x65, 0x2f, 0x61, 0x70, 0x69, 0x2f, 0x76, 0x65, 0x72, 0x61, 0x6e,
-	0x61, 0x2f, 0x64, 0x65, 0x2f, 0x76, 0x31, 0x3b, 0x64, 0x65, 0x76, 0x31, 0xa2, 0x02, 0x03, 0x56,
-	0x44, 0x58, 0xaa, 0x02, 0x0c, 0x56, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x2e, 0x44, 0x65, 0x2e, 0x56,
-	0x31, 0xca, 0x02, 0x0c, 0x56, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x5c, 0x44, 0x65, 0x5c, 0x56, 0x31,
-	0xe2, 0x02, 0x18, 0x56, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x5c, 0x44, 0x65, 0x5c, 0x56, 0x31, 0x5c,
-	0x47, 0x50, 0x42, 0x4d, 0x65, 0x74, 0x61, 0x64, 0x61, 0x74, 0x61, 0xea, 0x02, 0x0e, 0x56, 0x65,
-	0x72, 0x61, 0x6e, 0x61, 0x3a, 0x3a, 0x44, 0x65, 0x3a, 0x3a, 0x56, 0x31, 0x62, 0x06, 0x70, 0x72,
-	0x6f, 0x74, 0x6f, 0x33,
+	0x43, 0x0a, 0x0c, 0x73, 0x70, 0x6f, 0x6e, 0x73, 0x6f, 0x72, 0x73, 0x68, 0x69, 0x70, 0x73, 0x18,
+	0x09, 0x20, 0x03, 0x28, 0x0b, 0x32, 0x19, 0x2e, 0x76, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x2e, 0x64,
+	0x65, 0x2e, 0x76, 0x31, 0x2e, 0x53, 0x70, 0x6f, 0x6e, 0x73, 0x6f, 0x72, 0x73, 0x68, 0x69, 0x70,
+	0x42, 0x04, 0xc8, 0xde, 0x1f, 0x00, 0x52, 0x0c, 0x73, 0x70, 0x6f, 0x6e, 0x73, 0x6f, 0x72, 0x73,
+	0x68, 0x69, 0x70, 0x73, 0x42, 0xac, 0x01, 0x0a, 0x10, 0x63, 0x6f, 0x6d, 0x2e, 0x76, 0x65, 0x72,
+	0x61, 0x6e, 0x61, 0x2e, 0x64, 0x65, 0x2e, 0x76, 0x31, 0x42, 0x0c, 0x47, 0x65, 0x6e, 0x65, 0x73,
+	0x69, 0x73, 0x50, 0x72, 0x6f, 0x74, 0x6f, 0x50, 0x01, 0x5a, 0x38, 0x67, 0x69, 0x74, 0x68, 0x75,
+	0x62, 0x2e, 0x63, 0x6f, 0x6d, 0x2f, 0x76, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x2d, 0x6c, 0x61, 0x62,
+	0x73, 0x2f, 0x76, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x2d, 0x6e, 0x6f, 0x64, 0x65, 0x2f, 0x61, 0x70,
+	0x69, 0x2f, 0x76, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x2f, 0x64, 0x65, 0x2f, 0x76, 0x31, 0x3b, 0x64,
+	0x65, 0x76, 0x31, 0xa2, 0x02, 0x03, 0x56, 0x44, 0x58, 0xaa, 0x02, 0x0c, 0x56, 0x65, 0x72, 0x61,
+	0x6e, 0x61, 0x2e, 0x44, 0x65, 0x2e, 0x56, 0x31, 0xca, 0x02, 0x0c, 0x56, 0x65, 0x72, 0x61, 0x6e,
+	0x61, 0x5c, 0x44, 0x65, 0x5c, 0x56, 0x31, 0xe2, 0x02, 0x18, 0x56, 0x65, 0x72, 0x61, 0x6e, 0x61,
+	0x5c, 0x44, 0x65, 0x5c, 0x56, 0x31, 0x5c, 0x47, 0x50, 0x42, 0x4d, 0x65, 0x74, 0x61, 0x64, 0x61,
+	0x74, 0x61, 0xea, 0x02, 0x0e, 0x56, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x3a, 0x3a, 0x44, 0x65, 0x3a,
+	0x3a, 0x56, 0x31, 0x62, 0x06, 0x70, 0x72, 0x6f, 0x74, 0x6f, 0x33,
 }
 
 var (
@@ -1270,24 +905,20 @@ func file_verana_de_v1_genesis_proto_rawDescGZIP() []byte {
 
 var file_verana_de_v1_genesis_proto_msgTypes = make([]protoimpl.MessageInfo, 1)
 var file_verana_de_v1_genesis_proto_goTypes = []interface{}{
-	(*GenesisState)(nil),            // 0: verana.de.v1.GenesisState
-	(*DelegateAuthorization)(nil),   // 1: verana.de.v1.DelegateAuthorization
-	(*FeeGrant)(nil),                // 2: verana.de.v1.FeeGrant
-	(*VSOperatorAuthorization)(nil), // 3: verana.de.v1.VSOperatorAuthorization
-	(*WindowEndQueueEntry)(nil),     // 4: verana.de.v1.WindowEndQueueEntry
-	(*Sponsorship)(nil),             // 5: verana.de.v1.Sponsorship
+	(*GenesisState)(nil),          // 0: verana.de.v1.GenesisState
+	(*DelegateAuthorization)(nil), // 1: verana.de.v1.DelegateAuthorization
+	(*FeeGrant)(nil),              // 2: verana.de.v1.FeeGrant
+	(*Sponsorship)(nil),           // 3: verana.de.v1.Sponsorship
 }
 var file_verana_de_v1_genesis_proto_depIdxs = []int32{
 	1, // 0: verana.de.v1.GenesisState.delegate_authorizations:type_name -> verana.de.v1.DelegateAuthorization
 	2, // 1: verana.de.v1.GenesisState.fee_grants:type_name -> verana.de.v1.FeeGrant
-	3, // 2: verana.de.v1.GenesisState.vs_operator_authorizations:type_name -> verana.de.v1.VSOperatorAuthorization
-	4, // 3: verana.de.v1.GenesisState.window_end_queue:type_name -> verana.de.v1.WindowEndQueueEntry
-	5, // 4: verana.de.v1.GenesisState.sponsorships:type_name -> verana.de.v1.Sponsorship
-	5, // [5:5] is the sub-list for method output_type
-	5, // [5:5] is the sub-list for method input_type
-	5, // [5:5] is the sub-list for extension type_name
-	5, // [5:5] is the sub-list for extension extendee
-	0, // [0:5] is the sub-list for field type_name
+	3, // 2: verana.de.v1.GenesisState.sponsorships:type_name -> verana.de.v1.Sponsorship
+	3, // [3:3] is the sub-list for method output_type
+	3, // [3:3] is the sub-list for method input_type
+	3, // [3:3] is the sub-list for extension type_name
+	3, // [3:3] is the sub-list for extension extendee
+	0, // [0:3] is the sub-list for field type_name
 }
 
 func init() { file_verana_de_v1_genesis_proto_init() }

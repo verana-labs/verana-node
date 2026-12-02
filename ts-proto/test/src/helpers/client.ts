@@ -569,41 +569,6 @@ export async function waitUntilBlockTime(
 }
 
 /**
- * Waits for a permission to become effective by checking blockchain block time.
- * This is needed because permissions are created with effective_from in the future,
- * and operations like Extend/Revoke require the permission to be effective.
- */
-export async function waitForPermissionToBecomeEffective(
-  client: StargateClient,
-  effectiveFrom: Date,
-  maxWaitMs: number = 30000
-): Promise<void> {
-  const startTime = Date.now();
-  let lastBlockTime: Date | null = null;
-
-  while (Date.now() - startTime < maxWaitMs) {
-    const blockTime = await getBlockTime(client);
-    lastBlockTime = blockTime;
-
-    // Check if block time has passed effective_from
-    if (blockTime >= effectiveFrom) {
-      return;
-    }
-
-    // Wait a bit before checking again (check every second)
-    await new Promise((resolve) => setTimeout(resolve, 1000));
-  }
-
-  // If we timeout, provide helpful error message
-  const timeRemaining = effectiveFrom.getTime() - (lastBlockTime?.getTime() || Date.now());
-  throw new Error(
-    `Permission not yet effective. Block time: ${lastBlockTime?.toISOString()}, ` +
-    `effective_from: ${effectiveFrom.toISOString()}, ` +
-    `time remaining: ${Math.ceil(timeRemaining / 1000)}s`
-  );
-}
-
-/**
  * Waits for the account sequence to propagate after a transaction.
  * Uses polling with exponential backoff instead of hardcoded waits.
  * This handles race conditions where the sequence may not have incremented yet.

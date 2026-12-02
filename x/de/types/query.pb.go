@@ -138,123 +138,6 @@ func (m *QueryListDelegateAuthorizationsResponse) GetDelegateAuthorizations() []
 	return nil
 }
 
-// QueryListVSOperatorAuthorizationsRequest is the request type for the
-// Query/ListVSOperatorAuthorizations RPC method.
-type QueryListVSOperatorAuthorizationsRequest struct {
-	// corporation_id filters by the corporation that granted the authorization.
-	CorporationId uint64 `protobuf:"varint,1,opt,name=corporation_id,json=corporationId,proto3" json:"corporation_id,omitempty"`
-	// vs_operator filters by the VS operator account.
-	VsOperator string `protobuf:"bytes,2,opt,name=vs_operator,json=vsOperator,proto3" json:"vs_operator,omitempty"`
-	// response_max_size limits the number of results. Must be 1-1024, defaults to 64.
-	ResponseMaxSize uint32 `protobuf:"varint,3,opt,name=response_max_size,json=responseMaxSize,proto3" json:"response_max_size,omitempty"`
-}
-
-func (m *QueryListVSOperatorAuthorizationsRequest) Reset() {
-	*m = QueryListVSOperatorAuthorizationsRequest{}
-}
-func (m *QueryListVSOperatorAuthorizationsRequest) String() string { return proto.CompactTextString(m) }
-func (*QueryListVSOperatorAuthorizationsRequest) ProtoMessage()    {}
-func (*QueryListVSOperatorAuthorizationsRequest) Descriptor() ([]byte, []int) {
-	return fileDescriptor_41e9e1468cb47da6, []int{2}
-}
-func (m *QueryListVSOperatorAuthorizationsRequest) XXX_Unmarshal(b []byte) error {
-	return m.Unmarshal(b)
-}
-func (m *QueryListVSOperatorAuthorizationsRequest) XXX_Marshal(b []byte, deterministic bool) ([]byte, error) {
-	if deterministic {
-		return xxx_messageInfo_QueryListVSOperatorAuthorizationsRequest.Marshal(b, m, deterministic)
-	} else {
-		b = b[:cap(b)]
-		n, err := m.MarshalToSizedBuffer(b)
-		if err != nil {
-			return nil, err
-		}
-		return b[:n], nil
-	}
-}
-func (m *QueryListVSOperatorAuthorizationsRequest) XXX_Merge(src proto.Message) {
-	xxx_messageInfo_QueryListVSOperatorAuthorizationsRequest.Merge(m, src)
-}
-func (m *QueryListVSOperatorAuthorizationsRequest) XXX_Size() int {
-	return m.Size()
-}
-func (m *QueryListVSOperatorAuthorizationsRequest) XXX_DiscardUnknown() {
-	xxx_messageInfo_QueryListVSOperatorAuthorizationsRequest.DiscardUnknown(m)
-}
-
-var xxx_messageInfo_QueryListVSOperatorAuthorizationsRequest proto.InternalMessageInfo
-
-func (m *QueryListVSOperatorAuthorizationsRequest) GetCorporationId() uint64 {
-	if m != nil {
-		return m.CorporationId
-	}
-	return 0
-}
-
-func (m *QueryListVSOperatorAuthorizationsRequest) GetVsOperator() string {
-	if m != nil {
-		return m.VsOperator
-	}
-	return ""
-}
-
-func (m *QueryListVSOperatorAuthorizationsRequest) GetResponseMaxSize() uint32 {
-	if m != nil {
-		return m.ResponseMaxSize
-	}
-	return 0
-}
-
-// QueryListVSOperatorAuthorizationsResponse is the response type for the
-// Query/ListVSOperatorAuthorizations RPC method.
-type QueryListVSOperatorAuthorizationsResponse struct {
-	VsOperatorAuthorizations []VSOperatorAuthorization `protobuf:"bytes,1,rep,name=vs_operator_authorizations,json=vsOperatorAuthorizations,proto3" json:"vs_operator_authorizations"`
-}
-
-func (m *QueryListVSOperatorAuthorizationsResponse) Reset() {
-	*m = QueryListVSOperatorAuthorizationsResponse{}
-}
-func (m *QueryListVSOperatorAuthorizationsResponse) String() string {
-	return proto.CompactTextString(m)
-}
-func (*QueryListVSOperatorAuthorizationsResponse) ProtoMessage() {}
-func (*QueryListVSOperatorAuthorizationsResponse) Descriptor() ([]byte, []int) {
-	return fileDescriptor_41e9e1468cb47da6, []int{3}
-}
-func (m *QueryListVSOperatorAuthorizationsResponse) XXX_Unmarshal(b []byte) error {
-	return m.Unmarshal(b)
-}
-func (m *QueryListVSOperatorAuthorizationsResponse) XXX_Marshal(b []byte, deterministic bool) ([]byte, error) {
-	if deterministic {
-		return xxx_messageInfo_QueryListVSOperatorAuthorizationsResponse.Marshal(b, m, deterministic)
-	} else {
-		b = b[:cap(b)]
-		n, err := m.MarshalToSizedBuffer(b)
-		if err != nil {
-			return nil, err
-		}
-		return b[:n], nil
-	}
-}
-func (m *QueryListVSOperatorAuthorizationsResponse) XXX_Merge(src proto.Message) {
-	xxx_messageInfo_QueryListVSOperatorAuthorizationsResponse.Merge(m, src)
-}
-func (m *QueryListVSOperatorAuthorizationsResponse) XXX_Size() int {
-	return m.Size()
-}
-func (m *QueryListVSOperatorAuthorizationsResponse) XXX_DiscardUnknown() {
-	xxx_messageInfo_QueryListVSOperatorAuthorizationsResponse.DiscardUnknown(m)
-}
-
-var xxx_messageInfo_QueryListVSOperatorAuthorizationsResponse proto.InternalMessageInfo
-
-func (m *QueryListVSOperatorAuthorizationsResponse) GetVsOperatorAuthorizations() []VSOperatorAuthorization {
-	if m != nil {
-		return m.VsOperatorAuthorizations
-	}
-	return nil
-}
-
 // QueryGetDelegateAuthorizationRequest is the request type for the
 // Query/GetDelegateAuthorization RPC method.
 type QueryGetDelegateAuthorizationRequest struct {
@@ -268,7 +151,7 @@ func (m *QueryGetDelegateAuthorizationRequest) Reset()         { *m = QueryGetDe
 func (m *QueryGetDelegateAuthorizationRequest) String() string { return proto.CompactTextString(m) }
 func (*QueryGetDelegateAuthorizationRequest) ProtoMessage()    {}
 func (*QueryGetDelegateAuthorizationRequest) Descriptor() ([]byte, []int) {
-	return fileDescriptor_41e9e1468cb47da6, []int{4}
+	return fileDescriptor_41e9e1468cb47da6, []int{2}
 }
 func (m *QueryGetDelegateAuthorizationRequest) XXX_Unmarshal(b []byte) error {
 	return m.Unmarshal(b)
@@ -321,7 +204,7 @@ func (m *QueryGetDelegateAuthorizationResponse) Reset()         { *m = QueryGetD
 func (m *QueryGetDelegateAuthorizationResponse) String() string { return proto.CompactTextString(m) }
 func (*QueryGetDelegateAuthorizationResponse) ProtoMessage()    {}
 func (*QueryGetDelegateAuthorizationResponse) Descriptor() ([]byte, []int) {
-	return fileDescriptor_41e9e1468cb47da6, []int{5}
+	return fileDescriptor_41e9e1468cb47da6, []int{3}
 }
 func (m *QueryGetDelegateAuthorizationResponse) XXX_Unmarshal(b []byte) error {
 	return m.Unmarshal(b)
@@ -357,103 +240,6 @@ func (m *QueryGetDelegateAuthorizationResponse) GetDelegateAuthorization() Deleg
 	return DelegateAuthorization{}
 }
 
-// QueryGetVSOperatorAuthorizationRequest is the request type for the
-// Query/GetVSOperatorAuthorization RPC method.
-type QueryGetVSOperatorAuthorizationRequest struct {
-	// id is the VSOperatorAuthorization id to fetch.
-	Id uint64 `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
-}
-
-func (m *QueryGetVSOperatorAuthorizationRequest) Reset() {
-	*m = QueryGetVSOperatorAuthorizationRequest{}
-}
-func (m *QueryGetVSOperatorAuthorizationRequest) String() string { return proto.CompactTextString(m) }
-func (*QueryGetVSOperatorAuthorizationRequest) ProtoMessage()    {}
-func (*QueryGetVSOperatorAuthorizationRequest) Descriptor() ([]byte, []int) {
-	return fileDescriptor_41e9e1468cb47da6, []int{6}
-}
-func (m *QueryGetVSOperatorAuthorizationRequest) XXX_Unmarshal(b []byte) error {
-	return m.Unmarshal(b)
-}
-func (m *QueryGetVSOperatorAuthorizationRequest) XXX_Marshal(b []byte, deterministic bool) ([]byte, error) {
-	if deterministic {
-		return xxx_messageInfo_QueryGetVSOperatorAuthorizationRequest.Marshal(b, m, deterministic)
-	} else {
-		b = b[:cap(b)]
-		n, err := m.MarshalToSizedBuffer(b)
-		if err != nil {
-			return nil, err
-		}
-		return b[:n], nil
-	}
-}
-func (m *QueryGetVSOperatorAuthorizationRequest) XXX_Merge(src proto.Message) {
-	xxx_messageInfo_QueryGetVSOperatorAuthorizationRequest.Merge(m, src)
-}
-func (m *QueryGetVSOperatorAuthorizationRequest) XXX_Size() int {
-	return m.Size()
-}
-func (m *QueryGetVSOperatorAuthorizationRequest) XXX_DiscardUnknown() {
-	xxx_messageInfo_QueryGetVSOperatorAuthorizationRequest.DiscardUnknown(m)
-}
-
-var xxx_messageInfo_QueryGetVSOperatorAuthorizationRequest proto.InternalMessageInfo
-
-func (m *QueryGetVSOperatorAuthorizationRequest) GetId() uint64 {
-	if m != nil {
-		return m.Id
-	}
-	return 0
-}
-
-// QueryGetVSOperatorAuthorizationResponse is the response type for the
-// Query/GetVSOperatorAuthorization RPC method.
-type QueryGetVSOperatorAuthorizationResponse struct {
-	VsOperatorAuthorization VSOperatorAuthorization `protobuf:"bytes,1,opt,name=vs_operator_authorization,json=vsOperatorAuthorization,proto3" json:"vs_operator_authorization"`
-}
-
-func (m *QueryGetVSOperatorAuthorizationResponse) Reset() {
-	*m = QueryGetVSOperatorAuthorizationResponse{}
-}
-func (m *QueryGetVSOperatorAuthorizationResponse) String() string { return proto.CompactTextString(m) }
-func (*QueryGetVSOperatorAuthorizationResponse) ProtoMessage()    {}
-func (*QueryGetVSOperatorAuthorizationResponse) Descriptor() ([]byte, []int) {
-	return fileDescriptor_41e9e1468cb47da6, []int{7}
-}
-func (m *QueryGetVSOperatorAuthorizationResponse) XXX_Unmarshal(b []byte) error {
-	return m.Unmarshal(b)
-}
-func (m *QueryGetVSOperatorAuthorizationResponse) XXX_Marshal(b []byte, deterministic bool) ([]byte, error) {
-	if deterministic {
-		return xxx_messageInfo_QueryGetVSOperatorAuthorizationResponse.Marshal(b, m, deterministic)
-	} else {
-		b = b[:cap(b)]
-		n, err := m.MarshalToSizedBuffer(b)
-		if err != nil {
-			return nil, err
-		}
-		return b[:n], nil
-	}
-}
-func (m *QueryGetVSOperatorAuthorizationResponse) XXX_Merge(src proto.Message) {
-	xxx_messageInfo_QueryGetVSOperatorAuthorizationResponse.Merge(m, src)
-}
-func (m *QueryGetVSOperatorAuthorizationResponse) XXX_Size() int {
-	return m.Size()
-}
-func (m *QueryGetVSOperatorAuthorizationResponse) XXX_DiscardUnknown() {
-	xxx_messageInfo_QueryGetVSOperatorAuthorizationResponse.DiscardUnknown(m)
-}
-
-var xxx_messageInfo_QueryGetVSOperatorAuthorizationResponse proto.InternalMessageInfo
-
-func (m *QueryGetVSOperatorAuthorizationResponse) GetVsOperatorAuthorization() VSOperatorAuthorization {
-	if m != nil {
-		return m.VsOperatorAuthorization
-	}
-	return VSOperatorAuthorization{}
-}
-
 // QueryGetSponsorshipRequest is the request type for the Query/GetSponsorship
 // RPC method.
 type QueryGetSponsorshipRequest struct {
@@ -465,7 +251,7 @@ func (m *QueryGetSponsorshipRequest) Reset()         { *m = QueryGetSponsorshipR
 func (m *QueryGetSponsorshipRequest) String() string { return proto.CompactTextString(m) }
 func (*QueryGetSponsorshipRequest) ProtoMessage()    {}
 func (*QueryGetSponsorshipRequest) Descriptor() ([]byte, []int) {
-	return fileDescriptor_41e9e1468cb47da6, []int{8}
+	return fileDescriptor_41e9e1468cb47da6, []int{4}
 }
 func (m *QueryGetSponsorshipRequest) XXX_Unmarshal(b []byte) error {
 	return m.Unmarshal(b)
@@ -518,7 +304,7 @@ func (m *QueryGetSponsorshipResponse) Reset()         { *m = QueryGetSponsorship
 func (m *QueryGetSponsorshipResponse) String() string { return proto.CompactTextString(m) }
 func (*QueryGetSponsorshipResponse) ProtoMessage()    {}
 func (*QueryGetSponsorshipResponse) Descriptor() ([]byte, []int) {
-	return fileDescriptor_41e9e1468cb47da6, []int{9}
+	return fileDescriptor_41e9e1468cb47da6, []int{5}
 }
 func (m *QueryGetSponsorshipResponse) XXX_Unmarshal(b []byte) error {
 	return m.Unmarshal(b)
@@ -567,7 +353,7 @@ func (m *QueryListSponsorshipsRequest) Reset()         { *m = QueryListSponsorsh
 func (m *QueryListSponsorshipsRequest) String() string { return proto.CompactTextString(m) }
 func (*QueryListSponsorshipsRequest) ProtoMessage()    {}
 func (*QueryListSponsorshipsRequest) Descriptor() ([]byte, []int) {
-	return fileDescriptor_41e9e1468cb47da6, []int{10}
+	return fileDescriptor_41e9e1468cb47da6, []int{6}
 }
 func (m *QueryListSponsorshipsRequest) XXX_Unmarshal(b []byte) error {
 	return m.Unmarshal(b)
@@ -622,7 +408,7 @@ func (m *ListedSponsorship) Reset()         { *m = ListedSponsorship{} }
 func (m *ListedSponsorship) String() string { return proto.CompactTextString(m) }
 func (*ListedSponsorship) ProtoMessage()    {}
 func (*ListedSponsorship) Descriptor() ([]byte, []int) {
-	return fileDescriptor_41e9e1468cb47da6, []int{11}
+	return fileDescriptor_41e9e1468cb47da6, []int{7}
 }
 func (m *ListedSponsorship) XXX_Unmarshal(b []byte) error {
 	return m.Unmarshal(b)
@@ -675,7 +461,7 @@ func (m *QueryListSponsorshipsResponse) Reset()         { *m = QueryListSponsors
 func (m *QueryListSponsorshipsResponse) String() string { return proto.CompactTextString(m) }
 func (*QueryListSponsorshipsResponse) ProtoMessage()    {}
 func (*QueryListSponsorshipsResponse) Descriptor() ([]byte, []int) {
-	return fileDescriptor_41e9e1468cb47da6, []int{12}
+	return fileDescriptor_41e9e1468cb47da6, []int{8}
 }
 func (m *QueryListSponsorshipsResponse) XXX_Unmarshal(b []byte) error {
 	return m.Unmarshal(b)
@@ -714,12 +500,8 @@ func (m *QueryListSponsorshipsResponse) GetSponsorships() []ListedSponsorship {
 func init() {
 	proto.RegisterType((*QueryListDelegateAuthorizationsRequest)(nil), "verana.de.v1.QueryListDelegateAuthorizationsRequest")
 	proto.RegisterType((*QueryListDelegateAuthorizationsResponse)(nil), "verana.de.v1.QueryListDelegateAuthorizationsResponse")
-	proto.RegisterType((*QueryListVSOperatorAuthorizationsRequest)(nil), "verana.de.v1.QueryListVSOperatorAuthorizationsRequest")
-	proto.RegisterType((*QueryListVSOperatorAuthorizationsResponse)(nil), "verana.de.v1.QueryListVSOperatorAuthorizationsResponse")
 	proto.RegisterType((*QueryGetDelegateAuthorizationRequest)(nil), "verana.de.v1.QueryGetDelegateAuthorizationRequest")
 	proto.RegisterType((*QueryGetDelegateAuthorizationResponse)(nil), "verana.de.v1.QueryGetDelegateAuthorizationResponse")
-	proto.RegisterType((*QueryGetVSOperatorAuthorizationRequest)(nil), "verana.de.v1.QueryGetVSOperatorAuthorizationRequest")
-	proto.RegisterType((*QueryGetVSOperatorAuthorizationResponse)(nil), "verana.de.v1.QueryGetVSOperatorAuthorizationResponse")
 	proto.RegisterType((*QueryGetSponsorshipRequest)(nil), "verana.de.v1.QueryGetSponsorshipRequest")
 	proto.RegisterType((*QueryGetSponsorshipResponse)(nil), "verana.de.v1.QueryGetSponsorshipResponse")
 	proto.RegisterType((*QueryListSponsorshipsRequest)(nil), "verana.de.v1.QueryListSponsorshipsRequest")
@@ -730,63 +512,52 @@ func init() {
 func init() { proto.RegisterFile("verana/de/v1/query.proto", fileDescriptor_41e9e1468cb47da6) }
 
 var fileDescriptor_41e9e1468cb47da6 = []byte{
-	// 888 bytes of a gzipped FileDescriptorProto
-	0x1f, 0x8b, 0x08, 0x00, 0x00, 0x00, 0x00, 0x00, 0x02, 0xff, 0xac, 0x56, 0x41, 0x6f, 0x1b, 0x45,
-	0x14, 0xce, 0xb8, 0xa5, 0x94, 0x97, 0x36, 0x34, 0x43, 0x70, 0xd6, 0x8b, 0x71, 0xac, 0x85, 0x80,
-	0x1b, 0x64, 0xaf, 0x9c, 0x06, 0x28, 0xc7, 0x04, 0xa4, 0xa8, 0x12, 0x08, 0x61, 0x4b, 0x1c, 0xb8,
-	0xb8, 0x63, 0xef, 0x68, 0x33, 0xc8, 0xde, 0xd9, 0xee, 0x8c, 0x57, 0xa9, 0x2b, 0x24, 0x04, 0xe2,
-	0x80, 0x54, 0x24, 0x04, 0x12, 0x37, 0x6e, 0xdc, 0x10, 0x37, 0x0e, 0xdc, 0xb9, 0xf4, 0x58, 0xc1,
-	0x85, 0x13, 0x42, 0x09, 0x3f, 0x04, 0x79, 0x76, 0xd6, 0xdd, 0x75, 0x67, 0x6b, 0x5b, 0xe5, 0x62,
-	0x79, 0xdf, 0xbc, 0xf7, 0xbe, 0xef, 0x7d, 0x6f, 0xde, 0xdb, 0x05, 0x2b, 0xa6, 0x11, 0x09, 0x88,
-	0xeb, 0x51, 0x37, 0x6e, 0xbb, 0x77, 0xc6, 0x34, 0xba, 0xdb, 0x0a, 0x23, 0x2e, 0x39, 0xbe, 0x92,
-	0x9c, 0xb4, 0x3c, 0xda, 0x8a, 0xdb, 0xf6, 0x26, 0x19, 0xb1, 0x80, 0xbb, 0xea, 0x37, 0x71, 0xb0,
-	0xf7, 0x06, 0x5c, 0x8c, 0xb8, 0x70, 0xfb, 0x44, 0xd0, 0x24, 0xd2, 0x8d, 0xdb, 0x7d, 0x2a, 0x49,
-	0xdb, 0x0d, 0x89, 0xcf, 0x02, 0x22, 0x19, 0x0f, 0xb4, 0x6f, 0x25, 0xf1, 0xed, 0xa9, 0x27, 0x37,
-	0x79, 0xd0, 0x47, 0x5b, 0x3e, 0xf7, 0x79, 0x62, 0x9f, 0xfe, 0xd3, 0xd6, 0xaa, 0xcf, 0xb9, 0x3f,
-	0xa4, 0x2e, 0x09, 0x99, 0x4b, 0x82, 0x80, 0x4b, 0x95, 0x2d, 0x8d, 0xc9, 0xb3, 0x96, 0x77, 0x43,
-	0xaa, 0x4f, 0x9c, 0x7b, 0xf0, 0xda, 0x47, 0x53, 0x2a, 0xef, 0x33, 0x21, 0xdf, 0xa3, 0x43, 0xea,
-	0x13, 0x49, 0x0f, 0xc7, 0xf2, 0x84, 0x47, 0x6c, 0x92, 0xa4, 0xe8, 0xd0, 0x3b, 0x63, 0x2a, 0x24,
-	0xde, 0x85, 0x8d, 0x01, 0x8f, 0x42, 0x1e, 0x29, 0x73, 0x8f, 0x79, 0x16, 0xaa, 0xa3, 0xc6, 0xc5,
-	0xce, 0xd5, 0x8c, 0xf5, 0x96, 0x87, 0xf7, 0x60, 0x33, 0xa2, 0x22, 0xe4, 0x81, 0xa0, 0xbd, 0x11,
-	0x39, 0xed, 0x09, 0x36, 0xa1, 0xd6, 0x85, 0x3a, 0x6a, 0x5c, 0xed, 0x3c, 0x9f, 0x1e, 0x7c, 0x40,
-	0x4e, 0xbb, 0x6c, 0x42, 0x9d, 0x6f, 0x10, 0xbc, 0xbe, 0x10, 0x3d, 0x09, 0xc1, 0x7d, 0xd8, 0xf6,
-	0xb4, 0x47, 0x8f, 0xe4, 0x5c, 0x2c, 0x54, 0xbf, 0xd0, 0x58, 0xdf, 0x7f, 0xa5, 0x95, 0x6d, 0x40,
-	0xcb, 0x98, 0xee, 0xe8, 0xe2, 0x83, 0xbf, 0x77, 0xd6, 0x3a, 0x65, 0xcf, 0x88, 0xe5, 0xfc, 0x86,
-	0xa0, 0x31, 0xe3, 0xf3, 0x71, 0xf7, 0xc3, 0x90, 0x46, 0x44, 0xf2, 0xe8, 0xa9, 0xf4, 0x78, 0x07,
-	0xd6, 0x63, 0xd1, 0xe3, 0x3a, 0x95, 0x55, 0xaa, 0xa3, 0xc6, 0x73, 0x47, 0xd6, 0x1f, 0xbf, 0x36,
-	0xb7, 0x74, 0x57, 0x0f, 0x3d, 0x2f, 0xa2, 0x42, 0x74, 0x65, 0xc4, 0x02, 0xbf, 0x03, 0xb1, 0x48,
-	0x61, 0x57, 0x92, 0xf2, 0x07, 0x04, 0xd7, 0x97, 0xa0, 0xae, 0xc5, 0x64, 0x60, 0x67, 0x48, 0x99,
-	0xf5, 0xdc, 0xcd, 0xeb, 0x59, 0x90, 0x53, 0x2b, 0x6a, 0x3d, 0xa2, 0x3d, 0xa7, 0xe9, 0x97, 0x08,
-	0x5e, 0x55, 0xc4, 0x8e, 0xa9, 0xb9, 0xc5, 0x2b, 0xea, 0x79, 0x00, 0x97, 0xd3, 0xee, 0x2d, 0x14,
-	0x73, 0xe6, 0xe9, 0x7c, 0x8d, 0x60, 0x77, 0x01, 0x0b, 0x2d, 0xcd, 0x6d, 0x28, 0x9b, 0xef, 0x99,
-	0xa2, 0xb3, 0xd2, 0x35, 0x7b, 0xd1, 0x78, 0xcd, 0x9c, 0x9b, 0x7a, 0xe4, 0x8e, 0x69, 0x51, 0xa3,
-	0x52, 0x49, 0x36, 0xa0, 0x34, 0x93, 0xa1, 0xc4, 0x3c, 0xe7, 0xbb, 0x74, 0x5e, 0x9e, 0x14, 0xaa,
-	0xeb, 0xf0, 0xa1, 0x52, 0xd8, 0x62, 0x5d, 0xca, 0x4a, 0x1d, 0xde, 0x2e, 0xe8, 0xb0, 0x73, 0x1f,
-	0x81, 0x9d, 0x92, 0xea, 0x4e, 0xb1, 0x79, 0x24, 0x4e, 0x58, 0x98, 0xd6, 0x70, 0x00, 0x65, 0x91,
-	0x58, 0x7b, 0xc6, 0xf6, 0x6e, 0xe9, 0xd3, 0x77, 0x73, 0x5d, 0xbe, 0x09, 0x96, 0xb6, 0x53, 0x6f,
-	0x3e, 0xae, 0xa4, 0xe2, 0xca, 0xb3, 0xf3, 0x5c, 0xa4, 0x73, 0x1b, 0x5e, 0x32, 0xb2, 0xd1, 0xb2,
-	0x1c, 0xc2, 0xba, 0x78, 0x64, 0xd6, 0x42, 0x54, 0xf2, 0x42, 0x64, 0xe2, 0x74, 0xf1, 0xd9, 0x18,
-	0xe7, 0x73, 0x04, 0xd5, 0xd9, 0xa8, 0x65, 0x7c, 0xc5, 0xd3, 0x95, 0x6c, 0x9c, 0xf6, 0x92, 0x79,
-	0xda, 0x03, 0xd8, 0x9c, 0x82, 0x53, 0x2f, 0x03, 0xff, 0x3f, 0x94, 0x86, 0xcb, 0x70, 0x89, 0x0c,
-	0x24, 0x8b, 0x13, 0xe0, 0xcb, 0x1d, 0xfd, 0xe4, 0x7c, 0x0a, 0x2f, 0x17, 0x54, 0xac, 0x65, 0xbd,
-	0x05, 0x57, 0x32, 0x79, 0xd2, 0x15, 0xb2, 0x93, 0x07, 0x7f, 0x8c, 0xb2, 0xa6, 0x90, 0x0b, 0xdd,
-	0xff, 0xfd, 0x59, 0x78, 0x46, 0x81, 0xe1, 0x9f, 0x10, 0xd8, 0xc5, 0x6f, 0x06, 0x7c, 0x90, 0xcf,
-	0xbe, 0xdc, 0x6b, 0xcc, 0x7e, 0x73, 0xc5, 0xa8, 0xa4, 0x40, 0xa7, 0xf2, 0xc5, 0x9f, 0xff, 0x7e,
-	0x5f, 0x7a, 0x01, 0x6f, 0xea, 0x77, 0xe8, 0x74, 0x9e, 0x26, 0xee, 0x90, 0x09, 0x89, 0x7f, 0x41,
-	0x50, 0x7d, 0xd2, 0xd6, 0xc5, 0x6f, 0x15, 0x40, 0x2e, 0x78, 0xc3, 0xd8, 0x6f, 0xaf, 0x1c, 0xa7,
-	0xc9, 0x56, 0x15, 0xd9, 0x32, 0xde, 0xd2, 0x64, 0x63, 0xd1, 0xcc, 0xf0, 0xfd, 0x11, 0x81, 0x55,
-	0xb4, 0x06, 0xf1, 0xbe, 0x01, 0x73, 0xc1, 0xe6, 0xb6, 0x6f, 0xac, 0x14, 0xa3, 0x39, 0x5a, 0x8a,
-	0x23, 0xc6, 0xd7, 0x72, 0x82, 0xfa, 0x54, 0xe2, 0x9f, 0x11, 0xd8, 0xc5, 0x0b, 0xce, 0xd8, 0xf6,
-	0x85, 0xab, 0xd4, 0xd8, 0xf6, 0xc5, 0x5b, 0xd4, 0xa9, 0x2b, 0x96, 0x36, 0xb6, 0xe6, 0x95, 0xf4,
-	0xa9, 0x74, 0xef, 0x31, 0xef, 0x33, 0xfc, 0x15, 0x82, 0x8d, 0xfc, 0xae, 0xc1, 0x0d, 0x33, 0xd6,
-	0xe3, 0xcb, 0xd1, 0xbe, 0xbe, 0x84, 0xa7, 0x66, 0x52, 0x53, 0x4c, 0x2c, 0x5c, 0xd6, 0x4c, 0x32,
-	0x33, 0xa3, 0x54, 0xbb, 0x8f, 0xe0, 0xda, 0xfc, 0x78, 0xe2, 0xbd, 0x82, 0x1b, 0x64, 0xd8, 0x5a,
-	0xf6, 0x1b, 0x4b, 0xf9, 0x6a, 0x36, 0x3b, 0x8a, 0x4d, 0x05, 0x6f, 0x1b, 0xd8, 0x4c, 0x2f, 0xd9,
-	0xd1, 0xf1, 0x83, 0xb3, 0x1a, 0x7a, 0x78, 0x56, 0x43, 0xff, 0x9c, 0xd5, 0xd0, 0xb7, 0xe7, 0xb5,
-	0xb5, 0x87, 0xe7, 0xb5, 0xb5, 0xbf, 0xce, 0x6b, 0x6b, 0x9f, 0x34, 0x7d, 0x26, 0x4f, 0xc6, 0xfd,
-	0xd6, 0x80, 0x8f, 0xdc, 0x04, 0xb1, 0x39, 0x24, 0x7d, 0x91, 0xfe, 0x0f, 0xb8, 0x47, 0xdd, 0xd3,
-	0x69, 0x5a, 0xf5, 0x99, 0xda, 0xbf, 0xa4, 0xbe, 0x53, 0x6f, 0xfc, 0x17, 0x00, 0x00, 0xff, 0xff,
-	0xbe, 0x6f, 0x47, 0x4f, 0x79, 0x0b, 0x00, 0x00,
+	// 715 bytes of a gzipped FileDescriptorProto
+	0x1f, 0x8b, 0x08, 0x00, 0x00, 0x00, 0x00, 0x00, 0x02, 0xff, 0xac, 0x55, 0x4d, 0x6f, 0xd3, 0x4a,
+	0x14, 0xcd, 0xa4, 0x7d, 0x55, 0xdf, 0xf4, 0xe3, 0x35, 0xf3, 0xfa, 0x52, 0xc7, 0xaf, 0xb8, 0x91,
+	0xa1, 0x10, 0x8a, 0x1a, 0x2b, 0x6d, 0x91, 0xd8, 0xb6, 0x20, 0x55, 0x95, 0x60, 0x41, 0xba, 0x63,
+	0x93, 0x4e, 0xe2, 0x91, 0x3b, 0x28, 0xf1, 0xb8, 0x9e, 0x49, 0xd4, 0x86, 0x0d, 0x02, 0xb1, 0x40,
+	0x2a, 0x12, 0x12, 0x6b, 0x76, 0xfc, 0x04, 0x7e, 0x44, 0x97, 0x15, 0x6c, 0x58, 0x21, 0xd4, 0xc2,
+	0xff, 0x40, 0x1e, 0x8f, 0x8b, 0xdd, 0x4e, 0xd4, 0x46, 0xb0, 0xb1, 0x3c, 0xf7, 0xde, 0x73, 0xcf,
+	0x99, 0x33, 0xbe, 0x63, 0x68, 0xf4, 0x48, 0x88, 0x7d, 0xec, 0xb8, 0xc4, 0xe9, 0xd5, 0x9c, 0xbd,
+	0x2e, 0x09, 0x0f, 0xaa, 0x41, 0xc8, 0x04, 0x43, 0x93, 0x71, 0xa6, 0xea, 0x92, 0x6a, 0xaf, 0x66,
+	0x16, 0x70, 0x87, 0xfa, 0xcc, 0x91, 0xcf, 0xb8, 0xc0, 0x5c, 0x6a, 0x31, 0xde, 0x61, 0xdc, 0x69,
+	0x62, 0x4e, 0x62, 0xa4, 0xd3, 0xab, 0x35, 0x89, 0xc0, 0x35, 0x27, 0xc0, 0x1e, 0xf5, 0xb1, 0xa0,
+	0xcc, 0x57, 0xb5, 0xa5, 0xb8, 0xb6, 0x21, 0x57, 0x4e, 0xbc, 0x50, 0xa9, 0x59, 0x8f, 0x79, 0x2c,
+	0x8e, 0x47, 0x6f, 0x2a, 0x3a, 0xef, 0x31, 0xe6, 0xb5, 0x89, 0x83, 0x03, 0xea, 0x60, 0xdf, 0x67,
+	0x42, 0x76, 0x4b, 0x30, 0x59, 0xd5, 0xe2, 0x20, 0x20, 0x2a, 0x63, 0x3f, 0x83, 0x37, 0x1f, 0x47,
+	0x52, 0x1e, 0x52, 0x2e, 0x1e, 0x90, 0x36, 0xf1, 0xb0, 0x20, 0xeb, 0x5d, 0xb1, 0xcb, 0x42, 0xda,
+	0x8f, 0x5b, 0xd4, 0xc9, 0x5e, 0x97, 0x70, 0x81, 0x16, 0xe1, 0x74, 0x8b, 0x85, 0x01, 0x0b, 0x65,
+	0xb8, 0x41, 0x5d, 0x03, 0x94, 0x41, 0x65, 0xb4, 0x3e, 0x95, 0x8a, 0x6e, 0xb9, 0x68, 0x09, 0x16,
+	0x42, 0xc2, 0x03, 0xe6, 0x73, 0xd2, 0xe8, 0xe0, 0xfd, 0x06, 0xa7, 0x7d, 0x62, 0x8c, 0x94, 0x41,
+	0x65, 0xaa, 0xfe, 0x4f, 0x92, 0x78, 0x84, 0xf7, 0xb7, 0x69, 0x9f, 0xd8, 0x6f, 0x00, 0xbc, 0x75,
+	0x29, 0x7b, 0x0c, 0x41, 0x4d, 0x38, 0xe7, 0xaa, 0x8a, 0x06, 0xce, 0x94, 0x18, 0xa0, 0x3c, 0x52,
+	0x99, 0x58, 0xb9, 0x5e, 0x4d, 0x1f, 0x40, 0x55, 0xdb, 0x6e, 0x63, 0xf4, 0xe8, 0xeb, 0x42, 0xae,
+	0x5e, 0x74, 0xb5, 0x5c, 0xf6, 0x4b, 0x00, 0x6f, 0x48, 0x3d, 0x9b, 0x44, 0x2f, 0x67, 0x48, 0x2f,
+	0xd6, 0xe0, 0x78, 0xc2, 0x64, 0xe4, 0xcb, 0xa0, 0xf2, 0xf7, 0x86, 0xf1, 0xe9, 0xe3, 0xf2, 0xac,
+	0x3a, 0xce, 0x75, 0xd7, 0x0d, 0x09, 0xe7, 0xdb, 0x22, 0xa4, 0xbe, 0x57, 0x3f, 0xab, 0xb4, 0x5f,
+	0x03, 0xb8, 0x78, 0x89, 0x0a, 0xe5, 0xc9, 0x0e, 0x2c, 0xea, 0x3d, 0x91, 0x72, 0x86, 0xb2, 0xe4,
+	0x3f, 0xad, 0x25, 0xf6, 0x21, 0x80, 0x66, 0xa2, 0x65, 0x3b, 0x22, 0x65, 0x21, 0xdf, 0xa5, 0x41,
+	0xe2, 0xc3, 0x1a, 0x2c, 0xf2, 0x38, 0xda, 0xd0, 0xfa, 0x31, 0xab, 0xb2, 0xf7, 0x33, 0xb6, 0xdc,
+	0x83, 0x86, 0x8a, 0x13, 0xf7, 0x3c, 0x2e, 0x2f, 0x71, 0xc5, 0xb3, 0x7c, 0x06, 0x69, 0xef, 0xc0,
+	0xff, 0xb5, 0x6a, 0x94, 0x1f, 0xeb, 0x70, 0x82, 0xff, 0x0a, 0x2b, 0x13, 0x4a, 0x59, 0x13, 0x52,
+	0x38, 0xb5, 0xf5, 0x34, 0xc6, 0x7e, 0x0e, 0xe0, 0xfc, 0xd9, 0x27, 0x99, 0xaa, 0xe5, 0xbf, 0xb7,
+	0x65, 0xed, 0x54, 0xe4, 0xf5, 0x53, 0xe1, 0xc3, 0x42, 0x44, 0x4e, 0xdc, 0x14, 0xfd, 0x1f, 0xd8,
+	0x1a, 0x2a, 0xc2, 0x31, 0xdc, 0x12, 0xb4, 0x17, 0x13, 0x8f, 0xd7, 0xd5, 0xca, 0x7e, 0x0a, 0xaf,
+	0x0d, 0xd8, 0xb1, 0xb2, 0x75, 0x0b, 0x4e, 0xa6, 0xfa, 0x24, 0xf3, 0xb6, 0x90, 0x25, 0xbf, 0x20,
+	0x59, 0x49, 0xc8, 0x40, 0x57, 0x7e, 0x8c, 0xc2, 0xbf, 0x24, 0x19, 0xfa, 0x00, 0xa0, 0x39, 0x78,
+	0xec, 0xd1, 0x5a, 0xb6, 0xfb, 0xd5, 0xee, 0x28, 0xf3, 0xee, 0x90, 0xa8, 0x78, 0x83, 0x76, 0xe9,
+	0xc5, 0xe7, 0xef, 0xef, 0xf2, 0xff, 0xa2, 0x82, 0xba, 0x20, 0xa3, 0x59, 0xea, 0x3b, 0x6d, 0xca,
+	0x05, 0x7a, 0x0f, 0xa0, 0x31, 0x68, 0x0e, 0xd1, 0x8a, 0x86, 0xee, 0x92, 0xab, 0xc3, 0x5c, 0x1d,
+	0x0a, 0xa3, 0x04, 0x1a, 0x52, 0x20, 0x42, 0x33, 0x19, 0x81, 0x1e, 0x11, 0xe8, 0x15, 0x80, 0xd3,
+	0xd9, 0x69, 0x40, 0x15, 0x3d, 0xc3, 0xc5, 0xf1, 0x35, 0x6f, 0x5f, 0xa1, 0x52, 0x29, 0xb0, 0xa4,
+	0x02, 0x03, 0x15, 0x95, 0x82, 0xd4, 0xa9, 0x4a, 0x1d, 0x87, 0x00, 0xce, 0x9c, 0xff, 0x80, 0xd0,
+	0xd2, 0x80, 0xe3, 0xd0, 0xcc, 0x95, 0x79, 0xe7, 0x4a, 0xb5, 0x4a, 0xcd, 0x82, 0x54, 0x53, 0x42,
+	0x73, 0x1a, 0x35, 0xd1, 0xb1, 0x6d, 0x6c, 0x1e, 0x9d, 0x58, 0xe0, 0xf8, 0xc4, 0x02, 0xdf, 0x4e,
+	0x2c, 0xf0, 0xf6, 0xd4, 0xca, 0x1d, 0x9f, 0x5a, 0xb9, 0x2f, 0xa7, 0x56, 0xee, 0xc9, 0xb2, 0x47,
+	0xc5, 0x6e, 0xb7, 0x59, 0x6d, 0xb1, 0x8e, 0x13, 0x33, 0x2e, 0xb7, 0x71, 0x93, 0x27, 0xef, 0x3e,
+	0x73, 0x89, 0xb3, 0x1f, 0xb5, 0x95, 0x7f, 0xc9, 0xe6, 0x98, 0xfc, 0x4d, 0xae, 0xfe, 0x0c, 0x00,
+	0x00, 0xff, 0xff, 0x68, 0x96, 0x7a, 0xcb, 0xf8, 0x07, 0x00, 0x00,
 }
 
 // Reference imports to suppress errors if they are not otherwise used.
@@ -803,12 +574,8 @@ const _ = grpc.SupportPackageIsVersion4
 type QueryClient interface {
 	// [MOD-DE-QRY-1] ListDelegateAuthorizations returns the delegate authorizations of a corporation.
 	ListDelegateAuthorizations(ctx context.Context, in *QueryListDelegateAuthorizationsRequest, opts ...grpc.CallOption) (*QueryListDelegateAuthorizationsResponse, error)
-	// ListVSOperatorAuthorizations returns VS operator authorizations matching optional filters.
-	ListVSOperatorAuthorizations(ctx context.Context, in *QueryListVSOperatorAuthorizationsRequest, opts ...grpc.CallOption) (*QueryListVSOperatorAuthorizationsResponse, error)
 	// [MOD-DE-QRY-3] GetDelegateAuthorization returns the DelegateAuthorization of (corporation_id, delegate).
 	GetDelegateAuthorization(ctx context.Context, in *QueryGetDelegateAuthorizationRequest, opts ...grpc.CallOption) (*QueryGetDelegateAuthorizationResponse, error)
-	// [MOD-DE-QRY-4] GetVSOperatorAuthorization returns a single VSOperatorAuthorization by id.
-	GetVSOperatorAuthorization(ctx context.Context, in *QueryGetVSOperatorAuthorizationRequest, opts ...grpc.CallOption) (*QueryGetVSOperatorAuthorizationResponse, error)
 	// [MOD-DE-QRY-5] GetSponsorship returns the Sponsorship of a sponsor and a
 	// sponsored corporation.
 	GetSponsorship(ctx context.Context, in *QueryGetSponsorshipRequest, opts ...grpc.CallOption) (*QueryGetSponsorshipResponse, error)
@@ -834,27 +601,9 @@ func (c *queryClient) ListDelegateAuthorizations(ctx context.Context, in *QueryL
 	return out, nil
 }
 
-func (c *queryClient) ListVSOperatorAuthorizations(ctx context.Context, in *QueryListVSOperatorAuthorizationsRequest, opts ...grpc.CallOption) (*QueryListVSOperatorAuthorizationsResponse, error) {
-	out := new(QueryListVSOperatorAuthorizationsResponse)
-	err := c.cc.Invoke(ctx, "/verana.de.v1.Query/ListVSOperatorAuthorizations", in, out, opts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
 func (c *queryClient) GetDelegateAuthorization(ctx context.Context, in *QueryGetDelegateAuthorizationRequest, opts ...grpc.CallOption) (*QueryGetDelegateAuthorizationResponse, error) {
 	out := new(QueryGetDelegateAuthorizationResponse)
 	err := c.cc.Invoke(ctx, "/verana.de.v1.Query/GetDelegateAuthorization", in, out, opts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
-func (c *queryClient) GetVSOperatorAuthorization(ctx context.Context, in *QueryGetVSOperatorAuthorizationRequest, opts ...grpc.CallOption) (*QueryGetVSOperatorAuthorizationResponse, error) {
-	out := new(QueryGetVSOperatorAuthorizationResponse)
-	err := c.cc.Invoke(ctx, "/verana.de.v1.Query/GetVSOperatorAuthorization", in, out, opts...)
 	if err != nil {
 		return nil, err
 	}
@@ -883,12 +632,8 @@ func (c *queryClient) ListSponsorships(ctx context.Context, in *QueryListSponsor
 type QueryServer interface {
 	// [MOD-DE-QRY-1] ListDelegateAuthorizations returns the delegate authorizations of a corporation.
 	ListDelegateAuthorizations(context.Context, *QueryListDelegateAuthorizationsRequest) (*QueryListDelegateAuthorizationsResponse, error)
-	// ListVSOperatorAuthorizations returns VS operator authorizations matching optional filters.
-	ListVSOperatorAuthorizations(context.Context, *QueryListVSOperatorAuthorizationsRequest) (*QueryListVSOperatorAuthorizationsResponse, error)
 	// [MOD-DE-QRY-3] GetDelegateAuthorization returns the DelegateAuthorization of (corporation_id, delegate).
 	GetDelegateAuthorization(context.Context, *QueryGetDelegateAuthorizationRequest) (*QueryGetDelegateAuthorizationResponse, error)
-	// [MOD-DE-QRY-4] GetVSOperatorAuthorization returns a single VSOperatorAuthorization by id.
-	GetVSOperatorAuthorization(context.Context, *QueryGetVSOperatorAuthorizationRequest) (*QueryGetVSOperatorAuthorizationResponse, error)
 	// [MOD-DE-QRY-5] GetSponsorship returns the Sponsorship of a sponsor and a
 	// sponsored corporation.
 	GetSponsorship(context.Context, *QueryGetSponsorshipRequest) (*QueryGetSponsorshipResponse, error)
@@ -904,14 +649,8 @@ type UnimplementedQueryServer struct {
 func (*UnimplementedQueryServer) ListDelegateAuthorizations(ctx context.Context, req *QueryListDelegateAuthorizationsRequest) (*QueryListDelegateAuthorizationsResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method ListDelegateAuthorizations not implemented")
 }
-func (*UnimplementedQueryServer) ListVSOperatorAuthorizations(ctx context.Context, req *QueryListVSOperatorAuthorizationsRequest) (*QueryListVSOperatorAuthorizationsResponse, error) {
-	return nil, status.Errorf(codes.Unimplemented, "method ListVSOperatorAuthorizations not implemented")
-}
 func (*UnimplementedQueryServer) GetDelegateAuthorization(ctx context.Context, req *QueryGetDelegateAuthorizationRequest) (*QueryGetDelegateAuthorizationResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method GetDelegateAuthorization not implemented")
-}
-func (*UnimplementedQueryServer) GetVSOperatorAuthorization(ctx context.Context, req *QueryGetVSOperatorAuthorizationRequest) (*QueryGetVSOperatorAuthorizationResponse, error) {
-	return nil, status.Errorf(codes.Unimplemented, "method GetVSOperatorAuthorization not implemented")
 }
 func (*UnimplementedQueryServer) GetSponsorship(ctx context.Context, req *QueryGetSponsorshipRequest) (*QueryGetSponsorshipResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method GetSponsorship not implemented")
@@ -942,24 +681,6 @@ func _Query_ListDelegateAuthorizations_Handler(srv interface{}, ctx context.Cont
 	return interceptor(ctx, in, info, handler)
 }
 
-func _Query_ListVSOperatorAuthorizations_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(QueryListVSOperatorAuthorizationsRequest)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(QueryServer).ListVSOperatorAuthorizations(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: "/verana.de.v1.Query/ListVSOperatorAuthorizations",
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(QueryServer).ListVSOperatorAuthorizations(ctx, req.(*QueryListVSOperatorAuthorizationsRequest))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
 func _Query_GetDelegateAuthorization_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(QueryGetDelegateAuthorizationRequest)
 	if err := dec(in); err != nil {
@@ -974,24 +695,6 @@ func _Query_GetDelegateAuthorization_Handler(srv interface{}, ctx context.Contex
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(QueryServer).GetDelegateAuthorization(ctx, req.(*QueryGetDelegateAuthorizationRequest))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
-func _Query_GetVSOperatorAuthorization_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(QueryGetVSOperatorAuthorizationRequest)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(QueryServer).GetVSOperatorAuthorization(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: "/verana.de.v1.Query/GetVSOperatorAuthorization",
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(QueryServer).GetVSOperatorAuthorization(ctx, req.(*QueryGetVSOperatorAuthorizationRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -1042,16 +745,8 @@ var _Query_serviceDesc = grpc.ServiceDesc{
 			Handler:    _Query_ListDelegateAuthorizations_Handler,
 		},
 		{
-			MethodName: "ListVSOperatorAuthorizations",
-			Handler:    _Query_ListVSOperatorAuthorizations_Handler,
-		},
-		{
 			MethodName: "GetDelegateAuthorization",
 			Handler:    _Query_GetDelegateAuthorization_Handler,
-		},
-		{
-			MethodName: "GetVSOperatorAuthorization",
-			Handler:    _Query_GetVSOperatorAuthorization_Handler,
 		},
 		{
 			MethodName: "GetSponsorship",
@@ -1136,83 +831,6 @@ func (m *QueryListDelegateAuthorizationsResponse) MarshalToSizedBuffer(dAtA []by
 	return len(dAtA) - i, nil
 }
 
-func (m *QueryListVSOperatorAuthorizationsRequest) Marshal() (dAtA []byte, err error) {
-	size := m.Size()
-	dAtA = make([]byte, size)
-	n, err := m.MarshalToSizedBuffer(dAtA[:size])
-	if err != nil {
-		return nil, err
-	}
-	return dAtA[:n], nil
-}
-
-func (m *QueryListVSOperatorAuthorizationsRequest) MarshalTo(dAtA []byte) (int, error) {
-	size := m.Size()
-	return m.MarshalToSizedBuffer(dAtA[:size])
-}
-
-func (m *QueryListVSOperatorAuthorizationsRequest) MarshalToSizedBuffer(dAtA []byte) (int, error) {
-	i := len(dAtA)
-	_ = i
-	var l int
-	_ = l
-	if m.ResponseMaxSize != 0 {
-		i = encodeVarintQuery(dAtA, i, uint64(m.ResponseMaxSize))
-		i--
-		dAtA[i] = 0x18
-	}
-	if len(m.VsOperator) > 0 {
-		i -= len(m.VsOperator)
-		copy(dAtA[i:], m.VsOperator)
-		i = encodeVarintQuery(dAtA, i, uint64(len(m.VsOperator)))
-		i--
-		dAtA[i] = 0x12
-	}
-	if m.CorporationId != 0 {
-		i = encodeVarintQuery(dAtA, i, uint64(m.CorporationId))
-		i--
-		dAtA[i] = 0x8
-	}
-	return len(dAtA) - i, nil
-}
-
-func (m *QueryListVSOperatorAuthorizationsResponse) Marshal() (dAtA []byte, err error) {
-	size := m.Size()
-	dAtA = make([]byte, size)
-	n, err := m.MarshalToSizedBuffer(dAtA[:size])
-	if err != nil {
-		return nil, err
-	}
-	return dAtA[:n], nil
-}
-
-func (m *QueryListVSOperatorAuthorizationsResponse) MarshalTo(dAtA []byte) (int, error) {
-	size := m.Size()
-	return m.MarshalToSizedBuffer(dAtA[:size])
-}
-
-func (m *QueryListVSOperatorAuthorizationsResponse) MarshalToSizedBuffer(dAtA []byte) (int, error) {
-	i := len(dAtA)
-	_ = i
-	var l int
-	_ = l
-	if len(m.VsOperatorAuthorizations) > 0 {
-		for iNdEx := len(m.VsOperatorAuthorizations) - 1; iNdEx >= 0; iNdEx-- {
-			{
-				size, err := m.VsOperatorAuthorizations[iNdEx].MarshalToSizedBuffer(dAtA[:i])
-				if err != nil {
-					return 0, err
-				}
-				i -= size
-				i = encodeVarintQuery(dAtA, i, uint64(size))
-			}
-			i--
-			dAtA[i] = 0xa
-		}
-	}
-	return len(dAtA) - i, nil
-}
-
 func (m *QueryGetDelegateAuthorizationRequest) Marshal() (dAtA []byte, err error) {
 	size := m.Size()
 	dAtA = make([]byte, size)
@@ -1270,67 +888,6 @@ func (m *QueryGetDelegateAuthorizationResponse) MarshalToSizedBuffer(dAtA []byte
 	_ = l
 	{
 		size, err := m.DelegateAuthorization.MarshalToSizedBuffer(dAtA[:i])
-		if err != nil {
-			return 0, err
-		}
-		i -= size
-		i = encodeVarintQuery(dAtA, i, uint64(size))
-	}
-	i--
-	dAtA[i] = 0xa
-	return len(dAtA) - i, nil
-}
-
-func (m *QueryGetVSOperatorAuthorizationRequest) Marshal() (dAtA []byte, err error) {
-	size := m.Size()
-	dAtA = make([]byte, size)
-	n, err := m.MarshalToSizedBuffer(dAtA[:size])
-	if err != nil {
-		return nil, err
-	}
-	return dAtA[:n], nil
-}
-
-func (m *QueryGetVSOperatorAuthorizationRequest) MarshalTo(dAtA []byte) (int, error) {
-	size := m.Size()
-	return m.MarshalToSizedBuffer(dAtA[:size])
-}
-
-func (m *QueryGetVSOperatorAuthorizationRequest) MarshalToSizedBuffer(dAtA []byte) (int, error) {
-	i := len(dAtA)
-	_ = i
-	var l int
-	_ = l
-	if m.Id != 0 {
-		i = encodeVarintQuery(dAtA, i, uint64(m.Id))
-		i--
-		dAtA[i] = 0x8
-	}
-	return len(dAtA) - i, nil
-}
-
-func (m *QueryGetVSOperatorAuthorizationResponse) Marshal() (dAtA []byte, err error) {
-	size := m.Size()
-	dAtA = make([]byte, size)
-	n, err := m.MarshalToSizedBuffer(dAtA[:size])
-	if err != nil {
-		return nil, err
-	}
-	return dAtA[:n], nil
-}
-
-func (m *QueryGetVSOperatorAuthorizationResponse) MarshalTo(dAtA []byte) (int, error) {
-	size := m.Size()
-	return m.MarshalToSizedBuffer(dAtA[:size])
-}
-
-func (m *QueryGetVSOperatorAuthorizationResponse) MarshalToSizedBuffer(dAtA []byte) (int, error) {
-	i := len(dAtA)
-	_ = i
-	var l int
-	_ = l
-	{
-		size, err := m.VsOperatorAuthorization.MarshalToSizedBuffer(dAtA[:i])
 		if err != nil {
 			return 0, err
 		}
@@ -1562,40 +1119,6 @@ func (m *QueryListDelegateAuthorizationsResponse) Size() (n int) {
 	return n
 }
 
-func (m *QueryListVSOperatorAuthorizationsRequest) Size() (n int) {
-	if m == nil {
-		return 0
-	}
-	var l int
-	_ = l
-	if m.CorporationId != 0 {
-		n += 1 + sovQuery(uint64(m.CorporationId))
-	}
-	l = len(m.VsOperator)
-	if l > 0 {
-		n += 1 + l + sovQuery(uint64(l))
-	}
-	if m.ResponseMaxSize != 0 {
-		n += 1 + sovQuery(uint64(m.ResponseMaxSize))
-	}
-	return n
-}
-
-func (m *QueryListVSOperatorAuthorizationsResponse) Size() (n int) {
-	if m == nil {
-		return 0
-	}
-	var l int
-	_ = l
-	if len(m.VsOperatorAuthorizations) > 0 {
-		for _, e := range m.VsOperatorAuthorizations {
-			l = e.Size()
-			n += 1 + l + sovQuery(uint64(l))
-		}
-	}
-	return n
-}
-
 func (m *QueryGetDelegateAuthorizationRequest) Size() (n int) {
 	if m == nil {
 		return 0
@@ -1619,29 +1142,6 @@ func (m *QueryGetDelegateAuthorizationResponse) Size() (n int) {
 	var l int
 	_ = l
 	l = m.DelegateAuthorization.Size()
-	n += 1 + l + sovQuery(uint64(l))
-	return n
-}
-
-func (m *QueryGetVSOperatorAuthorizationRequest) Size() (n int) {
-	if m == nil {
-		return 0
-	}
-	var l int
-	_ = l
-	if m.Id != 0 {
-		n += 1 + sovQuery(uint64(m.Id))
-	}
-	return n
-}
-
-func (m *QueryGetVSOperatorAuthorizationResponse) Size() (n int) {
-	if m == nil {
-		return 0
-	}
-	var l int
-	_ = l
-	l = m.VsOperatorAuthorization.Size()
 	n += 1 + l + sovQuery(uint64(l))
 	return n
 }
@@ -1894,210 +1394,6 @@ func (m *QueryListDelegateAuthorizationsResponse) Unmarshal(dAtA []byte) error {
 	}
 	return nil
 }
-func (m *QueryListVSOperatorAuthorizationsRequest) Unmarshal(dAtA []byte) error {
-	l := len(dAtA)
-	iNdEx := 0
-	for iNdEx < l {
-		preIndex := iNdEx
-		var wire uint64
-		for shift := uint(0); ; shift += 7 {
-			if shift >= 64 {
-				return ErrIntOverflowQuery
-			}
-			if iNdEx >= l {
-				return io.ErrUnexpectedEOF
-			}
-			b := dAtA[iNdEx]
-			iNdEx++
-			wire |= uint64(b&0x7F) << shift
-			if b < 0x80 {
-				break
-			}
-		}
-		fieldNum := int32(wire >> 3)
-		wireType := int(wire & 0x7)
-		if wireType == 4 {
-			return fmt.Errorf("proto: QueryListVSOperatorAuthorizationsRequest: wiretype end group for non-group")
-		}
-		if fieldNum <= 0 {
-			return fmt.Errorf("proto: QueryListVSOperatorAuthorizationsRequest: illegal tag %d (wire type %d)", fieldNum, wire)
-		}
-		switch fieldNum {
-		case 1:
-			if wireType != 0 {
-				return fmt.Errorf("proto: wrong wireType = %d for field CorporationId", wireType)
-			}
-			m.CorporationId = 0
-			for shift := uint(0); ; shift += 7 {
-				if shift >= 64 {
-					return ErrIntOverflowQuery
-				}
-				if iNdEx >= l {
-					return io.ErrUnexpectedEOF
-				}
-				b := dAtA[iNdEx]
-				iNdEx++
-				m.CorporationId |= uint64(b&0x7F) << shift
-				if b < 0x80 {
-					break
-				}
-			}
-		case 2:
-			if wireType != 2 {
-				return fmt.Errorf("proto: wrong wireType = %d for field VsOperator", wireType)
-			}
-			var stringLen uint64
-			for shift := uint(0); ; shift += 7 {
-				if shift >= 64 {
-					return ErrIntOverflowQuery
-				}
-				if iNdEx >= l {
-					return io.ErrUnexpectedEOF
-				}
-				b := dAtA[iNdEx]
-				iNdEx++
-				stringLen |= uint64(b&0x7F) << shift
-				if b < 0x80 {
-					break
-				}
-			}
-			intStringLen := int(stringLen)
-			if intStringLen < 0 {
-				return ErrInvalidLengthQuery
-			}
-			postIndex := iNdEx + intStringLen
-			if postIndex < 0 {
-				return ErrInvalidLengthQuery
-			}
-			if postIndex > l {
-				return io.ErrUnexpectedEOF
-			}
-			m.VsOperator = string(dAtA[iNdEx:postIndex])
-			iNdEx = postIndex
-		case 3:
-			if wireType != 0 {
-				return fmt.Errorf("proto: wrong wireType = %d for field ResponseMaxSize", wireType)
-			}
-			m.ResponseMaxSize = 0
-			for shift := uint(0); ; shift += 7 {
-				if shift >= 64 {
-					return ErrIntOverflowQuery
-				}
-				if iNdEx >= l {
-					return io.ErrUnexpectedEOF
-				}
-				b := dAtA[iNdEx]
-				iNdEx++
-				m.ResponseMaxSize |= uint32(b&0x7F) << shift
-				if b < 0x80 {
-					break
-				}
-			}
-		default:
-			iNdEx = preIndex
-			skippy, err := skipQuery(dAtA[iNdEx:])
-			if err != nil {
-				return err
-			}
-			if (skippy < 0) || (iNdEx+skippy) < 0 {
-				return ErrInvalidLengthQuery
-			}
-			if (iNdEx + skippy) > l {
-				return io.ErrUnexpectedEOF
-			}
-			iNdEx += skippy
-		}
-	}
-
-	if iNdEx > l {
-		return io.ErrUnexpectedEOF
-	}
-	return nil
-}
-func (m *QueryListVSOperatorAuthorizationsResponse) Unmarshal(dAtA []byte) error {
-	l := len(dAtA)
-	iNdEx := 0
-	for iNdEx < l {
-		preIndex := iNdEx
-		var wire uint64
-		for shift := uint(0); ; shift += 7 {
-			if shift >= 64 {
-				return ErrIntOverflowQuery
-			}
-			if iNdEx >= l {
-				return io.ErrUnexpectedEOF
-			}
-			b := dAtA[iNdEx]
-			iNdEx++
-			wire |= uint64(b&0x7F) << shift
-			if b < 0x80 {
-				break
-			}
-		}
-		fieldNum := int32(wire >> 3)
-		wireType := int(wire & 0x7)
-		if wireType == 4 {
-			return fmt.Errorf("proto: QueryListVSOperatorAuthorizationsResponse: wiretype end group for non-group")
-		}
-		if fieldNum <= 0 {
-			return fmt.Errorf("proto: QueryListVSOperatorAuthorizationsResponse: illegal tag %d (wire type %d)", fieldNum, wire)
-		}
-		switch fieldNum {
-		case 1:
-			if wireType != 2 {
-				return fmt.Errorf("proto: wrong wireType = %d for field VsOperatorAuthorizations", wireType)
-			}
-			var msglen int
-			for shift := uint(0); ; shift += 7 {
-				if shift >= 64 {
-					return ErrIntOverflowQuery
-				}
-				if iNdEx >= l {
-					return io.ErrUnexpectedEOF
-				}
-				b := dAtA[iNdEx]
-				iNdEx++
-				msglen |= int(b&0x7F) << shift
-				if b < 0x80 {
-					break
-				}
-			}
-			if msglen < 0 {
-				return ErrInvalidLengthQuery
-			}
-			postIndex := iNdEx + msglen
-			if postIndex < 0 {
-				return ErrInvalidLengthQuery
-			}
-			if postIndex > l {
-				return io.ErrUnexpectedEOF
-			}
-			m.VsOperatorAuthorizations = append(m.VsOperatorAuthorizations, VSOperatorAuthorization{})
-			if err := m.VsOperatorAuthorizations[len(m.VsOperatorAuthorizations)-1].Unmarshal(dAtA[iNdEx:postIndex]); err != nil {
-				return err
-			}
-			iNdEx = postIndex
-		default:
-			iNdEx = preIndex
-			skippy, err := skipQuery(dAtA[iNdEx:])
-			if err != nil {
-				return err
-			}
-			if (skippy < 0) || (iNdEx+skippy) < 0 {
-				return ErrInvalidLengthQuery
-			}
-			if (iNdEx + skippy) > l {
-				return io.ErrUnexpectedEOF
-			}
-			iNdEx += skippy
-		}
-	}
-
-	if iNdEx > l {
-		return io.ErrUnexpectedEOF
-	}
-	return nil
-}
 func (m *QueryGetDelegateAuthorizationRequest) Unmarshal(dAtA []byte) error {
 	l := len(dAtA)
 	iNdEx := 0
@@ -2258,158 +1554,6 @@ func (m *QueryGetDelegateAuthorizationResponse) Unmarshal(dAtA []byte) error {
 				return io.ErrUnexpectedEOF
 			}
 			if err := m.DelegateAuthorization.Unmarshal(dAtA[iNdEx:postIndex]); err != nil {
-				return err
-			}
-			iNdEx = postIndex
-		default:
-			iNdEx = preIndex
-			skippy, err := skipQuery(dAtA[iNdEx:])
-			if err != nil {
-				return err
-			}
-			if (skippy < 0) || (iNdEx+skippy) < 0 {
-				return ErrInvalidLengthQuery
-			}
-			if (iNdEx + skippy) > l {
-				return io.ErrUnexpectedEOF
-			}
-			iNdEx += skippy
-		}
-	}
-
-	if iNdEx > l {
-		return io.ErrUnexpectedEOF
-	}
-	return nil
-}
-func (m *QueryGetVSOperatorAuthorizationRequest) Unmarshal(dAtA []byte) error {
-	l := len(dAtA)
-	iNdEx := 0
-	for iNdEx < l {
-		preIndex := iNdEx
-		var wire uint64
-		for shift := uint(0); ; shift += 7 {
-			if shift >= 64 {
-				return ErrIntOverflowQuery
-			}
-			if iNdEx >= l {
-				return io.ErrUnexpectedEOF
-			}
-			b := dAtA[iNdEx]
-			iNdEx++
-			wire |= uint64(b&0x7F) << shift
-			if b < 0x80 {
-				break
-			}
-		}
-		fieldNum := int32(wire >> 3)
-		wireType := int(wire & 0x7)
-		if wireType == 4 {
-			return fmt.Errorf("proto: QueryGetVSOperatorAuthorizationRequest: wiretype end group for non-group")
-		}
-		if fieldNum <= 0 {
-			return fmt.Errorf("proto: QueryGetVSOperatorAuthorizationRequest: illegal tag %d (wire type %d)", fieldNum, wire)
-		}
-		switch fieldNum {
-		case 1:
-			if wireType != 0 {
-				return fmt.Errorf("proto: wrong wireType = %d for field Id", wireType)
-			}
-			m.Id = 0
-			for shift := uint(0); ; shift += 7 {
-				if shift >= 64 {
-					return ErrIntOverflowQuery
-				}
-				if iNdEx >= l {
-					return io.ErrUnexpectedEOF
-				}
-				b := dAtA[iNdEx]
-				iNdEx++
-				m.Id |= uint64(b&0x7F) << shift
-				if b < 0x80 {
-					break
-				}
-			}
-		default:
-			iNdEx = preIndex
-			skippy, err := skipQuery(dAtA[iNdEx:])
-			if err != nil {
-				return err
-			}
-			if (skippy < 0) || (iNdEx+skippy) < 0 {
-				return ErrInvalidLengthQuery
-			}
-			if (iNdEx + skippy) > l {
-				return io.ErrUnexpectedEOF
-			}
-			iNdEx += skippy
-		}
-	}
-
-	if iNdEx > l {
-		return io.ErrUnexpectedEOF
-	}
-	return nil
-}
-func (m *QueryGetVSOperatorAuthorizationResponse) Unmarshal(dAtA []byte) error {
-	l := len(dAtA)
-	iNdEx := 0
-	for iNdEx < l {
-		preIndex := iNdEx
-		var wire uint64
-		for shift := uint(0); ; shift += 7 {
-			if shift >= 64 {
-				return ErrIntOverflowQuery
-			}
-			if iNdEx >= l {
-				return io.ErrUnexpectedEOF
-			}
-			b := dAtA[iNdEx]
-			iNdEx++
-			wire |= uint64(b&0x7F) << shift
-			if b < 0x80 {
-				break
-			}
-		}
-		fieldNum := int32(wire >> 3)
-		wireType := int(wire & 0x7)
-		if wireType == 4 {
-			return fmt.Errorf("proto: QueryGetVSOperatorAuthorizationResponse: wiretype end group for non-group")
-		}
-		if fieldNum <= 0 {
-			return fmt.Errorf("proto: QueryGetVSOperatorAuthorizationResponse: illegal tag %d (wire type %d)", fieldNum, wire)
-		}
-		switch fieldNum {
-		case 1:
-			if wireType != 2 {
-				return fmt.Errorf("proto: wrong wireType = %d for field VsOperatorAuthorization", wireType)
-			}
-			var msglen int
-			for shift := uint(0); ; shift += 7 {
-				if shift >= 64 {
-					return ErrIntOverflowQuery
-				}
-				if iNdEx >= l {
-					return io.ErrUnexpectedEOF
-				}
-				b := dAtA[iNdEx]
-				iNdEx++
-				msglen |= int(b&0x7F) << shift
-				if b < 0x80 {
-					break
-				}
-			}
-			if msglen < 0 {
-				return ErrInvalidLengthQuery
-			}
-			postIndex := iNdEx + msglen
-			if postIndex < 0 {
-				return ErrInvalidLengthQuery
-			}
-			if postIndex > l {
-				return io.ErrUnexpectedEOF
-			}
-			if err := m.VsOperatorAuthorization.Unmarshal(dAtA[iNdEx:postIndex]); err != nil {
 				return err
 			}
 			iNdEx = postIndex

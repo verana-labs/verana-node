@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"time"
 
 	"cosmossdk.io/collections"
 	"cosmossdk.io/core/address"
@@ -35,28 +34,12 @@ type Keeper struct {
 	// Sponsorship: composite key (sponsor_corporation_id, sponsored_corporation_id).
 	Sponsorships collections.Map[collections.Pair[uint64, uint64], types.Sponsorship]
 
-	// VSOperatorAuthorization: keyed by its own uint64 id; (corporation_id,
-	// vs_operator) is a unique secondary index; participant_id -> vsoa.id is a
-	// tertiary index for global participant_id uniqueness and MSG-6 / MSG-9.
-	VSOperatorAuthorizations collections.Map[uint64, types.VSOperatorAuthorization]
-	VSOAByCorpOp             collections.Map[collections.Pair[uint64, string], uint64]
-	VSOAByParticipant        collections.Map[uint64, uint64]
-	VSOACorpByOperator       collections.Map[string, uint64]
-	VSOASeq                  collections.Sequence
-	// WindowEndQueue holds (effective_until, participant_id) due dates at which
-	// the containing VSOA's fee allowance is recomputed (MOD-DE-MSG-5-5).
-	WindowEndQueue collections.KeySet[collections.Pair[time.Time, uint64]]
-
 	// corpRef backs AUTHZ-CHECK-5; wired post-construction via
 	// SetCorporationKeeper to break the MOD-DE ↔ MOD-CO cycle (#308).
 	corpRef *corpKeeperRef
 
 	// feegrantRef holds the cosmos x/feegrant keeper, wired via SetFeegrantKeeper.
 	feegrantRef *feegrantKeeperRef
-
-	// participantRef backs AUTHZ-CHECK-3 step 1 and the MOD-DE-MSG-5-5 scan;
-	// wired post-construction via SetParticipantKeeper (MOD-PP depends on MOD-DE).
-	participantRef *participantKeeperRef
 
 	// gfRef backs GF-CHECK-2 (AUTHZ-CHECK-1 step 4).
 	gfRef *gfKeeperRef
@@ -89,18 +72,17 @@ func NewKeeper(
 	corpAccountKey := collections.PairKeyCodec(collections.Uint64Key, collections.StringKey)
 
 	k := Keeper{
-		storeService:   storeService,
-		cdc:            cdc,
-		addressCodec:   addressCodec,
-		authority:      authority,
-		corpRef:        &corpKeeperRef{K: StubCorporationKeeper{}},
-		feegrantRef:    &feegrantKeeperRef{},
-		participantRef: &participantKeeperRef{K: StubParticipantKeeper{}},
-		gfRef:          &gfKeeperRef{K: StubGovernanceFrameworkKeeper{}},
-		vsBudgetRef:    &vsAccountBudgetStoreRef{S: StubVsAccountBudgetStore{}},
-		networkFeeRef:  &networkFeeKeeperRef{K: StubNetworkFeeKeeper{}},
-		bankKeeper:     bankKeeper,
-		vsRef:          &vsKeeperRef{K: StubVerifiableServiceKeeper{}},
+		storeService:  storeService,
+		cdc:           cdc,
+		addressCodec:  addressCodec,
+		authority:     authority,
+		corpRef:       &corpKeeperRef{K: StubCorporationKeeper{}},
+		feegrantRef:   &feegrantKeeperRef{},
+		gfRef:         &gfKeeperRef{K: StubGovernanceFrameworkKeeper{}},
+		vsBudgetRef:   &vsAccountBudgetStoreRef{S: StubVsAccountBudgetStore{}},
+		networkFeeRef: &networkFeeKeeperRef{K: StubNetworkFeeKeeper{}},
+		bankKeeper:    bankKeeper,
+		vsRef:         &vsKeeperRef{K: StubVerifiableServiceKeeper{}},
 
 		DelegateAuthorizations: collections.NewMap(sb, types.DelegateAuthorizationKey, "delegate_authorization",
 			collections.PairKeyCodec(collections.Uint64Key, sdk.AccAddressKey), codec.CollValue[types.DelegateAuthorization](cdc)),
@@ -110,18 +92,6 @@ func NewKeeper(
 
 		Sponsorships: collections.NewMap(sb, types.SponsorshipKey, "sponsorship",
 			collections.PairKeyCodec(collections.Uint64Key, collections.Uint64Key), codec.CollValue[types.Sponsorship](cdc)),
-
-		VSOperatorAuthorizations: collections.NewMap(sb, types.VSOperatorAuthorizationKey, "vs_operator_authorization",
-			collections.Uint64Key, codec.CollValue[types.VSOperatorAuthorization](cdc)),
-		VSOAByCorpOp: collections.NewMap(sb, types.VSOAByCorpOpKey, "vsoa_by_corp_op",
-			corpAccountKey, collections.Uint64Value),
-		VSOAByParticipant: collections.NewMap(sb, types.VSOAByParticipantKey, "vsoa_by_participant",
-			collections.Uint64Key, collections.Uint64Value),
-		VSOACorpByOperator: collections.NewMap(sb, types.VSOACorpByOperatorKey, "vsoa_corp_by_operator",
-			collections.StringKey, collections.Uint64Value),
-		VSOASeq: collections.NewSequence(sb, types.VSOASeqKey, "vsoa_seq"),
-		WindowEndQueue: collections.NewKeySet(sb, types.WindowEndQueueKey, "window_end_queue",
-			collections.PairKeyCodec(sdk.TimeKey, collections.Uint64Key)),
 	}
 
 	schema, err := sb.Build()
@@ -156,11 +126,6 @@ func (k Keeper) feegrantKeeper() types.FeegrantKeeper {
 	return k.feegrantRef.K
 }
 
-// SetParticipantKeeper wires the MOD-PP participant view after both keepers exist.
-func (k Keeper) SetParticipantKeeper(p types.ParticipantKeeper) {
-	k.participantRef.K = p
-}
-
 // SetGovernanceFrameworkKeeper wires the MOD-GF keeper that runs GF-CHECK-2.
 func (k Keeper) SetGovernanceFrameworkKeeper(g types.GovernanceFrameworkKeeper) {
 	k.gfRef.K = g
@@ -181,24 +146,10 @@ func (k Keeper) SetVerifiableServiceKeeper(v types.VerifiableServiceKeeper) {
 	k.vsRef.K = v
 }
 
-// participantKeeper returns the wired participant view (real or stub).
-func (k Keeper) participantKeeper() types.ParticipantKeeper {
-	return k.participantRef.K
-}
-
 // corporationKeeper returns the wired CorporationKeeper (real or stub) used by
 // AUTHZ-CHECK-5 on delegable MOD-DE messages.
 func (k Keeper) corporationKeeper() types.CorporationKeeper {
 	return k.corpRef.K
-}
-
-// nextVSOAID returns a fresh, 1-based VSOperatorAuthorization id.
-func (k Keeper) nextVSOAID(ctx context.Context) (uint64, error) {
-	n, err := k.VSOASeq.Next(ctx)
-	if err != nil {
-		return 0, err
-	}
-	return n + 1, nil
 }
 
 // getDelegateAuthorization loads the DelegateAuthorization of (corporationID,
@@ -229,22 +180,4 @@ func (k Keeper) setDelegateAuthorization(ctx context.Context, da types.DelegateA
 // withKey sets the key fields of a stored DelegateAuthorization.
 func withKey(da *types.DelegateAuthorization, corporationID uint64, delegate sdk.AccAddress) {
 	da.CorporationId, da.Delegate = corporationID, delegate.String()
-}
-
-// getVSOAByCorpOp loads the VSOperatorAuthorization indexed by the
-// (corporation_id, vs_operator) secondary index. Returns found=false when no
-// entry exists.
-func (k Keeper) getVSOAByCorpOp(ctx context.Context, corporationID uint64, vsOperator string) (types.VSOperatorAuthorization, bool, error) {
-	id, err := k.VSOAByCorpOp.Get(ctx, collections.Join(corporationID, vsOperator))
-	if err != nil {
-		if errors.Is(err, collections.ErrNotFound) {
-			return types.VSOperatorAuthorization{}, false, nil
-		}
-		return types.VSOperatorAuthorization{}, false, err
-	}
-	vsoa, err := k.VSOperatorAuthorizations.Get(ctx, id)
-	if err != nil {
-		return types.VSOperatorAuthorization{}, false, err
-	}
-	return vsoa, true, nil
 }
