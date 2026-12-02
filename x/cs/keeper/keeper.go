@@ -126,7 +126,7 @@ func (k Keeper) AddRootAccreditation(ctx context.Context, schemaID, accreditatio
 		return errorsmod.Wrapf(types.ErrCredentialSchemaNotFound, "credential schema %d", schemaID)
 	}
 	if slices.Contains(r.RootAccreditationIds, accreditationID) {
-		return nil
+		return errorsmod.Wrapf(types.ErrRootAccreditations, "accreditation %d is already a root of credential schema %d", accreditationID, schemaID)
 	}
 	r.RootAccreditationIds = append(r.RootAccreditationIds, accreditationID)
 	return k.CredentialSchema.Set(ctx, schemaID, r)
@@ -140,7 +140,7 @@ func (k Keeper) RemoveRootAccreditation(ctx context.Context, schemaID, accredita
 	}
 	i := slices.Index(r.RootAccreditationIds, accreditationID)
 	if i < 0 {
-		return nil
+		return errorsmod.Wrapf(types.ErrRootAccreditations, "accreditation %d is not a root of credential schema %d", accreditationID, schemaID)
 	}
 	r.RootAccreditationIds = slices.Delete(r.RootAccreditationIds, i, i+1)
 	return k.CredentialSchema.Set(ctx, schemaID, r)

@@ -17,6 +17,9 @@ const triggerResolver = detypes.MsgType_MSG_TYPE_TRIGGER_RESOLVER
 // TriggerResolver implements [MOD-AC-MSG-15]. It runs neither GF-CHECK-3 nor
 // BAR-CHECK-1, and writes only the cycle resets of the authorization checks.
 func (k msgServer) TriggerResolver(goCtx context.Context, msg *types.MsgTriggerResolver) (*types.MsgTriggerResolverResponse, error) {
+	if err := msg.ValidateBasic(); err != nil {
+		return nil, err
+	}
 	ctx := sdk.UnwrapSDKContext(goCtx)
 	now := ctx.BlockTime()
 

@@ -16,6 +16,9 @@ import (
 
 // CreateRootAccreditation implements [MOD-AC-MSG-7].
 func (k msgServer) CreateRootAccreditation(goCtx context.Context, msg *types.MsgCreateRootAccreditation) (*types.MsgCreateRootAccreditationResponse, error) {
+	if err := msg.ValidateBasic(); err != nil {
+		return nil, err
+	}
 	ctx := sdk.UnwrapSDKContext(goCtx)
 	now := ctx.BlockTime()
 

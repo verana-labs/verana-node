@@ -12,6 +12,9 @@ import (
 
 // RevokeAccreditation implements [MOD-AC-MSG-9].
 func (k msgServer) RevokeAccreditation(goCtx context.Context, msg *types.MsgRevokeAccreditation) (*types.MsgRevokeAccreditationResponse, error) {
+	if err := msg.ValidateBasic(); err != nil {
+		return nil, err
+	}
 	ctx := sdk.UnwrapSDKContext(goCtx)
 	now := ctx.BlockTime()
 
