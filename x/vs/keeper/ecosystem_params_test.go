@@ -25,6 +25,12 @@ func TestEcosystemCreationDeposit(t *testing.T) {
 	f.xr.rateErr = errors.New("genesis exchange rate expired")
 	_, err = f.keeper.EcosystemCreationDeposit(f.ctx)
 	require.ErrorIs(t, err, f.xr.rateErr)
+
+	// A zero deposit still needs a usable genesis exchange rate.
+	params.EcosystemCreationDeposit = 0
+	require.NoError(t, f.keeper.Params.Set(f.ctx, params))
+	_, err = f.keeper.EcosystemCreationDeposit(f.ctx)
+	require.ErrorIs(t, err, f.xr.rateErr)
 }
 
 func TestVidRotationMaxTransition(t *testing.T) {
