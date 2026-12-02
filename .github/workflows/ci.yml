@@ -67,6 +67,8 @@ jobs:
       TEST_HARNESS_PATH: ./testharness
       # One node is enough: the harness tests app logic, not CometBFT consensus.
       VALIDATOR_COUNT: "1"
+      # Short epochs let the harness reach an epoch boundary.
+      EPOCH_LENGTH: "120s"
 
     steps:
       - name: Checkout this repository
@@ -105,6 +107,7 @@ jobs:
             -w /workspace \
             -e TEST_HARNESS_PATH \
             -e VALIDATOR_COUNT \
+            -e EPOCH_LENGTH \
             verana-node:ci \
             /bin/bash -lc 'set -e
               # veranad is already baked into the image from the build-veranad job.
