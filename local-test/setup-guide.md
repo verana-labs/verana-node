@@ -54,7 +54,7 @@ docker logs val1 -f
 # Send test transaction
 VAL2_ADDR=$(docker exec val2 veranad keys show val2 -a --keyring-backend test)
 docker exec val1 veranad tx bank send val1 $VAL2_ADDR 1000000uvna \
-  --chain-id vna-local-1 --keyring-backend test --fees 250uvna -y
+  --chain-id vna-local-1 --keyring-backend test --gas-prices 0.25uvna -y
 
 # Check balance
 docker exec val2 veranad query bank balances $VAL2_ADDR

@@ -51,24 +51,20 @@ func TestParams_Validate(t *testing.T) {
 		{"tu_decay_rate negative", func(p *types.Params) { p.TuDecayRate = dec("-0.001") }, false},
 		{"network_gas_price zero", func(p *types.Params) { p.NetworkGasPrice = dec("0") }, false},
 		{"network_gas_price negative", func(p *types.Params) { p.NetworkGasPrice = dec("-1") }, false},
-		{"max_gas value zero", func(p *types.Params) {
-			p.MaxGasPerMsgType = []types.MaxGasEntry{{MsgTypeUrl: "/verana.cs.v1.MsgCreateCredentialSchema", MaxGas: 0}}
-		}, false},
-		{"max_gas positive", func(p *types.Params) {
-			p.MaxGasPerMsgType = []types.MaxGasEntry{
-				{MsgTypeUrl: "/verana.cs.v1.MsgCreateCredentialSchema", MaxGas: 300000},
-				{MsgTypeUrl: "/cosmos.group.v1.MsgVote", MaxGas: 100000},
-			}
-		}, true},
+		{"max_gas value zero", func(p *types.Params) { p.MaxGasPerMsgType[0].MaxGas = 0 }, false},
+		{"max_gas value changed", func(p *types.Params) { p.MaxGasPerMsgType[0].MaxGas = 1 }, true},
 		{"max_gas key not a type URL", func(p *types.Params) {
-			p.MaxGasPerMsgType = []types.MaxGasEntry{{MsgTypeUrl: "MsgCreateCredentialSchema", MaxGas: 300000}}
+			p.MaxGasPerMsgType = append(p.MaxGasPerMsgType, types.MaxGasEntry{MsgTypeUrl: "MsgCreateCredentialSchema", MaxGas: 300000})
 		}, false},
 		{"max_gas duplicate key", func(p *types.Params) {
-			p.MaxGasPerMsgType = []types.MaxGasEntry{
-				{MsgTypeUrl: "/cosmos.group.v1.MsgVote", MaxGas: 100000},
-				{MsgTypeUrl: "/cosmos.group.v1.MsgVote", MaxGas: 200000},
-			}
+			p.MaxGasPerMsgType = append(p.MaxGasPerMsgType, p.MaxGasPerMsgType[0])
 		}, false},
+		{"max_gas another message type", func(p *types.Params) {
+			p.MaxGasPerMsgType = append(p.MaxGasPerMsgType, types.MaxGasEntry{MsgTypeUrl: "/cosmos.bank.v1beta1.MsgSend", MaxGas: 100000})
+		}, true},
+		{"max_gas missing a message", func(p *types.Params) { p.MaxGasPerMsgType = p.MaxGasPerMsgType[1:] }, false},
+		{"max_gas misspelled message", func(p *types.Params) { p.MaxGasPerMsgType[0].MsgTypeUrl += "s" }, false},
+		{"max_gas empty", func(p *types.Params) { p.MaxGasPerMsgType = nil }, false},
 		{"main_fiat_currency lower case", func(p *types.Params) { p.MainFiatCurrency = "usd" }, false},
 		{"main_fiat_currency empty", func(p *types.Params) { p.MainFiatCurrency = "" }, false},
 		{"main_fiat_currency four letters", func(p *types.Params) { p.MainFiatCurrency = "USDT" }, false},
