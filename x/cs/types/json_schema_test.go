@@ -58,6 +58,8 @@ func TestValidateJSONSchema_Verdicts(t *testing.T) {
 		{"draft-04 numeric exclusiveMinimum", schemaDoc(draft04, `{"type":"number","exclusiveMinimum":5}`, ""), false},
 		{"draft-04 boolean exclusiveMinimum", schemaDoc(draft04, `{"type":"number","minimum":5,"exclusiveMinimum":true}`, ""), true},
 		{"draft-04 enum of a string and a number with the same text", schemaDoc(draft04, `{"enum":["1",1]}`, ""), true},
+		{"draft-07 enum of a string and a number with the same text", schemaDoc(draft07, `{"enum":["1",1]}`, ""), true},
+		{"draft-04 enum of a string and a number with the same text in an anyOf branch of the meta-schema", schemaDoc(draft04, `{"items":{"enum":["1",1.0]}}`, ""), true},
 		{"draft-04 enum of a string and a number with the same text, over 20 items", schemaDoc(draft04, `{"enum":["1",1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20]}`, ""), true},
 		{"draft-04 enum equal in float64", schemaDoc(draft04, `{"enum":[1,1.00000000000000000001]}`, ""), false},
 		{"draft-04 enum of exponents that round to 0", schemaDoc(draft04, `{"enum":[1e-999999,2e-999999]}`, ""), false},
