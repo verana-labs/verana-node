@@ -27,6 +27,10 @@ const (
 	Msg_SlashParticipationTrustDeposit_FullMethodName = "/verana.ac.v1.Msg/SlashParticipationTrustDeposit"
 	Msg_SetParticipationExclusion_FullMethodName      = "/verana.ac.v1.Msg/SetParticipationExclusion"
 	Msg_TriggerResolver_FullMethodName                = "/verana.ac.v1.Msg/TriggerResolver"
+	Msg_StartOnboarding_FullMethodName                = "/verana.ac.v1.Msg/StartOnboarding"
+	Msg_RenewOnboarding_FullMethodName                = "/verana.ac.v1.Msg/RenewOnboarding"
+	Msg_ValidateOnboarding_FullMethodName             = "/verana.ac.v1.Msg/ValidateOnboarding"
+	Msg_WithdrawOnboardingRequest_FullMethodName      = "/verana.ac.v1.Msg/WithdrawOnboardingRequest"
 )
 
 // MsgClient is the client API for Msg service.
@@ -51,6 +55,14 @@ type MsgClient interface {
 	SetParticipationExclusion(ctx context.Context, in *MsgSetParticipationExclusion, opts ...grpc.CallOption) (*MsgSetParticipationExclusionResponse, error)
 	// TriggerResolver is [MOD-AC-MSG-15]; it only emits an event.
 	TriggerResolver(ctx context.Context, in *MsgTriggerResolver, opts ...grpc.CallOption) (*MsgTriggerResolverResponse, error)
+	// StartOnboarding is [MOD-AC-MSG-1].
+	StartOnboarding(ctx context.Context, in *MsgStartOnboarding, opts ...grpc.CallOption) (*MsgStartOnboardingResponse, error)
+	// RenewOnboarding is [MOD-AC-MSG-2].
+	RenewOnboarding(ctx context.Context, in *MsgRenewOnboarding, opts ...grpc.CallOption) (*MsgRenewOnboardingResponse, error)
+	// ValidateOnboarding is [MOD-AC-MSG-3].
+	ValidateOnboarding(ctx context.Context, in *MsgValidateOnboarding, opts ...grpc.CallOption) (*MsgValidateOnboardingResponse, error)
+	// WithdrawOnboardingRequest is [MOD-AC-MSG-6].
+	WithdrawOnboardingRequest(ctx context.Context, in *MsgWithdrawOnboardingRequest, opts ...grpc.CallOption) (*MsgWithdrawOnboardingRequestResponse, error)
 }
 
 type msgClient struct {
@@ -141,6 +153,46 @@ func (c *msgClient) TriggerResolver(ctx context.Context, in *MsgTriggerResolver,
 	return out, nil
 }
 
+func (c *msgClient) StartOnboarding(ctx context.Context, in *MsgStartOnboarding, opts ...grpc.CallOption) (*MsgStartOnboardingResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(MsgStartOnboardingResponse)
+	err := c.cc.Invoke(ctx, Msg_StartOnboarding_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *msgClient) RenewOnboarding(ctx context.Context, in *MsgRenewOnboarding, opts ...grpc.CallOption) (*MsgRenewOnboardingResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(MsgRenewOnboardingResponse)
+	err := c.cc.Invoke(ctx, Msg_RenewOnboarding_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *msgClient) ValidateOnboarding(ctx context.Context, in *MsgValidateOnboarding, opts ...grpc.CallOption) (*MsgValidateOnboardingResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(MsgValidateOnboardingResponse)
+	err := c.cc.Invoke(ctx, Msg_ValidateOnboarding_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *msgClient) WithdrawOnboardingRequest(ctx context.Context, in *MsgWithdrawOnboardingRequest, opts ...grpc.CallOption) (*MsgWithdrawOnboardingRequestResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(MsgWithdrawOnboardingRequestResponse)
+	err := c.cc.Invoke(ctx, Msg_WithdrawOnboardingRequest_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // MsgServer is the server API for Msg service.
 // All implementations must embed UnimplementedMsgServer
 // for forward compatibility.
@@ -163,6 +215,14 @@ type MsgServer interface {
 	SetParticipationExclusion(context.Context, *MsgSetParticipationExclusion) (*MsgSetParticipationExclusionResponse, error)
 	// TriggerResolver is [MOD-AC-MSG-15]; it only emits an event.
 	TriggerResolver(context.Context, *MsgTriggerResolver) (*MsgTriggerResolverResponse, error)
+	// StartOnboarding is [MOD-AC-MSG-1].
+	StartOnboarding(context.Context, *MsgStartOnboarding) (*MsgStartOnboardingResponse, error)
+	// RenewOnboarding is [MOD-AC-MSG-2].
+	RenewOnboarding(context.Context, *MsgRenewOnboarding) (*MsgRenewOnboardingResponse, error)
+	// ValidateOnboarding is [MOD-AC-MSG-3].
+	ValidateOnboarding(context.Context, *MsgValidateOnboarding) (*MsgValidateOnboardingResponse, error)
+	// WithdrawOnboardingRequest is [MOD-AC-MSG-6].
+	WithdrawOnboardingRequest(context.Context, *MsgWithdrawOnboardingRequest) (*MsgWithdrawOnboardingRequestResponse, error)
 	mustEmbedUnimplementedMsgServer()
 }
 
@@ -196,6 +256,18 @@ func (UnimplementedMsgServer) SetParticipationExclusion(context.Context, *MsgSet
 }
 func (UnimplementedMsgServer) TriggerResolver(context.Context, *MsgTriggerResolver) (*MsgTriggerResolverResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method TriggerResolver not implemented")
+}
+func (UnimplementedMsgServer) StartOnboarding(context.Context, *MsgStartOnboarding) (*MsgStartOnboardingResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method StartOnboarding not implemented")
+}
+func (UnimplementedMsgServer) RenewOnboarding(context.Context, *MsgRenewOnboarding) (*MsgRenewOnboardingResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method RenewOnboarding not implemented")
+}
+func (UnimplementedMsgServer) ValidateOnboarding(context.Context, *MsgValidateOnboarding) (*MsgValidateOnboardingResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ValidateOnboarding not implemented")
+}
+func (UnimplementedMsgServer) WithdrawOnboardingRequest(context.Context, *MsgWithdrawOnboardingRequest) (*MsgWithdrawOnboardingRequestResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method WithdrawOnboardingRequest not implemented")
 }
 func (UnimplementedMsgServer) mustEmbedUnimplementedMsgServer() {}
 func (UnimplementedMsgServer) testEmbeddedByValue()             {}
@@ -362,6 +434,78 @@ func _Msg_TriggerResolver_Handler(srv interface{}, ctx context.Context, dec func
 	return interceptor(ctx, in, info, handler)
 }
 
+func _Msg_StartOnboarding_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(MsgStartOnboarding)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MsgServer).StartOnboarding(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Msg_StartOnboarding_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MsgServer).StartOnboarding(ctx, req.(*MsgStartOnboarding))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Msg_RenewOnboarding_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(MsgRenewOnboarding)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MsgServer).RenewOnboarding(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Msg_RenewOnboarding_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MsgServer).RenewOnboarding(ctx, req.(*MsgRenewOnboarding))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Msg_ValidateOnboarding_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(MsgValidateOnboarding)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MsgServer).ValidateOnboarding(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Msg_ValidateOnboarding_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MsgServer).ValidateOnboarding(ctx, req.(*MsgValidateOnboarding))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Msg_WithdrawOnboardingRequest_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(MsgWithdrawOnboardingRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MsgServer).WithdrawOnboardingRequest(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Msg_WithdrawOnboardingRequest_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MsgServer).WithdrawOnboardingRequest(ctx, req.(*MsgWithdrawOnboardingRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // Msg_ServiceDesc is the grpc.ServiceDesc for Msg service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -400,6 +544,22 @@ var Msg_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "TriggerResolver",
 			Handler:    _Msg_TriggerResolver_Handler,
+		},
+		{
+			MethodName: "StartOnboarding",
+			Handler:    _Msg_StartOnboarding_Handler,
+		},
+		{
+			MethodName: "RenewOnboarding",
+			Handler:    _Msg_RenewOnboarding_Handler,
+		},
+		{
+			MethodName: "ValidateOnboarding",
+			Handler:    _Msg_ValidateOnboarding_Handler,
+		},
+		{
+			MethodName: "WithdrawOnboardingRequest",
+			Handler:    _Msg_WithdrawOnboardingRequest_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},
