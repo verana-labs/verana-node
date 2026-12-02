@@ -3,6 +3,7 @@ package keeper_test
 import (
 	"testing"
 
+	errorsmod "cosmossdk.io/errors"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	"github.com/stretchr/testify/require"
 
@@ -10,6 +11,7 @@ import (
 	cotypes "github.com/verana-labs/verana-node/x/co/types"
 	"github.com/verana-labs/verana-node/x/cs/keeper"
 	"github.com/verana-labs/verana-node/x/cs/types"
+	detypes "github.com/verana-labs/verana-node/x/de/types"
 )
 
 // AUTHZ-CHECK-5 runs first on every MOD-CS message and AUTHZ-CHECK-1 receives
@@ -44,6 +46,14 @@ func TestAuthzCheck5_CredentialSchema(t *testing.T) {
 			corpID := ec.CreateMockEcosystem(corporation, "did:example:cs") // corporation id == ecosystem id
 			_ = run(keeper.NewMsgServerImpl(k), ctx)
 			require.Equal(t, []uint64{corpID}, del.DelegateAuthCorpIDs)
+		})
+		t.Run(name+": a delegate refusal keeps the delegation module's code", func(t *testing.T) {
+			k, ec, _, del, ctx := keepertest.CredentialschemaKeeperWithMocks(t)
+			ec.CreateMockEcosystem(corporation, "did:example:cs")
+			del.DelegateAuthErr = detypes.ErrAuthzNotFound
+			codespace, code, _ := errorsmod.ABCIInfo(run(keeper.NewMsgServerImpl(k), ctx), false)
+			require.Equal(t, detypes.ModuleName, codespace)
+			require.Equal(t, detypes.ErrAuthzNotFound.ABCICode(), code)
 		})
 		t.Run(name+": group-proposal path skips AUTHZ-CHECK-1", func(t *testing.T) {
 			k, ec, _, del, ctx := keepertest.CredentialschemaKeeperWithMocks(t)

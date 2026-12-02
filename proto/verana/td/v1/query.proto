@@ -2,7 +2,6 @@ syntax = "proto3";
 package verana.td.v1;
 
 import "amino/amino.proto";
-import "cosmos/base/query/v1beta1/pagination.proto";
 import "gogoproto/gogo.proto";
 import "google/api/annotations.proto";
 import "verana/td/v1/params.proto";
@@ -16,8 +15,17 @@ service Query {
   rpc Params(QueryParamsRequest) returns (QueryParamsResponse) {
     option (google.api.http).get = "/td/v1/params";
   }
+  // GetTrustDeposit returns a corporation's trust deposit with the current tu_peg_value [MOD-TD-QRY-1].
   rpc GetTrustDeposit(QueryGetTrustDepositRequest) returns (QueryGetTrustDepositResponse) {
-    option (google.api.http).get = "/td/v1/get/{corporation_id}";
+    option (google.api.http).get = "/td/v1/get";
+  }
+  // GetParticipationTrustDeposit returns a participation's deposit with the current tu_peg_value [MOD-TD-QRY-4].
+  rpc GetParticipationTrustDeposit(QueryGetParticipationTrustDepositRequest) returns (QueryGetParticipationTrustDepositResponse) {
+    option (google.api.http).get = "/td/v1/deposit/get";
+  }
+  // GetEcosystemBar returns the barred participations of a corporation in an ecosystem [MOD-TD-QRY-5].
+  rpc GetEcosystemBar(QueryGetEcosystemBarRequest) returns (QueryGetEcosystemBarResponse) {
+    option (google.api.http).get = "/td/v1/bar/get";
   }
 }
 
@@ -36,12 +44,43 @@ message QueryParamsResponse {
   string pending_tu_decay_rate = 2 [(gogoproto.customtype) = "cosmossdk.io/math.LegacyDec"];
 }
 
-// QueryGetTrustDepositRequest is request type for the GetTrustDeposit RPC method
+// QueryGetTrustDepositRequest is the request type for Query/GetTrustDeposit.
 message QueryGetTrustDepositRequest {
+  uint64 corporation_id = 1;
+}
+
+// QueryGetTrustDepositResponse is the response type for Query/GetTrustDeposit.
+message QueryGetTrustDepositResponse {
+  TrustDeposit trust_deposit = 1 [(gogoproto.nullable) = false];
+  string tu_peg_value = 2 [
+    (gogoproto.customtype) = "cosmossdk.io/math.LegacyDec",
+    (gogoproto.nullable) = false
+  ];
+}
+
+// QueryGetParticipationTrustDepositRequest is the request type for Query/GetParticipationTrustDeposit.
+message QueryGetParticipationTrustDepositRequest {
+  uint64 vs_id = 1;
+  uint64 schema_id = 2;
+  AccreditationRole role = 3;
+}
+
+// QueryGetParticipationTrustDepositResponse is the response type for Query/GetParticipationTrustDeposit.
+message QueryGetParticipationTrustDepositResponse {
+  ParticipationTrustDeposit participation_trust_deposit = 1 [(gogoproto.nullable) = false];
+  string tu_peg_value = 2 [
+    (gogoproto.customtype) = "cosmossdk.io/math.LegacyDec",
+    (gogoproto.nullable) = false
+  ];
+}
+
+// QueryGetEcosystemBarRequest is the request type for Query/GetEcosystemBar.
+message QueryGetEcosystemBarRequest {
+  uint64 ecosystem_id = 1;
   uint64 corporation_id = 2;
 }
 
-// QueryGetTrustDepositResponse is response type for the GetTrustDeposit RPC method
-message QueryGetTrustDepositResponse {
-  TrustDeposit trust_deposit = 1 [(gogoproto.nullable) = false];
+// QueryGetEcosystemBarResponse is the response type for Query/GetEcosystemBar.
+message QueryGetEcosystemBarResponse {
+  EcosystemBar ecosystem_bar = 1 [(gogoproto.nullable) = false];
 }

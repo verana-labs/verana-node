@@ -6,6 +6,7 @@ import (
 	"strconv"
 	"time"
 
+	errorsmod "cosmossdk.io/errors"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 
 	"github.com/verana-labs/verana-node/util/events"
@@ -41,7 +42,7 @@ func (ms msgServer) TriggerResolver(goCtx context.Context, msg *types.MsgTrigger
 
 	// [MOD-PP-MSG-15-2-2] Authorization (at least one path MUST pass).
 	if err := ms.authorizeTriggerResolver(ctx, msg.Corporation, co.Id, msg.Signer, group, perm, now); err != nil {
-		return nil, fmt.Errorf("authorization check failed: %w", err)
+		return nil, errorsmod.Wrap(err, "authorization check failed")
 	}
 
 	// [MOD-PP-MSG-15-3] Execution: no state mutation, emit the event.

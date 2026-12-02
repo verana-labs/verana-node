@@ -7,87 +7,144 @@ import (
 	"time"
 
 	"cosmossdk.io/math"
+	sdk "github.com/cosmos/cosmos-sdk/types"
 	"github.com/stretchr/testify/require"
 	keepertest "github.com/verana-labs/verana-node/testutil/keeper"
-	"github.com/verana-labs/verana-node/testutil/nullify"
+	"github.com/verana-labs/verana-node/x/td/keeper"
 	trustdeposit "github.com/verana-labs/verana-node/x/td/module"
 	"github.com/verana-labs/verana-node/x/td/types"
 )
 
 func TestGenesis(t *testing.T) {
-	genesisState := types.GenesisState{
-		Params:     types.DefaultParams(),
-		TuPegValue: types.DefaultTuPegValueGenesis,
-		TrustDeposits: []types.TrustDepositRecord{
-			{
-				CorporationId: 1,
-				Share:         math.LegacyNewDec(100),
-				Deposit:       1000,
-				Refunded:      50,
-			},
-			{
-				CorporationId: 2,
-				Share:         math.LegacyNewDec(200),
-				Deposit:       2000,
-				Refunded:      100,
-			},
-		},
+	dec := math.LegacyMustNewDecFromStr
+	genesisState := *types.DefaultGenesis()
+	genesisState.TrustDeposits = []types.TrustDeposit{
+		{CorporationId: 1, Tu: dec("10"), FiatCost: dec("12.5"), UnrepaidSlash: dec("1"), UnrepaidFiat: dec("2"), SlashCount: 1},
+		{CorporationId: 2, Tu: dec("0.000000000000000001"), FiatCost: dec("0.1"), UnrepaidSlash: math.LegacyZeroDec(), UnrepaidFiat: math.LegacyZeroDec(), Excluded: true},
 	}
+	genesisState.ParticipationTrustDeposits = []types.ParticipationTrustDeposit{
+		{VsId: 1, SchemaId: 2, Role: types.AccreditationRole_ISSUER, Tu: dec("4"), FiatCost: dec("5"), UnrepaidSlash: dec("3"), UnrepaidFiat: dec("3.5"), SlashCount: 1},
+		{VsId: 1, SchemaId: 3, Role: types.AccreditationRole_VERIFIER, Tu: dec("7"), FiatCost: dec("9.5"), UnrepaidSlash: math.LegacyZeroDec(), UnrepaidFiat: math.LegacyZeroDec(), AccreditationIds: []uint64{7, 3}},
+	}
+	genesisState.EcosystemBars = []types.EcosystemBar{
+		{EcosystemId: 5, CorporationId: 1, Participations: []types.Participation{genesisState.ParticipationTrustDeposits[0].Participation()}},
+	}
+	require.NoError(t, genesisState.Validate())
 
 	k, ctx := keepertest.TrustdepositKeeper(t)
 	trustdeposit.InitGenesis(ctx, k, genesisState)
 	got := trustdeposit.ExportGenesis(ctx, k)
 	require.NotNil(t, got)
 
-	// Use nullify to ignore fields that are updated by the keeper (timestamps, etc.)
-	nullify.Fill(&genesisState)
-	nullify.Fill(got)
-
-	// Verify params
 	require.Equal(t, genesisState.Params, got.Params)
-
-	// Verify trust deposits (may need to sort since map iteration is non-deterministic)
-	require.ElementsMatch(t, genesisState.TrustDeposits, got.TrustDeposits)
-
-	// Verify that trust deposits were correctly stored in the keeper
-	for _, td := range genesisState.TrustDeposits {
-		stored, err := k.TrustDeposit.Get(ctx, td.CorporationId)
-		require.NoError(t, err)
-		require.Equal(t, td.CorporationId, stored.CorporationId)
-		require.Equal(t, td.Share, stored.Share)
-		require.Equal(t, td.Deposit, stored.Deposit)
-		require.Equal(t, td.Refunded, stored.Refunded)
-	}
+	require.Equal(t, fmt.Sprint(genesisState.TrustDeposits), fmt.Sprint(got.TrustDeposits))
+	require.Equal(t, fmt.Sprint(genesisState.ParticipationTrustDeposits), fmt.Sprint(got.ParticipationTrustDeposits))
+	require.Equal(t, genesisState.EcosystemBars, got.EcosystemBars)
+	require.Len(t, got.TrustDeposits, 2)
+	require.Len(t, got.ParticipationTrustDeposits, 2)
+	require.Len(t, got.EcosystemBars, 1)
 }
 
-// TestGenesisRoundtripPreservesSlashState verifies cumulative slash state survives
-// export/import so the slash-unpaid gate is not erased on a genesis round-trip.
-func TestGenesisRoundtripPreservesSlashState(t *testing.T) {
-	k, ctx := keepertest.TrustdepositKeeper(t)
-	ts := time.Date(2024, 6, 1, 0, 0, 0, 0, time.UTC)
-	td := types.TrustDeposit{
-		CorporationId:  7,
-		Share:          math.LegacyNewDec(500),
-		Deposit:        500,
-		Refunded:       20,
-		SlashedDeposit: 300,
-		RepaidDeposit:  100,
-		LastSlashed:    &ts,
-		SlashCount:     2,
+func TestGenesis_ReimportsEvolvedState(t *testing.T) {
+	k, ctx, m := keepertest.TrustdepositKeeperWithMocks(t)
+	ms := keeper.NewMsgServerImpl(k)
+	corp := sdk.AccAddress("corporation_policy_address______").String()
+	id := m.Corporation.IDFor(corp)
+	m.Service.Owners[11], m.Service.Owners[12] = id, id
+	m.Schema.Ecosystems[21], m.Schema.Ecosystems[22] = 31, 31
+	m.Delegation.DebitAccount = sdk.AccAddress("funding_account_____")
+	m.ExchangeRate.Rate = 3
+	issuer := types.Participation{VsId: 11, SchemaId: 21, Role: types.AccreditationRole_ISSUER}
+	verifier := types.Participation{VsId: 12, SchemaId: 22, Role: types.AccreditationRole_VERIFIER}
+	holder := types.Participation{VsId: 12, SchemaId: 21, Role: types.AccreditationRole_HOLDER}
+	dec := math.LegacyMustNewDecFromStr
+	src := sdk.AccAddress("source______________")
+
+	require.NoError(t, k.AddParticipationAccreditation(ctx, issuer, 5))
+	for p, amount := range map[types.Participation]int64{issuer: 1000, verifier: 7, holder: 1} {
+		_, _, err := k.MintTrustUnits(ctx, p, src, math.NewInt(amount))
+		require.NoError(t, err)
 	}
-	require.NoError(t, k.TrustDeposit.Set(ctx, td.CorporationId, td))
+	_, err := k.RecordEcosystemSlash(ctx, issuer, dec("0.5"), dec("0.3"), true)
+	require.NoError(t, err)
+	_, err = k.RecordEcosystemSlash(ctx, verifier, dec("0.01"), math.LegacyZeroDec(), false)
+	require.NoError(t, err)
+	_, err = k.SetParticipationExclusion(ctx, types.Participation{VsId: 12, SchemaId: 22, Role: types.AccreditationRole_ISSUER}, true)
+	require.NoError(t, err)
+	_, err = ms.SlashTrustDeposit(ctx, &types.MsgSlashTrustDeposit{Signer: k.GetAuthority(), CorporationId: id, Percent: dec("0.333333333333333333"), Exclude: true})
+	require.NoError(t, err)
+	_, err = ms.RepaySlash(ctx, &types.MsgRepaySlash{Corporation: corp, Signer: corp, VsId: verifier.VsId, SchemaId: verifier.SchemaId, Role: verifier.Role})
+	require.NoError(t, err)
+	_, err = ms.RepaySlash(ctx, &types.MsgRepaySlash{Corporation: corp, Signer: corp})
+	require.NoError(t, err)
+	_, err = ms.SetCorporationExclusion(ctx, &types.MsgSetCorporationExclusion{Signer: k.GetAuthority(), CorporationId: id, Excluded: false})
+	require.NoError(t, err)
+	for _, excluded := range []bool{true, false} {
+		_, err = ms.SetCorporationExclusion(ctx, &types.MsgSetCorporationExclusion{Signer: k.GetAuthority(), CorporationId: 99, Excluded: excluded})
+		require.NoError(t, err)
+	}
+	require.NoError(t, k.RemoveParticipationAccreditation(ctx, issuer, 5))
 
 	exported := trustdeposit.ExportGenesis(ctx, k)
-	newK, newCtx := keepertest.TrustdepositKeeper(t)
-	trustdeposit.InitGenesis(newCtx, newK, *exported)
+	require.Len(t, exported.TrustDeposits, 2)
+	require.Len(t, exported.ParticipationTrustDeposits, 4)
+	require.Len(t, exported.EcosystemBars, 1)
 
-	got, err := newK.TrustDeposit.Get(newCtx, td.CorporationId)
-	require.NoError(t, err)
-	require.Equal(t, uint64(300), got.SlashedDeposit)
-	require.Equal(t, uint64(100), got.RepaidDeposit)
-	require.Equal(t, uint64(2), got.SlashCount)
-	require.NotNil(t, got.LastSlashed)
-	require.True(t, got.LastSlashed.Equal(ts))
+	k2, ctx2 := keepertest.TrustdepositKeeper(t)
+	trustdeposit.InitGenesis(ctx2, k2, *exported)
+	require.Equal(t, fmt.Sprint(exported), fmt.Sprint(trustdeposit.ExportGenesis(ctx2, k2)))
+}
+
+func TestInitGenesis_RefusesInvalidLedger(t *testing.T) {
+	dec := math.LegacyMustNewDecFromStr
+	zero := math.LegacyZeroDec()
+	issuer := types.Participation{VsId: 11, SchemaId: 21, Role: types.AccreditationRole_ISSUER}
+	barred := types.ParticipationTrustDeposit{VsId: 11, SchemaId: 21, Role: types.AccreditationRole_ISSUER, Tu: dec("1"), FiatCost: dec("1"), UnrepaidSlash: dec("5"), UnrepaidFiat: dec("5"), SlashCount: 1}
+	for _, tc := range []struct {
+		desc string
+		edit func(*types.GenesisState)
+		want string
+	}{
+		{"barred participation listed by no bar", func(gs *types.GenesisState) {
+			gs.ParticipationTrustDeposits = []types.ParticipationTrustDeposit{barred}
+		}, "is listed by no ecosystem bar"},
+		{"two trust deposits for one corporation", func(gs *types.GenesisState) {
+			gs.TrustDeposits = []types.TrustDeposit{
+				{CorporationId: 1, Tu: dec("10"), FiatCost: dec("10"), UnrepaidSlash: dec("5"), UnrepaidFiat: dec("5"), SlashCount: 1},
+				{CorporationId: 1, Tu: dec("10"), FiatCost: dec("10"), UnrepaidSlash: zero, UnrepaidFiat: zero},
+			}
+		}, "duplicate trust deposit for corporation_id 1"},
+		{"role outside the enum", func(gs *types.GenesisState) {
+			gs.ParticipationTrustDeposits = []types.ParticipationTrustDeposit{
+				{VsId: 11, SchemaId: 21, Role: types.AccreditationRole(262), Tu: dec("3"), FiatCost: dec("3"), UnrepaidSlash: zero, UnrepaidFiat: zero},
+			}
+		}, "invalid role 262"},
+		{"empty participation deposit", func(gs *types.GenesisState) {
+			gs.ParticipationTrustDeposits = []types.ParticipationTrustDeposit{
+				{VsId: 11, SchemaId: 21, Role: types.AccreditationRole_ISSUER, Tu: zero, FiatCost: zero, UnrepaidSlash: zero, UnrepaidFiat: zero},
+			}
+		}, "is empty"},
+		{"trust deposit of corporation 0", func(gs *types.GenesisState) {
+			gs.TrustDeposits = []types.TrustDeposit{{CorporationId: 0, Tu: zero, FiatCost: zero, UnrepaidSlash: zero, UnrepaidFiat: zero}}
+		}, "trust deposit with corporation_id 0"},
+		{"ecosystem bar listing nothing", func(gs *types.GenesisState) {
+			gs.EcosystemBars = []types.EcosystemBar{{EcosystemId: 31, CorporationId: 1}}
+		}, "lists no participation"},
+		{"ecosystem bar listing a participation that is not barred", func(gs *types.GenesisState) {
+			d := barred
+			d.UnrepaidSlash, d.UnrepaidFiat = zero, zero
+			gs.ParticipationTrustDeposits = []types.ParticipationTrustDeposit{d}
+			gs.EcosystemBars = []types.EcosystemBar{{EcosystemId: 31, CorporationId: 1, Participations: []types.Participation{issuer}}}
+		}, "which is not a barred participation trust deposit"},
+	} {
+		t.Run(tc.desc, func(t *testing.T) {
+			k, ctx := keepertest.TrustdepositKeeper(t)
+			gs := *types.DefaultGenesis()
+			tc.edit(&gs)
+			defer func() { require.Contains(t, fmt.Sprint(recover()), tc.want) }()
+			trustdeposit.InitGenesis(ctx, k, gs)
+		})
+	}
 }
 
 // TestEmptyGenesis tests the initialization with empty genesis state
@@ -95,7 +152,7 @@ func TestEmptyGenesis(t *testing.T) {
 	genesisState := types.GenesisState{
 		Params:        types.DefaultParams(),
 		TuPegValue:    types.DefaultTuPegValueGenesis,
-		TrustDeposits: []types.TrustDepositRecord{},
+		TrustDeposits: []types.TrustDeposit{},
 	}
 
 	k, ctx := keepertest.TrustdepositKeeper(t)
@@ -104,50 +161,6 @@ func TestEmptyGenesis(t *testing.T) {
 
 	require.Equal(t, genesisState.Params, exported.Params)
 	require.Empty(t, exported.TrustDeposits)
-}
-
-// TestImportExportGenesisWithTrustDeposits tests that import/export preserves state
-func TestImportExportGenesisWithTrustDeposits(t *testing.T) {
-	// Create keeper and context
-	k, ctx := keepertest.TrustdepositKeeper(t)
-
-	// Create trust deposits directly with the keeper (keyed by corporation_id)
-	td1 := types.TrustDeposit{
-		CorporationId: 1,
-		Share:         math.LegacyNewDec(100),
-		Deposit:       1000,
-		Refunded:      50,
-	}
-
-	td2 := types.TrustDeposit{
-		CorporationId: 2,
-		Share:         math.LegacyNewDec(200),
-		Deposit:       2000,
-		Refunded:      100,
-	}
-
-	// Save trust deposits
-	require.NoError(t, k.TrustDeposit.Set(ctx, td1.CorporationId, td1))
-	require.NoError(t, k.TrustDeposit.Set(ctx, td2.CorporationId, td2))
-
-	// Export genesis
-	exported := trustdeposit.ExportGenesis(ctx, k)
-
-	// Verify exported genesis contains the trust deposits
-	require.Len(t, exported.TrustDeposits, 2)
-
-	// Initialize a new keeper with the exported genesis
-	newK, newCtx := keepertest.TrustdepositKeeper(t)
-	trustdeposit.InitGenesis(newCtx, newK, *exported)
-
-	// Verify the trust deposits were correctly imported
-	storedTd1, err := newK.TrustDeposit.Get(newCtx, td1.CorporationId)
-	require.NoError(t, err)
-	require.Equal(t, td1, storedTd1)
-
-	storedTd2, err := newK.TrustDeposit.Get(newCtx, td2.CorporationId)
-	require.NoError(t, err)
-	require.Equal(t, td2, storedTd2)
 }
 
 func TestGenesisRoundtripPendingTuDecayRate(t *testing.T) {

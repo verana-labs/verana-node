@@ -126,9 +126,6 @@ func runJourney(ctx context.Context, client cosmosclient.Client, journeyID int) 
 	case 314:
 		// PP record spend/fee enforcement in CSPS (AUTHZ-CHECK-3 / CHECK-4, #324)
 		return journeys.RunPermissionRecordEnforcementJourney(ctx, client)
-	case 401:
-		// Trust Deposit ReclaimYield + RepaySlashed with Delegate Authorization
-		return journeys.RunTDReclaimYieldJourney(ctx, client)
 	case 501:
 		// DI Store Digest with Delegate Authorization
 		return journeys.RunDiStoreDigestJourney(ctx, client)
@@ -186,7 +183,6 @@ func printUsage() {
 	fmt.Println("  311 - PP Trigger Resolver (MOD-PP-MSG-15) via ancestor-validator authorization")
 	fmt.Println("  312 - PP Delegate spend_limit enforcement (AUTHZ-CHECK-1)")
 	fmt.Println("\n  Trust Deposit Authorization Journeys:")
-	fmt.Println("  401 - TD ReclaimYield + RepaySlashed with Delegate Authorization")
 	fmt.Println("\n  Digest (DI) Journeys:")
 	fmt.Println("  501 - DI Store Digest with Delegate Authorization")
 	fmt.Println("\n  Exchange Rate (XR) Journeys:")

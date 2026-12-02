@@ -346,7 +346,7 @@ func RunPermissionSpendEnforcementJourney(ctx context.Context, client cosmosclie
 
 	fmt.Println("\n========================================")
 	fmt.Println("Journey 312 completed successfully!")
-	fmt.Println("Delegate spend_limit enforced on StartParticipantOP + RepaySlashedTrustDeposit:")
+	fmt.Println("Delegate spend_limit enforced on StartParticipantOP + RepayParticipantSlashedTrustDeposit:")
 	fmt.Println("  debited within limit, rejected over limit.")
 	fmt.Println("========================================")
 	return nil

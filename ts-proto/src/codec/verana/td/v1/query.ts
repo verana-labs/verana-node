@@ -7,7 +7,14 @@
 /* eslint-disable */
 import * as _m0 from "protobufjs/minimal";
 import { Params } from "./params";
-import { TrustDeposit } from "./types";
+import {
+  AccreditationRole,
+  accreditationRoleFromJSON,
+  accreditationRoleToJSON,
+  EcosystemBar,
+  ParticipationTrustDeposit,
+  TrustDeposit,
+} from "./types";
 import Long = require("long");
 
 export const protobufPackage = "verana.td.v1";
@@ -29,14 +36,39 @@ export interface QueryParamsResponse {
   pendingTuDecayRate: string;
 }
 
-/** QueryGetTrustDepositRequest is request type for the GetTrustDeposit RPC method */
+/** QueryGetTrustDepositRequest is the request type for Query/GetTrustDeposit. */
 export interface QueryGetTrustDepositRequest {
   corporationId: number;
 }
 
-/** QueryGetTrustDepositResponse is response type for the GetTrustDeposit RPC method */
+/** QueryGetTrustDepositResponse is the response type for Query/GetTrustDeposit. */
 export interface QueryGetTrustDepositResponse {
   trustDeposit: TrustDeposit | undefined;
+  tuPegValue: string;
+}
+
+/** QueryGetParticipationTrustDepositRequest is the request type for Query/GetParticipationTrustDeposit. */
+export interface QueryGetParticipationTrustDepositRequest {
+  vsId: number;
+  schemaId: number;
+  role: AccreditationRole;
+}
+
+/** QueryGetParticipationTrustDepositResponse is the response type for Query/GetParticipationTrustDeposit. */
+export interface QueryGetParticipationTrustDepositResponse {
+  participationTrustDeposit: ParticipationTrustDeposit | undefined;
+  tuPegValue: string;
+}
+
+/** QueryGetEcosystemBarRequest is the request type for Query/GetEcosystemBar. */
+export interface QueryGetEcosystemBarRequest {
+  ecosystemId: number;
+  corporationId: number;
+}
+
+/** QueryGetEcosystemBarResponse is the response type for Query/GetEcosystemBar. */
+export interface QueryGetEcosystemBarResponse {
+  ecosystemBar: EcosystemBar | undefined;
 }
 
 function createBaseQueryParamsRequest(): QueryParamsRequest {
@@ -165,7 +197,7 @@ function createBaseQueryGetTrustDepositRequest(): QueryGetTrustDepositRequest {
 export const QueryGetTrustDepositRequest = {
   encode(message: QueryGetTrustDepositRequest, writer: _m0.Writer = _m0.Writer.create()): _m0.Writer {
     if (message.corporationId !== 0) {
-      writer.uint32(16).uint64(message.corporationId);
+      writer.uint32(8).uint64(message.corporationId);
     }
     return writer;
   },
@@ -177,8 +209,8 @@ export const QueryGetTrustDepositRequest = {
     while (reader.pos < end) {
       const tag = reader.uint32();
       switch (tag >>> 3) {
-        case 2:
-          if (tag !== 16) {
+        case 1:
+          if (tag !== 8) {
             break;
           }
 
@@ -216,13 +248,16 @@ export const QueryGetTrustDepositRequest = {
 };
 
 function createBaseQueryGetTrustDepositResponse(): QueryGetTrustDepositResponse {
-  return { trustDeposit: undefined };
+  return { trustDeposit: undefined, tuPegValue: "" };
 }
 
 export const QueryGetTrustDepositResponse = {
   encode(message: QueryGetTrustDepositResponse, writer: _m0.Writer = _m0.Writer.create()): _m0.Writer {
     if (message.trustDeposit !== undefined) {
       TrustDeposit.encode(message.trustDeposit, writer.uint32(10).fork()).ldelim();
+    }
+    if (message.tuPegValue !== "") {
+      writer.uint32(18).string(message.tuPegValue);
     }
     return writer;
   },
@@ -241,6 +276,13 @@ export const QueryGetTrustDepositResponse = {
 
           message.trustDeposit = TrustDeposit.decode(reader, reader.uint32());
           continue;
+        case 2:
+          if (tag !== 18) {
+            break;
+          }
+
+          message.tuPegValue = reader.string();
+          continue;
       }
       if ((tag & 7) === 4 || tag === 0) {
         break;
@@ -251,13 +293,19 @@ export const QueryGetTrustDepositResponse = {
   },
 
   fromJSON(object: any): QueryGetTrustDepositResponse {
-    return { trustDeposit: isSet(object.trustDeposit) ? TrustDeposit.fromJSON(object.trustDeposit) : undefined };
+    return {
+      trustDeposit: isSet(object.trustDeposit) ? TrustDeposit.fromJSON(object.trustDeposit) : undefined,
+      tuPegValue: isSet(object.tuPegValue) ? globalThis.String(object.tuPegValue) : "",
+    };
   },
 
   toJSON(message: QueryGetTrustDepositResponse): unknown {
     const obj: any = {};
     if (message.trustDeposit !== undefined) {
       obj.trustDeposit = TrustDeposit.toJSON(message.trustDeposit);
+    }
+    if (message.tuPegValue !== "") {
+      obj.tuPegValue = message.tuPegValue;
     }
     return obj;
   },
@@ -270,6 +318,316 @@ export const QueryGetTrustDepositResponse = {
     message.trustDeposit = (object.trustDeposit !== undefined && object.trustDeposit !== null)
       ? TrustDeposit.fromPartial(object.trustDeposit)
       : undefined;
+    message.tuPegValue = object.tuPegValue ?? "";
+    return message;
+  },
+};
+
+function createBaseQueryGetParticipationTrustDepositRequest(): QueryGetParticipationTrustDepositRequest {
+  return { vsId: 0, schemaId: 0, role: 0 };
+}
+
+export const QueryGetParticipationTrustDepositRequest = {
+  encode(message: QueryGetParticipationTrustDepositRequest, writer: _m0.Writer = _m0.Writer.create()): _m0.Writer {
+    if (message.vsId !== 0) {
+      writer.uint32(8).uint64(message.vsId);
+    }
+    if (message.schemaId !== 0) {
+      writer.uint32(16).uint64(message.schemaId);
+    }
+    if (message.role !== 0) {
+      writer.uint32(24).int32(message.role);
+    }
+    return writer;
+  },
+
+  decode(input: _m0.Reader | Uint8Array, length?: number): QueryGetParticipationTrustDepositRequest {
+    const reader = input instanceof _m0.Reader ? input : _m0.Reader.create(input);
+    let end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseQueryGetParticipationTrustDepositRequest();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1:
+          if (tag !== 8) {
+            break;
+          }
+
+          message.vsId = longToNumber(reader.uint64() as Long);
+          continue;
+        case 2:
+          if (tag !== 16) {
+            break;
+          }
+
+          message.schemaId = longToNumber(reader.uint64() as Long);
+          continue;
+        case 3:
+          if (tag !== 24) {
+            break;
+          }
+
+          message.role = reader.int32() as any;
+          continue;
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skipType(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): QueryGetParticipationTrustDepositRequest {
+    return {
+      vsId: isSet(object.vsId) ? globalThis.Number(object.vsId) : 0,
+      schemaId: isSet(object.schemaId) ? globalThis.Number(object.schemaId) : 0,
+      role: isSet(object.role) ? accreditationRoleFromJSON(object.role) : 0,
+    };
+  },
+
+  toJSON(message: QueryGetParticipationTrustDepositRequest): unknown {
+    const obj: any = {};
+    if (message.vsId !== 0) {
+      obj.vsId = Math.round(message.vsId);
+    }
+    if (message.schemaId !== 0) {
+      obj.schemaId = Math.round(message.schemaId);
+    }
+    if (message.role !== 0) {
+      obj.role = accreditationRoleToJSON(message.role);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<QueryGetParticipationTrustDepositRequest>, I>>(
+    base?: I,
+  ): QueryGetParticipationTrustDepositRequest {
+    return QueryGetParticipationTrustDepositRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<QueryGetParticipationTrustDepositRequest>, I>>(
+    object: I,
+  ): QueryGetParticipationTrustDepositRequest {
+    const message = createBaseQueryGetParticipationTrustDepositRequest();
+    message.vsId = object.vsId ?? 0;
+    message.schemaId = object.schemaId ?? 0;
+    message.role = object.role ?? 0;
+    return message;
+  },
+};
+
+function createBaseQueryGetParticipationTrustDepositResponse(): QueryGetParticipationTrustDepositResponse {
+  return { participationTrustDeposit: undefined, tuPegValue: "" };
+}
+
+export const QueryGetParticipationTrustDepositResponse = {
+  encode(message: QueryGetParticipationTrustDepositResponse, writer: _m0.Writer = _m0.Writer.create()): _m0.Writer {
+    if (message.participationTrustDeposit !== undefined) {
+      ParticipationTrustDeposit.encode(message.participationTrustDeposit, writer.uint32(10).fork()).ldelim();
+    }
+    if (message.tuPegValue !== "") {
+      writer.uint32(18).string(message.tuPegValue);
+    }
+    return writer;
+  },
+
+  decode(input: _m0.Reader | Uint8Array, length?: number): QueryGetParticipationTrustDepositResponse {
+    const reader = input instanceof _m0.Reader ? input : _m0.Reader.create(input);
+    let end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseQueryGetParticipationTrustDepositResponse();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1:
+          if (tag !== 10) {
+            break;
+          }
+
+          message.participationTrustDeposit = ParticipationTrustDeposit.decode(reader, reader.uint32());
+          continue;
+        case 2:
+          if (tag !== 18) {
+            break;
+          }
+
+          message.tuPegValue = reader.string();
+          continue;
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skipType(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): QueryGetParticipationTrustDepositResponse {
+    return {
+      participationTrustDeposit: isSet(object.participationTrustDeposit)
+        ? ParticipationTrustDeposit.fromJSON(object.participationTrustDeposit)
+        : undefined,
+      tuPegValue: isSet(object.tuPegValue) ? globalThis.String(object.tuPegValue) : "",
+    };
+  },
+
+  toJSON(message: QueryGetParticipationTrustDepositResponse): unknown {
+    const obj: any = {};
+    if (message.participationTrustDeposit !== undefined) {
+      obj.participationTrustDeposit = ParticipationTrustDeposit.toJSON(message.participationTrustDeposit);
+    }
+    if (message.tuPegValue !== "") {
+      obj.tuPegValue = message.tuPegValue;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<QueryGetParticipationTrustDepositResponse>, I>>(
+    base?: I,
+  ): QueryGetParticipationTrustDepositResponse {
+    return QueryGetParticipationTrustDepositResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<QueryGetParticipationTrustDepositResponse>, I>>(
+    object: I,
+  ): QueryGetParticipationTrustDepositResponse {
+    const message = createBaseQueryGetParticipationTrustDepositResponse();
+    message.participationTrustDeposit =
+      (object.participationTrustDeposit !== undefined && object.participationTrustDeposit !== null)
+        ? ParticipationTrustDeposit.fromPartial(object.participationTrustDeposit)
+        : undefined;
+    message.tuPegValue = object.tuPegValue ?? "";
+    return message;
+  },
+};
+
+function createBaseQueryGetEcosystemBarRequest(): QueryGetEcosystemBarRequest {
+  return { ecosystemId: 0, corporationId: 0 };
+}
+
+export const QueryGetEcosystemBarRequest = {
+  encode(message: QueryGetEcosystemBarRequest, writer: _m0.Writer = _m0.Writer.create()): _m0.Writer {
+    if (message.ecosystemId !== 0) {
+      writer.uint32(8).uint64(message.ecosystemId);
+    }
+    if (message.corporationId !== 0) {
+      writer.uint32(16).uint64(message.corporationId);
+    }
+    return writer;
+  },
+
+  decode(input: _m0.Reader | Uint8Array, length?: number): QueryGetEcosystemBarRequest {
+    const reader = input instanceof _m0.Reader ? input : _m0.Reader.create(input);
+    let end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseQueryGetEcosystemBarRequest();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1:
+          if (tag !== 8) {
+            break;
+          }
+
+          message.ecosystemId = longToNumber(reader.uint64() as Long);
+          continue;
+        case 2:
+          if (tag !== 16) {
+            break;
+          }
+
+          message.corporationId = longToNumber(reader.uint64() as Long);
+          continue;
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skipType(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): QueryGetEcosystemBarRequest {
+    return {
+      ecosystemId: isSet(object.ecosystemId) ? globalThis.Number(object.ecosystemId) : 0,
+      corporationId: isSet(object.corporationId) ? globalThis.Number(object.corporationId) : 0,
+    };
+  },
+
+  toJSON(message: QueryGetEcosystemBarRequest): unknown {
+    const obj: any = {};
+    if (message.ecosystemId !== 0) {
+      obj.ecosystemId = Math.round(message.ecosystemId);
+    }
+    if (message.corporationId !== 0) {
+      obj.corporationId = Math.round(message.corporationId);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<QueryGetEcosystemBarRequest>, I>>(base?: I): QueryGetEcosystemBarRequest {
+    return QueryGetEcosystemBarRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<QueryGetEcosystemBarRequest>, I>>(object: I): QueryGetEcosystemBarRequest {
+    const message = createBaseQueryGetEcosystemBarRequest();
+    message.ecosystemId = object.ecosystemId ?? 0;
+    message.corporationId = object.corporationId ?? 0;
+    return message;
+  },
+};
+
+function createBaseQueryGetEcosystemBarResponse(): QueryGetEcosystemBarResponse {
+  return { ecosystemBar: undefined };
+}
+
+export const QueryGetEcosystemBarResponse = {
+  encode(message: QueryGetEcosystemBarResponse, writer: _m0.Writer = _m0.Writer.create()): _m0.Writer {
+    if (message.ecosystemBar !== undefined) {
+      EcosystemBar.encode(message.ecosystemBar, writer.uint32(10).fork()).ldelim();
+    }
+    return writer;
+  },
+
+  decode(input: _m0.Reader | Uint8Array, length?: number): QueryGetEcosystemBarResponse {
+    const reader = input instanceof _m0.Reader ? input : _m0.Reader.create(input);
+    let end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseQueryGetEcosystemBarResponse();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1:
+          if (tag !== 10) {
+            break;
+          }
+
+          message.ecosystemBar = EcosystemBar.decode(reader, reader.uint32());
+          continue;
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skipType(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): QueryGetEcosystemBarResponse {
+    return { ecosystemBar: isSet(object.ecosystemBar) ? EcosystemBar.fromJSON(object.ecosystemBar) : undefined };
+  },
+
+  toJSON(message: QueryGetEcosystemBarResponse): unknown {
+    const obj: any = {};
+    if (message.ecosystemBar !== undefined) {
+      obj.ecosystemBar = EcosystemBar.toJSON(message.ecosystemBar);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<QueryGetEcosystemBarResponse>, I>>(base?: I): QueryGetEcosystemBarResponse {
+    return QueryGetEcosystemBarResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<QueryGetEcosystemBarResponse>, I>>(object: I): QueryGetEcosystemBarResponse {
+    const message = createBaseQueryGetEcosystemBarResponse();
+    message.ecosystemBar = (object.ecosystemBar !== undefined && object.ecosystemBar !== null)
+      ? EcosystemBar.fromPartial(object.ecosystemBar)
+      : undefined;
     return message;
   },
 };
@@ -278,7 +636,14 @@ export const QueryGetTrustDepositResponse = {
 export interface Query {
   /** Parameters queries the parameters of the module. */
   Params(request: QueryParamsRequest): Promise<QueryParamsResponse>;
+  /** GetTrustDeposit returns a corporation's trust deposit with the current tu_peg_value [MOD-TD-QRY-1]. */
   GetTrustDeposit(request: QueryGetTrustDepositRequest): Promise<QueryGetTrustDepositResponse>;
+  /** GetParticipationTrustDeposit returns a participation's deposit with the current tu_peg_value [MOD-TD-QRY-4]. */
+  GetParticipationTrustDeposit(
+    request: QueryGetParticipationTrustDepositRequest,
+  ): Promise<QueryGetParticipationTrustDepositResponse>;
+  /** GetEcosystemBar returns the barred participations of a corporation in an ecosystem [MOD-TD-QRY-5]. */
+  GetEcosystemBar(request: QueryGetEcosystemBarRequest): Promise<QueryGetEcosystemBarResponse>;
 }
 
 export const QueryServiceName = "verana.td.v1.Query";
@@ -290,6 +655,8 @@ export class QueryClientImpl implements Query {
     this.rpc = rpc;
     this.Params = this.Params.bind(this);
     this.GetTrustDeposit = this.GetTrustDeposit.bind(this);
+    this.GetParticipationTrustDeposit = this.GetParticipationTrustDeposit.bind(this);
+    this.GetEcosystemBar = this.GetEcosystemBar.bind(this);
   }
   Params(request: QueryParamsRequest): Promise<QueryParamsResponse> {
     const data = QueryParamsRequest.encode(request).finish();
@@ -301,6 +668,20 @@ export class QueryClientImpl implements Query {
     const data = QueryGetTrustDepositRequest.encode(request).finish();
     const promise = this.rpc.request(this.service, "GetTrustDeposit", data);
     return promise.then((data) => QueryGetTrustDepositResponse.decode(_m0.Reader.create(data)));
+  }
+
+  GetParticipationTrustDeposit(
+    request: QueryGetParticipationTrustDepositRequest,
+  ): Promise<QueryGetParticipationTrustDepositResponse> {
+    const data = QueryGetParticipationTrustDepositRequest.encode(request).finish();
+    const promise = this.rpc.request(this.service, "GetParticipationTrustDeposit", data);
+    return promise.then((data) => QueryGetParticipationTrustDepositResponse.decode(_m0.Reader.create(data)));
+  }
+
+  GetEcosystemBar(request: QueryGetEcosystemBarRequest): Promise<QueryGetEcosystemBarResponse> {
+    const data = QueryGetEcosystemBarRequest.encode(request).finish();
+    const promise = this.rpc.request(this.service, "GetEcosystemBar", data);
+    return promise.then((data) => QueryGetEcosystemBarResponse.decode(_m0.Reader.create(data)));
   }
 }
 

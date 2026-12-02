@@ -119,7 +119,7 @@ func TestMsgUpdateParams(t *testing.T) {
 				p.TrustDepositRate = math.LegacyMustNewDecFromStr("0.1")
 				p.VuaRewardRate = math.LegacyMustNewDecFromStr("0.02")
 				p.NetworkGasPrice = math.LegacyMustNewDecFromStr("0.5")
-				p.MaxGasPerMsgType = []types.MaxGasEntry{{MsgTypeUrl: "/verana.td.v1.MsgRepaySlashedTrustDeposit", MaxGas: 200000}}
+				p.MaxGasPerMsgType = []types.MaxGasEntry{{MsgTypeUrl: "/verana.td.v1.MsgRepaySlash", MaxGas: 200000}}
 			})},
 		},
 	}
@@ -151,7 +151,7 @@ func TestMsgUpdateParams_EmitsParamValues(t *testing.T) {
 	_, err := ms.UpdateParams(wctx, &types.MsgUpdateParams{Signer: k.GetAuthority(), Params: next, PendingTuDecayRate: &pending})
 	require.NoError(t, err)
 
-	ev := lastEvent(t, wctx, types.EventTypeUpdateParams)
+	ev := lastEvent(t, wctx, types.EventTypeUpdateModuleParameters)
 	attrs := map[string]string{}
 	for _, a := range ev.Attributes {
 		attrs[a.Key] = a.Value
@@ -207,12 +207,12 @@ func TestMsgUpdateParams_PendingTuDecayRate(t *testing.T) {
 	require.NoError(t, send(p, ""))
 	requirePending("0.003")
 	require.Equal(t, p.NetworkGasPrice, k.GetParams(wctx).NetworkGasPrice)
-	require.Equal(t, "0.003000000000000000", attrValue(lastEvent(t, wctx, types.EventTypeUpdateParams), types.AttributeKeyPendingTuDecayRate))
+	require.Equal(t, "0.003000000000000000", attrValue(lastEvent(t, wctx, types.EventTypeUpdateModuleParameters), types.AttributeKeyPendingTuDecayRate))
 
 	// the rate in force cancels it
 	require.NoError(t, send(k.GetParams(wctx), inForce.String()))
 	requirePending("")
-	require.Equal(t, "", attrValue(lastEvent(t, wctx, types.EventTypeUpdateParams), types.AttributeKeyPendingTuDecayRate))
+	require.Equal(t, "", attrValue(lastEvent(t, wctx, types.EventTypeUpdateModuleParameters), types.AttributeKeyPendingTuDecayRate))
 }
 
 func TestMsgUpdateParams_StaleTuDecayRateRefused(t *testing.T) {

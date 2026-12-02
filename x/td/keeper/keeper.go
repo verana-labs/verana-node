@@ -1,8 +1,6 @@
 package keeper
 
 import (
-	"context"
-	"errors"
 	"fmt"
 
 	"cosmossdk.io/collections"
@@ -13,6 +11,7 @@ import (
 	"github.com/cosmos/cosmos-sdk/codec"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 
+	cstypes "github.com/verana-labs/verana-node/x/cs/types"
 	"github.com/verana-labs/verana-node/x/td/types"
 )
 
@@ -25,12 +24,12 @@ type (
 		// the address capable of executing a MsgUpdateParams message. Typically, this
 		// should be the council account.
 		authority string
-		// state — keyed by corporation_id (uint64)
-		TrustDeposit       collections.Map[uint64, types.TrustDeposit]
-		Dust               collections.Item[string] // Accumulated fractional yield (stored as string)
-		PendingTuDecayRate collections.Item[math.LegacyDec]
-		ShareValue         collections.Item[math.LegacyDec]
-		TuPegValue         collections.Item[math.LegacyDec]
+		// state
+		TrustDeposit              collections.Map[uint64, types.TrustDeposit]
+		ParticipationTrustDeposit collections.Map[[]byte, types.ParticipationTrustDeposit]
+		EcosystemBar              collections.Map[collections.Pair[uint64, uint64], types.EcosystemBar]
+		PendingTuDecayRate        collections.Item[math.LegacyDec]
+		TuPegValue                collections.Item[math.LegacyDec]
 		// Unix seconds
 		EpochOrigin     collections.Item[int64]
 		LastClosedEpoch collections.Item[uint64]
@@ -40,8 +39,21 @@ type (
 		coKeeper           types.CorporationKeeper
 		xrKeeper           types.ExchangeRateKeeper
 		distributionKeeper types.DistributionKeeper
+		cs                 *credentialSchemaKeeperRef
+		vs                 *verifiableServiceKeeperRef
 	}
 )
+
+type credentialSchemaKeeperRef struct{ K types.CredentialSchemaKeeper }
+
+type verifiableServiceKeeperRef struct{ K types.VerifiableServiceKeeper }
+
+// unwired stands in for a keeper the app has not set.
+type unwired string
+
+func (u unwired) GetCredentialSchemaById(sdk.Context, uint64) (cstypes.CredentialSchema, error) {
+	panic(string(u))
+}
 
 func NewKeeper(
 	cdc codec.Codec,
@@ -61,23 +73,35 @@ func NewKeeper(
 	}
 
 	return Keeper{
-		cdc:                cdc,
-		storeService:       storeService,
-		authority:          authority,
-		logger:             logger,
-		TrustDeposit:       collections.NewMap(sb, types.TrustDepositKey, "trust_deposit", collections.Uint64Key, codec.CollValue[types.TrustDeposit](cdc)),
-		Dust:               collections.NewItem(sb, types.DustKey, "dust", collections.StringValue),
-		PendingTuDecayRate: collections.NewItem(sb, types.PendingTuDecayRateKey, "pending_tu_decay_rate", types.TuValue),
-		ShareValue:         collections.NewItem(sb, types.ShareValueKey, "share_value", sdk.LegacyDecValue),
-		TuPegValue:         collections.NewItem(sb, types.TuPegValueKey, "tu_peg_value", types.TuValue),
-		EpochOrigin:        collections.NewItem(sb, types.EpochOriginKey, "epoch_origin", types.TsValue),
-		LastClosedEpoch:    collections.NewItem(sb, types.LastClosedEpochKey, "last_closed_epoch", types.U64Value),
-		bankKeeper:         bankKeeper,
-		delegationKeeper:   delegationKeeper,
-		coKeeper:           coKeeper,
-		xrKeeper:           xrKeeper,
-		distributionKeeper: distributionKeeper,
+		cdc:                       cdc,
+		storeService:              storeService,
+		authority:                 authority,
+		logger:                    logger,
+		TrustDeposit:              collections.NewMap(sb, types.TrustDepositKey, "trust_deposit", collections.Uint64Key, types.TrustDepositValue),
+		ParticipationTrustDeposit: collections.NewMap(sb, types.ParticipationTrustDepositKey, "participation_trust_deposit", collections.BytesKey, types.ParticipationTrustDepositValue),
+		EcosystemBar:              collections.NewMap(sb, types.EcosystemBarKey, "ecosystem_bar", collections.PairKeyCodec(collections.Uint64Key, collections.Uint64Key), types.EcosystemBarValue),
+		PendingTuDecayRate:        collections.NewItem(sb, types.PendingTuDecayRateKey, "pending_tu_decay_rate", types.TuValue),
+		TuPegValue:                collections.NewItem(sb, types.TuPegValueKey, "tu_peg_value", types.TuValue),
+		EpochOrigin:               collections.NewItem(sb, types.EpochOriginKey, "epoch_origin", types.TsValue),
+		LastClosedEpoch:           collections.NewItem(sb, types.LastClosedEpochKey, "last_closed_epoch", types.U64Value),
+		bankKeeper:                bankKeeper,
+		delegationKeeper:          delegationKeeper,
+		coKeeper:                  coKeeper,
+		xrKeeper:                  xrKeeper,
+		distributionKeeper:        distributionKeeper,
+		cs:                        &credentialSchemaKeeperRef{K: unwired("x/td: SetCredentialSchemaKeeper was not called")},
+		vs:                        &verifiableServiceKeeperRef{K: noVerifiableServiceKeeper{}},
 	}
+}
+
+// SetCredentialSchemaKeeper wires x/cs once both keepers exist.
+func (k Keeper) SetCredentialSchemaKeeper(cs types.CredentialSchemaKeeper) {
+	k.cs.K = cs
+}
+
+// SetVerifiableServiceKeeper wires x/vs once both keepers exist.
+func (k Keeper) SetVerifiableServiceKeeper(vs types.VerifiableServiceKeeper) {
+	k.vs.K = vs
 }
 
 // GetAuthority returns the module's authority.
@@ -88,37 +112,6 @@ func (k Keeper) GetAuthority() string {
 // Logger returns a module-specific logger.
 func (k Keeper) Logger() log.Logger {
 	return k.logger.With("module", fmt.Sprintf("x/%s", types.ModuleName))
-}
-
-// GetTrustDepositMap returns the TrustDeposit collections.Map for migration purposes.
-func (k Keeper) GetTrustDepositMap() collections.Map[uint64, types.TrustDeposit] {
-	return k.TrustDeposit
-}
-
-// HasUnrepaidSlash reports whether the corporation's trust deposit carries an
-// unrepaid network slash. A missing entry means no slash.
-func (k Keeper) HasUnrepaidSlash(ctx sdk.Context, corporationID uint64) (bool, error) {
-	td, err := k.TrustDeposit.Get(ctx, corporationID)
-	if errors.Is(err, collections.ErrNotFound) {
-		return false, nil
-	}
-	if err != nil {
-		return false, err
-	}
-	return td.SlashedDeposit > td.RepaidDeposit, nil
-}
-
-// resolveCorporationID resolves a corporation policy_address (account) to its
-// registered Corporation id. Trust deposits are keyed by corporation_id, but the
-// account is still needed for bank transfers, so callers pass the account and use
-// the returned id only as the storage key. The account need not be the
-// message's corporation, so no GF-CHECK-1 runs here.
-func (k Keeper) resolveCorporationID(ctx sdk.Context, account string) (uint64, error) {
-	co, err := k.coKeeper.GetCorporationByPolicyAddress(ctx, account)
-	if err != nil {
-		return 0, err
-	}
-	return co.Id, nil
 }
 
 func (k Keeper) GetTrustDepositRate(ctx sdk.Context) math.LegacyDec {
@@ -134,18 +127,4 @@ func (k Keeper) GetUserAgentRewardRate(ctx sdk.Context) math.LegacyDec {
 // GetWalletUserAgentRewardRate serves the v4 session fees, which v5 prices with vua_reward_rate.
 func (k Keeper) GetWalletUserAgentRewardRate(ctx sdk.Context) math.LegacyDec {
 	return k.GetParams(ctx).VuaRewardRate
-}
-
-// GetTrustDepositShareValue returns the v4 share value, 1 unless set. Genesis does not carry it.
-func (k Keeper) GetTrustDepositShareValue(ctx context.Context) math.LegacyDec {
-	v, err := k.ShareValue.Get(ctx)
-	if err != nil {
-		return math.LegacyOneDec()
-	}
-	return v
-}
-
-// SetTrustDepositShareValue sets the v4 share value.
-func (k Keeper) SetTrustDepositShareValue(ctx context.Context, v math.LegacyDec) error {
-	return k.ShareValue.Set(ctx, v)
 }
