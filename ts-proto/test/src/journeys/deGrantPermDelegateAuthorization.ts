@@ -152,7 +152,6 @@ async function main() {
       signer: authorityAddress,
       grantee: delegateAccount.address,
       msgTypes: allMsgTypes,
-      withFeegrant: false,
     }),
   ).finish();
 

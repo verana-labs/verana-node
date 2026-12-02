@@ -7,33 +7,26 @@ import (
 	"time"
 
 	"cosmossdk.io/collections"
+	sdk "github.com/cosmos/cosmos-sdk/types"
 
 	"github.com/verana-labs/verana-node/x/de/types"
 )
 
 // InitGenesis initializes the module's state from a provided genesis state.
 func (k Keeper) InitGenesis(ctx context.Context, genState types.GenesisState) error {
-	var maxDAID uint64
 	for _, da := range genState.DelegateAuthorizations {
-		if err := k.DelegateAuthorizations.Set(ctx, da.Id, da); err != nil {
+		if err := k.setDelegateAuthorization(ctx, da); err != nil {
 			return fmt.Errorf("failed to set delegate authorization: %w", err)
 		}
-		if err := k.DelegateAuthorizationByCorpDelegate.Set(ctx, collections.Join(da.CorporationId, da.Delegate), da.Id); err != nil {
-			return fmt.Errorf("failed to set delegate authorization index: %w", err)
-		}
-		if da.Id > maxDAID {
-			maxDAID = da.Id
-		}
-	}
-	daSeq := genState.DelegateAuthorizationSeq
-	if maxDAID > daSeq {
-		daSeq = maxDAID
-	}
-	if err := k.DelegateAuthorizationSeq.Set(ctx, daSeq); err != nil {
-		return fmt.Errorf("failed to seed delegate authorization sequence: %w", err)
 	}
 
+	// Accounts are keyed in their canonical spelling, as the runtime writes them.
 	for _, fg := range genState.FeeGrants {
+		grantee, err := sdk.AccAddressFromBech32(fg.Grantee)
+		if err != nil {
+			return fmt.Errorf("invalid fee grant grantee: %w", err)
+		}
+		fg.Grantee = grantee.String()
 		key := collections.Join(fg.GrantorCorporationId, fg.Grantee)
 		if err := k.FeeGrants.Set(ctx, key, fg); err != nil {
 			return fmt.Errorf("failed to set fee grant: %w", err)
@@ -42,6 +35,11 @@ func (k Keeper) InitGenesis(ctx context.Context, genState types.GenesisState) er
 
 	var maxVSOAID uint64
 	for _, vsoa := range genState.VsOperatorAuthorizations {
+		vsOperator, err := sdk.AccAddressFromBech32(vsoa.VsOperator)
+		if err != nil {
+			return fmt.Errorf("invalid vs_operator: %w", err)
+		}
+		vsoa.VsOperator = vsOperator.String()
 		if err := k.VSOperatorAuthorizations.Set(ctx, vsoa.Id, vsoa); err != nil {
 			return fmt.Errorf("failed to set vs operator authorization: %w", err)
 		}
@@ -91,16 +89,15 @@ func (k Keeper) ExportGenesis(ctx context.Context) (*types.GenesisState, error) 
 	var err error
 	genesis := types.DefaultGenesis()
 
-	// Delegate authorizations (keyed by id).
-	oaList := []types.DelegateAuthorization{}
-	if err := k.DelegateAuthorizations.Walk(ctx, nil, func(_ uint64, val types.DelegateAuthorization) (bool, error) {
-		oaList = append(oaList, val)
+	daList := []types.DelegateAuthorization{}
+	if err := k.DelegateAuthorizations.Walk(ctx, nil, func(key collections.Pair[uint64, sdk.AccAddress], val types.DelegateAuthorization) (bool, error) {
+		withKey(&val, key.K1(), key.K2())
+		daList = append(daList, val)
 		return false, nil
 	}); err != nil {
 		return nil, fmt.Errorf("failed to export delegate authorizations: %w", err)
 	}
-	sort.Slice(oaList, func(i, j int) bool { return oaList[i].Id < oaList[j].Id })
-	genesis.DelegateAuthorizations = oaList
+	genesis.DelegateAuthorizations = daList
 
 	// Fee grants (composite key).
 	fgList := []types.FeeGrant{}
@@ -129,9 +126,6 @@ func (k Keeper) ExportGenesis(ctx context.Context) (*types.GenesisState, error) 
 	sort.Slice(vsoaList, func(i, j int) bool { return vsoaList[i].Id < vsoaList[j].Id })
 	genesis.VsOperatorAuthorizations = vsoaList
 
-	if genesis.DelegateAuthorizationSeq, err = k.DelegateAuthorizationSeq.Peek(ctx); err != nil {
-		return nil, err
-	}
 	if genesis.VsoaSeq, err = k.VSOASeq.Peek(ctx); err != nil {
 		return nil, err
 	}

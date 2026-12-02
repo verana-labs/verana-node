@@ -3,12 +3,12 @@ package keeper
 import (
 	"context"
 	"fmt"
-	"strconv"
 
 	"cosmossdk.io/collections"
+	errorsmod "cosmossdk.io/errors"
 	sdk "github.com/cosmos/cosmos-sdk/types"
+	sdkerrors "github.com/cosmos/cosmos-sdk/types/errors"
 
-	"github.com/verana-labs/verana-node/util/events"
 	"github.com/verana-labs/verana-node/x/de/types"
 )
 
@@ -38,39 +38,29 @@ func (ms msgServer) RevokeDelegateAuthorization(goCtx context.Context, msg *type
 	}
 
 	// A DelegateAuthorization MUST exist for (co.id, grantee).
-	existing, found, err := ms.getDelegateAuthorizationByCorpDelegate(ctx, co.Id, msg.Grantee)
+	grantee, err := sdk.AccAddressFromBech32(msg.Grantee)
+	if err != nil {
+		return nil, errorsmod.Wrapf(sdkerrors.ErrInvalidAddress, "grantee: %s", err)
+	}
+	key := collections.Join(co.Id, grantee)
+	has, err := ms.DelegateAuthorizations.Has(ctx, key)
 	if err != nil {
 		return nil, err
 	}
-	if !found {
+	if !has {
 		return nil, types.ErrDelegateAuthzNotFound
 	}
 
 	// [MOD-DE-MSG-4-4] Execution.
-
-	// 1. Delete the DelegateAuthorization and its secondary index.
-	if err := ms.DelegateAuthorizations.Remove(ctx, existing.Id); err != nil {
+	if err := ms.DelegateAuthorizations.Remove(ctx, key); err != nil {
 		return nil, fmt.Errorf("failed to remove DelegateAuthorization: %w", err)
 	}
-	if err := ms.DelegateAuthorizationByCorpDelegate.Remove(ctx, collections.Join(co.Id, msg.Grantee)); err != nil {
-		return nil, fmt.Errorf("failed to remove DelegateAuthorization index: %w", err)
-	}
-
-	// 2. Revoke Fee Allowance for (co.id, grantee).
-	if err := ms.RevokeFeeAllowance(ctx, co.Id, msg.Grantee); err != nil {
+	if err := ms.RevokeFeeAllowance(ctx, co.Id, grantee.String()); err != nil {
 		return nil, fmt.Errorf("failed to revoke fee allowance: %w", err)
 	}
 
-	// 3. Emit events.
-	if err := events.EmitWithMsg(ctx, sdk.NewEvent(
-		types.EventTypeRevokeDelegateAuthorization,
-		sdk.NewAttribute(types.AttributeKeyAuthzID, strconv.FormatUint(existing.Id, 10)),
-		sdk.NewAttribute(types.AttributeKeyCorporationID, strconv.FormatUint(co.Id, 10)),
-		sdk.NewAttribute(types.AttributeKeyGrantee, msg.Grantee),
-		sdk.NewAttribute(types.AttributeKeyTimestamp, now.String()),
-	), group, ms.cdc, msg); err != nil {
+	if err := ms.emitDelegateAuthorizationEvent(ctx, types.EventTypeRevokeDelegateAuthorization, co.Id, grantee, group, msg); err != nil {
 		return nil, err
 	}
-
 	return &types.MsgRevokeDelegateAuthorizationResponse{}, nil
 }

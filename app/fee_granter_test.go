@@ -277,7 +277,7 @@ func TestDelegateFeeAllowancePaysCGFAcceptance(t *testing.T) {
 	require.NoError(t, e.app.CoKeeper.Corporation.Set(ctx, co.Id, co))
 	_, err = demodulekeeper.NewMsgServerImpl(e.app.DeKeeper).GrantDelegateAuthorization(ctx, &detypes.MsgGrantDelegateAuthorization{
 		Corporation: e.corp.String(), Signer: e.corp.String(), Grantee: addr.String(),
-		MsgTypes: []detypes.MsgType{detypes.MsgType_MSG_TYPE_STORE_DIGEST}, WithFeegrant: true,
+		MsgTypes:           []detypes.MsgType{detypes.MsgType_MSG_TYPE_STORE_DIGEST},
 		FeegrantSpendLimit: sdk.NewCoins(sdk.NewInt64Coin("uvna", 1e6)),
 	})
 	require.NoError(t, err)

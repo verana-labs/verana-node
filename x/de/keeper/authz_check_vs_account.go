@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"context"
 	"errors"
-	"fmt"
 	"slices"
 
 	"cosmossdk.io/collections"
@@ -38,7 +37,7 @@ func (k Keeper) CheckVSAccountAuthorization(
 		return errorsmod.Wrapf(types.ErrVSAccountNotAuthorized, "entry %d authorizes no message type", vs.Id)
 	}
 	if !slices.Contains(vs.MsgTypes, msgType) {
-		return fmt.Errorf("%w: %s", types.ErrAuthzMsgTypeNotFound, msgType)
+		return errorsmod.Wrapf(types.ErrAuthzMsgTypeNotFound, "%s", msgType)
 	}
 
 	// 5. Operation-budget cycle; never aborts.

@@ -20,32 +20,30 @@ func DefaultGenesis() *GenesisState {
 // Validate performs basic genesis state validation returning an error upon any
 // failure.
 func (gs GenesisState) Validate() error {
-	// DelegateAuthorization: id (key) non-zero + unique; (corporation_id,
-	// delegate) secondary index unique.
-	daIDs := make(map[uint64]bool)
-	daCorpDelegate := make(map[string]bool)
+	// DelegateAuthorization: (corporation_id, delegate) key unique.
+	daKeys := make(map[string]bool)
 	for i, da := range gs.DelegateAuthorizations {
-		if da.Id == 0 {
-			return fmt.Errorf("delegate_authorizations[%d]: id cannot be 0", i)
-		}
-		if daIDs[da.Id] {
-			return fmt.Errorf("delegate_authorizations[%d]: duplicate id %d", i, da.Id)
-		}
-		daIDs[da.Id] = true
 		if da.CorporationId == 0 {
 			return fmt.Errorf("delegate_authorizations[%d]: corporation_id cannot be 0", i)
 		}
-		if _, err := sdk.AccAddressFromBech32(da.Delegate); err != nil {
+		delegate, err := sdk.AccAddressFromBech32(da.Delegate)
+		if err != nil {
 			return fmt.Errorf("delegate_authorizations[%d]: invalid delegate address: %w", i, err)
 		}
 		if err := ValidateMsgTypes(da.MsgTypes, DelegateAuthorizationMsgTypes); err != nil {
 			return fmt.Errorf("delegate_authorizations[%d]: %w", i, err)
 		}
-		idx := fmt.Sprintf("%d/%s", da.CorporationId, da.Delegate)
-		if daCorpDelegate[idx] {
-			return fmt.Errorf("delegate_authorizations[%d]: duplicate (corporation_id, delegate) %s", i, idx)
+		if !da.SpendLimit.IsValid() || !da.RemainingSpend.IsValid() || !da.SpendLimit.IsAllGTE(da.RemainingSpend) {
+			return fmt.Errorf("delegate_authorizations[%d]: spend_limit and remaining_spend must be valid, remaining within the limit", i)
 		}
-		daCorpDelegate[idx] = true
+		if da.Period != nil && (*da.Period <= 0 || len(da.SpendLimit) == 0 || da.Expiration == nil) {
+			return fmt.Errorf("delegate_authorizations[%d]: period must be positive and requires spend_limit and expiration", i)
+		}
+		key := fmt.Sprintf("%d/%s", da.CorporationId, delegate)
+		if daKeys[key] {
+			return fmt.Errorf("delegate_authorizations[%d]: duplicate (corporation_id, delegate) %s", i, key)
+		}
+		daKeys[key] = true
 	}
 
 	// FeeGrant: composite key (grantor_corporation_id, grantee) unique.
@@ -54,13 +52,14 @@ func (gs GenesisState) Validate() error {
 		if fg.GrantorCorporationId == 0 {
 			return fmt.Errorf("fee_grants[%d]: grantor_corporation_id cannot be 0", i)
 		}
-		if _, err := sdk.AccAddressFromBech32(fg.Grantee); err != nil {
+		grantee, err := sdk.AccAddressFromBech32(fg.Grantee)
+		if err != nil {
 			return fmt.Errorf("fee_grants[%d]: invalid grantee address: %w", i, err)
 		}
 		if err := ValidateMsgTypes(fg.MsgTypes, FeeGrantMsgTypes); err != nil {
 			return fmt.Errorf("fee_grants[%d]: %w", i, err)
 		}
-		key := fmt.Sprintf("%d/%s", fg.GrantorCorporationId, fg.Grantee)
+		key := fmt.Sprintf("%d/%s", fg.GrantorCorporationId, grantee)
 		if fgKeys[key] {
 			return fmt.Errorf("fee_grants[%d]: duplicate (grantor_corporation_id, grantee) %s", i, key)
 		}
@@ -68,8 +67,9 @@ func (gs GenesisState) Validate() error {
 	}
 
 	// VSOperatorAuthorization: id (key) non-zero + unique; (corporation_id,
-	// vs_operator) unique; the entry exists iff it has at least one record;
-	// each record's participant_id is globally unique across all VSOAs.
+	// vs_operator) unique and without a delegate authorization; the entry exists
+	// iff it has at least one record; each record's participant_id is globally
+	// unique across all VSOAs.
 	vsoaIDs := make(map[uint64]bool)
 	vsoaCorpOp := make(map[string]bool)
 	participantIDs := make(map[uint64]bool)
@@ -84,12 +84,16 @@ func (gs GenesisState) Validate() error {
 		if vsoa.CorporationId == 0 {
 			return fmt.Errorf("vs_operator_authorizations[%d]: corporation_id cannot be 0", i)
 		}
-		if _, err := sdk.AccAddressFromBech32(vsoa.VsOperator); err != nil {
+		vsOperator, err := sdk.AccAddressFromBech32(vsoa.VsOperator)
+		if err != nil {
 			return fmt.Errorf("vs_operator_authorizations[%d]: invalid vs_operator address: %w", i, err)
 		}
-		idx := fmt.Sprintf("%d/%s", vsoa.CorporationId, vsoa.VsOperator)
+		idx := fmt.Sprintf("%d/%s", vsoa.CorporationId, vsOperator)
 		if vsoaCorpOp[idx] {
 			return fmt.Errorf("vs_operator_authorizations[%d]: duplicate (corporation_id, vs_operator) %s", i, idx)
+		}
+		if daKeys[idx] {
+			return fmt.Errorf("vs_operator_authorizations[%d]: (corporation_id, vs_operator) %s also has a delegate authorization", i, idx)
 		}
 		vsoaCorpOp[idx] = true
 		if len(vsoa.Records) == 0 {

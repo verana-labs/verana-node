@@ -15,16 +15,11 @@ import Long = require("long");
 export const protobufPackage = "verana.de.v1";
 
 /**
- * DelegateAuthorization is the delegate authorization record. It is keyed by
- * its own uint64 id; (corporation_id, delegate) is a unique secondary index.
+ * DelegateAuthorization is the delegate authorization record, keyed by
+ * (corporation_id, delegate). The key fields are not stored in the value.
  */
 export interface DelegateAuthorization {
-  /** id is the own uint64 key of this DelegateAuthorization. */
-  id: number;
-  /**
-   * corporation_id is the id of the corporation granting the authorization. The
-   * (corporation_id, delegate) tuple MUST be unique.
-   */
+  /** corporation_id is the id of the corporation granting the authorization. */
   corporationId: number;
   /** delegate is the account receiving the authorization. */
   delegate: string;
@@ -38,8 +33,8 @@ export interface DelegateAuthorization {
    */
   remainingSpend: Coin[];
   /**
-   * expiration is the timestamp after which the authorization is no longer
-   * valid.
+   * expiration is the absolute end of the authorization when period is unset,
+   * else the end of its current cycle.
    */
   expiration:
     | Date
@@ -220,7 +215,6 @@ export interface VSOperatorAuthorization {
 
 function createBaseDelegateAuthorization(): DelegateAuthorization {
   return {
-    id: 0,
     corporationId: 0,
     delegate: "",
     msgTypes: [],
@@ -234,9 +228,6 @@ function createBaseDelegateAuthorization(): DelegateAuthorization {
 
 export const DelegateAuthorization = {
   encode(message: DelegateAuthorization, writer: _m0.Writer = _m0.Writer.create()): _m0.Writer {
-    if (message.id !== 0) {
-      writer.uint32(8).uint64(message.id);
-    }
     if (message.corporationId !== 0) {
       writer.uint32(16).uint64(message.corporationId);
     }
@@ -273,13 +264,6 @@ export const DelegateAuthorization = {
     while (reader.pos < end) {
       const tag = reader.uint32();
       switch (tag >>> 3) {
-        case 1:
-          if (tag !== 8) {
-            break;
-          }
-
-          message.id = longToNumber(reader.uint64() as Long);
-          continue;
         case 2:
           if (tag !== 16) {
             break;
@@ -357,7 +341,6 @@ export const DelegateAuthorization = {
 
   fromJSON(object: any): DelegateAuthorization {
     return {
-      id: isSet(object.id) ? globalThis.Number(object.id) : 0,
       corporationId: isSet(object.corporationId) ? globalThis.Number(object.corporationId) : 0,
       delegate: isSet(object.delegate) ? globalThis.String(object.delegate) : "",
       msgTypes: globalThis.Array.isArray(object?.msgTypes) ? object.msgTypes.map((e: any) => msgTypeFromJSON(e)) : [],
@@ -375,9 +358,6 @@ export const DelegateAuthorization = {
 
   toJSON(message: DelegateAuthorization): unknown {
     const obj: any = {};
-    if (message.id !== 0) {
-      obj.id = Math.round(message.id);
-    }
     if (message.corporationId !== 0) {
       obj.corporationId = Math.round(message.corporationId);
     }
@@ -410,7 +390,6 @@ export const DelegateAuthorization = {
   },
   fromPartial<I extends Exact<DeepPartial<DelegateAuthorization>, I>>(object: I): DelegateAuthorization {
     const message = createBaseDelegateAuthorization();
-    message.id = object.id ?? 0;
     message.corporationId = object.corporationId ?? 0;
     message.delegate = object.delegate ?? "";
     message.msgTypes = object.msgTypes?.map((e) => e) || [];
