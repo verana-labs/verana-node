@@ -1,6 +1,7 @@
 package keeper_test
 
 import (
+	"errors"
 	"strings"
 	"testing"
 	"time"
@@ -69,7 +70,11 @@ func TestUpdateVerifiableService_ClearsConfiguration(t *testing.T) {
 		FeeSpendLimit: sdk.NewCoins(sdk.NewInt64Coin("uvna", 5)),
 		Created:       f.ctx.BlockTime(),
 	}}
+	end := f.ctx.BlockTime().Add(period)
+	limit := sdk.NewCoins(sdk.NewInt64Coin("uvna", 10))
+	gs.VsAccountBudgets = []types.VsAccountBudget{{VsId: 1, SpendLimit: limit, RemainingSpend: limit, Expiration: &end}}
 	gs.NextVerifiableServiceId = 2
+	f.de.allowances[delegateKey{7, account.String()}] = gs.VerifiableServices[0].FeeSpendLimit
 	require.NoError(t, f.keeper.InitGenesis(f.ctx, *gs))
 
 	_, err := ms.UpdateVerifiableService(f.ctx, &types.MsgUpdateVerifiableService{
@@ -82,6 +87,79 @@ func TestUpdateVerifiableService_ClearsConfiguration(t *testing.T) {
 	require.Empty(t, vs.MsgTypes)
 	require.Nil(t, vs.Period)
 	require.Empty(t, vs.FeeSpendLimit)
+	require.Len(t, f.de.revokes, 1)
+	require.Equal(t, detypes.VerifiableServiceView{
+		Id: 1, CorporationId: 7, VsAccount: account.String(),
+		MsgTypes: gs.VerifiableServices[0].MsgTypes, Period: &period, FeeSpendLimit: gs.VerifiableServices[0].FeeSpendLimit,
+	}, f.de.revokes[0])
+	require.Empty(t, f.de.sets)
+}
+
+func TestUpdateVerifiableService_Configuration(t *testing.T) {
+	f := initFixture(t)
+	ms := keeper.NewMsgServerImpl(f.keeper)
+	corp := f.corporation(7, 1)
+	first, second := addr(3, false), addr(4, false)
+	id := f.register(t, 7, vid1, first.String())
+	digest := []detypes.MsgType{detypes.MsgType_MSG_TYPE_STORE_DIGEST}
+	fee := sdk.NewCoins(sdk.NewInt64Coin("uvna", 5))
+	period := time.Hour
+	update := func(account string, mut func(*types.MsgUpdateVerifiableService)) error {
+		msg := &types.MsgUpdateVerifiableService{Corporation: corp, Signer: corp, VsId: id, VsAccount: account}
+		if mut != nil {
+			mut(msg)
+		}
+		_, err := ms.UpdateVerifiableService(f.ctx, msg)
+		return err
+	}
+	configure := func(m *types.MsgUpdateVerifiableService) {
+		m.VsAccountMsgTypes, m.VsAccountFeeSpendLimit = digest, fee
+		m.VsAccountSpendLimit, m.VsAccountPeriod = sdk.NewCoins(sdk.NewInt64Coin("uvna", 9)), &period
+	}
+
+	// Set: MOD-DE-MSG-5 sees the entry as it was, the entry takes the configuration.
+	require.NoError(t, update(first.String(), configure))
+	require.Len(t, f.de.sets, 1)
+	require.Equal(t, uint64(7), f.de.sets[0].corporationID)
+	require.Equal(t, detypes.VerifiableServiceView{Id: id, CorporationId: 7, VsAccount: first.String()}, f.de.sets[0].vs)
+	require.Equal(t, first.String(), f.de.sets[0].cfg.VsAccount)
+	vs, err := f.keeper.GetVerifiableService(f.ctx, id)
+	require.NoError(t, err)
+	require.Equal(t, digest, vs.MsgTypes)
+	require.Equal(t, &period, vs.Period)
+	require.Equal(t, fee, vs.FeeSpendLimit)
+
+	// A changed spend limit alone is a change.
+	require.NoError(t, update(first.String(), func(m *types.MsgUpdateVerifiableService) {
+		configure(m)
+		m.VsAccountSpendLimit = sdk.NewCoins(sdk.NewInt64Coin("uvna", 10))
+	}))
+	require.Len(t, f.de.sets, 2)
+	f.de.sets = f.de.sets[:1]
+
+	// Changing the account goes through Set with the former configuration.
+	require.NoError(t, update(second.String(), configure))
+	require.Len(t, f.de.sets, 2)
+	require.Equal(t, first.String(), f.de.sets[1].vs.VsAccount)
+	require.Equal(t, fee, f.de.sets[1].vs.FeeSpendLimit)
+	f.requireIndexed(t, first, id, false)
+	f.requireIndexed(t, second, id, true)
+
+	// Without the group, the configuration is revoked and the account kept.
+	require.NoError(t, update(second.String(), nil))
+	require.Len(t, f.de.revokes, 1)
+	require.Equal(t, digest, f.de.revokes[0].MsgTypes)
+	vs, err = f.keeper.GetVerifiableService(f.ctx, id)
+	require.NoError(t, err)
+	require.Equal(t, second.String(), vs.VsAccount)
+	require.Empty(t, vs.MsgTypes)
+
+	// A refused Set leaves the entry as it was.
+	f.de.setErr = errors.New("refused")
+	require.ErrorIs(t, update(second.String(), configure), f.de.setErr)
+	vs, err = f.keeper.GetVerifiableService(f.ctx, id)
+	require.NoError(t, err)
+	require.Empty(t, vs.MsgTypes)
 }
 
 func TestUpdateVerifiableService_Refused(t *testing.T) {
@@ -107,6 +185,15 @@ func TestUpdateVerifiableService_Refused(t *testing.T) {
 	require.ErrorIs(t, err, types.ErrInvalidVsAccount)
 	_, err = ms.UpdateVerifiableService(f.ctx, &types.MsgUpdateVerifiableService{Corporation: corp, Signer: delegate, VsId: own})
 	require.ErrorIs(t, err, errNotAuthorized)
+
+	// A VS operator of the corporation cannot become its VS account; one of another corporation can.
+	operator := addr(4, false)
+	f.de.operators[delegateKey{7, operator.String()}] = true
+	_, err = ms.UpdateVerifiableService(f.ctx, &types.MsgUpdateVerifiableService{Corporation: corp, Signer: corp, VsId: own, VsAccount: operator.String()})
+	require.ErrorIs(t, err, types.ErrInvalidVsAccount)
+	f.de.operators = map[delegateKey]bool{{8, operator.String()}: true}
+	_, err = ms.UpdateVerifiableService(f.ctx, &types.MsgUpdateVerifiableService{Corporation: corp, Signer: corp, VsId: own, VsAccount: operator.String()})
+	require.NoError(t, err)
 
 	f.de.authz[delegateKey{7, delegate}] = true
 	_, err = ms.UpdateVerifiableService(f.ctx, &types.MsgUpdateVerifiableService{

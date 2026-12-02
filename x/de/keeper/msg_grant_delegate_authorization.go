@@ -73,6 +73,11 @@ func (ms msgServer) GrantDelegateAuthorization(goCtx context.Context, msg *types
 		return nil, types.ErrVSOperatorAuthzExists
 	}
 
+	// grantee MUST NOT be the vs_account of a VerifiableService entry of co.
+	if owner, found, err := ms.vsRef.K.VsAccountCorporation(ctx, grantee); err != nil || (found && owner == co.Id) {
+		return nil, orErr(err, types.ErrVSOperatorAuthzExists)
+	}
+
 	// grantee MUST NOT be the policy_address of a corporation co sponsors: the
 	// sponsorship holds that x/feegrant slot.
 	if err := ms.checkNotSponsored(ctx, co.Id, grantee.String()); err != nil {

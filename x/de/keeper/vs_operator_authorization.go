@@ -13,7 +13,7 @@ import (
 	"github.com/verana-labs/verana-node/x/de/types"
 )
 
-// GrantVSOperatorAuthorization implements [MOD-DE-MSG-5]. It is a module-call
+// GrantVSOperatorAuthorization implements v4 MOD-DE-MSG-5. It is a module-call
 // only method: the caller (PP lifecycle handlers) resolves co.id via
 // AUTHZ-CHECK-5 and passes the full ParticipantAuthorizationRecord. No
 // Participant state is read here; the recompute reads the participant view.
@@ -25,7 +25,7 @@ func (k Keeper) GrantVSOperatorAuthorization(
 ) error {
 	sdkCtx := sdk.UnwrapSDKContext(ctx)
 
-	// [MOD-DE-MSG-5-2] Basic checks.
+	// v4 MOD-DE-MSG-5-2 basic checks.
 	if corporationID == 0 {
 		return fmt.Errorf("corporation_id cannot be 0")
 	}
@@ -97,6 +97,10 @@ func (k Keeper) GrantVSOperatorAuthorization(
 	if hasDA {
 		return types.ErrDelegateAuthzExistsMutex
 	}
+	// The VS account of a service entry holds the same fee slot.
+	if owner, found, err := k.vsRef.K.VsAccountCorporation(ctx, vsOperatorAddr); err != nil || (found && owner == corporationID) {
+		return orErr(err, types.ErrVSOperatorAuthzExists)
+	}
 
 	// Single-corp constraint: no other VSOperatorAuthorization may exist where
 	// vs_operator == vsOperator AND corporation_id != corporationID.
@@ -108,7 +112,7 @@ func (k Keeper) GrantVSOperatorAuthorization(
 		return types.ErrVSOAOtherCorporation
 	}
 
-	// [MOD-DE-MSG-5-4] Execution: load or create the VSOperatorAuthorization for
+	// v4 MOD-DE-MSG-5-4 execution: load or create the VSOperatorAuthorization for
 	// (corporation_id, vs_operator); a new entry gets a fresh vsoa.id, an
 	// existing one preserves it.
 	vsoa, found, err := k.getVSOAByCorpOp(ctx, corporationID, vsOperator)
@@ -146,7 +150,7 @@ func (k Keeper) GrantVSOperatorAuthorization(
 		return fmt.Errorf("failed to set participant index: %w", err)
 	}
 
-	// [MOD-DE-MSG-5-5] Recompute the chain-level fee allowance.
+	// v4 MOD-DE-MSG-5-5: recompute the chain-level fee allowance.
 	if err := k.recomputeFeeAllowance(ctx, vsoa); err != nil {
 		return err
 	}
@@ -164,7 +168,7 @@ func (k Keeper) GrantVSOperatorAuthorization(
 	return nil
 }
 
-// RevokeVSOperatorAuthorization implements [MOD-DE-MSG-6]. Locates the unique
+// RevokeVSOperatorAuthorization implements v4 MOD-DE-MSG-6. Locates the unique
 // ParticipantAuthorizationRecord by participant_id and removes it; a no-op when
 // no record exists. The VSOperatorAuthorization is deleted when its last record
 // is removed (a later grant for the same (corp_id, vs_operator) mints a fresh
@@ -213,7 +217,7 @@ func (k Keeper) RevokeVSOperatorAuthorization(ctx context.Context, participantID
 		}
 	}
 
-	// [MOD-DE-MSG-5-5] Recompute the chain-level fee allowance (revokes it when
+	// v4 MOD-DE-MSG-5-5: recompute the chain-level fee allowance (revokes it when
 	// no with_feegrant record remains).
 	if err := k.recomputeFeeAllowance(ctx, vsoa); err != nil {
 		return err
@@ -284,7 +288,7 @@ func (k Keeper) SyncVSOperatorAuthorization(ctx context.Context, participantID u
 	return nil
 }
 
-// recomputeFeeAllowance implements [MOD-DE-MSG-5-5]: one PeriodicAllowance over
+// recomputeFeeAllowance implements v4 MOD-DE-MSG-5-5: one PeriodicAllowance over
 // the live feegrant records (union of msg_types, sum of fee_spend_limit), their
 // window ends queued. None left: revoke. Unchanged with an allowance in the
 // slot: kept.

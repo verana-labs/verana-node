@@ -190,13 +190,16 @@ func TestGrantSponsorship_SlotTaken(t *testing.T) {
 		{"fee grant of the sponsor", func(t *testing.T, f *fixture, ctx sdk.Context) {
 			require.NoError(t, f.keeper.FeeGrants.Set(ctx, collections.Join(testCorpID, sponsored), types.FeeGrant{}))
 		}, func(m *types.MsgGrantSponsorship) { m.CoversFees = true }},
-		{"VS account of the sponsor", func(t *testing.T, f *fixture, ctx sdk.Context) {
+		{"VS operator of the sponsor", func(t *testing.T, f *fixture, ctx sdk.Context) {
 			require.NoError(t, f.keeper.VSOAByCorpOp.Set(ctx, collections.Join(testCorpID, sponsored), 4))
+		}, nil},
+		{"VS account of the sponsor's entries", func(t *testing.T, f *fixture, ctx sdk.Context) {
+			f.vs.accounts[sponsored] = testCorpID
 		}, nil},
 		{"fee grant to the upper-case spelling", func(t *testing.T, f *fixture, ctx sdk.Context) {
 			require.NoError(t, f.keeper.FeeGrants.Set(ctx, collections.Join(testCorpID, strings.ToUpper(sponsored)), types.FeeGrant{}))
 		}, func(m *types.MsgGrantSponsorship) { m.CoversFees = true }},
-		{"VS account in the upper-case spelling", func(t *testing.T, f *fixture, ctx sdk.Context) {
+		{"VS operator in the upper-case spelling", func(t *testing.T, f *fixture, ctx sdk.Context) {
 			require.NoError(t, f.keeper.VSOAByCorpOp.Set(ctx, collections.Join(testCorpID, strings.ToUpper(sponsored)), 4))
 		}, nil},
 		{"allowance with no sponsorship", plainAllowance, nil},
@@ -213,6 +216,14 @@ func TestGrantSponsorship_SlotTaken(t *testing.T) {
 			require.ErrorIs(t, err, types.ErrSponsorshipSlotTaken)
 		})
 	}
+}
+
+// The VS account of another corporation's entries does not hold the sponsor's slot.
+func TestGrantSponsorship_VSAccountOfAnotherCorporation(t *testing.T) {
+	f, ms, ctx := setupMsgServer(t)
+	f.vs.accounts[corpPolicyAddr(sponsoredID)] = testCorpID + 1
+	_, err := ms.GrantSponsorship(asSponsor(ctx), grantMsg(func(m *types.MsgGrantSponsorship) { m.CoversFees = true }))
+	require.NoError(t, err)
 }
 
 func TestGrantSponsorship_FeeAllowance(t *testing.T) {

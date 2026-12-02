@@ -8,6 +8,7 @@ import (
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	"github.com/stretchr/testify/require"
 
+	"github.com/verana-labs/verana-node/x/de/keeper"
 	"github.com/verana-labs/verana-node/x/de/types"
 )
 
@@ -160,6 +161,13 @@ func TestConsumeVSAccountSpend(t *testing.T) {
 
 	require.NoError(t, f.keeper.ConsumeVSAccountSpend(f.ctx, testVsID, sdk.NewCoins()))
 	require.Equal(t, uvna(40), f.budgets[testVsID].RemainingSpend)
+}
+
+// Before x/vs is wired the budget is unknown, so a spend fails instead of going unchecked.
+func TestConsumeVSAccountSpend_Unwired(t *testing.T) {
+	f := initFixture(t)
+	f.keeper.SetVerifiableServiceKeeper(keeper.StubVerifiableServiceKeeper{})
+	require.Error(t, f.keeper.ConsumeVSAccountSpend(f.ctx, testVsID, sdk.NewCoins(sdk.NewInt64Coin("uvna", 1))))
 }
 
 // [AUTHZ-CHECK-4]: a corporation-paid fee needs a non-empty fee_spend_limit;

@@ -37,6 +37,15 @@ export interface VerifiableService {
   created: Date | undefined;
 }
 
+/** VsAccountBudget is the running operation budget of the vs_account of entry vs_id. */
+export interface VsAccountBudget {
+  vsId: number;
+  spendLimit: Coin[];
+  remainingSpend: Coin[];
+  /** expiration ends the current cycle; set if and only if the entry has a period. */
+  expiration: Date | undefined;
+}
+
 function createBaseVerifiableService(): VerifiableService {
   return {
     id: 0,
@@ -222,6 +231,114 @@ export const VerifiableService = {
       : undefined;
     message.feeSpendLimit = object.feeSpendLimit?.map((e) => Coin.fromPartial(e)) || [];
     message.created = object.created ?? undefined;
+    return message;
+  },
+};
+
+function createBaseVsAccountBudget(): VsAccountBudget {
+  return { vsId: 0, spendLimit: [], remainingSpend: [], expiration: undefined };
+}
+
+export const VsAccountBudget = {
+  encode(message: VsAccountBudget, writer: _m0.Writer = _m0.Writer.create()): _m0.Writer {
+    if (message.vsId !== 0) {
+      writer.uint32(8).uint64(message.vsId);
+    }
+    for (const v of message.spendLimit) {
+      Coin.encode(v!, writer.uint32(18).fork()).ldelim();
+    }
+    for (const v of message.remainingSpend) {
+      Coin.encode(v!, writer.uint32(26).fork()).ldelim();
+    }
+    if (message.expiration !== undefined) {
+      Timestamp.encode(toTimestamp(message.expiration), writer.uint32(34).fork()).ldelim();
+    }
+    return writer;
+  },
+
+  decode(input: _m0.Reader | Uint8Array, length?: number): VsAccountBudget {
+    const reader = input instanceof _m0.Reader ? input : _m0.Reader.create(input);
+    let end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseVsAccountBudget();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1:
+          if (tag !== 8) {
+            break;
+          }
+
+          message.vsId = longToNumber(reader.uint64() as Long);
+          continue;
+        case 2:
+          if (tag !== 18) {
+            break;
+          }
+
+          message.spendLimit.push(Coin.decode(reader, reader.uint32()));
+          continue;
+        case 3:
+          if (tag !== 26) {
+            break;
+          }
+
+          message.remainingSpend.push(Coin.decode(reader, reader.uint32()));
+          continue;
+        case 4:
+          if (tag !== 34) {
+            break;
+          }
+
+          message.expiration = fromTimestamp(Timestamp.decode(reader, reader.uint32()));
+          continue;
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skipType(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): VsAccountBudget {
+    return {
+      vsId: isSet(object.vsId) ? globalThis.Number(object.vsId) : 0,
+      spendLimit: globalThis.Array.isArray(object?.spendLimit)
+        ? object.spendLimit.map((e: any) => Coin.fromJSON(e))
+        : [],
+      remainingSpend: globalThis.Array.isArray(object?.remainingSpend)
+        ? object.remainingSpend.map((e: any) => Coin.fromJSON(e))
+        : [],
+      expiration: isSet(object.expiration) ? fromJsonTimestamp(object.expiration) : undefined,
+    };
+  },
+
+  toJSON(message: VsAccountBudget): unknown {
+    const obj: any = {};
+    if (message.vsId !== 0) {
+      obj.vsId = Math.round(message.vsId);
+    }
+    if (message.spendLimit?.length) {
+      obj.spendLimit = message.spendLimit.map((e) => Coin.toJSON(e));
+    }
+    if (message.remainingSpend?.length) {
+      obj.remainingSpend = message.remainingSpend.map((e) => Coin.toJSON(e));
+    }
+    if (message.expiration !== undefined) {
+      obj.expiration = message.expiration.toISOString();
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<VsAccountBudget>, I>>(base?: I): VsAccountBudget {
+    return VsAccountBudget.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<VsAccountBudget>, I>>(object: I): VsAccountBudget {
+    const message = createBaseVsAccountBudget();
+    message.vsId = object.vsId ?? 0;
+    message.spendLimit = object.spendLimit?.map((e) => Coin.fromPartial(e)) || [];
+    message.remainingSpend = object.remainingSpend?.map((e) => Coin.fromPartial(e)) || [];
+    message.expiration = object.expiration ?? undefined;
     return message;
   },
 };

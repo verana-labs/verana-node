@@ -36,3 +36,18 @@ message VerifiableService {
     (amino.dont_omitempty) = true
   ];
 }
+
+// VsAccountBudget is the running operation budget of the vs_account of entry vs_id.
+message VsAccountBudget {
+  uint64 vs_id = 1;
+  repeated cosmos.base.v1beta1.Coin spend_limit = 2 [
+    (gogoproto.nullable) = false,
+    (gogoproto.castrepeated) = "github.com/cosmos/cosmos-sdk/types.Coins"
+  ];
+  repeated cosmos.base.v1beta1.Coin remaining_spend = 3 [
+    (gogoproto.nullable) = false,
+    (gogoproto.castrepeated) = "github.com/cosmos/cosmos-sdk/types.Coins"
+  ];
+  // expiration ends the current cycle; set if and only if the entry has a period.
+  google.protobuf.Timestamp expiration = 4 [(gogoproto.stdtime) = true];
+}

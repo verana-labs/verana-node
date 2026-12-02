@@ -33,11 +33,11 @@ var (
 	// for global participant_id uniqueness and MSG-6 / MSG-9 lookups.
 	VSOAByParticipantKey = collections.NewPrefix("vsoa_part_de")
 	// VSOACorpByOperatorKey indexes vs_operator -> corporation_id for the
-	// single-corporation rule of MOD-DE-MSG-5-2.
+	// single-corporation rule of v4 MOD-DE-MSG-5-2.
 	VSOACorpByOperatorKey = collections.NewPrefix("vsoa_op_de")
 	// VSOASeqKey backs the VSOperatorAuthorization id counter.
 	VSOASeqKey = collections.NewPrefix("vsoa_seq_de")
-	// WindowEndQueueKey is the window-end queue of MOD-DE-MSG-5-5, keyed
+	// WindowEndQueueKey is the window-end queue of v4 MOD-DE-MSG-5-5, keyed
 	// (effective_until, participant_id).
 	WindowEndQueueKey = collections.NewPrefix("vsoa_wend_de")
 )

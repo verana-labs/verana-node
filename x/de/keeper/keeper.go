@@ -44,7 +44,7 @@ type Keeper struct {
 	VSOACorpByOperator       collections.Map[string, uint64]
 	VSOASeq                  collections.Sequence
 	// WindowEndQueue holds (effective_until, participant_id) due dates at which
-	// the containing VSOA's fee allowance is recomputed (MOD-DE-MSG-5-5).
+	// the containing VSOA's fee allowance is recomputed (v4 MOD-DE-MSG-5-5).
 	WindowEndQueue collections.KeySet[collections.Pair[time.Time, uint64]]
 
 	// corpRef backs AUTHZ-CHECK-5; wired post-construction via
@@ -54,22 +54,20 @@ type Keeper struct {
 	// feegrantRef holds the cosmos x/feegrant keeper, wired via SetFeegrantKeeper.
 	feegrantRef *feegrantKeeperRef
 
-	// participantRef backs AUTHZ-CHECK-3 step 1 and the MOD-DE-MSG-5-5 scan;
+	// participantRef backs the VS operator records (v4 AUTHZ-CHECK-3 step 1, MOD-DE-MSG-5-5);
 	// wired post-construction via SetParticipantKeeper (MOD-PP depends on MOD-DE).
 	participantRef *participantKeeperRef
 
 	// gfRef backs GF-CHECK-2 (AUTHZ-CHECK-1 step 4).
 	gfRef *gfKeeperRef
 
-	// vsBudgetRef backs AUTHZ-CHECK-3 steps 5 and 6 on the VS account path.
-	vsBudgetRef *vsAccountBudgetStoreRef
-
 	// networkFeeRef backs the message filter of a sponsorship's fee allowance.
 	networkFeeRef *networkFeeKeeperRef
 
 	bankKeeper types.BankKeeper
 
-	// vsRef serves vs_account_fee_period; wired via SetVerifiableServiceKeeper.
+	// vsRef serves vs_account_fee_period, the VsAccountBudget rows and the
+	// VS account index; wired via SetVerifiableServiceKeeper.
 	vsRef *vsKeeperRef
 }
 
@@ -97,7 +95,6 @@ func NewKeeper(
 		feegrantRef:    &feegrantKeeperRef{},
 		participantRef: &participantKeeperRef{K: StubParticipantKeeper{}},
 		gfRef:          &gfKeeperRef{K: StubGovernanceFrameworkKeeper{}},
-		vsBudgetRef:    &vsAccountBudgetStoreRef{S: StubVsAccountBudgetStore{}},
 		networkFeeRef:  &networkFeeKeeperRef{K: StubNetworkFeeKeeper{}},
 		bankKeeper:     bankKeeper,
 		vsRef:          &vsKeeperRef{K: StubVerifiableServiceKeeper{}},
@@ -164,11 +161,6 @@ func (k Keeper) SetParticipantKeeper(p types.ParticipantKeeper) {
 // SetGovernanceFrameworkKeeper wires the MOD-GF keeper that runs GF-CHECK-2.
 func (k Keeper) SetGovernanceFrameworkKeeper(g types.GovernanceFrameworkKeeper) {
 	k.gfRef.K = g
-}
-
-// SetVsAccountBudgetStore wires the VsAccountBudget store read by AUTHZ-CHECK-3.
-func (k Keeper) SetVsAccountBudgetStore(s types.VsAccountBudgetStore) {
-	k.vsBudgetRef.S = s
 }
 
 // SetNetworkFeeKeeper wires the source of GlobalVariables.max_gas_per_msg_type.

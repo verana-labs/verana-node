@@ -40,7 +40,19 @@ func (q queryServer) GetVerifiableService(ctx context.Context, req *types.QueryG
 	if err != nil {
 		return nil, status.Error(codes.Internal, err.Error())
 	}
-	return &types.QueryGetVerifiableServiceResponse{VerifiableService: vs}, nil
+	resp := &types.QueryGetVerifiableServiceResponse{VerifiableService: vs}
+	b, found, err := q.k.GetVsAccountBudget(ctx, id)
+	if err != nil {
+		return nil, status.Error(codes.Internal, err.Error())
+	}
+	if found {
+		// The values AUTHZ-CHECK-3 step 5 would find, in their stored precision.
+		b.ResetCycle(sdk.UnwrapSDKContext(ctx).BlockTime(), vs.Period)
+		r := types.BudgetRecord(b)
+		budget := r.VsAccountBudget(id)
+		resp.Budget = &budget
+	}
+	return resp, nil
 }
 
 // ListVerifiableServices implements [MOD-VS-QRY-2] List Verifiable Services.

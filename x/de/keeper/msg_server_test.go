@@ -784,7 +784,7 @@ func TestRevokeVSOperatorAuthorization(t *testing.T) {
 	require.NotEqual(t, vsoaID, newID)
 }
 
-// [MOD-DE-MSG-5-2] fee_spend_limit is set and strictly positive iff
+// v4 MOD-DE-MSG-5-2: fee_spend_limit is set and strictly positive iff
 // with_feegrant; period requires spend_limit; expiration requires period.
 func TestGrantVSOperatorAuthorization_BudgetRules(t *testing.T) {
 	f, _, ctx := setupMsgServer(t)

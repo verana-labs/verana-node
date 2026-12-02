@@ -15,7 +15,7 @@ import (
 const maxWindowEndPopsPerBlock = 1000
 
 // EndBlock pops the due window-end keys and recomputes each affected VSOA's fee
-// allowance once (MOD-DE-MSG-5-5). A key whose participant no longer has a
+// allowance once (v4 MOD-DE-MSG-5-5). A key whose participant no longer has a
 // record is discarded. A recompute that fails or panics writes nothing and is
 // logged, never fatal.
 func (k Keeper) EndBlock(ctx context.Context) error {
