@@ -30,7 +30,12 @@ func InitGenesis(ctx sdk.Context, k keeper.Keeper, genState types.GenesisState) 
 	})
 
 	for _, cs := range schemas {
-		// Set credential schema
+		// stored as Create stores it: JCS, with this chain's $id
+		jsonSchema, err := types.CanonicalizeWithID(cs.JsonSchema, ctx.ChainID(), cs.Id)
+		if err != nil {
+			panic(fmt.Sprintf("invalid genesis: credential schema %d: %s", cs.Id, err))
+		}
+		cs.JsonSchema = jsonSchema
 		if err := k.SetCredentialSchema(ctx, cs); err != nil {
 			panic(fmt.Sprintf("failed to set Credential Schema: %s", err))
 		}
