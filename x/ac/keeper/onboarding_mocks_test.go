@@ -34,6 +34,7 @@ type onboardingMocks struct {
 	notAccepted map[[2]uint64]bool
 	controllers map[uint64]uint64
 	prices      map[string]int64
+	priceErr    error
 	balances    map[string]sdk.Coins
 	funders     map[uint64]sdk.AccAddress
 	debits      []debit
@@ -105,6 +106,9 @@ func (m *onboardingMocks) EcosystemCorporationID(_ context.Context, id uint64) (
 }
 
 func (m *onboardingMocks) GetPrice(_ context.Context, _ cstypes.PricingAssetType, base string, _ cstypes.PricingAssetType, _ string, amount math.Int) (math.Int, error) {
+	if m.priceErr != nil {
+		return math.Int{}, m.priceErr
+	}
 	return amount.MulRaw(m.prices[base]), nil
 }
 

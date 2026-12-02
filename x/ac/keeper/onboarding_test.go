@@ -7,6 +7,7 @@ import (
 
 	"cosmossdk.io/math"
 	sdk "github.com/cosmos/cosmos-sdk/types"
+	sdkerrors "github.com/cosmos/cosmos-sdk/types/errors"
 	authtypes "github.com/cosmos/cosmos-sdk/x/auth/types"
 	"github.com/stretchr/testify/require"
 
@@ -17,6 +18,7 @@ import (
 	gftypes "github.com/verana-labs/verana-node/x/gf/types"
 	tdtypes "github.com/verana-labs/verana-node/x/td/types"
 	vstypes "github.com/verana-labs/verana-node/x/vs/types"
+	xrtypes "github.com/verana-labs/verana-node/x/xr/types"
 )
 
 const (
@@ -647,11 +649,14 @@ func TestValidateOnboarding_VSAccountOfTheValidator(t *testing.T) {
 	f.ob.vsAccounts[1] = vstypes.VerifiableService{VsAccount: vsAccount.String(), MsgTypes: []detypes.MsgType{detypes.MsgType_MSG_TYPE_VALIDATE_ONBOARDING}}
 	resp, err := ms.StartOnboarding(f.ctx, startMsg(rootID))
 	require.NoError(t, err)
+	f.ob.consumed, f.ob.debits = nil, nil
 	msg := validateMsg(resp.Id)
 	msg.Signer = vsAccount.String()
 	_, err = ms.ValidateOnboarding(f.ctx, msg)
 	require.NoError(t, err)
 	require.Equal(t, []detypes.AccreditationView{{Id: rootID, Active: true}}, f.ob.vsChecks)
+	require.Empty(t, f.ob.consumed)
+	require.Empty(t, f.ob.debits)
 }
 
 // The VS account is recognised in either bech32 case.
@@ -807,4 +812,195 @@ func TestWithdrawOnboardingRequest_Refused(t *testing.T) {
 	require.NoError(t, err)
 	_, err = ms.WithdrawOnboardingRequest(f.ctx, &types.MsgWithdrawOnboardingRequest{Corporation: applicantCorp.String(), Signer: applicantCorp.String(), Id: resp.Id})
 	require.ErrorIs(t, err, types.ErrOnboardingState)
+}
+
+// A direct keeper call runs the stateless checks too.
+func TestOnboardingHandlers_ValidateBasic(t *testing.T) {
+	f, ms, rootID := onboardingWorld(t)
+	cs := f.cs.schemas[obSchema]
+	cs.VerifierOnboardingMode = cstypes.VerifierOnboardingMode_VERIFIER_ONBOARDING_MODE_ECOSYSTEM_ONBOARDING_PROCESS
+	f.cs.schemas[obSchema] = cs
+	start := startMsg(rootID)
+	start.Role = tdtypes.AccreditationRole_VERIFIER
+	rate := math.LegacyMustNewDecFromStr("0.05")
+	start.VuaRewardRate = &rate
+	_, err := ms.StartOnboarding(f.ctx, start)
+	require.ErrorIs(t, err, types.ErrInvalidOnboarding)
+	require.True(t, f.ob.balance(escrowAddr).IsZero())
+
+	resp, err := ms.StartOnboarding(f.ctx, startMsg(rootID))
+	require.NoError(t, err)
+	msg := validateMsg(resp.Id)
+	msg.IssuanceFeeDiscount = math.LegacyDec{}
+	_, err = ms.ValidateOnboarding(f.ctx, msg)
+	require.ErrorIs(t, err, types.ErrInvalidOnboarding)
+	_, err = ms.RenewOnboarding(f.ctx, &types.MsgRenewOnboarding{Corporation: applicantCorp.String(), Signer: applicantCorp.String()})
+	require.ErrorIs(t, err, sdkerrors.ErrInvalidRequest)
+	_, err = ms.WithdrawOnboardingRequest(f.ctx, &types.MsgWithdrawOnboardingRequest{Corporation: applicantCorp.String(), Signer: applicantCorp.String()})
+	require.ErrorIs(t, err, sdkerrors.ErrInvalidRequest)
+}
+
+// Validate by a delegate consumes no spend and debits no funding account.
+func TestValidateOnboarding_Delegate(t *testing.T) {
+	f, ms, rootID := onboardingWorld(t)
+	resp, err := ms.StartOnboarding(f.ctx, startMsg(rootID))
+	require.NoError(t, err)
+	f.ob.consumed, f.ob.debits = nil, nil
+	f.ob.delegates[delegate.String()+detypes.MsgType_MSG_TYPE_VALIDATE_ONBOARDING.String()] = true
+	msg := validateMsg(resp.Id)
+	msg.Signer = delegate.String()
+	_, err = ms.ValidateOnboarding(f.ctx, msg)
+	require.NoError(t, err)
+	require.Empty(t, f.ob.consumed)
+	require.Empty(t, f.ob.debits)
+	r, err := f.keeper.GetStoredAccreditation(f.ctx, resp.Id)
+	require.NoError(t, err)
+	require.Equal(t, types.OnboardingState_VALIDATED, r.OnboardingState)
+}
+
+// Under native pricing Validate reads trust_deposit_rate again: the transfer
+// takes the rest of the escrow and the two mints take what stays.
+func TestValidateOnboarding_TrustDepositRateChanged(t *testing.T) {
+	for _, tc := range []struct {
+		rate                   string
+		toValidator, validator int64
+	}{
+		{"0.5", 500, 500},
+		{"0.1", 900, 100},
+	} {
+		t.Run(tc.rate, func(t *testing.T) {
+			f, ms, rootID := onboardingWorld(t)
+			resp, err := ms.StartOnboarding(f.ctx, startMsg(rootID))
+			require.NoError(t, err)
+			require.Equal(t, sdk.NewCoins(sdk.NewInt64Coin("uvna", 1200)), f.ob.balance(escrowAddr))
+			before := f.ob.balance(validatorCorp)
+			f.td.params.TrustDepositRate = math.LegacyMustNewDecFromStr(tc.rate)
+			_, err = ms.ValidateOnboarding(f.ctx, validateMsg(resp.Id))
+			require.NoError(t, err)
+			require.Equal(t, before.Add(sdk.NewInt64Coin("uvna", tc.toValidator)), f.ob.balance(validatorCorp))
+			require.Len(t, f.td.mints, 2)
+			require.Equal(t, math.NewInt(tc.validator), f.td.mints[0].amount)
+			require.Equal(t, math.NewInt(200), f.td.mints[1].amount)
+			require.Equal(t, sdk.NewCoins(sdk.NewCoin("uvna", f.td.mints[0].amount.Add(f.td.mints[1].amount))), f.ob.balance(escrowAddr))
+		})
+	}
+}
+
+// A validity period of 0 leaves onboarding_exp null; effective_until is the
+// request, else null.
+func TestValidateOnboarding_NoValidityPeriod(t *testing.T) {
+	for _, tc := range []struct {
+		name  string
+		until *time.Time
+	}{
+		{"no effective_until", nil},
+		{"effective_until given", at(20 * 365 * 24 * time.Hour)},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			f, ms, rootID := onboardingWorld(t)
+			cs := f.cs.schemas[obSchema]
+			cs.IssuerAccreditationValidityPeriod = 0
+			f.cs.schemas[obSchema] = cs
+			resp, err := ms.StartOnboarding(f.ctx, startMsg(rootID))
+			require.NoError(t, err)
+			msg := validateMsg(resp.Id)
+			msg.EffectiveUntil = tc.until
+			_, err = ms.ValidateOnboarding(f.ctx, msg)
+			require.NoError(t, err)
+			r, err := f.keeper.GetStoredAccreditation(f.ctx, resp.Id)
+			require.NoError(t, err)
+			require.Zero(t, r.OnboardingExp)
+			require.Equal(t, types.Unix(tc.until), r.EffectiveUntil)
+			ev := lastEvent(f.ctx, types.EventTypeValidateOnboarding)
+			require.NotContains(t, ev, types.AttributeKeyOnboardingExp)
+			if tc.until == nil {
+				require.Empty(t, f.queue(t))
+				require.NotContains(t, ev, types.AttributeKeyEffectiveUntil)
+			}
+		})
+	}
+}
+
+// Under another coin or FIAT an odd onboarding_deposit gives the validator the lower half.
+func TestValidateOnboarding_OddDeposit(t *testing.T) {
+	for _, tc := range []struct {
+		name      string
+		assetType cstypes.PricingAssetType
+		asset     string
+	}{
+		{"another coin", cstypes.PricingAssetType_COIN, "uatom"},
+		{"fiat", cstypes.PricingAssetType_FIAT, "USD"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			f, ms, rootID := onboardingWorld(t)
+			f.ob.prices[tc.asset] = 3
+			cs := f.cs.schemas[obSchema]
+			cs.PricingAssetType, cs.PricingAsset = tc.assetType, tc.asset
+			f.cs.schemas[obSchema] = cs
+			root, err := f.keeper.GetStoredAccreditation(f.ctx, rootID)
+			require.NoError(t, err)
+			root.ValidationFees = 1001
+			require.NoError(t, f.keeper.SetAccreditation(f.ctx, rootID, root))
+			// 3003uvna × 0.2 × 2 = 1201.2, rounded down.
+			resp, err := ms.StartOnboarding(f.ctx, startMsg(rootID))
+			require.NoError(t, err)
+			r, err := f.keeper.GetStoredAccreditation(f.ctx, resp.Id)
+			require.NoError(t, err)
+			require.Equal(t, uint64(1201), r.OnboardingDeposit)
+			_, err = ms.ValidateOnboarding(f.ctx, validateMsg(resp.Id))
+			require.NoError(t, err)
+			require.Len(t, f.td.mints, 2)
+			require.Equal(t, math.NewInt(600), f.td.mints[0].amount)
+			require.Equal(t, math.NewInt(601), f.td.mints[1].amount)
+		})
+	}
+}
+
+// A pending renewal whose window ended is still validated: it extends from its
+// onboarding expiration and keeps its effective_from.
+func TestValidateOnboarding_RenewalAfterTheWindowEnded(t *testing.T) {
+	f, ms, rootID := onboardingWorld(t)
+	r := validated(2, obSchema, tdtypes.AccreditationRole_ISSUER, unixAt(time.Hour))
+	r.ValidatorAccreditationId, r.OnboardingExp = rootID, unixAt(time.Hour)
+	id := f.add(t, r)
+	_, err := ms.RenewOnboarding(f.ctx, &types.MsgRenewOnboarding{Corporation: applicantCorp.String(), Signer: applicantCorp.String(), Id: id})
+	require.NoError(t, err)
+	f.ctx = f.ctx.WithBlockTime(testNow.Add(2 * time.Hour))
+	_, err = ms.ValidateOnboarding(f.ctx, validateMsg(id))
+	require.NoError(t, err)
+
+	got, err := f.keeper.GetStoredAccreditation(f.ctx, id)
+	require.NoError(t, err)
+	exp := unixAt(time.Hour) + 365*24*3600
+	require.Equal(t, types.OnboardingState_VALIDATED, got.OnboardingState)
+	require.Equal(t, [3]int64{r.EffectiveFrom, exp, exp}, [3]int64{got.EffectiveFrom, got.EffectiveUntil, got.OnboardingExp})
+	require.Equal(t, [][2]uint64{{uint64(exp), id}}, f.queue(t))
+	active, err := f.keeper.IsActive(f.ctx, &got, f.ctx.BlockTime())
+	require.NoError(t, err)
+	require.True(t, active)
+}
+
+// An exchange rate that is not usable at Start refuses it before any escrow.
+func TestStartOnboarding_RateNotUsable(t *testing.T) {
+	for _, tc := range []struct {
+		name      string
+		assetType cstypes.PricingAssetType
+		asset     string
+	}{
+		{"another coin", cstypes.PricingAssetType_COIN, "uatom"},
+		{"fiat", cstypes.PricingAssetType_FIAT, "USD"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			f, ms, rootID := onboardingWorld(t)
+			f.ob.priceErr = xrtypes.ErrExchangeRateExpired
+			cs := f.cs.schemas[obSchema]
+			cs.PricingAssetType, cs.PricingAsset = tc.assetType, tc.asset
+			f.cs.schemas[obSchema] = cs
+			_, err := ms.StartOnboarding(f.ctx, startMsg(rootID))
+			require.ErrorIs(t, err, xrtypes.ErrExchangeRateExpired)
+			require.True(t, f.ob.balance(escrowAddr).IsZero())
+			require.Empty(t, f.ob.debits)
+			require.Empty(t, f.td.ids[tdtypes.Participation{VsId: 2, SchemaId: obSchema, Role: tdtypes.AccreditationRole_ISSUER}])
+		})
+	}
 }

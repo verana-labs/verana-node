@@ -14,6 +14,9 @@ import (
 
 // StartOnboarding implements [MOD-AC-MSG-1].
 func (ms msgServer) StartOnboarding(goCtx context.Context, msg *types.MsgStartOnboarding) (*types.MsgStartOnboardingResponse, error) {
+	if err := msg.ValidateBasic(); err != nil {
+		return nil, err
+	}
 	ctx := sdk.UnwrapSDKContext(goCtx)
 	now := ctx.BlockTime()
 	const msgType = detypes.MsgType_MSG_TYPE_START_ONBOARDING
@@ -121,6 +124,9 @@ func (ms msgServer) StartOnboarding(goCtx context.Context, msg *types.MsgStartOn
 
 // RenewOnboarding implements [MOD-AC-MSG-2].
 func (ms msgServer) RenewOnboarding(goCtx context.Context, msg *types.MsgRenewOnboarding) (*types.MsgRenewOnboardingResponse, error) {
+	if err := msg.ValidateBasic(); err != nil {
+		return nil, err
+	}
 	ctx := sdk.UnwrapSDKContext(goCtx)
 	now := ctx.BlockTime()
 	const msgType = detypes.MsgType_MSG_TYPE_RENEW_ONBOARDING
@@ -215,6 +221,9 @@ func (ms msgServer) RenewOnboarding(goCtx context.Context, msg *types.MsgRenewOn
 
 // ValidateOnboarding implements [MOD-AC-MSG-3].
 func (ms msgServer) ValidateOnboarding(goCtx context.Context, msg *types.MsgValidateOnboarding) (*types.MsgValidateOnboardingResponse, error) {
+	if err := msg.ValidateBasic(); err != nil {
+		return nil, err
+	}
 	ctx := sdk.UnwrapSDKContext(goCtx)
 	now := ctx.BlockTime()
 
@@ -375,6 +384,9 @@ func (ms msgServer) authorizeValidator(ctx sdk.Context, msg *types.MsgValidateOn
 
 // WithdrawOnboardingRequest implements [MOD-AC-MSG-6].
 func (ms msgServer) WithdrawOnboardingRequest(goCtx context.Context, msg *types.MsgWithdrawOnboardingRequest) (*types.MsgWithdrawOnboardingRequestResponse, error) {
+	if err := msg.ValidateBasic(); err != nil {
+		return nil, err
+	}
 	ctx := sdk.UnwrapSDKContext(goCtx)
 	now := ctx.BlockTime()
 
