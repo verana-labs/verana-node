@@ -63,6 +63,12 @@ func TestValidateJSONSchema_Verdicts(t *testing.T) {
 		{"draft-04 enum of a string and a number with the same text, over 20 items", schemaDoc(draft04, `{"enum":["1",1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20]}`, ""), true},
 		{"draft-04 enum equal in float64", schemaDoc(draft04, `{"enum":[1,1.00000000000000000001]}`, ""), false},
 		{"draft-04 enum of exponents that round to 0", schemaDoc(draft04, `{"enum":[1e-999999,2e-999999]}`, ""), false},
+		{"2020-12 integer beyond float64 precision", schemaDoc(draft2020, `{"type":"integer","maximum":9007199254740993}`, ""), false},
+		{"2020-12 const of 23 digits", schemaDoc(draft2020, `{"const":12345678901234567890123}`, ""), false},
+		{"2020-12 numbers spelled another way than JCS", schemaDoc(draft2020, `{"type":"number","minimum":-0,"multipleOf":1.50,"maximum":1E2}`, ""), true},
+		{"duplicate key", schemaDoc(draft2020, str, `,"title":"U"`), false},
+		{"duplicate key spelled with an escape", schemaDoc(draft2020, str, `,"\u0074itle":"T"`), false},
+		{"nested duplicate key", schemaDoc(draft2020, `{"type":"string","type":"string"}`, ""), false},
 		{"draft-07 enum of an exponent string and a number", schemaDoc(draft07, `{"enum":["1e-999999",0]}`, ""), true},
 		{"2020-12 required of an exponent string and a number", schemaDoc(draft2020, str, `,"required":["1e-999999",0]`), false},
 		{"nested 64 levels deep", schemaDoc(draft2020, nested(`{"items":`, `}`, 61), ""), true},
@@ -125,4 +131,23 @@ func TestValidateJSONSchema_ErrorText(t *testing.T) {
 	err := types.ValidateJSONSchema(schemaDoc(draft2020, `{"type":"string"}`, `,"$defs":{`+strings.Join(defs, ",")+`}`))
 	require.Error(t, err)
 	require.Less(t, len(err.Error()), 200, err.Error())
+}
+
+// The stored JCS form keeps every value submitted: a number that float64 changes
+// and a duplicate key are refused, not rewritten.
+func TestValidateJSONSchema_KeepsEveryValue(t *testing.T) {
+	require.EqualError(t, types.ValidateJSONSchema(schemaDoc(draft2020, `{"type":"integer","maximum":9007199254740993}`, "")),
+		"json schema number 9007199254740993 would be stored as 9007199254740992")
+	require.EqualError(t, types.ValidateJSONSchema(schemaDoc(draft2020, `{"const":12345678901234567890123}`, "")),
+		"json schema number 12345678901234567890123 would be stored as 1.2345678901234568e+22")
+	require.EqualError(t, types.ValidateJSONSchema(schemaDoc(draft2020, `{"type":"number","multipleOf":1e-330}`, "")),
+		"json schema number 1e-330 would be stored as 0")
+	require.EqualError(t, types.ValidateJSONSchema(schemaDoc(draft2020, `{"type":"string"}`, `,"title":"U"`)),
+		`json schema has a duplicate key "title"`)
+
+	got, err := types.CanonicalizeWithID(schemaDoc(draft2020, `{"type":"number","minimum":-0,"multipleOf":1.50,"maximum":1E2}`, ""), "c", 1)
+	require.NoError(t, err)
+	require.Contains(t, got, `{"maximum":100,"minimum":0,"multipleOf":1.5,"type":"number"}`)
+	_, err = types.CanonicalizeWithID(schemaDoc(draft2020, `{"type":"string"}`, `,"title":"U"`), "c", 1)
+	require.ErrorContains(t, err, `duplicate key "title"`)
 }

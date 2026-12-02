@@ -278,7 +278,7 @@ func TestRootAccreditations(t *testing.T) {
 	}
 
 	require.NoError(t, k.AddRootAccreditation(ctx, 1, 7))
-	require.NoError(t, k.AddRootAccreditation(ctx, 1, 7))
+	require.ErrorIs(t, k.AddRootAccreditation(ctx, 1, 7), types.ErrRootAccreditations)
 	require.NoError(t, k.AddRootAccreditation(ctx, 1, 9))
 	require.Equal(t, []uint64{7, 9}, roots())
 	// a third root while an expired one awaits the sweep (MOD-AC-MSG-7-2-4)
@@ -286,7 +286,7 @@ func TestRootAccreditations(t *testing.T) {
 	require.Equal(t, []uint64{7, 9, 11}, roots())
 
 	require.NoError(t, k.RemoveRootAccreditation(ctx, 1, 7))
-	require.NoError(t, k.RemoveRootAccreditation(ctx, 1, 7))
+	require.ErrorIs(t, k.RemoveRootAccreditation(ctx, 1, 7), types.ErrRootAccreditations)
 	require.Equal(t, []uint64{9, 11}, roots())
 
 	require.ErrorIs(t, k.AddRootAccreditation(ctx, 2, 1), types.ErrCredentialSchemaNotFound)

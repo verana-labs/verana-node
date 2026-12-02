@@ -3,9 +3,11 @@ package types
 import (
 	"encoding/json"
 	"fmt"
+	"io"
 	"regexp"
 	"regexp/syntax"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -119,13 +121,9 @@ func ValidateJSONSchema(schemaJSON string) error {
 		return fmt.Errorf("json schema cannot be empty")
 	}
 
-	// Parse JSON
-	var schemaDoc map[string]interface{}
-	if err := json.Unmarshal([]byte(schemaJSON), &schemaDoc); err != nil {
-		return fmt.Errorf("invalid JSON format: %w", err)
-	}
-	if deeperThan(schemaDoc, MaxJSONSchemaDepth) {
-		return fmt.Errorf("json schema nests deeper than %d levels", MaxJSONSchemaDepth)
+	schemaDoc, err := decodeSchema(schemaJSON)
+	if err != nil {
+		return err
 	}
 
 	// Check required fields (excluding $id since it's optional and will be set)
@@ -164,29 +162,110 @@ func ValidateJSONSchema(schemaJSON string) error {
 	return validateAgainstMetaSchema(canonical, schemaDoc["$schema"])
 }
 
-// deeperThan reports whether v nests more than levels objects and arrays.
-func deeperThan(v any, levels int) bool {
-	switch v := v.(type) {
-	case map[string]any:
-		if levels == 0 {
-			return true
+// decodeSchema parses a json_schema object, refusing a duplicate key, a number
+// whose float64 (the value JCS stores) differs from it, and nesting deeper than
+// MaxJSONSchemaDepth.
+func decodeSchema(schemaJSON string) (map[string]any, error) {
+	dec := json.NewDecoder(strings.NewReader(schemaJSON))
+	dec.UseNumber()
+	v, err := decodeValue(dec, 0)
+	if err != nil {
+		return nil, err
+	}
+	if _, err := dec.Token(); err != io.EOF {
+		return nil, fmt.Errorf("invalid JSON format: data after the top-level value")
+	}
+	doc, ok := v.(map[string]any)
+	if !ok {
+		return nil, fmt.Errorf("json schema must be a JSON object")
+	}
+	return doc, nil
+}
+
+func decodeValue(dec *json.Decoder, depth int) (any, error) {
+	tok, err := dec.Token()
+	if err != nil {
+		return nil, fmt.Errorf("invalid JSON format: %w", err)
+	}
+	switch t := tok.(type) {
+	case json.Delim:
+		if depth == MaxJSONSchemaDepth {
+			return nil, fmt.Errorf("json schema nests deeper than %d levels", MaxJSONSchemaDepth)
 		}
-		for _, e := range v {
-			if deeperThan(e, levels-1) {
-				return true
+		if t == '[' {
+			a := []any{}
+			for dec.More() {
+				v, err := decodeValue(dec, depth+1)
+				if err != nil {
+					return nil, err
+				}
+				a = append(a, v)
+			}
+			return a, closeToken(dec)
+		}
+		m := map[string]any{}
+		for dec.More() {
+			k, err := dec.Token()
+			if err != nil {
+				return nil, fmt.Errorf("invalid JSON format: %w", err)
+			}
+			key := k.(string)
+			if _, ok := m[key]; ok {
+				return nil, fmt.Errorf("json schema has a duplicate key %q", key)
+			}
+			if m[key], err = decodeValue(dec, depth+1); err != nil {
+				return nil, err
 			}
 		}
-	case []any:
-		if levels == 0 {
-			return true
-		}
-		for _, e := range v {
-			if deeperThan(e, levels-1) {
-				return true
-			}
+		return m, closeToken(dec)
+	case json.Number:
+		return exactFloat(t)
+	}
+	return tok, nil
+}
+
+func closeToken(dec *json.Decoder) error {
+	if _, err := dec.Token(); err != nil {
+		return fmt.Errorf("invalid JSON format: %w", err)
+	}
+	return nil
+}
+
+// exactFloat returns the float64 of n, if it has the decimal value of n.
+func exactFloat(n json.Number) (float64, error) {
+	f, err := strconv.ParseFloat(n.String(), 64)
+	if err != nil {
+		return 0, fmt.Errorf("json schema number %s is out of the float64 range", n)
+	}
+	if decimal(n.String()) != decimal(strconv.FormatFloat(f, 'e', -1, 64)) {
+		stored, _ := jcs.NumberToJSON(f)
+		return 0, fmt.Errorf("json schema number %s would be stored as %s", n, stored)
+	}
+	return f, nil
+}
+
+// decimal returns the sign, significant digits and exponent of a JSON number,
+// the same for two numbers of the same value.
+func decimal(n string) string {
+	sign := ""
+	if strings.HasPrefix(n, "-") {
+		sign, n = "-", n[1:]
+	}
+	mantissa, e, hasExp := strings.Cut(strings.ToLower(n), "e")
+	whole, frac, _ := strings.Cut(mantissa, ".")
+	digits := strings.TrimLeft(whole+frac, "0")
+	if digits == "" {
+		return "0"
+	}
+	exp := 0
+	if hasExp {
+		var err error
+		if exp, err = strconv.Atoi(e); err != nil {
+			return ""
 		}
 	}
-	return false
+	significant := strings.TrimRight(digits, "0")
+	return sign + significant + "e" + strconv.Itoa(exp-len(frac)+len(digits)-len(significant))
 }
 
 // metaSchemas maps each supported $schema, without its "#" and with https, to its
@@ -577,9 +656,9 @@ func CanonicalizeJCS(schemaJSON string) (string, error) {
 
 // CanonicalizeWithID sets the canonical $id and JCS-canonicalizes in a single parse.
 func CanonicalizeWithID(schemaJSON string, chainID string, schemaID uint64) (string, error) {
-	var doc map[string]interface{}
-	if err := json.Unmarshal([]byte(schemaJSON), &doc); err != nil {
-		return "", fmt.Errorf("invalid JSON schema: %w", err)
+	doc, err := decodeSchema(schemaJSON)
+	if err != nil {
+		return "", err
 	}
 	doc["$id"] = fmt.Sprintf("vpr:verana:%s:cs:%d", chainID, schemaID)
 	return canonicalJSON(doc)
