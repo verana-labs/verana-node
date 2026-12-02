@@ -100,6 +100,9 @@ func (k Keeper) Logger() log.Logger {
 // GetCredentialSchemaById returns the credential schema with id.
 func (k Keeper) GetCredentialSchemaById(ctx sdk.Context, id uint64) (types.CredentialSchema, error) {
 	r, err := k.CredentialSchema.Get(ctx, id)
+	if errors.Is(err, collections.ErrNotFound) {
+		return types.CredentialSchema{}, errorsmod.Wrapf(types.ErrCredentialSchemaNotFound, "credential schema %d", id)
+	}
 	if err != nil {
 		return types.CredentialSchema{}, err
 	}
