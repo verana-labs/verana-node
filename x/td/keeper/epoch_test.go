@@ -152,7 +152,8 @@ func TestEpochBoundary_PayoutBeforeDecay(t *testing.T) {
 func TestEpochBoundary_PayoutError(t *testing.T) {
 	k, ctx, _, ds := setupIndex(t)
 	ds.OnPayout = func(c context.Context, epoch uint64) error {
-		require.NoError(t, k.TrustDeposit.Set(c, epoch+1, types.TrustDeposit{CorporationId: epoch + 1}))
+		zero := math.LegacyZeroDec()
+		require.NoError(t, k.TrustDeposit.Set(c, epoch+1, types.TrustDeposit{CorporationId: epoch + 1, Tu: zero, FiatCost: zero, UnrepaidSlash: zero, UnrepaidFiat: zero}))
 		sdk.UnwrapSDKContext(c).EventManager().EmitEvent(sdk.NewEvent("payout"))
 		switch epoch {
 		case 0:

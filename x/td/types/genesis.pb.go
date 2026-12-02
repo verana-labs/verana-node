@@ -6,7 +6,6 @@ package types
 import (
 	cosmossdk_io_math "cosmossdk.io/math"
 	fmt "fmt"
-	_ "github.com/cosmos/cosmos-proto"
 	_ "github.com/cosmos/cosmos-sdk/types/tx/amino"
 	_ "github.com/cosmos/gogoproto/gogoproto"
 	proto "github.com/cosmos/gogoproto/proto"
@@ -34,10 +33,9 @@ const _ = proto.GoGoProtoPackageIsVersion3 // please upgrade the proto package
 // GenesisState defines the trustdeposit module's genesis state.
 type GenesisState struct {
 	// params defines all the parameters of the module.
-	Params        Params               `protobuf:"bytes,1,opt,name=params,proto3" json:"params"`
-	TrustDeposits []TrustDepositRecord `protobuf:"bytes,2,rep,name=trust_deposits,json=trustDeposits,proto3" json:"trust_deposits"`
-	// dust is the accumulated fractional yield carried forward
-	Dust string `protobuf:"bytes,3,opt,name=dust,proto3" json:"dust,omitempty"`
+	Params                     Params                      `protobuf:"bytes,1,opt,name=params,proto3" json:"params"`
+	TrustDeposits              []TrustDeposit              `protobuf:"bytes,2,rep,name=trust_deposits,json=trustDeposits,proto3" json:"trust_deposits"`
+	ParticipationTrustDeposits []ParticipationTrustDeposit `protobuf:"bytes,3,rep,name=participation_trust_deposits,json=participationTrustDeposits,proto3" json:"participation_trust_deposits"`
 	// pending_tu_decay_rate is the tu_decay_rate applied at the first epoch boundary processed after the update,
 	// including one in the same block or a catch-up; null when none.
 	PendingTuDecayRate *cosmossdk_io_math.LegacyDec `protobuf:"bytes,4,opt,name=pending_tu_decay_rate,json=pendingTuDecayRate,proto3,customtype=cosmossdk.io/math.LegacyDec" json:"pending_tu_decay_rate,omitempty"`
@@ -46,7 +44,8 @@ type GenesisState struct {
 	// epoch_origin is the start of epoch 0, in whole seconds; the genesis time truncated to the second when absent.
 	EpochOrigin *time.Time `protobuf:"bytes,6,opt,name=epoch_origin,json=epochOrigin,proto3,stdtime" json:"epoch_origin,omitempty"`
 	// last_closed_epoch is null when no epoch is closed.
-	LastClosedEpoch *uint64 `protobuf:"bytes,7,opt,name=last_closed_epoch,json=lastClosedEpoch,proto3,wktptr" json:"last_closed_epoch,omitempty"`
+	LastClosedEpoch *uint64        `protobuf:"bytes,7,opt,name=last_closed_epoch,json=lastClosedEpoch,proto3,wktptr" json:"last_closed_epoch,omitempty"`
+	EcosystemBars   []EcosystemBar `protobuf:"bytes,8,rep,name=ecosystem_bars,json=ecosystemBars,proto3" json:"ecosystem_bars"`
 	// network_gas_price_native is the gas price of the current epoch in native denom base units;
 	// null at the first genesis, where it is computed from network_gas_price and the genesis exchange rate.
 	NetworkGasPriceNative *cosmossdk_io_math.LegacyDec `protobuf:"bytes,9,opt,name=network_gas_price_native,json=networkGasPriceNative,proto3,customtype=cosmossdk.io/math.LegacyDec" json:"network_gas_price_native,omitempty"`
@@ -92,18 +91,18 @@ func (m *GenesisState) GetParams() Params {
 	return Params{}
 }
 
-func (m *GenesisState) GetTrustDeposits() []TrustDepositRecord {
+func (m *GenesisState) GetTrustDeposits() []TrustDeposit {
 	if m != nil {
 		return m.TrustDeposits
 	}
 	return nil
 }
 
-func (m *GenesisState) GetDust() string {
+func (m *GenesisState) GetParticipationTrustDeposits() []ParticipationTrustDeposit {
 	if m != nil {
-		return m.Dust
+		return m.ParticipationTrustDeposits
 	}
-	return ""
+	return nil
 }
 
 func (m *GenesisState) GetEpochOrigin() *time.Time {
@@ -120,164 +119,57 @@ func (m *GenesisState) GetLastClosedEpoch() *uint64 {
 	return nil
 }
 
-// TrustDepositRecord defines a trust deposit entry for genesis state
-type TrustDepositRecord struct {
-	Share   cosmossdk_io_math.LegacyDec `protobuf:"bytes,2,opt,name=share,proto3,customtype=cosmossdk.io/math.LegacyDec" json:"share" yaml:"share"`
-	Deposit uint64                      `protobuf:"varint,3,opt,name=deposit,proto3" json:"deposit,omitempty"`
-	// corporation_id is the registered Corporation id that owns this trust deposit.
-	CorporationId uint64 `protobuf:"varint,5,opt,name=corporation_id,json=corporationId,proto3" json:"corporation_id,omitempty"`
-	// refunded is the amount eligible to be recycled/reclaimed (was "claimable").
-	Refunded uint64 `protobuf:"varint,6,opt,name=refunded,proto3" json:"refunded,omitempty"`
-	// cumulative slash accounting (MUST persist across genesis; gate the slash-unpaid invariant).
-	SlashedDeposit uint64     `protobuf:"varint,7,opt,name=slashed_deposit,json=slashedDeposit,proto3" json:"slashed_deposit,omitempty"`
-	RepaidDeposit  uint64     `protobuf:"varint,8,opt,name=repaid_deposit,json=repaidDeposit,proto3" json:"repaid_deposit,omitempty"`
-	LastSlashed    *time.Time `protobuf:"bytes,9,opt,name=last_slashed,json=lastSlashed,proto3,stdtime" json:"last_slashed,omitempty"`
-	LastRepaid     *time.Time `protobuf:"bytes,10,opt,name=last_repaid,json=lastRepaid,proto3,stdtime" json:"last_repaid,omitempty"`
-	SlashCount     uint64     `protobuf:"varint,11,opt,name=slash_count,json=slashCount,proto3" json:"slash_count,omitempty"`
-}
-
-func (m *TrustDepositRecord) Reset()         { *m = TrustDepositRecord{} }
-func (m *TrustDepositRecord) String() string { return proto.CompactTextString(m) }
-func (*TrustDepositRecord) ProtoMessage()    {}
-func (*TrustDepositRecord) Descriptor() ([]byte, []int) {
-	return fileDescriptor_daff73aaff90939d, []int{1}
-}
-func (m *TrustDepositRecord) XXX_Unmarshal(b []byte) error {
-	return m.Unmarshal(b)
-}
-func (m *TrustDepositRecord) XXX_Marshal(b []byte, deterministic bool) ([]byte, error) {
-	if deterministic {
-		return xxx_messageInfo_TrustDepositRecord.Marshal(b, m, deterministic)
-	} else {
-		b = b[:cap(b)]
-		n, err := m.MarshalToSizedBuffer(b)
-		if err != nil {
-			return nil, err
-		}
-		return b[:n], nil
-	}
-}
-func (m *TrustDepositRecord) XXX_Merge(src proto.Message) {
-	xxx_messageInfo_TrustDepositRecord.Merge(m, src)
-}
-func (m *TrustDepositRecord) XXX_Size() int {
-	return m.Size()
-}
-func (m *TrustDepositRecord) XXX_DiscardUnknown() {
-	xxx_messageInfo_TrustDepositRecord.DiscardUnknown(m)
-}
-
-var xxx_messageInfo_TrustDepositRecord proto.InternalMessageInfo
-
-func (m *TrustDepositRecord) GetDeposit() uint64 {
+func (m *GenesisState) GetEcosystemBars() []EcosystemBar {
 	if m != nil {
-		return m.Deposit
-	}
-	return 0
-}
-
-func (m *TrustDepositRecord) GetCorporationId() uint64 {
-	if m != nil {
-		return m.CorporationId
-	}
-	return 0
-}
-
-func (m *TrustDepositRecord) GetRefunded() uint64 {
-	if m != nil {
-		return m.Refunded
-	}
-	return 0
-}
-
-func (m *TrustDepositRecord) GetSlashedDeposit() uint64 {
-	if m != nil {
-		return m.SlashedDeposit
-	}
-	return 0
-}
-
-func (m *TrustDepositRecord) GetRepaidDeposit() uint64 {
-	if m != nil {
-		return m.RepaidDeposit
-	}
-	return 0
-}
-
-func (m *TrustDepositRecord) GetLastSlashed() *time.Time {
-	if m != nil {
-		return m.LastSlashed
+		return m.EcosystemBars
 	}
 	return nil
-}
-
-func (m *TrustDepositRecord) GetLastRepaid() *time.Time {
-	if m != nil {
-		return m.LastRepaid
-	}
-	return nil
-}
-
-func (m *TrustDepositRecord) GetSlashCount() uint64 {
-	if m != nil {
-		return m.SlashCount
-	}
-	return 0
 }
 
 func init() {
 	proto.RegisterType((*GenesisState)(nil), "verana.td.v1.GenesisState")
-	proto.RegisterType((*TrustDepositRecord)(nil), "verana.td.v1.TrustDepositRecord")
 }
 
 func init() { proto.RegisterFile("verana/td/v1/genesis.proto", fileDescriptor_daff73aaff90939d) }
 
 var fileDescriptor_daff73aaff90939d = []byte{
-	// 698 bytes of a gzipped FileDescriptorProto
-	0x1f, 0x8b, 0x08, 0x00, 0x00, 0x00, 0x00, 0x00, 0x02, 0xff, 0x8c, 0x54, 0x4f, 0x4f, 0x13, 0x41,
-	0x14, 0xef, 0xc2, 0xf2, 0x6f, 0x5a, 0x20, 0x4c, 0x20, 0x59, 0xaa, 0x69, 0x9b, 0x1a, 0x23, 0x31,
-	0x61, 0x37, 0x80, 0xd1, 0xc4, 0x9b, 0x6d, 0x09, 0x21, 0x51, 0x24, 0x0b, 0x1a, 0xe3, 0x65, 0x33,
-	0xdd, 0x79, 0x6c, 0x37, 0x74, 0x77, 0x36, 0x33, 0xb3, 0xc5, 0x7e, 0x0b, 0x3e, 0x82, 0x47, 0x8f,
-	0x1e, 0xf4, 0x3b, 0x70, 0xe4, 0x68, 0x3c, 0xa0, 0x81, 0x83, 0x77, 0x3f, 0x81, 0x99, 0x99, 0xad,
-	0x80, 0x1c, 0xec, 0xa5, 0x99, 0xf7, 0xde, 0xef, 0xf7, 0x9b, 0x37, 0xef, 0xf7, 0xba, 0xa8, 0x3a,
-	0x00, 0x4e, 0x52, 0xe2, 0x49, 0xea, 0x0d, 0x36, 0xbc, 0x08, 0x52, 0x10, 0xb1, 0x70, 0x33, 0xce,
-	0x24, 0xc3, 0x15, 0x53, 0x73, 0x25, 0x75, 0x07, 0x1b, 0xd5, 0x25, 0x92, 0xc4, 0x29, 0xf3, 0xf4,
-	0xaf, 0x01, 0x54, 0x57, 0x43, 0x26, 0x12, 0x26, 0x02, 0x1d, 0x79, 0x26, 0x28, 0x4a, 0xcb, 0x11,
-	0x8b, 0x98, 0xc9, 0xab, 0x53, 0x91, 0xad, 0x47, 0x8c, 0x45, 0x7d, 0xf0, 0x74, 0xd4, 0xcd, 0x8f,
-	0x3c, 0x19, 0x27, 0x20, 0x24, 0x49, 0xb2, 0x02, 0x50, 0xfb, 0x17, 0x70, 0xc2, 0x49, 0x96, 0x01,
-	0x1f, 0xc9, 0xae, 0xde, 0x6a, 0x37, 0x23, 0x9c, 0x24, 0x45, 0xa9, 0xf9, 0xc5, 0x46, 0x95, 0x1d,
-	0xd3, 0xff, 0x81, 0x24, 0x12, 0xf0, 0x33, 0x34, 0x6d, 0x00, 0x8e, 0xd5, 0xb0, 0xd6, 0xca, 0x9b,
-	0xcb, 0xee, 0xcd, 0xf7, 0xb8, 0xfb, 0xba, 0xd6, 0x9a, 0x3b, 0xbb, 0xa8, 0x97, 0x3e, 0xfd, 0xfa,
-	0xfc, 0xd8, 0xf2, 0x0b, 0x38, 0x7e, 0x85, 0x16, 0x24, 0xcf, 0x85, 0x0c, 0x28, 0x64, 0x4c, 0xc4,
-	0x52, 0x38, 0x13, 0x8d, 0xc9, 0xb5, 0xf2, 0x66, 0xe3, 0xb6, 0xc0, 0xa1, 0xc2, 0x74, 0x0c, 0xc4,
-	0x87, 0x90, 0x71, 0xda, 0xb2, 0x95, 0x98, 0x3f, 0x2f, 0x6f, 0x54, 0x04, 0xc6, 0xc8, 0xa6, 0xb9,
-	0x90, 0xce, 0x64, 0xc3, 0x5a, 0x9b, 0xf3, 0xf5, 0x19, 0xfb, 0x68, 0x25, 0x83, 0x94, 0xc6, 0x69,
-	0x14, 0xc8, 0x3c, 0xa0, 0x10, 0x92, 0x61, 0xc0, 0x89, 0x04, 0xc7, 0x56, 0xa0, 0x56, 0xfd, 0xfb,
-	0x45, 0xfd, 0x9e, 0x99, 0xa7, 0xa0, 0xc7, 0x6e, 0xcc, 0xbc, 0x84, 0xc8, 0x9e, 0xfb, 0x12, 0x22,
-	0x12, 0x0e, 0x3b, 0x10, 0xfa, 0xb8, 0x60, 0x1f, 0xe6, 0x1d, 0xc5, 0xf5, 0xd5, 0x7b, 0xb7, 0x51,
-	0x45, 0xe6, 0x41, 0x06, 0x51, 0x30, 0x20, 0xfd, 0x1c, 0x9c, 0x29, 0x2d, 0xf5, 0x40, 0xb5, 0xf4,
-	0x3f, 0x39, 0x24, 0xf3, 0x7d, 0x88, 0xde, 0x2a, 0x1a, 0x6e, 0xa3, 0x0a, 0x64, 0x2c, 0xec, 0x05,
-	0x8c, 0xc7, 0x51, 0x9c, 0x3a, 0xd3, 0x7a, 0x78, 0x55, 0xd7, 0x38, 0xe3, 0x8e, 0x9c, 0x71, 0x0f,
-	0x47, 0xd6, 0xb5, 0xec, 0xd3, 0x1f, 0x75, 0xcb, 0x2f, 0x6b, 0xd6, 0x6b, 0x4d, 0xc2, 0x7b, 0x68,
-	0xa9, 0x4f, 0x84, 0x0c, 0xc2, 0x3e, 0x13, 0x40, 0x03, 0x5d, 0x72, 0x66, 0xb4, 0xd2, 0xfd, 0x3b,
-	0x4a, 0x6f, 0x76, 0x53, 0xf9, 0xf4, 0x89, 0xbe, 0xbd, 0x65, 0x7f, 0x54, 0x5a, 0x8b, 0x8a, 0xdc,
-	0xd6, 0xdc, 0x6d, 0x45, 0xc5, 0xef, 0x90, 0x93, 0x82, 0x3c, 0x61, 0xfc, 0x38, 0x88, 0x88, 0x5a,
-	0xb8, 0x38, 0x84, 0x20, 0x25, 0x32, 0x1e, 0x80, 0x33, 0x37, 0xde, 0xc8, 0x56, 0x0a, 0x81, 0x1d,
-	0x22, 0xf6, 0x15, 0x7d, 0x4f, 0xb3, 0x9b, 0x5f, 0x27, 0x11, 0xbe, 0xeb, 0x24, 0xde, 0x45, 0x53,
-	0xa2, 0x47, 0x38, 0x38, 0x13, 0x5a, 0x7d, 0x6b, 0x8c, 0x29, 0xfe, 0xbe, 0xa8, 0x57, 0x86, 0x24,
-	0xe9, 0x3f, 0x6f, 0x6a, 0x66, 0xd3, 0x37, 0x0a, 0xd8, 0x41, 0x33, 0xc5, 0x22, 0xe9, 0x15, 0xb0,
-	0xfd, 0x51, 0x88, 0x1f, 0xa2, 0x85, 0x90, 0xf1, 0x8c, 0x71, 0x22, 0x63, 0x96, 0x06, 0x31, 0xd5,
-	0x9e, 0xd9, 0xfe, 0xfc, 0x8d, 0xec, 0x2e, 0xc5, 0x55, 0x34, 0xcb, 0xe1, 0x28, 0x4f, 0x29, 0x50,
-	0xed, 0x86, 0xed, 0xff, 0x8d, 0xf1, 0x23, 0xb4, 0x28, 0xfa, 0x44, 0xf4, 0x80, 0x8e, 0xb6, 0x55,
-	0x8f, 0xd9, 0xf6, 0x17, 0x8a, 0x74, 0xe7, 0xfa, 0x2e, 0x0e, 0x19, 0x89, 0xaf, 0x71, 0xb3, 0xe6,
-	0x2e, 0x93, 0x1d, 0xc1, 0xda, 0xa8, 0xa2, 0x8d, 0x2b, 0xd8, 0x7a, 0xb8, 0x63, 0xb9, 0xaf, 0x58,
-	0x07, 0x86, 0x84, 0x5f, 0x20, 0x1d, 0x06, 0x46, 0xda, 0x41, 0x63, 0x6a, 0x20, 0x45, 0xf2, 0x35,
-	0x07, 0xd7, 0x51, 0x59, 0xb7, 0x10, 0x84, 0x2c, 0x4f, 0xa5, 0x53, 0xd6, 0xbd, 0x22, 0x9d, 0x6a,
-	0xab, 0x4c, 0x6b, 0xe7, 0xec, 0xb2, 0x66, 0x9d, 0x5f, 0xd6, 0xac, 0x9f, 0x97, 0x35, 0xeb, 0xf4,
-	0xaa, 0x56, 0x3a, 0xbf, 0xaa, 0x95, 0xbe, 0x5d, 0xd5, 0x4a, 0xef, 0xd7, 0xa3, 0x58, 0xf6, 0xf2,
-	0xae, 0x1b, 0xb2, 0xc4, 0x33, 0x7f, 0xd8, 0xf5, 0x3e, 0xe9, 0x8a, 0xd1, 0x39, 0x65, 0x14, 0xbc,
-	0x0f, 0xea, 0x0b, 0x22, 0x87, 0x19, 0x88, 0xee, 0xb4, 0xee, 0x67, 0xeb, 0x4f, 0x00, 0x00, 0x00,
-	0xff, 0xff, 0x9c, 0x4a, 0x90, 0x8e, 0x0a, 0x05, 0x00, 0x00,
+	// 573 bytes of a gzipped FileDescriptorProto
+	0x1f, 0x8b, 0x08, 0x00, 0x00, 0x00, 0x00, 0x00, 0x02, 0xff, 0x8c, 0x93, 0x4f, 0x4f, 0xd4, 0x40,
+	0x18, 0xc6, 0xb7, 0xb2, 0xa0, 0x94, 0x55, 0x43, 0x03, 0x49, 0xad, 0xa4, 0x4b, 0xf4, 0x20, 0x31,
+	0xa1, 0x0d, 0x68, 0xf4, 0x5e, 0x20, 0x1b, 0x13, 0x83, 0xa4, 0xa2, 0x31, 0x5e, 0x26, 0xb3, 0xed,
+	0xeb, 0x30, 0x61, 0xdb, 0x99, 0xcc, 0xbc, 0x5d, 0xdc, 0x6f, 0xc1, 0x47, 0xf0, 0xe8, 0xd1, 0x8f,
+	0xc1, 0x91, 0x83, 0x07, 0xe3, 0x01, 0x0d, 0x1c, 0xfc, 0x1a, 0x66, 0xa6, 0x6d, 0xe4, 0x9f, 0xd1,
+	0xcb, 0x66, 0x76, 0x9e, 0xe7, 0xf7, 0xcc, 0xdb, 0x79, 0xdf, 0x71, 0x83, 0x31, 0x28, 0x5a, 0xd2,
+	0x18, 0xf3, 0x78, 0xbc, 0x16, 0x33, 0x28, 0x41, 0x73, 0x1d, 0x49, 0x25, 0x50, 0x78, 0xbd, 0x5a,
+	0x8b, 0x30, 0x8f, 0xc6, 0x6b, 0xc1, 0x3c, 0x2d, 0x78, 0x29, 0x62, 0xfb, 0x5b, 0x1b, 0x82, 0x05,
+	0x26, 0x98, 0xb0, 0xcb, 0xd8, 0xac, 0x9a, 0xdd, 0x3e, 0x13, 0x82, 0x8d, 0x20, 0xb6, 0xff, 0x86,
+	0xd5, 0x87, 0x18, 0x79, 0x01, 0x1a, 0x69, 0x21, 0x1b, 0x43, 0x78, 0xd9, 0x70, 0xa0, 0xa8, 0x94,
+	0xa0, 0x9a, 0x73, 0x83, 0x7b, 0x17, 0x6a, 0x92, 0x54, 0xd1, 0xa2, 0x95, 0xfc, 0x0b, 0x12, 0x4e,
+	0x24, 0x34, 0xca, 0x83, 0xaf, 0xd3, 0x6e, 0x6f, 0x50, 0x97, 0xff, 0x1a, 0x29, 0x82, 0xf7, 0xdc,
+	0x9d, 0xa9, 0x51, 0xdf, 0x59, 0x76, 0x56, 0xe6, 0xd6, 0x17, 0xa2, 0xf3, 0x9f, 0x13, 0xed, 0x58,
+	0x2d, 0x99, 0x3d, 0x3a, 0xe9, 0x77, 0x3e, 0xff, 0xfa, 0xf2, 0xd8, 0x49, 0x1b, 0xbb, 0x37, 0x70,
+	0xef, 0xa0, 0xaa, 0x34, 0x92, 0x1c, 0xa4, 0xd0, 0x1c, 0xb5, 0x7f, 0x63, 0x79, 0x6a, 0x65, 0x6e,
+	0x3d, 0xb8, 0x18, 0xb0, 0x6b, 0x3c, 0x9b, 0xb5, 0x25, 0xe9, 0x9a, 0x98, 0xf4, 0x36, 0x9e, 0xdb,
+	0xd3, 0x9e, 0x70, 0x97, 0x24, 0x55, 0xc8, 0x33, 0x2e, 0x29, 0x72, 0x51, 0x92, 0x4b, 0xb1, 0x53,
+	0x36, 0xf6, 0xd1, 0x95, 0xba, 0xfe, 0x10, 0xd7, 0x9c, 0x11, 0xc8, 0xbf, 0x19, 0xb4, 0x97, 0xba,
+	0x8b, 0x12, 0xca, 0x9c, 0x97, 0x8c, 0x60, 0x45, 0x72, 0xc8, 0xe8, 0x84, 0x28, 0x8a, 0xe0, 0x77,
+	0x97, 0x9d, 0x95, 0xd9, 0xa4, 0xff, 0xfd, 0xa4, 0x7f, 0x3f, 0x13, 0xba, 0x10, 0x5a, 0xe7, 0xfb,
+	0x11, 0x17, 0x71, 0x41, 0x71, 0x2f, 0x7a, 0x09, 0x8c, 0x66, 0x93, 0x4d, 0xc8, 0x52, 0xaf, 0xa1,
+	0x77, 0xab, 0x4d, 0xc3, 0xa6, 0xe6, 0x1a, 0xb7, 0xdc, 0x1e, 0x56, 0x44, 0x02, 0x23, 0x63, 0x3a,
+	0xaa, 0xc0, 0x9f, 0xb6, 0x51, 0x0f, 0x4d, 0x2d, 0xff, 0x8a, 0x73, 0xb1, 0xda, 0x01, 0xf6, 0xd6,
+	0x60, 0xde, 0x86, 0xdb, 0x03, 0x29, 0xb2, 0x3d, 0x22, 0x14, 0x67, 0xbc, 0xf4, 0x67, 0x6c, 0x4f,
+	0x82, 0xa8, 0x1e, 0x85, 0xa8, 0x1d, 0x85, 0x68, 0xb7, 0x9d, 0x95, 0xa4, 0x7b, 0xf8, 0xa3, 0xef,
+	0xa4, 0x73, 0x96, 0x7a, 0x65, 0x21, 0x6f, 0xdb, 0x9d, 0x1f, 0x51, 0x8d, 0x24, 0x1b, 0x09, 0x0d,
+	0x39, 0xb1, 0x92, 0x7f, 0xd3, 0x26, 0x2d, 0x5d, 0x49, 0x7a, 0xf3, 0xa2, 0xc4, 0x67, 0x4f, 0xed,
+	0xe9, 0x49, 0xf7, 0x93, 0xc9, 0xba, 0x6b, 0xe0, 0x0d, 0xcb, 0x6e, 0x19, 0xd4, 0x74, 0x1a, 0x32,
+	0xa1, 0x27, 0x1a, 0xa1, 0x20, 0x43, 0xaa, 0xb4, 0x7f, 0xeb, 0xba, 0x4e, 0x6f, 0xb5, 0x9e, 0x84,
+	0xaa, 0xb6, 0xd3, 0x70, 0x6e, 0x4f, 0x7b, 0xef, 0x5c, 0xbf, 0x04, 0x3c, 0x10, 0x6a, 0x9f, 0x30,
+	0xaa, 0x89, 0x54, 0x3c, 0x03, 0x52, 0x52, 0xe4, 0x63, 0xf0, 0x67, 0xff, 0xef, 0xee, 0x17, 0x9b,
+	0x80, 0x01, 0xd5, 0x3b, 0x06, 0xdf, 0xb6, 0x74, 0x32, 0x38, 0x3a, 0x0d, 0x9d, 0xe3, 0xd3, 0xd0,
+	0xf9, 0x79, 0x1a, 0x3a, 0x87, 0x67, 0x61, 0xe7, 0xf8, 0x2c, 0xec, 0x7c, 0x3b, 0x0b, 0x3b, 0xef,
+	0x57, 0x19, 0xc7, 0xbd, 0x6a, 0x18, 0x65, 0xa2, 0x88, 0xeb, 0x72, 0x57, 0x47, 0x74, 0xa8, 0xdb,
+	0x75, 0x29, 0x72, 0x88, 0x3f, 0x9a, 0x87, 0x62, 0x5f, 0xc9, 0x70, 0xc6, 0x5e, 0xcc, 0x93, 0xdf,
+	0x01, 0x00, 0x00, 0xff, 0xff, 0xe1, 0x75, 0x22, 0xd4, 0xf1, 0x03, 0x00, 0x00,
 }
 
 func (m *GenesisState) Marshal() (dAtA []byte, err error) {
@@ -311,6 +203,20 @@ func (m *GenesisState) MarshalToSizedBuffer(dAtA []byte) (int, error) {
 		}
 		i--
 		dAtA[i] = 0x4a
+	}
+	if len(m.EcosystemBars) > 0 {
+		for iNdEx := len(m.EcosystemBars) - 1; iNdEx >= 0; iNdEx-- {
+			{
+				size, err := m.EcosystemBars[iNdEx].MarshalToSizedBuffer(dAtA[:i])
+				if err != nil {
+					return 0, err
+				}
+				i -= size
+				i = encodeVarintGenesis(dAtA, i, uint64(size))
+			}
+			i--
+			dAtA[i] = 0x42
+		}
 	}
 	if m.LastClosedEpoch != nil {
 		n1, err1 := github_com_cosmos_gogoproto_types.StdUInt64MarshalTo(*m.LastClosedEpoch, dAtA[i-github_com_cosmos_gogoproto_types.SizeOfStdUInt64(*m.LastClosedEpoch):])
@@ -354,12 +260,19 @@ func (m *GenesisState) MarshalToSizedBuffer(dAtA []byte) (int, error) {
 		i--
 		dAtA[i] = 0x22
 	}
-	if len(m.Dust) > 0 {
-		i -= len(m.Dust)
-		copy(dAtA[i:], m.Dust)
-		i = encodeVarintGenesis(dAtA, i, uint64(len(m.Dust)))
-		i--
-		dAtA[i] = 0x1a
+	if len(m.ParticipationTrustDeposits) > 0 {
+		for iNdEx := len(m.ParticipationTrustDeposits) - 1; iNdEx >= 0; iNdEx-- {
+			{
+				size, err := m.ParticipationTrustDeposits[iNdEx].MarshalToSizedBuffer(dAtA[:i])
+				if err != nil {
+					return 0, err
+				}
+				i -= size
+				i = encodeVarintGenesis(dAtA, i, uint64(size))
+			}
+			i--
+			dAtA[i] = 0x1a
+		}
 	}
 	if len(m.TrustDeposits) > 0 {
 		for iNdEx := len(m.TrustDeposits) - 1; iNdEx >= 0; iNdEx-- {
@@ -388,89 +301,6 @@ func (m *GenesisState) MarshalToSizedBuffer(dAtA []byte) (int, error) {
 	return len(dAtA) - i, nil
 }
 
-func (m *TrustDepositRecord) Marshal() (dAtA []byte, err error) {
-	size := m.Size()
-	dAtA = make([]byte, size)
-	n, err := m.MarshalToSizedBuffer(dAtA[:size])
-	if err != nil {
-		return nil, err
-	}
-	return dAtA[:n], nil
-}
-
-func (m *TrustDepositRecord) MarshalTo(dAtA []byte) (int, error) {
-	size := m.Size()
-	return m.MarshalToSizedBuffer(dAtA[:size])
-}
-
-func (m *TrustDepositRecord) MarshalToSizedBuffer(dAtA []byte) (int, error) {
-	i := len(dAtA)
-	_ = i
-	var l int
-	_ = l
-	if m.SlashCount != 0 {
-		i = encodeVarintGenesis(dAtA, i, uint64(m.SlashCount))
-		i--
-		dAtA[i] = 0x58
-	}
-	if m.LastRepaid != nil {
-		n4, err4 := github_com_cosmos_gogoproto_types.StdTimeMarshalTo(*m.LastRepaid, dAtA[i-github_com_cosmos_gogoproto_types.SizeOfStdTime(*m.LastRepaid):])
-		if err4 != nil {
-			return 0, err4
-		}
-		i -= n4
-		i = encodeVarintGenesis(dAtA, i, uint64(n4))
-		i--
-		dAtA[i] = 0x52
-	}
-	if m.LastSlashed != nil {
-		n5, err5 := github_com_cosmos_gogoproto_types.StdTimeMarshalTo(*m.LastSlashed, dAtA[i-github_com_cosmos_gogoproto_types.SizeOfStdTime(*m.LastSlashed):])
-		if err5 != nil {
-			return 0, err5
-		}
-		i -= n5
-		i = encodeVarintGenesis(dAtA, i, uint64(n5))
-		i--
-		dAtA[i] = 0x4a
-	}
-	if m.RepaidDeposit != 0 {
-		i = encodeVarintGenesis(dAtA, i, uint64(m.RepaidDeposit))
-		i--
-		dAtA[i] = 0x40
-	}
-	if m.SlashedDeposit != 0 {
-		i = encodeVarintGenesis(dAtA, i, uint64(m.SlashedDeposit))
-		i--
-		dAtA[i] = 0x38
-	}
-	if m.Refunded != 0 {
-		i = encodeVarintGenesis(dAtA, i, uint64(m.Refunded))
-		i--
-		dAtA[i] = 0x30
-	}
-	if m.CorporationId != 0 {
-		i = encodeVarintGenesis(dAtA, i, uint64(m.CorporationId))
-		i--
-		dAtA[i] = 0x28
-	}
-	if m.Deposit != 0 {
-		i = encodeVarintGenesis(dAtA, i, uint64(m.Deposit))
-		i--
-		dAtA[i] = 0x18
-	}
-	{
-		size := m.Share.Size()
-		i -= size
-		if _, err := m.Share.MarshalTo(dAtA[i:]); err != nil {
-			return 0, err
-		}
-		i = encodeVarintGenesis(dAtA, i, uint64(size))
-	}
-	i--
-	dAtA[i] = 0x12
-	return len(dAtA) - i, nil
-}
-
 func encodeVarintGenesis(dAtA []byte, offset int, v uint64) int {
 	offset -= sovGenesis(v)
 	base := offset
@@ -496,9 +326,11 @@ func (m *GenesisState) Size() (n int) {
 			n += 1 + l + sovGenesis(uint64(l))
 		}
 	}
-	l = len(m.Dust)
-	if l > 0 {
-		n += 1 + l + sovGenesis(uint64(l))
+	if len(m.ParticipationTrustDeposits) > 0 {
+		for _, e := range m.ParticipationTrustDeposits {
+			l = e.Size()
+			n += 1 + l + sovGenesis(uint64(l))
+		}
 	}
 	if m.PendingTuDecayRate != nil {
 		l = m.PendingTuDecayRate.Size()
@@ -514,46 +346,15 @@ func (m *GenesisState) Size() (n int) {
 		l = github_com_cosmos_gogoproto_types.SizeOfStdUInt64(*m.LastClosedEpoch)
 		n += 1 + l + sovGenesis(uint64(l))
 	}
+	if len(m.EcosystemBars) > 0 {
+		for _, e := range m.EcosystemBars {
+			l = e.Size()
+			n += 1 + l + sovGenesis(uint64(l))
+		}
+	}
 	if m.NetworkGasPriceNative != nil {
 		l = m.NetworkGasPriceNative.Size()
 		n += 1 + l + sovGenesis(uint64(l))
-	}
-	return n
-}
-
-func (m *TrustDepositRecord) Size() (n int) {
-	if m == nil {
-		return 0
-	}
-	var l int
-	_ = l
-	l = m.Share.Size()
-	n += 1 + l + sovGenesis(uint64(l))
-	if m.Deposit != 0 {
-		n += 1 + sovGenesis(uint64(m.Deposit))
-	}
-	if m.CorporationId != 0 {
-		n += 1 + sovGenesis(uint64(m.CorporationId))
-	}
-	if m.Refunded != 0 {
-		n += 1 + sovGenesis(uint64(m.Refunded))
-	}
-	if m.SlashedDeposit != 0 {
-		n += 1 + sovGenesis(uint64(m.SlashedDeposit))
-	}
-	if m.RepaidDeposit != 0 {
-		n += 1 + sovGenesis(uint64(m.RepaidDeposit))
-	}
-	if m.LastSlashed != nil {
-		l = github_com_cosmos_gogoproto_types.SizeOfStdTime(*m.LastSlashed)
-		n += 1 + l + sovGenesis(uint64(l))
-	}
-	if m.LastRepaid != nil {
-		l = github_com_cosmos_gogoproto_types.SizeOfStdTime(*m.LastRepaid)
-		n += 1 + l + sovGenesis(uint64(l))
-	}
-	if m.SlashCount != 0 {
-		n += 1 + sovGenesis(uint64(m.SlashCount))
 	}
 	return n
 }
@@ -655,16 +456,16 @@ func (m *GenesisState) Unmarshal(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			m.TrustDeposits = append(m.TrustDeposits, TrustDepositRecord{})
+			m.TrustDeposits = append(m.TrustDeposits, TrustDeposit{})
 			if err := m.TrustDeposits[len(m.TrustDeposits)-1].Unmarshal(dAtA[iNdEx:postIndex]); err != nil {
 				return err
 			}
 			iNdEx = postIndex
 		case 3:
 			if wireType != 2 {
-				return fmt.Errorf("proto: wrong wireType = %d for field Dust", wireType)
+				return fmt.Errorf("proto: wrong wireType = %d for field ParticipationTrustDeposits", wireType)
 			}
-			var stringLen uint64
+			var msglen int
 			for shift := uint(0); ; shift += 7 {
 				if shift >= 64 {
 					return ErrIntOverflowGenesis
@@ -674,23 +475,25 @@ func (m *GenesisState) Unmarshal(dAtA []byte) error {
 				}
 				b := dAtA[iNdEx]
 				iNdEx++
-				stringLen |= uint64(b&0x7F) << shift
+				msglen |= int(b&0x7F) << shift
 				if b < 0x80 {
 					break
 				}
 			}
-			intStringLen := int(stringLen)
-			if intStringLen < 0 {
+			if msglen < 0 {
 				return ErrInvalidLengthGenesis
 			}
-			postIndex := iNdEx + intStringLen
+			postIndex := iNdEx + msglen
 			if postIndex < 0 {
 				return ErrInvalidLengthGenesis
 			}
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			m.Dust = string(dAtA[iNdEx:postIndex])
+			m.ParticipationTrustDeposits = append(m.ParticipationTrustDeposits, ParticipationTrustDeposit{})
+			if err := m.ParticipationTrustDeposits[len(m.ParticipationTrustDeposits)-1].Unmarshal(dAtA[iNdEx:postIndex]); err != nil {
+				return err
+			}
 			iNdEx = postIndex
 		case 4:
 			if wireType != 2 {
@@ -834,6 +637,40 @@ func (m *GenesisState) Unmarshal(dAtA []byte) error {
 				return err
 			}
 			iNdEx = postIndex
+		case 8:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field EcosystemBars", wireType)
+			}
+			var msglen int
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowGenesis
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				msglen |= int(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			if msglen < 0 {
+				return ErrInvalidLengthGenesis
+			}
+			postIndex := iNdEx + msglen
+			if postIndex < 0 {
+				return ErrInvalidLengthGenesis
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			m.EcosystemBars = append(m.EcosystemBars, EcosystemBar{})
+			if err := m.EcosystemBars[len(m.EcosystemBars)-1].Unmarshal(dAtA[iNdEx:postIndex]); err != nil {
+				return err
+			}
+			iNdEx = postIndex
 		case 9:
 			if wireType != 2 {
 				return fmt.Errorf("proto: wrong wireType = %d for field NetworkGasPriceNative", wireType)
@@ -870,276 +707,6 @@ func (m *GenesisState) Unmarshal(dAtA []byte) error {
 				return err
 			}
 			iNdEx = postIndex
-		default:
-			iNdEx = preIndex
-			skippy, err := skipGenesis(dAtA[iNdEx:])
-			if err != nil {
-				return err
-			}
-			if (skippy < 0) || (iNdEx+skippy) < 0 {
-				return ErrInvalidLengthGenesis
-			}
-			if (iNdEx + skippy) > l {
-				return io.ErrUnexpectedEOF
-			}
-			iNdEx += skippy
-		}
-	}
-
-	if iNdEx > l {
-		return io.ErrUnexpectedEOF
-	}
-	return nil
-}
-func (m *TrustDepositRecord) Unmarshal(dAtA []byte) error {
-	l := len(dAtA)
-	iNdEx := 0
-	for iNdEx < l {
-		preIndex := iNdEx
-		var wire uint64
-		for shift := uint(0); ; shift += 7 {
-			if shift >= 64 {
-				return ErrIntOverflowGenesis
-			}
-			if iNdEx >= l {
-				return io.ErrUnexpectedEOF
-			}
-			b := dAtA[iNdEx]
-			iNdEx++
-			wire |= uint64(b&0x7F) << shift
-			if b < 0x80 {
-				break
-			}
-		}
-		fieldNum := int32(wire >> 3)
-		wireType := int(wire & 0x7)
-		if wireType == 4 {
-			return fmt.Errorf("proto: TrustDepositRecord: wiretype end group for non-group")
-		}
-		if fieldNum <= 0 {
-			return fmt.Errorf("proto: TrustDepositRecord: illegal tag %d (wire type %d)", fieldNum, wire)
-		}
-		switch fieldNum {
-		case 2:
-			if wireType != 2 {
-				return fmt.Errorf("proto: wrong wireType = %d for field Share", wireType)
-			}
-			var stringLen uint64
-			for shift := uint(0); ; shift += 7 {
-				if shift >= 64 {
-					return ErrIntOverflowGenesis
-				}
-				if iNdEx >= l {
-					return io.ErrUnexpectedEOF
-				}
-				b := dAtA[iNdEx]
-				iNdEx++
-				stringLen |= uint64(b&0x7F) << shift
-				if b < 0x80 {
-					break
-				}
-			}
-			intStringLen := int(stringLen)
-			if intStringLen < 0 {
-				return ErrInvalidLengthGenesis
-			}
-			postIndex := iNdEx + intStringLen
-			if postIndex < 0 {
-				return ErrInvalidLengthGenesis
-			}
-			if postIndex > l {
-				return io.ErrUnexpectedEOF
-			}
-			if err := m.Share.Unmarshal(dAtA[iNdEx:postIndex]); err != nil {
-				return err
-			}
-			iNdEx = postIndex
-		case 3:
-			if wireType != 0 {
-				return fmt.Errorf("proto: wrong wireType = %d for field Deposit", wireType)
-			}
-			m.Deposit = 0
-			for shift := uint(0); ; shift += 7 {
-				if shift >= 64 {
-					return ErrIntOverflowGenesis
-				}
-				if iNdEx >= l {
-					return io.ErrUnexpectedEOF
-				}
-				b := dAtA[iNdEx]
-				iNdEx++
-				m.Deposit |= uint64(b&0x7F) << shift
-				if b < 0x80 {
-					break
-				}
-			}
-		case 5:
-			if wireType != 0 {
-				return fmt.Errorf("proto: wrong wireType = %d for field CorporationId", wireType)
-			}
-			m.CorporationId = 0
-			for shift := uint(0); ; shift += 7 {
-				if shift >= 64 {
-					return ErrIntOverflowGenesis
-				}
-				if iNdEx >= l {
-					return io.ErrUnexpectedEOF
-				}
-				b := dAtA[iNdEx]
-				iNdEx++
-				m.CorporationId |= uint64(b&0x7F) << shift
-				if b < 0x80 {
-					break
-				}
-			}
-		case 6:
-			if wireType != 0 {
-				return fmt.Errorf("proto: wrong wireType = %d for field Refunded", wireType)
-			}
-			m.Refunded = 0
-			for shift := uint(0); ; shift += 7 {
-				if shift >= 64 {
-					return ErrIntOverflowGenesis
-				}
-				if iNdEx >= l {
-					return io.ErrUnexpectedEOF
-				}
-				b := dAtA[iNdEx]
-				iNdEx++
-				m.Refunded |= uint64(b&0x7F) << shift
-				if b < 0x80 {
-					break
-				}
-			}
-		case 7:
-			if wireType != 0 {
-				return fmt.Errorf("proto: wrong wireType = %d for field SlashedDeposit", wireType)
-			}
-			m.SlashedDeposit = 0
-			for shift := uint(0); ; shift += 7 {
-				if shift >= 64 {
-					return ErrIntOverflowGenesis
-				}
-				if iNdEx >= l {
-					return io.ErrUnexpectedEOF
-				}
-				b := dAtA[iNdEx]
-				iNdEx++
-				m.SlashedDeposit |= uint64(b&0x7F) << shift
-				if b < 0x80 {
-					break
-				}
-			}
-		case 8:
-			if wireType != 0 {
-				return fmt.Errorf("proto: wrong wireType = %d for field RepaidDeposit", wireType)
-			}
-			m.RepaidDeposit = 0
-			for shift := uint(0); ; shift += 7 {
-				if shift >= 64 {
-					return ErrIntOverflowGenesis
-				}
-				if iNdEx >= l {
-					return io.ErrUnexpectedEOF
-				}
-				b := dAtA[iNdEx]
-				iNdEx++
-				m.RepaidDeposit |= uint64(b&0x7F) << shift
-				if b < 0x80 {
-					break
-				}
-			}
-		case 9:
-			if wireType != 2 {
-				return fmt.Errorf("proto: wrong wireType = %d for field LastSlashed", wireType)
-			}
-			var msglen int
-			for shift := uint(0); ; shift += 7 {
-				if shift >= 64 {
-					return ErrIntOverflowGenesis
-				}
-				if iNdEx >= l {
-					return io.ErrUnexpectedEOF
-				}
-				b := dAtA[iNdEx]
-				iNdEx++
-				msglen |= int(b&0x7F) << shift
-				if b < 0x80 {
-					break
-				}
-			}
-			if msglen < 0 {
-				return ErrInvalidLengthGenesis
-			}
-			postIndex := iNdEx + msglen
-			if postIndex < 0 {
-				return ErrInvalidLengthGenesis
-			}
-			if postIndex > l {
-				return io.ErrUnexpectedEOF
-			}
-			if m.LastSlashed == nil {
-				m.LastSlashed = new(time.Time)
-			}
-			if err := github_com_cosmos_gogoproto_types.StdTimeUnmarshal(m.LastSlashed, dAtA[iNdEx:postIndex]); err != nil {
-				return err
-			}
-			iNdEx = postIndex
-		case 10:
-			if wireType != 2 {
-				return fmt.Errorf("proto: wrong wireType = %d for field LastRepaid", wireType)
-			}
-			var msglen int
-			for shift := uint(0); ; shift += 7 {
-				if shift >= 64 {
-					return ErrIntOverflowGenesis
-				}
-				if iNdEx >= l {
-					return io.ErrUnexpectedEOF
-				}
-				b := dAtA[iNdEx]
-				iNdEx++
-				msglen |= int(b&0x7F) << shift
-				if b < 0x80 {
-					break
-				}
-			}
-			if msglen < 0 {
-				return ErrInvalidLengthGenesis
-			}
-			postIndex := iNdEx + msglen
-			if postIndex < 0 {
-				return ErrInvalidLengthGenesis
-			}
-			if postIndex > l {
-				return io.ErrUnexpectedEOF
-			}
-			if m.LastRepaid == nil {
-				m.LastRepaid = new(time.Time)
-			}
-			if err := github_com_cosmos_gogoproto_types.StdTimeUnmarshal(m.LastRepaid, dAtA[iNdEx:postIndex]); err != nil {
-				return err
-			}
-			iNdEx = postIndex
-		case 11:
-			if wireType != 0 {
-				return fmt.Errorf("proto: wrong wireType = %d for field SlashCount", wireType)
-			}
-			m.SlashCount = 0
-			for shift := uint(0); ; shift += 7 {
-				if shift >= 64 {
-					return ErrIntOverflowGenesis
-				}
-				if iNdEx >= l {
-					return io.ErrUnexpectedEOF
-				}
-				b := dAtA[iNdEx]
-				iNdEx++
-				m.SlashCount |= uint64(b&0x7F) << shift
-				if b < 0x80 {
-					break
-				}
-			}
 		default:
 			iNdEx = preIndex
 			skippy, err := skipGenesis(dAtA[iNdEx:])

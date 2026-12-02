@@ -7,6 +7,7 @@ import (
 	"strconv"
 	"time"
 
+	errorsmod "cosmossdk.io/errors"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	"github.com/verana-labs/verana-node/util/events"
 	"github.com/verana-labs/verana-node/x/cs/types"
@@ -37,7 +38,7 @@ func (ms msgServer) authorize(ctx sdk.Context, corporation, signer string, msgTy
 		return co.Id, group, err
 	}
 	if err := ms.delegationKeeper.CheckDelegateAuthorization(ctx, co.Id, signer, msgType, ctx.BlockTime()); err != nil {
-		return 0, false, fmt.Errorf("authorization check failed: %w", err)
+		return 0, false, errorsmod.Wrap(err, "authorization check failed")
 	}
 	return co.Id, false, nil
 }

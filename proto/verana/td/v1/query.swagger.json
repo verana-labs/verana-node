@@ -16,6 +16,100 @@
     "application/json"
   ],
   "paths": {
+    "/td/v1/bar/get": {
+      "get": {
+        "summary": "GetEcosystemBar returns the barred participations of a corporation in an ecosystem [MOD-TD-QRY-5].",
+        "operationId": "Query_GetEcosystemBar",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/verana.td.v1.QueryGetEcosystemBarResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/google.rpc.Status"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "ecosystem_id",
+            "in": "query",
+            "required": false,
+            "type": "string",
+            "format": "uint64"
+          },
+          {
+            "name": "corporation_id",
+            "in": "query",
+            "required": false,
+            "type": "string",
+            "format": "uint64"
+          }
+        ],
+        "tags": [
+          "Query"
+        ]
+      }
+    },
+    "/td/v1/deposit/get": {
+      "get": {
+        "summary": "GetParticipationTrustDeposit returns a participation's deposit with the current tu_peg_value [MOD-TD-QRY-4].",
+        "operationId": "Query_GetParticipationTrustDeposit",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/verana.td.v1.QueryGetParticipationTrustDepositResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/google.rpc.Status"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "vs_id",
+            "in": "query",
+            "required": false,
+            "type": "string",
+            "format": "uint64"
+          },
+          {
+            "name": "schema_id",
+            "in": "query",
+            "required": false,
+            "type": "string",
+            "format": "uint64"
+          },
+          {
+            "name": "role",
+            "in": "query",
+            "required": false,
+            "type": "string",
+            "enum": [
+              "UNSPECIFIED",
+              "ISSUER",
+              "VERIFIER",
+              "ISSUER_GRANTOR",
+              "VERIFIER_GRANTOR",
+              "ECOSYSTEM",
+              "HOLDER"
+            ],
+            "default": "UNSPECIFIED"
+          }
+        ],
+        "tags": [
+          "Query"
+        ]
+      }
+    },
     "/td/v1/gas-price": {
       "get": {
         "summary": "GetNetworkGasPrice returns the network gas price in force and the gas caps of fee-granted transactions.",
@@ -39,8 +133,9 @@
         ]
       }
     },
-    "/td/v1/get/{corporation_id}": {
+    "/td/v1/get": {
       "get": {
+        "summary": "GetTrustDeposit returns a corporation's trust deposit with the current tu_peg_value [MOD-TD-QRY-1].",
         "operationId": "Query_GetTrustDeposit",
         "responses": {
           "200": {
@@ -59,8 +154,8 @@
         "parameters": [
           {
             "name": "corporation_id",
-            "in": "path",
-            "required": true,
+            "in": "query",
+            "required": false,
             "type": "string",
             "format": "uint64"
           }
@@ -123,6 +218,41 @@
         }
       }
     },
+    "verana.td.v1.AccreditationRole": {
+      "type": "string",
+      "enum": [
+        "UNSPECIFIED",
+        "ISSUER",
+        "VERIFIER",
+        "ISSUER_GRANTOR",
+        "VERIFIER_GRANTOR",
+        "ECOSYSTEM",
+        "HOLDER"
+      ],
+      "default": "UNSPECIFIED",
+      "description": "AccreditationRole is the role of a participation, the third component of its\nParticipationTrustDeposit key."
+    },
+    "verana.td.v1.EcosystemBar": {
+      "type": "object",
+      "properties": {
+        "ecosystem_id": {
+          "type": "string",
+          "format": "uint64"
+        },
+        "corporation_id": {
+          "type": "string",
+          "format": "uint64"
+        },
+        "participations": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/verana.td.v1.Participation"
+          }
+        }
+      },
+      "description": "EcosystemBar lists the barred participations of a corporation in an\necosystem. It exists only while the list is not empty."
+    },
     "verana.td.v1.MaxGasEntry": {
       "type": "object",
       "properties": {
@@ -180,6 +310,77 @@
       },
       "description": "Params holds the Trust Deposit and Trust Unit Index, Native denom and\nNetwork fees groups of GlobalVariables."
     },
+    "verana.td.v1.Participation": {
+      "type": "object",
+      "properties": {
+        "vs_id": {
+          "type": "string",
+          "format": "uint64"
+        },
+        "schema_id": {
+          "type": "string",
+          "format": "uint64"
+        },
+        "role": {
+          "$ref": "#/definitions/verana.td.v1.AccreditationRole"
+        }
+      },
+      "description": "Participation is the key of a ParticipationTrustDeposit."
+    },
+    "verana.td.v1.ParticipationTrustDeposit": {
+      "type": "object",
+      "properties": {
+        "vs_id": {
+          "type": "string",
+          "format": "uint64"
+        },
+        "schema_id": {
+          "type": "string",
+          "format": "uint64"
+        },
+        "role": {
+          "$ref": "#/definitions/verana.td.v1.AccreditationRole"
+        },
+        "tu": {
+          "type": "string"
+        },
+        "fiat_cost": {
+          "type": "string"
+        },
+        "unrepaid_slash": {
+          "type": "string",
+          "description": "unrepaid_slash is the trust units of the open ecosystem debt."
+        },
+        "unrepaid_fiat": {
+          "type": "string"
+        },
+        "slash_count": {
+          "type": "integer",
+          "format": "int64"
+        },
+        "excluded": {
+          "type": "boolean"
+        },
+        "accreditation_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "format": "uint64"
+          },
+          "description": "accreditation_ids are the current Accreditation entries of the participation."
+        }
+      },
+      "description": "ParticipationTrustDeposit is the part of a corporation's trust deposit\nattributed to one participation; the corporation owns vs_id."
+    },
+    "verana.td.v1.QueryGetEcosystemBarResponse": {
+      "type": "object",
+      "properties": {
+        "ecosystem_bar": {
+          "$ref": "#/definitions/verana.td.v1.EcosystemBar"
+        }
+      },
+      "description": "QueryGetEcosystemBarResponse is the response type for Query/GetEcosystemBar."
+    },
     "verana.td.v1.QueryGetNetworkGasPriceResponse": {
       "type": "object",
       "properties": {
@@ -212,14 +413,29 @@
       },
       "description": "QueryGetNetworkGasPriceResponse is response type for the GetNetworkGasPrice RPC method."
     },
+    "verana.td.v1.QueryGetParticipationTrustDepositResponse": {
+      "type": "object",
+      "properties": {
+        "participation_trust_deposit": {
+          "$ref": "#/definitions/verana.td.v1.ParticipationTrustDeposit"
+        },
+        "tu_peg_value": {
+          "type": "string"
+        }
+      },
+      "description": "QueryGetParticipationTrustDepositResponse is the response type for Query/GetParticipationTrustDeposit."
+    },
     "verana.td.v1.QueryGetTrustDepositResponse": {
       "type": "object",
       "properties": {
         "trust_deposit": {
           "$ref": "#/definitions/verana.td.v1.TrustDeposit"
+        },
+        "tu_peg_value": {
+          "type": "string"
         }
       },
-      "title": "QueryGetTrustDepositResponse is response type for the GetTrustDeposit RPC method"
+      "description": "QueryGetTrustDepositResponse is the response type for Query/GetTrustDeposit."
     },
     "verana.td.v1.QueryParamsResponse": {
       "type": "object",
@@ -238,46 +454,35 @@
     "verana.td.v1.TrustDeposit": {
       "type": "object",
       "properties": {
-        "share": {
-          "type": "string",
-          "title": "Field 1 (\"corporation\", account string) and field 4 (\"claimable\") are"
-        },
-        "deposit": {
-          "type": "string",
-          "format": "uint64"
-        },
-        "slashed_deposit": {
-          "type": "string",
-          "format": "uint64"
-        },
-        "repaid_deposit": {
-          "type": "string",
-          "format": "uint64"
-        },
-        "last_slashed": {
-          "type": "string",
-          "format": "date-time"
-        },
-        "last_repaid": {
-          "type": "string",
-          "format": "date-time"
-        },
-        "slash_count": {
-          "type": "string",
-          "format": "uint64"
-        },
         "corporation_id": {
           "type": "string",
-          "format": "uint64",
-          "description": "corporation_id is the registered Corporation id that owns this trust deposit (primary key)."
+          "format": "uint64"
         },
-        "refunded": {
+        "tu": {
           "type": "string",
-          "format": "uint64",
-          "description": "refunded is the amount eligible to be recycled/reclaimed (was \"claimable\")."
+          "description": "tu is the trust unit balance, less the network debt."
+        },
+        "fiat_cost": {
+          "type": "string",
+          "description": "fiat_cost is the mint-time cost basis of tu, in main fiat currency."
+        },
+        "unrepaid_slash": {
+          "type": "string",
+          "description": "unrepaid_slash is the trust units of the open network debt."
+        },
+        "unrepaid_fiat": {
+          "type": "string",
+          "description": "unrepaid_fiat is the cost basis of unrepaid_slash, what its repayment costs."
+        },
+        "slash_count": {
+          "type": "integer",
+          "format": "int64"
+        },
+        "excluded": {
+          "type": "boolean"
         }
       },
-      "title": "TrustDeposit represents a corporation's trust deposit"
+      "description": "TrustDeposit is the trust unit ledger of a corporation."
     }
   }
 }

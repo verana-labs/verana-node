@@ -28,7 +28,7 @@ func (ms msgServer) authorize(ctx sdk.Context, corporation, signer string, msgTy
 		return co, group, err
 	}
 	if err := ms.delegationKeeper.CheckDelegateAuthorization(ctx, co.Id, signer, msgType, ctx.BlockTime()); err != nil {
-		return types.CorporationView{}, false, fmt.Errorf("authorization check failed: %w", err)
+		return types.CorporationView{}, false, errors.Wrap(err, "authorization check failed")
 	}
 	return co, false, nil
 }

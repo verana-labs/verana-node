@@ -178,7 +178,6 @@ Planned (not implementing now):
   J202: CS authz operations
   J301: Perm authz setup
   J302–J310: Perm operations (skipped, rewrite pending)
-  J401: TD reclaim yield
   J501: DI store digest
   J601–J603: XR exchange rates
 ```
@@ -709,9 +708,6 @@ Spec: MOD-CS-MSG-1 through MOD-CS-MSG-7 + queries.
 ### J301 — Perm Authz Setup
 Spec: MOD-PP-MSG-1 through MOD-PP-MSG-15.  
 Blocked: J302-J310 currently skipped pending AUTHZ-CHECK-5 rewrite.
-
-### J401 — TD Reclaim Yield
-Spec: MOD-TD-MSG-2 (ReclaimTrustDepositYield), void in v5: the message is refused. MOD-TD-MSG-6 (RepaySlashedTrustDeposit).
 
 ### J501 — DI Store Digest
 Spec: MOD-DI-MSG-1 (StoreDigest).

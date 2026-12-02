@@ -6,57 +6,39 @@ import (
 	sdkerrors "github.com/cosmos/cosmos-sdk/types/errors"
 )
 
-// ValidateBasic implements sdk.Msg
-// [MOD-TD-MSG-2-1] spec: parameters are corporation + signer only.
-func (msg *MsgReclaimTrustDepositYield) ValidateBasic() error {
-	_, err := sdk.AccAddressFromBech32(msg.Corporation)
-	if err != nil {
-		return errorsmod.Wrapf(sdkerrors.ErrInvalidAddress, "invalid corporation address (%s)", err)
-	}
-	_, err = sdk.AccAddressFromBech32(msg.Signer)
-	if err != nil {
-		return errorsmod.Wrapf(sdkerrors.ErrInvalidAddress, "invalid signer address (%s)", err)
-	}
-	return nil
-}
-
+// ValidateBasic implements sdk.Msg; the handler checks the signer before the values.
 func (msg *MsgSlashTrustDeposit) ValidateBasic() error {
-	_, err := sdk.AccAddressFromBech32(msg.Signer)
-	if err != nil {
+	if _, err := sdk.AccAddressFromBech32(msg.Signer); err != nil {
 		return errorsmod.Wrapf(sdkerrors.ErrInvalidAddress, "invalid signer address (%s)", err)
 	}
-
-	if msg.CorporationId == 0 {
-		return errorsmod.Wrap(sdkerrors.ErrInvalidRequest, "corporation_id must be greater than 0")
-	}
-
-	if msg.Deposit.IsZero() || msg.Deposit.IsNegative() {
-		return errorsmod.Wrap(sdkerrors.ErrInvalidRequest, "deposit must be greater than 0")
-	}
-
-	// reason is an implementation-defined field (not in MOD-TD-MSG-5-1); it is
-	// recorded on the slash event only.
-	if msg.Reason == "" {
-		return errorsmod.Wrap(sdkerrors.ErrInvalidRequest, "reason is required")
-	}
-
 	return nil
 }
 
-func (msg *MsgRepaySlashedTrustDeposit) ValidateBasic() error {
-	_, err := sdk.AccAddressFromBech32(msg.Corporation)
-	if err != nil {
+// ValidateBasic implements sdk.Msg [MOD-TD-MSG-6-1].
+func (msg *MsgRepaySlash) ValidateBasic() error {
+	if _, err := sdk.AccAddressFromBech32(msg.Corporation); err != nil {
 		return errorsmod.Wrapf(sdkerrors.ErrInvalidAddress, "invalid corporation address (%s)", err)
 	}
-
-	_, err = sdk.AccAddressFromBech32(msg.Signer)
-	if err != nil {
+	if _, err := sdk.AccAddressFromBech32(msg.Signer); err != nil {
 		return errorsmod.Wrapf(sdkerrors.ErrInvalidAddress, "invalid signer address (%s)", err)
 	}
-
-	if msg.Deposit == 0 {
-		return errorsmod.Wrap(sdkerrors.ErrInvalidRequest, "deposit must be greater than 0")
+	if p, ok := msg.Participation(); ok {
+		return p.Validate()
 	}
+	return nil
+}
 
+// Participation returns the participation whose debt is repaid, false for the
+// network debt (vs_id, schema_id and role all absent).
+func (msg *MsgRepaySlash) Participation() (Participation, bool) {
+	p := Participation{VsId: msg.VsId, SchemaId: msg.SchemaId, Role: msg.Role}
+	return p, p != Participation{}
+}
+
+// ValidateBasic implements sdk.Msg; the handler checks the signer before the values.
+func (msg *MsgSetCorporationExclusion) ValidateBasic() error {
+	if _, err := sdk.AccAddressFromBech32(msg.Signer); err != nil {
+		return errorsmod.Wrapf(sdkerrors.ErrInvalidAddress, "invalid signer address (%s)", err)
+	}
 	return nil
 }
