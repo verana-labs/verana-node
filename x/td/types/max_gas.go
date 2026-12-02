@@ -15,6 +15,7 @@ var defaultMaxGas = map[string]uint64{
 	"/cosmos.group.v1.MsgVote":                                  1_640_000,
 	"/cosmos.group.v1.MsgWithdrawProposal":                      1_040_000,
 	"/verana.co.v1.MsgCreateCorporation":                        710_000,
+	"/verana.co.v1.MsgSetSponsor":                               430_000,
 	"/verana.co.v1.MsgUpdateCorporation":                        380_000,
 	"/verana.co.v1.MsgUpdateParams":                             430_000,
 	"/verana.cs.v1.MsgArchiveCredentialSchema":                  390_000,

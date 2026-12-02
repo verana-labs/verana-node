@@ -34,7 +34,7 @@ func TestCorporationLifecycle_App(t *testing.T) {
 	e := newFeeGranterEnv(t)
 	a := e.app
 	ctx := e.nextBlockCtx()
-	require.NoError(t, a.XrKeeper.ExchangeRates.Set(ctx, 77, xrtypes.ExchangeRateRecord{
+	require.NoError(t, a.XrKeeper.ExchangeRates.Set(ctx, 1, xrtypes.ExchangeRateRecord{
 		BaseAssetType: cstypes.PricingAssetType_FIAT, BaseAsset: "USD",
 		QuoteAssetType: cstypes.PricingAssetType_COIN, QuoteAsset: "uvna",
 		Rate: 3, ValidityDuration: 3600, Updated: e.now.Unix(), Expires: e.now.Add(time.Hour).Unix(), State: true,
@@ -156,7 +156,7 @@ func TestCreateCorporation_VsAccountConfig_App(t *testing.T) {
 	e := newFeeGranterEnv(t)
 	a := e.app
 	ctx := e.nextBlockCtx()
-	require.NoError(t, a.XrKeeper.ExchangeRates.Set(ctx, 77, xrtypes.ExchangeRateRecord{
+	require.NoError(t, a.XrKeeper.ExchangeRates.Set(ctx, 1, xrtypes.ExchangeRateRecord{
 		BaseAssetType: cstypes.PricingAssetType_FIAT, BaseAsset: "USD",
 		QuoteAssetType: cstypes.PricingAssetType_COIN, QuoteAsset: "uvna",
 		Rate: 3, ValidityDuration: 3600, Updated: e.now.Unix(), Expires: e.now.Add(time.Hour).Unix(), State: true,
@@ -194,7 +194,7 @@ func TestCreateCorporation_VsAccountIsNewPolicy_App(t *testing.T) {
 	e := newFeeGranterEnv(t)
 	a := e.app
 	ctx := e.nextBlockCtx()
-	require.NoError(t, a.XrKeeper.ExchangeRates.Set(ctx, 77, xrtypes.ExchangeRateRecord{
+	require.NoError(t, a.XrKeeper.ExchangeRates.Set(ctx, 1, xrtypes.ExchangeRateRecord{
 		BaseAssetType: cstypes.PricingAssetType_FIAT, BaseAsset: "USD",
 		QuoteAssetType: cstypes.PricingAssetType_COIN, QuoteAsset: "uvna",
 		Rate: 3, ValidityDuration: 3600, Updated: e.now.Unix(), Expires: e.now.Add(time.Hour).Unix(), State: true,
@@ -270,7 +270,7 @@ func TestCorporationGenesis_EvolvedExportImports_App(t *testing.T) {
 	e := newFeeGranterEnv(t)
 	a := e.app
 	ctx := e.nextBlockCtx().WithBlockTime(e.now.Add(1500 * time.Millisecond))
-	require.NoError(t, a.XrKeeper.ExchangeRates.Set(ctx, 77, xrtypes.ExchangeRateRecord{
+	require.NoError(t, a.XrKeeper.ExchangeRates.Set(ctx, 1, xrtypes.ExchangeRateRecord{
 		BaseAssetType: cstypes.PricingAssetType_FIAT, BaseAsset: "USD",
 		QuoteAssetType: cstypes.PricingAssetType_COIN, QuoteAsset: "uvna",
 		Rate: 3, ValidityDuration: 3600, Updated: e.now.Unix(), Expires: e.now.Add(time.Hour).Unix(), State: true,

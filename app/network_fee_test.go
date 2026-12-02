@@ -213,13 +213,13 @@ func TestNetworkFee_SponsoredTxFitsDefaultCap(t *testing.T) {
 	require.NoError(t, a.TrustdepositKeeper.SetParams(ctx, p))
 	sponsor := sdk.AccAddress([]byte("sponsor_policy______"))
 	require.NoError(t, a.BankKeeper.SendCoins(ctx, e.other, sponsor, uvnaCoins(1e9)))
-	sp := cotypes.Corporation{Id: 9, PolicyAddress: sponsor.String(), Did: "did:example:sponsor"}
-	require.NoError(t, a.CoKeeper.Corporation.Set(ctx, sp.Id, sp))
-	require.NoError(t, a.CoKeeper.CorporationByPolicyAddr.Set(ctx, sp.PolicyAddress, sp.Id))
+	sp := cotypes.Corporation{Id: 9, PolicyAddress: sponsor.String(), AcceptedNgfVersion: 1}
+	require.NoError(t, a.CoKeeper.SetCorporation(ctx, sp))
+	require.NoError(t, a.CoKeeper.CorporationByPolicyAddr.Set(ctx, sponsor, sp.Id))
 	corp, err := a.CoKeeper.GetCorporationByPolicyAddress(ctx, e.corp.String())
 	require.NoError(t, err)
 	corp.SponsorCorporationId = sp.Id
-	require.NoError(t, a.CoKeeper.Corporation.Set(ctx, corp.Id, corp))
+	require.NoError(t, a.CoKeeper.SetCorporation(ctx, corp))
 	require.NoError(t, a.DeKeeper.Sponsorships.Set(ctx, collections.Join(sp.Id, corp.Id), detypes.Sponsorship{
 		SponsorCorporationId: sp.Id, SponsoredCorporationId: corp.Id, CoversFees: true,
 	}))
