@@ -362,10 +362,6 @@ func (k *TrackingCorporationKeeper) ResolveByID(ctx context.Context, id uint64) 
 	return types.CorporationView{}, false
 }
 
-func (k *TrackingCorporationKeeper) ResolveDIDOwner(_ context.Context, _ string) (uint64, bool, error) {
-	return 0, false, nil
-}
-
 // setupTrackingMsgServer creates msg server with tracking mocks
 func setupTrackingMsgServer(t testing.TB, uaRate, wuaRate, tdRate string) (
 	keeper.Keeper,

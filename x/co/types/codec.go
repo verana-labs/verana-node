@@ -12,6 +12,7 @@ func RegisterInterfaces(registry cdctypes.InterfaceRegistry) {
 		&MsgUpdateParams{},
 		&MsgCreateCorporation{},
 		&MsgUpdateCorporation{},
+		&MsgSetSponsor{},
 	)
 	msgservice.RegisterMsgServiceDesc(registry, &_Msg_serviceDesc)
 }
@@ -20,4 +21,5 @@ func RegisterLegacyAminoCodec(cdc *codec.LegacyAmino) {
 	cdc.RegisterConcrete(&MsgUpdateParams{}, "verana/x/co/MsgUpdateParams", nil)
 	cdc.RegisterConcrete(&MsgCreateCorporation{}, "verana/x/co/MsgCreateCorporation", nil)
 	cdc.RegisterConcrete(&MsgUpdateCorporation{}, "verana/x/co/MsgUpdateCorporation", nil)
+	cdc.RegisterConcrete(&MsgSetSponsor{}, "verana/x/co/MsgSetSponsor", nil)
 }

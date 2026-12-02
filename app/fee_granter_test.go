@@ -76,7 +76,7 @@ func newFeeGranterEnv(t *testing.T) *feeGranterEnv {
 	gen[banktypes.ModuleName] = a.AppCodec().MustMarshalJSON(bankGen)
 	spec := GenesisCouncil{Percentage: poatypes.CouncilPercentage, VotingPeriod: time.Hour}
 	for i := 0; i < poatypes.MinCouncilCorporations; i++ {
-		gc := GenesisCorporation{Did: fmt.Sprintf("did:example:council%d", i), Language: "en", Members: []string{e.opAddr().String()}}
+		gc := GenesisCorporation{Vid: fmt.Sprintf("did:example:council%d", i), Language: "en", Members: []string{e.opAddr().String()}}
 		if i == 0 {
 			gc.Validator = &GenesisValidator{Moniker: "v", PubKey: ed25519.GenPrivKey().PubKey()}
 		}
@@ -96,9 +96,9 @@ func newFeeGranterEnv(t *testing.T) *feeGranterEnv {
 	e.finalize(t)
 
 	ctx := e.nextBlockCtx()
-	corp := cotypes.Corporation{Id: 4, PolicyAddress: e.corp.String(), Did: "did:example:corp", AcceptedNgfVersion: 1}
-	require.NoError(t, a.CoKeeper.Corporation.Set(ctx, corp.Id, corp))
-	require.NoError(t, a.CoKeeper.CorporationByPolicyAddr.Set(ctx, corp.PolicyAddress, corp.Id))
+	corp := cotypes.Corporation{Id: 4, PolicyAddress: e.corp.String(), AcceptedNgfVersion: 1}
+	require.NoError(t, a.CoKeeper.SetCorporation(ctx, corp))
+	require.NoError(t, a.CoKeeper.CorporationByPolicyAddr.Set(ctx, e.corp, corp.Id))
 	from := e.now.Add(-time.Hour)
 	for _, p := range []struct {
 		pid     *uint64
@@ -271,10 +271,10 @@ func TestDelegateFeeAllowancePaysCGFAcceptance(t *testing.T) {
 	addr := sdk.AccAddress(delegate.PubKey().Address())
 
 	ctx := e.nextBlockCtx()
-	co, err := e.app.CoKeeper.Corporation.Get(ctx, 4)
+	co, err := e.app.CoKeeper.GetCorporation(ctx, 4)
 	require.NoError(t, err)
 	co.ActiveVersion = 1
-	require.NoError(t, e.app.CoKeeper.Corporation.Set(ctx, co.Id, co))
+	require.NoError(t, e.app.CoKeeper.SetCorporation(ctx, co))
 	_, err = demodulekeeper.NewMsgServerImpl(e.app.DeKeeper).GrantDelegateAuthorization(ctx, &detypes.MsgGrantDelegateAuthorization{
 		Corporation: e.corp.String(), Signer: e.corp.String(), Grantee: addr.String(),
 		MsgTypes:           []detypes.MsgType{detypes.MsgType_MSG_TYPE_STORE_DIGEST},

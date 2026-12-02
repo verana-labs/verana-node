@@ -333,13 +333,16 @@ for i in {1..5}; do
     docker run --rm -v $(pwd)/validator1:/root/.verana $DOCKER_IMAGE add-genesis-account "$wallet" 10000000000000000000uvna --keyring-backend test
     pubkey=$(docker run --rm -v "$(pwd)/$validator:/root/.verana" $DOCKER_IMAGE comet show-validator)
     [ "$i" -ne 1 ] && echo ',' >> "$COUNCIL_FILE"
-    echo "{\"did\":\"did:example:council-$i\",\"language\":\"en\",\"members\":[\"$wallet\"],\"funds\":\"10000000uvna\",\"validator\":{\"moniker\":\"$validator\",\"pubkey\":$pubkey}}" >> "$COUNCIL_FILE"
+    echo "{\"vid\":\"did:example:council-$i\",\"language\":\"en\",\"members\":[\"$wallet\"],\"funds\":\"10000000uvna\",\"validator\":{\"moniker\":\"$validator\",\"pubkey\":$pubkey}}" >> "$COUNCIL_FILE"
 done
 echo ']}' >> "$COUNCIL_FILE"
 
 # Seat the council: 5 corporations, 2/3 policy (4 of 5), short windows for local testing; no gentx
 docker run --rm -v $(pwd)/validator1:/root/.verana $DOCKER_IMAGE genesis add-council /root/.verana/config/council.json \
     --voting-period 60s --min-execution-period 0s --unbonding-time 60s --keyring-backend test
+# Genesis exchange rate (XRG), fed by wallet1: without it no fee can be computed
+python3 "$(dirname "$0")/../scripts/add_genesis_exchange_rate.py" validator1/config/genesis.json \
+    "$(docker run --rm -v $(pwd)/validator1:/root/.verana $DOCKER_IMAGE keys show wallet1 -a --keyring-backend test)"
 docker run --rm -v $(pwd)/validator1:/root/.verana $DOCKER_IMAGE validate-genesis
 
 # =============================================================================

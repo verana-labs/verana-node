@@ -1,0 +1,17 @@
+syntax = "proto3";
+package verana.co.v1;
+
+option go_package = "github.com/verana-labs/verana-node/x/co/types";
+
+// CorporationRecord is the stored Corporation, keyed by id; times in Unix
+// seconds, policy_address as raw address bytes, 0 for an absent value.
+message CorporationRecord {
+  bytes policy_address = 1;
+  uint64 vs_id = 2;
+  int64 created = 3;
+  string language = 4;
+  uint32 active_version = 5;
+  uint32 accepted_ngf_version = 6;
+  int64 acceptance_deadline = 7;
+  uint64 sponsor_corporation_id = 8;
+}

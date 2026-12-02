@@ -83,26 +83,35 @@ func vsChain(t *testing.T) (*liveChain, []corp) {
 	return c, corps
 }
 
+// lastVsID is the id of the entry registered last; the genesis corporations hold the first ones.
+func lastVsID(t *testing.T, c *liveChain) uint64 {
+	t.Helper()
+	id, err := c.app.VsKeeper.NextID.Peek(c.app.NewContext(true))
+	require.NoError(t, err)
+	return id
+}
+
 // Register, Update and Rotate run through a corporation's own group proposal.
 func TestGroupPath_VerifiableServiceMessages(t *testing.T) {
 	c, corps := vsChain(t)
 	co := corps[1]
 	policy := co.policy.String()
 	account := corps[2].member().String()
+	id := lastVsID(t, c) + 1
 	for _, tc := range []struct {
 		msg   sdk.Msg
 		event string
 	}{
 		{&vstypes.MsgRegisterVerifiableService{Corporation: policy, Signer: policy, Vid: "did:web:group.example"}, vstypes.EventTypeRegisterVerifiableService},
-		{&vstypes.MsgUpdateVerifiableService{Corporation: policy, Signer: policy, VsId: 1, VsAccount: account}, vstypes.EventTypeUpdateVerifiableService},
-		{&vstypes.MsgRotateVerifiableIdentifier{Signer: policy, VsId: 1, Vid: "did:web:rotated.example"}, vstypes.EventTypeRotateVerifiableIdentifier},
+		{&vstypes.MsgUpdateVerifiableService{Corporation: policy, Signer: policy, VsId: id, VsAccount: account}, vstypes.EventTypeUpdateVerifiableService},
+		{&vstypes.MsgRotateVerifiableIdentifier{Signer: policy, VsId: id, Vid: "did:web:rotated.example"}, vstypes.EventTypeRotateVerifiableIdentifier},
 	} {
 		res := c.block(t, c.asCorp(t, co, tc.msg)).TxResults[0]
 		requireExecuted(t, res)
 		requireMsgEvent(t, c, res, tc.event, tc.msg, true)
 	}
 
-	vs, err := c.app.VsKeeper.GetVerifiableService(c.app.NewContext(true), 1)
+	vs, err := c.app.VsKeeper.GetVerifiableService(c.app.NewContext(true), id)
 	require.NoError(t, err)
 	require.Equal(t, uint64(2), vs.CorporationId)
 	require.Equal(t, "did:web:rotated.example", vs.Vid)
@@ -115,7 +124,7 @@ func TestGroupPath_RotateOnlyThroughOwnProposal(t *testing.T) {
 	co, key := corps[1], corps[0]
 	policy := co.policy.String()
 	requireExecuted(t, c.block(t, c.asCorp(t, co, &vstypes.MsgRegisterVerifiableService{Corporation: policy, Signer: policy, Vid: "did:web:own.example"})).TxResults[0])
-	rotate := &vstypes.MsgRotateVerifiableIdentifier{Signer: policy, VsId: 1, Vid: "did:web:by-key.example"}
+	rotate := &vstypes.MsgRotateVerifiableIdentifier{Signer: policy, VsId: lastVsID(t, c), Vid: "did:web:by-key.example"}
 
 	grant, err := authz.NewMsgGrant(co.policy, key.member(), authz.NewGenericAuthorization(sdk.MsgTypeURL(rotate)), nil)
 	require.NoError(t, err)
@@ -125,7 +134,7 @@ func TestGroupPath_RotateOnlyThroughOwnProposal(t *testing.T) {
 	require.Equal(t, sdkerrors.ErrUnauthorized.Codespace(), res.Codespace, res.Log)
 	require.Equal(t, sdkerrors.ErrUnauthorized.ABCICode(), res.Code, res.Log)
 	require.Contains(t, res.Log, "must be executed through a proposal of "+policy)
-	vs, err := c.app.VsKeeper.GetVerifiableService(c.app.NewContext(true), 1)
+	vs, err := c.app.VsKeeper.GetVerifiableService(c.app.NewContext(true), rotate.VsId)
 	require.NoError(t, err)
 	require.Equal(t, "did:web:own.example", vs.Vid)
 
@@ -163,7 +172,7 @@ func TestGroupPath_RegisterWithVSAccountConfiguration(t *testing.T) {
 	require.True(t, set, res.Log)
 
 	ctx := c.app.NewContext(true)
-	budget, found, err := c.app.VsKeeper.GetVsAccountBudget(ctx, 1)
+	budget, found, err := c.app.VsKeeper.GetVsAccountBudget(ctx, lastVsID(t, c))
 	require.NoError(t, err)
 	require.True(t, found)
 	require.Equal(t, sdk.NewCoins(inFlagOrder...), budget.SpendLimit)

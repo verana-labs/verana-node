@@ -11,8 +11,8 @@ import (
 	simtestutil "github.com/cosmos/cosmos-sdk/testutil/sims"
 	"github.com/stretchr/testify/require"
 
-	cotypes "github.com/verana-labs/verana-node/x/co/types"
 	ectypes "github.com/verana-labs/verana-node/x/ec/types"
+	pptypes "github.com/verana-labs/verana-node/x/pp/types"
 )
 
 func TestAssertGenesisDIDConsistency(t *testing.T) {
@@ -27,9 +27,9 @@ func TestAssertGenesisDIDConsistency(t *testing.T) {
 	// Clean state passes.
 	require.NoError(t, a.assertGenesisDIDConsistency(ctx))
 
-	// Corporation 1 and an ecosystem of corporation 2 both claim the same did,
-	// with no participant involved: this cross-type conflict must be rejected.
-	require.NoError(t, a.CoKeeper.Corporation.Set(ctx, 1, cotypes.Corporation{Id: 1, Did: "did:dup"}))
+	// A participant of corporation 1 and an ecosystem of corporation 2 both
+	// claim the same did: this cross-type conflict must be rejected.
+	require.NoError(t, a.ParticipantKeeper.Participant.Set(ctx, 7, pptypes.Participant{Id: 7, Did: "did:dup", CorporationId: 1}))
 	require.NoError(t, a.EcosystemKeeper.Ecosystem.Set(ctx, 5, ectypes.Ecosystem{Id: 5, Did: "did:dup", CorporationId: 2}))
 
 	err = a.assertGenesisDIDConsistency(ctx)

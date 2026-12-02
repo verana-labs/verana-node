@@ -8,6 +8,8 @@ import (
 	sdkerrors "github.com/cosmos/cosmos-sdk/types/errors"
 	"github.com/verana-labs/cosmos-group"
 	"github.com/verana-labs/verana-node/util/validation"
+	detypes "github.com/verana-labs/verana-node/x/de/types"
+	vstypes "github.com/verana-labs/verana-node/x/vs/types"
 )
 
 // allowedDecisionPolicyTypes are the x/group decision policies MOD-CO-MSG-1 permits.
@@ -70,11 +72,19 @@ func (m *MsgCreateCorporation) ValidateBasic() error {
 	if _, ok := allowedDecisionPolicyTypes[m.DecisionPolicy.TypeUrl]; !ok {
 		return errors.Wrapf(ErrInvalidDecisionPolicy, "unsupported decision_policy type %q", m.DecisionPolicy.TypeUrl)
 	}
-	if m.Did == "" {
-		return errors.Wrap(ErrInvalidDID, "did is required")
+	if err := vstypes.ValidateVid(m.Vid); err != nil {
+		return err
 	}
-	if !validation.IsValidDID(m.Did) {
-		return errors.Wrap(ErrInvalidDID, m.Did)
+	if m.VsAccount != "" {
+		if _, err := sdk.AccAddressFromBech32(m.VsAccount); err != nil {
+			return errors.Wrapf(sdkerrors.ErrInvalidAddress, "vs_account: %s", err)
+		}
+	}
+	if m.NgfVersion == 0 {
+		return errors.Wrap(ErrNgfVersionNotInForce, "ngf_version is required")
+	}
+	if err := vstypes.ValidateVsAccountGroup(m.VsAccountConfig()); err != nil {
+		return err
 	}
 	if m.Language == "" {
 		return errors.Wrap(ErrInvalidLanguage, "language is required")
@@ -97,6 +107,14 @@ func (m *MsgCreateCorporation) ValidateBasic() error {
 	return nil
 }
 
+// VsAccountConfig returns the VS account configuration group of m.
+func (m *MsgCreateCorporation) VsAccountConfig() detypes.VSAccountConfig {
+	return detypes.VSAccountConfig{
+		VsAccount: m.VsAccount, MsgTypes: m.VsAccountMsgTypes, SpendLimit: m.VsAccountSpendLimit,
+		Period: m.VsAccountPeriod, FeeSpendLimit: m.VsAccountFeeSpendLimit,
+	}.Normalized()
+}
+
 // ValidateBasic on MsgUpdateCorporation — MOD-CO-MSG-2.
 func (m *MsgUpdateCorporation) ValidateBasic() error {
 	if m.Corporation == "" {
@@ -111,11 +129,16 @@ func (m *MsgUpdateCorporation) ValidateBasic() error {
 	if _, err := sdk.AccAddressFromBech32(m.Signer); err != nil {
 		return errors.Wrapf(sdkerrors.ErrInvalidAddress, "signer: %s", err)
 	}
-	if m.Did == "" {
-		return errors.Wrap(ErrInvalidDID, "did is required")
+	if m.VsId == 0 {
+		return errors.Wrap(ErrInvalidVsID, "vs_id is required")
 	}
-	if !validation.IsValidDID(m.Did) {
-		return errors.Wrap(ErrInvalidDID, m.Did)
+	return nil
+}
+
+// ValidateBasic on MsgSetSponsor — MOD-CO-MSG-4.
+func (m *MsgSetSponsor) ValidateBasic() error {
+	if _, err := sdk.AccAddressFromBech32(m.Signer); err != nil {
+		return errors.Wrapf(sdkerrors.ErrInvalidAddress, "signer: %s", err)
 	}
 	return nil
 }

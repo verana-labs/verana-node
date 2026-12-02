@@ -3,13 +3,14 @@ import { Any } from "../codec/google/protobuf/any";
 import {
   Member,
   MsgCreateCorporation,
+  MsgSetSponsor,
   MsgUpdateCorporation,
 } from "../codec/verana/co/v1/tx";
 import {
   ThresholdDecisionPolicy,
   PercentageDecisionPolicy,
 } from "cosmjs-types/cosmos/group/v1/types";
-import { clean } from "./util/helpers";
+import { aminoToDuration, clean, durationToAmino, u64ToStr, u64ToStrIfNonZero } from "./util/helpers";
 
 // Members serialize as plain objects in amino.
 function memberToAmino(m: Member) {
@@ -138,10 +139,16 @@ export const MsgCreateCorporationAminoConverter: AminoConverter = {
     group_metadata: m.groupMetadata || undefined,
     group_policy_metadata: m.groupPolicyMetadata || undefined,
     decision_policy: anyToAmino(m.decisionPolicy),
-    did: m.did || undefined,
     language: m.language || undefined,
     doc_url: m.docUrl || undefined,
     doc_digest_sri: m.docDigestSri || undefined,
+    vid: m.vid || undefined,
+    vs_account: m.vsAccount || undefined,
+    ngf_version: m.ngfVersion || undefined,
+    vs_account_msg_types: m.vsAccountMsgTypes?.length ? m.vsAccountMsgTypes : undefined,
+    vs_account_spend_limit: m.vsAccountSpendLimit?.length ? m.vsAccountSpendLimit : undefined,
+    vs_account_fee_spend_limit: m.vsAccountFeeSpendLimit?.length ? m.vsAccountFeeSpendLimit : undefined,
+    vs_account_period: durationToAmino(m.vsAccountPeriod),
   }),
   fromAmino: (a: any): MsgCreateCorporation =>
     MsgCreateCorporation.fromPartial({
@@ -150,24 +157,43 @@ export const MsgCreateCorporationAminoConverter: AminoConverter = {
       groupMetadata: a.group_metadata ?? "",
       groupPolicyMetadata: a.group_policy_metadata ?? "",
       decisionPolicy: anyFromAmino(a.decision_policy),
-      did: a.did ?? "",
       language: a.language ?? "",
       docUrl: a.doc_url ?? "",
       docDigestSri: a.doc_digest_sri ?? "",
+      vid: a.vid ?? "",
+      vsAccount: a.vs_account ?? "",
+      ngfVersion: a.ngf_version ?? 0,
+      vsAccountMsgTypes: a.vs_account_msg_types ?? [],
+      vsAccountSpendLimit: a.vs_account_spend_limit ?? [],
+      vsAccountFeeSpendLimit: a.vs_account_fee_spend_limit ?? [],
+      vsAccountPeriod: aminoToDuration(a.vs_account_period),
     }),
 };
 
 export const MsgUpdateCorporationAminoConverter: AminoConverter = {
   aminoType: "verana/x/co/MsgUpdateCorporation",
-  toAmino: ({ corporation, signer, did }: MsgUpdateCorporation) => clean({
+  toAmino: ({ corporation, signer, vsId }: MsgUpdateCorporation) => clean({
     corporation: corporation || undefined,
     signer: signer || undefined,
-    did: did || undefined,
+    vs_id: u64ToStr(vsId as any),
   }),
   fromAmino: (value: any) =>
     MsgUpdateCorporation.fromPartial({
       corporation: value.corporation ?? "",
       signer: value.signer ?? "",
-      did: value.did ?? "",
+      vsId: value.vs_id != null ? Number(value.vs_id) : 0,
+    }),
+};
+
+export const MsgSetSponsorAminoConverter: AminoConverter = {
+  aminoType: "verana/x/co/MsgSetSponsor",
+  toAmino: ({ signer, sponsorCorporationId }: MsgSetSponsor) => clean({
+    signer: signer || undefined,
+    sponsor_corporation_id: u64ToStrIfNonZero(sponsorCorporationId as any),
+  }),
+  fromAmino: (value: any) =>
+    MsgSetSponsor.fromPartial({
+      signer: value.signer ?? "",
+      sponsorCorporationId: value.sponsor_corporation_id != null ? Number(value.sponsor_corporation_id) : 0,
     }),
 };

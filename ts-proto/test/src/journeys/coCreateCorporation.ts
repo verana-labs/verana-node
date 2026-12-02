@@ -27,6 +27,9 @@ import {
 } from "../helpers/client";
 import { typeUrls } from "../helpers/registry";
 import { MsgCreateCorporation } from "../../../src/codec/verana/co/v1/tx";
+import { MsgType } from "../../../src/codec/verana/de/v1/msg_type";
+import { toBech32 } from "@cosmjs/encoding";
+import { randomBytes } from "crypto";
 import { Any } from "../../../src/codec/google/protobuf/any";
 import { ThresholdDecisionPolicy } from "cosmjs-types/cosmos/group/v1/types";
 import { saveActiveCorporation } from "../helpers/journeyResults";
@@ -100,7 +103,12 @@ async function main() {
   // Members list: just the signer with weight "1" (single-member threshold "1"
   // group, voting period 1s — adequate for end-to-end transactional tests).
   console.log("Step 3: Building MsgCreateCorporation...");
-  const did = generateUniqueDID();
+  const vid = generateUniqueDID();
+  // A fresh VS account, so no later journey's fee allowance collides with its own.
+  const vsAccount = toBech32(config.addressPrefix, randomBytes(20));
+  const lcdEndpoint = process.env.VERANA_LCD_ENDPOINT || "http://localhost:1317";
+  const gfParams: any = await (await fetch(`${lcdEndpoint}/gf/v1/params`)).json();
+  const ngfVersion = Number(gfParams.ngf_version);
   // Use cosmjs-types ThresholdDecisionPolicy directly (transitive dep via
   // @cosmjs/stargate). The chain decodes `decision_policy.value` against its
   // interface registry; using the canonical cosmos-sdk proto descriptor
@@ -132,7 +140,13 @@ async function main() {
         typeUrl: "/cosmos.group.v1.ThresholdDecisionPolicy",
         value: decisionPolicyBytes,
       }),
-      did,
+      vid,
+      ngfVersion,
+      vsAccount,
+      vsAccountMsgTypes: [MsgType.MSG_TYPE_TRIGGER_RESOLVER],
+      vsAccountSpendLimit: [{ denom: "uvna", amount: "70" }],
+      vsAccountFeeSpendLimit: [{ denom: "uvna", amount: "40" }],
+      vsAccountPeriod: { seconds: 3600, nanos: 0 },
       language: "en",
       docUrl: "http://ts-proto-test-corporation.com/cgf-v1",
       docDigestSri: "sha384-MzNNbQTWCSUSi0bbz7dbua+RcENv7C6FvlmYJ1Y+I727HsPOHdzwELMYO9Mz68M26",
@@ -140,7 +154,7 @@ async function main() {
   };
 
   console.log(`  Signer: ${signerAccount.address}`);
-  console.log(`  DID:    ${did}`);
+  console.log(`  VID:    ${vid}  NGF version: ${ngfVersion}`);
   console.log();
 
   // Step 4: Broadcast
@@ -178,6 +192,17 @@ async function main() {
           }
         }
       }
+
+      // The amino-signed VS account configuration reached the entry.
+      const entry: any = await (await fetch(`${lcdEndpoint}/vs/v1/get?vid=${encodeURIComponent(vid)}`)).json();
+      const vs = entry.verifiable_service ?? {};
+      const budget = entry.budget ?? {};
+      if (vs.vs_account !== vsAccount || JSON.stringify(vs.msg_types) !== JSON.stringify(["MSG_TYPE_TRIGGER_RESOLVER"]) ||
+          vs.period !== "3600s" || budget.spend_limit?.[0]?.amount !== "70" || vs.fee_spend_limit?.[0]?.amount !== "40") {
+        console.log(`  ❌ VS account configuration not stored: ${JSON.stringify(entry)}`);
+        process.exit(1);
+      }
+      console.log(`  ✓ VS account configuration stored on entry ${vs.id}`);
 
       if (corporationId && policyAddress) {
         console.log(`  Corp ID:        ${corporationId}`);

@@ -172,6 +172,7 @@ func ProvideModule(in ModuleInputs) ModuleOutputs {
 		in.DelegationKeeper,
 		cokeeper.NewGroupKeeperAdapter(in.GroupKeeper),
 		cokeeper.NewGFKeeperAdapter(in.GFKeeper),
+		in.VsKeeper,
 	)
 
 	// Cycle break: now that the MOD-CO keeper exists, wire it into MOD-GF.

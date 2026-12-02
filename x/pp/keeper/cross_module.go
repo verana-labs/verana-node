@@ -37,18 +37,14 @@ func (a CoAsParticipantCorporationKeeper) ResolveSigner(ctx context.Context, cor
 }
 
 func (a CoAsParticipantCorporationKeeper) ResolveByID(ctx context.Context, id uint64) (types.CorporationView, bool) {
-	co, err := a.k.Corporation.Get(ctx, id)
+	co, err := a.k.GetCorporation(ctx, id)
 	if err != nil {
 		return types.CorporationView{}, false
 	}
 	return types.CorporationView{Id: id, PolicyAddress: co.PolicyAddress}, true
 }
 
-func (a CoAsParticipantCorporationKeeper) ResolveDIDOwner(ctx context.Context, did string) (uint64, bool, error) {
-	return a.k.ResolveDIDOwner(ctx, did)
-}
-
-// PpAsDIDOwnerResolver adapts the pp keeper for ec/co SetParticipantDIDResolver.
+// PpAsDIDOwnerResolver adapts the pp keeper for ec.SetParticipantDIDResolver.
 type PpAsDIDOwnerResolver struct{ k Keeper }
 
 func NewPpAsDIDOwnerResolver(k Keeper) PpAsDIDOwnerResolver { return PpAsDIDOwnerResolver{k: k} }

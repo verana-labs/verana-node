@@ -139,7 +139,10 @@ func TestTrustDepositThroughVerifiableService_App(t *testing.T) {
 	require.False(t, barred)
 
 	// An entry of another corporation is not repaid for it.
-	other, _, err := a.VsKeeper.RegisterForCorporation(ctx, vstypes.CorporationView{Id: 9, PolicyAddress: e.other.String()}, e.other, "did:web:other.example", "")
+	require.NoError(t, a.VsKeeper.CheckCorporationRegistration(ctx, "did:web:other.example", ""))
+	deposit, err := a.VsKeeper.CheckCorporationRegistrationDeposit(ctx, e.other)
+	require.NoError(t, err)
+	other, err := a.VsKeeper.RegisterForCorporation(ctx, vstypes.CorporationView{Id: 9, PolicyAddress: e.other.String()}, e.other, "did:web:other.example", "", deposit)
 	require.NoError(t, err)
 	holder := tdtypes.Participation{VsId: other, SchemaId: 11, Role: tdtypes.AccreditationRole_HOLDER}
 	require.NoError(t, a.TrustdepositKeeper.ParticipationTrustDeposit.Set(ctx, holder.Key(), tdtypes.ParticipationTrustDeposit{
@@ -258,6 +261,7 @@ func TestVSAccountGenesisRoundTrip_App(t *testing.T) {
 	}))
 	// The id counter covers the rate, as Create Exchange Rate leaves it.
 	require.NoError(t, a.XrKeeper.Counter.Set(ctx, xrtypes.CounterKeyExchangeRate, 77))
+	e.completeCorporation(t, ctx)
 	ms := vskeeper.NewMsgServerImpl(a.VsKeeper)
 	corp := e.corp.String()
 	budgeted, revoked := sdk.AccAddress([]byte("budgeted_account____")), sdk.AccAddress([]byte("configured_account__"))

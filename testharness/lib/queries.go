@@ -8,11 +8,14 @@ import (
 	permtypes "github.com/verana-labs/verana-node/x/pp/types"
 
 	"github.com/ignite/cli/v28/ignite/pkg/cosmosclient"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 
 	cotypes "github.com/verana-labs/verana-node/x/co/types"
 	cschema "github.com/verana-labs/verana-node/x/cs/types"
 	ectypes "github.com/verana-labs/verana-node/x/ec/types"
 	gftypes "github.com/verana-labs/verana-node/x/gf/types"
+	vstypes "github.com/verana-labs/verana-node/x/vs/types"
 )
 
 // QueryEcosystem gets an ecosystem by ID
@@ -43,24 +46,27 @@ func QueryCorporation(client cosmosclient.Client, ctx context.Context, corpID ui
 	return qc.GetCorporation(ctx, &cotypes.QueryGetCorporationRequest{CorporationId: corpID})
 }
 
-// ListCorporations lists corporations up to responseMaxSize results.
-func ListCorporations(client cosmosclient.Client, ctx context.Context, responseMaxSize uint32) (*cotypes.QueryListCorporationsResponse, error) {
-	qc := cotypes.NewQueryClient(client.Context())
-	return qc.ListCorporations(ctx, &cotypes.QueryListCorporationsRequest{ResponseMaxSize: responseMaxSize})
-}
-
-// ResolveCorporationIDByAddress resolves a corporation_id from its policy_address.
+// ResolveCorporationIDByAddress resolves a corporation_id from its policy_address
+// by reading corporations in id order; listing is an indexer function.
 func ResolveCorporationIDByAddress(client cosmosclient.Client, ctx context.Context, policyAddress string) (uint64, error) {
-	resp, err := ListCorporations(client, ctx, 1000)
-	if err != nil {
-		return 0, err
-	}
-	for _, co := range resp.Corporations {
-		if co.PolicyAddress == policyAddress {
-			return co.Id, nil
+	for id := uint64(1); ; id++ {
+		resp, err := QueryCorporation(client, ctx, id)
+		if err != nil {
+			if status.Code(err) == codes.NotFound {
+				return 0, fmt.Errorf("no corporation found for policy_address %s", policyAddress)
+			}
+			return 0, err
+		}
+		if resp.Corporation.PolicyAddress == policyAddress {
+			return id, nil
 		}
 	}
-	return 0, fmt.Errorf("no corporation found for policy_address %s", policyAddress)
+}
+
+// QueryVerifiableService fetches a VerifiableService entry by its id.
+func QueryVerifiableService(client cosmosclient.Client, ctx context.Context, id uint64) (*vstypes.QueryGetVerifiableServiceResponse, error) {
+	qc := vstypes.NewQueryClient(client.Context())
+	return qc.GetVerifiableService(ctx, &vstypes.QueryGetVerifiableServiceRequest{Id: id})
 }
 
 // QueryGFV fetches a GovernanceFrameworkVersion by its id.

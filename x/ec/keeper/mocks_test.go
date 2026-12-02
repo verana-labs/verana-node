@@ -27,20 +27,15 @@ func (m *mockDelegation) CheckDelegateAuthorization(_ context.Context, corporati
 // mockCorporation: AUTHZ-CHECK-5 resolver. Pre-program signer → CorporationView.
 // An unregistered addr fails with cotypes.ErrCorporationNotRegistered.
 type mockCorporation struct {
-	byAddr    map[string]types.CorporationView
-	didOwners map[string]uint64 // Corporation.did -> corp id
+	byAddr map[string]types.CorporationView
 }
 
 func newMockCorporation() *mockCorporation {
-	return &mockCorporation{byAddr: map[string]types.CorporationView{}, didOwners: map[string]uint64{}}
+	return &mockCorporation{byAddr: map[string]types.CorporationView{}}
 }
 
 func (m *mockCorporation) register(addr string, id uint64) {
 	m.byAddr[addr] = types.CorporationView{Id: id, PolicyAddress: addr, Language: "en", ActiveVersion: 1}
-}
-
-func (m *mockCorporation) registerDID(did string, corpID uint64) {
-	m.didOwners[did] = corpID
 }
 
 func (m *mockCorporation) ResolveCorporationByPolicyAddress(_ context.Context, addr string) (types.CorporationView, error) {
@@ -54,13 +49,6 @@ func (m *mockCorporation) ResolveCorporationByPolicyAddress(_ context.Context, a
 func (m *mockCorporation) ResolveSigner(ctx context.Context, corporation, signer string) (types.CorporationView, bool, error) {
 	v, err := m.ResolveCorporationByPolicyAddress(ctx, corporation)
 	return v, err == nil && signer == corporation, err
-}
-
-func (m *mockCorporation) ResolveDIDOwner(_ context.Context, did string) (uint64, bool, error) {
-	if id, ok := m.didOwners[did]; ok {
-		return id, true, nil
-	}
-	return 0, false, nil
 }
 
 func (m *mockCorporation) GetByID(_ context.Context, id uint64) (types.CorporationView, bool) {

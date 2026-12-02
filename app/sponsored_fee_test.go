@@ -46,13 +46,13 @@ func TestSponsoredFees(t *testing.T) {
 			a := e.app
 			ctx := e.nextBlockCtx()
 			require.NoError(t, a.BankKeeper.SendCoins(ctx, e.other, sponsor, sdk.NewCoins(sdk.NewInt64Coin("uvna", tc.sponsorBal))))
-			sp := cotypes.Corporation{Id: 9, PolicyAddress: sponsor.String(), Did: "did:example:sponsor", AcceptedNgfVersion: 1}
-			require.NoError(t, a.CoKeeper.Corporation.Set(ctx, sp.Id, sp))
-			require.NoError(t, a.CoKeeper.CorporationByPolicyAddr.Set(ctx, sp.PolicyAddress, sp.Id))
+			sp := cotypes.Corporation{Id: 9, PolicyAddress: sponsor.String(), AcceptedNgfVersion: 1}
+			require.NoError(t, a.CoKeeper.SetCorporation(ctx, sp))
+			require.NoError(t, a.CoKeeper.CorporationByPolicyAddr.Set(ctx, sponsor, sp.Id))
 			corp, err := a.CoKeeper.GetCorporationByPolicyAddress(ctx, e.corp.String())
 			require.NoError(t, err)
 			corp.SponsorCorporationId = sp.Id
-			require.NoError(t, a.CoKeeper.Corporation.Set(ctx, corp.Id, corp))
+			require.NoError(t, a.CoKeeper.SetCorporation(ctx, corp))
 			require.NoError(t, a.DeKeeper.Sponsorships.Set(ctx, collections.Join(sp.Id, corp.Id), detypes.Sponsorship{
 				SponsorCorporationId: sp.Id, SponsoredCorporationId: corp.Id, CoversFees: tc.coversFees,
 			}))
@@ -91,9 +91,9 @@ func TestGrantSponsorship_AllowanceFilter(t *testing.T) {
 	a := e.app
 	ctx := e.nextBlockCtx()
 	sponsor := sdk.AccAddress([]byte("sponsor_policy______"))
-	sp := cotypes.Corporation{Id: 9, PolicyAddress: sponsor.String(), Did: "did:example:sponsor", AcceptedNgfVersion: 1}
-	require.NoError(t, a.CoKeeper.Corporation.Set(ctx, sp.Id, sp))
-	require.NoError(t, a.CoKeeper.CorporationByPolicyAddr.Set(ctx, sp.PolicyAddress, sp.Id))
+	sp := cotypes.Corporation{Id: 9, PolicyAddress: sponsor.String(), AcceptedNgfVersion: 1}
+	require.NoError(t, a.CoKeeper.SetCorporation(ctx, sp))
+	require.NoError(t, a.CoKeeper.CorporationByPolicyAddr.Set(ctx, sponsor, sp.Id))
 	params := a.TrustdepositKeeper.GetParams(ctx)
 	params.MaxGasPerMsgType = []tdtypes.MaxGasEntry{
 		{MsgTypeUrl: "/verana.ec.v1.MsgCreateEcosystem", MaxGas: 300000},
@@ -121,13 +121,13 @@ func (e *feeGranterEnv) withSponsor(t *testing.T, s detypes.Sponsorship, allowan
 	ctx := e.nextBlockCtx()
 	sponsor := sdk.AccAddress([]byte("sponsor_policy______"))
 	require.NoError(t, a.BankKeeper.SendCoins(ctx, e.other, sponsor, balance))
-	sp := cotypes.Corporation{Id: 9, PolicyAddress: sponsor.String(), Did: "did:example:sponsor", AcceptedNgfVersion: 1}
-	require.NoError(t, a.CoKeeper.Corporation.Set(ctx, sp.Id, sp))
-	require.NoError(t, a.CoKeeper.CorporationByPolicyAddr.Set(ctx, sp.PolicyAddress, sp.Id))
+	sp := cotypes.Corporation{Id: 9, PolicyAddress: sponsor.String(), AcceptedNgfVersion: 1}
+	require.NoError(t, a.CoKeeper.SetCorporation(ctx, sp))
+	require.NoError(t, a.CoKeeper.CorporationByPolicyAddr.Set(ctx, sponsor, sp.Id))
 	corp, err := a.CoKeeper.GetCorporationByPolicyAddress(ctx, e.corp.String())
 	require.NoError(t, err)
 	corp.SponsorCorporationId = sp.Id
-	require.NoError(t, a.CoKeeper.Corporation.Set(ctx, corp.Id, corp))
+	require.NoError(t, a.CoKeeper.SetCorporation(ctx, corp))
 	s.SponsorCorporationId, s.SponsoredCorporationId = sp.Id, corp.Id
 	require.NoError(t, a.DeKeeper.Sponsorships.Set(ctx, collections.Join(sp.Id, corp.Id), s))
 	if allowance != nil {

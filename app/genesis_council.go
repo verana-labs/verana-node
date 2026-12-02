@@ -22,6 +22,7 @@ import (
 
 	cotypes "github.com/verana-labs/verana-node/x/co/types"
 	poatypes "github.com/verana-labs/verana-node/x/poa/types"
+	vstypes "github.com/verana-labs/verana-node/x/vs/types"
 )
 
 // GenesisCouncil is the council of corporations seated at genesis (GCO).
@@ -38,7 +39,7 @@ type GenesisCouncil struct {
 // GenesisCorporation gets its own group and policy; the policy account is its policy_address.
 // A zero VotingPeriod takes the council's.
 type GenesisCorporation struct {
-	Did                string
+	Vid                string
 	Language           string
 	Members            []string
 	Threshold          string
@@ -103,11 +104,11 @@ func SetGenesisCouncil(cdc codec.Codec, appState map[string]json.RawMessage, c G
 		if voting == 0 {
 			voting = c.VotingPeriod
 		}
-		if err := addGroup(gg, uint64(i+2), policies[i], co.Did, co.Members, &group.ThresholdDecisionPolicy{
+		if err := addGroup(gg, uint64(i+2), policies[i], co.Vid, co.Members, &group.ThresholdDecisionPolicy{
 			Threshold: threshold,
 			Windows:   &group.DecisionPolicyWindows{VotingPeriod: voting, MinExecutionPeriod: co.MinExecutionPeriod},
 		}, now); err != nil {
-			return fmt.Errorf("corporation %s: %w", co.Did, err)
+			return fmt.Errorf("corporation %s: %w", co.Vid, err)
 		}
 	}
 	gg.GroupSeq = uint64(n + 1)
@@ -124,16 +125,29 @@ func SetGenesisCouncil(cdc codec.Codec, appState map[string]json.RawMessage, c G
 	if err := readState(cdc, appState, cotypes.ModuleName, coGen); err != nil {
 		return err
 	}
+	vsGen := vstypes.DefaultGenesis()
+	if err := readState(cdc, appState, vstypes.ModuleName, vsGen); err != nil {
+		return err
+	}
+	created := now.Truncate(time.Second)
 	id := coGen.CorporationCounter
 	for i, co := range c.Corporations {
 		id++
+		vsID := vsGen.NextVerifiableServiceId
+		vsGen.NextVerifiableServiceId++
+		vsGen.VerifiableServices = append(vsGen.VerifiableServices, vstypes.VerifiableService{
+			Id: vsID, CorporationId: id, Vid: co.Vid, Created: created,
+		})
 		coGen.Corporations = append(coGen.Corporations, cotypes.Corporation{
-			Id: id, PolicyAddress: policies[i], Did: co.Did, Language: co.Language,
-			Created: now, Modified: now, ActiveVersion: 1, AcceptedNgfVersion: 1,
+			Id: id, PolicyAddress: policies[i], VsId: vsID, Language: co.Language,
+			Created: created, ActiveVersion: 1, AcceptedNgfVersion: 1,
 		})
 	}
 	coGen.CorporationCounter = id
 	if err := coGen.Validate(); err != nil {
+		return err
+	}
+	if err := vsGen.Validate(); err != nil {
 		return err
 	}
 
@@ -156,12 +170,12 @@ func SetGenesisCouncil(cdc codec.Codec, appState map[string]json.RawMessage, c G
 		}
 		v, d, err := genesisValidator(policies[i], co.Validator, bond, now)
 		if err != nil {
-			return fmt.Errorf("corporation %s: %w", co.Did, err)
+			return fmt.Errorf("corporation %s: %w", co.Vid, err)
 		}
 		if other, ok := keys[string(co.Validator.PubKey.Bytes())]; ok {
-			return fmt.Errorf("corporations %s and %s share a consensus key", other, co.Did)
+			return fmt.Errorf("corporations %s and %s share a consensus key", other, co.Vid)
 		}
-		keys[string(co.Validator.PubKey.Bytes())] = co.Did
+		keys[string(co.Validator.PubKey.Bytes())] = co.Vid
 		staking.Validators = append(staking.Validators, v)
 		staking.Delegations = append(staking.Delegations, d)
 		bonded = bonded.Add(bond)
@@ -196,7 +210,7 @@ func SetGenesisCouncil(cdc codec.Codec, appState map[string]json.RawMessage, c G
 	ica.HostGenesisState.Params.AllowMessages = icaHostAllowMessages
 
 	for module, state := range map[string]proto.Message{
-		group.ModuleName: gg, cotypes.ModuleName: coGen, stakingtypes.ModuleName: staking,
+		group.ModuleName: gg, cotypes.ModuleName: coGen, vstypes.ModuleName: vsGen, stakingtypes.ModuleName: staking,
 		banktypes.ModuleName: bank, slashingtypes.ModuleName: slashing, icatypes.ModuleName: ica,
 	} {
 		bz, err := cdc.MarshalJSON(state)

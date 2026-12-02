@@ -12,6 +12,7 @@ import (
 	errorsmod "cosmossdk.io/errors"
 	"cosmossdk.io/math"
 	sdk "github.com/cosmos/cosmos-sdk/types"
+	sdkerrors "github.com/cosmos/cosmos-sdk/types/errors"
 
 	cstypes "github.com/verana-labs/verana-node/x/cs/types"
 	detypes "github.com/verana-labs/verana-node/x/de/types"
@@ -141,17 +142,6 @@ func (k Keeper) registrationDeposit(ctx context.Context) (math.Int, error) {
 		cstypes.PricingAssetType_COIN, tdtypes.BondDenom, math.NewIntFromUint64(params.VsRegistrationDeposit))
 }
 
-// checkRegistration runs the checks a new entry of co needs.
-func (k Keeper) checkRegistration(ctx context.Context, co types.CorporationView, vid string, account sdk.AccAddress) error {
-	if err := k.checkVidFree(ctx, vid); err != nil {
-		return err
-	}
-	if len(account) == 0 {
-		return nil
-	}
-	return k.checkVsAccount(ctx, co, account)
-}
-
 // configure applies cfg to entry id through [MOD-DE-MSG-5] and writes it on r,
 // whose vs_account the caller sets to account.
 func (k Keeper) configure(ctx context.Context, corporationID, id uint64, r *types.VerifiableServiceRecord, account sdk.AccAddress, cfg *detypes.VSAccountConfig) error {
@@ -228,26 +218,76 @@ func (k Keeper) register(ctx context.Context, corporationID uint64, payer sdk.Ac
 	return id, nil
 }
 
-// RegisterForCorporation registers the identifier of a corporation being created
-// [MOD-CO-MSG-1-3]: the deposit is paid by payer, and the caller's event carries
-// the entry. It returns the entry id and the native deposit.
-func (k Keeper) RegisterForCorporation(ctx context.Context, co types.CorporationView, payer sdk.AccAddress, vid, vsAccount string) (uint64, math.Int, error) {
+// ConfigureForCorporation sets the VS account configuration of the entry a
+// corporation being created registered [MOD-CO-MSG-1-3], once it exists.
+func (k Keeper) ConfigureForCorporation(ctx context.Context, corporationID, vsID uint64, cfg detypes.VSAccountConfig) error {
+	r, err := k.VerifiableServices.Get(ctx, vsID)
+	if err != nil {
+		return err
+	}
+	if err := k.configure(ctx, corporationID, vsID, &r, r.VsAccount, &cfg); err != nil {
+		return err
+	}
+	return k.VerifiableServices.Set(ctx, vsID, r)
+}
+
+// CheckCorporationRegistration runs the basic checks of [MOD-CO-MSG-1-2-1] on
+// the identifier of a corporation being created, before its group exists: the
+// vid is free and the VS account serves no corporation.
+func (k Keeper) CheckCorporationRegistration(ctx context.Context, vid, vsAccount string) error {
 	if err := types.ValidateVid(vid); err != nil {
-		return 0, math.Int{}, err
+		return err
+	}
+	if err := k.checkVidFree(ctx, vid); err != nil {
+		return err
 	}
 	account, err := k.optionalAccount(vsAccount)
 	if err != nil {
-		return 0, math.Int{}, err
+		return err
 	}
-	if err := k.checkRegistration(ctx, co, vid, account); err != nil {
-		return 0, math.Int{}, err
+	if len(account) == 0 {
+		return nil
 	}
+	owner, found, err := k.VsAccountCorporation(ctx, account)
+	if err != nil {
+		return err
+	}
+	if found {
+		return errorsmod.Wrapf(types.ErrInvalidVsAccount, "%s is the VS account of corporation %d", account, owner)
+	}
+	return nil
+}
+
+// CheckCorporationRegistrationDeposit runs the fee check of [MOD-CO-MSG-1-2-2]:
+// payer can pay the registration deposit, whose native value it returns.
+func (k Keeper) CheckCorporationRegistrationDeposit(ctx context.Context, payer sdk.AccAddress) (math.Int, error) {
 	deposit, err := k.registrationDeposit(ctx)
 	if err != nil {
-		return 0, math.Int{}, err
+		return math.Int{}, err
 	}
-	id, err := k.register(ctx, co.Id, payer, deposit, vid, account, nil)
-	return id, deposit, err
+	if spendable := k.bankKeeper.SpendableCoin(ctx, payer, tdtypes.BondDenom); spendable.Amount.LT(deposit) {
+		return math.Int{}, errorsmod.Wrapf(sdkerrors.ErrInsufficientFunds, "the registration deposit is %s%s, %s can spend %s", deposit, tdtypes.BondDenom, payer, spendable)
+	}
+	return deposit, nil
+}
+
+// RegisterForCorporation registers the identifier of corporation co once its
+// group exists [MOD-CO-MSG-1-3], after the checks above: deposit
+// is paid by payer, a group policy account cannot be the VS account, and the
+// caller's event carries the entry.
+func (k Keeper) RegisterForCorporation(ctx context.Context, co types.CorporationView, payer sdk.AccAddress, vid, vsAccount string, deposit math.Int) (uint64, error) {
+	account, err := k.optionalAccount(vsAccount)
+	if err != nil {
+		return 0, err
+	}
+	policy, err := k.addressCodec.StringToBytes(co.PolicyAddress)
+	if err != nil {
+		return 0, err
+	}
+	if len(account) > 0 && bytes.Equal(policy, account) {
+		return 0, errorsmod.Wrap(types.ErrInvalidVsAccount, "vs_account must not be the corporation's policy_address")
+	}
+	return k.register(ctx, co.Id, payer, deposit, vid, account, nil)
 }
 
 func (k Keeper) optionalAccount(s string) (sdk.AccAddress, error) {

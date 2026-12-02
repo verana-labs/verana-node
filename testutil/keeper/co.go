@@ -1,9 +1,12 @@
 package keeper
 
 import (
+	"context"
 	"testing"
 
+	errorsmod "cosmossdk.io/errors"
 	"cosmossdk.io/log/v2"
+	"cosmossdk.io/math"
 	cmtproto "github.com/cometbft/cometbft/proto/tendermint/types"
 	dbm "github.com/cosmos/cosmos-db"
 	"github.com/cosmos/cosmos-sdk/codec"
@@ -15,9 +18,12 @@ import (
 	authtypes "github.com/cosmos/cosmos-sdk/x/auth/types"
 	govtypes "github.com/cosmos/cosmos-sdk/x/gov/types"
 	"github.com/stretchr/testify/require"
+	"github.com/verana-labs/cosmos-group"
 
 	"github.com/verana-labs/verana-node/x/co/keeper"
 	"github.com/verana-labs/verana-node/x/co/types"
+	detypes "github.com/verana-labs/verana-node/x/de/types"
+	vstypes "github.com/verana-labs/verana-node/x/vs/types"
 )
 
 // CoKeeper returns a MOD-CO keeper wired with caller-supplied delegation,
@@ -29,6 +35,17 @@ func CoKeeper(
 	grp types.GroupKeeper,
 	gf types.GFKeeper,
 ) (keeper.Keeper, sdk.Context) {
+	return CoKeeperWithVS(t, del, grp, gf, NewVerifiableServiceFake())
+}
+
+// CoKeeperWithVS is CoKeeper with a caller-supplied MOD-VS keeper.
+func CoKeeperWithVS(
+	t testing.TB,
+	del types.DelegationKeeper,
+	grp types.GroupKeeper,
+	gf types.GFKeeper,
+	vs types.VerifiableServiceKeeper,
+) (keeper.Keeper, sdk.Context) {
 	storeKey := storetypes.NewKVStoreKey(types.StoreKey)
 	db := dbm.NewMemDB()
 	stateStore := store.NewCommitMultiStore(db, log.NewNopLogger())
@@ -36,6 +53,7 @@ func CoKeeper(
 	require.NoError(t, stateStore.LoadLatestVersion())
 
 	registry := codectypes.NewInterfaceRegistry()
+	group.RegisterInterfaces(registry)
 	cdc := codec.NewProtoCodec(registry)
 	authority := authtypes.NewModuleAddress(govtypes.ModuleName)
 
@@ -47,8 +65,68 @@ func CoKeeper(
 		del,
 		grp,
 		gf,
+		vs,
 	)
 	ctx := sdk.NewContext(stateStore, cmtproto.Header{}, false, log.NewNopLogger())
 	require.NoError(t, k.SetParams(ctx, types.DefaultParams()))
 	return k, ctx
+}
+
+// VerifiableServiceFake registers MOD-VS entries in memory: ids from 1, owner
+// by id, and a fixed deposit.
+type VerifiableServiceFake struct {
+	Owners  map[uint64]uint64
+	Vids    map[uint64]string
+	Payers  map[uint64]sdk.AccAddress
+	Configs map[uint64]detypes.VSAccountConfig
+	Deposit math.Int
+	// CheckErr fails CheckCorporationRegistration, DepositErr its deposit check, Err RegisterForCorporation.
+	CheckErr      error
+	DepositErr    error
+	Err           error
+	Checks        int
+	DepositChecks int
+}
+
+func NewVerifiableServiceFake() *VerifiableServiceFake {
+	return &VerifiableServiceFake{Owners: map[uint64]uint64{}, Vids: map[uint64]string{}, Payers: map[uint64]sdk.AccAddress{}, Configs: map[uint64]detypes.VSAccountConfig{}, Deposit: math.ZeroInt()}
+}
+
+func (f *VerifiableServiceFake) CheckCorporationRegistration(context.Context, string, string) error {
+	f.Checks++
+	return f.CheckErr
+}
+
+func (f *VerifiableServiceFake) CheckCorporationRegistrationDeposit(context.Context, sdk.AccAddress) (math.Int, error) {
+	f.DepositChecks++
+	return f.Deposit, f.DepositErr
+}
+
+// RegisterForCorporation refuses the new policy as VS account, in any spelling, as x/vs does.
+func (f *VerifiableServiceFake) RegisterForCorporation(_ context.Context, co vstypes.CorporationView, payer sdk.AccAddress, vid, vsAccount string, _ math.Int) (uint64, error) {
+	if f.Err != nil {
+		return 0, f.Err
+	}
+	if vsAccount != "" && sdk.MustAccAddressFromBech32(vsAccount).Equals(sdk.MustAccAddressFromBech32(co.PolicyAddress)) {
+		return 0, vstypes.ErrInvalidVsAccount
+	}
+	id := uint64(len(f.Owners) + 1)
+	f.Owners[id], f.Vids[id], f.Payers[id] = co.Id, vid, payer
+	return id, nil
+}
+
+func (f *VerifiableServiceFake) GetVerifiableServiceCorporationID(_ context.Context, vsID uint64) (uint64, error) {
+	owner, ok := f.Owners[vsID]
+	if !ok {
+		return 0, errorsmod.Wrapf(vstypes.ErrVerifiableServiceNotFound, "VerifiableService[%d]", vsID)
+	}
+	return owner, nil
+}
+
+func (f *VerifiableServiceFake) ConfigureForCorporation(_ context.Context, corporationID, vsID uint64, cfg detypes.VSAccountConfig) error {
+	if f.Owners[vsID] != corporationID {
+		return errorsmod.Wrapf(vstypes.ErrVerifiableServiceNotFound, "VerifiableService[%d]", vsID)
+	}
+	f.Configs[vsID] = cfg
+	return nil
 }

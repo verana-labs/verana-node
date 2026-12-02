@@ -1,6 +1,7 @@
 package types_test
 
 import (
+	"strings"
 	"testing"
 	"time"
 
@@ -9,13 +10,17 @@ import (
 	"github.com/verana-labs/verana-node/x/co/types"
 )
 
-func validCorp(id uint64, addr, did string) types.Corporation {
+const (
+	addrA = "cosmos1uyy0v2yu28dayjljvwe5h8w6pa8l8mwlx6589y"
+	addrB = "cosmos1z7z43tkdpkzddxw5t3krh8jjx8amghmhacdj6u"
+)
+
+func validCorp(id uint64, addr string) types.Corporation {
 	return types.Corporation{
 		Id:                 id,
 		PolicyAddress:      addr,
-		Did:                did,
-		Created:            time.Unix(0, 0),
-		Modified:           time.Unix(0, 0),
+		VsId:               id + 10,
+		Created:            time.Unix(1, 0),
 		Language:           "en",
 		ActiveVersion:      1,
 		AcceptedNgfVersion: 1,
@@ -31,104 +36,68 @@ func TestGenesis_Default(t *testing.T) {
 
 func TestGenesis_Validate(t *testing.T) {
 	good := types.GenesisState{
-		Params: types.DefaultParams(),
-		Corporations: []types.Corporation{
-			validCorp(1, "cosmos1aaa", "did:example:1"),
-			validCorp(2, "cosmos1bbb", "did:example:2"),
-		},
+		Params:             types.DefaultParams(),
+		Corporations:       []types.Corporation{validCorp(1, addrA), validCorp(2, addrB)},
 		CorporationCounter: 2,
 	}
 	require.NoError(t, good.Validate())
 	good.Corporations[1].SponsorCorporationId = 1
+	deadline := time.Unix(9, 0)
+	good.Corporations[1].AcceptanceDeadline = &deadline
 	require.NoError(t, good.Validate())
 
-	cases := map[string]types.GenesisState{
-		"id zero": {Params: types.DefaultParams(), Corporations: []types.Corporation{validCorp(0, "cosmos1a", "did:example:1")}},
-		"dup id": {Params: types.DefaultParams(), Corporations: []types.Corporation{
-			validCorp(1, "cosmos1a", "did:example:1"),
-			validCorp(1, "cosmos1b", "did:example:2"),
-		}},
-		"dup addr": {Params: types.DefaultParams(), Corporations: []types.Corporation{
-			validCorp(1, "cosmos1a", "did:example:1"),
-			validCorp(2, "cosmos1a", "did:example:2"),
-		}},
-		"dup did": {Params: types.DefaultParams(), Corporations: []types.Corporation{
-			validCorp(1, "cosmos1a", "did:example:1"),
-			validCorp(2, "cosmos1b", "did:example:1"),
-		}},
-		"empty addr": {Params: types.DefaultParams(), Corporations: []types.Corporation{
-			func() types.Corporation { c := validCorp(1, "", "did:example:1"); return c }(),
-		}},
-		"bad did": {Params: types.DefaultParams(), Corporations: []types.Corporation{
-			validCorp(1, "cosmos1a", "not-a-did"),
-		}},
-		"bad lang": {Params: types.DefaultParams(), Corporations: []types.Corporation{
-			func() types.Corporation { c := validCorp(1, "cosmos1a", "did:example:1"); c.Language = "!!"; return c }(),
-		}},
-		"zero created": {Params: types.DefaultParams(), Corporations: []types.Corporation{
-			func() types.Corporation {
-				c := validCorp(1, "cosmos1a", "did:example:1")
-				c.Created = time.Time{}
-				return c
-			}(),
-		}},
-		"zero modified": {Params: types.DefaultParams(), Corporations: []types.Corporation{
-			func() types.Corporation {
-				c := validCorp(1, "cosmos1a", "did:example:1")
-				c.Modified = time.Time{}
-				return c
-			}(),
-		}},
-		"sponsor of itself": {Params: types.DefaultParams(), Corporations: []types.Corporation{
-			func() types.Corporation {
-				c := validCorp(1, "cosmos1a", "did:example:1")
-				c.SponsorCorporationId = 1
-				return c
-			}(),
-		}},
-		"unknown sponsor": {Params: types.DefaultParams(), Corporations: []types.Corporation{
-			func() types.Corporation {
-				c := validCorp(1, "cosmos1a", "did:example:1")
-				c.SponsorCorporationId = 2
-				return c
-			}(),
-		}},
-		"modified before created": {Params: types.DefaultParams(), Corporations: []types.Corporation{
-			func() types.Corporation {
-				c := validCorp(1, "cosmos1a", "did:example:1")
-				c.Created = time.Unix(100, 0)
-				c.Modified = time.Unix(50, 0)
-				return c
-			}(),
-		}},
+	one := func(mut func(*types.Corporation)) []types.Corporation {
+		c := validCorp(1, addrA)
+		mut(&c)
+		return []types.Corporation{c}
 	}
-	for name, gs := range cases {
+	subSecond := time.Unix(9, 500)
+	cases := map[string]struct {
+		corps   []types.Corporation
+		counter uint64
+		wantErr error
+	}{
+		"id zero":                      {[]types.Corporation{validCorp(0, addrA)}, 1, types.ErrInvalidCorporationID},
+		"dup id":                       {[]types.Corporation{validCorp(1, addrA), validCorp(1, addrB)}, 1, types.ErrInvalidCorporationID},
+		"dup addr":                     {[]types.Corporation{validCorp(1, addrA), validCorp(2, addrA)}, 2, types.ErrPolicyAddressAlreadyBound},
+		"dup addr in another spelling": {[]types.Corporation{validCorp(1, addrA), validCorp(2, strings.ToUpper(addrA))}, 2, types.ErrPolicyAddressAlreadyBound},
+		"bad addr":                     {one(func(c *types.Corporation) { c.PolicyAddress = "cosmos1a" }), 1, nil},
+		"no vs_id":                     {one(func(c *types.Corporation) { c.VsId = 0 }), 1, types.ErrInvalidVsID},
+		"bad lang":                     {one(func(c *types.Corporation) { c.Language = "!!" }), 1, types.ErrInvalidLanguage},
+		"zero created":                 {one(func(c *types.Corporation) { c.Created = time.Time{} }), 1, types.ErrInvalidTimestamp},
+		"sub-second created":           {one(func(c *types.Corporation) { c.Created = time.Unix(1, 5) }), 1, types.ErrInvalidTimestamp},
+		"sub-second deadline":          {one(func(c *types.Corporation) { c.AcceptanceDeadline = &subSecond }), 1, types.ErrInvalidTimestamp},
+		"zero active_version":          {one(func(c *types.Corporation) { c.ActiveVersion = 0 }), 1, types.ErrInvalidActiveVersion},
+		"zero accepted_ngf_version":    {one(func(c *types.Corporation) { c.AcceptedNgfVersion = 0 }), 1, types.ErrInvalidAcceptedNgfVersion},
+		"sponsor of itself":            {one(func(c *types.Corporation) { c.SponsorCorporationId = 1 }), 1, types.ErrInvalidSponsor},
+		"unknown sponsor":              {one(func(c *types.Corporation) { c.SponsorCorporationId = 2 }), 1, types.ErrInvalidSponsor},
+		"counter below the highest id": {[]types.Corporation{validCorp(1, addrA), validCorp(2, addrB)}, 1, types.ErrInvalidCounter},
+	}
+	for name, tc := range cases {
 		t.Run(name, func(t *testing.T) {
-			require.Error(t, gs.Validate())
+			gs := types.GenesisState{Params: types.DefaultParams(), Corporations: tc.corps, CorporationCounter: tc.counter}
+			err := gs.Validate()
+			require.Error(t, err)
+			if tc.wantErr != nil {
+				require.ErrorIs(t, err, tc.wantErr)
+			}
 		})
 	}
 }
 
-// TestGenesis_Validate_TimestampErrorKind pins the error kind for the new
-// timestamp-invariant cases so a future refactor can't silently swap it.
-func TestGenesis_Validate_TimestampErrorKind(t *testing.T) {
-	mk := func(mut func(*types.Corporation)) types.GenesisState {
-		c := validCorp(1, "cosmos1a", "did:example:1")
-		mut(&c)
-		return types.GenesisState{Params: types.DefaultParams(), Corporations: []types.Corporation{c}}
-	}
-	require.ErrorIs(t, mk(func(c *types.Corporation) { c.Created = time.Time{} }).Validate(), types.ErrInvalidTimestamp)
-	require.ErrorIs(t, mk(func(c *types.Corporation) { c.Modified = time.Time{} }).Validate(), types.ErrInvalidTimestamp)
-	require.ErrorIs(t, mk(func(c *types.Corporation) {
-		c.Created = time.Unix(100, 0)
-		c.Modified = time.Unix(50, 0)
-	}).Validate(), types.ErrInvalidTimestamp)
-}
+func TestCorporationRecord_RoundTrip(t *testing.T) {
+	deadline := time.Unix(77, 0).UTC()
+	co := validCorp(3, addrA)
+	co.Created = co.Created.UTC()
+	co.AcceptanceDeadline, co.SponsorCorporationId = &deadline, 2
+	r, err := co.Record()
+	require.NoError(t, err)
+	require.Len(t, r.PolicyAddress, 20)
+	require.Equal(t, co, r.Corporation(3))
 
-// [NGG] every corporation has accepted a network governance framework version.
-func TestGenesis_Validate_AcceptedNgfVersion(t *testing.T) {
-	c := validCorp(1, "cosmos1a", "did:example:1")
-	c.AcceptedNgfVersion = 0
-	gs := types.GenesisState{Params: types.DefaultParams(), Corporations: []types.Corporation{c}, CorporationCounter: 1}
-	require.ErrorIs(t, gs.Validate(), types.ErrInvalidAcceptedNgfVersion)
+	upper := co
+	upper.PolicyAddress = strings.ToUpper(addrA)
+	ru, err := upper.Record()
+	require.NoError(t, err)
+	require.Equal(t, r, ru)
 }

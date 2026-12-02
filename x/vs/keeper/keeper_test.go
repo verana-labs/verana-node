@@ -262,6 +262,15 @@ type send struct {
 type mockBank struct {
 	sends   []send
 	sendErr error
+	// spendable overrides the large default balance when set.
+	spendable *math.Int
+}
+
+func (m *mockBank) SpendableCoin(_ context.Context, _ sdk.AccAddress, denom string) sdk.Coin {
+	if m.spendable != nil {
+		return sdk.NewCoin(denom, *m.spendable)
+	}
+	return sdk.NewInt64Coin(denom, 1_000_000_000)
 }
 
 func (m *mockBank) SendCoinsFromAccountToModule(_ context.Context, from sdk.AccAddress, module string, amt sdk.Coins) error {
