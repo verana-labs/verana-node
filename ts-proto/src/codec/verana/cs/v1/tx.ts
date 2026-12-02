@@ -5,10 +5,10 @@
 // source: verana/cs/v1/tx.proto
 
 /* eslint-disable */
-import * as _m0 from "protobufjs/minimal";
+import Long from "long";
+import _m0 from "protobufjs/minimal";
 import { Duration } from "../../../google/protobuf/duration";
 import { Params } from "./params";
-import Long = require("long");
 
 export const protobufPackage = "verana.cs.v1";
 
@@ -21,7 +21,7 @@ export interface MsgUpdateParams {
    *
    * NOTE: All parameters must be supplied.
    */
-  params: Params | undefined;
+  params?: Params | undefined;
 }
 
 /**
@@ -41,20 +41,20 @@ export interface MsgCreateCredentialSchema {
    */
   signer: string;
   jsonSchema: string;
-  issuerGrantorAccreditationValidityPeriod: OptionalUInt32 | undefined;
-  verifierGrantorAccreditationValidityPeriod: OptionalUInt32 | undefined;
-  issuerAccreditationValidityPeriod: OptionalUInt32 | undefined;
-  verifierAccreditationValidityPeriod: OptionalUInt32 | undefined;
-  holderAccreditationValidityPeriod: OptionalUInt32 | undefined;
+  issuerGrantorAccreditationValidityPeriod?: OptionalUInt32 | undefined;
+  verifierGrantorAccreditationValidityPeriod?: OptionalUInt32 | undefined;
+  issuerAccreditationValidityPeriod?: OptionalUInt32 | undefined;
+  verifierAccreditationValidityPeriod?: OptionalUInt32 | undefined;
+  holderAccreditationValidityPeriod?: OptionalUInt32 | undefined;
   issuerOnboardingMode: number;
   verifierOnboardingMode: number;
   pricingAssetType: number;
   pricingAsset: string;
   digestAlgorithm: string;
   holderOnboardingMode: number;
-  ecosystemId: number;
+  ecosystemId: Long;
   /** verifier_credential_schema_ids is set, non-empty, iff verifier_onboarding_mode is CREDENTIAL. */
-  verifierCredentialSchemaIds: number[];
+  verifierCredentialSchemaIds: Long[];
   subjectKind: number;
   /** presentation_mode is set iff subject_kind is SERVICE. */
   presentationMode: number;
@@ -62,12 +62,12 @@ export interface MsgCreateCredentialSchema {
   /** credential_anchoring may be absent only for ANONCREDS, where it is NO_DIGEST. */
   credentialAnchoring: number;
   /** presentation_validity_period is 0 when absent. */
-  presentationValidityPeriod: Duration | undefined;
+  presentationValidityPeriod?: Duration | undefined;
 }
 
 export interface MsgCreateCredentialSchemaResponse {
   /** ID of the created credential schema for confirmation */
-  id: number;
+  id: Long;
 }
 
 /** [MOD-CS-MSG-2] Update Credential Schema */
@@ -79,20 +79,20 @@ export interface MsgUpdateCredentialSchema {
    * on the group-proposal path.
    */
   signer: string;
-  id: number;
-  issuerGrantorAccreditationValidityPeriod: OptionalUInt32 | undefined;
-  verifierGrantorAccreditationValidityPeriod: OptionalUInt32 | undefined;
-  issuerAccreditationValidityPeriod: OptionalUInt32 | undefined;
-  verifierAccreditationValidityPeriod: OptionalUInt32 | undefined;
-  holderAccreditationValidityPeriod:
+  id: Long;
+  issuerGrantorAccreditationValidityPeriod?: OptionalUInt32 | undefined;
+  verifierGrantorAccreditationValidityPeriod?: OptionalUInt32 | undefined;
+  issuerAccreditationValidityPeriod?: OptionalUInt32 | undefined;
+  verifierAccreditationValidityPeriod?: OptionalUInt32 | undefined;
+  holderAccreditationValidityPeriod?:
     | OptionalUInt32
     | undefined;
   /** presentation_validity_period is unchanged when absent. */
-  presentationValidityPeriod:
+  presentationValidityPeriod?:
     | Duration
     | undefined;
   /** verifier_credential_schema_ids replaces the list when non-empty. */
-  verifierCredentialSchemaIds: number[];
+  verifierCredentialSchemaIds: Long[];
 }
 
 /** OptionalUInt32 is a wrapper for optional uint32 values */
@@ -112,7 +112,7 @@ export interface MsgArchiveCredentialSchema {
    * on the group-proposal path.
    */
   signer: string;
-  id: number;
+  id: Long;
   archive: boolean;
 }
 
@@ -254,7 +254,7 @@ function createBaseMsgCreateCredentialSchema(): MsgCreateCredentialSchema {
     pricingAsset: "",
     digestAlgorithm: "",
     holderOnboardingMode: 0,
-    ecosystemId: 0,
+    ecosystemId: Long.UZERO,
     verifierCredentialSchemaIds: [],
     subjectKind: 0,
     presentationMode: 0,
@@ -308,7 +308,7 @@ export const MsgCreateCredentialSchema = {
     if (message.holderOnboardingMode !== 0) {
       writer.uint32(120).uint32(message.holderOnboardingMode);
     }
-    if (message.ecosystemId !== 0) {
+    if (!message.ecosystemId.equals(Long.UZERO)) {
       writer.uint32(128).uint64(message.ecosystemId);
     }
     writer.uint32(138).fork();
@@ -444,11 +444,11 @@ export const MsgCreateCredentialSchema = {
             break;
           }
 
-          message.ecosystemId = longToNumber(reader.uint64() as Long);
+          message.ecosystemId = reader.uint64() as Long;
           continue;
         case 17:
           if (tag === 136) {
-            message.verifierCredentialSchemaIds.push(longToNumber(reader.uint64() as Long));
+            message.verifierCredentialSchemaIds.push(reader.uint64() as Long);
 
             continue;
           }
@@ -456,7 +456,7 @@ export const MsgCreateCredentialSchema = {
           if (tag === 138) {
             const end2 = reader.uint32() + reader.pos;
             while (reader.pos < end2) {
-              message.verifierCredentialSchemaIds.push(longToNumber(reader.uint64() as Long));
+              message.verifierCredentialSchemaIds.push(reader.uint64() as Long);
             }
 
             continue;
@@ -535,9 +535,9 @@ export const MsgCreateCredentialSchema = {
       pricingAsset: isSet(object.pricingAsset) ? globalThis.String(object.pricingAsset) : "",
       digestAlgorithm: isSet(object.digestAlgorithm) ? globalThis.String(object.digestAlgorithm) : "",
       holderOnboardingMode: isSet(object.holderOnboardingMode) ? globalThis.Number(object.holderOnboardingMode) : 0,
-      ecosystemId: isSet(object.ecosystemId) ? globalThis.Number(object.ecosystemId) : 0,
+      ecosystemId: isSet(object.ecosystemId) ? Long.fromValue(object.ecosystemId) : Long.UZERO,
       verifierCredentialSchemaIds: globalThis.Array.isArray(object?.verifierCredentialSchemaIds)
-        ? object.verifierCredentialSchemaIds.map((e: any) => globalThis.Number(e))
+        ? object.verifierCredentialSchemaIds.map((e: any) => Long.fromValue(e))
         : [],
       subjectKind: isSet(object.subjectKind) ? globalThis.Number(object.subjectKind) : 0,
       presentationMode: isSet(object.presentationMode) ? globalThis.Number(object.presentationMode) : 0,
@@ -597,11 +597,11 @@ export const MsgCreateCredentialSchema = {
     if (message.holderOnboardingMode !== 0) {
       obj.holderOnboardingMode = Math.round(message.holderOnboardingMode);
     }
-    if (message.ecosystemId !== 0) {
-      obj.ecosystemId = Math.round(message.ecosystemId);
+    if (!message.ecosystemId.equals(Long.UZERO)) {
+      obj.ecosystemId = (message.ecosystemId || Long.UZERO).toString();
     }
     if (message.verifierCredentialSchemaIds?.length) {
-      obj.verifierCredentialSchemaIds = message.verifierCredentialSchemaIds.map((e) => Math.round(e));
+      obj.verifierCredentialSchemaIds = message.verifierCredentialSchemaIds.map((e) => (e || Long.UZERO).toString());
     }
     if (message.subjectKind !== 0) {
       obj.subjectKind = Math.round(message.subjectKind);
@@ -657,8 +657,10 @@ export const MsgCreateCredentialSchema = {
     message.pricingAsset = object.pricingAsset ?? "";
     message.digestAlgorithm = object.digestAlgorithm ?? "";
     message.holderOnboardingMode = object.holderOnboardingMode ?? 0;
-    message.ecosystemId = object.ecosystemId ?? 0;
-    message.verifierCredentialSchemaIds = object.verifierCredentialSchemaIds?.map((e) => e) || [];
+    message.ecosystemId = (object.ecosystemId !== undefined && object.ecosystemId !== null)
+      ? Long.fromValue(object.ecosystemId)
+      : Long.UZERO;
+    message.verifierCredentialSchemaIds = object.verifierCredentialSchemaIds?.map((e) => Long.fromValue(e)) || [];
     message.subjectKind = object.subjectKind ?? 0;
     message.presentationMode = object.presentationMode ?? 0;
     message.credentialFormat = object.credentialFormat ?? 0;
@@ -672,12 +674,12 @@ export const MsgCreateCredentialSchema = {
 };
 
 function createBaseMsgCreateCredentialSchemaResponse(): MsgCreateCredentialSchemaResponse {
-  return { id: 0 };
+  return { id: Long.UZERO };
 }
 
 export const MsgCreateCredentialSchemaResponse = {
   encode(message: MsgCreateCredentialSchemaResponse, writer: _m0.Writer = _m0.Writer.create()): _m0.Writer {
-    if (message.id !== 0) {
+    if (!message.id.equals(Long.UZERO)) {
       writer.uint32(8).uint64(message.id);
     }
     return writer;
@@ -695,7 +697,7 @@ export const MsgCreateCredentialSchemaResponse = {
             break;
           }
 
-          message.id = longToNumber(reader.uint64() as Long);
+          message.id = reader.uint64() as Long;
           continue;
       }
       if ((tag & 7) === 4 || tag === 0) {
@@ -707,13 +709,13 @@ export const MsgCreateCredentialSchemaResponse = {
   },
 
   fromJSON(object: any): MsgCreateCredentialSchemaResponse {
-    return { id: isSet(object.id) ? globalThis.Number(object.id) : 0 };
+    return { id: isSet(object.id) ? Long.fromValue(object.id) : Long.UZERO };
   },
 
   toJSON(message: MsgCreateCredentialSchemaResponse): unknown {
     const obj: any = {};
-    if (message.id !== 0) {
-      obj.id = Math.round(message.id);
+    if (!message.id.equals(Long.UZERO)) {
+      obj.id = (message.id || Long.UZERO).toString();
     }
     return obj;
   },
@@ -727,7 +729,7 @@ export const MsgCreateCredentialSchemaResponse = {
     object: I,
   ): MsgCreateCredentialSchemaResponse {
     const message = createBaseMsgCreateCredentialSchemaResponse();
-    message.id = object.id ?? 0;
+    message.id = (object.id !== undefined && object.id !== null) ? Long.fromValue(object.id) : Long.UZERO;
     return message;
   },
 };
@@ -736,7 +738,7 @@ function createBaseMsgUpdateCredentialSchema(): MsgUpdateCredentialSchema {
   return {
     corporation: "",
     signer: "",
-    id: 0,
+    id: Long.UZERO,
     issuerGrantorAccreditationValidityPeriod: undefined,
     verifierGrantorAccreditationValidityPeriod: undefined,
     issuerAccreditationValidityPeriod: undefined,
@@ -755,7 +757,7 @@ export const MsgUpdateCredentialSchema = {
     if (message.signer !== "") {
       writer.uint32(18).string(message.signer);
     }
-    if (message.id !== 0) {
+    if (!message.id.equals(Long.UZERO)) {
       writer.uint32(24).uint64(message.id);
     }
     if (message.issuerGrantorAccreditationValidityPeriod !== undefined) {
@@ -810,7 +812,7 @@ export const MsgUpdateCredentialSchema = {
             break;
           }
 
-          message.id = longToNumber(reader.uint64() as Long);
+          message.id = reader.uint64() as Long;
           continue;
         case 4:
           if (tag !== 34) {
@@ -856,7 +858,7 @@ export const MsgUpdateCredentialSchema = {
           continue;
         case 10:
           if (tag === 80) {
-            message.verifierCredentialSchemaIds.push(longToNumber(reader.uint64() as Long));
+            message.verifierCredentialSchemaIds.push(reader.uint64() as Long);
 
             continue;
           }
@@ -864,7 +866,7 @@ export const MsgUpdateCredentialSchema = {
           if (tag === 82) {
             const end2 = reader.uint32() + reader.pos;
             while (reader.pos < end2) {
-              message.verifierCredentialSchemaIds.push(longToNumber(reader.uint64() as Long));
+              message.verifierCredentialSchemaIds.push(reader.uint64() as Long);
             }
 
             continue;
@@ -884,7 +886,7 @@ export const MsgUpdateCredentialSchema = {
     return {
       corporation: isSet(object.corporation) ? globalThis.String(object.corporation) : "",
       signer: isSet(object.signer) ? globalThis.String(object.signer) : "",
-      id: isSet(object.id) ? globalThis.Number(object.id) : 0,
+      id: isSet(object.id) ? Long.fromValue(object.id) : Long.UZERO,
       issuerGrantorAccreditationValidityPeriod: isSet(object.issuerGrantorAccreditationValidityPeriod)
         ? OptionalUInt32.fromJSON(object.issuerGrantorAccreditationValidityPeriod)
         : undefined,
@@ -904,7 +906,7 @@ export const MsgUpdateCredentialSchema = {
         ? Duration.fromJSON(object.presentationValidityPeriod)
         : undefined,
       verifierCredentialSchemaIds: globalThis.Array.isArray(object?.verifierCredentialSchemaIds)
-        ? object.verifierCredentialSchemaIds.map((e: any) => globalThis.Number(e))
+        ? object.verifierCredentialSchemaIds.map((e: any) => Long.fromValue(e))
         : [],
     };
   },
@@ -917,8 +919,8 @@ export const MsgUpdateCredentialSchema = {
     if (message.signer !== "") {
       obj.signer = message.signer;
     }
-    if (message.id !== 0) {
-      obj.id = Math.round(message.id);
+    if (!message.id.equals(Long.UZERO)) {
+      obj.id = (message.id || Long.UZERO).toString();
     }
     if (message.issuerGrantorAccreditationValidityPeriod !== undefined) {
       obj.issuerGrantorAccreditationValidityPeriod = OptionalUInt32.toJSON(
@@ -943,7 +945,7 @@ export const MsgUpdateCredentialSchema = {
       obj.presentationValidityPeriod = Duration.toJSON(message.presentationValidityPeriod);
     }
     if (message.verifierCredentialSchemaIds?.length) {
-      obj.verifierCredentialSchemaIds = message.verifierCredentialSchemaIds.map((e) => Math.round(e));
+      obj.verifierCredentialSchemaIds = message.verifierCredentialSchemaIds.map((e) => (e || Long.UZERO).toString());
     }
     return obj;
   },
@@ -955,7 +957,7 @@ export const MsgUpdateCredentialSchema = {
     const message = createBaseMsgUpdateCredentialSchema();
     message.corporation = object.corporation ?? "";
     message.signer = object.signer ?? "";
-    message.id = object.id ?? 0;
+    message.id = (object.id !== undefined && object.id !== null) ? Long.fromValue(object.id) : Long.UZERO;
     message.issuerGrantorAccreditationValidityPeriod =
       (object.issuerGrantorAccreditationValidityPeriod !== undefined &&
           object.issuerGrantorAccreditationValidityPeriod !== null)
@@ -982,7 +984,7 @@ export const MsgUpdateCredentialSchema = {
       (object.presentationValidityPeriod !== undefined && object.presentationValidityPeriod !== null)
         ? Duration.fromPartial(object.presentationValidityPeriod)
         : undefined;
-    message.verifierCredentialSchemaIds = object.verifierCredentialSchemaIds?.map((e) => e) || [];
+    message.verifierCredentialSchemaIds = object.verifierCredentialSchemaIds?.map((e) => Long.fromValue(e)) || [];
     return message;
   },
 };
@@ -1092,7 +1094,7 @@ export const MsgUpdateCredentialSchemaResponse = {
 };
 
 function createBaseMsgArchiveCredentialSchema(): MsgArchiveCredentialSchema {
-  return { corporation: "", signer: "", id: 0, archive: false };
+  return { corporation: "", signer: "", id: Long.UZERO, archive: false };
 }
 
 export const MsgArchiveCredentialSchema = {
@@ -1103,7 +1105,7 @@ export const MsgArchiveCredentialSchema = {
     if (message.signer !== "") {
       writer.uint32(18).string(message.signer);
     }
-    if (message.id !== 0) {
+    if (!message.id.equals(Long.UZERO)) {
       writer.uint32(24).uint64(message.id);
     }
     if (message.archive !== false) {
@@ -1138,7 +1140,7 @@ export const MsgArchiveCredentialSchema = {
             break;
           }
 
-          message.id = longToNumber(reader.uint64() as Long);
+          message.id = reader.uint64() as Long;
           continue;
         case 4:
           if (tag !== 32) {
@@ -1160,7 +1162,7 @@ export const MsgArchiveCredentialSchema = {
     return {
       corporation: isSet(object.corporation) ? globalThis.String(object.corporation) : "",
       signer: isSet(object.signer) ? globalThis.String(object.signer) : "",
-      id: isSet(object.id) ? globalThis.Number(object.id) : 0,
+      id: isSet(object.id) ? Long.fromValue(object.id) : Long.UZERO,
       archive: isSet(object.archive) ? globalThis.Boolean(object.archive) : false,
     };
   },
@@ -1173,8 +1175,8 @@ export const MsgArchiveCredentialSchema = {
     if (message.signer !== "") {
       obj.signer = message.signer;
     }
-    if (message.id !== 0) {
-      obj.id = Math.round(message.id);
+    if (!message.id.equals(Long.UZERO)) {
+      obj.id = (message.id || Long.UZERO).toString();
     }
     if (message.archive !== false) {
       obj.archive = message.archive;
@@ -1189,7 +1191,7 @@ export const MsgArchiveCredentialSchema = {
     const message = createBaseMsgArchiveCredentialSchema();
     message.corporation = object.corporation ?? "";
     message.signer = object.signer ?? "";
-    message.id = object.id ?? 0;
+    message.id = (object.id !== undefined && object.id !== null) ? Long.fromValue(object.id) : Long.UZERO;
     message.archive = object.archive ?? false;
     return message;
   },
@@ -1298,7 +1300,7 @@ interface Rpc {
 type Builtin = Date | Function | Uint8Array | string | number | boolean | undefined;
 
 export type DeepPartial<T> = T extends Builtin ? T
-  : T extends globalThis.Array<infer U> ? globalThis.Array<DeepPartial<U>>
+  : T extends Long ? string | number | Long : T extends globalThis.Array<infer U> ? globalThis.Array<DeepPartial<U>>
   : T extends ReadonlyArray<infer U> ? ReadonlyArray<DeepPartial<U>>
   : T extends {} ? { [K in keyof T]?: DeepPartial<T[K]> }
   : Partial<T>;
@@ -1306,16 +1308,6 @@ export type DeepPartial<T> = T extends Builtin ? T
 type KeysOfUnion<T> = T extends T ? keyof T : never;
 export type Exact<P, I extends P> = P extends Builtin ? P
   : P & { [K in keyof P]: Exact<P[K], I[K]> } & { [K in Exclude<keyof I, KeysOfUnion<P>>]: never };
-
-function longToNumber(long: Long): number {
-  if (long.gt(globalThis.Number.MAX_SAFE_INTEGER)) {
-    throw new globalThis.Error("Value is larger than Number.MAX_SAFE_INTEGER");
-  }
-  if (long.lt(globalThis.Number.MIN_SAFE_INTEGER)) {
-    throw new globalThis.Error("Value is smaller than Number.MIN_SAFE_INTEGER");
-  }
-  return long.toNumber();
-}
 
 if (_m0.util.Long !== Long) {
   _m0.util.Long = Long as any;

@@ -5,26 +5,26 @@
 // source: verana/vs/v1/params.proto
 
 /* eslint-disable */
-import * as _m0 from "protobufjs/minimal";
+import Long from "long";
+import _m0 from "protobufjs/minimal";
 import { Duration } from "../../../google/protobuf/duration";
-import Long = require("long");
 
 export const protobufPackage = "verana.vs.v1";
 
 /** Params holds the Verifiable Service and Delegation groups of GlobalVariables. */
 export interface Params {
   /** in minor units of the main fiat currency */
-  vsRegistrationDeposit: number;
+  vsRegistrationDeposit: Long;
   /** in minor units of the main fiat currency */
-  ecosystemCreationDeposit: number;
-  vidRotationMaxTransition: Duration | undefined;
-  vsAccountFeePeriod: Duration | undefined;
+  ecosystemCreationDeposit: Long;
+  vidRotationMaxTransition?: Duration | undefined;
+  vsAccountFeePeriod?: Duration | undefined;
 }
 
 function createBaseParams(): Params {
   return {
-    vsRegistrationDeposit: 0,
-    ecosystemCreationDeposit: 0,
+    vsRegistrationDeposit: Long.UZERO,
+    ecosystemCreationDeposit: Long.UZERO,
     vidRotationMaxTransition: undefined,
     vsAccountFeePeriod: undefined,
   };
@@ -32,10 +32,10 @@ function createBaseParams(): Params {
 
 export const Params = {
   encode(message: Params, writer: _m0.Writer = _m0.Writer.create()): _m0.Writer {
-    if (message.vsRegistrationDeposit !== 0) {
+    if (!message.vsRegistrationDeposit.equals(Long.UZERO)) {
       writer.uint32(8).uint64(message.vsRegistrationDeposit);
     }
-    if (message.ecosystemCreationDeposit !== 0) {
+    if (!message.ecosystemCreationDeposit.equals(Long.UZERO)) {
       writer.uint32(16).uint64(message.ecosystemCreationDeposit);
     }
     if (message.vidRotationMaxTransition !== undefined) {
@@ -59,14 +59,14 @@ export const Params = {
             break;
           }
 
-          message.vsRegistrationDeposit = longToNumber(reader.uint64() as Long);
+          message.vsRegistrationDeposit = reader.uint64() as Long;
           continue;
         case 2:
           if (tag !== 16) {
             break;
           }
 
-          message.ecosystemCreationDeposit = longToNumber(reader.uint64() as Long);
+          message.ecosystemCreationDeposit = reader.uint64() as Long;
           continue;
         case 3:
           if (tag !== 26) {
@@ -93,10 +93,12 @@ export const Params = {
 
   fromJSON(object: any): Params {
     return {
-      vsRegistrationDeposit: isSet(object.vsRegistrationDeposit) ? globalThis.Number(object.vsRegistrationDeposit) : 0,
+      vsRegistrationDeposit: isSet(object.vsRegistrationDeposit)
+        ? Long.fromValue(object.vsRegistrationDeposit)
+        : Long.UZERO,
       ecosystemCreationDeposit: isSet(object.ecosystemCreationDeposit)
-        ? globalThis.Number(object.ecosystemCreationDeposit)
-        : 0,
+        ? Long.fromValue(object.ecosystemCreationDeposit)
+        : Long.UZERO,
       vidRotationMaxTransition: isSet(object.vidRotationMaxTransition)
         ? Duration.fromJSON(object.vidRotationMaxTransition)
         : undefined,
@@ -106,11 +108,11 @@ export const Params = {
 
   toJSON(message: Params): unknown {
     const obj: any = {};
-    if (message.vsRegistrationDeposit !== 0) {
-      obj.vsRegistrationDeposit = Math.round(message.vsRegistrationDeposit);
+    if (!message.vsRegistrationDeposit.equals(Long.UZERO)) {
+      obj.vsRegistrationDeposit = (message.vsRegistrationDeposit || Long.UZERO).toString();
     }
-    if (message.ecosystemCreationDeposit !== 0) {
-      obj.ecosystemCreationDeposit = Math.round(message.ecosystemCreationDeposit);
+    if (!message.ecosystemCreationDeposit.equals(Long.UZERO)) {
+      obj.ecosystemCreationDeposit = (message.ecosystemCreationDeposit || Long.UZERO).toString();
     }
     if (message.vidRotationMaxTransition !== undefined) {
       obj.vidRotationMaxTransition = Duration.toJSON(message.vidRotationMaxTransition);
@@ -126,8 +128,14 @@ export const Params = {
   },
   fromPartial<I extends Exact<DeepPartial<Params>, I>>(object: I): Params {
     const message = createBaseParams();
-    message.vsRegistrationDeposit = object.vsRegistrationDeposit ?? 0;
-    message.ecosystemCreationDeposit = object.ecosystemCreationDeposit ?? 0;
+    message.vsRegistrationDeposit =
+      (object.vsRegistrationDeposit !== undefined && object.vsRegistrationDeposit !== null)
+        ? Long.fromValue(object.vsRegistrationDeposit)
+        : Long.UZERO;
+    message.ecosystemCreationDeposit =
+      (object.ecosystemCreationDeposit !== undefined && object.ecosystemCreationDeposit !== null)
+        ? Long.fromValue(object.ecosystemCreationDeposit)
+        : Long.UZERO;
     message.vidRotationMaxTransition =
       (object.vidRotationMaxTransition !== undefined && object.vidRotationMaxTransition !== null)
         ? Duration.fromPartial(object.vidRotationMaxTransition)
@@ -142,7 +150,7 @@ export const Params = {
 type Builtin = Date | Function | Uint8Array | string | number | boolean | undefined;
 
 export type DeepPartial<T> = T extends Builtin ? T
-  : T extends globalThis.Array<infer U> ? globalThis.Array<DeepPartial<U>>
+  : T extends Long ? string | number | Long : T extends globalThis.Array<infer U> ? globalThis.Array<DeepPartial<U>>
   : T extends ReadonlyArray<infer U> ? ReadonlyArray<DeepPartial<U>>
   : T extends {} ? { [K in keyof T]?: DeepPartial<T[K]> }
   : Partial<T>;
@@ -150,16 +158,6 @@ export type DeepPartial<T> = T extends Builtin ? T
 type KeysOfUnion<T> = T extends T ? keyof T : never;
 export type Exact<P, I extends P> = P extends Builtin ? P
   : P & { [K in keyof P]: Exact<P[K], I[K]> } & { [K in Exclude<keyof I, KeysOfUnion<P>>]: never };
-
-function longToNumber(long: Long): number {
-  if (long.gt(globalThis.Number.MAX_SAFE_INTEGER)) {
-    throw new globalThis.Error("Value is larger than Number.MAX_SAFE_INTEGER");
-  }
-  if (long.lt(globalThis.Number.MIN_SAFE_INTEGER)) {
-    throw new globalThis.Error("Value is smaller than Number.MIN_SAFE_INTEGER");
-  }
-  return long.toNumber();
-}
 
 if (_m0.util.Long !== Long) {
   _m0.util.Long = Long as any;

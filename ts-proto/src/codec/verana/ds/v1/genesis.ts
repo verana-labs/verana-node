@@ -5,20 +5,20 @@
 // source: verana/ds/v1/genesis.proto
 
 /* eslint-disable */
-import * as _m0 from "protobufjs/minimal";
+import Long from "long";
+import _m0 from "protobufjs/minimal";
 import { Params } from "./params";
-import Long = require("long");
 
 export const protobufPackage = "verana.ds.v1";
 
 /** GenesisState defines the ds module's genesis state. */
 export interface GenesisState {
-  params:
+  params?:
     | Params
     | undefined;
   /** counters of the open epoch */
   validatorBlocks: GenesisValidatorBlocks[];
-  epochBlocks: number;
+  epochBlocks: Long;
   /** a block of the open epoch had no last commit to measure; the epoch is still paid */
   unmeasuredBlock: boolean;
 }
@@ -26,12 +26,12 @@ export interface GenesisState {
 /** GenesisValidatorBlocks is a ValidatorBlocks entry with its key. */
 export interface GenesisValidatorBlocks {
   validatorAddress: string;
-  signedBlocks: number;
-  memberBlocks: number;
+  signedBlocks: Long;
+  memberBlocks: Long;
 }
 
 function createBaseGenesisState(): GenesisState {
-  return { params: undefined, validatorBlocks: [], epochBlocks: 0, unmeasuredBlock: false };
+  return { params: undefined, validatorBlocks: [], epochBlocks: Long.UZERO, unmeasuredBlock: false };
 }
 
 export const GenesisState = {
@@ -42,7 +42,7 @@ export const GenesisState = {
     for (const v of message.validatorBlocks) {
       GenesisValidatorBlocks.encode(v!, writer.uint32(18).fork()).ldelim();
     }
-    if (message.epochBlocks !== 0) {
+    if (!message.epochBlocks.equals(Long.UZERO)) {
       writer.uint32(24).uint64(message.epochBlocks);
     }
     if (message.unmeasuredBlock !== false) {
@@ -77,7 +77,7 @@ export const GenesisState = {
             break;
           }
 
-          message.epochBlocks = longToNumber(reader.uint64() as Long);
+          message.epochBlocks = reader.uint64() as Long;
           continue;
         case 4:
           if (tag !== 32) {
@@ -101,7 +101,7 @@ export const GenesisState = {
       validatorBlocks: globalThis.Array.isArray(object?.validatorBlocks)
         ? object.validatorBlocks.map((e: any) => GenesisValidatorBlocks.fromJSON(e))
         : [],
-      epochBlocks: isSet(object.epochBlocks) ? globalThis.Number(object.epochBlocks) : 0,
+      epochBlocks: isSet(object.epochBlocks) ? Long.fromValue(object.epochBlocks) : Long.UZERO,
       unmeasuredBlock: isSet(object.unmeasuredBlock) ? globalThis.Boolean(object.unmeasuredBlock) : false,
     };
   },
@@ -114,8 +114,8 @@ export const GenesisState = {
     if (message.validatorBlocks?.length) {
       obj.validatorBlocks = message.validatorBlocks.map((e) => GenesisValidatorBlocks.toJSON(e));
     }
-    if (message.epochBlocks !== 0) {
-      obj.epochBlocks = Math.round(message.epochBlocks);
+    if (!message.epochBlocks.equals(Long.UZERO)) {
+      obj.epochBlocks = (message.epochBlocks || Long.UZERO).toString();
     }
     if (message.unmeasuredBlock !== false) {
       obj.unmeasuredBlock = message.unmeasuredBlock;
@@ -132,14 +132,16 @@ export const GenesisState = {
       ? Params.fromPartial(object.params)
       : undefined;
     message.validatorBlocks = object.validatorBlocks?.map((e) => GenesisValidatorBlocks.fromPartial(e)) || [];
-    message.epochBlocks = object.epochBlocks ?? 0;
+    message.epochBlocks = (object.epochBlocks !== undefined && object.epochBlocks !== null)
+      ? Long.fromValue(object.epochBlocks)
+      : Long.UZERO;
     message.unmeasuredBlock = object.unmeasuredBlock ?? false;
     return message;
   },
 };
 
 function createBaseGenesisValidatorBlocks(): GenesisValidatorBlocks {
-  return { validatorAddress: "", signedBlocks: 0, memberBlocks: 0 };
+  return { validatorAddress: "", signedBlocks: Long.UZERO, memberBlocks: Long.UZERO };
 }
 
 export const GenesisValidatorBlocks = {
@@ -147,10 +149,10 @@ export const GenesisValidatorBlocks = {
     if (message.validatorAddress !== "") {
       writer.uint32(10).string(message.validatorAddress);
     }
-    if (message.signedBlocks !== 0) {
+    if (!message.signedBlocks.equals(Long.UZERO)) {
       writer.uint32(16).uint64(message.signedBlocks);
     }
-    if (message.memberBlocks !== 0) {
+    if (!message.memberBlocks.equals(Long.UZERO)) {
       writer.uint32(24).uint64(message.memberBlocks);
     }
     return writer;
@@ -175,14 +177,14 @@ export const GenesisValidatorBlocks = {
             break;
           }
 
-          message.signedBlocks = longToNumber(reader.uint64() as Long);
+          message.signedBlocks = reader.uint64() as Long;
           continue;
         case 3:
           if (tag !== 24) {
             break;
           }
 
-          message.memberBlocks = longToNumber(reader.uint64() as Long);
+          message.memberBlocks = reader.uint64() as Long;
           continue;
       }
       if ((tag & 7) === 4 || tag === 0) {
@@ -196,8 +198,8 @@ export const GenesisValidatorBlocks = {
   fromJSON(object: any): GenesisValidatorBlocks {
     return {
       validatorAddress: isSet(object.validatorAddress) ? globalThis.String(object.validatorAddress) : "",
-      signedBlocks: isSet(object.signedBlocks) ? globalThis.Number(object.signedBlocks) : 0,
-      memberBlocks: isSet(object.memberBlocks) ? globalThis.Number(object.memberBlocks) : 0,
+      signedBlocks: isSet(object.signedBlocks) ? Long.fromValue(object.signedBlocks) : Long.UZERO,
+      memberBlocks: isSet(object.memberBlocks) ? Long.fromValue(object.memberBlocks) : Long.UZERO,
     };
   },
 
@@ -206,11 +208,11 @@ export const GenesisValidatorBlocks = {
     if (message.validatorAddress !== "") {
       obj.validatorAddress = message.validatorAddress;
     }
-    if (message.signedBlocks !== 0) {
-      obj.signedBlocks = Math.round(message.signedBlocks);
+    if (!message.signedBlocks.equals(Long.UZERO)) {
+      obj.signedBlocks = (message.signedBlocks || Long.UZERO).toString();
     }
-    if (message.memberBlocks !== 0) {
-      obj.memberBlocks = Math.round(message.memberBlocks);
+    if (!message.memberBlocks.equals(Long.UZERO)) {
+      obj.memberBlocks = (message.memberBlocks || Long.UZERO).toString();
     }
     return obj;
   },
@@ -221,8 +223,12 @@ export const GenesisValidatorBlocks = {
   fromPartial<I extends Exact<DeepPartial<GenesisValidatorBlocks>, I>>(object: I): GenesisValidatorBlocks {
     const message = createBaseGenesisValidatorBlocks();
     message.validatorAddress = object.validatorAddress ?? "";
-    message.signedBlocks = object.signedBlocks ?? 0;
-    message.memberBlocks = object.memberBlocks ?? 0;
+    message.signedBlocks = (object.signedBlocks !== undefined && object.signedBlocks !== null)
+      ? Long.fromValue(object.signedBlocks)
+      : Long.UZERO;
+    message.memberBlocks = (object.memberBlocks !== undefined && object.memberBlocks !== null)
+      ? Long.fromValue(object.memberBlocks)
+      : Long.UZERO;
     return message;
   },
 };
@@ -230,7 +236,7 @@ export const GenesisValidatorBlocks = {
 type Builtin = Date | Function | Uint8Array | string | number | boolean | undefined;
 
 export type DeepPartial<T> = T extends Builtin ? T
-  : T extends globalThis.Array<infer U> ? globalThis.Array<DeepPartial<U>>
+  : T extends Long ? string | number | Long : T extends globalThis.Array<infer U> ? globalThis.Array<DeepPartial<U>>
   : T extends ReadonlyArray<infer U> ? ReadonlyArray<DeepPartial<U>>
   : T extends {} ? { [K in keyof T]?: DeepPartial<T[K]> }
   : Partial<T>;
@@ -238,16 +244,6 @@ export type DeepPartial<T> = T extends Builtin ? T
 type KeysOfUnion<T> = T extends T ? keyof T : never;
 export type Exact<P, I extends P> = P extends Builtin ? P
   : P & { [K in keyof P]: Exact<P[K], I[K]> } & { [K in Exclude<keyof I, KeysOfUnion<P>>]: never };
-
-function longToNumber(long: Long): number {
-  if (long.gt(globalThis.Number.MAX_SAFE_INTEGER)) {
-    throw new globalThis.Error("Value is larger than Number.MAX_SAFE_INTEGER");
-  }
-  if (long.lt(globalThis.Number.MIN_SAFE_INTEGER)) {
-    throw new globalThis.Error("Value is smaller than Number.MIN_SAFE_INTEGER");
-  }
-  return long.toNumber();
-}
 
 if (_m0.util.Long !== Long) {
   _m0.util.Long = Long as any;

@@ -5,9 +5,9 @@
 // source: verana/xr/v1/state.proto
 
 /* eslint-disable */
-import * as _m0 from "protobufjs/minimal";
+import Long from "long";
+import _m0 from "protobufjs/minimal";
 import { PricingAssetType, pricingAssetTypeFromJSON, pricingAssetTypeToJSON } from "../../cs/v1/types";
-import Long = require("long");
 
 export const protobufPackage = "verana.xr.v1";
 
@@ -17,17 +17,17 @@ export interface ExchangeRateRecord {
   baseAsset: string;
   quoteAssetType: PricingAssetType;
   quoteAsset: string;
-  rate: number;
+  rate: Long;
   rateScale: number;
   validityDuration: number;
-  updated: number;
-  expires: number;
+  updated: Long;
+  expires: Long;
   state: boolean;
 }
 
 /** ExchangeRateAuthorizationRecord is the stored ExchangeRateAuthorization, keyed by (xr_id, feeder). */
 export interface ExchangeRateAuthorizationRecord {
-  expiration: number;
+  expiration: Long;
   minInterval: number;
   maxDeviationBps: number;
 }
@@ -38,11 +38,11 @@ function createBaseExchangeRateRecord(): ExchangeRateRecord {
     baseAsset: "",
     quoteAssetType: 0,
     quoteAsset: "",
-    rate: 0,
+    rate: Long.UZERO,
     rateScale: 0,
     validityDuration: 0,
-    updated: 0,
-    expires: 0,
+    updated: Long.ZERO,
+    expires: Long.ZERO,
     state: false,
   };
 }
@@ -61,7 +61,7 @@ export const ExchangeRateRecord = {
     if (message.quoteAsset !== "") {
       writer.uint32(34).string(message.quoteAsset);
     }
-    if (message.rate !== 0) {
+    if (!message.rate.equals(Long.UZERO)) {
       writer.uint32(40).uint64(message.rate);
     }
     if (message.rateScale !== 0) {
@@ -70,10 +70,10 @@ export const ExchangeRateRecord = {
     if (message.validityDuration !== 0) {
       writer.uint32(56).uint32(message.validityDuration);
     }
-    if (message.updated !== 0) {
+    if (!message.updated.equals(Long.ZERO)) {
       writer.uint32(64).int64(message.updated);
     }
-    if (message.expires !== 0) {
+    if (!message.expires.equals(Long.ZERO)) {
       writer.uint32(72).int64(message.expires);
     }
     if (message.state !== false) {
@@ -122,7 +122,7 @@ export const ExchangeRateRecord = {
             break;
           }
 
-          message.rate = longToNumber(reader.uint64() as Long);
+          message.rate = reader.uint64() as Long;
           continue;
         case 6:
           if (tag !== 48) {
@@ -143,14 +143,14 @@ export const ExchangeRateRecord = {
             break;
           }
 
-          message.updated = longToNumber(reader.int64() as Long);
+          message.updated = reader.int64() as Long;
           continue;
         case 9:
           if (tag !== 72) {
             break;
           }
 
-          message.expires = longToNumber(reader.int64() as Long);
+          message.expires = reader.int64() as Long;
           continue;
         case 10:
           if (tag !== 80) {
@@ -174,11 +174,11 @@ export const ExchangeRateRecord = {
       baseAsset: isSet(object.baseAsset) ? globalThis.String(object.baseAsset) : "",
       quoteAssetType: isSet(object.quoteAssetType) ? pricingAssetTypeFromJSON(object.quoteAssetType) : 0,
       quoteAsset: isSet(object.quoteAsset) ? globalThis.String(object.quoteAsset) : "",
-      rate: isSet(object.rate) ? globalThis.Number(object.rate) : 0,
+      rate: isSet(object.rate) ? Long.fromValue(object.rate) : Long.UZERO,
       rateScale: isSet(object.rateScale) ? globalThis.Number(object.rateScale) : 0,
       validityDuration: isSet(object.validityDuration) ? globalThis.Number(object.validityDuration) : 0,
-      updated: isSet(object.updated) ? globalThis.Number(object.updated) : 0,
-      expires: isSet(object.expires) ? globalThis.Number(object.expires) : 0,
+      updated: isSet(object.updated) ? Long.fromValue(object.updated) : Long.ZERO,
+      expires: isSet(object.expires) ? Long.fromValue(object.expires) : Long.ZERO,
       state: isSet(object.state) ? globalThis.Boolean(object.state) : false,
     };
   },
@@ -197,8 +197,8 @@ export const ExchangeRateRecord = {
     if (message.quoteAsset !== "") {
       obj.quoteAsset = message.quoteAsset;
     }
-    if (message.rate !== 0) {
-      obj.rate = Math.round(message.rate);
+    if (!message.rate.equals(Long.UZERO)) {
+      obj.rate = (message.rate || Long.UZERO).toString();
     }
     if (message.rateScale !== 0) {
       obj.rateScale = Math.round(message.rateScale);
@@ -206,11 +206,11 @@ export const ExchangeRateRecord = {
     if (message.validityDuration !== 0) {
       obj.validityDuration = Math.round(message.validityDuration);
     }
-    if (message.updated !== 0) {
-      obj.updated = Math.round(message.updated);
+    if (!message.updated.equals(Long.ZERO)) {
+      obj.updated = (message.updated || Long.ZERO).toString();
     }
-    if (message.expires !== 0) {
-      obj.expires = Math.round(message.expires);
+    if (!message.expires.equals(Long.ZERO)) {
+      obj.expires = (message.expires || Long.ZERO).toString();
     }
     if (message.state !== false) {
       obj.state = message.state;
@@ -227,23 +227,27 @@ export const ExchangeRateRecord = {
     message.baseAsset = object.baseAsset ?? "";
     message.quoteAssetType = object.quoteAssetType ?? 0;
     message.quoteAsset = object.quoteAsset ?? "";
-    message.rate = object.rate ?? 0;
+    message.rate = (object.rate !== undefined && object.rate !== null) ? Long.fromValue(object.rate) : Long.UZERO;
     message.rateScale = object.rateScale ?? 0;
     message.validityDuration = object.validityDuration ?? 0;
-    message.updated = object.updated ?? 0;
-    message.expires = object.expires ?? 0;
+    message.updated = (object.updated !== undefined && object.updated !== null)
+      ? Long.fromValue(object.updated)
+      : Long.ZERO;
+    message.expires = (object.expires !== undefined && object.expires !== null)
+      ? Long.fromValue(object.expires)
+      : Long.ZERO;
     message.state = object.state ?? false;
     return message;
   },
 };
 
 function createBaseExchangeRateAuthorizationRecord(): ExchangeRateAuthorizationRecord {
-  return { expiration: 0, minInterval: 0, maxDeviationBps: 0 };
+  return { expiration: Long.ZERO, minInterval: 0, maxDeviationBps: 0 };
 }
 
 export const ExchangeRateAuthorizationRecord = {
   encode(message: ExchangeRateAuthorizationRecord, writer: _m0.Writer = _m0.Writer.create()): _m0.Writer {
-    if (message.expiration !== 0) {
+    if (!message.expiration.equals(Long.ZERO)) {
       writer.uint32(8).int64(message.expiration);
     }
     if (message.minInterval !== 0) {
@@ -267,7 +271,7 @@ export const ExchangeRateAuthorizationRecord = {
             break;
           }
 
-          message.expiration = longToNumber(reader.int64() as Long);
+          message.expiration = reader.int64() as Long;
           continue;
         case 2:
           if (tag !== 16) {
@@ -294,7 +298,7 @@ export const ExchangeRateAuthorizationRecord = {
 
   fromJSON(object: any): ExchangeRateAuthorizationRecord {
     return {
-      expiration: isSet(object.expiration) ? globalThis.Number(object.expiration) : 0,
+      expiration: isSet(object.expiration) ? Long.fromValue(object.expiration) : Long.ZERO,
       minInterval: isSet(object.minInterval) ? globalThis.Number(object.minInterval) : 0,
       maxDeviationBps: isSet(object.maxDeviationBps) ? globalThis.Number(object.maxDeviationBps) : 0,
     };
@@ -302,8 +306,8 @@ export const ExchangeRateAuthorizationRecord = {
 
   toJSON(message: ExchangeRateAuthorizationRecord): unknown {
     const obj: any = {};
-    if (message.expiration !== 0) {
-      obj.expiration = Math.round(message.expiration);
+    if (!message.expiration.equals(Long.ZERO)) {
+      obj.expiration = (message.expiration || Long.ZERO).toString();
     }
     if (message.minInterval !== 0) {
       obj.minInterval = Math.round(message.minInterval);
@@ -321,7 +325,9 @@ export const ExchangeRateAuthorizationRecord = {
     object: I,
   ): ExchangeRateAuthorizationRecord {
     const message = createBaseExchangeRateAuthorizationRecord();
-    message.expiration = object.expiration ?? 0;
+    message.expiration = (object.expiration !== undefined && object.expiration !== null)
+      ? Long.fromValue(object.expiration)
+      : Long.ZERO;
     message.minInterval = object.minInterval ?? 0;
     message.maxDeviationBps = object.maxDeviationBps ?? 0;
     return message;
@@ -331,7 +337,7 @@ export const ExchangeRateAuthorizationRecord = {
 type Builtin = Date | Function | Uint8Array | string | number | boolean | undefined;
 
 export type DeepPartial<T> = T extends Builtin ? T
-  : T extends globalThis.Array<infer U> ? globalThis.Array<DeepPartial<U>>
+  : T extends Long ? string | number | Long : T extends globalThis.Array<infer U> ? globalThis.Array<DeepPartial<U>>
   : T extends ReadonlyArray<infer U> ? ReadonlyArray<DeepPartial<U>>
   : T extends {} ? { [K in keyof T]?: DeepPartial<T[K]> }
   : Partial<T>;
@@ -339,16 +345,6 @@ export type DeepPartial<T> = T extends Builtin ? T
 type KeysOfUnion<T> = T extends T ? keyof T : never;
 export type Exact<P, I extends P> = P extends Builtin ? P
   : P & { [K in keyof P]: Exact<P[K], I[K]> } & { [K in Exclude<keyof I, KeysOfUnion<P>>]: never };
-
-function longToNumber(long: Long): number {
-  if (long.gt(globalThis.Number.MAX_SAFE_INTEGER)) {
-    throw new globalThis.Error("Value is larger than Number.MAX_SAFE_INTEGER");
-  }
-  if (long.lt(globalThis.Number.MIN_SAFE_INTEGER)) {
-    throw new globalThis.Error("Value is smaller than Number.MIN_SAFE_INTEGER");
-  }
-  return long.toNumber();
-}
 
 if (_m0.util.Long !== Long) {
   _m0.util.Long = Long as any;

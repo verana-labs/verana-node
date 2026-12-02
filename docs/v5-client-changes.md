@@ -1,0 +1,181 @@
+# Client changes in v5
+
+What changes for wallets, frontends, indexers and resolvers between the v0.10 chain (VPR v4) and v5 (VPR v5). v5 starts from a new genesis: nothing migrates, and v4 transactions, routes and events do not exist on a v5 chain.
+
+All REST routes are `/<module>/v1/...` with the spec's paths. `docs/static/openapi.yml` lists every route and message.
+
+## Modules
+
+| v4 | v5 | Notes |
+|---|---|---|
+| `pp` (participants) | `ac` (accreditations) | Every message, query and event is renamed. |
+| — | `vs` | Verifiable services: identifier, VS account and its authorization terms. |
+| — | `ds` | Distribution. Has a council parameter message and no queries. |
+| — | `poa` | Validator set run by the council. |
+| `de` | `de` | Operator authorizations become delegate authorizations; sponsorships added; no parameters. |
+| `di` | `di` | Revoke added; no parameters. |
+| `td` | `td` | Trust units instead of shares; yield reclaim removed. |
+
+## Removed and replaced REST routes
+
+| v4 route | v5 |
+|---|---|
+| `/pp/v1/get/{id}` | `/ac/v1/get?id=` |
+| `/pp/v1/list` | `/ac/v1/list?vs_id=` (optional `schema_id`, `role`, `only_valid`) |
+| `/pp/v1/beneficiaries` | `/ac/v1/beneficiaries` |
+| `/pp/v1/params` | `/ac/v1/params` |
+| `/pp/v1/session/get/{id}`, `/pp/v1/list_session` | Removed. Exchanges are recorded as events (`credential_issuance`, `credential_presentation`) and are not stored. |
+| `/co/v1/list`, `/ec/v1/list`, `/gf/v1/list`, `/xr/v1/list` | Removed. Listing is an indexer function. Read by id with `/co/v1/get`, `/ec/v1/get`, `/gf/v1/get` and `/xr/v1/get`. |
+| `/td/v1/get/{corporation_id}` | `/td/v1/get?corporation_id=` |
+| `/de/v1/authz/get/{id}` | `/de/v1/authz/get?corporation_id=&delegate=` |
+| `/de/v1/vs-authz/get/{id}`, `/de/v1/vs-authz/list` | Removed. A VS account and its terms are on the service entry: `/vs/v1/get`. |
+| `/de/v1/params`, `/di/v1/params` | Removed (the modules have no parameters). |
+
+## Changed REST routes
+
+| Route | Change |
+|---|---|
+| `/di/v1/get?digest=` | `digest` is the raw digest bytes in base64 (URL-encoded), no longer an SRI string. |
+| `/de/v1/authz/list` | `corporation_id` is mandatory, and the `operator` filter is gone. |
+
+## New REST routes
+
+| Route | Returns |
+|---|---|
+| `/ac/v1/get`, `/ac/v1/list`, `/ac/v1/beneficiaries`, `/ac/v1/params` | Accreditations, the entries an exchange pays, parameters |
+| `/vs/v1/get`, `/vs/v1/list`, `/vs/v1/params` | Verifiable services, parameters |
+| `/gf/v1/acceptance` | Ecosystem acceptance of a corporation |
+| `/td/v1/deposit/get` | Participation trust deposit by (`vs_id`, `schema_id`, `role`) |
+| `/td/v1/bar/get` | Ecosystem bar by (`ecosystem_id`, `corporation_id`) |
+| `/td/v1/gas-price` | Network gas price, native price, epoch, gas caps per message type |
+| `/de/v1/sponsorship/get`, `/de/v1/sponsorship/list` | Sponsorships of a sponsor |
+| `/poa/v1/council` | The council: policy address, group id, members, seats without a validator and validators without a seat |
+
+## Messages
+
+| v4 | v5 |
+|---|---|
+| `pp.MsgStartParticipantOP` | `ac.MsgStartOnboarding` |
+| `pp.MsgRenewParticipantOP` | `ac.MsgRenewOnboarding` |
+| `pp.MsgSetParticipantOPToValidated` | `ac.MsgValidateOnboarding` |
+| `pp.MsgCancelParticipantOPLastRequest` | `ac.MsgWithdrawOnboardingRequest` |
+| `pp.MsgCreateRootParticipant` | `ac.MsgCreateRootAccreditation` |
+| `pp.MsgSelfCreateParticipant` | `ac.MsgSelfCreateAccreditation` |
+| `pp.MsgSetParticipantEffectiveUntil` | `ac.MsgSetAccreditationEffectiveUntil` |
+| `pp.MsgRevokeParticipant` | `ac.MsgRevokeAccreditation` |
+| `pp.MsgSlashParticipantTrustDeposit` | `ac.MsgSlashParticipationTrustDeposit` |
+| `pp.MsgTriggerResolver` | `ac.MsgTriggerResolver` |
+| `pp.MsgCreateOrUpdateParticipantSession` | `ac.MsgRecordCredentialIssuance`, `ac.MsgRecordCredentialPresentation` |
+| `pp.MsgRepayParticipantSlashedTrustDeposit`, `td.MsgRepaySlashedTrustDeposit` | `td.MsgRepaySlash` (participation key optional) |
+| `de.MsgGrantOperatorAuthorization`, `de.MsgRevokeOperatorAuthorization` | `de.MsgGrantDelegateAuthorization`, `de.MsgRevokeDelegateAuthorization` |
+| `td.MsgReclaimTrustDepositYield`, `de.MsgUpdateParams`, `di.MsgUpdateParams` | Removed |
+
+New: `ac.MsgSetParticipationExclusion`, `co.MsgSetSponsor`, `de.MsgGrantSponsorship`, `de.MsgRevokeSponsorship`, `di.MsgRevokeDigest`, `gf.MsgAcceptGovernanceFrameworkVersion`, `gf.MsgAcceptCorporationGovernanceFramework`, `td.MsgSetCorporationExclusion`, `vs.MsgRegisterVerifiableService`, `vs.MsgUpdateVerifiableService`, `vs.MsgRotateVerifiableIdentifier`, `ds.MsgUpdateParams`, `vs.MsgUpdateParams`, `poa.MsgAddValidator`, `poa.MsgRemoveValidator`, `poa.MsgSelfRemoveValidator`.
+
+### Field changes in messages that keep their name
+
+- The signing account is `signer` in every VPR module. It replaces `authority` (every `MsgUpdateParams`, the council messages of `xr`) and `operator` (the delegable messages of `co`, `ec`, `cs`, `gf`, `td`, `pp`, `di` and `de` in v0.10). In `xr`, the v0.10 `operator` was the feeder, never delegable: it signed Update Exchange Rate and was the grantee of the authorization messages. It is now `signer` and `feeder`. A delegable message also names the `corporation` it acts for. On the group-proposal path, `signer` is the corporation's policy address. The `poa` messages `MsgAddValidator` and `MsgRemoveValidator` keep `authority`.
+- DIDs are gone from the entities and messages: `Corporation.did` and `Ecosystem.did` are replaced by `vs_id`, a `VerifiableService` entry whose `vid` is the identifier. `MsgUpdateCorporation` and `MsgUpdateEcosystem` take `vs_id`.
+- `Ecosystem.corporation_id` and every `modified` field are removed.
+- `cs`: `*_validation_validity_period` becomes `*_accreditation_validity_period`, in the schema, `MsgUpdateCredentialSchema` and the parameters. The list query drops the onboarding-mode and `modified_after` filters.
+- `xr`: `ExchangeRateAuthorization.operator` becomes `feeder`; `MsgCreateExchangeRate` drops `state`; the get query takes `expires` instead of `expire_ts`; the `max_validity_duration` parameter is replaced by `twap_window`.
+- `td`: `TrustDeposit` holds `tu`, `fiat_cost`, `unrepaid_slash`, `unrepaid_fiat` and `excluded` instead of shares and deposit amounts. The share and yield parameters are replaced by the trust unit, epoch and network fee parameters. `MsgUpdateParams` gains `pending_tu_decay_rate`, the only way to change `tu_decay_rate`: `params.tu_decay_rate` must be the rate in force. `/td/v1/params` returns `pending_tu_decay_rate`, unset when none is pending.
+- `gf`: the params query also returns `council_account`, `network_governance_framework_versions`, `ngf_version` and `ngf_acceptance_deadline`.
+
+## Signing (amino JSON)
+
+Every message has an amino name and a converter in `@verana-labs/verana-types/signing` (`createVeranaRegistry`, `createVeranaAminoTypes`), including the council messages carried in group proposals (`*MsgUpdateParams`, `poa`). The `x/group` messages a corporation or the council sends have converters too: `MsgSubmitProposal`, `MsgVote`, `MsgExec`, `MsgWithdrawProposal`, `MsgLeaveGroup`, and the admin messages a proposal carries (`MsgUpdateGroupMembers`, `MsgUpdateGroupAdmin`, `MsgUpdateGroupMetadata`, `MsgUpdateGroupPolicyAdmin`, `MsgUpdateGroupPolicyDecisionPolicy`, `MsgUpdateGroupPolicyMetadata`). The group create messages have none: a corporation's group is created by `co.MsgCreateCorporation`. `ts-proto/test/fixtures/amino-parity.json` holds the chain's amino JSON for every message. CI checks that the converters produce exactly that JSON.
+
+The `gf` amino types are renamed to `verana/x/gf/MsgAddGFDocument` and `verana/x/gf/MsgIncreaseActiveGFVersion`, because Ledger signs amino JSON only for type names of at most 39 characters. Clients with their own converters, or pinned to an older package, get code 4 (signature verification failed) with the old names.
+
+The amino rules the converters follow:
+
+- Zero values, empty strings and empty lists are omitted, with these exceptions:
+  - `params` and `description` are always present.
+  - `members` of `MsgCreateCorporation` is `null` when empty.
+  - Non-nullable decimals and durations are signed as `"0"` when unset. These are `percent`, the fee discounts of `MsgValidateOnboarding`, the decimal and duration parameters, `acceptance_grace` and `validity_duration`. The chain re-encodes each message through its Go type before building the sign doc, so it signs these fields even when the client left them out.
+- `uint64` is a decimal string. `uint32` and enums are numbers.
+- Durations are nanosecond strings. Timestamps are RFC 3339 UTC without trailing zero fractions.
+- Bytes are base64. Coins are `{"amount","denom"}`.
+- Decimal fields (fee discounts, rates, percents, decimal parameters) are their 18-digit integer form: `500000000000000000` is 0.5.
+
+Converter fixes in this release:
+
+- `MsgRegisterVerifiableService`: the signature was valid, but the converter silently dropped the `vs_account_*` terms, so the service was registered without them.
+- `MsgArchiveEcosystem` and `MsgArchiveCredentialSchema` with `archive: false` (unarchive): the converters signed `false`, which the chain omits, so the signature was refused.
+- `MsgValidateOnboarding` without discounts, and the slash messages without `percent`: the converters signed `""` where the chain signs `"0"`. Neither message can pass its stateless checks without those values (Validate Onboarding fails with code 1110), so the change only aligns the signed JSON.
+
+In the TypeScript package, every 64-bit integer field is a `Long` (from `long`). In v0.10 it was a `number`: a value above 2^53 (for example a fee of 0.01 of an 18-decimal coin, or a rate at `rate_scale` 18) was rounded when sent and threw when decoded. Build a `uint64` value with `Long.fromString(s, true)`, never from a `number`. `fromPartial` and `fromJSON` turn a string or number into a signed `Long`: the wire and sign bytes stay right, but a value at or above 2^63 then prints, serializes with `toJSON` and compares as negative until you call `.toUnsigned()`. Binary decoding gives unsigned values. Message-typed fields are now optional (`params?: Params`).
+
+Import converters, the registry and `createVeranaAminoTypes` from the package index (`@verana-labs/verana-types`) or `@verana-labs/verana-types/signing`; the `helpers/aminoConverters` entry point is removed.
+
+## Input forms
+
+| Value | Amino JSON (sign doc) | Proto JSON (CLI tx JSON, proposal files, REST GetTx, event `msg`) | CLI flag | REST query response |
+|---|---|---|---|---|
+| Decimal | 18-digit integer string: `500000000000000000` is 0.5 | decimal string: `"0.5"`, printed `"0.500000000000000000"` | decimal: `0.5` | decimal string |
+| `uint64` | decimal string | decimal string | number | decimal string |
+| Accreditation times (`effective_from`, `effective_until`, `credential_valid_until`), digest `expires` | RFC 3339 UTC | RFC 3339 | RFC 3339 | RFC 3339 |
+| Digest bytes (`di`, `credential_digest`, `presentation_digest`) | base64 | base64 | hex or base64 | base64 |
+| SRI digests (`doc_digest_sri`, `onboarding_summary_digest`) | `sha384-<base64>` string | same | same | same |
+| Durations | nanosecond integer string | `"3600s"` | Go duration (`1h`) | `"3600s"` |
+| Enums | number | name | kebab-case name without the type prefix (`issuer-grantor`, `create-ecosystem`) | name |
+
+The same decimal is an integer string in amino and a decimal string everywhere else. An integer string sent in proto JSON is read as an integer: `"500000000000000000"` in a proposal file is 5×10^17, not 0.5.
+
+CLI query output prints `td` decimals (parameters, deposits, gas price) in their 18-digit integer form and accreditation decimals as decimals. REST returns every decimal as a decimal string. Never paste `veranad q td ... -o json` output into a proposal file: write the decimals as decimals.
+
+These times and durations take whole seconds, and a fraction of a second is refused:
+
+- the accreditation times and digest `expires` (di code 1104);
+- `vs_account_period` (Create Corporation, Register and Update Verifiable Service);
+- `transition` (Rotate Verifiable Identifier, Update Ecosystem);
+- cs `presentation_validity_period`;
+- xr `validity_duration` and `min_interval`;
+- vs `vid_rotation_max_transition` (a parameter proposal).
+
+Grant Exchange Rate Authorization's `expiration` is not refused: it is truncated to the second.
+
+## Fees
+
+- A transaction pays `ceil(gas_limit × network_gas_price_native)` in `uvna`; `/td/v1/gas-price` returns the price. A fee in another denom is refused (code 10), and so is a lower fee (code 13). The chain deducts exactly that amount, never the excess of a higher declared fee. Validators apply no local minimum gas price.
+- A fee-granted transaction names a fee granter other than its signer: a delegate or VS account paid by its corporation, or an account paid by a sponsor. It is refused (code 41) when its `gas_limit` exceeds the gas cap, the sum of `max_gas_per_msg_type` (also in `/td/v1/gas-price`) over its messages. A message type without an entry counts 0.
+- Simulate a fee-granted transaction with its fee granter set. Drawing on the allowance costs gas, so an estimate made without the granter is too low and the transaction can run out of gas (code 11) after the granter was charged. CosmJS `simulate()` sends no granter: build the transaction with `fee.granter` and call `cosmos.tx.v1beta1.Service/Simulate`. Then apply the gas adjustment and keep `gas_limit` at or under the cap. Simulation applies neither the fee check nor the cap.
+
+## Events
+
+The events of the VPR modules follow the convention of the per-method catalogue in [verana-node#98](https://github.com/verana-labs/verana-node/issues/98#issuecomment-7114150755). The `poa` validator events are outside it and carry no `module`.
+
+- The event type is the spec method name in snake_case, and every event carries `module`.
+- Attribute names are the spec's field names, and block time is `now`.
+- A message run through a proposal (corporation group or council) also carries `msg`, the proto JSON of the message.
+- Values use their API form, an absent value is omitted, and a no-op emits nothing.
+
+Event types by module:
+
+| Module | Types |
+|---|---|
+| ac | `start_onboarding`, `renew_onboarding`, `validate_onboarding`, `withdraw_onboarding_request`, `create_root_accreditation`, `self_create_accreditation`, `set_accreditation_effective_until`, `revoke_accreditation`, `slash_participation_trust_deposit`, `set_participation_exclusion`, `trigger_resolver`, `credential_issuance`, `credential_presentation`, `expire_accreditation`, `expire_accreditation_skipped`, `update_accreditation_module_parameters` |
+| co | `create_corporation`, `update_corporation`, `set_sponsor` |
+| cs | `create_credential_schema`, `update_credential_schema`, `archive_credential_schema`, `update_module_parameters` |
+| de | `grant_delegate_authorization`, `revoke_delegate_authorization`, `grant_fee_allowance`, `revoke_fee_allowance`, `set_vs_account_authorization`, `revoke_vs_account_authorization`, `grant_sponsorship`, `revoke_sponsorship`, `sponsor_could_not_pay` |
+| di | `store_digest`, `revoke_digest`, `expire_digest`, `expire_digest_skipped` |
+| ds | `close_epoch`, `pay_validator`, `update_params` |
+| ec | `create_ecosystem`, `update_ecosystem`, `archive_ecosystem` |
+| gf | `add_governance_framework_document`, `increase_active_governance_framework_version`, `accept_governance_framework_version`, `accept_corporation_governance_framework`, `update_module_parameters` |
+| td | `mint_trust_units`, `slash_trust_deposit`, `repay_slash`, `set_corporation_exclusion`, `close_epoch`, `update_module_parameters` |
+| vs | `register_verifiable_service`, `update_verifiable_service`, `rotate_verifiable_identifier`, `update_module_parameters` |
+| xr | `create_exchange_rate`, `update_exchange_rate`, `set_exchange_rate_state`, `grant_exchange_rate_authorization`, `revoke_exchange_rate_authorization`, `update_module_parameters` |
+| poa | `add_validator`, `remove_validator` |
+
+`co` and `ec` own no parameters: their `MsgUpdateParams` is always refused, so it emits no event. The ds parameter event keeps the name `update_params` and carries `signer` and every parameter value next to `msg`.
+
+An `expire_*_skipped` event (the entry's id or digest, and `error`) means the expiry sweep could not delete the entry: it stays stored past its expiry, and the sweep does not retry it.
+
+Indexers rebuild the removed list queries from these events: corporations, ecosystems, governance framework versions, exchange rates, accreditations by corporation or validator, and the exchange records.
+
+## Coordination
+
+- **Frontend:** move to the `ac`, `vs` and `de` routes above, and send `signer` and `corporation` in every delegable message. Register the v5 converters from `@verana-labs/verana-types/signing`; the v4 `pp` converters no longer match any message. Build lists from the indexer instead of the removed list routes.
+- **Indexer:** subscribe to the event types above instead of the v4 `pp` and session events. Decoded 64-bit values are `Long`: store them with `toString()`. The `toJSON` output of a decoded message changes shape without any compile error: 64-bit values, Duration `seconds` included, are now JSON strings, no longer numbers. Store exchange records from `credential_issuance` and `credential_presentation`, because the chain keeps no session state. Serve the lists the chain no longer offers.
+- **Resolver:** read identifiers from `VerifiableService` entries (`/vs/v1/get`, `vid`) instead of `did` fields, and accreditations from `/ac/v1/*`. After a rotation, the `rotate_verifiable_identifier` event is the only record of the former identifier. The former identifier is valid evidence only until `transition_until`, and for anchored schemas only for credentials issued before the rotation.

@@ -5,10 +5,10 @@
 // source: verana/ec/v1/query.proto
 
 /* eslint-disable */
-import * as _m0 from "protobufjs/minimal";
+import Long from "long";
+import _m0 from "protobufjs/minimal";
 import { Params } from "./params";
 import { EcosystemWithVersions } from "./types";
-import Long = require("long");
 
 export const protobufPackage = "verana.ec.v1";
 
@@ -16,17 +16,17 @@ export interface QueryParamsRequest {
 }
 
 export interface QueryParamsResponse {
-  params: Params | undefined;
+  params?: Params | undefined;
 }
 
 export interface QueryGetEcosystemRequest {
-  id: number;
+  id: Long;
   activeGfOnly: boolean;
   preferredLanguage: string;
 }
 
 export interface QueryGetEcosystemResponse {
-  ecosystem: EcosystemWithVersions | undefined;
+  ecosystem?: EcosystemWithVersions | undefined;
 }
 
 function createBaseQueryParamsRequest(): QueryParamsRequest {
@@ -132,12 +132,12 @@ export const QueryParamsResponse = {
 };
 
 function createBaseQueryGetEcosystemRequest(): QueryGetEcosystemRequest {
-  return { id: 0, activeGfOnly: false, preferredLanguage: "" };
+  return { id: Long.UZERO, activeGfOnly: false, preferredLanguage: "" };
 }
 
 export const QueryGetEcosystemRequest = {
   encode(message: QueryGetEcosystemRequest, writer: _m0.Writer = _m0.Writer.create()): _m0.Writer {
-    if (message.id !== 0) {
+    if (!message.id.equals(Long.UZERO)) {
       writer.uint32(8).uint64(message.id);
     }
     if (message.activeGfOnly !== false) {
@@ -161,7 +161,7 @@ export const QueryGetEcosystemRequest = {
             break;
           }
 
-          message.id = longToNumber(reader.uint64() as Long);
+          message.id = reader.uint64() as Long;
           continue;
         case 2:
           if (tag !== 16) {
@@ -188,7 +188,7 @@ export const QueryGetEcosystemRequest = {
 
   fromJSON(object: any): QueryGetEcosystemRequest {
     return {
-      id: isSet(object.id) ? globalThis.Number(object.id) : 0,
+      id: isSet(object.id) ? Long.fromValue(object.id) : Long.UZERO,
       activeGfOnly: isSet(object.activeGfOnly) ? globalThis.Boolean(object.activeGfOnly) : false,
       preferredLanguage: isSet(object.preferredLanguage) ? globalThis.String(object.preferredLanguage) : "",
     };
@@ -196,8 +196,8 @@ export const QueryGetEcosystemRequest = {
 
   toJSON(message: QueryGetEcosystemRequest): unknown {
     const obj: any = {};
-    if (message.id !== 0) {
-      obj.id = Math.round(message.id);
+    if (!message.id.equals(Long.UZERO)) {
+      obj.id = (message.id || Long.UZERO).toString();
     }
     if (message.activeGfOnly !== false) {
       obj.activeGfOnly = message.activeGfOnly;
@@ -213,7 +213,7 @@ export const QueryGetEcosystemRequest = {
   },
   fromPartial<I extends Exact<DeepPartial<QueryGetEcosystemRequest>, I>>(object: I): QueryGetEcosystemRequest {
     const message = createBaseQueryGetEcosystemRequest();
-    message.id = object.id ?? 0;
+    message.id = (object.id !== undefined && object.id !== null) ? Long.fromValue(object.id) : Long.UZERO;
     message.activeGfOnly = object.activeGfOnly ?? false;
     message.preferredLanguage = object.preferredLanguage ?? "";
     return message;
@@ -317,7 +317,7 @@ interface Rpc {
 type Builtin = Date | Function | Uint8Array | string | number | boolean | undefined;
 
 export type DeepPartial<T> = T extends Builtin ? T
-  : T extends globalThis.Array<infer U> ? globalThis.Array<DeepPartial<U>>
+  : T extends Long ? string | number | Long : T extends globalThis.Array<infer U> ? globalThis.Array<DeepPartial<U>>
   : T extends ReadonlyArray<infer U> ? ReadonlyArray<DeepPartial<U>>
   : T extends {} ? { [K in keyof T]?: DeepPartial<T[K]> }
   : Partial<T>;
@@ -325,16 +325,6 @@ export type DeepPartial<T> = T extends Builtin ? T
 type KeysOfUnion<T> = T extends T ? keyof T : never;
 export type Exact<P, I extends P> = P extends Builtin ? P
   : P & { [K in keyof P]: Exact<P[K], I[K]> } & { [K in Exclude<keyof I, KeysOfUnion<P>>]: never };
-
-function longToNumber(long: Long): number {
-  if (long.gt(globalThis.Number.MAX_SAFE_INTEGER)) {
-    throw new globalThis.Error("Value is larger than Number.MAX_SAFE_INTEGER");
-  }
-  if (long.lt(globalThis.Number.MIN_SAFE_INTEGER)) {
-    throw new globalThis.Error("Value is smaller than Number.MIN_SAFE_INTEGER");
-  }
-  return long.toNumber();
-}
 
 if (_m0.util.Long !== Long) {
   _m0.util.Long = Long as any;

@@ -5,13 +5,13 @@
 // source: verana/co/v1/tx.proto
 
 /* eslint-disable */
-import * as _m0 from "protobufjs/minimal";
+import Long from "long";
+import _m0 from "protobufjs/minimal";
 import { Coin } from "../../../cosmos/base/v1beta1/coin";
 import { Any } from "../../../google/protobuf/any";
 import { Duration } from "../../../google/protobuf/duration";
 import { MsgType, msgTypeFromJSON, msgTypeToJSON } from "../../de/v1/msg_type";
 import { Params } from "./params";
-import Long = require("long");
 
 export const protobufPackage = "verana.co.v1";
 
@@ -37,7 +37,7 @@ export interface Member {
 export interface MsgUpdateParams {
   /** signer is the council account. */
   signer: string;
-  params: Params | undefined;
+  params?: Params | undefined;
 }
 
 export interface MsgUpdateParamsResponse {
@@ -62,7 +62,7 @@ export interface MsgCreateCorporation {
    * decision_policy must encode a cosmos.group.v1.ThresholdDecisionPolicy or
    * cosmos.group.v1.PercentageDecisionPolicy. Passed through to x/group.
    */
-  decisionPolicy:
+  decisionPolicy?:
     | Any
     | undefined;
   /** language is the primary language tag (BCP 47). */
@@ -93,13 +93,13 @@ export interface MsgCreateCorporation {
    */
   vsAccountFeeSpendLimit: Coin[];
   /** vs_account_period is the cycle of the operation budget. */
-  vsAccountPeriod: Duration | undefined;
+  vsAccountPeriod?: Duration | undefined;
 }
 
 export interface MsgCreateCorporationResponse {
-  corporationId: number;
+  corporationId: Long;
   policyAddress: string;
-  vsId: number;
+  vsId: Long;
 }
 
 /**
@@ -114,7 +114,7 @@ export interface MsgUpdateCorporation {
    */
   signer: string;
   /** vs_id is the VerifiableService entry that becomes the Corporation's identifier. */
-  vsId: number;
+  vsId: Long;
 }
 
 export interface MsgUpdateCorporationResponse {
@@ -128,7 +128,7 @@ export interface MsgSetSponsor {
   /** signer is the policy_address of the corporation. */
   signer: string;
   /** sponsor_corporation_id is the corporation to elect; 0 clears the sponsor. */
-  sponsorCorporationId: number;
+  sponsorCorporationId: Long;
 }
 
 export interface MsgSetSponsorResponse {
@@ -650,18 +650,18 @@ export const MsgCreateCorporation = {
 };
 
 function createBaseMsgCreateCorporationResponse(): MsgCreateCorporationResponse {
-  return { corporationId: 0, policyAddress: "", vsId: 0 };
+  return { corporationId: Long.UZERO, policyAddress: "", vsId: Long.UZERO };
 }
 
 export const MsgCreateCorporationResponse = {
   encode(message: MsgCreateCorporationResponse, writer: _m0.Writer = _m0.Writer.create()): _m0.Writer {
-    if (message.corporationId !== 0) {
+    if (!message.corporationId.equals(Long.UZERO)) {
       writer.uint32(8).uint64(message.corporationId);
     }
     if (message.policyAddress !== "") {
       writer.uint32(18).string(message.policyAddress);
     }
-    if (message.vsId !== 0) {
+    if (!message.vsId.equals(Long.UZERO)) {
       writer.uint32(24).uint64(message.vsId);
     }
     return writer;
@@ -679,7 +679,7 @@ export const MsgCreateCorporationResponse = {
             break;
           }
 
-          message.corporationId = longToNumber(reader.uint64() as Long);
+          message.corporationId = reader.uint64() as Long;
           continue;
         case 2:
           if (tag !== 18) {
@@ -693,7 +693,7 @@ export const MsgCreateCorporationResponse = {
             break;
           }
 
-          message.vsId = longToNumber(reader.uint64() as Long);
+          message.vsId = reader.uint64() as Long;
           continue;
       }
       if ((tag & 7) === 4 || tag === 0) {
@@ -706,22 +706,22 @@ export const MsgCreateCorporationResponse = {
 
   fromJSON(object: any): MsgCreateCorporationResponse {
     return {
-      corporationId: isSet(object.corporationId) ? globalThis.Number(object.corporationId) : 0,
+      corporationId: isSet(object.corporationId) ? Long.fromValue(object.corporationId) : Long.UZERO,
       policyAddress: isSet(object.policyAddress) ? globalThis.String(object.policyAddress) : "",
-      vsId: isSet(object.vsId) ? globalThis.Number(object.vsId) : 0,
+      vsId: isSet(object.vsId) ? Long.fromValue(object.vsId) : Long.UZERO,
     };
   },
 
   toJSON(message: MsgCreateCorporationResponse): unknown {
     const obj: any = {};
-    if (message.corporationId !== 0) {
-      obj.corporationId = Math.round(message.corporationId);
+    if (!message.corporationId.equals(Long.UZERO)) {
+      obj.corporationId = (message.corporationId || Long.UZERO).toString();
     }
     if (message.policyAddress !== "") {
       obj.policyAddress = message.policyAddress;
     }
-    if (message.vsId !== 0) {
-      obj.vsId = Math.round(message.vsId);
+    if (!message.vsId.equals(Long.UZERO)) {
+      obj.vsId = (message.vsId || Long.UZERO).toString();
     }
     return obj;
   },
@@ -731,15 +731,17 @@ export const MsgCreateCorporationResponse = {
   },
   fromPartial<I extends Exact<DeepPartial<MsgCreateCorporationResponse>, I>>(object: I): MsgCreateCorporationResponse {
     const message = createBaseMsgCreateCorporationResponse();
-    message.corporationId = object.corporationId ?? 0;
+    message.corporationId = (object.corporationId !== undefined && object.corporationId !== null)
+      ? Long.fromValue(object.corporationId)
+      : Long.UZERO;
     message.policyAddress = object.policyAddress ?? "";
-    message.vsId = object.vsId ?? 0;
+    message.vsId = (object.vsId !== undefined && object.vsId !== null) ? Long.fromValue(object.vsId) : Long.UZERO;
     return message;
   },
 };
 
 function createBaseMsgUpdateCorporation(): MsgUpdateCorporation {
-  return { corporation: "", signer: "", vsId: 0 };
+  return { corporation: "", signer: "", vsId: Long.UZERO };
 }
 
 export const MsgUpdateCorporation = {
@@ -750,7 +752,7 @@ export const MsgUpdateCorporation = {
     if (message.signer !== "") {
       writer.uint32(18).string(message.signer);
     }
-    if (message.vsId !== 0) {
+    if (!message.vsId.equals(Long.UZERO)) {
       writer.uint32(32).uint64(message.vsId);
     }
     return writer;
@@ -782,7 +784,7 @@ export const MsgUpdateCorporation = {
             break;
           }
 
-          message.vsId = longToNumber(reader.uint64() as Long);
+          message.vsId = reader.uint64() as Long;
           continue;
       }
       if ((tag & 7) === 4 || tag === 0) {
@@ -797,7 +799,7 @@ export const MsgUpdateCorporation = {
     return {
       corporation: isSet(object.corporation) ? globalThis.String(object.corporation) : "",
       signer: isSet(object.signer) ? globalThis.String(object.signer) : "",
-      vsId: isSet(object.vsId) ? globalThis.Number(object.vsId) : 0,
+      vsId: isSet(object.vsId) ? Long.fromValue(object.vsId) : Long.UZERO,
     };
   },
 
@@ -809,8 +811,8 @@ export const MsgUpdateCorporation = {
     if (message.signer !== "") {
       obj.signer = message.signer;
     }
-    if (message.vsId !== 0) {
-      obj.vsId = Math.round(message.vsId);
+    if (!message.vsId.equals(Long.UZERO)) {
+      obj.vsId = (message.vsId || Long.UZERO).toString();
     }
     return obj;
   },
@@ -822,7 +824,7 @@ export const MsgUpdateCorporation = {
     const message = createBaseMsgUpdateCorporation();
     message.corporation = object.corporation ?? "";
     message.signer = object.signer ?? "";
-    message.vsId = object.vsId ?? 0;
+    message.vsId = (object.vsId !== undefined && object.vsId !== null) ? Long.fromValue(object.vsId) : Long.UZERO;
     return message;
   },
 };
@@ -871,7 +873,7 @@ export const MsgUpdateCorporationResponse = {
 };
 
 function createBaseMsgSetSponsor(): MsgSetSponsor {
-  return { signer: "", sponsorCorporationId: 0 };
+  return { signer: "", sponsorCorporationId: Long.UZERO };
 }
 
 export const MsgSetSponsor = {
@@ -879,7 +881,7 @@ export const MsgSetSponsor = {
     if (message.signer !== "") {
       writer.uint32(10).string(message.signer);
     }
-    if (message.sponsorCorporationId !== 0) {
+    if (!message.sponsorCorporationId.equals(Long.UZERO)) {
       writer.uint32(16).uint64(message.sponsorCorporationId);
     }
     return writer;
@@ -904,7 +906,7 @@ export const MsgSetSponsor = {
             break;
           }
 
-          message.sponsorCorporationId = longToNumber(reader.uint64() as Long);
+          message.sponsorCorporationId = reader.uint64() as Long;
           continue;
       }
       if ((tag & 7) === 4 || tag === 0) {
@@ -918,7 +920,9 @@ export const MsgSetSponsor = {
   fromJSON(object: any): MsgSetSponsor {
     return {
       signer: isSet(object.signer) ? globalThis.String(object.signer) : "",
-      sponsorCorporationId: isSet(object.sponsorCorporationId) ? globalThis.Number(object.sponsorCorporationId) : 0,
+      sponsorCorporationId: isSet(object.sponsorCorporationId)
+        ? Long.fromValue(object.sponsorCorporationId)
+        : Long.UZERO,
     };
   },
 
@@ -927,8 +931,8 @@ export const MsgSetSponsor = {
     if (message.signer !== "") {
       obj.signer = message.signer;
     }
-    if (message.sponsorCorporationId !== 0) {
-      obj.sponsorCorporationId = Math.round(message.sponsorCorporationId);
+    if (!message.sponsorCorporationId.equals(Long.UZERO)) {
+      obj.sponsorCorporationId = (message.sponsorCorporationId || Long.UZERO).toString();
     }
     return obj;
   },
@@ -939,7 +943,9 @@ export const MsgSetSponsor = {
   fromPartial<I extends Exact<DeepPartial<MsgSetSponsor>, I>>(object: I): MsgSetSponsor {
     const message = createBaseMsgSetSponsor();
     message.signer = object.signer ?? "";
-    message.sponsorCorporationId = object.sponsorCorporationId ?? 0;
+    message.sponsorCorporationId = (object.sponsorCorporationId !== undefined && object.sponsorCorporationId !== null)
+      ? Long.fromValue(object.sponsorCorporationId)
+      : Long.UZERO;
     return message;
   },
 };
@@ -1050,7 +1056,7 @@ interface Rpc {
 type Builtin = Date | Function | Uint8Array | string | number | boolean | undefined;
 
 export type DeepPartial<T> = T extends Builtin ? T
-  : T extends globalThis.Array<infer U> ? globalThis.Array<DeepPartial<U>>
+  : T extends Long ? string | number | Long : T extends globalThis.Array<infer U> ? globalThis.Array<DeepPartial<U>>
   : T extends ReadonlyArray<infer U> ? ReadonlyArray<DeepPartial<U>>
   : T extends {} ? { [K in keyof T]?: DeepPartial<T[K]> }
   : Partial<T>;
@@ -1058,16 +1064,6 @@ export type DeepPartial<T> = T extends Builtin ? T
 type KeysOfUnion<T> = T extends T ? keyof T : never;
 export type Exact<P, I extends P> = P extends Builtin ? P
   : P & { [K in keyof P]: Exact<P[K], I[K]> } & { [K in Exclude<keyof I, KeysOfUnion<P>>]: never };
-
-function longToNumber(long: Long): number {
-  if (long.gt(globalThis.Number.MAX_SAFE_INTEGER)) {
-    throw new globalThis.Error("Value is larger than Number.MAX_SAFE_INTEGER");
-  }
-  if (long.lt(globalThis.Number.MIN_SAFE_INTEGER)) {
-    throw new globalThis.Error("Value is smaller than Number.MIN_SAFE_INTEGER");
-  }
-  return long.toNumber();
-}
 
 if (_m0.util.Long !== Long) {
   _m0.util.Long = Long as any;

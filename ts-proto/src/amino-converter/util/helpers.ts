@@ -16,18 +16,12 @@ export const u64ToStrIfNonZero = (v?: Long | string | number | null) => {
   return value.isZero() ? undefined : value.toString();
 };
 
-export const strToU64 = (s?: string | null) =>
-  s != null ? Long.fromString(s, true) : undefined;
-
-// strToU64Num refuses a uint64 that a number cannot hold exactly instead of rounding it.
-export const strToU64Num = (s?: string | null): number => {
-  if (s == null) return 0;
-  const v = Long.fromString(s, true);
-  const n = v.toNumber();
-  if (v.toString() !== s || n >= 2 ** 64 || !Long.fromNumber(n, true).equals(v)) {
-    throw new Error(`uint64 ${s} has no exact number form`);
-  }
-  return n;
+// aminoToU64 refuses a value that is not a canonical uint64 instead of wrapping it.
+export const aminoToU64 = (s?: string | number | null): Long => {
+  if (s == null || s === "") return Long.UZERO;
+  const v = Long.fromValue(s, true);
+  if (v.toString() !== String(s)) throw new Error(`invalid uint64 ${s}`);
+  return v;
 };
 
 export const u32ToAmino = (n?: number | null) =>
@@ -94,13 +88,13 @@ export const aminoToDuration = (
   if (!d) return undefined;
   if (typeof d === "object") {
     return {
-      seconds: d.seconds == null ? 0 : Number(d.seconds),
+      seconds: d.seconds == null ? Long.ZERO : Long.fromValue(d.seconds),
       nanos: d.nanos == null ? 0 : Number(d.nanos),
     };
   }
   const total = Long.fromString(String(d));
   return {
-    seconds: total.divide(NANOS_PER_SECOND).toNumber(),
+    seconds: total.divide(NANOS_PER_SECOND),
     nanos: total.mod(NANOS_PER_SECOND).toNumber(),
   };
 };

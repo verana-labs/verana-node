@@ -73,7 +73,7 @@ Each module includes:
 
 ```bash
 # 1. Make changes to proto files
-vim proto/verana/tr/v1/tx.proto
+vim proto/verana/ec/v1/tx.proto
 
 # 2. Regenerate TypeScript files
 make proto-ts
@@ -84,7 +84,7 @@ npm run build
 
 # 4. Test with the test harness
 cd test
-npm run test:create-tr
+npm run test:co-ec-gf
 ```
 
 ## Configuration
@@ -96,16 +96,16 @@ plugins:
   - plugin: buf.build/community/stephenh-ts-proto:v1.181.2
     out: ../ts-proto/src/codec
     opt:
-      - ts_proto_opt=esModuleInterop=true
-      - ts_proto_opt=forceLong=long
-      - ts_proto_opt=useOptionals=messages
-      - ts_proto_opt=snakeToCamel=true
+      - esModuleInterop=true
+      - forceLong=long
+      - useOptionals=messages
+      - snakeToCamel=true
 ```
 
 **Options explained:**
-- `esModuleInterop=true` - Enables ES module interop
-- `forceLong=long` - Uses `long` library for 64-bit integers
-- `useOptionals=messages` - Makes message fields optional
+- `esModuleInterop=true` - Default imports (`import Long from "long"`)
+- `forceLong=long` - 64-bit integers are `Long` (from `long`). Build a `uint64` value with `Long.fromString(s, true)`, never from a JS `number` (rounded above 2^53). `fromPartial` keeps an unsigned `Long` unsigned, but `fromPartial` and `fromJSON` turn a string or number into a signed `Long`: the wire and sign bytes stay right, yet a value at or above 2^63 then prints, serializes with `toJSON` and compares as negative until you call `.toUnsigned()`. Binary decoding gives unsigned values.
+- `useOptionals=messages` - Message-typed fields are optional (`params?: Params`)
 - `snakeToCamel=true` - Converts snake_case to camelCase
 
 ## Using Generated Types
@@ -115,14 +115,17 @@ plugins:
 The test harness in `ts-proto/test/` demonstrates how to use the generated types:
 
 ```typescript
-import { MsgCreateTrustRegistry } from "../../../src/codec/verana/tr/v1/tx";
+import Long from "long";
+import { MsgCreateEcosystem } from "../../../src/codec/verana/ec/v1/tx";
 import { typeUrls } from "../helpers/registry";
 
 const msg = {
-  typeUrl: typeUrls.MsgCreateTrustRegistry,
-  value: MsgCreateTrustRegistry.fromPartial({
-    creator: address,
-    did: "did:verana:example",
+  typeUrl: typeUrls.MsgCreateEcosystem,
+  value: MsgCreateEcosystem.fromPartial({
+    corporation: corporationPolicyAddress,
+    signer: delegateAddress,
+    vsId: Long.fromString("7", true),
+    language: "en",
     // ...
   }),
 };
@@ -131,7 +134,7 @@ const msg = {
 ### In Frontend Applications
 
 ```typescript
-import { MsgCreateTrustRegistry } from "@verana-labs/verana-types/codec/verana/tr/v1/tx";
+import { MsgCreateEcosystem } from "@verana-labs/verana-types/codec/verana/ec/v1/tx";
 ```
 
 See `ts-proto/test/README.md` for complete examples.
@@ -150,5 +153,5 @@ npm install @verana-labs/verana-types
 Import directly from the codec paths:
 
 ```ts
-import { MsgAddDID } from "@verana-labs/verana-types/codec/verana/dd/v1/tx";
+import { MsgCreateEcosystem } from "@verana-labs/verana-types/codec/verana/ec/v1/tx";
 ```

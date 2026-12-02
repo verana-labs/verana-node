@@ -6,6 +6,7 @@
   "scripts": {
     "build": "tsc",
     "test:signing-surface": "npx tsx scripts/checkSigningSurface.ts",
+    "test:amino-parity": "npx tsx scripts/checkAminoParity.ts",
     "test:co-create": "npx tsx src/journeys/coCreateCorporation.ts",
     "test:de-grant-auth": "npx tsx src/journeys/deGrantDelegateAuthorization.ts",
     "test:authz-check5": "npx tsx src/journeys/authzCheck5Unregistered.ts",

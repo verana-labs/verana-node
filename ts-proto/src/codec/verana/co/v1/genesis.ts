@@ -5,22 +5,22 @@
 // source: verana/co/v1/genesis.proto
 
 /* eslint-disable */
-import * as _m0 from "protobufjs/minimal";
+import Long from "long";
+import _m0 from "protobufjs/minimal";
 import { Params } from "./params";
 import { Corporation } from "./types";
-import Long = require("long");
 
 export const protobufPackage = "verana.co.v1";
 
 /** GenesisState defines the co module's genesis state. */
 export interface GenesisState {
-  params: Params | undefined;
+  params?: Params | undefined;
   corporations: Corporation[];
-  corporationCounter: number;
+  corporationCounter: Long;
 }
 
 function createBaseGenesisState(): GenesisState {
-  return { params: undefined, corporations: [], corporationCounter: 0 };
+  return { params: undefined, corporations: [], corporationCounter: Long.UZERO };
 }
 
 export const GenesisState = {
@@ -31,7 +31,7 @@ export const GenesisState = {
     for (const v of message.corporations) {
       Corporation.encode(v!, writer.uint32(18).fork()).ldelim();
     }
-    if (message.corporationCounter !== 0) {
+    if (!message.corporationCounter.equals(Long.UZERO)) {
       writer.uint32(24).uint64(message.corporationCounter);
     }
     return writer;
@@ -63,7 +63,7 @@ export const GenesisState = {
             break;
           }
 
-          message.corporationCounter = longToNumber(reader.uint64() as Long);
+          message.corporationCounter = reader.uint64() as Long;
           continue;
       }
       if ((tag & 7) === 4 || tag === 0) {
@@ -80,7 +80,7 @@ export const GenesisState = {
       corporations: globalThis.Array.isArray(object?.corporations)
         ? object.corporations.map((e: any) => Corporation.fromJSON(e))
         : [],
-      corporationCounter: isSet(object.corporationCounter) ? globalThis.Number(object.corporationCounter) : 0,
+      corporationCounter: isSet(object.corporationCounter) ? Long.fromValue(object.corporationCounter) : Long.UZERO,
     };
   },
 
@@ -92,8 +92,8 @@ export const GenesisState = {
     if (message.corporations?.length) {
       obj.corporations = message.corporations.map((e) => Corporation.toJSON(e));
     }
-    if (message.corporationCounter !== 0) {
-      obj.corporationCounter = Math.round(message.corporationCounter);
+    if (!message.corporationCounter.equals(Long.UZERO)) {
+      obj.corporationCounter = (message.corporationCounter || Long.UZERO).toString();
     }
     return obj;
   },
@@ -107,7 +107,9 @@ export const GenesisState = {
       ? Params.fromPartial(object.params)
       : undefined;
     message.corporations = object.corporations?.map((e) => Corporation.fromPartial(e)) || [];
-    message.corporationCounter = object.corporationCounter ?? 0;
+    message.corporationCounter = (object.corporationCounter !== undefined && object.corporationCounter !== null)
+      ? Long.fromValue(object.corporationCounter)
+      : Long.UZERO;
     return message;
   },
 };
@@ -115,7 +117,7 @@ export const GenesisState = {
 type Builtin = Date | Function | Uint8Array | string | number | boolean | undefined;
 
 export type DeepPartial<T> = T extends Builtin ? T
-  : T extends globalThis.Array<infer U> ? globalThis.Array<DeepPartial<U>>
+  : T extends Long ? string | number | Long : T extends globalThis.Array<infer U> ? globalThis.Array<DeepPartial<U>>
   : T extends ReadonlyArray<infer U> ? ReadonlyArray<DeepPartial<U>>
   : T extends {} ? { [K in keyof T]?: DeepPartial<T[K]> }
   : Partial<T>;
@@ -123,16 +125,6 @@ export type DeepPartial<T> = T extends Builtin ? T
 type KeysOfUnion<T> = T extends T ? keyof T : never;
 export type Exact<P, I extends P> = P extends Builtin ? P
   : P & { [K in keyof P]: Exact<P[K], I[K]> } & { [K in Exclude<keyof I, KeysOfUnion<P>>]: never };
-
-function longToNumber(long: Long): number {
-  if (long.gt(globalThis.Number.MAX_SAFE_INTEGER)) {
-    throw new globalThis.Error("Value is larger than Number.MAX_SAFE_INTEGER");
-  }
-  if (long.lt(globalThis.Number.MIN_SAFE_INTEGER)) {
-    throw new globalThis.Error("Value is smaller than Number.MIN_SAFE_INTEGER");
-  }
-  return long.toNumber();
-}
 
 if (_m0.util.Long !== Long) {
   _m0.util.Long = Long as any;

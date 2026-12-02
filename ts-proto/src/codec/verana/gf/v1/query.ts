@@ -5,11 +5,11 @@
 // source: verana/gf/v1/query.proto
 
 /* eslint-disable */
-import * as _m0 from "protobufjs/minimal";
+import Long from "long";
+import _m0 from "protobufjs/minimal";
 import { Timestamp } from "../../../google/protobuf/timestamp";
 import { Params } from "./params";
 import { EcosystemAcceptance, GovernanceFrameworkVersionWithDocs } from "./types";
-import Long = require("long");
 
 export const protobufPackage = "verana.gf.v1";
 
@@ -17,7 +17,7 @@ export interface QueryParamsRequest {
 }
 
 export interface QueryParamsResponse {
-  params:
+  params?:
     | Params
     | undefined;
   /** council_account is the council's group policy account. */
@@ -26,9 +26,9 @@ export interface QueryParamsResponse {
    * network_governance_framework_versions lists the network framework versions
    * in version order.
    */
-  networkGovernanceFrameworkVersions: number[];
+  networkGovernanceFrameworkVersions: Long[];
   /** ngf_acceptance_deadline ends the grace period of the last activation. */
-  ngfAcceptanceDeadline:
+  ngfAcceptanceDeadline?:
     | Date
     | undefined;
   /** ngf_version is the version of the network framework in force. */
@@ -36,21 +36,21 @@ export interface QueryParamsResponse {
 }
 
 export interface QueryGetGovernanceFrameworkVersionRequest {
-  id: number;
+  id: Long;
   preferredLanguage: string;
 }
 
 export interface QueryGetGovernanceFrameworkVersionResponse {
-  version: GovernanceFrameworkVersionWithDocs | undefined;
+  version?: GovernanceFrameworkVersionWithDocs | undefined;
 }
 
 export interface QueryGetEcosystemAcceptanceRequest {
-  ecosystemId: number;
-  corporationId: number;
+  ecosystemId: Long;
+  corporationId: Long;
 }
 
 export interface QueryGetEcosystemAcceptanceResponse {
-  acceptance: EcosystemAcceptance | undefined;
+  acceptance?: EcosystemAcceptance | undefined;
 }
 
 function createBaseQueryParamsRequest(): QueryParamsRequest {
@@ -151,7 +151,7 @@ export const QueryParamsResponse = {
           continue;
         case 3:
           if (tag === 24) {
-            message.networkGovernanceFrameworkVersions.push(longToNumber(reader.uint64() as Long));
+            message.networkGovernanceFrameworkVersions.push(reader.uint64() as Long);
 
             continue;
           }
@@ -159,7 +159,7 @@ export const QueryParamsResponse = {
           if (tag === 26) {
             const end2 = reader.uint32() + reader.pos;
             while (reader.pos < end2) {
-              message.networkGovernanceFrameworkVersions.push(longToNumber(reader.uint64() as Long));
+              message.networkGovernanceFrameworkVersions.push(reader.uint64() as Long);
             }
 
             continue;
@@ -194,7 +194,7 @@ export const QueryParamsResponse = {
       params: isSet(object.params) ? Params.fromJSON(object.params) : undefined,
       councilAccount: isSet(object.councilAccount) ? globalThis.String(object.councilAccount) : "",
       networkGovernanceFrameworkVersions: globalThis.Array.isArray(object?.networkGovernanceFrameworkVersions)
-        ? object.networkGovernanceFrameworkVersions.map((e: any) => globalThis.Number(e))
+        ? object.networkGovernanceFrameworkVersions.map((e: any) => Long.fromValue(e))
         : [],
       ngfAcceptanceDeadline: isSet(object.ngfAcceptanceDeadline)
         ? fromJsonTimestamp(object.ngfAcceptanceDeadline)
@@ -212,7 +212,9 @@ export const QueryParamsResponse = {
       obj.councilAccount = message.councilAccount;
     }
     if (message.networkGovernanceFrameworkVersions?.length) {
-      obj.networkGovernanceFrameworkVersions = message.networkGovernanceFrameworkVersions.map((e) => Math.round(e));
+      obj.networkGovernanceFrameworkVersions = message.networkGovernanceFrameworkVersions.map((e) =>
+        (e || Long.UZERO).toString()
+      );
     }
     if (message.ngfAcceptanceDeadline !== undefined) {
       obj.ngfAcceptanceDeadline = message.ngfAcceptanceDeadline.toISOString();
@@ -232,7 +234,8 @@ export const QueryParamsResponse = {
       ? Params.fromPartial(object.params)
       : undefined;
     message.councilAccount = object.councilAccount ?? "";
-    message.networkGovernanceFrameworkVersions = object.networkGovernanceFrameworkVersions?.map((e) => e) || [];
+    message.networkGovernanceFrameworkVersions =
+      object.networkGovernanceFrameworkVersions?.map((e) => Long.fromValue(e)) || [];
     message.ngfAcceptanceDeadline = object.ngfAcceptanceDeadline ?? undefined;
     message.ngfVersion = object.ngfVersion ?? 0;
     return message;
@@ -240,12 +243,12 @@ export const QueryParamsResponse = {
 };
 
 function createBaseQueryGetGovernanceFrameworkVersionRequest(): QueryGetGovernanceFrameworkVersionRequest {
-  return { id: 0, preferredLanguage: "" };
+  return { id: Long.UZERO, preferredLanguage: "" };
 }
 
 export const QueryGetGovernanceFrameworkVersionRequest = {
   encode(message: QueryGetGovernanceFrameworkVersionRequest, writer: _m0.Writer = _m0.Writer.create()): _m0.Writer {
-    if (message.id !== 0) {
+    if (!message.id.equals(Long.UZERO)) {
       writer.uint32(8).uint64(message.id);
     }
     if (message.preferredLanguage !== "") {
@@ -266,7 +269,7 @@ export const QueryGetGovernanceFrameworkVersionRequest = {
             break;
           }
 
-          message.id = longToNumber(reader.uint64() as Long);
+          message.id = reader.uint64() as Long;
           continue;
         case 2:
           if (tag !== 18) {
@@ -286,15 +289,15 @@ export const QueryGetGovernanceFrameworkVersionRequest = {
 
   fromJSON(object: any): QueryGetGovernanceFrameworkVersionRequest {
     return {
-      id: isSet(object.id) ? globalThis.Number(object.id) : 0,
+      id: isSet(object.id) ? Long.fromValue(object.id) : Long.UZERO,
       preferredLanguage: isSet(object.preferredLanguage) ? globalThis.String(object.preferredLanguage) : "",
     };
   },
 
   toJSON(message: QueryGetGovernanceFrameworkVersionRequest): unknown {
     const obj: any = {};
-    if (message.id !== 0) {
-      obj.id = Math.round(message.id);
+    if (!message.id.equals(Long.UZERO)) {
+      obj.id = (message.id || Long.UZERO).toString();
     }
     if (message.preferredLanguage !== "") {
       obj.preferredLanguage = message.preferredLanguage;
@@ -311,7 +314,7 @@ export const QueryGetGovernanceFrameworkVersionRequest = {
     object: I,
   ): QueryGetGovernanceFrameworkVersionRequest {
     const message = createBaseQueryGetGovernanceFrameworkVersionRequest();
-    message.id = object.id ?? 0;
+    message.id = (object.id !== undefined && object.id !== null) ? Long.fromValue(object.id) : Long.UZERO;
     message.preferredLanguage = object.preferredLanguage ?? "";
     return message;
   },
@@ -381,15 +384,15 @@ export const QueryGetGovernanceFrameworkVersionResponse = {
 };
 
 function createBaseQueryGetEcosystemAcceptanceRequest(): QueryGetEcosystemAcceptanceRequest {
-  return { ecosystemId: 0, corporationId: 0 };
+  return { ecosystemId: Long.UZERO, corporationId: Long.UZERO };
 }
 
 export const QueryGetEcosystemAcceptanceRequest = {
   encode(message: QueryGetEcosystemAcceptanceRequest, writer: _m0.Writer = _m0.Writer.create()): _m0.Writer {
-    if (message.ecosystemId !== 0) {
+    if (!message.ecosystemId.equals(Long.UZERO)) {
       writer.uint32(8).uint64(message.ecosystemId);
     }
-    if (message.corporationId !== 0) {
+    if (!message.corporationId.equals(Long.UZERO)) {
       writer.uint32(16).uint64(message.corporationId);
     }
     return writer;
@@ -407,14 +410,14 @@ export const QueryGetEcosystemAcceptanceRequest = {
             break;
           }
 
-          message.ecosystemId = longToNumber(reader.uint64() as Long);
+          message.ecosystemId = reader.uint64() as Long;
           continue;
         case 2:
           if (tag !== 16) {
             break;
           }
 
-          message.corporationId = longToNumber(reader.uint64() as Long);
+          message.corporationId = reader.uint64() as Long;
           continue;
       }
       if ((tag & 7) === 4 || tag === 0) {
@@ -427,18 +430,18 @@ export const QueryGetEcosystemAcceptanceRequest = {
 
   fromJSON(object: any): QueryGetEcosystemAcceptanceRequest {
     return {
-      ecosystemId: isSet(object.ecosystemId) ? globalThis.Number(object.ecosystemId) : 0,
-      corporationId: isSet(object.corporationId) ? globalThis.Number(object.corporationId) : 0,
+      ecosystemId: isSet(object.ecosystemId) ? Long.fromValue(object.ecosystemId) : Long.UZERO,
+      corporationId: isSet(object.corporationId) ? Long.fromValue(object.corporationId) : Long.UZERO,
     };
   },
 
   toJSON(message: QueryGetEcosystemAcceptanceRequest): unknown {
     const obj: any = {};
-    if (message.ecosystemId !== 0) {
-      obj.ecosystemId = Math.round(message.ecosystemId);
+    if (!message.ecosystemId.equals(Long.UZERO)) {
+      obj.ecosystemId = (message.ecosystemId || Long.UZERO).toString();
     }
-    if (message.corporationId !== 0) {
-      obj.corporationId = Math.round(message.corporationId);
+    if (!message.corporationId.equals(Long.UZERO)) {
+      obj.corporationId = (message.corporationId || Long.UZERO).toString();
     }
     return obj;
   },
@@ -452,8 +455,12 @@ export const QueryGetEcosystemAcceptanceRequest = {
     object: I,
   ): QueryGetEcosystemAcceptanceRequest {
     const message = createBaseQueryGetEcosystemAcceptanceRequest();
-    message.ecosystemId = object.ecosystemId ?? 0;
-    message.corporationId = object.corporationId ?? 0;
+    message.ecosystemId = (object.ecosystemId !== undefined && object.ecosystemId !== null)
+      ? Long.fromValue(object.ecosystemId)
+      : Long.UZERO;
+    message.corporationId = (object.corporationId !== undefined && object.corporationId !== null)
+      ? Long.fromValue(object.corporationId)
+      : Long.UZERO;
     return message;
   },
 };
@@ -572,7 +579,7 @@ interface Rpc {
 type Builtin = Date | Function | Uint8Array | string | number | boolean | undefined;
 
 export type DeepPartial<T> = T extends Builtin ? T
-  : T extends globalThis.Array<infer U> ? globalThis.Array<DeepPartial<U>>
+  : T extends Long ? string | number | Long : T extends globalThis.Array<infer U> ? globalThis.Array<DeepPartial<U>>
   : T extends ReadonlyArray<infer U> ? ReadonlyArray<DeepPartial<U>>
   : T extends {} ? { [K in keyof T]?: DeepPartial<T[K]> }
   : Partial<T>;
@@ -582,13 +589,13 @@ export type Exact<P, I extends P> = P extends Builtin ? P
   : P & { [K in keyof P]: Exact<P[K], I[K]> } & { [K in Exclude<keyof I, KeysOfUnion<P>>]: never };
 
 function toTimestamp(date: Date): Timestamp {
-  const seconds = Math.trunc(date.getTime() / 1_000);
+  const seconds = numberToLong(Math.trunc(date.getTime() / 1_000));
   const nanos = (date.getTime() % 1_000) * 1_000_000;
   return { seconds, nanos };
 }
 
 function fromTimestamp(t: Timestamp): Date {
-  let millis = (t.seconds || 0) * 1_000;
+  let millis = (t.seconds.toNumber() || 0) * 1_000;
   millis += (t.nanos || 0) / 1_000_000;
   return new globalThis.Date(millis);
 }
@@ -603,14 +610,8 @@ function fromJsonTimestamp(o: any): Date {
   }
 }
 
-function longToNumber(long: Long): number {
-  if (long.gt(globalThis.Number.MAX_SAFE_INTEGER)) {
-    throw new globalThis.Error("Value is larger than Number.MAX_SAFE_INTEGER");
-  }
-  if (long.lt(globalThis.Number.MIN_SAFE_INTEGER)) {
-    throw new globalThis.Error("Value is smaller than Number.MIN_SAFE_INTEGER");
-  }
-  return long.toNumber();
+function numberToLong(number: number) {
+  return Long.fromNumber(number);
 }
 
 if (_m0.util.Long !== Long) {
