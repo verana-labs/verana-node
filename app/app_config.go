@@ -199,6 +199,7 @@ var (
 		stakingtypes.BondedPoolName,
 		stakingtypes.NotBondedPoolName,
 		nft.ModuleName,
+		acmoduletypes.ModuleName,
 	}
 
 	// appConfig application configuration (used by depinject)
