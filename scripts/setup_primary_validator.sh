@@ -123,7 +123,6 @@ config_toml = os.path.join(home, ".verana", "config", "config.toml")
 
 with open(app_toml) as f:
     c = f.read()
-c = c.replace('minimum-gas-prices = ""', 'minimum-gas-prices = "0.25uvna"')
 c = c.replace('enable = false', 'enable = true')
 c = c.replace('swagger = false', 'swagger = true')
 c = c.replace('enabled-unsafe-cors = false', 'enabled-unsafe-cors = true')

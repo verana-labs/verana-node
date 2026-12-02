@@ -119,8 +119,15 @@ func TestMsgUpdateParams(t *testing.T) {
 				p.TrustDepositRate = math.LegacyMustNewDecFromStr("0.1")
 				p.VuaRewardRate = math.LegacyMustNewDecFromStr("0.02")
 				p.NetworkGasPrice = math.LegacyMustNewDecFromStr("0.5")
-				p.MaxGasPerMsgType = []types.MaxGasEntry{{MsgTypeUrl: "/verana.td.v1.MsgRepaySlash", MaxGas: 200000}}
+				p.MaxGasPerMsgType[0].MaxGas = 200000
 			})},
+		},
+		{
+			name: "max_gas_per_msg_type must list every VPR and group message",
+			input: &types.MsgUpdateParams{Signer: k.GetAuthority(), Params: withEdit(func(p *types.Params) {
+				p.MaxGasPerMsgType = p.MaxGasPerMsgType[1:]
+			})},
+			expErr: types.ErrInvalidParams,
 		},
 	}
 
@@ -146,7 +153,7 @@ func TestMsgUpdateParams_EmitsParamValues(t *testing.T) {
 
 	next := types.DefaultParams()
 	next.NetworkGasPrice = math.LegacyMustNewDecFromStr("0.5")
-	next.MaxGasPerMsgType = []types.MaxGasEntry{{MsgTypeUrl: "/cosmos.group.v1.MsgVote", MaxGas: 100000}}
+	next.MaxGasPerMsgType[0].MaxGas = 100000
 	pending := math.LegacyMustNewDecFromStr("0.002")
 	_, err := ms.UpdateParams(wctx, &types.MsgUpdateParams{Signer: k.GetAuthority(), Params: next, PendingTuDecayRate: &pending})
 	require.NoError(t, err)
@@ -160,7 +167,7 @@ func TestMsgUpdateParams_EmitsParamValues(t *testing.T) {
 	require.Equal(t, "0.500000000000000000", attrs["network_gas_price"])
 	require.Equal(t, "0.001000000000000000", attrs["tu_decay_rate"])
 	require.Equal(t, "0.002000000000000000", attrs[types.AttributeKeyPendingTuDecayRate])
-	require.Equal(t, `{"/cosmos.group.v1.MsgVote":100000}`, attrs["max_gas_per_msg_type"])
+	require.Contains(t, attrs["max_gas_per_msg_type"], `"`+next.MaxGasPerMsgType[0].MsgTypeUrl+`":100000`)
 	for _, key := range []string{
 		"trust_deposit_rate", "main_fiat_currency", "tu_peg_value_genesis", "epoch_length",
 		"vua_reward_rate", "vna_total_supply", "max_gas_per_msg_type",

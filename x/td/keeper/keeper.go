@@ -33,6 +33,8 @@ type (
 		// Unix seconds
 		EpochOrigin     collections.Item[int64]
 		LastClosedEpoch collections.Item[uint64]
+		// network_gas_price_native of the current epoch (NET-FEE-1)
+		NetworkGasPriceNative collections.Item[math.LegacyDec]
 		// external keeper
 		bankKeeper         types.BankKeeper
 		delegationKeeper   types.DelegationKeeper
@@ -84,6 +86,7 @@ func NewKeeper(
 		TuPegValue:                collections.NewItem(sb, types.TuPegValueKey, "tu_peg_value", types.TuValue),
 		EpochOrigin:               collections.NewItem(sb, types.EpochOriginKey, "epoch_origin", types.TsValue),
 		LastClosedEpoch:           collections.NewItem(sb, types.LastClosedEpochKey, "last_closed_epoch", types.U64Value),
+		NetworkGasPriceNative:     collections.NewItem(sb, types.NetworkGasPriceNativeKey, "network_gas_price_native", types.TuValue),
 		bankKeeper:                bankKeeper,
 		delegationKeeper:          delegationKeeper,
 		coKeeper:                  coKeeper,

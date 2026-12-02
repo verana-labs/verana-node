@@ -101,10 +101,6 @@ if [ $? -ne 0 ]; then
     exit 1
 fi
 
-# Set minimum-gas-prices to 0uvna (allows 0 fees for accurate balance tracking)
-log "Setting minimum gas prices to 0uvna (allows 0 fees for simulations)..."
-sedi 's/^minimum-gas-prices = .*/minimum-gas-prices = "0uvna"/' "$APP_TOML_PATH"
-
 # Configure ports in app.toml
 sedi "s/:1317/:$API_PORT/" "$APP_TOML_PATH"
 sedi "s/:9090/:$GRPC_PORT/" "$APP_TOML_PATH"
@@ -142,6 +138,8 @@ log "Simulation Configuration Summary"
 log "=========================================="
 log "Council: corporations of cooluser, council_member1, council_member2 (2 of 3 to pass)"
 log "Ballot: 30s, min execution: 0s"
+log ""
+log "The chain starts below; then run the TS client tests: cd ts-proto/test && npm run test:co-ec-gf"
 log "=========================================="
 
 # Start the chain

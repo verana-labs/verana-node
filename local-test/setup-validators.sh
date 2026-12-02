@@ -348,9 +348,6 @@ docker run --rm -v $(pwd)/validator1:/root/.verana $DOCKER_IMAGE validate-genesi
 # =============================================================================
 # PHASE 3: NODE CONFIGURATION (shared) AND START
 # =============================================================================
-# Set minimum gas prices
-sed -i.bak 's/minimum-gas-prices = ""/minimum-gas-prices = "0.25uvna"/g' validator1/config/app.toml
-
 # Update RPC to bind to all interfaces
 sed -i.bak 's/laddr = "tcp:\/\/127.0.0.1:26657"/laddr = "tcp:\/\/0.0.0.0:26657"/g' validator1/config/config.toml
 
@@ -365,9 +362,6 @@ sed -i.bak 's/address = "localhost:9090"/address = "0.0.0.0:9090"/g' validator1/
 
 # Update CORS settings
 sed -i.bak 's/cors_allowed_origins = \[\]/cors_allowed_origins = \["*"\]/' validator1/config/config.toml
-
-# Fix the minimum gas prices if they're still set to stake
-sed -i.bak 's/minimum-gas-prices = "0stake"/minimum-gas-prices = "0.25uvna"/g' validator1/config/app.toml
 
 # Start validator 1 with timezone
 print_status "Setting up Validator 1 in ${VALIDATOR_TIMEZONES[0]}..."
