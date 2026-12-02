@@ -160,7 +160,7 @@ Event types by module:
 | cs | `create_credential_schema`, `update_credential_schema`, `archive_credential_schema`, `update_module_parameters` |
 | de | `grant_delegate_authorization`, `revoke_delegate_authorization`, `grant_fee_allowance`, `revoke_fee_allowance`, `set_vs_account_authorization`, `revoke_vs_account_authorization`, `grant_sponsorship`, `revoke_sponsorship`, `sponsor_could_not_pay` |
 | di | `store_digest`, `revoke_digest`, `expire_digest`, `expire_digest_skipped` |
-| ds | `close_epoch`, `pay_validator`, `update_params` |
+| ds | `close_epoch`, `pay_validator`, `update_module_parameters` |
 | ec | `create_ecosystem`, `update_ecosystem`, `archive_ecosystem` |
 | gf | `add_governance_framework_document`, `increase_active_governance_framework_version`, `accept_governance_framework_version`, `accept_corporation_governance_framework`, `update_module_parameters` |
 | td | `mint_trust_units`, `slash_trust_deposit`, `repay_slash`, `set_corporation_exclusion`, `close_epoch`, `update_module_parameters` |
@@ -168,7 +168,7 @@ Event types by module:
 | xr | `create_exchange_rate`, `update_exchange_rate`, `set_exchange_rate_state`, `grant_exchange_rate_authorization`, `revoke_exchange_rate_authorization`, `update_module_parameters` |
 | poa | `add_validator`, `remove_validator` |
 
-`co` and `ec` own no parameters: their `MsgUpdateParams` is always refused, so it emits no event. The ds parameter event keeps the name `update_params` and carries `signer` and every parameter value next to `msg`.
+`co` and `ec` own no parameters: their `MsgUpdateParams` is always refused, so it emits no event.
 
 An `expire_*_skipped` event (the entry's id or digest, and `error`) means the expiry sweep could not delete the entry: it stays stored past its expiry, and the sweep does not retry it.
 
