@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"strings"
 	"testing"
+	"time"
 
 	"cosmossdk.io/collections"
 
@@ -202,7 +203,7 @@ func TestNetworkFee_ZeroBalanceSignerSimulates(t *testing.T) {
 	}
 }
 
-// The default caps cover the costliest fee path: a sponsored Trigger Resolver, whose sponsor allowance has the
+// The default caps cover the costliest fee path: a sponsored Update Exchange Rate, whose sponsor allowance has the
 // MOD-DE-MSG-10 shape (a filter of every max_gas_per_msg_type key), runs at its default cap.
 func TestNetworkFee_SponsoredTxFitsDefaultCap(t *testing.T) {
 	e := newFeeGranterEnv(t)
@@ -230,9 +231,14 @@ func TestNetworkFee_SponsoredTxFitsDefaultCap(t *testing.T) {
 	require.NoError(t, a.FeeGrantKeeper.GrantAllowance(ctx, sponsor, e.corp, allowance))
 	e.finalize(t)
 
-	limit := a.TrustdepositKeeper.GasCap(e.app.NewContext(true), []sdk.Msg{e.trigger(e.feePID)})
+	ctx = e.nextBlockCtx()
+	require.NoError(t, a.XrKeeper.ExchangeRateAuthorizations.Set(ctx, collections.Join(uint64(1), e.execAddr()),
+		xrtypes.ExchangeRateAuthorizationRecord{Expiration: e.now.Add(time.Hour).Unix(), MaxDeviationBps: 500}))
+	e.finalize(t)
+	update := &xrtypes.MsgUpdateExchangeRate{Signer: e.execAddr().String(), Id: 1, Rate: 1_000_000}
+	limit := a.TrustdepositKeeper.GasCap(e.app.NewContext(true), []sdk.Msg{update})
 	sponsor0, corp0 := e.uvna(sponsor), e.uvna(e.corp)
-	over := e.finalize(t, e.signedTxWith(t, e.op, e.corp, limit+1, uvnaCoins(int64(limit/4+1)), e.trigger(e.feePID)))[0]
+	over := e.finalize(t, e.signedTxWith(t, e.exec, e.corp, limit+1, uvnaCoins(int64(limit/4+1)), update))[0]
 	require.Equal(t, sdkerrors.ErrInvalidGasLimit.ABCICode(), over.Code, over.Log)
 	require.Equal(t, sponsor0, e.uvna(sponsor))
 	require.Equal(t, corp0, e.uvna(e.corp))
@@ -240,8 +246,8 @@ func TestNetworkFee_SponsoredTxFitsDefaultCap(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, allowance.Allowance, got.(*feegrant.AllowedMsgAllowance).Allowance, "neither allowance is drawn over the cap")
 
-	res := e.finalize(t, e.signedTxWith(t, e.op, e.corp, limit, uvnaCoins(int64(limit/4)), e.trigger(e.feePID)))[0]
+	res := e.finalize(t, e.signedTxWith(t, e.exec, e.corp, limit, uvnaCoins(int64(limit/4)), update))[0]
 	require.Zero(t, res.Code, res.Log)
 	require.Equal(t, sponsor0-int64(limit/4), e.uvna(sponsor), "the sponsor paid")
-	t.Logf("sponsored Trigger Resolver: %d gas used of its %d cap", res.GasUsed, limit)
+	t.Logf("sponsored Update Exchange Rate: %d gas used of its %d cap", res.GasUsed, limit)
 }
