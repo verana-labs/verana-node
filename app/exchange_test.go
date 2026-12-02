@@ -298,6 +298,128 @@ func TestCredentialExchanges_PricedOffNative_App(t *testing.T) {
 	}
 }
 
+// root returns the root entry of schema 11, the validator of the issuer entry.
+func (x *exchangeApp) root(t *testing.T, ctx sdk.Context) actypes.AccreditationRecord {
+	t.Helper()
+	issuer, err := x.app.AcKeeper.GetStoredAccreditation(ctx, x.issuerID)
+	require.NoError(t, err)
+	root, err := x.app.AcKeeper.GetStoredAccreditation(ctx, issuer.ValidatorAccreditationId)
+	require.NoError(t, err)
+	return root
+}
+
+// An exchange rate that is absent, disabled or expired refuses an exchange
+// priced in another coin or in FIAT, before any debit.
+func TestCredentialExchanges_RateNotUsable_App(t *testing.T) {
+	for _, pricing := range []struct {
+		name      string
+		assetType cstypes.PricingAssetType
+		asset     string
+		rateID    uint64
+	}{
+		{"fiat", cstypes.PricingAssetType_FIAT, "USD", 1},
+		{"another coin", cstypes.PricingAssetType_COIN, sdk.DefaultBondDenom, 78},
+	} {
+		for _, tc := range []struct {
+			name string
+			edit func(r *xrtypes.ExchangeRateRecord, now time.Time)
+			err  error
+		}{
+			{"absent", nil, xrtypes.ErrExchangeRateNotFound},
+			{"disabled", func(r *xrtypes.ExchangeRateRecord, _ time.Time) { r.State = false }, xrtypes.ErrExchangeRateNotActive},
+			{"expired", func(r *xrtypes.ExchangeRateRecord, now time.Time) { r.Expires = now.Unix() }, xrtypes.ErrExchangeRateExpired},
+		} {
+			t.Run(pricing.name+"/"+tc.name, func(t *testing.T) {
+				budget := sdk.NewCoins(sdk.NewInt64Coin("uvna", 1000), sdk.NewInt64Coin(sdk.DefaultBondDenom, 1000))
+				x := newExchangeApp(t, pricing.assetType, pricing.asset, budget, nil)
+				e, a := x.feeGranterEnv, x.app
+				ctx := e.nextBlockCtx()
+				r, err := a.XrKeeper.ExchangeRates.Get(ctx, pricing.rateID)
+				require.NoError(t, err)
+				if tc.edit == nil {
+					require.NoError(t, a.XrKeeper.ExchangeRates.Remove(ctx, pricing.rateID))
+				} else {
+					tc.edit(&r, ctx.BlockTime())
+					require.NoError(t, a.XrKeeper.ExchangeRates.Set(ctx, pricing.rateID, r))
+				}
+				funds := a.BankKeeper.GetAllBalances(ctx, e.other)
+				digest := bytes.Repeat([]byte{9}, 48)
+				validUntil := e.now.Add(24 * time.Hour)
+				_, err = ackeeper.NewMsgServerImpl(a.AcKeeper).RecordCredentialIssuance(ctx, &actypes.MsgRecordCredentialIssuance{
+					Corporation: e.other.String(), Signer: e.execAddr().String(), ExchangeId: "6f1c2d3e-4b5a-4c6d-8e7f-9a0b1c2d3e4f",
+					SchemaId: 11, IssuerAccreditationId: x.issuerID, CredentialDigest: digest, CredentialValidUntil: &validUntil,
+				})
+				require.ErrorIs(t, err, tc.err)
+				require.Equal(t, funds, a.BankKeeper.GetAllBalances(ctx, e.other))
+				b, _, err := a.VsKeeper.GetVsAccountBudget(ctx, x.issuerVS)
+				require.NoError(t, err)
+				require.Equal(t, budget, b.RemainingSpend)
+			})
+		}
+	}
+}
+
+// A barred beneficiary is left out of the settlement and does not abort it:
+// the presentation pays the issuer entry only.
+func TestCredentialExchanges_BarredBeneficiary_App(t *testing.T) {
+	x := newExchangeApp(t, cstypes.PricingAssetType_COIN, "uvna", sdk.NewCoins(sdk.NewInt64Coin("uvna", 1000)), nil)
+	e, a := x.feeGranterEnv, x.app
+	ctx := e.nextBlockCtx()
+	root := x.root(t, ctx)
+	_, err := a.TrustdepositKeeper.SetParticipationExclusion(ctx, root.Participation(), true)
+	require.NoError(t, err)
+	tu := func(p tdtypes.Participation) math.LegacyDec {
+		d, err := a.TrustdepositKeeper.GetParticipation(ctx, p)
+		require.NoError(t, err)
+		return d.Tu
+	}
+	issuer := tdtypes.Participation{VsId: x.issuerVS, SchemaId: 11, Role: tdtypes.AccreditationRole_ISSUER}
+	rootTu, rootFunds := tu(root.Participation()), a.BankKeeper.GetBalance(ctx, e.corp, "uvna")
+
+	_, err = ackeeper.NewMsgServerImpl(a.AcKeeper).RecordCredentialPresentation(ctx, &actypes.MsgRecordCredentialPresentation{
+		Corporation: e.other.String(), Signer: e.execAddr().String(), ExchangeId: "7a1c2d3e-4b5a-4c6d-8e7f-9a0b1c2d3e4f",
+		SchemaId: 11, VerifierVsId: x.issuerVS, IssuerAccreditationId: x.issuerID,
+	})
+	require.NoError(t, err)
+	require.Equal(t, rootTu, tu(root.Participation()))
+	require.Equal(t, rootFunds, a.BankKeeper.GetBalance(ctx, e.corp, "uvna"))
+	require.True(t, tu(issuer).IsPositive())
+	bound := math.LegacyNewDec(40).Mul(a.TrustdepositKeeper.GetParams(ctx).TrustDepositRate).TruncateInt()
+	b, _, err := a.VsKeeper.GetVsAccountBudget(ctx, x.issuerVS)
+	require.NoError(t, err)
+	require.Equal(t, sdk.NewCoins(sdk.NewCoin("uvna", math.NewInt(1000-40).Sub(bound))), b.RemainingSpend)
+}
+
+// An exchange with no fee debits nothing, leaves the budget and still emits its event.
+func TestCredentialExchanges_NoFee_App(t *testing.T) {
+	budget := sdk.NewCoins(sdk.NewInt64Coin("uvna", 1000))
+	x := newExchangeApp(t, cstypes.PricingAssetType_COIN, "uvna", budget, nil)
+	e, a := x.feeGranterEnv, x.app
+	ctx := e.nextBlockCtx()
+	issuer, err := a.AcKeeper.GetStoredAccreditation(ctx, x.issuerID)
+	require.NoError(t, err)
+	root := x.root(t, ctx)
+	root.IssuanceFees = 0
+	require.NoError(t, a.AcKeeper.SetAccreditation(ctx, issuer.ValidatorAccreditationId, root))
+	funds := a.BankKeeper.GetAllBalances(ctx, e.other)
+	validUntil := e.now.Add(24 * time.Hour)
+
+	_, err = ackeeper.NewMsgServerImpl(a.AcKeeper).RecordCredentialIssuance(ctx, &actypes.MsgRecordCredentialIssuance{
+		Corporation: e.other.String(), Signer: e.execAddr().String(), ExchangeId: "6f1c2d3e-4b5a-4c6d-8e7f-9a0b1c2d3e4f",
+		SchemaId: 11, IssuerAccreditationId: x.issuerID, CredentialDigest: bytes.Repeat([]byte{9}, 48), CredentialValidUntil: &validUntil,
+	})
+	require.NoError(t, err)
+	require.Equal(t, funds, a.BankKeeper.GetAllBalances(ctx, e.other))
+	b, _, err := a.VsKeeper.GetVsAccountBudget(ctx, x.issuerVS)
+	require.NoError(t, err)
+	require.Equal(t, budget, b.RemainingSpend)
+	var found bool
+	for _, ev := range ctx.EventManager().Events() {
+		found = found || ev.Type == actypes.EventTypeCredentialIssuance
+	}
+	require.True(t, found)
+}
+
 // AUTHZ-CHECK-4: corporation 9's fee allowance to exec, granted for another of
 // its entries, does not pay for an exchange of an entry without a fee spend limit.
 func TestCredentialExchanges_FeeGrantNeedsTheEntryFeeSpendLimit_App(t *testing.T) {
