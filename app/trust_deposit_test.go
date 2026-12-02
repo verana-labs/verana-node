@@ -132,6 +132,8 @@ func TestTrustDeposit_RepaySlashThroughTheCorporationGroup(t *testing.T) {
 		return c.app.BankKeeper.GetBalance(c.app.NewContext(true), addr, tdtypes.BondDenom).Amount.Int64()
 	}
 	pool0, policy0 := balance(pool), balance(co.policy)
+	// each transaction also pays its network fee to the pool
+	fee := txFee[0].Amount.Int64()
 
 	res := c.block(t, c.signed(t, corps[2].key, &tdtypes.MsgRepaySlash{Corporation: co.policy.String(), Signer: corps[2].member().String()}))
 	require.Equal(t, detypes.ModuleName, res.TxResults[0].Codespace, res.TxResults[0].Log)
@@ -146,7 +148,7 @@ func TestTrustDeposit_RepaySlashThroughTheCorporationGroup(t *testing.T) {
 	require.Equal(t, "250000", attr(ev, tdtypes.AttributeKeyRepayAmount))
 	require.Equal(t, co.policy.String(), attr(ev, tdtypes.AttributeKeyFundingAccount))
 	require.NotEmpty(t, attr(ev, "msg"))
-	require.Equal(t, pool0+250_000, balance(pool))
+	require.Equal(t, pool0+250_000+2*fee, balance(pool))
 	require.Equal(t, policy0-250_000, balance(co.policy))
 	td := c.trustDeposit(t, id)
 	require.Equal(t, dec("9"), td.Tu)
@@ -156,7 +158,7 @@ func TestTrustDeposit_RepaySlashThroughTheCorporationGroup(t *testing.T) {
 	require.Zero(t, res.TxResults[0].Code, res.TxResults[0].Log)
 	_, ok = lastProposal(t, res.TxResults[0])
 	require.True(t, ok)
-	require.Equal(t, pool0+750_000, balance(pool))
+	require.Equal(t, pool0+750_000+3*fee, balance(pool))
 	require.NoError(t, c.app.TrustdepositKeeper.CheckEcosystemBar(c.app.NewContext(true), 31, id), "the repayment lifts the bar")
 	td = c.trustDeposit(t, id)
 	require.Equal(t, dec("10"), td.Tu)

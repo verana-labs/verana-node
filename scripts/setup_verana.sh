@@ -60,6 +60,9 @@ cat > "$COUNCIL_FILE" <<EOF
  {"did":"did:example:council-2","language":"en","members":["council_member1"],"funds":"10000000uvna"},
  {"did":"did:example:council-3","language":"en","members":["council_member2"],"funds":"10000000uvna"}]}
 EOF
+# Genesis exchange rate (XRG), fed by the validator key: without it no fee can be computed.
+python3 "$(dirname "$0")/add_genesis_exchange_rate.py" "$GENESIS_JSON_PATH" "$($BINARY keys show $VALIDATOR_NAME -a --keyring-backend test)"
+
 $BINARY genesis add-council "$COUNCIL_FILE" \
     --voting-period "${COUNCIL_VOTING_PERIOD:-30s}" \
     --min-execution-period "${COUNCIL_MIN_EXECUTION_PERIOD:-10s}" \
@@ -67,14 +70,6 @@ $BINARY genesis add-council "$COUNCIL_FILE" \
     --keyring-backend test
 if [ $? -ne 0 ]; then
     log "Error: Failed to seat the council."
-    exit 1
-fi
-
-# Update minimum-gas-prices in app.toml
-log "Updating minimum gas prices..."
-sed -i '' 's/^minimum-gas-prices = ""/minimum-gas-prices = "0.25uvna"/' "$APP_TOML_PATH"
-if [ $? -ne 0 ]; then
-    log "Error: Failed to update minimum gas prices in app.toml."
     exit 1
 fi
 
