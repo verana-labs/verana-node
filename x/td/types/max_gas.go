@@ -36,7 +36,7 @@ var defaultMaxGas = map[string]uint64{
 	"/verana.ac.v1.MsgRecordCredentialIssuance":                 twice(571_241),
 	"/verana.ac.v1.MsgRecordCredentialPresentation":             twice(675_389),
 	"/verana.ac.v1.MsgRenewOnboarding":                          twice(351_118),
-	"/verana.ac.v1.MsgRevokeAccreditation":                      twice(315_541),
+	"/verana.ac.v1.MsgRevokeAccreditation":                      twice(302_384),
 	"/verana.ac.v1.MsgSelfCreateAccreditation":                  twice(285_142),
 	"/verana.ac.v1.MsgSetAccreditationEffectiveUntil":           twice(280_887),
 	"/verana.ac.v1.MsgSetParticipationExclusion":                twice(272_241),
