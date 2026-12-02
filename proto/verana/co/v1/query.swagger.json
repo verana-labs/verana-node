@@ -201,6 +201,11 @@
             "$ref": "#/definitions/verana.gf.v1.GovernanceFrameworkVersionWithDocs"
           }
         },
+        "sponsor_corporation_id": {
+          "type": "string",
+          "format": "uint64",
+          "description": "sponsor_corporation_id is the elected sponsor; 0 when the corporation\nfunds itself."
+        },
         "accepted_ngf_version": {
           "type": "integer",
           "format": "int64"

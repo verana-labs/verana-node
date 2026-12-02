@@ -29,6 +29,9 @@ message Corporation {
   ];
   string language = 6;
   uint32 active_version = 7;
+  // sponsor_corporation_id is the elected sponsor; 0 when the corporation
+  // funds itself.
+  uint64 sponsor_corporation_id = 8;
   // accepted_ngf_version is the network governance framework version accepted.
   uint32 accepted_ngf_version = 9;
   // acceptance_deadline ends the grace period of the last activation of the
@@ -59,6 +62,9 @@ message CorporationWithGF {
     (gogoproto.nullable) = false,
     (amino.dont_omitempty) = true
   ];
+  // sponsor_corporation_id is the elected sponsor; 0 when the corporation
+  // funds itself.
+  uint64 sponsor_corporation_id = 9;
   uint32 accepted_ngf_version = 10;
   google.protobuf.Timestamp acceptance_deadline = 11 [(gogoproto.stdtime) = true];
 }

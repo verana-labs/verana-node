@@ -259,6 +259,142 @@ func (m *FeeGrant) GetPeriod() *time.Duration {
 	return nil
 }
 
+// Sponsorship records a sponsor corporation's agreement to fund another
+// corporation, keyed by (sponsor_corporation_id, sponsored_corporation_id).
+type Sponsorship struct {
+	// sponsor_corporation_id is the id of the corporation that pays.
+	SponsorCorporationId uint64 `protobuf:"varint,1,opt,name=sponsor_corporation_id,json=sponsorCorporationId,proto3" json:"sponsor_corporation_id,omitempty"`
+	// sponsored_corporation_id is the id of the corporation whose fund movements
+	// are paid.
+	SponsoredCorporationId uint64 `protobuf:"varint,2,opt,name=sponsored_corporation_id,json=sponsoredCorporationId,proto3" json:"sponsored_corporation_id,omitempty"`
+	// msg_types are the covered paying message types; empty means all of them.
+	MsgTypes []MsgType `protobuf:"varint,3,rep,packed,name=msg_types,json=msgTypes,proto3,enum=verana.de.v1.MsgType" json:"msg_types,omitempty"`
+	// spend_limit is the maximum the sponsor pays per cycle for the operation
+	// fund movements of the sponsored corporation.
+	SpendLimit github_com_cosmos_cosmos_sdk_types.Coins `protobuf:"bytes,4,rep,name=spend_limit,json=spendLimit,proto3,castrepeated=github.com/cosmos/cosmos-sdk/types.Coins" json:"spend_limit"`
+	// remaining_spend is the runtime balance for spend_limit. Present iff
+	// spend_limit is set.
+	RemainingSpend github_com_cosmos_cosmos_sdk_types.Coins `protobuf:"bytes,5,rep,name=remaining_spend,json=remainingSpend,proto3,castrepeated=github.com/cosmos/cosmos-sdk/types.Coins" json:"remaining_spend"`
+	// expiration is the end of the sponsorship, or the end of the current cycle
+	// when period is set. A cycle that has ended is reset at its next use, which
+	// sets remaining_spend to spend_limit and expiration to that time plus
+	// period; until then the stored values are returned.
+	Expiration *time.Time `protobuf:"bytes,6,opt,name=expiration,proto3,stdtime" json:"expiration,omitempty"`
+	// period is the reset period for spend_limit.
+	Period *time.Duration `protobuf:"bytes,7,opt,name=period,proto3,stdduration" json:"period,omitempty"`
+	// covers_fees indicates the sponsor also pays the network fees of the
+	// sponsored corporation.
+	CoversFees bool `protobuf:"varint,8,opt,name=covers_fees,json=coversFees,proto3" json:"covers_fees,omitempty"`
+	// fee_spend_limit is the maximum network fees paid per period, or in total
+	// when period is unset; unlimited when empty.
+	FeeSpendLimit github_com_cosmos_cosmos_sdk_types.Coins `protobuf:"bytes,9,rep,name=fee_spend_limit,json=feeSpendLimit,proto3,castrepeated=github.com/cosmos/cosmos-sdk/types.Coins" json:"fee_spend_limit"`
+	// created is the creation timestamp.
+	Created time.Time `protobuf:"bytes,10,opt,name=created,proto3,stdtime" json:"created"`
+}
+
+func (m *Sponsorship) Reset()         { *m = Sponsorship{} }
+func (m *Sponsorship) String() string { return proto.CompactTextString(m) }
+func (*Sponsorship) ProtoMessage()    {}
+func (*Sponsorship) Descriptor() ([]byte, []int) {
+	return fileDescriptor_ceceb116c414c04d, []int{2}
+}
+func (m *Sponsorship) XXX_Unmarshal(b []byte) error {
+	return m.Unmarshal(b)
+}
+func (m *Sponsorship) XXX_Marshal(b []byte, deterministic bool) ([]byte, error) {
+	if deterministic {
+		return xxx_messageInfo_Sponsorship.Marshal(b, m, deterministic)
+	} else {
+		b = b[:cap(b)]
+		n, err := m.MarshalToSizedBuffer(b)
+		if err != nil {
+			return nil, err
+		}
+		return b[:n], nil
+	}
+}
+func (m *Sponsorship) XXX_Merge(src proto.Message) {
+	xxx_messageInfo_Sponsorship.Merge(m, src)
+}
+func (m *Sponsorship) XXX_Size() int {
+	return m.Size()
+}
+func (m *Sponsorship) XXX_DiscardUnknown() {
+	xxx_messageInfo_Sponsorship.DiscardUnknown(m)
+}
+
+var xxx_messageInfo_Sponsorship proto.InternalMessageInfo
+
+func (m *Sponsorship) GetSponsorCorporationId() uint64 {
+	if m != nil {
+		return m.SponsorCorporationId
+	}
+	return 0
+}
+
+func (m *Sponsorship) GetSponsoredCorporationId() uint64 {
+	if m != nil {
+		return m.SponsoredCorporationId
+	}
+	return 0
+}
+
+func (m *Sponsorship) GetMsgTypes() []MsgType {
+	if m != nil {
+		return m.MsgTypes
+	}
+	return nil
+}
+
+func (m *Sponsorship) GetSpendLimit() github_com_cosmos_cosmos_sdk_types.Coins {
+	if m != nil {
+		return m.SpendLimit
+	}
+	return nil
+}
+
+func (m *Sponsorship) GetRemainingSpend() github_com_cosmos_cosmos_sdk_types.Coins {
+	if m != nil {
+		return m.RemainingSpend
+	}
+	return nil
+}
+
+func (m *Sponsorship) GetExpiration() *time.Time {
+	if m != nil {
+		return m.Expiration
+	}
+	return nil
+}
+
+func (m *Sponsorship) GetPeriod() *time.Duration {
+	if m != nil {
+		return m.Period
+	}
+	return nil
+}
+
+func (m *Sponsorship) GetCoversFees() bool {
+	if m != nil {
+		return m.CoversFees
+	}
+	return false
+}
+
+func (m *Sponsorship) GetFeeSpendLimit() github_com_cosmos_cosmos_sdk_types.Coins {
+	if m != nil {
+		return m.FeeSpendLimit
+	}
+	return nil
+}
+
+func (m *Sponsorship) GetCreated() time.Time {
+	if m != nil {
+		return m.Created
+	}
+	return time.Time{}
+}
+
 // ParticipantAuthorizationRecord is a per-participant VS-operator authorization
 // nested inside a VSOperatorAuthorization. Keyed by participant_id, which is
 // globally unique across all records of all VSOperatorAuthorizations.
@@ -292,7 +428,7 @@ func (m *ParticipantAuthorizationRecord) Reset()         { *m = ParticipantAutho
 func (m *ParticipantAuthorizationRecord) String() string { return proto.CompactTextString(m) }
 func (*ParticipantAuthorizationRecord) ProtoMessage()    {}
 func (*ParticipantAuthorizationRecord) Descriptor() ([]byte, []int) {
-	return fileDescriptor_ceceb116c414c04d, []int{2}
+	return fileDescriptor_ceceb116c414c04d, []int{3}
 }
 func (m *ParticipantAuthorizationRecord) XXX_Unmarshal(b []byte) error {
 	return m.Unmarshal(b)
@@ -389,7 +525,7 @@ func (m *WindowEndQueueEntry) Reset()         { *m = WindowEndQueueEntry{} }
 func (m *WindowEndQueueEntry) String() string { return proto.CompactTextString(m) }
 func (*WindowEndQueueEntry) ProtoMessage()    {}
 func (*WindowEndQueueEntry) Descriptor() ([]byte, []int) {
-	return fileDescriptor_ceceb116c414c04d, []int{3}
+	return fileDescriptor_ceceb116c414c04d, []int{4}
 }
 func (m *WindowEndQueueEntry) XXX_Unmarshal(b []byte) error {
 	return m.Unmarshal(b)
@@ -452,7 +588,7 @@ func (m *VSOperatorAuthorization) Reset()         { *m = VSOperatorAuthorization
 func (m *VSOperatorAuthorization) String() string { return proto.CompactTextString(m) }
 func (*VSOperatorAuthorization) ProtoMessage()    {}
 func (*VSOperatorAuthorization) Descriptor() ([]byte, []int) {
-	return fileDescriptor_ceceb116c414c04d, []int{4}
+	return fileDescriptor_ceceb116c414c04d, []int{5}
 }
 func (m *VSOperatorAuthorization) XXX_Unmarshal(b []byte) error {
 	return m.Unmarshal(b)
@@ -512,6 +648,7 @@ func (m *VSOperatorAuthorization) GetRecords() []ParticipantAuthorizationRecord 
 func init() {
 	proto.RegisterType((*DelegateAuthorization)(nil), "verana.de.v1.DelegateAuthorization")
 	proto.RegisterType((*FeeGrant)(nil), "verana.de.v1.FeeGrant")
+	proto.RegisterType((*Sponsorship)(nil), "verana.de.v1.Sponsorship")
 	proto.RegisterType((*ParticipantAuthorizationRecord)(nil), "verana.de.v1.ParticipantAuthorizationRecord")
 	proto.RegisterType((*WindowEndQueueEntry)(nil), "verana.de.v1.WindowEndQueueEntry")
 	proto.RegisterType((*VSOperatorAuthorization)(nil), "verana.de.v1.VSOperatorAuthorization")
@@ -520,57 +657,63 @@ func init() {
 func init() { proto.RegisterFile("verana/de/v1/types.proto", fileDescriptor_ceceb116c414c04d) }
 
 var fileDescriptor_ceceb116c414c04d = []byte{
-	// 791 bytes of a gzipped FileDescriptorProto
-	0x1f, 0x8b, 0x08, 0x00, 0x00, 0x00, 0x00, 0x00, 0x02, 0xff, 0xbc, 0x96, 0xcb, 0x6f, 0xe3, 0x44,
-	0x18, 0xc0, 0xe3, 0xc4, 0x9b, 0xc7, 0x64, 0x93, 0x45, 0x26, 0x0b, 0x6e, 0x91, 0x9c, 0x28, 0x08,
-	0x29, 0x07, 0x62, 0x6f, 0xc3, 0x4a, 0x88, 0x1b, 0x9b, 0xec, 0x43, 0xa0, 0x45, 0x80, 0xb3, 0x5a,
-	0x24, 0x2e, 0x96, 0xe3, 0xf9, 0xe2, 0x8e, 0x88, 0x3d, 0xd6, 0xcc, 0x24, 0x69, 0xb9, 0x71, 0xe2,
-	0xda, 0x23, 0x7f, 0x03, 0x67, 0xfe, 0x88, 0x72, 0xab, 0x38, 0xc1, 0x85, 0xa2, 0xf6, 0xbf, 0xe0,
-	0x84, 0x3c, 0x1e, 0xb7, 0x49, 0xa9, 0x5a, 0xf5, 0x79, 0xca, 0xcc, 0xf7, 0xf6, 0xf7, 0xfd, 0x66,
-	0x26, 0xc8, 0x5c, 0x00, 0xf3, 0x63, 0xdf, 0xc1, 0xe0, 0x2c, 0xb6, 0x1c, 0xb1, 0x9b, 0x00, 0xb7,
-	0x13, 0x46, 0x05, 0x35, 0x1e, 0x66, 0x1a, 0x1b, 0x83, 0xbd, 0xd8, 0xda, 0xb4, 0x02, 0xca, 0x23,
-	0xca, 0x9d, 0x89, 0xcf, 0x53, 0xcb, 0x09, 0x08, 0x7f, 0xcb, 0x09, 0x28, 0x89, 0x33, 0xeb, 0xcd,
-	0x8d, 0x4c, 0xef, 0xc9, 0x9d, 0x93, 0x6d, 0x94, 0xaa, 0x15, 0xd2, 0x90, 0x66, 0xf2, 0x74, 0xa5,
-	0xa4, 0x56, 0x48, 0x69, 0x38, 0x03, 0x47, 0xee, 0x26, 0xf3, 0xa9, 0x83, 0xe7, 0xcc, 0x17, 0x84,
-	0xe6, 0x01, 0xdb, 0x67, 0xf5, 0x82, 0x44, 0xc0, 0x85, 0x1f, 0x25, 0xca, 0xe0, 0x83, 0xb5, 0xca,
-	0x23, 0x1e, 0x7a, 0x69, 0xf5, 0x99, 0xb2, 0xfb, 0xbb, 0x8e, 0x1e, 0x3f, 0x87, 0x19, 0x84, 0xbe,
-	0x80, 0x67, 0x73, 0xb1, 0x4d, 0x19, 0xf9, 0x51, 0x46, 0x37, 0x9a, 0xa8, 0x48, 0xb0, 0xa9, 0x75,
-	0xb4, 0x9e, 0xee, 0x16, 0x09, 0x36, 0x3e, 0x42, 0xcd, 0x80, 0xb2, 0x84, 0x66, 0xc9, 0x3d, 0x82,
-	0xcd, 0xa2, 0xd4, 0x35, 0x56, 0xa4, 0x5f, 0x60, 0xe3, 0x29, 0xaa, 0x62, 0x15, 0xcf, 0x2c, 0x75,
-	0xb4, 0x5e, 0x6d, 0x68, 0xfe, 0xf1, 0x5b, 0xbf, 0xa5, 0x3e, 0xf4, 0x19, 0xc6, 0x0c, 0x38, 0x1f,
-	0x0b, 0x46, 0xe2, 0xd0, 0x3d, 0xb1, 0x34, 0x06, 0xa8, 0x96, 0x17, 0xc6, 0x4d, 0xbd, 0x53, 0xea,
-	0x35, 0x07, 0x8f, 0xed, 0xd5, 0xbe, 0xda, 0x5f, 0xf1, 0xf0, 0xcd, 0x6e, 0x02, 0x6e, 0x35, 0xca,
-	0x16, 0xdc, 0x98, 0xa1, 0x3a, 0x4f, 0x20, 0xc6, 0xde, 0x8c, 0x44, 0x44, 0x98, 0x0f, 0x3a, 0xa5,
-	0x5e, 0x7d, 0xb0, 0x61, 0xab, 0x4c, 0x69, 0xff, 0x6d, 0xd5, 0x7f, 0x7b, 0x44, 0x49, 0x3c, 0x7c,
-	0xb2, 0xff, 0x77, 0xbb, 0xf0, 0xeb, 0x61, 0xbb, 0x17, 0x12, 0xb1, 0x3d, 0x9f, 0xd8, 0x01, 0x8d,
-	0x54, 0xff, 0xd5, 0x4f, 0x9f, 0xe3, 0x1f, 0xd4, 0x64, 0x53, 0x07, 0xee, 0x22, 0x19, 0xff, 0x75,
-	0x1a, 0xde, 0x10, 0xe8, 0x11, 0x83, 0xc8, 0x27, 0x31, 0x89, 0x43, 0x4f, 0xca, 0xcd, 0xf2, 0xed,
-	0x67, 0x6c, 0x9e, 0xe4, 0x18, 0xa7, 0x29, 0x8c, 0xcf, 0x11, 0x82, 0x9d, 0x84, 0x64, 0xdd, 0x35,
-	0x6b, 0x1d, 0xad, 0x57, 0x1f, 0x6c, 0xda, 0xd9, 0xc4, 0xed, 0x7c, 0xe2, 0xf6, 0x9b, 0x7c, 0xe2,
-	0x43, 0x7d, 0xef, 0xb0, 0xad, 0xb9, 0x2b, 0x3e, 0xc6, 0xa7, 0xa8, 0x9c, 0x00, 0x23, 0x14, 0x9b,
-	0x48, 0x7a, 0x6f, 0xfc, 0xcf, 0xfb, 0xb9, 0xe2, 0x69, 0xa8, 0xff, 0x92, 0x3a, 0x2b, 0x73, 0xe3,
-	0x09, 0x6a, 0xf9, 0x41, 0x00, 0x89, 0x00, 0xec, 0x05, 0xe1, 0xd4, 0x5b, 0x00, 0xe3, 0x69, 0x11,
-	0xf5, 0x8e, 0xd6, 0x6b, 0xb8, 0x46, 0xae, 0x1b, 0x85, 0xd3, 0xb7, 0x99, 0xa6, 0xfb, 0xb3, 0x8e,
-	0xaa, 0x2f, 0x01, 0x5e, 0x31, 0x3f, 0x16, 0xc6, 0x53, 0xf4, 0x5e, 0x98, 0x2e, 0x28, 0xf3, 0xce,
-	0x60, 0x93, 0x21, 0xd5, 0x52, 0xda, 0xd1, 0x1a, 0x3d, 0x03, 0x54, 0x91, 0x72, 0x00, 0x49, 0xd7,
-	0x45, 0xf0, 0xe4, 0x86, 0xeb, 0xec, 0x94, 0xae, 0xc5, 0x8e, 0x7e, 0xef, 0xec, 0x3c, 0xb8, 0x6f,
-	0x76, 0xca, 0x37, 0x62, 0xa7, 0x72, 0x25, 0x76, 0xba, 0xff, 0xea, 0xc8, 0xfa, 0xc6, 0x67, 0x82,
-	0x04, 0x24, 0xf1, 0x63, 0xb1, 0x76, 0xb1, 0xb8, 0x10, 0x50, 0x26, 0xaf, 0x93, 0xe4, 0xd4, 0xe2,
-	0x94, 0x8b, 0xc6, 0x8a, 0x54, 0x02, 0xb1, 0x32, 0xdc, 0xe2, 0xb5, 0x86, 0x5b, 0xba, 0xf7, 0xe1,
-	0xea, 0x77, 0x3f, 0x5c, 0x8e, 0x1e, 0x4d, 0x01, 0xbc, 0x3b, 0xbe, 0x00, 0x1b, 0x53, 0x80, 0xf1,
-	0xe9, 0xa7, 0x7e, 0x88, 0x1a, 0x4b, 0x22, 0xb6, 0xbd, 0x29, 0x80, 0x3c, 0x7c, 0x12, 0x8b, 0xaa,
-	0xfb, 0x30, 0x15, 0xbe, 0x54, 0xb2, 0x33, 0xd8, 0x55, 0x6f, 0x84, 0x5d, 0xed, 0x4a, 0xd8, 0x7d,
-	0xa9, 0x57, 0xcb, 0xef, 0x54, 0xba, 0x3f, 0x69, 0xe8, 0xdd, 0xef, 0x48, 0x8c, 0xe9, 0xf2, 0x45,
-	0x8c, 0xbf, 0x9d, 0xc3, 0x1c, 0x5e, 0xc4, 0x82, 0xed, 0x1a, 0x23, 0x84, 0x96, 0x52, 0xec, 0xa5,
-	0x33, 0xd2, 0x2e, 0x2d, 0xac, 0x9a, 0xb6, 0x4b, 0x16, 0x57, 0x5b, 0xe6, 0xe1, 0xce, 0xc1, 0xb6,
-	0x78, 0x0e, 0xb6, 0xdd, 0xbf, 0x34, 0xf4, 0xfe, 0xdb, 0xf1, 0xd7, 0x09, 0x30, 0x5f, 0x50, 0x76,
-	0x2b, 0x0f, 0xeb, 0x67, 0xa8, 0xbe, 0xe0, 0x1e, 0x55, 0x21, 0x2f, 0x7d, 0x5b, 0xd1, 0x82, 0xe7,
-	0xe9, 0x8d, 0xd7, 0xa8, 0xc2, 0xe4, 0xa9, 0xe3, 0x0a, 0xcd, 0x8f, 0xd7, 0x8f, 0xd0, 0xc5, 0x47,
-	0x75, 0xa8, 0xa7, 0x8d, 0x70, 0xf3, 0x10, 0xc3, 0x57, 0xfb, 0x47, 0x96, 0x76, 0x70, 0x64, 0x69,
-	0xff, 0x1c, 0x59, 0xda, 0xde, 0xb1, 0x55, 0x38, 0x38, 0xb6, 0x0a, 0x7f, 0x1e, 0x5b, 0x85, 0xef,
-	0xfb, 0x2b, 0x60, 0x65, 0x09, 0xfa, 0x33, 0x7f, 0xc2, 0xf3, 0x75, 0x4c, 0x31, 0x38, 0x3b, 0xe9,
-	0xff, 0x10, 0xc9, 0xd8, 0xa4, 0x2c, 0x9b, 0xfe, 0xc9, 0x7f, 0x01, 0x00, 0x00, 0xff, 0xff, 0x14,
-	0xcb, 0xec, 0xe1, 0x5b, 0x09, 0x00, 0x00,
+	// 883 bytes of a gzipped FileDescriptorProto
+	0x1f, 0x8b, 0x08, 0x00, 0x00, 0x00, 0x00, 0x00, 0x02, 0xff, 0xec, 0x96, 0x4f, 0x6f, 0x1b, 0x45,
+	0x14, 0xc0, 0xb3, 0xf6, 0xc6, 0x5e, 0x8f, 0xeb, 0x14, 0x2d, 0x69, 0xd9, 0x04, 0x69, 0x6d, 0x19,
+	0x21, 0xf9, 0x40, 0x76, 0x1b, 0x53, 0x09, 0xb8, 0x20, 0xea, 0xb4, 0xa9, 0x40, 0x45, 0xc0, 0xba,
+	0x2a, 0x12, 0x97, 0xd5, 0x7a, 0xe7, 0x79, 0x33, 0xc2, 0xbb, 0xb3, 0x9a, 0x19, 0x3b, 0x0d, 0x37,
+	0x4e, 0x5c, 0x7b, 0xe4, 0x33, 0x70, 0xe6, 0x43, 0x94, 0x5b, 0xc5, 0x09, 0x2e, 0x14, 0x25, 0x12,
+	0x1f, 0x82, 0x13, 0x9a, 0xd9, 0xd9, 0xc4, 0x36, 0x26, 0x28, 0x6d, 0x1a, 0x71, 0xe0, 0xe4, 0x99,
+	0xf7, 0x77, 0xfc, 0xde, 0xef, 0xed, 0x0c, 0x72, 0x66, 0xc0, 0xa2, 0x2c, 0xf2, 0x31, 0xf8, 0xb3,
+	0x5d, 0x5f, 0x1c, 0xe5, 0xc0, 0xbd, 0x9c, 0x51, 0x41, 0xed, 0x6b, 0x85, 0xc6, 0xc3, 0xe0, 0xcd,
+	0x76, 0xb7, 0xdd, 0x98, 0xf2, 0x94, 0x72, 0x7f, 0x14, 0x71, 0x69, 0x39, 0x02, 0x11, 0xed, 0xfa,
+	0x31, 0x25, 0x59, 0x61, 0xbd, 0xbd, 0x55, 0xe8, 0x43, 0xb5, 0xf3, 0x8b, 0x8d, 0x56, 0x6d, 0x26,
+	0x34, 0xa1, 0x85, 0x5c, 0xae, 0xb4, 0xd4, 0x4d, 0x28, 0x4d, 0x26, 0xe0, 0xab, 0xdd, 0x68, 0x3a,
+	0xf6, 0xf1, 0x94, 0x45, 0x82, 0xd0, 0x32, 0x60, 0x7b, 0x59, 0x2f, 0x48, 0x0a, 0x5c, 0x44, 0x69,
+	0xae, 0x0d, 0xde, 0x5c, 0x38, 0x79, 0xca, 0x93, 0x50, 0x9e, 0xbe, 0x50, 0x76, 0x7f, 0x32, 0xd1,
+	0x8d, 0xbb, 0x30, 0x81, 0x24, 0x12, 0x70, 0x67, 0x2a, 0x0e, 0x28, 0x23, 0xdf, 0xa8, 0xe8, 0xf6,
+	0x06, 0xaa, 0x10, 0xec, 0x18, 0x1d, 0xa3, 0x67, 0x06, 0x15, 0x82, 0xed, 0xb7, 0xd1, 0x46, 0x4c,
+	0x59, 0x4e, 0x8b, 0xe4, 0x21, 0xc1, 0x4e, 0x45, 0xe9, 0x5a, 0x73, 0xd2, 0x8f, 0xb1, 0x7d, 0x1b,
+	0x59, 0x58, 0xc7, 0x73, 0xaa, 0x1d, 0xa3, 0xd7, 0x18, 0x38, 0x3f, 0xff, 0xb8, 0xb3, 0xa9, 0xff,
+	0xe8, 0x1d, 0x8c, 0x19, 0x70, 0x3e, 0x14, 0x8c, 0x64, 0x49, 0x70, 0x6a, 0x69, 0xf7, 0x51, 0xa3,
+	0x3c, 0x18, 0x77, 0xcc, 0x4e, 0xb5, 0xb7, 0xd1, 0xbf, 0xe1, 0xcd, 0xd7, 0xd5, 0xfb, 0x94, 0x27,
+	0x0f, 0x8f, 0x72, 0x08, 0xac, 0xb4, 0x58, 0x70, 0x7b, 0x82, 0x9a, 0x3c, 0x87, 0x0c, 0x87, 0x13,
+	0x92, 0x12, 0xe1, 0xac, 0x77, 0xaa, 0xbd, 0x66, 0x7f, 0xcb, 0xd3, 0x99, 0x64, 0xfd, 0x3d, 0x5d,
+	0x7f, 0x6f, 0x8f, 0x92, 0x6c, 0x70, 0xeb, 0xe9, 0x6f, 0xed, 0xb5, 0x1f, 0x9e, 0xb7, 0x7b, 0x09,
+	0x11, 0x07, 0xd3, 0x91, 0x17, 0xd3, 0x54, 0xd7, 0x5f, 0xff, 0xec, 0x70, 0xfc, 0xb5, 0xee, 0xac,
+	0x74, 0xe0, 0x01, 0x52, 0xf1, 0x1f, 0xc8, 0xf0, 0xb6, 0x40, 0xd7, 0x19, 0xa4, 0x11, 0xc9, 0x48,
+	0x96, 0x84, 0x4a, 0xee, 0xd4, 0x2e, 0x3f, 0xe3, 0xc6, 0x69, 0x8e, 0xa1, 0x4c, 0x61, 0x7f, 0x84,
+	0x10, 0x3c, 0xce, 0x49, 0x51, 0x5d, 0xa7, 0xd1, 0x31, 0x7a, 0xcd, 0xfe, 0xb6, 0x57, 0x74, 0xdc,
+	0x2b, 0x3b, 0xee, 0x3d, 0x2c, 0x3b, 0x3e, 0x30, 0x9f, 0x3c, 0x6f, 0x1b, 0xc1, 0x9c, 0x8f, 0xfd,
+	0x1e, 0xaa, 0xe5, 0xc0, 0x08, 0xc5, 0x0e, 0x52, 0xde, 0x5b, 0x7f, 0xf3, 0xbe, 0xab, 0x79, 0x1a,
+	0x98, 0xdf, 0x4b, 0x67, 0x6d, 0x6e, 0xdf, 0x42, 0x9b, 0x51, 0x1c, 0x43, 0x2e, 0x00, 0x87, 0x71,
+	0x32, 0x0e, 0x67, 0xc0, 0xb8, 0x3c, 0x44, 0xb3, 0x63, 0xf4, 0x5a, 0x81, 0x5d, 0xea, 0xf6, 0x92,
+	0xf1, 0xa3, 0x42, 0xd3, 0xfd, 0xce, 0x44, 0xd6, 0x3e, 0xc0, 0x7d, 0x16, 0x65, 0xc2, 0xbe, 0x8d,
+	0x6e, 0x26, 0x72, 0x41, 0x59, 0xb8, 0x84, 0x4d, 0x81, 0xd4, 0xa6, 0xd6, 0xee, 0x2d, 0xd0, 0xd3,
+	0x47, 0x75, 0x25, 0x07, 0x50, 0x74, 0x9d, 0x07, 0x4f, 0x69, 0xb8, 0xc8, 0x4e, 0xf5, 0x85, 0xd8,
+	0x31, 0xaf, 0x9c, 0x9d, 0xf5, 0xab, 0x66, 0xa7, 0xf6, 0x52, 0xec, 0xd4, 0x2f, 0xc4, 0x4e, 0xf7,
+	0x8f, 0x75, 0xd4, 0x1c, 0xe6, 0x34, 0xe3, 0x94, 0xf1, 0x03, 0x92, 0x4b, 0x18, 0x78, 0xb1, 0xfd,
+	0x07, 0x18, 0xb4, 0x76, 0x11, 0x86, 0xf7, 0x91, 0xa3, 0xe5, 0x12, 0xc1, 0x55, 0xdf, 0x9e, 0x9b,
+	0xa7, 0xfa, 0x65, 0x8c, 0xfe, 0x47, 0xe2, 0xbf, 0x85, 0x84, 0xdd, 0x46, 0xcd, 0x98, 0xca, 0x6f,
+	0x48, 0x38, 0x06, 0xe0, 0x8e, 0xd5, 0x31, 0x7a, 0x56, 0x80, 0x0a, 0xd1, 0x3e, 0x00, 0xb7, 0x39,
+	0xba, 0x3e, 0x06, 0x08, 0xe7, 0x7b, 0xd0, 0xb8, 0xfc, 0x8a, 0xb4, 0xc6, 0x00, 0xc3, 0xb3, 0x36,
+	0x7c, 0x88, 0xea, 0x31, 0x83, 0x48, 0x40, 0xf9, 0x79, 0x3c, 0xaf, 0x1a, 0x96, 0xcc, 0xa6, 0x2a,
+	0x52, 0x3a, 0x75, 0xff, 0x34, 0x91, 0xfb, 0x79, 0xc4, 0x04, 0x89, 0x49, 0x1e, 0x65, 0x62, 0xe1,
+	0x06, 0x0d, 0x20, 0xa6, 0x4c, 0xdd, 0x9b, 0xf9, 0x99, 0xc5, 0x19, 0xf3, 0xad, 0x39, 0xe9, 0x32,
+	0xb2, 0x95, 0x17, 0x42, 0xb6, 0x7a, 0xe5, 0xc8, 0x9a, 0xaf, 0x1e, 0xd9, 0x15, 0x58, 0xac, 0xbf,
+	0x72, 0x2c, 0xde, 0x42, 0xad, 0x43, 0x22, 0x0e, 0x24, 0xaa, 0xea, 0x96, 0x51, 0xb0, 0x5b, 0xc1,
+	0x35, 0x29, 0xdc, 0xd7, 0xb2, 0xa5, 0x61, 0xb2, 0x5e, 0x6a, 0x98, 0x1a, 0x17, 0x1a, 0xa6, 0x4f,
+	0x4c, 0xab, 0xf6, 0x5a, 0xbd, 0xfb, 0xad, 0x81, 0x5e, 0xff, 0x92, 0x64, 0x98, 0x1e, 0xde, 0xcb,
+	0xf0, 0x17, 0x53, 0x98, 0xc2, 0xbd, 0x4c, 0xb0, 0x23, 0x7b, 0x0f, 0xa1, 0x43, 0x25, 0x0e, 0x65,
+	0x8f, 0x8c, 0x0b, 0x70, 0xdd, 0x38, 0x2c, 0xc3, 0xad, 0xc0, 0xb6, 0xb2, 0x02, 0xdb, 0xee, 0xaf,
+	0x06, 0x7a, 0xe3, 0xd1, 0xf0, 0xb3, 0x1c, 0x58, 0x24, 0x28, 0xbb, 0x94, 0x17, 0xe4, 0x07, 0xa8,
+	0x39, 0xe3, 0x21, 0xd5, 0x21, 0xff, 0xf5, 0x11, 0x89, 0x66, 0xbc, 0x4c, 0x6f, 0x3f, 0x40, 0x75,
+	0xa6, 0xa6, 0x8e, 0x6b, 0x34, 0xdf, 0x59, 0x1c, 0xa1, 0xf3, 0x47, 0x75, 0x60, 0xca, 0x42, 0x04,
+	0x65, 0x88, 0xc1, 0xfd, 0xa7, 0xc7, 0xae, 0xf1, 0xec, 0xd8, 0x35, 0x7e, 0x3f, 0x76, 0x8d, 0x27,
+	0x27, 0xee, 0xda, 0xb3, 0x13, 0x77, 0xed, 0x97, 0x13, 0x77, 0xed, 0xab, 0x9d, 0x39, 0xb0, 0x8a,
+	0x04, 0x3b, 0x93, 0x68, 0xc4, 0xcb, 0x75, 0x46, 0x31, 0xf8, 0x8f, 0xe5, 0x83, 0x5b, 0x31, 0x36,
+	0xaa, 0xa9, 0xa2, 0xbf, 0xfb, 0x57, 0x00, 0x00, 0x00, 0xff, 0xff, 0xb3, 0x48, 0xf4, 0x54, 0x44,
+	0x0c, 0x00, 0x00,
 }
 
 func (m *DelegateAuthorization) Marshal() (dAtA []byte, err error) {
@@ -785,6 +928,137 @@ func (m *FeeGrant) MarshalToSizedBuffer(dAtA []byte) (int, error) {
 	return len(dAtA) - i, nil
 }
 
+func (m *Sponsorship) Marshal() (dAtA []byte, err error) {
+	size := m.Size()
+	dAtA = make([]byte, size)
+	n, err := m.MarshalToSizedBuffer(dAtA[:size])
+	if err != nil {
+		return nil, err
+	}
+	return dAtA[:n], nil
+}
+
+func (m *Sponsorship) MarshalTo(dAtA []byte) (int, error) {
+	size := m.Size()
+	return m.MarshalToSizedBuffer(dAtA[:size])
+}
+
+func (m *Sponsorship) MarshalToSizedBuffer(dAtA []byte) (int, error) {
+	i := len(dAtA)
+	_ = i
+	var l int
+	_ = l
+	n9, err9 := github_com_cosmos_gogoproto_types.StdTimeMarshalTo(m.Created, dAtA[i-github_com_cosmos_gogoproto_types.SizeOfStdTime(m.Created):])
+	if err9 != nil {
+		return 0, err9
+	}
+	i -= n9
+	i = encodeVarintTypes(dAtA, i, uint64(n9))
+	i--
+	dAtA[i] = 0x52
+	if len(m.FeeSpendLimit) > 0 {
+		for iNdEx := len(m.FeeSpendLimit) - 1; iNdEx >= 0; iNdEx-- {
+			{
+				size, err := m.FeeSpendLimit[iNdEx].MarshalToSizedBuffer(dAtA[:i])
+				if err != nil {
+					return 0, err
+				}
+				i -= size
+				i = encodeVarintTypes(dAtA, i, uint64(size))
+			}
+			i--
+			dAtA[i] = 0x4a
+		}
+	}
+	if m.CoversFees {
+		i--
+		if m.CoversFees {
+			dAtA[i] = 1
+		} else {
+			dAtA[i] = 0
+		}
+		i--
+		dAtA[i] = 0x40
+	}
+	if m.Period != nil {
+		n10, err10 := github_com_cosmos_gogoproto_types.StdDurationMarshalTo(*m.Period, dAtA[i-github_com_cosmos_gogoproto_types.SizeOfStdDuration(*m.Period):])
+		if err10 != nil {
+			return 0, err10
+		}
+		i -= n10
+		i = encodeVarintTypes(dAtA, i, uint64(n10))
+		i--
+		dAtA[i] = 0x3a
+	}
+	if m.Expiration != nil {
+		n11, err11 := github_com_cosmos_gogoproto_types.StdTimeMarshalTo(*m.Expiration, dAtA[i-github_com_cosmos_gogoproto_types.SizeOfStdTime(*m.Expiration):])
+		if err11 != nil {
+			return 0, err11
+		}
+		i -= n11
+		i = encodeVarintTypes(dAtA, i, uint64(n11))
+		i--
+		dAtA[i] = 0x32
+	}
+	if len(m.RemainingSpend) > 0 {
+		for iNdEx := len(m.RemainingSpend) - 1; iNdEx >= 0; iNdEx-- {
+			{
+				size, err := m.RemainingSpend[iNdEx].MarshalToSizedBuffer(dAtA[:i])
+				if err != nil {
+					return 0, err
+				}
+				i -= size
+				i = encodeVarintTypes(dAtA, i, uint64(size))
+			}
+			i--
+			dAtA[i] = 0x2a
+		}
+	}
+	if len(m.SpendLimit) > 0 {
+		for iNdEx := len(m.SpendLimit) - 1; iNdEx >= 0; iNdEx-- {
+			{
+				size, err := m.SpendLimit[iNdEx].MarshalToSizedBuffer(dAtA[:i])
+				if err != nil {
+					return 0, err
+				}
+				i -= size
+				i = encodeVarintTypes(dAtA, i, uint64(size))
+			}
+			i--
+			dAtA[i] = 0x22
+		}
+	}
+	if len(m.MsgTypes) > 0 {
+		dAtA13 := make([]byte, len(m.MsgTypes)*10)
+		var j12 int
+		for _, num := range m.MsgTypes {
+			for num >= 1<<7 {
+				dAtA13[j12] = uint8(uint64(num)&0x7f | 0x80)
+				num >>= 7
+				j12++
+			}
+			dAtA13[j12] = uint8(num)
+			j12++
+		}
+		i -= j12
+		copy(dAtA[i:], dAtA13[:j12])
+		i = encodeVarintTypes(dAtA, i, uint64(j12))
+		i--
+		dAtA[i] = 0x1a
+	}
+	if m.SponsoredCorporationId != 0 {
+		i = encodeVarintTypes(dAtA, i, uint64(m.SponsoredCorporationId))
+		i--
+		dAtA[i] = 0x10
+	}
+	if m.SponsorCorporationId != 0 {
+		i = encodeVarintTypes(dAtA, i, uint64(m.SponsorCorporationId))
+		i--
+		dAtA[i] = 0x8
+	}
+	return len(dAtA) - i, nil
+}
+
 func (m *ParticipantAuthorizationRecord) Marshal() (dAtA []byte, err error) {
 	size := m.Size()
 	dAtA = make([]byte, size)
@@ -806,22 +1080,22 @@ func (m *ParticipantAuthorizationRecord) MarshalToSizedBuffer(dAtA []byte) (int,
 	var l int
 	_ = l
 	if m.Period != nil {
-		n9, err9 := github_com_cosmos_gogoproto_types.StdDurationMarshalTo(*m.Period, dAtA[i-github_com_cosmos_gogoproto_types.SizeOfStdDuration(*m.Period):])
-		if err9 != nil {
-			return 0, err9
+		n14, err14 := github_com_cosmos_gogoproto_types.StdDurationMarshalTo(*m.Period, dAtA[i-github_com_cosmos_gogoproto_types.SizeOfStdDuration(*m.Period):])
+		if err14 != nil {
+			return 0, err14
 		}
-		i -= n9
-		i = encodeVarintTypes(dAtA, i, uint64(n9))
+		i -= n14
+		i = encodeVarintTypes(dAtA, i, uint64(n14))
 		i--
 		dAtA[i] = 0x4a
 	}
 	if m.Expiration != nil {
-		n10, err10 := github_com_cosmos_gogoproto_types.StdTimeMarshalTo(*m.Expiration, dAtA[i-github_com_cosmos_gogoproto_types.SizeOfStdTime(*m.Expiration):])
-		if err10 != nil {
-			return 0, err10
+		n15, err15 := github_com_cosmos_gogoproto_types.StdTimeMarshalTo(*m.Expiration, dAtA[i-github_com_cosmos_gogoproto_types.SizeOfStdTime(*m.Expiration):])
+		if err15 != nil {
+			return 0, err15
 		}
-		i -= n10
-		i = encodeVarintTypes(dAtA, i, uint64(n10))
+		i -= n15
+		i = encodeVarintTypes(dAtA, i, uint64(n15))
 		i--
 		dAtA[i] = 0x42
 	}
@@ -878,20 +1152,20 @@ func (m *ParticipantAuthorizationRecord) MarshalToSizedBuffer(dAtA []byte) (int,
 		}
 	}
 	if len(m.MsgTypes) > 0 {
-		dAtA12 := make([]byte, len(m.MsgTypes)*10)
-		var j11 int
+		dAtA17 := make([]byte, len(m.MsgTypes)*10)
+		var j16 int
 		for _, num := range m.MsgTypes {
 			for num >= 1<<7 {
-				dAtA12[j11] = uint8(uint64(num)&0x7f | 0x80)
+				dAtA17[j16] = uint8(uint64(num)&0x7f | 0x80)
 				num >>= 7
-				j11++
+				j16++
 			}
-			dAtA12[j11] = uint8(num)
-			j11++
+			dAtA17[j16] = uint8(num)
+			j16++
 		}
-		i -= j11
-		copy(dAtA[i:], dAtA12[:j11])
-		i = encodeVarintTypes(dAtA, i, uint64(j11))
+		i -= j16
+		copy(dAtA[i:], dAtA17[:j16])
+		i = encodeVarintTypes(dAtA, i, uint64(j16))
 		i--
 		dAtA[i] = 0x12
 	}
@@ -928,12 +1202,12 @@ func (m *WindowEndQueueEntry) MarshalToSizedBuffer(dAtA []byte) (int, error) {
 		i--
 		dAtA[i] = 0x10
 	}
-	n13, err13 := github_com_cosmos_gogoproto_types.StdTimeMarshalTo(m.WindowEnd, dAtA[i-github_com_cosmos_gogoproto_types.SizeOfStdTime(m.WindowEnd):])
-	if err13 != nil {
-		return 0, err13
+	n18, err18 := github_com_cosmos_gogoproto_types.StdTimeMarshalTo(m.WindowEnd, dAtA[i-github_com_cosmos_gogoproto_types.SizeOfStdTime(m.WindowEnd):])
+	if err18 != nil {
+		return 0, err18
 	}
-	i -= n13
-	i = encodeVarintTypes(dAtA, i, uint64(n13))
+	i -= n18
+	i = encodeVarintTypes(dAtA, i, uint64(n18))
 	i--
 	dAtA[i] = 0xa
 	return len(dAtA) - i, nil
@@ -1093,6 +1367,59 @@ func (m *FeeGrant) Size() (n int) {
 		l = github_com_cosmos_gogoproto_types.SizeOfStdDuration(*m.Period)
 		n += 1 + l + sovTypes(uint64(l))
 	}
+	return n
+}
+
+func (m *Sponsorship) Size() (n int) {
+	if m == nil {
+		return 0
+	}
+	var l int
+	_ = l
+	if m.SponsorCorporationId != 0 {
+		n += 1 + sovTypes(uint64(m.SponsorCorporationId))
+	}
+	if m.SponsoredCorporationId != 0 {
+		n += 1 + sovTypes(uint64(m.SponsoredCorporationId))
+	}
+	if len(m.MsgTypes) > 0 {
+		l = 0
+		for _, e := range m.MsgTypes {
+			l += sovTypes(uint64(e))
+		}
+		n += 1 + sovTypes(uint64(l)) + l
+	}
+	if len(m.SpendLimit) > 0 {
+		for _, e := range m.SpendLimit {
+			l = e.Size()
+			n += 1 + l + sovTypes(uint64(l))
+		}
+	}
+	if len(m.RemainingSpend) > 0 {
+		for _, e := range m.RemainingSpend {
+			l = e.Size()
+			n += 1 + l + sovTypes(uint64(l))
+		}
+	}
+	if m.Expiration != nil {
+		l = github_com_cosmos_gogoproto_types.SizeOfStdTime(*m.Expiration)
+		n += 1 + l + sovTypes(uint64(l))
+	}
+	if m.Period != nil {
+		l = github_com_cosmos_gogoproto_types.SizeOfStdDuration(*m.Period)
+		n += 1 + l + sovTypes(uint64(l))
+	}
+	if m.CoversFees {
+		n += 2
+	}
+	if len(m.FeeSpendLimit) > 0 {
+		for _, e := range m.FeeSpendLimit {
+			l = e.Size()
+			n += 1 + l + sovTypes(uint64(l))
+		}
+	}
+	l = github_com_cosmos_gogoproto_types.SizeOfStdTime(m.Created)
+	n += 1 + l + sovTypes(uint64(l))
 	return n
 }
 
@@ -1823,6 +2150,390 @@ func (m *FeeGrant) Unmarshal(dAtA []byte) error {
 				m.Period = new(time.Duration)
 			}
 			if err := github_com_cosmos_gogoproto_types.StdDurationUnmarshal(m.Period, dAtA[iNdEx:postIndex]); err != nil {
+				return err
+			}
+			iNdEx = postIndex
+		default:
+			iNdEx = preIndex
+			skippy, err := skipTypes(dAtA[iNdEx:])
+			if err != nil {
+				return err
+			}
+			if (skippy < 0) || (iNdEx+skippy) < 0 {
+				return ErrInvalidLengthTypes
+			}
+			if (iNdEx + skippy) > l {
+				return io.ErrUnexpectedEOF
+			}
+			iNdEx += skippy
+		}
+	}
+
+	if iNdEx > l {
+		return io.ErrUnexpectedEOF
+	}
+	return nil
+}
+func (m *Sponsorship) Unmarshal(dAtA []byte) error {
+	l := len(dAtA)
+	iNdEx := 0
+	for iNdEx < l {
+		preIndex := iNdEx
+		var wire uint64
+		for shift := uint(0); ; shift += 7 {
+			if shift >= 64 {
+				return ErrIntOverflowTypes
+			}
+			if iNdEx >= l {
+				return io.ErrUnexpectedEOF
+			}
+			b := dAtA[iNdEx]
+			iNdEx++
+			wire |= uint64(b&0x7F) << shift
+			if b < 0x80 {
+				break
+			}
+		}
+		fieldNum := int32(wire >> 3)
+		wireType := int(wire & 0x7)
+		if wireType == 4 {
+			return fmt.Errorf("proto: Sponsorship: wiretype end group for non-group")
+		}
+		if fieldNum <= 0 {
+			return fmt.Errorf("proto: Sponsorship: illegal tag %d (wire type %d)", fieldNum, wire)
+		}
+		switch fieldNum {
+		case 1:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field SponsorCorporationId", wireType)
+			}
+			m.SponsorCorporationId = 0
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowTypes
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				m.SponsorCorporationId |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+		case 2:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field SponsoredCorporationId", wireType)
+			}
+			m.SponsoredCorporationId = 0
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowTypes
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				m.SponsoredCorporationId |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+		case 3:
+			if wireType == 0 {
+				var v MsgType
+				for shift := uint(0); ; shift += 7 {
+					if shift >= 64 {
+						return ErrIntOverflowTypes
+					}
+					if iNdEx >= l {
+						return io.ErrUnexpectedEOF
+					}
+					b := dAtA[iNdEx]
+					iNdEx++
+					v |= MsgType(b&0x7F) << shift
+					if b < 0x80 {
+						break
+					}
+				}
+				m.MsgTypes = append(m.MsgTypes, v)
+			} else if wireType == 2 {
+				var packedLen int
+				for shift := uint(0); ; shift += 7 {
+					if shift >= 64 {
+						return ErrIntOverflowTypes
+					}
+					if iNdEx >= l {
+						return io.ErrUnexpectedEOF
+					}
+					b := dAtA[iNdEx]
+					iNdEx++
+					packedLen |= int(b&0x7F) << shift
+					if b < 0x80 {
+						break
+					}
+				}
+				if packedLen < 0 {
+					return ErrInvalidLengthTypes
+				}
+				postIndex := iNdEx + packedLen
+				if postIndex < 0 {
+					return ErrInvalidLengthTypes
+				}
+				if postIndex > l {
+					return io.ErrUnexpectedEOF
+				}
+				var elementCount int
+				if elementCount != 0 && len(m.MsgTypes) == 0 {
+					m.MsgTypes = make([]MsgType, 0, elementCount)
+				}
+				for iNdEx < postIndex {
+					var v MsgType
+					for shift := uint(0); ; shift += 7 {
+						if shift >= 64 {
+							return ErrIntOverflowTypes
+						}
+						if iNdEx >= l {
+							return io.ErrUnexpectedEOF
+						}
+						b := dAtA[iNdEx]
+						iNdEx++
+						v |= MsgType(b&0x7F) << shift
+						if b < 0x80 {
+							break
+						}
+					}
+					m.MsgTypes = append(m.MsgTypes, v)
+				}
+			} else {
+				return fmt.Errorf("proto: wrong wireType = %d for field MsgTypes", wireType)
+			}
+		case 4:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field SpendLimit", wireType)
+			}
+			var msglen int
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowTypes
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				msglen |= int(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			if msglen < 0 {
+				return ErrInvalidLengthTypes
+			}
+			postIndex := iNdEx + msglen
+			if postIndex < 0 {
+				return ErrInvalidLengthTypes
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			m.SpendLimit = append(m.SpendLimit, types.Coin{})
+			if err := m.SpendLimit[len(m.SpendLimit)-1].Unmarshal(dAtA[iNdEx:postIndex]); err != nil {
+				return err
+			}
+			iNdEx = postIndex
+		case 5:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field RemainingSpend", wireType)
+			}
+			var msglen int
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowTypes
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				msglen |= int(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			if msglen < 0 {
+				return ErrInvalidLengthTypes
+			}
+			postIndex := iNdEx + msglen
+			if postIndex < 0 {
+				return ErrInvalidLengthTypes
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			m.RemainingSpend = append(m.RemainingSpend, types.Coin{})
+			if err := m.RemainingSpend[len(m.RemainingSpend)-1].Unmarshal(dAtA[iNdEx:postIndex]); err != nil {
+				return err
+			}
+			iNdEx = postIndex
+		case 6:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field Expiration", wireType)
+			}
+			var msglen int
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowTypes
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				msglen |= int(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			if msglen < 0 {
+				return ErrInvalidLengthTypes
+			}
+			postIndex := iNdEx + msglen
+			if postIndex < 0 {
+				return ErrInvalidLengthTypes
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			if m.Expiration == nil {
+				m.Expiration = new(time.Time)
+			}
+			if err := github_com_cosmos_gogoproto_types.StdTimeUnmarshal(m.Expiration, dAtA[iNdEx:postIndex]); err != nil {
+				return err
+			}
+			iNdEx = postIndex
+		case 7:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field Period", wireType)
+			}
+			var msglen int
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowTypes
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				msglen |= int(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			if msglen < 0 {
+				return ErrInvalidLengthTypes
+			}
+			postIndex := iNdEx + msglen
+			if postIndex < 0 {
+				return ErrInvalidLengthTypes
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			if m.Period == nil {
+				m.Period = new(time.Duration)
+			}
+			if err := github_com_cosmos_gogoproto_types.StdDurationUnmarshal(m.Period, dAtA[iNdEx:postIndex]); err != nil {
+				return err
+			}
+			iNdEx = postIndex
+		case 8:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field CoversFees", wireType)
+			}
+			var v int
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowTypes
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				v |= int(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			m.CoversFees = bool(v != 0)
+		case 9:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field FeeSpendLimit", wireType)
+			}
+			var msglen int
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowTypes
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				msglen |= int(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			if msglen < 0 {
+				return ErrInvalidLengthTypes
+			}
+			postIndex := iNdEx + msglen
+			if postIndex < 0 {
+				return ErrInvalidLengthTypes
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			m.FeeSpendLimit = append(m.FeeSpendLimit, types.Coin{})
+			if err := m.FeeSpendLimit[len(m.FeeSpendLimit)-1].Unmarshal(dAtA[iNdEx:postIndex]); err != nil {
+				return err
+			}
+			iNdEx = postIndex
+		case 10:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field Created", wireType)
+			}
+			var msglen int
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowTypes
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				msglen |= int(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			if msglen < 0 {
+				return ErrInvalidLengthTypes
+			}
+			postIndex := iNdEx + msglen
+			if postIndex < 0 {
+				return ErrInvalidLengthTypes
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			if err := github_com_cosmos_gogoproto_types.StdTimeUnmarshal(&m.Created, dAtA[iNdEx:postIndex]); err != nil {
 				return err
 			}
 			iNdEx = postIndex

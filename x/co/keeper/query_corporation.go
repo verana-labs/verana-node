@@ -28,16 +28,17 @@ func (q querier) GetCorporation(goCtx context.Context, req *types.QueryGetCorpor
 	}
 	return &types.QueryGetCorporationResponse{
 		Corporation: types.CorporationWithGF{
-			Id:                 co.Id,
-			PolicyAddress:      co.PolicyAddress,
-			Did:                co.Did,
-			Created:            co.Created,
-			Modified:           co.Modified,
-			Language:           co.Language,
-			ActiveVersion:      co.ActiveVersion,
-			Versions:           versions,
-			AcceptedNgfVersion: co.AcceptedNgfVersion,
-			AcceptanceDeadline: co.AcceptanceDeadline,
+			Id:                   co.Id,
+			PolicyAddress:        co.PolicyAddress,
+			Did:                  co.Did,
+			Created:              co.Created,
+			Modified:             co.Modified,
+			Language:             co.Language,
+			ActiveVersion:        co.ActiveVersion,
+			Versions:             versions,
+			SponsorCorporationId: co.SponsorCorporationId,
+			AcceptedNgfVersion:   co.AcceptedNgfVersion,
+			AcceptanceDeadline:   co.AcceptanceDeadline,
 		},
 	}, nil
 }
@@ -77,16 +78,17 @@ func (q querier) ListCorporations(goCtx context.Context, req *types.QueryListCor
 			return nil, status.Errorf(codes.Internal, "list gf versions for co %d: %v", co.Id, err)
 		}
 		out = append(out, types.CorporationWithGF{
-			Id:                 co.Id,
-			PolicyAddress:      co.PolicyAddress,
-			Did:                co.Did,
-			Created:            co.Created,
-			Modified:           co.Modified,
-			Language:           co.Language,
-			ActiveVersion:      co.ActiveVersion,
-			Versions:           versions,
-			AcceptedNgfVersion: co.AcceptedNgfVersion,
-			AcceptanceDeadline: co.AcceptanceDeadline,
+			Id:                   co.Id,
+			PolicyAddress:        co.PolicyAddress,
+			Did:                  co.Did,
+			Created:              co.Created,
+			Modified:             co.Modified,
+			Language:             co.Language,
+			ActiveVersion:        co.ActiveVersion,
+			Versions:             versions,
+			SponsorCorporationId: co.SponsorCorporationId,
+			AcceptedNgfVersion:   co.AcceptedNgfVersion,
+			AcceptanceDeadline:   co.AcceptanceDeadline,
 		})
 	}
 	return &types.QueryListCorporationsResponse{Corporations: out}, nil

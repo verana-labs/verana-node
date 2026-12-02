@@ -209,6 +209,30 @@ func TestGrantDelegateAuthorization_MutualExclusivity(t *testing.T) {
 	require.ErrorIs(t, err, types.ErrVSOperatorAuthzExists)
 }
 
+// [MOD-DE-MSG-3-2] grantee MUST NOT be the policy_address of a corporation co sponsors.
+func TestGrantDelegateAuthorization_SponsoredGrantee(t *testing.T) {
+	sponsored := corpPolicyAddr(sponsoredID)
+	grant := func(grantee string) *types.MsgGrantDelegateAuthorization {
+		return &types.MsgGrantDelegateAuthorization{
+			Corporation: sponsorPolicy, Signer: sponsorPolicy, Grantee: grantee, MsgTypes: []types.MsgType{mtEcosystem}, WithFeegrant: true,
+		}
+	}
+	for name, grantee := range map[string]string{"policy address": sponsored, "upper case": strings.ToUpper(sponsored)} {
+		t.Run(name, func(t *testing.T) {
+			f, ms, ctx := setupMsgServer(t)
+			setSponsorship(t, f, ctx, types.Sponsorship{SponsorCorporationId: testCorpID, SponsoredCorporationId: sponsoredID})
+			_, err := ms.GrantDelegateAuthorization(ctx, grant(grantee))
+			require.ErrorIs(t, err, types.ErrSponsorshipSlotTaken)
+			require.Empty(t, f.feegrants.grants)
+		})
+	}
+
+	f, ms, ctx := setupMsgServer(t)
+	setSponsorship(t, f, ctx, types.Sponsorship{SponsorCorporationId: sponsorID, SponsoredCorporationId: sponsoredID})
+	_, err := ms.GrantDelegateAuthorization(ctx, grant(sponsored))
+	require.NoError(t, err)
+}
+
 // [MOD-DE-MSG-3] The delegate path: a delegate authorized for the de grant
 // message can grant on the corporation's behalf; an unauthorized one cannot.
 func TestGrantDelegateAuthorization_DelegatePath(t *testing.T) {
@@ -414,6 +438,23 @@ func TestGrantVSOperatorAuthorization_OwnPolicyAddress(t *testing.T) {
 
 	// Another corporation's policy_address stays a valid vs_operator.
 	require.NoError(t, k.GrantVSOperatorAuthorization(ctx, 1, corpPolicyAddr(2), feegrantRecord(10, 5)))
+}
+
+// [MOD-DE-MSG-5-2] vs_operator MUST NOT be the policy_address of a corporation it sponsors.
+func TestGrantVSOperatorAuthorization_SponsoredOperator(t *testing.T) {
+	sponsored := corpPolicyAddr(sponsoredID)
+	for name, vsOp := range map[string]string{"policy address": sponsored, "upper case": strings.ToUpper(sponsored)} {
+		t.Run(name, func(t *testing.T) {
+			f, _, ctx := setupMsgServer(t)
+			setSponsorship(t, f, ctx, types.Sponsorship{SponsorCorporationId: testCorpID, SponsoredCorporationId: sponsoredID})
+			require.ErrorIs(t, f.keeper.GrantVSOperatorAuthorization(ctx, testCorpID, vsOp, feegrantRecord(10, 5)), types.ErrSponsorshipSlotTaken)
+			require.Empty(t, f.feegrants.grants)
+		})
+	}
+
+	f, _, ctx := setupMsgServer(t)
+	setSponsorship(t, f, ctx, types.Sponsorship{SponsorCorporationId: sponsorID, SponsoredCorporationId: sponsoredID})
+	require.NoError(t, f.keeper.GrantVSOperatorAuthorization(ctx, testCorpID, sponsored, feegrantRecord(10, 5)))
 }
 
 func TestGrantVSOperatorAuthorization_SingleCorp(t *testing.T) {

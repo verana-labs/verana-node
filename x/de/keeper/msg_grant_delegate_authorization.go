@@ -77,6 +77,9 @@ func (ms msgServer) GrantDelegateAuthorization(goCtx context.Context, msg *types
 	if hasVSOA {
 		return nil, types.ErrVSOperatorAuthzExists
 	}
+	if err := ms.checkNotSponsored(ctx, co.Id, msg.Grantee); err != nil {
+		return nil, err
+	}
 
 	// [MOD-DE-MSG-3-4] Execution.
 
