@@ -146,6 +146,7 @@ func TestListAccreditations(t *testing.T) {
 		"nil request":       nil,
 		"vs_id missing":     {SchemaId: 5},
 		"size above bounds": {VsId: 1, ResponseMaxSize: 1025},
+		"unknown role":      {VsId: 1, Role: 99},
 	} {
 		_, err := qs.ListAccreditations(f.ctx, req)
 		require.Equal(t, codes.InvalidArgument, status.Code(err), name)

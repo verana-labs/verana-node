@@ -108,4 +108,10 @@ func TestCreateEcosystem_App(t *testing.T) {
 	_, err = ms.CreateEcosystem(ctx, create)
 	require.ErrorIs(t, err, xrtypes.ErrExchangeRateExpired)
 	require.Equal(t, poolBefore+60, balance(pool))
+
+	// So does a zero deposit, the default.
+	params.EcosystemCreationDeposit = 0
+	require.NoError(t, a.VsKeeper.Params.Set(ctx, params))
+	_, err = ms.CreateEcosystem(ctx, create)
+	require.ErrorIs(t, err, xrtypes.ErrExchangeRateExpired)
 }
