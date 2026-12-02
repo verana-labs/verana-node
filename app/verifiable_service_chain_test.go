@@ -17,11 +17,15 @@ import (
 	xrtypes "github.com/verana-labs/verana-node/x/xr/types"
 )
 
+// withVerifiableServices adds entries after the genesis corporations' own, under the next ids.
 func withVerifiableServices(t *testing.T, a *app.App, gs map[string]json.RawMessage, entries ...vstypes.VerifiableService) {
 	t.Helper()
 	mutate(t, a, gs, vstypes.ModuleName, func(s *vstypes.GenesisState) {
-		s.VerifiableServices = entries
-		s.NextVerifiableServiceId = uint64(len(entries)) + 1
+		for _, e := range entries {
+			e.Id = s.NextVerifiableServiceId
+			s.NextVerifiableServiceId++
+			s.VerifiableServices = append(s.VerifiableServices, e)
+		}
 	})
 }
 

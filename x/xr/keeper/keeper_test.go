@@ -209,6 +209,41 @@ func TestGenesisRate(t *testing.T) {
 	require.Equal(t, uint32(0), scale)
 }
 
+func TestHasGenesisFeeder(t *testing.T) {
+	f := initFixture(t)
+	_, err := f.keeper.HasGenesisFeeder(f.ctx)
+	require.ErrorIs(t, err, types.ErrExchangeRateNotFound)
+
+	other := createRate(t, f, createMsg(t, f), true)
+	grantAuthz(t, f, other, testAccount("other feeder"), 0, 0)
+	id := createRate(t, f, genesisPairMsg(t, f), true)
+	found, err := f.keeper.HasGenesisFeeder(f.ctx)
+	require.NoError(t, err)
+	require.False(t, found)
+
+	grantAuthz(t, f, id, testAccount("feeder"), 0, 100)
+	found, err = f.keeper.HasGenesisFeeder(f.ctx)
+	require.NoError(t, err)
+	require.True(t, found)
+
+	// the authorization ends one hour after it was granted
+	f.at(testNow.Add(time.Hour))
+	found, err = f.keeper.HasGenesisFeeder(f.ctx)
+	require.NoError(t, err)
+	require.False(t, found)
+}
+
+func TestGenesisRateUpdated(t *testing.T) {
+	f := initFixture(t)
+	_, err := f.keeper.GenesisRateUpdated(f.ctx)
+	require.ErrorIs(t, err, types.ErrExchangeRateNotFound)
+
+	createRate(t, f, genesisPairMsg(t, f), true)
+	updated, err := f.keeper.GenesisRateUpdated(f.ctx)
+	require.NoError(t, err)
+	require.True(t, updated.Equal(testNow.Truncate(time.Second)), "%s", updated)
+}
+
 func TestGenesisRate_Expired(t *testing.T) {
 	f := initFixture(t)
 	createRate(t, f, genesisPairMsg(t, f), true)

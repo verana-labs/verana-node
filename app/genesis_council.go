@@ -21,6 +21,7 @@ import (
 	"github.com/verana-labs/cosmos-group"
 
 	cotypes "github.com/verana-labs/verana-node/x/co/types"
+	gftypes "github.com/verana-labs/verana-node/x/gf/types"
 	poatypes "github.com/verana-labs/verana-node/x/poa/types"
 	vstypes "github.com/verana-labs/verana-node/x/vs/types"
 )
@@ -34,13 +35,24 @@ type GenesisCouncil struct {
 	Metadata           string
 	MaxValidators      uint32
 	UnbondingTime      time.Duration
+	// NetworkFramework, when set, replaces the documents of version 1 of the network governance framework.
+	NetworkFramework *GenesisDocument
+}
+
+// GenesisDocument is a governance framework document.
+type GenesisDocument struct {
+	Language  string
+	URL       string
+	DigestSRI string
 }
 
 // GenesisCorporation gets its own group and policy; the policy account is its policy_address.
-// A zero VotingPeriod takes the council's.
+// A zero VotingPeriod takes the council's. DocURL and DocDigestSRI are the document of its framework version 1.
 type GenesisCorporation struct {
 	Vid                string
 	Language           string
+	DocURL             string
+	DocDigestSRI       string
 	Members            []string
 	Threshold          string
 	VotingPeriod       time.Duration
@@ -129,6 +141,33 @@ func SetGenesisCouncil(cdc codec.Codec, appState map[string]json.RawMessage, c G
 	if err := readState(cdc, appState, vstypes.ModuleName, vsGen); err != nil {
 		return err
 	}
+	gfGen := gftypes.DefaultGenesis()
+	if err := readState(cdc, appState, gftypes.ModuleName, gfGen); err != nil {
+		return err
+	}
+	if doc := c.NetworkFramework; doc != nil {
+		ngf := gfGen.NetworkGovernance.NetworkGovernanceFrameworkVersions
+		if len(ngf) == 0 {
+			return fmt.Errorf("the genesis lists no network governance framework version")
+		}
+		kept, replaced := gfGen.Documents[:0], false
+		for _, d := range gfGen.Documents {
+			if d.GfvId == ngf[0] {
+				if replaced {
+					continue
+				}
+				d.Language, d.Url, d.DigestSri, replaced = doc.Language, doc.URL, doc.DigestSRI, true
+			}
+			kept = append(kept, d)
+		}
+		gfGen.Documents = kept
+		if !replaced {
+			gfGen.GfdCounter++
+			gfGen.Documents = append(gfGen.Documents, gftypes.GovernanceFrameworkDocument{
+				Id: gfGen.GfdCounter, GfvId: ngf[0], Language: doc.Language, Url: doc.URL, DigestSri: doc.DigestSRI,
+			})
+		}
+	}
 	created := now.Truncate(time.Second)
 	id := coGen.CorporationCounter
 	for i, co := range c.Corporations {
@@ -142,12 +181,23 @@ func SetGenesisCouncil(cdc codec.Codec, appState map[string]json.RawMessage, c G
 			Id: id, PolicyAddress: policies[i], VsId: vsID, Language: co.Language,
 			Created: created, ActiveVersion: 1, AcceptedNgfVersion: 1,
 		})
+		gfGen.GfvCounter++
+		gfGen.GfdCounter++
+		gfGen.Versions = append(gfGen.Versions, gftypes.GovernanceFrameworkVersion{
+			Id: gfGen.GfvCounter, CorporationId: id, Version: 1,
+		})
+		gfGen.Documents = append(gfGen.Documents, gftypes.GovernanceFrameworkDocument{
+			Id: gfGen.GfdCounter, GfvId: gfGen.GfvCounter, Language: co.Language, Url: co.DocURL, DigestSri: co.DocDigestSRI,
+		})
 	}
 	coGen.CorporationCounter = id
 	if err := coGen.Validate(); err != nil {
 		return err
 	}
 	if err := vsGen.Validate(); err != nil {
+		return err
+	}
+	if err := gfGen.Validate(); err != nil {
 		return err
 	}
 
@@ -210,7 +260,7 @@ func SetGenesisCouncil(cdc codec.Codec, appState map[string]json.RawMessage, c G
 	ica.HostGenesisState.Params.AllowMessages = icaHostAllowMessages
 
 	for module, state := range map[string]proto.Message{
-		group.ModuleName: gg, cotypes.ModuleName: coGen, vstypes.ModuleName: vsGen, stakingtypes.ModuleName: staking,
+		group.ModuleName: gg, cotypes.ModuleName: coGen, vstypes.ModuleName: vsGen, gftypes.ModuleName: gfGen, stakingtypes.ModuleName: staking,
 		banktypes.ModuleName: bank, slashingtypes.ModuleName: slashing, icatypes.ModuleName: ica,
 	} {
 		bz, err := cdc.MarshalJSON(state)

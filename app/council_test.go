@@ -19,6 +19,7 @@ import (
 	"github.com/cosmos/cosmos-sdk/crypto/keys/ed25519"
 	"github.com/cosmos/cosmos-sdk/crypto/keys/secp256k1"
 	cryptotypes "github.com/cosmos/cosmos-sdk/crypto/types"
+	servertypes "github.com/cosmos/cosmos-sdk/server/types"
 	simtestutil "github.com/cosmos/cosmos-sdk/testutil/sims"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	authtypes "github.com/cosmos/cosmos-sdk/x/auth/types"
@@ -62,6 +63,11 @@ func (c corp) member() sdk.AccAddress { return sdk.AccAddress(c.key.PubKey().Add
 
 const memberFunds = 10_000_000
 
+const (
+	testNGFDocURL       = "https://example.org/network-governance-framework.pdf"
+	testNGFDocDigestSRI = "sha384-C0cSNAEpjLIwSGDvgzOPYZe5sHk8xzdYYOt8qFiZnw7GITb5Pr3hclfqq4YVTkLm"
+)
+
 // councilGenesis seats n corporations; the first runs the only genesis validator and every policy holds one bond.
 func councilGenesis(t *testing.T, a *app.App, n int) (map[string]json.RawMessage, []corp) {
 	t.Helper()
@@ -70,6 +76,7 @@ func councilGenesis(t *testing.T, a *app.App, n int) (map[string]json.RawMessage
 	var bals []banktypes.Balance
 	spec := app.GenesisCouncil{
 		Percentage: poatypes.CouncilPercentage, VotingPeriod: time.Hour, Metadata: "test council", MaxValidators: 25,
+		NetworkFramework: &app.GenesisDocument{Language: "en", URL: testNGFDocURL, DigestSRI: testNGFDocDigestSRI},
 	}
 	corps := make([]corp, n)
 	for i := range corps {
@@ -79,6 +86,7 @@ func councilGenesis(t *testing.T, a *app.App, n int) (map[string]json.RawMessage
 		bals = append(bals, banktypes.Balance{Address: member.String(), Coins: sdk.NewCoins(sdk.NewInt64Coin(sdk.DefaultBondDenom, memberFunds), sdk.NewInt64Coin(tdtypes.BondDenom, 1e12))})
 		gc := app.GenesisCorporation{
 			Vid: fmt.Sprintf("did:example:corp%d", i), Language: "en", Members: []string{member.String()},
+			DocURL: gftypes.DefaultNGFDocURL, DocDigestSRI: gftypes.DefaultNGFDocDigestSRI,
 			Funds: sdk.NewCoins(sdk.NewCoin(sdk.DefaultBondDenom, sdk.DefaultPowerReduction)),
 		}
 		if i == 0 {
@@ -93,15 +101,55 @@ func councilGenesis(t *testing.T, a *app.App, n int) (map[string]json.RawMessage
 	bankGen.Balances = bals
 	gs[banktypes.ModuleName] = a.AppCodec().MustMarshalJSON(bankGen)
 	require.NoError(t, app.SetGenesisCouncil(a.AppCodec(), gs, spec, time.Unix(0, 0).UTC()))
+	app.SetGenesisTotalSupply(a.AppCodec(), gs)
 	app.SetGenesisExchangeRate(a.AppCodec(), gs, time.Unix(0, 0).UTC())
 	return gs, corps
 }
 
 func initChain(t *testing.T, a *app.App, gs map[string]json.RawMessage) error {
 	t.Helper()
+	app.SetGenesisExchangeRate(a.AppCodec(), gs, time.Unix(0, 0).UTC())
+	return initChainRequest(t, a, gs, abci.RequestInitChain{})
+}
+
+// initExport runs InitChain on gs as the import of an export, at initial height 2.
+func initExport(t *testing.T, a *app.App, gs map[string]json.RawMessage) error {
+	t.Helper()
+	app.SetGenesisExchangeRate(a.AppCodec(), gs, time.Unix(0, 0).UTC())
+	return initChainRequest(t, a, gs, abci.RequestInitChain{InitialHeight: 2})
+}
+
+// initChainRequest runs InitChain on gs as it is, with the test chain id, genesis time and consensus params (no
+// consensus-level authority, as a real genesis) unless req sets them.
+func initChainRequest(t *testing.T, a *app.App, gs map[string]json.RawMessage, req abci.RequestInitChain) error {
+	t.Helper()
 	bz, err := json.Marshal(gs)
 	require.NoError(t, err)
-	return initChainWith(a, bz, nil)
+	req.AppStateBytes = bz
+	if req.ChainId == "" {
+		req.ChainId = "council-test"
+	}
+	if req.Time.IsZero() {
+		req.Time = time.Unix(0, 0).UTC()
+	}
+	if req.ConsensusParams == nil {
+		params := *simtestutil.DefaultConsensusParams
+		params.Authority = nil
+		req.ConsensusParams = &params
+	}
+	_, err = a.InitChain(&req)
+	return err
+}
+
+// importExport starts a fresh app from an export, at the export's initial height.
+func importExport(t *testing.T, exported servertypes.ExportedApp) error {
+	t.Helper()
+	params := *simtestutil.DefaultConsensusParams
+	params.Authority = nil
+	_, err := newTestApp(t).InitChain(&abci.RequestInitChain{
+		ChainId: "council-test", AppStateBytes: exported.AppState, InitialHeight: exported.Height, ConsensusParams: &params, Time: time.Unix(0, 0).UTC(),
+	})
+	return err
 }
 
 // initChainWith starts the chain with the given consensus-level authority; a real genesis leaves it empty.
@@ -358,6 +406,9 @@ func TestInitChain_SeatIgnoresNetworkFrameworkAcceptance(t *testing.T) {
 	a := newTestApp(t)
 	gs, corps := councilGenesis(t, a, 3)
 	at := time.Unix(0, 0).UTC()
+	// an exported genesis, whose network framework may have moved on
+	price := math.LegacyMustNewDecFromStr("0.25")
+	mutate(t, a, gs, tdtypes.ModuleName, func(g *tdtypes.GenesisState) { g.NetworkGasPriceNative = &price })
 	mutate(t, a, gs, gftypes.ModuleName, func(g *gftypes.GenesisState) {
 		gfvID, gfdID := g.GfvCounter+1, g.GfdCounter+1
 		g.Versions = append(g.Versions, gftypes.GovernanceFrameworkVersion{Id: gfvID, Created: at, Version: 2, ActiveSince: &at})
@@ -373,8 +424,8 @@ func TestInitChain_SeatIgnoresNetworkFrameworkAcceptance(t *testing.T) {
 			MemberUpdates: []group.MemberRequest{{Address: corps[1].policy.String(), Weight: "1"}},
 		})
 	})
-	require.NoError(t, initChain(t, a, gs))
-	(&liveChain{app: a, now: at}).block(t)
+	require.NoError(t, initExport(t, a, gs))
+	(&liveChain{app: a, height: 1, now: at}).block(t)
 
 	ctx := a.NewContext(true).WithBlockTime(at.Add(time.Second))
 	_, err := a.CoKeeper.ResolveCorporationByPolicyAddress(ctx, corps[1].policy.String())
@@ -887,7 +938,7 @@ func requireExportImports(t *testing.T, c *liveChain) {
 	t.Helper()
 	exported, err := c.app.ExportAppStateAndValidators(false, nil, nil)
 	require.NoError(t, err)
-	require.NoError(t, initChainWith(newTestApp(t), exported.AppState, nil))
+	require.NoError(t, importExport(t, exported))
 }
 
 // seatAndCheck asserts that the seat still runs its validator and that an export imports.
@@ -1081,7 +1132,7 @@ func TestExport_ImportsAfterCorporationChangesItsAdmins(t *testing.T) {
 	require.True(t, ok)
 	exported, err := c.app.ExportAppStateAndValidators(false, nil, nil)
 	require.NoError(t, err)
-	require.NoError(t, initChainWith(newTestApp(t), exported.AppState, nil))
+	require.NoError(t, importExport(t, exported))
 }
 
 func TestExport_ImportsAfterCircuitRevocation(t *testing.T) {
@@ -1092,17 +1143,63 @@ func TestExport_ImportsAfterCircuitRevocation(t *testing.T) {
 	require.True(t, ok)
 	exported, err := c.app.ExportAppStateAndValidators(false, nil, nil)
 	require.NoError(t, err)
-	require.NoError(t, initChainWith(newTestApp(t), exported.AppState, nil))
+	require.NoError(t, importExport(t, exported))
 }
 
 func TestSetGenesisCouncil_RejectsTwoCorporations(t *testing.T) {
 	a := newTestApp(t)
 	gs := a.DefaultGenesis()
 	spec := app.GenesisCouncil{Percentage: poatypes.CouncilPercentage, VotingPeriod: time.Hour, Corporations: []app.GenesisCorporation{
-		{Vid: "did:example:a", Language: "en", Members: []string{sdk.AccAddress(secp256k1.GenPrivKey().PubKey().Address()).String()}},
-		{Vid: "did:example:b", Language: "en", Members: []string{sdk.AccAddress(secp256k1.GenPrivKey().PubKey().Address()).String()}},
+		{Vid: "did:example:a", Language: "en", Members: []string{sdk.AccAddress(secp256k1.GenPrivKey().PubKey().Address()).String()}, DocURL: gftypes.DefaultNGFDocURL, DocDigestSRI: gftypes.DefaultNGFDocDigestSRI},
+		{Vid: "did:example:b", Language: "en", Members: []string{sdk.AccAddress(secp256k1.GenPrivKey().PubKey().Address()).String()}, DocURL: gftypes.DefaultNGFDocURL, DocDigestSRI: gftypes.DefaultNGFDocDigestSRI},
 	}}
 	require.ErrorContains(t, app.SetGenesisCouncil(a.AppCodec(), gs, spec, time.Unix(0, 0).UTC()), "at least 3")
+}
+
+// The genesis_time may move after add-council: version 1 of each framework is active from the genesis time.
+func TestInitChain_GenesisTimeMovedAfterCouncil(t *testing.T) {
+	a := newTestApp(t)
+	gs, _ := councilGenesis(t, a, 3)
+	app.SetGenesisExchangeRate(a.AppCodec(), gs, time.Unix(0, 0).UTC())
+	launch := time.Unix(0, 0).UTC().Add(30 * 24 * time.Hour)
+	require.NoError(t, initChainRequest(t, a, gs, abci.RequestInitChain{Time: launch}))
+	(&liveChain{app: a, now: launch}).block(t)
+	ctx := a.NewContext(true)
+	for id := uint64(1); id <= 4; id++ {
+		gfv, err := a.GfKeeper.GFVersion.Get(ctx, id)
+		require.NoError(t, err)
+		require.Equal(t, launch, *gfv.ActiveSince, "gfv %d", id)
+	}
+}
+
+// [GCO] each corporation gets version 1 of its framework, active from genesis, with its document.
+func TestSetGenesisCouncil_CorporationFrameworks(t *testing.T) {
+	a := newTestApp(t)
+	gs, _ := councilGenesis(t, a, 3)
+	var gf gftypes.GenesisState
+	a.AppCodec().MustUnmarshalJSON(gs[gftypes.ModuleName], &gf)
+	at := time.Unix(0, 0).UTC()
+	require.Len(t, gf.Versions, 4)
+	require.Len(t, gf.Documents, 4)
+	require.Equal(t, gftypes.GovernanceFrameworkDocument{Id: 1, GfvId: 1, Language: "en", Url: testNGFDocURL, DigestSri: testNGFDocDigestSRI}, gf.Documents[0])
+	for i := 1; i <= 3; i++ {
+		require.Equal(t, gftypes.GovernanceFrameworkVersion{Id: uint64(i + 1), CorporationId: uint64(i), Version: 1}, gf.Versions[i])
+		require.Equal(t, gftypes.GovernanceFrameworkDocument{
+			Id: uint64(i + 1), GfvId: uint64(i + 1), Language: "en", Url: gftypes.DefaultNGFDocURL, DigestSri: gftypes.DefaultNGFDocDigestSRI,
+		}, gf.Documents[i])
+	}
+	require.EqualValues(t, 4, gf.GfvCounter)
+	require.EqualValues(t, 4, gf.GfdCounter)
+
+	spec := app.GenesisCouncil{Percentage: poatypes.CouncilPercentage, VotingPeriod: time.Hour}
+	for i := 0; i < 3; i++ {
+		spec.Corporations = append(spec.Corporations, app.GenesisCorporation{
+			Vid: fmt.Sprintf("did:example:corp%d", i), Language: "en", Members: []string{sdk.AccAddress(secp256k1.GenPrivKey().PubKey().Address()).String()},
+			DocURL: gftypes.DefaultNGFDocURL, DocDigestSRI: gftypes.DefaultNGFDocDigestSRI,
+		})
+	}
+	spec.Corporations[2].DocURL = ""
+	require.ErrorIs(t, app.SetGenesisCouncil(a.AppCodec(), a.DefaultGenesis(), spec, at), gftypes.ErrInvalidURL)
 }
 
 func TestSetGenesisCouncil_RejectsPercentageBelowTwoThirds(t *testing.T) {
@@ -1121,7 +1218,8 @@ func TestSetGenesisCouncil_ChecksValidatorSet(t *testing.T) {
 	spec := func(validators ...cryptotypes.PubKey) app.GenesisCouncil {
 		c := app.GenesisCouncil{Percentage: poatypes.CouncilPercentage, VotingPeriod: time.Hour, MaxValidators: 2}
 		for i := 0; i < 3; i++ {
-			gc := app.GenesisCorporation{Vid: fmt.Sprintf("did:example:corp%d", i), Language: "en", Members: []string{sdk.AccAddress(secp256k1.GenPrivKey().PubKey().Address()).String()}}
+			gc := app.GenesisCorporation{Vid: fmt.Sprintf("did:example:corp%d", i), Language: "en", Members: []string{sdk.AccAddress(secp256k1.GenPrivKey().PubKey().Address()).String()},
+				DocURL: gftypes.DefaultNGFDocURL, DocDigestSRI: gftypes.DefaultNGFDocDigestSRI}
 			if i < len(validators) {
 				gc.Validator = &app.GenesisValidator{Moniker: fmt.Sprint(i), PubKey: validators[i]}
 			}
@@ -1156,6 +1254,7 @@ func TestSetGenesisCouncil_FundsCorporationsWithSupply(t *testing.T) {
 	for i := 0; i < 3; i++ {
 		spec.Corporations = append(spec.Corporations, app.GenesisCorporation{
 			Vid: fmt.Sprintf("did:example:other%d", i), Language: "en", Members: []string{corps[i].member().String()}, Funds: extra,
+			DocURL: gftypes.DefaultNGFDocURL, DocDigestSRI: gftypes.DefaultNGFDocDigestSRI,
 		})
 	}
 	spec.Corporations[2].Validator = &app.GenesisValidator{Moniker: "v", PubKey: ed25519.GenPrivKey().PubKey()}
@@ -1177,6 +1276,7 @@ func TestSetGenesisCouncil_CorporationWindows(t *testing.T) {
 	for i := 0; i < 3; i++ {
 		spec.Corporations = append(spec.Corporations, app.GenesisCorporation{
 			Vid: fmt.Sprintf("did:example:corp%d", i), Language: "en", Members: []string{sdk.AccAddress(secp256k1.GenPrivKey().PubKey().Address()).String()},
+			DocURL: gftypes.DefaultNGFDocURL, DocDigestSRI: gftypes.DefaultNGFDocDigestSRI,
 		})
 	}
 	spec.Corporations[0].VotingPeriod = 2 * time.Hour

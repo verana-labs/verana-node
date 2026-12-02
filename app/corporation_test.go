@@ -5,6 +5,7 @@ import (
 	"testing"
 	"time"
 
+	"cosmossdk.io/math"
 	cdctypes "github.com/cosmos/cosmos-sdk/codec/types"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	sdkerrors "github.com/cosmos/cosmos-sdk/types/errors"
@@ -133,7 +134,9 @@ func (e *feeGranterEnv) completeCorporation(t *testing.T, ctx sdk.Context) {
 	t.Helper()
 	co, err := e.app.CoKeeper.GetCorporation(ctx, 4)
 	require.NoError(t, err)
-	co.VsId, co.Created, co.Language, co.ActiveVersion = 99, e.now, "en", 1
+	vsID, err := e.app.VsKeeper.RegisterForCorporation(ctx, vstypes.CorporationView{Id: 4, PolicyAddress: co.PolicyAddress}, e.corp, "did:web:corp4.example", "", math.ZeroInt())
+	require.NoError(t, err)
+	co.VsId, co.Created, co.Language, co.ActiveVersion = vsID, e.now, "en", 1
 	require.NoError(t, e.app.CoKeeper.SetCorporation(ctx, co))
 	require.NoError(t, e.app.CoKeeper.Counter.Set(ctx, "co", 4))
 }

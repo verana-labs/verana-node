@@ -97,6 +97,44 @@ send_funds_with_retry() {
   return 1
 }
 
+# tx_wait runs "veranad tx" with the keyring of home, waits for the block and prints the committed tx as JSON.
+tx_wait() {
+  local home="$1" hash out
+  shift
+  hash="$("$BINARY" tx "$@" --keyring-backend test --home "$home" --node "$PRIMARY_RPC" --chain-id "$CHAIN_ID" \
+    --fees "$TX_FEES" --gas 1000000 -y -o json -b sync | jq -r .txhash)"
+  for _ in $(seq 1 30); do
+    sleep 1
+    out="$("$BINARY" q tx "$hash" --node "$PRIMARY_RPC" -o json 2>/dev/null)" || continue
+    if [[ "$(echo "$out" | jq -r .code)" != "0" ]]; then
+      echo "$out" | jq -r .raw_log >&2
+      return 1
+    fi
+    echo "$out"
+    return 0
+  done
+  echo "tx ${hash} was not committed" >&2
+  return 1
+}
+
+# council_seat_of prints the council seat, a corporation policy address, whose group has the member.
+council_seat_of() {
+  local seats
+  seats="$("$BINARY" q poa council --node "$PRIMARY_RPC" -o json | jq -c .members)"
+  "$BINARY" q group groups-by-member "$1" --node "$PRIMARY_RPC" -o json |
+    jq -r --argjson seats "$seats" '[(.groups // [])[].admin | select(. as $a | $seats | index($a))][0] // empty'
+}
+
+# as_corporation has member key of the keyring in home execute the messages of a JSON array through its corporation corp.
+as_corporation() {
+  local home="$1" key="$2" corp="$3" messages="$4" member file
+  member="$("$BINARY" keys show "$key" -a --keyring-backend test --home "$home")"
+  file="$SECONDARY_HOME/proposal-${key}.json"
+  jq -n --arg corp "$corp" --arg member "$member" --argjson messages "$messages" \
+    '{group_policy_address: $corp, proposers: [$member], title: "council act", summary: "executed by the corporation", metadata: "", messages: $messages}' > "$file"
+  tx_wait "$home" group submit-proposal "$file" --exec try --from "$key"
+}
+
 log "Bootstrapping secondary validator ${VALIDATOR_NUM}..."
 log "Chain ID: ${CHAIN_ID}"
 log "Primary RPC: ${PRIMARY_HTTP_RPC}"
@@ -116,7 +154,6 @@ if ! "$BINARY" keys show "$VALIDATOR_NAME" --keyring-backend test --home "$SECON
 fi
 
 SECONDARY_ADDRESS="$("$BINARY" keys show "$VALIDATOR_NAME" -a --keyring-backend test --home "$SECONDARY_HOME")"
-SECONDARY_OPERATOR_ADDRESS="$("$BINARY" keys show "$VALIDATOR_NAME" -a --bech val --keyring-backend test --home "$SECONDARY_HOME")"
 PRIMARY_NODE_ID="$("$BINARY" tendermint show-node-id --home "$PRIMARY_HOME")"
 
 cp "$PRIMARY_HOME/config/genesis.json" "$SECONDARY_HOME/config/genesis.json"
@@ -132,8 +169,10 @@ sed_inplace 's|^address = "localhost:|address = "0.0.0.0:|' "$APP_TOML_PATH"
 
 sed_inplace "s/:26656/:${SECONDARY_P2P_PORT}/" "$CONFIG_TOML_PATH"
 sed_inplace "s/:26657/:${SECONDARY_RPC_PORT}/" "$CONFIG_TOML_PATH"
+sed_inplace "s/:6060/:$((6060 + PORT_OFFSET))/" "$CONFIG_TOML_PATH"
 sed_inplace 's|^laddr = "tcp://127.0.0.1:|laddr = "tcp://0.0.0.0:|' "$CONFIG_TOML_PATH"
 sed_inplace 's/^timeout_commit = "5s"/timeout_commit = "1s"/' "$CONFIG_TOML_PATH"
+sed_inplace 's/^allow_duplicate_ip = false/allow_duplicate_ip = true/' "$CONFIG_TOML_PATH"
 sed_inplace "s|^persistent_peers = \".*\"|persistent_peers = \"${PRIMARY_NODE_ID}@127.0.0.1:26656\"|" "$CONFIG_TOML_PATH"
 
 sed_inplace 's/enable = false/enable = true/' "$APP_TOML_PATH"
@@ -141,61 +180,73 @@ sed_inplace 's/swagger = false/swagger = true/' "$APP_TOML_PATH"
 sed_inplace 's/enabled-unsafe-cors = false/enabled-unsafe-cors = true/' "$APP_TOML_PATH"
 sed_inplace 's/cors_allowed_origins = \[\]/cors_allowed_origins = \["*"\]/' "$CONFIG_TOML_PATH"
 
-SEATED=0
-if "$BINARY" query staking validator "$SECONDARY_OPERATOR_ADDRESS" --node "$PRIMARY_RPC" >/dev/null 2>&1; then
-  log "Validator ${SECONDARY_OPERATOR_ADDRESS} already seated on-chain."
-  SEATED=1
-else
-  log "Funding secondary validator address ${SECONDARY_ADDRESS} for fees..."
+# The validator is operated by its own corporation, which the council admits and seats by proposal.
+CORPORATION="$("$BINARY" q group groups-by-member "$SECONDARY_ADDRESS" --node "$PRIMARY_RPC" -o json 2>/dev/null | jq -r '(.groups // [])[0].admin // empty')"
+if [[ -z "$CORPORATION" ]]; then
+  log "Funding secondary validator address ${SECONDARY_ADDRESS}..."
   if ! send_funds_with_retry "$SECONDARY_ADDRESS"; then
     log "Error: failed to fund secondary validator after retries."
     cat /tmp/secondary-validator-fund.log || true
     exit 1
   fi
+  sleep 3
+  log "Creating the corporation of ${MONIKER}..."
+  CORPORATION="$(tx_wait "$SECONDARY_HOME" co create-corporation --from "$VALIDATOR_NAME" \
+    --members "{\"address\":\"${SECONDARY_ADDRESS}\",\"weight\":\"1\"}" \
+    --decision-policy '{"@type":"/cosmos.group.v1.ThresholdDecisionPolicy","threshold":"1","windows":{"voting_period":"60s","min_execution_period":"0s"}}' \
+    --language en --vid "did:example:${MONIKER}" --ngf-version 1 \
+    --doc-url "https://example.com/corporation-governance-framework.pdf" \
+    --doc-digest-sri "sha384-iXPlds1m5yD2uOxs8evnG1sBsKGE5piPHLFzYML8oOcrffrOHPK4XEvYugu/Qxzz" |
+    jq -r '.events[] | select(.type=="create_corporation") | .attributes[] | select(.key=="policy_address") | .value')"
+  # the operator bonds the validator from the corporation's account
+  tx_wait "$SECONDARY_HOME" bank send "$VALIDATOR_NAME" "$CORPORATION" 1000000uvna >/dev/null
+fi
+OPERATOR_ADDRESS="$("$BINARY" debug addr "$CORPORATION" | awk '/Bech32 Val/ {print $3}')"
+log "Corporation ${CORPORATION} operates ${OPERATOR_ADDRESS}."
 
-  COUNCIL_AUTHORITY="$("$BINARY" query poa council --node "$PRIMARY_RPC" -o json | jq -r .authority)"
-  PROPOSER_ADDRESS="$("$BINARY" keys show cooluser -a --keyring-backend test --home "$PRIMARY_HOME")"
-  PROPOSAL_FILE="$SECONDARY_HOME/add-validator-proposal.json"
-  cat > "$PROPOSAL_FILE" <<EOF
-{
-  "group_policy_address": "${COUNCIL_AUTHORITY}",
-  "proposers": ["${PROPOSER_ADDRESS}"],
-  "title": "Seat ${MONIKER}",
-  "summary": "Admit ${SECONDARY_ADDRESS} to the council and seat its validator",
-  "metadata": "",
-  "messages": [
-    {
-      "@type": "/cosmos.group.v1.MsgUpdateGroupMembers",
-      "admin": "${COUNCIL_AUTHORITY}",
-      "group_id": "1",
-      "member_updates": [{"address": "${SECONDARY_ADDRESS}", "weight": "1", "metadata": "${MONIKER}"}]
-    },
-    {
-      "@type": "/verana.poa.v1.MsgAddValidator",
-      "authority": "${COUNCIL_AUTHORITY}",
-      "validator_address": "${SECONDARY_ADDRESS}",
-      "description": {"moniker": "${MONIKER}", "identity": "", "website": "", "security_contact": "", "details": "Validator ${VALIDATOR_NUM}"},
-      "pubkey": $("$BINARY" tendermint show-validator --home "$SECONDARY_HOME")
-    }
-  ]
-}
-EOF
-  log "Submitting the seating proposal from cooluser and voting with cooluser + council_member1..."
-  SUBMIT_JSON="$("$BINARY" tx group submit-proposal "$PROPOSAL_FILE" --from cooluser --keyring-backend test --home "$PRIMARY_HOME" --node "$PRIMARY_RPC" --chain-id "$CHAIN_ID" --fees "$TX_FEES" --gas 600000 -y -o json -b sync)"
-  SUBMIT_HASH="$(echo "$SUBMIT_JSON" | jq -r .txhash)"
-  sleep 4
-  PROPOSAL_ID="$("$BINARY" q tx "$SUBMIT_HASH" --node "$PRIMARY_RPC" -o json | jq -r '.events[] | select(.type=="cosmos.group.v1.EventSubmitProposal") | .attributes[] | select(.key=="proposal_id") | .value' | tr -d '"')"
-  for voter in cooluser council_member1; do
-    "$BINARY" tx group vote "$PROPOSAL_ID" "$("$BINARY" keys show "$voter" -a --keyring-backend test --home "$PRIMARY_HOME")" VOTE_OPTION_YES "" --from "$voter" --keyring-backend test --home "$PRIMARY_HOME" --node "$PRIMARY_RPC" --chain-id "$CHAIN_ID" --fees "$TX_FEES" -y -b sync >/dev/null
-    sleep 2
+if "$BINARY" query staking validator "$OPERATOR_ADDRESS" --node "$PRIMARY_RPC" >/dev/null 2>&1; then
+  log "Validator ${OPERATOR_ADDRESS} already seated on-chain."
+else
+  COUNCIL="$("$BINARY" query poa council --node "$PRIMARY_RPC" -o json)"
+  COOLUSER_SEAT="$(council_seat_of "$("$BINARY" keys show cooluser -a --keyring-backend test --home "$PRIMARY_HOME")")"
+  SEATING="$(jq -n --arg council "$(echo "$COUNCIL" | jq -r .authority)" --arg group "$(echo "$COUNCIL" | jq -r .group_id)" \
+    --arg proposer "$COOLUSER_SEAT" --arg corp "$CORPORATION" --arg moniker "$MONIKER" \
+    --argjson pubkey "$("$BINARY" tendermint show-validator --home "$SECONDARY_HOME")" '[{
+      "@type": "/cosmos.group.v1.MsgSubmitProposal", group_policy_address: $council, proposers: [$proposer], metadata: "",
+      title: ("Seat " + $moniker), summary: ("Admit the corporation " + $corp + " to the council and seat its validator"),
+      messages: [
+        {"@type": "/cosmos.group.v1.MsgUpdateGroupMembers", admin: $council, group_id: $group,
+         member_updates: [{address: $corp, weight: "1", metadata: $moniker}]},
+        {"@type": "/verana.poa.v1.MsgAddValidator", authority: $council, validator_address: $corp,
+         description: {moniker: $moniker, identity: "", website: "", security_contact: "", details: ""}, pubkey: $pubkey}]}]')"
+  log "Submitting the seating proposal through cooluser's corporation..."
+  PROPOSAL_ID="$(as_corporation "$PRIMARY_HOME" cooluser "$COOLUSER_SEAT" "$SEATING" |
+    jq -r '[.events[] | select(.type=="cosmos.group.v1.EventSubmitProposal") | .attributes[] | select(.key=="proposal_id") | .value | gsub("\""; "") | tonumber] | max')"
+  log "Voting yes on council proposal ${PROPOSAL_ID} through every seat with a member key in ${PRIMARY_HOME} or \$HOME/.verana*..."
+  VOTED=""
+  for home in "$PRIMARY_HOME" "$HOME"/.verana?*; do
+    [[ -d "$home/keyring-test" ]] || continue
+    for voter in $("$BINARY" keys list --list-names --keyring-backend test --home "$home"); do
+      seat="$(council_seat_of "$("$BINARY" keys show "$voter" -a --keyring-backend test --home "$home")")"
+      [[ -n "$seat" && "$VOTED" != *"$seat"* ]] || continue
+      as_corporation "$home" "$voter" "$seat" "[{\"@type\":\"/cosmos.group.v1.MsgVote\",\"proposal_id\":\"${PROPOSAL_ID}\",\"voter\":\"${seat}\",\"option\":\"VOTE_OPTION_YES\",\"metadata\":\"\"}]" >/dev/null
+      VOTED="$VOTED $seat"
+    done
   done
+  YES="$(wc -w <<<"$VOTED" | tr -d ' ')"
+  SEATS="$(echo "$COUNCIL" | jq '.members | length')"
+  PERCENTAGE="$("$BINARY" q group group-policy-info "$(echo "$COUNCIL" | jq -r .authority)" --node "$PRIMARY_RPC" -o json | jq -r '[.. | .percentage? // empty][0] // empty')"
+  if awk -v y="$YES" -v s="$SEATS" -v p="$PERCENTAGE" 'BEGIN { exit !(p != "" && y / s < p) }'; then
+    log "Error: only ${YES} of the ${SEATS} council seats have a member key here and voted yes; proposal ${PROPOSAL_ID} needs ${PERCENTAGE} of them. Have the other seats vote yes, then run: ${BINARY} tx group exec ${PROPOSAL_ID}"
+    exit 1
+  fi
   for attempt in $(seq 1 20); do
-    "$BINARY" tx group exec "$PROPOSAL_ID" --from cooluser --keyring-backend test --home "$PRIMARY_HOME" --node "$PRIMARY_RPC" --chain-id "$CHAIN_ID" --fees "$TX_FEES" -y -b sync >/dev/null 2>&1 || true
+    tx_wait "$PRIMARY_HOME" group exec "$PROPOSAL_ID" --from cooluser >/dev/null || true
+    if "$BINARY" query staking validator "$OPERATOR_ADDRESS" --node "$PRIMARY_RPC" >/dev/null 2>&1; then break; fi
     sleep 3
-    if "$BINARY" query staking validator "$SECONDARY_OPERATOR_ADDRESS" --node "$PRIMARY_RPC" >/dev/null 2>&1; then SEATED=1; break; fi
   done
-  if [[ "$SEATED" != "1" ]]; then
-    log "Error: proposal ${PROPOSAL_ID} did not seat ${SECONDARY_OPERATOR_ADDRESS}; the council windows may be long."
+  if ! "$BINARY" query staking validator "$OPERATOR_ADDRESS" --node "$PRIMARY_RPC" >/dev/null 2>&1; then
+    log "Error: proposal ${PROPOSAL_ID} did not seat ${OPERATOR_ADDRESS} after ${YES} of ${SEATS} yes votes: $("$BINARY" q group proposal "$PROPOSAL_ID" --node "$PRIMARY_RPC" -o json 2>&1 | jq -c '.proposal | {status, executor_result, voting_period_end}' 2>/dev/null)"
     exit 1
   fi
 fi

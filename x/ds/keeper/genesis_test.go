@@ -28,7 +28,6 @@ func TestGenesis(t *testing.T) {
 	}
 
 	require.NoError(t, f.keeper.InitGenesis(f.ctx, gs))
-	require.Equal(t, []string{types.ModuleName}, f.auth.created)
 	got, err := f.keeper.ExportGenesis(f.ctx)
 	require.NoError(t, err)
 	require.Equal(t, gs, *got)

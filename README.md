@@ -260,7 +260,7 @@ docker buildx build --platform linux/amd64 -f docker/veranad.Dockerfile -t veran
 ### Option 3: Manual Setup
 
 ```bash
-# Initialize chain
+# Initialize chain (the genesis gets consensus block max_gas 100000000)
 veranad init mymoniker --chain-id vna-local-1
 
 # Add three member keys with genesis accounts
@@ -269,13 +269,17 @@ for k in alice bob carol; do
   veranad genesis add-genesis-account $k 1000000000000uvna --keyring-backend test
 done
 
-# Seat the council: one corporation per key; alice's runs this node's validator (no gentx)
+# Seat the council: one corporation per key, each with the document of version 1 of its governance framework;
+# alice's runs this node's validator (no gentx). network_framework is the document of version 1 of the network
+# governance framework: a first genesis refuses the placeholder of the default genesis.
+DOC='"doc_url":"https://example.com/gf.pdf","doc_digest_sri":"sha384-iXPlds1m5yD2uOxs8evnG1sBsKGE5piPHLFzYML8oOcrffrOHPK4XEvYugu/Qxzz"'
+NGF='{"language":"en","doc_url":"https://example.com/ngf.pdf","doc_digest_sri":"sha384-C0cSNAEpjLIwSGDvgzOPYZe5sHk8xzdYYOt8qFiZnw7GITb5Pr3hclfqq4YVTkLm"}'
 cat > council.json <<EOF
-{"corporations":[
- {"vid":"did:example:a","language":"en","members":["alice"],"funds":"10000000uvna",
+{"network_framework":$NGF,"corporations":[
+ {"vid":"did:example:a","language":"en",$DOC,"members":["alice"],"funds":"10000000uvna",
   "validator":{"moniker":"mymoniker","pubkey":$(veranad comet show-validator)}},
- {"vid":"did:example:b","language":"en","members":["bob"],"funds":"10000000uvna"},
- {"vid":"did:example:c","language":"en","members":["carol"],"funds":"10000000uvna"}]}
+ {"vid":"did:example:b","language":"en",$DOC,"members":["bob"],"funds":"10000000uvna"},
+ {"vid":"did:example:c","language":"en",$DOC,"members":["carol"],"funds":"10000000uvna"}]}
 EOF
 # Each corporation may also set "threshold", "voting_period" and "min_execution_period" for its own policy
 # (defaults: 1, the council's --voting-period, 0); it can change them later by its own proposal.
@@ -283,6 +287,12 @@ veranad genesis add-council council.json --keyring-backend test
 
 # Seed the genesis exchange rate (fed by alice): without it no fee or deposit can be computed
 python3 scripts/add_genesis_exchange_rate.py ~/.verana/config/genesis.json $(veranad keys show alice -a --keyring-backend test)
+
+# vna_total_supply must equal the uvna supply of the genesis
+python3 scripts/set_genesis_total_supply.py ~/.verana/config/genesis.json
+
+# Run the module checks and the node's InitChain on the file
+veranad genesis validate
 
 # Start the chain
 veranad start
