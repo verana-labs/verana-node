@@ -242,6 +242,29 @@ func TestInitChain_ChecksEntitiesAcrossModules(t *testing.T) {
 	}
 }
 
+// x/vs InitGenesis refuses a configured VS account on the fee slot of a sponsorship; an unconfigured one is
+// reachable (Grant Sponsorship, then Register with no message types).
+func TestInitChain_VSAccountOnSponsorshipSlot(t *testing.T) {
+	start := func(t *testing.T, msgTypes []detypes.MsgType) func() error {
+		a := newTestApp(t)
+		gs, c := councilGenesis(t, a, 3)
+		entityGenesis(t, a, gs, c)
+		withVerifiableServices(t, a, gs, vstypes.VerifiableService{CorporationId: 1, Vid: "did:web:slot.example",
+			VsAccount: c[1].policy.String(), MsgTypes: msgTypes, Created: genesisTime})
+		return func() error { return initChain(t, a, gs) }
+	}
+	require.NoError(t, start(t, nil)())
+
+	run := start(t, []detypes.MsgType{detypes.MsgType_MSG_TYPE_STORE_DIGEST})
+	var refused any
+	func() {
+		defer func() { refused = recover() }()
+		_ = run()
+	}()
+	err, _ := refused.(error)
+	require.ErrorIs(t, err, detypes.ErrSponsorshipSlotTaken)
+}
+
 // An export taken after the runtime wrote entities of every module the genesis cross-checks imports.
 func TestExportImport_ModuleEntities(t *testing.T) {
 	c, corps := seatedChain(t)
