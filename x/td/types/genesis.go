@@ -22,6 +22,14 @@ func DefaultGenesis() *GenesisState {
 	}
 }
 
+// ValidateNetworkGasPriceNative refuses a carried gas price that is not positive: the clamp could never lift it.
+func (gs GenesisState) ValidateNetworkGasPriceNative() error {
+	if p := gs.NetworkGasPriceNative; p != nil && (p.IsNil() || !p.IsPositive()) {
+		return fmt.Errorf("network_gas_price_native must be positive: %s", decString(*p))
+	}
+	return nil
+}
+
 // Validate performs basic genesis state validation returning an error upon any
 // failure.
 func (gs GenesisState) Validate() error {
@@ -34,6 +42,9 @@ func (gs GenesisState) Validate() error {
 		}
 	}
 	if err := gs.ValidateTuIndex(); err != nil {
+		return err
+	}
+	if err := gs.ValidateNetworkGasPriceNative(); err != nil {
 		return err
 	}
 
