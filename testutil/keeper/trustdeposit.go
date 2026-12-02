@@ -8,6 +8,7 @@ import (
 	"cosmossdk.io/collections"
 	errorsmod "cosmossdk.io/errors"
 	"cosmossdk.io/log/v2"
+	"cosmossdk.io/math"
 	cmtproto "github.com/cometbft/cometbft/proto/tendermint/types"
 	dbm "github.com/cosmos/cosmos-db"
 	"github.com/cosmos/cosmos-sdk/codec"
@@ -146,15 +147,24 @@ func newTDMocks() *TDMocks {
 	}
 }
 
-// MockGenesisRateKeeper serves the genesis exchange rate entry; Err makes it unavailable.
+// TestNetworkGasPriceNative is the gas price the test keeper starts with.
+var TestNetworkGasPriceNative = math.LegacyMustNewDecFromStr("0.25")
+
+// MockGenesisRateKeeper serves the genesis exchange rate entry; Err makes it unavailable, LastErr makes it missing.
 type MockGenesisRateKeeper struct {
-	Rate  uint64
-	Scale uint32
-	Err   error
+	Rate    uint64
+	Scale   uint32
+	Err     error
+	LastErr error
 }
 
 func (m *MockGenesisRateKeeper) GenesisRate(context.Context) (uint64, uint32, error) {
 	return m.Rate, m.Scale, m.Err
+}
+
+// LastGenesisRate serves the stored rate whatever Err says.
+func (m *MockGenesisRateKeeper) LastGenesisRate(context.Context) (uint64, uint32, error) {
+	return m.Rate, m.Scale, m.LastErr
 }
 
 // MockDistributionKeeper records the epochs paid out; OnPayout runs inside each call.
@@ -201,6 +211,7 @@ func newTrustdepositKeeper(t testing.TB, m *TDMocks) (keeper.Keeper, sdk.Context
 	require.NoError(t, k.SetParams(ctx, types.DefaultParams()))
 	require.NoError(t, k.TuPegValue.Set(ctx, types.DefaultTuPegValueGenesis))
 	require.NoError(t, k.EpochOrigin.Set(ctx, ctx.BlockTime().Unix()))
+	require.NoError(t, k.NetworkGasPriceNative.Set(ctx, TestNetworkGasPriceNative))
 
 	return k, ctx
 }

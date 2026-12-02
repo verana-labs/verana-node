@@ -32,7 +32,7 @@ func TestCreateEcosystem_App(t *testing.T) {
 		QuoteAssetType: cstypes.PricingAssetType_COIN, QuoteAsset: "uvna",
 		Rate: 3, ValidityDuration: 3600, Updated: e.now.Unix(), Expires: e.now.Add(time.Hour).Unix(), State: true,
 	}
-	require.NoError(t, a.XrKeeper.ExchangeRates.Set(ctx, 77, rate))
+	require.NoError(t, a.XrKeeper.ExchangeRates.Set(ctx, 1, rate))
 	params, err := a.VsKeeper.Params.Get(ctx)
 	require.NoError(t, err)
 	params.EcosystemCreationDeposit = 10
@@ -103,7 +103,7 @@ func TestCreateEcosystem_App(t *testing.T) {
 
 	// An expired genesis rate refuses the creation.
 	rate.Expires = ctx.BlockTime().Unix()
-	require.NoError(t, a.XrKeeper.ExchangeRates.Set(ctx, 77, rate))
+	require.NoError(t, a.XrKeeper.ExchangeRates.Set(ctx, 1, rate))
 	create.Signer = corp
 	_, err = ms.CreateEcosystem(ctx, create)
 	require.ErrorIs(t, err, xrtypes.ErrExchangeRateExpired)
