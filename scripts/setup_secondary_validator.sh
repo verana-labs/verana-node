@@ -124,7 +124,6 @@ cp "$PRIMARY_HOME/config/genesis.json" "$SECONDARY_HOME/config/genesis.json"
 APP_TOML_PATH="$SECONDARY_HOME/config/app.toml"
 CONFIG_TOML_PATH="$SECONDARY_HOME/config/config.toml"
 
-sed_inplace "s/^minimum-gas-prices = \".*\"/minimum-gas-prices = \"0.25uvna\"/" "$APP_TOML_PATH"
 sed_inplace "s/:1317/:${SECONDARY_API_PORT}/" "$APP_TOML_PATH"
 sed_inplace "s/:9090/:${SECONDARY_GRPC_PORT}/" "$APP_TOML_PATH"
 sed_inplace "s/:9091/:${SECONDARY_GRPC_WEB_PORT}/" "$APP_TOML_PATH"

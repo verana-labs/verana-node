@@ -33,6 +33,11 @@ export interface GenesisState {
   /** last_closed_epoch is null when no epoch is closed. */
   lastClosedEpoch: number | undefined;
   ecosystemBars: EcosystemBar[];
+  /**
+   * network_gas_price_native is the gas price of the current epoch in native denom base units;
+   * null at the first genesis, where it is computed from network_gas_price and the genesis exchange rate.
+   */
+  networkGasPriceNative: string;
 }
 
 function createBaseGenesisState(): GenesisState {
@@ -45,6 +50,7 @@ function createBaseGenesisState(): GenesisState {
     epochOrigin: undefined,
     lastClosedEpoch: undefined,
     ecosystemBars: [],
+    networkGasPriceNative: "",
   };
 }
 
@@ -73,6 +79,9 @@ export const GenesisState = {
     }
     for (const v of message.ecosystemBars) {
       EcosystemBar.encode(v!, writer.uint32(66).fork()).ldelim();
+    }
+    if (message.networkGasPriceNative !== "") {
+      writer.uint32(74).string(message.networkGasPriceNative);
     }
     return writer;
   },
@@ -140,6 +149,13 @@ export const GenesisState = {
 
           message.ecosystemBars.push(EcosystemBar.decode(reader, reader.uint32()));
           continue;
+        case 9:
+          if (tag !== 74) {
+            break;
+          }
+
+          message.networkGasPriceNative = reader.string();
+          continue;
       }
       if ((tag & 7) === 4 || tag === 0) {
         break;
@@ -165,6 +181,7 @@ export const GenesisState = {
       ecosystemBars: globalThis.Array.isArray(object?.ecosystemBars)
         ? object.ecosystemBars.map((e: any) => EcosystemBar.fromJSON(e))
         : [],
+      networkGasPriceNative: isSet(object.networkGasPriceNative) ? globalThis.String(object.networkGasPriceNative) : "",
     };
   },
 
@@ -196,6 +213,9 @@ export const GenesisState = {
     if (message.ecosystemBars?.length) {
       obj.ecosystemBars = message.ecosystemBars.map((e) => EcosystemBar.toJSON(e));
     }
+    if (message.networkGasPriceNative !== "") {
+      obj.networkGasPriceNative = message.networkGasPriceNative;
+    }
     return obj;
   },
 
@@ -215,6 +235,7 @@ export const GenesisState = {
     message.epochOrigin = object.epochOrigin ?? undefined;
     message.lastClosedEpoch = object.lastClosedEpoch ?? undefined;
     message.ecosystemBars = object.ecosystemBars?.map((e) => EcosystemBar.fromPartial(e)) || [];
+    message.networkGasPriceNative = object.networkGasPriceNative ?? "";
     return message;
   },
 };

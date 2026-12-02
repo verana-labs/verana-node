@@ -26,8 +26,8 @@ var (
 	DefaultTuPegValueGenesis = math.LegacyNewDec(100)
 	DefaultTuDecayRate       = math.LegacyMustNewDecFromStr("0.001")
 	DefaultVuaRewardRate     = math.LegacyMustNewDecFromStr("0.05")
-	// placeholder; the governance framework defines the network gas price
-	DefaultNetworkGasPrice = math.LegacyMustNewDecFromStr("0.00001")
+	// 0.25 uvna per unit of gas at 1 minor unit of fiat = 10^6 uvna; the governance framework sets the genesis value
+	DefaultNetworkGasPrice = math.LegacyMustNewDecFromStr("0.00000025")
 
 	MaxTuDecayRate = math.LegacyMustNewDecFromStr("0.01")
 )
@@ -68,7 +68,7 @@ func DefaultParams() Params {
 		DefaultVuaRewardRate,
 		DefaultVnaTotalSupply,
 		DefaultNetworkGasPrice,
-		nil,
+		DefaultMaxGasPerMsgType(),
 	)
 }
 
@@ -111,6 +111,12 @@ func (p Params) Validate() error {
 		seen[e.MsgTypeUrl] = true
 		if e.MaxGas == 0 {
 			return errorsmod.Wrapf(ErrInvalidParams, "max_gas_per_msg_type value for %s must be positive", e.MsgTypeUrl)
+		}
+	}
+	// [GLO] every VPR message and the group messages, the keys of the default map
+	for _, e := range DefaultMaxGasPerMsgType() {
+		if !seen[e.MsgTypeUrl] {
+			return errorsmod.Wrapf(ErrInvalidParams, "max_gas_per_msg_type must list %s", e.MsgTypeUrl)
 		}
 	}
 	return nil
