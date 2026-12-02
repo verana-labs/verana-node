@@ -109,7 +109,8 @@ func (e *feeGranterEnv) initChain(gen map[string]json.RawMessage) error {
 	return err
 }
 
-// seed registers corporation 4, the plain allowances and the gas caps of the env's fee-granted message types.
+// seed registers corporation 4, the plain allowances, and the default gas caps plus those of the env's
+// fee-granted message types.
 func (e *feeGranterEnv) seed(t *testing.T) {
 	t.Helper()
 	a := e.app

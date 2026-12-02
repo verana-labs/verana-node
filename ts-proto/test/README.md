@@ -235,7 +235,7 @@ If you're using a different chain setup:
 
 We use the same transaction signing approach as the frontend:
 
-1. **Gas Simulation**: Uses `client.simulate()` to estimate gas usage. `simulate()` sets no fee granter, so for a fee-granted transaction its estimate leaves out the fee-grant draw (about 36,000 gas when the corporation pays, 51,000 when its sponsor pays): simulate the signed transaction with its granter set, and keep its gas limit within the sum of `max_gas_per_msg_type` of its messages (`veranad q td gas-price`).
+1. **Gas Simulation**: Uses `client.simulate()` to estimate gas usage. `simulate()` sets no fee granter, so for a fee-granted transaction its estimate leaves out the fee-grant draw (for a delegate's first transaction, about 74,000 gas when the corporation pays, 180,000 when its sponsor pays): simulate the signed transaction with its granter set, and keep its gas limit within the sum of `max_gas_per_msg_type` of its messages (`veranad q td gas-price`).
 2. **Gas Adjustment**: Applies a 2x multiplier for safety (matches frontend)
 3. **Fee Calculation**: Uses `calculateFee()` from `@cosmjs/stargate`
 4. **Registry**: Custom registry with all Verana message types registered
