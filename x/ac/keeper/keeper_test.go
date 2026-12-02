@@ -73,7 +73,7 @@ func initFixture(t *testing.T) *fixture {
 		auth: &mockAccounts{},
 	}
 	f.keeper = keeper.NewKeeper(runtime.NewKVStoreService(storeKey), encCfg.Codec, addressCodec,
-		authtypes.NewModuleAddress("council"), f.td, f.cs, f.vs, f.co, f.de, f.ec, f.bank, f.auth)
+		authtypes.NewModuleAddress("council"), f.td, f.cs, f.vs, f.co, f.de, f.ec, f.bank, f.auth, mockGF{})
 	require.NoError(t, f.keeper.InitGenesis(ctx, *types.DefaultGenesis()))
 	f.ctx = ctx
 	return f

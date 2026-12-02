@@ -74,3 +74,8 @@ type AccountKeeper interface {
 type BankKeeper interface {
 	SendCoinsFromModuleToAccount(ctx context.Context, senderModule string, recipientAddr sdk.AccAddress, amt sdk.Coins) error
 }
+
+// GovernanceFrameworkKeeper runs GF-CHECK-3.
+type GovernanceFrameworkKeeper interface {
+	CheckEcosystemGFAcceptance(ctx context.Context, ecosystemID, corporationID uint64, now time.Time) error
+}

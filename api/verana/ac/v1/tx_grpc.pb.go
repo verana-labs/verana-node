@@ -20,6 +20,10 @@ const _ = grpc.SupportPackageIsVersion9
 
 const (
 	Msg_UpdateParams_FullMethodName                   = "/verana.ac.v1.Msg/UpdateParams"
+	Msg_CreateRootAccreditation_FullMethodName        = "/verana.ac.v1.Msg/CreateRootAccreditation"
+	Msg_SetAccreditationEffectiveUntil_FullMethodName = "/verana.ac.v1.Msg/SetAccreditationEffectiveUntil"
+	Msg_RevokeAccreditation_FullMethodName            = "/verana.ac.v1.Msg/RevokeAccreditation"
+	Msg_SelfCreateAccreditation_FullMethodName        = "/verana.ac.v1.Msg/SelfCreateAccreditation"
 	Msg_SlashParticipationTrustDeposit_FullMethodName = "/verana.ac.v1.Msg/SlashParticipationTrustDeposit"
 	Msg_SetParticipationExclusion_FullMethodName      = "/verana.ac.v1.Msg/SetParticipationExclusion"
 	Msg_TriggerResolver_FullMethodName                = "/verana.ac.v1.Msg/TriggerResolver"
@@ -33,6 +37,14 @@ const (
 type MsgClient interface {
 	// UpdateParams is [MOD-AC-MSG-11], executed through a governance proposal.
 	UpdateParams(ctx context.Context, in *MsgUpdateParams, opts ...grpc.CallOption) (*MsgUpdateParamsResponse, error)
+	// CreateRootAccreditation is [MOD-AC-MSG-7].
+	CreateRootAccreditation(ctx context.Context, in *MsgCreateRootAccreditation, opts ...grpc.CallOption) (*MsgCreateRootAccreditationResponse, error)
+	// SetAccreditationEffectiveUntil is [MOD-AC-MSG-8].
+	SetAccreditationEffectiveUntil(ctx context.Context, in *MsgSetAccreditationEffectiveUntil, opts ...grpc.CallOption) (*MsgSetAccreditationEffectiveUntilResponse, error)
+	// RevokeAccreditation is [MOD-AC-MSG-9].
+	RevokeAccreditation(ctx context.Context, in *MsgRevokeAccreditation, opts ...grpc.CallOption) (*MsgRevokeAccreditationResponse, error)
+	// SelfCreateAccreditation is [MOD-AC-MSG-14].
+	SelfCreateAccreditation(ctx context.Context, in *MsgSelfCreateAccreditation, opts ...grpc.CallOption) (*MsgSelfCreateAccreditationResponse, error)
 	// SlashParticipationTrustDeposit is [MOD-AC-MSG-12].
 	SlashParticipationTrustDeposit(ctx context.Context, in *MsgSlashParticipationTrustDeposit, opts ...grpc.CallOption) (*MsgSlashParticipationTrustDepositResponse, error)
 	// SetParticipationExclusion is [MOD-AC-MSG-13].
@@ -53,6 +65,46 @@ func (c *msgClient) UpdateParams(ctx context.Context, in *MsgUpdateParams, opts 
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(MsgUpdateParamsResponse)
 	err := c.cc.Invoke(ctx, Msg_UpdateParams_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *msgClient) CreateRootAccreditation(ctx context.Context, in *MsgCreateRootAccreditation, opts ...grpc.CallOption) (*MsgCreateRootAccreditationResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(MsgCreateRootAccreditationResponse)
+	err := c.cc.Invoke(ctx, Msg_CreateRootAccreditation_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *msgClient) SetAccreditationEffectiveUntil(ctx context.Context, in *MsgSetAccreditationEffectiveUntil, opts ...grpc.CallOption) (*MsgSetAccreditationEffectiveUntilResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(MsgSetAccreditationEffectiveUntilResponse)
+	err := c.cc.Invoke(ctx, Msg_SetAccreditationEffectiveUntil_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *msgClient) RevokeAccreditation(ctx context.Context, in *MsgRevokeAccreditation, opts ...grpc.CallOption) (*MsgRevokeAccreditationResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(MsgRevokeAccreditationResponse)
+	err := c.cc.Invoke(ctx, Msg_RevokeAccreditation_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *msgClient) SelfCreateAccreditation(ctx context.Context, in *MsgSelfCreateAccreditation, opts ...grpc.CallOption) (*MsgSelfCreateAccreditationResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(MsgSelfCreateAccreditationResponse)
+	err := c.cc.Invoke(ctx, Msg_SelfCreateAccreditation_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -97,6 +149,14 @@ func (c *msgClient) TriggerResolver(ctx context.Context, in *MsgTriggerResolver,
 type MsgServer interface {
 	// UpdateParams is [MOD-AC-MSG-11], executed through a governance proposal.
 	UpdateParams(context.Context, *MsgUpdateParams) (*MsgUpdateParamsResponse, error)
+	// CreateRootAccreditation is [MOD-AC-MSG-7].
+	CreateRootAccreditation(context.Context, *MsgCreateRootAccreditation) (*MsgCreateRootAccreditationResponse, error)
+	// SetAccreditationEffectiveUntil is [MOD-AC-MSG-8].
+	SetAccreditationEffectiveUntil(context.Context, *MsgSetAccreditationEffectiveUntil) (*MsgSetAccreditationEffectiveUntilResponse, error)
+	// RevokeAccreditation is [MOD-AC-MSG-9].
+	RevokeAccreditation(context.Context, *MsgRevokeAccreditation) (*MsgRevokeAccreditationResponse, error)
+	// SelfCreateAccreditation is [MOD-AC-MSG-14].
+	SelfCreateAccreditation(context.Context, *MsgSelfCreateAccreditation) (*MsgSelfCreateAccreditationResponse, error)
 	// SlashParticipationTrustDeposit is [MOD-AC-MSG-12].
 	SlashParticipationTrustDeposit(context.Context, *MsgSlashParticipationTrustDeposit) (*MsgSlashParticipationTrustDepositResponse, error)
 	// SetParticipationExclusion is [MOD-AC-MSG-13].
@@ -115,6 +175,18 @@ type UnimplementedMsgServer struct{}
 
 func (UnimplementedMsgServer) UpdateParams(context.Context, *MsgUpdateParams) (*MsgUpdateParamsResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method UpdateParams not implemented")
+}
+func (UnimplementedMsgServer) CreateRootAccreditation(context.Context, *MsgCreateRootAccreditation) (*MsgCreateRootAccreditationResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method CreateRootAccreditation not implemented")
+}
+func (UnimplementedMsgServer) SetAccreditationEffectiveUntil(context.Context, *MsgSetAccreditationEffectiveUntil) (*MsgSetAccreditationEffectiveUntilResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method SetAccreditationEffectiveUntil not implemented")
+}
+func (UnimplementedMsgServer) RevokeAccreditation(context.Context, *MsgRevokeAccreditation) (*MsgRevokeAccreditationResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method RevokeAccreditation not implemented")
+}
+func (UnimplementedMsgServer) SelfCreateAccreditation(context.Context, *MsgSelfCreateAccreditation) (*MsgSelfCreateAccreditationResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method SelfCreateAccreditation not implemented")
 }
 func (UnimplementedMsgServer) SlashParticipationTrustDeposit(context.Context, *MsgSlashParticipationTrustDeposit) (*MsgSlashParticipationTrustDepositResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method SlashParticipationTrustDeposit not implemented")
@@ -160,6 +232,78 @@ func _Msg_UpdateParams_Handler(srv interface{}, ctx context.Context, dec func(in
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(MsgServer).UpdateParams(ctx, req.(*MsgUpdateParams))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Msg_CreateRootAccreditation_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(MsgCreateRootAccreditation)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MsgServer).CreateRootAccreditation(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Msg_CreateRootAccreditation_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MsgServer).CreateRootAccreditation(ctx, req.(*MsgCreateRootAccreditation))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Msg_SetAccreditationEffectiveUntil_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(MsgSetAccreditationEffectiveUntil)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MsgServer).SetAccreditationEffectiveUntil(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Msg_SetAccreditationEffectiveUntil_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MsgServer).SetAccreditationEffectiveUntil(ctx, req.(*MsgSetAccreditationEffectiveUntil))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Msg_RevokeAccreditation_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(MsgRevokeAccreditation)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MsgServer).RevokeAccreditation(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Msg_RevokeAccreditation_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MsgServer).RevokeAccreditation(ctx, req.(*MsgRevokeAccreditation))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Msg_SelfCreateAccreditation_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(MsgSelfCreateAccreditation)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MsgServer).SelfCreateAccreditation(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Msg_SelfCreateAccreditation_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MsgServer).SelfCreateAccreditation(ctx, req.(*MsgSelfCreateAccreditation))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -228,6 +372,22 @@ var Msg_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "UpdateParams",
 			Handler:    _Msg_UpdateParams_Handler,
+		},
+		{
+			MethodName: "CreateRootAccreditation",
+			Handler:    _Msg_CreateRootAccreditation_Handler,
+		},
+		{
+			MethodName: "SetAccreditationEffectiveUntil",
+			Handler:    _Msg_SetAccreditationEffectiveUntil_Handler,
+		},
+		{
+			MethodName: "RevokeAccreditation",
+			Handler:    _Msg_RevokeAccreditation_Handler,
+		},
+		{
+			MethodName: "SelfCreateAccreditation",
+			Handler:    _Msg_SelfCreateAccreditation_Handler,
 		},
 		{
 			MethodName: "SlashParticipationTrustDeposit",
