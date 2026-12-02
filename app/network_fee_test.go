@@ -2,6 +2,7 @@ package app
 
 import (
 	"fmt"
+	"strings"
 	"testing"
 
 	"cosmossdk.io/collections"
@@ -113,10 +114,15 @@ func TestDefaultMaxGasPerMsgTypeListsEveryVPRMessage(t *testing.T) {
 	for _, m := range tdtypes.DefaultMaxGasPerMsgType() {
 		listed[m.MsgTypeUrl] = true
 	}
+	registered := make(map[string]bool)
 	for _, url := range e.app.InterfaceRegistry().ListImplementations(sdk.MsgInterfaceProtoName) {
-		if len(url) > 8 && url[:8] == "/verana." {
+		registered[url] = true
+		if strings.HasPrefix(url, "/verana.") {
 			require.True(t, listed[url], url)
 		}
+	}
+	for url := range listed {
+		require.True(t, registered[url], "%s is not a registered message", url)
 	}
 	for _, url := range []string{"MsgSubmitProposal", "MsgVote", "MsgExec", "MsgWithdrawProposal", "MsgUpdateGroupMembers"} {
 		require.True(t, listed["/cosmos.group.v1."+url], url)
