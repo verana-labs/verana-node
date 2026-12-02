@@ -16,6 +16,73 @@
     "application/json"
   ],
   "paths": {
+    "/ac/v1/beneficiaries": {
+      "get": {
+        "summary": "FindBeneficiaries is [MOD-AC-QRY-4].",
+        "operationId": "Query_FindBeneficiaries",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/verana.ac.v1.QueryFindBeneficiariesResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/google.rpc.Status"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "schema_id",
+            "in": "query",
+            "required": false,
+            "type": "string",
+            "format": "uint64"
+          },
+          {
+            "name": "verification",
+            "description": "verification is true for a presentation, false for an issuance.",
+            "in": "query",
+            "required": false,
+            "type": "boolean"
+          },
+          {
+            "name": "issuer_accreditation_id",
+            "in": "query",
+            "required": false,
+            "type": "string",
+            "format": "uint64"
+          },
+          {
+            "name": "issuer_vs_id",
+            "in": "query",
+            "required": false,
+            "type": "string",
+            "format": "uint64"
+          },
+          {
+            "name": "verifier_accreditation_id",
+            "in": "query",
+            "required": false,
+            "type": "string",
+            "format": "uint64"
+          },
+          {
+            "name": "verifier_vs_id",
+            "in": "query",
+            "required": false,
+            "type": "string",
+            "format": "uint64"
+          }
+        ],
+        "tags": [
+          "Query"
+        ]
+      }
+    },
     "/ac/v1/get": {
       "get": {
         "summary": "GetAccreditation is [MOD-AC-QRY-2].",
@@ -274,6 +341,19 @@
         }
       },
       "description": "Params are the Accreditation parameters of GlobalVariables."
+    },
+    "verana.ac.v1.QueryFindBeneficiariesResponse": {
+      "type": "object",
+      "properties": {
+        "accreditations": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/verana.ac.v1.Accreditation"
+          }
+        }
+      },
+      "description": "QueryFindBeneficiariesResponse lists the beneficiary entries, ordered by id."
     },
     "verana.ac.v1.QueryGetAccreditationResponse": {
       "type": "object",

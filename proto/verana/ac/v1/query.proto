@@ -24,6 +24,10 @@ service Query {
   rpc GetAccreditation(QueryGetAccreditationRequest) returns (QueryGetAccreditationResponse) {
     option (google.api.http).get = "/ac/v1/get";
   }
+  // FindBeneficiaries is [MOD-AC-QRY-4].
+  rpc FindBeneficiaries(QueryFindBeneficiariesRequest) returns (QueryFindBeneficiariesResponse) {
+    option (google.api.http).get = "/ac/v1/beneficiaries";
+  }
 }
 
 message QueryParamsRequest {}
@@ -53,4 +57,22 @@ message QueryGetAccreditationRequest {
 
 message QueryGetAccreditationResponse {
   Accreditation accreditation = 1 [(gogoproto.nullable) = false];
+}
+
+// QueryFindBeneficiariesRequest names the parties of a credential exchange.
+// Exactly one issuer reference is set; a presentation sets at most one verifier
+// reference, an issuance none.
+message QueryFindBeneficiariesRequest {
+  uint64 schema_id = 1;
+  // verification is true for a presentation, false for an issuance.
+  bool verification = 2;
+  uint64 issuer_accreditation_id = 3;
+  uint64 issuer_vs_id = 4;
+  uint64 verifier_accreditation_id = 5;
+  uint64 verifier_vs_id = 6;
+}
+
+// QueryFindBeneficiariesResponse lists the beneficiary entries, ordered by id.
+message QueryFindBeneficiariesResponse {
+  repeated Accreditation accreditations = 1 [(gogoproto.nullable) = false];
 }

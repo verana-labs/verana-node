@@ -39,6 +39,8 @@ var msgTypeURLs = map[MsgType][]string{
 	MsgType_MSG_TYPE_SET_ACCREDITATION_EFFECTIVE_UNTIL:            {"/verana.ac.v1.MsgSetAccreditationEffectiveUntil"},
 	MsgType_MSG_TYPE_REVOKE_ACCREDITATION:                         {"/verana.ac.v1.MsgRevokeAccreditation"},
 	MsgType_MSG_TYPE_SELF_CREATE_ACCREDITATION:                    {"/verana.ac.v1.MsgSelfCreateAccreditation"},
+	MsgType_MSG_TYPE_RECORD_CREDENTIAL_ISSUANCE:                   {"/verana.ac.v1.MsgRecordCredentialIssuance"},
+	MsgType_MSG_TYPE_RECORD_CREDENTIAL_PRESENTATION:               {"/verana.ac.v1.MsgRecordCredentialPresentation"},
 }
 
 // MsgTypeSet is the set of values a msg_types list may hold.

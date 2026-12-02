@@ -119,6 +119,8 @@ func TestMsgTypeURL(t *testing.T) {
 		types.MsgType_MSG_TYPE_SET_ACCREDITATION_EFFECTIVE_UNTIL:            {"/verana.ac.v1.MsgSetAccreditationEffectiveUntil"},
 		types.MsgType_MSG_TYPE_REVOKE_ACCREDITATION:                         {"/verana.ac.v1.MsgRevokeAccreditation"},
 		types.MsgType_MSG_TYPE_SELF_CREATE_ACCREDITATION:                    {"/verana.ac.v1.MsgSelfCreateAccreditation"},
+		types.MsgType_MSG_TYPE_RECORD_CREDENTIAL_ISSUANCE:                   {"/verana.ac.v1.MsgRecordCredentialIssuance"},
+		types.MsgType_MSG_TYPE_RECORD_CREDENTIAL_PRESENTATION:               {"/verana.ac.v1.MsgRecordCredentialPresentation"},
 	}
 	for n := range types.MsgType_name {
 		mt := types.MsgType(n)
@@ -136,10 +138,8 @@ func TestMsgTypeURLs(t *testing.T) {
 		"/verana.ec.v1.MsgCreateEcosystem",
 	}, urls)
 
-	for _, mts := range [][]types.MsgType{msgTypes(1, 32), msgTypes(1, 17)} {
-		_, err = types.MsgTypeURLs(mts)
-		requireMsgTypeCode(t, err)
-	}
+	_, err = types.MsgTypeURLs(msgTypes(1, 33))
+	requireMsgTypeCode(t, err)
 }
 
 // requireMsgTypeCode checks that err reaches the client as the registered msg type error.
@@ -177,9 +177,9 @@ func TestValidateMsgTypes(t *testing.T) {
 		{"cgf acceptance not delegable", msgTypes(31), types.DelegateAuthorizationMsgTypes, false},
 		{"fee grant corporation framework", msgTypes(1, 31), types.FeeGrantMsgTypes, true},
 		{"vs ok", msgTypes(24), types.VerifiableServiceMsgTypes, true},
-		{"vs type without a message", msgTypes(17), types.VerifiableServiceMsgTypes, false},
+		{"vs issuance", msgTypes(17), types.VerifiableServiceMsgTypes, true},
 		{"vs other value", msgTypes(10), types.VerifiableServiceMsgTypes, false},
-		{"permitted but no message yet", msgTypes(32), types.VerifiableServiceMsgTypes, false},
+		{"vs presentation", msgTypes(32), types.VerifiableServiceMsgTypes, true},
 		{"cgf acceptance in a fee grant", msgTypes(31), types.FeeGrantMsgTypes, true},
 		{"gf acceptance delegable", msgTypes(30), types.DelegateAuthorizationMsgTypes, true},
 	}

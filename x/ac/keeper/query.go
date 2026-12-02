@@ -5,12 +5,16 @@ import (
 	"errors"
 	"slices"
 
+	"cosmossdk.io/collections"
+	errorsmod "cosmossdk.io/errors"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
 	"github.com/verana-labs/verana-node/x/ac/types"
+	cstypes "github.com/verana-labs/verana-node/x/cs/types"
 	tdtypes "github.com/verana-labs/verana-node/x/td/types"
+	vstypes "github.com/verana-labs/verana-node/x/vs/types"
 )
 
 const (
@@ -117,6 +121,69 @@ func (q queryServer) ListAccreditations(ctx context.Context, req *types.QueryLis
 		out = append(out, a)
 	}
 	return &types.QueryListAccreditationsResponse{Accreditations: out}, nil
+}
+
+// FindBeneficiaries implements [MOD-AC-QRY-4].
+func (q queryServer) FindBeneficiaries(goCtx context.Context, req *types.QueryFindBeneficiariesRequest) (*types.QueryFindBeneficiariesResponse, error) {
+	if req == nil || (req.IssuerAccreditationId == 0) == (req.IssuerVsId == 0) {
+		return nil, status.Error(codes.InvalidArgument, "exactly one of issuer_accreditation_id and issuer_vs_id is required")
+	}
+	if (req.VerifierAccreditationId != 0 && req.VerifierVsId != 0) || (!req.Verification && (req.VerifierAccreditationId != 0 || req.VerifierVsId != 0)) {
+		return nil, status.Error(codes.InvalidArgument, "a presentation names at most one verifier reference, an issuance none")
+	}
+	ctx := sdk.UnwrapSDKContext(goCtx)
+	now := ctx.BlockTime()
+	cs, err := q.k.cs.GetCredentialSchemaById(ctx, req.SchemaId)
+	if err != nil {
+		return nil, queryError(err)
+	}
+	var issuer, verifier *entry
+	if req.IssuerAccreditationId != 0 {
+		if issuer, err = q.k.referencedEntry(ctx, req.IssuerAccreditationId, cs.Id, tdtypes.AccreditationRole_ISSUER, now); err != nil {
+			return nil, queryError(err)
+		}
+	} else if err := q.k.checkServiceReference(ctx, req.IssuerVsId, cs.Id, tdtypes.AccreditationRole_ISSUER, now); err != nil {
+		return nil, queryError(err)
+	}
+	if req.VerifierVsId != 0 {
+		if err := q.k.checkServiceReference(ctx, req.VerifierVsId, cs.Id, tdtypes.AccreditationRole_VERIFIER, now); err != nil {
+			return nil, queryError(err)
+		}
+	}
+	if req.VerifierAccreditationId != 0 {
+		if verifier, err = q.k.referencedEntry(ctx, req.VerifierAccreditationId, cs.Id, tdtypes.AccreditationRole_VERIFIER, now); err != nil {
+			return nil, queryError(err)
+		}
+		active, err := q.k.IsActive(ctx, &verifier.r, now)
+		if err != nil {
+			return nil, queryError(err)
+		}
+		if !active {
+			return nil, status.Errorf(codes.InvalidArgument, "verifier accreditation %d is not active", req.VerifierAccreditationId)
+		}
+	}
+	set, err := q.k.findBeneficiaries(ctx, &cs, req.Verification, issuer, verifier, now)
+	if err != nil {
+		return nil, queryError(err)
+	}
+	out := make([]types.Accreditation, len(set))
+	for i := range set {
+		if out[i], err = q.k.view(ctx, set[i].id, &set[i].r); err != nil {
+			return nil, queryError(err)
+		}
+	}
+	return &types.QueryFindBeneficiariesResponse{Accreditations: out}, nil
+}
+
+func queryError(err error) error {
+	switch {
+	case errors.Is(err, collections.ErrNotFound), errors.Is(err, cstypes.ErrCredentialSchemaNotFound), errors.Is(err, types.ErrAccreditationNotFound),
+		errors.Is(err, vstypes.ErrVerifiableServiceNotFound):
+		return status.Error(codes.NotFound, err.Error())
+	case errorsmod.IsOf(err, types.ErrInvalidAccreditation, types.ErrInvalidExchange):
+		return status.Error(codes.InvalidArgument, err.Error())
+	}
+	return status.Error(codes.Internal, err.Error())
 }
 
 // view renders the stored entry in its API form; the summary digest takes the

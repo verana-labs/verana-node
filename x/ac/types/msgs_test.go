@@ -1,6 +1,7 @@
 package types_test
 
 import (
+	"strings"
 	"testing"
 	"time"
 
@@ -19,6 +20,7 @@ func TestMsgsValidateBasic(t *testing.T) {
 	addr := sdk.AccAddress("corporation_________").String()
 	whole := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
 	fraction := whole.Add(500 * time.Millisecond)
+	const uuid = "0b4e2a3c-5d6f-4a1b-9c8d-7e6f5a4b3c2d"
 
 	tests := []struct {
 		name string
@@ -40,6 +42,17 @@ func TestMsgsValidateBasic(t *testing.T) {
 		{"self create holder", &types.MsgSelfCreateAccreditation{Corporation: addr, Signer: addr, Role: tdtypes.AccreditationRole_HOLDER, ValidatorAccreditationId: 1, VsId: 1}, false},
 		{"self create verifier with fees", &types.MsgSelfCreateAccreditation{Corporation: addr, Signer: addr, Role: tdtypes.AccreditationRole_VERIFIER, ValidatorAccreditationId: 1, VsId: 1, ValidationFees: 1}, false},
 		{"self create without validator", &types.MsgSelfCreateAccreditation{Corporation: addr, Signer: addr, Role: tdtypes.AccreditationRole_ISSUER, VsId: 1}, false},
+		{"issuance", &types.MsgRecordCredentialIssuance{Corporation: addr, Signer: addr, ExchangeId: uuid, SchemaId: 1, IssuerVsId: 2, CredentialValidUntil: &whole}, true},
+		{"issuance with an upper-case exchange id", &types.MsgRecordCredentialIssuance{Corporation: addr, Signer: addr, ExchangeId: strings.ToUpper(uuid), SchemaId: 1, IssuerVsId: 2}, false},
+		{"issuance with a urn exchange id", &types.MsgRecordCredentialIssuance{Corporation: addr, Signer: addr, ExchangeId: "urn:uuid:" + uuid, SchemaId: 1, IssuerVsId: 2}, false},
+		{"issuance without schema", &types.MsgRecordCredentialIssuance{Corporation: addr, Signer: addr, ExchangeId: uuid, IssuerVsId: 2}, false},
+		{"issuance with two issuer references", &types.MsgRecordCredentialIssuance{Corporation: addr, Signer: addr, ExchangeId: uuid, SchemaId: 1, IssuerAccreditationId: 1, IssuerVsId: 2}, false},
+		{"issuance without issuer reference", &types.MsgRecordCredentialIssuance{Corporation: addr, Signer: addr, ExchangeId: uuid, SchemaId: 1}, false},
+		{"issuance valid until sub-second", &types.MsgRecordCredentialIssuance{Corporation: addr, Signer: addr, ExchangeId: uuid, SchemaId: 1, IssuerVsId: 2, CredentialValidUntil: &fraction}, false},
+		{"presentation", &types.MsgRecordCredentialPresentation{Corporation: addr, Signer: addr, ExchangeId: uuid, SchemaId: 1, VerifierVsId: 3, IssuerAccreditationId: 1}, true},
+		{"presentation without verifier reference", &types.MsgRecordCredentialPresentation{Corporation: addr, Signer: addr, ExchangeId: uuid, SchemaId: 1, IssuerAccreditationId: 1}, false},
+		{"presentation with two verifier references", &types.MsgRecordCredentialPresentation{Corporation: addr, Signer: addr, ExchangeId: uuid, SchemaId: 1, VerifierAccreditationId: 4, VerifierVsId: 3, IssuerAccreditationId: 1}, false},
+		{"presentation without issuer reference", &types.MsgRecordCredentialPresentation{Corporation: addr, Signer: addr, ExchangeId: uuid, SchemaId: 1, VerifierVsId: 3}, false},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {

@@ -250,6 +250,51 @@ export interface MsgWithdrawOnboardingRequest {
 export interface MsgWithdrawOnboardingRequestResponse {
 }
 
+/** MsgRecordCredentialIssuance records the issuance of one credential and routes its fees. */
+export interface MsgRecordCredentialIssuance {
+  /** corporation is the policy_address of the issuer's corporation. */
+  corporation: string;
+  /** signer is the VS account of the issuer's verifiable service entry. */
+  signer: string;
+  /** exchange_id is a UUID in canonical lower-case form. */
+  exchangeId: string;
+  schemaId: number;
+  /** Exactly one of issuer_accreditation_id and issuer_vs_id is set. */
+  issuerAccreditationId: number;
+  issuerVsId: number;
+  vuaIssuerAccreditationId: number;
+  /** credential_digest is the raw digest, 48 (sha384) or 64 (sha512) bytes. */
+  credentialDigest: Uint8Array;
+  /** credential_valid_until is set under REVOCABLE_DIGEST only. Whole seconds: a value with a fraction of a second is refused. */
+  credentialValidUntil: Date | undefined;
+}
+
+export interface MsgRecordCredentialIssuanceResponse {
+}
+
+/** MsgRecordCredentialPresentation records the presentation of one credential to a verifier and routes its fees. */
+export interface MsgRecordCredentialPresentation {
+  /** corporation is the policy_address of the verifier's corporation. */
+  corporation: string;
+  /** signer is the VS account of the verifier's verifiable service entry. */
+  signer: string;
+  /** exchange_id is a UUID in canonical lower-case form. */
+  exchangeId: string;
+  schemaId: number;
+  /** Exactly one of verifier_accreditation_id and verifier_vs_id is set. */
+  verifierAccreditationId: number;
+  verifierVsId: number;
+  /** Exactly one of issuer_accreditation_id and issuer_vs_id is set. */
+  issuerAccreditationId: number;
+  issuerVsId: number;
+  vuaIssuerAccreditationId: number;
+  /** presentation_digest is the raw digest, 48 (sha384) or 64 (sha512) bytes. */
+  presentationDigest: Uint8Array;
+}
+
+export interface MsgRecordCredentialPresentationResponse {
+}
+
 function createBaseMsgUpdateParams(): MsgUpdateParams {
   return { signer: "", params: undefined };
 }
@@ -2454,6 +2499,506 @@ export const MsgWithdrawOnboardingRequestResponse = {
   },
 };
 
+function createBaseMsgRecordCredentialIssuance(): MsgRecordCredentialIssuance {
+  return {
+    corporation: "",
+    signer: "",
+    exchangeId: "",
+    schemaId: 0,
+    issuerAccreditationId: 0,
+    issuerVsId: 0,
+    vuaIssuerAccreditationId: 0,
+    credentialDigest: new Uint8Array(0),
+    credentialValidUntil: undefined,
+  };
+}
+
+export const MsgRecordCredentialIssuance = {
+  encode(message: MsgRecordCredentialIssuance, writer: _m0.Writer = _m0.Writer.create()): _m0.Writer {
+    if (message.corporation !== "") {
+      writer.uint32(10).string(message.corporation);
+    }
+    if (message.signer !== "") {
+      writer.uint32(18).string(message.signer);
+    }
+    if (message.exchangeId !== "") {
+      writer.uint32(26).string(message.exchangeId);
+    }
+    if (message.schemaId !== 0) {
+      writer.uint32(32).uint64(message.schemaId);
+    }
+    if (message.issuerAccreditationId !== 0) {
+      writer.uint32(40).uint64(message.issuerAccreditationId);
+    }
+    if (message.issuerVsId !== 0) {
+      writer.uint32(48).uint64(message.issuerVsId);
+    }
+    if (message.vuaIssuerAccreditationId !== 0) {
+      writer.uint32(56).uint64(message.vuaIssuerAccreditationId);
+    }
+    if (message.credentialDigest.length !== 0) {
+      writer.uint32(66).bytes(message.credentialDigest);
+    }
+    if (message.credentialValidUntil !== undefined) {
+      Timestamp.encode(toTimestamp(message.credentialValidUntil), writer.uint32(74).fork()).ldelim();
+    }
+    return writer;
+  },
+
+  decode(input: _m0.Reader | Uint8Array, length?: number): MsgRecordCredentialIssuance {
+    const reader = input instanceof _m0.Reader ? input : _m0.Reader.create(input);
+    let end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseMsgRecordCredentialIssuance();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1:
+          if (tag !== 10) {
+            break;
+          }
+
+          message.corporation = reader.string();
+          continue;
+        case 2:
+          if (tag !== 18) {
+            break;
+          }
+
+          message.signer = reader.string();
+          continue;
+        case 3:
+          if (tag !== 26) {
+            break;
+          }
+
+          message.exchangeId = reader.string();
+          continue;
+        case 4:
+          if (tag !== 32) {
+            break;
+          }
+
+          message.schemaId = longToNumber(reader.uint64() as Long);
+          continue;
+        case 5:
+          if (tag !== 40) {
+            break;
+          }
+
+          message.issuerAccreditationId = longToNumber(reader.uint64() as Long);
+          continue;
+        case 6:
+          if (tag !== 48) {
+            break;
+          }
+
+          message.issuerVsId = longToNumber(reader.uint64() as Long);
+          continue;
+        case 7:
+          if (tag !== 56) {
+            break;
+          }
+
+          message.vuaIssuerAccreditationId = longToNumber(reader.uint64() as Long);
+          continue;
+        case 8:
+          if (tag !== 66) {
+            break;
+          }
+
+          message.credentialDigest = reader.bytes();
+          continue;
+        case 9:
+          if (tag !== 74) {
+            break;
+          }
+
+          message.credentialValidUntil = fromTimestamp(Timestamp.decode(reader, reader.uint32()));
+          continue;
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skipType(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): MsgRecordCredentialIssuance {
+    return {
+      corporation: isSet(object.corporation) ? globalThis.String(object.corporation) : "",
+      signer: isSet(object.signer) ? globalThis.String(object.signer) : "",
+      exchangeId: isSet(object.exchangeId) ? globalThis.String(object.exchangeId) : "",
+      schemaId: isSet(object.schemaId) ? globalThis.Number(object.schemaId) : 0,
+      issuerAccreditationId: isSet(object.issuerAccreditationId) ? globalThis.Number(object.issuerAccreditationId) : 0,
+      issuerVsId: isSet(object.issuerVsId) ? globalThis.Number(object.issuerVsId) : 0,
+      vuaIssuerAccreditationId: isSet(object.vuaIssuerAccreditationId)
+        ? globalThis.Number(object.vuaIssuerAccreditationId)
+        : 0,
+      credentialDigest: isSet(object.credentialDigest) ? bytesFromBase64(object.credentialDigest) : new Uint8Array(0),
+      credentialValidUntil: isSet(object.credentialValidUntil)
+        ? fromJsonTimestamp(object.credentialValidUntil)
+        : undefined,
+    };
+  },
+
+  toJSON(message: MsgRecordCredentialIssuance): unknown {
+    const obj: any = {};
+    if (message.corporation !== "") {
+      obj.corporation = message.corporation;
+    }
+    if (message.signer !== "") {
+      obj.signer = message.signer;
+    }
+    if (message.exchangeId !== "") {
+      obj.exchangeId = message.exchangeId;
+    }
+    if (message.schemaId !== 0) {
+      obj.schemaId = Math.round(message.schemaId);
+    }
+    if (message.issuerAccreditationId !== 0) {
+      obj.issuerAccreditationId = Math.round(message.issuerAccreditationId);
+    }
+    if (message.issuerVsId !== 0) {
+      obj.issuerVsId = Math.round(message.issuerVsId);
+    }
+    if (message.vuaIssuerAccreditationId !== 0) {
+      obj.vuaIssuerAccreditationId = Math.round(message.vuaIssuerAccreditationId);
+    }
+    if (message.credentialDigest.length !== 0) {
+      obj.credentialDigest = base64FromBytes(message.credentialDigest);
+    }
+    if (message.credentialValidUntil !== undefined) {
+      obj.credentialValidUntil = message.credentialValidUntil.toISOString();
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<MsgRecordCredentialIssuance>, I>>(base?: I): MsgRecordCredentialIssuance {
+    return MsgRecordCredentialIssuance.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<MsgRecordCredentialIssuance>, I>>(object: I): MsgRecordCredentialIssuance {
+    const message = createBaseMsgRecordCredentialIssuance();
+    message.corporation = object.corporation ?? "";
+    message.signer = object.signer ?? "";
+    message.exchangeId = object.exchangeId ?? "";
+    message.schemaId = object.schemaId ?? 0;
+    message.issuerAccreditationId = object.issuerAccreditationId ?? 0;
+    message.issuerVsId = object.issuerVsId ?? 0;
+    message.vuaIssuerAccreditationId = object.vuaIssuerAccreditationId ?? 0;
+    message.credentialDigest = object.credentialDigest ?? new Uint8Array(0);
+    message.credentialValidUntil = object.credentialValidUntil ?? undefined;
+    return message;
+  },
+};
+
+function createBaseMsgRecordCredentialIssuanceResponse(): MsgRecordCredentialIssuanceResponse {
+  return {};
+}
+
+export const MsgRecordCredentialIssuanceResponse = {
+  encode(_: MsgRecordCredentialIssuanceResponse, writer: _m0.Writer = _m0.Writer.create()): _m0.Writer {
+    return writer;
+  },
+
+  decode(input: _m0.Reader | Uint8Array, length?: number): MsgRecordCredentialIssuanceResponse {
+    const reader = input instanceof _m0.Reader ? input : _m0.Reader.create(input);
+    let end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseMsgRecordCredentialIssuanceResponse();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skipType(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(_: any): MsgRecordCredentialIssuanceResponse {
+    return {};
+  },
+
+  toJSON(_: MsgRecordCredentialIssuanceResponse): unknown {
+    const obj: any = {};
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<MsgRecordCredentialIssuanceResponse>, I>>(
+    base?: I,
+  ): MsgRecordCredentialIssuanceResponse {
+    return MsgRecordCredentialIssuanceResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<MsgRecordCredentialIssuanceResponse>, I>>(
+    _: I,
+  ): MsgRecordCredentialIssuanceResponse {
+    const message = createBaseMsgRecordCredentialIssuanceResponse();
+    return message;
+  },
+};
+
+function createBaseMsgRecordCredentialPresentation(): MsgRecordCredentialPresentation {
+  return {
+    corporation: "",
+    signer: "",
+    exchangeId: "",
+    schemaId: 0,
+    verifierAccreditationId: 0,
+    verifierVsId: 0,
+    issuerAccreditationId: 0,
+    issuerVsId: 0,
+    vuaIssuerAccreditationId: 0,
+    presentationDigest: new Uint8Array(0),
+  };
+}
+
+export const MsgRecordCredentialPresentation = {
+  encode(message: MsgRecordCredentialPresentation, writer: _m0.Writer = _m0.Writer.create()): _m0.Writer {
+    if (message.corporation !== "") {
+      writer.uint32(10).string(message.corporation);
+    }
+    if (message.signer !== "") {
+      writer.uint32(18).string(message.signer);
+    }
+    if (message.exchangeId !== "") {
+      writer.uint32(26).string(message.exchangeId);
+    }
+    if (message.schemaId !== 0) {
+      writer.uint32(32).uint64(message.schemaId);
+    }
+    if (message.verifierAccreditationId !== 0) {
+      writer.uint32(40).uint64(message.verifierAccreditationId);
+    }
+    if (message.verifierVsId !== 0) {
+      writer.uint32(48).uint64(message.verifierVsId);
+    }
+    if (message.issuerAccreditationId !== 0) {
+      writer.uint32(56).uint64(message.issuerAccreditationId);
+    }
+    if (message.issuerVsId !== 0) {
+      writer.uint32(64).uint64(message.issuerVsId);
+    }
+    if (message.vuaIssuerAccreditationId !== 0) {
+      writer.uint32(72).uint64(message.vuaIssuerAccreditationId);
+    }
+    if (message.presentationDigest.length !== 0) {
+      writer.uint32(82).bytes(message.presentationDigest);
+    }
+    return writer;
+  },
+
+  decode(input: _m0.Reader | Uint8Array, length?: number): MsgRecordCredentialPresentation {
+    const reader = input instanceof _m0.Reader ? input : _m0.Reader.create(input);
+    let end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseMsgRecordCredentialPresentation();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1:
+          if (tag !== 10) {
+            break;
+          }
+
+          message.corporation = reader.string();
+          continue;
+        case 2:
+          if (tag !== 18) {
+            break;
+          }
+
+          message.signer = reader.string();
+          continue;
+        case 3:
+          if (tag !== 26) {
+            break;
+          }
+
+          message.exchangeId = reader.string();
+          continue;
+        case 4:
+          if (tag !== 32) {
+            break;
+          }
+
+          message.schemaId = longToNumber(reader.uint64() as Long);
+          continue;
+        case 5:
+          if (tag !== 40) {
+            break;
+          }
+
+          message.verifierAccreditationId = longToNumber(reader.uint64() as Long);
+          continue;
+        case 6:
+          if (tag !== 48) {
+            break;
+          }
+
+          message.verifierVsId = longToNumber(reader.uint64() as Long);
+          continue;
+        case 7:
+          if (tag !== 56) {
+            break;
+          }
+
+          message.issuerAccreditationId = longToNumber(reader.uint64() as Long);
+          continue;
+        case 8:
+          if (tag !== 64) {
+            break;
+          }
+
+          message.issuerVsId = longToNumber(reader.uint64() as Long);
+          continue;
+        case 9:
+          if (tag !== 72) {
+            break;
+          }
+
+          message.vuaIssuerAccreditationId = longToNumber(reader.uint64() as Long);
+          continue;
+        case 10:
+          if (tag !== 82) {
+            break;
+          }
+
+          message.presentationDigest = reader.bytes();
+          continue;
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skipType(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): MsgRecordCredentialPresentation {
+    return {
+      corporation: isSet(object.corporation) ? globalThis.String(object.corporation) : "",
+      signer: isSet(object.signer) ? globalThis.String(object.signer) : "",
+      exchangeId: isSet(object.exchangeId) ? globalThis.String(object.exchangeId) : "",
+      schemaId: isSet(object.schemaId) ? globalThis.Number(object.schemaId) : 0,
+      verifierAccreditationId: isSet(object.verifierAccreditationId)
+        ? globalThis.Number(object.verifierAccreditationId)
+        : 0,
+      verifierVsId: isSet(object.verifierVsId) ? globalThis.Number(object.verifierVsId) : 0,
+      issuerAccreditationId: isSet(object.issuerAccreditationId) ? globalThis.Number(object.issuerAccreditationId) : 0,
+      issuerVsId: isSet(object.issuerVsId) ? globalThis.Number(object.issuerVsId) : 0,
+      vuaIssuerAccreditationId: isSet(object.vuaIssuerAccreditationId)
+        ? globalThis.Number(object.vuaIssuerAccreditationId)
+        : 0,
+      presentationDigest: isSet(object.presentationDigest)
+        ? bytesFromBase64(object.presentationDigest)
+        : new Uint8Array(0),
+    };
+  },
+
+  toJSON(message: MsgRecordCredentialPresentation): unknown {
+    const obj: any = {};
+    if (message.corporation !== "") {
+      obj.corporation = message.corporation;
+    }
+    if (message.signer !== "") {
+      obj.signer = message.signer;
+    }
+    if (message.exchangeId !== "") {
+      obj.exchangeId = message.exchangeId;
+    }
+    if (message.schemaId !== 0) {
+      obj.schemaId = Math.round(message.schemaId);
+    }
+    if (message.verifierAccreditationId !== 0) {
+      obj.verifierAccreditationId = Math.round(message.verifierAccreditationId);
+    }
+    if (message.verifierVsId !== 0) {
+      obj.verifierVsId = Math.round(message.verifierVsId);
+    }
+    if (message.issuerAccreditationId !== 0) {
+      obj.issuerAccreditationId = Math.round(message.issuerAccreditationId);
+    }
+    if (message.issuerVsId !== 0) {
+      obj.issuerVsId = Math.round(message.issuerVsId);
+    }
+    if (message.vuaIssuerAccreditationId !== 0) {
+      obj.vuaIssuerAccreditationId = Math.round(message.vuaIssuerAccreditationId);
+    }
+    if (message.presentationDigest.length !== 0) {
+      obj.presentationDigest = base64FromBytes(message.presentationDigest);
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<MsgRecordCredentialPresentation>, I>>(base?: I): MsgRecordCredentialPresentation {
+    return MsgRecordCredentialPresentation.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<MsgRecordCredentialPresentation>, I>>(
+    object: I,
+  ): MsgRecordCredentialPresentation {
+    const message = createBaseMsgRecordCredentialPresentation();
+    message.corporation = object.corporation ?? "";
+    message.signer = object.signer ?? "";
+    message.exchangeId = object.exchangeId ?? "";
+    message.schemaId = object.schemaId ?? 0;
+    message.verifierAccreditationId = object.verifierAccreditationId ?? 0;
+    message.verifierVsId = object.verifierVsId ?? 0;
+    message.issuerAccreditationId = object.issuerAccreditationId ?? 0;
+    message.issuerVsId = object.issuerVsId ?? 0;
+    message.vuaIssuerAccreditationId = object.vuaIssuerAccreditationId ?? 0;
+    message.presentationDigest = object.presentationDigest ?? new Uint8Array(0);
+    return message;
+  },
+};
+
+function createBaseMsgRecordCredentialPresentationResponse(): MsgRecordCredentialPresentationResponse {
+  return {};
+}
+
+export const MsgRecordCredentialPresentationResponse = {
+  encode(_: MsgRecordCredentialPresentationResponse, writer: _m0.Writer = _m0.Writer.create()): _m0.Writer {
+    return writer;
+  },
+
+  decode(input: _m0.Reader | Uint8Array, length?: number): MsgRecordCredentialPresentationResponse {
+    const reader = input instanceof _m0.Reader ? input : _m0.Reader.create(input);
+    let end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseMsgRecordCredentialPresentationResponse();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skipType(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(_: any): MsgRecordCredentialPresentationResponse {
+    return {};
+  },
+
+  toJSON(_: MsgRecordCredentialPresentationResponse): unknown {
+    const obj: any = {};
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<MsgRecordCredentialPresentationResponse>, I>>(
+    base?: I,
+  ): MsgRecordCredentialPresentationResponse {
+    return MsgRecordCredentialPresentationResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<MsgRecordCredentialPresentationResponse>, I>>(
+    _: I,
+  ): MsgRecordCredentialPresentationResponse {
+    const message = createBaseMsgRecordCredentialPresentationResponse();
+    return message;
+  },
+};
+
 /** Msg defines the Msg service. */
 export interface Msg {
   /** UpdateParams is [MOD-AC-MSG-11], executed through a governance proposal. */
@@ -2484,6 +3029,12 @@ export interface Msg {
   ValidateOnboarding(request: MsgValidateOnboarding): Promise<MsgValidateOnboardingResponse>;
   /** WithdrawOnboardingRequest is [MOD-AC-MSG-6]. */
   WithdrawOnboardingRequest(request: MsgWithdrawOnboardingRequest): Promise<MsgWithdrawOnboardingRequestResponse>;
+  /** RecordCredentialIssuance is [MOD-AC-MSG-10]. */
+  RecordCredentialIssuance(request: MsgRecordCredentialIssuance): Promise<MsgRecordCredentialIssuanceResponse>;
+  /** RecordCredentialPresentation is [MOD-AC-MSG-16]. */
+  RecordCredentialPresentation(
+    request: MsgRecordCredentialPresentation,
+  ): Promise<MsgRecordCredentialPresentationResponse>;
 }
 
 export const MsgServiceName = "verana.ac.v1.Msg";
@@ -2505,6 +3056,8 @@ export class MsgClientImpl implements Msg {
     this.RenewOnboarding = this.RenewOnboarding.bind(this);
     this.ValidateOnboarding = this.ValidateOnboarding.bind(this);
     this.WithdrawOnboardingRequest = this.WithdrawOnboardingRequest.bind(this);
+    this.RecordCredentialIssuance = this.RecordCredentialIssuance.bind(this);
+    this.RecordCredentialPresentation = this.RecordCredentialPresentation.bind(this);
   }
   UpdateParams(request: MsgUpdateParams): Promise<MsgUpdateParamsResponse> {
     const data = MsgUpdateParams.encode(request).finish();
@@ -2581,10 +3134,49 @@ export class MsgClientImpl implements Msg {
     const promise = this.rpc.request(this.service, "WithdrawOnboardingRequest", data);
     return promise.then((data) => MsgWithdrawOnboardingRequestResponse.decode(_m0.Reader.create(data)));
   }
+
+  RecordCredentialIssuance(request: MsgRecordCredentialIssuance): Promise<MsgRecordCredentialIssuanceResponse> {
+    const data = MsgRecordCredentialIssuance.encode(request).finish();
+    const promise = this.rpc.request(this.service, "RecordCredentialIssuance", data);
+    return promise.then((data) => MsgRecordCredentialIssuanceResponse.decode(_m0.Reader.create(data)));
+  }
+
+  RecordCredentialPresentation(
+    request: MsgRecordCredentialPresentation,
+  ): Promise<MsgRecordCredentialPresentationResponse> {
+    const data = MsgRecordCredentialPresentation.encode(request).finish();
+    const promise = this.rpc.request(this.service, "RecordCredentialPresentation", data);
+    return promise.then((data) => MsgRecordCredentialPresentationResponse.decode(_m0.Reader.create(data)));
+  }
 }
 
 interface Rpc {
   request(service: string, method: string, data: Uint8Array): Promise<Uint8Array>;
+}
+
+function bytesFromBase64(b64: string): Uint8Array {
+  if ((globalThis as any).Buffer) {
+    return Uint8Array.from(globalThis.Buffer.from(b64, "base64"));
+  } else {
+    const bin = globalThis.atob(b64);
+    const arr = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; ++i) {
+      arr[i] = bin.charCodeAt(i);
+    }
+    return arr;
+  }
+}
+
+function base64FromBytes(arr: Uint8Array): string {
+  if ((globalThis as any).Buffer) {
+    return globalThis.Buffer.from(arr).toString("base64");
+  } else {
+    const bin: string[] = [];
+    arr.forEach((byte) => {
+      bin.push(globalThis.String.fromCharCode(byte));
+    });
+    return globalThis.btoa(bin.join(""));
+  }
 }
 
 type Builtin = Date | Function | Uint8Array | string | number | boolean | undefined;
