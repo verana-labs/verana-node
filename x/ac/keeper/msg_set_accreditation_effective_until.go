@@ -16,6 +16,9 @@ import (
 
 // SetAccreditationEffectiveUntil implements [MOD-AC-MSG-8].
 func (k msgServer) SetAccreditationEffectiveUntil(goCtx context.Context, msg *types.MsgSetAccreditationEffectiveUntil) (*types.MsgSetAccreditationEffectiveUntilResponse, error) {
+	if err := msg.ValidateBasic(); err != nil {
+		return nil, err
+	}
 	ctx := sdk.UnwrapSDKContext(goCtx)
 	now := ctx.BlockTime()
 

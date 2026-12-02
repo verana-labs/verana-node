@@ -1,9 +1,11 @@
 package keeper_test
 
 import (
+	"errors"
 	"testing"
 	"time"
 
+	sdkerrors "github.com/cosmos/cosmos-sdk/types/errors"
 	"github.com/stretchr/testify/require"
 
 	"github.com/verana-labs/verana-node/x/ac/types"
@@ -247,4 +249,44 @@ func TestSetAccreditationEffectiveUntil_DueSiblingOfAPendingRenewal(t *testing.T
 
 	f.ctx = f.ctx.WithBlockTime(testNow.Add(2 * time.Hour))
 	require.NoError(t, f.setUntil(member, id, at(3*time.Hour)))
+}
+
+func TestHandlersRunValidateBasic(t *testing.T) {
+	f := initMsgFixture(t)
+	id := f.root(t, nil, nil)
+	co := corpAddr(controller)
+	for name, call := range map[string]func() error{
+		"set effective until": func() error {
+			_, err := f.ms.SetAccreditationEffectiveUntil(f.ctx, &types.MsgSetAccreditationEffectiveUntil{Corporation: co, Signer: co, Id: id})
+			return err
+		},
+		"create root": func() error {
+			_, err := f.ms.CreateRootAccreditation(f.ctx, &types.MsgCreateRootAccreditation{Corporation: co, Signer: co})
+			return err
+		},
+		"self create": func() error {
+			_, err := f.ms.SelfCreateAccreditation(f.ctx, &types.MsgSelfCreateAccreditation{Corporation: co, Signer: co, Role: tdtypes.AccreditationRole_ISSUER})
+			return err
+		},
+		"revoke": func() error {
+			_, err := f.ms.RevokeAccreditation(f.ctx, &types.MsgRevokeAccreditation{Corporation: co, Signer: co})
+			return err
+		},
+		"set exclusion": func() error {
+			_, err := f.ms.SetParticipationExclusion(f.ctx, &types.MsgSetParticipationExclusion{Corporation: co, Signer: co})
+			return err
+		},
+		"slash": func() error {
+			_, err := f.ms.SlashParticipationTrustDeposit(f.ctx, &types.MsgSlashParticipationTrustDeposit{Corporation: co, Signer: co, VsId: 1, SchemaId: 5, Role: tdtypes.AccreditationRole_ISSUER})
+			return err
+		},
+		"trigger resolver": func() error {
+			_, err := f.ms.TriggerResolver(f.ctx, &types.MsgTriggerResolver{Corporation: co, Signer: co})
+			return err
+		},
+	} {
+		var err error
+		require.NotPanics(t, func() { err = call() }, name)
+		require.True(t, errors.Is(err, sdkerrors.ErrInvalidRequest) || errors.Is(err, sdkerrors.ErrInvalidAddress) || errors.Is(err, types.ErrInvalidSlash), "%s: %v", name, err)
+	}
 }

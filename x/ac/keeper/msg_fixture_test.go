@@ -66,13 +66,14 @@ func (m mockGF) CheckEcosystemGFAcceptance(_ context.Context, ecosystemID, corpo
 }
 
 const (
-	ecoID       = 5
-	schemaID    = 7
-	controller  = 10 // controls ecosystem 5, owns service 1
-	member      = 20 // owns services 2 and 4
-	other       = 30 // owns service 3
-	delegateFor = "verana1delegate"
+	ecoID      = 5
+	schemaID   = 7
+	controller = 10 // controls ecosystem 5, owns service 1
+	member     = 20 // owns services 2 and 4
+	other      = 30 // owns service 3
 )
+
+var delegateFor = sdk.AccAddress("delegate_for________").String()
 
 type msgFixture struct {
 	ctx    sdk.Context

@@ -14,6 +14,9 @@ import (
 
 // SlashParticipationTrustDeposit implements [MOD-AC-MSG-12].
 func (k msgServer) SlashParticipationTrustDeposit(goCtx context.Context, msg *types.MsgSlashParticipationTrustDeposit) (*types.MsgSlashParticipationTrustDepositResponse, error) {
+	if err := msg.ValidateBasic(); err != nil {
+		return nil, err
+	}
 	ctx := sdk.UnwrapSDKContext(goCtx)
 	now := ctx.BlockTime()
 

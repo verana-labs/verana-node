@@ -15,6 +15,9 @@ import (
 
 // SelfCreateAccreditation implements [MOD-AC-MSG-14].
 func (k msgServer) SelfCreateAccreditation(goCtx context.Context, msg *types.MsgSelfCreateAccreditation) (*types.MsgSelfCreateAccreditationResponse, error) {
+	if err := msg.ValidateBasic(); err != nil {
+		return nil, err
+	}
 	ctx := sdk.UnwrapSDKContext(goCtx)
 	now := ctx.BlockTime()
 
