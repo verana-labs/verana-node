@@ -31,7 +31,7 @@ func TestDigest_App(t *testing.T) {
 	e := newFeeGranterEnv(t)
 	a := e.app
 	ctx := e.nextBlockCtx()
-	require.NoError(t, a.XrKeeper.ExchangeRates.Set(ctx, 77, xrtypes.ExchangeRateRecord{
+	require.NoError(t, a.XrKeeper.ExchangeRates.Set(ctx, 1, xrtypes.ExchangeRateRecord{
 		BaseAssetType: cstypes.PricingAssetType_FIAT, BaseAsset: "USD",
 		QuoteAssetType: cstypes.PricingAssetType_COIN, QuoteAsset: "uvna",
 		Rate: 3, ValidityDuration: 3600, Updated: e.now.Unix(), Expires: e.now.Add(time.Hour).Unix(), State: true,
@@ -176,7 +176,7 @@ func TestDigest_Tx(t *testing.T) {
 	before := e.uvna(e.corp)
 	res = e.finalize(t, store(50))
 	require.Zero(t, res[0].Code, res[0].Log)
-	require.Equal(t, before-1000, e.uvna(e.corp))
+	require.Equal(t, before-envFee, e.uvna(e.corp))
 	got, err := a.DiKeeper.Digests.Get(a.NewContext(true), d)
 	require.NoError(t, err)
 	require.Equal(t, uint64(50), got.VsId)

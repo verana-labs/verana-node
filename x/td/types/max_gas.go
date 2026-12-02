@@ -26,6 +26,7 @@ var defaultMaxGas = map[string]uint64{
 	"/verana.de.v1.MsgGrantSponsorship":                         430_000,
 	"/verana.de.v1.MsgRevokeDelegateAuthorization":              500_000,
 	"/verana.de.v1.MsgRevokeSponsorship":                        500_000,
+	"/verana.di.v1.MsgRevokeDigest":                             790_000,
 	"/verana.di.v1.MsgStoreDigest":                              500_000,
 	"/verana.ds.v1.MsgUpdateParams":                             430_000,
 	"/verana.ec.v1.MsgArchiveEcosystem":                         350_000,
