@@ -64,13 +64,13 @@ func (ms msgServer) GrantDelegateAuthorization(goCtx context.Context, msg *types
 		return nil, types.ErrGranteeIsSigner
 	}
 
-	// Mutual exclusivity: grantee MUST NOT be a VS account of the corporation.
+	// Mutual exclusivity: grantee MUST NOT be a VS operator of the corporation.
 	hasVSOA, err := ms.VSOAByCorpOp.Has(ctx, collections.Join(co.Id, grantee.String()))
 	if err != nil {
 		return nil, fmt.Errorf("failed to check VSOperatorAuthorization: %w", err)
 	}
 	if hasVSOA {
-		return nil, types.ErrVSOperatorAuthzExists
+		return nil, types.ErrGranteeIsVSOperator
 	}
 
 	// grantee MUST NOT be the vs_account of a VerifiableService entry of co.

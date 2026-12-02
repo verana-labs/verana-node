@@ -273,7 +273,8 @@ func TestGrantDelegateAuthorization_MutualExclusivity(t *testing.T) {
 			_, err := ms.GrantDelegateAuthorization(ctx, &types.MsgGrantDelegateAuthorization{
 				Corporation: corporation, Signer: corporation, Grantee: tc.grant(grantee), MsgTypes: []types.MsgType{mtEcosystem},
 			})
-			require.ErrorIs(t, err, types.ErrVSOperatorAuthzExists)
+			require.ErrorIs(t, err, types.ErrGranteeIsVSOperator)
+			require.EqualError(t, err, "grantee is a VS operator of the corporation")
 		})
 	}
 }
