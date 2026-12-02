@@ -109,7 +109,7 @@ const (
 	// MaxJSONSchemaDepth bounds the nesting of json_schema, so that its validation work grows linearly with its size.
 	MaxJSONSchemaDepth = 64
 	// JSONSchemaGasPerByte is charged per byte of json_schema before it is parsed, for the worst case of checking it.
-	JSONSchemaGasPerByte = uint64(500)
+	JSONSchemaGasPerByte = uint64(750)
 )
 
 // ValidateJSONSchema checks the JCS form of schemaJSON without its $id, which
