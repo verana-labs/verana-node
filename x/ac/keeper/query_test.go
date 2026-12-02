@@ -151,3 +151,30 @@ func TestListAccreditations(t *testing.T) {
 		require.Equal(t, codes.InvalidArgument, status.Code(err), name)
 	}
 }
+
+func TestListAccreditationsLeavesOutAnUnknownID(t *testing.T) {
+	f := initFixture(t)
+	qs := keeper.NewQueryServerImpl(f.keeper)
+	issuer := f.add(t, validated(1, 5, tdtypes.AccreditationRole_ISSUER, 0))
+	p := tdtypes.Participation{VsId: 1, SchemaId: 5, Role: tdtypes.AccreditationRole_ISSUER}
+	f.td.ids[p] = append(f.td.ids[p], 99)
+
+	resp, err := qs.ListAccreditations(f.ctx, &types.QueryListAccreditationsRequest{VsId: 1})
+	require.NoError(t, err)
+	require.Equal(t, []uint64{issuer}, ids(resp.Accreditations))
+}
+
+func TestQueriesLeaveOutADueEntry(t *testing.T) {
+	f := initFixture(t)
+	qs := keeper.NewQueryServerImpl(f.keeper)
+	due := f.add(t, validated(1, 5, tdtypes.AccreditationRole_ISSUER, unixAt(0)))
+	current := f.add(t, validated(1, 5, tdtypes.AccreditationRole_VERIFIER, unixAt(time.Second)))
+
+	_, err := qs.GetAccreditation(f.ctx, &types.QueryGetAccreditationRequest{Id: due})
+	require.Equal(t, codes.NotFound, status.Code(err), "the sweep may not have reached it yet")
+	_, err = qs.GetAccreditation(f.ctx, &types.QueryGetAccreditationRequest{Id: current})
+	require.NoError(t, err)
+	resp, err := qs.ListAccreditations(f.ctx, &types.QueryListAccreditationsRequest{VsId: 1})
+	require.NoError(t, err)
+	require.Equal(t, []uint64{current}, ids(resp.Accreditations))
+}

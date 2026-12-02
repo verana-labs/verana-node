@@ -51,7 +51,7 @@ func (k msgServer) SlashParticipationTrustDeposit(goCtx context.Context, msg *ty
 	}
 	if co.Id != controller {
 		if msg.Exclude {
-			return nil, errorsmod.Wrapf(types.ErrNotAuthorized, "only the controller of ecosystem %d excludes", cs.EcosystemId)
+			return nil, errorsmod.Wrapf(types.ErrNotEcosystemController, "only the controller of ecosystem %d excludes", cs.EcosystemId)
 		}
 		ok, err := k.validatorAncestorOf(ctx, &d, cs.EcosystemId, co.Id)
 		if err != nil {
@@ -83,19 +83,17 @@ func (k msgServer) SlashParticipationTrustDeposit(goCtx context.Context, msg *ty
 		Bool(types.AttributeKeyExclude, msg.Exclude).
 		Time(events.AttrNow, now)
 	change.Attributes(ev)
-	if group {
-		if err := ev.Msg(k.cdc, msg); err != nil {
-			return nil, err
-		}
+	if err := ev.Msg(ctx, group, k.cdc, msg); err != nil {
+		return nil, err
 	}
 	ev.Emit(ctx)
 
 	for _, id := range d.AccreditationIds {
-		r, err := k.GetAccreditation(ctx, id)
+		r, err := k.GetStoredAccreditation(ctx, id)
 		if err != nil {
 			return nil, err
 		}
-		if r.EffectiveFrom == 0 {
+		if r.EffectiveFrom == 0 || r.Due(now) {
 			continue
 		}
 		ev, err := k.revokeAccreditation(ctx, id, now)
@@ -109,27 +107,29 @@ func (k msgServer) SlashParticipationTrustDeposit(goCtx context.Context, msg *ty
 
 // validatorAncestorOf is Option #1 of [MOD-AC-MSG-12-2-2]: corporationID, not
 // barred in the ecosystem, holds an active validator ancestor of a validated
-// entry of the participation.
+// entry of the participation. A barred ancestor gets the bar error.
 func (k Keeper) validatorAncestorOf(ctx sdk.Context, d *tdtypes.ParticipationTrustDeposit, ecosystemID, corporationID uint64) (bool, error) {
-	if err := k.td.CheckEcosystemBar(ctx, ecosystemID, corporationID); err != nil {
-		if errorsmod.IsOf(err, tdtypes.ErrEcosystemBarred) {
-			return false, nil
-		}
-		return false, err
-	}
+	now := ctx.BlockTime()
 	for _, id := range d.AccreditationIds {
-		r, err := k.GetAccreditation(ctx, id)
+		r, err := k.GetStoredAccreditation(ctx, id)
 		if err != nil {
 			return false, err
 		}
-		if r.EffectiveFrom == 0 || r.ValidatorAccreditationId == 0 {
+		if r.EffectiveFrom == 0 || r.ValidatorAccreditationId == 0 || r.Due(now) {
 			continue
 		}
-		ok, err := k.activeAncestor(ctx, id, &r, ctx.BlockTime(), func(_ uint64, _ *types.AccreditationRecord, owner uint64) (bool, error) {
+		ok, err := k.activeAncestor(ctx, id, &r, now, func(_ uint64, _ *types.AccreditationRecord, owner uint64) (bool, error) {
 			return owner == corporationID, nil
 		})
-		if ok || err != nil {
-			return ok, err
+		if err != nil {
+			return false, err
+		}
+		if ok {
+			err := k.td.CheckEcosystemBar(ctx, ecosystemID, corporationID)
+			if errorsmod.IsOf(err, tdtypes.ErrEcosystemBarred) {
+				err = errorsmod.Wrap(err, "a barred validator ancestor does not slash")
+			}
+			return err == nil, err
 		}
 	}
 	return false, nil

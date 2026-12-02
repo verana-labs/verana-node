@@ -24,7 +24,7 @@ func (k Keeper) ListCredentialSchemas(goCtx context.Context, req *types.QueryLis
 		req.ResponseMaxSize = 64
 	}
 	if req.ResponseMaxSize > 1024 {
-		return nil, fmt.Errorf("response_max_size must be between 1 and 1024")
+		return nil, status.Error(codes.InvalidArgument, "response_max_size must be between 1 and 1024")
 	}
 
 	// [MOD-CS-QRY-1-3] ordered by id: the key order of the store

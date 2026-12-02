@@ -55,11 +55,14 @@ func (ms msgServer) UpdateExchangeRate(ctx context.Context, msg *types.MsgUpdate
 		return nil, errorsmod.Wrap(err, "failed to store updated exchange rate")
 	}
 
-	events.New(types.ModuleName, types.EventTypeUpdateExchangeRate).
+	ev := events.New(types.ModuleName, types.EventTypeUpdateExchangeRate).
 		Uint(types.AttributeKeyXrID, msg.Id).
 		Time(types.AttributeKeyUpdated, time.Unix(xr.Updated, 0)).
-		Time(types.AttributeKeyExpires, time.Unix(xr.Expires, 0)).
-		Emit(sdkCtx)
+		Time(types.AttributeKeyExpires, time.Unix(xr.Expires, 0))
+	if err := ev.Msg(sdkCtx, false, ms.cdc, msg); err != nil {
+		return nil, err
+	}
+	ev.Emit(sdkCtx)
 
 	return &types.MsgUpdateExchangeRateResponse{}, nil
 }

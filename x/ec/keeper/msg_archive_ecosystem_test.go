@@ -5,6 +5,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	detypes "github.com/verana-labs/verana-node/x/de/types"
 	"github.com/verana-labs/verana-node/x/ec/types"
 )
 
@@ -40,7 +41,7 @@ func TestArchiveEcosystem_Refused(t *testing.T) {
 		wantErr error
 	}{
 		{"already not archived", func(_ *fixture, m *types.MsgArchiveEcosystem) { m.Archive = false }, types.ErrAlreadyInTargetArchiveState},
-		{"delegate not authorized", func(f *fixture, _ *types.MsgArchiveEcosystem) { f.del.err = errAuthDenied }, errAuthDenied},
+		{"delegate not authorized", func(f *fixture, _ *types.MsgArchiveEcosystem) { f.del.err = detypes.ErrAuthzNotFound }, detypes.ErrAuthzNotFound},
 		{"ecosystem not found", func(_ *fixture, m *types.MsgArchiveEcosystem) { m.Id = 9 }, types.ErrEcosystemNotFound},
 		{"ecosystem of another corporation", func(_ *fixture, m *types.MsgArchiveEcosystem) { m.Corporation = tkCorpB }, types.ErrUnauthorizedDelegate},
 	}
@@ -50,7 +51,7 @@ func TestArchiveEcosystem_Refused(t *testing.T) {
 			msg := archiveMsg(true)
 			tc.mutate(f, msg)
 			_, err := f.ms.ArchiveEcosystem(f.ctx, msg)
-			require.ErrorIs(t, err, tc.wantErr)
+			requireRegisteredError(t, err, tc.wantErr)
 			require.Nil(t, eventAttrs(f.ctx, types.EventTypeArchiveEcosystem))
 		})
 	}
@@ -62,4 +63,12 @@ func TestArchiveEcosystem_AlreadyArchived(t *testing.T) {
 	require.NoError(t, err)
 	_, err = f.ms.ArchiveEcosystem(f.ctx, archiveMsg(true))
 	require.ErrorIs(t, err, types.ErrAlreadyInTargetArchiveState)
+}
+
+func TestArchiveEcosystem_DelegateOfAnotherCorporation(t *testing.T) {
+	f := withEcosystem(t)
+	msg := archiveMsg(true)
+	msg.Corporation = tkCorpB
+	_, err := f.ms.ArchiveEcosystem(f.ctx, msg)
+	require.ErrorContains(t, err, "ecosystem 1 is controlled by corporation 1, not 2")
 }

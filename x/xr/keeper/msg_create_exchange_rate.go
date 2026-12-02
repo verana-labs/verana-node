@@ -8,6 +8,7 @@ import (
 	errorsmod "cosmossdk.io/errors"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 
+	"github.com/verana-labs/verana-node/util/council"
 	"github.com/verana-labs/verana-node/util/events"
 	cstypes "github.com/verana-labs/verana-node/x/cs/types"
 	"github.com/verana-labs/verana-node/x/xr/types"
@@ -18,7 +19,7 @@ func (ms msgServer) CreateExchangeRate(ctx context.Context, msg *types.MsgCreate
 	if err := msg.ValidateBasic(); err != nil {
 		return nil, err
 	}
-	if err := ms.checkAuthority(msg.Signer); err != nil {
+	if err := council.CheckSigner(ms.councilAccount(), msg.Signer, types.ErrInvalidSigner); err != nil {
 		return nil, err
 	}
 
@@ -65,7 +66,7 @@ func (ms msgServer) CreateExchangeRate(ctx context.Context, msg *types.MsgCreate
 		Uint(types.AttributeKeyXrID, id).
 		Time(types.AttributeKeyUpdated, time.Unix(xr.Updated, 0)).
 		Time(types.AttributeKeyExpires, time.Unix(xr.Expires, 0))
-	if err := ev.Msg(ms.cdc, msg); err != nil {
+	if err := ev.Msg(sdkCtx, false, ms.cdc, msg); err != nil {
 		return nil, err
 	}
 	ev.Emit(sdkCtx)
@@ -74,8 +75,8 @@ func (ms msgServer) CreateExchangeRate(ctx context.Context, msg *types.MsgCreate
 }
 
 // assertCoinAssetExists implements the [MOD-XR-MSG-1-2-1] on-chain existence check
-// for a COIN asset: the denom must be recognized by the chain (have supply).
-// factory/ denoms are rejected — this chain has no tokenfactory module.
+// for a COIN asset: the denom must be recognized by the chain (have supply), and an
+// ibc/ denom must have a denom trace. factory/ denoms are rejected: this chain has no tokenfactory module.
 func (ms msgServer) assertCoinAssetExists(ctx context.Context, at cstypes.PricingAssetType, asset, side string) error {
 	if at != cstypes.PricingAssetType_COIN {
 		return nil
@@ -85,6 +86,11 @@ func (ms msgServer) assertCoinAssetExists(ctx context.Context, at cstypes.Pricin
 	}
 	if !ms.bankKeeper.HasSupply(ctx, asset) {
 		return errorsmod.Wrapf(types.ErrInvalidRequest, "%s_asset %q does not exist on-chain", side, asset)
+	}
+	if strings.HasPrefix(asset, "ibc/") {
+		if _, err := ms.transfer.k.GetDenomFromIBCDenom(sdk.UnwrapSDKContext(ctx), asset); err != nil {
+			return errorsmod.Wrapf(types.ErrInvalidRequest, "%s_asset %q has no IBC denom trace: %s", side, asset, err)
+		}
 	}
 	return nil
 }

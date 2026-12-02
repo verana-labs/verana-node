@@ -33,7 +33,7 @@ func (ms msgServer) StoreDigest(goCtx context.Context, msg *types.MsgStoreDigest
 		if err != nil {
 			return nil, err
 		}
-		if isVSAccount(&vs, signer) {
+		if detypes.SameAccount(vs.VsAccount, msg.Signer) {
 			err = ms.authorizeVSAccount(ctx, co, signer, nil, &vs, detypes.MsgType_MSG_TYPE_STORE_DIGEST)
 		} else {
 			err = ms.de.CheckDelegateAuthorization(ctx, co.Id, msg.Signer, detypes.MsgType_MSG_TYPE_STORE_DIGEST, now)
@@ -46,7 +46,7 @@ func (ms msgServer) StoreDigest(goCtx context.Context, msg *types.MsgStoreDigest
 		return nil, errorsmod.Wrap(types.ErrInvalidExpires, "expires must be later than now")
 	}
 
-	// [MOD-DI-MSG-1-3] An existing digest is an idempotent no-op.
+	// [MOD-DI-MSG-1-3] A no-op when a current entry exists; a due one is replaced.
 	r := types.NewDigestRecord(msg.VsId, 0, now, msg.Expires)
 	created, err := ms.storeDigest(ctx, msg.Digest, r)
 	if err != nil || !created {
@@ -59,10 +59,8 @@ func (ms msgServer) StoreDigest(goCtx context.Context, msg *types.MsgStoreDigest
 		Uint(events.AttrVsID, msg.VsId).
 		OptTime(types.AttributeKeyExpires, stored.Expires).
 		Time(events.AttrNow, now)
-	if group {
-		if err := ev.Msg(ms.cdc, msg); err != nil {
-			return nil, err
-		}
+	if err := ev.Msg(ctx, group, ms.cdc, msg); err != nil {
+		return nil, err
 	}
 	ev.Emit(ctx)
 	return &types.MsgStoreDigestResponse{}, nil

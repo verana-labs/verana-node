@@ -52,6 +52,9 @@ func TestGenesisState_Validate(t *testing.T) {
 			gs.ExchangeRates[0].BaseAsset = "tu"
 		}, false},
 		{"invalid fiat code", func(gs *types.GenesisState) { gs.ExchangeRates[0].BaseAsset = "usd" }, false},
+		{"unknown fiat code", func(gs *types.GenesisState) { gs.ExchangeRates[0].BaseAsset = "ABC" }, false},
+		{"unset updated", func(gs *types.GenesisState) { gs.ExchangeRates[0].Updated = time.Time{} }, false},
+		{"unset expires", func(gs *types.GenesisState) { gs.ExchangeRates[0].Expires = time.Time{} }, false},
 		{"invalid denom", func(gs *types.GenesisState) { gs.ExchangeRates[0].QuoteAsset = "1" }, false},
 		{"identical pair", func(gs *types.GenesisState) {
 			gs.ExchangeRates[0].QuoteAssetType = cstypes.PricingAssetType_FIAT

@@ -11,6 +11,7 @@ const (
 	AttributeKeyCorporationID   = "corporation_id"
 	AttributeKeyVsAccount       = "vs_account"
 	AttributeKeyDeposit         = "deposit"
+	AttributeKeyFundingAccount  = "funding_account"
 	AttributeKeyFormer          = "former"
 	AttributeKeyTransitionUntil = "transition_until"
 	AttributeKeyNow             = "now"

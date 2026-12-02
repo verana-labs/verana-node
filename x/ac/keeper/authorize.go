@@ -30,7 +30,8 @@ func (k Keeper) authorize(ctx sdk.Context, corporation, signer string, msgType d
 
 // activeAncestor walks the validators of entry self, r, from its direct parent
 // up to the root and reports the first active one that match accepts. The walk
-// stops at a deleted entry and never returns to self.
+// stops at a deleted entry or one awaiting the expiry sweep, and never returns
+// to self.
 func (k Keeper) activeAncestor(ctx context.Context, self uint64, r *types.AccreditationRecord, now time.Time, match func(id uint64, v *types.AccreditationRecord, corporationID uint64) (bool, error)) (bool, error) {
 	seen := map[uint64]bool{self: true}
 	for id := r.ValidatorAccreditationId; id != 0 && !seen[id]; {
@@ -41,6 +42,9 @@ func (k Keeper) activeAncestor(ctx context.Context, self uint64, r *types.Accred
 		}
 		if err != nil {
 			return false, err
+		}
+		if v.Due(now) {
+			return false, nil
 		}
 		active, err := k.IsActive(ctx, &v, now)
 		if err != nil {

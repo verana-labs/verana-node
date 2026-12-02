@@ -45,16 +45,38 @@ func (am AppModule) AutoCLIOptions() *autocliv1.ModuleOptions {
 			},
 		},
 		Tx: &autocliv1.ServiceCommandDescriptor{
-			Service:              modulev1.Msg_ServiceDesc.ServiceName,
-			EnhanceCustomCommand: true,
+			Service: modulev1.Msg_ServiceDesc.ServiceName,
 			RpcCommandOptions: []*autocliv1.RpcCommandOptions{
 				{
 					RpcMethod: "AddGovernanceFrameworkDocument",
-					Skip:      true, // custom command in cli_tx.go
+					Use:       "add-governance-framework-document [doc-language] [doc-url] [doc-digest-sri] [version]",
+					Short:     "[MOD-GF-MSG-1] Add a document to a draft governance framework version",
+					Long:      "Add or replace a document of a draft version of an ecosystem's framework (--corporation and --ecosystem-id), of the corporation's own framework (--corporation) or, signed by the council, of the network framework (--network). The signer (--from) is an authorized delegate, the corporation's policy_address on the group-proposal path, or the council account on the network path.",
+					PositionalArgs: []*autocliv1.PositionalArgDescriptor{
+						{ProtoField: "doc_language"},
+						{ProtoField: "doc_url"},
+						{ProtoField: "doc_digest_sri"},
+						{ProtoField: "version"},
+					},
+					FlagOptions: map[string]*autocliv1.FlagOptions{
+						"corporation":  {Usage: "policy_address of the corporation; absent with --network"},
+						"ecosystem_id": {Usage: "ecosystem whose framework is targeted; omit for the corporation's own"},
+						"network":      {Usage: "target the network governance framework (signer: the council account)"},
+					},
 				},
 				{
 					RpcMethod: "IncreaseActiveGovernanceFrameworkVersion",
-					Skip:      true, // custom command in cli_tx.go
+					Use:       "increase-active-gf-version [acceptance-grace]",
+					Short:     "[MOD-GF-MSG-2] Activate the next governance framework version",
+					Long:      "Activate the next version of an ecosystem's framework (--corporation and --ecosystem-id), of the corporation's own framework (--corporation) or, signed by the council, of the network framework (--network). The next version must exist and have a document in the subject's language. acceptance-grace (e.g. 720h) is at least gf_acceptance_grace_min. The signer (--from) is an authorized delegate, the corporation's policy_address on the group-proposal path, or the council account on the network path.",
+					PositionalArgs: []*autocliv1.PositionalArgDescriptor{
+						{ProtoField: "acceptance_grace"},
+					},
+					FlagOptions: map[string]*autocliv1.FlagOptions{
+						"corporation":  {Usage: "policy_address of the corporation; absent with --network"},
+						"ecosystem_id": {Usage: "ecosystem whose framework is targeted; omit for the corporation's own"},
+						"network":      {Usage: "target the network governance framework (signer: the council account)"},
+					},
 				},
 				{
 					RpcMethod: "AcceptGovernanceFrameworkVersion",

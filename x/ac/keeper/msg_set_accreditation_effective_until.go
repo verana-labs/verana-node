@@ -24,7 +24,7 @@ func (k msgServer) SetAccreditationEffectiveUntil(goCtx context.Context, msg *ty
 		return nil, err
 	}
 	coID := co.Id
-	r, err := k.GetAccreditation(ctx, msg.Id)
+	r, err := k.GetCurrentAccreditation(ctx, msg.Id)
 	if err != nil {
 		return nil, err
 	}
@@ -48,7 +48,7 @@ func (k msgServer) SetAccreditationEffectiveUntil(goCtx context.Context, msg *ty
 		return nil, err
 	}
 	// [MOD-AC-MSG-8-2-4]
-	if err := k.checkSiblingOverlap(ctx, &cs, msg.Id, &r, until); err != nil {
+	if err := k.checkSiblingOverlap(ctx, &cs, msg.Id, &r, until, now); err != nil {
 		return nil, err
 	}
 
@@ -73,8 +73,6 @@ func (k Keeper) checkEffectiveUntilAuthority(ctx sdk.Context, cs *cstypes.Creden
 	switch {
 	case r.ValidatorAccreditationId == 0 && r.Role == tdtypes.AccreditationRole_ECOSYSTEM:
 		return k.checkOwner(ctx, r, coID)
-	case r.ValidatorAccreditationId == 0:
-		return errorsmod.Wrap(types.ErrNotAuthorized, "entry has no validator")
 	case selfCreatable(cs, r.Role):
 		t := now
 		if from := time.Unix(r.EffectiveFrom, 0); from.After(t) {
@@ -95,7 +93,7 @@ func (k Keeper) checkEffectiveUntilAuthority(ctx sdk.Context, cs *cstypes.Creden
 		if r.OnboardingExp != 0 && until > r.OnboardingExp {
 			return errorsmod.Wrap(types.ErrInvalidWindow, "effective_until must not be after onboarding_exp")
 		}
-		v, err := k.GetAccreditation(ctx, r.ValidatorAccreditationId)
+		v, err := k.GetCurrentAccreditation(ctx, r.ValidatorAccreditationId)
 		if err != nil {
 			return err
 		}
@@ -106,7 +104,14 @@ func (k Keeper) checkEffectiveUntilAuthority(ctx sdk.Context, cs *cstypes.Creden
 		if !active {
 			return errorsmod.Wrapf(types.ErrInvalidValidator, "validator accreditation %d is not active", r.ValidatorAccreditationId)
 		}
-		return k.checkOwner(ctx, &v, coID)
+		owner, err := k.Corporation(ctx, &v)
+		if err != nil {
+			return err
+		}
+		if owner != coID {
+			return errorsmod.Wrapf(types.ErrNotAuthorized, "corporation %d is not the corporation of validator accreditation %d", coID, r.ValidatorAccreditationId)
+		}
+		return nil
 	}
 }
 
@@ -139,7 +144,7 @@ func selfCreatable(cs *cstypes.CredentialSchema, role tdtypes.AccreditationRole)
 func (k Keeper) governingRoot(ctx sdk.Context, cs *cstypes.CredentialSchema, t time.Time) (types.AccreditationRecord, error) {
 	var next types.AccreditationRecord
 	for _, id := range cs.RootAccreditationIds {
-		p, err := k.GetAccreditation(ctx, id)
+		p, err := k.GetStoredAccreditation(ctx, id)
 		if err != nil {
 			return p, err
 		}
@@ -158,8 +163,8 @@ func (k Keeper) governingRoot(ctx sdk.Context, cs *cstypes.CredentialSchema, t t
 }
 
 // checkSiblingOverlap is [MOD-AC-MSG-8-2-4]: the new window of r must not meet
-// the window of a validated sibling under the same validator.
-func (k Keeper) checkSiblingOverlap(ctx sdk.Context, cs *cstypes.CredentialSchema, id uint64, r *types.AccreditationRecord, until int64) error {
+// the window of a current validated sibling under the same validator.
+func (k Keeper) checkSiblingOverlap(ctx sdk.Context, cs *cstypes.CredentialSchema, id uint64, r *types.AccreditationRecord, until int64, now time.Time) error {
 	candidates := cs.RootAccreditationIds
 	if r.Role != tdtypes.AccreditationRole_ECOSYSTEM {
 		var err error
@@ -171,11 +176,11 @@ func (k Keeper) checkSiblingOverlap(ctx sdk.Context, cs *cstypes.CredentialSchem
 		if pid == id {
 			continue
 		}
-		p, err := k.GetAccreditation(ctx, pid)
+		p, err := k.GetStoredAccreditation(ctx, pid)
 		if err != nil {
 			return err
 		}
-		if p.EffectiveFrom == 0 || p.ValidatorAccreditationId != r.ValidatorAccreditationId {
+		if p.EffectiveFrom == 0 || p.ValidatorAccreditationId != r.ValidatorAccreditationId || p.Due(now) {
 			continue
 		}
 		if overlaps(&p, r.EffectiveFrom, until) {

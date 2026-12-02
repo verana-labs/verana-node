@@ -4,7 +4,6 @@ import (
 	"testing"
 	"time"
 
-	sdkerrors "github.com/cosmos/cosmos-sdk/types/errors"
 	"github.com/stretchr/testify/require"
 
 	"github.com/verana-labs/verana-node/x/gf/keeper"
@@ -23,7 +22,7 @@ func TestAddGovernanceFrameworkDocumentNetwork(t *testing.T) {
 	t.Run("only the council account signs it", func(t *testing.T) {
 		k, ctx := networkKeeper(t, mockDelegation{}, &mockEcosystem{}, &mockCorporation{})
 		_, err := keeper.NewMsgServerImpl(k).AddGovernanceFrameworkDocument(ctx, networkDoc(testDelegate, "en", 2))
-		require.ErrorIs(t, err, sdkerrors.ErrUnauthorized)
+		require.ErrorIs(t, err, types.ErrInvalidSigner)
 	})
 
 	t.Run("a new version follows the version in force", func(t *testing.T) {
@@ -78,7 +77,7 @@ func TestIncreaseActiveGovernanceFrameworkVersionNetwork(t *testing.T) {
 	t.Run("only the council account signs it", func(t *testing.T) {
 		k, ctx := networkKeeper(t, mockDelegation{}, &mockEcosystem{}, &mockCorporation{})
 		_, err := keeper.NewMsgServerImpl(k).IncreaseActiveGovernanceFrameworkVersion(ctx, activate(testDelegate, grace))
-		require.ErrorIs(t, err, sdkerrors.ErrUnauthorized)
+		require.ErrorIs(t, err, types.ErrInvalidSigner)
 	})
 
 	t.Run("aborts without a draft", func(t *testing.T) {
@@ -137,7 +136,7 @@ func TestIncreaseActiveNetworkVersionNeedsDocument(t *testing.T) {
 	_, err = keeper.NewMsgServerImpl(k).IncreaseActiveGovernanceFrameworkVersion(ctx, &types.MsgIncreaseActiveGovernanceFrameworkVersion{
 		Signer: k.GetAuthority(), Network: true, AcceptanceGrace: types.DefaultGfAcceptanceGraceMin,
 	})
-	require.ErrorIs(t, err, types.ErrMissingDefaultLang)
+	require.ErrorIs(t, err, types.ErrMissingDocument)
 }
 
 // [MOD-GF-MSG-2-3] a second activation during a grace replaces the deadline.

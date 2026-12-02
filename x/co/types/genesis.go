@@ -25,10 +25,10 @@ func (gs GenesisState) Validate() error {
 	var maxID uint64
 	for _, co := range gs.Corporations {
 		if co.Id == 0 {
-			return ErrCorporationNotFound.Wrap("corporation id must be > 0")
+			return ErrInvalidCorporationID.Wrap("corporation id must be > 0")
 		}
 		if _, dup := ids[co.Id]; dup {
-			return ErrCorporationNotFound.Wrapf("duplicate corporation id %d", co.Id)
+			return ErrInvalidCorporationID.Wrapf("duplicate corporation id %d", co.Id)
 		}
 		ids[co.Id] = struct{}{}
 
@@ -68,7 +68,7 @@ func (gs GenesisState) Validate() error {
 			continue
 		}
 		if _, ok := ids[co.SponsorCorporationId]; !ok || co.SponsorCorporationId == co.Id {
-			return ErrCorporationNotFound.Wrapf("corporation %d: sponsor_corporation_id %d must be another corporation", co.Id, co.SponsorCorporationId)
+			return ErrInvalidSponsor.Wrapf("corporation %d: sponsor_corporation_id %d must be another corporation", co.Id, co.SponsorCorporationId)
 		}
 	}
 

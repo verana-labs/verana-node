@@ -19,11 +19,14 @@ export interface GenesisState {
   params: Params | undefined;
   trustDeposits: TrustDeposit[];
   participationTrustDeposits: ParticipationTrustDeposit[];
-  /** pending_tu_decay_rate is the tu_decay_rate applied at the next epoch boundary; null when none. */
+  /**
+   * pending_tu_decay_rate is the tu_decay_rate applied at the first epoch boundary processed after the update,
+   * including one in the same block or a catch-up; null when none.
+   */
   pendingTuDecayRate: string;
   /** tu_peg_value is the trust unit index; tu_peg_value_genesis until an epoch is closed. */
   tuPegValue: string;
-  /** epoch_origin is the start of epoch 0; the genesis time when absent. */
+  /** epoch_origin is the start of epoch 0, in whole seconds; the genesis time truncated to the second when absent. */
   epochOrigin:
     | Date
     | undefined;

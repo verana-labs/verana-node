@@ -17,6 +17,8 @@ message GenesisState {
   // counters of the open epoch
   repeated GenesisValidatorBlocks validator_blocks = 2 [(gogoproto.nullable) = false];
   uint64 epoch_blocks = 3;
+  // a block of the open epoch had no last commit to measure; the epoch is still paid
+  bool unmeasured_block = 4;
 }
 
 // GenesisValidatorBlocks is a ValidatorBlocks entry with its key.

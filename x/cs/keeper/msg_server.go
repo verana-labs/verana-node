@@ -2,7 +2,6 @@ package keeper
 
 import (
 	"context"
-	"fmt"
 	"time"
 
 	errorsmod "cosmossdk.io/errors"
@@ -29,24 +28,19 @@ var _ types.MsgServer = msgServer{}
 // delegate signer, and returns the resolved corporation id and whether the
 // message runs on the group-proposal path.
 func (ms msgServer) authorize(ctx sdk.Context, corporation, signer string, msgType detypes.MsgType) (uint64, bool, error) {
-	if ms.delegationKeeper == nil {
-		return 0, false, fmt.Errorf("delegation keeper is required for delegate authorization")
-	}
 	co, group, err := ms.coKeeper.ResolveSigner(ctx, corporation, signer)
 	if err != nil || group {
 		return co.Id, group, err
 	}
 	if err := ms.delegationKeeper.CheckDelegateAuthorization(ctx, co.Id, signer, msgType, ctx.BlockTime()); err != nil {
-		return 0, false, fmt.Errorf("authorization check failed: %w", err)
+		return 0, false, errorsmod.Wrap(err, "authorization check failed")
 	}
 	return co.Id, false, nil
 }
 
 func (ms msgServer) emit(ctx sdk.Context, ev *events.Event, group bool, msg sdk.Msg) error {
-	if group {
-		if err := ev.Msg(ms.cdc, msg); err != nil {
-			return err
-		}
+	if err := ev.Msg(ctx, group, ms.cdc, msg); err != nil {
+		return err
 	}
 	ev.Emit(ctx)
 	return nil
@@ -67,6 +61,10 @@ func (ms msgServer) CreateCredentialSchema(goCtx context.Context, msg *types.Msg
 	if uint64(len(msg.JsonSchema)) > params.CredentialSchemaSchemaMaxSize {
 		return nil, errorsmod.Wrapf(types.ErrInvalidJSONSchema, "json_schema exceeds %d bytes", params.CredentialSchemaSchemaMaxSize)
 	}
+	ctx.GasMeter().ConsumeGas(types.JSONSchemaGasPerByte*uint64(len(msg.JsonSchema)), "json_schema validation")
+	if err := types.ValidateJSONSchema(msg.JsonSchema); err != nil {
+		return nil, errorsmod.Wrap(types.ErrInvalidJSONSchema, err.Error())
+	}
 	if err := params.ValidateAccreditationValidityPeriods(
 		msg.IssuerGrantorAccreditationValidityPeriod.GetValue(),
 		msg.VerifierGrantorAccreditationValidityPeriod.GetValue(),
@@ -76,6 +74,9 @@ func (ms msgServer) CreateCredentialSchema(goCtx context.Context, msg *types.Msg
 	); err != nil {
 		return nil, err
 	}
+	if err := ms.checkVerifierCredentialSchemas(ctx, msg.VerifierCredentialSchemaIds); err != nil {
+		return nil, err
+	}
 	var pvp time.Duration
 	if msg.PresentationValidityPeriod != nil {
 		pvp = *msg.PresentationValidityPeriod
@@ -83,18 +84,15 @@ func (ms msgServer) CreateCredentialSchema(goCtx context.Context, msg *types.Msg
 	if err := params.ValidatePresentationValidityPeriodMax(pvp); err != nil {
 		return nil, err
 	}
-	if err := ms.checkVerifierCredentialSchemas(ctx, msg.VerifierCredentialSchemaIds); err != nil {
-		return nil, err
-	}
 
 	// [MOD-CS-MSG-1-3] Execution
 	id, err := ms.GetNextID(ctx, "cs")
 	if err != nil {
-		return nil, fmt.Errorf("failed to generate schema ID: %w", err)
+		return nil, errorsmod.Wrap(err, "failed to generate schema ID")
 	}
 	jsonSchema, err := types.CanonicalizeWithID(msg.JsonSchema, ctx.ChainID(), id)
 	if err != nil {
-		return nil, fmt.Errorf("failed to canonicalize JSON schema: %w", err)
+		return nil, errorsmod.Wrap(err, "failed to canonicalize JSON schema")
 	}
 	anchoring := types.CredentialAnchoring(msg.CredentialAnchoring)
 	defaulted := anchoring == types.CredentialAnchoring_CREDENTIAL_ANCHORING_UNSPECIFIED
@@ -126,7 +124,7 @@ func (ms msgServer) CreateCredentialSchema(goCtx context.Context, msg *types.Msg
 		DigestAlgorithm:                            msg.DigestAlgorithm,
 	}
 	if err := ms.SetCredentialSchema(ctx, cs); err != nil {
-		return nil, fmt.Errorf("failed to persist credential schema: %w", err)
+		return nil, errorsmod.Wrap(err, "failed to persist credential schema")
 	}
 
 	ev := events.New(types.ModuleName, types.EventTypeCreateCredentialSchema).
@@ -171,8 +169,8 @@ func (ms msgServer) UpdateCredentialSchema(goCtx context.Context, msg *types.Msg
 		if err := params.ValidatePresentationValidityPeriodMax(*pvp); err != nil {
 			return nil, err
 		}
-		if r.PresentationMode == types.PresentationMode_PRESENTATION_MODE_PUBLIC && *pvp != 0 {
-			return nil, errorsmod.Wrap(types.ErrInvalidValidityPeriod, "presentation_validity_period must be 0 for a PUBLIC schema")
+		if err := types.ValidatePresentationValidityPeriod(r.PresentationMode, *pvp); err != nil {
+			return nil, err
 		}
 	}
 	if len(msg.VerifierCredentialSchemaIds) > 0 {
@@ -197,7 +195,7 @@ func (ms msgServer) UpdateCredentialSchema(goCtx context.Context, msg *types.Msg
 		r.VerifierCredentialSchemaIds = msg.VerifierCredentialSchemaIds
 	}
 	if err := ms.CredentialSchema.Set(ctx, msg.Id, r); err != nil {
-		return nil, fmt.Errorf("failed to update credential schema: %w", err)
+		return nil, errorsmod.Wrap(err, "failed to update credential schema")
 	}
 
 	ev := events.New(types.ModuleName, types.EventTypeUpdateCredentialSchema).
@@ -233,14 +231,14 @@ func (ms msgServer) ArchiveCredentialSchema(goCtx context.Context, msg *types.Ms
 	}
 	if msg.Archive == r.Archived {
 		if r.Archived {
-			return nil, fmt.Errorf("credential schema is already archived")
+			return nil, errorsmod.Wrapf(types.ErrArchiveState, "credential schema %d is already archived", msg.Id)
 		}
-		return nil, fmt.Errorf("credential schema is not archived")
+		return nil, errorsmod.Wrapf(types.ErrArchiveState, "credential schema %d is not archived", msg.Id)
 	}
 
 	r.Archived = msg.Archive
 	if err := ms.CredentialSchema.Set(ctx, msg.Id, r); err != nil {
-		return nil, fmt.Errorf("failed to update credential schema: %w", err)
+		return nil, errorsmod.Wrap(err, "failed to update credential schema")
 	}
 
 	ev := events.New(types.ModuleName, types.EventTypeArchiveCredentialSchema).

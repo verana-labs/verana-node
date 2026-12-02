@@ -86,10 +86,8 @@ func (ms msgServer) IncreaseActiveGovernanceFrameworkVersion(goCtx context.Conte
 		Uint(types.AttributeKeyVersion, uint64(nextVersion)).
 		Time(types.AttributeKeyActiveSince, now).
 		Time(types.AttributeKeyAcceptanceDeadline, deadline)
-	if group {
-		if err := ev.Msg(ms.cdc, msg); err != nil {
-			return nil, err
-		}
+	if err := ev.Msg(ctx, group, ms.cdc, msg); err != nil {
+		return nil, err
 	}
 	ev.Emit(ctx)
 
@@ -117,7 +115,7 @@ func (ms msgServer) increaseActiveNetworkVersion(ctx sdk.Context, msg *types.Msg
 		return nil, fmt.Errorf("lookup gfd: %w", err)
 	}
 	if !hasDoc {
-		return nil, cerrors.Wrapf(types.ErrMissingDefaultLang, "network governance framework version %d has no document", gfv.Version)
+		return nil, cerrors.Wrapf(types.ErrMissingDocument, "network governance framework version %d", gfv.Version)
 	}
 	if err := ms.checkAcceptanceGrace(ctx, msg.AcceptanceGrace); err != nil {
 		return nil, err
@@ -140,7 +138,7 @@ func (ms msgServer) increaseActiveNetworkVersion(ctx sdk.Context, msg *types.Msg
 		Uint(types.AttributeKeyVersion, uint64(gfv.Version)).
 		Time(types.AttributeKeyActiveSince, now).
 		Time(types.AttributeKeyAcceptanceDeadline, deadline)
-	if err := ev.Msg(ms.cdc, msg); err != nil {
+	if err := ev.Msg(ctx, true, ms.cdc, msg); err != nil {
 		return nil, err
 	}
 	ev.Emit(ctx)

@@ -49,7 +49,7 @@ func (k Keeper) authoritySet(ctx sdk.Context, d *types.DigestRecord, now time.Ti
 			if a.Active {
 				set[id] = authorityEntry{vsID: a.VsId, corporationID: a.CorporationId}
 			}
-			if id = a.ValidatorAccreditationId; id == 0 {
+			if id = a.ValidatorAccreditationId; id == 0 || seen[id] {
 				break
 			}
 			if a, found, err = k.ac.K.AccreditationContext(ctx, id, now); err != nil {
@@ -61,16 +61,11 @@ func (k Keeper) authoritySet(ctx sdk.Context, d *types.DigestRecord, now time.Ti
 }
 
 // mayRevoke is the condition on co.id of the delegate and group-proposal paths:
-// the owner, the corporation of an entry of the authority set, or the
-// corporation controlling the ecosystem of the schema.
-func (k Keeper) mayRevoke(ctx sdk.Context, coID, ownerID uint64, d *types.DigestRecord, set map[uint64]authorityEntry) (bool, error) {
+// the owner, the corporation controlling the ecosystem of the schema, or the
+// corporation of an entry of the authority set, built only when both others fail.
+func (k Keeper) mayRevoke(ctx sdk.Context, coID, ownerID uint64, d *types.DigestRecord, now time.Time) (bool, error) {
 	if coID == ownerID {
 		return true, nil
-	}
-	for _, e := range set {
-		if e.corporationID == coID {
-			return true, nil
-		}
 	}
 	if d.SchemaId == 0 {
 		return false, nil
@@ -80,7 +75,19 @@ func (k Keeper) mayRevoke(ctx sdk.Context, coID, ownerID uint64, d *types.Digest
 		return false, err
 	}
 	ecoCorp, err := k.ec.EcosystemCorporationID(ctx, cs.EcosystemId)
-	return ecoCorp == coID, err
+	if err != nil || ecoCorp == coID {
+		return err == nil, err
+	}
+	set, err := k.authoritySet(ctx, d, now)
+	if err != nil {
+		return false, err
+	}
+	for _, e := range set {
+		if e.corporationID == coID {
+			return true, nil
+		}
+	}
+	return false, nil
 }
 
 // RevokeDigest implements [MOD-DI-MSG-2] Revoke Digest.
@@ -89,16 +96,16 @@ func (ms msgServer) RevokeDigest(goCtx context.Context, msg *types.MsgRevokeDige
 	now := ctx.BlockTime()
 
 	// [MOD-DI-MSG-2-2-1]
+	co, group, err := ms.co.ResolveSigner(ctx, msg.Corporation, msg.Signer)
+	if err != nil {
+		return nil, err
+	}
 	d, err := ms.getDigest(ctx, msg.Digest)
 	if err != nil {
 		return nil, err
 	}
-	if d.Expires != 0 && d.Expires <= now.Unix() {
+	if d.Due(now) {
 		return nil, errorsmod.Wrapf(types.ErrDigestExpired, "expired at %s", time.Unix(d.Expires, 0).UTC())
-	}
-	co, group, err := ms.co.ResolveSigner(ctx, msg.Corporation, msg.Signer)
-	if err != nil {
-		return nil, err
 	}
 	signer, err := sdk.AccAddressFromBech32(msg.Signer)
 	if err != nil {
@@ -108,19 +115,15 @@ func (ms msgServer) RevokeDigest(goCtx context.Context, msg *types.MsgRevokeDige
 	if err != nil {
 		return nil, err
 	}
-	// The authority set matters only for an accreditation context or a corporation other than the owner.
-	var set map[uint64]authorityEntry
-	if msg.AccreditationId != 0 || co.Id != owner.CorporationId {
-		if set, err = ms.authoritySet(ctx, &d, now); err != nil {
-			return nil, err
-		}
-	}
-
 	switch {
 	case msg.AccreditationId != 0:
 		// VS account of an entry of the authority set.
 		if group {
-			return nil, errorsmod.Wrap(types.ErrRevokeNotAuthorized, "accreditation_id is only given by a VS account")
+			return nil, errorsmod.Wrap(types.ErrInvalidRequest, "accreditation_id is only given by a VS account")
+		}
+		set, err := ms.authoritySet(ctx, &d, now)
+		if err != nil {
+			return nil, err
 		}
 		e, ok := set[msg.AccreditationId]
 		if !ok {
@@ -137,14 +140,14 @@ func (ms msgServer) RevokeDigest(goCtx context.Context, msg *types.MsgRevokeDige
 		if err := ms.authorizeVSAccount(ctx, co, signer, perm, &vs, detypes.MsgType_MSG_TYPE_REVOKE_DIGEST); err != nil {
 			return nil, err
 		}
-	case !group && owner.CorporationId == co.Id && isVSAccount(&owner, signer):
+	case !group && owner.CorporationId == co.Id && detypes.SameAccount(owner.VsAccount, msg.Signer):
 		// The owner's VS account of the anchoring entry.
 		if err := ms.authorizeVSAccount(ctx, co, signer, nil, &owner, detypes.MsgType_MSG_TYPE_REVOKE_DIGEST); err != nil {
 			return nil, err
 		}
 	default:
 		// A delegate, or the corporation's group.
-		ok, err := ms.mayRevoke(ctx, co.Id, owner.CorporationId, &d, set)
+		ok, err := ms.mayRevoke(ctx, co.Id, owner.CorporationId, &d, now)
 		if err != nil {
 			return nil, err
 		}
@@ -172,10 +175,8 @@ func (ms msgServer) RevokeDigest(goCtx context.Context, msg *types.MsgRevokeDige
 		OptUint(events.AttrSchemaID, optID(d.SchemaId)).
 		OptUint(events.AttrAccreditationID, optID(msg.AccreditationId)).
 		Time(events.AttrNow, now)
-	if group {
-		if err := ev.Msg(ms.cdc, msg); err != nil {
-			return nil, err
-		}
+	if err := ev.Msg(ctx, group, ms.cdc, msg); err != nil {
+		return nil, err
 	}
 	ev.Emit(ctx)
 	return &types.MsgRevokeDigestResponse{}, nil

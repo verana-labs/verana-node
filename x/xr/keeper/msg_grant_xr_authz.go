@@ -8,6 +8,7 @@ import (
 	errorsmod "cosmossdk.io/errors"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 
+	"github.com/verana-labs/verana-node/util/council"
 	"github.com/verana-labs/verana-node/util/events"
 	"github.com/verana-labs/verana-node/x/xr/types"
 )
@@ -17,7 +18,7 @@ func (ms msgServer) GrantExchangeRateAuthorization(ctx context.Context, msg *typ
 	if err := msg.ValidateBasic(); err != nil {
 		return nil, err
 	}
-	if err := ms.checkAuthority(msg.Signer); err != nil {
+	if err := council.CheckSigner(ms.councilAccount(), msg.Signer, types.ErrInvalidSigner); err != nil {
 		return nil, err
 	}
 	feederBz, err := ms.addressCodec.StringToBytes(msg.Feeder)
@@ -53,7 +54,7 @@ func (ms msgServer) GrantExchangeRateAuthorization(ctx context.Context, msg *typ
 	ev := events.New(types.ModuleName, types.EventTypeGrantExchangeRateAuthorization).
 		Uint(types.AttributeKeyXrID, msg.XrId).
 		Addr(types.AttributeKeyFeeder, feeder)
-	if err := ev.Msg(ms.cdc, msg); err != nil {
+	if err := ev.Msg(sdkCtx, false, ms.cdc, msg); err != nil {
 		return nil, err
 	}
 	ev.Emit(sdkCtx)

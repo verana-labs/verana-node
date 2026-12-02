@@ -8,6 +8,8 @@ import (
 
 	"github.com/verana-labs/verana-node/x/ac/types"
 	cstypes "github.com/verana-labs/verana-node/x/cs/types"
+	detypes "github.com/verana-labs/verana-node/x/de/types"
+	gftypes "github.com/verana-labs/verana-node/x/gf/types"
 	tdtypes "github.com/verana-labs/verana-node/x/td/types"
 )
 
@@ -27,7 +29,7 @@ func TestSetAccreditationEffectiveUntil_Root(t *testing.T) {
 	require.ErrorIs(t, f.setUntil(controller, id, at(0)), types.ErrInvalidWindow)
 	require.NoError(t, f.setUntil(controller, id, at(time.Hour)))
 
-	r, err := f.k.GetAccreditation(f.ctx, id)
+	r, err := f.k.GetStoredAccreditation(f.ctx, id)
 	require.NoError(t, err)
 	require.Equal(t, at(time.Hour).Unix(), r.EffectiveUntil)
 	ev := lastEvent(f.ctx, types.EventTypeSetAccreditationEffectiveUntil)
@@ -42,7 +44,7 @@ func TestSetAccreditationEffectiveUntil_Root(t *testing.T) {
 	// the end written is the one the sweep acts on
 	f.ctx = f.ctx.WithBlockTime(testNow.Add(2 * time.Hour))
 	require.NoError(t, f.k.SweepExpired(f.ctx))
-	_, err = f.k.GetAccreditation(f.ctx, id)
+	_, err = f.k.GetStoredAccreditation(f.ctx, id)
 	require.ErrorIs(t, err, types.ErrAccreditationNotFound)
 }
 
@@ -93,9 +95,20 @@ func TestSetAccreditationEffectiveUntil_Onboarded(t *testing.T) {
 	require.NoError(t, err)
 	f.gf[[2]uint64{ecoID, other}] = true
 
-	require.ErrorIs(t, f.setUntil(other, id, at(time.Hour)), types.ErrNotAuthorized)
+	// the owner of an onboarded entry does not adjust it
+	err = f.setUntil(other, id, at(time.Hour))
+	require.ErrorIs(t, err, types.ErrNotAuthorized)
+	require.ErrorContains(t, err, "corporation 30 is not the corporation of validator accreditation 1")
 	require.ErrorIs(t, f.setUntil(member, id, at(49*time.Hour)), types.ErrInvalidWindow)
 	require.NoError(t, f.setUntil(member, id, at(48*time.Hour)))
+
+	// the validator's corporation is subject to GF-CHECK-3 and BAR-CHECK-1
+	delete(f.gf, [2]uint64{ecoID, member})
+	require.ErrorIs(t, f.setUntil(member, id, at(47*time.Hour)), gftypes.ErrGFNotAccepted)
+	f.gf[[2]uint64{ecoID, member}] = true
+	f.td.ecosystemBars[[2]uint64{ecoID, member}] = true
+	require.ErrorIs(t, f.setUntil(member, id, at(47*time.Hour)), tdtypes.ErrEcosystemBarred)
+	delete(f.td.ecosystemBars, [2]uint64{ecoID, member})
 
 	// the validator must be active
 	f.td.barredCo[member] = true
@@ -113,7 +126,7 @@ func TestSetAccreditationEffectiveUntil_Refused(t *testing.T) {
 	require.ErrorIs(t, f.setUntil(member, id, at(time.Hour)), types.ErrNotValidated)
 	require.ErrorIs(t, f.setUntil(member, 99, at(time.Hour)), types.ErrAccreditationNotFound)
 	// GF-CHECK-3 and BAR-CHECK-1 apply to a party other than the controller
-	require.Error(t, f.setUntil(other, root, at(time.Hour)))
+	require.ErrorIs(t, f.setUntil(other, root, at(time.Hour)), gftypes.ErrGFNotAccepted)
 	f.td.ecosystemBars[[2]uint64{ecoID, member}] = true
 	require.ErrorIs(t, f.setUntil(member, id, at(time.Hour)), tdtypes.ErrEcosystemBarred)
 }
@@ -158,4 +171,80 @@ func TestSetAccreditationEffectiveUntil_SiblingFilters(t *testing.T) {
 func withIssuerMode(cs cstypes.CredentialSchema, m cstypes.IssuerOnboardingMode) cstypes.CredentialSchema {
 	cs.IssuerOnboardingMode = m
 	return cs
+}
+
+// A due root is absent before any other check, so it cannot be revived next to
+// a root created while it no longer counted.
+func TestSetAccreditationEffectiveUntil_DueRootStaysExpired(t *testing.T) {
+	f := initMsgFixture(t)
+	first := f.root(t, nil, at(10*time.Hour))
+	second := f.root(t, at(15*time.Hour), at(20*time.Hour))
+	f.ctx = f.ctx.WithBlockTime(testNow.Add(10 * time.Hour))
+	third := f.root(t, at(20*time.Hour), at(30*time.Hour))
+
+	require.ErrorIs(t, f.setUntil(controller, first, at(15*time.Hour)), types.ErrAccreditationNotFound)
+	require.ErrorIs(t, f.setUntil(controller, first, at(-time.Hour)), types.ErrAccreditationNotFound)
+	require.NoError(t, f.k.SweepExpired(f.ctx))
+	require.Equal(t, []uint64{second, third}, f.cs.roots[schemaID])
+}
+
+func TestSetAccreditationEffectiveUntil_OnboardedUnderADueValidator(t *testing.T) {
+	f := initMsgFixture(t)
+	f.cs.full[schemaID] = withIssuerMode(f.cs.full[schemaID], cstypes.IssuerOnboardingMode_ISSUER_ONBOARDING_MODE_GRANTOR_ONBOARDING_PROCESS)
+	grantor, err := f.k.AddAccreditation(f.ctx, validated(2, schemaID, tdtypes.AccreditationRole_ISSUER_GRANTOR, at(time.Hour).Unix()))
+	require.NoError(t, err)
+	issuer := validated(3, schemaID, tdtypes.AccreditationRole_ISSUER, 0)
+	issuer.ValidatorAccreditationId = grantor
+	id, err := f.k.AddAccreditation(f.ctx, issuer)
+	require.NoError(t, err)
+
+	f.ctx = f.ctx.WithBlockTime(testNow.Add(time.Hour))
+	require.ErrorIs(t, f.setUntil(member, id, at(2*time.Hour)), types.ErrAccreditationNotFound)
+}
+
+// A sibling awaiting the expiry sweep is skipped by its window, not refused as absent.
+func TestSetAccreditationEffectiveUntil_SiblingAwaitingTheSweep(t *testing.T) {
+	f := initMsgFixture(t)
+	root := f.root(t, nil, nil)
+	_, err := f.selfCreate(tdtypes.AccreditationRole_ISSUER, root, 2, nil, at(time.Hour))
+	require.NoError(t, err)
+	next, err := f.selfCreate(tdtypes.AccreditationRole_ISSUER, root, 2, at(time.Hour), at(2*time.Hour))
+	require.NoError(t, err)
+
+	f.ctx = f.ctx.WithBlockTime(testNow.Add(time.Hour))
+	require.NoError(t, f.setUntil(member, next, at(3*time.Hour)))
+}
+
+func TestSetAccreditationEffectiveUntil_DelegatePath(t *testing.T) {
+	f := initMsgFixture(t)
+	id := f.root(t, nil, nil)
+	msg := &types.MsgSetAccreditationEffectiveUntil{Corporation: corpAddr(controller), Signer: delegateFor, Id: id, EffectiveUntil: at(time.Hour)}
+	_, err := f.ms.SetAccreditationEffectiveUntil(f.ctx, msg)
+	require.ErrorIs(t, err, detypes.ErrAuthzNotFound)
+	require.Equal(t, detypes.MsgType_MSG_TYPE_SET_ACCREDITATION_EFFECTIVE_UNTIL, f.de.last)
+
+	f.allow(controller, detypes.MsgType_MSG_TYPE_SET_ACCREDITATION_EFFECTIVE_UNTIL)
+	_, err = f.ms.SetAccreditationEffectiveUntil(f.ctx, msg)
+	require.NoError(t, err)
+	require.NotContains(t, lastEvent(f.ctx, types.EventTypeSetAccreditationEffectiveUntil), "msg")
+}
+
+// A pending renewal is never swept, so its later sibling can become due first;
+// a due sibling is no reason to refuse.
+func TestSetAccreditationEffectiveUntil_DueSiblingOfAPendingRenewal(t *testing.T) {
+	f := initMsgFixture(t)
+	f.cs.full[schemaID] = withIssuerMode(f.cs.full[schemaID], cstypes.IssuerOnboardingMode_ISSUER_ONBOARDING_MODE_GRANTOR_ONBOARDING_PROCESS)
+	grantor, err := f.k.AddAccreditation(f.ctx, validated(2, schemaID, tdtypes.AccreditationRole_ISSUER_GRANTOR, 0))
+	require.NoError(t, err)
+	renewal := validated(3, schemaID, tdtypes.AccreditationRole_ISSUER, at(time.Hour).Unix())
+	renewal.ValidatorAccreditationId, renewal.OnboardingState = grantor, types.OnboardingState_PENDING
+	id, err := f.k.AddAccreditation(f.ctx, renewal)
+	require.NoError(t, err)
+	next := validated(3, schemaID, tdtypes.AccreditationRole_ISSUER, at(2*time.Hour).Unix())
+	next.ValidatorAccreditationId, next.EffectiveFrom = grantor, at(time.Hour).Unix()
+	_, err = f.k.AddAccreditation(f.ctx, next)
+	require.NoError(t, err)
+
+	f.ctx = f.ctx.WithBlockTime(testNow.Add(2 * time.Hour))
+	require.NoError(t, f.setUntil(member, id, at(3*time.Hour)))
 }

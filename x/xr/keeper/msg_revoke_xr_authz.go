@@ -7,6 +7,7 @@ import (
 	errorsmod "cosmossdk.io/errors"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 
+	"github.com/verana-labs/verana-node/util/council"
 	"github.com/verana-labs/verana-node/util/events"
 	"github.com/verana-labs/verana-node/x/xr/types"
 )
@@ -16,7 +17,7 @@ func (ms msgServer) RevokeExchangeRateAuthorization(ctx context.Context, msg *ty
 	if err := msg.ValidateBasic(); err != nil {
 		return nil, err
 	}
-	if err := ms.checkAuthority(msg.Signer); err != nil {
+	if err := council.CheckSigner(ms.councilAccount(), msg.Signer, types.ErrInvalidSigner); err != nil {
 		return nil, err
 	}
 	feederBz, err := ms.addressCodec.StringToBytes(msg.Feeder)
@@ -37,13 +38,14 @@ func (ms msgServer) RevokeExchangeRateAuthorization(ctx context.Context, msg *ty
 		return nil, errorsmod.Wrap(err, "failed to delete exchange rate authorization")
 	}
 
+	sdkCtx := sdk.UnwrapSDKContext(ctx)
 	ev := events.New(types.ModuleName, types.EventTypeRevokeExchangeRateAuthorization).
 		Uint(types.AttributeKeyXrID, msg.XrId).
 		Addr(types.AttributeKeyFeeder, feeder)
-	if err := ev.Msg(ms.cdc, msg); err != nil {
+	if err := ev.Msg(sdkCtx, false, ms.cdc, msg); err != nil {
 		return nil, err
 	}
-	ev.Emit(sdk.UnwrapSDKContext(ctx))
+	ev.Emit(sdkCtx)
 
 	return &types.MsgRevokeExchangeRateAuthorizationResponse{}, nil
 }

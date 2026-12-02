@@ -3,6 +3,7 @@ package types
 import (
 	"fmt"
 	stdmath "math"
+	"time"
 
 	"cosmossdk.io/math"
 )
@@ -32,7 +33,7 @@ func (gs GenesisState) Validate() error {
 			return err
 		}
 	}
-	if err := gs.validateTuIndex(); err != nil {
+	if err := gs.ValidateTuIndex(); err != nil {
 		return err
 	}
 
@@ -126,8 +127,9 @@ func validateLedger(tu, fiatCost, unrepaidSlash, unrepaidFiat math.LegacyDec) er
 	return nil
 }
 
-// validateTuIndex checks [TUG]: the index only declines from tu_peg_value_genesis, and only once an epoch is closed.
-func (gs GenesisState) validateTuIndex() error {
+// ValidateTuIndex checks [TUG]: the index only declines from tu_peg_value_genesis, and only once an epoch is closed.
+// It needs valid params; every state the chain reaches passes it, so InitGenesis runs it.
+func (gs GenesisState) ValidateTuIndex() error {
 	peg, genesisPeg := gs.TuPegValue, gs.Params.TuPegValueGenesis
 	switch {
 	case peg.IsNil() || peg.IsNegative() || peg.GT(genesisPeg):
@@ -138,6 +140,8 @@ func (gs GenesisState) validateTuIndex() error {
 		return fmt.Errorf("last_closed_epoch requires epoch_origin")
 	case gs.EpochOrigin != nil && gs.EpochOrigin.Unix() < 0:
 		return fmt.Errorf("epoch_origin must not be before 1970: %s", gs.EpochOrigin)
+	case gs.EpochOrigin != nil && gs.EpochOrigin.Nanosecond() != 0:
+		return fmt.Errorf("epoch_origin must be whole seconds: %s", gs.EpochOrigin.Format(time.RFC3339Nano))
 	case gs.LastClosedEpoch != nil && *gs.LastClosedEpoch >= uint64(stdmath.MaxInt64/int64(gs.Params.EpochLength)):
 		return fmt.Errorf("last_closed_epoch out of range for epoch_length %s: %d", gs.Params.EpochLength, *gs.LastClosedEpoch)
 	}

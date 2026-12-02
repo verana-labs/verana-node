@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"math"
 	"time"
+
+	"cosmossdk.io/errors"
 )
 
 func specified(v int32, names map[int32]string) bool {
@@ -29,28 +31,44 @@ func validateOnboardingModes(issuer IssuerOnboardingMode, verifier VerifierOnboa
 func validateVerifierCredentialSchemaIDs(mode VerifierOnboardingMode, ids []uint64) error {
 	credential := mode == VerifierOnboardingMode_VERIFIER_ONBOARDING_MODE_CREDENTIAL
 	if credential != (len(ids) > 0) {
-		return fmt.Errorf("verifier_credential_schema_ids must be set, non-empty, iff verifier_onboarding_mode is CREDENTIAL")
+		return errors.Wrap(ErrInvalidVerifierSchemas, "verifier_credential_schema_ids must be set, non-empty, iff verifier_onboarding_mode is CREDENTIAL")
 	}
-	for _, id := range ids {
-		if id == 0 {
-			return fmt.Errorf("verifier_credential_schema_ids cannot contain 0")
-		}
+	return validateVerifierCredentialSchemaIDList(ids)
+}
+
+func validateVerifierCredentialSchemaIDList(ids []uint64) error {
+	if !distinctNonZero(ids) {
+		return errors.Wrap(ErrInvalidVerifierSchemas, "verifier_credential_schema_ids must be distinct and non-zero")
 	}
 	return nil
 }
 
-// validatePresentationValidityPeriod checks that d is a whole number of seconds
-// the record can hold; the governance maximum is checked by the keeper.
-func validatePresentationValidityPeriod(d time.Duration) error {
+func distinctNonZero(ids []uint64) bool {
+	seen := make(map[uint64]bool, len(ids))
+	for _, id := range ids {
+		if id == 0 || seen[id] {
+			return false
+		}
+		seen[id] = true
+	}
+	return true
+}
+
+// ValidatePresentationValidityPeriod checks that d is a whole number of seconds
+// the record can hold, and 0 for a PUBLIC schema; the keeper checks the governance maximum.
+func ValidatePresentationValidityPeriod(mode PresentationMode, d time.Duration) error {
 	if d < 0 || d%time.Second != 0 || d/time.Second > math.MaxUint32 {
-		return fmt.Errorf("presentation_validity_period must be a whole number of seconds between 0 and %d", uint32(math.MaxUint32))
+		return errors.Wrapf(ErrInvalidValidityPeriod, "presentation_validity_period must be a whole number of seconds between 0 and %d", uint32(math.MaxUint32))
+	}
+	if mode == PresentationMode_PRESENTATION_MODE_PUBLIC && d != 0 {
+		return errors.Wrap(ErrInvalidValidityPeriod, "presentation_validity_period must be 0 for a PUBLIC schema")
 	}
 	return nil
 }
 
 // validateDeclarations checks the immutable declarations of MOD-CS-MSG-1-2-1
 // and their cross-field rules; anchoring is the value after the ANONCREDS default.
-func validateDeclarations(subject SubjectKind, mode PresentationMode, format CredentialFormat, anchoring CredentialAnchoring, holder HolderOnboardingMode, pvp time.Duration) error {
+func validateDeclarations(subject SubjectKind, mode PresentationMode, format CredentialFormat, anchoring CredentialAnchoring, holder HolderOnboardingMode) error {
 	switch subject {
 	case SubjectKind_SUBJECT_KIND_SERVICE:
 		if mode == PresentationMode_PRESENTATION_MODE_UNSPECIFIED {
@@ -95,13 +113,6 @@ func validateDeclarations(subject SubjectKind, mode PresentationMode, format Cre
 		if anchoring == CredentialAnchoring_CREDENTIAL_ANCHORING_NO_DIGEST {
 			return fmt.Errorf("credential_format W3C_JSONLD requires credential_anchoring DIGEST or REVOCABLE_DIGEST")
 		}
-	}
-
-	if err := validatePresentationValidityPeriod(pvp); err != nil {
-		return err
-	}
-	if mode == PresentationMode_PRESENTATION_MODE_PUBLIC && pvp != 0 {
-		return fmt.Errorf("presentation_validity_period must be 0 for a PUBLIC schema")
 	}
 	return nil
 }

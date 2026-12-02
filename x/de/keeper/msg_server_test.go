@@ -7,11 +7,14 @@ import (
 
 	"cosmossdk.io/collections"
 	sdk "github.com/cosmos/cosmos-sdk/types"
+	sdkerrors "github.com/cosmos/cosmos-sdk/types/errors"
 	feegrant "github.com/cosmos/cosmos-sdk/x/feegrant"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
+	keepertest "github.com/verana-labs/verana-node/testutil/keeper"
+	"github.com/verana-labs/verana-node/util/events"
 	"github.com/verana-labs/verana-node/x/de/keeper"
 	"github.com/verana-labs/verana-node/x/de/types"
 )
@@ -217,6 +220,57 @@ func TestGrantDelegateAuthorization_FeeAllowance(t *testing.T) {
 	require.Empty(t, f.feegrants.grants)
 }
 
+// [MOD-DE-MSG-3-4] the fee allowance also pays the delegate's CGF acceptance.
+func TestGrantDelegateAuthorization_FeeAllowancePaysCGFAcceptance(t *testing.T) {
+	f, ms, ctx := setupMsgServer(t)
+	corporation := acc("corp________________")
+	grantee := acc("grantee_____________")
+	_, err := ms.GrantDelegateAuthorization(ctx, &types.MsgGrantDelegateAuthorization{
+		Corporation: corporation, Signer: corporation, Grantee: grantee, MsgTypes: []types.MsgType{mtEcosystem},
+		FeegrantSpendLimit: uvna(10),
+	})
+	require.NoError(t, err)
+
+	fg, err := f.keeper.FeeGrants.Get(ctx, collections.Join(testCorpID, grantee))
+	require.NoError(t, err)
+	require.Equal(t, []types.MsgType{mtEcosystem, types.MsgType_MSG_TYPE_ACCEPT_CORPORATION_GOVERNANCE_FRAMEWORK}, fg.MsgTypes)
+
+	a, ok := slot(f, testCorpID, grantee).(*feegrant.AllowedMsgAllowance)
+	require.True(t, ok)
+	require.Equal(t, []string{
+		"/verana.ec.v1.MsgCreateEcosystem",
+		"/verana.gf.v1.MsgAcceptCorporationGovernanceFramework",
+	}, a.AllowedMessages)
+
+	da, err := f.keeper.DelegateAuthorizations.Get(ctx, collections.Join(testCorpID, sdk.MustAccAddressFromBech32(grantee)))
+	require.NoError(t, err)
+	require.Equal(t, []types.MsgType{mtEcosystem}, da.MsgTypes)
+}
+
+// [MOD-DE-MSG-3-2] grantee MUST NOT be the policy_address of a corporation co sponsors.
+func TestGrantDelegateAuthorization_SponsoredGrantee(t *testing.T) {
+	sponsored := corpPolicyAddr(sponsoredID)
+	grant := func(grantee string) *types.MsgGrantDelegateAuthorization {
+		return &types.MsgGrantDelegateAuthorization{
+			Corporation: sponsorPolicy, Signer: sponsorPolicy, Grantee: grantee, MsgTypes: []types.MsgType{mtEcosystem}, FeegrantSpendLimit: uvna(10),
+		}
+	}
+	for name, grantee := range map[string]string{"policy address": sponsored, "upper case": strings.ToUpper(sponsored)} {
+		t.Run(name, func(t *testing.T) {
+			f, ms, ctx := setupMsgServer(t)
+			setSponsorship(t, f, ctx, types.Sponsorship{SponsorCorporationId: testCorpID, SponsoredCorporationId: sponsoredID})
+			_, err := ms.GrantDelegateAuthorization(ctx, grant(grantee))
+			require.ErrorIs(t, err, types.ErrSponsorshipSlotTaken)
+			require.Empty(t, f.feegrants.grants)
+		})
+	}
+
+	f, ms, ctx := setupMsgServer(t)
+	setSponsorship(t, f, ctx, types.Sponsorship{SponsorCorporationId: sponsorID, SponsoredCorporationId: sponsoredID})
+	_, err := ms.GrantDelegateAuthorization(ctx, grant(sponsored))
+	require.NoError(t, err)
+}
+
 // [MOD-DE-MSG-3] The delegate path: a delegate authorized for the de grant
 // message can grant on the corporation's behalf; an unauthorized one cannot.
 func TestGrantDelegateAuthorization_DelegatePath(t *testing.T) {
@@ -225,18 +279,32 @@ func TestGrantDelegateAuthorization_DelegatePath(t *testing.T) {
 	delegate := acc("delegate____________")
 	grantee := acc("grantee_____________")
 
-	// Corp authorizes the delegate for the de grant message (group-proposal path).
-	_, err := ms.GrantDelegateAuthorization(ctx, &types.MsgGrantDelegateAuthorization{
+	// Corp authorizes the delegate for the de grant message (group-proposal
+	// path): the event carries the message.
+	grant := &types.MsgGrantDelegateAuthorization{
 		Corporation: corporation, Signer: corporation, Grantee: delegate,
-		MsgTypes: []types.MsgType{types.MsgType_MSG_TYPE_GRANT_DELEGATE_AUTHORIZATION},
-	})
+		MsgTypes: []types.MsgType{types.MsgType_MSG_TYPE_GRANT_DELEGATE_AUTHORIZATION, types.MsgType_MSG_TYPE_REVOKE_DELEGATE_AUTHORIZATION},
+	}
+	_, err := ms.GrantDelegateAuthorization(ctx, grant)
 	require.NoError(t, err)
+	keepertest.RequireEventMsg(t, ctx, types.EventTypeGrantDelegateAuthorization, grant)
 
 	// The authorized delegate grants to a third party on the corporation's behalf.
 	_, err = ms.GrantDelegateAuthorization(ctx, &types.MsgGrantDelegateAuthorization{
 		Corporation: corporation, Signer: delegate, Grantee: grantee,
 		MsgTypes: []types.MsgType{mtEcosystem},
 	})
+	require.NoError(t, err)
+	keepertest.RequireEventMsg(t, ctx, types.EventTypeGrantDelegateAuthorization, nil)
+
+	_, err = ms.RevokeDelegateAuthorization(ctx, &types.MsgRevokeDelegateAuthorization{Corporation: corporation, Signer: delegate, Grantee: grantee})
+	require.NoError(t, err)
+	keepertest.RequireEventMsg(t, ctx, types.EventTypeRevokeDelegateAuthorization, nil)
+	revoke := &types.MsgRevokeDelegateAuthorization{Corporation: corporation, Signer: corporation, Grantee: delegate}
+	_, err = ms.RevokeDelegateAuthorization(ctx, revoke)
+	require.NoError(t, err)
+	keepertest.RequireEventMsg(t, ctx, types.EventTypeRevokeDelegateAuthorization, revoke)
+	_, err = ms.GrantDelegateAuthorization(ctx, grant)
 	require.NoError(t, err)
 
 	// A delegate does not grant to itself, in either bech32 spelling.
@@ -245,8 +313,13 @@ func TestGrantDelegateAuthorization_DelegatePath(t *testing.T) {
 			Corporation: corporation, Signer: delegate, Grantee: self,
 			MsgTypes: []types.MsgType{mtEcosystem},
 		})
-		require.ErrorContains(t, err, "grantee must not be the signer")
+		require.ErrorIs(t, err, types.ErrGranteeIsSigner)
 	}
+
+	_, err = ms.GrantDelegateAuthorization(ctx, &types.MsgGrantDelegateAuthorization{
+		Corporation: corporation, Signer: delegate, Grantee: "verana1invalid", MsgTypes: []types.MsgType{mtEcosystem},
+	})
+	require.ErrorIs(t, err, sdkerrors.ErrInvalidAddress)
 
 	// An unauthorized delegate is rejected by AUTHZ-CHECK-1.
 	stranger := acc("stranger____________")
@@ -365,7 +438,31 @@ func TestRevokeDelegateAuthorization(t *testing.T) {
 	require.ErrorIs(t, err, types.ErrDelegateAuthzNotFound)
 }
 
-// The events carry the entry key and the message parameters.
+// A fee grant imported in upper case is revoked with its delegate authorization.
+func TestRevokeDelegateAuthorization_ImportedFeeGrant(t *testing.T) {
+	f, ms, ctx := setupMsgServer(t)
+	corporation := acc("corp________________")
+	delegate := acc("delegate____________")
+	require.NoError(t, f.keeper.InitGenesis(ctx, types.GenesisState{
+		DelegateAuthorizations: []types.DelegateAuthorization{{CorporationId: testCorpID, Delegate: delegate, MsgTypes: []types.MsgType{mtEcosystem}}},
+		FeeGrants: []types.FeeGrant{{GrantorCorporationId: testCorpID, Grantee: strings.ToUpper(delegate), MsgTypes: []types.MsgType{mtEcosystem},
+			SpendLimit: uvna(10), RemainingSpend: uvna(10)}},
+	}))
+	granter := sdk.MustAccAddressFromBech32(corpPolicyAddr(testCorpID))
+	require.NoError(t, f.feegrants.GrantAllowance(ctx, granter, sdk.MustAccAddressFromBech32(delegate), &feegrant.BasicAllowance{SpendLimit: uvna(10)}))
+
+	_, err := ms.RevokeDelegateAuthorization(ctx, &types.MsgRevokeDelegateAuthorization{
+		Corporation: corporation, Signer: corporation, Grantee: delegate,
+	})
+	require.NoError(t, err)
+	got, err := f.keeper.ExportGenesis(ctx)
+	require.NoError(t, err)
+	require.Empty(t, got.FeeGrants)
+	require.Empty(t, f.feegrants.grants)
+}
+
+// The events carry the entry key, and the message parameters on the group path
+// and inside any proposal.
 func TestDelegateAuthorization_Events(t *testing.T) {
 	_, ms, ctx := setupMsgServer(t)
 	corporation := acc("corp________________")
@@ -404,6 +501,15 @@ func TestDelegateAuthorization_Events(t *testing.T) {
 	require.NoError(t, err)
 	got = attrs(c, types.EventTypeGrantDelegateAuthorization)
 	require.Equal(t, grantee, got["delegate"])
+	require.NotContains(t, got, "msg")
+
+	// A delegate that is a group policy account runs inside its own proposal.
+	c = events.WithProposal(fresh())
+	_, err = ms.GrantDelegateAuthorization(c, &types.MsgGrantDelegateAuthorization{
+		Corporation: corporation, Signer: delegate, Grantee: grantee, MsgTypes: []types.MsgType{mtEcosystem},
+	})
+	require.NoError(t, err)
+	got = attrs(c, types.EventTypeGrantDelegateAuthorization)
 	require.Contains(t, got["msg"], `"grantee":"`+grantee+`"`)
 
 	c = fresh()
@@ -415,7 +521,7 @@ func TestDelegateAuthorization_Events(t *testing.T) {
 	require.Equal(t, types.ModuleName, got["module"])
 	require.Equal(t, "1", got["corporation_id"])
 	require.Equal(t, grantee, got["delegate"])
-	require.Contains(t, got["msg"], `"signer":"`+delegate+`"`)
+	require.NotContains(t, got, "msg")
 
 	c = fresh()
 	_, err = ms.RevokeDelegateAuthorization(c, &types.MsgRevokeDelegateAuthorization{
@@ -468,7 +574,7 @@ func TestListDelegateAuthorizations(t *testing.T) {
 }
 
 // ---------------------------------------------------------------------------
-// [MOD-DE-MSG-5/6/9] VS Operator Authorization (module-call keeper methods)
+// [MOD-DE-QRY-3] Get Delegate Authorization
 // ---------------------------------------------------------------------------
 
 func TestQueriesNotFound(t *testing.T) {

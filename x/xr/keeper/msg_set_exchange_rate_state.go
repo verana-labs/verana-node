@@ -6,6 +6,7 @@ import (
 	errorsmod "cosmossdk.io/errors"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 
+	"github.com/verana-labs/verana-node/util/council"
 	"github.com/verana-labs/verana-node/util/events"
 	"github.com/verana-labs/verana-node/x/xr/types"
 )
@@ -15,7 +16,7 @@ func (ms msgServer) SetExchangeRateState(ctx context.Context, msg *types.MsgSetE
 	if err := msg.ValidateBasic(); err != nil {
 		return nil, err
 	}
-	if err := ms.checkAuthority(msg.Signer); err != nil {
+	if err := council.CheckSigner(ms.councilAccount(), msg.Signer, types.ErrInvalidSigner); err != nil {
 		return nil, err
 	}
 
@@ -29,11 +30,12 @@ func (ms msgServer) SetExchangeRateState(ctx context.Context, msg *types.MsgSetE
 		return nil, errorsmod.Wrap(err, "failed to store exchange rate")
 	}
 
+	sdkCtx := sdk.UnwrapSDKContext(ctx)
 	ev := events.New(types.ModuleName, types.EventTypeSetExchangeRateState).Uint(types.AttributeKeyXrID, msg.Id)
-	if err := ev.Msg(ms.cdc, msg); err != nil {
+	if err := ev.Msg(sdkCtx, false, ms.cdc, msg); err != nil {
 		return nil, err
 	}
-	ev.Emit(sdk.UnwrapSDKContext(ctx))
+	ev.Emit(sdkCtx)
 
 	return &types.MsgSetExchangeRateStateResponse{}, nil
 }

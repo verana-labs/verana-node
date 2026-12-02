@@ -14,7 +14,7 @@
 | Module | Spec prefix |
 |--------|-------------|
 | MOD-CS | Credential Schema |
-| MOD-PP | Permission |
+| MOD-AC | Accreditation |
 | MOD-TD | Trust Deposit |
 | MOD-DI | Digest |
 | MOD-XR | Exchange Rate |
@@ -25,13 +25,15 @@
 
 ### Corporation (x/co)
 ```
-id               uint64
-policy_address   string   // group_policy_address; signs all delegable msgs
-did              string   // unique per-Corporation
-created          Timestamp
-modified         Timestamp
-language         string   // BCP-47, max 17 chars
-active_version   uint32   // starts at 1
+id                      uint64
+policy_address          string     // group policy address; signs all delegable msgs
+created                 Timestamp
+language                string     // BCP-47, max 17 chars
+active_version          uint32     // starts at 1
+sponsor_corporation_id  uint64     // elected sponsor, 0 when none
+accepted_ngf_version    uint32     // network framework version accepted
+acceptance_deadline     Timestamp  // grace of the delegates after a framework activation
+vs_id                   uint64     // the corporation's own service entry, which holds its VID
 ```
 
 ### GovernanceFrameworkVersion (x/gf)
@@ -109,7 +111,7 @@ Decision policy: ThresholdDecisionPolicy, threshold = 2 of 3 members (weight 1 e
 | Group admin | `corp_c_admin` |
 | Delegate | `corp_c_delegate` |
 
-Corp C is created at the start of J003 (the first journey that needs a DID conflict test). Corp C creation uses `MsgCreateCorporation` signed by `corp_c_admin` with did="did:verana:co:corp-c". Corp C does NOT need a bootstrap delegate authz for the purposes of the journeys below (it is used only as an adversary whose DID or ecosystem id is referenced in negative tests).
+Corp C is created at the start of J003 (the first journey that needs a VID conflict test). Corp C creation uses `MsgCreateCorporation` signed by `corp_c_admin` with a fresh VID. Corp C does NOT need a bootstrap delegate authz for the purposes of the journeys below (it is used only as an adversary whose VID or ecosystem id is referenced in negative tests).
 
 ### System accounts
 | Name | Address | Role |
@@ -159,7 +161,7 @@ Corp policy addresses must hold **≥ 5 VNA** to:
        │         │
        │         ├──▶ J024: ArchiveEcosystem + Unarchive
        │         │
-       │         └──▶ J025: EC Queries (GetEcosystem, ListEcosystems)
+       │         └──▶ J025: EC Queries (GetEcosystem)
        │
        └──▶ J007: RevokeDelegateAuthorization (cleanup)
 
@@ -176,8 +178,8 @@ Planned (not implementing now):
 ```
   J201: CS authz setup
   J202: CS authz operations
-  J301: Perm authz setup
-  J302–J310: Perm operations (skipped, rewrite pending)
+  J301: group and funded accounts (J313 uses them)
+  J302–J312, J314: removed with x/pp; the AC journeys are pending
   J501: DI store digest
   J601–J603: XR exchange rates
 ```
@@ -314,7 +316,7 @@ Expected: abort with authorization error (AUTHZ-CHECK-1 fails).
 | doc_digest_sri | "sha256-dmVyYW5h" |
 | version | 2 |
 
-Expected: GFV(v2, corp_id=corp_a_id, ecosystem_id=null) created; GFD created for it; `add_gf_document` event emitted.
+Expected: GFV(v2, corp_id=corp_a_id, ecosystem_id=null) created; GFD created for it; `add_governance_framework_document` event emitted.
 
 **Step 2 — Replace same-language doc for same version**
 Send again with doc_url = "https://corp-a.example.com/cgf-v2-updated.pdf", version = 2.  
@@ -364,7 +366,7 @@ Expected: abort with authorization error.
 | delegate | co_delegate_addr |
 | ecosystem_id | (not set) |
 
-Expected: corp.active_version bumped 1→2; corp.modified updated; gfv(v2).active_since set to block_time; `increase_active_gfv` event emitted.
+Expected: corp.active_version bumped 1→2; gfv(v2).active_since set to block_time; `increase_active_governance_framework_version` event emitted.
 
 **Step 2 — Attempt to promote again (no v3 exists)**
 Send IncreaseActiveGFV again immediately.  
@@ -532,7 +534,7 @@ Expected: abort — spec: version must equal existing GFV version OR exactly max
 | delegate | co_delegate_addr |
 | ecosystem_id | ec_alpha_id |
 
-Expected: ec.active_version bumped 1→2; ec.modified updated; gfv(v2).active_since set.
+Expected: ec.active_version bumped 1→2; ec.acceptance_deadline set; gfv(v2).active_since set.
 
 **Step 2 — No next version exists**
 Send again after Step 1 (no v3 GFV).  
@@ -544,7 +546,7 @@ Send IncreaseActiveGFV(ecosystem_id=ec_alpha_id).
 Expected: abort — spec MOD-GF-MSG-2-2-1: "Find a GovernanceFrameworkDocument gfd for gfd.gfv_id = gfv.id and gfd.language = subject.language. If no document is found, transaction MUST abort." ec.language = "en", no "en" GFD exists for v3.
 
 #### Verification
-- GetEcosystem(ec_alpha_id) → assert active_version=2, modified > created
+- GetEcosystem(ec_alpha_id) → assert active_version=2, acceptance_deadline set
 - GetGFV(ec_alpha_gfv2_id) → assert active_since set
 
 ---
@@ -604,7 +606,7 @@ Expected: abort (AUTHZ-CHECK-1 fails).
 | id | ec_alpha_id |
 | archive | true |
 
-Expected: ec.archived=true, ec.modified bumped, `archive_ecosystem` event with archive_status="archived".
+Expected: ec.archived=true, `archive_ecosystem` event with ecosystem_id.
 
 **Step 2 — Idempotency abort: archive already archived**
 Send archive=true again.  
@@ -612,7 +614,7 @@ Expected: abort ErrAlreadyInTargetArchiveState.
 
 **Step 3 — Happy path: unarchive**
 Send archive=false.  
-Expected: ec.archived=false, ec.modified bumped, `archive_ecosystem` event with archive_status="unarchived".
+Expected: ec.archived=false, `archive_ecosystem` event with ecosystem_id.
 
 **Step 4 — Idempotency abort: unarchive already unarchived**
 Send archive=false again.  
@@ -626,20 +628,13 @@ Expected: abort ErrUnauthorizedDelegate.
 
 ### J025 — EC Queries
 
-**Spec**: MOD-EC-QRY-1, MOD-EC-QRY-2  
+**Spec**: MOD-EC-QRY-1 (List Ecosystems is void)  
 **Prerequisites**: J020, J021, J022
 
 #### MOD-EC-QRY-1: GetEcosystem
 - `GetEcosystem(id=ec_alpha_id, active_gf_only=false, preferred_language="")` → returns all GFVs and GFDs
 - `GetEcosystem(id=ec_alpha_id, active_gf_only=true, preferred_language="en")` → only active GFV (v2) with one GFD
 - `GetEcosystem(id=99999)` → not found error
-
-#### MOD-EC-QRY-2: ListEcosystems
-- `ListEcosystems(corporation_id=corp_a_id)` → all corp A ecosystems, id ASC (no modified_after)
-- `ListEcosystems(modified_after=t_before_update)` → ec_alpha (updated by J023) appears before ec created earlier, ordered by modified DESC. Use ec_alpha's modified timestamp from J023 (UpdateEcosystem bumps modified) to produce distinct timestamps for ordering assertion.
-- `ListEcosystems(corporation_id=corp_a_id, modified_after=t0)` → combined filter
-- `ListEcosystems(response_max_size=1)` → at most 1 result
-- `ListEcosystems(response_max_size=2000)` → error (> 1024)
 
 ---
 
@@ -701,9 +696,9 @@ Spec: similar to J101 but for Credential Schema module.
 ### J202 — CS Authz Operations
 Spec: MOD-CS-MSG-1 through MOD-CS-MSG-7 + queries.
 
-### J301 — Perm Authz Setup
-Spec: MOD-PP-MSG-1 through MOD-PP-MSG-15.  
-Blocked: J302-J310 currently skipped pending AUTHZ-CHECK-5 rewrite.
+### J301 — Group and Funded Accounts
+Sets up a group and funds its accounts; J313 uses them.  
+J302–J312 and J314 were removed with x/pp; the AC journeys are pending.
 
 ### J501 — DI Store Digest
 Spec: MOD-DI-MSG-1 (StoreDigest).

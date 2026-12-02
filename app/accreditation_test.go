@@ -1,6 +1,7 @@
 package app
 
 import (
+	"strconv"
 	"testing"
 	"time"
 
@@ -12,6 +13,7 @@ import (
 	cstypes "github.com/verana-labs/verana-node/x/cs/types"
 	detypes "github.com/verana-labs/verana-node/x/de/types"
 	ectypes "github.com/verana-labs/verana-node/x/ec/types"
+	gftypes "github.com/verana-labs/verana-node/x/gf/types"
 	tdtypes "github.com/verana-labs/verana-node/x/td/types"
 	vskeeper "github.com/verana-labs/verana-node/x/vs/keeper"
 	vstypes "github.com/verana-labs/verana-node/x/vs/types"
@@ -74,7 +76,7 @@ func TestAccreditationMessages_App(t *testing.T) {
 	until := ctx.BlockTime().Add(time.Hour).Truncate(time.Second)
 	_, err = ms.SetAccreditationEffectiveUntil(ctx, &actypes.MsgSetAccreditationEffectiveUntil{Corporation: corp, Signer: corp, Id: issuer.Id, EffectiveUntil: &until})
 	require.NoError(t, err)
-	entry, err := a.AcKeeper.GetAccreditation(ctx, issuer.Id)
+	entry, err := a.AcKeeper.GetStoredAccreditation(ctx, issuer.Id)
 	require.NoError(t, err)
 	require.Equal(t, until.Unix(), entry.EffectiveUntil)
 
@@ -89,5 +91,52 @@ func TestAccreditationMessages_App(t *testing.T) {
 	schema, err = a.CredentialschemaKeeper.GetCredentialSchemaById(ctx, 11)
 	require.NoError(t, err)
 	require.Empty(t, schema.RootAccreditationIds)
+}
 
+// The controller's group ends its root, creates a successor and revokes it
+// through proposals; another corporation's delegate self-creates an entry in
+// a signed transaction, refused by x/gf's GF-CHECK-3 until it accepts the
+// ecosystem's framework.
+func TestAccreditationMessagesThroughProposalsAndSignedTxs_App(t *testing.T) {
+	e := newSlashResolverEnv(t)
+	a := e.app
+	policy := e.controller.String()
+	until := e.now.Add(time.Hour)
+
+	setUntil := &actypes.MsgSetAccreditationEffectiveUntil{Corporation: policy, Signer: policy, Id: e.root, EffectiveUntil: &until}
+	e.requireProposalMsg(t, e.execProposal(t, setUntil), actypes.EventTypeSetAccreditationEffectiveUntil, setUntil)
+	create := &actypes.MsgCreateRootAccreditation{Corporation: policy, Signer: policy, SchemaId: 11, VsId: e.ctrlVS, EffectiveFrom: &until}
+	attrs := e.requireProposalMsg(t, e.execProposal(t, create), actypes.EventTypeCreateRootAccreditation, create)
+	successor, err := strconv.ParseUint(attrs["accreditation_id"], 10, 64)
+	require.NoError(t, err)
+	revoke := &actypes.MsgRevokeAccreditation{Corporation: policy, Signer: policy, Id: successor}
+	e.requireProposalMsg(t, e.execProposal(t, revoke), actypes.EventTypeRevokeAccreditation, revoke)
+	ctx := e.nextBlockCtx()
+	schema, err := a.CredentialschemaKeeper.GetCredentialSchemaById(ctx, 11)
+	require.NoError(t, err)
+	require.Equal(t, []uint64{e.root}, schema.RootAccreditationIds)
+
+	require.NoError(t, a.CredentialschemaKeeper.CredentialSchema.Set(ctx, 11, cstypes.CredentialSchemaRecord{
+		EcosystemId: 3, VerifierOnboardingMode: cstypes.VerifierOnboardingMode_VERIFIER_ONBOARDING_MODE_OPEN,
+	}))
+	require.NoError(t, a.DeKeeper.DelegateAuthorizations.Set(ctx, collections.Join(uint64(4), e.opAddr()), detypes.DelegateAuthorization{
+		MsgTypes: []detypes.MsgType{detypes.MsgType_MSG_TYPE_SELF_CREATE_ACCREDITATION},
+	}))
+	e.finalize(t)
+	self := &actypes.MsgSelfCreateAccreditation{
+		Corporation: e.corp.String(), Signer: e.opAddr().String(), Role: tdtypes.AccreditationRole_VERIFIER,
+		ValidatorAccreditationId: e.root, VsId: e.vsID, EffectiveUntil: &until,
+	}
+	res := e.finalize(t, e.signedTx(t, e.op, nil, self))[0]
+	require.Equal(t, gftypes.ModuleName, res.Codespace, res.Log)
+	require.Equal(t, gftypes.ErrGFNotAccepted.ABCICode(), res.Code, res.Log)
+
+	ctx = e.nextBlockCtx()
+	require.NoError(t, a.GfKeeper.EcosystemAcceptances.Set(ctx, collections.Join(uint64(3), uint64(4)), gftypes.EcosystemAcceptance{Version: 1, Accepted: e.now}))
+	e.finalize(t)
+	res = e.finalize(t, e.signedTx(t, e.op, nil, self))[0]
+	require.Zero(t, res.Code, res.Log)
+	attrs = eventAttrs(res, actypes.EventTypeSelfCreateAccreditation)
+	require.Equal(t, strconv.FormatUint(e.root, 10), attrs[actypes.AttributeKeyValidatorAccreditationID])
+	require.NotContains(t, attrs, "msg")
 }

@@ -63,11 +63,21 @@ func TestGetPrice_ZeroAmount(t *testing.T) {
 
 func TestGetPrice_ZeroAmountInvalidAsset(t *testing.T) {
 	f := initFixture(t)
+	qs := keeper.NewQueryServerImpl(f.keeper)
 	req := priceReq("0")
 	req.QuoteAsset = "usd"
-	_, err := keeper.NewQueryServerImpl(f.keeper).GetPrice(f.ctx, req)
+	resp, err := qs.GetPrice(f.ctx, req)
+	require.NoError(t, err)
+	require.Equal(t, "0", resp.Price)
+
+	req.BaseAssetType = cstypes.PricingAssetType_PRICING_ASSET_TYPE_UNSPECIFIED
+	resp, err = qs.GetPrice(f.ctx, req)
+	require.NoError(t, err)
+	require.Equal(t, "0", resp.Price)
+
+	req.Amount = "1"
+	_, err = qs.GetPrice(f.ctx, req)
 	require.Equal(t, codes.InvalidArgument, status.Code(err))
-	require.Contains(t, err.Error(), "ISO-4217")
 }
 
 func TestGetPrice_TrustUnit(t *testing.T) {

@@ -12,7 +12,7 @@ import {
   dateToIsoAmino,
   durationToAmino,
   isoToDate,
-  strToU64,
+  strToU64Num,
   u32ToAmino,
   u64ToStr,
 } from "./util/helpers";
@@ -36,7 +36,7 @@ export const MsgCreateExchangeRateAminoConverter: AminoConverter = {
       baseAsset: a.base_asset ?? "",
       quoteAssetType: a.quote_asset_type ?? 0,
       quoteAsset: a.quote_asset ?? "",
-      rate: strToU64(a.rate) != null ? Number(strToU64(a.rate)!.toString()) : 0,
+      rate: strToU64Num(a.rate),
       rateScale: a.rate_scale ?? 0,
       validityDuration: aminoToDuration(a.validity_duration),
     }),
@@ -52,8 +52,8 @@ export const MsgUpdateExchangeRateAminoConverter: AminoConverter = {
   fromAmino: (a: any): MsgUpdateExchangeRate =>
     MsgUpdateExchangeRate.fromPartial({
       signer: a.signer ?? "",
-      id: strToU64(a.id) != null ? Number(strToU64(a.id)!.toString()) : 0,
-      rate: strToU64(a.rate) != null ? Number(strToU64(a.rate)!.toString()) : 0,
+      id: strToU64Num(a.id),
+      rate: strToU64Num(a.rate),
     }),
 };
 
@@ -67,7 +67,7 @@ export const MsgSetExchangeRateStateAminoConverter: AminoConverter = {
   fromAmino: (a: any): MsgSetExchangeRateState =>
     MsgSetExchangeRateState.fromPartial({
       signer: a.signer ?? "",
-      id: strToU64(a.id) != null ? Number(strToU64(a.id)!.toString()) : 0,
+      id: strToU64Num(a.id),
       state: a.state ?? false,
     }),
 };
@@ -85,7 +85,7 @@ export const MsgGrantExchangeRateAuthorizationAminoConverter: AminoConverter = {
   fromAmino: (a: any): MsgGrantExchangeRateAuthorization =>
     MsgGrantExchangeRateAuthorization.fromPartial({
       signer: a.signer ?? "",
-      xrId: strToU64(a.xr_id) != null ? Number(strToU64(a.xr_id)!.toString()) : 0,
+      xrId: strToU64Num(a.xr_id),
       feeder: a.feeder ?? "",
       expiration: isoToDate(a.expiration),
       minInterval: aminoToDuration(a.min_interval),
@@ -103,7 +103,7 @@ export const MsgRevokeExchangeRateAuthorizationAminoConverter: AminoConverter = 
   fromAmino: (a: any): MsgRevokeExchangeRateAuthorization =>
     MsgRevokeExchangeRateAuthorization.fromPartial({
       signer: a.signer ?? "",
-      xrId: strToU64(a.xr_id) != null ? Number(strToU64(a.xr_id)!.toString()) : 0,
+      xrId: strToU64Num(a.xr_id),
       feeder: a.feeder ?? "",
     }),
 };

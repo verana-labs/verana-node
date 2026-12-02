@@ -3,17 +3,17 @@ package keeper
 import (
 	"context"
 
-	errorsmod "cosmossdk.io/errors"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 
+	"github.com/verana-labs/verana-node/util/council"
 	"github.com/verana-labs/verana-node/util/events"
 	"github.com/verana-labs/verana-node/x/cs/types"
 )
 
 // [MOD-CS-MSG-4] Update Module Parameters
 func (ms msgServer) UpdateParams(goCtx context.Context, req *types.MsgUpdateParams) (*types.MsgUpdateParamsResponse, error) {
-	if ms.GetAuthority() != req.Signer {
-		return nil, errorsmod.Wrapf(types.ErrInvalidSigner, "invalid signer; expected %s, got %s", ms.GetAuthority(), req.Signer)
+	if err := council.CheckSigner(ms.GetAuthority(), req.Signer, types.ErrInvalidSigner); err != nil {
+		return nil, err
 	}
 	if err := req.Params.Validate(); err != nil {
 		return nil, err
@@ -24,7 +24,7 @@ func (ms msgServer) UpdateParams(goCtx context.Context, req *types.MsgUpdatePara
 		return nil, err
 	}
 	ev := events.New(types.ModuleName, types.EventTypeUpdateModuleParameters)
-	if err := ev.Msg(ms.cdc, req); err != nil {
+	if err := ev.Msg(ctx, false, ms.cdc, req); err != nil {
 		return nil, err
 	}
 	ev.Emit(ctx)

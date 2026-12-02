@@ -10,6 +10,7 @@ import (
 	authtypes "github.com/cosmos/cosmos-sdk/x/auth/types"
 
 	"github.com/verana-labs/verana-node/util/events"
+	"github.com/verana-labs/verana-node/util/timestamp"
 	"github.com/verana-labs/verana-node/x/ac/types"
 	cstypes "github.com/verana-labs/verana-node/x/cs/types"
 	detypes "github.com/verana-labs/verana-node/x/de/types"
@@ -34,7 +35,7 @@ func (k Keeper) activeValidator(ctx sdk.Context, id uint64, v *types.Accreditati
 		return 0, err
 	}
 	if !active {
-		return 0, errorsmod.Wrapf(types.ErrAccreditationNotActive, "validator accreditation %d", id)
+		return 0, errorsmod.Wrapf(types.ErrInvalidValidator, "validator accreditation %d is not active", id)
 	}
 	return k.Corporation(ctx, v)
 }
@@ -120,7 +121,7 @@ func (k Keeper) onboardingAmounts(ctx context.Context, cs *cstypes.CredentialSch
 // under native pricing.
 func escrowCoins(cs *cstypes.CredentialSchema, fees, deposit uint64) sdk.Coins {
 	return sdk.NewCoins(sdk.NewCoin(feeDenom(cs), math.NewIntFromUint64(fees))).
-		Add(sdk.NewCoins(sdk.NewCoin(tdtypes.BondDenom, math.NewIntFromUint64(deposit)))...)
+		Add(nativeCoins(math.NewIntFromUint64(deposit))...)
 }
 
 // escrow debits totals from the funding account of corporationID ([FUND-CHECK-1])
@@ -150,30 +151,56 @@ func (k Keeper) checkStartOverlap(ctx context.Context, p tdtypes.Participation, 
 	}
 	var underValidator, live uint32
 	for _, id := range ids {
-		e, err := k.GetAccreditation(ctx, id)
+		e, err := k.GetStoredAccreditation(ctx, id)
 		if err != nil {
 			return err
 		}
+		if err := checkNotRunning(id, &e, validatorID); err != nil {
+			return err
+		}
 		if e.ValidatorAccreditationId == validatorID {
-			if e.OnboardingState == types.OnboardingState_PENDING {
-				return errorsmod.Wrapf(types.ErrOverlap, "accreditation %d is already pending under validator %d", id, validatorID)
-			}
 			if e.EffectiveUntil == 0 {
 				return errorsmod.Wrapf(types.ErrOverlap, "accreditation %d under validator %d never expires", id, validatorID)
 			}
-			if current(&e, now) {
+			if !e.Due(now) {
 				underValidator++
 			}
 		}
-		if current(&e, now) {
+		if !e.Due(now) {
 			live++
 		}
 	}
 	if underValidator >= 2 {
-		return errorsmod.Wrapf(types.ErrOverlap, "two entries already name validator %d", validatorID)
+		return errorsmod.Wrapf(types.ErrTooManyEntries, "two entries already name validator %d", validatorID)
 	}
 	if live >= params.AccreditationMaxEntriesPerParticipation {
 		return errorsmod.Wrapf(types.ErrTooManyEntries, "participation %s holds %d entries", p.String(), live)
+	}
+	return nil
+}
+
+// checkNoRunningProcess is the first rule of [MOD-AC-MSG-1-2-4]: no process of
+// participation p is pending under validatorID.
+func (k Keeper) checkNoRunningProcess(ctx sdk.Context, p tdtypes.Participation, validatorID uint64) error {
+	ids, err := k.participationEntries(ctx, p)
+	if err != nil {
+		return err
+	}
+	for _, id := range ids {
+		e, err := k.GetStoredAccreditation(ctx, id)
+		if err != nil {
+			return err
+		}
+		if err := checkNotRunning(id, &e, validatorID); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func checkNotRunning(id uint64, e *types.AccreditationRecord, validatorID uint64) error {
+	if e.ValidatorAccreditationId == validatorID && e.OnboardingState == types.OnboardingState_PENDING {
+		return errorsmod.Wrapf(types.ErrOverlap, "accreditation %d is already pending under validator %d", id, validatorID)
 	}
 	return nil
 }
@@ -212,6 +239,9 @@ func onboardingExp(a *types.AccreditationRecord, cs *cstypes.CredentialSchema, n
 // effectiveUntil checks the requested effective_until of [MOD-AC-MSG-3-2-1] and
 // returns the value to write: the request, else exp.
 func effectiveUntil(requested *time.Time, a *types.AccreditationRecord, exp, now int64) (int64, error) {
+	if exp > timestamp.MaxUnix {
+		return 0, errorsmod.Wrapf(types.ErrInvalidWindow, "the onboarding expiration %s is later than %s", time.Unix(exp, 0).UTC(), time.Unix(timestamp.MaxUnix, 0).UTC())
+	}
 	if requested == nil {
 		return exp, nil
 	}
@@ -270,7 +300,7 @@ func (k Keeper) checkValidateOverlap(ctx context.Context, id uint64, a *types.Ac
 		if other == id {
 			continue
 		}
-		p, err := k.GetAccreditation(ctx, other)
+		p, err := k.GetStoredAccreditation(ctx, other)
 		if err != nil {
 			return err
 		}
@@ -288,7 +318,7 @@ func (k Keeper) checkValidateOverlap(ctx context.Context, id uint64, a *types.Ac
 
 // settlement is what Validate Onboarding pays out of the escrow.
 type settlement struct {
-	toValidator             sdk.Coins
+	toValidator             sdk.Coin
 	validatorFundingAccount sdk.AccAddress
 	validatorDeposit        math.Int
 	applicantDeposit        math.Int
@@ -309,13 +339,13 @@ func (k Keeper) settle(ctx sdk.Context, a, validator *types.AccreditationRecord,
 		s.validatorDeposit = deposit.QuoRaw(2)
 		s.applicantDeposit = deposit.Sub(s.validatorDeposit)
 	}
-	s.toValidator = sdk.NewCoins(sdk.NewCoin(feeDenom(cs), fees))
-	if !s.toValidator.IsZero() {
+	s.toValidator = sdk.NewCoin(feeDenom(cs), fees)
+	if s.toValidator.IsPositive() {
 		var err error
 		if s.validatorFundingAccount, err = k.de.ResolveCreditAccount(ctx, validatorCorporationID); err != nil {
 			return s, err
 		}
-		if err := k.bank.SendCoinsFromModuleToAccount(ctx, types.ModuleName, s.validatorFundingAccount, s.toValidator); err != nil {
+		if err := k.bank.SendCoinsFromModuleToAccount(ctx, types.ModuleName, s.validatorFundingAccount, sdk.NewCoins(s.toValidator)); err != nil {
 			return s, err
 		}
 	}
@@ -334,21 +364,13 @@ func (k Keeper) settle(ctx sdk.Context, a, validator *types.AccreditationRecord,
 	return s, nil
 }
 
-// onboardingAttributes adds the escrowed amounts and their funder.
+// onboardingAttributes adds the escrowed amounts, a zero one included, and their funder.
 func onboardingAttributes(ev *events.Event, cs *cstypes.CredentialSchema, fees, deposit uint64, funder sdk.AccAddress) *events.Event {
-	return ev.Coins(types.AttributeKeyOnboardingFees, sdk.NewCoins(sdk.NewCoin(feeDenom(cs), math.NewIntFromUint64(fees)))).
-		Coins(types.AttributeKeyOnboardingDeposit, nativeCoins(math.NewIntFromUint64(deposit))).
+	return ev.Str(types.AttributeKeyOnboardingFees, sdk.NewCoin(feeDenom(cs), math.NewIntFromUint64(fees)).String()).
+		Str(types.AttributeKeyOnboardingDeposit, sdk.NewCoin(tdtypes.BondDenom, math.NewIntFromUint64(deposit)).String()).
 		Addr(types.AttributeKeyOnboardingFundingAccount, funder)
 }
 
 func nativeCoins(v math.Int) sdk.Coins {
 	return sdk.NewCoins(sdk.NewCoin(tdtypes.BondDenom, v))
-}
-
-func unixTime(s int64) *time.Time {
-	if s == 0 {
-		return nil
-	}
-	t := time.Unix(s, 0).UTC()
-	return &t
 }

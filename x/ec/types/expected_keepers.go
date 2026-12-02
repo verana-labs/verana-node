@@ -20,7 +20,6 @@ type AccountKeeper interface {
 
 // BankKeeper pays the creation deposit into the distribution pool.
 type BankKeeper interface {
-	SpendableCoins(context.Context, sdk.AccAddress) sdk.Coins
 	SendCoinsFromAccountToModule(ctx context.Context, senderAddr sdk.AccAddress, recipientModule string, amt sdk.Coins) error
 }
 
@@ -49,9 +48,7 @@ type CorporationView struct {
 
 // CorporationKeeper backs AUTHZ-CHECK-5 for MOD-ES messages.
 type CorporationKeeper interface {
-	ResolveCorporationByPolicyAddress(ctx context.Context, policyAddress string) (CorporationView, error)
 	ResolveSigner(ctx context.Context, corporation, signer string) (CorporationView, bool, error)
-	GetByID(ctx context.Context, corporationID uint64) (CorporationView, bool)
 }
 
 // GFKeeper is the cross-module surface MOD-ES needs from MOD-GF:

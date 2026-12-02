@@ -23,7 +23,7 @@ func (ms msgServer) StartOnboarding(goCtx context.Context, msg *types.MsgStartOn
 	if err != nil {
 		return nil, err
 	}
-	validator, err := ms.GetAccreditation(ctx, msg.ValidatorAccreditationId)
+	validator, err := ms.GetCurrentAccreditation(ctx, msg.ValidatorAccreditationId)
 	if err != nil {
 		return nil, err
 	}
@@ -130,7 +130,7 @@ func (ms msgServer) RenewOnboarding(goCtx context.Context, msg *types.MsgRenewOn
 	if err != nil {
 		return nil, err
 	}
-	a, err := ms.GetAccreditation(ctx, msg.Id)
+	a, err := ms.GetCurrentAccreditation(ctx, msg.Id)
 	if err != nil {
 		return nil, err
 	}
@@ -151,16 +151,16 @@ func (ms msgServer) RenewOnboarding(goCtx context.Context, msg *types.MsgRenewOn
 		return nil, err
 	}
 	if owner != co.Id {
-		return nil, errorsmod.Wrapf(types.ErrNotOwner, "accreditation %d is not an entry of corporation %d", msg.Id, co.Id)
+		return nil, errorsmod.Wrapf(types.ErrNotAuthorized, "accreditation %d is not an entry of corporation %d", msg.Id, co.Id)
 	}
-	active, err := ms.IsActive(ctx, &a, now)
-	if err != nil {
+	// [MOD-AC-MSG-2-2-4] first, so that a barred entry is refused as such.
+	if err := ms.checkNotBarred(ctx, co.Id, a.Participation()); err != nil {
 		return nil, err
 	}
-	if !active {
-		return nil, errorsmod.Wrapf(types.ErrOnboardingState, "accreditation %d is not active", msg.Id)
+	if !a.InWindow(now) {
+		return nil, errorsmod.Wrapf(types.ErrAccreditationNotActive, "accreditation %d", msg.Id)
 	}
-	validator, err := ms.GetAccreditation(ctx, a.ValidatorAccreditationId)
+	validator, err := ms.GetCurrentAccreditation(ctx, a.ValidatorAccreditationId)
 	if err != nil {
 		return nil, err
 	}
@@ -174,13 +174,14 @@ func (ms msgServer) RenewOnboarding(goCtx context.Context, msg *types.MsgRenewOn
 	if err := checkRoleMode(a.Role, validator.Role, &cs); err != nil {
 		return nil, err
 	}
-
-	// [MOD-AC-MSG-2-2-3] and [MOD-AC-MSG-2-2-4]
-	fees, deposit, err := ms.onboardingAmounts(ctx, &cs, validator.ValidationFees)
-	if err != nil {
+	// The first rule of [MOD-AC-MSG-1-2-4] holds for a renewal too.
+	if err := ms.checkNoRunningProcess(ctx, a.Participation(), a.ValidatorAccreditationId); err != nil {
 		return nil, err
 	}
-	if err := ms.checkNotBarred(ctx, co.Id, a.Participation()); err != nil {
+
+	// [MOD-AC-MSG-2-2-3]
+	fees, deposit, err := ms.onboardingAmounts(ctx, &cs, validator.ValidationFees)
+	if err != nil {
 		return nil, err
 	}
 
@@ -218,11 +219,11 @@ func (ms msgServer) ValidateOnboarding(goCtx context.Context, msg *types.MsgVali
 	now := ctx.BlockTime()
 
 	// [MOD-AC-MSG-3-2-1]
-	a, err := ms.GetAccreditation(ctx, msg.Id)
+	a, err := ms.GetCurrentAccreditation(ctx, msg.Id)
 	if err != nil {
 		return nil, err
 	}
-	validator, err := ms.GetAccreditation(ctx, a.ValidatorAccreditationId)
+	validator, err := ms.GetCurrentAccreditation(ctx, a.ValidatorAccreditationId)
 	if err != nil {
 		return nil, err
 	}
@@ -277,7 +278,7 @@ func (ms msgServer) ValidateOnboarding(goCtx context.Context, msg *types.MsgVali
 		return nil, err
 	}
 	if validatorCorporationID != co.Id {
-		return nil, errorsmod.Wrapf(types.ErrNotOwner, "validator accreditation %d is not an entry of corporation %d", a.ValidatorAccreditationId, co.Id)
+		return nil, errorsmod.Wrapf(types.ErrNotAuthorized, "validator accreditation %d is not an entry of corporation %d", a.ValidatorAccreditationId, co.Id)
 	}
 	applicantCorporationID, err := ms.Corporation(ctx, &a)
 	if err != nil {
@@ -324,13 +325,13 @@ func (ms msgServer) ValidateOnboarding(goCtx context.Context, msg *types.MsgVali
 
 	ev := events.New(types.ModuleName, types.EventTypeValidateOnboarding).
 		Uint(events.AttrAccreditationID, msg.Id).
-		OptTime(types.AttributeKeyEffectiveFrom, unixTime(a.EffectiveFrom)).
-		OptTime(types.AttributeKeyEffectiveUntil, unixTime(a.EffectiveUntil)).
-		OptTime(types.AttributeKeyOnboardingExp, unixTime(a.OnboardingExp)).
-		Coins(types.AttributeKeyValidatorFees, s.toValidator).
+		OptTime(types.AttributeKeyEffectiveFrom, types.TimeOf(a.EffectiveFrom)).
+		OptTime(types.AttributeKeyEffectiveUntil, types.TimeOf(a.EffectiveUntil)).
+		OptTime(types.AttributeKeyOnboardingExp, types.TimeOf(a.OnboardingExp)).
+		Str(types.AttributeKeyValidatorFees, s.toValidator.String()).
 		Addr(types.AttributeKeyValidatorFundingAccount, s.validatorFundingAccount).
-		Coins(types.AttributeKeyValidatorDeposit, nativeCoins(s.validatorDeposit)).
-		Coins(types.AttributeKeyApplicantDeposit, nativeCoins(s.applicantDeposit)).
+		Str(types.AttributeKeyValidatorDeposit, sdk.NewCoin(tdtypes.BondDenom, s.validatorDeposit).String()).
+		Str(types.AttributeKeyApplicantDeposit, sdk.NewCoin(tdtypes.BondDenom, s.applicantDeposit).String()).
 		Time(events.AttrNow, now)
 	if err := ms.emit(ctx, ev, group, msg); err != nil {
 		return nil, err
@@ -355,7 +356,7 @@ func (ms msgServer) authorizeValidator(ctx sdk.Context, msg *types.MsgValidateOn
 	if err != nil {
 		return types.CorporationView{}, false, err
 	}
-	if vs.VsAccount == "" || vs.VsAccount != signer.String() {
+	if !detypes.SameAccount(vs.VsAccount, msg.Signer) {
 		if err := ms.de.CheckDelegateAuthorization(ctx, co.Id, msg.Signer, msgType, ctx.BlockTime()); err != nil {
 			return types.CorporationView{}, false, err
 		}
@@ -382,7 +383,7 @@ func (ms msgServer) WithdrawOnboardingRequest(goCtx context.Context, msg *types.
 	if err != nil {
 		return nil, err
 	}
-	a, err := ms.GetAccreditation(ctx, msg.Id)
+	a, err := ms.GetCurrentAccreditation(ctx, msg.Id)
 	if err != nil {
 		return nil, err
 	}
@@ -391,7 +392,7 @@ func (ms msgServer) WithdrawOnboardingRequest(goCtx context.Context, msg *types.
 		return nil, err
 	}
 	if owner != co.Id {
-		return nil, errorsmod.Wrapf(types.ErrNotOwner, "accreditation %d is not an entry of corporation %d", msg.Id, co.Id)
+		return nil, errorsmod.Wrapf(types.ErrNotAuthorized, "accreditation %d is not an entry of corporation %d", msg.Id, co.Id)
 	}
 	if a.OnboardingState != types.OnboardingState_PENDING {
 		return nil, errorsmod.Wrapf(types.ErrOnboardingState, "accreditation %d is %s", msg.Id, a.OnboardingState)
@@ -421,9 +422,12 @@ func (ms msgServer) WithdrawOnboardingRequest(goCtx context.Context, msg *types.
 
 	ev := events.New(types.ModuleName, types.EventTypeWithdrawOnboardingRequest).
 		Uint(events.AttrAccreditationID, msg.Id).
+		Uint(events.AttrVsID, a.VsId).
+		Uint(events.AttrSchemaID, a.SchemaId).
+		Enum(events.AttrRole, a.Role).
 		Str(types.AttributeKeyOutcome, outcome).
-		Coins(types.AttributeKeyOnboardingFees, fees).
-		Coins(types.AttributeKeyOnboardingDeposit, deposit).
+		Str(types.AttributeKeyOnboardingFees, fees.String()).
+		Str(types.AttributeKeyOnboardingDeposit, deposit.String()).
 		Addr(types.AttributeKeyOnboardingFundingAccount, funder).
 		Time(events.AttrNow, now)
 	if err := ms.emit(ctx, ev, group, msg); err != nil {

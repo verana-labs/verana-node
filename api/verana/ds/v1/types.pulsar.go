@@ -486,7 +486,7 @@ type ValidatorBlocks struct {
 
 	// blocks whose last commit carries its signature
 	SignedBlocks uint64 `protobuf:"varint,1,opt,name=signed_blocks,json=signedBlocks,proto3" json:"signed_blocks,omitempty"`
-	// blocks during which it was a member of the validator set
+	// blocks it is measured over: listed in the last commit, or out of the active set
 	MemberBlocks uint64 `protobuf:"varint,2,opt,name=member_blocks,json=memberBlocks,proto3" json:"member_blocks,omitempty"`
 }
 

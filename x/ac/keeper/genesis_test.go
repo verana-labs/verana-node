@@ -71,6 +71,55 @@ func TestGenesisDigestTakesTheSchemaAlgorithm(t *testing.T) {
 	require.ErrorIs(t, f.keeper.InitGenesis(f.ctx, gs), cstypes.ErrCredentialSchemaNotFound)
 }
 
+func TestGenesisRefusesInvalidState(t *testing.T) {
+	created := testNow.Add(-time.Hour)
+	beforeEpoch, epochStart := time.Unix(-20, 0).UTC(), time.Unix(-10, 0).UTC()
+	valid := func() types.GenesisState {
+		return types.GenesisState{Params: types.DefaultParams(), NextAccreditationId: 2, Accreditations: []types.Accreditation{{
+			Id: 1, SchemaId: 5, Role: tdtypes.AccreditationRole_ISSUER, VsId: 1, Created: created,
+			EffectiveFrom: &created, OnboardingState: types.OnboardingState_VALIDATED, OnboardingLastStateChange: created,
+			ValidatorAccreditationId: 2, IssuanceFeeDiscount: math.LegacyZeroDec(), VerificationFeeDiscount: math.LegacyZeroDec(),
+		}}}
+	}
+	for _, tc := range []struct {
+		name, want string
+		mutate     func(*types.GenesisState)
+	}{
+		{"params out of range", "accreditation_max_entries_per_participation must be from 2 to 64", func(gs *types.GenesisState) {
+			gs.Params = types.NewParams(0)
+		}},
+		{"effective_until before 1970", "must be a whole second after the Unix epoch", func(gs *types.GenesisState) {
+			gs.Accreditations[0].EffectiveFrom, gs.Accreditations[0].EffectiveUntil = &beforeEpoch, &epochStart
+		}},
+		{"unspecified onboarding state", "invalid onboarding_state", func(gs *types.GenesisState) {
+			gs.Accreditations[0].OnboardingState = types.OnboardingState_UNSPECIFIED
+		}},
+		{"id not below next_accreditation_id", "is not below next_accreditation_id", func(gs *types.GenesisState) {
+			gs.NextAccreditationId = 0
+		}},
+		{"escrow without a funding account", "names its onboarding_funding_account", func(gs *types.GenesisState) {
+			gs.Accreditations[0].OnboardingState, gs.Accreditations[0].OnboardingDeposit = types.OnboardingState_PENDING, 6
+		}},
+		{"duplicate id", "duplicate accreditation id 1", func(gs *types.GenesisState) {
+			gs.Accreditations = append(gs.Accreditations, gs.Accreditations[0])
+		}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			f := initFixture(t)
+			gs := valid()
+			tc.mutate(&gs)
+			require.ErrorContains(t, gs.Validate(), tc.want)
+			require.ErrorContains(t, f.keeper.InitGenesis(f.ctx, gs), tc.want)
+			_, err := f.keeper.GetStoredAccreditation(f.ctx, 1)
+			require.ErrorIs(t, err, types.ErrAccreditationNotFound, "nothing is stored")
+			require.Empty(t, f.queue(t))
+			params, err := f.keeper.Params.Get(f.ctx)
+			require.NoError(t, err)
+			require.Equal(t, types.DefaultParams(), params)
+		})
+	}
+}
+
 func TestGenesisDefault(t *testing.T) {
 	f := initFixture(t)
 	require.Equal(t, []string{types.ModuleName}, f.auth.created, "genesis creates the escrow account")

@@ -29,6 +29,8 @@ type DelegationKeeper interface {
 	CheckDelegateAuthorization(ctx context.Context, corporationID uint64, delegate string, msgType detypes.MsgType, now time.Time) error
 	ConsumeDelegateSpend(ctx context.Context, corporationID uint64, delegate string, msgType detypes.MsgType, now time.Time, amount sdk.Coins) error
 	HasDelegateAuthorization(ctx context.Context, corporationID uint64, delegate sdk.AccAddress) (bool, error)
+	// CheckVSAccountSlot runs the fee slot check of [MOD-DE-MSG-5-2] for a configured VS account.
+	CheckVSAccountSlot(ctx context.Context, corporationID uint64, account sdk.AccAddress) error
 	ResolveDebitAccount(ctx context.Context, corporationID uint64, msgType detypes.MsgType, totals sdk.Coins) (sdk.AccAddress, error)
 	SetVSAccountAuthorization(ctx context.Context, corporationID uint64, vs *detypes.VerifiableServiceView, cfg *detypes.VSAccountConfig) error
 	RevokeVSAccountAuthorization(ctx context.Context, vs *detypes.VerifiableServiceView) error

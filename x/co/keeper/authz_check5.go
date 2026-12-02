@@ -52,7 +52,7 @@ func (k Keeper) ResolveSigner(ctx context.Context, corporation, signer string) (
 // corporation.
 func (k Keeper) GetCorporationByPolicyAddress(ctx context.Context, policyAddress string) (types.Corporation, error) {
 	notRegistered := errors.Wrapf(types.ErrCorporationNotRegistered,
-		"signing account %s has not been registered as the policy_address of a Corporation (see MOD-CO-MSG-1)", policyAddress)
+		"corporation account %s has not been registered as the policy_address of a Corporation (see MOD-CO-MSG-1)", policyAddress)
 	addr, err := sdk.AccAddressFromBech32(policyAddress)
 	if err != nil {
 		return types.Corporation{}, notRegistered

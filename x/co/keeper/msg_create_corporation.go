@@ -2,7 +2,6 @@ package keeper
 
 import (
 	"context"
-	"fmt"
 
 	"cosmossdk.io/errors"
 	sdk "github.com/cosmos/cosmos-sdk/types"
@@ -23,6 +22,10 @@ func (ms msgServer) CreateCorporation(goCtx context.Context, msg *types.MsgCreat
 	ctx := sdk.UnwrapSDKContext(goCtx)
 	now := ctx.BlockTime()
 
+	// [MOD-CO-MSG-1-2-1] the identifier's checks, before the group exists.
+	if err := ms.vsKeeper.CheckCorporationRegistration(ctx, msg.Vid, msg.VsAccount); err != nil {
+		return nil, err
+	}
 	// [MOD-CO-MSG-1-2-1] the corporation accepts the network framework in force.
 	ngfVersion, err := ms.gfKeeper.NetworkGFVersionInForce(ctx)
 	if err != nil {
@@ -31,9 +34,9 @@ func (ms msgServer) CreateCorporation(goCtx context.Context, msg *types.MsgCreat
 	if msg.NgfVersion != ngfVersion {
 		return nil, errors.Wrapf(types.ErrNgfVersionNotInForce, "ngf_version %d, version in force %d", msg.NgfVersion, ngfVersion)
 	}
-	// [MOD-CO-MSG-1-2] the identifier's checks and the signer's deposit, before the group exists.
+	// [MOD-CO-MSG-1-2-2] the signer can pay the deposit.
 	signer := sdk.MustAccAddressFromBech32(msg.Signer)
-	deposit, err := ms.vsKeeper.CheckCorporationRegistration(ctx, signer, msg.Vid, msg.VsAccount)
+	deposit, err := ms.vsKeeper.CheckCorporationRegistrationDeposit(ctx, signer)
 	if err != nil {
 		return nil, err
 	}
@@ -55,7 +58,7 @@ func (ms msgServer) CreateCorporation(goCtx context.Context, msg *types.MsgCreat
 		DecisionPolicy:      msg.DecisionPolicy,
 	})
 	if err != nil {
-		return nil, fmt.Errorf("create group with policy: %w", err)
+		return nil, errors.Wrap(err, "create group with policy")
 	}
 	policy := groupResp.GroupPolicyAddress
 	policyAddr, err := sdk.AccAddressFromBech32(policy)
@@ -63,7 +66,7 @@ func (ms msgServer) CreateCorporation(goCtx context.Context, msg *types.MsgCreat
 		return nil, err
 	}
 	if has, err := ms.CorporationByPolicyAddr.Has(ctx, policyAddr); err != nil {
-		return nil, fmt.Errorf("check policy_address uniqueness: %w", err)
+		return nil, errors.Wrap(err, "check policy_address uniqueness")
 	} else if has {
 		return nil, errors.Wrap(types.ErrPolicyAddressAlreadyBound, policy)
 	}
@@ -87,14 +90,14 @@ func (ms msgServer) CreateCorporation(goCtx context.Context, msg *types.MsgCreat
 		AcceptedNgfVersion: ngfVersion,
 	}
 	if err := ms.SetCorporation(ctx, co); err != nil {
-		return nil, fmt.Errorf("persist corporation: %w", err)
+		return nil, errors.Wrap(err, "persist corporation")
 	}
 	if err := ms.CorporationByPolicyAddr.Set(ctx, policyAddr, coID); err != nil {
-		return nil, fmt.Errorf("persist policy_address index: %w", err)
+		return nil, errors.Wrap(err, "persist policy_address index")
 	}
 	gfvID, gfdID, err := ms.gfKeeper.CreateInitialGFVersionForCorporation(ctx, coID, msg.Language, msg.DocUrl, msg.DocDigestSri)
 	if err != nil {
-		return nil, fmt.Errorf("seed initial GF version: %w", err)
+		return nil, errors.Wrap(err, "seed initial GF version")
 	}
 	// [MOD-DE-MSG-5] the entry's VS account configuration, once the corporation exists.
 	if len(msg.VsAccountMsgTypes) > 0 {
@@ -103,25 +106,23 @@ func (ms msgServer) CreateCorporation(goCtx context.Context, msg *types.MsgCreat
 		}
 	}
 
+	var vsAccount sdk.AccAddress
+	if msg.VsAccount != "" {
+		vsAccount = sdk.MustAccAddressFromBech32(msg.VsAccount)
+	}
 	ev := events.New(types.ModuleName, types.EventTypeCreateCorporation).
 		Uint(events.AttrCorporationID, coID).
 		Addr(types.AttributeKeyPolicyAddress, policyAddr).
 		Uint(types.AttributeKeyAcceptedNgfVersion, uint64(ngfVersion)).
 		Uint(events.AttrVsID, vsID).
 		Str(types.AttributeKeyVid, msg.Vid).
+		Addr(types.AttributeKeyVsAccount, vsAccount).
 		Uint(types.AttributeKeyGFVersionID, gfvID).
 		Uint(types.AttributeKeyGFDocID, gfdID).
 		Int(types.AttributeKeyDeposit, deposit).
 		Time(events.AttrNow, now)
-	// A group policy signer executes the message through a proposal.
-	viaProposal, err := ms.groupKeeper.IsGroupPolicy(ctx, msg.Signer)
-	if err != nil {
+	if err := ev.Msg(ctx, false, ms.cdc, msg); err != nil {
 		return nil, err
-	}
-	if viaProposal {
-		if err := ev.Msg(ms.cdc, msg); err != nil {
-			return nil, err
-		}
 	}
 	ev.Emit(ctx)
 

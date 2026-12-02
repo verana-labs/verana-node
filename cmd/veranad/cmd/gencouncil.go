@@ -169,7 +169,7 @@ The council is a self-administered 2/3 group of the corporations' policy address
 
 	cmd.Flags().String(flags.FlagHome, defaultNodeHome, "The application home directory")
 	cmd.Flags().String(flags.FlagKeyringBackend, flags.DefaultKeyringBackend, "Select keyring's backend (os|file|kwallet|pass|test)")
-	cmd.Flags().String(flagPercentage, poatypes.CouncilPercentage, "yes-vote share of seated corporations required to pass")
+	cmd.Flags().String(flagPercentage, poatypes.CouncilPercentage, "yes-vote share of seated corporations required to pass, at least "+poatypes.CouncilPercentage)
 	cmd.Flags().Duration(flagVotingPeriod, 14*24*time.Hour, "ballot window of the council and of the genesis corporations")
 	cmd.Flags().Duration(flagMinExecPeriod, 48*time.Hour, "earliest council execution after submission")
 	cmd.Flags().String(flagCouncilMeta, "Verana Council", "council group and policy metadata")

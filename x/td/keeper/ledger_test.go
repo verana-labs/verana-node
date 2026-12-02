@@ -4,7 +4,13 @@ import (
 	"errors"
 	"testing"
 
+	"cosmossdk.io/log/v2"
 	"cosmossdk.io/math"
+	"github.com/cosmos/cosmos-sdk/codec"
+	codectypes "github.com/cosmos/cosmos-sdk/codec/types"
+	"github.com/cosmos/cosmos-sdk/runtime"
+	storetypes "github.com/cosmos/cosmos-sdk/store/v2/types"
+	"github.com/cosmos/cosmos-sdk/testutil"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	"github.com/stretchr/testify/require"
 
@@ -13,6 +19,7 @@ import (
 	dstypes "github.com/verana-labs/verana-node/x/ds/types"
 	"github.com/verana-labs/verana-node/x/td/keeper"
 	"github.com/verana-labs/verana-node/x/td/types"
+	vstypes "github.com/verana-labs/verana-node/x/vs/types"
 )
 
 const (
@@ -131,9 +138,9 @@ func TestMintTrustUnits(t *testing.T) {
 		amt   int64
 		error error
 	}{
-		{name: "participation without role", p: types.Participation{VsId: testVsID, SchemaId: testSchemaID}, amt: 1, error: types.ErrInvalidAmount},
+		{name: "participation without role", p: types.Participation{VsId: testVsID, SchemaId: testSchemaID}, amt: 1, error: types.ErrInvalidParticipation},
 		{name: "zero amount", p: testParticipation, amt: 0, error: types.ErrInvalidAmount},
-		{name: "unknown service entry", p: types.Participation{VsId: 99, SchemaId: testSchemaID, Role: types.AccreditationRole_ISSUER}, amt: 1, error: types.ErrVerifiableServiceNotFound},
+		{name: "unknown service entry", p: types.Participation{VsId: 99, SchemaId: testSchemaID, Role: types.AccreditationRole_ISSUER}, amt: 1, error: vstypes.ErrVerifiableServiceNotFound},
 		{
 			name: "excluded corporation",
 			edit: func(k keeper.Keeper, ctx sdk.Context, _ *keepertest.TDMocks) {
@@ -284,13 +291,16 @@ func TestParticipationAccreditations(t *testing.T) {
 
 	require.NoError(t, k.AddParticipationAccreditation(ctx, testParticipation, 4))
 	require.NoError(t, k.AddParticipationAccreditation(ctx, testParticipation, 9))
-	require.ErrorIs(t, k.AddParticipationAccreditation(ctx, testParticipation, 9), types.ErrInvalidAmount)
+	require.ErrorIs(t, k.AddParticipationAccreditation(ctx, testParticipation, 9), types.ErrInvalidAccreditationID)
+	require.ErrorIs(t, k.AddParticipationAccreditation(ctx, testParticipation, 0), types.ErrInvalidAccreditationID)
 	require.Equal(t, []uint64{4, 9}, getDeposit(t, k, ctx, testParticipation).AccreditationIds)
 
-	require.ErrorIs(t, k.RemoveParticipationAccreditation(ctx, testParticipation, 5), types.ErrParticipationTrustDepositNotFound)
+	err := k.RemoveParticipationAccreditation(ctx, testParticipation, 5)
+	require.ErrorIs(t, err, types.ErrInvalidAccreditationID)
+	require.False(t, errors.Is(err, types.ErrParticipationTrustDepositNotFound), "the deposit exists")
 	require.NoError(t, k.RemoveParticipationAccreditation(ctx, testParticipation, 4))
 	require.NoError(t, k.RemoveParticipationAccreditation(ctx, testParticipation, 9))
-	_, err := k.GetParticipation(ctx, testParticipation)
+	_, err = k.GetParticipation(ctx, testParticipation)
 	require.ErrorIs(t, err, types.ErrParticipationTrustDepositNotFound, "an empty deposit is deleted")
 
 	t.Run("a deposit holding trust units outlives its entries", func(t *testing.T) {
@@ -379,7 +389,7 @@ func TestBarredPredicates(t *testing.T) {
 	require.NoError(t, err)
 	err = k.CheckEcosystemBar(ctx, testEcosystemID, testCorpID)
 	require.ErrorIs(t, err, types.ErrEcosystemBarred)
-	require.ErrorContains(t, err, "vs_id:11 schema_id:21 role:ISSUER")
+	require.ErrorContains(t, err, "ecosystem 31, corporation 1: (11, 21, ISSUER): ")
 	require.NoError(t, k.CheckEcosystemBar(ctx, testEcosystemID+1, testCorpID))
 }
 
@@ -428,21 +438,56 @@ func TestWalkServiceParticipations(t *testing.T) {
 		require.NoError(t, k.AddParticipationAccreditation(ctx, p, uint64(i+1)))
 	}
 
-	var got []types.ParticipationTrustDeposit
-	require.NoError(t, k.WalkServiceParticipations(ctx, testVsID, func(d types.ParticipationTrustDeposit) (bool, error) {
-		got = append(got, d)
-		return false, nil
-	}))
-	require.Len(t, got, 3)
-	for i, want := range []types.Participation{testParticipation, verifier, otherSchema} {
-		require.Equal(t, want, types.Participation{VsId: got[i].VsId, SchemaId: got[i].SchemaId, Role: got[i].Role}, "key order, keys filled in")
+	walk := func(schemaID uint64) []types.Participation {
+		var got []types.Participation
+		require.NoError(t, k.WalkServiceParticipations(ctx, testVsID, schemaID, func(d types.ParticipationTrustDeposit) (bool, error) {
+			if d.VsId == testParticipation.VsId && d.SchemaId == testParticipation.SchemaId && d.Role == testParticipation.Role {
+				require.Equal(t, []uint64{5}, d.AccreditationIds)
+			}
+			got = append(got, types.Participation{VsId: d.VsId, SchemaId: d.SchemaId, Role: d.Role})
+			return false, nil
+		}))
+		return got
 	}
-	require.Equal(t, []uint64{5}, got[0].AccreditationIds)
+	require.Equal(t, []types.Participation{testParticipation, verifier, otherSchema}, walk(0), "key order, keys filled in")
+	require.Equal(t, []types.Participation{testParticipation, verifier}, walk(testSchemaID), "the schema's deposits only")
 
 	n := 0
-	require.NoError(t, k.WalkServiceParticipations(ctx, testVsID, func(types.ParticipationTrustDeposit) (bool, error) {
+	require.NoError(t, k.WalkServiceParticipations(ctx, testVsID, 0, func(types.ParticipationTrustDeposit) (bool, error) {
 		n++
 		return true, nil
 	}))
 	require.Equal(t, 1, n, "the walk stops when asked")
+}
+
+func TestParticipationKeyRefusesAnInvalidParticipation(t *testing.T) {
+	k, ctx, _ := setupLedger(t)
+	require.NoError(t, k.AddParticipationAccreditation(ctx, testParticipation, 5))
+	alias := types.Participation{VsId: testVsID, SchemaId: testSchemaID, Role: types.AccreditationRole_ISSUER + 256}
+
+	_, err := k.GetParticipation(ctx, alias)
+	require.ErrorIs(t, err, types.ErrInvalidParticipation)
+	_, err = k.ParticipationBarred(ctx, alias)
+	require.ErrorIs(t, err, types.ErrInvalidParticipation)
+	require.ErrorIs(t, k.RemoveParticipationAccreditation(ctx, alias, 5), types.ErrInvalidParticipation)
+	require.Equal(t, []uint64{5}, getDeposit(t, k, ctx, testParticipation).AccreditationIds)
+
+	for _, p := range []types.Participation{{SchemaId: testSchemaID, Role: types.AccreditationRole_ISSUER}, alias} {
+		require.ErrorIs(t, k.AddParticipationAccreditation(ctx, p, 6), types.ErrInvalidParticipation)
+		_, err = k.SetParticipationExclusion(ctx, p, true)
+		require.ErrorIs(t, err, types.ErrInvalidParticipation)
+		_, err = k.RecordEcosystemSlash(ctx, p, dec("1"), dec("1"), false)
+		require.ErrorIs(t, err, types.ErrInvalidParticipation)
+	}
+}
+
+func TestKeeper_UnwiredCredentialSchemaKeeper(t *testing.T) {
+	key := storetypes.NewKVStoreKey(types.StoreKey)
+	ctx := testutil.DefaultContextWithDB(t, key, storetypes.NewTransientStoreKey("transient_test")).Ctx
+	cdc := codec.NewProtoCodec(codectypes.NewInterfaceRegistry())
+	k := keeper.NewKeeper(cdc, runtime.NewKVStoreService(key), log.NewNopLogger(), sdk.AccAddress("council_____________").String(), nil, nil, nil, nil, nil)
+	k.SetVerifiableServiceKeeper(&keepertest.MockTDServiceKeeper{Owners: map[uint64]uint64{testVsID: testCorpID}})
+	require.PanicsWithValue(t, "x/td: SetCredentialSchemaKeeper was not called", func() {
+		_, _ = k.SetParticipationExclusion(ctx, testParticipation, true)
+	})
 }

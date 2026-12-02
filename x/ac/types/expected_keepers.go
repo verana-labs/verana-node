@@ -13,14 +13,15 @@ import (
 	vstypes "github.com/verana-labs/verana-node/x/vs/types"
 )
 
-// TrustDepositKeeper maintains the accreditation_ids of the participation deposits
-// and reports the barred state; the accreditation module calls it, never the reverse.
+// TrustDepositKeeper maintains the participation deposits, records their slashes
+// and exclusions, and reports the bars and the network debt; the accreditation
+// module calls it, never the reverse.
 type TrustDepositKeeper interface {
 	AddParticipationAccreditation(ctx context.Context, p tdtypes.Participation, accreditationID uint64) error
 	RemoveParticipationAccreditation(ctx context.Context, p tdtypes.Participation, accreditationID uint64) error
 	CorporationBarred(ctx context.Context, corporationID uint64) (bool, error)
 	ParticipationBarred(ctx context.Context, p tdtypes.Participation) (bool, error)
-	WalkServiceParticipations(ctx context.Context, vsID uint64, fn func(tdtypes.ParticipationTrustDeposit) (bool, error)) error
+	WalkServiceParticipations(ctx context.Context, vsID, schemaID uint64, fn func(tdtypes.ParticipationTrustDeposit) (bool, error)) error
 	GetParticipation(ctx context.Context, p tdtypes.Participation) (tdtypes.ParticipationTrustDeposit, error)
 	OpenNetworkDebt(ctx context.Context, corporationID uint64) (bool, error)
 	CheckEcosystemBar(ctx context.Context, ecosystemID, corporationID uint64) error
@@ -46,8 +47,7 @@ type VerifiableServiceKeeper interface {
 
 // CorporationView is what MOD-AC reads of a Corporation.
 type CorporationView struct {
-	Id            uint64
-	PolicyAddress string
+	Id uint64
 }
 
 // CorporationKeeper backs AUTHZ-CHECK-5 and the group-proposal path.

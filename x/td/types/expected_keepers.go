@@ -35,7 +35,7 @@ type DelegationKeeper interface {
 }
 
 // CorporationView is the read shape MOD-TD needs about a Corporation subject
-// for AUTHZ-CHECK-5: the signing corporation policy_address resolved to its id.
+// for AUTHZ-CHECK-5: the message's corporation policy_address resolved to its id.
 type CorporationView struct {
 	Id            uint64
 	PolicyAddress string
@@ -55,6 +55,8 @@ type ExchangeRateKeeper interface {
 }
 
 // DistributionKeeper performs steps (1) and (2) of an epoch boundary: the signed-block ratios and the payout or its skip.
+// PayoutEpoch should return errors, not panic. An error or a panic skips the payout: its writes and events are
+// discarded and the epoch still closes.
 type DistributionKeeper interface {
 	PayoutEpoch(ctx context.Context, epoch uint64) error
 }

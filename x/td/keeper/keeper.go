@@ -11,6 +11,7 @@ import (
 	"github.com/cosmos/cosmos-sdk/codec"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 
+	cstypes "github.com/verana-labs/verana-node/x/cs/types"
 	"github.com/verana-labs/verana-node/x/td/types"
 )
 
@@ -47,6 +48,13 @@ type credentialSchemaKeeperRef struct{ K types.CredentialSchemaKeeper }
 
 type verifiableServiceKeeperRef struct{ K types.VerifiableServiceKeeper }
 
+// unwired stands in for a keeper the app has not set.
+type unwired string
+
+func (u unwired) GetCredentialSchemaById(sdk.Context, uint64) (cstypes.CredentialSchema, error) {
+	panic(string(u))
+}
+
 func NewKeeper(
 	cdc codec.Codec,
 	storeService store.KVStoreService,
@@ -72,7 +80,7 @@ func NewKeeper(
 		TrustDeposit:              collections.NewMap(sb, types.TrustDepositKey, "trust_deposit", collections.Uint64Key, types.TrustDepositValue),
 		ParticipationTrustDeposit: collections.NewMap(sb, types.ParticipationTrustDepositKey, "participation_trust_deposit", collections.BytesKey, types.ParticipationTrustDepositValue),
 		EcosystemBar:              collections.NewMap(sb, types.EcosystemBarKey, "ecosystem_bar", collections.PairKeyCodec(collections.Uint64Key, collections.Uint64Key), types.EcosystemBarValue),
-		PendingTuDecayRate:        collections.NewItem(sb, types.PendingTuDecayRateKey, "pending_tu_decay_rate", sdk.LegacyDecValue),
+		PendingTuDecayRate:        collections.NewItem(sb, types.PendingTuDecayRateKey, "pending_tu_decay_rate", types.TuValue),
 		TuPegValue:                collections.NewItem(sb, types.TuPegValueKey, "tu_peg_value", types.TuValue),
 		EpochOrigin:               collections.NewItem(sb, types.EpochOriginKey, "epoch_origin", types.TsValue),
 		LastClosedEpoch:           collections.NewItem(sb, types.LastClosedEpochKey, "last_closed_epoch", types.U64Value),
@@ -81,7 +89,7 @@ func NewKeeper(
 		coKeeper:                  coKeeper,
 		xrKeeper:                  xrKeeper,
 		distributionKeeper:        distributionKeeper,
-		cs:                        &credentialSchemaKeeperRef{},
+		cs:                        &credentialSchemaKeeperRef{K: unwired("x/td: SetCredentialSchemaKeeper was not called")},
 		vs:                        &verifiableServiceKeeperRef{K: noVerifiableServiceKeeper{}},
 	}
 }
@@ -104,19 +112,4 @@ func (k Keeper) GetAuthority() string {
 // Logger returns a module-specific logger.
 func (k Keeper) Logger() log.Logger {
 	return k.logger.With("module", fmt.Sprintf("x/%s", types.ModuleName))
-}
-
-func (k Keeper) GetTrustDepositRate(ctx sdk.Context) math.LegacyDec {
-	params := k.GetParams(ctx)
-	return params.TrustDepositRate
-}
-
-// GetUserAgentRewardRate serves the v4 session fees, which v5 prices with vua_reward_rate.
-func (k Keeper) GetUserAgentRewardRate(ctx sdk.Context) math.LegacyDec {
-	return k.GetParams(ctx).VuaRewardRate
-}
-
-// GetWalletUserAgentRewardRate serves the v4 session fees, which v5 prices with vua_reward_rate.
-func (k Keeper) GetWalletUserAgentRewardRate(ctx sdk.Context) math.LegacyDec {
-	return k.GetParams(ctx).VuaRewardRate
 }

@@ -4,6 +4,7 @@ import (
 	"testing"
 	"time"
 
+	sdk "github.com/cosmos/cosmos-sdk/types"
 	"github.com/stretchr/testify/require"
 
 	keepertest "github.com/verana-labs/verana-node/testutil/keeper"
@@ -80,10 +81,11 @@ func TestCreateInitialGFVersionForEcosystem_SetsActiveSince(t *testing.T) {
 	k, ctx := keepertest.GfKeeperWithDelegation(t, mockDelegation{}, &mockEcosystem{}, &mockCorporation{})
 
 	blockTime := time.Date(2026, 6, 1, 12, 0, 0, 0, time.UTC)
-	ctx = ctx.WithBlockTime(blockTime)
+	ctx = ctx.WithBlockTime(blockTime).WithEventManager(sdk.NewEventManager())
 
 	gfvID, gfdID, err := k.CreateInitialGFVersionForEcosystem(ctx, 7, "en", "https://x.example/e.pdf", "sha256-aGVsbG8=")
 	require.NoError(t, err)
+	require.Empty(t, ctx.EventManager().Events(), "the create_ecosystem event carries the seeded ids")
 	gfd, err := k.GFDocument.Get(ctx, gfdID)
 	require.NoError(t, err)
 	require.Equal(t, gfvID, gfd.GfvId)

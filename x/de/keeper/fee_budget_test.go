@@ -11,9 +11,6 @@ import (
 	"github.com/verana-labs/verana-node/x/de/types"
 )
 
-// [MOD-DE-MSG-5-5] The aggregate allowance is re-granted on every recompute,
-// each time with a fresh period budget.
-
 func uvna(n int64) sdk.Coins { return sdk.NewCoins(sdk.NewInt64Coin("uvna", n)) }
 
 // periodic returns the PeriodicAllowance realized for (corp, grantee).

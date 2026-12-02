@@ -33,8 +33,8 @@ type resolvedSubject struct {
 }
 
 // authorize runs AUTHZ-CHECK-5 (with GF-CHECK-1), then AUTHZ-CHECK-1 for a
-// delegate signer, and returns the resolved corporation and whether the
-// signer is on the group-proposal path.
+// delegate signer, and returns the resolved corporation and whether the signer
+// is on the group-proposal path.
 func (ms msgServer) authorize(ctx sdk.Context, corporation, signer string, msgType detypes.MsgType) (types.CorporationView, bool, error) {
 	coView, group, err := ms.corporationKeeper().ResolveSigner(ctx, corporation, signer)
 	if err != nil || group {
@@ -51,7 +51,10 @@ func (ms msgServer) authorize(ctx sdk.Context, corporation, signer string, msgTy
 // AUTHZ-CHECK-5.
 func (k Keeper) resolveSubject(ctx context.Context, coView types.CorporationView, ecosystemID uint64) (resolvedSubject, error) {
 	if ecosystemID != 0 {
-		eco, ok := k.ecosystemKeeper().GetEcosystemView(ctx, ecosystemID)
+		eco, ok, err := k.ecosystemKeeper().GetEcosystemView(ctx, ecosystemID)
+		if err != nil {
+			return resolvedSubject{}, err
+		}
 		if !ok {
 			return resolvedSubject{}, cerrors.Wrapf(types.ErrSubjectNotFound, "ecosystem %d", ecosystemID)
 		}
@@ -264,10 +267,8 @@ func (ms msgServer) AddGovernanceFrameworkDocument(goCtx context.Context, msg *t
 	if sub.kind != subjectNetwork {
 		ev.Uint(events.AttrCorporationID, coView.Id)
 	}
-	if sub.kind == subjectNetwork || group {
-		if err := ev.Msg(ms.cdc, msg); err != nil {
-			return nil, err
-		}
+	if err := ev.Msg(ctx, sub.kind == subjectNetwork || group, ms.cdc, msg); err != nil {
+		return nil, err
 	}
 	ev.Emit(ctx)
 

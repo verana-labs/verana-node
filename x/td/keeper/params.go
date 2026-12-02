@@ -50,7 +50,7 @@ func (k Keeper) MainFiatCurrency(ctx context.Context) string {
 	return k.GetParams(ctx).MainFiatCurrency
 }
 
-// GetPendingTuDecayRate returns the tu_decay_rate waiting for the next epoch boundary.
+// GetPendingTuDecayRate returns the tu_decay_rate waiting for the first epoch boundary processed after the update.
 func (k Keeper) GetPendingTuDecayRate(ctx context.Context) (math.LegacyDec, bool, error) {
 	rate, err := k.PendingTuDecayRate.Get(ctx)
 	if errors.Is(err, collections.ErrNotFound) {

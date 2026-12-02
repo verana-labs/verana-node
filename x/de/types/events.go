@@ -21,11 +21,19 @@ const (
 	AttributeKeyTimestamp     = "timestamp"
 
 	AttributeKeyGrantorCorporationID = "grantor_corporation_id"
+	AttributeKeyMsgTypes             = "msg_types"
+	AttributeKeyExpiration           = "expiration"
+	AttributeKeySpendLimit           = "spend_limit"
+	AttributeKeyPeriod               = "period"
 
-	// VsAccountBudget expiration, its deletion, and the fee allowance total of the VS account.
-	AttributeKeyExpiration        = "expiration"
-	AttributeKeyBudgetDeleted     = "budget_deleted"
-	AttributeKeyFeeAllowanceTotal = "fee_allowance_total"
+	// The VS account of an entry, its VsAccountBudget (with spend_limit and
+	// expiration above) or the deletion of it, and the total and period of the
+	// VS account's fee allowance.
+	AttributeKeyVsAccount          = "vs_account"
+	AttributeKeyRemainingSpend     = "remaining_spend"
+	AttributeKeyBudgetDeleted      = "budget_deleted"
+	AttributeKeyFeeAllowanceTotal  = "fee_allowance_total"
+	AttributeKeyFeeAllowancePeriod = "fee_allowance_period"
 	// The former VS account of an entry that moved, and its fee allowance total.
 	AttributeKeyFormerVsAccount         = "former_vs_account"
 	AttributeKeyFormerFeeAllowanceTotal = "former_fee_allowance_total"

@@ -76,12 +76,12 @@ func (k Keeper) participationEntries(ctx sdk.Context, p tdtypes.Participation) (
 }
 
 // effectiveFrom resolves effective_from_r: the given time, which must not be
-// before now, else now.
+// before the second of now, else now.
 func effectiveFrom(given *time.Time, now time.Time) (time.Time, bool, error) {
 	if given == nil {
 		return now, true, nil
 	}
-	if given.Before(now) {
+	if given.Unix() < now.Unix() {
 		return time.Time{}, false, errorsmod.Wrap(types.ErrInvalidWindow, "effective_from must not be before the block time")
 	}
 	return *given, false, nil
@@ -92,17 +92,9 @@ func overlaps(p *types.AccreditationRecord, from, until int64) bool {
 	return (until == 0 || p.EffectiveFrom < until) && (p.EffectiveUntil == 0 || p.EffectiveUntil > from)
 }
 
-// current reports an entry that may still be in force: PENDING, or not yet past
-// its effective_until. An expired entry may await the end-of-block deletion.
-func current(p *types.AccreditationRecord, now time.Time) bool {
-	return p.OnboardingState == types.OnboardingState_PENDING || p.EffectiveUntil == 0 || time.Unix(p.EffectiveUntil, 0).After(now)
-}
-
 func (k Keeper) emit(ctx sdk.Context, ev *events.Event, group bool, msg sdk.Msg) error {
-	if group {
-		if err := ev.Msg(k.cdc, msg); err != nil {
-			return err
-		}
+	if err := ev.Msg(ctx, group, k.cdc, msg); err != nil {
+		return err
 	}
 	ev.Emit(ctx)
 	return nil

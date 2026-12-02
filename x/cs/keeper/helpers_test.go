@@ -1,10 +1,22 @@
 package keeper_test
 
 import (
+	"testing"
+
+	errorsmod "cosmossdk.io/errors"
 	sdk "github.com/cosmos/cosmos-sdk/types"
+	"github.com/stretchr/testify/require"
 
 	"github.com/verana-labs/verana-node/x/cs/types"
 )
+
+// requireCode asserts that err reaches the client with the codespace and code of want.
+func requireCode(t *testing.T, err error, want *errorsmod.Error) {
+	t.Helper()
+	codespace, code, _ := errorsmod.ABCIInfo(err, false)
+	require.Equal(t, want.Codespace(), codespace, "%v", err)
+	require.Equal(t, want.ABCICode(), code, "%v", err)
+}
 
 // eventAttrs returns the attributes of the last event of type typ.
 func eventAttrs(ctx sdk.Context, typ string) map[string]string {

@@ -1,6 +1,7 @@
 package keeper_test
 
 import (
+	"strings"
 	"testing"
 	"time"
 
@@ -83,7 +84,7 @@ func TestStartOnboarding(t *testing.T) {
 	require.NoError(t, err)
 
 	require.Equal(t, sdk.NewCoins(sdk.NewInt64Coin("uvna", 1200)), f.ob.balance(escrowAddr))
-	r, err := f.keeper.GetAccreditation(f.ctx, resp.Id)
+	r, err := f.keeper.GetStoredAccreditation(f.ctx, resp.Id)
 	require.NoError(t, err)
 	require.Equal(t, types.AccreditationRecord{
 		SchemaId: obSchema, Role: tdtypes.AccreditationRole_ISSUER, VsId: 2, Created: testNow.Unix(),
@@ -134,11 +135,16 @@ func TestStartOnboarding_Pricing(t *testing.T) {
 			f.cs.schemas[obSchema] = cs
 			resp, err := ms.StartOnboarding(f.ctx, startMsg(rootID))
 			require.NoError(t, err)
-			r, err := f.keeper.GetAccreditation(f.ctx, resp.Id)
+			r, err := f.keeper.GetStoredAccreditation(f.ctx, resp.Id)
 			require.NoError(t, err)
 			require.Equal(t, tc.fees, r.OnboardingFees)
 			require.Equal(t, tc.deposit, r.OnboardingDeposit)
 			require.Equal(t, tc.escrow, f.ob.balance(escrowAddr))
+			feeDenom := tc.asset
+			if tc.assetType == cstypes.PricingAssetType_FIAT {
+				feeDenom = "uvna"
+			}
+			require.Equal(t, sdk.NewInt64Coin(feeDenom, int64(tc.fees)).String(), lastEvent(f.ctx, types.EventTypeStartOnboarding)[types.AttributeKeyOnboardingFees])
 		})
 	}
 }
@@ -152,7 +158,7 @@ func TestStartOnboarding_Refused(t *testing.T) {
 		{"unknown validator", func(_ *fixture, m *types.MsgStartOnboarding) { m.ValidatorAccreditationId = 99 }, types.ErrAccreditationNotFound},
 		{"validator participation barred", func(f *fixture, _ *types.MsgStartOnboarding) {
 			f.td.barredP[tdtypes.Participation{VsId: 1, SchemaId: obSchema, Role: tdtypes.AccreditationRole_ECOSYSTEM}] = true
-		}, types.ErrAccreditationNotActive},
+		}, types.ErrInvalidValidator},
 		{"validator corporation barred in the ecosystem", func(f *fixture, _ *types.MsgStartOnboarding) {
 			f.ob.controllers[obEcosystem] = 30
 			f.td.ecosystemBars[[2]uint64{obEcosystem, 10}] = true
@@ -220,7 +226,7 @@ func TestStartOnboarding_Overlap(t *testing.T) {
 				entry(id, types.OnboardingState_VALIDATED, unixAt(time.Hour)),
 				entry(id, types.OnboardingState_VALIDATED, unixAt(48*time.Hour)),
 			}
-		}, types.ErrOverlap},
+		}, types.ErrTooManyEntries},
 		{"an expired entry does not count", func(id uint64) []types.AccreditationRecord {
 			return []types.AccreditationRecord{
 				entry(id, types.OnboardingState_VALIDATED, unixAt(time.Hour)),
@@ -260,7 +266,7 @@ func TestRenewOnboarding(t *testing.T) {
 
 	_, err := ms.RenewOnboarding(f.ctx, &types.MsgRenewOnboarding{Corporation: applicantCorp.String(), Signer: applicantCorp.String(), Id: id})
 	require.NoError(t, err)
-	got, err := f.keeper.GetAccreditation(f.ctx, id)
+	got, err := f.keeper.GetStoredAccreditation(f.ctx, id)
 	require.NoError(t, err)
 	require.Equal(t, types.OnboardingState_PENDING, got.OnboardingState)
 	require.Equal(t, uint64(1000), got.OnboardingFees)
@@ -312,15 +318,20 @@ func TestRenewOnboarding_Refused(t *testing.T) {
 			r := validated(2, obSchema, tdtypes.AccreditationRole_ISSUER, 0)
 			r.ValidatorAccreditationId = id
 			return r
-		}, thirdCorp, types.ErrNotOwner},
+		}, thirdCorp, types.ErrNotAuthorized},
 		{"window ended", func(id uint64) types.AccreditationRecord {
 			r := validated(2, obSchema, tdtypes.AccreditationRole_ISSUER, unixAt(-time.Minute))
 			r.ValidatorAccreditationId = id
 			return r
-		}, applicantCorp, types.ErrOnboardingState},
+		}, applicantCorp, types.ErrAccreditationNotFound},
 		{"root entry", func(uint64) types.AccreditationRecord {
 			return validated(2, obSchema, tdtypes.AccreditationRole_ECOSYSTEM, 0)
 		}, applicantCorp, types.ErrAccreditationNotFound},
+		{"successor not yet effective", func(id uint64) types.AccreditationRecord {
+			r := validated(2, obSchema, tdtypes.AccreditationRole_ISSUER, unixAt(2*time.Hour))
+			r.ValidatorAccreditationId, r.EffectiveFrom = id, unixAt(time.Hour)
+			return r
+		}, applicantCorp, types.ErrAccreditationNotActive},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -332,6 +343,36 @@ func TestRenewOnboarding_Refused(t *testing.T) {
 	}
 }
 
+// A barred entry is refused as barred, its participation or its corporation.
+func TestRenewOnboarding_Barred(t *testing.T) {
+	for name, bar := range map[string]func(f *fixture, p tdtypes.Participation){
+		"participation": func(f *fixture, p tdtypes.Participation) { f.td.barredP[p] = true },
+		"corporation":   func(f *fixture, _ tdtypes.Participation) { f.td.barredCo[20] = true },
+	} {
+		t.Run(name, func(t *testing.T) {
+			f, ms, rootID := onboardingWorld(t)
+			r := validated(2, obSchema, tdtypes.AccreditationRole_ISSUER, unixAt(time.Hour))
+			r.ValidatorAccreditationId = rootID
+			id := f.add(t, r)
+			bar(f, r.Participation())
+			_, err := ms.RenewOnboarding(f.ctx, &types.MsgRenewOnboarding{Corporation: applicantCorp.String(), Signer: applicantCorp.String(), Id: id})
+			require.ErrorIs(t, err, types.ErrBarred)
+		})
+	}
+}
+
+// A renewal does not open a second running process under the validator of the entry.
+func TestRenewOnboarding_AnotherProcessRunsUnderTheValidator(t *testing.T) {
+	f, ms, rootID := onboardingWorld(t)
+	r := validated(2, obSchema, tdtypes.AccreditationRole_ISSUER, unixAt(time.Hour))
+	r.ValidatorAccreditationId = rootID
+	id := f.add(t, r)
+	_, err := ms.StartOnboarding(f.ctx, startMsg(rootID))
+	require.NoError(t, err)
+	_, err = ms.RenewOnboarding(f.ctx, &types.MsgRenewOnboarding{Corporation: applicantCorp.String(), Signer: applicantCorp.String(), Id: id})
+	require.ErrorIs(t, err, types.ErrOverlap)
+}
+
 func TestValidateOnboarding(t *testing.T) {
 	f, ms, rootID := onboardingWorld(t)
 	resp, err := ms.StartOnboarding(f.ctx, startMsg(rootID))
@@ -341,6 +382,9 @@ func TestValidateOnboarding(t *testing.T) {
 	msg := validateMsg(resp.Id)
 	msg.ValidationFees, msg.IssuanceFees, msg.VerificationFees = 1, 2, 3
 	msg.IssuanceFeeDiscount = math.LegacyMustNewDecFromStr("0.5")
+	digest := make([]byte, 48)
+	digest[0] = 7
+	msg.OnboardingSummaryDigest = types.DigestSRI("sha384", digest)
 	_, err = ms.ValidateOnboarding(f.ctx, msg)
 	require.NoError(t, err)
 
@@ -351,7 +395,7 @@ func TestValidateOnboarding(t *testing.T) {
 		{tdtypes.Participation{VsId: 1, SchemaId: obSchema, Role: tdtypes.AccreditationRole_ECOSYSTEM}, escrowAddr, math.NewInt(200)},
 		{tdtypes.Participation{VsId: 2, SchemaId: obSchema, Role: tdtypes.AccreditationRole_ISSUER}, escrowAddr, math.NewInt(200)},
 	}, f.td.mints)
-	r, err := f.keeper.GetAccreditation(f.ctx, resp.Id)
+	r, err := f.keeper.GetStoredAccreditation(f.ctx, resp.Id)
 	require.NoError(t, err)
 	until := testNow.Add(365 * 24 * time.Hour).Unix()
 	require.Equal(t, types.OnboardingState_VALIDATED, r.OnboardingState)
@@ -360,6 +404,7 @@ func TestValidateOnboarding(t *testing.T) {
 	require.Equal(t, until, r.OnboardingExp)
 	require.Equal(t, [3]uint64{1, 2, 3}, [3]uint64{r.ValidationFees, r.IssuanceFees, r.VerificationFees})
 	require.Equal(t, math.LegacyMustNewDecFromStr("0.5"), types.RateDec(r.IssuanceFeeDiscount))
+	require.Equal(t, digest, r.OnboardingSummaryDigest)
 	require.Zero(t, r.OnboardingFees+r.OnboardingDeposit)
 	require.Empty(t, r.OnboardingFundingAccount)
 	require.Equal(t, [][2]uint64{{uint64(until), resp.Id}}, f.queue(t))
@@ -403,7 +448,7 @@ func TestValidateOnboarding_Settlement(t *testing.T) {
 // 0.2 rounds down to 199.
 func TestValidateOnboarding_NativeRounding(t *testing.T) {
 	f, ms, rootID := onboardingWorld(t)
-	root, err := f.keeper.GetAccreditation(f.ctx, rootID)
+	root, err := f.keeper.GetStoredAccreditation(f.ctx, rootID)
 	require.NoError(t, err)
 	root.ValidationFees = 999
 	require.NoError(t, f.keeper.SetAccreditation(f.ctx, rootID, root))
@@ -439,6 +484,27 @@ func TestValidateOnboarding_GrantorCapsTheIssuerDiscount(t *testing.T) {
 	require.NoError(t, err)
 }
 
+func TestValidateOnboarding_GrantorCapsTheVerifierDiscount(t *testing.T) {
+	f, ms, rootID := onboardingWorld(t)
+	grantor := validated(1, obSchema, tdtypes.AccreditationRole_VERIFIER_GRANTOR, 0)
+	grantor.ValidatorAccreditationId = rootID
+	limit, err := types.RateValue(math.LegacyMustNewDecFromStr("0.3"))
+	require.NoError(t, err)
+	grantor.VerificationFeeDiscount = limit
+	start := startMsg(f.add(t, grantor))
+	start.Role = tdtypes.AccreditationRole_VERIFIER
+	resp, err := ms.StartOnboarding(f.ctx, start)
+	require.NoError(t, err)
+
+	msg := validateMsg(resp.Id)
+	msg.VerificationFeeDiscount = math.LegacyMustNewDecFromStr("0.4")
+	_, err = ms.ValidateOnboarding(f.ctx, msg)
+	require.ErrorIs(t, err, types.ErrInvalidOnboarding)
+	msg.VerificationFeeDiscount = math.LegacyMustNewDecFromStr("0.3")
+	_, err = ms.ValidateOnboarding(f.ctx, msg)
+	require.NoError(t, err)
+}
+
 func TestValidateOnboarding_Renewal(t *testing.T) {
 	f, ms, rootID := onboardingWorld(t)
 	r := validated(2, obSchema, tdtypes.AccreditationRole_ISSUER, unixAt(time.Hour))
@@ -460,15 +526,57 @@ func TestValidateOnboarding_Renewal(t *testing.T) {
 	_, err = ms.ValidateOnboarding(f.ctx, msg)
 	require.ErrorIs(t, err, types.ErrInvalidWindow)
 	msg.EffectiveUntil = nil
+	f.ctx = f.ctx.WithBlockTime(testNow.Add(time.Minute))
 	_, err = ms.ValidateOnboarding(f.ctx, msg)
 	require.NoError(t, err)
 
-	got, err := f.keeper.GetAccreditation(f.ctx, id)
+	got, err := f.keeper.GetStoredAccreditation(f.ctx, id)
 	require.NoError(t, err)
+	require.Equal(t, unixAt(time.Minute), got.OnboardingLastStateChange)
 	exp := unixAt(time.Hour) + 365*24*3600
 	require.Equal(t, exp, got.OnboardingExp)
 	require.Equal(t, exp, got.EffectiveUntil)
 	require.Equal(t, r.EffectiveFrom, got.EffectiveFrom)
+}
+
+// onboarding_exp and effective_until stay within the Timestamp range: the last
+// second of 9999 is written, a later one is refused, first or renewed.
+func TestValidateOnboarding_ExpirationWithinTheTimestampRange(t *testing.T) {
+	last := time.Date(9999, 12, 31, 23, 59, 59, 0, time.UTC)
+	year := 365 * 24 * time.Hour
+	for _, tc := range []struct {
+		name string
+		now  time.Time
+		err  error
+	}{
+		{"the last second", last.Add(-year), nil},
+		{"one second later", last.Add(-year + time.Second), types.ErrInvalidWindow},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			f, ms, rootID := onboardingWorld(t)
+			f.ctx = f.ctx.WithBlockTime(tc.now)
+			resp, err := ms.StartOnboarding(f.ctx, startMsg(rootID))
+			require.NoError(t, err)
+			_, err = ms.ValidateOnboarding(f.ctx, validateMsg(resp.Id))
+			if tc.err != nil {
+				require.ErrorIs(t, err, tc.err)
+				return
+			}
+			require.NoError(t, err)
+			r, err := f.keeper.GetStoredAccreditation(f.ctx, resp.Id)
+			require.NoError(t, err)
+			require.Equal(t, [2]int64{last.Unix(), last.Unix()}, [2]int64{r.OnboardingExp, r.EffectiveUntil})
+		})
+	}
+
+	f, ms, rootID := onboardingWorld(t)
+	r := validated(2, obSchema, tdtypes.AccreditationRole_ISSUER, unixAt(time.Hour))
+	r.ValidatorAccreditationId, r.OnboardingExp = rootID, last.Add(-year+time.Second).Unix()
+	id := f.add(t, r)
+	_, err := ms.RenewOnboarding(f.ctx, &types.MsgRenewOnboarding{Corporation: applicantCorp.String(), Signer: applicantCorp.String(), Id: id})
+	require.NoError(t, err)
+	_, err = ms.ValidateOnboarding(f.ctx, validateMsg(id))
+	require.ErrorIs(t, err, types.ErrInvalidWindow)
 }
 
 func TestValidateOnboarding_Refused(t *testing.T) {
@@ -493,7 +601,7 @@ func TestValidateOnboarding_Refused(t *testing.T) {
 		}, types.ErrInvalidOnboarding},
 		{"signer of another corporation", func(_ *fixture, m *types.MsgValidateOnboarding) {
 			m.Corporation, m.Signer = thirdCorp.String(), thirdCorp.String()
-		}, types.ErrNotOwner},
+		}, types.ErrNotAuthorized},
 		{"applicant barred", func(f *fixture, _ *types.MsgValidateOnboarding) { f.td.barredCo[20] = true }, types.ErrBarred},
 		{"applicant barred in the ecosystem", func(f *fixture, _ *types.MsgValidateOnboarding) {
 			f.td.ecosystemBars[[2]uint64{obEcosystem, 20}] = true
@@ -546,6 +654,19 @@ func TestValidateOnboarding_VSAccountOfTheValidator(t *testing.T) {
 	require.Equal(t, []detypes.AccreditationView{{Id: rootID, Active: true}}, f.ob.vsChecks)
 }
 
+// The VS account is recognised in either bech32 case.
+func TestValidateOnboarding_VSAccountInUpperCase(t *testing.T) {
+	f, ms, rootID := onboardingWorld(t)
+	f.ob.vsAccounts[1] = vstypes.VerifiableService{VsAccount: vsAccount.String(), MsgTypes: []detypes.MsgType{detypes.MsgType_MSG_TYPE_VALIDATE_ONBOARDING}}
+	resp, err := ms.StartOnboarding(f.ctx, startMsg(rootID))
+	require.NoError(t, err)
+	msg := validateMsg(resp.Id)
+	msg.Signer = strings.ToUpper(vsAccount.String())
+	_, err = ms.ValidateOnboarding(f.ctx, msg)
+	require.NoError(t, err)
+	require.Equal(t, []detypes.AccreditationView{{Id: rootID, Active: true}}, f.ob.vsChecks)
+}
+
 func TestWithdrawOnboardingRequest(t *testing.T) {
 	f, ms, rootID := onboardingWorld(t)
 	f.ob.notAccepted[[2]uint64{obEcosystem, 20}] = true
@@ -565,13 +686,62 @@ func TestWithdrawOnboardingRequest(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, funds.Add(sdk.NewInt64Coin("uvna", 1200)), f.ob.balance(applicantCorp))
 	require.True(t, f.ob.balance(escrowAddr).IsZero())
-	_, err = f.keeper.GetAccreditation(f.ctx, resp.Id)
+	_, err = f.keeper.GetStoredAccreditation(f.ctx, resp.Id)
 	require.ErrorIs(t, err, types.ErrAccreditationNotFound)
 	require.Empty(t, f.td.ids[tdtypes.Participation{VsId: 2, SchemaId: obSchema, Role: tdtypes.AccreditationRole_ISSUER}])
 	ev := lastEvent(f.ctx, types.EventTypeWithdrawOnboardingRequest)
 	require.Equal(t, types.OutcomeDeleted, ev[types.AttributeKeyOutcome])
 	require.Equal(t, "1000uvna", ev[types.AttributeKeyOnboardingFees])
 	require.Equal(t, "200uvna", ev[types.AttributeKeyOnboardingDeposit])
+	require.Equal(t, [3]string{"2", "5", "ISSUER"}, [3]string{ev["vs_id"], ev["schema_id"], ev["role"]})
+}
+
+// A zero amount is kept in the events, a fee in the schema's fee denom; the
+// funding account is absent when nothing is escrowed.
+func TestOnboardingEvents_ZeroAmounts(t *testing.T) {
+	for _, tc := range []struct {
+		name      string
+		assetType cstypes.PricingAssetType
+		asset     string
+		zeroFee   string
+	}{
+		{"native", cstypes.PricingAssetType_COIN, "uvna", "0uvna"},
+		{"another coin", cstypes.PricingAssetType_COIN, "uatom", "0uatom"},
+		{"fiat", cstypes.PricingAssetType_FIAT, "USD", "0uvna"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			f, ms, rootID := onboardingWorld(t)
+			cs := f.cs.schemas[obSchema]
+			cs.PricingAssetType, cs.PricingAsset = tc.assetType, tc.asset
+			f.cs.schemas[obSchema] = cs
+			root, err := f.keeper.GetStoredAccreditation(f.ctx, rootID)
+			require.NoError(t, err)
+			root.ValidationFees = 0
+			require.NoError(t, f.keeper.SetAccreditation(f.ctx, rootID, root))
+			zero := func(typ, fee string, deposits ...string) {
+				t.Helper()
+				ev := lastEvent(f.ctx, typ)
+				require.Equal(t, tc.zeroFee, ev[fee], typ+" "+fee)
+				for _, k := range deposits {
+					require.Equal(t, "0uvna", ev[k], typ+" "+k)
+				}
+				require.NotContains(t, ev, types.AttributeKeyOnboardingFundingAccount)
+			}
+
+			resp, err := ms.StartOnboarding(f.ctx, startMsg(rootID))
+			require.NoError(t, err)
+			zero(types.EventTypeStartOnboarding, types.AttributeKeyOnboardingFees, types.AttributeKeyOnboardingDeposit)
+			_, err = ms.ValidateOnboarding(f.ctx, validateMsg(resp.Id))
+			require.NoError(t, err)
+			zero(types.EventTypeValidateOnboarding, types.AttributeKeyValidatorFees, types.AttributeKeyValidatorDeposit, types.AttributeKeyApplicantDeposit)
+			_, err = ms.RenewOnboarding(f.ctx, &types.MsgRenewOnboarding{Corporation: applicantCorp.String(), Signer: applicantCorp.String(), Id: resp.Id})
+			require.NoError(t, err)
+			zero(types.EventTypeRenewOnboarding, types.AttributeKeyOnboardingFees, types.AttributeKeyOnboardingDeposit)
+			_, err = ms.WithdrawOnboardingRequest(f.ctx, &types.MsgWithdrawOnboardingRequest{Corporation: applicantCorp.String(), Signer: applicantCorp.String(), Id: resp.Id})
+			require.NoError(t, err)
+			zero(types.EventTypeWithdrawOnboardingRequest, types.AttributeKeyOnboardingFees, types.AttributeKeyOnboardingDeposit)
+		})
+	}
 }
 
 func TestWithdrawOnboardingRequest_OtherCoin(t *testing.T) {
@@ -605,21 +775,23 @@ func TestWithdrawOnboardingRequest_Renewal(t *testing.T) {
 			id := f.add(t, r)
 			_, err := ms.RenewOnboarding(f.ctx, &types.MsgRenewOnboarding{Corporation: applicantCorp.String(), Signer: applicantCorp.String(), Id: id})
 			require.NoError(t, err)
-			got, err := f.keeper.GetAccreditation(f.ctx, id)
+			got, err := f.keeper.GetStoredAccreditation(f.ctx, id)
 			require.NoError(t, err)
 			got.EffectiveUntil = unixAt(tc.until)
 			require.NoError(t, f.keeper.SetAccreditation(f.ctx, id, got))
+			f.ctx = f.ctx.WithBlockTime(testNow.Add(time.Second))
 
 			_, err = ms.WithdrawOnboardingRequest(f.ctx, &types.MsgWithdrawOnboardingRequest{Corporation: applicantCorp.String(), Signer: applicantCorp.String(), Id: id})
 			require.NoError(t, err)
 			require.Equal(t, tc.outcome, lastEvent(f.ctx, types.EventTypeWithdrawOnboardingRequest)[types.AttributeKeyOutcome])
-			got, err = f.keeper.GetAccreditation(f.ctx, id)
+			got, err = f.keeper.GetStoredAccreditation(f.ctx, id)
 			if tc.outcome == types.OutcomeDeleted {
 				require.ErrorIs(t, err, types.ErrAccreditationNotFound)
 				return
 			}
 			require.NoError(t, err)
 			require.Equal(t, types.OnboardingState_VALIDATED, got.OnboardingState)
+			require.Equal(t, unixAt(time.Second), got.OnboardingLastStateChange)
 			require.Equal(t, [][2]uint64{{uint64(unixAt(tc.until)), id}}, f.queue(t))
 		})
 	}
@@ -630,7 +802,7 @@ func TestWithdrawOnboardingRequest_Refused(t *testing.T) {
 	resp, err := ms.StartOnboarding(f.ctx, startMsg(rootID))
 	require.NoError(t, err)
 	_, err = ms.WithdrawOnboardingRequest(f.ctx, &types.MsgWithdrawOnboardingRequest{Corporation: thirdCorp.String(), Signer: thirdCorp.String(), Id: resp.Id})
-	require.ErrorIs(t, err, types.ErrNotOwner)
+	require.ErrorIs(t, err, types.ErrNotAuthorized)
 	_, err = ms.ValidateOnboarding(f.ctx, validateMsg(resp.Id))
 	require.NoError(t, err)
 	_, err = ms.WithdrawOnboardingRequest(f.ctx, &types.MsgWithdrawOnboardingRequest{Corporation: applicantCorp.String(), Signer: applicantCorp.String(), Id: resp.Id})

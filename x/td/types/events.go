@@ -5,7 +5,7 @@ const (
 	EventTypeSlashTrustDeposit       = "slash_trust_deposit"
 	EventTypeRepaySlash              = "repay_slash"
 	EventTypeSetCorporationExclusion = "set_corporation_exclusion"
-	EventTypeUpdateParams            = "update_params"
+	EventTypeUpdateModuleParameters  = "update_module_parameters"
 	EventTypeCloseEpoch              = "close_epoch"
 )
 
@@ -27,6 +27,8 @@ const (
 	AttributeKeyEpoch              = "epoch"
 	AttributeKeyTuPegValue         = "tu_peg_value"
 	AttributeKeyTuDecayRate        = "tu_decay_rate"
+	AttributeKeyAppliedTuDecayRate = "applied_tu_decay_rate"
+	AttributeKeyPayoutError        = "payout_error"
 )
 
 // Values of AttributeKeyBarChange.

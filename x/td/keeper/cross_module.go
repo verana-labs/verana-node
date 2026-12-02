@@ -7,11 +7,12 @@ import (
 
 	cokeeper "github.com/verana-labs/verana-node/x/co/keeper"
 	"github.com/verana-labs/verana-node/x/td/types"
+	vstypes "github.com/verana-labs/verana-node/x/vs/types"
 )
 
 // CoAsTDCorporationKeeper adapts the concrete x/co keeper to
 // tdtypes.CorporationKeeper. It routes AUTHZ-CHECK-5 through the canonical
-// cokeeper.ResolveSigner, so an unregistered signer aborts with
+// cokeeper.ResolveSigner, so an unregistered corporation account aborts with
 // ErrCorporationNotRegistered (referencing MOD-CO-MSG-1).
 type CoAsTDCorporationKeeper struct {
 	k cokeeper.Keeper
@@ -39,5 +40,5 @@ func (a CoAsTDCorporationKeeper) HasCorporation(ctx context.Context, id uint64) 
 type noVerifiableServiceKeeper struct{}
 
 func (noVerifiableServiceKeeper) GetVerifiableServiceCorporationID(_ context.Context, vsID uint64) (uint64, error) {
-	return 0, errorsmod.Wrapf(types.ErrVerifiableServiceNotFound, "VerifiableService[%d]", vsID)
+	return 0, errorsmod.Wrapf(vstypes.ErrVerifiableServiceNotFound, "VerifiableService[%d]", vsID)
 }

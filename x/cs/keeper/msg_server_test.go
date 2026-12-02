@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"strings"
 	"testing"
 
 	"time"
@@ -169,11 +170,6 @@ func TestMsgServerCreateCredentialSchema(t *testing.T) {
 	err := json.Unmarshal([]byte(validJsonSchemaWithPlaceholder), &schemaDoc)
 	require.NoError(t, err, "JSON should be valid")
 
-	// Test the meta-schema JSON parsing
-	var metaDoc map[string]interface{}
-	err = json.Unmarshal([]byte(types.JsonSchemaMetaSchema), &metaDoc)
-	require.NoError(t, err, "Meta-schema JSON should be valid")
-
 	testCases := []struct {
 		name              string
 		msg               *types.MsgCreateCredentialSchema
@@ -195,6 +191,18 @@ func TestMsgServerCreateCredentialSchema(t *testing.T) {
 		{
 			name:              "Valid Create Credential Schema with wrong $id",
 			msg:               createMsg(authority, delegate, trID, validJsonSchemaWrongId, 365, 365, 180, 180, 180),
+			isValid:           true,
+			expectIdInjection: true,
+		},
+		{
+			name:              "Valid Create Credential Schema with a $id that is not a string",
+			msg:               createMsg(authority, delegate, trID, strings.Replace(validJsonSchemaWrongId, `"lol-not-even-a-uri"`, `42`, 1), 365, 365, 180, 180, 180),
+			isValid:           true,
+			expectIdInjection: true,
+		},
+		{
+			name:              "Valid Create Credential Schema with a $id that has a fragment",
+			msg:               createMsg(authority, delegate, trID, strings.Replace(validJsonSchemaWrongId, `lol-not-even-a-uri`, `https://x.example/s#v1`, 1), 365, 365, 180, 180, 180),
 			isValid:           true,
 			expectIdInjection: true,
 		},
@@ -456,6 +464,34 @@ func TestQueryCanonicalId(t *testing.T) {
 	})
 }
 
+// On the group-proposal path the events carry the message; a delegate's
+// transaction carries it itself.
+func TestCredentialSchemaEvents_GroupPathCarriesMsg(t *testing.T) {
+	_, ms, mockTrk, ctx := setupMsgServer(t)
+	corporation := sdk.AccAddress([]byte("test_authority______")).String()
+	delegate := sdk.AccAddress([]byte("test_delegate_______")).String()
+	trID := mockTrk.CreateMockEcosystem(corporation)
+
+	_, err := ms.CreateCredentialSchema(ctx, createMsg(corporation, delegate, trID, declJSONSchema, 365, 365, 180, 180, 180))
+	require.NoError(t, err)
+	keepertest.RequireEventMsg(t, ctx, types.EventTypeCreateCredentialSchema, nil)
+
+	create := createMsg(corporation, corporation, trID, declJSONSchema, 365, 365, 180, 180, 180)
+	res, err := ms.CreateCredentialSchema(ctx, create)
+	require.NoError(t, err)
+	keepertest.RequireEventMsg(t, ctx, types.EventTypeCreateCredentialSchema, create)
+
+	update := updateMsg(corporation, corporation, res.Id, 365, 365, 180, 180, 90)
+	_, err = ms.UpdateCredentialSchema(ctx, update)
+	require.NoError(t, err)
+	keepertest.RequireEventMsg(t, ctx, types.EventTypeUpdateCredentialSchema, update)
+
+	archive := &types.MsgArchiveCredentialSchema{Corporation: corporation, Signer: corporation, Id: res.Id, Archive: true}
+	_, err = ms.ArchiveCredentialSchema(ctx, archive)
+	require.NoError(t, err)
+	keepertest.RequireEventMsg(t, ctx, types.EventTypeArchiveCredentialSchema, archive)
+}
+
 func TestUpdateCredentialSchema(t *testing.T) {
 	k, ms, mockTrk, ctx := setupMsgServer(t)
 
@@ -467,6 +503,8 @@ func TestUpdateCredentialSchema(t *testing.T) {
 	validJsonSchema := `{
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "$id": "/vpr/v1/cs/js/1",
+        "title": "T",
+        "description": "d",
         "type": "object",
         "properties": {
             "name": {
@@ -561,6 +599,8 @@ func TestArchiveCredentialSchema(t *testing.T) {
 	validJsonSchema := `{
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "$id": "/vpr/v1/cs/js/1",
+        "title": "T",
+        "description": "d",
         "type": "object",
         "properties": {
             "name": {

@@ -6,6 +6,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/verana-labs/verana-node/util/events"
 	"github.com/verana-labs/verana-node/x/vs/keeper"
 	"github.com/verana-labs/verana-node/x/vs/types"
 )
@@ -64,11 +65,20 @@ func TestMsgUpdateParams_EmitsMsg(t *testing.T) {
 	f := initFixture(t)
 	ms := keeper.NewMsgServerImpl(f.keeper)
 	authority := f.authority(t)
+	msg := &types.MsgUpdateParams{Signer: authority, Params: types.NewParams(500, 10000, time.Hour, 2*time.Hour)}
 
-	_, err := ms.UpdateParams(f.ctx, &types.MsgUpdateParams{Signer: authority, Params: types.NewParams(500, 10000, time.Hour, 2*time.Hour)})
+	// A direct call carries no msg; a council proposal does.
+	_, err := ms.UpdateParams(f.ctx, msg)
 	require.NoError(t, err)
-
 	attrs, ok := f.event(types.EventTypeUpdateModuleParameters)
+	require.True(t, ok)
+	require.NotContains(t, attrs, "msg")
+
+	f.resetEvents()
+	f.ctx = events.WithProposal(f.ctx)
+	_, err = ms.UpdateParams(f.ctx, msg)
+	require.NoError(t, err)
+	attrs, ok = f.event(types.EventTypeUpdateModuleParameters)
 	require.True(t, ok)
 	require.Equal(t, types.ModuleName, attrs["module"])
 	require.Contains(t, attrs["msg"], `"vs_registration_deposit":"500"`)

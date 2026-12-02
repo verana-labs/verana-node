@@ -1,7 +1,6 @@
 package types
 
 import (
-	"math"
 	"time"
 
 	errorsmod "cosmossdk.io/errors"
@@ -42,7 +41,7 @@ func (m *MsgRegisterVerifiableService) VsAccountConfig() detypes.VSAccountConfig
 	return detypes.VSAccountConfig{
 		VsAccount: m.VsAccount, MsgTypes: m.VsAccountMsgTypes, SpendLimit: m.VsAccountSpendLimit,
 		Period: m.VsAccountPeriod, FeeSpendLimit: m.VsAccountFeeSpendLimit,
-	}
+	}.Normalized()
 }
 
 // ValidateBasic runs the stateless checks of [MOD-VS-MSG-2-2-1].
@@ -67,7 +66,7 @@ func (m *MsgUpdateVerifiableService) VsAccountConfig() detypes.VSAccountConfig {
 	return detypes.VSAccountConfig{
 		VsAccount: m.VsAccount, MsgTypes: m.VsAccountMsgTypes, SpendLimit: m.VsAccountSpendLimit,
 		Period: m.VsAccountPeriod, FeeSpendLimit: m.VsAccountFeeSpendLimit,
-	}
+	}.Normalized()
 }
 
 // ValidateVsAccountGroup runs the VS Account Authorization parameter checks of
@@ -82,13 +81,7 @@ func ValidateVsAccountGroup(cfg detypes.VSAccountConfig) error {
 	if cfg.VsAccount == "" {
 		return errorsmod.Wrap(ErrInvalidRequest, "vs_account_msg_types require vs_account")
 	}
-	if err := cfg.Validate(); err != nil {
-		return err
-	}
-	if p := cfg.Period; p != nil && (*p%time.Second != 0 || *p/time.Second > math.MaxUint32) {
-		return errorsmod.Wrap(ErrInvalidRequest, "vs_account_period must be a whole number of seconds that fits uint32")
-	}
-	return nil
+	return cfg.Validate()
 }
 
 // ValidateBasic runs the stateless checks of [MOD-VS-MSG-3-2-1].
@@ -99,8 +92,8 @@ func (m *MsgRotateVerifiableIdentifier) ValidateBasic() error {
 	if m.VsId == 0 {
 		return errorsmod.Wrap(ErrInvalidRequest, "vs_id is required")
 	}
-	if m.Transition != nil && *m.Transition < 0 {
-		return errorsmod.Wrap(ErrInvalidTransition, "transition must not be negative")
+	if m.Transition != nil && (*m.Transition < 0 || *m.Transition%time.Second != 0) {
+		return errorsmod.Wrap(ErrInvalidTransition, "transition must be a non-negative whole number of seconds")
 	}
 	return ValidateVid(m.Vid)
 }

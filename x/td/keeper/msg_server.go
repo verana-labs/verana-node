@@ -5,8 +5,10 @@ import (
 	"fmt"
 
 	errorsmod "cosmossdk.io/errors"
+	"cosmossdk.io/math"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 
+	"github.com/verana-labs/verana-node/util/council"
 	"github.com/verana-labs/verana-node/util/events"
 	detypes "github.com/verana-labs/verana-node/x/de/types"
 	dstypes "github.com/verana-labs/verana-node/x/ds/types"
@@ -37,23 +39,19 @@ func (ms msgServer) authorize(ctx sdk.Context, corporation, signer string, msgTy
 		return co.Id, group, err
 	}
 	if err := ms.Keeper.delegationKeeper.CheckDelegateAuthorization(ctx, co.Id, signer, msgType, ctx.BlockTime()); err != nil {
-		return 0, false, fmt.Errorf("authorization check failed: %w", err)
+		return 0, false, errorsmod.Wrap(err, "authorization check failed")
 	}
 	return co.Id, false, nil
-}
-
-func (ms msgServer) checkCouncil(signer string) error {
-	if ms.GetAuthority() != signer {
-		return errorsmod.Wrapf(types.ErrInvalidSigner, "invalid signer; expected %s, got %s", ms.GetAuthority(), signer)
-	}
-	return nil
 }
 
 // SlashTrustDeposit is [MOD-TD-MSG-5].
 func (ms msgServer) SlashTrustDeposit(goCtx context.Context, msg *types.MsgSlashTrustDeposit) (*types.MsgSlashTrustDepositResponse, error) {
 	ctx := sdk.UnwrapSDKContext(goCtx)
-	if err := ms.checkCouncil(msg.Signer); err != nil {
+	if err := council.CheckSigner(ms.GetAuthority(), msg.Signer, types.ErrInvalidSigner); err != nil {
 		return nil, err
+	}
+	if msg.Percent.IsNil() || !msg.Percent.IsPositive() || msg.Percent.GT(math.LegacyOneDec()) {
+		return nil, errorsmod.Wrapf(types.ErrInvalidAmount, "percent must be greater than 0 and at most 1: %s", msg.Percent)
 	}
 	td, found, err := ms.getTrustDeposit(ctx, msg.CorporationId)
 	if err != nil {
@@ -85,7 +83,7 @@ func (ms msgServer) SlashTrustDeposit(goCtx context.Context, msg *types.MsgSlash
 		Dec(types.AttributeKeyFiatAmount, fiatAmount).
 		Bool(types.AttributeKeyExclude, msg.Exclude).
 		Time(events.AttrNow, ctx.BlockTime())
-	if err := ev.Msg(ms.cdc, msg); err != nil {
+	if err := ev.Msg(ctx, false, ms.cdc, msg); err != nil {
 		return nil, err
 	}
 	ev.Emit(ctx)
@@ -181,10 +179,8 @@ func (ms msgServer) RepaySlash(goCtx context.Context, msg *types.MsgRepaySlash) 
 		ev.Int(types.AttributeKeyRepayAmount, amount).Addr(types.AttributeKeyFundingAccount, source)
 	}
 	change.Attributes(ev)
-	if group {
-		if err := ev.Msg(ms.cdc, msg); err != nil {
-			return nil, err
-		}
+	if err := ev.Msg(ctx, group, ms.cdc, msg); err != nil {
+		return nil, err
 	}
 	ev.Emit(ctx)
 	return &types.MsgRepaySlashResponse{}, nil
@@ -193,7 +189,7 @@ func (ms msgServer) RepaySlash(goCtx context.Context, msg *types.MsgRepaySlash) 
 // SetCorporationExclusion is [MOD-TD-MSG-8].
 func (ms msgServer) SetCorporationExclusion(goCtx context.Context, msg *types.MsgSetCorporationExclusion) (*types.MsgSetCorporationExclusionResponse, error) {
 	ctx := sdk.UnwrapSDKContext(goCtx)
-	if err := ms.checkCouncil(msg.Signer); err != nil {
+	if err := council.CheckSigner(ms.GetAuthority(), msg.Signer, types.ErrInvalidSigner); err != nil {
 		return nil, err
 	}
 	exists, err := ms.coKeeper.HasCorporation(ctx, msg.CorporationId)
@@ -222,7 +218,7 @@ func (ms msgServer) SetCorporationExclusion(goCtx context.Context, msg *types.Ms
 		Uint(events.AttrCorporationID, msg.CorporationId).
 		Bool(types.AttributeKeyExcluded, msg.Excluded).
 		Time(events.AttrNow, ctx.BlockTime())
-	if err := ev.Msg(ms.cdc, msg); err != nil {
+	if err := ev.Msg(ctx, false, ms.cdc, msg); err != nil {
 		return nil, err
 	}
 	ev.Emit(ctx)

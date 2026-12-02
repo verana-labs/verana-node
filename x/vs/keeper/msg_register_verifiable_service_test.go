@@ -48,6 +48,7 @@ func TestRegisterVerifiableService_GroupPath(t *testing.T) {
 	require.Equal(t, "7", attrs["corporation_id"])
 	require.Equal(t, account, attrs["vs_account"])
 	require.Equal(t, "100", attrs["deposit"])
+	require.Equal(t, addr(9, true).String(), attrs["funding_account"])
 	require.Equal(t, "2026-11-29T10:00:00Z", attrs["now"])
 	require.Contains(t, attrs["msg"], vid1)
 
@@ -102,6 +103,7 @@ func TestRegisterVerifiableService_ZeroDeposit(t *testing.T) {
 	require.Empty(t, f.bank.sends)
 	attrs, _ := f.event(types.EventTypeRegisterVerifiableService)
 	require.Equal(t, "0", attrs["deposit"])
+	require.NotContains(t, attrs, "funding_account")
 
 	// A zero deposit still needs a usable genesis exchange rate.
 	f.xr.rateErr = errors.New("exchange rate expired")
@@ -183,6 +185,17 @@ func TestRegisterVerifiableService_Refused(t *testing.T) {
 				return &types.MsgRegisterVerifiableService{Corporation: corp, Signer: corp, Vid: vid1}
 			},
 			err: types.ErrCorporationBarred,
+		},
+		{
+			name: "barred corporation and taken vid",
+			setup: func(f *fixture) {
+				f.register(t, 8, vid1, "")
+				f.td.barred[7] = true
+			},
+			msg: func(corp string) *types.MsgRegisterVerifiableService {
+				return &types.MsgRegisterVerifiableService{Corporation: corp, Signer: corp, Vid: vid1}
+			},
+			err: types.ErrVidTaken,
 		},
 		{
 			name:  "no funding account",

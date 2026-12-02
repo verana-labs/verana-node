@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"math"
 
 	"cosmossdk.io/collections"
 	"cosmossdk.io/core/store"
@@ -108,15 +109,15 @@ func (k Keeper) Logger() log.Logger {
 // updated counter. Mirrors the MOD-CO pattern.
 func (k Keeper) GetNextID(ctx context.Context, entityType string) (uint64, error) {
 	cur, err := k.Counter.Get(ctx, entityType)
-	if err != nil {
-		if !errors.Is(err, collections.ErrNotFound) {
-			return 0, fmt.Errorf("read counter: %w", err)
-		}
-		cur = 0
+	if err != nil && !errors.Is(err, collections.ErrNotFound) {
+		return 0, errorsmod.Wrap(err, "read counter")
+	}
+	if cur == math.MaxUint64 {
+		return 0, errorsmod.Wrapf(types.ErrInvalidSubject, "%s id counter is exhausted", entityType)
 	}
 	next := cur + 1
 	if err := k.Counter.Set(ctx, entityType, next); err != nil {
-		return 0, fmt.Errorf("set counter: %w", err)
+		return 0, errorsmod.Wrap(err, "set counter")
 	}
 	return next, nil
 }

@@ -2,6 +2,7 @@ package keeper
 
 import (
 	"context"
+	"errors"
 	"time"
 
 	cokeeper "github.com/verana-labs/verana-node/x/co/keeper"
@@ -20,14 +21,17 @@ type EcAsGFEcosystemKeeper struct {
 
 func NewEcAsGFEcosystemKeeper(k Keeper) gftypes.EcosystemKeeper { return EcAsGFEcosystemKeeper{k: k} }
 
-func (a EcAsGFEcosystemKeeper) GetEcosystemView(ctx context.Context, ecosystemID uint64) (gftypes.EcosystemView, bool) {
+func (a EcAsGFEcosystemKeeper) GetEcosystemView(ctx context.Context, ecosystemID uint64) (gftypes.EcosystemView, bool, error) {
 	ec, err := a.k.GetEcosystem(ctx, ecosystemID)
+	if errors.Is(err, types.ErrEcosystemNotFound) {
+		return gftypes.EcosystemView{}, false, nil
+	}
 	if err != nil {
-		return gftypes.EcosystemView{}, false
+		return gftypes.EcosystemView{}, false, err
 	}
 	corporationID, err := a.k.vsKeeper.GetVerifiableServiceCorporationID(ctx, ec.VsId)
 	if err != nil {
-		return gftypes.EcosystemView{}, false
+		return gftypes.EcosystemView{}, false, err
 	}
 	return gftypes.EcosystemView{
 		Id:                 ec.Id,
@@ -35,7 +39,7 @@ func (a EcAsGFEcosystemKeeper) GetEcosystemView(ctx context.Context, ecosystemID
 		Language:           ec.Language,
 		ActiveVersion:      ec.ActiveVersion,
 		AcceptanceDeadline: ec.AcceptanceDeadline,
-	}, true
+	}, true, nil
 }
 
 func (a EcAsGFEcosystemKeeper) SetEcosystemActiveVersion(ctx context.Context, ecosystemID uint64, newVersion uint32, acceptanceDeadline time.Time) error {
@@ -60,19 +64,6 @@ func NewCoAsECCorporationKeeper(k cokeeper.Keeper) types.CorporationKeeper {
 	return CoAsECCorporationKeeper{k: k}
 }
 
-func (a CoAsECCorporationKeeper) ResolveCorporationByPolicyAddress(ctx context.Context, policyAddress string) (types.CorporationView, error) {
-	co, err := a.k.ResolveCorporationByPolicyAddress(ctx, policyAddress)
-	if err != nil {
-		return types.CorporationView{}, err
-	}
-	return types.CorporationView{
-		Id:            co.Id,
-		PolicyAddress: co.PolicyAddress,
-		Language:      co.Language,
-		ActiveVersion: co.ActiveVersion,
-	}, nil
-}
-
 // ResolveSigner backs the group-proposal path.
 func (a CoAsECCorporationKeeper) ResolveSigner(ctx context.Context, corporation, signer string) (types.CorporationView, bool, error) {
 	co, group, err := a.k.ResolveSigner(ctx, corporation, signer)
@@ -85,17 +76,4 @@ func (a CoAsECCorporationKeeper) ResolveSigner(ctx context.Context, corporation,
 		Language:      co.Language,
 		ActiveVersion: co.ActiveVersion,
 	}, group, nil
-}
-
-func (a CoAsECCorporationKeeper) GetByID(ctx context.Context, corporationID uint64) (types.CorporationView, bool) {
-	co, err := a.k.GetCorporation(ctx, corporationID)
-	if err != nil {
-		return types.CorporationView{}, false
-	}
-	return types.CorporationView{
-		Id:            co.Id,
-		PolicyAddress: co.PolicyAddress,
-		Language:      co.Language,
-		ActiveVersion: co.ActiveVersion,
-	}, true
 }

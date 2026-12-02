@@ -46,6 +46,8 @@ message TrustDeposit {
 
 // Participation is the key of a ParticipationTrustDeposit.
 message Participation {
+  option (gogoproto.goproto_stringer) = false;
+
   uint64 vs_id = 1;
   uint64 schema_id = 2;
   AccreditationRole role = 3;

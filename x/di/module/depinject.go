@@ -44,7 +44,6 @@ type ModuleInputs struct {
 	AddressCodec address.Codec
 
 	AuthKeeper              types.AuthKeeper
-	BankKeeper              types.BankKeeper
 	DelegationKeeper        types.DelegationKeeper
 	CorporationKeeper       types.CorporationKeeper
 	VerifiableServiceKeeper types.VerifiableServiceKeeper
@@ -77,7 +76,7 @@ func ProvideModule(in ModuleInputs) ModuleOutputs {
 		in.CredentialSchemaKeeper,
 		in.EcosystemKeeper,
 	)
-	m := NewAppModule(in.Cdc, k, in.AuthKeeper, in.BankKeeper)
+	m := NewAppModule(in.Cdc, k, in.AuthKeeper)
 
 	return ModuleOutputs{DiKeeper: k, Module: m}
 }

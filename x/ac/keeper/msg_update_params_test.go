@@ -1,11 +1,13 @@
 package keeper_test
 
 import (
+	"strings"
 	"testing"
 
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	"github.com/stretchr/testify/require"
 
+	"github.com/verana-labs/verana-node/util/events"
 	"github.com/verana-labs/verana-node/x/ac/keeper"
 	"github.com/verana-labs/verana-node/x/ac/types"
 )
@@ -26,11 +28,12 @@ func TestMsgUpdateParams(t *testing.T) {
 		{name: "above the range", input: &types.MsgUpdateParams{Signer: authority, Params: types.NewParams(65)}, expErr: types.ErrInvalidParams},
 		{name: "lowest", input: &types.MsgUpdateParams{Signer: authority, Params: types.NewParams(2)}},
 		{name: "highest", input: &types.MsgUpdateParams{Signer: authority, Params: types.NewParams(64)}},
+		{name: "council in upper case", input: &types.MsgUpdateParams{Signer: strings.ToUpper(authority), Params: types.NewParams(5)}},
 	}
 
 	for _, tc := range testCases {
 		t.Run(tc.name, func(t *testing.T) {
-			ctx := f.ctx.WithEventManager(sdk.NewEventManager())
+			ctx := events.WithProposal(f.ctx.WithEventManager(sdk.NewEventManager()))
 			before, err := f.keeper.Params.Get(ctx)
 			require.NoError(t, err)
 			_, err = ms.UpdateParams(ctx, tc.input)

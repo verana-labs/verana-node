@@ -5,6 +5,14 @@ import (
 	"time"
 
 	"cosmossdk.io/collections"
+	"cosmossdk.io/log/v2"
+	abci "github.com/cometbft/cometbft/abci/types"
+	cmtproto "github.com/cometbft/cometbft/proto/tendermint/types"
+	dbm "github.com/cosmos/cosmos-db"
+	"github.com/cosmos/cosmos-sdk/baseapp"
+	"github.com/cosmos/cosmos-sdk/client/flags"
+	"github.com/cosmos/cosmos-sdk/server"
+	simtestutil "github.com/cosmos/cosmos-sdk/testutil/sims"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	authtypes "github.com/cosmos/cosmos-sdk/x/auth/types"
 	"github.com/cosmos/cosmos-sdk/x/feegrant"
@@ -47,7 +55,7 @@ func TestRegisterVerifiableService_App(t *testing.T) {
 
 	// Group-proposal path.
 	resp, err := ms.RegisterVerifiableService(ctx, &vstypes.MsgRegisterVerifiableService{
-		Corporation: e.corp.String(), Signer: e.corp.String(), Vid: "did:web:corp.example", VsAccount: e.opAddr().String(),
+		Corporation: e.corp.String(), Signer: e.corp.String(), Vid: "did:web:corp.example", VsAccount: sdk.AccAddress([]byte("vs_account__________")).String(),
 	})
 	require.NoError(t, err)
 	vs, err := a.VsKeeper.GetVerifiableService(ctx, resp.Id)
@@ -131,7 +139,8 @@ func TestTrustDepositThroughVerifiableService_App(t *testing.T) {
 	require.False(t, barred)
 
 	// An entry of another corporation is not repaid for it.
-	deposit, err := a.VsKeeper.CheckCorporationRegistration(ctx, e.other, "did:web:other.example", "")
+	require.NoError(t, a.VsKeeper.CheckCorporationRegistration(ctx, "did:web:other.example", ""))
+	deposit, err := a.VsKeeper.CheckCorporationRegistrationDeposit(ctx, e.other)
 	require.NoError(t, err)
 	other, err := a.VsKeeper.RegisterForCorporation(ctx, vstypes.CorporationView{Id: 9, PolicyAddress: e.other.String()}, e.other, "did:web:other.example", "", deposit)
 	require.NoError(t, err)
@@ -233,8 +242,9 @@ func TestVSAccountAuthorization_App(t *testing.T) {
 	require.False(t, found)
 }
 
-// A genesis exported from a reachable state imports again: a VS account
-// allowance the corporation revoked directly in x/feegrant.
+// The app state exported from reachable VS account states imports into a fresh
+// chain unchanged: a configured account with a spent budget, and one whose
+// x/feegrant allowance the corporation revoked itself.
 func TestVSAccountGenesisRoundTrip_App(t *testing.T) {
 	e := newFeeGranterEnv(t)
 	a := e.app
@@ -244,22 +254,55 @@ func TestVSAccountGenesisRoundTrip_App(t *testing.T) {
 		QuoteAssetType: cstypes.PricingAssetType_COIN, QuoteAsset: "uvna",
 		Rate: 3, ValidityDuration: 3600, Updated: e.now.Unix(), Expires: e.now.Add(time.Hour).Unix(), State: true,
 	}))
+	// The id counter covers the rate, as Create Exchange Rate leaves it.
+	require.NoError(t, a.XrKeeper.Counter.Set(ctx, xrtypes.CounterKeyExchangeRate, 77))
+	e.completeCorporation(t, ctx)
 	ms := vskeeper.NewMsgServerImpl(a.VsKeeper)
 	corp := e.corp.String()
-	configured := sdk.AccAddress([]byte("configured_account__"))
+	budgeted, revoked := sdk.AccAddress([]byte("budgeted_account____")), sdk.AccAddress([]byte("configured_account__"))
+	digest := []detypes.MsgType{detypes.MsgType_MSG_TYPE_STORE_DIGEST}
 	fee := sdk.NewCoins(sdk.NewInt64Coin("uvna", 5))
+	period := time.Hour
 
-	// A configured VS account whose x/feegrant allowance the corporation revoked itself.
-	_, err := ms.RegisterVerifiableService(ctx, &vstypes.MsgRegisterVerifiableService{
-		Corporation: corp, Signer: corp, Vid: "did:web:configured.example", VsAccount: configured.String(),
-		VsAccountMsgTypes: []detypes.MsgType{detypes.MsgType_MSG_TYPE_STORE_DIGEST}, VsAccountFeeSpendLimit: fee,
+	resp, err := ms.RegisterVerifiableService(ctx, &vstypes.MsgRegisterVerifiableService{
+		Corporation: corp, Signer: corp, Vid: "did:web:budgeted.example", VsAccount: budgeted.String(), VsAccountMsgTypes: digest,
+		VsAccountSpendLimit: sdk.NewCoins(sdk.NewInt64Coin("uvna", 10)), VsAccountPeriod: &period, VsAccountFeeSpendLimit: fee,
 	})
 	require.NoError(t, err)
-	_, err = feegrantkeeper.NewMsgServerImpl(a.FeeGrantKeeper).RevokeAllowance(ctx, &feegrant.MsgRevokeAllowance{Granter: corp, Grantee: configured.String()})
+	require.NoError(t, a.DeKeeper.ConsumeVSAccountSpend(ctx, resp.Id, sdk.NewCoins(sdk.NewInt64Coin("uvna", 4))))
+	_, err = ms.RegisterVerifiableService(ctx, &vstypes.MsgRegisterVerifiableService{
+		Corporation: corp, Signer: corp, Vid: "did:web:configured.example", VsAccount: revoked.String(), VsAccountMsgTypes: digest, VsAccountFeeSpendLimit: fee,
+	})
+	require.NoError(t, err)
+	_, err = feegrantkeeper.NewMsgServerImpl(a.FeeGrantKeeper).RevokeAllowance(ctx, &feegrant.MsgRevokeAllowance{Granter: corp, Grantee: revoked.String()})
+	require.NoError(t, err)
+	e.finalize(t)
+
+	exported, err := a.ExportAppStateAndValidators(false, nil, nil)
+	require.NoError(t, err)
+	b, err := New(log.NewNopLogger(), dbm.NewMemDB(), true, simtestutil.AppOptionsMap{flags.FlagHome: t.TempDir(), server.FlagInvCheckPeriod: uint(0)}, baseapp.SetChainID(feeGranterChainID))
+	require.NoError(t, err)
+	params := *simtestutil.DefaultConsensusParams
+	params.Block = &cmtproto.BlockParams{MaxBytes: 22020096, MaxGas: -1}
+	params.Authority = nil
+	_, err = b.InitChain(&abci.RequestInitChain{
+		ChainId: feeGranterChainID, Time: e.now, ConsensusParams: &params, AppStateBytes: exported.AppState, InitialHeight: exported.Height,
+	})
+	require.NoError(t, err)
+	_, err = b.FinalizeBlock(&abci.RequestFinalizeBlock{Height: exported.Height, Time: e.now})
+	require.NoError(t, err)
+	_, err = b.Commit()
 	require.NoError(t, err)
 
-	gs, err := a.VsKeeper.ExportGenesis(ctx)
+	want, err := a.VsKeeper.ExportGenesis(a.NewContext(true))
 	require.NoError(t, err)
-	require.NoError(t, gs.Validate())
-	require.NoError(t, a.VsKeeper.InitGenesis(ctx, *gs))
+	got, err := b.VsKeeper.ExportGenesis(b.NewContext(true))
+	require.NoError(t, err)
+	require.Equal(t, want, got)
+	require.Len(t, got.VsAccountBudgets, 1)
+	for _, account := range []sdk.AccAddress{budgeted, revoked} {
+		total, err := b.DeKeeper.VSAccountFeeAllowance(b.NewContext(true), 4, account.String())
+		require.NoError(t, err)
+		require.Equal(t, fee, total)
+	}
 }

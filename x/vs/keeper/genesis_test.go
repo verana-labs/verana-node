@@ -16,7 +16,7 @@ func TestGenesis(t *testing.T) {
 	f := initFixture(t)
 	created := time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)
 	period := 2 * time.Hour
-	cycleEnd := created.Add(period)
+	cycleEnd := time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC)
 	account := addr(3, false).String()
 	gs := types.GenesisState{
 		Params: types.NewParams(1, 2, time.Hour, time.Minute),
@@ -77,19 +77,23 @@ func TestGenesis_VsAccountsAgreeWithDelegation(t *testing.T) {
 		vs.MsgTypes, vs.FeeSpendLimit = nil, nil
 		return vs
 	}
+	unconfiguredOnly := []types.VerifiableService{unconfigured(entry(1, vid1, nil))}
+	key := delegateKey{7, account}
 	testCases := []struct {
 		name      string
 		entries   []types.VerifiableService
 		allowance sdk.Coins
-		delegate  bool
-		valid     bool
+		setup     func(m *mockDelegation)
+		err       error
 	}{
-		{"allowance totals the contributions", nil, uvna(5), false, true},
-		{"allowance differs", nil, uvna(7), false, false},
-		{"no allowance", nil, nil, false, false},
-		{"VS account is a delegate", nil, uvna(5), true, false},
-		{"an unconfigured VS account holds an allowance", []types.VerifiableService{unconfigured(entry(1, vid1, nil))}, uvna(5), false, false},
-		{"an unconfigured VS account is still not a delegate", []types.VerifiableService{unconfigured(entry(1, vid1, nil))}, nil, true, false},
+		{"allowance totals the contributions", nil, uvna(5), nil, nil},
+		{"allowance differs", nil, uvna(7), nil, types.ErrInvalidVerifiableService},
+		{"no allowance", nil, nil, nil, types.ErrInvalidVerifiableService},
+		{"VS account is a delegate", nil, uvna(5), func(m *mockDelegation) { m.authz[key] = true }, types.ErrInvalidVerifiableService},
+		{"VS account holds the slot of a sponsorship", nil, uvna(5), func(m *mockDelegation) { m.slotTaken[key] = true }, detypes.ErrSponsorshipSlotTaken},
+		{"an unconfigured VS account holds an allowance", unconfiguredOnly, uvna(5), nil, types.ErrInvalidVerifiableService},
+		{"an unconfigured VS account is still not a delegate", unconfiguredOnly, nil, func(m *mockDelegation) { m.authz[key] = true }, types.ErrInvalidVerifiableService},
+		{"an unconfigured VS account may be the policy of a sponsored corporation", unconfiguredOnly, nil, func(m *mockDelegation) { m.slotTaken[key] = true }, nil},
 	}
 	for _, tc := range testCases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -101,14 +105,51 @@ func TestGenesis_VsAccountsAgreeWithDelegation(t *testing.T) {
 			}
 			gs.NextVerifiableServiceId = 3
 			require.NoError(t, gs.Validate())
-			f.de.allowances[delegateKey{7, account}] = tc.allowance
-			f.de.authz[delegateKey{7, account}] = tc.delegate
+			f.de.allowances[key] = tc.allowance
+			if tc.setup != nil {
+				tc.setup(f.de)
+			}
 			err := f.keeper.InitGenesis(f.ctx, *gs)
-			if tc.valid {
+			if tc.err == nil {
 				require.NoError(t, err)
 			} else {
-				require.ErrorIs(t, err, types.ErrInvalidVerifiableService)
+				require.ErrorIs(t, err, tc.err)
 			}
 		})
 	}
+}
+
+func TestInitGenesis_RefusesWhatValidateRefuses(t *testing.T) {
+	created := time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)
+	entry := func(id, corp uint64, vid string) types.VerifiableService {
+		return types.VerifiableService{Id: id, CorporationId: corp, Vid: vid, Created: created}
+	}
+	period, limit := time.Hour, sdk.NewCoins(sdk.NewInt64Coin("uvna", 5))
+	configured := types.VerifiableService{Id: 1, CorporationId: 7, Vid: vid1, VsAccount: addr(3, false).String(), Created: created,
+		MsgTypes: []detypes.MsgType{detypes.MsgType_MSG_TYPE_STORE_DIGEST}}
+	withPeriod := configured
+	withPeriod.Period = &period
+	for name, gs := range map[string]types.GenesisState{
+		"id not below next":         {Params: types.DefaultParams(), VerifiableServices: []types.VerifiableService{entry(1, 8, vid1)}},
+		"duplicate vid":             {Params: types.DefaultParams(), VerifiableServices: []types.VerifiableService{entry(1, 8, vid1), entry(2, 9, vid1)}, NextVerifiableServiceId: 3},
+		"invalid vid":               {Params: types.DefaultParams(), VerifiableServices: []types.VerifiableService{entry(1, 8, "not a uri")}, NextVerifiableServiceId: 2},
+		"invalid parameters":        {Params: types.Params{}, NextVerifiableServiceId: 1},
+		"a period without a budget": {Params: types.DefaultParams(), VerifiableServices: []types.VerifiableService{withPeriod}, NextVerifiableServiceId: 2},
+		"a budget without an entry": {Params: types.DefaultParams(), VerifiableServices: []types.VerifiableService{configured},
+			VsAccountBudgets: []types.VsAccountBudget{{VsId: 2, SpendLimit: limit, RemainingSpend: limit}}, NextVerifiableServiceId: 2},
+	} {
+		t.Run(name, func(t *testing.T) {
+			f := initFixture(t)
+			want := gs.Validate()
+			require.Error(t, want)
+			require.EqualError(t, f.keeper.InitGenesis(f.ctx, gs), want.Error())
+		})
+	}
+}
+
+func TestInitGenesis_RefusesInvalidParams(t *testing.T) {
+	f := initFixture(t)
+	gs := *types.DefaultGenesis()
+	gs.Params.VsAccountFeePeriod = 0
+	require.ErrorIs(t, f.keeper.InitGenesis(f.ctx, gs), types.ErrInvalidParams)
 }

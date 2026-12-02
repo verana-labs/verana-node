@@ -6,7 +6,7 @@ import (
 	"testing"
 )
 
-func TestInjectCanonicalID_PreservesOrder(t *testing.T) {
+func TestEnsureCanonicalID_PreservesOrder(t *testing.T) {
 	input := `{
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Test Schema",
@@ -17,7 +17,7 @@ func TestInjectCanonicalID_PreservesOrder(t *testing.T) {
   }
 }`
 
-	result, err := InjectCanonicalID(input, "verana-1", 42)
+	result, err := EnsureCanonicalID(input, "verana-1", 42)
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -35,14 +35,14 @@ func TestInjectCanonicalID_PreservesOrder(t *testing.T) {
 	}
 }
 
-func TestInjectCanonicalID_ReplacesExistingID(t *testing.T) {
+func TestEnsureCanonicalID_ReplacesExistingID(t *testing.T) {
 	input := `{
   "$id": "old-id",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Test"
 }`
 
-	result, err := InjectCanonicalID(input, "verana-1", 7)
+	result, err := EnsureCanonicalID(input, "verana-1", 7)
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -61,10 +61,10 @@ func TestInjectCanonicalID_ReplacesExistingID(t *testing.T) {
 	}
 }
 
-func TestInjectCanonicalID_CompactJSON(t *testing.T) {
+func TestEnsureCanonicalID_CompactJSON(t *testing.T) {
 	input := `{"$schema":"https://json-schema.org/draft/2020-12/schema","title":"Test","type":"object"}`
 
-	result, err := InjectCanonicalID(input, "chain-1", 1)
+	result, err := EnsureCanonicalID(input, "chain-1", 1)
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -81,7 +81,7 @@ func TestInjectCanonicalID_CompactJSON(t *testing.T) {
 	}
 }
 
-func TestInjectCanonicalID_IDInMiddle(t *testing.T) {
+func TestEnsureCanonicalID_IDInMiddle(t *testing.T) {
 	input := `{
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "some-old-id",
@@ -89,7 +89,7 @@ func TestInjectCanonicalID_IDInMiddle(t *testing.T) {
   "type": "object"
 }`
 
-	result, err := InjectCanonicalID(input, "verana-1", 10)
+	result, err := EnsureCanonicalID(input, "verana-1", 10)
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -101,14 +101,14 @@ func TestInjectCanonicalID_IDInMiddle(t *testing.T) {
 	}
 }
 
-func TestInjectCanonicalID_IDAsLastField(t *testing.T) {
+func TestEnsureCanonicalID_IDAsLastField(t *testing.T) {
 	input := `{
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Test",
   "$id": "old-id"
 }`
 
-	result, err := InjectCanonicalID(input, "verana-1", 3)
+	result, err := EnsureCanonicalID(input, "verana-1", 3)
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -120,10 +120,10 @@ func TestInjectCanonicalID_IDAsLastField(t *testing.T) {
 	}
 }
 
-func TestInjectCanonicalID_IDAsOnlyField(t *testing.T) {
+func TestEnsureCanonicalID_IDAsOnlyField(t *testing.T) {
 	input := `{"$id": "old-id"}`
 
-	result, err := InjectCanonicalID(input, "verana-1", 1)
+	result, err := EnsureCanonicalID(input, "verana-1", 1)
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -137,13 +137,13 @@ func TestInjectCanonicalID_IDAsOnlyField(t *testing.T) {
 	}
 }
 
-func TestInjectCanonicalID_NoExistingID(t *testing.T) {
+func TestEnsureCanonicalID_NoExistingID(t *testing.T) {
 	input := `{
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Test"
 }`
 
-	result, err := InjectCanonicalID(input, "verana-1", 5)
+	result, err := EnsureCanonicalID(input, "verana-1", 5)
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -199,7 +199,7 @@ func TestEnsureCanonicalID_UpdatesWrongID(t *testing.T) {
 	}
 }
 
-func TestInjectCanonicalID_Idempotency(t *testing.T) {
+func TestEnsureCanonicalID_Idempotency(t *testing.T) {
 	input := `{
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Test",
@@ -207,24 +207,24 @@ func TestInjectCanonicalID_Idempotency(t *testing.T) {
 }`
 
 	// First injection
-	result1, err := InjectCanonicalID(input, "verana-1", 42)
+	result1, err := EnsureCanonicalID(input, "verana-1", 42)
 	if err != nil {
 		t.Fatalf("first injection failed: %v", err)
 	}
 
 	// Second injection on the result (simulates store → query round-trip)
-	result2, err := InjectCanonicalID(result1, "verana-1", 42)
+	result2, err := EnsureCanonicalID(result1, "verana-1", 42)
 	if err != nil {
 		t.Fatalf("second injection failed: %v", err)
 	}
 
 	if result1 != result2 {
-		t.Errorf("InjectCanonicalID is not idempotent.\nFirst:\n%s\nSecond:\n%s", result1, result2)
+		t.Errorf("EnsureCanonicalID is not idempotent.\nFirst:\n%s\nSecond:\n%s", result1, result2)
 	}
 }
 
-func TestInjectCanonicalID_RoundTrip(t *testing.T) {
-	// Simulate: create (InjectCanonicalID) → store → query (EnsureCanonicalID)
+func TestEnsureCanonicalID_RoundTrip(t *testing.T) {
+	// Simulate: create → store → query, each through EnsureCanonicalID
 	input := `{
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Test Schema",
@@ -237,9 +237,9 @@ func TestInjectCanonicalID_RoundTrip(t *testing.T) {
 }`
 
 	// Creation: inject $id
-	stored, err := InjectCanonicalID(input, "verana-1", 10)
+	stored, err := EnsureCanonicalID(input, "verana-1", 10)
 	if err != nil {
-		t.Fatalf("InjectCanonicalID failed: %v", err)
+		t.Fatalf("EnsureCanonicalID failed: %v", err)
 	}
 
 	// Query: ensure $id (should be a no-op since it's already correct)
@@ -253,10 +253,10 @@ func TestInjectCanonicalID_RoundTrip(t *testing.T) {
 	}
 }
 
-func TestInjectCanonicalID_TabIndentation(t *testing.T) {
+func TestEnsureCanonicalID_TabIndentation(t *testing.T) {
 	input := "{\n\t\"$schema\": \"https://json-schema.org/draft/2020-12/schema\",\n\t\"title\": \"Test\"\n}"
 
-	result, err := InjectCanonicalID(input, "verana-1", 1)
+	result, err := EnsureCanonicalID(input, "verana-1", 1)
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -271,14 +271,14 @@ func TestInjectCanonicalID_TabIndentation(t *testing.T) {
 	}
 }
 
-func TestInjectCanonicalID_InvalidJSON(t *testing.T) {
-	_, err := InjectCanonicalID("not json", "verana-1", 1)
+func TestEnsureCanonicalID_InvalidJSON(t *testing.T) {
+	_, err := EnsureCanonicalID("not json", "verana-1", 1)
 	if err == nil {
 		t.Error("expected error for invalid JSON input")
 	}
 }
 
-func TestInjectCanonicalID_NestedIDNotAffected(t *testing.T) {
+func TestEnsureCanonicalID_NestedIDNotAffected(t *testing.T) {
 	// Ensure nested $id fields inside properties are not touched
 	input := `{
   "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -288,7 +288,7 @@ func TestInjectCanonicalID_NestedIDNotAffected(t *testing.T) {
   }
 }`
 
-	result, err := InjectCanonicalID(input, "verana-1", 1)
+	result, err := EnsureCanonicalID(input, "verana-1", 1)
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -308,14 +308,14 @@ func TestInjectCanonicalID_NestedIDNotAffected(t *testing.T) {
 	}
 }
 
-func TestInjectCanonicalID_EscapedQuotesInValues(t *testing.T) {
+func TestEnsureCanonicalID_EscapedQuotesInValues(t *testing.T) {
 	input := `{
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Schema with \"quotes\"",
   "type": "object"
 }`
 
-	result, err := InjectCanonicalID(input, "verana-1", 1)
+	result, err := EnsureCanonicalID(input, "verana-1", 1)
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}

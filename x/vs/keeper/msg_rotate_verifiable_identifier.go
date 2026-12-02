@@ -6,6 +6,7 @@ import (
 	errorsmod "cosmossdk.io/errors"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 
+	"github.com/verana-labs/verana-node/util/council"
 	"github.com/verana-labs/verana-node/util/events"
 	"github.com/verana-labs/verana-node/x/vs/types"
 )
@@ -16,6 +17,9 @@ func (ms msgServer) RotateVerifiableIdentifier(goCtx context.Context, msg *types
 		return nil, err
 	}
 	ctx := sdk.UnwrapSDKContext(goCtx)
+	if err := council.CheckProposal(ctx, msg.Signer); err != nil {
+		return nil, err
+	}
 	now := ctx.BlockTime()
 
 	co, err := ms.corpRef.K.ResolveCorporationByPolicyAddress(ctx, msg.Signer)
@@ -61,8 +65,9 @@ func (ms msgServer) RotateVerifiableIdentifier(goCtx context.Context, msg *types
 		Uint(types.AttributeKeyVsID, msg.VsId).
 		Str(types.AttributeKeyFormer, former).
 		Str(types.AttributeKeyVid, msg.Vid).
-		Time(types.AttributeKeyTransitionUntil, now.Add(transition))
-	if err := ev.Msg(ms.cdc, msg); err != nil {
+		Time(types.AttributeKeyTransitionUntil, now.Add(transition)).
+		Time(types.AttributeKeyNow, now)
+	if err := ev.Msg(ctx, false, ms.cdc, msg); err != nil {
 		return nil, err
 	}
 	ev.Emit(ctx)

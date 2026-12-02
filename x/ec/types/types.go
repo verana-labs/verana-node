@@ -1,6 +1,8 @@
 package types
 
 import (
+	"time"
+
 	"cosmossdk.io/errors"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	sdkerrors "github.com/cosmos/cosmos-sdk/types/errors"
@@ -53,8 +55,8 @@ func (m *MsgUpdateEcosystem) ValidateBasic() error {
 	if m.VsId == 0 {
 		return errors.Wrap(ErrInvalidSubject, "vs_id is required")
 	}
-	if m.Transition != nil && *m.Transition < 0 {
-		return errors.Wrap(ErrInvalidTransition, "transition must not be negative")
+	if m.Transition != nil && (*m.Transition < 0 || *m.Transition%time.Second != 0) {
+		return errors.Wrap(ErrInvalidTransition, "transition must be a non-negative whole number of seconds")
 	}
 	return nil
 }

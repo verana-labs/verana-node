@@ -6,10 +6,14 @@ import (
 	"github.com/verana-labs/verana-node/x/ac/types"
 )
 
-// InitGenesis stores the entries and rebuilds the expiry queue. The deposits'
-// accreditation_ids and the schemas' root_accreditation_ids come with their own
-// modules' genesis; a summary digest takes the digest algorithm of its schema.
+// InitGenesis creates the escrow account, stores the entries and rebuilds the
+// expiry queue. The deposits' accreditation_ids and the schemas'
+// root_accreditation_ids come with their own modules' genesis; a summary digest
+// takes the digest algorithm of its schema.
 func (k Keeper) InitGenesis(ctx context.Context, genState types.GenesisState) error {
+	if err := genState.Validate(); err != nil {
+		return err
+	}
 	k.auth.GetModuleAccount(ctx, types.ModuleName)
 	if err := k.Params.Set(ctx, genState.Params); err != nil {
 		return err

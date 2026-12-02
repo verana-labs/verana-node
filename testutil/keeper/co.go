@@ -80,19 +80,26 @@ type VerifiableServiceFake struct {
 	Payers  map[uint64]sdk.AccAddress
 	Configs map[uint64]detypes.VSAccountConfig
 	Deposit math.Int
-	// CheckErr fails CheckCorporationRegistration, Err RegisterForCorporation.
-	CheckErr error
-	Err      error
-	Checks   int
+	// CheckErr fails CheckCorporationRegistration, DepositErr its deposit check, Err RegisterForCorporation.
+	CheckErr      error
+	DepositErr    error
+	Err           error
+	Checks        int
+	DepositChecks int
 }
 
 func NewVerifiableServiceFake() *VerifiableServiceFake {
 	return &VerifiableServiceFake{Owners: map[uint64]uint64{}, Vids: map[uint64]string{}, Payers: map[uint64]sdk.AccAddress{}, Configs: map[uint64]detypes.VSAccountConfig{}, Deposit: math.ZeroInt()}
 }
 
-func (f *VerifiableServiceFake) CheckCorporationRegistration(context.Context, sdk.AccAddress, string, string) (math.Int, error) {
+func (f *VerifiableServiceFake) CheckCorporationRegistration(context.Context, string, string) error {
 	f.Checks++
-	return f.Deposit, f.CheckErr
+	return f.CheckErr
+}
+
+func (f *VerifiableServiceFake) CheckCorporationRegistrationDeposit(context.Context, sdk.AccAddress) (math.Int, error) {
+	f.DepositChecks++
+	return f.Deposit, f.DepositErr
 }
 
 // RegisterForCorporation refuses the new policy as VS account, in any spelling, as x/vs does.

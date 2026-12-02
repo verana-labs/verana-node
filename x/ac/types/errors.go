@@ -11,7 +11,6 @@ var (
 
 	ErrInvalidOnboarding = errors.Register(ModuleName, 1110, "invalid onboarding request")
 	ErrRoleMode          = errors.Register(ModuleName, 1111, "role not allowed by the schema's onboarding mode under this validator")
-	ErrNotOwner          = errors.Register(ModuleName, 1114, "not owned by the corporation")
 	ErrOnboardingState   = errors.Register(ModuleName, 1115, "wrong onboarding state")
 
 	ErrNotEcosystemController = errors.Register(ModuleName, 1141, "corporation does not control the ecosystem of the schema")
@@ -26,5 +25,5 @@ var (
 	ErrNoGoverningRoot        = errors.Register(ModuleName, 1150, "no root accreditation governs the entry")
 	ErrInvalidSlash           = errors.Register(ModuleName, 1170, "invalid participation slash")
 	ErrNotAuthorized          = errors.Register(ModuleName, 1171, "not authorized")
-	ErrAccreditationNotActive = errors.Register(ModuleName, 1173, "accreditation not active")
+	ErrAccreditationNotActive = errors.Register(ModuleName, 1172, "accreditation not active")
 )

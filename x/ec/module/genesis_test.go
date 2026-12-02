@@ -1,6 +1,7 @@
 package ecosystem_test
 
 import (
+	"fmt"
 	"testing"
 	"time"
 
@@ -65,4 +66,35 @@ func TestGenesis_RoundTrip(t *testing.T) {
 	require.Len(t, got.Counters, 1)
 	require.Equal(t, "ec", got.Counters[0].EntityType)
 	require.Equal(t, uint64(2), got.Counters[0].Value)
+}
+
+func TestInitGenesis_RefusesInvalidState(t *testing.T) {
+	now := time.Date(2026, 6, 1, 0, 0, 0, 0, time.UTC)
+	epoch := time.Unix(0, 0).UTC()
+	for _, tc := range []struct {
+		desc string
+		edit func(*types.GenesisState)
+		want string
+	}{
+		{"sub-second created", func(gs *types.GenesisState) { gs.Ecosystems[0].Created = now.Add(500 * time.Millisecond) }, "created must be set in whole seconds"},
+		{"deadline at the Unix epoch", func(gs *types.GenesisState) { gs.Ecosystems[0].AcceptanceDeadline = &epoch }, "acceptance_deadline must be after the Unix epoch"},
+		{"vs_id 0", func(gs *types.GenesisState) { gs.Ecosystems[0].VsId = 0 }, "vs_id must be > 0"},
+		{"duplicate id", func(gs *types.GenesisState) { gs.Ecosystems[1].Id = 1 }, "duplicate ecosystem id 1"},
+		{"counter below an id", func(gs *types.GenesisState) { gs.Counters[0].Value = 1 }, "ec counter (1) is less than max ecosystem id (2)"},
+	} {
+		t.Run(tc.desc, func(t *testing.T) {
+			k, ctx := newKeeper(t)
+			gs := types.GenesisState{
+				Params: types.DefaultParams(),
+				Ecosystems: []types.Ecosystem{
+					{Id: 1, VsId: 3, Created: now, Language: "en", ActiveVersion: 1},
+					{Id: 2, VsId: 3, Created: now, Language: "en", ActiveVersion: 1},
+				},
+				Counters: []types.Counter{{EntityType: "ec", Value: 2}},
+			}
+			tc.edit(&gs)
+			defer func() { require.Contains(t, fmt.Sprint(recover()), tc.want) }()
+			ecosystem.InitGenesis(ctx, k, gs)
+		})
+	}
 }

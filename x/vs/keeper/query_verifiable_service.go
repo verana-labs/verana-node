@@ -46,7 +46,11 @@ func (q queryServer) GetVerifiableService(ctx context.Context, req *types.QueryG
 		return nil, status.Error(codes.Internal, err.Error())
 	}
 	if found {
-		resp.Budget = &types.VsAccountBudget{VsId: id, SpendLimit: b.SpendLimit, RemainingSpend: b.RemainingSpend, Expiration: b.Expiration}
+		// The values AUTHZ-CHECK-3 step 5 would find, in their stored precision.
+		b.ResetCycle(sdk.UnwrapSDKContext(ctx).BlockTime(), vs.Period)
+		r := types.BudgetRecord(b)
+		budget := r.VsAccountBudget(id)
+		resp.Budget = &budget
 	}
 	return resp, nil
 }

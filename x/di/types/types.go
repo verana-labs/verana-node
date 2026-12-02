@@ -1,11 +1,12 @@
 package types
 
 import (
-	"fmt"
 	"time"
 
 	errorsmod "cosmossdk.io/errors"
 	sdk "github.com/cosmos/cosmos-sdk/types"
+
+	"github.com/verana-labs/verana-node/util/timestamp"
 )
 
 // ValidateDigest checks the raw length of a sha384 or sha512 digest.
@@ -16,12 +17,22 @@ func ValidateDigest(digest []byte) error {
 	return nil
 }
 
+// ValidateExpires checks that expires is a whole second within the Timestamp range, as stored.
+func ValidateExpires(expires time.Time) error {
+	last := time.Unix(timestamp.MaxUnix, 0).UTC()
+	if expires.Nanosecond() != 0 || expires.After(last) {
+		return errorsmod.Wrapf(ErrInvalidExpires, "expires must be a whole second no later than %s, got %s",
+			last.Format(time.RFC3339), expires.Format(time.RFC3339Nano))
+	}
+	return nil
+}
+
 func validateAccounts(corporation, signer string) error {
 	if _, err := sdk.AccAddressFromBech32(corporation); err != nil {
-		return fmt.Errorf("invalid corporation address: %w", err)
+		return errorsmod.Wrapf(ErrInvalidRequest, "invalid corporation address: %s", err)
 	}
 	if _, err := sdk.AccAddressFromBech32(signer); err != nil {
-		return fmt.Errorf("invalid signer address: %w", err)
+		return errorsmod.Wrapf(ErrInvalidRequest, "invalid signer address: %s", err)
 	}
 	return nil
 }
@@ -32,7 +43,12 @@ func (msg *MsgStoreDigest) ValidateBasic() error {
 		return err
 	}
 	if msg.VsId == 0 {
-		return fmt.Errorf("vs_id is required")
+		return errorsmod.Wrap(ErrInvalidRequest, "vs_id is required")
+	}
+	if msg.Expires != nil {
+		if err := ValidateExpires(*msg.Expires); err != nil {
+			return err
+		}
 	}
 	return ValidateDigest(msg.Digest)
 }
@@ -45,20 +61,11 @@ func (msg *MsgRevokeDigest) ValidateBasic() error {
 	return ValidateDigest(msg.Digest)
 }
 
-// unixCeil is t in Unix seconds, rounded up so an entry is never swept before t.
-func unixCeil(t time.Time) int64 {
-	s := t.Unix()
-	if t.Nanosecond() != 0 {
-		s++
-	}
-	return s
-}
-
 func unixOpt(t *time.Time) int64 {
 	if t == nil {
 		return 0
 	}
-	return unixCeil(*t)
+	return t.Unix()
 }
 
 func timeOpt(s int64) *time.Time {
@@ -72,6 +79,11 @@ func timeOpt(s int64) *time.Time {
 // NewDigestRecord is the stored form of a new entry created at now.
 func NewDigestRecord(vsID, schemaID uint64, now time.Time, expires *time.Time) DigestRecord {
 	return DigestRecord{VsId: vsID, SchemaId: schemaID, Created: now.Unix(), Expires: unixOpt(expires)}
+}
+
+// Due reports an entry the expiry sweep deletes at now, which every read treats as absent.
+func (r *DigestRecord) Due(now time.Time) bool {
+	return r.Expires != 0 && r.Expires <= now.Unix()
 }
 
 // Digest returns the API form of r, the entry of digest.

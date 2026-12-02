@@ -33,20 +33,17 @@ const (
 //
 // Msg defines the Msg service.
 type MsgClient interface {
-	// UpdateParams defines a (governance) operation for updating the module
-	// parameters. The authority defaults to the x/gov module account.
+	// [MOD-XR-MSG-6] Update Module Parameters, executed through a council proposal.
 	UpdateParams(ctx context.Context, in *MsgUpdateParams, opts ...grpc.CallOption) (*MsgUpdateParamsResponse, error)
-	// CreateExchangeRate defines a governance operation for creating an exchange rate.
+	// [MOD-XR-MSG-1] Create Exchange Rate, executed through a council proposal.
 	CreateExchangeRate(ctx context.Context, in *MsgCreateExchangeRate, opts ...grpc.CallOption) (*MsgCreateExchangeRateResponse, error)
-	// UpdateExchangeRate defines a feeder operation for updating an exchange rate.
+	// [MOD-XR-MSG-2] Update Exchange Rate, signed by a feeder of the entry.
 	UpdateExchangeRate(ctx context.Context, in *MsgUpdateExchangeRate, opts ...grpc.CallOption) (*MsgUpdateExchangeRateResponse, error)
-	// SetExchangeRateState defines a governance operation for enabling or disabling an exchange rate.
+	// [MOD-XR-MSG-3] Set Exchange Rate State, executed through a council proposal.
 	SetExchangeRateState(ctx context.Context, in *MsgSetExchangeRateState, opts ...grpc.CallOption) (*MsgSetExchangeRateStateResponse, error)
-	// GrantExchangeRateAuthorization defines a governance operation authorizing a
-	// feeder to update a given exchange rate. [MOD-XR-MSG-4]
+	// [MOD-XR-MSG-4] Grant Exchange Rate Authorization, executed through a council proposal.
 	GrantExchangeRateAuthorization(ctx context.Context, in *MsgGrantExchangeRateAuthorization, opts ...grpc.CallOption) (*MsgGrantExchangeRateAuthorizationResponse, error)
-	// RevokeExchangeRateAuthorization defines a governance operation revoking a
-	// feeder's authorization for a given exchange rate. [MOD-XR-MSG-5]
+	// [MOD-XR-MSG-5] Revoke Exchange Rate Authorization, executed through a council proposal.
 	RevokeExchangeRateAuthorization(ctx context.Context, in *MsgRevokeExchangeRateAuthorization, opts ...grpc.CallOption) (*MsgRevokeExchangeRateAuthorizationResponse, error)
 }
 
@@ -124,20 +121,17 @@ func (c *msgClient) RevokeExchangeRateAuthorization(ctx context.Context, in *Msg
 //
 // Msg defines the Msg service.
 type MsgServer interface {
-	// UpdateParams defines a (governance) operation for updating the module
-	// parameters. The authority defaults to the x/gov module account.
+	// [MOD-XR-MSG-6] Update Module Parameters, executed through a council proposal.
 	UpdateParams(context.Context, *MsgUpdateParams) (*MsgUpdateParamsResponse, error)
-	// CreateExchangeRate defines a governance operation for creating an exchange rate.
+	// [MOD-XR-MSG-1] Create Exchange Rate, executed through a council proposal.
 	CreateExchangeRate(context.Context, *MsgCreateExchangeRate) (*MsgCreateExchangeRateResponse, error)
-	// UpdateExchangeRate defines a feeder operation for updating an exchange rate.
+	// [MOD-XR-MSG-2] Update Exchange Rate, signed by a feeder of the entry.
 	UpdateExchangeRate(context.Context, *MsgUpdateExchangeRate) (*MsgUpdateExchangeRateResponse, error)
-	// SetExchangeRateState defines a governance operation for enabling or disabling an exchange rate.
+	// [MOD-XR-MSG-3] Set Exchange Rate State, executed through a council proposal.
 	SetExchangeRateState(context.Context, *MsgSetExchangeRateState) (*MsgSetExchangeRateStateResponse, error)
-	// GrantExchangeRateAuthorization defines a governance operation authorizing a
-	// feeder to update a given exchange rate. [MOD-XR-MSG-4]
+	// [MOD-XR-MSG-4] Grant Exchange Rate Authorization, executed through a council proposal.
 	GrantExchangeRateAuthorization(context.Context, *MsgGrantExchangeRateAuthorization) (*MsgGrantExchangeRateAuthorizationResponse, error)
-	// RevokeExchangeRateAuthorization defines a governance operation revoking a
-	// feeder's authorization for a given exchange rate. [MOD-XR-MSG-5]
+	// [MOD-XR-MSG-5] Revoke Exchange Rate Authorization, executed through a council proposal.
 	RevokeExchangeRateAuthorization(context.Context, *MsgRevokeExchangeRateAuthorization) (*MsgRevokeExchangeRateAuthorizationResponse, error)
 	mustEmbedUnimplementedMsgServer()
 }

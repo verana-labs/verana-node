@@ -3,8 +3,7 @@ package keeper
 import (
 	"context"
 
-	"cosmossdk.io/errors"
-
+	"github.com/verana-labs/verana-node/util/council"
 	"github.com/verana-labs/verana-node/x/co/types"
 )
 
@@ -13,9 +12,8 @@ func (ms msgServer) UpdateParams(_ context.Context, msg *types.MsgUpdateParams) 
 	if err := msg.ValidateBasic(); err != nil {
 		return nil, err
 	}
-	if ms.GetAuthority() != msg.Signer {
-		return nil, errors.Wrapf(types.ErrInvalidSigner,
-			"invalid signer; expected %s, got %s", ms.GetAuthority(), msg.Signer)
+	if err := council.CheckSigner(ms.GetAuthority(), msg.Signer, types.ErrInvalidSigner); err != nil {
+		return nil, err
 	}
 	return nil, types.ErrNoParams
 }

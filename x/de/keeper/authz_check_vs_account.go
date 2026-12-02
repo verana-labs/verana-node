@@ -3,7 +3,6 @@ package keeper
 import (
 	"bytes"
 	"context"
-	"fmt"
 	"slices"
 
 	errorsmod "cosmossdk.io/errors"
@@ -28,7 +27,7 @@ func (k Keeper) CheckVSAccountAuthorization(
 	if perm != nil && !perm.Active {
 		return errorsmod.Wrapf(types.ErrAccreditationNotActive, "accreditation %d", perm.Id)
 	}
-	if vs.CorporationId != corporationID || vs.VsAccount != signer {
+	if vs.CorporationId != corporationID || !types.SameAccount(vs.VsAccount, signer) {
 		return errorsmod.Wrapf(types.ErrVSAccountNotAuthorized,
 			"%s is not the VS account of entry %d of corporation %d", signer, vs.Id, corporationID)
 	}
@@ -36,7 +35,7 @@ func (k Keeper) CheckVSAccountAuthorization(
 		return errorsmod.Wrapf(types.ErrVSAccountNotAuthorized, "entry %d authorizes no message type", vs.Id)
 	}
 	if !slices.Contains(vs.MsgTypes, msgType) {
-		return fmt.Errorf("%w: %s", types.ErrAuthzMsgTypeNotFound, msgType)
+		return errorsmod.Wrapf(types.ErrAuthzMsgTypeNotFound, "%s", msgType)
 	}
 
 	// 5. Operation-budget cycle; never aborts.
@@ -44,23 +43,16 @@ func (k Keeper) CheckVSAccountAuthorization(
 		return nil
 	}
 	budget, found, err := k.vsRef.K.GetVsAccountBudget(ctx, vs.Id)
-	if err != nil || !found {
+	if err != nil || !found || !budget.ResetCycle(sdk.UnwrapSDKContext(ctx).BlockTime(), vs.Period) {
 		return err
 	}
-	now := sdk.UnwrapSDKContext(ctx).BlockTime()
-	if budget.Expiration == nil || now.Before(*budget.Expiration) {
-		return nil
-	}
-	budget.RemainingSpend = budget.SpendLimit
-	next := now.Add(*vs.Period)
-	budget.Expiration = &next
 	return k.vsRef.K.SetVsAccountBudget(ctx, vs.Id, budget)
 }
 
 // ConsumeVSAccountSpend implements [AUTHZ-CHECK-3] step 6: when entry vsID has a
 // budget, its remaining spend MUST cover the consumed amount, which is then
-// deducted per denom the spend limit lists. The entry itself is not written.
-// Callers run CheckVSAccountAuthorization first, so the cycle is current.
+// deducted (debitSpend). The entry itself is not written. Callers run
+// CheckVSAccountAuthorization first, so the cycle is current.
 func (k Keeper) ConsumeVSAccountSpend(ctx context.Context, vsID uint64, amount sdk.Coins) error {
 	if amount.IsZero() {
 		return nil
@@ -69,15 +61,9 @@ func (k Keeper) ConsumeVSAccountSpend(ctx context.Context, vsID uint64, amount s
 	if err != nil || !found {
 		return err
 	}
-	amount = limitedDenoms(amount, budget.SpendLimit)
-	if amount.IsZero() {
-		return nil
+	if budget.RemainingSpend, err = debitSpend(budget.RemainingSpend, amount); err != nil {
+		return err
 	}
-	if !budget.RemainingSpend.IsAllGTE(amount) {
-		return fmt.Errorf("%w: spend %s exceeds remaining %s",
-			types.ErrAuthzSpendLimitExceeded, amount.String(), budget.RemainingSpend.String())
-	}
-	budget.RemainingSpend = budget.RemainingSpend.Sub(amount...)
 	return k.vsRef.K.SetVsAccountBudget(ctx, vsID, budget)
 }
 

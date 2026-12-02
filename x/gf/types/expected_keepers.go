@@ -4,6 +4,8 @@ import (
 	"context"
 	"time"
 
+	sdk "github.com/cosmos/cosmos-sdk/types"
+
 	detypes "github.com/verana-labs/verana-node/x/de/types"
 )
 
@@ -12,6 +14,7 @@ import (
 // The DE keeper concrete type satisfies it so depinject can auto-wire it.
 type DelegationKeeper interface {
 	CheckDelegateAuthorization(ctx context.Context, corporationID uint64, delegate string, msgType detypes.MsgType, now time.Time) error
+	HasDelegateAuthorization(ctx context.Context, corporationID uint64, delegate sdk.AccAddress) (bool, error)
 	SetDelegateAcceptedCGFVersion(ctx context.Context, corporationID uint64, delegate string, version uint32) error
 }
 
@@ -31,8 +34,9 @@ type EcosystemView struct {
 // GF ops. Provided by x/ec via EcAsGFEcosystemKeeper after the TR→EC rename
 // (issue #305). `CorporationID` on the returned view is the real FK to the
 // controlling Corporation; subject-controller checks compare against it.
+// GetEcosystemView returns found false, with no error, only for a missing ecosystem.
 type EcosystemKeeper interface {
-	GetEcosystemView(ctx context.Context, ecosystemID uint64) (EcosystemView, bool)
+	GetEcosystemView(ctx context.Context, ecosystemID uint64) (EcosystemView, bool, error)
 	SetEcosystemActiveVersion(ctx context.Context, ecosystemID uint64, newVersion uint32, acceptanceDeadline time.Time) error
 }
 

@@ -9,6 +9,7 @@ import (
 	"github.com/verana-labs/verana-node/x/ac/types"
 	cstypes "github.com/verana-labs/verana-node/x/cs/types"
 	detypes "github.com/verana-labs/verana-node/x/de/types"
+	gftypes "github.com/verana-labs/verana-node/x/gf/types"
 	tdtypes "github.com/verana-labs/verana-node/x/td/types"
 )
 
@@ -21,7 +22,7 @@ func TestSelfCreateAccreditation(t *testing.T) {
 	})
 	require.NoError(t, err)
 
-	r, err := f.k.GetAccreditation(f.ctx, res.Id)
+	r, err := f.k.GetStoredAccreditation(f.ctx, res.Id)
 	require.NoError(t, err)
 	require.Equal(t, types.AccreditationRecord{
 		SchemaId: schemaID, Role: tdtypes.AccreditationRole_ISSUER, VsId: 2, ValidatorAccreditationId: root,
@@ -66,9 +67,13 @@ func TestSelfCreateAccreditation_Refused(t *testing.T) {
 		err       error
 	}{
 		{name: "unknown validator", validator: func(uint64) uint64 { return 99 }, err: types.ErrAccreditationNotFound},
-		{name: "governance framework not accepted", setup: func(f *msgFixture, _ uint64) { delete(f.gf, [2]uint64{ecoID, member}) }},
+		{name: "governance framework not accepted", setup: func(f *msgFixture, _ uint64) { delete(f.gf, [2]uint64{ecoID, member}) }, err: gftypes.ErrGFNotAccepted},
 		{name: "ecosystem bar", setup: func(f *msgFixture, _ uint64) { f.td.ecosystemBars[[2]uint64{ecoID, member}] = true }, err: tdtypes.ErrEcosystemBarred},
-		{name: "validator expired", setup: func(f *msgFixture, _ uint64) { f.ctx = f.ctx.WithBlockTime(testNow.Add(25 * time.Hour)) }, err: types.ErrInvalidValidator},
+		// a validator whose window has ended no longer exists, even before the sweep deletes it
+		{name: "validator awaiting the expiry sweep", setup: func(f *msgFixture, _ uint64) { f.ctx = f.ctx.WithBlockTime(testNow.Add(25 * time.Hour)) }, err: types.ErrAccreditationNotFound},
+		{name: "validator neither active nor future", setup: func(f *msgFixture, _ uint64) {
+			f.td.barredP[tdtypes.Participation{VsId: 1, SchemaId: schemaID, Role: tdtypes.AccreditationRole_ECOSYSTEM}] = true
+		}, err: types.ErrInvalidValidator},
 		{name: "service of another corporation", vsID: 3, err: types.ErrServiceNotOwned},
 		{name: "starts before the validator", from: at(-time.Hour), err: types.ErrInvalidWindow},
 		{name: "no end under an expiring root", until: nil, err: types.ErrInvalidWindow},
@@ -76,9 +81,11 @@ func TestSelfCreateAccreditation_Refused(t *testing.T) {
 		{name: "issuance not open", setup: func(f *msgFixture, _ uint64) {
 			f.cs.full[schemaID] = withIssuerMode(f.cs.full[schemaID], cstypes.IssuerOnboardingMode_ISSUER_ONBOARDING_MODE_ECOSYSTEM_ONBOARDING_PROCESS)
 		}, err: types.ErrSelfCreationNotAllowed},
+		// a barred participation also bars its corporation in the ecosystem (BAR-CHECK-2)
 		{name: "barred participation", setup: func(f *msgFixture, _ uint64) {
 			f.td.barredP[tdtypes.Participation{VsId: 2, SchemaId: schemaID, Role: tdtypes.AccreditationRole_ISSUER}] = true
-		}, err: types.ErrBarred},
+			f.td.ecosystemBars[[2]uint64{ecoID, member}] = true
+		}, err: tdtypes.ErrEcosystemBarred},
 		{name: "barred corporation", setup: func(f *msgFixture, _ uint64) { f.td.barredCo[member] = true }, err: types.ErrBarred},
 	}
 	for _, tc := range tests {
@@ -106,9 +113,7 @@ func TestSelfCreateAccreditation_Refused(t *testing.T) {
 			}
 			_, err := f.selfCreate(role, validator, vsID, tc.from, until)
 			require.Error(t, err)
-			if tc.err != nil {
-				require.ErrorIs(t, err, tc.err)
-			}
+			require.ErrorIs(t, err, tc.err)
 		})
 	}
 }
@@ -176,4 +181,18 @@ func TestSelfCreateAccreditation_MaxEntriesPerParticipation(t *testing.T) {
 	require.NoError(t, err)
 	_, err = f.selfCreate(tdtypes.AccreditationRole_ISSUER, b, 2, at(2*time.Hour), at(3*time.Hour))
 	require.ErrorIs(t, err, types.ErrTooManyEntries)
+}
+
+// The controller is exempt from BAR-CHECK-1, so its barred participation is
+// refused by the mode checks.
+func TestSelfCreateAccreditation_ControllerBarredParticipation(t *testing.T) {
+	f := initMsgFixture(t)
+	root := f.root(t, nil, nil)
+	f.td.barredP[tdtypes.Participation{VsId: 1, SchemaId: schemaID, Role: tdtypes.AccreditationRole_ISSUER}] = true
+	f.td.ecosystemBars[[2]uint64{ecoID, controller}] = true
+	_, err := f.ms.SelfCreateAccreditation(f.ctx, &types.MsgSelfCreateAccreditation{
+		Corporation: corpAddr(controller), Signer: corpAddr(controller), Role: tdtypes.AccreditationRole_ISSUER,
+		ValidatorAccreditationId: root, VsId: 1,
+	})
+	require.ErrorIs(t, err, types.ErrBarred)
 }

@@ -93,14 +93,14 @@ func (k msgServer) CreateRootAccreditation(goCtx context.Context, msg *types.Msg
 func (k Keeper) checkRootOverlap(ctx sdk.Context, cs *cstypes.CredentialSchema, from, until int64, now time.Time) error {
 	inForce := 0
 	for _, id := range cs.RootAccreditationIds {
-		p, err := k.GetAccreditation(ctx, id)
+		p, err := k.GetStoredAccreditation(ctx, id)
 		if err != nil {
 			return err
 		}
 		if overlaps(&p, from, until) {
 			return errorsmod.Wrapf(types.ErrOverlap, "root accreditation %d of schema %d", id, cs.Id)
 		}
-		if p.EffectiveUntil == 0 || time.Unix(p.EffectiveUntil, 0).After(now) {
+		if !p.Due(now) {
 			inForce++
 		}
 	}

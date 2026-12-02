@@ -726,7 +726,7 @@
         },
         "vua_reward_rate": {
           "type": "string",
-          "description": "vua_reward_rate is absent for the global rate; ISSUER entries only. In\nits 18-decimal integer form: 50000000000000000 is 0.05."
+          "description": "vua_reward_rate is absent for the global rate; ISSUER entries only."
         },
         "vs_id": {
           "type": "string",
@@ -827,11 +827,11 @@
         },
         "issuance_fee_discount": {
           "type": "string",
-          "description": "issuance_fee_discount in its 18-decimal integer form: 500000000000000000 is 0.5."
+          "description": "issuance_fee_discount is in [0, 1]; 0 for no discount."
         },
         "verification_fee_discount": {
           "type": "string",
-          "description": "verification_fee_discount in its 18-decimal integer form, as issuance_fee_discount."
+          "description": "verification_fee_discount is in [0, 1]; 0 for no discount."
         }
       },
       "description": "MsgValidateOnboarding concludes a pending onboarding process: it settles the\nescrow and sets the window of the entry."

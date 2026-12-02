@@ -21,4 +21,6 @@ var (
 	ValidatorBlocksKey = collections.NewPrefix(1)
 	// EpochBlocksKey holds the number of blocks of the open epoch.
 	EpochBlocksKey = collections.NewPrefix(2)
+	// UnmeasuredBlockKey marks an open epoch with a block that had no last commit.
+	UnmeasuredBlockKey = collections.NewPrefix(3)
 )

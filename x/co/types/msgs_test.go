@@ -116,6 +116,22 @@ func TestMsgCreateCorporation_ValidateBasic(t *testing.T) {
 	}
 }
 
+// Limits arrive in the order of repeated CLI flags; the configuration sorts copies.
+func TestMsgCreateCorporation_VsAccountConfigSortsLimits(t *testing.T) {
+	inFlagOrder := func() sdk.Coins { return sdk.Coins{sdk.NewInt64Coin("uvna", 10), sdk.NewInt64Coin("uatom", 3)} }
+	m := &types.MsgCreateCorporation{
+		Signer: tSigner, Members: []types.Member{{Address: tMember, Weight: "1"}}, DecisionPolicy: validDecisionPolicy(t),
+		Vid: "did:example:1", Language: "en", DocUrl: "https://example.com/cgf.pdf", DocDigestSri: "sha256-aGVsbG8=", NgfVersion: 1,
+		VsAccount: tDelegate, VsAccountMsgTypes: []detypes.MsgType{detypes.MsgType_MSG_TYPE_TRIGGER_RESOLVER},
+		VsAccountSpendLimit: inFlagOrder(), VsAccountFeeSpendLimit: inFlagOrder(),
+	}
+	require.NoError(t, m.ValidateBasic())
+	cfg := m.VsAccountConfig()
+	require.Equal(t, sdk.NewCoins(inFlagOrder()...), cfg.SpendLimit)
+	require.Equal(t, sdk.NewCoins(inFlagOrder()...), cfg.FeeSpendLimit)
+	require.Equal(t, inFlagOrder(), m.VsAccountSpendLimit)
+}
+
 func TestMsgUpdateCorporation_ValidateBasic(t *testing.T) {
 	base := func() *types.MsgUpdateCorporation {
 		return &types.MsgUpdateCorporation{Corporation: tCorp, Signer: tDelegate, VsId: 2}

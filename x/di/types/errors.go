@@ -16,4 +16,5 @@ var (
 	ErrRevokeNotAuthorized         = errors.Register(ModuleName, 1106, "corporation may not revoke the digest")
 	ErrNotInAuthoritySet           = errors.Register(ModuleName, 1107, "accreditation is not in the digest's authority set")
 	ErrAccreditationKeeperNotWired = errors.Register(ModuleName, 1108, "accreditation keeper not wired")
+	ErrInvalidRequest              = errors.Register(ModuleName, 1109, "invalid request")
 )

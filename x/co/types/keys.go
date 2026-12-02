@@ -12,7 +12,7 @@ const (
 
 var (
 	ParamsKey                     = collections.NewPrefix(1)
-	CorporationKey                = collections.NewPrefix(2) // id → Corporation
+	CorporationKey                = collections.NewPrefix(2) // id → CorporationRecord
 	CorporationByPolicyAddressKey = collections.NewPrefix(3) // policy_address bytes → id (AUTHZ-CHECK-5)
 	CounterKey                    = collections.NewPrefix(5)
 )

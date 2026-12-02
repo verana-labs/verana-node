@@ -17,7 +17,7 @@ type acAsDIAccreditationKeeper struct {
 }
 
 func (a acAsDIAccreditationKeeper) AccreditationContext(ctx context.Context, id uint64, now time.Time) (ditypes.AccreditationContext, bool, error) {
-	r, err := a.k.GetAccreditation(ctx, id)
+	r, err := a.k.GetCurrentAccreditation(ctx, id)
 	if errors.Is(err, actypes.ErrAccreditationNotFound) {
 		return ditypes.AccreditationContext{}, false, nil
 	}

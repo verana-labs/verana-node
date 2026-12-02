@@ -64,26 +64,12 @@ func (m *mockCorporation) register(addr string, id uint64) {
 	m.byAddr[addr] = types.CorporationView{Id: id, PolicyAddress: addr, Language: "en", ActiveVersion: 1}
 }
 
-func (m *mockCorporation) ResolveCorporationByPolicyAddress(_ context.Context, addr string) (types.CorporationView, error) {
-	v, ok := m.byAddr[addr]
+func (m *mockCorporation) ResolveSigner(_ context.Context, corporation, signer string) (types.CorporationView, bool, error) {
+	v, ok := m.byAddr[corporation]
 	if !ok {
-		return types.CorporationView{}, cotypes.ErrCorporationNotRegistered
+		return types.CorporationView{}, false, cotypes.ErrCorporationNotRegistered
 	}
-	return v, nil
-}
-
-func (m *mockCorporation) ResolveSigner(ctx context.Context, corporation, signer string) (types.CorporationView, bool, error) {
-	v, err := m.ResolveCorporationByPolicyAddress(ctx, corporation)
-	return v, err == nil && signer == corporation, err
-}
-
-func (m *mockCorporation) GetByID(_ context.Context, id uint64) (types.CorporationView, bool) {
-	for _, v := range m.byAddr {
-		if v.Id == id {
-			return v, true
-		}
-	}
-	return types.CorporationView{}, false
+	return v, signer == corporation, nil
 }
 
 type mockGF struct {
@@ -162,8 +148,6 @@ type mockBank struct {
 	module  string
 	sent    sdk.Coins
 }
-
-func (m *mockBank) SpendableCoins(context.Context, sdk.AccAddress) sdk.Coins { return nil }
 
 func (m *mockBank) SendCoinsFromAccountToModule(_ context.Context, from sdk.AccAddress, module string, amt sdk.Coins) error {
 	m.from, m.module, m.sent = from, module, amt

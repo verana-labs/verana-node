@@ -98,7 +98,12 @@ func TestDigest_App(t *testing.T) {
 	require.NoError(t, a.EcosystemKeeper.Ecosystem.Set(ctx, 5, ectypes.EcosystemRecord{VsId: ecoVS, Created: e.now.Unix(), Language: "en", ActiveVersion: 1}))
 	require.NoError(t, a.CredentialschemaKeeper.CredentialSchema.Set(ctx, 11, cstypes.CredentialSchemaRecord{EcosystemId: 5}))
 
-	// Once the grantor's entry has ended it confers nothing; while active, its corporation revokes.
+	// Once the grantor's entry has ended it confers nothing, and the walk stops there even before the sweep;
+	// while active, its corporation revokes.
+	ended := e.now.Add(time.Minute)
+	_, found, err := acAsDIAccreditationKeeper{k: a.AcKeeper}.AccreditationContext(ctx.WithBlockTime(ended), grantor, ended)
+	require.NoError(t, err)
+	require.False(t, found)
 	revoke := &ditypes.MsgRevokeDigest{Corporation: other, Signer: other, Digest: d3}
 	_, err = ms.RevokeDigest(ctx.WithBlockTime(e.now.Add(time.Minute)), revoke)
 	require.ErrorIs(t, err, ditypes.ErrRevokeNotAuthorized)
@@ -141,6 +146,58 @@ func TestDigest_App(t *testing.T) {
 
 	// The ecosystem controller revokes whatever the state of the tree.
 	_, err = ms.RevokeDigest(ctx.WithBlockTime(e.now.Add(time.Minute)), &ditypes.MsgRevokeDigest{Corporation: eco, Signer: eco, Digest: d4})
+	require.NoError(t, err)
+}
+
+// Store Digest delivered in transactions: the VS account paid by the
+// corporation's fee grant, and a ValidateBasic refusal with its code.
+func TestDigest_Tx(t *testing.T) {
+	e := newFeeGranterEnv(t)
+	a := e.app
+	rec := vstypes.VerifiableServiceRecord{
+		CorporationId: 4, Vid: "did:web:tx.example", VsAccount: e.execAddr(),
+		MsgTypes: []detypes.MsgType{detypes.MsgType_MSG_TYPE_STORE_DIGEST}, Created: e.now.Unix(),
+	}
+	require.NoError(t, a.VsKeeper.VerifiableServices.Set(e.nextBlockCtx(), 50, rec))
+	e.finalize(t)
+	d := bytes.Repeat([]byte{5}, 48)
+	storeWith := func(vsID uint64, d []byte, expires *time.Time) []byte {
+		return e.signedTx(t, e.exec, e.corp, &ditypes.MsgStoreDigest{Corporation: e.corp.String(), Signer: e.execAddr().String(), VsId: vsID, Digest: d, Expires: expires})
+	}
+	store := func(vsID uint64) []byte { return storeWith(vsID, d, nil) }
+
+	// AUTHZ-CHECK-4: the corporation pays for its VS account only under a fee_spend_limit.
+	res := e.finalize(t, store(50))
+	require.Equal(t, detypes.ErrVSAccountFeeGrantNotEnabled.Codespace(), res[0].Codespace, res[0].Log)
+	require.Equal(t, detypes.ErrVSAccountFeeGrantNotEnabled.ABCICode(), res[0].Code)
+	rec.FeeSpendLimit = sdk.NewCoins(sdk.NewInt64Coin("uvna", 1_000_000))
+	require.NoError(t, a.VsKeeper.VerifiableServices.Set(e.nextBlockCtx(), 50, rec))
+	e.finalize(t)
+	before := e.uvna(e.corp)
+	res = e.finalize(t, store(50))
+	require.Zero(t, res[0].Code, res[0].Log)
+	require.Equal(t, before-1000, e.uvna(e.corp))
+	got, err := a.DiKeeper.Digests.Get(a.NewContext(true), d)
+	require.NoError(t, err)
+	require.Equal(t, uint64(50), got.VsId)
+
+	res = e.finalize(t, store(0))
+	require.Equal(t, ditypes.ModuleName, res[0].Codespace, res[0].Log)
+	require.Equal(t, ditypes.ErrInvalidRequest.ABCICode(), res[0].Code)
+
+	// expires is a whole second that a Timestamp holds: the last second of 9999 is stored, queried and exported.
+	last := time.Date(9999, 12, 31, 23, 59, 59, 0, time.UTC)
+	lastFrac := last.Add(500 * time.Millisecond)
+	far := bytes.Repeat([]byte{6}, 48)
+	res = e.finalize(t, storeWith(50, far, &lastFrac))
+	require.Equal(t, ditypes.ModuleName, res[0].Codespace, res[0].Log)
+	require.Equal(t, ditypes.ErrInvalidExpires.ABCICode(), res[0].Code)
+	res = e.finalize(t, storeWith(50, far, &last))
+	require.Zero(t, res[0].Code, res[0].Log)
+	resp, err := dikeeper.NewQueryServerImpl(a.DiKeeper).GetDigest(a.NewContext(true), &ditypes.QueryGetDigestRequest{Digest: far})
+	require.NoError(t, err)
+	require.Equal(t, last, *resp.Digest.Expires)
+	_, err = a.ExportAppStateAndValidators(false, nil, nil)
 	require.NoError(t, err)
 }
 

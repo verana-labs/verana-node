@@ -1,9 +1,11 @@
 package keeper_test
 
 import (
+	"fmt"
 	"testing"
 	"time"
 
+	errorsmod "cosmossdk.io/errors"
 	"cosmossdk.io/log/v2"
 	cmtproto "github.com/cometbft/cometbft/proto/tendermint/types"
 	dbm "github.com/cosmos/cosmos-db"
@@ -93,4 +95,13 @@ func eventAttrs(ctx sdk.Context, typ string) map[string]string {
 		}
 	}
 	return out
+}
+
+// requireRegisteredError asserts that err is want and keeps want's ABCI codespace and code.
+func requireRegisteredError(t *testing.T, err, want error) {
+	t.Helper()
+	require.ErrorIs(t, err, want)
+	wantSpace, wantCode, _ := errorsmod.ABCIInfo(want, false)
+	space, code, _ := errorsmod.ABCIInfo(err, false)
+	require.Equal(t, wantSpace+"/"+fmt.Sprint(wantCode), space+"/"+fmt.Sprint(code))
 }

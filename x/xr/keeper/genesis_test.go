@@ -86,5 +86,41 @@ func TestGenesis_FeeEntryAuthorizationNeedsMaxDeviation(t *testing.T) {
 	gs.ExchangeRateAuthorizations[0].MaxDeviationBps = 0
 	require.NoError(t, gs.Validate())
 	f := initFixture(t)
-	require.ErrorContains(t, f.keeper.InitGenesis(f.ctx, gs), "max_deviation_bps")
+	err := f.keeper.InitGenesis(f.ctx, gs)
+	require.ErrorIs(t, err, types.ErrInvalidMaxDeviation)
+	require.ErrorContains(t, err, "of the genesis exchange rate needs max_deviation_bps")
+}
+
+func TestInitGenesis_Validates(t *testing.T) {
+	for name, tc := range map[string]struct {
+		mutate func(*types.GenesisState)
+		want   string
+	}{
+		"zero rate":           {func(gs *types.GenesisState) { gs.ExchangeRates[0].Rate = 0 }, "rate must be greater than 0"},
+		"rate_scale above 18": {func(gs *types.GenesisState) { gs.ExchangeRates[0].RateScale = 20 }, "rate_scale must be <= 18"},
+		"validity beyond uint32 seconds": {func(gs *types.GenesisState) {
+			gs.ExchangeRates[1].ValidityDuration = time.Duration(1<<32)*time.Second + time.Minute
+		}, "invalid validity_duration"},
+		"unset updated":                 {func(gs *types.GenesisState) { gs.ExchangeRates[1].Updated = time.Time{} }, "must set updated and expires"},
+		"max_deviation_bps above 10000": {func(gs *types.GenesisState) { gs.ExchangeRateAuthorizations[1].MaxDeviationBps = 20000 }, "must be in range (0, 10000], got 20000"},
+		"next id below the highest id":  {func(gs *types.GenesisState) { gs.NextExchangeRateId = 0 }, "is less than the highest exchange rate id"},
+		"duplicate pair of the fee entry": {func(gs *types.GenesisState) {
+			gs.ExchangeRates[1].BaseAsset = "USD"
+			gs.ExchangeRateAuthorizations[1].MaxDeviationBps = 100
+		}, "duplicate exchange rate pair"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			gs := genesisWithFeeEntry()
+			tc.mutate(&gs)
+			f := initFixture(t)
+			require.ErrorContains(t, f.keeper.InitGenesis(f.ctx, gs), tc.want)
+		})
+	}
+}
+
+func TestInitGenesis_RefusesInvalidParams(t *testing.T) {
+	f := initFixture(t)
+	gs := *types.DefaultGenesis()
+	gs.Params.TwapWindow = 0
+	require.ErrorIs(t, f.keeper.InitGenesis(f.ctx, gs), types.ErrInvalidParams)
 }

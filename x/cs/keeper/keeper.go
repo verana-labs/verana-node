@@ -27,7 +27,6 @@ type (
 		// the address capable of executing a MsgUpdateParams message. Typically, this
 		// should be the council account.
 		authority        string
-		bankKeeper       types.BankKeeper
 		ecosystemKeeper  types.EcosystemKeeper
 		coKeeper         types.CorporationKeeper
 		delegationKeeper types.DelegationKeeper
@@ -43,7 +42,6 @@ func NewKeeper(
 	storeService store.KVStoreService,
 	logger log.Logger,
 	authority string,
-	bankKeeper types.BankKeeper,
 	ecosystemKeeper types.EcosystemKeeper,
 	coKeeper types.CorporationKeeper,
 	delegationKeeper types.DelegationKeeper,
@@ -59,7 +57,6 @@ func NewKeeper(
 		storeService:     storeService,
 		logger:           logger,
 		authority:        authority,
-		bankKeeper:       bankKeeper,
 		ecosystemKeeper:  ecosystemKeeper,
 		coKeeper:         coKeeper,
 		delegationKeeper: delegationKeeper,
@@ -103,6 +100,9 @@ func (k Keeper) Logger() log.Logger {
 // GetCredentialSchemaById returns the credential schema with id.
 func (k Keeper) GetCredentialSchemaById(ctx sdk.Context, id uint64) (types.CredentialSchema, error) {
 	r, err := k.CredentialSchema.Get(ctx, id)
+	if errors.Is(err, collections.ErrNotFound) {
+		return types.CredentialSchema{}, errorsmod.Wrapf(types.ErrCredentialSchemaNotFound, "credential schema %d", id)
+	}
 	if err != nil {
 		return types.CredentialSchema{}, err
 	}
@@ -150,7 +150,7 @@ func (k Keeper) GetNextID(ctx sdk.Context, entityType string) (uint64, error) {
 	currentID, err := k.Counter.Get(ctx, entityType)
 	if err != nil {
 		if !errors.Is(err, collections.ErrNotFound) {
-			return 0, fmt.Errorf("failed to read counter: %w", err)
+			return 0, errorsmod.Wrap(err, "failed to read counter")
 		}
 		currentID = 0
 	}
@@ -158,7 +158,7 @@ func (k Keeper) GetNextID(ctx sdk.Context, entityType string) (uint64, error) {
 	nextID := currentID + 1
 	err = k.Counter.Set(ctx, entityType, nextID)
 	if err != nil {
-		return 0, fmt.Errorf("failed to set counter: %w", err)
+		return 0, errorsmod.Wrap(err, "failed to set counter")
 	}
 
 	return nextID, nil

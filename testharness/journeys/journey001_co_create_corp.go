@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"strconv"
+	"strings"
 	"time"
 
 	"cosmossdk.io/math"
@@ -71,38 +72,36 @@ func RunCorpCreateJourney(ctx context.Context, client cosmosclient.Client) error
 	fmt.Println("✅ Step 1: All accounts funded with 50 VNA")
 
 	// =========================================================================
-	// Step 2: Negative test — unauthorized caller tries CreateCorporation
+	// Step 2: Negative test — malformed VID
 	// =========================================================================
-	fmt.Println("\n--- Step 2: Negative test — unauthorized DID format (expect failure) ---")
-	// The spec [MOD-CO-MSG-1] requires the DID be unique per corporation.
-	// Try with a deliberately malformed DID to confirm validation fires.
+	fmt.Println("\n--- Step 2: Negative test — malformed VID (expect failure) ---")
+	// The spec [MOD-CO-MSG-1-2-1] requires the vid to be an RFC 3986 URI.
 	cooluser := lib.GetAccount(client, lib.COOLUSER_NAME)
 	_, _, err := lib.CreateCorporation(
 		client, ctx, cooluser,
 		[]string{adminAddr, member1Addr, member2Addr},
 		"2", 300*time.Second,
-		"not-a-valid-did",
+		"not-a-valid-vid",
 		"en",
 		"https://example.com/corp-a-cgf-v1.pdf",
 		"sha384-MzNNbQTWCSUSi0bbz7dbua+RcENv7C6FvlmYJ1Y+I727HsPOHdzwELMYO9Mz68M26",
 	)
-	if err == nil {
-		fmt.Println("  (chain accepted malformed DID — skipping negative check)")
-	} else {
-		fmt.Printf("✅ Step 2: Correctly rejected malformed DID: %v\n", err)
+	if err == nil || !strings.Contains(err.Error(), "is not an RFC 3986 URI") {
+		return fmt.Errorf("step 2: expected the malformed VID to be refused, got %v", err)
 	}
+	fmt.Printf("✅ Step 2: Correctly rejected malformed VID: %v\n", err)
 
 	// =========================================================================
 	// Step 3: CreateCorporation (Corp A) — group + policy + MOD-CO registration
 	// =========================================================================
 	fmt.Println("\n--- Step 3: CreateCorporation (Corp A) ---")
 
-	corpDID := fmt.Sprintf("did:example:corp-a-%d", time.Now().UnixNano())
+	corpVid := fmt.Sprintf("did:example:corp-a-%d", time.Now().UnixNano())
 	corpID, policyAddr, err := lib.CreateCorporation(
 		client, ctx, adminAccount,
 		[]string{adminAddr, member1Addr, member2Addr},
 		"2", 300*time.Second,
-		corpDID,
+		corpVid,
 		"en",
 		"https://example.com/corp-a-cgf-v1.pdf",
 		"sha384-MzNNbQTWCSUSi0bbz7dbua+RcENv7C6FvlmYJ1Y+I727HsPOHdzwELMYO9Mz68M26",
@@ -110,7 +109,7 @@ func RunCorpCreateJourney(ctx context.Context, client cosmosclient.Client) error
 	if err != nil {
 		return fmt.Errorf("step 3 failed: %w", err)
 	}
-	fmt.Printf("✅ Step 3: Corp A created — ID=%d policy=%s DID=%s\n", corpID, policyAddr, corpDID)
+	fmt.Printf("✅ Step 3: Corp A created — ID=%d policy=%s VID=%s\n", corpID, policyAddr, corpVid)
 	waitForTx("corporation creation")
 
 	// Fund the group policy address so it can pay for future transactions.
@@ -130,9 +129,9 @@ func RunCorpCreateJourney(ctx context.Context, client cosmosclient.Client) error
 	if err != nil {
 		return fmt.Errorf("step 4 service entry query failed: %w", err)
 	}
-	if vsResp.VerifiableService.Vid != corpDID || vsResp.VerifiableService.CorporationId != corpID {
+	if vsResp.VerifiableService.Vid != corpVid || vsResp.VerifiableService.CorporationId != corpID {
 		return fmt.Errorf("step 4 verification failed: expected entry %s of corporation %d, got %s of %d",
-			corpDID, corpID, vsResp.VerifiableService.Vid, vsResp.VerifiableService.CorporationId)
+			corpVid, corpID, vsResp.VerifiableService.Vid, vsResp.VerifiableService.CorporationId)
 	}
 	fmt.Printf("✅ Step 4: Verified Corp A ID=%d vs_id=%d vid=%s language=%s\n",
 		corpID, corpResp.Corporation.VsId, vsResp.VerifiableService.Vid, corpResp.Corporation.Language)
@@ -165,7 +164,7 @@ func RunCorpCreateJourney(ctx context.Context, client cosmosclient.Client) error
 	// =========================================================================
 	result := lib.JourneyResult{
 		EcosystemID:     strconv.FormatUint(corpID, 10),
-		DID:             corpDID,
+		DID:             corpVid,
 		GroupPolicyAddr: policyAddr,
 		DelegateAddr:    delegateAddr,
 		AdminAddr:       adminAddr,

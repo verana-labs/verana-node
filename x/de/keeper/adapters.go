@@ -26,11 +26,11 @@ type corpKeeperRef struct {
 type StubCorporationKeeper struct{}
 
 func (StubCorporationKeeper) ResolveCorporationByPolicyAddress(_ context.Context, policyAddress string) (types.CorporationView, error) {
-	return types.CorporationView{}, fmt.Errorf("corporation keeper not wired: cannot resolve signing account %s", policyAddress)
+	return types.CorporationView{}, fmt.Errorf("corporation keeper not wired: cannot resolve corporation account %s", policyAddress)
 }
 
 func (StubCorporationKeeper) ResolveSigner(_ context.Context, corporation, _ string) (types.CorporationView, bool, error) {
-	return types.CorporationView{}, false, fmt.Errorf("corporation keeper not wired: cannot resolve signing account %s", corporation)
+	return types.CorporationView{}, false, fmt.Errorf("corporation keeper not wired: cannot resolve corporation account %s", corporation)
 }
 
 func (StubCorporationKeeper) ResolveCorporationByID(_ context.Context, id uint64) (types.CorporationView, error) {
@@ -81,15 +81,15 @@ type vsKeeperRef struct {
 	K types.VerifiableServiceKeeper
 }
 
-// StubVerifiableServiceKeeper is the pre-wiring default: reads find nothing, everything else fails.
+// StubVerifiableServiceKeeper is the pre-wiring default: every call fails.
 type StubVerifiableServiceKeeper struct{}
 
 func (StubVerifiableServiceKeeper) VsAccountFeePeriod(context.Context) (time.Duration, error) {
 	return 0, fmt.Errorf("verifiable service keeper not wired: vs_account_fee_period unknown")
 }
 
-func (StubVerifiableServiceKeeper) GetVsAccountBudget(context.Context, uint64) (types.VsAccountBudget, bool, error) {
-	return types.VsAccountBudget{}, false, nil
+func (StubVerifiableServiceKeeper) GetVsAccountBudget(_ context.Context, vsID uint64) (types.VsAccountBudget, bool, error) {
+	return types.VsAccountBudget{}, false, fmt.Errorf("verifiable service keeper not wired: cannot read the budget of entry %d", vsID)
 }
 
 func (StubVerifiableServiceKeeper) SetVsAccountBudget(_ context.Context, vsID uint64, _ types.VsAccountBudget) error {

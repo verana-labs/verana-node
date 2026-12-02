@@ -9,6 +9,7 @@ import (
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	"github.com/stretchr/testify/require"
 
+	cotypes "github.com/verana-labs/verana-node/x/co/types"
 	detypes "github.com/verana-labs/verana-node/x/de/types"
 	"github.com/verana-labs/verana-node/x/di/types"
 	tdtypes "github.com/verana-labs/verana-node/x/td/types"
@@ -108,7 +109,7 @@ func TestRevokeDigest_AuthoritySet(t *testing.T) {
 		{"the owner's VS account on its own entry", revokeMsg(corpA, vsAccount, digest(9), 100), nil, nil},
 		{"an entry outside the set", revokeMsg(corpC, vsAccount, digest(9), 201), nil, types.ErrNotInAuthoritySet},
 		{"an entry of another corporation", revokeMsg(corpA, vsAccount, digest(9), 200), nil, types.ErrRevokeNotAuthorized},
-		{"an accreditation on the group path", revokeMsg(corpB, corpB, digest(9), 200), nil, types.ErrRevokeNotAuthorized},
+		{"an accreditation on the group path", revokeMsg(corpB, corpB, digest(9), 200), nil, types.ErrInvalidRequest},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -160,6 +161,10 @@ func TestRevokeDigest_Refused(t *testing.T) {
 	_, err := f.ms.RevokeDigest(f.ctx, revokeMsg(corpA, corpA, digest(1), 0))
 	require.ErrorIs(t, err, types.ErrDigestNotFound)
 
+	// AUTHZ-CHECK-5 comes before the digest.
+	_, err = f.ms.RevokeDigest(f.ctx, revokeMsg(addr("nobody"), addr("nobody"), digest(1), 0))
+	require.ErrorIs(t, err, cotypes.ErrCorporationNotRegistered)
+
 	// An expired entry awaiting the sweep cannot be revoked.
 	exp := f.now.Add(time.Minute)
 	_, err = f.ms.StoreDigest(f.ctx, storeMsg(corpA, digest(1), 10, &exp))
@@ -196,11 +201,36 @@ func (failingAC) AccreditationContext(context.Context, uint64, time.Time) (types
 	return types.AccreditationContext{}, false, errACCalled
 }
 
-func TestRevokeDigest_OwnerSkipsAuthoritySet(t *testing.T) {
+func TestRevokeDigest_OwnerAndEcosystemSkipAuthoritySet(t *testing.T) {
 	f := credentialFixture(t)
+	require.NoError(t, f.keeper.StoreCredentialDigest(f.ctx, digest(8), 10, 7, f.now.Add(time.Hour)))
 	f.keeper.SetAccreditationKeeper(failingAC{})
 	_, err := f.ms.RevokeDigest(f.ctx, revokeMsg(corpB, corpB, digest(9), 0))
 	require.ErrorIs(t, err, errACCalled)
 	_, err = f.ms.RevokeDigest(f.ctx, revokeMsg(corpA, corpA, digest(9), 0))
 	require.NoError(t, err)
+	_, err = f.ms.RevokeDigest(f.ctx, revokeMsg(corpE, corpE, digest(8), 0))
+	require.NoError(t, err)
+}
+
+type countingAC struct {
+	mockAC
+	reads map[uint64]int
+}
+
+func (c countingAC) AccreditationContext(ctx context.Context, id uint64, now time.Time) (types.AccreditationContext, bool, error) {
+	c.reads[id]++
+	return c.mockAC.AccreditationContext(ctx, id, now)
+}
+
+func TestRevokeDigest_ReadsEachAccreditationOnce(t *testing.T) {
+	// Entries 100 and 102 share validator 200.
+	f := credentialFixture(t)
+	f.ac[102] = types.AccreditationContext{VsId: 10, CorporationId: 1, EffectiveFromSet: true, ValidatorAccreditationId: 200, Active: true}
+	f.td[tdtypes.Participation{VsId: 10, SchemaId: 7, Role: tdtypes.AccreditationRole_ISSUER}] = []uint64{100, 102, 101}
+	ac := countingAC{mockAC: f.ac, reads: map[uint64]int{}}
+	f.keeper.SetAccreditationKeeper(ac)
+	_, err := f.ms.RevokeDigest(f.ctx, revokeMsg(corpD, corpD, digest(9), 0))
+	require.ErrorIs(t, err, types.ErrRevokeNotAuthorized)
+	require.Equal(t, map[uint64]int{100: 1, 101: 1, 102: 1, 200: 1, 201: 1}, ac.reads)
 }

@@ -57,8 +57,8 @@ func TestGenesis_Validate(t *testing.T) {
 		counter uint64
 		wantErr error
 	}{
-		"id zero":                      {[]types.Corporation{validCorp(0, addrA)}, 1, types.ErrCorporationNotFound},
-		"dup id":                       {[]types.Corporation{validCorp(1, addrA), validCorp(1, addrB)}, 1, types.ErrCorporationNotFound},
+		"id zero":                      {[]types.Corporation{validCorp(0, addrA)}, 1, types.ErrInvalidCorporationID},
+		"dup id":                       {[]types.Corporation{validCorp(1, addrA), validCorp(1, addrB)}, 1, types.ErrInvalidCorporationID},
 		"dup addr":                     {[]types.Corporation{validCorp(1, addrA), validCorp(2, addrA)}, 2, types.ErrPolicyAddressAlreadyBound},
 		"dup addr in another spelling": {[]types.Corporation{validCorp(1, addrA), validCorp(2, strings.ToUpper(addrA))}, 2, types.ErrPolicyAddressAlreadyBound},
 		"bad addr":                     {one(func(c *types.Corporation) { c.PolicyAddress = "cosmos1a" }), 1, nil},
@@ -69,8 +69,8 @@ func TestGenesis_Validate(t *testing.T) {
 		"sub-second deadline":          {one(func(c *types.Corporation) { c.AcceptanceDeadline = &subSecond }), 1, types.ErrInvalidTimestamp},
 		"zero active_version":          {one(func(c *types.Corporation) { c.ActiveVersion = 0 }), 1, types.ErrInvalidActiveVersion},
 		"zero accepted_ngf_version":    {one(func(c *types.Corporation) { c.AcceptedNgfVersion = 0 }), 1, types.ErrInvalidAcceptedNgfVersion},
-		"sponsor of itself":            {one(func(c *types.Corporation) { c.SponsorCorporationId = 1 }), 1, types.ErrCorporationNotFound},
-		"unknown sponsor":              {one(func(c *types.Corporation) { c.SponsorCorporationId = 2 }), 1, types.ErrCorporationNotFound},
+		"sponsor of itself":            {one(func(c *types.Corporation) { c.SponsorCorporationId = 1 }), 1, types.ErrInvalidSponsor},
+		"unknown sponsor":              {one(func(c *types.Corporation) { c.SponsorCorporationId = 2 }), 1, types.ErrInvalidSponsor},
 		"counter below the highest id": {[]types.Corporation{validCorp(1, addrA), validCorp(2, addrB)}, 1, types.ErrInvalidCounter},
 	}
 	for name, tc := range cases {

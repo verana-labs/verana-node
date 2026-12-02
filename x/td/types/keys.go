@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	"cosmossdk.io/collections"
+	errorsmod "cosmossdk.io/errors"
 )
 
 const (
@@ -25,7 +26,7 @@ var (
 	TrustDepositKey = collections.NewPrefix(1)
 	// ParticipationTrustDepositKey is keyed by vs_id (8) ‖ schema_id (8) ‖ role (1).
 	ParticipationTrustDepositKey = collections.NewPrefix(2)
-	// PendingTuDecayRateKey holds the tu_decay_rate applied at the next epoch boundary.
+	// PendingTuDecayRateKey holds the tu_decay_rate applied at the first epoch boundary processed after the update.
 	PendingTuDecayRateKey = collections.NewPrefix(3)
 	// EcosystemBarKey is keyed by ecosystem_id (8) ‖ corporation_id (8).
 	EcosystemBarKey    = collections.NewPrefix(4)
@@ -68,12 +69,17 @@ func ParseParticipationKey(k []byte) (Participation, error) {
 // Validate checks that the participation names a service entry, a schema and a role.
 func (p Participation) Validate() error {
 	if p.VsId == 0 || p.SchemaId == 0 {
-		return fmt.Errorf("vs_id and schema_id must be set")
+		return errorsmod.Wrap(ErrInvalidParticipation, "vs_id and schema_id must be set")
 	}
 	if p.Role == AccreditationRole_UNSPECIFIED || AccreditationRole_name[int32(p.Role)] == "" {
-		return fmt.Errorf("invalid role %d", p.Role)
+		return errorsmod.Wrapf(ErrInvalidParticipation, "invalid role %d", p.Role)
 	}
 	return nil
+}
+
+// String formats the participation as its key (vs_id, schema_id, role).
+func (p Participation) String() string {
+	return fmt.Sprintf("(%d, %d, %s)", p.VsId, p.SchemaId, p.Role)
 }
 
 // Participation returns the key of the deposit.

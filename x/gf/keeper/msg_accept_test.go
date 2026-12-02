@@ -1,6 +1,7 @@
 package keeper_test
 
 import (
+	"errors"
 	"strings"
 	"testing"
 	"time"
@@ -144,6 +145,14 @@ func TestAcceptEcosystemGovernanceFramework(t *testing.T) {
 		require.ErrorIs(t, err, types.ErrSubjectNotFound)
 	})
 
+	t.Run("returns a failed ecosystem lookup as it is", func(t *testing.T) {
+		lookupErr := errors.New("service entry lookup failed")
+		k, ctx := networkKeeper(t, mockDelegation{}, &mockEcosystem{err: lookupErr}, corp)
+		_, err := keeper.NewMsgServerImpl(k).AcceptGovernanceFrameworkVersion(ctx, acceptMsg(testDelegate, 7, false, 3))
+		require.ErrorIs(t, err, lookupErr)
+		require.NotErrorIs(t, err, types.ErrSubjectNotFound)
+	})
+
 	t.Run("the controller accepts nothing", func(t *testing.T) {
 		k, ctx := networkKeeper(t, mockDelegation{}, eco(1), corp)
 		_, err := keeper.NewMsgServerImpl(k).AcceptGovernanceFrameworkVersion(ctx, acceptMsg(testDelegate, 7, false, 3))
@@ -207,8 +216,14 @@ func TestAcceptCorporationGovernanceFramework(t *testing.T) {
 	})
 
 	t.Run("aborts without a delegate authorization", func(t *testing.T) {
-		k, ctx := networkKeeper(t, &recordingDelegation{acceptErr: detypes.ErrAuthzNotFound}, &mockEcosystem{}, corp)
+		k, ctx := networkKeeper(t, &recordingDelegation{missing: true}, &mockEcosystem{}, corp)
 		_, err := keeper.NewMsgServerImpl(k).AcceptCorporationGovernanceFramework(ctx, msg(2))
+		require.ErrorIs(t, err, detypes.ErrAuthzNotFound)
+	})
+
+	t.Run("checks the authorization before the version", func(t *testing.T) {
+		k, ctx := networkKeeper(t, &recordingDelegation{missing: true}, &mockEcosystem{}, corp)
+		_, err := keeper.NewMsgServerImpl(k).AcceptCorporationGovernanceFramework(ctx, msg(3))
 		require.ErrorIs(t, err, detypes.ErrAuthzNotFound)
 	})
 

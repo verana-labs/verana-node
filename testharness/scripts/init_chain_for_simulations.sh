@@ -1,7 +1,7 @@
 #!/bin/bash
 # scripts/init_chain_for_simulations.sh
 # 
-# This script initializes a fresh Verana blockchain chain optimized for TD yield simulations.
+# This script initializes a fresh Verana blockchain chain for simulations and client tests.
 # It sets up:
 # - A council of 3 corporations (one per key: cooluser, council_member1, council_member2), 30s ballot, no min execution delay
 # - All necessary configuration for running simulations
@@ -37,7 +37,7 @@ API_PORT="1317"
 GRPC_PORT="9090"
 GRPC_WEB_PORT="9091"
 
-log "Starting Primary Validator setup for TD Yield Simulations..."
+log "Starting Primary Validator setup for simulations..."
 
 # Initialize the chain
 log "Initializing the chain..."
@@ -142,16 +142,6 @@ log "Simulation Configuration Summary"
 log "=========================================="
 log "Council: corporations of cooluser, council_member1, council_member2 (2 of 3 to pass)"
 log "Ballot: 30s, min execution: 0s"
-log ""
-log "Next steps:"
-log "  1. Set FEES=0 environment variable for accurate balance tracking:"
-log "     export FEES=0uvna"
-log "  2. Start the chain: veranad start"
-log "  3. Run proposal setup: go run cmd/main.go 20"
-log "  4. Run simulations: go run cmd/main.go 21 (or 22)"
-log ""
-log "Note: FEES=0uvna is required to accurately track balances after reclaiming"
-log "      (otherwise 750000uvna per transaction makes tracking difficult)"
 log "=========================================="
 
 # Start the chain

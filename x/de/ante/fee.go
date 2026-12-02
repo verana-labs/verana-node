@@ -11,6 +11,8 @@ import (
 	sdkerrors "github.com/cosmos/cosmos-sdk/types/errors"
 	"github.com/cosmos/cosmos-sdk/x/auth/ante"
 	authtypes "github.com/cosmos/cosmos-sdk/x/auth/types"
+
+	detypes "github.com/verana-labs/verana-node/x/de/types"
 )
 
 type AccountKeeper interface {
@@ -19,7 +21,7 @@ type AccountKeeper interface {
 }
 
 type BankKeeper interface {
-	SpendableCoins(ctx context.Context, addr sdk.AccAddress) sdk.Coins
+	SpendableCoin(ctx context.Context, addr sdk.AccAddress, denom string) sdk.Coin
 	SendCoinsFromAccountToModule(ctx context.Context, senderAddr sdk.AccAddress, recipientModule string, amt sdk.Coins) error
 }
 
@@ -98,7 +100,7 @@ func (d DeductFeeDecorator) deductFee(ctx sdk.Context, feeTx sdk.FeeTx, fee sdk.
 
 // sponsorPays checks the balance first; a failed step leaves no state change.
 func (d DeductFeeDecorator) sponsorPays(ctx sdk.Context, sponsor, corporation sdk.AccAddress, fee sdk.Coins, msgs []sdk.Msg) bool {
-	if !d.bk.SpendableCoins(ctx, sponsor).IsAllGTE(fee) {
+	if !detypes.CanSpend(ctx, d.bk, sponsor, fee) {
 		return false
 	}
 	cacheCtx, write := ctx.CacheContext()

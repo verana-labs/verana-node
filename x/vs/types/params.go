@@ -36,8 +36,8 @@ func DefaultParams() Params {
 
 // Validate checks [MOD-VS-MSG-4-2-1]; the deposits are unsigned, so never below 0.
 func (p Params) Validate() error {
-	if p.VidRotationMaxTransition <= 0 {
-		return errorsmod.Wrap(ErrInvalidParams, "vid_rotation_max_transition must be positive")
+	if p.VidRotationMaxTransition <= 0 || p.VidRotationMaxTransition%time.Second != 0 {
+		return errorsmod.Wrap(ErrInvalidParams, "vid_rotation_max_transition must be a positive whole number of seconds")
 	}
 	if p.VsAccountFeePeriod <= 0 {
 		return errorsmod.Wrap(ErrInvalidParams, "vs_account_fee_period must be positive")

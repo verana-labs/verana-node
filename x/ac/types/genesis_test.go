@@ -39,10 +39,14 @@ func TestGenesisState_Validate(t *testing.T) {
 		name  string
 		gs    types.GenesisState
 		valid bool
+		is    error
 	}{
 		{name: "valid", gs: gs(3, entry(nil), entry(func(a *types.Accreditation) { a.Id = 2 })), valid: true},
 		{name: "pending, never validated", gs: gs(2, entry(func(a *types.Accreditation) {
 			a.OnboardingState, a.EffectiveFrom, a.EffectiveUntil = types.OnboardingState_PENDING, nil, nil
+		})), valid: true},
+		{name: "pending renewal with nothing escrowed", gs: gs(2, entry(func(a *types.Accreditation) {
+			a.OnboardingState = types.OnboardingState_PENDING
 		})), valid: true},
 		{name: "root entry", gs: gs(2, entry(func(a *types.Accreditation) {
 			a.Role, a.ValidatorAccreditationId = tdtypes.AccreditationRole_ECOSYSTEM, 0
@@ -74,6 +78,12 @@ func TestGenesisState_Validate(t *testing.T) {
 		{name: "validated with a funding account", gs: gs(2, entry(func(a *types.Accreditation) {
 			a.OnboardingFundingAccount = sdk.AccAddress("funding_account_____").String()
 		}))},
+		{name: "pending fees without a funding account", is: types.ErrInvalidAccreditation, gs: gs(2, entry(func(a *types.Accreditation) {
+			a.OnboardingState, a.OnboardingFees = types.OnboardingState_PENDING, 5
+		}))},
+		{name: "pending deposit without a funding account", is: types.ErrInvalidAccreditation, gs: gs(2, entry(func(a *types.Accreditation) {
+			a.OnboardingState, a.OnboardingDeposit = types.OnboardingState_PENDING, 6
+		}))},
 		{name: "effective_until without effective_from", gs: gs(2, entry(func(a *types.Accreditation) {
 			a.OnboardingState, a.EffectiveFrom = types.OnboardingState_PENDING, nil
 		}))},
@@ -97,6 +107,9 @@ func TestGenesisState_Validate(t *testing.T) {
 				return
 			}
 			require.Error(t, err)
+			if tc.is != nil {
+				require.ErrorIs(t, err, tc.is)
+			}
 		})
 	}
 }
