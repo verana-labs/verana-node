@@ -89,6 +89,11 @@ func TestDelegateAuthzMsgTypeMembership(t *testing.T) {
 	require.ErrorIs(t, err, types.ErrAuthzMsgTypeNotFound)
 	require.Equal(t, "de/1107", abciCode(err))
 	require.ErrorIs(t, f.keeper.CheckDelegateAuthorization(ctx, testCorpID, grantee, types.MsgType_MSG_TYPE_UNSPECIFIED, now), types.ErrAuthzMsgTypeNotFound)
+
+	// The client gets the registered code.
+	codespace, code, _ := errorsmod.ABCIInfo(f.keeper.CheckDelegateAuthorization(ctx, testCorpID, grantee, mtSchema, now), false)
+	require.Equal(t, types.ModuleName, codespace)
+	require.Equal(t, types.ErrAuthzMsgTypeNotFound.ABCICode(), code)
 }
 
 // abciCode is the codespace/code a client receives for err.

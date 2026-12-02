@@ -3,15 +3,42 @@ package keeper
 import (
 	"context"
 
+	"cosmossdk.io/collections"
+	sdk "github.com/cosmos/cosmos-sdk/types"
+
 	"github.com/verana-labs/verana-node/x/vs/types"
 )
 
 // InitGenesis initializes the module's state from a provided genesis state.
 func (k Keeper) InitGenesis(ctx context.Context, genState types.GenesisState) error {
-	if err := genState.Params.Validate(); err != nil {
+	if err := genState.Validate(); err != nil {
 		return err
 	}
-	return k.Params.Set(ctx, genState.Params)
+	if err := k.Params.Set(ctx, genState.Params); err != nil {
+		return err
+	}
+	for i := range genState.VerifiableServices {
+		vs := &genState.VerifiableServices[i]
+		r, err := vs.Record(k.addressCodec)
+		if err != nil {
+			return err
+		}
+		if err := k.VerifiableServices.Set(ctx, vs.Id, r); err != nil {
+			return err
+		}
+		if err := k.ByVid.Set(ctx, vidKey(vs.Vid), vs.Id); err != nil {
+			return err
+		}
+		if len(r.VsAccount) > 0 {
+			if err := k.ByVsAccount.Set(ctx, collections.Join(sdk.AccAddress(r.VsAccount), vs.Id)); err != nil {
+				return err
+			}
+		}
+	}
+	if genState.NextVerifiableServiceId > 0 {
+		return k.NextID.Set(ctx, genState.NextVerifiableServiceId-1)
+	}
+	return nil
 }
 
 // ExportGenesis returns the module's exported genesis.
@@ -20,5 +47,22 @@ func (k Keeper) ExportGenesis(ctx context.Context) (*types.GenesisState, error) 
 	if err != nil {
 		return nil, err
 	}
-	return &types.GenesisState{Params: params}, nil
+	gs := &types.GenesisState{Params: params}
+	err = k.VerifiableServices.Walk(ctx, nil, func(id uint64, r types.VerifiableServiceRecord) (bool, error) {
+		vs, err := r.VerifiableService(k.addressCodec, id)
+		if err != nil {
+			return true, err
+		}
+		gs.VerifiableServices = append(gs.VerifiableServices, vs)
+		return false, nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	last, err := k.NextID.Peek(ctx)
+	if err != nil {
+		return nil, err
+	}
+	gs.NextVerifiableServiceId = last + 1
+	return gs, nil
 }

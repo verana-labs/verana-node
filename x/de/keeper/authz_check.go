@@ -102,7 +102,7 @@ func (k Keeper) checkDelegateAuthorizationCore(
 			newExp := now.Add(*da.Period)
 			da.Expiration = &newExp
 			if err := k.setDelegateAuthorization(ctx, da); err != nil {
-				return types.DelegateAuthorization{}, fmt.Errorf("failed to persist authz renewal: %w", err)
+				return types.DelegateAuthorization{}, errorsmod.Wrap(err, "failed to persist authz renewal")
 			}
 		} else if !da.Expiration.After(now) {
 			return types.DelegateAuthorization{}, types.ErrAuthzExpired

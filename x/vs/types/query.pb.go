@@ -6,6 +6,7 @@ package types
 import (
 	context "context"
 	fmt "fmt"
+	_ "github.com/cosmos/cosmos-proto"
 	_ "github.com/cosmos/cosmos-sdk/types/tx/amino"
 	_ "github.com/cosmos/gogoproto/gogoproto"
 	grpc1 "github.com/cosmos/gogoproto/grpc"
@@ -112,33 +113,251 @@ func (m *QueryParamsResponse) GetParams() Params {
 	return Params{}
 }
 
+// QueryGetVerifiableServiceRequest takes exactly one of id and vid.
+type QueryGetVerifiableServiceRequest struct {
+	Id  uint64 `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
+	Vid string `protobuf:"bytes,2,opt,name=vid,proto3" json:"vid,omitempty"`
+}
+
+func (m *QueryGetVerifiableServiceRequest) Reset()         { *m = QueryGetVerifiableServiceRequest{} }
+func (m *QueryGetVerifiableServiceRequest) String() string { return proto.CompactTextString(m) }
+func (*QueryGetVerifiableServiceRequest) ProtoMessage()    {}
+func (*QueryGetVerifiableServiceRequest) Descriptor() ([]byte, []int) {
+	return fileDescriptor_50b143e1497da92c, []int{2}
+}
+func (m *QueryGetVerifiableServiceRequest) XXX_Unmarshal(b []byte) error {
+	return m.Unmarshal(b)
+}
+func (m *QueryGetVerifiableServiceRequest) XXX_Marshal(b []byte, deterministic bool) ([]byte, error) {
+	if deterministic {
+		return xxx_messageInfo_QueryGetVerifiableServiceRequest.Marshal(b, m, deterministic)
+	} else {
+		b = b[:cap(b)]
+		n, err := m.MarshalToSizedBuffer(b)
+		if err != nil {
+			return nil, err
+		}
+		return b[:n], nil
+	}
+}
+func (m *QueryGetVerifiableServiceRequest) XXX_Merge(src proto.Message) {
+	xxx_messageInfo_QueryGetVerifiableServiceRequest.Merge(m, src)
+}
+func (m *QueryGetVerifiableServiceRequest) XXX_Size() int {
+	return m.Size()
+}
+func (m *QueryGetVerifiableServiceRequest) XXX_DiscardUnknown() {
+	xxx_messageInfo_QueryGetVerifiableServiceRequest.DiscardUnknown(m)
+}
+
+var xxx_messageInfo_QueryGetVerifiableServiceRequest proto.InternalMessageInfo
+
+func (m *QueryGetVerifiableServiceRequest) GetId() uint64 {
+	if m != nil {
+		return m.Id
+	}
+	return 0
+}
+
+func (m *QueryGetVerifiableServiceRequest) GetVid() string {
+	if m != nil {
+		return m.Vid
+	}
+	return ""
+}
+
+// QueryGetVerifiableServiceResponse returns the matching entry.
+type QueryGetVerifiableServiceResponse struct {
+	VerifiableService VerifiableService `protobuf:"bytes,1,opt,name=verifiable_service,json=verifiableService,proto3" json:"verifiable_service"`
+}
+
+func (m *QueryGetVerifiableServiceResponse) Reset()         { *m = QueryGetVerifiableServiceResponse{} }
+func (m *QueryGetVerifiableServiceResponse) String() string { return proto.CompactTextString(m) }
+func (*QueryGetVerifiableServiceResponse) ProtoMessage()    {}
+func (*QueryGetVerifiableServiceResponse) Descriptor() ([]byte, []int) {
+	return fileDescriptor_50b143e1497da92c, []int{3}
+}
+func (m *QueryGetVerifiableServiceResponse) XXX_Unmarshal(b []byte) error {
+	return m.Unmarshal(b)
+}
+func (m *QueryGetVerifiableServiceResponse) XXX_Marshal(b []byte, deterministic bool) ([]byte, error) {
+	if deterministic {
+		return xxx_messageInfo_QueryGetVerifiableServiceResponse.Marshal(b, m, deterministic)
+	} else {
+		b = b[:cap(b)]
+		n, err := m.MarshalToSizedBuffer(b)
+		if err != nil {
+			return nil, err
+		}
+		return b[:n], nil
+	}
+}
+func (m *QueryGetVerifiableServiceResponse) XXX_Merge(src proto.Message) {
+	xxx_messageInfo_QueryGetVerifiableServiceResponse.Merge(m, src)
+}
+func (m *QueryGetVerifiableServiceResponse) XXX_Size() int {
+	return m.Size()
+}
+func (m *QueryGetVerifiableServiceResponse) XXX_DiscardUnknown() {
+	xxx_messageInfo_QueryGetVerifiableServiceResponse.DiscardUnknown(m)
+}
+
+var xxx_messageInfo_QueryGetVerifiableServiceResponse proto.InternalMessageInfo
+
+func (m *QueryGetVerifiableServiceResponse) GetVerifiableService() VerifiableService {
+	if m != nil {
+		return m.VerifiableService
+	}
+	return VerifiableService{}
+}
+
+// QueryListVerifiableServicesRequest lists the entries whose vs_account is the given account.
+type QueryListVerifiableServicesRequest struct {
+	VsAccount string `protobuf:"bytes,1,opt,name=vs_account,json=vsAccount,proto3" json:"vs_account,omitempty"`
+	// response_max_size is between 1 and 1,024; 64 when 0.
+	ResponseMaxSize uint32 `protobuf:"varint,2,opt,name=response_max_size,json=responseMaxSize,proto3" json:"response_max_size,omitempty"`
+}
+
+func (m *QueryListVerifiableServicesRequest) Reset()         { *m = QueryListVerifiableServicesRequest{} }
+func (m *QueryListVerifiableServicesRequest) String() string { return proto.CompactTextString(m) }
+func (*QueryListVerifiableServicesRequest) ProtoMessage()    {}
+func (*QueryListVerifiableServicesRequest) Descriptor() ([]byte, []int) {
+	return fileDescriptor_50b143e1497da92c, []int{4}
+}
+func (m *QueryListVerifiableServicesRequest) XXX_Unmarshal(b []byte) error {
+	return m.Unmarshal(b)
+}
+func (m *QueryListVerifiableServicesRequest) XXX_Marshal(b []byte, deterministic bool) ([]byte, error) {
+	if deterministic {
+		return xxx_messageInfo_QueryListVerifiableServicesRequest.Marshal(b, m, deterministic)
+	} else {
+		b = b[:cap(b)]
+		n, err := m.MarshalToSizedBuffer(b)
+		if err != nil {
+			return nil, err
+		}
+		return b[:n], nil
+	}
+}
+func (m *QueryListVerifiableServicesRequest) XXX_Merge(src proto.Message) {
+	xxx_messageInfo_QueryListVerifiableServicesRequest.Merge(m, src)
+}
+func (m *QueryListVerifiableServicesRequest) XXX_Size() int {
+	return m.Size()
+}
+func (m *QueryListVerifiableServicesRequest) XXX_DiscardUnknown() {
+	xxx_messageInfo_QueryListVerifiableServicesRequest.DiscardUnknown(m)
+}
+
+var xxx_messageInfo_QueryListVerifiableServicesRequest proto.InternalMessageInfo
+
+func (m *QueryListVerifiableServicesRequest) GetVsAccount() string {
+	if m != nil {
+		return m.VsAccount
+	}
+	return ""
+}
+
+func (m *QueryListVerifiableServicesRequest) GetResponseMaxSize() uint32 {
+	if m != nil {
+		return m.ResponseMaxSize
+	}
+	return 0
+}
+
+// QueryListVerifiableServicesResponse returns the entries ordered by id.
+type QueryListVerifiableServicesResponse struct {
+	VerifiableServices []VerifiableService `protobuf:"bytes,1,rep,name=verifiable_services,json=verifiableServices,proto3" json:"verifiable_services"`
+}
+
+func (m *QueryListVerifiableServicesResponse) Reset()         { *m = QueryListVerifiableServicesResponse{} }
+func (m *QueryListVerifiableServicesResponse) String() string { return proto.CompactTextString(m) }
+func (*QueryListVerifiableServicesResponse) ProtoMessage()    {}
+func (*QueryListVerifiableServicesResponse) Descriptor() ([]byte, []int) {
+	return fileDescriptor_50b143e1497da92c, []int{5}
+}
+func (m *QueryListVerifiableServicesResponse) XXX_Unmarshal(b []byte) error {
+	return m.Unmarshal(b)
+}
+func (m *QueryListVerifiableServicesResponse) XXX_Marshal(b []byte, deterministic bool) ([]byte, error) {
+	if deterministic {
+		return xxx_messageInfo_QueryListVerifiableServicesResponse.Marshal(b, m, deterministic)
+	} else {
+		b = b[:cap(b)]
+		n, err := m.MarshalToSizedBuffer(b)
+		if err != nil {
+			return nil, err
+		}
+		return b[:n], nil
+	}
+}
+func (m *QueryListVerifiableServicesResponse) XXX_Merge(src proto.Message) {
+	xxx_messageInfo_QueryListVerifiableServicesResponse.Merge(m, src)
+}
+func (m *QueryListVerifiableServicesResponse) XXX_Size() int {
+	return m.Size()
+}
+func (m *QueryListVerifiableServicesResponse) XXX_DiscardUnknown() {
+	xxx_messageInfo_QueryListVerifiableServicesResponse.DiscardUnknown(m)
+}
+
+var xxx_messageInfo_QueryListVerifiableServicesResponse proto.InternalMessageInfo
+
+func (m *QueryListVerifiableServicesResponse) GetVerifiableServices() []VerifiableService {
+	if m != nil {
+		return m.VerifiableServices
+	}
+	return nil
+}
+
 func init() {
 	proto.RegisterType((*QueryParamsRequest)(nil), "verana.vs.v1.QueryParamsRequest")
 	proto.RegisterType((*QueryParamsResponse)(nil), "verana.vs.v1.QueryParamsResponse")
+	proto.RegisterType((*QueryGetVerifiableServiceRequest)(nil), "verana.vs.v1.QueryGetVerifiableServiceRequest")
+	proto.RegisterType((*QueryGetVerifiableServiceResponse)(nil), "verana.vs.v1.QueryGetVerifiableServiceResponse")
+	proto.RegisterType((*QueryListVerifiableServicesRequest)(nil), "verana.vs.v1.QueryListVerifiableServicesRequest")
+	proto.RegisterType((*QueryListVerifiableServicesResponse)(nil), "verana.vs.v1.QueryListVerifiableServicesResponse")
 }
 
 func init() { proto.RegisterFile("verana/vs/v1/query.proto", fileDescriptor_50b143e1497da92c) }
 
 var fileDescriptor_50b143e1497da92c = []byte{
-	// 289 bytes of a gzipped FileDescriptorProto
-	0x1f, 0x8b, 0x08, 0x00, 0x00, 0x00, 0x00, 0x00, 0x02, 0xff, 0xe2, 0x92, 0x28, 0x4b, 0x2d, 0x4a,
-	0xcc, 0x4b, 0xd4, 0x2f, 0x2b, 0xd6, 0x2f, 0x33, 0xd4, 0x2f, 0x2c, 0x4d, 0x2d, 0xaa, 0xd4, 0x2b,
-	0x28, 0xca, 0x2f, 0xc9, 0x17, 0xe2, 0x81, 0xc8, 0xe8, 0x95, 0x15, 0xeb, 0x95, 0x19, 0x4a, 0x09,
-	0x26, 0xe6, 0x66, 0xe6, 0xe5, 0xeb, 0x83, 0x49, 0x88, 0x02, 0x29, 0x91, 0xf4, 0xfc, 0xf4, 0x7c,
-	0x30, 0x53, 0x1f, 0xc4, 0x82, 0x8a, 0xca, 0xa4, 0xe7, 0xe7, 0xa7, 0xe7, 0xa4, 0xea, 0x27, 0x16,
-	0x64, 0xea, 0x27, 0xe6, 0xe5, 0xe5, 0x97, 0x24, 0x96, 0x64, 0xe6, 0xe7, 0x15, 0x43, 0x65, 0x25,
-	0x51, 0xac, 0x2b, 0x48, 0x2c, 0x4a, 0xcc, 0x85, 0x4a, 0x29, 0x89, 0x70, 0x09, 0x05, 0x82, 0xac,
-	0x0f, 0x00, 0x0b, 0x06, 0xa5, 0x16, 0x96, 0xa6, 0x16, 0x97, 0x28, 0xf9, 0x71, 0x09, 0xa3, 0x88,
-	0x16, 0x17, 0xe4, 0xe7, 0x15, 0xa7, 0x0a, 0x99, 0x73, 0xb1, 0x41, 0x34, 0x4b, 0x30, 0x2a, 0x30,
-	0x6a, 0x70, 0x1b, 0x89, 0xe8, 0x21, 0xbb, 0x56, 0x0f, 0xa2, 0xda, 0x89, 0xf3, 0xc4, 0x3d, 0x79,
-	0x86, 0x15, 0xcf, 0x37, 0x68, 0x31, 0x06, 0x41, 0x95, 0x1b, 0xe5, 0x72, 0xb1, 0x82, 0xcd, 0x13,
-	0x4a, 0xe1, 0x62, 0x83, 0xa8, 0x12, 0x52, 0x40, 0xd5, 0x8b, 0xe9, 0x08, 0x29, 0x45, 0x3c, 0x2a,
-	0x20, 0x0e, 0x52, 0x12, 0x6d, 0xba, 0xfc, 0x64, 0x32, 0x13, 0xbf, 0x10, 0x2f, 0x8a, 0xd7, 0x9c,
-	0xdc, 0x4f, 0x3c, 0x92, 0x63, 0xbc, 0xf0, 0x48, 0x8e, 0xf1, 0xc1, 0x23, 0x39, 0xc6, 0x09, 0x8f,
-	0xe5, 0x18, 0x2e, 0x3c, 0x96, 0x63, 0xb8, 0xf1, 0x58, 0x8e, 0x21, 0x4a, 0x37, 0x3d, 0xb3, 0x24,
-	0xa3, 0x34, 0x49, 0x2f, 0x39, 0x3f, 0x57, 0x1f, 0x62, 0xba, 0x6e, 0x4e, 0x62, 0x52, 0x31, 0x8c,
-	0x9d, 0x97, 0x9f, 0x92, 0xaa, 0x5f, 0x01, 0x32, 0xac, 0xa4, 0xb2, 0x20, 0xb5, 0x38, 0x89, 0x0d,
-	0x1c, 0x48, 0xc6, 0x80, 0x00, 0x00, 0x00, 0xff, 0xff, 0x36, 0x15, 0x20, 0x6f, 0xb0, 0x01, 0x00,
+	// 561 bytes of a gzipped FileDescriptorProto
+	0x1f, 0x8b, 0x08, 0x00, 0x00, 0x00, 0x00, 0x00, 0x02, 0xff, 0x94, 0x94, 0x41, 0x6b, 0x13, 0x41,
+	0x14, 0xc7, 0xb3, 0x49, 0x0d, 0xe4, 0xb5, 0xb1, 0x66, 0x12, 0x25, 0x0d, 0xb2, 0x4d, 0xd7, 0x4b,
+	0x29, 0x64, 0xd7, 0xd4, 0x43, 0xcf, 0x0d, 0x42, 0x2f, 0x2a, 0xba, 0x91, 0x1e, 0xbc, 0x84, 0x49,
+	0x76, 0x5c, 0x07, 0x92, 0x9d, 0x74, 0x67, 0x32, 0x24, 0x05, 0x2f, 0xde, 0xc4, 0x4b, 0xd1, 0x2f,
+	0xe1, 0xd1, 0x83, 0x1f, 0xa2, 0xc7, 0xa2, 0x17, 0x4f, 0x22, 0x89, 0xe0, 0xd7, 0x90, 0x9d, 0x99,
+	0x88, 0x6b, 0xc2, 0x52, 0x2f, 0xcb, 0xec, 0xfc, 0xdf, 0xfc, 0xdf, 0x6f, 0xde, 0x7b, 0x0c, 0xd4,
+	0x25, 0x89, 0x71, 0x84, 0x3d, 0xc9, 0x3d, 0xd9, 0xf6, 0xce, 0x26, 0x24, 0x9e, 0xb9, 0xe3, 0x98,
+	0x09, 0x86, 0xb6, 0xb4, 0xe2, 0x4a, 0xee, 0xca, 0x76, 0xa3, 0x82, 0x47, 0x34, 0x62, 0x9e, 0xfa,
+	0xea, 0x80, 0xc6, 0xce, 0x80, 0xf1, 0x11, 0xe3, 0x3d, 0xf5, 0xe7, 0xe9, 0x1f, 0x23, 0xd5, 0x42,
+	0x16, 0x32, 0xbd, 0x9f, 0xac, 0xcc, 0xee, 0xdd, 0x90, 0xb1, 0x70, 0x48, 0x3c, 0x3c, 0xa6, 0x1e,
+	0x8e, 0x22, 0x26, 0xb0, 0xa0, 0x2c, 0x5a, 0x9e, 0xd9, 0x49, 0x91, 0x8c, 0x71, 0x8c, 0x47, 0x4b,
+	0x29, 0x0d, 0x29, 0x66, 0x63, 0x62, 0x14, 0xa7, 0x06, 0xe8, 0x59, 0xc2, 0xfc, 0x54, 0x85, 0xfb,
+	0xe4, 0x6c, 0x42, 0xb8, 0x70, 0x9e, 0x40, 0x35, 0xb5, 0xcb, 0xc7, 0x2c, 0xe2, 0x04, 0x1d, 0x41,
+	0x51, 0xdb, 0xd6, 0xad, 0xa6, 0xb5, 0xbf, 0x79, 0x58, 0x73, 0xff, 0xbe, 0xa2, 0xab, 0xa3, 0x3b,
+	0xa5, 0xcb, 0xef, 0xbb, 0xb9, 0x8f, 0xbf, 0x3e, 0x1d, 0x58, 0xbe, 0x09, 0x77, 0x1e, 0x42, 0x53,
+	0xf9, 0x9d, 0x10, 0x71, 0x4a, 0x62, 0xfa, 0x92, 0xe2, 0xfe, 0x90, 0x74, 0x49, 0x2c, 0xe9, 0x80,
+	0x98, 0x9c, 0xe8, 0x26, 0xe4, 0x69, 0xa0, 0x8c, 0x37, 0xfc, 0x3c, 0x0d, 0xd0, 0x2d, 0x28, 0x48,
+	0x1a, 0xd4, 0xf3, 0x4d, 0x6b, 0xbf, 0xe4, 0x27, 0x4b, 0x67, 0x06, 0x7b, 0x19, 0x2e, 0x86, 0xf1,
+	0x39, 0x20, 0xf9, 0x47, 0xec, 0x71, 0xad, 0x1a, 0xde, 0xdd, 0x34, 0xef, 0x8a, 0x49, 0x67, 0x23,
+	0x41, 0xf7, 0x2b, 0xf2, 0x5f, 0xc1, 0x79, 0x6b, 0x81, 0xa3, 0x72, 0x3f, 0xa2, 0x7c, 0x35, 0xf9,
+	0xb2, 0x6e, 0xe8, 0x08, 0x40, 0xf2, 0x1e, 0x1e, 0x0c, 0xd8, 0x24, 0x12, 0x2a, 0x69, 0xa9, 0x53,
+	0xff, 0xf2, 0xb9, 0x55, 0x33, 0xcd, 0x3d, 0x0e, 0x82, 0x98, 0x70, 0xde, 0x15, 0x31, 0x8d, 0x42,
+	0xbf, 0x24, 0xf9, 0xb1, 0x0e, 0x45, 0x07, 0x50, 0x89, 0xcd, 0x0d, 0x7a, 0x23, 0x3c, 0xed, 0x71,
+	0x7a, 0x4e, 0xd4, 0xd5, 0xcb, 0xfe, 0xf6, 0x52, 0x78, 0x8c, 0xa7, 0x5d, 0x7a, 0x4e, 0x9c, 0xd7,
+	0x70, 0x2f, 0x13, 0xc5, 0x14, 0xe2, 0x14, 0xaa, 0xab, 0x85, 0x48, 0x3a, 0x57, 0xb8, 0x7e, 0x25,
+	0xd0, 0x4a, 0x25, 0xf8, 0xe1, 0x45, 0x01, 0x6e, 0xa8, 0xfc, 0x28, 0x80, 0xa2, 0x6e, 0x39, 0x6a,
+	0xa6, 0xed, 0x56, 0x27, 0xaa, 0xb1, 0x97, 0x11, 0xa1, 0x81, 0x9d, 0xdb, 0x6f, 0xbe, 0xfe, 0xfc,
+	0x90, 0xdf, 0x46, 0xe5, 0xd4, 0x04, 0xa3, 0x77, 0x16, 0xd4, 0xd6, 0x75, 0x1c, 0xb9, 0x6b, 0x2c,
+	0x33, 0x06, 0xac, 0xe1, 0x5d, 0x3b, 0xde, 0x00, 0x21, 0x05, 0xb4, 0x85, 0xc0, 0x00, 0x85, 0x44,
+	0xa0, 0xf7, 0x16, 0xdc, 0x59, 0x5f, 0x78, 0x74, 0x7f, 0x8d, 0x7f, 0xe6, 0xb8, 0x34, 0xda, 0xff,
+	0x71, 0xc2, 0x30, 0x55, 0x15, 0x53, 0x19, 0x6d, 0x1a, 0xa6, 0x21, 0xe5, 0xa2, 0x73, 0x72, 0x39,
+	0xb7, 0xad, 0xab, 0xb9, 0x6d, 0xfd, 0x98, 0xdb, 0xd6, 0xc5, 0xc2, 0xce, 0x5d, 0x2d, 0xec, 0xdc,
+	0xb7, 0x85, 0x9d, 0x7b, 0xd1, 0x0a, 0xa9, 0x78, 0x35, 0xe9, 0xbb, 0x03, 0x36, 0xf2, 0x74, 0xae,
+	0xd6, 0x10, 0xf7, 0xf9, 0x72, 0x1d, 0xb1, 0x80, 0x78, 0xd3, 0xc4, 0x4a, 0xbd, 0x09, 0xfd, 0xa2,
+	0x7a, 0x14, 0x1e, 0xfc, 0x0e, 0x00, 0x00, 0xff, 0xff, 0xc1, 0x74, 0xa6, 0xb6, 0xd5, 0x04, 0x00,
 	0x00,
 }
 
@@ -156,6 +375,10 @@ const _ = grpc.SupportPackageIsVersion4
 type QueryClient interface {
 	// [MOD-VS-QRY-3] List Module Parameters.
 	Params(ctx context.Context, in *QueryParamsRequest, opts ...grpc.CallOption) (*QueryParamsResponse, error)
+	// GetVerifiableService returns the entry with the given id or current vid [MOD-VS-QRY-1].
+	GetVerifiableService(ctx context.Context, in *QueryGetVerifiableServiceRequest, opts ...grpc.CallOption) (*QueryGetVerifiableServiceResponse, error)
+	// ListVerifiableServices lists the entries of a VS account, ordered by id [MOD-VS-QRY-2].
+	ListVerifiableServices(ctx context.Context, in *QueryListVerifiableServicesRequest, opts ...grpc.CallOption) (*QueryListVerifiableServicesResponse, error)
 }
 
 type queryClient struct {
@@ -175,10 +398,32 @@ func (c *queryClient) Params(ctx context.Context, in *QueryParamsRequest, opts .
 	return out, nil
 }
 
+func (c *queryClient) GetVerifiableService(ctx context.Context, in *QueryGetVerifiableServiceRequest, opts ...grpc.CallOption) (*QueryGetVerifiableServiceResponse, error) {
+	out := new(QueryGetVerifiableServiceResponse)
+	err := c.cc.Invoke(ctx, "/verana.vs.v1.Query/GetVerifiableService", in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *queryClient) ListVerifiableServices(ctx context.Context, in *QueryListVerifiableServicesRequest, opts ...grpc.CallOption) (*QueryListVerifiableServicesResponse, error) {
+	out := new(QueryListVerifiableServicesResponse)
+	err := c.cc.Invoke(ctx, "/verana.vs.v1.Query/ListVerifiableServices", in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // QueryServer is the server API for Query service.
 type QueryServer interface {
 	// [MOD-VS-QRY-3] List Module Parameters.
 	Params(context.Context, *QueryParamsRequest) (*QueryParamsResponse, error)
+	// GetVerifiableService returns the entry with the given id or current vid [MOD-VS-QRY-1].
+	GetVerifiableService(context.Context, *QueryGetVerifiableServiceRequest) (*QueryGetVerifiableServiceResponse, error)
+	// ListVerifiableServices lists the entries of a VS account, ordered by id [MOD-VS-QRY-2].
+	ListVerifiableServices(context.Context, *QueryListVerifiableServicesRequest) (*QueryListVerifiableServicesResponse, error)
 }
 
 // UnimplementedQueryServer can be embedded to have forward compatible implementations.
@@ -187,6 +432,12 @@ type UnimplementedQueryServer struct {
 
 func (*UnimplementedQueryServer) Params(ctx context.Context, req *QueryParamsRequest) (*QueryParamsResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method Params not implemented")
+}
+func (*UnimplementedQueryServer) GetVerifiableService(ctx context.Context, req *QueryGetVerifiableServiceRequest) (*QueryGetVerifiableServiceResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetVerifiableService not implemented")
+}
+func (*UnimplementedQueryServer) ListVerifiableServices(ctx context.Context, req *QueryListVerifiableServicesRequest) (*QueryListVerifiableServicesResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ListVerifiableServices not implemented")
 }
 
 func RegisterQueryServer(s grpc1.Server, srv QueryServer) {
@@ -211,6 +462,42 @@ func _Query_Params_Handler(srv interface{}, ctx context.Context, dec func(interf
 	return interceptor(ctx, in, info, handler)
 }
 
+func _Query_GetVerifiableService_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(QueryGetVerifiableServiceRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(QueryServer).GetVerifiableService(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: "/verana.vs.v1.Query/GetVerifiableService",
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(QueryServer).GetVerifiableService(ctx, req.(*QueryGetVerifiableServiceRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Query_ListVerifiableServices_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(QueryListVerifiableServicesRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(QueryServer).ListVerifiableServices(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: "/verana.vs.v1.Query/ListVerifiableServices",
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(QueryServer).ListVerifiableServices(ctx, req.(*QueryListVerifiableServicesRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 var Query_serviceDesc = _Query_serviceDesc
 var _Query_serviceDesc = grpc.ServiceDesc{
 	ServiceName: "verana.vs.v1.Query",
@@ -219,6 +506,14 @@ var _Query_serviceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "Params",
 			Handler:    _Query_Params_Handler,
+		},
+		{
+			MethodName: "GetVerifiableService",
+			Handler:    _Query_GetVerifiableService_Handler,
+		},
+		{
+			MethodName: "ListVerifiableServices",
+			Handler:    _Query_ListVerifiableServices_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},
@@ -281,6 +576,146 @@ func (m *QueryParamsResponse) MarshalToSizedBuffer(dAtA []byte) (int, error) {
 	return len(dAtA) - i, nil
 }
 
+func (m *QueryGetVerifiableServiceRequest) Marshal() (dAtA []byte, err error) {
+	size := m.Size()
+	dAtA = make([]byte, size)
+	n, err := m.MarshalToSizedBuffer(dAtA[:size])
+	if err != nil {
+		return nil, err
+	}
+	return dAtA[:n], nil
+}
+
+func (m *QueryGetVerifiableServiceRequest) MarshalTo(dAtA []byte) (int, error) {
+	size := m.Size()
+	return m.MarshalToSizedBuffer(dAtA[:size])
+}
+
+func (m *QueryGetVerifiableServiceRequest) MarshalToSizedBuffer(dAtA []byte) (int, error) {
+	i := len(dAtA)
+	_ = i
+	var l int
+	_ = l
+	if len(m.Vid) > 0 {
+		i -= len(m.Vid)
+		copy(dAtA[i:], m.Vid)
+		i = encodeVarintQuery(dAtA, i, uint64(len(m.Vid)))
+		i--
+		dAtA[i] = 0x12
+	}
+	if m.Id != 0 {
+		i = encodeVarintQuery(dAtA, i, uint64(m.Id))
+		i--
+		dAtA[i] = 0x8
+	}
+	return len(dAtA) - i, nil
+}
+
+func (m *QueryGetVerifiableServiceResponse) Marshal() (dAtA []byte, err error) {
+	size := m.Size()
+	dAtA = make([]byte, size)
+	n, err := m.MarshalToSizedBuffer(dAtA[:size])
+	if err != nil {
+		return nil, err
+	}
+	return dAtA[:n], nil
+}
+
+func (m *QueryGetVerifiableServiceResponse) MarshalTo(dAtA []byte) (int, error) {
+	size := m.Size()
+	return m.MarshalToSizedBuffer(dAtA[:size])
+}
+
+func (m *QueryGetVerifiableServiceResponse) MarshalToSizedBuffer(dAtA []byte) (int, error) {
+	i := len(dAtA)
+	_ = i
+	var l int
+	_ = l
+	{
+		size, err := m.VerifiableService.MarshalToSizedBuffer(dAtA[:i])
+		if err != nil {
+			return 0, err
+		}
+		i -= size
+		i = encodeVarintQuery(dAtA, i, uint64(size))
+	}
+	i--
+	dAtA[i] = 0xa
+	return len(dAtA) - i, nil
+}
+
+func (m *QueryListVerifiableServicesRequest) Marshal() (dAtA []byte, err error) {
+	size := m.Size()
+	dAtA = make([]byte, size)
+	n, err := m.MarshalToSizedBuffer(dAtA[:size])
+	if err != nil {
+		return nil, err
+	}
+	return dAtA[:n], nil
+}
+
+func (m *QueryListVerifiableServicesRequest) MarshalTo(dAtA []byte) (int, error) {
+	size := m.Size()
+	return m.MarshalToSizedBuffer(dAtA[:size])
+}
+
+func (m *QueryListVerifiableServicesRequest) MarshalToSizedBuffer(dAtA []byte) (int, error) {
+	i := len(dAtA)
+	_ = i
+	var l int
+	_ = l
+	if m.ResponseMaxSize != 0 {
+		i = encodeVarintQuery(dAtA, i, uint64(m.ResponseMaxSize))
+		i--
+		dAtA[i] = 0x10
+	}
+	if len(m.VsAccount) > 0 {
+		i -= len(m.VsAccount)
+		copy(dAtA[i:], m.VsAccount)
+		i = encodeVarintQuery(dAtA, i, uint64(len(m.VsAccount)))
+		i--
+		dAtA[i] = 0xa
+	}
+	return len(dAtA) - i, nil
+}
+
+func (m *QueryListVerifiableServicesResponse) Marshal() (dAtA []byte, err error) {
+	size := m.Size()
+	dAtA = make([]byte, size)
+	n, err := m.MarshalToSizedBuffer(dAtA[:size])
+	if err != nil {
+		return nil, err
+	}
+	return dAtA[:n], nil
+}
+
+func (m *QueryListVerifiableServicesResponse) MarshalTo(dAtA []byte) (int, error) {
+	size := m.Size()
+	return m.MarshalToSizedBuffer(dAtA[:size])
+}
+
+func (m *QueryListVerifiableServicesResponse) MarshalToSizedBuffer(dAtA []byte) (int, error) {
+	i := len(dAtA)
+	_ = i
+	var l int
+	_ = l
+	if len(m.VerifiableServices) > 0 {
+		for iNdEx := len(m.VerifiableServices) - 1; iNdEx >= 0; iNdEx-- {
+			{
+				size, err := m.VerifiableServices[iNdEx].MarshalToSizedBuffer(dAtA[:i])
+				if err != nil {
+					return 0, err
+				}
+				i -= size
+				i = encodeVarintQuery(dAtA, i, uint64(size))
+			}
+			i--
+			dAtA[i] = 0xa
+		}
+	}
+	return len(dAtA) - i, nil
+}
+
 func encodeVarintQuery(dAtA []byte, offset int, v uint64) int {
 	offset -= sovQuery(v)
 	base := offset
@@ -309,6 +744,64 @@ func (m *QueryParamsResponse) Size() (n int) {
 	_ = l
 	l = m.Params.Size()
 	n += 1 + l + sovQuery(uint64(l))
+	return n
+}
+
+func (m *QueryGetVerifiableServiceRequest) Size() (n int) {
+	if m == nil {
+		return 0
+	}
+	var l int
+	_ = l
+	if m.Id != 0 {
+		n += 1 + sovQuery(uint64(m.Id))
+	}
+	l = len(m.Vid)
+	if l > 0 {
+		n += 1 + l + sovQuery(uint64(l))
+	}
+	return n
+}
+
+func (m *QueryGetVerifiableServiceResponse) Size() (n int) {
+	if m == nil {
+		return 0
+	}
+	var l int
+	_ = l
+	l = m.VerifiableService.Size()
+	n += 1 + l + sovQuery(uint64(l))
+	return n
+}
+
+func (m *QueryListVerifiableServicesRequest) Size() (n int) {
+	if m == nil {
+		return 0
+	}
+	var l int
+	_ = l
+	l = len(m.VsAccount)
+	if l > 0 {
+		n += 1 + l + sovQuery(uint64(l))
+	}
+	if m.ResponseMaxSize != 0 {
+		n += 1 + sovQuery(uint64(m.ResponseMaxSize))
+	}
+	return n
+}
+
+func (m *QueryListVerifiableServicesResponse) Size() (n int) {
+	if m == nil {
+		return 0
+	}
+	var l int
+	_ = l
+	if len(m.VerifiableServices) > 0 {
+		for _, e := range m.VerifiableServices {
+			l = e.Size()
+			n += 1 + l + sovQuery(uint64(l))
+		}
+	}
 	return n
 }
 
@@ -427,6 +920,375 @@ func (m *QueryParamsResponse) Unmarshal(dAtA []byte) error {
 				return io.ErrUnexpectedEOF
 			}
 			if err := m.Params.Unmarshal(dAtA[iNdEx:postIndex]); err != nil {
+				return err
+			}
+			iNdEx = postIndex
+		default:
+			iNdEx = preIndex
+			skippy, err := skipQuery(dAtA[iNdEx:])
+			if err != nil {
+				return err
+			}
+			if (skippy < 0) || (iNdEx+skippy) < 0 {
+				return ErrInvalidLengthQuery
+			}
+			if (iNdEx + skippy) > l {
+				return io.ErrUnexpectedEOF
+			}
+			iNdEx += skippy
+		}
+	}
+
+	if iNdEx > l {
+		return io.ErrUnexpectedEOF
+	}
+	return nil
+}
+func (m *QueryGetVerifiableServiceRequest) Unmarshal(dAtA []byte) error {
+	l := len(dAtA)
+	iNdEx := 0
+	for iNdEx < l {
+		preIndex := iNdEx
+		var wire uint64
+		for shift := uint(0); ; shift += 7 {
+			if shift >= 64 {
+				return ErrIntOverflowQuery
+			}
+			if iNdEx >= l {
+				return io.ErrUnexpectedEOF
+			}
+			b := dAtA[iNdEx]
+			iNdEx++
+			wire |= uint64(b&0x7F) << shift
+			if b < 0x80 {
+				break
+			}
+		}
+		fieldNum := int32(wire >> 3)
+		wireType := int(wire & 0x7)
+		if wireType == 4 {
+			return fmt.Errorf("proto: QueryGetVerifiableServiceRequest: wiretype end group for non-group")
+		}
+		if fieldNum <= 0 {
+			return fmt.Errorf("proto: QueryGetVerifiableServiceRequest: illegal tag %d (wire type %d)", fieldNum, wire)
+		}
+		switch fieldNum {
+		case 1:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field Id", wireType)
+			}
+			m.Id = 0
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowQuery
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				m.Id |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+		case 2:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field Vid", wireType)
+			}
+			var stringLen uint64
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowQuery
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				stringLen |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			intStringLen := int(stringLen)
+			if intStringLen < 0 {
+				return ErrInvalidLengthQuery
+			}
+			postIndex := iNdEx + intStringLen
+			if postIndex < 0 {
+				return ErrInvalidLengthQuery
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			m.Vid = string(dAtA[iNdEx:postIndex])
+			iNdEx = postIndex
+		default:
+			iNdEx = preIndex
+			skippy, err := skipQuery(dAtA[iNdEx:])
+			if err != nil {
+				return err
+			}
+			if (skippy < 0) || (iNdEx+skippy) < 0 {
+				return ErrInvalidLengthQuery
+			}
+			if (iNdEx + skippy) > l {
+				return io.ErrUnexpectedEOF
+			}
+			iNdEx += skippy
+		}
+	}
+
+	if iNdEx > l {
+		return io.ErrUnexpectedEOF
+	}
+	return nil
+}
+func (m *QueryGetVerifiableServiceResponse) Unmarshal(dAtA []byte) error {
+	l := len(dAtA)
+	iNdEx := 0
+	for iNdEx < l {
+		preIndex := iNdEx
+		var wire uint64
+		for shift := uint(0); ; shift += 7 {
+			if shift >= 64 {
+				return ErrIntOverflowQuery
+			}
+			if iNdEx >= l {
+				return io.ErrUnexpectedEOF
+			}
+			b := dAtA[iNdEx]
+			iNdEx++
+			wire |= uint64(b&0x7F) << shift
+			if b < 0x80 {
+				break
+			}
+		}
+		fieldNum := int32(wire >> 3)
+		wireType := int(wire & 0x7)
+		if wireType == 4 {
+			return fmt.Errorf("proto: QueryGetVerifiableServiceResponse: wiretype end group for non-group")
+		}
+		if fieldNum <= 0 {
+			return fmt.Errorf("proto: QueryGetVerifiableServiceResponse: illegal tag %d (wire type %d)", fieldNum, wire)
+		}
+		switch fieldNum {
+		case 1:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field VerifiableService", wireType)
+			}
+			var msglen int
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowQuery
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				msglen |= int(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			if msglen < 0 {
+				return ErrInvalidLengthQuery
+			}
+			postIndex := iNdEx + msglen
+			if postIndex < 0 {
+				return ErrInvalidLengthQuery
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			if err := m.VerifiableService.Unmarshal(dAtA[iNdEx:postIndex]); err != nil {
+				return err
+			}
+			iNdEx = postIndex
+		default:
+			iNdEx = preIndex
+			skippy, err := skipQuery(dAtA[iNdEx:])
+			if err != nil {
+				return err
+			}
+			if (skippy < 0) || (iNdEx+skippy) < 0 {
+				return ErrInvalidLengthQuery
+			}
+			if (iNdEx + skippy) > l {
+				return io.ErrUnexpectedEOF
+			}
+			iNdEx += skippy
+		}
+	}
+
+	if iNdEx > l {
+		return io.ErrUnexpectedEOF
+	}
+	return nil
+}
+func (m *QueryListVerifiableServicesRequest) Unmarshal(dAtA []byte) error {
+	l := len(dAtA)
+	iNdEx := 0
+	for iNdEx < l {
+		preIndex := iNdEx
+		var wire uint64
+		for shift := uint(0); ; shift += 7 {
+			if shift >= 64 {
+				return ErrIntOverflowQuery
+			}
+			if iNdEx >= l {
+				return io.ErrUnexpectedEOF
+			}
+			b := dAtA[iNdEx]
+			iNdEx++
+			wire |= uint64(b&0x7F) << shift
+			if b < 0x80 {
+				break
+			}
+		}
+		fieldNum := int32(wire >> 3)
+		wireType := int(wire & 0x7)
+		if wireType == 4 {
+			return fmt.Errorf("proto: QueryListVerifiableServicesRequest: wiretype end group for non-group")
+		}
+		if fieldNum <= 0 {
+			return fmt.Errorf("proto: QueryListVerifiableServicesRequest: illegal tag %d (wire type %d)", fieldNum, wire)
+		}
+		switch fieldNum {
+		case 1:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field VsAccount", wireType)
+			}
+			var stringLen uint64
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowQuery
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				stringLen |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			intStringLen := int(stringLen)
+			if intStringLen < 0 {
+				return ErrInvalidLengthQuery
+			}
+			postIndex := iNdEx + intStringLen
+			if postIndex < 0 {
+				return ErrInvalidLengthQuery
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			m.VsAccount = string(dAtA[iNdEx:postIndex])
+			iNdEx = postIndex
+		case 2:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field ResponseMaxSize", wireType)
+			}
+			m.ResponseMaxSize = 0
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowQuery
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				m.ResponseMaxSize |= uint32(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+		default:
+			iNdEx = preIndex
+			skippy, err := skipQuery(dAtA[iNdEx:])
+			if err != nil {
+				return err
+			}
+			if (skippy < 0) || (iNdEx+skippy) < 0 {
+				return ErrInvalidLengthQuery
+			}
+			if (iNdEx + skippy) > l {
+				return io.ErrUnexpectedEOF
+			}
+			iNdEx += skippy
+		}
+	}
+
+	if iNdEx > l {
+		return io.ErrUnexpectedEOF
+	}
+	return nil
+}
+func (m *QueryListVerifiableServicesResponse) Unmarshal(dAtA []byte) error {
+	l := len(dAtA)
+	iNdEx := 0
+	for iNdEx < l {
+		preIndex := iNdEx
+		var wire uint64
+		for shift := uint(0); ; shift += 7 {
+			if shift >= 64 {
+				return ErrIntOverflowQuery
+			}
+			if iNdEx >= l {
+				return io.ErrUnexpectedEOF
+			}
+			b := dAtA[iNdEx]
+			iNdEx++
+			wire |= uint64(b&0x7F) << shift
+			if b < 0x80 {
+				break
+			}
+		}
+		fieldNum := int32(wire >> 3)
+		wireType := int(wire & 0x7)
+		if wireType == 4 {
+			return fmt.Errorf("proto: QueryListVerifiableServicesResponse: wiretype end group for non-group")
+		}
+		if fieldNum <= 0 {
+			return fmt.Errorf("proto: QueryListVerifiableServicesResponse: illegal tag %d (wire type %d)", fieldNum, wire)
+		}
+		switch fieldNum {
+		case 1:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field VerifiableServices", wireType)
+			}
+			var msglen int
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowQuery
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				msglen |= int(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			if msglen < 0 {
+				return ErrInvalidLengthQuery
+			}
+			postIndex := iNdEx + msglen
+			if postIndex < 0 {
+				return ErrInvalidLengthQuery
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			m.VerifiableServices = append(m.VerifiableServices, VerifiableService{})
+			if err := m.VerifiableServices[len(m.VerifiableServices)-1].Unmarshal(dAtA[iNdEx:postIndex]); err != nil {
 				return err
 			}
 			iNdEx = postIndex

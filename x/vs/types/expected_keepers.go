@@ -1,0 +1,49 @@
+package types
+
+import (
+	"context"
+	"time"
+
+	"cosmossdk.io/math"
+	sdk "github.com/cosmos/cosmos-sdk/types"
+
+	cstypes "github.com/verana-labs/verana-node/x/cs/types"
+	detypes "github.com/verana-labs/verana-node/x/de/types"
+)
+
+// CorporationView is what MOD-VS reads of a Corporation.
+type CorporationView struct {
+	Id            uint64
+	PolicyAddress string
+}
+
+// CorporationKeeper backs AUTHZ-CHECK-5; MOD-CO wires it after construction.
+type CorporationKeeper interface {
+	ResolveCorporationByPolicyAddress(ctx context.Context, policyAddress string) (CorporationView, error)
+	ResolveSigner(ctx context.Context, corporation, signer string) (CorporationView, bool, error)
+}
+
+// DelegationKeeper backs AUTHZ-CHECK-1 and FUND-CHECK-1.
+type DelegationKeeper interface {
+	CheckDelegateAuthorization(ctx context.Context, corporationID uint64, delegate string, msgType detypes.MsgType, now time.Time) error
+	ConsumeDelegateSpend(ctx context.Context, corporationID uint64, delegate string, msgType detypes.MsgType, now time.Time, amount sdk.Coins) error
+	HasDelegateAuthorization(ctx context.Context, corporationID uint64, delegate sdk.AccAddress) (bool, error)
+	ResolveDebitAccount(ctx context.Context, corporationID uint64, msgType detypes.MsgType, totals sdk.Coins) (sdk.AccAddress, error)
+}
+
+// ExchangeRateKeeper prices the registration deposit [MOD-XR-QRY-3].
+type ExchangeRateKeeper interface {
+	GenesisRate(ctx context.Context) (uint64, uint32, error)
+	GetPrice(ctx context.Context, baseAssetType cstypes.PricingAssetType, baseAsset string, quoteAssetType cstypes.PricingAssetType, quoteAsset string, amount math.Int) (math.Int, error)
+}
+
+// TrustDepositKeeper serves main_fiat_currency and the barred predicate; wired after construction.
+type TrustDepositKeeper interface {
+	MainFiatCurrency(ctx context.Context) string
+	CorporationBarred(ctx context.Context, corporationID uint64) (bool, error)
+}
+
+// BankKeeper moves the registration deposit to the distribution pool.
+type BankKeeper interface {
+	SendCoinsFromAccountToModule(ctx context.Context, senderAddr sdk.AccAddress, recipientModule string, amt sdk.Coins) error
+}

@@ -1,7 +1,18 @@
 package types
 
 const (
-	EventTypeUpdateParams = "update_params"
+	EventTypeRegisterVerifiableService  = "register_verifiable_service"
+	EventTypeUpdateVerifiableService    = "update_verifiable_service"
+	EventTypeRotateVerifiableIdentifier = "rotate_verifiable_identifier"
+	EventTypeUpdateModuleParameters     = "update_module_parameters"
 
-	AttributeKeySigner = "signer"
+	AttributeKeyVsID            = "vs_id"
+	AttributeKeyVid             = "vid"
+	AttributeKeyCorporationID   = "corporation_id"
+	AttributeKeyVsAccount       = "vs_account"
+	AttributeKeyDeposit         = "deposit"
+	AttributeKeyFundingAccount  = "funding_account"
+	AttributeKeyFormer          = "former"
+	AttributeKeyTransitionUntil = "transition_until"
+	AttributeKeyNow             = "now"
 )

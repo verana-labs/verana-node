@@ -314,6 +314,10 @@ func New(
 	app.XrKeeper.SetTrustDepositKeeper(app.TrustdepositKeeper)
 	// Wire MOD-TD into the distribution module (main_fiat_currency); x/td calls its epoch payout.
 	app.DsKeeper.SetTrustDepositKeeper(app.TrustdepositKeeper)
+	// MOD-VS prices the registration deposit in main_fiat_currency and refuses a barred corporation.
+	app.VsKeeper.SetTrustDepositKeeper(app.TrustdepositKeeper)
+	// MOD-TD resolves the corporation of a participation through its service entry.
+	app.TrustdepositKeeper.SetVerifiableServiceKeeper(app.VsKeeper)
 	// MOD-TD reads the ecosystem of a participation's schema from MOD-CS (BAR-CHECK-2).
 	app.TrustdepositKeeper.SetCredentialSchemaKeeper(app.CredentialschemaKeeper)
 
@@ -373,6 +377,9 @@ func New(
 			return nil, err
 		}
 		if err := app.assertGenesisCouncil(ctx); err != nil {
+			return nil, err
+		}
+		if err := app.assertGenesisVerifiableServices(ctx); err != nil {
 			return nil, err
 		}
 		return res, nil

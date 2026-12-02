@@ -19,6 +19,7 @@ import (
 	dstypes "github.com/verana-labs/verana-node/x/ds/types"
 	"github.com/verana-labs/verana-node/x/td/keeper"
 	"github.com/verana-labs/verana-node/x/td/types"
+	vstypes "github.com/verana-labs/verana-node/x/vs/types"
 )
 
 const (
@@ -139,7 +140,7 @@ func TestMintTrustUnits(t *testing.T) {
 	}{
 		{name: "participation without role", p: types.Participation{VsId: testVsID, SchemaId: testSchemaID}, amt: 1, error: types.ErrInvalidParticipation},
 		{name: "zero amount", p: testParticipation, amt: 0, error: types.ErrInvalidAmount},
-		{name: "unknown service entry", p: types.Participation{VsId: 99, SchemaId: testSchemaID, Role: types.AccreditationRole_ISSUER}, amt: 1, error: types.ErrVerifiableServiceNotFound},
+		{name: "unknown service entry", p: types.Participation{VsId: 99, SchemaId: testSchemaID, Role: types.AccreditationRole_ISSUER}, amt: 1, error: vstypes.ErrVerifiableServiceNotFound},
 		{
 			name: "excluded corporation",
 			edit: func(k keeper.Keeper, ctx sdk.Context, _ *keepertest.TDMocks) {

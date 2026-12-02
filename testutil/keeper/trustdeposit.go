@@ -25,6 +25,7 @@ import (
 	cstypes "github.com/verana-labs/verana-node/x/cs/types"
 	"github.com/verana-labs/verana-node/x/td/keeper"
 	"github.com/verana-labs/verana-node/x/td/types"
+	vstypes "github.com/verana-labs/verana-node/x/vs/types"
 )
 
 // MockTDCorporationKeeper backs AUTHZ-CHECK-5 in MOD-TD tests. It resolves any
@@ -118,7 +119,7 @@ type MockTDServiceKeeper struct {
 func (m *MockTDServiceKeeper) GetVerifiableServiceCorporationID(_ context.Context, vsID uint64) (uint64, error) {
 	c, ok := m.Owners[vsID]
 	if !ok {
-		return 0, errorsmod.Wrapf(types.ErrVerifiableServiceNotFound, "VerifiableService[%d]", vsID)
+		return 0, errorsmod.Wrapf(vstypes.ErrVerifiableServiceNotFound, "VerifiableService[%d]", vsID)
 	}
 	return c, nil
 }

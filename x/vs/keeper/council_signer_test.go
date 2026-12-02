@@ -24,7 +24,7 @@ func TestUpdateParams_CouncilSpelledByTheAddressCodec(t *testing.T) {
 	ctx := testutil.DefaultContextWithDB(t, storeKey, storetypes.NewTransientStoreKey("transient_test")).Ctx
 	codec := addresscodec.NewBech32Codec("verana")
 	authority := authtypes.NewModuleAddress("council")
-	k := keeper.NewKeeper(runtime.NewKVStoreService(storeKey), encCfg.Codec, codec, authority)
+	k := keeper.NewKeeper(runtime.NewKVStoreService(storeKey), encCfg.Codec, codec, authority, nil, nil, nil)
 	require.NoError(t, k.Params.Set(ctx, types.DefaultParams()))
 
 	signer, err := codec.BytesToString(authority)
