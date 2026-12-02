@@ -5,6 +5,7 @@ import (
 	"time"
 
 	sdk "github.com/cosmos/cosmos-sdk/types"
+	cstypes "github.com/verana-labs/verana-node/x/cs/types"
 	detypes "github.com/verana-labs/verana-node/x/de/types"
 )
 
@@ -16,13 +17,7 @@ type AccountKeeper interface {
 
 // BankKeeper defines the expected interface for the Bank module.
 type BankKeeper interface {
-	SpendableCoins(context.Context, sdk.AccAddress) sdk.Coins
 	SendCoinsFromAccountToModule(ctx context.Context, senderAddr sdk.AccAddress, recipientModule string, amt sdk.Coins) error
-	SendCoinsFromModuleToAccount(ctx context.Context, senderModule string, recipientAddr sdk.AccAddress, amt sdk.Coins) error
-	SendCoinsFromModuleToModule(ctx context.Context, senderModule, recipientModule string, amt sdk.Coins) error
-	GetBalance(ctx context.Context, addr sdk.AccAddress, denom string) sdk.Coin
-	GetAllBalances(ctx context.Context, addr sdk.AccAddress) sdk.Coins
-	BurnCoins(ctx context.Context, name string, amt sdk.Coins) error
 }
 
 // ParamSubspace defines the expected Subspace interface for parameters.
@@ -31,11 +26,12 @@ type ParamSubspace interface {
 	Set(context.Context, []byte, interface{})
 }
 
-// DelegationKeeper defines the expected interface for the Delegation (DE) module.
-// Used to perform [AUTHZ-CHECK] for (authority, delegate) pairs.
+// DelegationKeeper performs [AUTHZ-CHECK-1] for (corporation, delegate) pairs
+// and [FUND-CHECK-1].
 type DelegationKeeper interface {
 	CheckDelegateAuthorization(ctx context.Context, corporationID uint64, delegate string, msgType detypes.MsgType, now time.Time) error
 	ConsumeDelegateSpend(ctx context.Context, corporationID uint64, delegate string, msgType detypes.MsgType, now time.Time, amount sdk.Coins) error
+	ResolveDebitAccount(ctx context.Context, corporationID uint64, msgType detypes.MsgType, totals sdk.Coins) (sdk.AccAddress, error)
 }
 
 // CorporationView is the read shape MOD-TD needs about a Corporation subject
@@ -46,19 +42,18 @@ type CorporationView struct {
 }
 
 // CorporationKeeper backs AUTHZ-CHECK-5 (with GF-CHECK-1) for MOD-TD delegable
-// messages, and the plain account lookup of the trust deposit adjustments other
-// modules call for any corporation. Both abort with ErrCorporationNotRegistered
-// (referencing MOD-CO-MSG-1) for an unregistered account.
+// messages and the corporation lookups of the council messages.
 type CorporationKeeper interface {
-	ResolveCorporationByPolicyAddress(ctx context.Context, policyAddress string) (CorporationView, error)
 	ResolveSigner(ctx context.Context, corporation, signer string) (CorporationView, bool, error)
-	GetCorporationByPolicyAddress(ctx context.Context, policyAddress string) (CorporationView, error)
+	HasCorporation(ctx context.Context, id uint64) (bool, error)
 }
 
 // ExchangeRateKeeper reads the genesis exchange rate entry of [XRG].
 type ExchangeRateKeeper interface {
 	// GenesisRate returns rate and rate_scale of the entry; it fails while the entry is disabled or expired.
 	GenesisRate(ctx context.Context) (uint64, uint32, error)
+	// LastGenesisRate returns rate and rate_scale of the entry, even if disabled or expired.
+	LastGenesisRate(ctx context.Context) (uint64, uint32, error)
 }
 
 // DistributionKeeper performs steps (1) and (2) of an epoch boundary: the signed-block ratios and the payout or its skip.
@@ -66,4 +61,14 @@ type ExchangeRateKeeper interface {
 // discarded and the epoch still closes.
 type DistributionKeeper interface {
 	PayoutEpoch(ctx context.Context, epoch uint64) error
+}
+
+// CredentialSchemaKeeper resolves the ecosystem of a participation for [BAR-CHECK-2].
+type CredentialSchemaKeeper interface {
+	GetCredentialSchemaById(ctx sdk.Context, id uint64) (cstypes.CredentialSchema, error)
+}
+
+// VerifiableServiceKeeper resolves the corporation that owns a service entry.
+type VerifiableServiceKeeper interface {
+	GetVerifiableServiceCorporationID(ctx context.Context, vsID uint64) (uint64, error)
 }

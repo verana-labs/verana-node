@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"cosmossdk.io/collections"
+	errorsmod "cosmossdk.io/errors"
 
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	detypes "github.com/verana-labs/verana-node/x/de/types"
@@ -144,7 +145,7 @@ func (ms msgServer) validateCreateOrUpdateParticipantSessionPreconditions(ctx sd
 		primaryParticipant.Id,
 		primaryMsgType,
 	); err != nil {
-		return fmt.Errorf("VS operator authorization check failed: %w", err)
+		return errorsmod.Wrap(err, "VS operator authorization check failed")
 	}
 
 	// agent_participant_id and wallet_agent_participant_id are optional; validate each only when set.
@@ -409,14 +410,10 @@ func (ms msgServer) executeCreateOrUpdateParticipantSession(ctx sdk.Context, msg
 			}
 		}
 
-		// Increase beneficiary trust deposit (native), funded by the payer.
+		// Beneficiary trust deposit share, paid by the payer to the pool.
 		if bf.payeeTrustDeposit > 0 {
-			td, err := uint64ToInt64(bf.payeeTrustDeposit, "payee_trust_deposit")
-			if err != nil {
+			if err := ms.spendTrustDeposit(ctx, authorityAddr, participant.CorporationId, bf.payeeTrustDeposit); err != nil {
 				return err
-			}
-			if err := ms.trustDeposit.AdjustTrustDepositOnBehalf(ctx, participantCorpAcct, authorityAddr, td); err != nil {
-				return fmt.Errorf("failed to adjust grantee trust deposit: %w", err)
 			}
 			participant.Deposit += bf.payeeTrustDeposit
 			if err := ms.Keeper.UpdateParticipant(ctx, participant); err != nil {
@@ -424,14 +421,10 @@ func (ms msgServer) executeCreateOrUpdateParticipantSession(ctx sdk.Context, msg
 			}
 		}
 
-		// Increase payer's own trust deposit (native).
+		// Payer's own trust deposit share, paid to the pool.
 		if bf.payerTrustDeposit > 0 {
-			td, err := uint64ToInt64(bf.payerTrustDeposit, "payer_trust_deposit")
-			if err != nil {
+			if err := ms.spendTrustDeposit(ctx, authorityAddr, payerParticipant.CorporationId, bf.payerTrustDeposit); err != nil {
 				return err
-			}
-			if err := ms.trustDeposit.AdjustTrustDeposit(ctx, msg.Corporation, td, "csps_payer_trust_deposit"); err != nil {
-				return fmt.Errorf("failed to adjust payer trust deposit: %w", err)
 			}
 			payerParticipant.Deposit += bf.payerTrustDeposit
 			if err := ms.Keeper.UpdateParticipant(ctx, payerParticipant); err != nil {
@@ -508,12 +501,8 @@ func (ms msgServer) distributeAgentReward(ctx sdk.Context, payer sdk.AccAddress,
 	}
 
 	if agentTrustDeposit > 0 {
-		td, err := uint64ToInt64(agentTrustDeposit, label+" trust deposit")
-		if err != nil {
+		if err := ms.spendTrustDeposit(ctx, payer, agentParticipant.CorporationId, agentTrustDeposit); err != nil {
 			return err
-		}
-		if err := ms.trustDeposit.AdjustTrustDepositOnBehalf(ctx, agentCorpAcct, payer, td); err != nil {
-			return fmt.Errorf("failed to adjust %s trust deposit: %w", label, err)
 		}
 		agentParticipant.Deposit += agentTrustDeposit
 		if err := ms.Keeper.UpdateParticipant(ctx, agentParticipant); err != nil {

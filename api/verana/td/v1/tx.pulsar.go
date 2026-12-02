@@ -936,899 +936,11 @@ func (x *fastReflection_MsgUpdateParamsResponse) ProtoMethods() *protoiface.Meth
 }
 
 var (
-	md_MsgReclaimTrustDepositYield             protoreflect.MessageDescriptor
-	fd_MsgReclaimTrustDepositYield_corporation protoreflect.FieldDescriptor
-	fd_MsgReclaimTrustDepositYield_signer      protoreflect.FieldDescriptor
-)
-
-func init() {
-	file_verana_td_v1_tx_proto_init()
-	md_MsgReclaimTrustDepositYield = File_verana_td_v1_tx_proto.Messages().ByName("MsgReclaimTrustDepositYield")
-	fd_MsgReclaimTrustDepositYield_corporation = md_MsgReclaimTrustDepositYield.Fields().ByName("corporation")
-	fd_MsgReclaimTrustDepositYield_signer = md_MsgReclaimTrustDepositYield.Fields().ByName("signer")
-}
-
-var _ protoreflect.Message = (*fastReflection_MsgReclaimTrustDepositYield)(nil)
-
-type fastReflection_MsgReclaimTrustDepositYield MsgReclaimTrustDepositYield
-
-func (x *MsgReclaimTrustDepositYield) ProtoReflect() protoreflect.Message {
-	return (*fastReflection_MsgReclaimTrustDepositYield)(x)
-}
-
-func (x *MsgReclaimTrustDepositYield) slowProtoReflect() protoreflect.Message {
-	mi := &file_verana_td_v1_tx_proto_msgTypes[2]
-	if protoimpl.UnsafeEnabled && x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-var _fastReflection_MsgReclaimTrustDepositYield_messageType fastReflection_MsgReclaimTrustDepositYield_messageType
-var _ protoreflect.MessageType = fastReflection_MsgReclaimTrustDepositYield_messageType{}
-
-type fastReflection_MsgReclaimTrustDepositYield_messageType struct{}
-
-func (x fastReflection_MsgReclaimTrustDepositYield_messageType) Zero() protoreflect.Message {
-	return (*fastReflection_MsgReclaimTrustDepositYield)(nil)
-}
-func (x fastReflection_MsgReclaimTrustDepositYield_messageType) New() protoreflect.Message {
-	return new(fastReflection_MsgReclaimTrustDepositYield)
-}
-func (x fastReflection_MsgReclaimTrustDepositYield_messageType) Descriptor() protoreflect.MessageDescriptor {
-	return md_MsgReclaimTrustDepositYield
-}
-
-// Descriptor returns message descriptor, which contains only the protobuf
-// type information for the message.
-func (x *fastReflection_MsgReclaimTrustDepositYield) Descriptor() protoreflect.MessageDescriptor {
-	return md_MsgReclaimTrustDepositYield
-}
-
-// Type returns the message type, which encapsulates both Go and protobuf
-// type information. If the Go type information is not needed,
-// it is recommended that the message descriptor be used instead.
-func (x *fastReflection_MsgReclaimTrustDepositYield) Type() protoreflect.MessageType {
-	return _fastReflection_MsgReclaimTrustDepositYield_messageType
-}
-
-// New returns a newly allocated and mutable empty message.
-func (x *fastReflection_MsgReclaimTrustDepositYield) New() protoreflect.Message {
-	return new(fastReflection_MsgReclaimTrustDepositYield)
-}
-
-// Interface unwraps the message reflection interface and
-// returns the underlying ProtoMessage interface.
-func (x *fastReflection_MsgReclaimTrustDepositYield) Interface() protoreflect.ProtoMessage {
-	return (*MsgReclaimTrustDepositYield)(x)
-}
-
-// Range iterates over every populated field in an undefined order,
-// calling f for each field descriptor and value encountered.
-// Range returns immediately if f returns false.
-// While iterating, mutating operations may only be performed
-// on the current field descriptor.
-func (x *fastReflection_MsgReclaimTrustDepositYield) Range(f func(protoreflect.FieldDescriptor, protoreflect.Value) bool) {
-	if x.Corporation != "" {
-		value := protoreflect.ValueOfString(x.Corporation)
-		if !f(fd_MsgReclaimTrustDepositYield_corporation, value) {
-			return
-		}
-	}
-	if x.Signer != "" {
-		value := protoreflect.ValueOfString(x.Signer)
-		if !f(fd_MsgReclaimTrustDepositYield_signer, value) {
-			return
-		}
-	}
-}
-
-// Has reports whether a field is populated.
-//
-// Some fields have the property of nullability where it is possible to
-// distinguish between the default value of a field and whether the field
-// was explicitly populated with the default value. Singular message fields,
-// member fields of a oneof, and proto2 scalar fields are nullable. Such
-// fields are populated only if explicitly set.
-//
-// In other cases (aside from the nullable cases above),
-// a proto3 scalar field is populated if it contains a non-zero value, and
-// a repeated field is populated if it is non-empty.
-func (x *fastReflection_MsgReclaimTrustDepositYield) Has(fd protoreflect.FieldDescriptor) bool {
-	switch fd.FullName() {
-	case "verana.td.v1.MsgReclaimTrustDepositYield.corporation":
-		return x.Corporation != ""
-	case "verana.td.v1.MsgReclaimTrustDepositYield.signer":
-		return x.Signer != ""
-	default:
-		if fd.IsExtension() {
-			panic(fmt.Errorf("proto3 declared messages do not support extensions: verana.td.v1.MsgReclaimTrustDepositYield"))
-		}
-		panic(fmt.Errorf("message verana.td.v1.MsgReclaimTrustDepositYield does not contain field %s", fd.FullName()))
-	}
-}
-
-// Clear clears the field such that a subsequent Has call reports false.
-//
-// Clearing an extension field clears both the extension type and value
-// associated with the given field number.
-//
-// Clear is a mutating operation and unsafe for concurrent use.
-func (x *fastReflection_MsgReclaimTrustDepositYield) Clear(fd protoreflect.FieldDescriptor) {
-	switch fd.FullName() {
-	case "verana.td.v1.MsgReclaimTrustDepositYield.corporation":
-		x.Corporation = ""
-	case "verana.td.v1.MsgReclaimTrustDepositYield.signer":
-		x.Signer = ""
-	default:
-		if fd.IsExtension() {
-			panic(fmt.Errorf("proto3 declared messages do not support extensions: verana.td.v1.MsgReclaimTrustDepositYield"))
-		}
-		panic(fmt.Errorf("message verana.td.v1.MsgReclaimTrustDepositYield does not contain field %s", fd.FullName()))
-	}
-}
-
-// Get retrieves the value for a field.
-//
-// For unpopulated scalars, it returns the default value, where
-// the default value of a bytes scalar is guaranteed to be a copy.
-// For unpopulated composite types, it returns an empty, read-only view
-// of the value; to obtain a mutable reference, use Mutable.
-func (x *fastReflection_MsgReclaimTrustDepositYield) Get(descriptor protoreflect.FieldDescriptor) protoreflect.Value {
-	switch descriptor.FullName() {
-	case "verana.td.v1.MsgReclaimTrustDepositYield.corporation":
-		value := x.Corporation
-		return protoreflect.ValueOfString(value)
-	case "verana.td.v1.MsgReclaimTrustDepositYield.signer":
-		value := x.Signer
-		return protoreflect.ValueOfString(value)
-	default:
-		if descriptor.IsExtension() {
-			panic(fmt.Errorf("proto3 declared messages do not support extensions: verana.td.v1.MsgReclaimTrustDepositYield"))
-		}
-		panic(fmt.Errorf("message verana.td.v1.MsgReclaimTrustDepositYield does not contain field %s", descriptor.FullName()))
-	}
-}
-
-// Set stores the value for a field.
-//
-// For a field belonging to a oneof, it implicitly clears any other field
-// that may be currently set within the same oneof.
-// For extension fields, it implicitly stores the provided ExtensionType.
-// When setting a composite type, it is unspecified whether the stored value
-// aliases the source's memory in any way. If the composite value is an
-// empty, read-only value, then it panics.
-//
-// Set is a mutating operation and unsafe for concurrent use.
-func (x *fastReflection_MsgReclaimTrustDepositYield) Set(fd protoreflect.FieldDescriptor, value protoreflect.Value) {
-	switch fd.FullName() {
-	case "verana.td.v1.MsgReclaimTrustDepositYield.corporation":
-		x.Corporation = value.Interface().(string)
-	case "verana.td.v1.MsgReclaimTrustDepositYield.signer":
-		x.Signer = value.Interface().(string)
-	default:
-		if fd.IsExtension() {
-			panic(fmt.Errorf("proto3 declared messages do not support extensions: verana.td.v1.MsgReclaimTrustDepositYield"))
-		}
-		panic(fmt.Errorf("message verana.td.v1.MsgReclaimTrustDepositYield does not contain field %s", fd.FullName()))
-	}
-}
-
-// Mutable returns a mutable reference to a composite type.
-//
-// If the field is unpopulated, it may allocate a composite value.
-// For a field belonging to a oneof, it implicitly clears any other field
-// that may be currently set within the same oneof.
-// For extension fields, it implicitly stores the provided ExtensionType
-// if not already stored.
-// It panics if the field does not contain a composite type.
-//
-// Mutable is a mutating operation and unsafe for concurrent use.
-func (x *fastReflection_MsgReclaimTrustDepositYield) Mutable(fd protoreflect.FieldDescriptor) protoreflect.Value {
-	switch fd.FullName() {
-	case "verana.td.v1.MsgReclaimTrustDepositYield.corporation":
-		panic(fmt.Errorf("field corporation of message verana.td.v1.MsgReclaimTrustDepositYield is not mutable"))
-	case "verana.td.v1.MsgReclaimTrustDepositYield.signer":
-		panic(fmt.Errorf("field signer of message verana.td.v1.MsgReclaimTrustDepositYield is not mutable"))
-	default:
-		if fd.IsExtension() {
-			panic(fmt.Errorf("proto3 declared messages do not support extensions: verana.td.v1.MsgReclaimTrustDepositYield"))
-		}
-		panic(fmt.Errorf("message verana.td.v1.MsgReclaimTrustDepositYield does not contain field %s", fd.FullName()))
-	}
-}
-
-// NewField returns a new value that is assignable to the field
-// for the given descriptor. For scalars, this returns the default value.
-// For lists, maps, and messages, this returns a new, empty, mutable value.
-func (x *fastReflection_MsgReclaimTrustDepositYield) NewField(fd protoreflect.FieldDescriptor) protoreflect.Value {
-	switch fd.FullName() {
-	case "verana.td.v1.MsgReclaimTrustDepositYield.corporation":
-		return protoreflect.ValueOfString("")
-	case "verana.td.v1.MsgReclaimTrustDepositYield.signer":
-		return protoreflect.ValueOfString("")
-	default:
-		if fd.IsExtension() {
-			panic(fmt.Errorf("proto3 declared messages do not support extensions: verana.td.v1.MsgReclaimTrustDepositYield"))
-		}
-		panic(fmt.Errorf("message verana.td.v1.MsgReclaimTrustDepositYield does not contain field %s", fd.FullName()))
-	}
-}
-
-// WhichOneof reports which field within the oneof is populated,
-// returning nil if none are populated.
-// It panics if the oneof descriptor does not belong to this message.
-func (x *fastReflection_MsgReclaimTrustDepositYield) WhichOneof(d protoreflect.OneofDescriptor) protoreflect.FieldDescriptor {
-	switch d.FullName() {
-	default:
-		panic(fmt.Errorf("%s is not a oneof field in verana.td.v1.MsgReclaimTrustDepositYield", d.FullName()))
-	}
-	panic("unreachable")
-}
-
-// GetUnknown retrieves the entire list of unknown fields.
-// The caller may only mutate the contents of the RawFields
-// if the mutated bytes are stored back into the message with SetUnknown.
-func (x *fastReflection_MsgReclaimTrustDepositYield) GetUnknown() protoreflect.RawFields {
-	return x.unknownFields
-}
-
-// SetUnknown stores an entire list of unknown fields.
-// The raw fields must be syntactically valid according to the wire format.
-// An implementation may panic if this is not the case.
-// Once stored, the caller must not mutate the content of the RawFields.
-// An empty RawFields may be passed to clear the fields.
-//
-// SetUnknown is a mutating operation and unsafe for concurrent use.
-func (x *fastReflection_MsgReclaimTrustDepositYield) SetUnknown(fields protoreflect.RawFields) {
-	x.unknownFields = fields
-}
-
-// IsValid reports whether the message is valid.
-//
-// An invalid message is an empty, read-only value.
-//
-// An invalid message often corresponds to a nil pointer of the concrete
-// message type, but the details are implementation dependent.
-// Validity is not part of the protobuf data model, and may not
-// be preserved in marshaling or other operations.
-func (x *fastReflection_MsgReclaimTrustDepositYield) IsValid() bool {
-	return x != nil
-}
-
-// ProtoMethods returns optional fastReflectionFeature-path implementations of various operations.
-// This method may return nil.
-//
-// The returned methods type is identical to
-// "google.golang.org/protobuf/runtime/protoiface".Methods.
-// Consult the protoiface package documentation for details.
-func (x *fastReflection_MsgReclaimTrustDepositYield) ProtoMethods() *protoiface.Methods {
-	size := func(input protoiface.SizeInput) protoiface.SizeOutput {
-		x := input.Message.Interface().(*MsgReclaimTrustDepositYield)
-		if x == nil {
-			return protoiface.SizeOutput{
-				NoUnkeyedLiterals: input.NoUnkeyedLiterals,
-				Size:              0,
-			}
-		}
-		options := runtime.SizeInputToOptions(input)
-		_ = options
-		var n int
-		var l int
-		_ = l
-		l = len(x.Corporation)
-		if l > 0 {
-			n += 1 + l + runtime.Sov(uint64(l))
-		}
-		l = len(x.Signer)
-		if l > 0 {
-			n += 1 + l + runtime.Sov(uint64(l))
-		}
-		if x.unknownFields != nil {
-			n += len(x.unknownFields)
-		}
-		return protoiface.SizeOutput{
-			NoUnkeyedLiterals: input.NoUnkeyedLiterals,
-			Size:              n,
-		}
-	}
-
-	marshal := func(input protoiface.MarshalInput) (protoiface.MarshalOutput, error) {
-		x := input.Message.Interface().(*MsgReclaimTrustDepositYield)
-		if x == nil {
-			return protoiface.MarshalOutput{
-				NoUnkeyedLiterals: input.NoUnkeyedLiterals,
-				Buf:               input.Buf,
-			}, nil
-		}
-		options := runtime.MarshalInputToOptions(input)
-		_ = options
-		size := options.Size(x)
-		dAtA := make([]byte, size)
-		i := len(dAtA)
-		_ = i
-		var l int
-		_ = l
-		if x.unknownFields != nil {
-			i -= len(x.unknownFields)
-			copy(dAtA[i:], x.unknownFields)
-		}
-		if len(x.Signer) > 0 {
-			i -= len(x.Signer)
-			copy(dAtA[i:], x.Signer)
-			i = runtime.EncodeVarint(dAtA, i, uint64(len(x.Signer)))
-			i--
-			dAtA[i] = 0x12
-		}
-		if len(x.Corporation) > 0 {
-			i -= len(x.Corporation)
-			copy(dAtA[i:], x.Corporation)
-			i = runtime.EncodeVarint(dAtA, i, uint64(len(x.Corporation)))
-			i--
-			dAtA[i] = 0xa
-		}
-		if input.Buf != nil {
-			input.Buf = append(input.Buf, dAtA...)
-		} else {
-			input.Buf = dAtA
-		}
-		return protoiface.MarshalOutput{
-			NoUnkeyedLiterals: input.NoUnkeyedLiterals,
-			Buf:               input.Buf,
-		}, nil
-	}
-	unmarshal := func(input protoiface.UnmarshalInput) (protoiface.UnmarshalOutput, error) {
-		x := input.Message.Interface().(*MsgReclaimTrustDepositYield)
-		if x == nil {
-			return protoiface.UnmarshalOutput{
-				NoUnkeyedLiterals: input.NoUnkeyedLiterals,
-				Flags:             input.Flags,
-			}, nil
-		}
-		options := runtime.UnmarshalInputToOptions(input)
-		_ = options
-		dAtA := input.Buf
-		l := len(dAtA)
-		iNdEx := 0
-		for iNdEx < l {
-			preIndex := iNdEx
-			var wire uint64
-			for shift := uint(0); ; shift += 7 {
-				if shift >= 64 {
-					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, runtime.ErrIntOverflow
-				}
-				if iNdEx >= l {
-					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, io.ErrUnexpectedEOF
-				}
-				b := dAtA[iNdEx]
-				iNdEx++
-				wire |= uint64(b&0x7F) << shift
-				if b < 0x80 {
-					break
-				}
-			}
-			fieldNum := int32(wire >> 3)
-			wireType := int(wire & 0x7)
-			if wireType == 4 {
-				return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, fmt.Errorf("proto: MsgReclaimTrustDepositYield: wiretype end group for non-group")
-			}
-			if fieldNum <= 0 {
-				return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, fmt.Errorf("proto: MsgReclaimTrustDepositYield: illegal tag %d (wire type %d)", fieldNum, wire)
-			}
-			switch fieldNum {
-			case 1:
-				if wireType != 2 {
-					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, fmt.Errorf("proto: wrong wireType = %d for field Corporation", wireType)
-				}
-				var stringLen uint64
-				for shift := uint(0); ; shift += 7 {
-					if shift >= 64 {
-						return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, runtime.ErrIntOverflow
-					}
-					if iNdEx >= l {
-						return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, io.ErrUnexpectedEOF
-					}
-					b := dAtA[iNdEx]
-					iNdEx++
-					stringLen |= uint64(b&0x7F) << shift
-					if b < 0x80 {
-						break
-					}
-				}
-				intStringLen := int(stringLen)
-				if intStringLen < 0 {
-					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, runtime.ErrInvalidLength
-				}
-				postIndex := iNdEx + intStringLen
-				if postIndex < 0 {
-					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, runtime.ErrInvalidLength
-				}
-				if postIndex > l {
-					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, io.ErrUnexpectedEOF
-				}
-				x.Corporation = string(dAtA[iNdEx:postIndex])
-				iNdEx = postIndex
-			case 2:
-				if wireType != 2 {
-					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, fmt.Errorf("proto: wrong wireType = %d for field Signer", wireType)
-				}
-				var stringLen uint64
-				for shift := uint(0); ; shift += 7 {
-					if shift >= 64 {
-						return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, runtime.ErrIntOverflow
-					}
-					if iNdEx >= l {
-						return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, io.ErrUnexpectedEOF
-					}
-					b := dAtA[iNdEx]
-					iNdEx++
-					stringLen |= uint64(b&0x7F) << shift
-					if b < 0x80 {
-						break
-					}
-				}
-				intStringLen := int(stringLen)
-				if intStringLen < 0 {
-					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, runtime.ErrInvalidLength
-				}
-				postIndex := iNdEx + intStringLen
-				if postIndex < 0 {
-					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, runtime.ErrInvalidLength
-				}
-				if postIndex > l {
-					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, io.ErrUnexpectedEOF
-				}
-				x.Signer = string(dAtA[iNdEx:postIndex])
-				iNdEx = postIndex
-			default:
-				iNdEx = preIndex
-				skippy, err := runtime.Skip(dAtA[iNdEx:])
-				if err != nil {
-					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, err
-				}
-				if (skippy < 0) || (iNdEx+skippy) < 0 {
-					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, runtime.ErrInvalidLength
-				}
-				if (iNdEx + skippy) > l {
-					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, io.ErrUnexpectedEOF
-				}
-				if !options.DiscardUnknown {
-					x.unknownFields = append(x.unknownFields, dAtA[iNdEx:iNdEx+skippy]...)
-				}
-				iNdEx += skippy
-			}
-		}
-
-		if iNdEx > l {
-			return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, io.ErrUnexpectedEOF
-		}
-		return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, nil
-	}
-	return &protoiface.Methods{
-		NoUnkeyedLiterals: struct{}{},
-		Flags:             protoiface.SupportMarshalDeterministic | protoiface.SupportUnmarshalDiscardUnknown,
-		Size:              size,
-		Marshal:           marshal,
-		Unmarshal:         unmarshal,
-		Merge:             nil,
-		CheckInitialized:  nil,
-	}
-}
-
-var (
-	md_MsgReclaimTrustDepositYieldResponse                protoreflect.MessageDescriptor
-	fd_MsgReclaimTrustDepositYieldResponse_claimed_amount protoreflect.FieldDescriptor
-)
-
-func init() {
-	file_verana_td_v1_tx_proto_init()
-	md_MsgReclaimTrustDepositYieldResponse = File_verana_td_v1_tx_proto.Messages().ByName("MsgReclaimTrustDepositYieldResponse")
-	fd_MsgReclaimTrustDepositYieldResponse_claimed_amount = md_MsgReclaimTrustDepositYieldResponse.Fields().ByName("claimed_amount")
-}
-
-var _ protoreflect.Message = (*fastReflection_MsgReclaimTrustDepositYieldResponse)(nil)
-
-type fastReflection_MsgReclaimTrustDepositYieldResponse MsgReclaimTrustDepositYieldResponse
-
-func (x *MsgReclaimTrustDepositYieldResponse) ProtoReflect() protoreflect.Message {
-	return (*fastReflection_MsgReclaimTrustDepositYieldResponse)(x)
-}
-
-func (x *MsgReclaimTrustDepositYieldResponse) slowProtoReflect() protoreflect.Message {
-	mi := &file_verana_td_v1_tx_proto_msgTypes[3]
-	if protoimpl.UnsafeEnabled && x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-var _fastReflection_MsgReclaimTrustDepositYieldResponse_messageType fastReflection_MsgReclaimTrustDepositYieldResponse_messageType
-var _ protoreflect.MessageType = fastReflection_MsgReclaimTrustDepositYieldResponse_messageType{}
-
-type fastReflection_MsgReclaimTrustDepositYieldResponse_messageType struct{}
-
-func (x fastReflection_MsgReclaimTrustDepositYieldResponse_messageType) Zero() protoreflect.Message {
-	return (*fastReflection_MsgReclaimTrustDepositYieldResponse)(nil)
-}
-func (x fastReflection_MsgReclaimTrustDepositYieldResponse_messageType) New() protoreflect.Message {
-	return new(fastReflection_MsgReclaimTrustDepositYieldResponse)
-}
-func (x fastReflection_MsgReclaimTrustDepositYieldResponse_messageType) Descriptor() protoreflect.MessageDescriptor {
-	return md_MsgReclaimTrustDepositYieldResponse
-}
-
-// Descriptor returns message descriptor, which contains only the protobuf
-// type information for the message.
-func (x *fastReflection_MsgReclaimTrustDepositYieldResponse) Descriptor() protoreflect.MessageDescriptor {
-	return md_MsgReclaimTrustDepositYieldResponse
-}
-
-// Type returns the message type, which encapsulates both Go and protobuf
-// type information. If the Go type information is not needed,
-// it is recommended that the message descriptor be used instead.
-func (x *fastReflection_MsgReclaimTrustDepositYieldResponse) Type() protoreflect.MessageType {
-	return _fastReflection_MsgReclaimTrustDepositYieldResponse_messageType
-}
-
-// New returns a newly allocated and mutable empty message.
-func (x *fastReflection_MsgReclaimTrustDepositYieldResponse) New() protoreflect.Message {
-	return new(fastReflection_MsgReclaimTrustDepositYieldResponse)
-}
-
-// Interface unwraps the message reflection interface and
-// returns the underlying ProtoMessage interface.
-func (x *fastReflection_MsgReclaimTrustDepositYieldResponse) Interface() protoreflect.ProtoMessage {
-	return (*MsgReclaimTrustDepositYieldResponse)(x)
-}
-
-// Range iterates over every populated field in an undefined order,
-// calling f for each field descriptor and value encountered.
-// Range returns immediately if f returns false.
-// While iterating, mutating operations may only be performed
-// on the current field descriptor.
-func (x *fastReflection_MsgReclaimTrustDepositYieldResponse) Range(f func(protoreflect.FieldDescriptor, protoreflect.Value) bool) {
-	if x.ClaimedAmount != uint64(0) {
-		value := protoreflect.ValueOfUint64(x.ClaimedAmount)
-		if !f(fd_MsgReclaimTrustDepositYieldResponse_claimed_amount, value) {
-			return
-		}
-	}
-}
-
-// Has reports whether a field is populated.
-//
-// Some fields have the property of nullability where it is possible to
-// distinguish between the default value of a field and whether the field
-// was explicitly populated with the default value. Singular message fields,
-// member fields of a oneof, and proto2 scalar fields are nullable. Such
-// fields are populated only if explicitly set.
-//
-// In other cases (aside from the nullable cases above),
-// a proto3 scalar field is populated if it contains a non-zero value, and
-// a repeated field is populated if it is non-empty.
-func (x *fastReflection_MsgReclaimTrustDepositYieldResponse) Has(fd protoreflect.FieldDescriptor) bool {
-	switch fd.FullName() {
-	case "verana.td.v1.MsgReclaimTrustDepositYieldResponse.claimed_amount":
-		return x.ClaimedAmount != uint64(0)
-	default:
-		if fd.IsExtension() {
-			panic(fmt.Errorf("proto3 declared messages do not support extensions: verana.td.v1.MsgReclaimTrustDepositYieldResponse"))
-		}
-		panic(fmt.Errorf("message verana.td.v1.MsgReclaimTrustDepositYieldResponse does not contain field %s", fd.FullName()))
-	}
-}
-
-// Clear clears the field such that a subsequent Has call reports false.
-//
-// Clearing an extension field clears both the extension type and value
-// associated with the given field number.
-//
-// Clear is a mutating operation and unsafe for concurrent use.
-func (x *fastReflection_MsgReclaimTrustDepositYieldResponse) Clear(fd protoreflect.FieldDescriptor) {
-	switch fd.FullName() {
-	case "verana.td.v1.MsgReclaimTrustDepositYieldResponse.claimed_amount":
-		x.ClaimedAmount = uint64(0)
-	default:
-		if fd.IsExtension() {
-			panic(fmt.Errorf("proto3 declared messages do not support extensions: verana.td.v1.MsgReclaimTrustDepositYieldResponse"))
-		}
-		panic(fmt.Errorf("message verana.td.v1.MsgReclaimTrustDepositYieldResponse does not contain field %s", fd.FullName()))
-	}
-}
-
-// Get retrieves the value for a field.
-//
-// For unpopulated scalars, it returns the default value, where
-// the default value of a bytes scalar is guaranteed to be a copy.
-// For unpopulated composite types, it returns an empty, read-only view
-// of the value; to obtain a mutable reference, use Mutable.
-func (x *fastReflection_MsgReclaimTrustDepositYieldResponse) Get(descriptor protoreflect.FieldDescriptor) protoreflect.Value {
-	switch descriptor.FullName() {
-	case "verana.td.v1.MsgReclaimTrustDepositYieldResponse.claimed_amount":
-		value := x.ClaimedAmount
-		return protoreflect.ValueOfUint64(value)
-	default:
-		if descriptor.IsExtension() {
-			panic(fmt.Errorf("proto3 declared messages do not support extensions: verana.td.v1.MsgReclaimTrustDepositYieldResponse"))
-		}
-		panic(fmt.Errorf("message verana.td.v1.MsgReclaimTrustDepositYieldResponse does not contain field %s", descriptor.FullName()))
-	}
-}
-
-// Set stores the value for a field.
-//
-// For a field belonging to a oneof, it implicitly clears any other field
-// that may be currently set within the same oneof.
-// For extension fields, it implicitly stores the provided ExtensionType.
-// When setting a composite type, it is unspecified whether the stored value
-// aliases the source's memory in any way. If the composite value is an
-// empty, read-only value, then it panics.
-//
-// Set is a mutating operation and unsafe for concurrent use.
-func (x *fastReflection_MsgReclaimTrustDepositYieldResponse) Set(fd protoreflect.FieldDescriptor, value protoreflect.Value) {
-	switch fd.FullName() {
-	case "verana.td.v1.MsgReclaimTrustDepositYieldResponse.claimed_amount":
-		x.ClaimedAmount = value.Uint()
-	default:
-		if fd.IsExtension() {
-			panic(fmt.Errorf("proto3 declared messages do not support extensions: verana.td.v1.MsgReclaimTrustDepositYieldResponse"))
-		}
-		panic(fmt.Errorf("message verana.td.v1.MsgReclaimTrustDepositYieldResponse does not contain field %s", fd.FullName()))
-	}
-}
-
-// Mutable returns a mutable reference to a composite type.
-//
-// If the field is unpopulated, it may allocate a composite value.
-// For a field belonging to a oneof, it implicitly clears any other field
-// that may be currently set within the same oneof.
-// For extension fields, it implicitly stores the provided ExtensionType
-// if not already stored.
-// It panics if the field does not contain a composite type.
-//
-// Mutable is a mutating operation and unsafe for concurrent use.
-func (x *fastReflection_MsgReclaimTrustDepositYieldResponse) Mutable(fd protoreflect.FieldDescriptor) protoreflect.Value {
-	switch fd.FullName() {
-	case "verana.td.v1.MsgReclaimTrustDepositYieldResponse.claimed_amount":
-		panic(fmt.Errorf("field claimed_amount of message verana.td.v1.MsgReclaimTrustDepositYieldResponse is not mutable"))
-	default:
-		if fd.IsExtension() {
-			panic(fmt.Errorf("proto3 declared messages do not support extensions: verana.td.v1.MsgReclaimTrustDepositYieldResponse"))
-		}
-		panic(fmt.Errorf("message verana.td.v1.MsgReclaimTrustDepositYieldResponse does not contain field %s", fd.FullName()))
-	}
-}
-
-// NewField returns a new value that is assignable to the field
-// for the given descriptor. For scalars, this returns the default value.
-// For lists, maps, and messages, this returns a new, empty, mutable value.
-func (x *fastReflection_MsgReclaimTrustDepositYieldResponse) NewField(fd protoreflect.FieldDescriptor) protoreflect.Value {
-	switch fd.FullName() {
-	case "verana.td.v1.MsgReclaimTrustDepositYieldResponse.claimed_amount":
-		return protoreflect.ValueOfUint64(uint64(0))
-	default:
-		if fd.IsExtension() {
-			panic(fmt.Errorf("proto3 declared messages do not support extensions: verana.td.v1.MsgReclaimTrustDepositYieldResponse"))
-		}
-		panic(fmt.Errorf("message verana.td.v1.MsgReclaimTrustDepositYieldResponse does not contain field %s", fd.FullName()))
-	}
-}
-
-// WhichOneof reports which field within the oneof is populated,
-// returning nil if none are populated.
-// It panics if the oneof descriptor does not belong to this message.
-func (x *fastReflection_MsgReclaimTrustDepositYieldResponse) WhichOneof(d protoreflect.OneofDescriptor) protoreflect.FieldDescriptor {
-	switch d.FullName() {
-	default:
-		panic(fmt.Errorf("%s is not a oneof field in verana.td.v1.MsgReclaimTrustDepositYieldResponse", d.FullName()))
-	}
-	panic("unreachable")
-}
-
-// GetUnknown retrieves the entire list of unknown fields.
-// The caller may only mutate the contents of the RawFields
-// if the mutated bytes are stored back into the message with SetUnknown.
-func (x *fastReflection_MsgReclaimTrustDepositYieldResponse) GetUnknown() protoreflect.RawFields {
-	return x.unknownFields
-}
-
-// SetUnknown stores an entire list of unknown fields.
-// The raw fields must be syntactically valid according to the wire format.
-// An implementation may panic if this is not the case.
-// Once stored, the caller must not mutate the content of the RawFields.
-// An empty RawFields may be passed to clear the fields.
-//
-// SetUnknown is a mutating operation and unsafe for concurrent use.
-func (x *fastReflection_MsgReclaimTrustDepositYieldResponse) SetUnknown(fields protoreflect.RawFields) {
-	x.unknownFields = fields
-}
-
-// IsValid reports whether the message is valid.
-//
-// An invalid message is an empty, read-only value.
-//
-// An invalid message often corresponds to a nil pointer of the concrete
-// message type, but the details are implementation dependent.
-// Validity is not part of the protobuf data model, and may not
-// be preserved in marshaling or other operations.
-func (x *fastReflection_MsgReclaimTrustDepositYieldResponse) IsValid() bool {
-	return x != nil
-}
-
-// ProtoMethods returns optional fastReflectionFeature-path implementations of various operations.
-// This method may return nil.
-//
-// The returned methods type is identical to
-// "google.golang.org/protobuf/runtime/protoiface".Methods.
-// Consult the protoiface package documentation for details.
-func (x *fastReflection_MsgReclaimTrustDepositYieldResponse) ProtoMethods() *protoiface.Methods {
-	size := func(input protoiface.SizeInput) protoiface.SizeOutput {
-		x := input.Message.Interface().(*MsgReclaimTrustDepositYieldResponse)
-		if x == nil {
-			return protoiface.SizeOutput{
-				NoUnkeyedLiterals: input.NoUnkeyedLiterals,
-				Size:              0,
-			}
-		}
-		options := runtime.SizeInputToOptions(input)
-		_ = options
-		var n int
-		var l int
-		_ = l
-		if x.ClaimedAmount != 0 {
-			n += 1 + runtime.Sov(uint64(x.ClaimedAmount))
-		}
-		if x.unknownFields != nil {
-			n += len(x.unknownFields)
-		}
-		return protoiface.SizeOutput{
-			NoUnkeyedLiterals: input.NoUnkeyedLiterals,
-			Size:              n,
-		}
-	}
-
-	marshal := func(input protoiface.MarshalInput) (protoiface.MarshalOutput, error) {
-		x := input.Message.Interface().(*MsgReclaimTrustDepositYieldResponse)
-		if x == nil {
-			return protoiface.MarshalOutput{
-				NoUnkeyedLiterals: input.NoUnkeyedLiterals,
-				Buf:               input.Buf,
-			}, nil
-		}
-		options := runtime.MarshalInputToOptions(input)
-		_ = options
-		size := options.Size(x)
-		dAtA := make([]byte, size)
-		i := len(dAtA)
-		_ = i
-		var l int
-		_ = l
-		if x.unknownFields != nil {
-			i -= len(x.unknownFields)
-			copy(dAtA[i:], x.unknownFields)
-		}
-		if x.ClaimedAmount != 0 {
-			i = runtime.EncodeVarint(dAtA, i, uint64(x.ClaimedAmount))
-			i--
-			dAtA[i] = 0x8
-		}
-		if input.Buf != nil {
-			input.Buf = append(input.Buf, dAtA...)
-		} else {
-			input.Buf = dAtA
-		}
-		return protoiface.MarshalOutput{
-			NoUnkeyedLiterals: input.NoUnkeyedLiterals,
-			Buf:               input.Buf,
-		}, nil
-	}
-	unmarshal := func(input protoiface.UnmarshalInput) (protoiface.UnmarshalOutput, error) {
-		x := input.Message.Interface().(*MsgReclaimTrustDepositYieldResponse)
-		if x == nil {
-			return protoiface.UnmarshalOutput{
-				NoUnkeyedLiterals: input.NoUnkeyedLiterals,
-				Flags:             input.Flags,
-			}, nil
-		}
-		options := runtime.UnmarshalInputToOptions(input)
-		_ = options
-		dAtA := input.Buf
-		l := len(dAtA)
-		iNdEx := 0
-		for iNdEx < l {
-			preIndex := iNdEx
-			var wire uint64
-			for shift := uint(0); ; shift += 7 {
-				if shift >= 64 {
-					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, runtime.ErrIntOverflow
-				}
-				if iNdEx >= l {
-					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, io.ErrUnexpectedEOF
-				}
-				b := dAtA[iNdEx]
-				iNdEx++
-				wire |= uint64(b&0x7F) << shift
-				if b < 0x80 {
-					break
-				}
-			}
-			fieldNum := int32(wire >> 3)
-			wireType := int(wire & 0x7)
-			if wireType == 4 {
-				return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, fmt.Errorf("proto: MsgReclaimTrustDepositYieldResponse: wiretype end group for non-group")
-			}
-			if fieldNum <= 0 {
-				return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, fmt.Errorf("proto: MsgReclaimTrustDepositYieldResponse: illegal tag %d (wire type %d)", fieldNum, wire)
-			}
-			switch fieldNum {
-			case 1:
-				if wireType != 0 {
-					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, fmt.Errorf("proto: wrong wireType = %d for field ClaimedAmount", wireType)
-				}
-				x.ClaimedAmount = 0
-				for shift := uint(0); ; shift += 7 {
-					if shift >= 64 {
-						return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, runtime.ErrIntOverflow
-					}
-					if iNdEx >= l {
-						return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, io.ErrUnexpectedEOF
-					}
-					b := dAtA[iNdEx]
-					iNdEx++
-					x.ClaimedAmount |= uint64(b&0x7F) << shift
-					if b < 0x80 {
-						break
-					}
-				}
-			default:
-				iNdEx = preIndex
-				skippy, err := runtime.Skip(dAtA[iNdEx:])
-				if err != nil {
-					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, err
-				}
-				if (skippy < 0) || (iNdEx+skippy) < 0 {
-					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, runtime.ErrInvalidLength
-				}
-				if (iNdEx + skippy) > l {
-					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, io.ErrUnexpectedEOF
-				}
-				if !options.DiscardUnknown {
-					x.unknownFields = append(x.unknownFields, dAtA[iNdEx:iNdEx+skippy]...)
-				}
-				iNdEx += skippy
-			}
-		}
-
-		if iNdEx > l {
-			return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, io.ErrUnexpectedEOF
-		}
-		return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, nil
-	}
-	return &protoiface.Methods{
-		NoUnkeyedLiterals: struct{}{},
-		Flags:             protoiface.SupportMarshalDeterministic | protoiface.SupportUnmarshalDiscardUnknown,
-		Size:              size,
-		Marshal:           marshal,
-		Unmarshal:         unmarshal,
-		Merge:             nil,
-		CheckInitialized:  nil,
-	}
-}
-
-var (
 	md_MsgSlashTrustDeposit                protoreflect.MessageDescriptor
 	fd_MsgSlashTrustDeposit_signer         protoreflect.FieldDescriptor
 	fd_MsgSlashTrustDeposit_corporation_id protoreflect.FieldDescriptor
-	fd_MsgSlashTrustDeposit_deposit        protoreflect.FieldDescriptor
-	fd_MsgSlashTrustDeposit_reason         protoreflect.FieldDescriptor
+	fd_MsgSlashTrustDeposit_percent        protoreflect.FieldDescriptor
+	fd_MsgSlashTrustDeposit_exclude        protoreflect.FieldDescriptor
 )
 
 func init() {
@@ -1836,8 +948,8 @@ func init() {
 	md_MsgSlashTrustDeposit = File_verana_td_v1_tx_proto.Messages().ByName("MsgSlashTrustDeposit")
 	fd_MsgSlashTrustDeposit_signer = md_MsgSlashTrustDeposit.Fields().ByName("signer")
 	fd_MsgSlashTrustDeposit_corporation_id = md_MsgSlashTrustDeposit.Fields().ByName("corporation_id")
-	fd_MsgSlashTrustDeposit_deposit = md_MsgSlashTrustDeposit.Fields().ByName("deposit")
-	fd_MsgSlashTrustDeposit_reason = md_MsgSlashTrustDeposit.Fields().ByName("reason")
+	fd_MsgSlashTrustDeposit_percent = md_MsgSlashTrustDeposit.Fields().ByName("percent")
+	fd_MsgSlashTrustDeposit_exclude = md_MsgSlashTrustDeposit.Fields().ByName("exclude")
 }
 
 var _ protoreflect.Message = (*fastReflection_MsgSlashTrustDeposit)(nil)
@@ -1849,7 +961,7 @@ func (x *MsgSlashTrustDeposit) ProtoReflect() protoreflect.Message {
 }
 
 func (x *MsgSlashTrustDeposit) slowProtoReflect() protoreflect.Message {
-	mi := &file_verana_td_v1_tx_proto_msgTypes[4]
+	mi := &file_verana_td_v1_tx_proto_msgTypes[2]
 	if protoimpl.UnsafeEnabled && x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1917,15 +1029,15 @@ func (x *fastReflection_MsgSlashTrustDeposit) Range(f func(protoreflect.FieldDes
 			return
 		}
 	}
-	if x.Deposit != "" {
-		value := protoreflect.ValueOfString(x.Deposit)
-		if !f(fd_MsgSlashTrustDeposit_deposit, value) {
+	if x.Percent != "" {
+		value := protoreflect.ValueOfString(x.Percent)
+		if !f(fd_MsgSlashTrustDeposit_percent, value) {
 			return
 		}
 	}
-	if x.Reason != "" {
-		value := protoreflect.ValueOfString(x.Reason)
-		if !f(fd_MsgSlashTrustDeposit_reason, value) {
+	if x.Exclude != false {
+		value := protoreflect.ValueOfBool(x.Exclude)
+		if !f(fd_MsgSlashTrustDeposit_exclude, value) {
 			return
 		}
 	}
@@ -1948,10 +1060,10 @@ func (x *fastReflection_MsgSlashTrustDeposit) Has(fd protoreflect.FieldDescripto
 		return x.Signer != ""
 	case "verana.td.v1.MsgSlashTrustDeposit.corporation_id":
 		return x.CorporationId != uint64(0)
-	case "verana.td.v1.MsgSlashTrustDeposit.deposit":
-		return x.Deposit != ""
-	case "verana.td.v1.MsgSlashTrustDeposit.reason":
-		return x.Reason != ""
+	case "verana.td.v1.MsgSlashTrustDeposit.percent":
+		return x.Percent != ""
+	case "verana.td.v1.MsgSlashTrustDeposit.exclude":
+		return x.Exclude != false
 	default:
 		if fd.IsExtension() {
 			panic(fmt.Errorf("proto3 declared messages do not support extensions: verana.td.v1.MsgSlashTrustDeposit"))
@@ -1972,10 +1084,10 @@ func (x *fastReflection_MsgSlashTrustDeposit) Clear(fd protoreflect.FieldDescrip
 		x.Signer = ""
 	case "verana.td.v1.MsgSlashTrustDeposit.corporation_id":
 		x.CorporationId = uint64(0)
-	case "verana.td.v1.MsgSlashTrustDeposit.deposit":
-		x.Deposit = ""
-	case "verana.td.v1.MsgSlashTrustDeposit.reason":
-		x.Reason = ""
+	case "verana.td.v1.MsgSlashTrustDeposit.percent":
+		x.Percent = ""
+	case "verana.td.v1.MsgSlashTrustDeposit.exclude":
+		x.Exclude = false
 	default:
 		if fd.IsExtension() {
 			panic(fmt.Errorf("proto3 declared messages do not support extensions: verana.td.v1.MsgSlashTrustDeposit"))
@@ -1998,12 +1110,12 @@ func (x *fastReflection_MsgSlashTrustDeposit) Get(descriptor protoreflect.FieldD
 	case "verana.td.v1.MsgSlashTrustDeposit.corporation_id":
 		value := x.CorporationId
 		return protoreflect.ValueOfUint64(value)
-	case "verana.td.v1.MsgSlashTrustDeposit.deposit":
-		value := x.Deposit
+	case "verana.td.v1.MsgSlashTrustDeposit.percent":
+		value := x.Percent
 		return protoreflect.ValueOfString(value)
-	case "verana.td.v1.MsgSlashTrustDeposit.reason":
-		value := x.Reason
-		return protoreflect.ValueOfString(value)
+	case "verana.td.v1.MsgSlashTrustDeposit.exclude":
+		value := x.Exclude
+		return protoreflect.ValueOfBool(value)
 	default:
 		if descriptor.IsExtension() {
 			panic(fmt.Errorf("proto3 declared messages do not support extensions: verana.td.v1.MsgSlashTrustDeposit"))
@@ -2028,10 +1140,10 @@ func (x *fastReflection_MsgSlashTrustDeposit) Set(fd protoreflect.FieldDescripto
 		x.Signer = value.Interface().(string)
 	case "verana.td.v1.MsgSlashTrustDeposit.corporation_id":
 		x.CorporationId = value.Uint()
-	case "verana.td.v1.MsgSlashTrustDeposit.deposit":
-		x.Deposit = value.Interface().(string)
-	case "verana.td.v1.MsgSlashTrustDeposit.reason":
-		x.Reason = value.Interface().(string)
+	case "verana.td.v1.MsgSlashTrustDeposit.percent":
+		x.Percent = value.Interface().(string)
+	case "verana.td.v1.MsgSlashTrustDeposit.exclude":
+		x.Exclude = value.Bool()
 	default:
 		if fd.IsExtension() {
 			panic(fmt.Errorf("proto3 declared messages do not support extensions: verana.td.v1.MsgSlashTrustDeposit"))
@@ -2056,10 +1168,10 @@ func (x *fastReflection_MsgSlashTrustDeposit) Mutable(fd protoreflect.FieldDescr
 		panic(fmt.Errorf("field signer of message verana.td.v1.MsgSlashTrustDeposit is not mutable"))
 	case "verana.td.v1.MsgSlashTrustDeposit.corporation_id":
 		panic(fmt.Errorf("field corporation_id of message verana.td.v1.MsgSlashTrustDeposit is not mutable"))
-	case "verana.td.v1.MsgSlashTrustDeposit.deposit":
-		panic(fmt.Errorf("field deposit of message verana.td.v1.MsgSlashTrustDeposit is not mutable"))
-	case "verana.td.v1.MsgSlashTrustDeposit.reason":
-		panic(fmt.Errorf("field reason of message verana.td.v1.MsgSlashTrustDeposit is not mutable"))
+	case "verana.td.v1.MsgSlashTrustDeposit.percent":
+		panic(fmt.Errorf("field percent of message verana.td.v1.MsgSlashTrustDeposit is not mutable"))
+	case "verana.td.v1.MsgSlashTrustDeposit.exclude":
+		panic(fmt.Errorf("field exclude of message verana.td.v1.MsgSlashTrustDeposit is not mutable"))
 	default:
 		if fd.IsExtension() {
 			panic(fmt.Errorf("proto3 declared messages do not support extensions: verana.td.v1.MsgSlashTrustDeposit"))
@@ -2077,10 +1189,10 @@ func (x *fastReflection_MsgSlashTrustDeposit) NewField(fd protoreflect.FieldDesc
 		return protoreflect.ValueOfString("")
 	case "verana.td.v1.MsgSlashTrustDeposit.corporation_id":
 		return protoreflect.ValueOfUint64(uint64(0))
-	case "verana.td.v1.MsgSlashTrustDeposit.deposit":
+	case "verana.td.v1.MsgSlashTrustDeposit.percent":
 		return protoreflect.ValueOfString("")
-	case "verana.td.v1.MsgSlashTrustDeposit.reason":
-		return protoreflect.ValueOfString("")
+	case "verana.td.v1.MsgSlashTrustDeposit.exclude":
+		return protoreflect.ValueOfBool(false)
 	default:
 		if fd.IsExtension() {
 			panic(fmt.Errorf("proto3 declared messages do not support extensions: verana.td.v1.MsgSlashTrustDeposit"))
@@ -2157,13 +1269,12 @@ func (x *fastReflection_MsgSlashTrustDeposit) ProtoMethods() *protoiface.Methods
 		if x.CorporationId != 0 {
 			n += 1 + runtime.Sov(uint64(x.CorporationId))
 		}
-		l = len(x.Deposit)
+		l = len(x.Percent)
 		if l > 0 {
 			n += 1 + l + runtime.Sov(uint64(l))
 		}
-		l = len(x.Reason)
-		if l > 0 {
-			n += 1 + l + runtime.Sov(uint64(l))
+		if x.Exclude {
+			n += 2
 		}
 		if x.unknownFields != nil {
 			n += len(x.unknownFields)
@@ -2194,24 +1305,27 @@ func (x *fastReflection_MsgSlashTrustDeposit) ProtoMethods() *protoiface.Methods
 			i -= len(x.unknownFields)
 			copy(dAtA[i:], x.unknownFields)
 		}
+		if x.Exclude {
+			i--
+			if x.Exclude {
+				dAtA[i] = 1
+			} else {
+				dAtA[i] = 0
+			}
+			i--
+			dAtA[i] = 0x20
+		}
+		if len(x.Percent) > 0 {
+			i -= len(x.Percent)
+			copy(dAtA[i:], x.Percent)
+			i = runtime.EncodeVarint(dAtA, i, uint64(len(x.Percent)))
+			i--
+			dAtA[i] = 0x1a
+		}
 		if x.CorporationId != 0 {
 			i = runtime.EncodeVarint(dAtA, i, uint64(x.CorporationId))
 			i--
-			dAtA[i] = 0x28
-		}
-		if len(x.Reason) > 0 {
-			i -= len(x.Reason)
-			copy(dAtA[i:], x.Reason)
-			i = runtime.EncodeVarint(dAtA, i, uint64(len(x.Reason)))
-			i--
-			dAtA[i] = 0x22
-		}
-		if len(x.Deposit) > 0 {
-			i -= len(x.Deposit)
-			copy(dAtA[i:], x.Deposit)
-			i = runtime.EncodeVarint(dAtA, i, uint64(len(x.Deposit)))
-			i--
-			dAtA[i] = 0x1a
+			dAtA[i] = 0x10
 		}
 		if len(x.Signer) > 0 {
 			i -= len(x.Signer)
@@ -2301,7 +1415,7 @@ func (x *fastReflection_MsgSlashTrustDeposit) ProtoMethods() *protoiface.Methods
 				}
 				x.Signer = string(dAtA[iNdEx:postIndex])
 				iNdEx = postIndex
-			case 5:
+			case 2:
 				if wireType != 0 {
 					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, fmt.Errorf("proto: wrong wireType = %d for field CorporationId", wireType)
 				}
@@ -2322,7 +1436,7 @@ func (x *fastReflection_MsgSlashTrustDeposit) ProtoMethods() *protoiface.Methods
 				}
 			case 3:
 				if wireType != 2 {
-					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, fmt.Errorf("proto: wrong wireType = %d for field Deposit", wireType)
+					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, fmt.Errorf("proto: wrong wireType = %d for field Percent", wireType)
 				}
 				var stringLen uint64
 				for shift := uint(0); ; shift += 7 {
@@ -2350,13 +1464,13 @@ func (x *fastReflection_MsgSlashTrustDeposit) ProtoMethods() *protoiface.Methods
 				if postIndex > l {
 					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, io.ErrUnexpectedEOF
 				}
-				x.Deposit = string(dAtA[iNdEx:postIndex])
+				x.Percent = string(dAtA[iNdEx:postIndex])
 				iNdEx = postIndex
 			case 4:
-				if wireType != 2 {
-					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, fmt.Errorf("proto: wrong wireType = %d for field Reason", wireType)
+				if wireType != 0 {
+					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, fmt.Errorf("proto: wrong wireType = %d for field Exclude", wireType)
 				}
-				var stringLen uint64
+				var v int
 				for shift := uint(0); ; shift += 7 {
 					if shift >= 64 {
 						return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, runtime.ErrIntOverflow
@@ -2366,24 +1480,12 @@ func (x *fastReflection_MsgSlashTrustDeposit) ProtoMethods() *protoiface.Methods
 					}
 					b := dAtA[iNdEx]
 					iNdEx++
-					stringLen |= uint64(b&0x7F) << shift
+					v |= int(b&0x7F) << shift
 					if b < 0x80 {
 						break
 					}
 				}
-				intStringLen := int(stringLen)
-				if intStringLen < 0 {
-					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, runtime.ErrInvalidLength
-				}
-				postIndex := iNdEx + intStringLen
-				if postIndex < 0 {
-					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, runtime.ErrInvalidLength
-				}
-				if postIndex > l {
-					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, io.ErrUnexpectedEOF
-				}
-				x.Reason = string(dAtA[iNdEx:postIndex])
-				iNdEx = postIndex
+				x.Exclude = bool(v != 0)
 			default:
 				iNdEx = preIndex
 				skippy, err := runtime.Skip(dAtA[iNdEx:])
@@ -2437,7 +1539,7 @@ func (x *MsgSlashTrustDepositResponse) ProtoReflect() protoreflect.Message {
 }
 
 func (x *MsgSlashTrustDepositResponse) slowProtoReflect() protoreflect.Message {
-	mi := &file_verana_td_v1_tx_proto_msgTypes[5]
+	mi := &file_verana_td_v1_tx_proto_msgTypes[3]
 	if protoimpl.UnsafeEnabled && x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2776,30 +1878,34 @@ func (x *fastReflection_MsgSlashTrustDepositResponse) ProtoMethods() *protoiface
 }
 
 var (
-	md_MsgRepaySlashedTrustDeposit             protoreflect.MessageDescriptor
-	fd_MsgRepaySlashedTrustDeposit_corporation protoreflect.FieldDescriptor
-	fd_MsgRepaySlashedTrustDeposit_signer      protoreflect.FieldDescriptor
-	fd_MsgRepaySlashedTrustDeposit_deposit     protoreflect.FieldDescriptor
+	md_MsgRepaySlash             protoreflect.MessageDescriptor
+	fd_MsgRepaySlash_corporation protoreflect.FieldDescriptor
+	fd_MsgRepaySlash_signer      protoreflect.FieldDescriptor
+	fd_MsgRepaySlash_vs_id       protoreflect.FieldDescriptor
+	fd_MsgRepaySlash_schema_id   protoreflect.FieldDescriptor
+	fd_MsgRepaySlash_role        protoreflect.FieldDescriptor
 )
 
 func init() {
 	file_verana_td_v1_tx_proto_init()
-	md_MsgRepaySlashedTrustDeposit = File_verana_td_v1_tx_proto.Messages().ByName("MsgRepaySlashedTrustDeposit")
-	fd_MsgRepaySlashedTrustDeposit_corporation = md_MsgRepaySlashedTrustDeposit.Fields().ByName("corporation")
-	fd_MsgRepaySlashedTrustDeposit_signer = md_MsgRepaySlashedTrustDeposit.Fields().ByName("signer")
-	fd_MsgRepaySlashedTrustDeposit_deposit = md_MsgRepaySlashedTrustDeposit.Fields().ByName("deposit")
+	md_MsgRepaySlash = File_verana_td_v1_tx_proto.Messages().ByName("MsgRepaySlash")
+	fd_MsgRepaySlash_corporation = md_MsgRepaySlash.Fields().ByName("corporation")
+	fd_MsgRepaySlash_signer = md_MsgRepaySlash.Fields().ByName("signer")
+	fd_MsgRepaySlash_vs_id = md_MsgRepaySlash.Fields().ByName("vs_id")
+	fd_MsgRepaySlash_schema_id = md_MsgRepaySlash.Fields().ByName("schema_id")
+	fd_MsgRepaySlash_role = md_MsgRepaySlash.Fields().ByName("role")
 }
 
-var _ protoreflect.Message = (*fastReflection_MsgRepaySlashedTrustDeposit)(nil)
+var _ protoreflect.Message = (*fastReflection_MsgRepaySlash)(nil)
 
-type fastReflection_MsgRepaySlashedTrustDeposit MsgRepaySlashedTrustDeposit
+type fastReflection_MsgRepaySlash MsgRepaySlash
 
-func (x *MsgRepaySlashedTrustDeposit) ProtoReflect() protoreflect.Message {
-	return (*fastReflection_MsgRepaySlashedTrustDeposit)(x)
+func (x *MsgRepaySlash) ProtoReflect() protoreflect.Message {
+	return (*fastReflection_MsgRepaySlash)(x)
 }
 
-func (x *MsgRepaySlashedTrustDeposit) slowProtoReflect() protoreflect.Message {
-	mi := &file_verana_td_v1_tx_proto_msgTypes[6]
+func (x *MsgRepaySlash) slowProtoReflect() protoreflect.Message {
+	mi := &file_verana_td_v1_tx_proto_msgTypes[4]
 	if protoimpl.UnsafeEnabled && x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2810,43 +1916,43 @@ func (x *MsgRepaySlashedTrustDeposit) slowProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-var _fastReflection_MsgRepaySlashedTrustDeposit_messageType fastReflection_MsgRepaySlashedTrustDeposit_messageType
-var _ protoreflect.MessageType = fastReflection_MsgRepaySlashedTrustDeposit_messageType{}
+var _fastReflection_MsgRepaySlash_messageType fastReflection_MsgRepaySlash_messageType
+var _ protoreflect.MessageType = fastReflection_MsgRepaySlash_messageType{}
 
-type fastReflection_MsgRepaySlashedTrustDeposit_messageType struct{}
+type fastReflection_MsgRepaySlash_messageType struct{}
 
-func (x fastReflection_MsgRepaySlashedTrustDeposit_messageType) Zero() protoreflect.Message {
-	return (*fastReflection_MsgRepaySlashedTrustDeposit)(nil)
+func (x fastReflection_MsgRepaySlash_messageType) Zero() protoreflect.Message {
+	return (*fastReflection_MsgRepaySlash)(nil)
 }
-func (x fastReflection_MsgRepaySlashedTrustDeposit_messageType) New() protoreflect.Message {
-	return new(fastReflection_MsgRepaySlashedTrustDeposit)
+func (x fastReflection_MsgRepaySlash_messageType) New() protoreflect.Message {
+	return new(fastReflection_MsgRepaySlash)
 }
-func (x fastReflection_MsgRepaySlashedTrustDeposit_messageType) Descriptor() protoreflect.MessageDescriptor {
-	return md_MsgRepaySlashedTrustDeposit
+func (x fastReflection_MsgRepaySlash_messageType) Descriptor() protoreflect.MessageDescriptor {
+	return md_MsgRepaySlash
 }
 
 // Descriptor returns message descriptor, which contains only the protobuf
 // type information for the message.
-func (x *fastReflection_MsgRepaySlashedTrustDeposit) Descriptor() protoreflect.MessageDescriptor {
-	return md_MsgRepaySlashedTrustDeposit
+func (x *fastReflection_MsgRepaySlash) Descriptor() protoreflect.MessageDescriptor {
+	return md_MsgRepaySlash
 }
 
 // Type returns the message type, which encapsulates both Go and protobuf
 // type information. If the Go type information is not needed,
 // it is recommended that the message descriptor be used instead.
-func (x *fastReflection_MsgRepaySlashedTrustDeposit) Type() protoreflect.MessageType {
-	return _fastReflection_MsgRepaySlashedTrustDeposit_messageType
+func (x *fastReflection_MsgRepaySlash) Type() protoreflect.MessageType {
+	return _fastReflection_MsgRepaySlash_messageType
 }
 
 // New returns a newly allocated and mutable empty message.
-func (x *fastReflection_MsgRepaySlashedTrustDeposit) New() protoreflect.Message {
-	return new(fastReflection_MsgRepaySlashedTrustDeposit)
+func (x *fastReflection_MsgRepaySlash) New() protoreflect.Message {
+	return new(fastReflection_MsgRepaySlash)
 }
 
 // Interface unwraps the message reflection interface and
 // returns the underlying ProtoMessage interface.
-func (x *fastReflection_MsgRepaySlashedTrustDeposit) Interface() protoreflect.ProtoMessage {
-	return (*MsgRepaySlashedTrustDeposit)(x)
+func (x *fastReflection_MsgRepaySlash) Interface() protoreflect.ProtoMessage {
+	return (*MsgRepaySlash)(x)
 }
 
 // Range iterates over every populated field in an undefined order,
@@ -2854,22 +1960,34 @@ func (x *fastReflection_MsgRepaySlashedTrustDeposit) Interface() protoreflect.Pr
 // Range returns immediately if f returns false.
 // While iterating, mutating operations may only be performed
 // on the current field descriptor.
-func (x *fastReflection_MsgRepaySlashedTrustDeposit) Range(f func(protoreflect.FieldDescriptor, protoreflect.Value) bool) {
+func (x *fastReflection_MsgRepaySlash) Range(f func(protoreflect.FieldDescriptor, protoreflect.Value) bool) {
 	if x.Corporation != "" {
 		value := protoreflect.ValueOfString(x.Corporation)
-		if !f(fd_MsgRepaySlashedTrustDeposit_corporation, value) {
+		if !f(fd_MsgRepaySlash_corporation, value) {
 			return
 		}
 	}
 	if x.Signer != "" {
 		value := protoreflect.ValueOfString(x.Signer)
-		if !f(fd_MsgRepaySlashedTrustDeposit_signer, value) {
+		if !f(fd_MsgRepaySlash_signer, value) {
 			return
 		}
 	}
-	if x.Deposit != uint64(0) {
-		value := protoreflect.ValueOfUint64(x.Deposit)
-		if !f(fd_MsgRepaySlashedTrustDeposit_deposit, value) {
+	if x.VsId != uint64(0) {
+		value := protoreflect.ValueOfUint64(x.VsId)
+		if !f(fd_MsgRepaySlash_vs_id, value) {
+			return
+		}
+	}
+	if x.SchemaId != uint64(0) {
+		value := protoreflect.ValueOfUint64(x.SchemaId)
+		if !f(fd_MsgRepaySlash_schema_id, value) {
+			return
+		}
+	}
+	if x.Role != 0 {
+		value := protoreflect.ValueOfEnum((protoreflect.EnumNumber)(x.Role))
+		if !f(fd_MsgRepaySlash_role, value) {
 			return
 		}
 	}
@@ -2886,19 +2004,23 @@ func (x *fastReflection_MsgRepaySlashedTrustDeposit) Range(f func(protoreflect.F
 // In other cases (aside from the nullable cases above),
 // a proto3 scalar field is populated if it contains a non-zero value, and
 // a repeated field is populated if it is non-empty.
-func (x *fastReflection_MsgRepaySlashedTrustDeposit) Has(fd protoreflect.FieldDescriptor) bool {
+func (x *fastReflection_MsgRepaySlash) Has(fd protoreflect.FieldDescriptor) bool {
 	switch fd.FullName() {
-	case "verana.td.v1.MsgRepaySlashedTrustDeposit.corporation":
+	case "verana.td.v1.MsgRepaySlash.corporation":
 		return x.Corporation != ""
-	case "verana.td.v1.MsgRepaySlashedTrustDeposit.signer":
+	case "verana.td.v1.MsgRepaySlash.signer":
 		return x.Signer != ""
-	case "verana.td.v1.MsgRepaySlashedTrustDeposit.deposit":
-		return x.Deposit != uint64(0)
+	case "verana.td.v1.MsgRepaySlash.vs_id":
+		return x.VsId != uint64(0)
+	case "verana.td.v1.MsgRepaySlash.schema_id":
+		return x.SchemaId != uint64(0)
+	case "verana.td.v1.MsgRepaySlash.role":
+		return x.Role != 0
 	default:
 		if fd.IsExtension() {
-			panic(fmt.Errorf("proto3 declared messages do not support extensions: verana.td.v1.MsgRepaySlashedTrustDeposit"))
+			panic(fmt.Errorf("proto3 declared messages do not support extensions: verana.td.v1.MsgRepaySlash"))
 		}
-		panic(fmt.Errorf("message verana.td.v1.MsgRepaySlashedTrustDeposit does not contain field %s", fd.FullName()))
+		panic(fmt.Errorf("message verana.td.v1.MsgRepaySlash does not contain field %s", fd.FullName()))
 	}
 }
 
@@ -2908,19 +2030,23 @@ func (x *fastReflection_MsgRepaySlashedTrustDeposit) Has(fd protoreflect.FieldDe
 // associated with the given field number.
 //
 // Clear is a mutating operation and unsafe for concurrent use.
-func (x *fastReflection_MsgRepaySlashedTrustDeposit) Clear(fd protoreflect.FieldDescriptor) {
+func (x *fastReflection_MsgRepaySlash) Clear(fd protoreflect.FieldDescriptor) {
 	switch fd.FullName() {
-	case "verana.td.v1.MsgRepaySlashedTrustDeposit.corporation":
+	case "verana.td.v1.MsgRepaySlash.corporation":
 		x.Corporation = ""
-	case "verana.td.v1.MsgRepaySlashedTrustDeposit.signer":
+	case "verana.td.v1.MsgRepaySlash.signer":
 		x.Signer = ""
-	case "verana.td.v1.MsgRepaySlashedTrustDeposit.deposit":
-		x.Deposit = uint64(0)
+	case "verana.td.v1.MsgRepaySlash.vs_id":
+		x.VsId = uint64(0)
+	case "verana.td.v1.MsgRepaySlash.schema_id":
+		x.SchemaId = uint64(0)
+	case "verana.td.v1.MsgRepaySlash.role":
+		x.Role = 0
 	default:
 		if fd.IsExtension() {
-			panic(fmt.Errorf("proto3 declared messages do not support extensions: verana.td.v1.MsgRepaySlashedTrustDeposit"))
+			panic(fmt.Errorf("proto3 declared messages do not support extensions: verana.td.v1.MsgRepaySlash"))
 		}
-		panic(fmt.Errorf("message verana.td.v1.MsgRepaySlashedTrustDeposit does not contain field %s", fd.FullName()))
+		panic(fmt.Errorf("message verana.td.v1.MsgRepaySlash does not contain field %s", fd.FullName()))
 	}
 }
 
@@ -2930,22 +2056,28 @@ func (x *fastReflection_MsgRepaySlashedTrustDeposit) Clear(fd protoreflect.Field
 // the default value of a bytes scalar is guaranteed to be a copy.
 // For unpopulated composite types, it returns an empty, read-only view
 // of the value; to obtain a mutable reference, use Mutable.
-func (x *fastReflection_MsgRepaySlashedTrustDeposit) Get(descriptor protoreflect.FieldDescriptor) protoreflect.Value {
+func (x *fastReflection_MsgRepaySlash) Get(descriptor protoreflect.FieldDescriptor) protoreflect.Value {
 	switch descriptor.FullName() {
-	case "verana.td.v1.MsgRepaySlashedTrustDeposit.corporation":
+	case "verana.td.v1.MsgRepaySlash.corporation":
 		value := x.Corporation
 		return protoreflect.ValueOfString(value)
-	case "verana.td.v1.MsgRepaySlashedTrustDeposit.signer":
+	case "verana.td.v1.MsgRepaySlash.signer":
 		value := x.Signer
 		return protoreflect.ValueOfString(value)
-	case "verana.td.v1.MsgRepaySlashedTrustDeposit.deposit":
-		value := x.Deposit
+	case "verana.td.v1.MsgRepaySlash.vs_id":
+		value := x.VsId
 		return protoreflect.ValueOfUint64(value)
+	case "verana.td.v1.MsgRepaySlash.schema_id":
+		value := x.SchemaId
+		return protoreflect.ValueOfUint64(value)
+	case "verana.td.v1.MsgRepaySlash.role":
+		value := x.Role
+		return protoreflect.ValueOfEnum((protoreflect.EnumNumber)(value))
 	default:
 		if descriptor.IsExtension() {
-			panic(fmt.Errorf("proto3 declared messages do not support extensions: verana.td.v1.MsgRepaySlashedTrustDeposit"))
+			panic(fmt.Errorf("proto3 declared messages do not support extensions: verana.td.v1.MsgRepaySlash"))
 		}
-		panic(fmt.Errorf("message verana.td.v1.MsgRepaySlashedTrustDeposit does not contain field %s", descriptor.FullName()))
+		panic(fmt.Errorf("message verana.td.v1.MsgRepaySlash does not contain field %s", descriptor.FullName()))
 	}
 }
 
@@ -2959,19 +2091,23 @@ func (x *fastReflection_MsgRepaySlashedTrustDeposit) Get(descriptor protoreflect
 // empty, read-only value, then it panics.
 //
 // Set is a mutating operation and unsafe for concurrent use.
-func (x *fastReflection_MsgRepaySlashedTrustDeposit) Set(fd protoreflect.FieldDescriptor, value protoreflect.Value) {
+func (x *fastReflection_MsgRepaySlash) Set(fd protoreflect.FieldDescriptor, value protoreflect.Value) {
 	switch fd.FullName() {
-	case "verana.td.v1.MsgRepaySlashedTrustDeposit.corporation":
+	case "verana.td.v1.MsgRepaySlash.corporation":
 		x.Corporation = value.Interface().(string)
-	case "verana.td.v1.MsgRepaySlashedTrustDeposit.signer":
+	case "verana.td.v1.MsgRepaySlash.signer":
 		x.Signer = value.Interface().(string)
-	case "verana.td.v1.MsgRepaySlashedTrustDeposit.deposit":
-		x.Deposit = value.Uint()
+	case "verana.td.v1.MsgRepaySlash.vs_id":
+		x.VsId = value.Uint()
+	case "verana.td.v1.MsgRepaySlash.schema_id":
+		x.SchemaId = value.Uint()
+	case "verana.td.v1.MsgRepaySlash.role":
+		x.Role = (AccreditationRole)(value.Enum())
 	default:
 		if fd.IsExtension() {
-			panic(fmt.Errorf("proto3 declared messages do not support extensions: verana.td.v1.MsgRepaySlashedTrustDeposit"))
+			panic(fmt.Errorf("proto3 declared messages do not support extensions: verana.td.v1.MsgRepaySlash"))
 		}
-		panic(fmt.Errorf("message verana.td.v1.MsgRepaySlashedTrustDeposit does not contain field %s", fd.FullName()))
+		panic(fmt.Errorf("message verana.td.v1.MsgRepaySlash does not contain field %s", fd.FullName()))
 	}
 }
 
@@ -2985,48 +2121,56 @@ func (x *fastReflection_MsgRepaySlashedTrustDeposit) Set(fd protoreflect.FieldDe
 // It panics if the field does not contain a composite type.
 //
 // Mutable is a mutating operation and unsafe for concurrent use.
-func (x *fastReflection_MsgRepaySlashedTrustDeposit) Mutable(fd protoreflect.FieldDescriptor) protoreflect.Value {
+func (x *fastReflection_MsgRepaySlash) Mutable(fd protoreflect.FieldDescriptor) protoreflect.Value {
 	switch fd.FullName() {
-	case "verana.td.v1.MsgRepaySlashedTrustDeposit.corporation":
-		panic(fmt.Errorf("field corporation of message verana.td.v1.MsgRepaySlashedTrustDeposit is not mutable"))
-	case "verana.td.v1.MsgRepaySlashedTrustDeposit.signer":
-		panic(fmt.Errorf("field signer of message verana.td.v1.MsgRepaySlashedTrustDeposit is not mutable"))
-	case "verana.td.v1.MsgRepaySlashedTrustDeposit.deposit":
-		panic(fmt.Errorf("field deposit of message verana.td.v1.MsgRepaySlashedTrustDeposit is not mutable"))
+	case "verana.td.v1.MsgRepaySlash.corporation":
+		panic(fmt.Errorf("field corporation of message verana.td.v1.MsgRepaySlash is not mutable"))
+	case "verana.td.v1.MsgRepaySlash.signer":
+		panic(fmt.Errorf("field signer of message verana.td.v1.MsgRepaySlash is not mutable"))
+	case "verana.td.v1.MsgRepaySlash.vs_id":
+		panic(fmt.Errorf("field vs_id of message verana.td.v1.MsgRepaySlash is not mutable"))
+	case "verana.td.v1.MsgRepaySlash.schema_id":
+		panic(fmt.Errorf("field schema_id of message verana.td.v1.MsgRepaySlash is not mutable"))
+	case "verana.td.v1.MsgRepaySlash.role":
+		panic(fmt.Errorf("field role of message verana.td.v1.MsgRepaySlash is not mutable"))
 	default:
 		if fd.IsExtension() {
-			panic(fmt.Errorf("proto3 declared messages do not support extensions: verana.td.v1.MsgRepaySlashedTrustDeposit"))
+			panic(fmt.Errorf("proto3 declared messages do not support extensions: verana.td.v1.MsgRepaySlash"))
 		}
-		panic(fmt.Errorf("message verana.td.v1.MsgRepaySlashedTrustDeposit does not contain field %s", fd.FullName()))
+		panic(fmt.Errorf("message verana.td.v1.MsgRepaySlash does not contain field %s", fd.FullName()))
 	}
 }
 
 // NewField returns a new value that is assignable to the field
 // for the given descriptor. For scalars, this returns the default value.
 // For lists, maps, and messages, this returns a new, empty, mutable value.
-func (x *fastReflection_MsgRepaySlashedTrustDeposit) NewField(fd protoreflect.FieldDescriptor) protoreflect.Value {
+func (x *fastReflection_MsgRepaySlash) NewField(fd protoreflect.FieldDescriptor) protoreflect.Value {
 	switch fd.FullName() {
-	case "verana.td.v1.MsgRepaySlashedTrustDeposit.corporation":
+	case "verana.td.v1.MsgRepaySlash.corporation":
 		return protoreflect.ValueOfString("")
-	case "verana.td.v1.MsgRepaySlashedTrustDeposit.signer":
+	case "verana.td.v1.MsgRepaySlash.signer":
 		return protoreflect.ValueOfString("")
-	case "verana.td.v1.MsgRepaySlashedTrustDeposit.deposit":
+	case "verana.td.v1.MsgRepaySlash.vs_id":
 		return protoreflect.ValueOfUint64(uint64(0))
+	case "verana.td.v1.MsgRepaySlash.schema_id":
+		return protoreflect.ValueOfUint64(uint64(0))
+	case "verana.td.v1.MsgRepaySlash.role":
+		return protoreflect.ValueOfEnum(0)
 	default:
 		if fd.IsExtension() {
-			panic(fmt.Errorf("proto3 declared messages do not support extensions: verana.td.v1.MsgRepaySlashedTrustDeposit"))
+			panic(fmt.Errorf("proto3 declared messages do not support extensions: verana.td.v1.MsgRepaySlash"))
 		}
-		panic(fmt.Errorf("message verana.td.v1.MsgRepaySlashedTrustDeposit does not contain field %s", fd.FullName()))
+		panic(fmt.Errorf("message verana.td.v1.MsgRepaySlash does not contain field %s", fd.FullName()))
 	}
 }
 
 // WhichOneof reports which field within the oneof is populated,
 // returning nil if none are populated.
 // It panics if the oneof descriptor does not belong to this message.
-func (x *fastReflection_MsgRepaySlashedTrustDeposit) WhichOneof(d protoreflect.OneofDescriptor) protoreflect.FieldDescriptor {
+func (x *fastReflection_MsgRepaySlash) WhichOneof(d protoreflect.OneofDescriptor) protoreflect.FieldDescriptor {
 	switch d.FullName() {
 	default:
-		panic(fmt.Errorf("%s is not a oneof field in verana.td.v1.MsgRepaySlashedTrustDeposit", d.FullName()))
+		panic(fmt.Errorf("%s is not a oneof field in verana.td.v1.MsgRepaySlash", d.FullName()))
 	}
 	panic("unreachable")
 }
@@ -3034,7 +2178,7 @@ func (x *fastReflection_MsgRepaySlashedTrustDeposit) WhichOneof(d protoreflect.O
 // GetUnknown retrieves the entire list of unknown fields.
 // The caller may only mutate the contents of the RawFields
 // if the mutated bytes are stored back into the message with SetUnknown.
-func (x *fastReflection_MsgRepaySlashedTrustDeposit) GetUnknown() protoreflect.RawFields {
+func (x *fastReflection_MsgRepaySlash) GetUnknown() protoreflect.RawFields {
 	return x.unknownFields
 }
 
@@ -3045,7 +2189,7 @@ func (x *fastReflection_MsgRepaySlashedTrustDeposit) GetUnknown() protoreflect.R
 // An empty RawFields may be passed to clear the fields.
 //
 // SetUnknown is a mutating operation and unsafe for concurrent use.
-func (x *fastReflection_MsgRepaySlashedTrustDeposit) SetUnknown(fields protoreflect.RawFields) {
+func (x *fastReflection_MsgRepaySlash) SetUnknown(fields protoreflect.RawFields) {
 	x.unknownFields = fields
 }
 
@@ -3057,7 +2201,7 @@ func (x *fastReflection_MsgRepaySlashedTrustDeposit) SetUnknown(fields protorefl
 // message type, but the details are implementation dependent.
 // Validity is not part of the protobuf data model, and may not
 // be preserved in marshaling or other operations.
-func (x *fastReflection_MsgRepaySlashedTrustDeposit) IsValid() bool {
+func (x *fastReflection_MsgRepaySlash) IsValid() bool {
 	return x != nil
 }
 
@@ -3067,9 +2211,9 @@ func (x *fastReflection_MsgRepaySlashedTrustDeposit) IsValid() bool {
 // The returned methods type is identical to
 // "google.golang.org/protobuf/runtime/protoiface".Methods.
 // Consult the protoiface package documentation for details.
-func (x *fastReflection_MsgRepaySlashedTrustDeposit) ProtoMethods() *protoiface.Methods {
+func (x *fastReflection_MsgRepaySlash) ProtoMethods() *protoiface.Methods {
 	size := func(input protoiface.SizeInput) protoiface.SizeOutput {
-		x := input.Message.Interface().(*MsgRepaySlashedTrustDeposit)
+		x := input.Message.Interface().(*MsgRepaySlash)
 		if x == nil {
 			return protoiface.SizeOutput{
 				NoUnkeyedLiterals: input.NoUnkeyedLiterals,
@@ -3089,8 +2233,14 @@ func (x *fastReflection_MsgRepaySlashedTrustDeposit) ProtoMethods() *protoiface.
 		if l > 0 {
 			n += 1 + l + runtime.Sov(uint64(l))
 		}
-		if x.Deposit != 0 {
-			n += 1 + runtime.Sov(uint64(x.Deposit))
+		if x.VsId != 0 {
+			n += 1 + runtime.Sov(uint64(x.VsId))
+		}
+		if x.SchemaId != 0 {
+			n += 1 + runtime.Sov(uint64(x.SchemaId))
+		}
+		if x.Role != 0 {
+			n += 1 + runtime.Sov(uint64(x.Role))
 		}
 		if x.unknownFields != nil {
 			n += len(x.unknownFields)
@@ -3102,7 +2252,7 @@ func (x *fastReflection_MsgRepaySlashedTrustDeposit) ProtoMethods() *protoiface.
 	}
 
 	marshal := func(input protoiface.MarshalInput) (protoiface.MarshalOutput, error) {
-		x := input.Message.Interface().(*MsgRepaySlashedTrustDeposit)
+		x := input.Message.Interface().(*MsgRepaySlash)
 		if x == nil {
 			return protoiface.MarshalOutput{
 				NoUnkeyedLiterals: input.NoUnkeyedLiterals,
@@ -3121,8 +2271,18 @@ func (x *fastReflection_MsgRepaySlashedTrustDeposit) ProtoMethods() *protoiface.
 			i -= len(x.unknownFields)
 			copy(dAtA[i:], x.unknownFields)
 		}
-		if x.Deposit != 0 {
-			i = runtime.EncodeVarint(dAtA, i, uint64(x.Deposit))
+		if x.Role != 0 {
+			i = runtime.EncodeVarint(dAtA, i, uint64(x.Role))
+			i--
+			dAtA[i] = 0x28
+		}
+		if x.SchemaId != 0 {
+			i = runtime.EncodeVarint(dAtA, i, uint64(x.SchemaId))
+			i--
+			dAtA[i] = 0x20
+		}
+		if x.VsId != 0 {
+			i = runtime.EncodeVarint(dAtA, i, uint64(x.VsId))
 			i--
 			dAtA[i] = 0x18
 		}
@@ -3151,7 +2311,7 @@ func (x *fastReflection_MsgRepaySlashedTrustDeposit) ProtoMethods() *protoiface.
 		}, nil
 	}
 	unmarshal := func(input protoiface.UnmarshalInput) (protoiface.UnmarshalOutput, error) {
-		x := input.Message.Interface().(*MsgRepaySlashedTrustDeposit)
+		x := input.Message.Interface().(*MsgRepaySlash)
 		if x == nil {
 			return protoiface.UnmarshalOutput{
 				NoUnkeyedLiterals: input.NoUnkeyedLiterals,
@@ -3183,10 +2343,10 @@ func (x *fastReflection_MsgRepaySlashedTrustDeposit) ProtoMethods() *protoiface.
 			fieldNum := int32(wire >> 3)
 			wireType := int(wire & 0x7)
 			if wireType == 4 {
-				return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, fmt.Errorf("proto: MsgRepaySlashedTrustDeposit: wiretype end group for non-group")
+				return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, fmt.Errorf("proto: MsgRepaySlash: wiretype end group for non-group")
 			}
 			if fieldNum <= 0 {
-				return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, fmt.Errorf("proto: MsgRepaySlashedTrustDeposit: illegal tag %d (wire type %d)", fieldNum, wire)
+				return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, fmt.Errorf("proto: MsgRepaySlash: illegal tag %d (wire type %d)", fieldNum, wire)
 			}
 			switch fieldNum {
 			case 1:
@@ -3255,9 +2415,9 @@ func (x *fastReflection_MsgRepaySlashedTrustDeposit) ProtoMethods() *protoiface.
 				iNdEx = postIndex
 			case 3:
 				if wireType != 0 {
-					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, fmt.Errorf("proto: wrong wireType = %d for field Deposit", wireType)
+					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, fmt.Errorf("proto: wrong wireType = %d for field VsId", wireType)
 				}
-				x.Deposit = 0
+				x.VsId = 0
 				for shift := uint(0); ; shift += 7 {
 					if shift >= 64 {
 						return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, runtime.ErrIntOverflow
@@ -3267,7 +2427,45 @@ func (x *fastReflection_MsgRepaySlashedTrustDeposit) ProtoMethods() *protoiface.
 					}
 					b := dAtA[iNdEx]
 					iNdEx++
-					x.Deposit |= uint64(b&0x7F) << shift
+					x.VsId |= uint64(b&0x7F) << shift
+					if b < 0x80 {
+						break
+					}
+				}
+			case 4:
+				if wireType != 0 {
+					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, fmt.Errorf("proto: wrong wireType = %d for field SchemaId", wireType)
+				}
+				x.SchemaId = 0
+				for shift := uint(0); ; shift += 7 {
+					if shift >= 64 {
+						return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, runtime.ErrIntOverflow
+					}
+					if iNdEx >= l {
+						return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, io.ErrUnexpectedEOF
+					}
+					b := dAtA[iNdEx]
+					iNdEx++
+					x.SchemaId |= uint64(b&0x7F) << shift
+					if b < 0x80 {
+						break
+					}
+				}
+			case 5:
+				if wireType != 0 {
+					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, fmt.Errorf("proto: wrong wireType = %d for field Role", wireType)
+				}
+				x.Role = 0
+				for shift := uint(0); ; shift += 7 {
+					if shift >= 64 {
+						return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, runtime.ErrIntOverflow
+					}
+					if iNdEx >= l {
+						return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, io.ErrUnexpectedEOF
+					}
+					b := dAtA[iNdEx]
+					iNdEx++
+					x.Role |= AccreditationRole(b&0x7F) << shift
 					if b < 0x80 {
 						break
 					}
@@ -3308,24 +2506,24 @@ func (x *fastReflection_MsgRepaySlashedTrustDeposit) ProtoMethods() *protoiface.
 }
 
 var (
-	md_MsgRepaySlashedTrustDepositResponse protoreflect.MessageDescriptor
+	md_MsgRepaySlashResponse protoreflect.MessageDescriptor
 )
 
 func init() {
 	file_verana_td_v1_tx_proto_init()
-	md_MsgRepaySlashedTrustDepositResponse = File_verana_td_v1_tx_proto.Messages().ByName("MsgRepaySlashedTrustDepositResponse")
+	md_MsgRepaySlashResponse = File_verana_td_v1_tx_proto.Messages().ByName("MsgRepaySlashResponse")
 }
 
-var _ protoreflect.Message = (*fastReflection_MsgRepaySlashedTrustDepositResponse)(nil)
+var _ protoreflect.Message = (*fastReflection_MsgRepaySlashResponse)(nil)
 
-type fastReflection_MsgRepaySlashedTrustDepositResponse MsgRepaySlashedTrustDepositResponse
+type fastReflection_MsgRepaySlashResponse MsgRepaySlashResponse
 
-func (x *MsgRepaySlashedTrustDepositResponse) ProtoReflect() protoreflect.Message {
-	return (*fastReflection_MsgRepaySlashedTrustDepositResponse)(x)
+func (x *MsgRepaySlashResponse) ProtoReflect() protoreflect.Message {
+	return (*fastReflection_MsgRepaySlashResponse)(x)
 }
 
-func (x *MsgRepaySlashedTrustDepositResponse) slowProtoReflect() protoreflect.Message {
-	mi := &file_verana_td_v1_tx_proto_msgTypes[7]
+func (x *MsgRepaySlashResponse) slowProtoReflect() protoreflect.Message {
+	mi := &file_verana_td_v1_tx_proto_msgTypes[5]
 	if protoimpl.UnsafeEnabled && x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3336,43 +2534,43 @@ func (x *MsgRepaySlashedTrustDepositResponse) slowProtoReflect() protoreflect.Me
 	return mi.MessageOf(x)
 }
 
-var _fastReflection_MsgRepaySlashedTrustDepositResponse_messageType fastReflection_MsgRepaySlashedTrustDepositResponse_messageType
-var _ protoreflect.MessageType = fastReflection_MsgRepaySlashedTrustDepositResponse_messageType{}
+var _fastReflection_MsgRepaySlashResponse_messageType fastReflection_MsgRepaySlashResponse_messageType
+var _ protoreflect.MessageType = fastReflection_MsgRepaySlashResponse_messageType{}
 
-type fastReflection_MsgRepaySlashedTrustDepositResponse_messageType struct{}
+type fastReflection_MsgRepaySlashResponse_messageType struct{}
 
-func (x fastReflection_MsgRepaySlashedTrustDepositResponse_messageType) Zero() protoreflect.Message {
-	return (*fastReflection_MsgRepaySlashedTrustDepositResponse)(nil)
+func (x fastReflection_MsgRepaySlashResponse_messageType) Zero() protoreflect.Message {
+	return (*fastReflection_MsgRepaySlashResponse)(nil)
 }
-func (x fastReflection_MsgRepaySlashedTrustDepositResponse_messageType) New() protoreflect.Message {
-	return new(fastReflection_MsgRepaySlashedTrustDepositResponse)
+func (x fastReflection_MsgRepaySlashResponse_messageType) New() protoreflect.Message {
+	return new(fastReflection_MsgRepaySlashResponse)
 }
-func (x fastReflection_MsgRepaySlashedTrustDepositResponse_messageType) Descriptor() protoreflect.MessageDescriptor {
-	return md_MsgRepaySlashedTrustDepositResponse
+func (x fastReflection_MsgRepaySlashResponse_messageType) Descriptor() protoreflect.MessageDescriptor {
+	return md_MsgRepaySlashResponse
 }
 
 // Descriptor returns message descriptor, which contains only the protobuf
 // type information for the message.
-func (x *fastReflection_MsgRepaySlashedTrustDepositResponse) Descriptor() protoreflect.MessageDescriptor {
-	return md_MsgRepaySlashedTrustDepositResponse
+func (x *fastReflection_MsgRepaySlashResponse) Descriptor() protoreflect.MessageDescriptor {
+	return md_MsgRepaySlashResponse
 }
 
 // Type returns the message type, which encapsulates both Go and protobuf
 // type information. If the Go type information is not needed,
 // it is recommended that the message descriptor be used instead.
-func (x *fastReflection_MsgRepaySlashedTrustDepositResponse) Type() protoreflect.MessageType {
-	return _fastReflection_MsgRepaySlashedTrustDepositResponse_messageType
+func (x *fastReflection_MsgRepaySlashResponse) Type() protoreflect.MessageType {
+	return _fastReflection_MsgRepaySlashResponse_messageType
 }
 
 // New returns a newly allocated and mutable empty message.
-func (x *fastReflection_MsgRepaySlashedTrustDepositResponse) New() protoreflect.Message {
-	return new(fastReflection_MsgRepaySlashedTrustDepositResponse)
+func (x *fastReflection_MsgRepaySlashResponse) New() protoreflect.Message {
+	return new(fastReflection_MsgRepaySlashResponse)
 }
 
 // Interface unwraps the message reflection interface and
 // returns the underlying ProtoMessage interface.
-func (x *fastReflection_MsgRepaySlashedTrustDepositResponse) Interface() protoreflect.ProtoMessage {
-	return (*MsgRepaySlashedTrustDepositResponse)(x)
+func (x *fastReflection_MsgRepaySlashResponse) Interface() protoreflect.ProtoMessage {
+	return (*MsgRepaySlashResponse)(x)
 }
 
 // Range iterates over every populated field in an undefined order,
@@ -3380,7 +2578,7 @@ func (x *fastReflection_MsgRepaySlashedTrustDepositResponse) Interface() protore
 // Range returns immediately if f returns false.
 // While iterating, mutating operations may only be performed
 // on the current field descriptor.
-func (x *fastReflection_MsgRepaySlashedTrustDepositResponse) Range(f func(protoreflect.FieldDescriptor, protoreflect.Value) bool) {
+func (x *fastReflection_MsgRepaySlashResponse) Range(f func(protoreflect.FieldDescriptor, protoreflect.Value) bool) {
 }
 
 // Has reports whether a field is populated.
@@ -3394,13 +2592,13 @@ func (x *fastReflection_MsgRepaySlashedTrustDepositResponse) Range(f func(protor
 // In other cases (aside from the nullable cases above),
 // a proto3 scalar field is populated if it contains a non-zero value, and
 // a repeated field is populated if it is non-empty.
-func (x *fastReflection_MsgRepaySlashedTrustDepositResponse) Has(fd protoreflect.FieldDescriptor) bool {
+func (x *fastReflection_MsgRepaySlashResponse) Has(fd protoreflect.FieldDescriptor) bool {
 	switch fd.FullName() {
 	default:
 		if fd.IsExtension() {
-			panic(fmt.Errorf("proto3 declared messages do not support extensions: verana.td.v1.MsgRepaySlashedTrustDepositResponse"))
+			panic(fmt.Errorf("proto3 declared messages do not support extensions: verana.td.v1.MsgRepaySlashResponse"))
 		}
-		panic(fmt.Errorf("message verana.td.v1.MsgRepaySlashedTrustDepositResponse does not contain field %s", fd.FullName()))
+		panic(fmt.Errorf("message verana.td.v1.MsgRepaySlashResponse does not contain field %s", fd.FullName()))
 	}
 }
 
@@ -3410,13 +2608,13 @@ func (x *fastReflection_MsgRepaySlashedTrustDepositResponse) Has(fd protoreflect
 // associated with the given field number.
 //
 // Clear is a mutating operation and unsafe for concurrent use.
-func (x *fastReflection_MsgRepaySlashedTrustDepositResponse) Clear(fd protoreflect.FieldDescriptor) {
+func (x *fastReflection_MsgRepaySlashResponse) Clear(fd protoreflect.FieldDescriptor) {
 	switch fd.FullName() {
 	default:
 		if fd.IsExtension() {
-			panic(fmt.Errorf("proto3 declared messages do not support extensions: verana.td.v1.MsgRepaySlashedTrustDepositResponse"))
+			panic(fmt.Errorf("proto3 declared messages do not support extensions: verana.td.v1.MsgRepaySlashResponse"))
 		}
-		panic(fmt.Errorf("message verana.td.v1.MsgRepaySlashedTrustDepositResponse does not contain field %s", fd.FullName()))
+		panic(fmt.Errorf("message verana.td.v1.MsgRepaySlashResponse does not contain field %s", fd.FullName()))
 	}
 }
 
@@ -3426,13 +2624,13 @@ func (x *fastReflection_MsgRepaySlashedTrustDepositResponse) Clear(fd protorefle
 // the default value of a bytes scalar is guaranteed to be a copy.
 // For unpopulated composite types, it returns an empty, read-only view
 // of the value; to obtain a mutable reference, use Mutable.
-func (x *fastReflection_MsgRepaySlashedTrustDepositResponse) Get(descriptor protoreflect.FieldDescriptor) protoreflect.Value {
+func (x *fastReflection_MsgRepaySlashResponse) Get(descriptor protoreflect.FieldDescriptor) protoreflect.Value {
 	switch descriptor.FullName() {
 	default:
 		if descriptor.IsExtension() {
-			panic(fmt.Errorf("proto3 declared messages do not support extensions: verana.td.v1.MsgRepaySlashedTrustDepositResponse"))
+			panic(fmt.Errorf("proto3 declared messages do not support extensions: verana.td.v1.MsgRepaySlashResponse"))
 		}
-		panic(fmt.Errorf("message verana.td.v1.MsgRepaySlashedTrustDepositResponse does not contain field %s", descriptor.FullName()))
+		panic(fmt.Errorf("message verana.td.v1.MsgRepaySlashResponse does not contain field %s", descriptor.FullName()))
 	}
 }
 
@@ -3446,13 +2644,13 @@ func (x *fastReflection_MsgRepaySlashedTrustDepositResponse) Get(descriptor prot
 // empty, read-only value, then it panics.
 //
 // Set is a mutating operation and unsafe for concurrent use.
-func (x *fastReflection_MsgRepaySlashedTrustDepositResponse) Set(fd protoreflect.FieldDescriptor, value protoreflect.Value) {
+func (x *fastReflection_MsgRepaySlashResponse) Set(fd protoreflect.FieldDescriptor, value protoreflect.Value) {
 	switch fd.FullName() {
 	default:
 		if fd.IsExtension() {
-			panic(fmt.Errorf("proto3 declared messages do not support extensions: verana.td.v1.MsgRepaySlashedTrustDepositResponse"))
+			panic(fmt.Errorf("proto3 declared messages do not support extensions: verana.td.v1.MsgRepaySlashResponse"))
 		}
-		panic(fmt.Errorf("message verana.td.v1.MsgRepaySlashedTrustDepositResponse does not contain field %s", fd.FullName()))
+		panic(fmt.Errorf("message verana.td.v1.MsgRepaySlashResponse does not contain field %s", fd.FullName()))
 	}
 }
 
@@ -3466,36 +2664,36 @@ func (x *fastReflection_MsgRepaySlashedTrustDepositResponse) Set(fd protoreflect
 // It panics if the field does not contain a composite type.
 //
 // Mutable is a mutating operation and unsafe for concurrent use.
-func (x *fastReflection_MsgRepaySlashedTrustDepositResponse) Mutable(fd protoreflect.FieldDescriptor) protoreflect.Value {
+func (x *fastReflection_MsgRepaySlashResponse) Mutable(fd protoreflect.FieldDescriptor) protoreflect.Value {
 	switch fd.FullName() {
 	default:
 		if fd.IsExtension() {
-			panic(fmt.Errorf("proto3 declared messages do not support extensions: verana.td.v1.MsgRepaySlashedTrustDepositResponse"))
+			panic(fmt.Errorf("proto3 declared messages do not support extensions: verana.td.v1.MsgRepaySlashResponse"))
 		}
-		panic(fmt.Errorf("message verana.td.v1.MsgRepaySlashedTrustDepositResponse does not contain field %s", fd.FullName()))
+		panic(fmt.Errorf("message verana.td.v1.MsgRepaySlashResponse does not contain field %s", fd.FullName()))
 	}
 }
 
 // NewField returns a new value that is assignable to the field
 // for the given descriptor. For scalars, this returns the default value.
 // For lists, maps, and messages, this returns a new, empty, mutable value.
-func (x *fastReflection_MsgRepaySlashedTrustDepositResponse) NewField(fd protoreflect.FieldDescriptor) protoreflect.Value {
+func (x *fastReflection_MsgRepaySlashResponse) NewField(fd protoreflect.FieldDescriptor) protoreflect.Value {
 	switch fd.FullName() {
 	default:
 		if fd.IsExtension() {
-			panic(fmt.Errorf("proto3 declared messages do not support extensions: verana.td.v1.MsgRepaySlashedTrustDepositResponse"))
+			panic(fmt.Errorf("proto3 declared messages do not support extensions: verana.td.v1.MsgRepaySlashResponse"))
 		}
-		panic(fmt.Errorf("message verana.td.v1.MsgRepaySlashedTrustDepositResponse does not contain field %s", fd.FullName()))
+		panic(fmt.Errorf("message verana.td.v1.MsgRepaySlashResponse does not contain field %s", fd.FullName()))
 	}
 }
 
 // WhichOneof reports which field within the oneof is populated,
 // returning nil if none are populated.
 // It panics if the oneof descriptor does not belong to this message.
-func (x *fastReflection_MsgRepaySlashedTrustDepositResponse) WhichOneof(d protoreflect.OneofDescriptor) protoreflect.FieldDescriptor {
+func (x *fastReflection_MsgRepaySlashResponse) WhichOneof(d protoreflect.OneofDescriptor) protoreflect.FieldDescriptor {
 	switch d.FullName() {
 	default:
-		panic(fmt.Errorf("%s is not a oneof field in verana.td.v1.MsgRepaySlashedTrustDepositResponse", d.FullName()))
+		panic(fmt.Errorf("%s is not a oneof field in verana.td.v1.MsgRepaySlashResponse", d.FullName()))
 	}
 	panic("unreachable")
 }
@@ -3503,7 +2701,7 @@ func (x *fastReflection_MsgRepaySlashedTrustDepositResponse) WhichOneof(d protor
 // GetUnknown retrieves the entire list of unknown fields.
 // The caller may only mutate the contents of the RawFields
 // if the mutated bytes are stored back into the message with SetUnknown.
-func (x *fastReflection_MsgRepaySlashedTrustDepositResponse) GetUnknown() protoreflect.RawFields {
+func (x *fastReflection_MsgRepaySlashResponse) GetUnknown() protoreflect.RawFields {
 	return x.unknownFields
 }
 
@@ -3514,7 +2712,7 @@ func (x *fastReflection_MsgRepaySlashedTrustDepositResponse) GetUnknown() protor
 // An empty RawFields may be passed to clear the fields.
 //
 // SetUnknown is a mutating operation and unsafe for concurrent use.
-func (x *fastReflection_MsgRepaySlashedTrustDepositResponse) SetUnknown(fields protoreflect.RawFields) {
+func (x *fastReflection_MsgRepaySlashResponse) SetUnknown(fields protoreflect.RawFields) {
 	x.unknownFields = fields
 }
 
@@ -3526,7 +2724,7 @@ func (x *fastReflection_MsgRepaySlashedTrustDepositResponse) SetUnknown(fields p
 // message type, but the details are implementation dependent.
 // Validity is not part of the protobuf data model, and may not
 // be preserved in marshaling or other operations.
-func (x *fastReflection_MsgRepaySlashedTrustDepositResponse) IsValid() bool {
+func (x *fastReflection_MsgRepaySlashResponse) IsValid() bool {
 	return x != nil
 }
 
@@ -3536,9 +2734,9 @@ func (x *fastReflection_MsgRepaySlashedTrustDepositResponse) IsValid() bool {
 // The returned methods type is identical to
 // "google.golang.org/protobuf/runtime/protoiface".Methods.
 // Consult the protoiface package documentation for details.
-func (x *fastReflection_MsgRepaySlashedTrustDepositResponse) ProtoMethods() *protoiface.Methods {
+func (x *fastReflection_MsgRepaySlashResponse) ProtoMethods() *protoiface.Methods {
 	size := func(input protoiface.SizeInput) protoiface.SizeOutput {
-		x := input.Message.Interface().(*MsgRepaySlashedTrustDepositResponse)
+		x := input.Message.Interface().(*MsgRepaySlashResponse)
 		if x == nil {
 			return protoiface.SizeOutput{
 				NoUnkeyedLiterals: input.NoUnkeyedLiterals,
@@ -3560,7 +2758,7 @@ func (x *fastReflection_MsgRepaySlashedTrustDepositResponse) ProtoMethods() *pro
 	}
 
 	marshal := func(input protoiface.MarshalInput) (protoiface.MarshalOutput, error) {
-		x := input.Message.Interface().(*MsgRepaySlashedTrustDepositResponse)
+		x := input.Message.Interface().(*MsgRepaySlashResponse)
 		if x == nil {
 			return protoiface.MarshalOutput{
 				NoUnkeyedLiterals: input.NoUnkeyedLiterals,
@@ -3590,7 +2788,7 @@ func (x *fastReflection_MsgRepaySlashedTrustDepositResponse) ProtoMethods() *pro
 		}, nil
 	}
 	unmarshal := func(input protoiface.UnmarshalInput) (protoiface.UnmarshalOutput, error) {
-		x := input.Message.Interface().(*MsgRepaySlashedTrustDepositResponse)
+		x := input.Message.Interface().(*MsgRepaySlashResponse)
 		if x == nil {
 			return protoiface.UnmarshalOutput{
 				NoUnkeyedLiterals: input.NoUnkeyedLiterals,
@@ -3622,10 +2820,888 @@ func (x *fastReflection_MsgRepaySlashedTrustDepositResponse) ProtoMethods() *pro
 			fieldNum := int32(wire >> 3)
 			wireType := int(wire & 0x7)
 			if wireType == 4 {
-				return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, fmt.Errorf("proto: MsgRepaySlashedTrustDepositResponse: wiretype end group for non-group")
+				return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, fmt.Errorf("proto: MsgRepaySlashResponse: wiretype end group for non-group")
 			}
 			if fieldNum <= 0 {
-				return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, fmt.Errorf("proto: MsgRepaySlashedTrustDepositResponse: illegal tag %d (wire type %d)", fieldNum, wire)
+				return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, fmt.Errorf("proto: MsgRepaySlashResponse: illegal tag %d (wire type %d)", fieldNum, wire)
+			}
+			switch fieldNum {
+			default:
+				iNdEx = preIndex
+				skippy, err := runtime.Skip(dAtA[iNdEx:])
+				if err != nil {
+					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, err
+				}
+				if (skippy < 0) || (iNdEx+skippy) < 0 {
+					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, runtime.ErrInvalidLength
+				}
+				if (iNdEx + skippy) > l {
+					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, io.ErrUnexpectedEOF
+				}
+				if !options.DiscardUnknown {
+					x.unknownFields = append(x.unknownFields, dAtA[iNdEx:iNdEx+skippy]...)
+				}
+				iNdEx += skippy
+			}
+		}
+
+		if iNdEx > l {
+			return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, io.ErrUnexpectedEOF
+		}
+		return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, nil
+	}
+	return &protoiface.Methods{
+		NoUnkeyedLiterals: struct{}{},
+		Flags:             protoiface.SupportMarshalDeterministic | protoiface.SupportUnmarshalDiscardUnknown,
+		Size:              size,
+		Marshal:           marshal,
+		Unmarshal:         unmarshal,
+		Merge:             nil,
+		CheckInitialized:  nil,
+	}
+}
+
+var (
+	md_MsgSetCorporationExclusion                protoreflect.MessageDescriptor
+	fd_MsgSetCorporationExclusion_signer         protoreflect.FieldDescriptor
+	fd_MsgSetCorporationExclusion_corporation_id protoreflect.FieldDescriptor
+	fd_MsgSetCorporationExclusion_excluded       protoreflect.FieldDescriptor
+)
+
+func init() {
+	file_verana_td_v1_tx_proto_init()
+	md_MsgSetCorporationExclusion = File_verana_td_v1_tx_proto.Messages().ByName("MsgSetCorporationExclusion")
+	fd_MsgSetCorporationExclusion_signer = md_MsgSetCorporationExclusion.Fields().ByName("signer")
+	fd_MsgSetCorporationExclusion_corporation_id = md_MsgSetCorporationExclusion.Fields().ByName("corporation_id")
+	fd_MsgSetCorporationExclusion_excluded = md_MsgSetCorporationExclusion.Fields().ByName("excluded")
+}
+
+var _ protoreflect.Message = (*fastReflection_MsgSetCorporationExclusion)(nil)
+
+type fastReflection_MsgSetCorporationExclusion MsgSetCorporationExclusion
+
+func (x *MsgSetCorporationExclusion) ProtoReflect() protoreflect.Message {
+	return (*fastReflection_MsgSetCorporationExclusion)(x)
+}
+
+func (x *MsgSetCorporationExclusion) slowProtoReflect() protoreflect.Message {
+	mi := &file_verana_td_v1_tx_proto_msgTypes[6]
+	if protoimpl.UnsafeEnabled && x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+var _fastReflection_MsgSetCorporationExclusion_messageType fastReflection_MsgSetCorporationExclusion_messageType
+var _ protoreflect.MessageType = fastReflection_MsgSetCorporationExclusion_messageType{}
+
+type fastReflection_MsgSetCorporationExclusion_messageType struct{}
+
+func (x fastReflection_MsgSetCorporationExclusion_messageType) Zero() protoreflect.Message {
+	return (*fastReflection_MsgSetCorporationExclusion)(nil)
+}
+func (x fastReflection_MsgSetCorporationExclusion_messageType) New() protoreflect.Message {
+	return new(fastReflection_MsgSetCorporationExclusion)
+}
+func (x fastReflection_MsgSetCorporationExclusion_messageType) Descriptor() protoreflect.MessageDescriptor {
+	return md_MsgSetCorporationExclusion
+}
+
+// Descriptor returns message descriptor, which contains only the protobuf
+// type information for the message.
+func (x *fastReflection_MsgSetCorporationExclusion) Descriptor() protoreflect.MessageDescriptor {
+	return md_MsgSetCorporationExclusion
+}
+
+// Type returns the message type, which encapsulates both Go and protobuf
+// type information. If the Go type information is not needed,
+// it is recommended that the message descriptor be used instead.
+func (x *fastReflection_MsgSetCorporationExclusion) Type() protoreflect.MessageType {
+	return _fastReflection_MsgSetCorporationExclusion_messageType
+}
+
+// New returns a newly allocated and mutable empty message.
+func (x *fastReflection_MsgSetCorporationExclusion) New() protoreflect.Message {
+	return new(fastReflection_MsgSetCorporationExclusion)
+}
+
+// Interface unwraps the message reflection interface and
+// returns the underlying ProtoMessage interface.
+func (x *fastReflection_MsgSetCorporationExclusion) Interface() protoreflect.ProtoMessage {
+	return (*MsgSetCorporationExclusion)(x)
+}
+
+// Range iterates over every populated field in an undefined order,
+// calling f for each field descriptor and value encountered.
+// Range returns immediately if f returns false.
+// While iterating, mutating operations may only be performed
+// on the current field descriptor.
+func (x *fastReflection_MsgSetCorporationExclusion) Range(f func(protoreflect.FieldDescriptor, protoreflect.Value) bool) {
+	if x.Signer != "" {
+		value := protoreflect.ValueOfString(x.Signer)
+		if !f(fd_MsgSetCorporationExclusion_signer, value) {
+			return
+		}
+	}
+	if x.CorporationId != uint64(0) {
+		value := protoreflect.ValueOfUint64(x.CorporationId)
+		if !f(fd_MsgSetCorporationExclusion_corporation_id, value) {
+			return
+		}
+	}
+	if x.Excluded != false {
+		value := protoreflect.ValueOfBool(x.Excluded)
+		if !f(fd_MsgSetCorporationExclusion_excluded, value) {
+			return
+		}
+	}
+}
+
+// Has reports whether a field is populated.
+//
+// Some fields have the property of nullability where it is possible to
+// distinguish between the default value of a field and whether the field
+// was explicitly populated with the default value. Singular message fields,
+// member fields of a oneof, and proto2 scalar fields are nullable. Such
+// fields are populated only if explicitly set.
+//
+// In other cases (aside from the nullable cases above),
+// a proto3 scalar field is populated if it contains a non-zero value, and
+// a repeated field is populated if it is non-empty.
+func (x *fastReflection_MsgSetCorporationExclusion) Has(fd protoreflect.FieldDescriptor) bool {
+	switch fd.FullName() {
+	case "verana.td.v1.MsgSetCorporationExclusion.signer":
+		return x.Signer != ""
+	case "verana.td.v1.MsgSetCorporationExclusion.corporation_id":
+		return x.CorporationId != uint64(0)
+	case "verana.td.v1.MsgSetCorporationExclusion.excluded":
+		return x.Excluded != false
+	default:
+		if fd.IsExtension() {
+			panic(fmt.Errorf("proto3 declared messages do not support extensions: verana.td.v1.MsgSetCorporationExclusion"))
+		}
+		panic(fmt.Errorf("message verana.td.v1.MsgSetCorporationExclusion does not contain field %s", fd.FullName()))
+	}
+}
+
+// Clear clears the field such that a subsequent Has call reports false.
+//
+// Clearing an extension field clears both the extension type and value
+// associated with the given field number.
+//
+// Clear is a mutating operation and unsafe for concurrent use.
+func (x *fastReflection_MsgSetCorporationExclusion) Clear(fd protoreflect.FieldDescriptor) {
+	switch fd.FullName() {
+	case "verana.td.v1.MsgSetCorporationExclusion.signer":
+		x.Signer = ""
+	case "verana.td.v1.MsgSetCorporationExclusion.corporation_id":
+		x.CorporationId = uint64(0)
+	case "verana.td.v1.MsgSetCorporationExclusion.excluded":
+		x.Excluded = false
+	default:
+		if fd.IsExtension() {
+			panic(fmt.Errorf("proto3 declared messages do not support extensions: verana.td.v1.MsgSetCorporationExclusion"))
+		}
+		panic(fmt.Errorf("message verana.td.v1.MsgSetCorporationExclusion does not contain field %s", fd.FullName()))
+	}
+}
+
+// Get retrieves the value for a field.
+//
+// For unpopulated scalars, it returns the default value, where
+// the default value of a bytes scalar is guaranteed to be a copy.
+// For unpopulated composite types, it returns an empty, read-only view
+// of the value; to obtain a mutable reference, use Mutable.
+func (x *fastReflection_MsgSetCorporationExclusion) Get(descriptor protoreflect.FieldDescriptor) protoreflect.Value {
+	switch descriptor.FullName() {
+	case "verana.td.v1.MsgSetCorporationExclusion.signer":
+		value := x.Signer
+		return protoreflect.ValueOfString(value)
+	case "verana.td.v1.MsgSetCorporationExclusion.corporation_id":
+		value := x.CorporationId
+		return protoreflect.ValueOfUint64(value)
+	case "verana.td.v1.MsgSetCorporationExclusion.excluded":
+		value := x.Excluded
+		return protoreflect.ValueOfBool(value)
+	default:
+		if descriptor.IsExtension() {
+			panic(fmt.Errorf("proto3 declared messages do not support extensions: verana.td.v1.MsgSetCorporationExclusion"))
+		}
+		panic(fmt.Errorf("message verana.td.v1.MsgSetCorporationExclusion does not contain field %s", descriptor.FullName()))
+	}
+}
+
+// Set stores the value for a field.
+//
+// For a field belonging to a oneof, it implicitly clears any other field
+// that may be currently set within the same oneof.
+// For extension fields, it implicitly stores the provided ExtensionType.
+// When setting a composite type, it is unspecified whether the stored value
+// aliases the source's memory in any way. If the composite value is an
+// empty, read-only value, then it panics.
+//
+// Set is a mutating operation and unsafe for concurrent use.
+func (x *fastReflection_MsgSetCorporationExclusion) Set(fd protoreflect.FieldDescriptor, value protoreflect.Value) {
+	switch fd.FullName() {
+	case "verana.td.v1.MsgSetCorporationExclusion.signer":
+		x.Signer = value.Interface().(string)
+	case "verana.td.v1.MsgSetCorporationExclusion.corporation_id":
+		x.CorporationId = value.Uint()
+	case "verana.td.v1.MsgSetCorporationExclusion.excluded":
+		x.Excluded = value.Bool()
+	default:
+		if fd.IsExtension() {
+			panic(fmt.Errorf("proto3 declared messages do not support extensions: verana.td.v1.MsgSetCorporationExclusion"))
+		}
+		panic(fmt.Errorf("message verana.td.v1.MsgSetCorporationExclusion does not contain field %s", fd.FullName()))
+	}
+}
+
+// Mutable returns a mutable reference to a composite type.
+//
+// If the field is unpopulated, it may allocate a composite value.
+// For a field belonging to a oneof, it implicitly clears any other field
+// that may be currently set within the same oneof.
+// For extension fields, it implicitly stores the provided ExtensionType
+// if not already stored.
+// It panics if the field does not contain a composite type.
+//
+// Mutable is a mutating operation and unsafe for concurrent use.
+func (x *fastReflection_MsgSetCorporationExclusion) Mutable(fd protoreflect.FieldDescriptor) protoreflect.Value {
+	switch fd.FullName() {
+	case "verana.td.v1.MsgSetCorporationExclusion.signer":
+		panic(fmt.Errorf("field signer of message verana.td.v1.MsgSetCorporationExclusion is not mutable"))
+	case "verana.td.v1.MsgSetCorporationExclusion.corporation_id":
+		panic(fmt.Errorf("field corporation_id of message verana.td.v1.MsgSetCorporationExclusion is not mutable"))
+	case "verana.td.v1.MsgSetCorporationExclusion.excluded":
+		panic(fmt.Errorf("field excluded of message verana.td.v1.MsgSetCorporationExclusion is not mutable"))
+	default:
+		if fd.IsExtension() {
+			panic(fmt.Errorf("proto3 declared messages do not support extensions: verana.td.v1.MsgSetCorporationExclusion"))
+		}
+		panic(fmt.Errorf("message verana.td.v1.MsgSetCorporationExclusion does not contain field %s", fd.FullName()))
+	}
+}
+
+// NewField returns a new value that is assignable to the field
+// for the given descriptor. For scalars, this returns the default value.
+// For lists, maps, and messages, this returns a new, empty, mutable value.
+func (x *fastReflection_MsgSetCorporationExclusion) NewField(fd protoreflect.FieldDescriptor) protoreflect.Value {
+	switch fd.FullName() {
+	case "verana.td.v1.MsgSetCorporationExclusion.signer":
+		return protoreflect.ValueOfString("")
+	case "verana.td.v1.MsgSetCorporationExclusion.corporation_id":
+		return protoreflect.ValueOfUint64(uint64(0))
+	case "verana.td.v1.MsgSetCorporationExclusion.excluded":
+		return protoreflect.ValueOfBool(false)
+	default:
+		if fd.IsExtension() {
+			panic(fmt.Errorf("proto3 declared messages do not support extensions: verana.td.v1.MsgSetCorporationExclusion"))
+		}
+		panic(fmt.Errorf("message verana.td.v1.MsgSetCorporationExclusion does not contain field %s", fd.FullName()))
+	}
+}
+
+// WhichOneof reports which field within the oneof is populated,
+// returning nil if none are populated.
+// It panics if the oneof descriptor does not belong to this message.
+func (x *fastReflection_MsgSetCorporationExclusion) WhichOneof(d protoreflect.OneofDescriptor) protoreflect.FieldDescriptor {
+	switch d.FullName() {
+	default:
+		panic(fmt.Errorf("%s is not a oneof field in verana.td.v1.MsgSetCorporationExclusion", d.FullName()))
+	}
+	panic("unreachable")
+}
+
+// GetUnknown retrieves the entire list of unknown fields.
+// The caller may only mutate the contents of the RawFields
+// if the mutated bytes are stored back into the message with SetUnknown.
+func (x *fastReflection_MsgSetCorporationExclusion) GetUnknown() protoreflect.RawFields {
+	return x.unknownFields
+}
+
+// SetUnknown stores an entire list of unknown fields.
+// The raw fields must be syntactically valid according to the wire format.
+// An implementation may panic if this is not the case.
+// Once stored, the caller must not mutate the content of the RawFields.
+// An empty RawFields may be passed to clear the fields.
+//
+// SetUnknown is a mutating operation and unsafe for concurrent use.
+func (x *fastReflection_MsgSetCorporationExclusion) SetUnknown(fields protoreflect.RawFields) {
+	x.unknownFields = fields
+}
+
+// IsValid reports whether the message is valid.
+//
+// An invalid message is an empty, read-only value.
+//
+// An invalid message often corresponds to a nil pointer of the concrete
+// message type, but the details are implementation dependent.
+// Validity is not part of the protobuf data model, and may not
+// be preserved in marshaling or other operations.
+func (x *fastReflection_MsgSetCorporationExclusion) IsValid() bool {
+	return x != nil
+}
+
+// ProtoMethods returns optional fastReflectionFeature-path implementations of various operations.
+// This method may return nil.
+//
+// The returned methods type is identical to
+// "google.golang.org/protobuf/runtime/protoiface".Methods.
+// Consult the protoiface package documentation for details.
+func (x *fastReflection_MsgSetCorporationExclusion) ProtoMethods() *protoiface.Methods {
+	size := func(input protoiface.SizeInput) protoiface.SizeOutput {
+		x := input.Message.Interface().(*MsgSetCorporationExclusion)
+		if x == nil {
+			return protoiface.SizeOutput{
+				NoUnkeyedLiterals: input.NoUnkeyedLiterals,
+				Size:              0,
+			}
+		}
+		options := runtime.SizeInputToOptions(input)
+		_ = options
+		var n int
+		var l int
+		_ = l
+		l = len(x.Signer)
+		if l > 0 {
+			n += 1 + l + runtime.Sov(uint64(l))
+		}
+		if x.CorporationId != 0 {
+			n += 1 + runtime.Sov(uint64(x.CorporationId))
+		}
+		if x.Excluded {
+			n += 2
+		}
+		if x.unknownFields != nil {
+			n += len(x.unknownFields)
+		}
+		return protoiface.SizeOutput{
+			NoUnkeyedLiterals: input.NoUnkeyedLiterals,
+			Size:              n,
+		}
+	}
+
+	marshal := func(input protoiface.MarshalInput) (protoiface.MarshalOutput, error) {
+		x := input.Message.Interface().(*MsgSetCorporationExclusion)
+		if x == nil {
+			return protoiface.MarshalOutput{
+				NoUnkeyedLiterals: input.NoUnkeyedLiterals,
+				Buf:               input.Buf,
+			}, nil
+		}
+		options := runtime.MarshalInputToOptions(input)
+		_ = options
+		size := options.Size(x)
+		dAtA := make([]byte, size)
+		i := len(dAtA)
+		_ = i
+		var l int
+		_ = l
+		if x.unknownFields != nil {
+			i -= len(x.unknownFields)
+			copy(dAtA[i:], x.unknownFields)
+		}
+		if x.Excluded {
+			i--
+			if x.Excluded {
+				dAtA[i] = 1
+			} else {
+				dAtA[i] = 0
+			}
+			i--
+			dAtA[i] = 0x18
+		}
+		if x.CorporationId != 0 {
+			i = runtime.EncodeVarint(dAtA, i, uint64(x.CorporationId))
+			i--
+			dAtA[i] = 0x10
+		}
+		if len(x.Signer) > 0 {
+			i -= len(x.Signer)
+			copy(dAtA[i:], x.Signer)
+			i = runtime.EncodeVarint(dAtA, i, uint64(len(x.Signer)))
+			i--
+			dAtA[i] = 0xa
+		}
+		if input.Buf != nil {
+			input.Buf = append(input.Buf, dAtA...)
+		} else {
+			input.Buf = dAtA
+		}
+		return protoiface.MarshalOutput{
+			NoUnkeyedLiterals: input.NoUnkeyedLiterals,
+			Buf:               input.Buf,
+		}, nil
+	}
+	unmarshal := func(input protoiface.UnmarshalInput) (protoiface.UnmarshalOutput, error) {
+		x := input.Message.Interface().(*MsgSetCorporationExclusion)
+		if x == nil {
+			return protoiface.UnmarshalOutput{
+				NoUnkeyedLiterals: input.NoUnkeyedLiterals,
+				Flags:             input.Flags,
+			}, nil
+		}
+		options := runtime.UnmarshalInputToOptions(input)
+		_ = options
+		dAtA := input.Buf
+		l := len(dAtA)
+		iNdEx := 0
+		for iNdEx < l {
+			preIndex := iNdEx
+			var wire uint64
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, runtime.ErrIntOverflow
+				}
+				if iNdEx >= l {
+					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				wire |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			fieldNum := int32(wire >> 3)
+			wireType := int(wire & 0x7)
+			if wireType == 4 {
+				return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, fmt.Errorf("proto: MsgSetCorporationExclusion: wiretype end group for non-group")
+			}
+			if fieldNum <= 0 {
+				return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, fmt.Errorf("proto: MsgSetCorporationExclusion: illegal tag %d (wire type %d)", fieldNum, wire)
+			}
+			switch fieldNum {
+			case 1:
+				if wireType != 2 {
+					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, fmt.Errorf("proto: wrong wireType = %d for field Signer", wireType)
+				}
+				var stringLen uint64
+				for shift := uint(0); ; shift += 7 {
+					if shift >= 64 {
+						return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, runtime.ErrIntOverflow
+					}
+					if iNdEx >= l {
+						return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, io.ErrUnexpectedEOF
+					}
+					b := dAtA[iNdEx]
+					iNdEx++
+					stringLen |= uint64(b&0x7F) << shift
+					if b < 0x80 {
+						break
+					}
+				}
+				intStringLen := int(stringLen)
+				if intStringLen < 0 {
+					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, runtime.ErrInvalidLength
+				}
+				postIndex := iNdEx + intStringLen
+				if postIndex < 0 {
+					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, runtime.ErrInvalidLength
+				}
+				if postIndex > l {
+					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, io.ErrUnexpectedEOF
+				}
+				x.Signer = string(dAtA[iNdEx:postIndex])
+				iNdEx = postIndex
+			case 2:
+				if wireType != 0 {
+					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, fmt.Errorf("proto: wrong wireType = %d for field CorporationId", wireType)
+				}
+				x.CorporationId = 0
+				for shift := uint(0); ; shift += 7 {
+					if shift >= 64 {
+						return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, runtime.ErrIntOverflow
+					}
+					if iNdEx >= l {
+						return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, io.ErrUnexpectedEOF
+					}
+					b := dAtA[iNdEx]
+					iNdEx++
+					x.CorporationId |= uint64(b&0x7F) << shift
+					if b < 0x80 {
+						break
+					}
+				}
+			case 3:
+				if wireType != 0 {
+					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, fmt.Errorf("proto: wrong wireType = %d for field Excluded", wireType)
+				}
+				var v int
+				for shift := uint(0); ; shift += 7 {
+					if shift >= 64 {
+						return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, runtime.ErrIntOverflow
+					}
+					if iNdEx >= l {
+						return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, io.ErrUnexpectedEOF
+					}
+					b := dAtA[iNdEx]
+					iNdEx++
+					v |= int(b&0x7F) << shift
+					if b < 0x80 {
+						break
+					}
+				}
+				x.Excluded = bool(v != 0)
+			default:
+				iNdEx = preIndex
+				skippy, err := runtime.Skip(dAtA[iNdEx:])
+				if err != nil {
+					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, err
+				}
+				if (skippy < 0) || (iNdEx+skippy) < 0 {
+					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, runtime.ErrInvalidLength
+				}
+				if (iNdEx + skippy) > l {
+					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, io.ErrUnexpectedEOF
+				}
+				if !options.DiscardUnknown {
+					x.unknownFields = append(x.unknownFields, dAtA[iNdEx:iNdEx+skippy]...)
+				}
+				iNdEx += skippy
+			}
+		}
+
+		if iNdEx > l {
+			return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, io.ErrUnexpectedEOF
+		}
+		return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, nil
+	}
+	return &protoiface.Methods{
+		NoUnkeyedLiterals: struct{}{},
+		Flags:             protoiface.SupportMarshalDeterministic | protoiface.SupportUnmarshalDiscardUnknown,
+		Size:              size,
+		Marshal:           marshal,
+		Unmarshal:         unmarshal,
+		Merge:             nil,
+		CheckInitialized:  nil,
+	}
+}
+
+var (
+	md_MsgSetCorporationExclusionResponse protoreflect.MessageDescriptor
+)
+
+func init() {
+	file_verana_td_v1_tx_proto_init()
+	md_MsgSetCorporationExclusionResponse = File_verana_td_v1_tx_proto.Messages().ByName("MsgSetCorporationExclusionResponse")
+}
+
+var _ protoreflect.Message = (*fastReflection_MsgSetCorporationExclusionResponse)(nil)
+
+type fastReflection_MsgSetCorporationExclusionResponse MsgSetCorporationExclusionResponse
+
+func (x *MsgSetCorporationExclusionResponse) ProtoReflect() protoreflect.Message {
+	return (*fastReflection_MsgSetCorporationExclusionResponse)(x)
+}
+
+func (x *MsgSetCorporationExclusionResponse) slowProtoReflect() protoreflect.Message {
+	mi := &file_verana_td_v1_tx_proto_msgTypes[7]
+	if protoimpl.UnsafeEnabled && x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+var _fastReflection_MsgSetCorporationExclusionResponse_messageType fastReflection_MsgSetCorporationExclusionResponse_messageType
+var _ protoreflect.MessageType = fastReflection_MsgSetCorporationExclusionResponse_messageType{}
+
+type fastReflection_MsgSetCorporationExclusionResponse_messageType struct{}
+
+func (x fastReflection_MsgSetCorporationExclusionResponse_messageType) Zero() protoreflect.Message {
+	return (*fastReflection_MsgSetCorporationExclusionResponse)(nil)
+}
+func (x fastReflection_MsgSetCorporationExclusionResponse_messageType) New() protoreflect.Message {
+	return new(fastReflection_MsgSetCorporationExclusionResponse)
+}
+func (x fastReflection_MsgSetCorporationExclusionResponse_messageType) Descriptor() protoreflect.MessageDescriptor {
+	return md_MsgSetCorporationExclusionResponse
+}
+
+// Descriptor returns message descriptor, which contains only the protobuf
+// type information for the message.
+func (x *fastReflection_MsgSetCorporationExclusionResponse) Descriptor() protoreflect.MessageDescriptor {
+	return md_MsgSetCorporationExclusionResponse
+}
+
+// Type returns the message type, which encapsulates both Go and protobuf
+// type information. If the Go type information is not needed,
+// it is recommended that the message descriptor be used instead.
+func (x *fastReflection_MsgSetCorporationExclusionResponse) Type() protoreflect.MessageType {
+	return _fastReflection_MsgSetCorporationExclusionResponse_messageType
+}
+
+// New returns a newly allocated and mutable empty message.
+func (x *fastReflection_MsgSetCorporationExclusionResponse) New() protoreflect.Message {
+	return new(fastReflection_MsgSetCorporationExclusionResponse)
+}
+
+// Interface unwraps the message reflection interface and
+// returns the underlying ProtoMessage interface.
+func (x *fastReflection_MsgSetCorporationExclusionResponse) Interface() protoreflect.ProtoMessage {
+	return (*MsgSetCorporationExclusionResponse)(x)
+}
+
+// Range iterates over every populated field in an undefined order,
+// calling f for each field descriptor and value encountered.
+// Range returns immediately if f returns false.
+// While iterating, mutating operations may only be performed
+// on the current field descriptor.
+func (x *fastReflection_MsgSetCorporationExclusionResponse) Range(f func(protoreflect.FieldDescriptor, protoreflect.Value) bool) {
+}
+
+// Has reports whether a field is populated.
+//
+// Some fields have the property of nullability where it is possible to
+// distinguish between the default value of a field and whether the field
+// was explicitly populated with the default value. Singular message fields,
+// member fields of a oneof, and proto2 scalar fields are nullable. Such
+// fields are populated only if explicitly set.
+//
+// In other cases (aside from the nullable cases above),
+// a proto3 scalar field is populated if it contains a non-zero value, and
+// a repeated field is populated if it is non-empty.
+func (x *fastReflection_MsgSetCorporationExclusionResponse) Has(fd protoreflect.FieldDescriptor) bool {
+	switch fd.FullName() {
+	default:
+		if fd.IsExtension() {
+			panic(fmt.Errorf("proto3 declared messages do not support extensions: verana.td.v1.MsgSetCorporationExclusionResponse"))
+		}
+		panic(fmt.Errorf("message verana.td.v1.MsgSetCorporationExclusionResponse does not contain field %s", fd.FullName()))
+	}
+}
+
+// Clear clears the field such that a subsequent Has call reports false.
+//
+// Clearing an extension field clears both the extension type and value
+// associated with the given field number.
+//
+// Clear is a mutating operation and unsafe for concurrent use.
+func (x *fastReflection_MsgSetCorporationExclusionResponse) Clear(fd protoreflect.FieldDescriptor) {
+	switch fd.FullName() {
+	default:
+		if fd.IsExtension() {
+			panic(fmt.Errorf("proto3 declared messages do not support extensions: verana.td.v1.MsgSetCorporationExclusionResponse"))
+		}
+		panic(fmt.Errorf("message verana.td.v1.MsgSetCorporationExclusionResponse does not contain field %s", fd.FullName()))
+	}
+}
+
+// Get retrieves the value for a field.
+//
+// For unpopulated scalars, it returns the default value, where
+// the default value of a bytes scalar is guaranteed to be a copy.
+// For unpopulated composite types, it returns an empty, read-only view
+// of the value; to obtain a mutable reference, use Mutable.
+func (x *fastReflection_MsgSetCorporationExclusionResponse) Get(descriptor protoreflect.FieldDescriptor) protoreflect.Value {
+	switch descriptor.FullName() {
+	default:
+		if descriptor.IsExtension() {
+			panic(fmt.Errorf("proto3 declared messages do not support extensions: verana.td.v1.MsgSetCorporationExclusionResponse"))
+		}
+		panic(fmt.Errorf("message verana.td.v1.MsgSetCorporationExclusionResponse does not contain field %s", descriptor.FullName()))
+	}
+}
+
+// Set stores the value for a field.
+//
+// For a field belonging to a oneof, it implicitly clears any other field
+// that may be currently set within the same oneof.
+// For extension fields, it implicitly stores the provided ExtensionType.
+// When setting a composite type, it is unspecified whether the stored value
+// aliases the source's memory in any way. If the composite value is an
+// empty, read-only value, then it panics.
+//
+// Set is a mutating operation and unsafe for concurrent use.
+func (x *fastReflection_MsgSetCorporationExclusionResponse) Set(fd protoreflect.FieldDescriptor, value protoreflect.Value) {
+	switch fd.FullName() {
+	default:
+		if fd.IsExtension() {
+			panic(fmt.Errorf("proto3 declared messages do not support extensions: verana.td.v1.MsgSetCorporationExclusionResponse"))
+		}
+		panic(fmt.Errorf("message verana.td.v1.MsgSetCorporationExclusionResponse does not contain field %s", fd.FullName()))
+	}
+}
+
+// Mutable returns a mutable reference to a composite type.
+//
+// If the field is unpopulated, it may allocate a composite value.
+// For a field belonging to a oneof, it implicitly clears any other field
+// that may be currently set within the same oneof.
+// For extension fields, it implicitly stores the provided ExtensionType
+// if not already stored.
+// It panics if the field does not contain a composite type.
+//
+// Mutable is a mutating operation and unsafe for concurrent use.
+func (x *fastReflection_MsgSetCorporationExclusionResponse) Mutable(fd protoreflect.FieldDescriptor) protoreflect.Value {
+	switch fd.FullName() {
+	default:
+		if fd.IsExtension() {
+			panic(fmt.Errorf("proto3 declared messages do not support extensions: verana.td.v1.MsgSetCorporationExclusionResponse"))
+		}
+		panic(fmt.Errorf("message verana.td.v1.MsgSetCorporationExclusionResponse does not contain field %s", fd.FullName()))
+	}
+}
+
+// NewField returns a new value that is assignable to the field
+// for the given descriptor. For scalars, this returns the default value.
+// For lists, maps, and messages, this returns a new, empty, mutable value.
+func (x *fastReflection_MsgSetCorporationExclusionResponse) NewField(fd protoreflect.FieldDescriptor) protoreflect.Value {
+	switch fd.FullName() {
+	default:
+		if fd.IsExtension() {
+			panic(fmt.Errorf("proto3 declared messages do not support extensions: verana.td.v1.MsgSetCorporationExclusionResponse"))
+		}
+		panic(fmt.Errorf("message verana.td.v1.MsgSetCorporationExclusionResponse does not contain field %s", fd.FullName()))
+	}
+}
+
+// WhichOneof reports which field within the oneof is populated,
+// returning nil if none are populated.
+// It panics if the oneof descriptor does not belong to this message.
+func (x *fastReflection_MsgSetCorporationExclusionResponse) WhichOneof(d protoreflect.OneofDescriptor) protoreflect.FieldDescriptor {
+	switch d.FullName() {
+	default:
+		panic(fmt.Errorf("%s is not a oneof field in verana.td.v1.MsgSetCorporationExclusionResponse", d.FullName()))
+	}
+	panic("unreachable")
+}
+
+// GetUnknown retrieves the entire list of unknown fields.
+// The caller may only mutate the contents of the RawFields
+// if the mutated bytes are stored back into the message with SetUnknown.
+func (x *fastReflection_MsgSetCorporationExclusionResponse) GetUnknown() protoreflect.RawFields {
+	return x.unknownFields
+}
+
+// SetUnknown stores an entire list of unknown fields.
+// The raw fields must be syntactically valid according to the wire format.
+// An implementation may panic if this is not the case.
+// Once stored, the caller must not mutate the content of the RawFields.
+// An empty RawFields may be passed to clear the fields.
+//
+// SetUnknown is a mutating operation and unsafe for concurrent use.
+func (x *fastReflection_MsgSetCorporationExclusionResponse) SetUnknown(fields protoreflect.RawFields) {
+	x.unknownFields = fields
+}
+
+// IsValid reports whether the message is valid.
+//
+// An invalid message is an empty, read-only value.
+//
+// An invalid message often corresponds to a nil pointer of the concrete
+// message type, but the details are implementation dependent.
+// Validity is not part of the protobuf data model, and may not
+// be preserved in marshaling or other operations.
+func (x *fastReflection_MsgSetCorporationExclusionResponse) IsValid() bool {
+	return x != nil
+}
+
+// ProtoMethods returns optional fastReflectionFeature-path implementations of various operations.
+// This method may return nil.
+//
+// The returned methods type is identical to
+// "google.golang.org/protobuf/runtime/protoiface".Methods.
+// Consult the protoiface package documentation for details.
+func (x *fastReflection_MsgSetCorporationExclusionResponse) ProtoMethods() *protoiface.Methods {
+	size := func(input protoiface.SizeInput) protoiface.SizeOutput {
+		x := input.Message.Interface().(*MsgSetCorporationExclusionResponse)
+		if x == nil {
+			return protoiface.SizeOutput{
+				NoUnkeyedLiterals: input.NoUnkeyedLiterals,
+				Size:              0,
+			}
+		}
+		options := runtime.SizeInputToOptions(input)
+		_ = options
+		var n int
+		var l int
+		_ = l
+		if x.unknownFields != nil {
+			n += len(x.unknownFields)
+		}
+		return protoiface.SizeOutput{
+			NoUnkeyedLiterals: input.NoUnkeyedLiterals,
+			Size:              n,
+		}
+	}
+
+	marshal := func(input protoiface.MarshalInput) (protoiface.MarshalOutput, error) {
+		x := input.Message.Interface().(*MsgSetCorporationExclusionResponse)
+		if x == nil {
+			return protoiface.MarshalOutput{
+				NoUnkeyedLiterals: input.NoUnkeyedLiterals,
+				Buf:               input.Buf,
+			}, nil
+		}
+		options := runtime.MarshalInputToOptions(input)
+		_ = options
+		size := options.Size(x)
+		dAtA := make([]byte, size)
+		i := len(dAtA)
+		_ = i
+		var l int
+		_ = l
+		if x.unknownFields != nil {
+			i -= len(x.unknownFields)
+			copy(dAtA[i:], x.unknownFields)
+		}
+		if input.Buf != nil {
+			input.Buf = append(input.Buf, dAtA...)
+		} else {
+			input.Buf = dAtA
+		}
+		return protoiface.MarshalOutput{
+			NoUnkeyedLiterals: input.NoUnkeyedLiterals,
+			Buf:               input.Buf,
+		}, nil
+	}
+	unmarshal := func(input protoiface.UnmarshalInput) (protoiface.UnmarshalOutput, error) {
+		x := input.Message.Interface().(*MsgSetCorporationExclusionResponse)
+		if x == nil {
+			return protoiface.UnmarshalOutput{
+				NoUnkeyedLiterals: input.NoUnkeyedLiterals,
+				Flags:             input.Flags,
+			}, nil
+		}
+		options := runtime.UnmarshalInputToOptions(input)
+		_ = options
+		dAtA := input.Buf
+		l := len(dAtA)
+		iNdEx := 0
+		for iNdEx < l {
+			preIndex := iNdEx
+			var wire uint64
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, runtime.ErrIntOverflow
+				}
+				if iNdEx >= l {
+					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				wire |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			fieldNum := int32(wire >> 3)
+			wireType := int(wire & 0x7)
+			if wireType == 4 {
+				return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, fmt.Errorf("proto: MsgSetCorporationExclusionResponse: wiretype end group for non-group")
+			}
+			if fieldNum <= 0 {
+				return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, fmt.Errorf("proto: MsgSetCorporationExclusionResponse: illegal tag %d (wire type %d)", fieldNum, wire)
 			}
 			switch fieldNum {
 			default:
@@ -3763,112 +3839,25 @@ func (*MsgUpdateParamsResponse) Descriptor() ([]byte, []int) {
 	return file_verana_td_v1_tx_proto_rawDescGZIP(), []int{1}
 }
 
-// MsgReclaimTrustDepositYield defines the request type
-// [MOD-TD-MSG-2] Reclaim Trust Deposit Yield
-type MsgReclaimTrustDepositYield struct {
-	state         protoimpl.MessageState
-	sizeCache     protoimpl.SizeCache
-	unknownFields protoimpl.UnknownFields
-
-	// corporation is the group address that owns the trust deposit.
-	Corporation string `protobuf:"bytes,1,opt,name=corporation,proto3" json:"corporation,omitempty"`
-	// signer is a delegate authorized by corporation, or corporation itself
-	// on the group-proposal path.
-	Signer string `protobuf:"bytes,2,opt,name=signer,proto3" json:"signer,omitempty"`
-}
-
-func (x *MsgReclaimTrustDepositYield) Reset() {
-	*x = MsgReclaimTrustDepositYield{}
-	if protoimpl.UnsafeEnabled {
-		mi := &file_verana_td_v1_tx_proto_msgTypes[2]
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		ms.StoreMessageInfo(mi)
-	}
-}
-
-func (x *MsgReclaimTrustDepositYield) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*MsgReclaimTrustDepositYield) ProtoMessage() {}
-
-// Deprecated: Use MsgReclaimTrustDepositYield.ProtoReflect.Descriptor instead.
-func (*MsgReclaimTrustDepositYield) Descriptor() ([]byte, []int) {
-	return file_verana_td_v1_tx_proto_rawDescGZIP(), []int{2}
-}
-
-func (x *MsgReclaimTrustDepositYield) GetCorporation() string {
-	if x != nil {
-		return x.Corporation
-	}
-	return ""
-}
-
-func (x *MsgReclaimTrustDepositYield) GetSigner() string {
-	if x != nil {
-		return x.Signer
-	}
-	return ""
-}
-
-// MsgReclaimTrustDepositYieldResponse defines the response type
-type MsgReclaimTrustDepositYieldResponse struct {
-	state         protoimpl.MessageState
-	sizeCache     protoimpl.SizeCache
-	unknownFields protoimpl.UnknownFields
-
-	ClaimedAmount uint64 `protobuf:"varint,1,opt,name=claimed_amount,json=claimedAmount,proto3" json:"claimed_amount,omitempty"`
-}
-
-func (x *MsgReclaimTrustDepositYieldResponse) Reset() {
-	*x = MsgReclaimTrustDepositYieldResponse{}
-	if protoimpl.UnsafeEnabled {
-		mi := &file_verana_td_v1_tx_proto_msgTypes[3]
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		ms.StoreMessageInfo(mi)
-	}
-}
-
-func (x *MsgReclaimTrustDepositYieldResponse) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*MsgReclaimTrustDepositYieldResponse) ProtoMessage() {}
-
-// Deprecated: Use MsgReclaimTrustDepositYieldResponse.ProtoReflect.Descriptor instead.
-func (*MsgReclaimTrustDepositYieldResponse) Descriptor() ([]byte, []int) {
-	return file_verana_td_v1_tx_proto_rawDescGZIP(), []int{3}
-}
-
-func (x *MsgReclaimTrustDepositYieldResponse) GetClaimedAmount() uint64 {
-	if x != nil {
-		return x.ClaimedAmount
-	}
-	return 0
-}
-
-// MsgSlashTrustDeposit defines the message for slashing a corporation's trust deposit
-// This can only be executed through a council proposal
+// MsgSlashTrustDeposit is executed through a council proposal.
 type MsgSlashTrustDeposit struct {
 	state         protoimpl.MessageState
 	sizeCache     protoimpl.SizeCache
 	unknownFields protoimpl.UnknownFields
 
 	// signer is the council account.
-	Signer string `protobuf:"bytes,1,opt,name=signer,proto3" json:"signer,omitempty"`
-	// corporation_id is the registered Corporation id whose trust deposit will be slashed
-	CorporationId uint64 `protobuf:"varint,5,opt,name=corporation_id,json=corporationId,proto3" json:"corporation_id,omitempty"`
-	// deposit is the deposit amount to slash (in base denom)
-	Deposit string `protobuf:"bytes,3,opt,name=deposit,proto3" json:"deposit,omitempty"`
-	// reason for the slash. Implementation-defined: MOD-TD-MSG-5-1 defines no
-	// such parameter; it is recorded on the slash event only.
-	Reason string `protobuf:"bytes,4,opt,name=reason,proto3" json:"reason,omitempty"`
+	Signer        string `protobuf:"bytes,1,opt,name=signer,proto3" json:"signer,omitempty"`
+	CorporationId uint64 `protobuf:"varint,2,opt,name=corporation_id,json=corporationId,proto3" json:"corporation_id,omitempty"`
+	// percent is the fraction of the trust deposit to slash, in (0, 1].
+	Percent string `protobuf:"bytes,3,opt,name=percent,proto3" json:"percent,omitempty"`
+	// exclude also bars the corporation until the exclusion is lifted.
+	Exclude bool `protobuf:"varint,4,opt,name=exclude,proto3" json:"exclude,omitempty"`
 }
 
 func (x *MsgSlashTrustDeposit) Reset() {
 	*x = MsgSlashTrustDeposit{}
 	if protoimpl.UnsafeEnabled {
-		mi := &file_verana_td_v1_tx_proto_msgTypes[4]
+		mi := &file_verana_td_v1_tx_proto_msgTypes[2]
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		ms.StoreMessageInfo(mi)
 	}
@@ -3882,7 +3871,7 @@ func (*MsgSlashTrustDeposit) ProtoMessage() {}
 
 // Deprecated: Use MsgSlashTrustDeposit.ProtoReflect.Descriptor instead.
 func (*MsgSlashTrustDeposit) Descriptor() ([]byte, []int) {
-	return file_verana_td_v1_tx_proto_rawDescGZIP(), []int{4}
+	return file_verana_td_v1_tx_proto_rawDescGZIP(), []int{2}
 }
 
 func (x *MsgSlashTrustDeposit) GetSigner() string {
@@ -3899,21 +3888,21 @@ func (x *MsgSlashTrustDeposit) GetCorporationId() uint64 {
 	return 0
 }
 
-func (x *MsgSlashTrustDeposit) GetDeposit() string {
+func (x *MsgSlashTrustDeposit) GetPercent() string {
 	if x != nil {
-		return x.Deposit
+		return x.Percent
 	}
 	return ""
 }
 
-func (x *MsgSlashTrustDeposit) GetReason() string {
+func (x *MsgSlashTrustDeposit) GetExclude() bool {
 	if x != nil {
-		return x.Reason
+		return x.Exclude
 	}
-	return ""
+	return false
 }
 
-// MsgSlashTrustDepositResponse defines the response for MsgSlashTrustDeposit
+// MsgSlashTrustDepositResponse is the response type of MsgSlashTrustDeposit.
 type MsgSlashTrustDepositResponse struct {
 	state         protoimpl.MessageState
 	sizeCache     protoimpl.SizeCache
@@ -3923,7 +3912,7 @@ type MsgSlashTrustDepositResponse struct {
 func (x *MsgSlashTrustDepositResponse) Reset() {
 	*x = MsgSlashTrustDepositResponse{}
 	if protoimpl.UnsafeEnabled {
-		mi := &file_verana_td_v1_tx_proto_msgTypes[5]
+		mi := &file_verana_td_v1_tx_proto_msgTypes[3]
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		ms.StoreMessageInfo(mi)
 	}
@@ -3937,28 +3926,121 @@ func (*MsgSlashTrustDepositResponse) ProtoMessage() {}
 
 // Deprecated: Use MsgSlashTrustDepositResponse.ProtoReflect.Descriptor instead.
 func (*MsgSlashTrustDepositResponse) Descriptor() ([]byte, []int) {
-	return file_verana_td_v1_tx_proto_rawDescGZIP(), []int{5}
+	return file_verana_td_v1_tx_proto_rawDescGZIP(), []int{3}
 }
 
-// MsgRepaySlashedTrustDeposit defines the message for repaying a slashed trust deposit.
-// [MOD-TD-MSG-6] An authorized delegate, or the corporation itself through a
-// group proposal, CAN execute this.
-type MsgRepaySlashedTrustDeposit struct {
+// MsgRepaySlash repays a debt in full; vs_id, schema_id and role name a
+// participation debt, all absent the network debt.
+type MsgRepaySlash struct {
 	state         protoimpl.MessageState
 	sizeCache     protoimpl.SizeCache
 	unknownFields protoimpl.UnknownFields
 
-	// corporation is the group address that owns the slashed trust deposit.
+	// corporation is the policy_address of the corporation that repays.
 	Corporation string `protobuf:"bytes,1,opt,name=corporation,proto3" json:"corporation,omitempty"`
-	// signer is a delegate authorized by corporation, or corporation itself
-	// on the group-proposal path.
-	Signer string `protobuf:"bytes,2,opt,name=signer,proto3" json:"signer,omitempty"`
-	// deposit is the repayment amount (must equal outstanding slashed amount).
-	Deposit uint64 `protobuf:"varint,3,opt,name=deposit,proto3" json:"deposit,omitempty"`
+	// signer is a delegate of the corporation, or the corporation itself on the group path.
+	Signer   string            `protobuf:"bytes,2,opt,name=signer,proto3" json:"signer,omitempty"`
+	VsId     uint64            `protobuf:"varint,3,opt,name=vs_id,json=vsId,proto3" json:"vs_id,omitempty"`
+	SchemaId uint64            `protobuf:"varint,4,opt,name=schema_id,json=schemaId,proto3" json:"schema_id,omitempty"`
+	Role     AccreditationRole `protobuf:"varint,5,opt,name=role,proto3,enum=verana.td.v1.AccreditationRole" json:"role,omitempty"`
 }
 
-func (x *MsgRepaySlashedTrustDeposit) Reset() {
-	*x = MsgRepaySlashedTrustDeposit{}
+func (x *MsgRepaySlash) Reset() {
+	*x = MsgRepaySlash{}
+	if protoimpl.UnsafeEnabled {
+		mi := &file_verana_td_v1_tx_proto_msgTypes[4]
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		ms.StoreMessageInfo(mi)
+	}
+}
+
+func (x *MsgRepaySlash) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*MsgRepaySlash) ProtoMessage() {}
+
+// Deprecated: Use MsgRepaySlash.ProtoReflect.Descriptor instead.
+func (*MsgRepaySlash) Descriptor() ([]byte, []int) {
+	return file_verana_td_v1_tx_proto_rawDescGZIP(), []int{4}
+}
+
+func (x *MsgRepaySlash) GetCorporation() string {
+	if x != nil {
+		return x.Corporation
+	}
+	return ""
+}
+
+func (x *MsgRepaySlash) GetSigner() string {
+	if x != nil {
+		return x.Signer
+	}
+	return ""
+}
+
+func (x *MsgRepaySlash) GetVsId() uint64 {
+	if x != nil {
+		return x.VsId
+	}
+	return 0
+}
+
+func (x *MsgRepaySlash) GetSchemaId() uint64 {
+	if x != nil {
+		return x.SchemaId
+	}
+	return 0
+}
+
+func (x *MsgRepaySlash) GetRole() AccreditationRole {
+	if x != nil {
+		return x.Role
+	}
+	return AccreditationRole_UNSPECIFIED
+}
+
+// MsgRepaySlashResponse is the response type of MsgRepaySlash.
+type MsgRepaySlashResponse struct {
+	state         protoimpl.MessageState
+	sizeCache     protoimpl.SizeCache
+	unknownFields protoimpl.UnknownFields
+}
+
+func (x *MsgRepaySlashResponse) Reset() {
+	*x = MsgRepaySlashResponse{}
+	if protoimpl.UnsafeEnabled {
+		mi := &file_verana_td_v1_tx_proto_msgTypes[5]
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		ms.StoreMessageInfo(mi)
+	}
+}
+
+func (x *MsgRepaySlashResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*MsgRepaySlashResponse) ProtoMessage() {}
+
+// Deprecated: Use MsgRepaySlashResponse.ProtoReflect.Descriptor instead.
+func (*MsgRepaySlashResponse) Descriptor() ([]byte, []int) {
+	return file_verana_td_v1_tx_proto_rawDescGZIP(), []int{5}
+}
+
+// MsgSetCorporationExclusion is executed through a council proposal.
+type MsgSetCorporationExclusion struct {
+	state         protoimpl.MessageState
+	sizeCache     protoimpl.SizeCache
+	unknownFields protoimpl.UnknownFields
+
+	// signer is the council account.
+	Signer        string `protobuf:"bytes,1,opt,name=signer,proto3" json:"signer,omitempty"`
+	CorporationId uint64 `protobuf:"varint,2,opt,name=corporation_id,json=corporationId,proto3" json:"corporation_id,omitempty"`
+	Excluded      bool   `protobuf:"varint,3,opt,name=excluded,proto3" json:"excluded,omitempty"`
+}
+
+func (x *MsgSetCorporationExclusion) Reset() {
+	*x = MsgSetCorporationExclusion{}
 	if protoimpl.UnsafeEnabled {
 		mi := &file_verana_td_v1_tx_proto_msgTypes[6]
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -3966,46 +4048,47 @@ func (x *MsgRepaySlashedTrustDeposit) Reset() {
 	}
 }
 
-func (x *MsgRepaySlashedTrustDeposit) String() string {
+func (x *MsgSetCorporationExclusion) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*MsgRepaySlashedTrustDeposit) ProtoMessage() {}
+func (*MsgSetCorporationExclusion) ProtoMessage() {}
 
-// Deprecated: Use MsgRepaySlashedTrustDeposit.ProtoReflect.Descriptor instead.
-func (*MsgRepaySlashedTrustDeposit) Descriptor() ([]byte, []int) {
+// Deprecated: Use MsgSetCorporationExclusion.ProtoReflect.Descriptor instead.
+func (*MsgSetCorporationExclusion) Descriptor() ([]byte, []int) {
 	return file_verana_td_v1_tx_proto_rawDescGZIP(), []int{6}
 }
 
-func (x *MsgRepaySlashedTrustDeposit) GetCorporation() string {
-	if x != nil {
-		return x.Corporation
-	}
-	return ""
-}
-
-func (x *MsgRepaySlashedTrustDeposit) GetSigner() string {
+func (x *MsgSetCorporationExclusion) GetSigner() string {
 	if x != nil {
 		return x.Signer
 	}
 	return ""
 }
 
-func (x *MsgRepaySlashedTrustDeposit) GetDeposit() uint64 {
+func (x *MsgSetCorporationExclusion) GetCorporationId() uint64 {
 	if x != nil {
-		return x.Deposit
+		return x.CorporationId
 	}
 	return 0
 }
 
-type MsgRepaySlashedTrustDepositResponse struct {
+func (x *MsgSetCorporationExclusion) GetExcluded() bool {
+	if x != nil {
+		return x.Excluded
+	}
+	return false
+}
+
+// MsgSetCorporationExclusionResponse is the response type of MsgSetCorporationExclusion.
+type MsgSetCorporationExclusionResponse struct {
 	state         protoimpl.MessageState
 	sizeCache     protoimpl.SizeCache
 	unknownFields protoimpl.UnknownFields
 }
 
-func (x *MsgRepaySlashedTrustDepositResponse) Reset() {
-	*x = MsgRepaySlashedTrustDepositResponse{}
+func (x *MsgSetCorporationExclusionResponse) Reset() {
+	*x = MsgSetCorporationExclusionResponse{}
 	if protoimpl.UnsafeEnabled {
 		mi := &file_verana_td_v1_tx_proto_msgTypes[7]
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -4013,14 +4096,14 @@ func (x *MsgRepaySlashedTrustDepositResponse) Reset() {
 	}
 }
 
-func (x *MsgRepaySlashedTrustDepositResponse) String() string {
+func (x *MsgSetCorporationExclusionResponse) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*MsgRepaySlashedTrustDepositResponse) ProtoMessage() {}
+func (*MsgSetCorporationExclusionResponse) ProtoMessage() {}
 
-// Deprecated: Use MsgRepaySlashedTrustDepositResponse.ProtoReflect.Descriptor instead.
-func (*MsgRepaySlashedTrustDepositResponse) Descriptor() ([]byte, []int) {
+// Deprecated: Use MsgSetCorporationExclusionResponse.ProtoReflect.Descriptor instead.
+func (*MsgSetCorporationExclusionResponse) Descriptor() ([]byte, []int) {
 	return file_verana_td_v1_tx_proto_rawDescGZIP(), []int{7}
 }
 
@@ -4036,115 +4119,114 @@ var file_verana_td_v1_tx_proto_rawDesc = []byte{
 	0x63, 0x6f, 0x73, 0x6d, 0x6f, 0x73, 0x2e, 0x70, 0x72, 0x6f, 0x74, 0x6f, 0x1a, 0x14, 0x67, 0x6f,
 	0x67, 0x6f, 0x70, 0x72, 0x6f, 0x74, 0x6f, 0x2f, 0x67, 0x6f, 0x67, 0x6f, 0x2e, 0x70, 0x72, 0x6f,
 	0x74, 0x6f, 0x1a, 0x19, 0x76, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x2f, 0x74, 0x64, 0x2f, 0x76, 0x31,
-	0x2f, 0x70, 0x61, 0x72, 0x61, 0x6d, 0x73, 0x2e, 0x70, 0x72, 0x6f, 0x74, 0x6f, 0x22, 0xfd, 0x01,
-	0x0a, 0x0f, 0x4d, 0x73, 0x67, 0x55, 0x70, 0x64, 0x61, 0x74, 0x65, 0x50, 0x61, 0x72, 0x61, 0x6d,
-	0x73, 0x12, 0x30, 0x0a, 0x06, 0x73, 0x69, 0x67, 0x6e, 0x65, 0x72, 0x18, 0x01, 0x20, 0x01, 0x28,
-	0x09, 0x42, 0x18, 0xd2, 0xb4, 0x2d, 0x14, 0x63, 0x6f, 0x73, 0x6d, 0x6f, 0x73, 0x2e, 0x41, 0x64,
-	0x64, 0x72, 0x65, 0x73, 0x73, 0x53, 0x74, 0x72, 0x69, 0x6e, 0x67, 0x52, 0x06, 0x73, 0x69, 0x67,
-	0x6e, 0x65, 0x72, 0x12, 0x37, 0x0a, 0x06, 0x70, 0x61, 0x72, 0x61, 0x6d, 0x73, 0x18, 0x02, 0x20,
-	0x01, 0x28, 0x0b, 0x32, 0x14, 0x2e, 0x76, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x2e, 0x74, 0x64, 0x2e,
-	0x76, 0x31, 0x2e, 0x50, 0x61, 0x72, 0x61, 0x6d, 0x73, 0x42, 0x09, 0xc8, 0xde, 0x1f, 0x00, 0xa8,
-	0xe7, 0xb0, 0x2a, 0x01, 0x52, 0x06, 0x70, 0x61, 0x72, 0x61, 0x6d, 0x73, 0x12, 0x52, 0x0a, 0x15,
-	0x70, 0x65, 0x6e, 0x64, 0x69, 0x6e, 0x67, 0x5f, 0x74, 0x75, 0x5f, 0x64, 0x65, 0x63, 0x61, 0x79,
-	0x5f, 0x72, 0x61, 0x74, 0x65, 0x18, 0x03, 0x20, 0x01, 0x28, 0x09, 0x42, 0x1f, 0xda, 0xde, 0x1f,
-	0x1b, 0x63, 0x6f, 0x73, 0x6d, 0x6f, 0x73, 0x73, 0x64, 0x6b, 0x2e, 0x69, 0x6f, 0x2f, 0x6d, 0x61,
-	0x74, 0x68, 0x2e, 0x4c, 0x65, 0x67, 0x61, 0x63, 0x79, 0x44, 0x65, 0x63, 0x52, 0x12, 0x70, 0x65,
-	0x6e, 0x64, 0x69, 0x6e, 0x67, 0x54, 0x75, 0x44, 0x65, 0x63, 0x61, 0x79, 0x52, 0x61, 0x74, 0x65,
-	0x3a, 0x2b, 0x82, 0xe7, 0xb0, 0x2a, 0x06, 0x73, 0x69, 0x67, 0x6e, 0x65, 0x72, 0x8a, 0xe7, 0xb0,
-	0x2a, 0x1b, 0x76, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x2f, 0x78, 0x2f, 0x74, 0x64, 0x2f, 0x4d, 0x73,
-	0x67, 0x55, 0x70, 0x64, 0x61, 0x74, 0x65, 0x50, 0x61, 0x72, 0x61, 0x6d, 0x73, 0x22, 0x19, 0x0a,
-	0x17, 0x4d, 0x73, 0x67, 0x55, 0x70, 0x64, 0x61, 0x74, 0x65, 0x50, 0x61, 0x72, 0x61, 0x6d, 0x73,
-	0x52, 0x65, 0x73, 0x70, 0x6f, 0x6e, 0x73, 0x65, 0x22, 0xc4, 0x01, 0x0a, 0x1b, 0x4d, 0x73, 0x67,
-	0x52, 0x65, 0x63, 0x6c, 0x61, 0x69, 0x6d, 0x54, 0x72, 0x75, 0x73, 0x74, 0x44, 0x65, 0x70, 0x6f,
-	0x73, 0x69, 0x74, 0x59, 0x69, 0x65, 0x6c, 0x64, 0x12, 0x3a, 0x0a, 0x0b, 0x63, 0x6f, 0x72, 0x70,
-	0x6f, 0x72, 0x61, 0x74, 0x69, 0x6f, 0x6e, 0x18, 0x01, 0x20, 0x01, 0x28, 0x09, 0x42, 0x18, 0xd2,
-	0xb4, 0x2d, 0x14, 0x63, 0x6f, 0x73, 0x6d, 0x6f, 0x73, 0x2e, 0x41, 0x64, 0x64, 0x72, 0x65, 0x73,
-	0x73, 0x53, 0x74, 0x72, 0x69, 0x6e, 0x67, 0x52, 0x0b, 0x63, 0x6f, 0x72, 0x70, 0x6f, 0x72, 0x61,
-	0x74, 0x69, 0x6f, 0x6e, 0x12, 0x30, 0x0a, 0x06, 0x73, 0x69, 0x67, 0x6e, 0x65, 0x72, 0x18, 0x02,
-	0x20, 0x01, 0x28, 0x09, 0x42, 0x18, 0xd2, 0xb4, 0x2d, 0x14, 0x63, 0x6f, 0x73, 0x6d, 0x6f, 0x73,
-	0x2e, 0x41, 0x64, 0x64, 0x72, 0x65, 0x73, 0x73, 0x53, 0x74, 0x72, 0x69, 0x6e, 0x67, 0x52, 0x06,
-	0x73, 0x69, 0x67, 0x6e, 0x65, 0x72, 0x3a, 0x37, 0x82, 0xe7, 0xb0, 0x2a, 0x06, 0x73, 0x69, 0x67,
-	0x6e, 0x65, 0x72, 0x8a, 0xe7, 0xb0, 0x2a, 0x27, 0x76, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x2f, 0x78,
-	0x2f, 0x74, 0x64, 0x2f, 0x4d, 0x73, 0x67, 0x52, 0x65, 0x63, 0x6c, 0x61, 0x69, 0x6d, 0x54, 0x72,
-	0x75, 0x73, 0x74, 0x44, 0x65, 0x70, 0x6f, 0x73, 0x69, 0x74, 0x59, 0x69, 0x65, 0x6c, 0x64, 0x22,
-	0x4c, 0x0a, 0x23, 0x4d, 0x73, 0x67, 0x52, 0x65, 0x63, 0x6c, 0x61, 0x69, 0x6d, 0x54, 0x72, 0x75,
-	0x73, 0x74, 0x44, 0x65, 0x70, 0x6f, 0x73, 0x69, 0x74, 0x59, 0x69, 0x65, 0x6c, 0x64, 0x52, 0x65,
-	0x73, 0x70, 0x6f, 0x6e, 0x73, 0x65, 0x12, 0x25, 0x0a, 0x0e, 0x63, 0x6c, 0x61, 0x69, 0x6d, 0x65,
-	0x64, 0x5f, 0x61, 0x6d, 0x6f, 0x75, 0x6e, 0x74, 0x18, 0x01, 0x20, 0x01, 0x28, 0x04, 0x52, 0x0d,
-	0x63, 0x6c, 0x61, 0x69, 0x6d, 0x65, 0x64, 0x41, 0x6d, 0x6f, 0x75, 0x6e, 0x74, 0x22, 0xf2, 0x01,
-	0x0a, 0x14, 0x4d, 0x73, 0x67, 0x53, 0x6c, 0x61, 0x73, 0x68, 0x54, 0x72, 0x75, 0x73, 0x74, 0x44,
-	0x65, 0x70, 0x6f, 0x73, 0x69, 0x74, 0x12, 0x30, 0x0a, 0x06, 0x73, 0x69, 0x67, 0x6e, 0x65, 0x72,
+	0x2f, 0x70, 0x61, 0x72, 0x61, 0x6d, 0x73, 0x2e, 0x70, 0x72, 0x6f, 0x74, 0x6f, 0x1a, 0x18, 0x76,
+	0x65, 0x72, 0x61, 0x6e, 0x61, 0x2f, 0x74, 0x64, 0x2f, 0x76, 0x31, 0x2f, 0x74, 0x79, 0x70, 0x65,
+	0x73, 0x2e, 0x70, 0x72, 0x6f, 0x74, 0x6f, 0x22, 0xfd, 0x01, 0x0a, 0x0f, 0x4d, 0x73, 0x67, 0x55,
+	0x70, 0x64, 0x61, 0x74, 0x65, 0x50, 0x61, 0x72, 0x61, 0x6d, 0x73, 0x12, 0x30, 0x0a, 0x06, 0x73,
+	0x69, 0x67, 0x6e, 0x65, 0x72, 0x18, 0x01, 0x20, 0x01, 0x28, 0x09, 0x42, 0x18, 0xd2, 0xb4, 0x2d,
+	0x14, 0x63, 0x6f, 0x73, 0x6d, 0x6f, 0x73, 0x2e, 0x41, 0x64, 0x64, 0x72, 0x65, 0x73, 0x73, 0x53,
+	0x74, 0x72, 0x69, 0x6e, 0x67, 0x52, 0x06, 0x73, 0x69, 0x67, 0x6e, 0x65, 0x72, 0x12, 0x37, 0x0a,
+	0x06, 0x70, 0x61, 0x72, 0x61, 0x6d, 0x73, 0x18, 0x02, 0x20, 0x01, 0x28, 0x0b, 0x32, 0x14, 0x2e,
+	0x76, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x2e, 0x74, 0x64, 0x2e, 0x76, 0x31, 0x2e, 0x50, 0x61, 0x72,
+	0x61, 0x6d, 0x73, 0x42, 0x09, 0xc8, 0xde, 0x1f, 0x00, 0xa8, 0xe7, 0xb0, 0x2a, 0x01, 0x52, 0x06,
+	0x70, 0x61, 0x72, 0x61, 0x6d, 0x73, 0x12, 0x52, 0x0a, 0x15, 0x70, 0x65, 0x6e, 0x64, 0x69, 0x6e,
+	0x67, 0x5f, 0x74, 0x75, 0x5f, 0x64, 0x65, 0x63, 0x61, 0x79, 0x5f, 0x72, 0x61, 0x74, 0x65, 0x18,
+	0x03, 0x20, 0x01, 0x28, 0x09, 0x42, 0x1f, 0xda, 0xde, 0x1f, 0x1b, 0x63, 0x6f, 0x73, 0x6d, 0x6f,
+	0x73, 0x73, 0x64, 0x6b, 0x2e, 0x69, 0x6f, 0x2f, 0x6d, 0x61, 0x74, 0x68, 0x2e, 0x4c, 0x65, 0x67,
+	0x61, 0x63, 0x79, 0x44, 0x65, 0x63, 0x52, 0x12, 0x70, 0x65, 0x6e, 0x64, 0x69, 0x6e, 0x67, 0x54,
+	0x75, 0x44, 0x65, 0x63, 0x61, 0x79, 0x52, 0x61, 0x74, 0x65, 0x3a, 0x2b, 0x82, 0xe7, 0xb0, 0x2a,
+	0x06, 0x73, 0x69, 0x67, 0x6e, 0x65, 0x72, 0x8a, 0xe7, 0xb0, 0x2a, 0x1b, 0x76, 0x65, 0x72, 0x61,
+	0x6e, 0x61, 0x2f, 0x78, 0x2f, 0x74, 0x64, 0x2f, 0x4d, 0x73, 0x67, 0x55, 0x70, 0x64, 0x61, 0x74,
+	0x65, 0x50, 0x61, 0x72, 0x61, 0x6d, 0x73, 0x22, 0x19, 0x0a, 0x17, 0x4d, 0x73, 0x67, 0x55, 0x70,
+	0x64, 0x61, 0x74, 0x65, 0x50, 0x61, 0x72, 0x61, 0x6d, 0x73, 0x52, 0x65, 0x73, 0x70, 0x6f, 0x6e,
+	0x73, 0x65, 0x22, 0xfa, 0x01, 0x0a, 0x14, 0x4d, 0x73, 0x67, 0x53, 0x6c, 0x61, 0x73, 0x68, 0x54,
+	0x72, 0x75, 0x73, 0x74, 0x44, 0x65, 0x70, 0x6f, 0x73, 0x69, 0x74, 0x12, 0x30, 0x0a, 0x06, 0x73,
+	0x69, 0x67, 0x6e, 0x65, 0x72, 0x18, 0x01, 0x20, 0x01, 0x28, 0x09, 0x42, 0x18, 0xd2, 0xb4, 0x2d,
+	0x14, 0x63, 0x6f, 0x73, 0x6d, 0x6f, 0x73, 0x2e, 0x41, 0x64, 0x64, 0x72, 0x65, 0x73, 0x73, 0x53,
+	0x74, 0x72, 0x69, 0x6e, 0x67, 0x52, 0x06, 0x73, 0x69, 0x67, 0x6e, 0x65, 0x72, 0x12, 0x25, 0x0a,
+	0x0e, 0x63, 0x6f, 0x72, 0x70, 0x6f, 0x72, 0x61, 0x74, 0x69, 0x6f, 0x6e, 0x5f, 0x69, 0x64, 0x18,
+	0x02, 0x20, 0x01, 0x28, 0x04, 0x52, 0x0d, 0x63, 0x6f, 0x72, 0x70, 0x6f, 0x72, 0x61, 0x74, 0x69,
+	0x6f, 0x6e, 0x49, 0x64, 0x12, 0x3d, 0x0a, 0x07, 0x70, 0x65, 0x72, 0x63, 0x65, 0x6e, 0x74, 0x18,
+	0x03, 0x20, 0x01, 0x28, 0x09, 0x42, 0x23, 0xc8, 0xde, 0x1f, 0x00, 0xda, 0xde, 0x1f, 0x1b, 0x63,
+	0x6f, 0x73, 0x6d, 0x6f, 0x73, 0x73, 0x64, 0x6b, 0x2e, 0x69, 0x6f, 0x2f, 0x6d, 0x61, 0x74, 0x68,
+	0x2e, 0x4c, 0x65, 0x67, 0x61, 0x63, 0x79, 0x44, 0x65, 0x63, 0x52, 0x07, 0x70, 0x65, 0x72, 0x63,
+	0x65, 0x6e, 0x74, 0x12, 0x18, 0x0a, 0x07, 0x65, 0x78, 0x63, 0x6c, 0x75, 0x64, 0x65, 0x18, 0x04,
+	0x20, 0x01, 0x28, 0x08, 0x52, 0x07, 0x65, 0x78, 0x63, 0x6c, 0x75, 0x64, 0x65, 0x3a, 0x30, 0x82,
+	0xe7, 0xb0, 0x2a, 0x06, 0x73, 0x69, 0x67, 0x6e, 0x65, 0x72, 0x8a, 0xe7, 0xb0, 0x2a, 0x20, 0x76,
+	0x65, 0x72, 0x61, 0x6e, 0x61, 0x2f, 0x78, 0x2f, 0x74, 0x64, 0x2f, 0x4d, 0x73, 0x67, 0x53, 0x6c,
+	0x61, 0x73, 0x68, 0x54, 0x72, 0x75, 0x73, 0x74, 0x44, 0x65, 0x70, 0x6f, 0x73, 0x69, 0x74, 0x22,
+	0x1e, 0x0a, 0x1c, 0x4d, 0x73, 0x67, 0x53, 0x6c, 0x61, 0x73, 0x68, 0x54, 0x72, 0x75, 0x73, 0x74,
+	0x44, 0x65, 0x70, 0x6f, 0x73, 0x69, 0x74, 0x52, 0x65, 0x73, 0x70, 0x6f, 0x6e, 0x73, 0x65, 0x22,
+	0x8f, 0x02, 0x0a, 0x0d, 0x4d, 0x73, 0x67, 0x52, 0x65, 0x70, 0x61, 0x79, 0x53, 0x6c, 0x61, 0x73,
+	0x68, 0x12, 0x3a, 0x0a, 0x0b, 0x63, 0x6f, 0x72, 0x70, 0x6f, 0x72, 0x61, 0x74, 0x69, 0x6f, 0x6e,
 	0x18, 0x01, 0x20, 0x01, 0x28, 0x09, 0x42, 0x18, 0xd2, 0xb4, 0x2d, 0x14, 0x63, 0x6f, 0x73, 0x6d,
 	0x6f, 0x73, 0x2e, 0x41, 0x64, 0x64, 0x72, 0x65, 0x73, 0x73, 0x53, 0x74, 0x72, 0x69, 0x6e, 0x67,
-	0x52, 0x06, 0x73, 0x69, 0x67, 0x6e, 0x65, 0x72, 0x12, 0x25, 0x0a, 0x0e, 0x63, 0x6f, 0x72, 0x70,
-	0x6f, 0x72, 0x61, 0x74, 0x69, 0x6f, 0x6e, 0x5f, 0x69, 0x64, 0x18, 0x05, 0x20, 0x01, 0x28, 0x04,
-	0x52, 0x0d, 0x63, 0x6f, 0x72, 0x70, 0x6f, 0x72, 0x61, 0x74, 0x69, 0x6f, 0x6e, 0x49, 0x64, 0x12,
-	0x37, 0x0a, 0x07, 0x64, 0x65, 0x70, 0x6f, 0x73, 0x69, 0x74, 0x18, 0x03, 0x20, 0x01, 0x28, 0x09,
-	0x42, 0x1d, 0xc8, 0xde, 0x1f, 0x00, 0xda, 0xde, 0x1f, 0x15, 0x63, 0x6f, 0x73, 0x6d, 0x6f, 0x73,
-	0x73, 0x64, 0x6b, 0x2e, 0x69, 0x6f, 0x2f, 0x6d, 0x61, 0x74, 0x68, 0x2e, 0x49, 0x6e, 0x74, 0x52,
-	0x07, 0x64, 0x65, 0x70, 0x6f, 0x73, 0x69, 0x74, 0x12, 0x16, 0x0a, 0x06, 0x72, 0x65, 0x61, 0x73,
-	0x6f, 0x6e, 0x18, 0x04, 0x20, 0x01, 0x28, 0x09, 0x52, 0x06, 0x72, 0x65, 0x61, 0x73, 0x6f, 0x6e,
-	0x3a, 0x30, 0x82, 0xe7, 0xb0, 0x2a, 0x06, 0x73, 0x69, 0x67, 0x6e, 0x65, 0x72, 0x8a, 0xe7, 0xb0,
-	0x2a, 0x20, 0x76, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x2f, 0x78, 0x2f, 0x74, 0x64, 0x2f, 0x4d, 0x73,
-	0x67, 0x53, 0x6c, 0x61, 0x73, 0x68, 0x54, 0x72, 0x75, 0x73, 0x74, 0x44, 0x65, 0x70, 0x6f, 0x73,
-	0x69, 0x74, 0x22, 0x1e, 0x0a, 0x1c, 0x4d, 0x73, 0x67, 0x53, 0x6c, 0x61, 0x73, 0x68, 0x54, 0x72,
-	0x75, 0x73, 0x74, 0x44, 0x65, 0x70, 0x6f, 0x73, 0x69, 0x74, 0x52, 0x65, 0x73, 0x70, 0x6f, 0x6e,
-	0x73, 0x65, 0x22, 0xde, 0x01, 0x0a, 0x1b, 0x4d, 0x73, 0x67, 0x52, 0x65, 0x70, 0x61, 0x79, 0x53,
-	0x6c, 0x61, 0x73, 0x68, 0x65, 0x64, 0x54, 0x72, 0x75, 0x73, 0x74, 0x44, 0x65, 0x70, 0x6f, 0x73,
-	0x69, 0x74, 0x12, 0x3a, 0x0a, 0x0b, 0x63, 0x6f, 0x72, 0x70, 0x6f, 0x72, 0x61, 0x74, 0x69, 0x6f,
-	0x6e, 0x18, 0x01, 0x20, 0x01, 0x28, 0x09, 0x42, 0x18, 0xd2, 0xb4, 0x2d, 0x14, 0x63, 0x6f, 0x73,
-	0x6d, 0x6f, 0x73, 0x2e, 0x41, 0x64, 0x64, 0x72, 0x65, 0x73, 0x73, 0x53, 0x74, 0x72, 0x69, 0x6e,
-	0x67, 0x52, 0x0b, 0x63, 0x6f, 0x72, 0x70, 0x6f, 0x72, 0x61, 0x74, 0x69, 0x6f, 0x6e, 0x12, 0x30,
-	0x0a, 0x06, 0x73, 0x69, 0x67, 0x6e, 0x65, 0x72, 0x18, 0x02, 0x20, 0x01, 0x28, 0x09, 0x42, 0x18,
-	0xd2, 0xb4, 0x2d, 0x14, 0x63, 0x6f, 0x73, 0x6d, 0x6f, 0x73, 0x2e, 0x41, 0x64, 0x64, 0x72, 0x65,
-	0x73, 0x73, 0x53, 0x74, 0x72, 0x69, 0x6e, 0x67, 0x52, 0x06, 0x73, 0x69, 0x67, 0x6e, 0x65, 0x72,
-	0x12, 0x18, 0x0a, 0x07, 0x64, 0x65, 0x70, 0x6f, 0x73, 0x69, 0x74, 0x18, 0x03, 0x20, 0x01, 0x28,
-	0x04, 0x52, 0x07, 0x64, 0x65, 0x70, 0x6f, 0x73, 0x69, 0x74, 0x3a, 0x37, 0x82, 0xe7, 0xb0, 0x2a,
-	0x06, 0x73, 0x69, 0x67, 0x6e, 0x65, 0x72, 0x8a, 0xe7, 0xb0, 0x2a, 0x27, 0x76, 0x65, 0x72, 0x61,
-	0x6e, 0x61, 0x2f, 0x78, 0x2f, 0x74, 0x64, 0x2f, 0x4d, 0x73, 0x67, 0x52, 0x65, 0x70, 0x61, 0x79,
-	0x53, 0x6c, 0x61, 0x73, 0x68, 0x65, 0x64, 0x54, 0x72, 0x75, 0x73, 0x74, 0x44, 0x65, 0x70, 0x6f,
-	0x73, 0x69, 0x74, 0x22, 0x25, 0x0a, 0x23, 0x4d, 0x73, 0x67, 0x52, 0x65, 0x70, 0x61, 0x79, 0x53,
-	0x6c, 0x61, 0x73, 0x68, 0x65, 0x64, 0x54, 0x72, 0x75, 0x73, 0x74, 0x44, 0x65, 0x70, 0x6f, 0x73,
-	0x69, 0x74, 0x52, 0x65, 0x73, 0x70, 0x6f, 0x6e, 0x73, 0x65, 0x32, 0xbb, 0x03, 0x0a, 0x03, 0x4d,
-	0x73, 0x67, 0x12, 0x54, 0x0a, 0x0c, 0x55, 0x70, 0x64, 0x61, 0x74, 0x65, 0x50, 0x61, 0x72, 0x61,
-	0x6d, 0x73, 0x12, 0x1d, 0x2e, 0x76, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x2e, 0x74, 0x64, 0x2e, 0x76,
-	0x31, 0x2e, 0x4d, 0x73, 0x67, 0x55, 0x70, 0x64, 0x61, 0x74, 0x65, 0x50, 0x61, 0x72, 0x61, 0x6d,
-	0x73, 0x1a, 0x25, 0x2e, 0x76, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x2e, 0x74, 0x64, 0x2e, 0x76, 0x31,
-	0x2e, 0x4d, 0x73, 0x67, 0x55, 0x70, 0x64, 0x61, 0x74, 0x65, 0x50, 0x61, 0x72, 0x61, 0x6d, 0x73,
-	0x52, 0x65, 0x73, 0x70, 0x6f, 0x6e, 0x73, 0x65, 0x12, 0x78, 0x0a, 0x18, 0x52, 0x65, 0x63, 0x6c,
-	0x61, 0x69, 0x6d, 0x54, 0x72, 0x75, 0x73, 0x74, 0x44, 0x65, 0x70, 0x6f, 0x73, 0x69, 0x74, 0x59,
-	0x69, 0x65, 0x6c, 0x64, 0x12, 0x29, 0x2e, 0x76, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x2e, 0x74, 0x64,
-	0x2e, 0x76, 0x31, 0x2e, 0x4d, 0x73, 0x67, 0x52, 0x65, 0x63, 0x6c, 0x61, 0x69, 0x6d, 0x54, 0x72,
-	0x75, 0x73, 0x74, 0x44, 0x65, 0x70, 0x6f, 0x73, 0x69, 0x74, 0x59, 0x69, 0x65, 0x6c, 0x64, 0x1a,
-	0x31, 0x2e, 0x76, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x2e, 0x74, 0x64, 0x2e, 0x76, 0x31, 0x2e, 0x4d,
-	0x73, 0x67, 0x52, 0x65, 0x63, 0x6c, 0x61, 0x69, 0x6d, 0x54, 0x72, 0x75, 0x73, 0x74, 0x44, 0x65,
-	0x70, 0x6f, 0x73, 0x69, 0x74, 0x59, 0x69, 0x65, 0x6c, 0x64, 0x52, 0x65, 0x73, 0x70, 0x6f, 0x6e,
-	0x73, 0x65, 0x12, 0x63, 0x0a, 0x11, 0x53, 0x6c, 0x61, 0x73, 0x68, 0x54, 0x72, 0x75, 0x73, 0x74,
-	0x44, 0x65, 0x70, 0x6f, 0x73, 0x69, 0x74, 0x12, 0x22, 0x2e, 0x76, 0x65, 0x72, 0x61, 0x6e, 0x61,
-	0x2e, 0x74, 0x64, 0x2e, 0x76, 0x31, 0x2e, 0x4d, 0x73, 0x67, 0x53, 0x6c, 0x61, 0x73, 0x68, 0x54,
-	0x72, 0x75, 0x73, 0x74, 0x44, 0x65, 0x70, 0x6f, 0x73, 0x69, 0x74, 0x1a, 0x2a, 0x2e, 0x76, 0x65,
-	0x72, 0x61, 0x6e, 0x61, 0x2e, 0x74, 0x64, 0x2e, 0x76, 0x31, 0x2e, 0x4d, 0x73, 0x67, 0x53, 0x6c,
-	0x61, 0x73, 0x68, 0x54, 0x72, 0x75, 0x73, 0x74, 0x44, 0x65, 0x70, 0x6f, 0x73, 0x69, 0x74, 0x52,
-	0x65, 0x73, 0x70, 0x6f, 0x6e, 0x73, 0x65, 0x12, 0x78, 0x0a, 0x18, 0x52, 0x65, 0x70, 0x61, 0x79,
-	0x53, 0x6c, 0x61, 0x73, 0x68, 0x65, 0x64, 0x54, 0x72, 0x75, 0x73, 0x74, 0x44, 0x65, 0x70, 0x6f,
-	0x73, 0x69, 0x74, 0x12, 0x29, 0x2e, 0x76, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x2e, 0x74, 0x64, 0x2e,
-	0x76, 0x31, 0x2e, 0x4d, 0x73, 0x67, 0x52, 0x65, 0x70, 0x61, 0x79, 0x53, 0x6c, 0x61, 0x73, 0x68,
-	0x65, 0x64, 0x54, 0x72, 0x75, 0x73, 0x74, 0x44, 0x65, 0x70, 0x6f, 0x73, 0x69, 0x74, 0x1a, 0x31,
-	0x2e, 0x76, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x2e, 0x74, 0x64, 0x2e, 0x76, 0x31, 0x2e, 0x4d, 0x73,
-	0x67, 0x52, 0x65, 0x70, 0x61, 0x79, 0x53, 0x6c, 0x61, 0x73, 0x68, 0x65, 0x64, 0x54, 0x72, 0x75,
-	0x73, 0x74, 0x44, 0x65, 0x70, 0x6f, 0x73, 0x69, 0x74, 0x52, 0x65, 0x73, 0x70, 0x6f, 0x6e, 0x73,
-	0x65, 0x1a, 0x05, 0x80, 0xe7, 0xb0, 0x2a, 0x01, 0x42, 0xa7, 0x01, 0x0a, 0x10, 0x63, 0x6f, 0x6d,
-	0x2e, 0x76, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x2e, 0x74, 0x64, 0x2e, 0x76, 0x31, 0x42, 0x07, 0x54,
-	0x78, 0x50, 0x72, 0x6f, 0x74, 0x6f, 0x50, 0x01, 0x5a, 0x38, 0x67, 0x69, 0x74, 0x68, 0x75, 0x62,
-	0x2e, 0x63, 0x6f, 0x6d, 0x2f, 0x76, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x2d, 0x6c, 0x61, 0x62, 0x73,
-	0x2f, 0x76, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x2d, 0x6e, 0x6f, 0x64, 0x65, 0x2f, 0x61, 0x70, 0x69,
-	0x2f, 0x76, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x2f, 0x74, 0x64, 0x2f, 0x76, 0x31, 0x3b, 0x74, 0x64,
-	0x76, 0x31, 0xa2, 0x02, 0x03, 0x56, 0x54, 0x58, 0xaa, 0x02, 0x0c, 0x56, 0x65, 0x72, 0x61, 0x6e,
-	0x61, 0x2e, 0x54, 0x64, 0x2e, 0x56, 0x31, 0xca, 0x02, 0x0c, 0x56, 0x65, 0x72, 0x61, 0x6e, 0x61,
-	0x5c, 0x54, 0x64, 0x5c, 0x56, 0x31, 0xe2, 0x02, 0x18, 0x56, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x5c,
-	0x54, 0x64, 0x5c, 0x56, 0x31, 0x5c, 0x47, 0x50, 0x42, 0x4d, 0x65, 0x74, 0x61, 0x64, 0x61, 0x74,
-	0x61, 0xea, 0x02, 0x0e, 0x56, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x3a, 0x3a, 0x54, 0x64, 0x3a, 0x3a,
-	0x56, 0x31, 0x62, 0x06, 0x70, 0x72, 0x6f, 0x74, 0x6f, 0x33,
+	0x52, 0x0b, 0x63, 0x6f, 0x72, 0x70, 0x6f, 0x72, 0x61, 0x74, 0x69, 0x6f, 0x6e, 0x12, 0x30, 0x0a,
+	0x06, 0x73, 0x69, 0x67, 0x6e, 0x65, 0x72, 0x18, 0x02, 0x20, 0x01, 0x28, 0x09, 0x42, 0x18, 0xd2,
+	0xb4, 0x2d, 0x14, 0x63, 0x6f, 0x73, 0x6d, 0x6f, 0x73, 0x2e, 0x41, 0x64, 0x64, 0x72, 0x65, 0x73,
+	0x73, 0x53, 0x74, 0x72, 0x69, 0x6e, 0x67, 0x52, 0x06, 0x73, 0x69, 0x67, 0x6e, 0x65, 0x72, 0x12,
+	0x13, 0x0a, 0x05, 0x76, 0x73, 0x5f, 0x69, 0x64, 0x18, 0x03, 0x20, 0x01, 0x28, 0x04, 0x52, 0x04,
+	0x76, 0x73, 0x49, 0x64, 0x12, 0x1b, 0x0a, 0x09, 0x73, 0x63, 0x68, 0x65, 0x6d, 0x61, 0x5f, 0x69,
+	0x64, 0x18, 0x04, 0x20, 0x01, 0x28, 0x04, 0x52, 0x08, 0x73, 0x63, 0x68, 0x65, 0x6d, 0x61, 0x49,
+	0x64, 0x12, 0x33, 0x0a, 0x04, 0x72, 0x6f, 0x6c, 0x65, 0x18, 0x05, 0x20, 0x01, 0x28, 0x0e, 0x32,
+	0x1f, 0x2e, 0x76, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x2e, 0x74, 0x64, 0x2e, 0x76, 0x31, 0x2e, 0x41,
+	0x63, 0x63, 0x72, 0x65, 0x64, 0x69, 0x74, 0x61, 0x74, 0x69, 0x6f, 0x6e, 0x52, 0x6f, 0x6c, 0x65,
+	0x52, 0x04, 0x72, 0x6f, 0x6c, 0x65, 0x3a, 0x29, 0x82, 0xe7, 0xb0, 0x2a, 0x06, 0x73, 0x69, 0x67,
+	0x6e, 0x65, 0x72, 0x8a, 0xe7, 0xb0, 0x2a, 0x19, 0x76, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x2f, 0x78,
+	0x2f, 0x74, 0x64, 0x2f, 0x4d, 0x73, 0x67, 0x52, 0x65, 0x70, 0x61, 0x79, 0x53, 0x6c, 0x61, 0x73,
+	0x68, 0x22, 0x17, 0x0a, 0x15, 0x4d, 0x73, 0x67, 0x52, 0x65, 0x70, 0x61, 0x79, 0x53, 0x6c, 0x61,
+	0x73, 0x68, 0x52, 0x65, 0x73, 0x70, 0x6f, 0x6e, 0x73, 0x65, 0x22, 0xc9, 0x01, 0x0a, 0x1a, 0x4d,
+	0x73, 0x67, 0x53, 0x65, 0x74, 0x43, 0x6f, 0x72, 0x70, 0x6f, 0x72, 0x61, 0x74, 0x69, 0x6f, 0x6e,
+	0x45, 0x78, 0x63, 0x6c, 0x75, 0x73, 0x69, 0x6f, 0x6e, 0x12, 0x30, 0x0a, 0x06, 0x73, 0x69, 0x67,
+	0x6e, 0x65, 0x72, 0x18, 0x01, 0x20, 0x01, 0x28, 0x09, 0x42, 0x18, 0xd2, 0xb4, 0x2d, 0x14, 0x63,
+	0x6f, 0x73, 0x6d, 0x6f, 0x73, 0x2e, 0x41, 0x64, 0x64, 0x72, 0x65, 0x73, 0x73, 0x53, 0x74, 0x72,
+	0x69, 0x6e, 0x67, 0x52, 0x06, 0x73, 0x69, 0x67, 0x6e, 0x65, 0x72, 0x12, 0x25, 0x0a, 0x0e, 0x63,
+	0x6f, 0x72, 0x70, 0x6f, 0x72, 0x61, 0x74, 0x69, 0x6f, 0x6e, 0x5f, 0x69, 0x64, 0x18, 0x02, 0x20,
+	0x01, 0x28, 0x04, 0x52, 0x0d, 0x63, 0x6f, 0x72, 0x70, 0x6f, 0x72, 0x61, 0x74, 0x69, 0x6f, 0x6e,
+	0x49, 0x64, 0x12, 0x1a, 0x0a, 0x08, 0x65, 0x78, 0x63, 0x6c, 0x75, 0x64, 0x65, 0x64, 0x18, 0x03,
+	0x20, 0x01, 0x28, 0x08, 0x52, 0x08, 0x65, 0x78, 0x63, 0x6c, 0x75, 0x64, 0x65, 0x64, 0x3a, 0x36,
+	0x82, 0xe7, 0xb0, 0x2a, 0x06, 0x73, 0x69, 0x67, 0x6e, 0x65, 0x72, 0x8a, 0xe7, 0xb0, 0x2a, 0x26,
+	0x76, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x2f, 0x78, 0x2f, 0x74, 0x64, 0x2f, 0x4d, 0x73, 0x67, 0x53,
+	0x65, 0x74, 0x43, 0x6f, 0x72, 0x70, 0x6f, 0x72, 0x61, 0x74, 0x69, 0x6f, 0x6e, 0x45, 0x78, 0x63,
+	0x6c, 0x75, 0x73, 0x69, 0x6f, 0x6e, 0x22, 0x24, 0x0a, 0x22, 0x4d, 0x73, 0x67, 0x53, 0x65, 0x74,
+	0x43, 0x6f, 0x72, 0x70, 0x6f, 0x72, 0x61, 0x74, 0x69, 0x6f, 0x6e, 0x45, 0x78, 0x63, 0x6c, 0x75,
+	0x73, 0x69, 0x6f, 0x6e, 0x52, 0x65, 0x73, 0x70, 0x6f, 0x6e, 0x73, 0x65, 0x32, 0x8e, 0x03, 0x0a,
+	0x03, 0x4d, 0x73, 0x67, 0x12, 0x54, 0x0a, 0x0c, 0x55, 0x70, 0x64, 0x61, 0x74, 0x65, 0x50, 0x61,
+	0x72, 0x61, 0x6d, 0x73, 0x12, 0x1d, 0x2e, 0x76, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x2e, 0x74, 0x64,
+	0x2e, 0x76, 0x31, 0x2e, 0x4d, 0x73, 0x67, 0x55, 0x70, 0x64, 0x61, 0x74, 0x65, 0x50, 0x61, 0x72,
+	0x61, 0x6d, 0x73, 0x1a, 0x25, 0x2e, 0x76, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x2e, 0x74, 0x64, 0x2e,
+	0x76, 0x31, 0x2e, 0x4d, 0x73, 0x67, 0x55, 0x70, 0x64, 0x61, 0x74, 0x65, 0x50, 0x61, 0x72, 0x61,
+	0x6d, 0x73, 0x52, 0x65, 0x73, 0x70, 0x6f, 0x6e, 0x73, 0x65, 0x12, 0x63, 0x0a, 0x11, 0x53, 0x6c,
+	0x61, 0x73, 0x68, 0x54, 0x72, 0x75, 0x73, 0x74, 0x44, 0x65, 0x70, 0x6f, 0x73, 0x69, 0x74, 0x12,
+	0x22, 0x2e, 0x76, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x2e, 0x74, 0x64, 0x2e, 0x76, 0x31, 0x2e, 0x4d,
+	0x73, 0x67, 0x53, 0x6c, 0x61, 0x73, 0x68, 0x54, 0x72, 0x75, 0x73, 0x74, 0x44, 0x65, 0x70, 0x6f,
+	0x73, 0x69, 0x74, 0x1a, 0x2a, 0x2e, 0x76, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x2e, 0x74, 0x64, 0x2e,
+	0x76, 0x31, 0x2e, 0x4d, 0x73, 0x67, 0x53, 0x6c, 0x61, 0x73, 0x68, 0x54, 0x72, 0x75, 0x73, 0x74,
+	0x44, 0x65, 0x70, 0x6f, 0x73, 0x69, 0x74, 0x52, 0x65, 0x73, 0x70, 0x6f, 0x6e, 0x73, 0x65, 0x12,
+	0x4e, 0x0a, 0x0a, 0x52, 0x65, 0x70, 0x61, 0x79, 0x53, 0x6c, 0x61, 0x73, 0x68, 0x12, 0x1b, 0x2e,
+	0x76, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x2e, 0x74, 0x64, 0x2e, 0x76, 0x31, 0x2e, 0x4d, 0x73, 0x67,
+	0x52, 0x65, 0x70, 0x61, 0x79, 0x53, 0x6c, 0x61, 0x73, 0x68, 0x1a, 0x23, 0x2e, 0x76, 0x65, 0x72,
+	0x61, 0x6e, 0x61, 0x2e, 0x74, 0x64, 0x2e, 0x76, 0x31, 0x2e, 0x4d, 0x73, 0x67, 0x52, 0x65, 0x70,
+	0x61, 0x79, 0x53, 0x6c, 0x61, 0x73, 0x68, 0x52, 0x65, 0x73, 0x70, 0x6f, 0x6e, 0x73, 0x65, 0x12,
+	0x75, 0x0a, 0x17, 0x53, 0x65, 0x74, 0x43, 0x6f, 0x72, 0x70, 0x6f, 0x72, 0x61, 0x74, 0x69, 0x6f,
+	0x6e, 0x45, 0x78, 0x63, 0x6c, 0x75, 0x73, 0x69, 0x6f, 0x6e, 0x12, 0x28, 0x2e, 0x76, 0x65, 0x72,
+	0x61, 0x6e, 0x61, 0x2e, 0x74, 0x64, 0x2e, 0x76, 0x31, 0x2e, 0x4d, 0x73, 0x67, 0x53, 0x65, 0x74,
+	0x43, 0x6f, 0x72, 0x70, 0x6f, 0x72, 0x61, 0x74, 0x69, 0x6f, 0x6e, 0x45, 0x78, 0x63, 0x6c, 0x75,
+	0x73, 0x69, 0x6f, 0x6e, 0x1a, 0x30, 0x2e, 0x76, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x2e, 0x74, 0x64,
+	0x2e, 0x76, 0x31, 0x2e, 0x4d, 0x73, 0x67, 0x53, 0x65, 0x74, 0x43, 0x6f, 0x72, 0x70, 0x6f, 0x72,
+	0x61, 0x74, 0x69, 0x6f, 0x6e, 0x45, 0x78, 0x63, 0x6c, 0x75, 0x73, 0x69, 0x6f, 0x6e, 0x52, 0x65,
+	0x73, 0x70, 0x6f, 0x6e, 0x73, 0x65, 0x1a, 0x05, 0x80, 0xe7, 0xb0, 0x2a, 0x01, 0x42, 0xa7, 0x01,
+	0x0a, 0x10, 0x63, 0x6f, 0x6d, 0x2e, 0x76, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x2e, 0x74, 0x64, 0x2e,
+	0x76, 0x31, 0x42, 0x07, 0x54, 0x78, 0x50, 0x72, 0x6f, 0x74, 0x6f, 0x50, 0x01, 0x5a, 0x38, 0x67,
+	0x69, 0x74, 0x68, 0x75, 0x62, 0x2e, 0x63, 0x6f, 0x6d, 0x2f, 0x76, 0x65, 0x72, 0x61, 0x6e, 0x61,
+	0x2d, 0x6c, 0x61, 0x62, 0x73, 0x2f, 0x76, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x2d, 0x6e, 0x6f, 0x64,
+	0x65, 0x2f, 0x61, 0x70, 0x69, 0x2f, 0x76, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x2f, 0x74, 0x64, 0x2f,
+	0x76, 0x31, 0x3b, 0x74, 0x64, 0x76, 0x31, 0xa2, 0x02, 0x03, 0x56, 0x54, 0x58, 0xaa, 0x02, 0x0c,
+	0x56, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x2e, 0x54, 0x64, 0x2e, 0x56, 0x31, 0xca, 0x02, 0x0c, 0x56,
+	0x65, 0x72, 0x61, 0x6e, 0x61, 0x5c, 0x54, 0x64, 0x5c, 0x56, 0x31, 0xe2, 0x02, 0x18, 0x56, 0x65,
+	0x72, 0x61, 0x6e, 0x61, 0x5c, 0x54, 0x64, 0x5c, 0x56, 0x31, 0x5c, 0x47, 0x50, 0x42, 0x4d, 0x65,
+	0x74, 0x61, 0x64, 0x61, 0x74, 0x61, 0xea, 0x02, 0x0e, 0x56, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x3a,
+	0x3a, 0x54, 0x64, 0x3a, 0x3a, 0x56, 0x31, 0x62, 0x06, 0x70, 0x72, 0x6f, 0x74, 0x6f, 0x33,
 }
 
 var (
@@ -4161,31 +4243,33 @@ func file_verana_td_v1_tx_proto_rawDescGZIP() []byte {
 
 var file_verana_td_v1_tx_proto_msgTypes = make([]protoimpl.MessageInfo, 8)
 var file_verana_td_v1_tx_proto_goTypes = []interface{}{
-	(*MsgUpdateParams)(nil),                     // 0: verana.td.v1.MsgUpdateParams
-	(*MsgUpdateParamsResponse)(nil),             // 1: verana.td.v1.MsgUpdateParamsResponse
-	(*MsgReclaimTrustDepositYield)(nil),         // 2: verana.td.v1.MsgReclaimTrustDepositYield
-	(*MsgReclaimTrustDepositYieldResponse)(nil), // 3: verana.td.v1.MsgReclaimTrustDepositYieldResponse
-	(*MsgSlashTrustDeposit)(nil),                // 4: verana.td.v1.MsgSlashTrustDeposit
-	(*MsgSlashTrustDepositResponse)(nil),        // 5: verana.td.v1.MsgSlashTrustDepositResponse
-	(*MsgRepaySlashedTrustDeposit)(nil),         // 6: verana.td.v1.MsgRepaySlashedTrustDeposit
-	(*MsgRepaySlashedTrustDepositResponse)(nil), // 7: verana.td.v1.MsgRepaySlashedTrustDepositResponse
-	(*Params)(nil),                              // 8: verana.td.v1.Params
+	(*MsgUpdateParams)(nil),                    // 0: verana.td.v1.MsgUpdateParams
+	(*MsgUpdateParamsResponse)(nil),            // 1: verana.td.v1.MsgUpdateParamsResponse
+	(*MsgSlashTrustDeposit)(nil),               // 2: verana.td.v1.MsgSlashTrustDeposit
+	(*MsgSlashTrustDepositResponse)(nil),       // 3: verana.td.v1.MsgSlashTrustDepositResponse
+	(*MsgRepaySlash)(nil),                      // 4: verana.td.v1.MsgRepaySlash
+	(*MsgRepaySlashResponse)(nil),              // 5: verana.td.v1.MsgRepaySlashResponse
+	(*MsgSetCorporationExclusion)(nil),         // 6: verana.td.v1.MsgSetCorporationExclusion
+	(*MsgSetCorporationExclusionResponse)(nil), // 7: verana.td.v1.MsgSetCorporationExclusionResponse
+	(*Params)(nil),                             // 8: verana.td.v1.Params
+	(AccreditationRole)(0),                     // 9: verana.td.v1.AccreditationRole
 }
 var file_verana_td_v1_tx_proto_depIdxs = []int32{
 	8, // 0: verana.td.v1.MsgUpdateParams.params:type_name -> verana.td.v1.Params
-	0, // 1: verana.td.v1.Msg.UpdateParams:input_type -> verana.td.v1.MsgUpdateParams
-	2, // 2: verana.td.v1.Msg.ReclaimTrustDepositYield:input_type -> verana.td.v1.MsgReclaimTrustDepositYield
-	4, // 3: verana.td.v1.Msg.SlashTrustDeposit:input_type -> verana.td.v1.MsgSlashTrustDeposit
-	6, // 4: verana.td.v1.Msg.RepaySlashedTrustDeposit:input_type -> verana.td.v1.MsgRepaySlashedTrustDeposit
-	1, // 5: verana.td.v1.Msg.UpdateParams:output_type -> verana.td.v1.MsgUpdateParamsResponse
-	3, // 6: verana.td.v1.Msg.ReclaimTrustDepositYield:output_type -> verana.td.v1.MsgReclaimTrustDepositYieldResponse
-	5, // 7: verana.td.v1.Msg.SlashTrustDeposit:output_type -> verana.td.v1.MsgSlashTrustDepositResponse
-	7, // 8: verana.td.v1.Msg.RepaySlashedTrustDeposit:output_type -> verana.td.v1.MsgRepaySlashedTrustDepositResponse
-	5, // [5:9] is the sub-list for method output_type
-	1, // [1:5] is the sub-list for method input_type
-	1, // [1:1] is the sub-list for extension type_name
-	1, // [1:1] is the sub-list for extension extendee
-	0, // [0:1] is the sub-list for field type_name
+	9, // 1: verana.td.v1.MsgRepaySlash.role:type_name -> verana.td.v1.AccreditationRole
+	0, // 2: verana.td.v1.Msg.UpdateParams:input_type -> verana.td.v1.MsgUpdateParams
+	2, // 3: verana.td.v1.Msg.SlashTrustDeposit:input_type -> verana.td.v1.MsgSlashTrustDeposit
+	4, // 4: verana.td.v1.Msg.RepaySlash:input_type -> verana.td.v1.MsgRepaySlash
+	6, // 5: verana.td.v1.Msg.SetCorporationExclusion:input_type -> verana.td.v1.MsgSetCorporationExclusion
+	1, // 6: verana.td.v1.Msg.UpdateParams:output_type -> verana.td.v1.MsgUpdateParamsResponse
+	3, // 7: verana.td.v1.Msg.SlashTrustDeposit:output_type -> verana.td.v1.MsgSlashTrustDepositResponse
+	5, // 8: verana.td.v1.Msg.RepaySlash:output_type -> verana.td.v1.MsgRepaySlashResponse
+	7, // 9: verana.td.v1.Msg.SetCorporationExclusion:output_type -> verana.td.v1.MsgSetCorporationExclusionResponse
+	6, // [6:10] is the sub-list for method output_type
+	2, // [2:6] is the sub-list for method input_type
+	2, // [2:2] is the sub-list for extension type_name
+	2, // [2:2] is the sub-list for extension extendee
+	0, // [0:2] is the sub-list for field type_name
 }
 
 func init() { file_verana_td_v1_tx_proto_init() }
@@ -4194,6 +4278,7 @@ func file_verana_td_v1_tx_proto_init() {
 		return
 	}
 	file_verana_td_v1_params_proto_init()
+	file_verana_td_v1_types_proto_init()
 	if !protoimpl.UnsafeEnabled {
 		file_verana_td_v1_tx_proto_msgTypes[0].Exporter = func(v interface{}, i int) interface{} {
 			switch v := v.(*MsgUpdateParams); i {
@@ -4220,30 +4305,6 @@ func file_verana_td_v1_tx_proto_init() {
 			}
 		}
 		file_verana_td_v1_tx_proto_msgTypes[2].Exporter = func(v interface{}, i int) interface{} {
-			switch v := v.(*MsgReclaimTrustDepositYield); i {
-			case 0:
-				return &v.state
-			case 1:
-				return &v.sizeCache
-			case 2:
-				return &v.unknownFields
-			default:
-				return nil
-			}
-		}
-		file_verana_td_v1_tx_proto_msgTypes[3].Exporter = func(v interface{}, i int) interface{} {
-			switch v := v.(*MsgReclaimTrustDepositYieldResponse); i {
-			case 0:
-				return &v.state
-			case 1:
-				return &v.sizeCache
-			case 2:
-				return &v.unknownFields
-			default:
-				return nil
-			}
-		}
-		file_verana_td_v1_tx_proto_msgTypes[4].Exporter = func(v interface{}, i int) interface{} {
 			switch v := v.(*MsgSlashTrustDeposit); i {
 			case 0:
 				return &v.state
@@ -4255,7 +4316,7 @@ func file_verana_td_v1_tx_proto_init() {
 				return nil
 			}
 		}
-		file_verana_td_v1_tx_proto_msgTypes[5].Exporter = func(v interface{}, i int) interface{} {
+		file_verana_td_v1_tx_proto_msgTypes[3].Exporter = func(v interface{}, i int) interface{} {
 			switch v := v.(*MsgSlashTrustDepositResponse); i {
 			case 0:
 				return &v.state
@@ -4267,8 +4328,32 @@ func file_verana_td_v1_tx_proto_init() {
 				return nil
 			}
 		}
+		file_verana_td_v1_tx_proto_msgTypes[4].Exporter = func(v interface{}, i int) interface{} {
+			switch v := v.(*MsgRepaySlash); i {
+			case 0:
+				return &v.state
+			case 1:
+				return &v.sizeCache
+			case 2:
+				return &v.unknownFields
+			default:
+				return nil
+			}
+		}
+		file_verana_td_v1_tx_proto_msgTypes[5].Exporter = func(v interface{}, i int) interface{} {
+			switch v := v.(*MsgRepaySlashResponse); i {
+			case 0:
+				return &v.state
+			case 1:
+				return &v.sizeCache
+			case 2:
+				return &v.unknownFields
+			default:
+				return nil
+			}
+		}
 		file_verana_td_v1_tx_proto_msgTypes[6].Exporter = func(v interface{}, i int) interface{} {
-			switch v := v.(*MsgRepaySlashedTrustDeposit); i {
+			switch v := v.(*MsgSetCorporationExclusion); i {
 			case 0:
 				return &v.state
 			case 1:
@@ -4280,7 +4365,7 @@ func file_verana_td_v1_tx_proto_init() {
 			}
 		}
 		file_verana_td_v1_tx_proto_msgTypes[7].Exporter = func(v interface{}, i int) interface{} {
-			switch v := v.(*MsgRepaySlashedTrustDepositResponse); i {
+			switch v := v.(*MsgSetCorporationExclusionResponse); i {
 			case 0:
 				return &v.state
 			case 1:

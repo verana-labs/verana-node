@@ -41,8 +41,8 @@ import {
   MsgTriggerResolver,
 } from "./codec/verana/pp/v1/tx";
 import {
-  MsgReclaimTrustDepositYield,
-  MsgRepaySlashedTrustDeposit,
+  MsgRepaySlash,
+  MsgSetCorporationExclusion,
   MsgSlashTrustDeposit,
 } from "./codec/verana/td/v1/tx";
 import {
@@ -92,8 +92,8 @@ import {
   MsgTriggerResolverAminoConverter,
 } from "./amino-converter/pp";
 import {
-  MsgReclaimTrustDepositYieldAminoConverter,
-  MsgRepaySlashedTrustDepositAminoConverter,
+  MsgRepaySlashAminoConverter,
+  MsgSetCorporationExclusionAminoConverter,
   MsgSlashTrustDepositAminoConverter,
 } from "./amino-converter/td";
 import {
@@ -129,9 +129,9 @@ export const veranaTypeUrls = {
   MsgCreateOrUpdateParticipantSession: "/verana.pp.v1.MsgCreateOrUpdateParticipantSession",
   MsgSlashParticipantTrustDeposit: "/verana.pp.v1.MsgSlashParticipantTrustDeposit",
   MsgRepayParticipantSlashedTrustDeposit: "/verana.pp.v1.MsgRepayParticipantSlashedTrustDeposit",
-  MsgReclaimTrustDepositYield: "/verana.td.v1.MsgReclaimTrustDepositYield",
   MsgSlashTrustDeposit: "/verana.td.v1.MsgSlashTrustDeposit",
-  MsgRepaySlashedTrustDeposit: "/verana.td.v1.MsgRepaySlashedTrustDeposit",
+  MsgRepaySlash: "/verana.td.v1.MsgRepaySlash",
+  MsgSetCorporationExclusion: "/verana.td.v1.MsgSetCorporationExclusion",
   MsgGrantDelegateAuthorization: "/verana.de.v1.MsgGrantDelegateAuthorization",
   MsgRevokeDelegateAuthorization: "/verana.de.v1.MsgRevokeDelegateAuthorization",
   MsgStoreDigest: "/verana.di.v1.MsgStoreDigest",
@@ -169,9 +169,9 @@ export const veranaRegistryTypes: ReadonlyArray<[string, GeneratedType]> = [
   [veranaTypeUrls.MsgCreateOrUpdateParticipantSession, MsgCreateOrUpdateParticipantSession as GeneratedType],
   [veranaTypeUrls.MsgSlashParticipantTrustDeposit, MsgSlashParticipantTrustDeposit as GeneratedType],
   [veranaTypeUrls.MsgRepayParticipantSlashedTrustDeposit, MsgRepayParticipantSlashedTrustDeposit as GeneratedType],
-  [veranaTypeUrls.MsgReclaimTrustDepositYield, MsgReclaimTrustDepositYield as GeneratedType],
   [veranaTypeUrls.MsgSlashTrustDeposit, MsgSlashTrustDeposit as GeneratedType],
-  [veranaTypeUrls.MsgRepaySlashedTrustDeposit, MsgRepaySlashedTrustDeposit as GeneratedType],
+  [veranaTypeUrls.MsgRepaySlash, MsgRepaySlash as GeneratedType],
+  [veranaTypeUrls.MsgSetCorporationExclusion, MsgSetCorporationExclusion as GeneratedType],
   [veranaTypeUrls.MsgGrantDelegateAuthorization, MsgGrantDelegateAuthorization as GeneratedType],
   [veranaTypeUrls.MsgRevokeDelegateAuthorization, MsgRevokeDelegateAuthorization as GeneratedType],
   [veranaTypeUrls.MsgStoreDigest, MsgStoreDigest as GeneratedType],
@@ -221,9 +221,9 @@ export function createVeranaAminoTypes(): AminoTypes {
     [veranaTypeUrls.MsgCreateOrUpdateParticipantSession]: MsgCreateOrUpdateParticipantSessionAminoConverter,
     [veranaTypeUrls.MsgSlashParticipantTrustDeposit]: MsgSlashParticipantTrustDepositAminoConverter,
     [veranaTypeUrls.MsgRepayParticipantSlashedTrustDeposit]: MsgRepayParticipantSlashedTrustDepositAminoConverter,
-    [veranaTypeUrls.MsgReclaimTrustDepositYield]: MsgReclaimTrustDepositYieldAminoConverter,
     [veranaTypeUrls.MsgSlashTrustDeposit]: MsgSlashTrustDepositAminoConverter,
-    [veranaTypeUrls.MsgRepaySlashedTrustDeposit]: MsgRepaySlashedTrustDepositAminoConverter,
+    [veranaTypeUrls.MsgRepaySlash]: MsgRepaySlashAminoConverter,
+    [veranaTypeUrls.MsgSetCorporationExclusion]: MsgSetCorporationExclusionAminoConverter,
     [veranaTypeUrls.MsgGrantDelegateAuthorization]: MsgGrantDelegateAuthorizationAminoConverter,
     [veranaTypeUrls.MsgRevokeDelegateAuthorization]: MsgRevokeDelegateAuthorizationAminoConverter,
     [veranaTypeUrls.MsgStoreDigest]: MsgStoreDigestAminoConverter,

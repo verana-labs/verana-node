@@ -19,10 +19,10 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	Msg_UpdateParams_FullMethodName             = "/verana.td.v1.Msg/UpdateParams"
-	Msg_ReclaimTrustDepositYield_FullMethodName = "/verana.td.v1.Msg/ReclaimTrustDepositYield"
-	Msg_SlashTrustDeposit_FullMethodName        = "/verana.td.v1.Msg/SlashTrustDeposit"
-	Msg_RepaySlashedTrustDeposit_FullMethodName = "/verana.td.v1.Msg/RepaySlashedTrustDeposit"
+	Msg_UpdateParams_FullMethodName            = "/verana.td.v1.Msg/UpdateParams"
+	Msg_SlashTrustDeposit_FullMethodName       = "/verana.td.v1.Msg/SlashTrustDeposit"
+	Msg_RepaySlash_FullMethodName              = "/verana.td.v1.Msg/RepaySlash"
+	Msg_SetCorporationExclusion_FullMethodName = "/verana.td.v1.Msg/SetCorporationExclusion"
 )
 
 // MsgClient is the client API for Msg service.
@@ -33,10 +33,12 @@ const (
 type MsgClient interface {
 	// UpdateParams updates the module parameters; the council account signs it.
 	UpdateParams(ctx context.Context, in *MsgUpdateParams, opts ...grpc.CallOption) (*MsgUpdateParamsResponse, error)
-	ReclaimTrustDepositYield(ctx context.Context, in *MsgReclaimTrustDepositYield, opts ...grpc.CallOption) (*MsgReclaimTrustDepositYieldResponse, error)
-	// SlashTrustDeposit defines a governance operation to slash a corporation's trust deposit
+	// SlashTrustDeposit slashes a corporation's trust deposit [MOD-TD-MSG-5].
 	SlashTrustDeposit(ctx context.Context, in *MsgSlashTrustDeposit, opts ...grpc.CallOption) (*MsgSlashTrustDepositResponse, error)
-	RepaySlashedTrustDeposit(ctx context.Context, in *MsgRepaySlashedTrustDeposit, opts ...grpc.CallOption) (*MsgRepaySlashedTrustDepositResponse, error)
+	// RepaySlash repays a participation debt or the network debt [MOD-TD-MSG-6].
+	RepaySlash(ctx context.Context, in *MsgRepaySlash, opts ...grpc.CallOption) (*MsgRepaySlashResponse, error)
+	// SetCorporationExclusion sets or lifts the exclusion of a corporation [MOD-TD-MSG-8].
+	SetCorporationExclusion(ctx context.Context, in *MsgSetCorporationExclusion, opts ...grpc.CallOption) (*MsgSetCorporationExclusionResponse, error)
 }
 
 type msgClient struct {
@@ -57,16 +59,6 @@ func (c *msgClient) UpdateParams(ctx context.Context, in *MsgUpdateParams, opts 
 	return out, nil
 }
 
-func (c *msgClient) ReclaimTrustDepositYield(ctx context.Context, in *MsgReclaimTrustDepositYield, opts ...grpc.CallOption) (*MsgReclaimTrustDepositYieldResponse, error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(MsgReclaimTrustDepositYieldResponse)
-	err := c.cc.Invoke(ctx, Msg_ReclaimTrustDepositYield_FullMethodName, in, out, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
 func (c *msgClient) SlashTrustDeposit(ctx context.Context, in *MsgSlashTrustDeposit, opts ...grpc.CallOption) (*MsgSlashTrustDepositResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(MsgSlashTrustDepositResponse)
@@ -77,10 +69,20 @@ func (c *msgClient) SlashTrustDeposit(ctx context.Context, in *MsgSlashTrustDepo
 	return out, nil
 }
 
-func (c *msgClient) RepaySlashedTrustDeposit(ctx context.Context, in *MsgRepaySlashedTrustDeposit, opts ...grpc.CallOption) (*MsgRepaySlashedTrustDepositResponse, error) {
+func (c *msgClient) RepaySlash(ctx context.Context, in *MsgRepaySlash, opts ...grpc.CallOption) (*MsgRepaySlashResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(MsgRepaySlashedTrustDepositResponse)
-	err := c.cc.Invoke(ctx, Msg_RepaySlashedTrustDeposit_FullMethodName, in, out, cOpts...)
+	out := new(MsgRepaySlashResponse)
+	err := c.cc.Invoke(ctx, Msg_RepaySlash_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *msgClient) SetCorporationExclusion(ctx context.Context, in *MsgSetCorporationExclusion, opts ...grpc.CallOption) (*MsgSetCorporationExclusionResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(MsgSetCorporationExclusionResponse)
+	err := c.cc.Invoke(ctx, Msg_SetCorporationExclusion_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -95,10 +97,12 @@ func (c *msgClient) RepaySlashedTrustDeposit(ctx context.Context, in *MsgRepaySl
 type MsgServer interface {
 	// UpdateParams updates the module parameters; the council account signs it.
 	UpdateParams(context.Context, *MsgUpdateParams) (*MsgUpdateParamsResponse, error)
-	ReclaimTrustDepositYield(context.Context, *MsgReclaimTrustDepositYield) (*MsgReclaimTrustDepositYieldResponse, error)
-	// SlashTrustDeposit defines a governance operation to slash a corporation's trust deposit
+	// SlashTrustDeposit slashes a corporation's trust deposit [MOD-TD-MSG-5].
 	SlashTrustDeposit(context.Context, *MsgSlashTrustDeposit) (*MsgSlashTrustDepositResponse, error)
-	RepaySlashedTrustDeposit(context.Context, *MsgRepaySlashedTrustDeposit) (*MsgRepaySlashedTrustDepositResponse, error)
+	// RepaySlash repays a participation debt or the network debt [MOD-TD-MSG-6].
+	RepaySlash(context.Context, *MsgRepaySlash) (*MsgRepaySlashResponse, error)
+	// SetCorporationExclusion sets or lifts the exclusion of a corporation [MOD-TD-MSG-8].
+	SetCorporationExclusion(context.Context, *MsgSetCorporationExclusion) (*MsgSetCorporationExclusionResponse, error)
 	mustEmbedUnimplementedMsgServer()
 }
 
@@ -112,14 +116,14 @@ type UnimplementedMsgServer struct{}
 func (UnimplementedMsgServer) UpdateParams(context.Context, *MsgUpdateParams) (*MsgUpdateParamsResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method UpdateParams not implemented")
 }
-func (UnimplementedMsgServer) ReclaimTrustDepositYield(context.Context, *MsgReclaimTrustDepositYield) (*MsgReclaimTrustDepositYieldResponse, error) {
-	return nil, status.Errorf(codes.Unimplemented, "method ReclaimTrustDepositYield not implemented")
-}
 func (UnimplementedMsgServer) SlashTrustDeposit(context.Context, *MsgSlashTrustDeposit) (*MsgSlashTrustDepositResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method SlashTrustDeposit not implemented")
 }
-func (UnimplementedMsgServer) RepaySlashedTrustDeposit(context.Context, *MsgRepaySlashedTrustDeposit) (*MsgRepaySlashedTrustDepositResponse, error) {
-	return nil, status.Errorf(codes.Unimplemented, "method RepaySlashedTrustDeposit not implemented")
+func (UnimplementedMsgServer) RepaySlash(context.Context, *MsgRepaySlash) (*MsgRepaySlashResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method RepaySlash not implemented")
+}
+func (UnimplementedMsgServer) SetCorporationExclusion(context.Context, *MsgSetCorporationExclusion) (*MsgSetCorporationExclusionResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method SetCorporationExclusion not implemented")
 }
 func (UnimplementedMsgServer) mustEmbedUnimplementedMsgServer() {}
 func (UnimplementedMsgServer) testEmbeddedByValue()             {}
@@ -160,24 +164,6 @@ func _Msg_UpdateParams_Handler(srv interface{}, ctx context.Context, dec func(in
 	return interceptor(ctx, in, info, handler)
 }
 
-func _Msg_ReclaimTrustDepositYield_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(MsgReclaimTrustDepositYield)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(MsgServer).ReclaimTrustDepositYield(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: Msg_ReclaimTrustDepositYield_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(MsgServer).ReclaimTrustDepositYield(ctx, req.(*MsgReclaimTrustDepositYield))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
 func _Msg_SlashTrustDeposit_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(MsgSlashTrustDeposit)
 	if err := dec(in); err != nil {
@@ -196,20 +182,38 @@ func _Msg_SlashTrustDeposit_Handler(srv interface{}, ctx context.Context, dec fu
 	return interceptor(ctx, in, info, handler)
 }
 
-func _Msg_RepaySlashedTrustDeposit_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(MsgRepaySlashedTrustDeposit)
+func _Msg_RepaySlash_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(MsgRepaySlash)
 	if err := dec(in); err != nil {
 		return nil, err
 	}
 	if interceptor == nil {
-		return srv.(MsgServer).RepaySlashedTrustDeposit(ctx, in)
+		return srv.(MsgServer).RepaySlash(ctx, in)
 	}
 	info := &grpc.UnaryServerInfo{
 		Server:     srv,
-		FullMethod: Msg_RepaySlashedTrustDeposit_FullMethodName,
+		FullMethod: Msg_RepaySlash_FullMethodName,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(MsgServer).RepaySlashedTrustDeposit(ctx, req.(*MsgRepaySlashedTrustDeposit))
+		return srv.(MsgServer).RepaySlash(ctx, req.(*MsgRepaySlash))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Msg_SetCorporationExclusion_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(MsgSetCorporationExclusion)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MsgServer).SetCorporationExclusion(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Msg_SetCorporationExclusion_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MsgServer).SetCorporationExclusion(ctx, req.(*MsgSetCorporationExclusion))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -226,16 +230,16 @@ var Msg_ServiceDesc = grpc.ServiceDesc{
 			Handler:    _Msg_UpdateParams_Handler,
 		},
 		{
-			MethodName: "ReclaimTrustDepositYield",
-			Handler:    _Msg_ReclaimTrustDepositYield_Handler,
-		},
-		{
 			MethodName: "SlashTrustDeposit",
 			Handler:    _Msg_SlashTrustDeposit_Handler,
 		},
 		{
-			MethodName: "RepaySlashedTrustDeposit",
-			Handler:    _Msg_RepaySlashedTrustDeposit_Handler,
+			MethodName: "RepaySlash",
+			Handler:    _Msg_RepaySlash_Handler,
+		},
+		{
+			MethodName: "SetCorporationExclusion",
+			Handler:    _Msg_SetCorporationExclusion_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

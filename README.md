@@ -18,7 +18,7 @@ Key capabilities:
 - **Credential Schemas**: Define credential schemas with custom issuance and verification policies
 - **Participant Roles & Permissions**: Manage issuer, verifier, and grantor roles and their permissions
 - **Delegated Operations**: Authorize delegates to execute messages on behalf of an authority (AUTHZ-CHECK delegation)
-- **Tokenized Trust Deposit**: Built-in economic incentives, yield, and slashing for ecosystem participants
+- **Trust Deposit**: Trust units minted from deposits, with slashing, repayment and exclusion
 - **Supporting Registries**: On-chain exchange-rate and content-digest primitives
 - **Trust Resolution (roadmap)**: Standard API supporting the Trust Registry Query Protocol (TRQP)
 
@@ -38,7 +38,7 @@ Verana is composed of the following Cosmos SDK modules (spec v4-rc2):
 | Credential Schema | `x/cs` | MOD-CS | Credential schema definitions with issuance/verification policies |
 | Participant | `x/pp` | MOD-PP | Participant roles and permissions: issuer, verifier, grantor (formerly Permission) |
 | Delegation | `x/de` | MOD-DE | Delegate authorizations that delegate message execution (AUTHZ-CHECK) |
-| Trust Deposit | `x/td` | MOD-TD | Economic trust deposits, yield, and slashing |
+| Trust Deposit | `x/td` | MOD-TD | Trust unit ledger, slashing, repayment and exclusion |
 | Exchange Rate | `x/xr` | MOD-XR | Token/credit exchange-rate management |
 | Digest | `x/di` | MOD-DI | Content digest registry |
 
@@ -280,6 +280,9 @@ EOF
 # (defaults: 1, the council's --voting-period, 0); it can change them later by its own proposal.
 veranad genesis add-council council.json --keyring-backend test
 
+# Seed the genesis exchange rate (fed by alice): without it no fee or deposit can be computed
+python3 scripts/add_genesis_exchange_rate.py ~/.verana/config/genesis.json $(veranad keys show alice -a --keyring-backend test)
+
 # Start the chain
 veranad start
 ```
@@ -347,7 +350,6 @@ make test-coverage
 The Verana test harness is a comprehensive end-to-end testing framework that validates all Verana blockchain modules and their interactions through realistic user journeys. It includes:
 
 - **19 Journey Tests**: Complete end-to-end workflows covering trust registry creation, credential issuance, permission management, DID operations, and more
-- **TD Yield Simulations**: Economic simulations that test Trust Deposit yield distribution under different funding scenarios and verify protocol health
 - **Automated Test Execution**: Scripts to run individual journeys or execute the full test suite sequentially
 
 The test harness simulates real-world usage patterns, ensuring that all Verana features work correctly together. Each journey represents a complete user workflow, from account setup through complex multi-step operations.

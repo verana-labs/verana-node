@@ -15,26 +15,19 @@ import (
 
 // InitGenesis initializes the module's state from a provided genesis state.
 func InitGenesis(ctx sdk.Context, k keeper.Keeper, genState types.GenesisState) {
-	// Set module parameters
-	if err := genState.Params.Validate(); err != nil {
-		panic(fmt.Sprintf("invalid params: %s", err))
+	if err := genState.Validate(); err != nil {
+		panic(fmt.Sprintf("invalid td genesis state: %s", err))
 	}
 	if err := k.SetParams(ctx, genState.Params); err != nil {
 		panic(fmt.Sprintf("failed to set params: %s", err))
 	}
 
 	if genState.PendingTuDecayRate != nil {
-		if err := types.ValidateTuDecayRate(*genState.PendingTuDecayRate); err != nil {
-			panic(fmt.Sprintf("invalid pending tu_decay_rate: %s", err))
-		}
 		if err := k.PendingTuDecayRate.Set(ctx, *genState.PendingTuDecayRate); err != nil {
 			panic(fmt.Sprintf("failed to set pending tu_decay_rate: %s", err))
 		}
 	}
 
-	if err := genState.ValidateTuIndex(); err != nil {
-		panic(fmt.Sprintf("invalid trust unit index: %s", err))
-	}
 	if err := k.TuPegValue.Set(ctx, genState.TuPegValue); err != nil {
 		panic(fmt.Sprintf("failed to set tu_peg_value: %s", err))
 	}
@@ -55,31 +48,27 @@ func InitGenesis(ctx sdk.Context, k keeper.Keeper, genState types.GenesisState) 
 		}
 	}
 
-	// Initialize dust
-	if genState.Dust != "" {
-		if err := k.Dust.Set(ctx, genState.Dust); err != nil {
-			panic(fmt.Sprintf("failed to set dust: %s", err))
+	// [TUG] an exported genesis carries the gas price; the app prices the first one once x/xr is loaded
+	if genState.NetworkGasPriceNative != nil {
+		if err := k.NetworkGasPriceNative.Set(ctx, *genState.NetworkGasPriceNative); err != nil {
+			panic(fmt.Sprintf("failed to set network_gas_price_native: %s", err))
 		}
 	}
 
-	// Initialize trust deposits (keyed by corporation_id)
 	for _, td := range genState.TrustDeposits {
-		// Create trust deposit entry
-		trustDeposit := types.TrustDeposit{
-			CorporationId:  td.CorporationId,
-			Share:          td.Share,
-			Deposit:        td.Deposit,
-			Refunded:       td.Refunded,
-			SlashedDeposit: td.SlashedDeposit,
-			RepaidDeposit:  td.RepaidDeposit,
-			LastSlashed:    td.LastSlashed,
-			LastRepaid:     td.LastRepaid,
-			SlashCount:     td.SlashCount,
-		}
-
-		// Store the trust deposit
-		if err := k.TrustDeposit.Set(ctx, td.CorporationId, trustDeposit); err != nil {
+		if err := k.TrustDeposit.Set(ctx, td.CorporationId, td); err != nil {
 			panic(fmt.Sprintf("failed to set trust deposit for corporation_id %d: %s", td.CorporationId, err))
+		}
+	}
+	for _, d := range genState.ParticipationTrustDeposits {
+		p := d.Participation()
+		if err := k.ParticipationTrustDeposit.Set(ctx, p.Key(), d); err != nil {
+			panic(fmt.Sprintf("failed to set participation trust deposit %s: %s", p.String(), err))
+		}
+	}
+	for _, bar := range genState.EcosystemBars {
+		if err := k.EcosystemBar.Set(ctx, collections.Join(bar.EcosystemId, bar.CorporationId), bar); err != nil {
+			panic(fmt.Sprintf("failed to set ecosystem bar (%d, %d): %s", bar.EcosystemId, bar.CorporationId, err))
 		}
 	}
 }
@@ -89,33 +78,30 @@ func ExportGenesis(ctx sdk.Context, k keeper.Keeper) *types.GenesisState {
 	genesis := types.DefaultGenesis()
 	genesis.Params = k.GetParams(ctx)
 
-	// Export trust deposits
-	var trustDeposits []types.TrustDepositRecord
-
-	// Use a callback to gather all trust deposits in deterministic order
-	// The Walk function should iterate over keys in lexicographical order
-	if err := k.TrustDeposit.Walk(ctx, nil, func(key uint64, value types.TrustDeposit) (bool, error) {
-		trustDeposits = append(trustDeposits, types.TrustDepositRecord{
-			CorporationId:  value.CorporationId,
-			Share:          value.Share,
-			Deposit:        value.Deposit,
-			Refunded:       value.Refunded,
-			SlashedDeposit: value.SlashedDeposit,
-			RepaidDeposit:  value.RepaidDeposit,
-			LastSlashed:    value.LastSlashed,
-			LastRepaid:     value.LastRepaid,
-			SlashCount:     value.SlashCount,
-		})
-		return false, nil // Continue iteration
+	if err := k.TrustDeposit.Walk(ctx, nil, func(id uint64, td types.TrustDeposit) (bool, error) {
+		td.CorporationId = id
+		genesis.TrustDeposits = append(genesis.TrustDeposits, td)
+		return false, nil
 	}); err != nil {
 		panic(fmt.Errorf("failed to export trust deposits: %w", err))
 	}
-
-	genesis.TrustDeposits = trustDeposits
-
-	// Export dust
-	if dust, err := k.Dust.Get(ctx); err == nil {
-		genesis.Dust = dust
+	if err := k.ParticipationTrustDeposit.Walk(ctx, nil, func(key []byte, d types.ParticipationTrustDeposit) (bool, error) {
+		p, err := types.ParseParticipationKey(key)
+		if err != nil {
+			return true, err
+		}
+		d.VsId, d.SchemaId, d.Role = p.VsId, p.SchemaId, p.Role
+		genesis.ParticipationTrustDeposits = append(genesis.ParticipationTrustDeposits, d)
+		return false, nil
+	}); err != nil {
+		panic(fmt.Errorf("failed to export participation trust deposits: %w", err))
+	}
+	if err := k.EcosystemBar.Walk(ctx, nil, func(key collections.Pair[uint64, uint64], bar types.EcosystemBar) (bool, error) {
+		bar.EcosystemId, bar.CorporationId = key.K1(), key.K2()
+		genesis.EcosystemBars = append(genesis.EcosystemBars, bar)
+		return false, nil
+	}); err != nil {
+		panic(fmt.Errorf("failed to export ecosystem bars: %w", err))
 	}
 
 	pending, found, err := k.GetPendingTuDecayRate(ctx)
@@ -142,6 +128,12 @@ func ExportGenesis(ctx sdk.Context, k keeper.Keeper) *types.GenesisState {
 	case !errors.Is(err, collections.ErrNotFound):
 		panic(fmt.Errorf("failed to export last_closed_epoch: %w", err))
 	}
+
+	price, err := k.NetworkGasPriceNative.Get(ctx)
+	if err != nil {
+		panic(fmt.Errorf("failed to export network_gas_price_native: %w", err))
+	}
+	genesis.NetworkGasPriceNative = &price
 
 	return genesis
 }

@@ -11,17 +11,17 @@ import (
 
 func RegisterLegacyAminoCodec(cdc *codec.LegacyAmino) {
 	legacy.RegisterAminoMsg(cdc, &MsgUpdateParams{}, "verana/x/td/MsgUpdateParams")
-	legacy.RegisterAminoMsg(cdc, &MsgReclaimTrustDepositYield{}, "verana/x/td/MsgReclaimTrustDepositYield")
 	legacy.RegisterAminoMsg(cdc, &MsgSlashTrustDeposit{}, "verana/x/td/MsgSlashTrustDeposit")
-	legacy.RegisterAminoMsg(cdc, &MsgRepaySlashedTrustDeposit{}, "verana/x/td/MsgRepaySlashedTrustDeposit")
+	legacy.RegisterAminoMsg(cdc, &MsgRepaySlash{}, "verana/x/td/MsgRepaySlash")
+	legacy.RegisterAminoMsg(cdc, &MsgSetCorporationExclusion{}, "verana/x/td/MsgSetCorporationExclusion")
 }
 
 func RegisterInterfaces(registry cdctypes.InterfaceRegistry) {
 	registry.RegisterImplementations((*sdk.Msg)(nil),
 		&MsgUpdateParams{},
-		&MsgReclaimTrustDepositYield{},
 		&MsgSlashTrustDeposit{},
-		&MsgRepaySlashedTrustDeposit{},
+		&MsgRepaySlash{},
+		&MsgSetCorporationExclusion{},
 	)
 	msgservice.RegisterMsgServiceDesc(registry, &_Msg_serviceDesc)
 }

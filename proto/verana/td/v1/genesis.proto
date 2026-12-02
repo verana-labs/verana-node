@@ -2,11 +2,11 @@ syntax = "proto3";
 package verana.td.v1;
 
 import "amino/amino.proto";
-import "cosmos_proto/cosmos.proto";
 import "gogoproto/gogo.proto";
 import "google/protobuf/timestamp.proto";
 import "google/protobuf/wrappers.proto";
 import "verana/td/v1/params.proto";
+import "verana/td/v1/types.proto";
 
 option go_package = "github.com/verana-labs/verana-node/x/td/types";
 
@@ -17,45 +17,22 @@ message GenesisState {
     (gogoproto.nullable) = false,
     (amino.dont_omitempty) = true
   ];
-
-  repeated TrustDepositRecord trust_deposits = 2 [(gogoproto.nullable) = false];
-
-  // dust is the accumulated fractional yield carried forward
-  string dust = 3;
-
+  repeated TrustDeposit trust_deposits = 2 [(gogoproto.nullable) = false];
+  repeated ParticipationTrustDeposit participation_trust_deposits = 3 [(gogoproto.nullable) = false];
   // pending_tu_decay_rate is the tu_decay_rate applied at the first epoch boundary processed after the update,
   // including one in the same block or a catch-up; null when none.
   string pending_tu_decay_rate = 4 [(gogoproto.customtype) = "cosmossdk.io/math.LegacyDec"];
-
   // tu_peg_value is the trust unit index; tu_peg_value_genesis until an epoch is closed.
   string tu_peg_value = 5 [
     (gogoproto.customtype) = "cosmossdk.io/math.LegacyDec",
     (gogoproto.nullable) = false
   ];
-
   // epoch_origin is the start of epoch 0, in whole seconds; the genesis time truncated to the second when absent.
   google.protobuf.Timestamp epoch_origin = 6 [(gogoproto.stdtime) = true];
-
   // last_closed_epoch is null when no epoch is closed.
   google.protobuf.UInt64Value last_closed_epoch = 7 [(gogoproto.wktpointer) = true];
-}
-
-// TrustDepositRecord defines a trust deposit entry for genesis state
-message TrustDepositRecord {
-  string share = 2 [
-    (gogoproto.customtype) = "cosmossdk.io/math.LegacyDec",
-    (gogoproto.moretags) = "yaml:\"share\"",
-    (gogoproto.nullable) = false
-  ];
-  uint64 deposit = 3;
-  // corporation_id is the registered Corporation id that owns this trust deposit.
-  uint64 corporation_id = 5;
-  // refunded is the amount eligible to be recycled/reclaimed (was "claimable").
-  uint64 refunded = 6;
-  // cumulative slash accounting (MUST persist across genesis; gate the slash-unpaid invariant).
-  uint64 slashed_deposit = 7;
-  uint64 repaid_deposit = 8;
-  google.protobuf.Timestamp last_slashed = 9 [(gogoproto.stdtime) = true];
-  google.protobuf.Timestamp last_repaid = 10 [(gogoproto.stdtime) = true];
-  uint64 slash_count = 11;
+  repeated EcosystemBar ecosystem_bars = 8 [(gogoproto.nullable) = false];
+  // network_gas_price_native is the gas price of the current epoch in native denom base units;
+  // null at the first genesis, where it is computed from network_gas_price and the genesis exchange rate.
+  string network_gas_price_native = 9 [(gogoproto.customtype) = "cosmossdk.io/math.LegacyDec"];
 }

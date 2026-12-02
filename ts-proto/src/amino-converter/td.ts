@@ -1,54 +1,60 @@
 import type { AminoConverter } from "@cosmjs/stargate";
 import {
-  MsgReclaimTrustDepositYield,
-  MsgRepaySlashedTrustDeposit,
+  MsgRepaySlash,
+  MsgSetCorporationExclusion,
   MsgSlashTrustDeposit,
 } from "../codec/verana/td/v1/tx";
-import { strToU64, u64ToStrIfNonZero } from "./util/helpers";
+import { clean, strToU64, u64ToStrIfNonZero } from "./util/helpers";
 
-export const MsgReclaimTrustDepositYieldAminoConverter: AminoConverter = {
-  aminoType: "verana/x/td/MsgReclaimTrustDepositYield",
-  // [MOD-TD-MSG-2-1] Spec v4 draft 13: parameters are corporation + signer only.
-  toAmino: ({ corporation, signer }: MsgReclaimTrustDepositYield) => ({
-    corporation,
-    signer,
-  }),
-  fromAmino: (value: any) =>
-    MsgReclaimTrustDepositYield.fromPartial({
-      corporation: value.corporation,
-      signer: value.signer,
-    }),
-};
-
-export const MsgRepaySlashedTrustDepositAminoConverter: AminoConverter = {
-  aminoType: "verana/x/td/MsgRepaySlashedTrustDeposit",
-  toAmino: ({ corporation, signer, deposit }: MsgRepaySlashedTrustDeposit) => ({
-    corporation,
-    signer,
-    deposit: deposit != null ? deposit.toString() : undefined,
-  }),
-  fromAmino: (value: any) =>
-    MsgRepaySlashedTrustDeposit.fromPartial({
-      corporation: value.corporation,
-      signer: value.signer,
-      deposit: value.deposit != null ? Number(value.deposit) : 0,
-    }),
-};
+const u64 = (s: any) => (strToU64(s) != null ? Number(strToU64(s)!.toString()) : 0);
 
 export const MsgSlashTrustDepositAminoConverter: AminoConverter = {
   aminoType: "verana/x/td/MsgSlashTrustDeposit",
-  // [MOD-TD-MSG-5] v4-rc3: target corporation_id (uint64); reason mandatory.
-  toAmino: ({ signer, corporationId, deposit, reason }: MsgSlashTrustDeposit) => ({
+  toAmino: ({ signer, corporationId, percent, exclude }: MsgSlashTrustDeposit) => clean({
     signer,
     corporation_id: u64ToStrIfNonZero(corporationId),
-    deposit,
-    reason,
+    percent,
+    exclude: exclude || undefined,
   }),
   fromAmino: (value: any) =>
     MsgSlashTrustDeposit.fromPartial({
       signer: value.signer,
-      corporationId: strToU64(value.corporation_id) != null ? Number(strToU64(value.corporation_id)!.toString()) : 0,
-      deposit: value.deposit,
-      reason: value.reason,
+      corporationId: u64(value.corporation_id),
+      percent: value.percent,
+      exclude: value.exclude ?? false,
+    }),
+};
+
+export const MsgRepaySlashAminoConverter: AminoConverter = {
+  aminoType: "verana/x/td/MsgRepaySlash",
+  toAmino: ({ corporation, signer, vsId, schemaId, role }: MsgRepaySlash) => clean({
+    corporation,
+    signer,
+    vs_id: u64ToStrIfNonZero(vsId),
+    schema_id: u64ToStrIfNonZero(schemaId),
+    role: role || undefined,
+  }),
+  fromAmino: (value: any) =>
+    MsgRepaySlash.fromPartial({
+      corporation: value.corporation,
+      signer: value.signer,
+      vsId: u64(value.vs_id),
+      schemaId: u64(value.schema_id),
+      role: value.role ?? 0,
+    }),
+};
+
+export const MsgSetCorporationExclusionAminoConverter: AminoConverter = {
+  aminoType: "verana/x/td/MsgSetCorporationExclusion",
+  toAmino: ({ signer, corporationId, excluded }: MsgSetCorporationExclusion) => clean({
+    signer,
+    corporation_id: u64ToStrIfNonZero(corporationId),
+    excluded: excluded || undefined,
+  }),
+  fromAmino: (value: any) =>
+    MsgSetCorporationExclusion.fromPartial({
+      signer: value.signer,
+      corporationId: u64(value.corporation_id),
+      excluded: value.excluded ?? false,
     }),
 };

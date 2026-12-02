@@ -2,9 +2,10 @@ syntax = "proto3";
 package verana.td.v1;
 
 import "amino/amino.proto";
-import "cosmos/base/query/v1beta1/pagination.proto";
+import "cosmos_proto/cosmos.proto";
 import "gogoproto/gogo.proto";
 import "google/api/annotations.proto";
+import "google/protobuf/timestamp.proto";
 import "verana/td/v1/params.proto";
 import "verana/td/v1/types.proto";
 
@@ -16,8 +17,21 @@ service Query {
   rpc Params(QueryParamsRequest) returns (QueryParamsResponse) {
     option (google.api.http).get = "/td/v1/params";
   }
+  // GetTrustDeposit returns a corporation's trust deposit with the current tu_peg_value [MOD-TD-QRY-1].
   rpc GetTrustDeposit(QueryGetTrustDepositRequest) returns (QueryGetTrustDepositResponse) {
-    option (google.api.http).get = "/td/v1/get/{corporation_id}";
+    option (google.api.http).get = "/td/v1/get";
+  }
+  // GetParticipationTrustDeposit returns a participation's deposit with the current tu_peg_value [MOD-TD-QRY-4].
+  rpc GetParticipationTrustDeposit(QueryGetParticipationTrustDepositRequest) returns (QueryGetParticipationTrustDepositResponse) {
+    option (google.api.http).get = "/td/v1/deposit/get";
+  }
+  // GetEcosystemBar returns the barred participations of a corporation in an ecosystem [MOD-TD-QRY-5].
+  rpc GetEcosystemBar(QueryGetEcosystemBarRequest) returns (QueryGetEcosystemBarResponse) {
+    option (google.api.http).get = "/td/v1/bar/get";
+  }
+  // GetNetworkGasPrice returns the network gas price in force and the gas caps of fee-granted transactions.
+  rpc GetNetworkGasPrice(QueryGetNetworkGasPriceRequest) returns (QueryGetNetworkGasPriceResponse) {
+    option (google.api.http).get = "/td/v1/gas-price";
   }
 }
 
@@ -36,12 +50,71 @@ message QueryParamsResponse {
   string pending_tu_decay_rate = 2 [(gogoproto.customtype) = "cosmossdk.io/math.LegacyDec"];
 }
 
-// QueryGetTrustDepositRequest is request type for the GetTrustDeposit RPC method
+// QueryGetTrustDepositRequest is the request type for Query/GetTrustDeposit.
 message QueryGetTrustDepositRequest {
+  uint64 corporation_id = 1;
+}
+
+// QueryGetTrustDepositResponse is the response type for Query/GetTrustDeposit.
+message QueryGetTrustDepositResponse {
+  TrustDeposit trust_deposit = 1 [(gogoproto.nullable) = false];
+  string tu_peg_value = 2 [
+    (gogoproto.customtype) = "cosmossdk.io/math.LegacyDec",
+    (gogoproto.nullable) = false
+  ];
+}
+
+// QueryGetParticipationTrustDepositRequest is the request type for Query/GetParticipationTrustDeposit.
+message QueryGetParticipationTrustDepositRequest {
+  uint64 vs_id = 1;
+  uint64 schema_id = 2;
+  AccreditationRole role = 3;
+}
+
+// QueryGetParticipationTrustDepositResponse is the response type for Query/GetParticipationTrustDeposit.
+message QueryGetParticipationTrustDepositResponse {
+  ParticipationTrustDeposit participation_trust_deposit = 1 [(gogoproto.nullable) = false];
+  string tu_peg_value = 2 [
+    (gogoproto.customtype) = "cosmossdk.io/math.LegacyDec",
+    (gogoproto.nullable) = false
+  ];
+}
+
+// QueryGetEcosystemBarRequest is the request type for Query/GetEcosystemBar.
+message QueryGetEcosystemBarRequest {
+  uint64 ecosystem_id = 1;
   uint64 corporation_id = 2;
 }
 
-// QueryGetTrustDepositResponse is response type for the GetTrustDeposit RPC method
-message QueryGetTrustDepositResponse {
-  TrustDeposit trust_deposit = 1 [(gogoproto.nullable) = false];
+// QueryGetEcosystemBarResponse is the response type for Query/GetEcosystemBar.
+message QueryGetEcosystemBarResponse {
+  EcosystemBar ecosystem_bar = 1 [(gogoproto.nullable) = false];
+}
+
+// QueryGetNetworkGasPriceRequest is request type for the GetNetworkGasPrice RPC method.
+message QueryGetNetworkGasPriceRequest {}
+
+// QueryGetNetworkGasPriceResponse is response type for the GetNetworkGasPrice RPC method.
+message QueryGetNetworkGasPriceResponse {
+  // network_gas_price is the price of one unit of gas in minor units of the main fiat currency.
+  string network_gas_price = 1 [
+    (cosmos_proto.scalar) = "cosmos.Dec",
+    (gogoproto.customtype) = "cosmossdk.io/math.LegacyDec",
+    (gogoproto.nullable) = false
+  ];
+  // network_gas_price_native is the price of one unit of gas in native denom base units for the current epoch.
+  string network_gas_price_native = 2 [
+    (cosmos_proto.scalar) = "cosmos.Dec",
+    (gogoproto.customtype) = "cosmossdk.io/math.LegacyDec",
+    (gogoproto.nullable) = false
+  ];
+  // epoch is the current epoch number.
+  uint64 epoch = 3;
+  // epoch_ends is the start of the next epoch, after which network_gas_price_native may change.
+  google.protobuf.Timestamp epoch_ends = 4 [
+    (gogoproto.nullable) = false,
+    (gogoproto.stdtime) = true
+  ];
+  // max_gas_per_msg_type is the gas cap per message type of a fee-granted transaction.
+  repeated MaxGasEntry max_gas_per_msg_type = 5 [(gogoproto.nullable) = false];
 }

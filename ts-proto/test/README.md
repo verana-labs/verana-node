@@ -225,7 +225,7 @@ If you're using a different chain setup:
    veranad tx bank send <validator-address> verana16mzeyu9l6kua2cdg9x0jk5g6e7h0kk8q6uadu4 10000000uvna \
      --chain-id verana \
      --keyring-backend test \
-     --fees 5000uvna \
+     --gas-prices 0.25uvna \
      --yes
    ```
 
@@ -239,7 +239,7 @@ If you're using a different chain setup:
 
 We use the same transaction signing approach as the frontend:
 
-1. **Gas Simulation**: Uses `client.simulate()` to estimate gas usage
+1. **Gas Simulation**: Uses `client.simulate()` to estimate gas usage. `simulate()` sets no fee granter, so for a fee-granted transaction its estimate leaves out the fee-grant draw (about 36,000 gas when the corporation pays, 51,000 when its sponsor pays): simulate the signed transaction with its granter set, and keep its gas limit within the sum of `max_gas_per_msg_type` of its messages (`veranad q td gas-price`).
 2. **Gas Adjustment**: Applies a 2x multiplier for safety (matches frontend)
 3. **Fee Calculation**: Uses `calculateFee()` from `@cosmjs/stargate`
 4. **Registry**: Custom registry with all Verana message types registered

@@ -187,11 +187,9 @@ var (
 		{Account: ibctransfertypes.ModuleName, Permissions: []string{authtypes.Minter, authtypes.Burner}},
 		{Account: icatypes.ModuleName},
 		{Account: ecosystemmoduletypes.ModuleName},
-		{Account: trustdepositmoduletypes.ModuleName, Permissions: []string{authtypes.Burner}},
 		{Account: participantmoduletypes.ModuleName},
 		{Account: protocolpooltypes.ModuleName},
 		{Account: protocolpooltypes.ProtocolPoolEscrowAccount},
-		{Account: trustdepositmoduletypes.YieldIntermediatePool},
 		{Account: dsmoduletypes.ModuleName, Permissions: []string{authtypes.Burner}},
 		// this line is used by starport scaffolding # stargate/app/maccPerms
 	}

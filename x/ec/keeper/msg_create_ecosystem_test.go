@@ -4,10 +4,12 @@ import (
 	"testing"
 	"time"
 
+	errorsmod "cosmossdk.io/errors"
 	"github.com/stretchr/testify/require"
 
 	keepertest "github.com/verana-labs/verana-node/testutil/keeper"
 	cotypes "github.com/verana-labs/verana-node/x/co/types"
+	detypes "github.com/verana-labs/verana-node/x/de/types"
 	"github.com/verana-labs/verana-node/x/ec/keeper"
 	"github.com/verana-labs/verana-node/x/ec/types"
 )
@@ -95,6 +97,17 @@ func TestCreateEcosystem_AuthzDenied(t *testing.T) {
 	_, err := ms.CreateEcosystem(ctx, validCreateMsg(t))
 	require.ErrorIs(t, err, errAuthDenied)
 	require.Equal(t, 1, del.calls)
+}
+
+func TestCreateEcosystem_AuthzDeniedKeepsTheCode(t *testing.T) {
+	co := newMockCorporation()
+	co.register(tkCorp, 1)
+	k, ctx := ecKeeper(t, &mockDelegation{err: detypes.ErrAuthzNotFound}, co, &mockGF{})
+
+	_, err := keeper.NewMsgServerImpl(k).CreateEcosystem(ctx, validCreateMsg(t))
+	codespace, code, _ := errorsmod.ABCIInfo(err, false)
+	require.Equal(t, detypes.ModuleName, codespace)
+	require.Equal(t, detypes.ErrAuthzNotFound.ABCICode(), code)
 }
 
 // On the group-proposal path the corporation acts alone: no AUTHZ-CHECK-1.

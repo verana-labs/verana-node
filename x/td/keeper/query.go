@@ -2,40 +2,68 @@ package keeper
 
 import (
 	"context"
-	"errors"
-	"fmt"
 
-	"cosmossdk.io/collections"
-	sdk "github.com/cosmos/cosmos-sdk/types"
-	"github.com/verana-labs/verana-node/x/td/types"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
+
+	"github.com/verana-labs/verana-node/x/td/types"
 )
 
 var _ types.QueryServer = Keeper{}
 
-func (k Keeper) GetTrustDeposit(goCtx context.Context, req *types.QueryGetTrustDepositRequest) (*types.QueryGetTrustDepositResponse, error) {
+// GetTrustDeposit is [MOD-TD-QRY-1].
+func (k Keeper) GetTrustDeposit(ctx context.Context, req *types.QueryGetTrustDepositRequest) (*types.QueryGetTrustDepositResponse, error) {
 	if req == nil {
 		return nil, status.Error(codes.InvalidArgument, "empty request")
 	}
-
-	ctx := sdk.UnwrapSDKContext(goCtx)
-
-	// [MOD-TD-QRY-1-2] Validate corporation_id
-	if req.CorporationId == 0 {
-		return nil, status.Error(codes.InvalidArgument, "corporation_id must be greater than 0")
-	}
-
-	// [MOD-TD-QRY-1-3] Get trust deposit for corporation_id
-	trustDeposit, err := k.TrustDeposit.Get(ctx, req.CorporationId)
+	td, found, err := k.getTrustDeposit(ctx, req.CorporationId)
 	if err != nil {
-		if errors.Is(err, collections.ErrNotFound) {
-			return nil, status.Error(codes.NotFound, fmt.Sprintf("trust deposit not found for corporation_id %d", req.CorporationId))
-		}
-		return nil, status.Error(codes.Internal, fmt.Sprintf("failed to get trust deposit: %s", err))
+		return nil, status.Error(codes.Internal, err.Error())
 	}
+	if !found {
+		return nil, status.Errorf(codes.NotFound, "trust deposit not found for corporation_id %d", req.CorporationId)
+	}
+	peg, err := k.TuPegValue.Get(ctx)
+	if err != nil {
+		return nil, status.Error(codes.Internal, err.Error())
+	}
+	return &types.QueryGetTrustDepositResponse{TrustDeposit: td, TuPegValue: peg}, nil
+}
 
-	return &types.QueryGetTrustDepositResponse{
-		TrustDeposit: trustDeposit,
-	}, nil
+// GetParticipationTrustDeposit is [MOD-TD-QRY-4].
+func (k Keeper) GetParticipationTrustDeposit(ctx context.Context, req *types.QueryGetParticipationTrustDepositRequest) (*types.QueryGetParticipationTrustDepositResponse, error) {
+	if req == nil {
+		return nil, status.Error(codes.InvalidArgument, "empty request")
+	}
+	p := types.Participation{VsId: req.VsId, SchemaId: req.SchemaId, Role: req.Role}
+	if err := p.Validate(); err != nil {
+		return nil, status.Error(codes.InvalidArgument, err.Error())
+	}
+	d, found, err := k.getParticipation(ctx, p)
+	if err != nil {
+		return nil, status.Error(codes.Internal, err.Error())
+	}
+	if !found {
+		return nil, status.Errorf(codes.NotFound, "participation trust deposit not found for %s", p.String())
+	}
+	peg, err := k.TuPegValue.Get(ctx)
+	if err != nil {
+		return nil, status.Error(codes.Internal, err.Error())
+	}
+	return &types.QueryGetParticipationTrustDepositResponse{ParticipationTrustDeposit: d, TuPegValue: peg}, nil
+}
+
+// GetEcosystemBar is [MOD-TD-QRY-5].
+func (k Keeper) GetEcosystemBar(ctx context.Context, req *types.QueryGetEcosystemBarRequest) (*types.QueryGetEcosystemBarResponse, error) {
+	if req == nil {
+		return nil, status.Error(codes.InvalidArgument, "empty request")
+	}
+	bar, found, err := k.getEcosystemBar(ctx, req.EcosystemId, req.CorporationId)
+	if err != nil {
+		return nil, status.Error(codes.Internal, err.Error())
+	}
+	if !found {
+		return nil, status.Errorf(codes.NotFound, "no ecosystem bar for ecosystem %d and corporation %d", req.EcosystemId, req.CorporationId)
+	}
+	return &types.QueryGetEcosystemBarResponse{EcosystemBar: bar}, nil
 }
