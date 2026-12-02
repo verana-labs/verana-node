@@ -2,9 +2,20 @@
 
 ## 1. Scope
 
-Every v5 module has journeys: CO, GF, EC, VS, CS, DE, TD, AC, DI, XR, DS, and the network fees.
+Every v5 module except POA has journeys: CO, GF, EC, VS, CS, DE, TD, AC, DI, XR, DS, and the network fees.
 Sections 2 to 6 describe the corporation and ecosystem journeys (J001–J025, J101–J102); section 7
 lists the journeys built on the shared fixtures of section 8.
+
+No journey sends these messages; app and keeper tests cover them:
+
+- `poa` `MsgAddValidator`, `MsgRemoveValidator` and `MsgSelfRemoveValidator`: they need more than one node,
+  and CI runs one (`app/council_test.go`, `app/group_path_test.go`, `x/poa/keeper`).
+- The council's `MsgUpdateParams` of `ac`, `cs`, `td` and `xr` (`app/group_path_test.go` and each module's
+  `msg_update_params_test.go`), including `pending_tu_decay_rate`, which only the td message sets
+  (`app/params_proposal_test.go`). Journeys send only those of `gf`, `vs` and `ds`.
+- `MsgUpdateParams` of `co` and `ec`, which is always refused (`x/co/keeper`, `x/ec/keeper`).
+- The group messages `MsgUpdateGroupMembers` and `MsgWithdrawProposal` (`app/council_test.go`,
+  `app/exchange_fee_test.go`).
 
 ---
 
