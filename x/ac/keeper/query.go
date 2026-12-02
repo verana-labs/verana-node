@@ -75,6 +75,9 @@ func (q queryServer) ListAccreditations(ctx context.Context, req *types.QueryLis
 	if size > maxResponseMaxSize {
 		return nil, status.Errorf(codes.InvalidArgument, "response_max_size must be between 1 and %d", maxResponseMaxSize)
 	}
+	if _, ok := tdtypes.AccreditationRole_name[int32(req.Role)]; !ok {
+		return nil, status.Errorf(codes.InvalidArgument, "invalid role %d", req.Role)
+	}
 
 	var ids []uint64
 	err := q.k.td.WalkServiceParticipations(ctx, req.VsId, req.SchemaId, func(d tdtypes.ParticipationTrustDeposit) (bool, error) {
