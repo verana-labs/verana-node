@@ -93,8 +93,8 @@ func (vs *VerifiableService) validate() error {
 	if err := ValidateVid(vs.Vid); err != nil {
 		return err
 	}
-	if vs.Created.IsZero() {
-		return fmt.Errorf("%w: created is required", ErrInvalidVerifiableService)
+	if vs.Created.IsZero() || vs.Created.Nanosecond() != 0 {
+		return fmt.Errorf("%w: created is required, in whole seconds", ErrInvalidVerifiableService)
 	}
 	if vs.VsAccount == "" {
 		if len(vs.MsgTypes) > 0 || vs.Period != nil || len(vs.FeeSpendLimit) > 0 {

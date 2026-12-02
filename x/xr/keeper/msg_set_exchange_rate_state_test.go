@@ -26,7 +26,6 @@ func TestSetExchangeRateState_HappyPath_Enable(t *testing.T) {
 
 	attrs := eventAttrs(t, f, types.EventTypeSetExchangeRateState)
 	require.Equal(t, "1", attrs[types.AttributeKeyXrID])
-	require.Contains(t, attrs["msg"], `"state":true`)
 }
 
 func TestSetExchangeRateState_HappyPath_Disable(t *testing.T) {

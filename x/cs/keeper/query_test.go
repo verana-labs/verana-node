@@ -8,6 +8,9 @@ import (
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	"github.com/stretchr/testify/require"
 
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
+
 	keepertest "github.com/verana-labs/verana-node/testutil/keeper"
 	"github.com/verana-labs/verana-node/x/cs/types"
 )
@@ -55,7 +58,7 @@ func TestQueries(t *testing.T) {
 			t.Run(tc.name, func(t *testing.T) {
 				resp, err := k.ListCredentialSchemas(ctx, tc.request)
 				if tc.expectErr {
-					require.Error(t, err)
+					require.Equal(t, codes.InvalidArgument, status.Code(err))
 					return
 				}
 				require.NoError(t, err)

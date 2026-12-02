@@ -13,6 +13,9 @@ import (
 
 // InitGenesis loads Ecosystem entries and counters. GFV/GFD belong to x/gf.
 func InitGenesis(ctx sdk.Context, k keeper.Keeper, gs types.GenesisState) {
+	if err := gs.Validate(); err != nil {
+		panic(fmt.Sprintf("invalid genesis: %s", err))
+	}
 	if err := k.SetParams(ctx, gs.Params); err != nil {
 		panic(fmt.Sprintf("set params: %s", err))
 	}

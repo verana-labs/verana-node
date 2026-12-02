@@ -5,9 +5,11 @@ import (
 	"testing"
 
 	sdk "github.com/cosmos/cosmos-sdk/types"
+	sdkerrors "github.com/cosmos/cosmos-sdk/types/errors"
 	"github.com/stretchr/testify/require"
 
 	keepertest "github.com/verana-labs/verana-node/testutil/keeper"
+	"github.com/verana-labs/verana-node/util/events"
 	"github.com/verana-labs/verana-node/x/co/keeper"
 	"github.com/verana-labs/verana-node/x/co/types"
 )
@@ -30,11 +32,16 @@ func sponsorFixture(t *testing.T, del *mockDelegation, gf *mockGF) (keeper.Keepe
 	return k, ctx.WithEventManager(sdk.NewEventManager()), ms
 }
 
+// ofProposal marks ctx as the execution of a proposal of policy, as the router does.
+func ofProposal(ctx sdk.Context, policy string) sdk.Context {
+	return events.WithProposalPolicy(ctx, sdk.MustAccAddressFromBech32(policy))
+}
+
 func TestSetSponsor_ElectAndClear(t *testing.T) {
 	del := &mockDelegation{sponsorships: map[[2]uint64]bool{{2, 1}: true}}
 	k, ctx, ms := sponsorFixture(t, del, &mockGF{})
 
-	_, err := ms.SetSponsor(ctx, &types.MsgSetSponsor{Signer: tkPolicy, SponsorCorporationId: 2})
+	_, err := ms.SetSponsor(ofProposal(ctx, tkPolicy), &types.MsgSetSponsor{Signer: tkPolicy, SponsorCorporationId: 2})
 	require.NoError(t, err)
 	co, err := k.GetCorporation(ctx, 1)
 	require.NoError(t, err)
@@ -43,7 +50,7 @@ func TestSetSponsor_ElectAndClear(t *testing.T) {
 	require.Equal(t, "1", attrs["corporation_id"])
 	require.Contains(t, attrs["msg"], `"sponsor_corporation_id":"2"`)
 
-	_, err = ms.SetSponsor(ctx, &types.MsgSetSponsor{Signer: tkPolicy})
+	_, err = ms.SetSponsor(ofProposal(ctx, tkPolicy), &types.MsgSetSponsor{Signer: tkPolicy})
 	require.NoError(t, err)
 	co, err = k.GetCorporation(ctx, 1)
 	require.NoError(t, err)
@@ -71,7 +78,7 @@ func TestSetSponsor_Refused(t *testing.T) {
 			gf := &mockGF{}
 			k, ctx, ms := sponsorFixture(t, del, gf)
 			gf.ngfErr = tc.gfErr
-			_, err := ms.SetSponsor(ctx, &tc.msg)
+			_, err := ms.SetSponsor(ofProposal(ctx, tc.msg.Signer), &tc.msg)
 			require.ErrorIs(t, err, tc.wantErr)
 			for _, id := range []uint64{1, 2} {
 				co, err := k.GetCorporation(ctx, id)
@@ -80,4 +87,26 @@ func TestSetSponsor_Refused(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestSetSponsor_OnlyThroughOwnProposal(t *testing.T) {
+	del := &mockDelegation{sponsorships: map[[2]uint64]bool{{2, 1}: true}}
+	k, ctx, ms := sponsorFixture(t, del, &mockGF{})
+	msg := &types.MsgSetSponsor{Signer: tkPolicy, SponsorCorporationId: 2}
+
+	for name, ctx := range map[string]sdk.Context{
+		"outside a proposal":                ctx,
+		"in a proposal with no policy":      events.WithProposal(ctx),
+		"in another corporation's proposal": ofProposal(ctx, tkPolicy2),
+	} {
+		_, err := ms.SetSponsor(ctx, msg)
+		require.ErrorIs(t, err, sdkerrors.ErrUnauthorized, name)
+		require.ErrorContains(t, err, "must be executed through a proposal of "+tkPolicy, name)
+	}
+	co, err := k.GetCorporation(ctx, 1)
+	require.NoError(t, err)
+	require.Zero(t, co.SponsorCorporationId)
+
+	_, err = ms.SetSponsor(ofProposal(ctx, tkPolicy), msg)
+	require.NoError(t, err)
 }

@@ -111,7 +111,9 @@ export interface Sponsorship {
   remainingSpend: Coin[];
   /**
    * expiration is the end of the sponsorship, or the end of the current cycle
-   * when period is set.
+   * when period is set. A cycle that has ended is reset at its next use, which
+   * sets remaining_spend to spend_limit and expiration to that time plus
+   * period; until then the stored values are returned.
    */
   expiration:
     | Date

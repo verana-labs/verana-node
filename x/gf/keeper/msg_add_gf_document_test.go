@@ -2,10 +2,12 @@ package keeper_test
 
 import (
 	"context"
+	"errors"
 	"testing"
 	"time"
 
 	cerrors "cosmossdk.io/errors"
+	sdk "github.com/cosmos/cosmos-sdk/types"
 	sdkerrors "github.com/cosmos/cosmos-sdk/types/errors"
 	"github.com/stretchr/testify/require"
 
@@ -30,6 +32,10 @@ func (m mockDelegation) CheckDelegateAuthorization(_ context.Context, _ uint64, 
 	return m.err
 }
 
+func (m mockDelegation) HasDelegateAuthorization(_ context.Context, _ uint64, _ sdk.AccAddress) (bool, error) {
+	return m.err == nil, nil
+}
+
 func (m mockDelegation) SetDelegateAcceptedCGFVersion(_ context.Context, _ uint64, _ string, _ uint32) error {
 	return m.err
 }
@@ -39,7 +45,7 @@ type recordingDelegation struct {
 	calls       int
 	gotCorpID   uint64
 	gotMsgType  detypes.MsgType
-	acceptErr   error
+	missing     bool
 	accepted    uint32
 	acceptedBy  string
 	acceptedFor uint64
@@ -52,9 +58,13 @@ func (m *recordingDelegation) CheckDelegateAuthorization(_ context.Context, corp
 	return nil
 }
 
+func (m *recordingDelegation) HasDelegateAuthorization(_ context.Context, _ uint64, _ sdk.AccAddress) (bool, error) {
+	return !m.missing, nil
+}
+
 func (m *recordingDelegation) SetDelegateAcceptedCGFVersion(_ context.Context, corporationID uint64, delegate string, version uint32) error {
-	if m.acceptErr != nil {
-		return m.acceptErr
+	if m.missing {
+		return detypes.ErrAuthzNotFound
 	}
 	m.accepted, m.acceptedBy, m.acceptedFor = version, delegate, corporationID
 	return nil
@@ -64,14 +74,15 @@ func (m *recordingDelegation) SetDelegateAcceptedCGFVersion(_ context.Context, c
 type mockEcosystem struct {
 	view     types.EcosystemView
 	found    bool
+	err      error
 	setFn    func(uint64, uint32) error
 	deadline time.Time
 	gotID    uint64
 }
 
-func (m *mockEcosystem) GetEcosystemView(_ context.Context, id uint64) (types.EcosystemView, bool) {
+func (m *mockEcosystem) GetEcosystemView(_ context.Context, id uint64) (types.EcosystemView, bool, error) {
 	m.gotID = id
-	return m.view, m.found
+	return m.view, m.found, m.err
 }
 func (m *mockEcosystem) SetEcosystemActiveVersion(_ context.Context, id uint64, v uint32, deadline time.Time) error {
 	m.deadline = deadline
@@ -269,6 +280,14 @@ func TestAddGovernanceFrameworkDocument(t *testing.T) {
 		ms := keeper.NewMsgServerImpl(k)
 		_, err := ms.AddGovernanceFrameworkDocument(ctx, validMsg(testCorp, testDelegate, 42, 1))
 		require.ErrorIs(t, err, types.ErrSubjectNotFound)
+
+		// a failed ecosystem lookup is returned as it is, not as a missing subject
+		lookupErr := errors.New("service entry lookup failed")
+		eco = &mockEcosystem{err: lookupErr}
+		k, ctx = keepertest.GfKeeperWithDelegation(t, mockDelegation{}, eco, corp)
+		_, err = keeper.NewMsgServerImpl(k).AddGovernanceFrameworkDocument(ctx, validMsg(testCorp, testDelegate, 42, 1))
+		require.ErrorIs(t, err, lookupErr)
+		require.NotErrorIs(t, err, types.ErrSubjectNotFound)
 	})
 
 	t.Run("AUTHZ-CHECK-5: unregistered corporation aborts before AUTHZ-CHECK-1", func(t *testing.T) {
@@ -343,7 +362,7 @@ func TestAddGovernanceFrameworkDocument(t *testing.T) {
 	})
 
 	t.Run("MOD-GF-MSG-1-3: ecosystem subject creates GFV with ecosystem_id set", func(t *testing.T) {
-		// AUTHZ-CHECK-5 resolves signing corporation to co.id = 1; ecosystem #7 is controlled by corp id 1.
+		// AUTHZ-CHECK-5 resolves message's corporation to co.id = 1; ecosystem #7 is controlled by corp id 1.
 		corp := &mockCorporation{
 			view:  types.CorporationView{Id: 1, PolicyAddress: testCorp, Language: "en", ActiveVersion: 0},
 			found: true,

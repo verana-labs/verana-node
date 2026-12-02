@@ -41,6 +41,9 @@ func (gs GenesisState) Validate() error {
 		if err := validateRate(xr.Rate, xr.RateScale, xr.ValidityDuration); err != nil {
 			return fmt.Errorf("exchange rate %d: %w", xr.Id, err)
 		}
+		if xr.Updated.IsZero() || xr.Expires.IsZero() {
+			return fmt.Errorf("exchange rate %d must set updated and expires", xr.Id)
+		}
 		pairKey := fmt.Sprintf("%d|%s|%d|%s", xr.BaseAssetType, xr.BaseAsset, xr.QuoteAssetType, xr.QuoteAsset)
 		if _, dup := pairs[pairKey]; dup {
 			return fmt.Errorf("duplicate exchange rate pair %s", pairKey)

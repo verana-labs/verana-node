@@ -3,13 +3,16 @@ package keeper
 import (
 	"context"
 	"errors"
+	"strings"
 	"time"
 
 	"cosmossdk.io/collections"
 	errorsmod "cosmossdk.io/errors"
 	sdk "github.com/cosmos/cosmos-sdk/types"
+	sdkerrors "github.com/cosmos/cosmos-sdk/types/errors"
 	feegrant "github.com/cosmos/cosmos-sdk/x/feegrant"
 
+	"github.com/verana-labs/verana-node/util/council"
 	"github.com/verana-labs/verana-node/util/events"
 	"github.com/verana-labs/verana-node/x/de/types"
 )
@@ -20,6 +23,9 @@ func (ms msgServer) GrantSponsorship(goCtx context.Context, msg *types.MsgGrantS
 	now := ctx.BlockTime()
 
 	// [MOD-DE-MSG-10-2] Basic checks.
+	if err := council.CheckProposal(ctx, msg.Signer); err != nil {
+		return nil, err
+	}
 	co, err := ms.corporationKeeper().ResolveCorporationByPolicyAddress(ctx, msg.Signer)
 	if err != nil {
 		return nil, err
@@ -34,8 +40,8 @@ func (ms msgServer) GrantSponsorship(goCtx context.Context, msg *types.MsgGrantS
 	if err != nil {
 		return nil, err
 	}
-	if err := validateSponsorshipTerms(msg, now); err != nil {
-		return nil, err
+	if msg.Expiration != nil && !msg.Expiration.After(now) {
+		return nil, types.ErrExpirationInPast
 	}
 
 	key := collections.Join(co.Id, sponsored.Id)
@@ -89,7 +95,7 @@ func (ms msgServer) GrantSponsorship(goCtx context.Context, msg *types.MsgGrantS
 	if !found {
 		ev.Time(events.AttrNow, now)
 	}
-	if err := ev.Msg(ms.cdc, msg); err != nil {
+	if err := ev.Msg(ctx, false, ms.cdc, msg); err != nil {
 		return nil, err
 	}
 	ev.Emit(ctx)
@@ -132,7 +138,11 @@ func (ms msgServer) RevokeSponsorship(goCtx context.Context, msg *types.MsgRevok
 		return nil, err
 	}
 	fk := ms.feegrantKeeper()
-	if _, err := fk.GetAllowance(ctx, granter, grantee); err == nil {
+	current, err := allowanceInSlot(ctx, fk, granter, grantee)
+	if err != nil {
+		return nil, err
+	}
+	if current != nil {
 		if err := fk.RevokeAllowance(ctx, granter, grantee); err != nil {
 			return nil, err
 		}
@@ -146,48 +156,21 @@ func (ms msgServer) RevokeSponsorship(goCtx context.Context, msg *types.MsgRevok
 		Uint(types.AttributeKeySponsorCorporationID, co.Id).
 		Uint(types.AttributeKeySponsoredCorporationID, sponsored.Id).
 		Bool(types.AttributeKeySponsorCleared, cleared)
-	if group {
-		if err := ev.Msg(ms.cdc, msg); err != nil {
-			return nil, err
-		}
+	if err := ev.Msg(ctx, group, ms.cdc, msg); err != nil {
+		return nil, err
 	}
 	ev.Emit(ctx)
 	return &types.MsgRevokeSponsorshipResponse{}, nil
 }
 
-// validateSponsorshipTerms holds the stateless checks of MOD-DE-MSG-10-2.
-func validateSponsorshipTerms(msg *types.MsgGrantSponsorship, now time.Time) error {
-	if len(msg.MsgTypes) > 0 {
-		if err := types.ValidateMsgTypes(msg.MsgTypes, types.SponsorshipMsgTypes); err != nil {
-			return err
-		}
-	}
-	if len(msg.SpendLimit) > 0 && !msg.SpendLimit.IsValid() {
-		return errorsmod.Wrap(types.ErrInvalidSpendLimit, "spend_limit")
-	}
-	if msg.Period != nil {
-		if *msg.Period <= 0 {
-			return errorsmod.Wrap(types.ErrInvalidSponsorship, "period must be a positive duration")
-		}
-		if len(msg.SpendLimit) == 0 || msg.Expiration == nil {
-			return errorsmod.Wrap(types.ErrInvalidSponsorship, "period requires spend_limit and expiration")
-		}
-	}
-	if msg.Expiration != nil && !msg.Expiration.After(now) {
-		return types.ErrExpirationInPast
-	}
-	if len(msg.FeeSpendLimit) > 0 && !msg.FeeSpendLimit.IsValid() {
-		return errorsmod.Wrap(types.ErrInvalidSpendLimit, "fee_spend_limit")
-	}
-	return nil
-}
-
 // checkSponsorshipSlot refuses a slot held by another allowance; ownsSlot means
 // a fee-covering sponsorship already holds it.
 func (k Keeper) checkSponsorshipSlot(ctx context.Context, co, sponsored types.CorporationView, ownsSlot bool) error {
-	slot := collections.Join(co.Id, sponsored.PolicyAddress)
-	if has, err := k.FeeGrants.Has(ctx, slot); err != nil || has {
-		return slotErr(err, "is the grantee of a fee grant of the sponsor")
+	// The index keeps the account as spelled; bech32 has one lower and one upper form.
+	for _, spelling := range []string{strings.ToLower(sponsored.PolicyAddress), strings.ToUpper(sponsored.PolicyAddress)} {
+		if has, err := k.FeeGrants.Has(ctx, collections.Join(co.Id, spelling)); err != nil || has {
+			return slotErr(err, "is the grantee of a fee grant of the sponsor")
+		}
 	}
 	sponsoredAddr, err := sdk.AccAddressFromBech32(sponsored.PolicyAddress)
 	if err != nil {
@@ -203,10 +186,29 @@ func (k Keeper) checkSponsorshipSlot(ctx context.Context, co, sponsored types.Co
 	if err != nil {
 		return err
 	}
-	if _, err := k.feegrantKeeper().GetAllowance(ctx, granter, grantee); err == nil {
-		return slotErr(nil, "holds an allowance of the sponsor")
+	current, err := allowanceInSlot(ctx, k.feegrantKeeper(), granter, grantee)
+	if err != nil || current == nil {
+		return err
 	}
-	return nil
+	return slotErr(nil, "holds an allowance of the sponsor")
+}
+
+// checkNotSponsored refuses an account that is the policy_address of a corporation
+// that corporationID sponsors: the sponsorship holds that x/feegrant slot.
+func (k Keeper) checkNotSponsored(ctx context.Context, corporationID uint64, account string) error {
+	addr, err := sdk.AccAddressFromBech32(account)
+	if err != nil {
+		return errorsmod.Wrapf(sdkerrors.ErrInvalidAddress, "%s: %s", account, err)
+	}
+	sponsored, found, err := k.corporationKeeper().GetCorporationByPolicyAddress(ctx, addr.String())
+	if err != nil || !found {
+		return err
+	}
+	has, err := k.Sponsorships.Has(ctx, collections.Join(corporationID, sponsored.Id))
+	if err != nil || !has {
+		return err
+	}
+	return errorsmod.Wrapf(types.ErrSponsorshipSlotTaken, "%s is the policy_address of sponsored corporation %d", account, sponsored.Id)
 }
 
 func slotErr(err error, reason string) error {
@@ -299,6 +301,9 @@ func (k Keeper) grantSponsorshipAllowance(ctx context.Context, co, sponsored typ
 	if err != nil {
 		return err
 	}
+	if len(urls) == 0 {
+		return errorsmod.Wrap(types.ErrInvalidSponsorship, "covers_fees: max_gas_per_msg_type lists no message type to allow")
+	}
 	var inner feegrant.FeeAllowanceI
 	if len(s.FeeSpendLimit) > 0 && s.Period != nil {
 		inner = &feegrant.PeriodicAllowance{
@@ -326,7 +331,11 @@ func (k Keeper) grantSponsorshipAllowance(ctx context.Context, co, sponsored typ
 		return err
 	}
 	fk := k.feegrantKeeper()
-	if _, err := fk.GetAllowance(ctx, granter, grantee); err == nil {
+	current, err := allowanceInSlot(ctx, fk, granter, grantee)
+	if err != nil {
+		return err
+	}
+	if current != nil {
 		if err := fk.RevokeAllowance(ctx, granter, grantee); err != nil {
 			return err
 		}

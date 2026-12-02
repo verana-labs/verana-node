@@ -198,3 +198,19 @@ func lastEvent(ctx sdk.Context, typ string) map[string]string {
 	}
 	return out
 }
+
+// eventsOf returns the attributes of the events of type typ, in order.
+func eventsOf(ctx sdk.Context, typ string) []map[string]string {
+	var out []map[string]string
+	for _, e := range ctx.EventManager().Events() {
+		if e.Type != typ {
+			continue
+		}
+		attrs := map[string]string{}
+		for _, a := range e.Attributes {
+			attrs[a.Key] = a.Value
+		}
+		out = append(out, attrs)
+	}
+	return out
+}

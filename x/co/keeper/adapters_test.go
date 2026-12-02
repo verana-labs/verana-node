@@ -34,14 +34,18 @@ func (adapterStubDel) CheckDelegateAuthorization(_ context.Context, _ uint64, _ 
 	return nil
 }
 
+func (adapterStubDel) HasDelegateAuthorization(_ context.Context, _ uint64, _ sdk.AccAddress) (bool, error) {
+	return true, nil
+}
+
 func (adapterStubDel) SetDelegateAcceptedCGFVersion(_ context.Context, _ uint64, _ string, _ uint32) error {
 	return nil
 }
 
 type adapterStubEco struct{}
 
-func (adapterStubEco) GetEcosystemView(_ context.Context, _ uint64) (gftypes.EcosystemView, bool) {
-	return gftypes.EcosystemView{}, false
+func (adapterStubEco) GetEcosystemView(_ context.Context, _ uint64) (gftypes.EcosystemView, bool, error) {
+	return gftypes.EcosystemView{}, false, nil
 }
 func (adapterStubEco) SetEcosystemActiveVersion(_ context.Context, _ uint64, _ uint32, _ time.Time) error {
 	return nil

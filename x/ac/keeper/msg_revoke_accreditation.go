@@ -20,7 +20,7 @@ func (k msgServer) RevokeAccreditation(goCtx context.Context, msg *types.MsgRevo
 		return nil, err
 	}
 	coID := co.Id
-	r, err := k.GetAccreditation(ctx, msg.Id)
+	r, err := k.GetCurrentAccreditation(ctx, msg.Id)
 	if err != nil {
 		return nil, err
 	}

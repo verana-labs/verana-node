@@ -1,6 +1,7 @@
 package types_test
 
 import (
+	"math"
 	"testing"
 	"time"
 
@@ -174,6 +175,26 @@ func TestGenesisState_Validate(t *testing.T) {
 			cs.VerifierOnboardingMode = types.VerifierOnboardingMode_VERIFIER_ONBOARDING_MODE_CREDENTIAL
 			cs.VerifierCredentialSchemaIds = []uint64{42}
 		}), valid: false, err: "SERVICE and PUBLIC"},
+		{name: "duplicate verifier schema", genState: with(func(cs *types.CredentialSchema) {
+			cs.VerifierOnboardingMode = types.VerifierOnboardingMode_VERIFIER_ONBOARDING_MODE_CREDENTIAL
+			cs.VerifierCredentialSchemaIds = []uint64{2, 2}
+		}), valid: false, err: "distinct"},
+		{name: "negative presentation validity period", genState: with(func(cs *types.CredentialSchema) { cs.PresentationValidityPeriod = -time.Second }), valid: false, err: "whole number of seconds"},
+		{name: "presentation validity period beyond the record", genState: with(func(cs *types.CredentialSchema) { cs.PresentationValidityPeriod = 5_000_000_000 * time.Second }), valid: false, err: "whole number of seconds"},
+		{name: "presentation maximum beyond the record", genState: &types.GenesisState{Params: func() types.Params {
+			p := types.DefaultParams()
+			p.CredentialSchemaPresentationValidityPeriodMaxDays = types.MaxPresentationValidityPeriodDays + 1
+			return p
+		}()}, valid: false, err: "invalid params"},
+		{name: "not a valid JSON Schema", genState: with(func(cs *types.CredentialSchema) {
+			cs.JsonSchema = `{"$schema":"https://json-schema.org/draft/2020-12/schema","title":"T","description":"d","type":"object","properties":{"a":{"type":42}},"required":"a"}`
+		}), valid: false, err: "not a valid JSON Schema"},
+		{name: "unsupported $schema", genState: with(func(cs *types.CredentialSchema) {
+			cs.JsonSchema = `{"$schema":"https://example.com/meta","title":"T","description":"d","type":"object","properties":{"a":{"type":"string"}}}`
+		}), valid: false, err: "$schema"},
+		{name: "draft-07 JSON Schema", genState: with(func(cs *types.CredentialSchema) {
+			cs.JsonSchema = `{"$schema":"http://json-schema.org/draft-07/schema#","title":"T","description":"d","type":"object","properties":{"a":{"$ref":"https://example.com/a.json"}}}`
+		}), valid: true},
 		{name: "former TU pricing", genState: with(func(cs *types.CredentialSchema) { cs.PricingAssetType = 1 }), valid: false, err: "COIN or FIAT"},
 		{name: "FIAT not ISO-4217", genState: with(func(cs *types.CredentialSchema) {
 			cs.PricingAssetType = types.PricingAssetType_FIAT
@@ -195,4 +216,16 @@ func TestGenesisState_Validate(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestCredentialSchemaRecord_RefusesPeriodsTheRecordCannotHold(t *testing.T) {
+	for _, d := range []time.Duration{-time.Second, 1500 * time.Millisecond, 5_000_000_000 * time.Second} {
+		cs := types.CredentialSchema{DigestAlgorithm: "sha384", PresentationValidityPeriod: d}
+		_, err := cs.Record()
+		require.ErrorIs(t, err, types.ErrInvalidValidityPeriod, d.String())
+	}
+	cs := types.CredentialSchema{DigestAlgorithm: "sha384", PresentationValidityPeriod: time.Duration(math.MaxUint32) * time.Second}
+	r, err := cs.Record()
+	require.NoError(t, err)
+	require.Equal(t, uint32(math.MaxUint32), r.PresentationValidityPeriod)
 }

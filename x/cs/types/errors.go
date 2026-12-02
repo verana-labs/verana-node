@@ -14,4 +14,6 @@ var (
 	ErrInvalidParams            = sdkerrors.Register(ModuleName, 1104, "invalid parameters")
 	ErrInvalidValidityPeriod    = sdkerrors.Register(ModuleName, 1105, "invalid validity period")
 	ErrInvalidVerifierSchemas   = sdkerrors.Register(ModuleName, 1106, "invalid verifier credential schemas")
+	ErrEcosystemNotControlled   = sdkerrors.Register(ModuleName, 1107, "corporation does not control the ecosystem")
+	ErrArchiveState             = sdkerrors.Register(ModuleName, 1108, "credential schema already in the target archive state")
 )

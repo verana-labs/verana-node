@@ -1,18 +1,22 @@
 package keeper_test
 
 import (
-	"errors"
+	stdmath "math"
 	"testing"
 
 	"cosmossdk.io/math"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	"github.com/stretchr/testify/require"
 
+	keepertest "github.com/verana-labs/verana-node/testutil/keeper"
+	cotypes "github.com/verana-labs/verana-node/x/co/types"
 	detypes "github.com/verana-labs/verana-node/x/de/types"
 	dstypes "github.com/verana-labs/verana-node/x/ds/types"
 	"github.com/verana-labs/verana-node/x/ec/types"
+	gftypes "github.com/verana-labs/verana-node/x/gf/types"
 	tdtypes "github.com/verana-labs/verana-node/x/td/types"
 	vstypes "github.com/verana-labs/verana-node/x/vs/types"
+	xrtypes "github.com/verana-labs/verana-node/x/xr/types"
 )
 
 func TestCreateEcosystem_Happy(t *testing.T) {
@@ -34,7 +38,7 @@ func TestCreateEcosystem_Happy(t *testing.T) {
 	require.Equal(t, "https://example.com/ec.pdf", f.gf.createArgs.docURL)
 	require.Equal(t, "sha256-aGVsbG8=", f.gf.createArgs.docDigestSRI)
 
-	// a zero deposit debits nothing
+	// a zero deposit debits nothing and names no funding account
 	require.Zero(t, f.del.debitCalls)
 	require.Nil(t, f.bank.sent)
 	require.Equal(t, 1, f.del.spendCalls)
@@ -62,7 +66,9 @@ func TestCreateEcosystem_DepositToPool(t *testing.T) {
 	require.Equal(t, deposit, f.bank.sent)
 	require.Equal(t, detypes.MsgType_MSG_TYPE_CREATE_ECOSYSTEM, f.del.spendMsgType)
 	require.Equal(t, deposit, f.del.spent)
-	require.Equal(t, "500", eventAttrs(f.ctx, types.EventTypeCreateEcosystem)["deposit"])
+	attrs := eventAttrs(f.ctx, types.EventTypeCreateEcosystem)
+	require.Equal(t, "500", attrs["deposit"])
+	require.Equal(t, f.del.payer.String(), attrs["funding_account"])
 }
 
 func TestCreateEcosystem_GroupPath(t *testing.T) {
@@ -88,8 +94,32 @@ func TestCreateEcosystem_SharedIdentifier(t *testing.T) {
 	}
 }
 
+// On the group-proposal path the event carries the message; a delegate's
+// transaction carries it itself.
+func TestEcosystemEvents_GroupPathCarriesMsg(t *testing.T) {
+	f := withEcosystem(t)
+	keepertest.RequireEventMsg(t, f.ctx, types.EventTypeCreateEcosystem, nil)
+
+	create := validCreateMsg()
+	create.Signer = tkCorp
+	_, err := f.ms.CreateEcosystem(f.ctx, create)
+	require.NoError(t, err)
+	keepertest.RequireEventMsg(t, f.ctx, types.EventTypeCreateEcosystem, create)
+
+	update := updateMsg(3, nil)
+	update.Signer = tkCorp
+	_, err = f.ms.UpdateEcosystem(f.ctx, update)
+	require.NoError(t, err)
+	keepertest.RequireEventMsg(t, f.ctx, types.EventTypeUpdateEcosystem, update)
+
+	archive := archiveMsg(true)
+	archive.Signer = tkCorp
+	_, err = f.ms.ArchiveEcosystem(f.ctx, archive)
+	require.NoError(t, err)
+	keepertest.RequireEventMsg(t, f.ctx, types.EventTypeArchiveEcosystem, archive)
+}
+
 func TestCreateEcosystem_Refused(t *testing.T) {
-	errStale := errors.New("genesis exchange rate expired")
 	tests := []struct {
 		name    string
 		mutate  func(*fixture, *types.MsgCreateEcosystem)
@@ -97,17 +127,23 @@ func TestCreateEcosystem_Refused(t *testing.T) {
 	}{
 		{"missing vs_id", func(_ *fixture, m *types.MsgCreateEcosystem) { m.VsId = 0 }, types.ErrInvalidSubject},
 		{"bad language", func(_ *fixture, m *types.MsgCreateEcosystem) { m.Language = "not a tag" }, types.ErrInvalidLanguage},
-		{"corporation not registered", func(_ *fixture, m *types.MsgCreateEcosystem) { m.Corporation = tkOp }, nil},
-		{"delegate not authorized", func(f *fixture, _ *types.MsgCreateEcosystem) { f.del.err = errAuthDenied }, errAuthDenied},
+		{"corporation not registered", func(_ *fixture, m *types.MsgCreateEcosystem) { m.Corporation = tkOp }, cotypes.ErrCorporationNotRegistered},
+		{"delegate not authorized", func(f *fixture, _ *types.MsgCreateEcosystem) { f.del.err = detypes.ErrAuthzNotFound }, detypes.ErrAuthzNotFound},
 		{"service entry not found", func(_ *fixture, m *types.MsgCreateEcosystem) { m.VsId = 9 }, vstypes.ErrVerifiableServiceNotFound},
 		{"service entry of another corporation", func(_ *fixture, m *types.MsgCreateEcosystem) { m.VsId = 2 }, types.ErrVerifiableServiceNotOwned},
-		{"no valid exchange rate", func(f *fixture, _ *types.MsgCreateEcosystem) { f.vs.depositErr = errStale }, errStale},
+		{"no valid exchange rate", func(f *fixture, _ *types.MsgCreateEcosystem) { f.vs.depositErr = xrtypes.ErrInvalidRate }, xrtypes.ErrInvalidRate},
 		{"no funding account can pay", func(f *fixture, _ *types.MsgCreateEcosystem) {
 			f.vs.deposit = math.NewInt(500)
-			f.del.debitErr = errors.New("insufficient funds")
-		}, nil},
-		{"delegate spend limit", func(f *fixture, _ *types.MsgCreateEcosystem) { f.del.spendErr = errors.New("spend limit") }, nil},
-		{"governance framework seed fails", func(f *fixture, _ *types.MsgCreateEcosystem) { f.gf.createErr = errors.New("gf") }, nil},
+			f.del.debitErr = detypes.ErrNoFundingAccount
+		}, detypes.ErrNoFundingAccount},
+		{"delegate spend limit", func(f *fixture, _ *types.MsgCreateEcosystem) {
+			f.vs.deposit = math.NewInt(500)
+			f.del.spendErr = detypes.ErrAuthzSpendLimitExceeded
+		}, detypes.ErrAuthzSpendLimitExceeded},
+		{"id counter exhausted", func(f *fixture, _ *types.MsgCreateEcosystem) {
+			require.NoError(t, f.k.Counter.Set(f.ctx, "ec", stdmath.MaxUint64))
+		}, types.ErrInvalidSubject},
+		{"governance framework seed fails", func(f *fixture, _ *types.MsgCreateEcosystem) { f.gf.createErr = gftypes.ErrInvalidVersion }, gftypes.ErrInvalidVersion},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -115,10 +151,7 @@ func TestCreateEcosystem_Refused(t *testing.T) {
 			msg := validCreateMsg()
 			tc.mutate(f, msg)
 			_, err := f.ms.CreateEcosystem(f.ctx, msg)
-			require.Error(t, err)
-			if tc.wantErr != nil {
-				require.ErrorIs(t, err, tc.wantErr)
-			}
+			requireRegisteredError(t, err, tc.wantErr)
 			require.Nil(t, eventAttrs(f.ctx, types.EventTypeCreateEcosystem))
 		})
 	}

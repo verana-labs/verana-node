@@ -6,9 +6,12 @@ import (
 	"time"
 
 	"cosmossdk.io/collections"
+	errorsmod "cosmossdk.io/errors"
 	"cosmossdk.io/math"
+	abci "github.com/cometbft/cometbft/abci/types"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	authtypes "github.com/cosmos/cosmos-sdk/x/auth/types"
+	"github.com/cosmos/cosmos-sdk/x/feegrant"
 	"github.com/stretchr/testify/require"
 
 	ackeeper "github.com/verana-labs/verana-node/x/ac/keeper"
@@ -25,24 +28,37 @@ import (
 	xrtypes "github.com/verana-labs/verana-node/x/xr/types"
 )
 
-// Corporation 4 controls ecosystem 5 and holds the root entry of schema 11;
-// corporation 9 issues under it and verifies without an entry, through the VS
-// account of its service entry.
-func TestCredentialExchanges_App(t *testing.T) {
+// exchangeApp is corporation 4, controlling ecosystem 5 and holding the root
+// entry of schema 11 (100 per issuance, 50 per verification), and corporation
+// 9, holding an ISSUER entry under it (40 per verification) on service entry
+// issuerVS, whose VS account exec records the exchanges. 1 USD is 3uvna and
+// 1stake 2uvna.
+type exchangeApp struct {
+	*feeGranterEnv
+	issuerVS, issuerID uint64
+}
+
+// newExchangeApp commits the world of exchangeApp with schema 11 priced in
+// asset and the VS account limits of issuerVS.
+func newExchangeApp(t *testing.T, assetType cstypes.PricingAssetType, asset string, spendLimit, feeSpendLimit sdk.Coins) *exchangeApp {
+	t.Helper()
 	e := newFeeGranterEnv(t)
 	a := e.app
 	ctx := e.nextBlockCtx()
 	past := e.now.Add(-time.Hour).Unix()
-	require.NoError(t, a.XrKeeper.ExchangeRates.Set(ctx, 77, xrtypes.ExchangeRateRecord{
-		BaseAssetType: cstypes.PricingAssetType_FIAT, BaseAsset: "USD",
-		QuoteAssetType: cstypes.PricingAssetType_COIN, QuoteAsset: "uvna",
-		Rate: 3, ValidityDuration: 3600, Updated: e.now.Unix(), Expires: e.now.Add(time.Hour).Unix(), State: true,
-	}))
+	for id, r := range map[uint64]xrtypes.ExchangeRateRecord{
+		1:  {BaseAssetType: cstypes.PricingAssetType_FIAT, BaseAsset: "USD", Rate: 3},
+		78: {BaseAssetType: cstypes.PricingAssetType_COIN, BaseAsset: sdk.DefaultBondDenom, Rate: 2},
+	} {
+		r.QuoteAssetType, r.QuoteAsset, r.State = cstypes.PricingAssetType_COIN, "uvna", true
+		r.ValidityDuration, r.Updated, r.Expires = 3600, e.now.Unix(), e.now.Add(time.Hour).Unix()
+		require.NoError(t, a.XrKeeper.ExchangeRates.Set(ctx, id, r))
+	}
 	issuerCo := cotypes.Corporation{Id: 9, PolicyAddress: e.other.String(), AcceptedNgfVersion: 1}
 	require.NoError(t, a.CoKeeper.SetCorporation(ctx, issuerCo))
 	require.NoError(t, a.CoKeeper.CorporationByPolicyAddr.Set(ctx, e.other, issuerCo.Id))
 
-	corp, other, vsAccount := e.corp.String(), e.other.String(), e.execAddr().String()
+	corp, other := e.corp.String(), e.other.String()
 	rootVS, err := vskeeper.NewMsgServerImpl(a.VsKeeper).RegisterVerifiableService(ctx,
 		&vstypes.MsgRegisterVerifiableService{Corporation: corp, Signer: corp, Vid: "did:web:root.example"})
 	require.NoError(t, err)
@@ -50,11 +66,11 @@ func TestCredentialExchanges_App(t *testing.T) {
 	require.NoError(t, err)
 	period := time.Hour
 	_, err = vskeeper.NewMsgServerImpl(a.VsKeeper).UpdateVerifiableService(ctx, &vstypes.MsgUpdateVerifiableService{
-		Corporation: other, Signer: other, VsId: issuerVS, VsAccount: vsAccount,
+		Corporation: other, Signer: other, VsId: issuerVS, VsAccount: e.execAddr().String(),
 		VsAccountMsgTypes: []detypes.MsgType{
 			detypes.MsgType_MSG_TYPE_RECORD_CREDENTIAL_ISSUANCE, detypes.MsgType_MSG_TYPE_RECORD_CREDENTIAL_PRESENTATION,
 		},
-		VsAccountSpendLimit: sdk.NewCoins(sdk.NewInt64Coin("uvna", 1000)), VsAccountPeriod: &period,
+		VsAccountSpendLimit: spendLimit, VsAccountPeriod: &period, VsAccountFeeSpendLimit: feeSpendLimit,
 	})
 	require.NoError(t, err)
 	require.NoError(t, a.EcosystemKeeper.Ecosystem.Set(ctx, 5, ectypes.EcosystemRecord{VsId: rootVS.Id, Created: past, Language: "en", ActiveVersion: 1}))
@@ -62,8 +78,8 @@ func TestCredentialExchanges_App(t *testing.T) {
 		EcosystemId:                       5,
 		IssuerOnboardingMode:              cstypes.IssuerOnboardingMode_ISSUER_ONBOARDING_MODE_ECOSYSTEM_ONBOARDING_PROCESS,
 		VerifierOnboardingMode:            cstypes.VerifierOnboardingMode_VERIFIER_ONBOARDING_MODE_OPEN,
-		PricingAssetType:                  cstypes.PricingAssetType_COIN,
-		PricingAsset:                      "uvna",
+		PricingAssetType:                  assetType,
+		PricingAsset:                      asset,
 		IssuerAccreditationValidityPeriod: 365,
 		CredentialAnchoring:               cstypes.CredentialAnchoring_CREDENTIAL_ANCHORING_REVOCABLE_DIGEST,
 		DigestAlgorithm:                   cstypes.DigestAlgorithm_DIGEST_ALGORITHM_SHA384,
@@ -82,6 +98,18 @@ func TestCredentialExchanges_App(t *testing.T) {
 		OnboardingLastStateChange: past, VerificationFees: 40,
 	})
 	require.NoError(t, err)
+	e.finalize(t)
+	return &exchangeApp{feeGranterEnv: e, issuerVS: issuerVS, issuerID: issuerID}
+}
+
+// Corporation 9 issues under the root of schema 11 and verifies without an
+// entry, through the VS account of its service entry.
+func TestCredentialExchanges_App(t *testing.T) {
+	x := newExchangeApp(t, cstypes.PricingAssetType_COIN, "uvna", sdk.NewCoins(sdk.NewInt64Coin("uvna", 1000)), nil)
+	e, a := x.feeGranterEnv, x.app
+	ctx := e.nextBlockCtx()
+	other, vsAccount := e.other.String(), e.execAddr().String()
+	issuerVS, issuerID := x.issuerVS, x.issuerID
 
 	ms := ackeeper.NewMsgServerImpl(a.AcKeeper)
 	pool := authtypes.NewModuleAddress(dstypes.ModuleName)
@@ -101,7 +129,7 @@ func TestCredentialExchanges_App(t *testing.T) {
 	digest := bytes.Repeat([]byte{9}, 48)
 	validUntil := e.now.Add(24 * time.Hour)
 	rootFunds, issuerFunds, poolFunds := balance(e.corp), balance(e.other), balance(pool)
-	_, err = ms.RecordCredentialIssuance(ctx, &actypes.MsgRecordCredentialIssuance{
+	_, err := ms.RecordCredentialIssuance(ctx, &actypes.MsgRecordCredentialIssuance{
 		Corporation: other, Signer: vsAccount, ExchangeId: "6f1c2d3e-4b5a-4c6d-8e7f-9a0b1c2d3e4f",
 		SchemaId: 11, IssuerAccreditationId: issuerID, CredentialDigest: digest, CredentialValidUntil: &validUntil,
 	})
@@ -144,9 +172,156 @@ func TestCredentialExchanges_App(t *testing.T) {
 		SchemaId: 11, VerifierVsId: issuerVS, IssuerAccreditationId: issuerID,
 	})
 	require.ErrorIs(t, err, detypes.ErrAuthzSpendLimitExceeded)
-	_, err = ms.RecordCredentialPresentation(ctx, &actypes.MsgRecordCredentialPresentation{
+	byPolicy := &actypes.MsgRecordCredentialPresentation{
 		Corporation: other, Signer: other, ExchangeId: "8a1c2d3e-4b5a-4c6d-8e7f-9a0b1c2d3e4f",
 		SchemaId: 11, VerifierVsId: issuerVS, IssuerAccreditationId: issuerID,
-	})
+	}
+	_, err = ms.RecordCredentialPresentation(ctx, byPolicy)
 	require.ErrorIs(t, err, detypes.ErrVSAccountNotAuthorized)
+
+	// A VS account the entry does not authorize for the message type.
+	cctx, _ = ctx.CacheContext()
+	vs, err := a.VsKeeper.VerifiableServices.Get(cctx, issuerVS)
+	require.NoError(t, err)
+	vs.MsgTypes = []detypes.MsgType{detypes.MsgType_MSG_TYPE_RECORD_CREDENTIAL_ISSUANCE}
+	require.NoError(t, a.VsKeeper.VerifiableServices.Set(cctx, issuerVS, vs))
+	_, err = ms.RecordCredentialPresentation(cctx, &actypes.MsgRecordCredentialPresentation{
+		Corporation: other, Signer: vsAccount, ExchangeId: "8a1c2d3e-4b5a-4c6d-8e7f-9a0b1c2d3e4f",
+		SchemaId: 11, VerifierVsId: issuerVS, IssuerAccreditationId: issuerID,
+	})
+	require.ErrorIs(t, err, detypes.ErrAuthzMsgTypeNotFound)
+	_, code, _ := errorsmod.ABCIInfo(err, false)
+	require.Equal(t, detypes.ErrAuthzMsgTypeNotFound.ABCICode(), code)
+
+	// The corporation account records no exchange, even as the VS account of
+	// the entry, which only a genesis can set.
+	cctx, _ = ctx.CacheContext()
+	vs, err = a.VsKeeper.VerifiableServices.Get(cctx, issuerVS)
+	require.NoError(t, err)
+	vs.VsAccount = e.other
+	require.NoError(t, a.VsKeeper.VerifiableServices.Set(cctx, issuerVS, vs))
+	_, err = ms.RecordCredentialPresentation(cctx, byPolicy)
+	require.ErrorIs(t, err, detypes.ErrVSAccountNotAuthorized)
+}
+
+// recordIssuance delivers a Record Credential Issuance of the issuer entry in
+// a transaction of exec whose fee corporation 9 grants. It returns the result,
+// the fee the VS fee allowance paid, and the balance deltas of corporation 4,
+// corporation 9 (as amounts paid) and the pool with the fee collector.
+func (x *exchangeApp) recordIssuance(t *testing.T, digest []byte) (*abci.ExecTxResult, sdk.Coins, [3]sdk.Coins) {
+	t.Helper()
+	e, a := x.feeGranterEnv, x.app
+	collected := []sdk.AccAddress{authtypes.NewModuleAddress(dstypes.ModuleName), authtypes.NewModuleAddress(authtypes.FeeCollectorName)}
+	balances := func() [3]sdk.Coins {
+		ctx := a.NewContext(true)
+		return [3]sdk.Coins{
+			a.BankKeeper.GetAllBalances(ctx, e.corp), a.BankKeeper.GetAllBalances(ctx, e.other),
+			a.BankKeeper.GetAllBalances(ctx, collected[0]).Add(a.BankKeeper.GetAllBalances(ctx, collected[1])...),
+		}
+	}
+	canSpend := func() sdk.Coins {
+		got, err := a.FeeGrantKeeper.GetAllowance(a.NewContext(true), e.other, e.execAddr())
+		require.NoError(t, err)
+		inner, err := got.(*feegrant.AllowedMsgAllowance).GetAllowance()
+		require.NoError(t, err)
+		return inner.(*feegrant.PeriodicAllowance).PeriodCanSpend
+	}
+	validUntil := e.now.Add(24 * time.Hour)
+	before, spendable := balances(), canSpend()
+	res := e.finalize(t, e.signedTx(t, e.exec, e.other, &actypes.MsgRecordCredentialIssuance{
+		Corporation: e.other.String(), Signer: e.execAddr().String(), ExchangeId: "6f1c2d3e-4b5a-4c6d-8e7f-9a0b1c2d3e4f",
+		SchemaId: 11, IssuerAccreditationId: x.issuerID, CredentialDigest: digest, CredentialValidUntil: &validUntil,
+	}))[0]
+	after, fee := balances(), spendable.Sub(canSpend()...)
+	require.True(t, fee.IsAllPositive())
+	return res, fee, [3]sdk.Coins{after[0].Sub(before[0]...), before[1].Sub(after[1]...), after[2].Sub(before[2]...)}
+}
+
+// An issuance priced in a fiat currency or in another coin, delivered in a
+// transaction of the VS account whose fee corporation 9 grants.
+func TestCredentialExchanges_PricedOffNative_App(t *testing.T) {
+	tests := []struct {
+		name      string
+		assetType cstypes.PricingAssetType
+		asset     string
+		budget    string
+		native    int64
+		toRoot    string
+		refused   bool
+	}{
+		// The root's 100 USD is 300uvna; only the deposit-bound amounts move.
+		{"fiat", cstypes.PricingAssetType_FIAT, "USD", "1000uvna", 300, "", false},
+		// The root's 100stake is 200uvna; it receives 95stake, its deposit-bound 5stake paid in uvna.
+		{"another coin", cstypes.PricingAssetType_COIN, sdk.DefaultBondDenom, "1000stake,1000uvna", 200, "95stake", false},
+		// The root is credited its 95stake before the budget refuses: all of it is undone.
+		{"budget short", cstypes.PricingAssetType_COIN, sdk.DefaultBondDenom, "1uvna", 200, "95stake", true},
+		// Every consumed denom must be listed by the budget.
+		{"budget omits the pricing coin", cstypes.PricingAssetType_COIN, sdk.DefaultBondDenom, "1000uvna", 200, "95stake", true},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			budget, err := sdk.ParseCoinsNormalized(tc.budget)
+			require.NoError(t, err)
+			x := newExchangeApp(t, tc.assetType, tc.asset, budget, sdk.NewCoins(sdk.NewInt64Coin("uvna", 1e11)))
+			a := x.app
+			deposit := math.LegacyNewDec(tc.native).Mul(a.TrustdepositKeeper.GetParams(a.NewContext(true)).TrustDepositRate).TruncateInt()
+			require.True(t, deposit.IsPositive())
+			digest := bytes.Repeat([]byte{9}, 48)
+
+			res, fee, delta := x.recordIssuance(t, digest)
+			ctx := a.NewContext(true)
+			b, _, err := a.VsKeeper.GetVsAccountBudget(ctx, x.issuerVS)
+			require.NoError(t, err)
+			_, _, anchored, err := a.DiKeeper.DigestAnchor(ctx, digest)
+			require.NoError(t, err)
+			if tc.refused {
+				require.Equal(t, detypes.ModuleName, res.Codespace, res.Log)
+				require.Equal(t, detypes.ErrAuthzSpendLimitExceeded.ABCICode(), res.Code)
+				// Only the transaction fee left corporation 9.
+				require.Empty(t, delta[0])
+				require.Equal(t, fee.String(), delta[1].String())
+				require.Equal(t, fee.String(), delta[2].String())
+				require.Equal(t, budget, b.RemainingSpend)
+				require.False(t, anchored)
+				return
+			}
+			require.Zero(t, res.Code, res.Log)
+			toRoot, err := sdk.ParseCoinsNormalized(tc.toRoot)
+			require.NoError(t, err)
+			debit := toRoot.Add(sdk.NewCoin("uvna", deposit.MulRaw(2)))
+			require.Equal(t, toRoot.String(), delta[0].String())
+			require.Equal(t, debit.Add(fee...).String(), delta[1].String())
+			require.Equal(t, fee.Add(sdk.NewCoin("uvna", deposit.MulRaw(2))).String(), delta[2].String())
+			require.Equal(t, budget.Sub(debit...).String(), b.RemainingSpend.String())
+			require.True(t, anchored)
+		})
+	}
+}
+
+// AUTHZ-CHECK-4: corporation 9's fee allowance to exec, granted for another of
+// its entries, does not pay for an exchange of an entry without a fee spend limit.
+func TestCredentialExchanges_FeeGrantNeedsTheEntryFeeSpendLimit_App(t *testing.T) {
+	x := newExchangeApp(t, cstypes.PricingAssetType_COIN, "uvna", sdk.NewCoins(sdk.NewInt64Coin("uvna", 1000)), nil)
+	e, a := x.feeGranterEnv, x.app
+	ctx := e.nextBlockCtx()
+	other := e.other.String()
+	vsID, err := a.VsKeeper.RegisterForCorporation(ctx, vstypes.CorporationView{Id: 9, PolicyAddress: other}, e.other, "did:web:issuer2.example", "", math.ZeroInt())
+	require.NoError(t, err)
+	_, err = vskeeper.NewMsgServerImpl(a.VsKeeper).UpdateVerifiableService(ctx, &vstypes.MsgUpdateVerifiableService{
+		Corporation: other, Signer: other, VsId: vsID, VsAccount: e.execAddr().String(),
+		VsAccountMsgTypes:      []detypes.MsgType{detypes.MsgType_MSG_TYPE_RECORD_CREDENTIAL_ISSUANCE},
+		VsAccountFeeSpendLimit: sdk.NewCoins(sdk.NewInt64Coin("uvna", 1e11)),
+	})
+	require.NoError(t, err)
+	e.finalize(t)
+
+	digest := bytes.Repeat([]byte{9}, 48)
+	res, fee, delta := x.recordIssuance(t, digest)
+	require.Equal(t, detypes.ModuleName, res.Codespace, res.Log)
+	require.Equal(t, detypes.ErrVSAccountFeeGrantNotEnabled.ABCICode(), res.Code)
+	require.Empty(t, delta[0])
+	require.Equal(t, fee.String(), delta[1].String())
+	_, _, anchored, err := a.DiKeeper.DigestAnchor(a.NewContext(true), digest)
+	require.NoError(t, err)
+	require.False(t, anchored)
 }

@@ -23,7 +23,8 @@ func TestGenesis(t *testing.T) {
 			{ValidatorAddress: a, SignedBlocks: 9, MemberBlocks: 10},
 			{ValidatorAddress: b, SignedBlocks: 0, MemberBlocks: 4},
 		},
-		EpochBlocks: 10,
+		EpochBlocks:     10,
+		UnmeasuredBlock: true,
 	}
 
 	require.NoError(t, f.keeper.InitGenesis(f.ctx, gs))
@@ -48,4 +49,19 @@ func TestGenesis_FoundationAccountBlocked(t *testing.T) {
 	gs.Params.FoundationAccount = sdk.AccAddress(authtypes.NewModuleAddress("bonded_tokens_pool")).String()
 	f.bank.blocked[gs.Params.FoundationAccount] = true
 	require.ErrorIs(t, f.keeper.InitGenesis(f.ctx, *gs), types.ErrInvalidParams)
+}
+
+func TestGenesis_RefusesInvalidCounters(t *testing.T) {
+	f := initFixture(t)
+	gs := types.DefaultGenesis()
+	gs.ValidatorBlocks = []types.GenesisValidatorBlocks{{ValidatorAddress: sdk.ValAddress([]byte("validator-a_________")).String()}}
+	gs.EpochBlocks = 10
+	require.ErrorIs(t, f.keeper.InitGenesis(f.ctx, *gs), types.ErrInvalidGenesis)
+}
+
+func TestInitGenesis_RefusesInvalidParams(t *testing.T) {
+	f := initFixture(t)
+	p := types.DefaultParams()
+	p.FoundationBudget = math.LegacyNewDec(200000)
+	require.ErrorIs(t, f.keeper.InitGenesis(f.ctx, types.GenesisState{Params: p}), types.ErrInvalidParams)
 }

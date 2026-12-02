@@ -32,7 +32,11 @@ export interface QueryGetVerifiableServiceResponse {
   verifiableService:
     | VerifiableService
     | undefined;
-  /** budget is the entry's VsAccountBudget, if any. */
+  /**
+   * budget is the entry's VsAccountBudget, if any. A cycle that has ended is
+   * shown reset as AUTHZ-CHECK-3 step 5 would reset it, with an expiration
+   * computed from the query's block time; the next use writes its own.
+   */
   budget: VsAccountBudget | undefined;
 }
 

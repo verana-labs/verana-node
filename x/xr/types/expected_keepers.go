@@ -5,6 +5,7 @@ import (
 
 	"cosmossdk.io/core/address"
 	sdk "github.com/cosmos/cosmos-sdk/types"
+	ibctransfertypes "github.com/cosmos/ibc-go/v11/modules/apps/transfer/types"
 )
 
 // AuthKeeper defines the expected interface for the Auth module.
@@ -25,6 +26,11 @@ type BankKeeper interface {
 // TrustDepositKeeper serves main_fiat_currency, the base asset of the genesis exchange rate.
 type TrustDepositKeeper interface {
 	MainFiatCurrency(ctx context.Context) string
+}
+
+// TransferKeeper serves the denom trace of an ibc/ denom, for the COIN existence check.
+type TransferKeeper interface {
+	GetDenomFromIBCDenom(ctx sdk.Context, ibcDenom string) (ibctransfertypes.Denom, error)
 }
 
 // ParamSubspace defines the expected Subspace interface for parameters.

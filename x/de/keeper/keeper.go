@@ -67,7 +67,7 @@ func NewKeeper(
 
 	sb := collections.NewSchemaBuilder(storeService)
 
-	corpOpKeyCodec := collections.PairKeyCodec(collections.Uint64Key, collections.StringKey)
+	corpAccountKey := collections.PairKeyCodec(collections.Uint64Key, collections.StringKey)
 
 	k := Keeper{
 		storeService:  storeService,
@@ -85,7 +85,7 @@ func NewKeeper(
 			collections.PairKeyCodec(collections.Uint64Key, sdk.AccAddressKey), codec.CollValue[types.DelegateAuthorization](cdc)),
 
 		FeeGrants: collections.NewMap(sb, types.FeeGrantKey, "fee_grant",
-			corpOpKeyCodec, codec.CollValue[types.FeeGrant](cdc)),
+			corpAccountKey, codec.CollValue[types.FeeGrant](cdc)),
 
 		Sponsorships: collections.NewMap(sb, types.SponsorshipKey, "sponsorship",
 			collections.PairKeyCodec(collections.Uint64Key, collections.Uint64Key), codec.CollValue[types.Sponsorship](cdc)),
@@ -156,11 +156,6 @@ func (k Keeper) getDelegateAuthorization(ctx context.Context, corporationID uint
 	}
 	withKey(&da, corporationID, delegate)
 	return da, true, nil
-}
-
-// HasDelegateAuthorization reports whether corporationID authorizes delegate.
-func (k Keeper) HasDelegateAuthorization(ctx context.Context, corporationID uint64, delegate sdk.AccAddress) (bool, error) {
-	return k.DelegateAuthorizations.Has(ctx, collections.Join(corporationID, delegate))
 }
 
 // setDelegateAuthorization stores da under its key, without the key fields.

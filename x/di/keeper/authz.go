@@ -8,15 +8,6 @@ import (
 	vstypes "github.com/verana-labs/verana-node/x/vs/types"
 )
 
-// isVSAccount reports whether signer is the VS account of vs, in any bech32 spelling.
-func isVSAccount(vs *vstypes.VerifiableService, signer sdk.AccAddress) bool {
-	if vs.VsAccount == "" {
-		return false
-	}
-	acc, err := sdk.AccAddressFromBech32(vs.VsAccount)
-	return err == nil && acc.Equals(signer)
-}
-
 func vsView(vs *vstypes.VerifiableService) *detypes.VerifiableServiceView {
 	return &detypes.VerifiableServiceView{
 		Id:            vs.Id,

@@ -19,7 +19,13 @@ func (k Keeper) InitGenesis(ctx context.Context, genState types.GenesisState) er
 		}
 	}
 
+	// Accounts are keyed in their canonical spelling, as the runtime writes them.
 	for _, fg := range genState.FeeGrants {
+		grantee, err := sdk.AccAddressFromBech32(fg.Grantee)
+		if err != nil {
+			return fmt.Errorf("invalid fee grant grantee: %w", err)
+		}
+		fg.Grantee = grantee.String()
 		key := collections.Join(fg.GrantorCorporationId, fg.Grantee)
 		if err := k.FeeGrants.Set(ctx, key, fg); err != nil {
 			return fmt.Errorf("failed to set fee grant: %w", err)
@@ -27,6 +33,9 @@ func (k Keeper) InitGenesis(ctx context.Context, genState types.GenesisState) er
 	}
 
 	for _, s := range genState.Sponsorships {
+		if err := s.Validate(); err != nil {
+			return fmt.Errorf("sponsorship (%d, %d): %w", s.SponsorCorporationId, s.SponsoredCorporationId, err)
+		}
 		if err := k.Sponsorships.Set(ctx, collections.Join(s.SponsorCorporationId, s.SponsoredCorporationId), s); err != nil {
 			return fmt.Errorf("failed to set sponsorship: %w", err)
 		}

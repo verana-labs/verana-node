@@ -3,17 +3,30 @@ package keeper
 import (
 	"context"
 	"errors"
+	"math"
 	"time"
 
 	"cosmossdk.io/collections"
 	errorsmod "cosmossdk.io/errors"
+	sdk "github.com/cosmos/cosmos-sdk/types"
 
 	"github.com/verana-labs/verana-node/x/ac/types"
 	tdtypes "github.com/verana-labs/verana-node/x/td/types"
 )
 
-// GetAccreditation returns the stored entry id.
-func (k Keeper) GetAccreditation(ctx context.Context, id uint64) (types.AccreditationRecord, error) {
+// GetCurrentAccreditation returns entry id unless it is absent or due: the
+// expiry sweep may not have reached a due entry yet, and it counts as deleted.
+func (k Keeper) GetCurrentAccreditation(ctx context.Context, id uint64) (types.AccreditationRecord, error) {
+	r, err := k.GetStoredAccreditation(ctx, id)
+	if err == nil && r.Due(sdk.UnwrapSDKContext(ctx).BlockTime()) {
+		return types.AccreditationRecord{}, errorsmod.Wrapf(types.ErrAccreditationNotFound, "accreditation %d", id)
+	}
+	return r, err
+}
+
+// GetStoredAccreditation returns entry id as stored, a due entry included; for
+// the expiry sweep and the callers that apply the window themselves.
+func (k Keeper) GetStoredAccreditation(ctx context.Context, id uint64) (types.AccreditationRecord, error) {
 	r, err := k.Accreditations.Get(ctx, id)
 	if errors.Is(err, collections.ErrNotFound) {
 		return types.AccreditationRecord{}, errorsmod.Wrapf(types.ErrAccreditationNotFound, "accreditation %d", id)
@@ -25,11 +38,18 @@ func (k Keeper) GetAccreditation(ctx context.Context, id uint64) (types.Accredit
 // participation's accreditation_ids and, for a root entry, in its schema's
 // root_accreditation_ids.
 func (k Keeper) AddAccreditation(ctx context.Context, r types.AccreditationRecord) (uint64, error) {
-	last, err := k.NextID.Next(ctx)
+	last, err := k.NextID.Peek(ctx)
 	if err != nil {
 		return 0, err
 	}
+	// the exported next_accreditation_id must not wrap
+	if last >= math.MaxUint64-1 {
+		return 0, errorsmod.Wrap(types.ErrInvalidAccreditation, "accreditation id counter is exhausted")
+	}
 	id := last + 1
+	if err := k.NextID.Set(ctx, id); err != nil {
+		return 0, err
+	}
 	if err := k.td.AddParticipationAccreditation(ctx, r.Participation(), id); err != nil {
 		return 0, err
 	}
@@ -41,10 +61,10 @@ func (k Keeper) AddAccreditation(ctx context.Context, r types.AccreditationRecor
 	return id, k.store(ctx, id, nil, r)
 }
 
-// SetAccreditation updates entry id within its participation, keeping its place
-// in the expiry queue in step with its state and effective_until.
+// SetAccreditation updates the current entry id within its participation, keeping
+// its place in the expiry queue in step with its state and effective_until.
 func (k Keeper) SetAccreditation(ctx context.Context, id uint64, r types.AccreditationRecord) error {
-	prev, err := k.GetAccreditation(ctx, id)
+	prev, err := k.GetCurrentAccreditation(ctx, id)
 	if err != nil {
 		return err
 	}
@@ -54,12 +74,12 @@ func (k Keeper) SetAccreditation(ctx context.Context, id uint64, r types.Accredi
 	return k.store(ctx, id, &prev, r)
 }
 
-// DeleteAccreditation deletes entry id and removes it from its participation's
-// accreditation_ids, deleting the deposit if that leaves it empty, and from its
-// schema's root_accreditation_ids for a root entry. It returns the deleted entry,
-// for the event the caller emits.
+// DeleteAccreditation deletes entry id, due or not, and removes it from its
+// participation's accreditation_ids, deleting the deposit if that leaves it
+// empty, and from its schema's root_accreditation_ids for a root entry. It
+// returns the deleted entry, for the event the caller emits.
 func (k Keeper) DeleteAccreditation(ctx context.Context, id uint64) (types.AccreditationRecord, error) {
-	r, err := k.GetAccreditation(ctx, id)
+	r, err := k.GetStoredAccreditation(ctx, id)
 	if err != nil {
 		return r, err
 	}

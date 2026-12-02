@@ -27,6 +27,7 @@ func TestParams_Validate(t *testing.T) {
 		{"deposits set", func(p *types.Params) { p.VsRegistrationDeposit, p.EcosystemCreationDeposit = 500, 10000 }, true},
 		{"vid_rotation_max_transition zero", func(p *types.Params) { p.VidRotationMaxTransition = 0 }, false},
 		{"vid_rotation_max_transition negative", func(p *types.Params) { p.VidRotationMaxTransition = -time.Second }, false},
+		{"vid_rotation_max_transition sub-second", func(p *types.Params) { p.VidRotationMaxTransition = 1500 * time.Millisecond }, false},
 		{"vs_account_fee_period zero", func(p *types.Params) { p.VsAccountFeePeriod = 0 }, false},
 		{"vs_account_fee_period negative", func(p *types.Params) { p.VsAccountFeePeriod = -time.Hour }, false},
 	}

@@ -15,7 +15,9 @@ import (
 
 // InitGenesis initializes the module's state from a provided genesis state.
 func InitGenesis(ctx sdk.Context, k keeper.Keeper, genState types.GenesisState) {
-	// Set module parameters
+	if err := genState.Validate(); err != nil {
+		panic(fmt.Sprintf("invalid td genesis state: %s", err))
+	}
 	if err := k.SetParams(ctx, genState.Params); err != nil {
 		panic(fmt.Sprintf("failed to set params: %s", err))
 	}
@@ -29,7 +31,7 @@ func InitGenesis(ctx sdk.Context, k keeper.Keeper, genState types.GenesisState) 
 	if err := k.TuPegValue.Set(ctx, genState.TuPegValue); err != nil {
 		panic(fmt.Sprintf("failed to set tu_peg_value: %s", err))
 	}
-	// [TUG] the first genesis starts epoch 0 at the genesis time
+	// [TUG] the first genesis starts epoch 0 at the genesis time, truncated to whole seconds
 	origin := ctx.BlockTime()
 	if genState.EpochOrigin != nil {
 		if genState.EpochOrigin.After(origin) {

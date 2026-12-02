@@ -81,6 +81,7 @@ func TestMsgUpdateEcosystem_ValidateBasic(t *testing.T) {
 		{"id zero", func(m *types.MsgUpdateEcosystem) { m.Id = 0 }, types.ErrInvalidSubject},
 		{"missing vs_id", func(m *types.MsgUpdateEcosystem) { m.VsId = 0 }, types.ErrInvalidSubject},
 		{"negative transition", func(m *types.MsgUpdateEcosystem) { d := -time.Second; m.Transition = &d }, types.ErrInvalidTransition},
+		{"sub-second transition", func(m *types.MsgUpdateEcosystem) { d := 1500 * time.Millisecond; m.Transition = &d }, types.ErrInvalidTransition},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

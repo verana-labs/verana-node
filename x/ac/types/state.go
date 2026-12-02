@@ -38,6 +38,11 @@ func (r *AccreditationRecord) Expires() bool {
 	return r.OnboardingState == OnboardingState_VALIDATED && r.EffectiveUntil != 0
 }
 
+// Due reports an entry the expiry sweep deletes at now, which every read treats as absent.
+func (r *AccreditationRecord) Due(now time.Time) bool {
+	return r.Expires() && r.EffectiveUntil <= now.Unix()
+}
+
 // Record returns the stored form of a, without its id. digestAlgorithm is the
 // token of its schema's digest algorithm, which its summary digest must use.
 func (a *Accreditation) Record(ac address.Codec, digestAlgorithm string) (AccreditationRecord, error) {
@@ -94,14 +99,14 @@ func (r *AccreditationRecord) Accreditation(ac address.Codec, id uint64, digestA
 		Role:                      r.Role,
 		VsId:                      r.VsId,
 		Created:                   time.Unix(r.Created, 0).UTC(),
-		EffectiveFrom:             timeOf(r.EffectiveFrom),
-		EffectiveUntil:            timeOf(r.EffectiveUntil),
+		EffectiveFrom:             TimeOf(r.EffectiveFrom),
+		EffectiveUntil:            TimeOf(r.EffectiveUntil),
 		ValidationFees:            r.ValidationFees,
 		IssuanceFees:              r.IssuanceFees,
 		VerificationFees:          r.VerificationFees,
 		ValidatorAccreditationId:  r.ValidatorAccreditationId,
 		OnboardingState:           r.OnboardingState,
-		OnboardingExp:             timeOf(r.OnboardingExp),
+		OnboardingExp:             TimeOf(r.OnboardingExp),
 		OnboardingLastStateChange: time.Unix(r.OnboardingLastStateChange, 0).UTC(),
 		OnboardingFees:            r.OnboardingFees,
 		OnboardingDeposit:         r.OnboardingDeposit,
@@ -135,6 +140,9 @@ func ParseDigestSRI(s, alg string) ([]byte, error) {
 	b, err := base64.StdEncoding.DecodeString(body)
 	if err != nil {
 		return nil, fmt.Errorf("%q: %w", s, err)
+	}
+	if base64.StdEncoding.EncodeToString(b) != body {
+		return nil, fmt.Errorf("%q is not canonical base64", s)
 	}
 	if len(b) != size {
 		return nil, fmt.Errorf("%q: %s digest must be %d bytes, got %d", s, alg, size, len(b))
@@ -179,7 +187,8 @@ func Unix(t *time.Time) int64 {
 	return t.Unix()
 }
 
-func timeOf(s int64) *time.Time {
+// TimeOf is the API form of stored seconds s, nil when unset.
+func TimeOf(s int64) *time.Time {
 	if s == 0 {
 		return nil
 	}

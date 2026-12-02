@@ -6,9 +6,9 @@ import sdkerrors "cosmossdk.io/errors"
 
 // x/ec sentinel errors. Codes are arbitrary but stable within this module.
 var (
-	ErrInvalidSigner               = sdkerrors.Register(ModuleName, 1100, "expected council account as authority for proposal message")
+	ErrInvalidSigner               = sdkerrors.Register(ModuleName, 1100, "expected council account as only signer for proposal message")
 	ErrEcosystemNotFound           = sdkerrors.Register(ModuleName, 1101, "ecosystem not found")
-	ErrUnauthorizedDelegate        = sdkerrors.Register(ModuleName, 1103, "signing corporation does not control this ecosystem")
+	ErrUnauthorizedDelegate        = sdkerrors.Register(ModuleName, 1103, "message's corporation does not control this ecosystem")
 	ErrAlreadyInTargetArchiveState = sdkerrors.Register(ModuleName, 1105, "ecosystem already in target archive state")
 	ErrInvalidLanguage             = sdkerrors.Register(ModuleName, 1107, "invalid language tag")
 	ErrInvalidURL                  = sdkerrors.Register(ModuleName, 1108, "invalid URL")

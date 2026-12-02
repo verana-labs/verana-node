@@ -60,6 +60,8 @@ func (app *App) registerIBCModules(_ servertypes.AppOptions) error {
 		app.BankKeeper,
 		authority,
 	)
+	// MOD-XR checks the denom trace of an ibc/ asset.
+	app.XrKeeper.SetTransferKeeper(app.TransferKeeper)
 
 	app.ICAHostKeeper = icahostkeeper.NewKeeper(
 		app.appCodec,

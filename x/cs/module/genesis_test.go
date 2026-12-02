@@ -84,21 +84,10 @@ func TestGenesisImportExport(t *testing.T) {
 	require.Equal(t, uint64(7), exported.SchemaCounter)
 }
 
-// Stored schemas stay valid after their $id grows the JSON past the submitted
-// size limit and after the council lowers the maxima they were created under.
-func TestExportedGenesisValidates(t *testing.T) {
-	k, eco, ctx := keepertest.CredentialschemaKeeper(t)
-	ctx = ctx.WithBlockTime(time.Unix(1_700_000_000, 0))
-	ms := keeper.NewMsgServerImpl(k)
-	corp := sdk.AccAddress([]byte("test_authority______")).String()
-	ecosystem := eco.CreateMockEcosystem(corp)
-	params := k.GetParams(ctx)
-
-	prefix := `{"$schema":"https://json-schema.org/draft/2020-12/schema","title":"T","type":"object","properties":{"name":{"type":"string"}},"description":"`
-	jsonSchema := prefix + strings.Repeat("d", int(params.CredentialSchemaSchemaMaxSize)-len(prefix)-2) + `"}`
-	require.Len(t, jsonSchema, int(params.CredentialSchemaSchemaMaxSize))
+// createAtTheMaxima returns a Create message whose periods are the governance maxima.
+func createAtTheMaxima(corp string, ecosystem uint64, params types.Params, jsonSchema string) *types.MsgCreateCredentialSchema {
 	pvp := time.Duration(params.CredentialSchemaPresentationValidityPeriodMaxDays) * 24 * time.Hour
-	msg := &types.MsgCreateCredentialSchema{
+	return &types.MsgCreateCredentialSchema{
 		Corporation:                              corp,
 		Signer:                                   corp,
 		EcosystemId:                              ecosystem,
@@ -120,6 +109,22 @@ func TestExportedGenesisValidates(t *testing.T) {
 		PricingAsset:                               "uvna",
 		DigestAlgorithm:                            "sha384",
 	}
+}
+
+// Stored schemas stay valid after their $id grows the JSON past the submitted
+// size limit and after the council lowers the maxima they were created under.
+func TestExportedGenesisValidates(t *testing.T) {
+	k, eco, ctx := keepertest.CredentialschemaKeeper(t)
+	ctx = ctx.WithBlockTime(time.Unix(1_700_000_000, 0))
+	ms := keeper.NewMsgServerImpl(k)
+	corp := sdk.AccAddress([]byte("test_authority______")).String()
+	ecosystem := eco.CreateMockEcosystem(corp)
+	params := k.GetParams(ctx)
+
+	prefix := `{"$schema":"https://json-schema.org/draft/2020-12/schema","title":"T","type":"object","properties":{"name":{"type":"string"}},"description":"`
+	jsonSchema := prefix + strings.Repeat("d", int(params.CredentialSchemaSchemaMaxSize)-len(prefix)-2) + `"}`
+	require.Len(t, jsonSchema, int(params.CredentialSchemaSchemaMaxSize))
+	msg := createAtTheMaxima(corp, ecosystem, params, jsonSchema)
 	require.NoError(t, msg.ValidateBasic())
 	resp, err := ms.CreateCredentialSchema(ctx, msg)
 	require.NoError(t, err)
@@ -142,4 +147,103 @@ func TestExportedGenesisValidates(t *testing.T) {
 	k2, _, ctx2 := keepertest.CredentialschemaKeeper(t)
 	credentialschema.InitGenesis(ctx2, k2, *exported)
 	require.Equal(t, exported, credentialschema.ExportGenesis(ctx2, k2))
+}
+
+// Create judges the canonical schema it stores, so every schema it accepts imports again.
+func TestExportedGenesisValidates_CanonicalJSONSchema(t *testing.T) {
+	k, eco, ctx := keepertest.CredentialschemaKeeper(t)
+	ctx = ctx.WithBlockTime(time.Unix(1_700_000_000, 0))
+	ms := keeper.NewMsgServerImpl(k)
+	corp := sdk.AccAddress([]byte("test_authority______")).String()
+	ecosystem := eco.CreateMockEcosystem(corp)
+	doc := func(draft, property string) string {
+		return `{"$schema":"` + draft + `","title":"T","description":"d","type":"object","properties":{"a":` + property + `}}`
+	}
+	cases := []struct {
+		schema   string
+		accepted bool
+	}{
+		{doc("https://json-schema.org/draft/2020-12/schema", `{"type":"number","multipleOf":1e-330}`), false},
+		{doc("http://json-schema.org/draft-04/schema#", `{"enum":[1,1.00000000000000000001]}`), false},
+		{doc("https://json-schema.org/draft/2020-12/schema", `{"type":"number","multipleOf":1e-300,"maximum":1.00000000000000000001}`), true},
+	}
+	errs := make([]error, len(cases))
+	for i, tc := range cases {
+		msg := createAtTheMaxima(corp, ecosystem, k.GetParams(ctx), tc.schema)
+		require.NoError(t, msg.ValidateBasic())
+		_, errs[i] = ms.CreateCredentialSchema(ctx, msg)
+	}
+
+	exported := credentialschema.ExportGenesis(ctx, k)
+	require.NoError(t, exported.Validate())
+	k2, _, ctx2 := keepertest.CredentialschemaKeeper(t)
+	credentialschema.InitGenesis(ctx2, k2, *exported)
+	require.Equal(t, exported, credentialschema.ExportGenesis(ctx2, k2))
+	for i, tc := range cases {
+		require.Equal(t, tc.accepted, errs[i] == nil, "%s: %v", tc.schema, errs[i])
+	}
+}
+
+// InitChain does not run ValidateGenesis: InitGenesis refuses what the runtime
+// could never store.
+func TestInitGenesis_RefusesInvalidState(t *testing.T) {
+	valid := func() types.CredentialSchema {
+		return types.CredentialSchema{
+			Id:                     1,
+			EcosystemId:            100,
+			Created:                time.Unix(1_700_000_000, 0).UTC(),
+			JsonSchema:             genesisJSONSchema,
+			IssuerOnboardingMode:   types.IssuerOnboardingMode_ISSUER_ONBOARDING_MODE_OPEN,
+			VerifierOnboardingMode: types.VerifierOnboardingMode_VERIFIER_ONBOARDING_MODE_OPEN,
+			HolderOnboardingMode:   types.HolderOnboardingMode_HOLDER_ONBOARDING_MODE_ISSUER_ONBOARDING_PROCESS,
+			SubjectKind:            types.SubjectKind_SUBJECT_KIND_SERVICE,
+			PresentationMode:       types.PresentationMode_PRESENTATION_MODE_ON_REQUEST,
+			CredentialFormat:       types.CredentialFormat_CREDENTIAL_FORMAT_W3C_JSONLD,
+			CredentialAnchoring:    types.CredentialAnchoring_CREDENTIAL_ANCHORING_DIGEST,
+			PricingAssetType:       types.PricingAssetType_COIN,
+			PricingAsset:           "uvna",
+			DigestAlgorithm:        "sha384",
+		}
+	}
+	tests := map[string]func(*types.GenesisState){
+		"negative presentation validity period": func(gs *types.GenesisState) { gs.CredentialSchemas[0].PresentationValidityPeriod = -time.Second },
+		"presentation validity period beyond the record": func(gs *types.GenesisState) {
+			gs.CredentialSchemas[0].PresentationValidityPeriod = 5_000_000_000 * time.Second
+		},
+		"sub-second presentation validity period": func(gs *types.GenesisState) {
+			gs.CredentialSchemas[0].PresentationValidityPeriod = 1500 * time.Millisecond
+		},
+		"PERSON with a presentation mode": func(gs *types.GenesisState) {
+			gs.CredentialSchemas[0].SubjectKind = types.SubjectKind_SUBJECT_KIND_PERSON
+			gs.CredentialSchemas[0].HolderOnboardingMode = types.HolderOnboardingMode_HOLDER_ONBOARDING_MODE_NO_ONBOARDING_PROCESS
+		},
+		"unparseable json_schema": func(gs *types.GenesisState) { gs.CredentialSchemas[0].JsonSchema = "{" },
+		"created not set":         func(gs *types.GenesisState) { gs.CredentialSchemas[0].Created = time.Time{} },
+		"missing verifier schema": func(gs *types.GenesisState) {
+			gs.CredentialSchemas[0].VerifierOnboardingMode = types.VerifierOnboardingMode_VERIFIER_ONBOARDING_MODE_CREDENTIAL
+			gs.CredentialSchemas[0].VerifierCredentialSchemaIds = []uint64{99}
+		},
+		"presentation maximum beyond the record": func(gs *types.GenesisState) {
+			gs.Params.CredentialSchemaPresentationValidityPeriodMaxDays = types.MaxPresentationValidityPeriodDays + 1
+		},
+	}
+	for name, mut := range tests {
+		t.Run(name, func(t *testing.T) {
+			gs := types.GenesisState{Params: types.DefaultParams(), CredentialSchemas: []types.CredentialSchema{valid()}, SchemaCounter: 1}
+			mut(&gs)
+			err := gs.Validate()
+			require.Error(t, err)
+			k, _, ctx := keepertest.CredentialschemaKeeper(t)
+			require.PanicsWithValue(t, "invalid genesis: "+err.Error(), func() { credentialschema.InitGenesis(ctx, k, gs) })
+			_, err = k.CredentialSchema.Get(ctx, 1)
+			require.Error(t, err)
+		})
+	}
+}
+
+func TestInitGenesis_RefusesInvalidParams(t *testing.T) {
+	k, _, ctx := keepertest.CredentialschemaKeeper(t)
+	gs := *types.DefaultGenesis()
+	gs.Params.CredentialSchemaSchemaMaxSize = 0
+	require.Panics(t, func() { credentialschema.InitGenesis(ctx, k, gs) })
 }

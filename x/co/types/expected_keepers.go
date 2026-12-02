@@ -26,7 +26,8 @@ type DelegationKeeper interface {
 // VerifiableServiceKeeper registers the corporation's own identifier and
 // resolves the owner of a service entry.
 type VerifiableServiceKeeper interface {
-	CheckCorporationRegistration(ctx context.Context, payer sdk.AccAddress, vid, vsAccount string) (math.Int, error)
+	CheckCorporationRegistration(ctx context.Context, vid, vsAccount string) error
+	CheckCorporationRegistrationDeposit(ctx context.Context, payer sdk.AccAddress) (math.Int, error)
 	RegisterForCorporation(ctx context.Context, co vstypes.CorporationView, payer sdk.AccAddress, vid, vsAccount string, deposit math.Int) (uint64, error)
 	GetVerifiableServiceCorporationID(ctx context.Context, vsID uint64) (uint64, error)
 	ConfigureForCorporation(ctx context.Context, corporationID, vsID uint64, cfg detypes.VSAccountConfig) error
@@ -39,8 +40,6 @@ type VerifiableServiceKeeper interface {
 // needs for the "group + Corporation in one tx" flow.
 type GroupKeeper interface {
 	CreateGroupWithPolicy(ctx context.Context, req *group.MsgCreateGroupWithPolicy) (*group.MsgCreateGroupWithPolicyResponse, error)
-	// IsGroupPolicy reports whether address is a group policy account.
-	IsGroupPolicy(ctx context.Context, address string) (bool, error)
 }
 
 // GFKeeper is the minimum surface MOD-CO needs from x/gf for:

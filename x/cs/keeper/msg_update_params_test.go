@@ -1,11 +1,13 @@
 package keeper_test
 
 import (
+	"strings"
 	"testing"
 
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	"github.com/stretchr/testify/require"
 
+	"github.com/verana-labs/verana-node/util/events"
 	"github.com/verana-labs/verana-node/x/cs/types"
 )
 
@@ -48,6 +50,14 @@ func TestMsgUpdateParams(t *testing.T) {
 			},
 			expErr: false,
 		},
+		{
+			name: "the council account in upper case",
+			input: &types.MsgUpdateParams{
+				Signer: strings.ToUpper(k.GetAuthority()),
+				Params: params,
+			},
+			expErr: false,
+		},
 	}
 
 	for _, tc := range testCases {
@@ -66,7 +76,7 @@ func TestMsgUpdateParams(t *testing.T) {
 
 func TestMsgUpdateParams_EmitsMsg(t *testing.T) {
 	k, ms, _, ctx := setupMsgServer(t)
-	wctx := sdk.UnwrapSDKContext(ctx)
+	wctx := events.WithProposal(sdk.UnwrapSDKContext(ctx))
 	params := types.DefaultParams()
 	params.CredentialSchemaPresentationValidityPeriodMaxDays = 30
 

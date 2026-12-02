@@ -70,6 +70,9 @@ func TestUpdateVerifiableService_ClearsConfiguration(t *testing.T) {
 		FeeSpendLimit: sdk.NewCoins(sdk.NewInt64Coin("uvna", 5)),
 		Created:       f.ctx.BlockTime(),
 	}}
+	end := f.ctx.BlockTime().Add(period)
+	limit := sdk.NewCoins(sdk.NewInt64Coin("uvna", 10))
+	gs.VsAccountBudgets = []types.VsAccountBudget{{VsId: 1, SpendLimit: limit, RemainingSpend: limit, Expiration: &end}}
 	gs.NextVerifiableServiceId = 2
 	f.de.allowances[delegateKey{7, account.String()}] = gs.VerifiableServices[0].FeeSpendLimit
 	require.NoError(t, f.keeper.InitGenesis(f.ctx, *gs))

@@ -6,6 +6,7 @@ import (
 	"fmt"
 
 	"cosmossdk.io/core/address"
+	"github.com/cosmos/cosmos-sdk/codec"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	"github.com/cosmos/cosmos-sdk/types/query"
 	stakingtypes "github.com/cosmos/cosmos-sdk/x/staking/types"
@@ -16,6 +17,7 @@ import (
 
 type Keeper struct {
 	authority    string
+	cdc          codec.JSONCodec
 	addressCodec address.Codec
 	staking      types.StakingKeeper
 	corporations types.CorporationKeeper
@@ -23,11 +25,11 @@ type Keeper struct {
 	router       types.MessageRouter
 }
 
-func NewKeeper(authority string, addressCodec address.Codec, sk types.StakingKeeper, ck types.CorporationKeeper, gk types.GroupKeeper, router types.MessageRouter) Keeper {
+func NewKeeper(authority string, cdc codec.JSONCodec, addressCodec address.Codec, sk types.StakingKeeper, ck types.CorporationKeeper, gk types.GroupKeeper, router types.MessageRouter) Keeper {
 	if _, err := addressCodec.StringToBytes(authority); err != nil {
 		panic(fmt.Sprintf("invalid poa authority %q: %v", authority, err))
 	}
-	return Keeper{authority: authority, addressCodec: addressCodec, staking: sk, corporations: ck, groups: gk, router: router}
+	return Keeper{authority: authority, cdc: cdc, addressCodec: addressCodec, staking: sk, corporations: ck, groups: gk, router: router}
 }
 
 func (k Keeper) GetAuthority() string { return k.authority }

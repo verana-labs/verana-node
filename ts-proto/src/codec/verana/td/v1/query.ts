@@ -27,13 +27,17 @@ export interface QueryParamsRequest {
 /** QueryParamsResponse is response type for the Query/Params RPC method. */
 export interface QueryParamsResponse {
   /** params holds all the parameters of this module. */
-  params: Params | undefined;
+  params:
+    | Params
+    | undefined;
+  /**
+   * pending_tu_decay_rate is the tu_decay_rate applied at the first epoch boundary processed after the update,
+   * including one in the same block or a catch-up; null when none.
+   */
+  pendingTuDecayRate: string;
 }
 
-/**
- * QueryGetTrustDepositRequest is request type for the GetTrustDeposit RPC method
- * QueryGetTrustDepositRequest is the request type for Query/GetTrustDeposit.
- */
+/** QueryGetTrustDepositRequest is the request type for Query/GetTrustDeposit. */
 export interface QueryGetTrustDepositRequest {
   corporationId: number;
 }
@@ -74,7 +78,7 @@ export interface QueryGetNetworkGasPriceRequest {
 
 /** QueryGetNetworkGasPriceResponse is response type for the GetNetworkGasPrice RPC method. */
 export interface QueryGetNetworkGasPriceResponse {
-  /** network_gas_price is the price of one unit of gas in main fiat currency. */
+  /** network_gas_price is the price of one unit of gas in minor units of the main fiat currency. */
   networkGasPrice: string;
   /** network_gas_price_native is the price of one unit of gas in native denom base units for the current epoch. */
   networkGasPriceNative: string;
@@ -132,13 +136,16 @@ export const QueryParamsRequest = {
 };
 
 function createBaseQueryParamsResponse(): QueryParamsResponse {
-  return { params: undefined };
+  return { params: undefined, pendingTuDecayRate: "" };
 }
 
 export const QueryParamsResponse = {
   encode(message: QueryParamsResponse, writer: _m0.Writer = _m0.Writer.create()): _m0.Writer {
     if (message.params !== undefined) {
       Params.encode(message.params, writer.uint32(10).fork()).ldelim();
+    }
+    if (message.pendingTuDecayRate !== "") {
+      writer.uint32(18).string(message.pendingTuDecayRate);
     }
     return writer;
   },
@@ -157,6 +164,13 @@ export const QueryParamsResponse = {
 
           message.params = Params.decode(reader, reader.uint32());
           continue;
+        case 2:
+          if (tag !== 18) {
+            break;
+          }
+
+          message.pendingTuDecayRate = reader.string();
+          continue;
       }
       if ((tag & 7) === 4 || tag === 0) {
         break;
@@ -167,13 +181,19 @@ export const QueryParamsResponse = {
   },
 
   fromJSON(object: any): QueryParamsResponse {
-    return { params: isSet(object.params) ? Params.fromJSON(object.params) : undefined };
+    return {
+      params: isSet(object.params) ? Params.fromJSON(object.params) : undefined,
+      pendingTuDecayRate: isSet(object.pendingTuDecayRate) ? globalThis.String(object.pendingTuDecayRate) : "",
+    };
   },
 
   toJSON(message: QueryParamsResponse): unknown {
     const obj: any = {};
     if (message.params !== undefined) {
       obj.params = Params.toJSON(message.params);
+    }
+    if (message.pendingTuDecayRate !== "") {
+      obj.pendingTuDecayRate = message.pendingTuDecayRate;
     }
     return obj;
   },
@@ -186,6 +206,7 @@ export const QueryParamsResponse = {
     message.params = (object.params !== undefined && object.params !== null)
       ? Params.fromPartial(object.params)
       : undefined;
+    message.pendingTuDecayRate = object.pendingTuDecayRate ?? "";
     return message;
   },
 };

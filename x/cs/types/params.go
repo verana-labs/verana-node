@@ -1,6 +1,7 @@
 package types
 
 import (
+	"math"
 	"time"
 
 	errorsmod "cosmossdk.io/errors"
@@ -14,6 +15,9 @@ const (
 	DefaultCredentialSchemaVerifierAccreditationValidityPeriodMaxDays        = uint32(3650)
 	DefaultCredentialSchemaHolderAccreditationValidityPeriodMaxDays          = uint32(3650)
 	DefaultCredentialSchemaPresentationValidityPeriodMaxDays                 = uint32(3650)
+
+	// MaxPresentationValidityPeriodDays is the most days the uint32 seconds of the record hold.
+	MaxPresentationValidityPeriodDays = uint32(math.MaxUint32 / 86400)
 )
 
 // NewParams creates a new Params instance.
@@ -50,7 +54,7 @@ func DefaultParams() Params {
 	)
 }
 
-// Validate checks [MOD-CS-MSG-4-2-1]: every value MUST be > 0.
+// Validate checks [MOD-CS-MSG-4-2-1] (every value > 0) and that the presentation maximum fits the record.
 func (p Params) Validate() error {
 	if p.CredentialSchemaSchemaMaxSize == 0 {
 		return errorsmod.Wrap(ErrInvalidParams, "credential_schema_schema_max_size must be positive")
@@ -69,6 +73,9 @@ func (p Params) Validate() error {
 		if f.v == 0 {
 			return errorsmod.Wrapf(ErrInvalidParams, "%s must be positive", f.name)
 		}
+	}
+	if p.CredentialSchemaPresentationValidityPeriodMaxDays > MaxPresentationValidityPeriodDays {
+		return errorsmod.Wrapf(ErrInvalidParams, "credential_schema_presentation_validity_period_max_days must be at most %d", MaxPresentationValidityPeriodDays)
 	}
 	return nil
 }

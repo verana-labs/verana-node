@@ -3,6 +3,7 @@ package keeper
 import (
 	"context"
 	"errors"
+	"fmt"
 	"time"
 
 	"cosmossdk.io/collections"
@@ -39,9 +40,12 @@ func (k Keeper) ProcessEpochBoundaries(ctx sdk.Context) error {
 
 // closeEpoch performs the boundary steps of the Trust Unit Index for epoch.
 func (k Keeper) closeEpoch(ctx sdk.Context, epoch uint64) error {
+	payoutErr := ""
 	if k.distributionKeeper != nil {
-		if err := k.distributionKeeper.PayoutEpoch(ctx, epoch); err != nil {
-			return err
+		// a failed payout writes nothing and is skipped: the index never pauses
+		if err := k.payoutEpoch(ctx, epoch); err != nil {
+			payoutErr = err.Error()
+			k.Logger().Error("epoch payout skipped", "epoch", epoch, "error", err)
 		}
 	}
 	rate := k.GetParams(ctx).TuDecayRate
@@ -57,9 +61,11 @@ func (k Keeper) closeEpoch(ctx sdk.Context, epoch uint64) error {
 	if err != nil {
 		return err
 	}
-	gasPrice, err := k.recomputeNetworkGasPriceNative(ctx)
+	gasPrice, gasTarget, err := k.recomputeNetworkGasPriceNative(ctx)
+	gasPriceErr := ""
 	if err != nil {
-		return err
+		gasPriceErr = err.Error()
+		k.Logger().Error("network gas price kept", "epoch", epoch, "error", err)
 	}
 	if err := k.LastClosedEpoch.Set(ctx, epoch); err != nil {
 		return err
@@ -68,9 +74,35 @@ func (k Keeper) closeEpoch(ctx sdk.Context, epoch uint64) error {
 		Uint(types.AttributeKeyEpoch, epoch).
 		Dec(types.AttributeKeyTuPegValue, peg).
 		Dec(types.AttributeKeyTuDecayRate, rate).
-		Dec(types.AttributeKeyPendingTuDecayRate, applied).
+		Dec(types.AttributeKeyAppliedTuDecayRate, applied).
+		Str(types.AttributeKeyPayoutError, payoutErr).
 		Dec(types.AttributeKeyNetworkGasPriceNative, gasPrice).
+		Dec(types.AttributeKeyGasPriceTarget, gasTarget).
+		Str(types.AttributeKeyGasPriceError, gasPriceErr).
 		Emit(ctx)
+	return nil
+}
+
+// payoutEpoch runs steps (1) and (2) in a cache context, written only on success; a panic is returned as an error.
+func (k Keeper) payoutEpoch(ctx sdk.Context, epoch uint64) error {
+	return isolated(ctx, "payout", func(ctx sdk.Context) error { return k.distributionKeeper.PayoutEpoch(ctx, epoch) })
+}
+
+// isolated runs a boundary step in a cache context written only on success; a panic is returned as an error.
+func isolated(ctx sdk.Context, step string, fn func(sdk.Context) error) error {
+	cacheCtx, write := ctx.CacheContext()
+	err := func() (err error) {
+		defer func() {
+			if r := recover(); r != nil {
+				err = fmt.Errorf("%s panicked: %s", step, r)
+			}
+		}()
+		return fn(cacheCtx)
+	}()
+	if err != nil {
+		return err
+	}
+	write()
 	return nil
 }
 

@@ -35,22 +35,26 @@ func TestListSponsorships(t *testing.T) {
 	qs := keeper.NewQueryServerImpl(f.keeper)
 	past, period := now.Add(-time.Hour), time.Hour
 	// 4 elects the sponsor, 5 elects nobody, 6 elects the sponsor but its
-	// sponsorship expired, 7 cycles past its expiration.
+	// sponsorship expired, 7 cycles past its expiration, 8 does not exist.
 	f.corpKeeper.sponsors[4], f.corpKeeper.sponsors[6], f.corpKeeper.sponsors[7] = sponsorID, sponsorID, sponsorID
+	f.corpKeeper.missing[8] = true
+	setSponsorship(t, f, ctx, types.Sponsorship{SponsorCorporationId: sponsorID, SponsoredCorporationId: 8})
 	setSponsorship(t, f, ctx, types.Sponsorship{SponsorCorporationId: sponsorID, SponsoredCorporationId: 4})
 	setSponsorship(t, f, ctx, types.Sponsorship{SponsorCorporationId: sponsorID, SponsoredCorporationId: 5})
 	setSponsorship(t, f, ctx, types.Sponsorship{SponsorCorporationId: sponsorID, SponsoredCorporationId: 6, Expiration: &past})
 	setSponsorship(t, f, ctx, types.Sponsorship{SponsorCorporationId: sponsorID, SponsoredCorporationId: 7, Expiration: &past, Period: &period})
 	setSponsorship(t, f, ctx, types.Sponsorship{SponsorCorporationId: 9, SponsoredCorporationId: 4})
 
-	res, err := qs.ListSponsorships(ctx, &types.QueryListSponsorshipsRequest{SponsorCorporationId: sponsorID})
+	req := &types.QueryListSponsorshipsRequest{SponsorCorporationId: sponsorID}
+	res, err := qs.ListSponsorships(ctx, req)
 	require.NoError(t, err)
+	require.Zero(t, req.ResponseMaxSize, "the request is not changed")
 	got := map[uint64]bool{}
 	for _, l := range res.Sponsorships {
 		require.Equal(t, sponsorID, l.Sponsorship.SponsorCorporationId)
 		got[l.Sponsorship.SponsoredCorporationId] = l.Active
 	}
-	require.Equal(t, map[uint64]bool{4: true, 5: false, 6: false, 7: true}, got)
+	require.Equal(t, map[uint64]bool{4: true, 5: false, 6: false, 7: true, 8: false}, got)
 
 	res, err = qs.ListSponsorships(ctx, &types.QueryListSponsorshipsRequest{SponsorCorporationId: sponsorID, ResponseMaxSize: 2})
 	require.NoError(t, err)

@@ -1,6 +1,7 @@
 package keeper_test
 
 import (
+	"math"
 	"testing"
 	"time"
 
@@ -23,7 +24,7 @@ func TestAddAccreditation(t *testing.T) {
 	require.Equal(t, uint64(2), f.add(t, issuer))
 	require.Equal(t, uint64(3), f.add(t, pending))
 
-	got, err := f.keeper.GetAccreditation(f.ctx, 1)
+	got, err := f.keeper.GetStoredAccreditation(f.ctx, 1)
 	require.NoError(t, err)
 	require.Equal(t, root, got)
 	require.Equal(t, []uint64{1}, f.td.ids[root.Participation()])
@@ -31,8 +32,40 @@ func TestAddAccreditation(t *testing.T) {
 	require.Equal(t, []uint64{1}, f.cs.roots[5], "only the root entry joins the schema's roots")
 	require.Equal(t, [][2]uint64{{uint64(until), 1}}, f.queue(t), "only a VALIDATED entry with an effective_until is queued")
 
-	_, err = f.keeper.GetAccreditation(f.ctx, 4)
+	_, err = f.keeper.GetStoredAccreditation(f.ctx, 4)
 	require.ErrorIs(t, err, types.ErrAccreditationNotFound)
+}
+
+func TestAddAccreditationRefusesAnExhaustedCounter(t *testing.T) {
+	f := initFixture(t)
+	gs := types.GenesisState{Params: types.DefaultParams(), NextAccreditationId: math.MaxUint64}
+	require.NoError(t, f.keeper.InitGenesis(f.ctx, gs))
+
+	_, err := f.keeper.AddAccreditation(f.ctx, validated(1, 5, tdtypes.AccreditationRole_ISSUER, 0))
+	require.ErrorIs(t, err, types.ErrInvalidAccreditation)
+	got, err := f.keeper.ExportGenesis(f.ctx)
+	require.NoError(t, err)
+	require.Equal(t, &gs, got)
+	require.NoError(t, got.Validate(), "the export stays importable")
+}
+
+func TestCurrentAndStoredAccreditation(t *testing.T) {
+	f := initFixture(t)
+	due := f.add(t, validated(1, 5, tdtypes.AccreditationRole_ISSUER, unixAt(0)))
+	current := f.add(t, validated(1, 5, tdtypes.AccreditationRole_VERIFIER, unixAt(time.Second)))
+
+	_, err := f.keeper.GetCurrentAccreditation(f.ctx, due)
+	require.ErrorIs(t, err, types.ErrAccreditationNotFound, "the sweep may not have reached it yet")
+	r, err := f.keeper.GetStoredAccreditation(f.ctx, due)
+	require.NoError(t, err)
+	require.Equal(t, unixAt(0), r.EffectiveUntil)
+	_, err = f.keeper.GetCurrentAccreditation(f.ctx, current)
+	require.NoError(t, err)
+
+	r.EffectiveUntil = unixAt(time.Hour)
+	require.ErrorIs(t, f.keeper.SetAccreditation(f.ctx, due, r), types.ErrAccreditationNotFound, "a due entry is not revived")
+	_, err = f.keeper.DeleteAccreditation(f.ctx, due)
+	require.NoError(t, err, "the sweep deletes a due entry")
 }
 
 func TestSetAccreditationKeepsTheExpiryQueue(t *testing.T) {
@@ -57,7 +90,7 @@ func TestSetAccreditationKeepsTheExpiryQueue(t *testing.T) {
 		s.edit(&r)
 		require.NoError(t, f.keeper.SetAccreditation(f.ctx, id, r), s.name)
 		require.Equal(t, s.queue, f.queue(t), s.name)
-		got, err := f.keeper.GetAccreditation(f.ctx, id)
+		got, err := f.keeper.GetStoredAccreditation(f.ctx, id)
 		require.NoError(t, err)
 		require.Equal(t, r, got, s.name)
 	}
@@ -79,7 +112,7 @@ func TestSetAccreditationKeepsTheParticipation(t *testing.T) {
 		moved := r
 		edit(&moved)
 		require.ErrorIs(t, f.keeper.SetAccreditation(f.ctx, id, moved), types.ErrInvalidAccreditation, name)
-		got, err := f.keeper.GetAccreditation(f.ctx, id)
+		got, err := f.keeper.GetStoredAccreditation(f.ctx, id)
 		require.NoError(t, err)
 		require.Equal(t, r, got, name)
 		require.Equal(t, [][2]uint64{{uint64(until), id}}, f.queue(t), name)
@@ -98,7 +131,7 @@ func TestDeleteAccreditation(t *testing.T) {
 	deleted, err := f.keeper.DeleteAccreditation(f.ctx, rootID)
 	require.NoError(t, err)
 	require.Equal(t, root, deleted, "the deleted entry is returned for the caller's event")
-	_, err = f.keeper.GetAccreditation(f.ctx, rootID)
+	_, err = f.keeper.GetStoredAccreditation(f.ctx, rootID)
 	require.ErrorIs(t, err, types.ErrAccreditationNotFound)
 	require.NotContains(t, f.td.ids, root.Participation())
 	require.Equal(t, []uint64{otherRoot}, f.cs.roots[5])

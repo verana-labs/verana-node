@@ -6,6 +6,7 @@ import (
 	"testing"
 	"time"
 
+	errorsmod "cosmossdk.io/errors"
 	addresscodec "github.com/cosmos/cosmos-sdk/codec/address"
 	"github.com/cosmos/cosmos-sdk/runtime"
 	storetypes "github.com/cosmos/cosmos-sdk/store/v2/types"
@@ -15,11 +16,13 @@ import (
 	authtypes "github.com/cosmos/cosmos-sdk/x/auth/types"
 	"github.com/stretchr/testify/require"
 
+	"github.com/verana-labs/verana-node/util/events"
 	"github.com/verana-labs/verana-node/x/ac/keeper"
 	module "github.com/verana-labs/verana-node/x/ac/module"
 	"github.com/verana-labs/verana-node/x/ac/types"
 	cstypes "github.com/verana-labs/verana-node/x/cs/types"
 	detypes "github.com/verana-labs/verana-node/x/de/types"
+	gftypes "github.com/verana-labs/verana-node/x/gf/types"
 	tdtypes "github.com/verana-labs/verana-node/x/td/types"
 )
 
@@ -59,7 +62,7 @@ func (m mockGF) CheckEcosystemGFAcceptance(_ context.Context, ecosystemID, corpo
 	if m[[2]uint64{ecosystemID, corporationID}] {
 		return nil
 	}
-	return fmt.Errorf("corporation %d must accept the governance framework of ecosystem %d", corporationID, ecosystemID)
+	return errorsmod.Wrapf(gftypes.ErrGFNotAccepted, "corporation %d, ecosystem %d", corporationID, ecosystemID)
 }
 
 const (
@@ -162,4 +165,46 @@ func lastEvent(ctx sdk.Context, typ string) map[string]string {
 		}
 	}
 	return out
+}
+
+// A delegate's message executed inside a proposal carries msg, as the group path does.
+func TestAccreditationDelegateInAProposalCarriesTheMsg(t *testing.T) {
+	cases := []struct {
+		typ string
+		run func(t *testing.T, f *msgFixture) error
+	}{
+		{types.EventTypeCreateRootAccreditation, func(t *testing.T, f *msgFixture) error {
+			f.allow(controller, detypes.MsgType_MSG_TYPE_CREATE_ROOT_ACCREDITATION)
+			_, err := f.ms.CreateRootAccreditation(f.ctx, &types.MsgCreateRootAccreditation{Corporation: corpAddr(controller), Signer: delegateFor, SchemaId: schemaID, VsId: 1})
+			return err
+		}},
+		{types.EventTypeSelfCreateAccreditation, func(t *testing.T, f *msgFixture) error {
+			root := f.root(t, nil, nil)
+			f.allow(member, detypes.MsgType_MSG_TYPE_SELF_CREATE_ACCREDITATION)
+			_, err := f.ms.SelfCreateAccreditation(f.ctx, &types.MsgSelfCreateAccreditation{
+				Corporation: corpAddr(member), Signer: delegateFor, Role: tdtypes.AccreditationRole_ISSUER, ValidatorAccreditationId: root, VsId: 2,
+			})
+			return err
+		}},
+		{types.EventTypeSetAccreditationEffectiveUntil, func(t *testing.T, f *msgFixture) error {
+			root := f.root(t, nil, nil)
+			f.allow(controller, detypes.MsgType_MSG_TYPE_SET_ACCREDITATION_EFFECTIVE_UNTIL)
+			_, err := f.ms.SetAccreditationEffectiveUntil(f.ctx, &types.MsgSetAccreditationEffectiveUntil{Corporation: corpAddr(controller), Signer: delegateFor, Id: root, EffectiveUntil: at(time.Hour)})
+			return err
+		}},
+		{types.EventTypeRevokeAccreditation, func(t *testing.T, f *msgFixture) error {
+			root := f.root(t, nil, nil)
+			f.allow(controller, detypes.MsgType_MSG_TYPE_REVOKE_ACCREDITATION)
+			_, err := f.ms.RevokeAccreditation(f.ctx, &types.MsgRevokeAccreditation{Corporation: corpAddr(controller), Signer: delegateFor, Id: root})
+			return err
+		}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.typ, func(t *testing.T) {
+			f := initMsgFixture(t)
+			f.ctx = events.WithProposal(f.ctx)
+			require.NoError(t, tc.run(t, f))
+			require.Contains(t, lastEvent(f.ctx, tc.typ)["msg"], `"signer":"`+delegateFor+`"`)
+		})
+	}
 }

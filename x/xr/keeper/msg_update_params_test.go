@@ -4,8 +4,10 @@ import (
 	"testing"
 	"time"
 
+	sdk "github.com/cosmos/cosmos-sdk/types"
 	"github.com/stretchr/testify/require"
 
+	"github.com/verana-labs/verana-node/util/events"
 	"github.com/verana-labs/verana-node/x/xr/keeper"
 	"github.com/verana-labs/verana-node/x/xr/types"
 )
@@ -64,6 +66,7 @@ func TestMsgUpdateParams(t *testing.T) {
 func TestMsgUpdateParams_EmitsMsg(t *testing.T) {
 	f := initFixture(t)
 	ms := keeper.NewMsgServerImpl(f.keeper)
+	f.ctx = events.WithProposal(sdk.UnwrapSDKContext(f.ctx))
 
 	_, err := ms.UpdateParams(f.ctx, &types.MsgUpdateParams{Signer: f.authority(t), Params: types.NewParams(15 * time.Minute)})
 	require.NoError(t, err)

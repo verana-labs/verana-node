@@ -12,10 +12,12 @@ import (
 	"github.com/verana-labs/verana-node/x/de/types"
 )
 
-// allowanceChange is the fee allowance total of account after an adjustment.
+// allowanceChange is the fee allowance total of account after an adjustment,
+// and the period of the allowance granted for it, nil when it was revoked.
 type allowanceChange struct {
 	account string
 	total   sdk.Coins
+	period  *time.Duration
 }
 
 // SetVSAccountAuthorization implements [MOD-DE-MSG-5] for entry vs of
@@ -27,7 +29,7 @@ func (k Keeper) SetVSAccountAuthorization(ctx context.Context, corporationID uin
 	if err != nil {
 		return errorsmod.Wrapf(types.ErrInvalidVSAccountConfig, "vs_account: %s", err)
 	}
-	if err := k.checkVSAccountSlot(ctx, corporationID, account); err != nil {
+	if err := k.CheckVSAccountSlot(ctx, corporationID, account); err != nil {
 		return err
 	}
 
@@ -78,9 +80,13 @@ func (k Keeper) SetVSAccountAuthorization(ctx context.Context, corporationID uin
 	}
 
 	if changed != nil || former != nil || deleted || written {
-		ev := events.New(types.ModuleName, types.EventTypeSetVSAccountAuthorization).Uint(events.AttrVsID, vs.Id)
+		ev := events.New(types.ModuleName, types.EventTypeSetVSAccountAuthorization).
+			Uint(events.AttrVsID, vs.Id).
+			Str(types.AttributeKeyVsAccount, account.String())
 		if written {
-			ev.OptTime(types.AttributeKeyExpiration, budget.Expiration)
+			ev.Coins(types.AttributeKeySpendLimit, budget.SpendLimit).
+				Coins(types.AttributeKeyRemainingSpend, budget.RemainingSpend).
+				OptTime(types.AttributeKeyExpiration, budget.Expiration)
 		}
 		emitVSAccountChange(sdk.UnwrapSDKContext(ctx), ev, deleted, changed, former)
 	}
@@ -106,25 +112,19 @@ func (k Keeper) RevokeVSAccountAuthorization(ctx context.Context, vs *types.Veri
 		return err
 	}
 	if changed != nil || deleted {
-		ev := events.New(types.ModuleName, types.EventTypeRevokeVSAccountAuthorization).Uint(events.AttrVsID, vs.Id)
+		ev := events.New(types.ModuleName, types.EventTypeRevokeVSAccountAuthorization).
+			Uint(events.AttrVsID, vs.Id).
+			Str(types.AttributeKeyVsAccount, vs.VsAccount)
 		emitVSAccountChange(sdk.UnwrapSDKContext(ctx), ev, deleted, changed, nil)
 	}
 	return nil
 }
 
-// checkVSAccountSlot runs the checks of [MOD-DE-MSG-5-2] on the fee slot of
-// corporationID to account that only MOD-DE can see.
-func (k Keeper) checkVSAccountSlot(ctx context.Context, corporationID uint64, account sdk.AccAddress) error {
-	sponsored, found, err := k.corporationKeeper().GetCorporationByPolicyAddress(ctx, account.String())
-	if err != nil {
-		return err
-	}
-	if found {
-		if has, err := k.Sponsorships.Has(ctx, collections.Join(corporationID, sponsored.Id)); err != nil || has {
-			return slotErr(err, "is the policy_address of a corporation it sponsors")
-		}
-	}
-	return nil
+// CheckVSAccountSlot runs the check of [MOD-DE-MSG-5-2] on the fee slot of
+// corporationID to account that only MOD-DE can see: the account is not the
+// policy_address of a corporation it sponsors.
+func (k Keeper) CheckVSAccountSlot(ctx context.Context, corporationID uint64, account sdk.AccAddress) error {
+	return k.checkNotSponsored(ctx, corporationID, account.String())
 }
 
 // adjustVSAccountFeeAllowance implements [MOD-DE-MSG-5-5] with the signed delta
@@ -150,24 +150,31 @@ func (k Keeper) adjustVSAccountFeeAllowance(ctx context.Context, corporationID u
 	if err != nil {
 		return nil, err
 	}
+	change.period = &period
 	reset := sdk.UnwrapSDKContext(ctx).BlockTime().Add(period)
 	return change, k.GrantFeeAllowance(ctx, corporationID, account, types.FeeAllowanceMsgTypes(), &reset, total, &period)
 }
 
 // emitVSAccountChange completes and emits the DE-5 or DE-6 event: the budget
-// deletion, and the total of every fee allowance the call adjusted.
+// deletion, the total of every fee allowance the call adjusted, and the period
+// of the allowances it granted.
 func emitVSAccountChange(ctx sdk.Context, ev *events.Event, deleted bool, changed, former *allowanceChange) {
 	if deleted {
 		ev.Bool(types.AttributeKeyBudgetDeleted, true)
 	}
+	var period *time.Duration
 	if changed != nil {
 		ev.Str(types.AttributeKeyFeeAllowanceTotal, coinsOrZero(changed.total))
+		period = changed.period
 	}
 	if former != nil {
 		ev.Str(types.AttributeKeyFormerVsAccount, former.account).
 			Str(types.AttributeKeyFormerFeeAllowanceTotal, coinsOrZero(former.total))
+		if period == nil {
+			period = former.period
+		}
 	}
-	ev.Emit(ctx)
+	ev.OptDuration(types.AttributeKeyFeeAllowancePeriod, period).Emit(ctx)
 }
 
 func coinsOrZero(c sdk.Coins) string {

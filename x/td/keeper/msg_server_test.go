@@ -3,13 +3,16 @@ package keeper_test
 import (
 	"context"
 	"errors"
+	"strings"
 	"testing"
 
+	errorsmod "cosmossdk.io/errors"
 	"cosmossdk.io/math"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	"github.com/stretchr/testify/require"
 
 	keepertest "github.com/verana-labs/verana-node/testutil/keeper"
+	"github.com/verana-labs/verana-node/util/events"
 	cotypes "github.com/verana-labs/verana-node/x/co/types"
 	detypes "github.com/verana-labs/verana-node/x/de/types"
 	dstypes "github.com/verana-labs/verana-node/x/ds/types"
@@ -36,6 +39,7 @@ func TestMsgSlashTrustDeposit(t *testing.T) {
 
 	t.Run("records the debt at its mint-time cost", func(t *testing.T) {
 		k, ms, ctx := setup(t)
+		ctx = events.WithProposal(ctx)
 		_, err := ms.SlashTrustDeposit(ctx, slash(k, "0.4", false))
 		require.NoError(t, err)
 
@@ -56,6 +60,21 @@ func TestMsgSlashTrustDeposit(t *testing.T) {
 		require.Equal(t, "false", ev[0]["exclude"])
 		require.NotEmpty(t, ev[0]["now"])
 		require.Contains(t, ev[0]["msg"], `"percent":"0.400000000000000000"`)
+	})
+
+	t.Run("a call outside a proposal carries no msg", func(t *testing.T) {
+		k, ms, ctx := setup(t)
+		_, err := ms.SlashTrustDeposit(ctx, slash(k, "0.4", false))
+		require.NoError(t, err)
+		keepertest.RequireEventMsg(t, ctx, types.EventTypeSlashTrustDeposit, nil)
+	})
+
+	t.Run("the council account in upper case is the council", func(t *testing.T) {
+		k, ms, ctx := setup(t)
+		msg := slash(k, "0", false)
+		msg.Signer = strings.ToUpper(msg.Signer)
+		_, err := ms.SlashTrustDeposit(ctx, msg)
+		require.ErrorIs(t, err, types.ErrInvalidAmount)
 	})
 
 	t.Run("the cost basis follows the units actually removed", func(t *testing.T) {
@@ -139,12 +158,22 @@ func TestMsgSlashTrustDeposit(t *testing.T) {
 		})
 	}
 
-	t.Run("percent outside (0, 1] is refused", func(t *testing.T) {
-		k, _, _ := setup(t)
+	t.Run("percent outside (0, 1] is refused after the signer", func(t *testing.T) {
+		k, ms, ctx := setup(t)
 		for _, p := range []string{"0", "-0.1", "1.000000000000000001"} {
-			require.Error(t, slash(k, p, false).ValidateBasic(), p)
+			msg := slash(k, p, false)
+			require.NoError(t, msg.ValidateBasic(), p)
+			_, err := ms.SlashTrustDeposit(ctx, msg)
+			require.ErrorIs(t, err, types.ErrInvalidAmount, p)
+			msg.Signer = sdk.AccAddress("not_the_council_____").String()
+			_, err = ms.SlashTrustDeposit(ctx, msg)
+			require.ErrorIs(t, err, types.ErrInvalidSigner, p)
 		}
-		require.NoError(t, slash(k, "1", false).ValidateBasic())
+		msg := slash(k, "0.5", false)
+		msg.CorporationId = 0
+		require.NoError(t, msg.ValidateBasic())
+		_, err := ms.SlashTrustDeposit(ctx, msg)
+		require.ErrorIs(t, err, types.ErrTrustDepositNotFound)
 	})
 }
 
@@ -164,7 +193,7 @@ func TestMsgRepaySlash(t *testing.T) {
 	}
 	coins := func(n int64) sdk.Coins { return sdk.NewCoins(sdk.NewInt64Coin(types.BondDenom, n)) }
 
-	t.Run("repays the network debt in full through the group path", func(t *testing.T) {
+	t.Run("repays the network debt in full when the corporation signs", func(t *testing.T) {
 		k, ms, ctx, m, id := setup(t)
 		setTD(t, k, ctx, types.TrustDeposit{CorporationId: id, Tu: dec("6"), FiatCost: dec("7.5"), UnrepaidSlash: dec("4"), UnrepaidFiat: dec("5.25"), SlashCount: 2, Excluded: true})
 
@@ -355,16 +384,27 @@ func TestMsgRepaySlash(t *testing.T) {
 		})
 	}
 
+	t.Run("a delegate refusal keeps the delegation module's code", func(t *testing.T) {
+		k, ms, ctx, m, id := setup(t)
+		setTD(t, k, ctx, types.TrustDeposit{CorporationId: id, UnrepaidSlash: dec("1"), UnrepaidFiat: dec("1"), SlashCount: 1})
+		m.Delegation.DelegateAuthErr = detypes.ErrAuthzNotFound
+		_, err := ms.RepaySlash(ctx, &types.MsgRepaySlash{Corporation: corp, Signer: delegate})
+		codespace, code, _ := errorsmod.ABCIInfo(err, false)
+		require.Equal(t, detypes.ModuleName, codespace)
+		require.Equal(t, detypes.ErrAuthzNotFound.ABCICode(), code)
+		require.ErrorContains(t, err, "authorization check failed")
+	})
+
 	t.Run("participation fields are all present or all absent", func(t *testing.T) {
-		require.Error(t, (&types.MsgRepaySlash{Corporation: corp, Signer: corp, VsId: testVsID}).ValidateBasic())
-		require.Error(t, (&types.MsgRepaySlash{Corporation: corp, Signer: corp, VsId: testVsID, SchemaId: testSchemaID, Role: 7}).ValidateBasic())
+		require.ErrorIs(t, (&types.MsgRepaySlash{Corporation: corp, Signer: corp, VsId: testVsID}).ValidateBasic(), types.ErrInvalidParticipation)
+		require.ErrorIs(t, (&types.MsgRepaySlash{Corporation: corp, Signer: corp, VsId: testVsID, SchemaId: testSchemaID, Role: 7}).ValidateBasic(), types.ErrInvalidParticipation)
 		require.NoError(t, (&types.MsgRepaySlash{Corporation: corp, Signer: corp}).ValidateBasic())
 	})
 }
 
 func TestMsgSetCorporationExclusion(t *testing.T) {
 	k, ms, goCtx, m := setupMsgServer(t)
-	ctx := sdk.UnwrapSDKContext(goCtx)
+	ctx := events.WithProposal(sdk.UnwrapSDKContext(goCtx))
 	set := func(id uint64, excluded bool) error {
 		_, err := ms.SetCorporationExclusion(ctx, &types.MsgSetCorporationExclusion{Signer: k.GetAuthority(), CorporationId: id, Excluded: excluded})
 		return err
@@ -385,10 +425,22 @@ func TestMsgSetCorporationExclusion(t *testing.T) {
 	require.NoError(t, set(3, false))
 	require.False(t, getTD(t, k, ctx, 3).Excluded)
 
-	m.Corporation.Missing = map[uint64]bool{4: true}
+	m.Corporation.Missing = map[uint64]bool{0: true, 4: true}
 	require.ErrorIs(t, set(4, true), types.ErrCorporationNotFound)
-	_, err := ms.SetCorporationExclusion(ctx, &types.MsgSetCorporationExclusion{Signer: sdk.AccAddress("not_the_council_____").String(), CorporationId: 3, Excluded: true})
+	require.ErrorIs(t, set(0, true), types.ErrCorporationNotFound)
+	msg := &types.MsgSetCorporationExclusion{Signer: sdk.AccAddress("not_the_council_____").String(), CorporationId: 0, Excluded: true}
+	require.NoError(t, msg.ValidateBasic(), "the signer is checked first, in the handler")
+	_, err := ms.SetCorporationExclusion(ctx, msg)
 	require.ErrorIs(t, err, types.ErrInvalidSigner)
+
+	msg.Signer = strings.ToUpper(k.GetAuthority())
+	_, err = ms.SetCorporationExclusion(ctx, msg)
+	require.ErrorIs(t, err, types.ErrCorporationNotFound, "the council account in upper case is the council")
+
+	direct := sdk.UnwrapSDKContext(goCtx)
+	_, err = ms.SetCorporationExclusion(direct, &types.MsgSetCorporationExclusion{Signer: k.GetAuthority(), CorporationId: 3, Excluded: true})
+	require.NoError(t, err)
+	keepertest.RequireEventMsg(t, direct, types.EventTypeSetCorporationExclusion, nil)
 }
 
 func TestQueries(t *testing.T) {

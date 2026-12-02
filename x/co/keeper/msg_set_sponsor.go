@@ -2,11 +2,11 @@ package keeper
 
 import (
 	"context"
-	"fmt"
 
 	"cosmossdk.io/errors"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 
+	"github.com/verana-labs/verana-node/util/council"
 	"github.com/verana-labs/verana-node/util/events"
 	"github.com/verana-labs/verana-node/x/co/types"
 )
@@ -18,6 +18,9 @@ func (ms msgServer) SetSponsor(goCtx context.Context, msg *types.MsgSetSponsor) 
 		return nil, err
 	}
 	ctx := sdk.UnwrapSDKContext(goCtx)
+	if err := council.CheckProposal(ctx, msg.Signer); err != nil {
+		return nil, err
+	}
 
 	co, err := ms.ResolveCorporationByPolicyAddress(ctx, msg.Signer)
 	if err != nil {
@@ -41,12 +44,12 @@ func (ms msgServer) SetSponsor(goCtx context.Context, msg *types.MsgSetSponsor) 
 
 	co.SponsorCorporationId = msg.SponsorCorporationId
 	if err := ms.SetCorporation(ctx, co); err != nil {
-		return nil, fmt.Errorf("persist corporation: %w", err)
+		return nil, errors.Wrap(err, "persist corporation")
 	}
 
 	ev := events.New(types.ModuleName, types.EventTypeSetSponsor).
 		Uint(events.AttrCorporationID, co.Id)
-	if err := ev.Msg(ms.cdc, msg); err != nil {
+	if err := ev.Msg(ctx, false, ms.cdc, msg); err != nil {
 		return nil, err
 	}
 	ev.Emit(ctx)

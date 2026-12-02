@@ -15,7 +15,7 @@ import (
 const triggerResolver = detypes.MsgType_MSG_TYPE_TRIGGER_RESOLVER
 
 // TriggerResolver implements [MOD-AC-MSG-15]. It runs neither GF-CHECK-3 nor
-// BAR-CHECK-1 and changes no state.
+// BAR-CHECK-1, and writes only the cycle resets of the authorization checks.
 func (k msgServer) TriggerResolver(goCtx context.Context, msg *types.MsgTriggerResolver) (*types.MsgTriggerResolverResponse, error) {
 	ctx := sdk.UnwrapSDKContext(goCtx)
 	now := ctx.BlockTime()
@@ -28,7 +28,7 @@ func (k msgServer) TriggerResolver(goCtx context.Context, msg *types.MsgTriggerR
 	var perm *types.AccreditationRecord
 	vsID := msg.VsId
 	if msg.Id != 0 {
-		r, err := k.GetAccreditation(ctx, msg.Id)
+		r, err := k.GetCurrentAccreditation(ctx, msg.Id)
 		if err != nil {
 			return nil, err
 		}
@@ -58,23 +58,21 @@ func (k msgServer) TriggerResolver(goCtx context.Context, msg *types.MsgTriggerR
 	if perm != nil {
 		ev.Uint(events.AttrAccreditationID, msg.Id)
 	}
-	if group {
-		if err := ev.Msg(k.cdc, msg); err != nil {
-			return nil, err
-		}
+	if err := ev.Msg(ctx, group, k.cdc, msg); err != nil {
+		return nil, err
 	}
 	ev.Emit(ctx)
 	return &types.MsgTriggerResolverResponse{}, nil
 }
 
 // authorizeTrigger runs the paths of [MOD-AC-MSG-15-2-2]. When none passes it
-// returns ErrNotAuthorized with the VS account's refusal, else the delegate's;
+// returns the VS account's refusal, else the delegate's, else ErrNotAuthorized;
 // any other error is returned as is.
 func (k Keeper) authorizeTrigger(ctx sdk.Context, co types.CorporationView, group bool, msg *types.MsgTriggerResolver, perm *types.AccreditationRecord, vs *vstypes.VerifiableService) error {
 	var vsErr, delegateErr error
 	owner := co.Id == vs.CorporationId
 	// Path 1.
-	if owner && vs.VsAccount == msg.Signer {
+	if owner && detypes.SameAccount(vs.VsAccount, msg.Signer) {
 		var permView *detypes.AccreditationView
 		if perm != nil {
 			permView = &detypes.AccreditationView{Id: msg.Id, Active: true}
@@ -112,7 +110,7 @@ func (k Keeper) authorizeTrigger(ctx sdk.Context, co types.CorporationView, grou
 			}
 			delegateErr = delegated
 			vvs, err := k.vs.GetVerifiableService(ctx, v.VsId)
-			if err != nil || vvs.VsAccount != msg.Signer {
+			if err != nil || !detypes.SameAccount(vvs.VsAccount, msg.Signer) {
 				return false, err
 			}
 			err = k.vsAccountAuthorized(ctx, co.Id, msg.Corporation, msg.Signer, &detypes.AccreditationView{Id: id, Active: true}, vsView(&vvs), triggerResolver)
@@ -131,7 +129,7 @@ func (k Keeper) authorizeTrigger(ctx sdk.Context, co types.CorporationView, grou
 		last = delegateErr
 	}
 	if last == nil {
-		return errorsmod.Wrapf(types.ErrNotAuthorized, "no authorization path for %s on behalf of corporation %d", msg.Signer, co.Id)
+		last = types.ErrNotAuthorized
 	}
-	return errorsmod.Wrap(types.ErrNotAuthorized, last.Error())
+	return errorsmod.Wrapf(last, "no authorization path for %s on behalf of corporation %d", msg.Signer, co.Id)
 }

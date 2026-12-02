@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"cosmossdk.io/core/address"
+	errorsmod "cosmossdk.io/errors"
 	addresscodec "github.com/cosmos/cosmos-sdk/codec/address"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 
@@ -76,6 +77,9 @@ func (a *Accreditation) validate(ac address.Codec) error {
 	}
 	if a.OnboardingState == OnboardingState_VALIDATED && (a.OnboardingFees != 0 || a.OnboardingDeposit != 0 || a.OnboardingFundingAccount != "") {
 		return errors.New("a validated entry holds no onboarding fees, deposit or funding account")
+	}
+	if (a.OnboardingFees != 0 || a.OnboardingDeposit != 0) && a.OnboardingFundingAccount == "" {
+		return errorsmod.Wrap(ErrInvalidAccreditation, "an entry holding escrowed fees or deposit names its onboarding_funding_account")
 	}
 	for name, t := range map[string]*time.Time{
 		"created": &a.Created, "effective_from": a.EffectiveFrom, "effective_until": a.EffectiveUntil,

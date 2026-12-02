@@ -2,7 +2,6 @@ package keeper
 
 import (
 	"context"
-	"fmt"
 
 	errorsmod "cosmossdk.io/errors"
 	sdk "github.com/cosmos/cosmos-sdk/types"
@@ -29,7 +28,7 @@ func (ms msgServer) authorize(ctx sdk.Context, corporation, signer string, msgTy
 		return co, group, err
 	}
 	if err := ms.delegationKeeper.CheckDelegateAuthorization(ctx, co.Id, signer, msgType, ctx.BlockTime()); err != nil {
-		return types.CorporationView{}, false, fmt.Errorf("authorization check failed: %w", err)
+		return types.CorporationView{}, false, errorsmod.Wrap(err, "authorization check failed")
 	}
 	return co, false, nil
 }
@@ -87,11 +86,11 @@ func (ms msgServer) CreateEcosystem(goCtx context.Context, msg *types.MsgCreateE
 		ActiveVersion: 1,
 	}
 	if err := ms.setEcosystem(ctx, &ec); err != nil {
-		return nil, fmt.Errorf("persist ecosystem: %w", err)
+		return nil, errorsmod.Wrap(err, "persist ecosystem")
 	}
 	gfvID, gfdID, err := ms.gfKeeper.CreateInitialGFVersionForEcosystem(ctx, id, msg.Language, msg.DocUrl, msg.DocDigestSri)
 	if err != nil {
-		return nil, fmt.Errorf("seed initial GF version: %w", err)
+		return nil, errorsmod.Wrap(err, "seed initial GF version")
 	}
 
 	ev := events.New(types.ModuleName, types.EventTypeCreateEcosystem).
@@ -99,11 +98,10 @@ func (ms msgServer) CreateEcosystem(goCtx context.Context, msg *types.MsgCreateE
 		Uint(types.AttributeKeyGfvID, gfvID).
 		Uint(types.AttributeKeyGfdID, gfdID).
 		Int(types.AttributeKeyDeposit, deposit).
+		Addr(types.AttributeKeyFundingAccount, payer).
 		Time(types.AttributeKeyNow, now)
-	if group {
-		if err := ev.Msg(ms.cdc, msg); err != nil {
-			return nil, err
-		}
+	if err := ev.Msg(ctx, group, ms.cdc, msg); err != nil {
+		return nil, err
 	}
 	ev.Emit(ctx)
 
@@ -146,18 +144,17 @@ func (ms msgServer) UpdateEcosystem(goCtx context.Context, msg *types.MsgUpdateE
 	former := ec.VsId
 	ec.VsId = msg.VsId
 	if err := ms.setEcosystem(ctx, &ec); err != nil {
-		return nil, fmt.Errorf("persist ecosystem: %w", err)
+		return nil, errorsmod.Wrap(err, "persist ecosystem")
 	}
 
 	ev := events.New(types.ModuleName, types.EventTypeUpdateEcosystem).
 		Uint(types.AttributeKeyEcosystemID, ec.Id).
 		Uint(types.AttributeKeyFormerVsID, former).
 		Uint(types.AttributeKeyVsID, ec.VsId).
-		Time(types.AttributeKeyTransitionUntil, now.Add(transition))
-	if group {
-		if err := ev.Msg(ms.cdc, msg); err != nil {
-			return nil, err
-		}
+		Time(types.AttributeKeyTransitionUntil, now.Add(transition)).
+		Time(types.AttributeKeyNow, now)
+	if err := ev.Msg(ctx, group, ms.cdc, msg); err != nil {
+		return nil, err
 	}
 	ev.Emit(ctx)
 
@@ -185,15 +182,13 @@ func (ms msgServer) ArchiveEcosystem(goCtx context.Context, msg *types.MsgArchiv
 
 	ec.Archived = msg.Archive
 	if err := ms.setEcosystem(ctx, &ec); err != nil {
-		return nil, fmt.Errorf("persist ecosystem: %w", err)
+		return nil, errorsmod.Wrap(err, "persist ecosystem")
 	}
 
 	ev := events.New(types.ModuleName, types.EventTypeArchiveEcosystem).
 		Uint(types.AttributeKeyEcosystemID, ec.Id)
-	if group {
-		if err := ev.Msg(ms.cdc, msg); err != nil {
-			return nil, err
-		}
+	if err := ev.Msg(ctx, group, ms.cdc, msg); err != nil {
+		return nil, err
 	}
 	ev.Emit(ctx)
 
@@ -211,7 +206,7 @@ func (k Keeper) ownedEcosystem(ctx context.Context, id, coID uint64) (types.Ecos
 		return types.Ecosystem{}, err
 	}
 	if owner != coID {
-		return types.Ecosystem{}, errorsmod.Wrapf(types.ErrUnauthorizedDelegate, "ecosystem %d controlled by corporation %d, signer is corporation %d", id, owner, coID)
+		return types.Ecosystem{}, errorsmod.Wrapf(types.ErrUnauthorizedDelegate, "ecosystem %d is controlled by corporation %d, not %d", id, owner, coID)
 	}
 	return ec, nil
 }

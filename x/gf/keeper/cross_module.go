@@ -83,9 +83,10 @@ func (k Keeper) CreateInitialGFVersionForCorporation(
 // GovernanceFrameworkDocument (in the Ecosystem's primary `language`).
 //
 // Called by MOD-ES MSG-1 (CreateEcosystem) immediately after the Ecosystem
-// row is persisted. Mirror of CreateInitialGFVersionForCorporation; the
-// resulting GFV is the ecosystem-owned half of the XOR (EcosystemId set,
-// CorporationId zero), enforced by x/gf genesis at-rest invariants.
+// row is persisted; it returns the new ids for the caller's event and emits
+// none itself. The resulting GFV is the ecosystem-owned half of the XOR
+// (EcosystemId set, CorporationId zero), enforced by x/gf genesis at-rest
+// invariants.
 //
 // AUTHZ is skipped (keeper-to-keeper). Idempotency: aborts if (ecID, v=1) is
 // already indexed.

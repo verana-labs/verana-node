@@ -15,6 +15,9 @@ import (
 
 // InitGenesis initializes the module's state from a provided genesis state.
 func (k Keeper) InitGenesis(ctx context.Context, genState types.GenesisState) error {
+	if err := genState.Validate(); err != nil {
+		return err
+	}
 	if err := k.Params.Set(ctx, genState.Params); err != nil {
 		return err
 	}
@@ -85,15 +88,16 @@ func (k Keeper) ExportGenesis(ctx context.Context) (*types.GenesisState, error) 
 }
 
 // checkVsAccounts checks the imported entries against MOD-DE, which x/vs follows
-// in genesis order: no VS account is a delegate of its corporation, and the fee
-// allowance of every VS account totals the contributions of its entries
-// [MOD-DE-MSG-5-5].
+// in genesis order: no VS account is a delegate of its corporation, a configured
+// one passes the fee slot check of [MOD-DE-MSG-5-2], and the fee allowance of
+// every VS account totals the contributions of its entries [MOD-DE-MSG-5-5].
 func (k Keeper) checkVsAccounts(ctx context.Context, entries []types.VerifiableService) error {
 	type slot struct {
 		corporationID uint64
 		account       string
 	}
 	sums := make(map[slot]sdk.Coins)
+	configured := make(map[slot]bool)
 	var slots []slot
 	for i := range entries {
 		vs := &entries[i]
@@ -107,17 +111,24 @@ func (k Keeper) checkVsAccounts(ctx context.Context, entries []types.VerifiableS
 			sums[s] = sdk.NewCoins()
 		}
 		sums[s] = sums[s].Add(vs.FeeSpendLimit...)
+		configured[s] = configured[s] || len(vs.MsgTypes) > 0
 	}
 	slices.SortFunc(slots, func(a, b slot) int {
 		return cmp.Or(cmp.Compare(a.corporationID, b.corporationID), strings.Compare(a.account, b.account))
 	})
 	for _, s := range slots {
-		delegated, err := k.deKeeper.HasDelegateAuthorization(ctx, s.corporationID, sdk.MustAccAddressFromBech32(s.account))
+		account := sdk.MustAccAddressFromBech32(s.account)
+		delegated, err := k.deKeeper.HasDelegateAuthorization(ctx, s.corporationID, account)
 		if err != nil {
 			return err
 		}
 		if delegated {
 			return errorsmod.Wrapf(types.ErrInvalidVerifiableService, "%s is both a VS account and a delegate of corporation %d", s.account, s.corporationID)
+		}
+		if configured[s] {
+			if err := k.deKeeper.CheckVSAccountSlot(ctx, s.corporationID, account); err != nil {
+				return errorsmod.Wrapf(err, "VS account %s of corporation %d", s.account, s.corporationID)
+			}
 		}
 		total, err := k.deKeeper.VSAccountFeeAllowance(ctx, s.corporationID, s.account)
 		if err != nil {

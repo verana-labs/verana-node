@@ -8,8 +8,11 @@ import (
 	"github.com/verana-labs/verana-node/x/di/types"
 )
 
-// InitGenesis stores the entries and rebuilds the expiry queue.
+// InitGenesis checks the state, stores the entries and rebuilds the expiry queue.
 func (k Keeper) InitGenesis(ctx context.Context, genState types.GenesisState) error {
+	if err := genState.Validate(); err != nil {
+		return err
+	}
 	for i := range genState.Digests {
 		d := &genState.Digests[i]
 		r := d.Record()

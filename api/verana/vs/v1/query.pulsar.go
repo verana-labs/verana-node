@@ -2878,7 +2878,9 @@ type QueryGetVerifiableServiceResponse struct {
 	unknownFields protoimpl.UnknownFields
 
 	VerifiableService *VerifiableService `protobuf:"bytes,1,opt,name=verifiable_service,json=verifiableService,proto3" json:"verifiable_service,omitempty"`
-	// budget is the entry's VsAccountBudget, if any.
+	// budget is the entry's VsAccountBudget, if any. A cycle that has ended is
+	// shown reset as AUTHZ-CHECK-3 step 5 would reset it, with an expiration
+	// computed from the query's block time; the next use writes its own.
 	Budget *VsAccountBudget `protobuf:"bytes,2,opt,name=budget,proto3" json:"budget,omitempty"`
 }
 

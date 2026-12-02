@@ -25,6 +25,9 @@ func (ms msgServer) RegisterVerifiableService(goCtx context.Context, msg *types.
 	if err != nil {
 		return nil, err
 	}
+	if err := ms.checkVidFree(ctx, msg.Vid); err != nil {
+		return nil, err
+	}
 	barred, err := ms.tdRef.K.CorporationBarred(ctx, co.Id)
 	if err != nil {
 		return nil, err
@@ -36,8 +39,10 @@ func (ms msgServer) RegisterVerifiableService(goCtx context.Context, msg *types.
 	if err != nil {
 		return nil, err
 	}
-	if err := ms.checkRegistration(ctx, co, msg.Vid, account); err != nil {
-		return nil, err
+	if len(account) > 0 {
+		if err := ms.checkVsAccount(ctx, co, account); err != nil {
+			return nil, err
+		}
 	}
 
 	// [MOD-VS-MSG-1-2-2] FUND-CHECK-1 for the native value of the deposit.
@@ -75,11 +80,10 @@ func (ms msgServer) RegisterVerifiableService(goCtx context.Context, msg *types.
 		Uint(types.AttributeKeyCorporationID, co.Id).
 		Addr(types.AttributeKeyVsAccount, account).
 		Int(types.AttributeKeyDeposit, deposit).
+		Addr(types.AttributeKeyFundingAccount, payer).
 		Time(types.AttributeKeyNow, now)
-	if group {
-		if err := ev.Msg(ms.cdc, msg); err != nil {
-			return nil, err
-		}
+	if err := ev.Msg(ctx, group, ms.cdc, msg); err != nil {
+		return nil, err
 	}
 	ev.Emit(ctx)
 

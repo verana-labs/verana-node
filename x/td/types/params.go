@@ -2,7 +2,6 @@ package types
 
 import (
 	"encoding/json"
-	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -10,12 +9,16 @@ import (
 	errorsmod "cosmossdk.io/errors"
 	"cosmossdk.io/math"
 	sdk "github.com/cosmos/cosmos-sdk/types"
+
+	"github.com/verana-labs/verana-node/util/iso4217"
 )
 
 const (
 	DefaultMainFiatCurrency = "USD"
 	DefaultEpochLength      = 24 * time.Hour
 	DefaultVnaTotalSupply   = uint64(1_000_000_000_000_000)
+	// bounds the boundaries one block closes after a halt
+	MinEpochLength = time.Minute
 )
 
 var (
@@ -27,8 +30,6 @@ var (
 	DefaultNetworkGasPrice = math.LegacyMustNewDecFromStr("0.00000025")
 
 	MaxTuDecayRate = math.LegacyMustNewDecFromStr("0.01")
-
-	iso4217Code = regexp.MustCompile(`^[A-Z]{3}$`)
 )
 
 // NewParams creates a new Params instance.
@@ -76,17 +77,19 @@ func (p Params) Validate() error {
 	if err := validateRate("trust_deposit_rate", p.TrustDepositRate, math.LegacyOneDec()); err != nil {
 		return err
 	}
-	if !iso4217Code.MatchString(p.MainFiatCurrency) {
+	e, ok := iso4217.MinorUnits(p.MainFiatCurrency)
+	if !ok {
 		return errorsmod.Wrapf(ErrInvalidParams, "main_fiat_currency must be an ISO-4217 code: %q", p.MainFiatCurrency)
 	}
-	if err := validatePowerOfTen("tu_peg_value_genesis", p.TuPegValueGenesis); err != nil {
-		return err
+	// GlobalVariables: 10^e, e being the ISO-4217 exponent of the main fiat currency
+	if peg := math.LegacyNewDec(10).Power(uint64(e)); p.TuPegValueGenesis.IsNil() || !p.TuPegValueGenesis.Equal(peg) {
+		return errorsmod.Wrapf(ErrInvalidParams, "tu_peg_value_genesis must be %s for %s: %s", peg, p.MainFiatCurrency, decString(p.TuPegValueGenesis))
 	}
 	if err := validateRate("tu_decay_rate", p.TuDecayRate, MaxTuDecayRate); err != nil {
 		return err
 	}
-	if p.EpochLength <= 0 {
-		return errorsmod.Wrap(ErrInvalidParams, "epoch_length must be positive")
+	if p.EpochLength < MinEpochLength {
+		return errorsmod.Wrapf(ErrInvalidParams, "epoch_length must be at least %s: %s", MinEpochLength, p.EpochLength)
 	}
 	if err := validateRate("vua_reward_rate", p.VuaRewardRate, math.LegacyOneDec()); err != nil {
 		return err
@@ -108,6 +111,12 @@ func (p Params) Validate() error {
 		seen[e.MsgTypeUrl] = true
 		if e.MaxGas == 0 {
 			return errorsmod.Wrapf(ErrInvalidParams, "max_gas_per_msg_type value for %s must be positive", e.MsgTypeUrl)
+		}
+	}
+	// [GLO] every VPR message and the group messages, the keys of the default map
+	for _, e := range DefaultMaxGasPerMsgType() {
+		if !seen[e.MsgTypeUrl] {
+			return errorsmod.Wrapf(ErrInvalidParams, "max_gas_per_msg_type must list %s", e.MsgTypeUrl)
 		}
 	}
 	return nil
@@ -136,17 +145,6 @@ func ValidateTuDecayRate(rate math.LegacyDec) error {
 func validateRate(name string, v, max math.LegacyDec) error {
 	if v.IsNil() || v.IsNegative() || v.GT(max) {
 		return errorsmod.Wrapf(ErrInvalidParams, "%s must be in [0, %s]: %s", name, max, decString(v))
-	}
-	return nil
-}
-
-func validatePowerOfTen(name string, v math.LegacyDec) error {
-	if v.IsNil() || !v.IsPositive() || !v.IsInteger() {
-		return errorsmod.Wrapf(ErrInvalidParams, "%s must be a power of ten: %s", name, decString(v))
-	}
-	s := v.TruncateInt().String()
-	if s[0] != '1' || strings.Trim(s[1:], "0") != "" {
-		return errorsmod.Wrapf(ErrInvalidParams, "%s must be a power of ten: %s", name, s)
 	}
 	return nil
 }

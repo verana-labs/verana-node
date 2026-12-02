@@ -56,6 +56,7 @@ func TestGenesisState_Validate(t *testing.T) {
 		{"vs_account serves two corporations in another spelling", []types.VerifiableService{entry(1, 1, "did:x:a", acc2), entry(2, 2, "did:x:b", strings.ToUpper(acc2))}, 3, false},
 		{"invalid vs_account", []types.VerifiableService{entry(1, 1, "did:x:a", "bad")}, 2, false},
 		{"missing created", []types.VerifiableService{{Id: 1, CorporationId: 1, Vid: "did:x:a"}}, 2, false},
+		{"sub-second created", []types.VerifiableService{{Id: 1, CorporationId: 1, Vid: "did:x:a", Created: created.Add(500 * time.Millisecond)}}, 2, false},
 		{"configuration without vs_account", []types.VerifiableService{configured(func(vs *types.VerifiableService) { vs.VsAccount = "" })}, 2, false},
 		{"period without msg_types", []types.VerifiableService{configured(func(vs *types.VerifiableService) {
 			vs.MsgTypes = nil
@@ -117,6 +118,8 @@ func TestGenesisState_ValidateBudgets(t *testing.T) {
 		{"budget of an unconfigured entry", entry(nil), []types.VsAccountBudget{budget(func(b *types.VsAccountBudget) { b.Expiration = nil })}, false},
 		{"duplicate budget", entry(&hour, digest), []types.VsAccountBudget{budget(nil), budget(nil)}, false},
 		{"remaining above the limit", entry(&hour, digest), []types.VsAccountBudget{budget(func(b *types.VsAccountBudget) { b.RemainingSpend = uvna(11) })}, false},
+		{"spent remaining", entry(&hour, digest), []types.VsAccountBudget{budget(func(b *types.VsAccountBudget) { b.RemainingSpend = nil })}, true},
+		{"zero remaining amount", entry(&hour, digest), []types.VsAccountBudget{budget(func(b *types.VsAccountBudget) { b.RemainingSpend = sdk.Coins{sdk.NewInt64Coin("uvna", 0)} })}, false},
 		{"empty spend limit", entry(&hour, digest), []types.VsAccountBudget{budget(func(b *types.VsAccountBudget) { b.SpendLimit, b.RemainingSpend = nil, nil })}, false},
 		{"expiration without period", entry(nil, digest), []types.VsAccountBudget{budget(nil)}, false},
 		{"period without expiration", entry(&hour, digest), []types.VsAccountBudget{budget(func(b *types.VsAccountBudget) { b.Expiration = nil })}, false},

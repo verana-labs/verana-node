@@ -23,7 +23,7 @@ func (k msgServer) SelfCreateAccreditation(goCtx context.Context, msg *types.Msg
 		return nil, err
 	}
 	coID := co.Id
-	v, err := k.GetAccreditation(ctx, msg.ValidatorAccreditationId)
+	v, err := k.GetCurrentAccreditation(ctx, msg.ValidatorAccreditationId)
 	if err != nil {
 		return nil, err
 	}
@@ -149,14 +149,14 @@ func (k Keeper) checkSelfCreateBounds(ctx sdk.Context, p tdtypes.Participation, 
 	}
 	underValidator, total := 0, 0
 	for _, id := range ids {
-		e, err := k.GetAccreditation(ctx, id)
+		e, err := k.GetStoredAccreditation(ctx, id)
 		if err != nil {
 			return err
 		}
 		if e.ValidatorAccreditationId == validatorID && e.EffectiveFrom != 0 && overlaps(&e, from, until) {
 			return errorsmod.Wrapf(types.ErrOverlap, "accreditation %d", id)
 		}
-		if !current(&e, now) {
+		if e.Due(now) {
 			continue
 		}
 		total++

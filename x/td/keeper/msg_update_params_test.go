@@ -22,6 +22,10 @@ func TestMsgUpdateParams(t *testing.T) {
 		edit(&p)
 		return p
 	}
+	rate := func(v string) *math.LegacyDec {
+		d := math.LegacyMustNewDecFromStr(v)
+		return &d
+	}
 
 	testCases := []struct {
 		name   string
@@ -36,7 +40,7 @@ func TestMsgUpdateParams(t *testing.T) {
 		{
 			name:   "empty params",
 			input:  &types.MsgUpdateParams{Signer: k.GetAuthority(), Params: types.Params{}},
-			expErr: types.ErrInvalidParams,
+			expErr: types.ErrImmutableParam,
 		},
 		{
 			name: "trust_deposit_rate above 1",
@@ -46,9 +50,31 @@ func TestMsgUpdateParams(t *testing.T) {
 			expErr: types.ErrInvalidParams,
 		},
 		{
-			name: "tu_decay_rate above 0.01",
+			name:   "pending_tu_decay_rate above 0.01",
+			input:  &types.MsgUpdateParams{Signer: k.GetAuthority(), Params: params, PendingTuDecayRate: rate("0.02")},
+			expErr: types.ErrInvalidParams,
+		},
+		{
+			name:   "pending_tu_decay_rate negative",
+			input:  &types.MsgUpdateParams{Signer: k.GetAuthority(), Params: params, PendingTuDecayRate: rate("-0.001")},
+			expErr: types.ErrInvalidParams,
+		},
+		{
+			name:   "pending_tu_decay_rate empty",
+			input:  &types.MsgUpdateParams{Signer: k.GetAuthority(), Params: params, PendingTuDecayRate: &math.LegacyDec{}},
+			expErr: types.ErrInvalidParams,
+		},
+		{
+			name: "tu_decay_rate other than the rate in force",
 			input: &types.MsgUpdateParams{Signer: k.GetAuthority(), Params: withEdit(func(p *types.Params) {
-				p.TuDecayRate = math.LegacyMustNewDecFromStr("0.02")
+				p.TuDecayRate = math.LegacyMustNewDecFromStr("0.002")
+			})},
+			expErr: types.ErrInvalidParams,
+		},
+		{
+			name: "tu_decay_rate missing",
+			input: &types.MsgUpdateParams{Signer: k.GetAuthority(), Params: withEdit(func(p *types.Params) {
+				p.TuDecayRate = math.LegacyDec{}
 			})},
 			expErr: types.ErrInvalidParams,
 		},
@@ -74,6 +100,13 @@ func TestMsgUpdateParams(t *testing.T) {
 			expErr: types.ErrImmutableParam,
 		},
 		{
+			name: "epoch_length zero is refused as immutable",
+			input: &types.MsgUpdateParams{Signer: k.GetAuthority(), Params: withEdit(func(p *types.Params) {
+				p.EpochLength = 0
+			})},
+			expErr: types.ErrImmutableParam,
+		},
+		{
 			name: "vna_total_supply is immutable",
 			input: &types.MsgUpdateParams{Signer: k.GetAuthority(), Params: withEdit(func(p *types.Params) {
 				p.VnaTotalSupply = 1
@@ -86,8 +119,15 @@ func TestMsgUpdateParams(t *testing.T) {
 				p.TrustDepositRate = math.LegacyMustNewDecFromStr("0.1")
 				p.VuaRewardRate = math.LegacyMustNewDecFromStr("0.02")
 				p.NetworkGasPrice = math.LegacyMustNewDecFromStr("0.5")
-				p.MaxGasPerMsgType = []types.MaxGasEntry{{MsgTypeUrl: "/verana.td.v1.MsgRepaySlash", MaxGas: 200000}}
+				p.MaxGasPerMsgType[0].MaxGas = 200000
 			})},
+		},
+		{
+			name: "max_gas_per_msg_type must list every VPR and group message",
+			input: &types.MsgUpdateParams{Signer: k.GetAuthority(), Params: withEdit(func(p *types.Params) {
+				p.MaxGasPerMsgType = p.MaxGasPerMsgType[1:]
+			})},
+			expErr: types.ErrInvalidParams,
 		},
 	}
 
@@ -113,12 +153,12 @@ func TestMsgUpdateParams_EmitsParamValues(t *testing.T) {
 
 	next := types.DefaultParams()
 	next.NetworkGasPrice = math.LegacyMustNewDecFromStr("0.5")
-	next.TuDecayRate = math.LegacyMustNewDecFromStr("0.002")
-	next.MaxGasPerMsgType = []types.MaxGasEntry{{MsgTypeUrl: "/cosmos.group.v1.MsgVote", MaxGas: 100000}}
-	_, err := ms.UpdateParams(wctx, &types.MsgUpdateParams{Signer: k.GetAuthority(), Params: next})
+	next.MaxGasPerMsgType[0].MaxGas = 100000
+	pending := math.LegacyMustNewDecFromStr("0.002")
+	_, err := ms.UpdateParams(wctx, &types.MsgUpdateParams{Signer: k.GetAuthority(), Params: next, PendingTuDecayRate: &pending})
 	require.NoError(t, err)
 
-	ev := lastEvent(t, wctx, types.EventTypeUpdateParams)
+	ev := lastEvent(t, wctx, types.EventTypeUpdateModuleParameters)
 	attrs := map[string]string{}
 	for _, a := range ev.Attributes {
 		attrs[a.Key] = a.Value
@@ -127,7 +167,7 @@ func TestMsgUpdateParams_EmitsParamValues(t *testing.T) {
 	require.Equal(t, "0.500000000000000000", attrs["network_gas_price"])
 	require.Equal(t, "0.001000000000000000", attrs["tu_decay_rate"])
 	require.Equal(t, "0.002000000000000000", attrs[types.AttributeKeyPendingTuDecayRate])
-	require.Equal(t, `{"/cosmos.group.v1.MsgVote":100000}`, attrs["max_gas_per_msg_type"])
+	require.Contains(t, attrs["max_gas_per_msg_type"], `"`+next.MaxGasPerMsgType[0].MsgTypeUrl+`":100000`)
 	for _, key := range []string{
 		"trust_deposit_rate", "main_fiat_currency", "tu_peg_value_genesis", "epoch_length",
 		"vua_reward_rate", "vna_total_supply", "max_gas_per_msg_type",
@@ -142,39 +182,65 @@ func TestMsgUpdateParams_PendingTuDecayRate(t *testing.T) {
 	require.NoError(t, k.SetParams(wctx, types.DefaultParams()))
 	inForce := types.DefaultParams().TuDecayRate
 
-	send := func(p types.Params) {
-		_, err := ms.UpdateParams(wctx, &types.MsgUpdateParams{Signer: k.GetAuthority(), Params: p})
-		require.NoError(t, err)
-	}
-	withRate := func(rate string) types.Params {
-		p := types.DefaultParams()
-		p.TuDecayRate = math.LegacyMustNewDecFromStr(rate)
-		return p
+	send := func(p types.Params, pending string) error {
+		msg := &types.MsgUpdateParams{Signer: k.GetAuthority(), Params: p}
+		if pending != "" {
+			r := math.LegacyMustNewDecFromStr(pending)
+			msg.PendingTuDecayRate = &r
+		}
+		_, err := ms.UpdateParams(wctx, msg)
+		return err
 	}
 	requirePending := func(rate string) {
 		pending, found, err := k.GetPendingTuDecayRate(wctx)
 		require.NoError(t, err)
-		require.True(t, found)
-		require.Equal(t, math.LegacyMustNewDecFromStr(rate), pending)
+		require.Equal(t, rate != "", found)
+		if found {
+			require.Equal(t, math.LegacyMustNewDecFromStr(rate), pending)
+		}
 		require.Equal(t, inForce, k.GetParams(wctx).TuDecayRate)
 	}
 
-	send(withRate("0.002"))
-	requirePending("0.002")
+	require.NoError(t, send(k.GetParams(wctx), "0.005"))
+	requirePending("0.005")
 
-	send(withRate("0.003"))
+	// a second change in the same epoch replaces it
+	require.NoError(t, send(k.GetParams(wctx), "0.003"))
 	requirePending("0.003")
 
-	// queried params carry the rate in force
+	// an update of another key keeps it
 	p := k.GetParams(wctx)
 	p.NetworkGasPrice = math.LegacyMustNewDecFromStr("0.5")
-	send(p)
+	require.NoError(t, send(p, ""))
 	requirePending("0.003")
 	require.Equal(t, p.NetworkGasPrice, k.GetParams(wctx).NetworkGasPrice)
-	require.Equal(t, "0.003000000000000000", attrValue(lastEvent(t, wctx, types.EventTypeUpdateParams), types.AttributeKeyPendingTuDecayRate))
+	require.Equal(t, "0.003000000000000000", attrValue(lastEvent(t, wctx, types.EventTypeUpdateModuleParameters), types.AttributeKeyPendingTuDecayRate))
 
-	send(withRate(inForce.String()))
-	requirePending("0.003")
+	// the rate in force cancels it
+	require.NoError(t, send(k.GetParams(wctx), inForce.String()))
+	requirePending("")
+	require.Equal(t, "", attrValue(lastEvent(t, wctx, types.EventTypeUpdateModuleParameters), types.AttributeKeyPendingTuDecayRate))
+}
+
+func TestMsgUpdateParams_StaleTuDecayRateRefused(t *testing.T) {
+	k, ms, ctx, _ := setupMsgServer(t)
+	wctx := sdk.UnwrapSDKContext(ctx)
+	require.NoError(t, k.SetParams(wctx, types.DefaultParams()))
+
+	draft := k.GetParams(wctx)
+	draft.NetworkGasPrice = math.LegacyMustNewDecFromStr("0.5")
+
+	// a boundary applies a pending rate before the draft executes
+	before := k.GetParams(wctx)
+	before.TuDecayRate = math.LegacyMustNewDecFromStr("0.005")
+	require.NoError(t, k.SetParams(wctx, before))
+
+	_, err := ms.UpdateParams(wctx, &types.MsgUpdateParams{Signer: k.GetAuthority(), Params: draft})
+	require.ErrorIs(t, err, types.ErrInvalidParams)
+	require.Equal(t, before, k.GetParams(wctx))
+	_, found, err := k.GetPendingTuDecayRate(wctx)
+	require.NoError(t, err)
+	require.False(t, found)
 }
 
 func lastEvent(t *testing.T, ctx sdk.Context, eventType string) sdk.Event {

@@ -133,7 +133,7 @@
         ]
       }
     },
-    "/td/v1/get/{corporation_id}": {
+    "/td/v1/get": {
       "get": {
         "summary": "GetTrustDeposit returns a corporation's trust deposit with the current tu_peg_value [MOD-TD-QRY-1].",
         "operationId": "Query_GetTrustDeposit",
@@ -154,8 +154,8 @@
         "parameters": [
           {
             "name": "corporation_id",
-            "in": "path",
-            "required": true,
+            "in": "query",
+            "required": false,
             "type": "string",
             "format": "uint64"
           }
@@ -282,7 +282,7 @@
         },
         "tu_decay_rate": {
           "type": "string",
-          "title": "the rate in force; an update that sends another value stores it as pending\nuntil the next epoch boundary, one that sends this rate keeps a pending value"
+          "title": "the rate in force; an update sends it unchanged and stores a new rate\nthrough pending_tu_decay_rate"
         },
         "epoch_length": {
           "type": "string",
@@ -386,7 +386,7 @@
       "properties": {
         "network_gas_price": {
           "type": "string",
-          "description": "network_gas_price is the price of one unit of gas in main fiat currency."
+          "description": "network_gas_price is the price of one unit of gas in minor units of the main fiat currency."
         },
         "network_gas_price_native": {
           "type": "string",
@@ -443,6 +443,10 @@
         "params": {
           "$ref": "#/definitions/verana.td.v1.Params",
           "description": "params holds all the parameters of this module."
+        },
+        "pending_tu_decay_rate": {
+          "type": "string",
+          "description": "pending_tu_decay_rate is the tu_decay_rate applied at the first epoch boundary processed after the update,\nincluding one in the same block or a catch-up; null when none."
         }
       },
       "description": "QueryParamsResponse is response type for the Query/Params RPC method."

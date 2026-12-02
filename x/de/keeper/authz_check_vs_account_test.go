@@ -1,12 +1,14 @@
 package keeper_test
 
 import (
+	"strings"
 	"testing"
 	"time"
 
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	"github.com/stretchr/testify/require"
 
+	"github.com/verana-labs/verana-node/x/de/keeper"
 	"github.com/verana-labs/verana-node/x/de/types"
 )
 
@@ -35,6 +37,7 @@ func TestCheckVSAccount_ActiveOrNullPrimary(t *testing.T) {
 	vs := vsAccountEntry(vsAccount)
 	require.NoError(t, f.keeper.CheckVSAccountAuthorization(f.ctx, testCorpID, vsAccount, &types.AccreditationView{Id: 4, Active: true}, vs, mtIssuance))
 	require.NoError(t, f.keeper.CheckVSAccountAuthorization(f.ctx, testCorpID, vsAccount, nil, vs, mtIssuance))
+	require.NoError(t, f.keeper.CheckVSAccountAuthorization(f.ctx, testCorpID, strings.ToUpper(vsAccount), nil, vs, mtIssuance), "any bech32 spelling")
 }
 
 func TestCheckVSAccount_WrongCorporation(t *testing.T) {
@@ -69,6 +72,7 @@ func TestCheckVSAccount_MsgTypeNotAuthorized(t *testing.T) {
 	vsAccount := acc("vs_account__________")
 	err := f.keeper.CheckVSAccountAuthorization(f.ctx, testCorpID, vsAccount, nil, vsAccountEntry(vsAccount), types.MsgType_MSG_TYPE_STORE_DIGEST)
 	require.ErrorIs(t, err, types.ErrAuthzMsgTypeNotFound)
+	require.Equal(t, "de/1107", abciCode(err))
 }
 
 // GF-CHECK-2 never applies to a VS account.
@@ -136,7 +140,7 @@ func TestCheckVSAccount_NoPeriodNoReset(t *testing.T) {
 }
 
 // [AUTHZ-CHECK-3] step 6: the budget, when there is one, covers and is debited
-// per denom.
+// per denom, and a denom it does not list is not covered.
 func TestConsumeVSAccountSpend(t *testing.T) {
 	f := initFixture(t)
 	uvna := func(n int64) sdk.Coins { return sdk.NewCoins(sdk.NewInt64Coin("uvna", n)) }
@@ -151,12 +155,19 @@ func TestConsumeVSAccountSpend(t *testing.T) {
 	require.Equal(t, uvna(100), f.budgets[testVsID].SpendLimit)
 
 	require.ErrorIs(t, f.keeper.ConsumeVSAccountSpend(f.ctx, testVsID, uvna(41)), types.ErrAuthzSpendLimitExceeded)
-	// A denom the limit does not list is not counted.
-	require.NoError(t, f.keeper.ConsumeVSAccountSpend(f.ctx, testVsID, sdk.NewCoins(sdk.NewInt64Coin("other", 1))))
+	// A denom the limit does not list is not covered.
+	require.ErrorIs(t, f.keeper.ConsumeVSAccountSpend(f.ctx, testVsID, sdk.NewCoins(sdk.NewInt64Coin("other", 1))), types.ErrAuthzSpendLimitExceeded)
 	require.Equal(t, uvna(40), f.budgets[testVsID].RemainingSpend)
 
 	require.NoError(t, f.keeper.ConsumeVSAccountSpend(f.ctx, testVsID, sdk.NewCoins()))
 	require.Equal(t, uvna(40), f.budgets[testVsID].RemainingSpend)
+}
+
+// Before x/vs is wired the budget is unknown, so a spend fails instead of going unchecked.
+func TestConsumeVSAccountSpend_Unwired(t *testing.T) {
+	f := initFixture(t)
+	f.keeper.SetVerifiableServiceKeeper(keeper.StubVerifiableServiceKeeper{})
+	require.Error(t, f.keeper.ConsumeVSAccountSpend(f.ctx, testVsID, sdk.NewCoins(sdk.NewInt64Coin("uvna", 1))))
 }
 
 // [AUTHZ-CHECK-4]: a corporation-paid fee needs a non-empty fee_spend_limit;

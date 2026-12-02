@@ -25,6 +25,7 @@ import (
 	cstypes "github.com/verana-labs/verana-node/x/cs/types"
 	"github.com/verana-labs/verana-node/x/td/keeper"
 	"github.com/verana-labs/verana-node/x/td/types"
+	vstypes "github.com/verana-labs/verana-node/x/vs/types"
 )
 
 // MockTDCorporationKeeper backs AUTHZ-CHECK-5 in MOD-TD tests. It resolves any
@@ -118,7 +119,7 @@ type MockTDServiceKeeper struct {
 func (m *MockTDServiceKeeper) GetVerifiableServiceCorporationID(_ context.Context, vsID uint64) (uint64, error) {
 	c, ok := m.Owners[vsID]
 	if !ok {
-		return 0, errorsmod.Wrapf(types.ErrVerifiableServiceNotFound, "VerifiableService[%d]", vsID)
+		return 0, errorsmod.Wrapf(vstypes.ErrVerifiableServiceNotFound, "VerifiableService[%d]", vsID)
 	}
 	return c, nil
 }
@@ -149,11 +150,12 @@ func newTDMocks() *TDMocks {
 // TestNetworkGasPriceNative is the gas price the test keeper starts with.
 var TestNetworkGasPriceNative = math.LegacyMustNewDecFromStr("0.25")
 
-// MockGenesisRateKeeper serves the genesis exchange rate entry; Err makes it unavailable.
+// MockGenesisRateKeeper serves the genesis exchange rate entry; Err makes it unavailable, LastErr makes it missing.
 type MockGenesisRateKeeper struct {
-	Rate  uint64
-	Scale uint32
-	Err   error
+	Rate    uint64
+	Scale   uint32
+	Err     error
+	LastErr error
 }
 
 func (m *MockGenesisRateKeeper) GenesisRate(context.Context) (uint64, uint32, error) {
@@ -162,7 +164,7 @@ func (m *MockGenesisRateKeeper) GenesisRate(context.Context) (uint64, uint32, er
 
 // LastGenesisRate serves the stored rate whatever Err says.
 func (m *MockGenesisRateKeeper) LastGenesisRate(context.Context) (uint64, uint32, error) {
-	return m.Rate, m.Scale, nil
+	return m.Rate, m.Scale, m.LastErr
 }
 
 // MockDistributionKeeper records the epochs paid out; OnPayout runs inside each call.

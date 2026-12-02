@@ -22,6 +22,10 @@ func (am AppModule) AutoCLIOptions() *autocliv1.ModuleOptions {
 					Use:       "get",
 					Short:     "Get a verifiable service entry by id or by its current vid",
 					Long:      "[MOD-VS-QRY-1] Pass exactly one of --id and --vid.",
+					FlagOptions: map[string]*autocliv1.FlagOptions{
+						"id":  {Name: "id", Usage: "id of the entry"},
+						"vid": {Name: "vid", Usage: "current identifier string of the entry"},
+					},
 				},
 				{
 					RpcMethod:      "ListVerifiableServices",
@@ -29,6 +33,9 @@ func (am AppModule) AutoCLIOptions() *autocliv1.ModuleOptions {
 					Short:          "List the verifiable service entries of a VS account",
 					Long:           "[MOD-VS-QRY-2] Entries whose vs_account is the given account, ordered by id.",
 					PositionalArgs: []*autocliv1.PositionalArgDescriptor{{ProtoField: "vs_account"}},
+					FlagOptions: map[string]*autocliv1.FlagOptions{
+						"response_max_size": {Name: "response-max-size", Usage: "maximum number of entries, 1 to 1024 (default 64)"},
+					},
 				},
 			},
 		},
@@ -51,10 +58,10 @@ func (am AppModule) AutoCLIOptions() *autocliv1.ModuleOptions {
 					},
 					FlagOptions: map[string]*autocliv1.FlagOptions{
 						"vs_account":                 {Name: "vs-account", Usage: "account the service signs with"},
-						"vs_account_msg_types":       {Name: "vs-account-msg-types", Usage: "message types the VS account may execute (repeat the flag); triggers the configuration"},
-						"vs_account_spend_limit":     {Name: "vs-account-spend-limit", Usage: "operation budget of the entry"},
+						"vs_account_msg_types":       {Name: "vs-account-msg-types", Usage: "message types the VS account may execute, among record-credential-issuance, record-credential-presentation, validate-onboarding, store-digest, revoke-digest and trigger-resolver (repeat the flag); triggers the configuration"},
+						"vs_account_spend_limit":     {Name: "vs-account-spend-limit", Usage: "operation budget of the entry (repeat the flag for each denom)"},
 						"vs_account_period":          {Name: "vs-account-period", Usage: "cycle of the operation budget, whole seconds"},
-						"vs_account_fee_spend_limit": {Name: "vs-account-fee-spend-limit", Usage: "the entry's contribution to the VS account's fee allowance"},
+						"vs_account_fee_spend_limit": {Name: "vs-account-fee-spend-limit", Usage: "the entry's contribution to the VS account's fee allowance (repeat the flag for each denom)"},
 					},
 				},
 				{
@@ -68,10 +75,10 @@ func (am AppModule) AutoCLIOptions() *autocliv1.ModuleOptions {
 					},
 					FlagOptions: map[string]*autocliv1.FlagOptions{
 						"vs_account":                 {Name: "vs-account", Usage: "new VS account; omit to clear it"},
-						"vs_account_msg_types":       {Name: "vs-account-msg-types", Usage: "message types the VS account may execute (repeat the flag); triggers the configuration"},
-						"vs_account_spend_limit":     {Name: "vs-account-spend-limit", Usage: "operation budget of the entry"},
+						"vs_account_msg_types":       {Name: "vs-account-msg-types", Usage: "message types the VS account may execute, among record-credential-issuance, record-credential-presentation, validate-onboarding, store-digest, revoke-digest and trigger-resolver (repeat the flag); triggers the configuration"},
+						"vs_account_spend_limit":     {Name: "vs-account-spend-limit", Usage: "operation budget of the entry (repeat the flag for each denom)"},
 						"vs_account_period":          {Name: "vs-account-period", Usage: "cycle of the operation budget, whole seconds"},
-						"vs_account_fee_spend_limit": {Name: "vs-account-fee-spend-limit", Usage: "the entry's contribution to the VS account's fee allowance"},
+						"vs_account_fee_spend_limit": {Name: "vs-account-fee-spend-limit", Usage: "the entry's contribution to the VS account's fee allowance (repeat the flag for each denom)"},
 					},
 				},
 				{
@@ -82,6 +89,9 @@ func (am AppModule) AutoCLIOptions() *autocliv1.ModuleOptions {
 					PositionalArgs: []*autocliv1.PositionalArgDescriptor{
 						{ProtoField: "vs_id"},
 						{ProtoField: "vid"},
+					},
+					FlagOptions: map[string]*autocliv1.FlagOptions{
+						"transition": {Name: "transition", Usage: "transition window of the former vid in whole seconds, e.g. 72h; 0s ends it at once (default vid_rotation_max_transition)"},
 					},
 				},
 			},

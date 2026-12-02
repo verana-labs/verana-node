@@ -2,6 +2,7 @@ package types
 
 const (
 	EventTypeExpireAccreditation            = "expire_accreditation"
+	EventTypeExpireAccreditationSkipped     = "expire_accreditation_skipped"
 	EventTypeUpdateModuleParameters         = "update_accreditation_module_parameters"
 	EventTypeStartOnboarding                = "start_onboarding"
 	EventTypeRenewOnboarding                = "renew_onboarding"
@@ -29,6 +30,7 @@ const (
 	AttributeKeyValidatorDeposit         = "validator_deposit"
 	AttributeKeyApplicantDeposit         = "applicant_deposit"
 	AttributeKeyOutcome                  = "outcome"
+	AttributeKeyError                    = "error"
 	AttributeKeyTuAmount                 = "tu_amount"
 	AttributeKeySlashedFiat              = "slashed_fiat"
 	AttributeKeyExclude                  = "exclude"

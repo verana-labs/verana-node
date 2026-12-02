@@ -77,6 +77,9 @@ func (k Keeper) serviceCorporation(ctx context.Context, vsID uint64) (uint64, er
 
 // GetParticipation returns deposit(p), for x/ac and x/di.
 func (k Keeper) GetParticipation(ctx context.Context, p types.Participation) (types.ParticipationTrustDeposit, error) {
+	if err := p.Validate(); err != nil {
+		return types.ParticipationTrustDeposit{}, err
+	}
 	d, found, err := k.getParticipation(ctx, p)
 	if err != nil {
 		return types.ParticipationTrustDeposit{}, err
@@ -101,6 +104,9 @@ func (k Keeper) OpenNetworkDebt(ctx context.Context, corporationID uint64) (bool
 
 // ParticipationBarred reports an open ecosystem debt or an ecosystem exclusion of the participation.
 func (k Keeper) ParticipationBarred(ctx context.Context, p types.Participation) (bool, error) {
+	if err := p.Validate(); err != nil {
+		return false, err
+	}
 	d, found, err := k.getParticipation(ctx, p)
 	return found && d.Barred(), err
 }
@@ -124,7 +130,7 @@ func (k Keeper) CheckEcosystemBar(ctx context.Context, ecosystemID, corporationI
 // amount to the distribution pool.
 func (k Keeper) MintTrustUnits(ctx sdk.Context, p types.Participation, source sdk.AccAddress, amount math.Int) (mintedTu, mintedFiat math.LegacyDec, err error) {
 	if err := p.Validate(); err != nil {
-		return mintedTu, mintedFiat, errorsmod.Wrap(types.ErrInvalidAmount, err.Error())
+		return mintedTu, mintedFiat, err
 	}
 	if amount.IsNil() || !amount.IsPositive() {
 		return mintedTu, mintedFiat, errorsmod.Wrapf(types.ErrInvalidAmount, "amount must be strictly positive: %s", amount)
@@ -199,7 +205,7 @@ func (k Keeper) tuPrices(ctx context.Context) (price, peg math.LegacyDec, err er
 // only. It emits no event: the event of the calling method carries its values.
 func (k Keeper) RecordEcosystemSlash(ctx sdk.Context, p types.Participation, tuAmount, fiatAmount math.LegacyDec, exclude bool) (*types.BarChange, error) {
 	if err := p.Validate(); err != nil {
-		return nil, errorsmod.Wrap(types.ErrInvalidAmount, err.Error())
+		return nil, err
 	}
 	corporationID, err := k.serviceCorporation(ctx, p.VsId)
 	if err != nil {
@@ -288,9 +294,14 @@ func (k Keeper) maintainEcosystemBar(ctx sdk.Context, d types.ParticipationTrust
 }
 
 // WalkServiceParticipations calls fn with every deposit of the service entry
-// vsID, a key-prefix scan in key order; for x/ac's List Accreditations.
-func (k Keeper) WalkServiceParticipations(ctx context.Context, vsID uint64, fn func(types.ParticipationTrustDeposit) (bool, error)) error {
-	rng := new(collections.Range[[]byte]).Prefix(binary.BigEndian.AppendUint64(nil, vsID))
+// vsID, or only those of schemaID when it is not 0, a key-prefix scan in key
+// order; for x/ac's List Accreditations.
+func (k Keeper) WalkServiceParticipations(ctx context.Context, vsID, schemaID uint64, fn func(types.ParticipationTrustDeposit) (bool, error)) error {
+	prefix := binary.BigEndian.AppendUint64(nil, vsID)
+	if schemaID != 0 {
+		prefix = binary.BigEndian.AppendUint64(prefix, schemaID)
+	}
+	rng := new(collections.Range[[]byte]).Prefix(prefix)
 	return k.ParticipationTrustDeposit.Walk(ctx, rng, func(key []byte, d types.ParticipationTrustDeposit) (bool, error) {
 		p, err := types.ParseParticipationKey(key)
 		if err != nil {
@@ -305,7 +316,7 @@ func (k Keeper) WalkServiceParticipations(ctx context.Context, vsID uint64, fn f
 // participation, creating its deposit; for x/ac.
 func (k Keeper) AddParticipationAccreditation(ctx context.Context, p types.Participation, accreditationID uint64) error {
 	if err := p.Validate(); err != nil {
-		return errorsmod.Wrap(types.ErrInvalidAmount, err.Error())
+		return err
 	}
 	d, found, err := k.getParticipation(ctx, p)
 	if err != nil {
@@ -315,7 +326,7 @@ func (k Keeper) AddParticipationAccreditation(ctx context.Context, p types.Parti
 		d = newParticipationTrustDeposit(p)
 	}
 	if accreditationID == 0 || slices.Contains(d.AccreditationIds, accreditationID) {
-		return errorsmod.Wrapf(types.ErrInvalidAmount, "accreditation %d cannot be added to %s", accreditationID, p.String())
+		return errorsmod.Wrapf(types.ErrInvalidAccreditationID, "accreditation %d cannot be added to %s", accreditationID, p.String())
 	}
 	d.AccreditationIds = append(d.AccreditationIds, accreditationID)
 	return k.ParticipationTrustDeposit.Set(ctx, p.Key(), d)
@@ -330,7 +341,7 @@ func (k Keeper) RemoveParticipationAccreditation(ctx context.Context, p types.Pa
 	}
 	i := slices.Index(d.AccreditationIds, accreditationID)
 	if i < 0 {
-		return errorsmod.Wrapf(types.ErrParticipationTrustDepositNotFound, "accreditation %d is not an entry of %s", accreditationID, p.String())
+		return errorsmod.Wrapf(types.ErrInvalidAccreditationID, "accreditation %d is not listed by %s", accreditationID, p.String())
 	}
 	d.AccreditationIds = slices.Delete(d.AccreditationIds, i, i+1)
 	if d.Empty() {
@@ -344,7 +355,7 @@ func (k Keeper) RemoveParticipationAccreditation(ctx context.Context, p types.Pa
 // lifting leaves it empty, and applies [BAR-CHECK-2].
 func (k Keeper) SetParticipationExclusion(ctx sdk.Context, p types.Participation, excluded bool) (*types.BarChange, error) {
 	if err := p.Validate(); err != nil {
-		return nil, errorsmod.Wrap(types.ErrInvalidAmount, err.Error())
+		return nil, err
 	}
 	corporationID, err := k.serviceCorporation(ctx, p.VsId)
 	if err != nil {

@@ -88,8 +88,8 @@ func TestMsgStartOnboarding_ValidateBasic(t *testing.T) {
 		{"bad corporation", func(m *types.MsgStartOnboarding) { m.Corporation = "x" }, sdkerrors.ErrInvalidAddress},
 		{"bad signer", func(m *types.MsgStartOnboarding) { m.Signer = "x" }, sdkerrors.ErrInvalidAddress},
 		{"ecosystem role", func(m *types.MsgStartOnboarding) { m.Role = tdtypes.AccreditationRole_ECOSYSTEM }, types.ErrInvalidOnboarding},
-		{"no validator", func(m *types.MsgStartOnboarding) { m.ValidatorAccreditationId = 0 }, types.ErrInvalidOnboarding},
-		{"no service entry", func(m *types.MsgStartOnboarding) { m.VsId = 0 }, types.ErrInvalidOnboarding},
+		{"no validator", func(m *types.MsgStartOnboarding) { m.ValidatorAccreditationId = 0 }, sdkerrors.ErrInvalidRequest},
+		{"no service entry", func(m *types.MsgStartOnboarding) { m.VsId = 0 }, sdkerrors.ErrInvalidRequest},
 		{"reward rate on a verifier", func(m *types.MsgStartOnboarding) { m.Role = tdtypes.AccreditationRole_VERIFIER }, types.ErrInvalidOnboarding},
 		{"negative reward rate", func(m *types.MsgStartOnboarding) { m.VuaRewardRate = rate("-0.01") }, types.ErrInvalidOnboarding},
 	} {
@@ -112,21 +112,31 @@ func TestMsgValidateOnboarding_ValidateBasic(t *testing.T) {
 	for _, tc := range []struct {
 		name   string
 		mutate func(m *types.MsgValidateOnboarding)
+		err    error
 	}{
-		{"no id", func(m *types.MsgValidateOnboarding) { m.Id = 0 }},
+		{"no id", func(m *types.MsgValidateOnboarding) { m.Id = 0 }, sdkerrors.ErrInvalidRequest},
 		{"issuance discount above 1", func(m *types.MsgValidateOnboarding) {
 			m.IssuanceFeeDiscount = math.LegacyMustNewDecFromStr("1.000000000000000001")
-		}},
+		}, types.ErrInvalidOnboarding},
 		{"negative verification discount", func(m *types.MsgValidateOnboarding) {
 			m.VerificationFeeDiscount = math.LegacyMustNewDecFromStr("-0.1")
-		}},
-		{"missing discount", func(m *types.MsgValidateOnboarding) { m.VerificationFeeDiscount = math.LegacyDec{} }},
+		}, types.ErrInvalidOnboarding},
+		{"missing discount", func(m *types.MsgValidateOnboarding) { m.VerificationFeeDiscount = math.LegacyDec{} }, types.ErrInvalidOnboarding},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			m := valid()
 			tc.mutate(m)
-			require.ErrorIs(t, m.ValidateBasic(), types.ErrInvalidOnboarding)
+			require.ErrorIs(t, m.ValidateBasic(), tc.err)
 		})
+	}
+}
+
+// With both discounts out of range the refusal names the first one, every time.
+func TestMsgValidateOnboarding_ValidateBasicChecksInOrder(t *testing.T) {
+	two := math.LegacyNewDec(2)
+	m := &types.MsgValidateOnboarding{Corporation: corpAddr, Signer: signerAddr, Id: 1, IssuanceFeeDiscount: two, VerificationFeeDiscount: two}
+	for range 100 {
+		require.ErrorContains(t, m.ValidateBasic(), "issuance_fee_discount")
 	}
 }
 
@@ -141,9 +151,9 @@ func TestMsgValidateOnboarding_WholeSeconds(t *testing.T) {
 
 func TestMsgRenewAndWithdrawOnboarding_ValidateBasic(t *testing.T) {
 	require.NoError(t, (&types.MsgRenewOnboarding{Corporation: corpAddr, Signer: signerAddr, Id: 1}).ValidateBasic())
-	require.ErrorIs(t, (&types.MsgRenewOnboarding{Corporation: corpAddr, Signer: signerAddr}).ValidateBasic(), types.ErrInvalidOnboarding)
+	require.ErrorIs(t, (&types.MsgRenewOnboarding{Corporation: corpAddr, Signer: signerAddr}).ValidateBasic(), sdkerrors.ErrInvalidRequest)
 	require.ErrorIs(t, (&types.MsgRenewOnboarding{Corporation: corpAddr, Signer: "x", Id: 1}).ValidateBasic(), sdkerrors.ErrInvalidAddress)
 	require.NoError(t, (&types.MsgWithdrawOnboardingRequest{Corporation: corpAddr, Signer: signerAddr, Id: 1}).ValidateBasic())
-	require.ErrorIs(t, (&types.MsgWithdrawOnboardingRequest{Corporation: corpAddr, Signer: signerAddr}).ValidateBasic(), types.ErrInvalidOnboarding)
+	require.ErrorIs(t, (&types.MsgWithdrawOnboardingRequest{Corporation: corpAddr, Signer: signerAddr}).ValidateBasic(), sdkerrors.ErrInvalidRequest)
 	require.ErrorIs(t, (&types.MsgWithdrawOnboardingRequest{Corporation: "x", Signer: signerAddr, Id: 1}).ValidateBasic(), sdkerrors.ErrInvalidAddress)
 }

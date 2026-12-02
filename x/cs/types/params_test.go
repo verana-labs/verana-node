@@ -38,6 +38,9 @@ func TestParams_Validate(t *testing.T) {
 		{"verifier", func(p *types.Params) { p.CredentialSchemaVerifierAccreditationValidityPeriodMaxDays = 0 }},
 		{"holder", func(p *types.Params) { p.CredentialSchemaHolderAccreditationValidityPeriodMaxDays = 0 }},
 		{"presentation", func(p *types.Params) { p.CredentialSchemaPresentationValidityPeriodMaxDays = 0 }},
+		{"presentation beyond the record", func(p *types.Params) {
+			p.CredentialSchemaPresentationValidityPeriodMaxDays = types.MaxPresentationValidityPeriodDays + 1
+		}},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -46,6 +49,14 @@ func TestParams_Validate(t *testing.T) {
 			require.ErrorIs(t, p.Validate(), types.ErrInvalidParams)
 		})
 	}
+}
+
+// The largest maximum keeps every period it allows in the uint32 seconds of the record.
+func TestParams_PresentationMaximumFitsTheRecord(t *testing.T) {
+	p := types.DefaultParams()
+	p.CredentialSchemaPresentationValidityPeriodMaxDays = types.MaxPresentationValidityPeriodDays
+	require.NoError(t, p.Validate())
+	require.LessOrEqual(t, uint64(types.MaxPresentationValidityPeriodDays)*86400, uint64(math.MaxUint32))
 }
 
 func TestParams_ValidateNamesFirstInvalidField(t *testing.T) {

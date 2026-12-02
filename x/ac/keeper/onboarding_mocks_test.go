@@ -54,7 +54,7 @@ func (m *onboardingMocks) ResolveSigner(_ context.Context, corporation, signer s
 	if !ok {
 		return types.CorporationView{}, false, errors.New("corporation not registered")
 	}
-	return types.CorporationView{Id: id, PolicyAddress: corporation}, signer == corporation, nil
+	return types.CorporationView{Id: id}, signer == corporation, nil
 }
 
 func (m *onboardingMocks) CheckDelegateAuthorization(_ context.Context, _ uint64, delegate string, msgType detypes.MsgType, _ time.Time) error {

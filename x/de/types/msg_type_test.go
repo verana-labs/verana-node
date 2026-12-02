@@ -3,6 +3,7 @@ package types_test
 import (
 	"testing"
 
+	errorsmod "cosmossdk.io/errors"
 	"github.com/stretchr/testify/require"
 
 	"github.com/verana-labs/verana-node/x/de/types"
@@ -138,7 +139,26 @@ func TestMsgTypeURLs(t *testing.T) {
 	}, urls)
 
 	_, err = types.MsgTypeURLs(msgTypes(1, 33))
+	requireMsgTypeCode(t, err)
+}
+
+// requireMsgTypeCode checks that err reaches the client as the registered msg type error.
+func requireMsgTypeCode(t *testing.T, err error) {
+	t.Helper()
 	require.ErrorIs(t, err, types.ErrInvalidMsgType)
+	codespace, code, _ := errorsmod.ABCIInfo(err, false)
+	require.Equal(t, types.ModuleName, codespace)
+	require.Equal(t, types.ErrInvalidMsgType.ABCICode(), code)
+}
+
+// Sponsorship lists are matched by value: every permitted value is accepted, with or without a message.
+func TestValidatePermittedMsgTypes(t *testing.T) {
+	for mt := range types.SponsorshipMsgTypes {
+		require.NoError(t, types.ValidatePermittedMsgTypes([]types.MsgType{mt}, types.SponsorshipMsgTypes), mt.String())
+	}
+	for _, list := range [][]types.MsgType{nil, msgTypes(12)} {
+		requireMsgTypeCode(t, types.ValidatePermittedMsgTypes(list, types.SponsorshipMsgTypes))
+	}
 }
 
 func TestValidateMsgTypes(t *testing.T) {
@@ -159,8 +179,6 @@ func TestValidateMsgTypes(t *testing.T) {
 		{"vs ok", msgTypes(24), types.VerifiableServiceMsgTypes, true},
 		{"vs issuance", msgTypes(17), types.VerifiableServiceMsgTypes, true},
 		{"vs other value", msgTypes(10), types.VerifiableServiceMsgTypes, false},
-		{"sponsorship ok", msgTypes(2, 21, 26), types.SponsorshipMsgTypes, true},
-		{"sponsorship other value", msgTypes(12), types.SponsorshipMsgTypes, false},
 		{"vs presentation", msgTypes(32), types.VerifiableServiceMsgTypes, true},
 		{"cgf acceptance in a fee grant", msgTypes(31), types.FeeGrantMsgTypes, true},
 		{"gf acceptance delegable", msgTypes(30), types.DelegateAuthorizationMsgTypes, true},
@@ -171,7 +189,7 @@ func TestValidateMsgTypes(t *testing.T) {
 			if tc.ok {
 				require.NoError(t, err)
 			} else {
-				require.ErrorIs(t, err, types.ErrInvalidMsgType)
+				requireMsgTypeCode(t, err)
 			}
 		})
 	}

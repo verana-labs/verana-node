@@ -2,7 +2,6 @@ package keeper
 
 import (
 	"context"
-	"fmt"
 
 	"cosmossdk.io/errors"
 	sdk "github.com/cosmos/cosmos-sdk/types"
@@ -44,17 +43,15 @@ func (ms msgServer) UpdateCorporation(goCtx context.Context, msg *types.MsgUpdat
 	former := co.VsId
 	co.VsId = msg.VsId
 	if err := ms.SetCorporation(ctx, co); err != nil {
-		return nil, fmt.Errorf("persist corporation: %w", err)
+		return nil, errors.Wrap(err, "persist corporation")
 	}
 
 	ev := events.New(types.ModuleName, types.EventTypeUpdateCorporation).
 		Uint(events.AttrCorporationID, co.Id).
 		Uint(types.AttributeKeyFormerVsID, former).
 		Uint(events.AttrVsID, co.VsId)
-	if group {
-		if err := ev.Msg(ms.cdc, msg); err != nil {
-			return nil, err
-		}
+	if err := ev.Msg(ctx, group, ms.cdc, msg); err != nil {
+		return nil, err
 	}
 	ev.Emit(ctx)
 	return &types.MsgUpdateCorporationResponse{}, nil

@@ -62,7 +62,7 @@ func (cs *CredentialSchema) validate() error {
 	if cs.Created.IsZero() || cs.Created.Nanosecond() != 0 {
 		return fmt.Errorf("created must be set to a whole second")
 	}
-	if err := validateJSONSchema(cs.JsonSchema); err != nil {
+	if err := ValidateJSONSchema(cs.JsonSchema); err != nil {
 		return fmt.Errorf("invalid JSON schema: %w", err)
 	}
 	if err := validateOnboardingModes(cs.IssuerOnboardingMode, cs.VerifierOnboardingMode, cs.HolderOnboardingMode); err != nil {
@@ -71,7 +71,10 @@ func (cs *CredentialSchema) validate() error {
 	if err := validateVerifierCredentialSchemaIDs(cs.VerifierOnboardingMode, cs.VerifierCredentialSchemaIds); err != nil {
 		return err
 	}
-	if err := validateDeclarations(cs.SubjectKind, cs.PresentationMode, cs.CredentialFormat, cs.CredentialAnchoring, cs.HolderOnboardingMode, cs.PresentationValidityPeriod); err != nil {
+	if err := validateDeclarations(cs.SubjectKind, cs.PresentationMode, cs.CredentialFormat, cs.CredentialAnchoring, cs.HolderOnboardingMode); err != nil {
+		return err
+	}
+	if err := ValidatePresentationValidityPeriod(cs.PresentationMode, cs.PresentationValidityPeriod); err != nil {
 		return err
 	}
 	if err := validatePricingAsset(cs.PricingAssetType, cs.PricingAsset); err != nil {
@@ -80,12 +83,8 @@ func (cs *CredentialSchema) validate() error {
 	if err := validateDigestAlgorithm(cs.DigestAlgorithm); err != nil {
 		return err
 	}
-	seen := make(map[uint64]bool, len(cs.RootAccreditationIds))
-	for _, id := range cs.RootAccreditationIds {
-		if id == 0 || seen[id] {
-			return fmt.Errorf("root_accreditation_ids must be distinct and non-zero")
-		}
-		seen[id] = true
+	if !distinctNonZero(cs.RootAccreditationIds) {
+		return fmt.Errorf("root_accreditation_ids must be distinct and non-zero")
 	}
 	return nil
 }

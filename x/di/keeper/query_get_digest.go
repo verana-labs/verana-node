@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 
+	sdk "github.com/cosmos/cosmos-sdk/types"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
@@ -16,7 +17,7 @@ func (q queryServer) GetDigest(ctx context.Context, req *types.QueryGetDigestReq
 		return nil, status.Error(codes.InvalidArgument, "digest must not be empty")
 	}
 	r, err := q.k.getDigest(ctx, req.Digest)
-	if errors.Is(err, types.ErrDigestNotFound) {
+	if errors.Is(err, types.ErrDigestNotFound) || (err == nil && r.Due(sdk.UnwrapSDKContext(ctx).BlockTime())) {
 		return nil, status.Error(codes.NotFound, "digest not found")
 	}
 	if err != nil {

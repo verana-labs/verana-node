@@ -57,6 +57,7 @@ import (
 	_ "github.com/cosmos/cosmos-sdk/x/auth/tx/config" // import for side-effects
 	authtypes "github.com/cosmos/cosmos-sdk/x/auth/types"
 	_ "github.com/cosmos/cosmos-sdk/x/auth/vesting" // import for side-effects
+	"github.com/cosmos/cosmos-sdk/x/authz"
 	authzkeeper "github.com/cosmos/cosmos-sdk/x/authz/keeper"
 	_ "github.com/cosmos/cosmos-sdk/x/authz/module" // import for side-effects
 	_ "github.com/cosmos/cosmos-sdk/x/bank"         // import for side-effects
@@ -83,6 +84,7 @@ import (
 	icahostkeeper "github.com/cosmos/ibc-go/v11/modules/apps/27-interchain-accounts/host/keeper"
 	ibctransferkeeper "github.com/cosmos/ibc-go/v11/modules/apps/transfer/keeper"
 	ibckeeper "github.com/cosmos/ibc-go/v11/modules/core/keeper"
+	"github.com/verana-labs/cosmos-group"
 	groupkeeper "github.com/verana-labs/cosmos-group/keeper"
 	_ "github.com/verana-labs/cosmos-group/module" // import for side-effects
 
@@ -226,8 +228,10 @@ func New(
 	baseAppOptions ...func(*baseapp.BaseApp),
 ) (*App, error) {
 	var (
-		app        = &App{}
-		appBuilder *runtime.AppBuilder
+		app         = &App{}
+		appBuilder  *runtime.AppBuilder
+		groupRouter = &groupRouter{}
+		proposals   = &proposalRouter{groupRouter: groupRouter}
 
 		// merge the AppConfig and other configuration in one config
 		appConfig = depinject.Configs(
@@ -240,6 +244,8 @@ func New(
 				// Passing the getter, the app IBC Keeper will always be accessible.
 				// This needs to be removed after IBC supports App Wiring.
 				app.GetIBCKeeper,
+				groupRouter,
+				proposals,
 
 				// here alternative options can be supplied to the DI container.
 				// those options can be used f.e to override the default behavior of some modules.
@@ -247,6 +253,10 @@ func New(
 				// read the depinject documentation and depinject module wiring for more information
 				// on available options and how to use them.
 			),
+			// x/group and x/authz dispatch through the fenced router, x/group marking proposal executions; every other module keeps the plain one
+			depinject.BindInterface(messageRouterType, "github.com/cosmos/cosmos-sdk/baseapp/*baseapp.MsgServiceRouter"),
+			depinject.BindInterfaceInModule(group.ModuleName, messageRouterType, proposalRouterType),
+			depinject.BindInterfaceInModule(authz.ModuleName, messageRouterType, groupRouterType),
 		)
 	)
 
@@ -293,7 +303,7 @@ func New(
 	app.DeKeeper.SetFeegrantKeeper(newDeFeegrantAdapter(app.FeeGrantKeeper))
 	// Wire MOD-GF into MOD-DE for GF-CHECK-2 (AUTHZ-CHECK-1 step 4).
 	app.DeKeeper.SetGovernanceFrameworkKeeper(app.GfKeeper)
-	// Wire MOD-VS into MOD-DE (vs_account_fee_period, MOD-DE-MSG-5-5).
+	// Wire MOD-VS into MOD-DE (vs_account_fee_period, the VsAccountBudget rows and the VS account index).
 	app.DeKeeper.SetVerifiableServiceKeeper(app.VsKeeper)
 	// Wire MOD-TD into MOD-DE (max_gas_per_msg_type, the sponsorship fee allowance filter).
 	app.DeKeeper.SetNetworkFeeKeeper(app.TrustdepositKeeper)
@@ -316,6 +326,8 @@ func New(
 
 	// build app
 	app.App = appBuilder.Build(db, baseAppOptions...)
+	groupRouter.inner, groupRouter.fence = app.MsgServiceRouter(), app.PoaKeeper
+	proposals.cdc = app.appCodec
 
 	// AUTHZ-CHECK-4 reads the fee granter the ante handler stores per tx.
 	app.SetAnteHandler(demodulekeeper.NewFeeGranterAnteHandler(app.newAnteHandler()))
@@ -361,6 +373,9 @@ func New(
 			return nil, err
 		}
 		if err := app.assertGenesisCouncil(ctx); err != nil {
+			return nil, err
+		}
+		if err := app.assertGenesisVerifiableServices(ctx); err != nil {
 			return nil, err
 		}
 		return res, nil

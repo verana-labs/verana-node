@@ -7,7 +7,9 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/verana-labs/verana-node/x/ac/types"
+	cstypes "github.com/verana-labs/verana-node/x/cs/types"
 	detypes "github.com/verana-labs/verana-node/x/de/types"
+	gftypes "github.com/verana-labs/verana-node/x/gf/types"
 	tdtypes "github.com/verana-labs/verana-node/x/td/types"
 )
 
@@ -19,7 +21,7 @@ func TestCreateRootAccreditation(t *testing.T) {
 	})
 	require.NoError(t, err)
 
-	r, err := f.k.GetAccreditation(f.ctx, res.Id)
+	r, err := f.k.GetStoredAccreditation(f.ctx, res.Id)
 	require.NoError(t, err)
 	require.Equal(t, types.AccreditationRecord{
 		SchemaId: schemaID, Role: tdtypes.AccreditationRole_ECOSYSTEM, VsId: 1,
@@ -61,7 +63,7 @@ func TestCreateRootAccreditation_Refused(t *testing.T) {
 		edit  func(m *types.MsgCreateRootAccreditation)
 		err   error
 	}{
-		{"unknown schema", nil, func(m *types.MsgCreateRootAccreditation) { m.SchemaId = 99 }, nil},
+		{"unknown schema", nil, func(m *types.MsgCreateRootAccreditation) { m.SchemaId = 99 }, cstypes.ErrCredentialSchemaNotFound},
 		{"service of another corporation", nil, func(m *types.MsgCreateRootAccreditation) { m.VsId = 3 }, types.ErrServiceNotOwned},
 		{"effective_from in the past", nil, func(m *types.MsgCreateRootAccreditation) { m.EffectiveFrom = at(-time.Second) }, types.ErrInvalidWindow},
 		{"effective_until not after effective_from", nil, func(m *types.MsgCreateRootAccreditation) {
@@ -72,7 +74,13 @@ func TestCreateRootAccreditation_Refused(t *testing.T) {
 		}, types.ErrNotEcosystemController},
 		{"governance framework not accepted", nil, func(m *types.MsgCreateRootAccreditation) {
 			m.Corporation, m.Signer, m.VsId = corpAddr(other), corpAddr(other), 3
-		}, nil},
+		}, gftypes.ErrGFNotAccepted},
+		{"barred in the ecosystem", func(f *msgFixture) {
+			f.gf[[2]uint64{ecoID, other}] = true
+			f.td.ecosystemBars[[2]uint64{ecoID, other}] = true
+		}, func(m *types.MsgCreateRootAccreditation) {
+			m.Corporation, m.Signer, m.VsId = corpAddr(other), corpAddr(other), 3
+		}, tdtypes.ErrEcosystemBarred},
 		{"barred corporation", func(f *msgFixture) { f.td.barredCo[controller] = true }, nil, types.ErrBarred},
 		{"barred participation", func(f *msgFixture) {
 			f.td.barredP[tdtypes.Participation{VsId: 1, SchemaId: schemaID, Role: tdtypes.AccreditationRole_ECOSYSTEM}] = true
@@ -90,9 +98,7 @@ func TestCreateRootAccreditation_Refused(t *testing.T) {
 			}
 			_, err := f.ms.CreateRootAccreditation(f.ctx, msg)
 			require.Error(t, err)
-			if tc.err != nil {
-				require.ErrorIs(t, err, tc.err)
-			}
+			require.ErrorIs(t, err, tc.err)
 			require.Empty(t, f.cs.roots[schemaID])
 		})
 	}
@@ -121,4 +127,25 @@ func TestCreateRootAccreditation_Overlap(t *testing.T) {
 	})
 	require.NoError(t, err)
 	require.Len(t, f.cs.roots[schemaID], 3)
+}
+
+// An explicit effective_from equal to the block's second is what the default
+// stores, so a sub-second block time does not refuse it.
+func TestCreateRootAccreditation_EffectiveFromAtTheBlockSecond(t *testing.T) {
+	f := initMsgFixture(t)
+	f.ctx = f.ctx.WithBlockTime(testNow.Add(300 * time.Millisecond))
+	given := testNow
+	res, err := f.ms.CreateRootAccreditation(f.ctx, &types.MsgCreateRootAccreditation{
+		Corporation: corpAddr(controller), Signer: corpAddr(controller), SchemaId: schemaID, VsId: 1, EffectiveFrom: &given, EffectiveUntil: at(time.Hour),
+	})
+	require.NoError(t, err)
+	r, err := f.k.GetStoredAccreditation(f.ctx, res.Id)
+	require.NoError(t, err)
+	require.Equal(t, testNow.Unix(), r.EffectiveFrom)
+
+	early := testNow.Add(-time.Second)
+	_, err = f.ms.CreateRootAccreditation(f.ctx, &types.MsgCreateRootAccreditation{
+		Corporation: corpAddr(controller), Signer: corpAddr(controller), SchemaId: schemaID, VsId: 1, EffectiveFrom: &early,
+	})
+	require.ErrorIs(t, err, types.ErrInvalidWindow)
 }

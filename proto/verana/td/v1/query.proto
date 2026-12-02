@@ -2,6 +2,7 @@ syntax = "proto3";
 package verana.td.v1;
 
 import "amino/amino.proto";
+import "cosmos_proto/cosmos.proto";
 import "gogoproto/gogo.proto";
 import "google/api/annotations.proto";
 import "google/protobuf/timestamp.proto";
@@ -18,7 +19,7 @@ service Query {
   }
   // GetTrustDeposit returns a corporation's trust deposit with the current tu_peg_value [MOD-TD-QRY-1].
   rpc GetTrustDeposit(QueryGetTrustDepositRequest) returns (QueryGetTrustDepositResponse) {
-    option (google.api.http).get = "/td/v1/get/{corporation_id}";
+    option (google.api.http).get = "/td/v1/get";
   }
   // GetParticipationTrustDeposit returns a participation's deposit with the current tu_peg_value [MOD-TD-QRY-4].
   rpc GetParticipationTrustDeposit(QueryGetParticipationTrustDepositRequest) returns (QueryGetParticipationTrustDepositResponse) {
@@ -44,9 +45,11 @@ message QueryParamsResponse {
     (gogoproto.nullable) = false,
     (amino.dont_omitempty) = true
   ];
+  // pending_tu_decay_rate is the tu_decay_rate applied at the first epoch boundary processed after the update,
+  // including one in the same block or a catch-up; null when none.
+  string pending_tu_decay_rate = 2 [(gogoproto.customtype) = "cosmossdk.io/math.LegacyDec"];
 }
 
-// QueryGetTrustDepositRequest is request type for the GetTrustDeposit RPC method
 // QueryGetTrustDepositRequest is the request type for Query/GetTrustDeposit.
 message QueryGetTrustDepositRequest {
   uint64 corporation_id = 1;
@@ -93,13 +96,15 @@ message QueryGetNetworkGasPriceRequest {}
 
 // QueryGetNetworkGasPriceResponse is response type for the GetNetworkGasPrice RPC method.
 message QueryGetNetworkGasPriceResponse {
-  // network_gas_price is the price of one unit of gas in main fiat currency.
+  // network_gas_price is the price of one unit of gas in minor units of the main fiat currency.
   string network_gas_price = 1 [
+    (cosmos_proto.scalar) = "cosmos.Dec",
     (gogoproto.customtype) = "cosmossdk.io/math.LegacyDec",
     (gogoproto.nullable) = false
   ];
   // network_gas_price_native is the price of one unit of gas in native denom base units for the current epoch.
   string network_gas_price_native = 2 [
+    (cosmos_proto.scalar) = "cosmos.Dec",
     (gogoproto.customtype) = "cosmossdk.io/math.LegacyDec",
     (gogoproto.nullable) = false
   ];

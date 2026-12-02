@@ -32,37 +32,46 @@ func (k Keeper) InitNetworkGasPriceNative(ctx context.Context) error {
 	}
 	rate, scale, err := k.xrKeeper.GenesisRate(ctx)
 	if err != nil {
-		return fmt.Errorf("the genesis exchange rate entry is required to compute network_gas_price_native: %w", err)
+		return errorsmod.Wrap(err, "the genesis exchange rate entry is required to compute network_gas_price_native and must be enabled and unexpired at the first genesis")
 	}
-	price := gasPriceNative(k.GetParams(ctx).NetworkGasPrice, rate, scale)
+	params := k.GetParams(ctx)
+	price := gasPriceNative(params.NetworkGasPrice, rate, scale)
 	if !price.IsPositive() {
-		return fmt.Errorf("network_gas_price %s at the genesis exchange rate rounds to 0", k.GetParams(ctx).NetworkGasPrice)
+		return errorsmod.Wrapf(types.ErrInvalidParams, "network_gas_price %s at the genesis exchange rate rounds to 0", params.NetworkGasPrice)
 	}
 	return k.NetworkGasPriceNative.Set(ctx, price)
 }
 
 // recomputeNetworkGasPriceNative is step (5) of an epoch boundary: the price of the next epoch at the
 // last stored genesis exchange rate, even if disabled or expired, within half and twice the ending one.
-func (k Keeper) recomputeNetworkGasPriceNative(ctx context.Context) (sdkmath.LegacyDec, error) {
-	current, err := k.NetworkGasPriceNative.Get(ctx)
+// It returns the price of the next epoch and its target before the clamp. On an error or a panic nothing
+// is written and it returns the ending price, which stays: fee computation never aborts.
+func (k Keeper) recomputeNetworkGasPriceNative(ctx sdk.Context) (price, target sdkmath.LegacyDec, err error) {
+	var current, next sdkmath.LegacyDec
+	err = isolated(ctx, "gas price", func(ctx sdk.Context) (err error) {
+		if current, err = k.NetworkGasPriceNative.Get(ctx); err != nil {
+			return err
+		}
+		rate, scale, err := k.xrKeeper.LastGenesisRate(ctx)
+		if err != nil {
+			return err
+		}
+		target = gasPriceNative(k.GetParams(ctx).NetworkGasPrice, rate, scale)
+		// half rounds up, so a positive price never reaches 0
+		floor := current.QuoRoundUp(sdkmath.LegacyNewDec(2))
+		next = sdkmath.LegacyMinDec(sdkmath.LegacyMaxDec(target, floor), current.MulInt64(2))
+		return k.NetworkGasPriceNative.Set(ctx, next)
+	})
 	if err != nil {
-		return sdkmath.LegacyDec{}, err
+		return current, sdkmath.LegacyDec{}, err
 	}
-	rate, scale, err := k.xrKeeper.LastGenesisRate(ctx)
-	if err != nil {
-		return sdkmath.LegacyDec{}, err
-	}
-	target := gasPriceNative(k.GetParams(ctx).NetworkGasPrice, rate, scale)
-	// half rounds up, so a positive price never reaches 0
-	floor := current.QuoRoundUp(sdkmath.LegacyNewDec(2))
-	next := sdkmath.LegacyMinDec(sdkmath.LegacyMaxDec(target, floor), current.MulInt64(2))
-	return next, k.NetworkGasPriceNative.Set(ctx, next)
+	return next, target, nil
 }
 
 // CheckTxFee is the fee checker of NET-FEE-2 and NET-FEE-3: the declared fee must cover the required fee in
 // native denom, a fee-granted transaction must stay within the gas cap of its messages, and the fee to
 // deduct is the required fee. Validators apply no local minimum gas price. Simulation does the same reads and
-// deducts the required fee, at least one base unit so that the debit is charged at gas 0, but rejects nothing.
+// returns the required fee, at least one base unit so that the debit is attempted at gas 0, but rejects nothing.
 func (k Keeper) CheckTxFee(ctx sdk.Context, feeTx sdk.FeeTx, simulate bool) (sdk.Coins, error) {
 	price, err := k.NetworkGasPriceNative.Get(ctx)
 	if err != nil {
@@ -124,11 +133,11 @@ func (k Keeper) GetNetworkGasPrice(ctx context.Context, req *types.QueryGetNetwo
 	params := k.GetParams(ctx)
 	price, err := k.NetworkGasPriceNative.Get(ctx)
 	if err != nil {
-		return nil, err
+		return nil, status.Error(codes.Internal, fmt.Sprintf("failed to get network_gas_price_native: %s", err))
 	}
 	origin, err := k.EpochOrigin.Get(ctx)
 	if err != nil {
-		return nil, err
+		return nil, status.Error(codes.Internal, fmt.Sprintf("failed to get epoch_origin: %s", err))
 	}
 	epoch := uint64(0)
 	last, err := k.LastClosedEpoch.Get(ctx)
@@ -136,7 +145,7 @@ func (k Keeper) GetNetworkGasPrice(ctx context.Context, req *types.QueryGetNetwo
 	case err == nil:
 		epoch = last + 1
 	case !errors.Is(err, collections.ErrNotFound):
-		return nil, err
+		return nil, status.Error(codes.Internal, fmt.Sprintf("failed to get last_closed_epoch: %s", err))
 	}
 	return &types.QueryGetNetworkGasPriceResponse{
 		NetworkGasPrice:       params.NetworkGasPrice,

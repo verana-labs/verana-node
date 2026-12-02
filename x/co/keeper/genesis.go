@@ -7,10 +7,12 @@ import (
 )
 
 func (k Keeper) InitGenesis(ctx sdk.Context, gs types.GenesisState) error {
+	if err := gs.Validate(); err != nil {
+		return err
+	}
 	if err := k.SetParams(ctx, gs.Params); err != nil {
 		return err
 	}
-	var maxID uint64
 	for _, co := range gs.Corporations {
 		if err := k.SetCorporation(ctx, co); err != nil {
 			return err
@@ -18,15 +20,8 @@ func (k Keeper) InitGenesis(ctx sdk.Context, gs types.GenesisState) error {
 		if err := k.CorporationByPolicyAddr.Set(ctx, sdk.MustAccAddressFromBech32(co.PolicyAddress), co.Id); err != nil {
 			return err
 		}
-		if co.Id > maxID {
-			maxID = co.Id
-		}
 	}
-	counter := gs.CorporationCounter
-	if maxID > counter {
-		counter = maxID
-	}
-	return k.Counter.Set(ctx, "co", counter)
+	return k.Counter.Set(ctx, "co", gs.CorporationCounter)
 }
 
 func (k Keeper) ExportGenesis(ctx sdk.Context) *types.GenesisState {

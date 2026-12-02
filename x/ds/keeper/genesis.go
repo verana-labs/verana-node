@@ -12,7 +12,10 @@ import (
 func (k Keeper) InitGenesis(ctx context.Context, genState types.GenesisState) error {
 	// created up front so a plain send cannot leave a base account at the pool address
 	k.auth.GetModuleAccount(ctx, types.ModuleName)
-	if err := k.validateParams(genState.Params); err != nil {
+	if err := genState.Validate(); err != nil {
+		return err
+	}
+	if err := k.validateFoundationAccount(genState.Params); err != nil {
 		return err
 	}
 	if err := k.Params.Set(ctx, genState.Params); err != nil {
@@ -24,6 +27,11 @@ func (k Keeper) InitGenesis(ctx context.Context, genState types.GenesisState) er
 			return err
 		}
 		if err := k.ValidatorBlocks.Set(ctx, addr, types.ValidatorBlocks{SignedBlocks: vb.SignedBlocks, MemberBlocks: vb.MemberBlocks}); err != nil {
+			return err
+		}
+	}
+	if genState.UnmeasuredBlock {
+		if err := k.UnmeasuredBlock.Set(ctx, true); err != nil {
 			return err
 		}
 	}
@@ -52,6 +60,10 @@ func (k Keeper) ExportGenesis(ctx context.Context) (*types.GenesisState, error) 
 		return nil, err
 	}
 	gs.EpochBlocks, err = k.epochBlocks(ctx)
+	if err != nil {
+		return nil, err
+	}
+	gs.UnmeasuredBlock, err = k.UnmeasuredBlock.Has(ctx)
 	if err != nil {
 		return nil, err
 	}

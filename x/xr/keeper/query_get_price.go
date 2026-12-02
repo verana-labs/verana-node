@@ -34,13 +34,16 @@ func (k Keeper) GetPrice(ctx context.Context, baseAssetType cstypes.PricingAsset
 	if amount.IsNegative() {
 		return math.Int{}, errorsmod.Wrapf(types.ErrInvalidAmount, "amount must not be negative, got %s", amount)
 	}
+	if amount.IsZero() {
+		return amount, nil
+	}
 	if err := types.ValidateAsset(baseAssetType, baseAsset); err != nil {
 		return math.Int{}, errorsmod.Wrap(err, "base")
 	}
 	if err := types.ValidateAsset(quoteAssetType, quoteAsset); err != nil {
 		return math.Int{}, errorsmod.Wrap(err, "quote")
 	}
-	if amount.IsZero() || (baseAssetType == quoteAssetType && baseAsset == quoteAsset) {
+	if baseAssetType == quoteAssetType && baseAsset == quoteAsset {
 		return amount, nil
 	}
 

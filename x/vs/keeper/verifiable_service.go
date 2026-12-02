@@ -5,6 +5,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"errors"
+	stdmath "math"
 	"slices"
 	"time"
 
@@ -157,17 +158,6 @@ func (k Keeper) nativeDeposit(ctx context.Context, fiat uint64) (math.Int, error
 		cstypes.PricingAssetType_COIN, tdtypes.BondDenom, math.NewIntFromUint64(fiat))
 }
 
-// checkRegistration runs the checks a new entry of co needs.
-func (k Keeper) checkRegistration(ctx context.Context, co types.CorporationView, vid string, account sdk.AccAddress) error {
-	if err := k.checkVidFree(ctx, vid); err != nil {
-		return err
-	}
-	if len(account) == 0 {
-		return nil
-	}
-	return k.checkVsAccount(ctx, co, account)
-}
-
 // configure applies cfg to entry id through [MOD-DE-MSG-5] and writes it on r,
 // whose vs_account the caller sets to account.
 func (k Keeper) configure(ctx context.Context, corporationID, id uint64, r *types.VerifiableServiceRecord, account sdk.AccAddress, cfg *detypes.VSAccountConfig) error {
@@ -201,17 +191,24 @@ func (k Keeper) sameConfig(ctx context.Context, id uint64, r *types.VerifiableSe
 // register pays deposit from payer to the distribution pool and creates the
 // entry, with the VS account configuration cfg when it is not nil.
 func (k Keeper) register(ctx context.Context, corporationID uint64, payer sdk.AccAddress, deposit math.Int, vid string, account sdk.AccAddress, cfg *detypes.VSAccountConfig) (uint64, error) {
+	last, err := k.NextID.Peek(ctx)
+	if err != nil {
+		return 0, err
+	}
+	// The last id stays below MaxUint64, so the exported next id does not wrap.
+	if last >= stdmath.MaxUint64-1 {
+		return 0, errorsmod.Wrap(types.ErrInvalidRequest, "verifiable service id counter is exhausted")
+	}
+	id := last + 1
+	if err := k.NextID.Set(ctx, id); err != nil {
+		return 0, err
+	}
 	if deposit.IsPositive() {
 		if err := k.bankKeeper.SendCoinsFromAccountToModule(ctx, payer, dstypes.ModuleName,
 			sdk.NewCoins(sdk.NewCoin(tdtypes.BondDenom, deposit))); err != nil {
 			return 0, err
 		}
 	}
-	last, err := k.NextID.Next(ctx)
-	if err != nil {
-		return 0, err
-	}
-	id := last + 1
 	r := types.VerifiableServiceRecord{
 		CorporationId: corporationID,
 		Vid:           vid,
@@ -250,30 +247,36 @@ func (k Keeper) ConfigureForCorporation(ctx context.Context, corporationID, vsID
 	return k.VerifiableServices.Set(ctx, vsID, r)
 }
 
-// CheckCorporationRegistration runs the checks of [MOD-CO-MSG-1-2] on the
-// identifier of a corporation being created, before its group exists: the vid
-// is free, the VS account serves no corporation and payer can pay the deposit,
-// whose native value it returns.
-func (k Keeper) CheckCorporationRegistration(ctx context.Context, payer sdk.AccAddress, vid, vsAccount string) (math.Int, error) {
+// CheckCorporationRegistration runs the basic checks of [MOD-CO-MSG-1-2-1] on
+// the identifier of a corporation being created, before its group exists: the
+// vid is free and the VS account serves no corporation.
+func (k Keeper) CheckCorporationRegistration(ctx context.Context, vid, vsAccount string) error {
 	if err := types.ValidateVid(vid); err != nil {
-		return math.Int{}, err
+		return err
 	}
 	if err := k.checkVidFree(ctx, vid); err != nil {
-		return math.Int{}, err
+		return err
 	}
 	account, err := k.optionalAccount(vsAccount)
 	if err != nil {
-		return math.Int{}, err
+		return err
 	}
-	if len(account) > 0 {
-		owner, found, err := k.VsAccountCorporation(ctx, account)
-		if err != nil {
-			return math.Int{}, err
-		}
-		if found {
-			return math.Int{}, errorsmod.Wrapf(types.ErrInvalidVsAccount, "%s is the VS account of corporation %d", account, owner)
-		}
+	if len(account) == 0 {
+		return nil
 	}
+	owner, found, err := k.VsAccountCorporation(ctx, account)
+	if err != nil {
+		return err
+	}
+	if found {
+		return errorsmod.Wrapf(types.ErrInvalidVsAccount, "%s is the VS account of corporation %d", account, owner)
+	}
+	return nil
+}
+
+// CheckCorporationRegistrationDeposit runs the fee check of [MOD-CO-MSG-1-2-2]:
+// payer can pay the registration deposit, whose native value it returns.
+func (k Keeper) CheckCorporationRegistrationDeposit(ctx context.Context, payer sdk.AccAddress) (math.Int, error) {
 	deposit, err := k.registrationDeposit(ctx)
 	if err != nil {
 		return math.Int{}, err
@@ -285,7 +288,7 @@ func (k Keeper) CheckCorporationRegistration(ctx context.Context, payer sdk.AccA
 }
 
 // RegisterForCorporation registers the identifier of corporation co once its
-// group exists [MOD-CO-MSG-1-3], after CheckCorporationRegistration: deposit
+// group exists [MOD-CO-MSG-1-3], after the checks above: deposit
 // is paid by payer, a group policy account cannot be the VS account, and the
 // caller's event carries the entry.
 func (k Keeper) RegisterForCorporation(ctx context.Context, co types.CorporationView, payer sdk.AccAddress, vid, vsAccount string, deposit math.Int) (uint64, error) {

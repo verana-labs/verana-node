@@ -54,6 +54,9 @@ func (am AppModule) AutoCLIOptions() *autocliv1.ModuleOptions {
 						{ProtoField: "id"},
 						{ProtoField: "vs_id"},
 					},
+					FlagOptions: map[string]*autocliv1.FlagOptions{
+						"transition": {Usage: "how long the former identifier stays valid, in whole seconds; defaults to vid_rotation_max_transition, 0s ends it at once"},
+					},
 				},
 				{
 					RpcMethod: "ArchiveEcosystem",

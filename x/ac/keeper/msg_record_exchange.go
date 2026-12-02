@@ -140,17 +140,14 @@ func (ms msgServer) RecordCredentialPresentation(goCtx context.Context, msg *typ
 // no active entry.
 func (k Keeper) presentedIssuer(ctx sdk.Context, schemaID, accreditationID, vsID uint64, now time.Time) (*entry, error) {
 	if accreditationID == 0 {
-		if _, err := k.vs.GetVerifiableService(ctx, vsID); err != nil {
-			return nil, err
-		}
-		return nil, k.checkNoActiveEntry(ctx, tdtypes.Participation{VsId: vsID, SchemaId: schemaID, Role: tdtypes.AccreditationRole_ISSUER}, now)
+		return nil, k.checkServiceReference(ctx, vsID, schemaID, tdtypes.AccreditationRole_ISSUER, now)
 	}
 	e, err := k.referencedEntry(ctx, accreditationID, schemaID, tdtypes.AccreditationRole_ISSUER, now)
 	if err != nil {
 		return nil, err
 	}
 	if !effective(&e.r, now) {
-		return nil, errorsmod.Wrapf(types.ErrNotValidated, "issuer accreditation %d is not effective", accreditationID)
+		return nil, errorsmod.Wrapf(types.ErrNotEffective, "issuer accreditation %d", accreditationID)
 	}
 	return e, nil
 }

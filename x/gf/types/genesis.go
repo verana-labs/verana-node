@@ -39,7 +39,7 @@ func (gs GenesisState) Validate() error {
 	var maxGFV uint64
 	for _, gfv := range gs.Versions {
 		if gfv.EcosystemId > 0 && gfv.CorporationId > 0 {
-			return ErrInvalidSubject
+			return ErrInvalidSubject.Wrapf("gfv %d has both ecosystem_id and corporation_id", gfv.Id)
 		}
 		if gfv.Version < 1 {
 			return ErrInvalidVersion
@@ -101,8 +101,9 @@ func (gs GenesisState) Validate() error {
 }
 
 // validate checks [NGG]: the network versions are listed in version order from
-// 1, version 1 has a document, and only the first (active from genesis time
-// when unset) and the last (a draft) may lack active_since.
+// 1, version 1 and every active version have a document, and only the first
+// (active from genesis time when unset) and the last (a draft) may lack
+// active_since.
 func (ng NetworkGovernance) validate(versions map[uint64]GovernanceFrameworkVersion, docCount map[uint64]int) error {
 	ids := ng.NetworkGovernanceFrameworkVersions
 	if len(ids) == 0 {
@@ -124,14 +125,14 @@ func (ng NetworkGovernance) validate(versions map[uint64]GovernanceFrameworkVers
 		if gfv.ActiveSince == nil && i > 0 && i < len(ids)-1 {
 			return ErrInvalidVersion.Wrapf("network_governance_framework_versions[%d]: version %d is not active", i, gfv.Version)
 		}
+		if (i == 0 || gfv.ActiveSince != nil) && docCount[id] == 0 {
+			return ErrMissingDocument.Wrapf("network_governance_framework_versions[%d]: version %d", i, gfv.Version)
+		}
 	}
 	for id, gfv := range versions {
 		if _, ok := listed[id]; !ok && gfv.EcosystemId == 0 && gfv.CorporationId == 0 {
 			return ErrInvalidSubject.Wrapf("network governance framework version %d is not listed", id)
 		}
-	}
-	if docCount[ids[0]] == 0 {
-		return ErrMissingDefaultLang.Wrap("version 1 of the network governance framework has no document")
 	}
 	return nil
 }

@@ -47,7 +47,7 @@ func (k msgServer) SetParticipationExclusion(goCtx context.Context, msg *types.M
 		return nil, err
 	}
 	if co.Id != controller {
-		return nil, errorsmod.Wrapf(types.ErrNotAuthorized, "corporation %d is not the controller of ecosystem %d", co.Id, cs.EcosystemId)
+		return nil, errorsmod.Wrapf(types.ErrNotEcosystemController, "corporation %d is not the controller of ecosystem %d", co.Id, cs.EcosystemId)
 	}
 
 	// [MOD-AC-MSG-13-3] Execution.
@@ -62,10 +62,8 @@ func (k msgServer) SetParticipationExclusion(goCtx context.Context, msg *types.M
 		Bool(types.AttributeKeyExcluded, msg.Excluded).
 		Time(events.AttrNow, ctx.BlockTime())
 	change.Attributes(ev)
-	if group {
-		if err := ev.Msg(k.cdc, msg); err != nil {
-			return nil, err
-		}
+	if err := ev.Msg(ctx, group, k.cdc, msg); err != nil {
+		return nil, err
 	}
 	ev.Emit(ctx)
 	return &types.MsgSetParticipationExclusionResponse{}, nil

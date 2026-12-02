@@ -9,6 +9,7 @@ import (
 	sdkerrors "github.com/cosmos/cosmos-sdk/types/errors"
 	"github.com/cosmos/cosmos-sdk/x/auth/ante"
 
+	detypes "github.com/verana-labs/verana-node/x/de/types"
 	dstypes "github.com/verana-labs/verana-node/x/ds/types"
 )
 
@@ -18,7 +19,7 @@ type AccountKeeper interface {
 }
 
 type BankKeeper interface {
-	SpendableCoins(ctx context.Context, addr sdk.AccAddress) sdk.Coins
+	SpendableCoin(ctx context.Context, addr sdk.AccAddress, denom string) sdk.Coin
 	SendCoinsFromAccountToModule(ctx context.Context, senderAddr sdk.AccAddress, recipientModule string, amt sdk.Coins) error
 }
 
@@ -32,7 +33,8 @@ type FeeSponsorKeeper interface {
 type TxFeeChecker func(ctx sdk.Context, tx sdk.FeeTx, simulate bool) (sdk.Coins, error)
 
 // DeductFeeDecorator is the SDK fee decorator with the sponsored-fees rule; it deducts the fee
-// returned by its fee checker and routes it to the distribution pool.
+// returned by its fee checker and routes it to the distribution pool. In simulation a payer that
+// cannot pay the fee is not debited, so that simulation rejects no one for lack of funds.
 type DeductFeeDecorator struct {
 	ak       AccountKeeper
 	bk       BankKeeper
@@ -42,6 +44,9 @@ type DeductFeeDecorator struct {
 }
 
 func NewDeductFeeDecorator(ak AccountKeeper, bk BankKeeper, fk ante.FeegrantKeeper, sponsors FeeSponsorKeeper, tfc TxFeeChecker) DeductFeeDecorator {
+	if tfc == nil {
+		panic("the deduct fee decorator needs a fee checker")
+	}
 	return DeductFeeDecorator{ak: ak, bk: bk, fk: fk, sponsors: sponsors, checkFee: tfc}
 }
 
@@ -58,7 +63,7 @@ func (d DeductFeeDecorator) AnteHandle(ctx sdk.Context, tx sdk.Tx, simulate bool
 	if err != nil {
 		return ctx, err
 	}
-	payer, err := d.deductFee(ctx, feeTx, fee)
+	payer, err := d.deductFee(ctx, feeTx, fee, simulate)
 	if err != nil {
 		return ctx, err
 	}
@@ -70,14 +75,14 @@ func (d DeductFeeDecorator) AnteHandle(ctx sdk.Context, tx sdk.Tx, simulate bool
 }
 
 // deductFee debits fee and returns the account that paid it.
-func (d DeductFeeDecorator) deductFee(ctx sdk.Context, feeTx sdk.FeeTx, fee sdk.Coins) (sdk.AccAddress, error) {
+func (d DeductFeeDecorator) deductFee(ctx sdk.Context, feeTx sdk.FeeTx, fee sdk.Coins, simulate bool) (sdk.AccAddress, error) {
 	if d.ak.GetModuleAddress(dstypes.ModuleName) == nil {
 		return nil, fmt.Errorf("distribution pool module account (%s) has not been set", dstypes.ModuleName)
 	}
 	payer := sdk.AccAddress(feeTx.FeePayer())
 	granter := sdk.AccAddress(feeTx.FeeGranter())
 	if granter.Empty() {
-		return payer, d.debit(ctx, payer, fee)
+		return payer, d.debit(ctx, payer, fee, simulate)
 	}
 	if !granter.Equals(payer) {
 		if err := d.fk.UseGrantedFees(ctx, granter, payer, fee, feeTx.GetMsgs()); err != nil {
@@ -91,23 +96,23 @@ func (d DeductFeeDecorator) deductFee(ctx sdk.Context, feeTx sdk.FeeTx, fee sdk.
 	if sponsor != nil && d.sponsorPays(ctx, sponsor, granter, fee, feeTx.GetMsgs()) {
 		return sponsor, nil
 	}
-	return granter, d.debit(ctx, granter, fee)
+	return granter, d.debit(ctx, granter, fee, simulate)
 }
 
 // sponsorPays checks the balance first; a failed step leaves no state change.
 func (d DeductFeeDecorator) sponsorPays(ctx sdk.Context, sponsor, corporation sdk.AccAddress, fee sdk.Coins, msgs []sdk.Msg) bool {
-	if !d.bk.SpendableCoins(ctx, sponsor).IsAllGTE(fee) {
+	if !detypes.CanSpend(ctx, d.bk, sponsor, fee) {
 		return false
 	}
 	cacheCtx, write := ctx.CacheContext()
-	if d.fk.UseGrantedFees(cacheCtx, sponsor, corporation, fee, msgs) != nil || d.debit(cacheCtx, sponsor, fee) != nil {
+	if d.fk.UseGrantedFees(cacheCtx, sponsor, corporation, fee, msgs) != nil || d.debit(cacheCtx, sponsor, fee, false) != nil {
 		return false
 	}
 	write()
 	return true
 }
 
-func (d DeductFeeDecorator) debit(ctx sdk.Context, addr sdk.AccAddress, fee sdk.Coins) error {
+func (d DeductFeeDecorator) debit(ctx sdk.Context, addr sdk.AccAddress, fee sdk.Coins, simulate bool) error {
 	if d.ak.GetAccount(ctx, addr) == nil {
 		return sdkerrors.ErrUnknownAddress.Wrapf("fee payer address: %s does not exist", addr)
 	}
@@ -116,6 +121,14 @@ func (d DeductFeeDecorator) debit(ctx sdk.Context, addr sdk.AccAddress, fee sdk.
 	}
 	if !fee.IsValid() {
 		return errorsmod.Wrapf(sdkerrors.ErrInsufficientFee, "invalid fee amount: %s", fee)
+	}
+	if simulate {
+		// a failed debit is charged the gas of its attempt only
+		cacheCtx, write := ctx.CacheContext()
+		if d.bk.SendCoinsFromAccountToModule(cacheCtx, addr, dstypes.ModuleName, fee) == nil {
+			write()
+		}
+		return nil
 	}
 	if err := d.bk.SendCoinsFromAccountToModule(ctx, addr, dstypes.ModuleName, fee); err != nil {
 		return errorsmod.Wrap(sdkerrors.ErrInsufficientFunds, err.Error())

@@ -138,7 +138,7 @@ func (m *MsgSelfCreateAccreditation) ValidateBasic() error {
 
 func validateID(field string, id uint64) error {
 	if id == 0 {
-		return errorsmod.Wrapf(ErrInvalidOnboarding, "%s is required", field)
+		return errorsmod.Wrapf(sdkerrors.ErrInvalidRequest, "%s is mandatory", field)
 	}
 	return nil
 }
@@ -190,12 +190,15 @@ func (msg *MsgValidateOnboarding) ValidateBasic() error {
 	if err := validateTime("effective_until", msg.EffectiveUntil); err != nil {
 		return err
 	}
-	for name, d := range map[string]math.LegacyDec{
-		"issuance_fee_discount":     msg.IssuanceFeeDiscount,
-		"verification_fee_discount": msg.VerificationFeeDiscount,
+	for _, d := range []struct {
+		name  string
+		value math.LegacyDec
+	}{
+		{"issuance_fee_discount", msg.IssuanceFeeDiscount},
+		{"verification_fee_discount", msg.VerificationFeeDiscount},
 	} {
-		if d.IsNil() || d.IsNegative() || d.GT(math.LegacyOneDec()) {
-			return errorsmod.Wrapf(ErrInvalidOnboarding, "%s must be between 0 and 1", name)
+		if d.value.IsNil() || d.value.IsNegative() || d.value.GT(math.LegacyOneDec()) {
+			return errorsmod.Wrapf(ErrInvalidOnboarding, "%s must be between 0 and 1", d.name)
 		}
 	}
 	return nil

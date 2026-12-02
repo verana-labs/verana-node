@@ -1,8 +1,11 @@
 package keeper_test
 
 import (
+	"strings"
 	"testing"
 	"time"
+
+	"cosmossdk.io/collections"
 
 	"github.com/verana-labs/verana-node/x/de/types"
 
@@ -23,6 +26,33 @@ func TestGenesis_Sponsorships(t *testing.T) {
 	got, err := f.keeper.ExportGenesis(f.ctx)
 	require.NoError(t, err)
 	require.Equal(t, genesisState.Sponsorships, got.Sponsorships)
+}
+
+// InitChain does not run ValidateGenesis: InitGenesis refuses a sponsorship the runtime cannot hold.
+func TestGenesis_InvalidSponsorship(t *testing.T) {
+	zero, exp := time.Duration(0), time.Date(2030, 1, 1, 0, 0, 0, 0, time.UTC)
+	f := initFixture(t)
+	err := f.keeper.InitGenesis(f.ctx, types.GenesisState{Sponsorships: []types.Sponsorship{
+		{SponsorCorporationId: 1, SponsoredCorporationId: 2, SpendLimit: uvna(10), RemainingSpend: uvna(10), Period: &zero, Expiration: &exp},
+	}})
+	require.ErrorContains(t, err, "period")
+}
+
+// Genesis import keys fee grants by the canonical spelling.
+func TestGenesis_CanonicalAccounts(t *testing.T) {
+	grantee := acc("grantee_genesis_____")
+	f := initFixture(t)
+	require.NoError(t, f.keeper.InitGenesis(f.ctx, types.GenesisState{
+		FeeGrants: []types.FeeGrant{{GrantorCorporationId: 1, Grantee: strings.ToUpper(grantee), MsgTypes: []types.MsgType{mtEcosystem}}},
+	}))
+
+	has, err := f.keeper.FeeGrants.Has(f.ctx, collections.Join(uint64(1), grantee))
+	require.NoError(t, err)
+	require.True(t, has)
+
+	got, err := f.keeper.ExportGenesis(f.ctx)
+	require.NoError(t, err)
+	require.Equal(t, grantee, got.FeeGrants[0].Grantee)
 }
 
 func TestGenesis_DelegateAuthorizations(t *testing.T) {

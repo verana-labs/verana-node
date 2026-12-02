@@ -19,6 +19,8 @@ export interface GenesisState {
   /** counters of the open epoch */
   validatorBlocks: GenesisValidatorBlocks[];
   epochBlocks: number;
+  /** a block of the open epoch had no last commit to measure; the epoch is still paid */
+  unmeasuredBlock: boolean;
 }
 
 /** GenesisValidatorBlocks is a ValidatorBlocks entry with its key. */
@@ -29,7 +31,7 @@ export interface GenesisValidatorBlocks {
 }
 
 function createBaseGenesisState(): GenesisState {
-  return { params: undefined, validatorBlocks: [], epochBlocks: 0 };
+  return { params: undefined, validatorBlocks: [], epochBlocks: 0, unmeasuredBlock: false };
 }
 
 export const GenesisState = {
@@ -42,6 +44,9 @@ export const GenesisState = {
     }
     if (message.epochBlocks !== 0) {
       writer.uint32(24).uint64(message.epochBlocks);
+    }
+    if (message.unmeasuredBlock !== false) {
+      writer.uint32(32).bool(message.unmeasuredBlock);
     }
     return writer;
   },
@@ -74,6 +79,13 @@ export const GenesisState = {
 
           message.epochBlocks = longToNumber(reader.uint64() as Long);
           continue;
+        case 4:
+          if (tag !== 32) {
+            break;
+          }
+
+          message.unmeasuredBlock = reader.bool();
+          continue;
       }
       if ((tag & 7) === 4 || tag === 0) {
         break;
@@ -90,6 +102,7 @@ export const GenesisState = {
         ? object.validatorBlocks.map((e: any) => GenesisValidatorBlocks.fromJSON(e))
         : [],
       epochBlocks: isSet(object.epochBlocks) ? globalThis.Number(object.epochBlocks) : 0,
+      unmeasuredBlock: isSet(object.unmeasuredBlock) ? globalThis.Boolean(object.unmeasuredBlock) : false,
     };
   },
 
@@ -104,6 +117,9 @@ export const GenesisState = {
     if (message.epochBlocks !== 0) {
       obj.epochBlocks = Math.round(message.epochBlocks);
     }
+    if (message.unmeasuredBlock !== false) {
+      obj.unmeasuredBlock = message.unmeasuredBlock;
+    }
     return obj;
   },
 
@@ -117,6 +133,7 @@ export const GenesisState = {
       : undefined;
     message.validatorBlocks = object.validatorBlocks?.map((e) => GenesisValidatorBlocks.fromPartial(e)) || [];
     message.epochBlocks = object.epochBlocks ?? 0;
+    message.unmeasuredBlock = object.unmeasuredBlock ?? false;
     return message;
   },
 };

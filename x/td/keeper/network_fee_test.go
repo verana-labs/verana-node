@@ -1,6 +1,9 @@
 package keeper_test
 
 import (
+	"errors"
+	stdmath "math"
+	"strings"
 	"testing"
 	"time"
 
@@ -121,6 +124,12 @@ func TestGasCap(t *testing.T) {
 	require.Equal(t, uint64(0), k.GasCap(ctx, nil))
 	require.Equal(t, uint64(0), k.GasCap(ctx, []sdk.Msg{sendMsg}))
 	require.Equal(t, uint64(3000), k.GasCap(ctx, []sdk.Msg{updateMsg, sendMsg, updateMsg, updateMsg}))
+
+	// the sum saturates rather than wraps
+	params := k.GetParams(ctx)
+	params.MaxGasPerMsgType = []types.MaxGasEntry{{MsgTypeUrl: sdk.MsgTypeURL(updateMsg), MaxGas: stdmath.MaxUint64 - 1}}
+	require.NoError(t, k.SetParams(ctx, params))
+	require.Equal(t, uint64(stdmath.MaxUint64), k.GasCap(ctx, []sdk.Msg{updateMsg, updateMsg}))
 }
 
 func requireGasPrice(t *testing.T, ctx sdk.Context, k keeper.Keeper, want string) {
@@ -133,16 +142,17 @@ func requireGasPrice(t *testing.T, ctx sdk.Context, k keeper.Keeper, want string
 // [NET-FEE-1] step (5): the next epoch's price at the genesis rate, clamped to [half, twice] the ending one.
 func TestEpochBoundary_RecomputesNetworkGasPrice(t *testing.T) {
 	cases := []struct {
-		name  string
-		rate  uint64
-		scale uint32
-		want  string
+		name   string
+		rate   uint64
+		scale  uint32
+		want   string
+		target string
 	}{
-		{"same rate", 1_000_000, 0, "0.25"},
-		{"rate up 1.6x", 1_600_000, 0, "0.4"},
-		{"rate up 10x is clamped to twice", 10_000_000, 0, "0.5"},
-		{"rate down 10x is clamped to half", 100_000, 0, "0.125"},
-		{"rate_scale divides", 123_456_789, 2, "0.3086419725"},
+		{"same rate", 1_000_000, 0, "0.25", "0.25"},
+		{"rate up 1.6x", 1_600_000, 0, "0.4", "0.4"},
+		{"rate up 10x is clamped to twice", 10_000_000, 0, "0.5", "2.5"},
+		{"rate down 10x is clamped to half", 100_000, 0, "0.125", "0.025"},
+		{"rate_scale divides", 123_456_789, 2, "0.3086419725", "0.3086419725"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -156,6 +166,50 @@ func TestEpochBoundary_RecomputesNetworkGasPrice(t *testing.T) {
 			v, ok := ev[0].GetAttribute(types.AttributeKeyNetworkGasPriceNative)
 			require.True(t, ok)
 			require.Equal(t, math.LegacyMustNewDecFromStr(tc.want).String(), v.Value)
+			v, ok = ev[0].GetAttribute(types.AttributeKeyGasPriceTarget)
+			require.True(t, ok)
+			require.Equal(t, math.LegacyMustNewDecFromStr(tc.target).String(), v.Value)
+		})
+	}
+}
+
+// Fee computation never aborts: a step (5) that fails or panics keeps the ending price, says why in close_epoch,
+// and the epoch still closes.
+func TestEpochBoundary_GasPriceFailureKeepsPrice(t *testing.T) {
+	for _, tc := range []struct {
+		name  string
+		spoil func(k keeper.Keeper, ctx sdk.Context, xr *keepertest.MockGenesisRateKeeper)
+		err   string
+	}{
+		{"no genesis exchange rate entry", func(_ keeper.Keeper, _ sdk.Context, xr *keepertest.MockGenesisRateKeeper) {
+			xr.LastErr = types.ErrInvalidParams
+		}, types.ErrInvalidParams.Error()},
+		{"network_gas_price overflows", func(k keeper.Keeper, ctx sdk.Context, _ *keepertest.MockGenesisRateKeeper) {
+			params := k.GetParams(ctx)
+			params.NetworkGasPrice = math.LegacyMustNewDecFromStr("1" + strings.Repeat("0", 72))
+			require.NoError(t, k.SetParams(ctx, params))
+		}, "gas price panicked"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			k, ctx, xr, _ := setupIndex(t)
+			xr.Rate = 1_000_000
+			tc.spoil(k, ctx, xr)
+			ctx = blockAt(ctx, day)
+			require.NoError(t, k.ProcessEpochBoundaries(ctx))
+			requireLastClosed(t, ctx, k, 0)
+			requirePeg(t, ctx, k, "99.9")
+			requireGasPrice(t, ctx, k, "0.25")
+			ev := closeEpochEvents(ctx)
+			require.Len(t, ev, 1)
+			v, ok := ev[0].GetAttribute(types.AttributeKeyGasPriceError)
+			require.True(t, ok)
+			require.Contains(t, v.Value, tc.err)
+			require.NotContains(t, v.Value, "/go/pkg/mod/")
+			v, ok = ev[0].GetAttribute(types.AttributeKeyNetworkGasPriceNative)
+			require.True(t, ok)
+			require.Equal(t, keepertest.TestNetworkGasPriceNative.String(), v.Value, "the ending price is kept")
+			_, ok = ev[0].GetAttribute(types.AttributeKeyGasPriceTarget)
+			require.False(t, ok)
 		})
 	}
 }
@@ -229,11 +283,16 @@ func TestInitNetworkGasPriceNative(t *testing.T) {
 	k, ctx, xr, _ := setupIndex(t)
 	require.NoError(t, k.NetworkGasPriceNative.Remove(ctx))
 
-	xr.Rate, xr.Err = 1_000_000, types.ErrInvalidParams
-	require.ErrorContains(t, k.InitNetworkGasPriceNative(ctx), "the genesis exchange rate entry is required")
+	notActive := errors.New("exchange rate is not active")
+	xr.Rate, xr.Err = 1_000_000, notActive
+	err := k.InitNetworkGasPriceNative(ctx)
+	require.ErrorIs(t, err, notActive)
+	require.EqualError(t, err, "the genesis exchange rate entry is required to compute network_gas_price_native and must be enabled and unexpired at the first genesis: exchange rate is not active")
 	// 0.00000025 × 1 / 10^12 rounds to 0 at 18 decimals
 	xr.Rate, xr.Scale, xr.Err = 1, 12, nil
-	require.ErrorContains(t, k.InitNetworkGasPriceNative(ctx), "rounds to 0")
+	err = k.InitNetworkGasPriceNative(ctx)
+	require.ErrorIs(t, err, types.ErrInvalidParams)
+	require.EqualError(t, err, "network_gas_price 0.000000250000000000 at the genesis exchange rate rounds to 0: invalid parameters")
 
 	xr.Rate, xr.Scale = 1_000_000, 0
 	require.NoError(t, k.InitNetworkGasPriceNative(ctx))

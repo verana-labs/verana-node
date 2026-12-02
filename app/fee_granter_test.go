@@ -28,6 +28,9 @@ import (
 	"github.com/stretchr/testify/require"
 
 	cotypes "github.com/verana-labs/verana-node/x/co/types"
+	demodulekeeper "github.com/verana-labs/verana-node/x/de/keeper"
+	detypes "github.com/verana-labs/verana-node/x/de/types"
+	gftypes "github.com/verana-labs/verana-node/x/gf/types"
 	poatypes "github.com/verana-labs/verana-node/x/poa/types"
 	tdtypes "github.com/verana-labs/verana-node/x/td/types"
 )
@@ -114,15 +117,17 @@ func (e *feeGranterEnv) seed(t *testing.T) {
 	corp := cotypes.Corporation{Id: 4, PolicyAddress: e.corp.String(), AcceptedNgfVersion: 1}
 	require.NoError(t, a.CoKeeper.SetCorporation(ctx, corp))
 	require.NoError(t, a.CoKeeper.CorporationByPolicyAddr.Set(ctx, e.corp, corp.Id))
-	// A plain allowance from corp to exec and from other to op.
-	require.NoError(t, a.FeeGrantKeeper.GrantAllowance(ctx, e.corp, e.execAddr(), &feegrant.BasicAllowance{}))
-	require.NoError(t, a.FeeGrantKeeper.GrantAllowance(ctx, e.other, e.opAddr(), &feegrant.BasicAllowance{}))
+	// The default gas caps, with the env's fee-granted message types at envGas.
 	tdParams := a.TrustdepositKeeper.GetParams(ctx)
-	tdParams.MaxGasPerMsgType = nil
+	tdParams.MaxGasPerMsgType = tdtypes.DefaultMaxGasPerMsgType()
 	for _, m := range []sdk.Msg{&banktypes.MsgSend{}, &authz.MsgExec{}} {
 		tdParams.MaxGasPerMsgType = append(tdParams.MaxGasPerMsgType, tdtypes.MaxGasEntry{MsgTypeUrl: sdk.MsgTypeURL(m), MaxGas: envGas})
 	}
+	require.NoError(t, tdParams.Validate())
 	require.NoError(t, a.TrustdepositKeeper.SetParams(ctx, tdParams))
+	// A plain allowance from corp to exec and from other to op.
+	require.NoError(t, a.FeeGrantKeeper.GrantAllowance(ctx, e.corp, e.execAddr(), &feegrant.BasicAllowance{}))
+	require.NoError(t, a.FeeGrantKeeper.GrantAllowance(ctx, e.other, e.opAddr(), &feegrant.BasicAllowance{}))
 	e.finalize(t)
 }
 
@@ -196,4 +201,35 @@ func (e *feeGranterEnv) signedTxWith(t *testing.T, signer cryptotypes.PrivKey, g
 
 func (e *feeGranterEnv) uvna(addr sdk.AccAddress) int64 {
 	return e.app.BankKeeper.GetBalance(e.app.NewContext(true), addr, "uvna").Amount.Int64()
+}
+
+// [MOD-DE-MSG-3-4] a delegate with no funds accepts its corporation's framework
+// through the fee allowance of its grant.
+func TestDelegateFeeAllowancePaysCGFAcceptance(t *testing.T) {
+	e := newFeeGranterEnv(t)
+	delegate := secp256k1.GenPrivKey()
+	addr := sdk.AccAddress(delegate.PubKey().Address())
+
+	ctx := e.nextBlockCtx()
+	co, err := e.app.CoKeeper.GetCorporation(ctx, 4)
+	require.NoError(t, err)
+	co.ActiveVersion = 1
+	require.NoError(t, e.app.CoKeeper.SetCorporation(ctx, co))
+	_, err = demodulekeeper.NewMsgServerImpl(e.app.DeKeeper).GrantDelegateAuthorization(ctx, &detypes.MsgGrantDelegateAuthorization{
+		Corporation: e.corp.String(), Signer: e.corp.String(), Grantee: addr.String(),
+		MsgTypes:           []detypes.MsgType{detypes.MsgType_MSG_TYPE_STORE_DIGEST},
+		FeegrantSpendLimit: sdk.NewCoins(sdk.NewInt64Coin("uvna", 1e6)),
+	})
+	require.NoError(t, err)
+	e.finalize(t)
+
+	// a fee-granted tx declares at most the gas cap of its message
+	accept := &gftypes.MsgAcceptCorporationGovernanceFramework{Signer: addr.String(), CorporationId: 4, Version: 1}
+	gas := e.app.TrustdepositKeeper.GasCap(e.app.NewContext(true), []sdk.Msg{accept})
+	fee := int64(gas / 4)
+	before := e.uvna(e.corp)
+	res := e.finalize(t, e.signedTxWith(t, delegate, e.corp, gas, uvnaCoins(fee), accept))[0]
+	require.Zero(t, res.Code, res.Log)
+	require.Equal(t, before-fee, e.uvna(e.corp))
+	require.Zero(t, e.uvna(addr))
 }

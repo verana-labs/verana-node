@@ -1,22 +1,19 @@
 package keeper
 
 import (
-	"bytes"
 	"context"
 
-	errorsmod "cosmossdk.io/errors"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 
+	"github.com/verana-labs/verana-node/util/council"
 	"github.com/verana-labs/verana-node/util/events"
 	"github.com/verana-labs/verana-node/x/vs/types"
 )
 
 // [MOD-VS-MSG-4] Update Module Parameters
 func (k msgServer) UpdateParams(ctx context.Context, req *types.MsgUpdateParams) (*types.MsgUpdateParamsResponse, error) {
-	authority, err := k.addressCodec.StringToBytes(req.Signer)
-	if err != nil || !bytes.Equal(k.GetAuthority(), authority) {
-		expected, _ := k.addressCodec.BytesToString(k.GetAuthority())
-		return nil, errorsmod.Wrapf(types.ErrInvalidSigner, "invalid signer; expected %s, got %s", expected, req.Signer)
+	if err := council.CheckSigner(k.councilAccount(), req.Signer, types.ErrInvalidSigner); err != nil {
+		return nil, err
 	}
 	if err := req.Params.Validate(); err != nil {
 		return nil, err
@@ -25,11 +22,12 @@ func (k msgServer) UpdateParams(ctx context.Context, req *types.MsgUpdateParams)
 		return nil, err
 	}
 
+	sdkCtx := sdk.UnwrapSDKContext(ctx)
 	ev := events.New(types.ModuleName, types.EventTypeUpdateModuleParameters)
-	if err := ev.Msg(k.cdc, req); err != nil {
+	if err := ev.Msg(sdkCtx, false, k.cdc, req); err != nil {
 		return nil, err
 	}
-	ev.Emit(sdk.UnwrapSDKContext(ctx))
+	ev.Emit(sdkCtx)
 
 	return &types.MsgUpdateParamsResponse{}, nil
 }

@@ -1,8 +1,9 @@
 package types
 
 import (
-	"fmt"
 	"slices"
+
+	errorsmod "cosmossdk.io/errors"
 )
 
 // msgTypeURLs maps each MsgType to the type URLs of the messages that carry it
@@ -119,7 +120,7 @@ func MsgTypeURLs(mts []MsgType) ([]string, error) {
 	urls := make([]string, 0, len(mts))
 	for _, mt := range mts {
 		if len(mt.URLs()) == 0 {
-			return nil, fmt.Errorf("%w: %s has no message on this chain", ErrInvalidMsgType, mt)
+			return nil, errorsmod.Wrapf(ErrInvalidMsgType, "%s has no message on this chain", mt)
 		}
 		for _, url := range mt.URLs() {
 			if !seen[url] {
@@ -134,15 +135,26 @@ func MsgTypeURLs(mts []MsgType) ([]string, error) {
 // ValidateMsgTypes checks that mts is non-empty, holds only values of
 // permitted, and that each value has a message on this chain.
 func ValidateMsgTypes(mts []MsgType, permitted MsgTypeSet) error {
+	if err := ValidatePermittedMsgTypes(mts, permitted); err != nil {
+		return err
+	}
+	for _, mt := range mts {
+		if len(mt.URLs()) == 0 {
+			return errorsmod.Wrapf(ErrInvalidMsgType, "%s has no message on this chain", mt)
+		}
+	}
+	return nil
+}
+
+// ValidatePermittedMsgTypes checks that mts is non-empty and holds only values
+// of permitted, for a list that is matched by value and never mapped to messages.
+func ValidatePermittedMsgTypes(mts []MsgType, permitted MsgTypeSet) error {
 	if len(mts) == 0 {
-		return fmt.Errorf("%w: msg_types must not be empty", ErrInvalidMsgType)
+		return errorsmod.Wrap(ErrInvalidMsgType, "msg_types must not be empty")
 	}
 	for _, mt := range mts {
 		if !permitted[mt] {
-			return fmt.Errorf("%w: %s is not permitted in this list", ErrInvalidMsgType, mt)
-		}
-		if len(mt.URLs()) == 0 {
-			return fmt.Errorf("%w: %s has no message on this chain", ErrInvalidMsgType, mt)
+			return errorsmod.Wrapf(ErrInvalidMsgType, "%s is not permitted in this list", mt)
 		}
 	}
 	return nil

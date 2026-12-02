@@ -83,10 +83,8 @@ func (ms msgServer) UpdateVerifiableService(goCtx context.Context, msg *types.Ms
 		Uint(types.AttributeKeyVsID, msg.VsId).
 		Addr(types.AttributeKeyVsAccount, account).
 		Time(types.AttributeKeyNow, ctx.BlockTime())
-	if group {
-		if err := ev.Msg(ms.cdc, msg); err != nil {
-			return nil, err
-		}
+	if err := ev.Msg(ctx, group, ms.cdc, msg); err != nil {
+		return nil, err
 	}
 	ev.Emit(ctx)
 

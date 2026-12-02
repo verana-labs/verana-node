@@ -19,11 +19,6 @@ type AuthKeeper interface {
 	GetAccount(context.Context, sdk.AccAddress) sdk.AccountI // only used for simulation
 }
 
-// BankKeeper defines the expected interface for the Bank module.
-type BankKeeper interface {
-	SpendableCoins(context.Context, sdk.AccAddress) sdk.Coins
-}
-
 // DelegationKeeper runs AUTHZ-CHECK-1, AUTHZ-CHECK-3 and AUTHZ-CHECK-4; AUTHZ-CHECK-2
 // is the corporation's x/feegrant allowance.
 type DelegationKeeper interface {

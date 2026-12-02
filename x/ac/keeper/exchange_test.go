@@ -44,7 +44,7 @@ func exchangeWorld(t *testing.T) (*fixture, types.MsgServer, exchangeIDs) {
 	t.Helper()
 	f, ms, root := onboardingWorld(t)
 	ids := exchangeIDs{root: root}
-	r, err := f.keeper.GetAccreditation(f.ctx, root)
+	r, err := f.keeper.GetStoredAccreditation(f.ctx, root)
 	require.NoError(t, err)
 	r.IssuanceFees, r.VerificationFees = 100, 50
 	require.NoError(t, f.keeper.SetAccreditation(f.ctx, root, r))
@@ -91,7 +91,7 @@ func (f *fixture) schema(update func(*cstypes.CredentialSchema)) {
 
 func (f *fixture) update(t *testing.T, id uint64, update func(*types.AccreditationRecord)) {
 	t.Helper()
-	r, err := f.keeper.GetAccreditation(f.ctx, id)
+	r, err := f.keeper.GetStoredAccreditation(f.ctx, id)
 	require.NoError(t, err)
 	update(&r)
 	require.NoError(t, f.keeper.SetAccreditation(f.ctx, id, r))
@@ -220,6 +220,68 @@ func TestRecordCredentialIssuance_VuaRewardRoundsItsDeposit(t *testing.T) {
 	require.Equal(t, mintOf(part(1, obSchema+1, tdtypes.AccreditationRole_ISSUER), 1, applicantCorp), f.minted()[2])
 }
 
+func TestRecordCredentialIssuance_VuaRate(t *testing.T) {
+	tests := []struct {
+		name   string
+		setup  func(*fixture, exchangeIDs)
+		totals string
+	}{
+		// 100 × 0.03: the global rate caps the entry's 0.05.
+		{"global rate below the entry's", func(f *fixture, _ exchangeIDs) {
+			f.td.params.VuaRewardRate = math.LegacyMustNewDecFromStr("0.03")
+		}, "123uvna"},
+		// 100 × 0.1: an entry without a rate takes the global one.
+		{"entry without a rate", func(f *fixture, ids exchangeIDs) {
+			f.update(t, ids.vua, func(r *types.AccreditationRecord) { r.VuaRewardRate = nil })
+		}, "130uvna"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			f, ms, ids := exchangeWorld(t)
+			tc.setup(f, ids)
+			msg := issuanceMsg(ids.issuer)
+			msg.VuaIssuerAccreditationId = ids.vua
+			_, err := ms.RecordCredentialIssuance(f.ctx, msg)
+			require.NoError(t, err)
+			require.Equal(t, coins(tc.totals), f.ob.debits[0].totals)
+		})
+	}
+}
+
+// A root awaiting the expiry sweep is gone: the walk stops at it and its
+// active successor is paid.
+func TestRecordCredentialIssuance_RootAwaitingTheSweep(t *testing.T) {
+	f, ms, ids := exchangeWorld(t)
+	f.update(t, ids.root, func(r *types.AccreditationRecord) { r.EffectiveUntil = testNow.Unix() })
+	next := validated(1, obSchema, tdtypes.AccreditationRole_ECOSYSTEM, 0)
+	next.EffectiveFrom, next.IssuanceFees = testNow.Unix(), 70
+	successor := f.add(t, next)
+	f.schema(func(cs *cstypes.CredentialSchema) { cs.RootAccreditationIds = []uint64{ids.root, successor} })
+	root := f.ob.balance(validatorCorp)
+	_, err := ms.RecordCredentialIssuance(f.ctx, issuanceMsg(ids.issuer))
+	require.NoError(t, err)
+	// The successor's 70: 14 deposit-bound per side, 56 to corporation 10.
+	require.Equal(t, coins("84uvna"), f.ob.debits[0].totals)
+	require.Equal(t, coins("56uvna"), f.ob.balance(validatorCorp).Sub(root...))
+}
+
+// An entry awaiting the expiry sweep is not active, so its participation acts
+// through its service entry.
+func TestRecordCredentialIssuance_ServiceEntryListingAnEntryAwaitingTheSweep(t *testing.T) {
+	f, ms, ids := exchangeWorld(t)
+	f.schema(func(cs *cstypes.CredentialSchema) {
+		cs.IssuerOnboardingMode = cstypes.IssuerOnboardingMode_ISSUER_ONBOARDING_MODE_OPEN
+	})
+	due := validated(4, obSchema, tdtypes.AccreditationRole_ISSUER, testNow.Unix())
+	due.ValidatorAccreditationId = ids.root
+	f.add(t, due)
+	msg := issuanceMsg(0)
+	msg.IssuerVsId = 4
+	_, err := ms.RecordCredentialIssuance(f.ctx, msg)
+	require.NoError(t, err)
+	require.Equal(t, coins("120uvna"), f.ob.debits[0].totals)
+}
+
 func TestRecordCredentialIssuance_BarredVuaGetsNothing(t *testing.T) {
 	f, ms, ids := exchangeWorld(t)
 	f.td.barredP[part(1, obSchema+1, tdtypes.AccreditationRole_ISSUER)] = true
@@ -319,6 +381,12 @@ func TestRecordCredentialIssuance_Refused(t *testing.T) {
 			vs.MsgTypes = []detypes.MsgType{detypes.MsgType_MSG_TYPE_RECORD_CREDENTIAL_PRESENTATION}
 			f.ob.vsAccounts[2] = vs
 		}, errUnauthorized},
+		{"signer is the corporation account, also the VS account", func(f *fixture, _ exchangeIDs, m *types.MsgRecordCredentialIssuance) {
+			vs := f.ob.vsAccounts[2]
+			vs.VsAccount = applicantCorp.String()
+			f.ob.vsAccounts[2] = vs
+			m.Signer = applicantCorp.String()
+		}, detypes.ErrVSAccountNotAuthorized},
 		{"ecosystem governance framework not accepted", func(f *fixture, _ exchangeIDs, _ *types.MsgRecordCredentialIssuance) {
 			f.ob.notAccepted[[2]uint64{obEcosystem, 20}] = true
 		}, gftypes.ErrGFNotAccepted},
@@ -361,7 +429,7 @@ func TestRecordCredentialIssuance_Refused(t *testing.T) {
 		{"vua entry not effective", func(f *fixture, ids exchangeIDs, m *types.MsgRecordCredentialIssuance) {
 			f.update(t, ids.vua, func(r *types.AccreditationRecord) { r.EffectiveFrom = unixAt(time.Hour) })
 			m.VuaIssuerAccreditationId = ids.vua
-		}, types.ErrNotValidated},
+		}, types.ErrNotEffective},
 		{"funding account cannot pay", func(f *fixture, _ exchangeIDs, _ *types.MsgRecordCredentialIssuance) {
 			f.ob.balances[applicantCorp.String()] = coins("119uvna")
 		}, nil},
@@ -503,7 +571,7 @@ func TestRecordCredentialPresentation_References(t *testing.T) {
 		}, nil, "96uvna"},
 		{"issuer entry not yet effective", func(f *fixture, ids exchangeIDs, _ *types.MsgRecordCredentialPresentation) {
 			f.update(t, ids.issuer, func(r *types.AccreditationRecord) { r.EffectiveFrom = unixAt(time.Hour) })
-		}, types.ErrNotValidated, ""},
+		}, types.ErrNotEffective, ""},
 		{"issuer entry expired", func(f *fixture, ids exchangeIDs, _ *types.MsgRecordCredentialPresentation) {
 			f.update(t, ids.issuer, func(r *types.AccreditationRecord) { r.EffectiveUntil = testNow.Unix() })
 		}, types.ErrAccreditationNotFound, ""},
@@ -604,6 +672,28 @@ func TestFindBeneficiaries(t *testing.T) {
 		{"issuer missing", nil, func(exchangeIDs) *types.QueryFindBeneficiariesRequest {
 			return &types.QueryFindBeneficiariesRequest{SchemaId: obSchema, IssuerAccreditationId: 99}
 		}, nil, codes.NotFound},
+		{"presentation by service entries", nil, func(exchangeIDs) *types.QueryFindBeneficiariesRequest {
+			return &types.QueryFindBeneficiariesRequest{SchemaId: obSchema, Verification: true, IssuerVsId: 4, VerifierVsId: 5}
+		}, func(ids exchangeIDs) []uint64 { return []uint64{ids.root} }, codes.OK},
+		{"issuer service entry listing an entry awaiting the sweep", func(f *fixture, ids exchangeIDs) {
+			due := validated(4, obSchema, tdtypes.AccreditationRole_ISSUER, testNow.Unix())
+			due.ValidatorAccreditationId = ids.root
+			f.add(t, due)
+		}, func(exchangeIDs) *types.QueryFindBeneficiariesRequest {
+			return &types.QueryFindBeneficiariesRequest{SchemaId: obSchema, IssuerVsId: 4}
+		}, func(ids exchangeIDs) []uint64 { return []uint64{ids.root} }, codes.OK},
+		{"issuer service entry missing", nil, func(exchangeIDs) *types.QueryFindBeneficiariesRequest {
+			return &types.QueryFindBeneficiariesRequest{SchemaId: obSchema, IssuerVsId: 9}
+		}, nil, codes.NotFound},
+		{"issuer service entry holding an active entry", nil, func(exchangeIDs) *types.QueryFindBeneficiariesRequest {
+			return &types.QueryFindBeneficiariesRequest{SchemaId: obSchema, IssuerVsId: 2}
+		}, nil, codes.InvalidArgument},
+		{"verifier service entry missing", nil, func(ids exchangeIDs) *types.QueryFindBeneficiariesRequest {
+			return &types.QueryFindBeneficiariesRequest{SchemaId: obSchema, Verification: true, IssuerAccreditationId: ids.issuer, VerifierVsId: 9}
+		}, nil, codes.NotFound},
+		{"verifier service entry holding an active entry", nil, func(ids exchangeIDs) *types.QueryFindBeneficiariesRequest {
+			return &types.QueryFindBeneficiariesRequest{SchemaId: obSchema, Verification: true, IssuerAccreditationId: ids.issuer, VerifierVsId: 3}
+		}, nil, codes.InvalidArgument},
 		{"schema missing", nil, func(ids exchangeIDs) *types.QueryFindBeneficiariesRequest {
 			return &types.QueryFindBeneficiariesRequest{SchemaId: 99, IssuerAccreditationId: ids.issuer}
 		}, nil, codes.NotFound},

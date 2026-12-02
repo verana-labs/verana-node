@@ -85,10 +85,14 @@ func SetGenesisCouncil(cdc codec.Codec, appState map[string]json.RawMessage, c G
 	for i := range c.Corporations {
 		policies[i] = poatypes.GroupPolicyAddress(uint64(i + 2)).String()
 	}
-	if err := addGroup(gg, 1, CouncilAuthority, c.Metadata, policies, &group.PercentageDecisionPolicy{
+	council := &group.PercentageDecisionPolicy{
 		Percentage: c.Percentage,
 		Windows:    &group.DecisionPolicyWindows{VotingPeriod: c.VotingPeriod, MinExecutionPeriod: c.MinExecutionPeriod},
-	}, now); err != nil {
+	}
+	if err := poatypes.CheckCouncilDecisionPolicy(council); err != nil {
+		return err
+	}
+	if err := addGroup(gg, 1, CouncilAuthority, c.Metadata, policies, council, now); err != nil {
 		return err
 	}
 	for i, co := range c.Corporations {
@@ -159,6 +163,7 @@ func SetGenesisCouncil(cdc codec.Codec, appState map[string]json.RawMessage, c G
 	}
 	bond := poatypes.ValidatorBond(staking.Params.BondDenom)
 	bonded := sdk.NewCoins()
+	keys := map[string]string{}
 	for i, co := range c.Corporations {
 		if co.Validator == nil {
 			continue
@@ -167,9 +172,19 @@ func SetGenesisCouncil(cdc codec.Codec, appState map[string]json.RawMessage, c G
 		if err != nil {
 			return fmt.Errorf("corporation %s: %w", co.Vid, err)
 		}
+		if other, ok := keys[string(co.Validator.PubKey.Bytes())]; ok {
+			return fmt.Errorf("corporations %s and %s share a consensus key", other, co.Vid)
+		}
+		keys[string(co.Validator.PubKey.Bytes())] = co.Vid
 		staking.Validators = append(staking.Validators, v)
 		staking.Delegations = append(staking.Delegations, d)
 		bonded = bonded.Add(bond)
+	}
+	if len(staking.Validators) == 0 {
+		return fmt.Errorf("the genesis needs at least one validator")
+	}
+	if uint32(len(staking.Validators)) > staking.Params.MaxValidators {
+		return fmt.Errorf("%d validators exceed max_validators %d", len(staking.Validators), staking.Params.MaxValidators)
 	}
 
 	bank := banktypes.DefaultGenesisState()

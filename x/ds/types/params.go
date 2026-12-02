@@ -1,6 +1,7 @@
 package types
 
 import (
+	"strconv"
 	"time"
 
 	errorsmod "cosmossdk.io/errors"
@@ -78,11 +79,31 @@ func (p Params) Validate() error {
 		p.ValidatorTargetUptime.GT(math.LegacyOneDec()) {
 		return errorsmod.Wrap(ErrInvalidParams, "0 <= validator_min_uptime <= validator_target_uptime <= 1 must hold")
 	}
-	if _, err := sdk.AccAddressFromBech32(p.FoundationAccount); err != nil {
+	foundation, err := sdk.AccAddressFromBech32(p.FoundationAccount)
+	if err != nil {
 		return errorsmod.Wrapf(ErrInvalidParams, "foundation_account must be a valid account: %s", err)
+	}
+	// the placeholder has no key, so it cannot hold the foundation budget
+	if p.FoundationBudget.IsPositive() && foundation.Equals(authtypes.NewModuleAddress(FoundationPlaceholder)) {
+		return errorsmod.Wrap(ErrInvalidParams, "foundation_account must be set before foundation_budget is above 0")
 	}
 	if p.UnbondingPeriod <= 0 {
 		return errorsmod.Wrap(ErrInvalidParams, "unbonding_period must be positive")
 	}
 	return nil
+}
+
+// EventAttributes lists every parameter value for the update event.
+func (p Params) EventAttributes() []sdk.Attribute {
+	return []sdk.Attribute{
+		sdk.NewAttribute("validator_node_budget", p.ValidatorNodeBudget.String()),
+		sdk.NewAttribute("validator_target_uptime", p.ValidatorTargetUptime.String()),
+		sdk.NewAttribute("validator_min_uptime", p.ValidatorMinUptime.String()),
+		sdk.NewAttribute("council_budget", p.CouncilBudget.String()),
+		sdk.NewAttribute("foundation_budget", p.FoundationBudget.String()),
+		sdk.NewAttribute("foundation_account", p.FoundationAccount),
+		sdk.NewAttribute("vna_holder_max_yield_rate", p.VnaHolderMaxYieldRate.String()),
+		sdk.NewAttribute("unbonding_period", p.UnbondingPeriod.String()),
+		sdk.NewAttribute("bonding_enabled", strconv.FormatBool(p.BondingEnabled)),
+	}
 }

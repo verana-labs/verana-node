@@ -27,6 +27,9 @@ func (cs *CredentialSchema) Record() (CredentialSchemaRecord, error) {
 	if !ok {
 		return CredentialSchemaRecord{}, fmt.Errorf("invalid digest_algorithm %q", cs.DigestAlgorithm)
 	}
+	if err := ValidatePresentationValidityPeriod(cs.PresentationMode, cs.PresentationValidityPeriod); err != nil {
+		return CredentialSchemaRecord{}, err
+	}
 	return CredentialSchemaRecord{
 		EcosystemId:                              cs.EcosystemId,
 		Created:                                  cs.Created.Unix(),

@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"slices"
+	"strings"
 	"time"
 
 	errorsmod "cosmossdk.io/errors"
@@ -59,19 +60,9 @@ type share struct {
 	deposit   math.Int
 }
 
-// liveAccreditation returns entry id unless it is gone: deleted, or expired and
-// awaiting the end-of-block sweep.
-func (k Keeper) liveAccreditation(ctx context.Context, id uint64, now time.Time) (types.AccreditationRecord, error) {
-	r, err := k.GetAccreditation(ctx, id)
-	if err == nil && !current(&r, now) {
-		return types.AccreditationRecord{}, errorsmod.Wrapf(types.ErrAccreditationNotFound, "accreditation %d has expired", id)
-	}
-	return r, err
-}
-
 // referencedEntry loads entry id, which must be a role entry of schemaID.
 func (k Keeper) referencedEntry(ctx context.Context, id, schemaID uint64, role tdtypes.AccreditationRole, now time.Time) (*entry, error) {
-	r, err := k.liveAccreditation(ctx, id, now)
+	r, err := k.GetCurrentAccreditation(ctx, id)
 	if err != nil {
 		return nil, err
 	}
@@ -94,7 +85,7 @@ func (k Keeper) checkNoActiveEntry(ctx sdk.Context, p tdtypes.Participation, now
 		return err
 	}
 	for _, id := range ids {
-		r, err := k.GetAccreditation(ctx, id)
+		r, err := k.GetStoredAccreditation(ctx, id)
 		if err != nil {
 			return err
 		}
@@ -109,15 +100,27 @@ func (k Keeper) checkNoActiveEntry(ctx sdk.Context, p tdtypes.Participation, now
 	return nil
 }
 
+// checkServiceReference checks a service-entry reference: entry vsID exists and
+// its participation in schemaID under role holds no active entry.
+func (k Keeper) checkServiceReference(ctx sdk.Context, vsID, schemaID uint64, role tdtypes.AccreditationRole, now time.Time) error {
+	if _, err := k.vs.GetVerifiableService(ctx, vsID); err != nil {
+		return err
+	}
+	return k.checkNoActiveEntry(ctx, tdtypes.Participation{VsId: vsID, SchemaId: schemaID, Role: role}, now)
+}
+
 // exchangePayer runs the payer checks of [MOD-AC-MSG-10-2] and
 // [MOD-AC-MSG-16-2]: its active entry, or its service entry under a mode that
 // needs none, then AUTHZ-CHECK-3 and AUTHZ-CHECK-4 for its VS account,
 // GF-CHECK-3 and BAR-CHECK-1.
 func (k Keeper) exchangePayer(ctx sdk.Context, corporation, signer string, schemaID uint64, role tdtypes.AccreditationRole, accreditationID, vsID uint64, msgType detypes.MsgType) (*payer, error) {
 	now := ctx.BlockTime()
-	co, _, err := k.co.ResolveSigner(ctx, corporation, signer)
+	co, group, err := k.co.ResolveSigner(ctx, corporation, signer)
 	if err != nil {
 		return nil, err
+	}
+	if group {
+		return nil, errorsmod.Wrap(detypes.ErrVSAccountNotAuthorized, "the corporation account records no exchange")
 	}
 	cs, controller, err := k.schemaContext(ctx, schemaID)
 	if err != nil {
@@ -143,7 +146,12 @@ func (k Keeper) exchangePayer(ctx sdk.Context, corporation, signer string, schem
 	}
 	if p.entry == nil {
 		if !selfCreatable(&cs, role) {
-			return nil, errorsmod.Wrapf(types.ErrInvalidExchange, "a %s of schema %d must reference its accreditation", role, schemaID)
+			mode := cs.IssuerOnboardingMode.String()
+			if role == tdtypes.AccreditationRole_VERIFIER {
+				mode = cs.VerifierOnboardingMode.String()
+			}
+			return nil, errorsmod.Wrapf(types.ErrInvalidExchange, "schema %d is under %s: the %s references its accreditation, not its service entry",
+				schemaID, mode, strings.ToLower(role.String()))
 		}
 		part := tdtypes.Participation{VsId: vsID, SchemaId: schemaID, Role: role}
 		if err := k.checkNoActiveEntry(ctx, part, now); err != nil {
@@ -167,7 +175,7 @@ func (k Keeper) vuaIssuer(ctx context.Context, id uint64, now time.Time) (*vuaIs
 	if id == 0 {
 		return nil, nil
 	}
-	r, err := k.liveAccreditation(ctx, id, now)
+	r, err := k.GetCurrentAccreditation(ctx, id)
 	if err != nil {
 		return nil, err
 	}
@@ -175,7 +183,7 @@ func (k Keeper) vuaIssuer(ctx context.Context, id uint64, now time.Time) (*vuaIs
 		return nil, errorsmod.Wrapf(types.ErrInvalidAccreditation, "vua issuer accreditation %d is not an ISSUER entry", id)
 	}
 	if !effective(&r, now) {
-		return nil, errorsmod.Wrapf(types.ErrNotValidated, "vua issuer accreditation %d is not effective", id)
+		return nil, errorsmod.Wrapf(types.ErrNotEffective, "vua issuer accreditation %d", id)
 	}
 	rate := k.td.GetParams(ctx).VuaRewardRate
 	if r.VuaRewardRate != nil {
@@ -188,7 +196,7 @@ func (k Keeper) vuaIssuer(ctx context.Context, id uint64, now time.Time) (*vuaIs
 // activeRoot is the active root entry of cs, nil when none is.
 func (k Keeper) activeRoot(ctx context.Context, cs *cstypes.CredentialSchema, now time.Time) (*entry, error) {
 	for _, id := range cs.RootAccreditationIds {
-		r, err := k.GetAccreditation(ctx, id)
+		r, err := k.GetStoredAccreditation(ctx, id)
 		if err != nil {
 			return nil, err
 		}
@@ -220,7 +228,7 @@ func (k Keeper) findBeneficiaries(ctx context.Context, cs *cstypes.CredentialSch
 	walk := func(from *entry) error {
 		for id := from.r.ValidatorAccreditationId; id != 0 && !seen[id]; {
 			seen[id] = true
-			r, err := k.liveAccreditation(ctx, id, now)
+			r, err := k.GetCurrentAccreditation(ctx, id)
 			if errors.Is(err, types.ErrAccreditationNotFound) {
 				return nil
 			}

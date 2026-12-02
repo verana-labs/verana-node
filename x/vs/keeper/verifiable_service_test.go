@@ -1,6 +1,7 @@
 package keeper_test
 
 import (
+	stdmath "math"
 	"strings"
 	"testing"
 
@@ -18,22 +19,20 @@ func TestCheckCorporationRegistration(t *testing.T) {
 	payer := addr(8, false)
 	account := addr(3, false).String()
 
-	deposit, err := f.keeper.CheckCorporationRegistration(f.ctx, payer, vid1, account)
+	require.NoError(t, f.keeper.CheckCorporationRegistration(f.ctx, vid1, account))
+	deposit, err := f.keeper.CheckCorporationRegistrationDeposit(f.ctx, payer)
 	require.NoError(t, err)
 	require.Equal(t, int64(100), deposit.Int64())
 	require.Empty(t, f.bank.sends)
 
 	f.register(t, 4, vid1, account)
-	_, err = f.keeper.CheckCorporationRegistration(f.ctx, payer, vid1, "")
-	require.ErrorIs(t, err, types.ErrVidTaken)
-	_, err = f.keeper.CheckCorporationRegistration(f.ctx, payer, "no-scheme", "")
-	require.ErrorIs(t, err, types.ErrInvalidVid)
-	_, err = f.keeper.CheckCorporationRegistration(f.ctx, payer, "did:web:c.example", account)
-	require.ErrorIs(t, err, types.ErrInvalidVsAccount)
+	require.ErrorIs(t, f.keeper.CheckCorporationRegistration(f.ctx, vid1, ""), types.ErrVidTaken)
+	require.ErrorIs(t, f.keeper.CheckCorporationRegistration(f.ctx, "no-scheme", ""), types.ErrInvalidVid)
+	require.ErrorIs(t, f.keeper.CheckCorporationRegistration(f.ctx, "did:web:c.example", account), types.ErrInvalidVsAccount)
 
 	short := math.NewInt(99)
 	f.bank.spendable = &short
-	_, err = f.keeper.CheckCorporationRegistration(f.ctx, payer, "did:web:d.example", "")
+	_, err = f.keeper.CheckCorporationRegistrationDeposit(f.ctx, payer)
 	require.ErrorIs(t, err, sdkerrors.ErrInsufficientFunds)
 }
 
@@ -79,4 +78,25 @@ func TestGetVerifiableServiceCorporationID(t *testing.T) {
 	require.Equal(t, uint64(7), owner)
 	_, err = f.keeper.GetVerifiableServiceCorporationID(f.ctx, id+1)
 	require.ErrorIs(t, err, types.ErrVerifiableServiceNotFound)
+}
+
+func TestRegister_RefusedOnceTheIDCounterIsExhausted(t *testing.T) {
+	f := initFixture(t)
+	gs := types.DefaultGenesis()
+	gs.NextVerifiableServiceId = stdmath.MaxUint64 - 1
+	require.NoError(t, f.keeper.InitGenesis(f.ctx, *gs))
+	require.Equal(t, uint64(stdmath.MaxUint64-1), f.register(t, 7, vid1, ""))
+
+	co := types.CorporationView{Id: 7, PolicyAddress: addr(107, true).String()}
+	sends := len(f.bank.sends)
+	_, err := f.keeper.RegisterForCorporation(f.ctx, co, addr(99, false), "did:web:b.example", "", math.NewInt(100))
+	require.ErrorIs(t, err, types.ErrInvalidRequest)
+	require.Len(t, f.bank.sends, sends)
+	_, err = f.keeper.GetVerifiableService(f.ctx, 0)
+	require.ErrorIs(t, err, types.ErrVerifiableServiceNotFound)
+
+	exported, err := f.keeper.ExportGenesis(f.ctx)
+	require.NoError(t, err)
+	require.Equal(t, uint64(stdmath.MaxUint64), exported.NextVerifiableServiceId)
+	require.NoError(t, exported.Validate())
 }

@@ -4,6 +4,7 @@ import (
 	"context"
 	"time"
 
+	sdk "github.com/cosmos/cosmos-sdk/types"
 	"github.com/verana-labs/cosmos-group"
 
 	cotypes "github.com/verana-labs/verana-node/x/co/types"
@@ -22,8 +23,6 @@ func (stubDelegation) SponsorshipLive(context.Context, uint64, uint64) (bool, er
 }
 
 type stubGroup struct{}
-
-func (stubGroup) IsGroupPolicy(context.Context, string) (bool, error) { return false, nil }
 
 func (stubGroup) CreateGroupWithPolicy(_ context.Context, _ *group.MsgCreateGroupWithPolicy) (*group.MsgCreateGroupWithPolicyResponse, error) {
 	return &group.MsgCreateGroupWithPolicyResponse{GroupId: 1, GroupPolicyAddress: "cosmos1policy"}, nil
@@ -51,14 +50,17 @@ type stubGFDelegation struct{}
 func (stubGFDelegation) CheckDelegateAuthorization(_ context.Context, _ uint64, _ string, _ detypes.MsgType, _ time.Time) error {
 	return nil
 }
+func (stubGFDelegation) HasDelegateAuthorization(_ context.Context, _ uint64, _ sdk.AccAddress) (bool, error) {
+	return true, nil
+}
 func (stubGFDelegation) SetDelegateAcceptedCGFVersion(_ context.Context, _ uint64, _ string, _ uint32) error {
 	return nil
 }
 
 type stubEcosystem struct{}
 
-func (stubEcosystem) GetEcosystemView(_ context.Context, _ uint64) (gftypes.EcosystemView, bool) {
-	return gftypes.EcosystemView{}, false
+func (stubEcosystem) GetEcosystemView(_ context.Context, _ uint64) (gftypes.EcosystemView, bool, error) {
+	return gftypes.EcosystemView{}, false, nil
 }
 func (stubEcosystem) SetEcosystemActiveVersion(_ context.Context, _ uint64, _ uint32, _ time.Time) error {
 	return nil

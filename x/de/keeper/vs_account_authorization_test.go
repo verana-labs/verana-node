@@ -2,6 +2,7 @@ package keeper_test
 
 import (
 	"context"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -46,25 +47,16 @@ func (f *fixture) feeAllowanceTotal(t *testing.T, account string) sdk.Coins {
 }
 
 func TestSetVSAccountAuthorization_SlotRefused(t *testing.T) {
-	testCases := []struct {
-		name    string
-		setup   func(f *fixture)
-		account string
-		err     error
-	}{
-		{"policy address of a sponsored corporation", func(f *fixture) {
-			require.NoError(t, f.keeper.Sponsorships.Set(f.ctx, collections.Join(testCorpID, uint64(5)), types.Sponsorship{SponsorCorporationId: testCorpID, SponsoredCorporationId: 5}))
-		}, corpPolicyAddr(5), types.ErrSponsorshipSlotTaken},
-	}
-	for _, tc := range testCases {
-		t.Run(tc.name, func(t *testing.T) {
-			f := initFixture(t)
-			tc.setup(f)
-			err := f.setVSAccount(f.ctx, configuredEntry(testVsID, types.VSAccountConfig{VsAccount: tc.account}), vsConfig(tc.account, uvna(1)))
-			require.ErrorIs(t, err, tc.err)
-			require.Nil(t, f.feeAllowanceTotal(t, tc.account))
-		})
-	}
+	f := initFixture(t)
+	sponsored := corpPolicyAddr(5)
+	require.NoError(t, f.setVSAccount(f.ctx, configuredEntry(testVsID, types.VSAccountConfig{VsAccount: sponsored}), vsConfig(sponsored, uvna(1))))
+	require.NoError(t, f.setVSAccount(f.ctx, configuredEntry(testVsID, vsConfig(sponsored, uvna(1))), vsConfig(sponsored, nil)))
+
+	// Once the corporation sponsors the corporation of that policy_address, its slot is taken.
+	require.NoError(t, f.keeper.Sponsorships.Set(f.ctx, collections.Join(testCorpID, uint64(5)), types.Sponsorship{SponsorCorporationId: testCorpID, SponsoredCorporationId: 5}))
+	err := f.setVSAccount(f.ctx, configuredEntry(testVsID, types.VSAccountConfig{VsAccount: sponsored}), vsConfig(sponsored, uvna(1)))
+	require.ErrorIs(t, err, types.ErrSponsorshipSlotTaken)
+	require.Nil(t, f.feeAllowanceTotal(t, sponsored))
 }
 
 func TestSetVSAccountAuthorization_FeeAllowance(t *testing.T) {
@@ -76,7 +68,10 @@ func TestSetVSAccountAuthorization_FeeAllowance(t *testing.T) {
 	// Two entries of the account add their contributions.
 	cfgA := vsConfig(first, uvna(5))
 	require.NoError(t, f.setVSAccount(f.ctx, configuredEntry(1, types.VSAccountConfig{VsAccount: first}), cfgA))
-	require.Equal(t, uvna(5).String(), lastEvent(ctx, types.EventTypeSetVSAccountAuthorization)[types.AttributeKeyFeeAllowanceTotal])
+	attrs := lastEvent(ctx, types.EventTypeSetVSAccountAuthorization)
+	require.Equal(t, first, attrs[types.AttributeKeyVsAccount])
+	require.Equal(t, uvna(5).String(), attrs[types.AttributeKeyFeeAllowanceTotal])
+	require.Equal(t, strconv.FormatInt(int64(f.vs.period/time.Second), 10), attrs[types.AttributeKeyFeeAllowancePeriod])
 	cfgB := vsConfig(first, uvna(3).Add(atom(4)...))
 	require.NoError(t, f.setVSAccount(f.ctx, configuredEntry(2, types.VSAccountConfig{VsAccount: first}), cfgB))
 	require.Equal(t, uvna(8).Add(atom(4)...), f.feeAllowanceTotal(t, first))
@@ -108,7 +103,9 @@ func TestSetVSAccountAuthorization_FeeAllowance(t *testing.T) {
 	require.NoError(t, f.setVSAccount(ctx, configuredEntry(1, cfgA), vsConfig(second, nil)))
 	require.NoError(t, f.setVSAccount(ctx, configuredEntry(2, cfgB2), vsConfig(first, nil)))
 	require.Nil(t, f.feeAllowanceTotal(t, first))
-	require.Equal(t, "0", lastEvent(ctx, types.EventTypeSetVSAccountAuthorization)[types.AttributeKeyFeeAllowanceTotal])
+	attrs = lastEvent(ctx, types.EventTypeSetVSAccountAuthorization)
+	require.Equal(t, "0", attrs[types.AttributeKeyFeeAllowanceTotal])
+	require.NotContains(t, attrs, types.AttributeKeyFeeAllowancePeriod)
 }
 
 // Entries 1 (A, 5uvna), 2 (A, 3uvna) and 3 (B, 7uvna); every moved total is reported.
@@ -125,9 +122,11 @@ func TestSetVSAccountAuthorization_MoveReportsBothAllowances(t *testing.T) {
 	ctx = ctx.WithEventManager(sdk.NewEventManager())
 	require.NoError(t, f.setVSAccount(ctx, configuredEntry(1, cfg1), vsConfig(b, nil)))
 	attrs := lastEvent(ctx, types.EventTypeSetVSAccountAuthorization)
+	require.Equal(t, b, attrs[types.AttributeKeyVsAccount])
 	require.Equal(t, a, attrs[types.AttributeKeyFormerVsAccount])
 	require.Equal(t, uvna(3).String(), attrs[types.AttributeKeyFormerFeeAllowanceTotal])
 	require.NotContains(t, attrs, types.AttributeKeyFeeAllowanceTotal)
+	require.Contains(t, attrs, types.AttributeKeyFeeAllowancePeriod)
 	require.Equal(t, uvna(3), f.feeAllowanceTotal(t, a))
 	require.Equal(t, uvna(7), f.feeAllowanceTotal(t, b))
 
@@ -153,29 +152,58 @@ func TestSetVSAccountAuthorization_Budget(t *testing.T) {
 	require.NoError(t, f.setVSAccount(f.ctx, configuredEntry(testVsID, types.VSAccountConfig{VsAccount: account}), cfg))
 	end := now.Add(hour)
 	require.Equal(t, types.VsAccountBudget{SpendLimit: uvna(10), RemainingSpend: uvna(10), Expiration: &end}, f.vs.budgets[testVsID])
-	require.Equal(t, end.UTC().Format(time.RFC3339), lastEvent(ctx, types.EventTypeSetVSAccountAuthorization)[types.AttributeKeyExpiration])
+	requireBudgetEvent(t, ctx, "10uvna", "10uvna", end.UTC().Format(time.RFC3339))
 	require.NoError(t, f.keeper.ConsumeVSAccountSpend(f.ctx, testVsID, uvna(4)))
 
 	// Same limit, same period: the balance is kept.
-	require.NoError(t, f.setVSAccount(f.ctx, configuredEntry(testVsID, cfg), cfg))
+	ctx = ctx.WithEventManager(sdk.NewEventManager())
+	require.NoError(t, f.setVSAccount(ctx, configuredEntry(testVsID, cfg), cfg))
 	require.Equal(t, uvna(6), f.vs.budgets[testVsID].RemainingSpend)
+	require.Empty(t, eventAttrs(ctx, types.EventTypeSetVSAccountAuthorization))
 
 	// Same limit, new period: only the cycle end moves.
 	cfgDay := cfg
 	cfgDay.Period = &day
-	require.NoError(t, f.setVSAccount(f.ctx, configuredEntry(testVsID, cfg), cfgDay))
+	require.NoError(t, f.setVSAccount(ctx, configuredEntry(testVsID, cfg), cfgDay))
 	endDay := now.Add(day)
 	require.Equal(t, types.VsAccountBudget{SpendLimit: uvna(10), RemainingSpend: uvna(6), Expiration: &endDay}, f.vs.budgets[testVsID])
+	requireBudgetEvent(t, ctx, "10uvna", "6uvna", endDay.UTC().Format(time.RFC3339))
+
+	// The same limit without a period keeps the spent balance and clears the cycle end.
+	require.NoError(t, f.keeper.ConsumeVSAccountSpend(f.ctx, testVsID, uvna(6)))
+	cfgNoPeriod := cfg
+	cfgNoPeriod.Period = nil
+	require.NoError(t, f.setVSAccount(ctx, configuredEntry(testVsID, cfgDay), cfgNoPeriod))
+	require.Equal(t, types.VsAccountBudget{SpendLimit: uvna(10), RemainingSpend: sdk.NewCoins()}, f.vs.budgets[testVsID])
+	requireBudgetEvent(t, ctx, "10uvna", "", "")
 
 	// A new limit restarts the balance; no period means no expiration.
 	cfgNew := types.VSAccountConfig{VsAccount: account, MsgTypes: vsDigest, SpendLimit: uvna(20)}
-	require.NoError(t, f.setVSAccount(f.ctx, configuredEntry(testVsID, cfgDay), cfgNew))
+	require.NoError(t, f.setVSAccount(ctx, configuredEntry(testVsID, cfgNoPeriod), cfgNew))
 	require.Equal(t, types.VsAccountBudget{SpendLimit: uvna(20), RemainingSpend: uvna(20)}, f.vs.budgets[testVsID])
+	requireBudgetEvent(t, ctx, "20uvna", "20uvna", "")
 
 	// No limit deletes the budget.
-	require.NoError(t, f.setVSAccount(f.ctx, configuredEntry(testVsID, cfgNew), vsConfig(account, nil)))
+	require.NoError(t, f.setVSAccount(ctx, configuredEntry(testVsID, cfgNew), vsConfig(account, nil)))
 	require.Empty(t, f.vs.budgets)
-	require.Equal(t, "true", lastEvent(ctx, types.EventTypeSetVSAccountAuthorization)[types.AttributeKeyBudgetDeleted])
+	attrs := lastEvent(ctx, types.EventTypeSetVSAccountAuthorization)
+	require.Equal(t, "true", attrs[types.AttributeKeyBudgetDeleted])
+	require.NotContains(t, attrs, types.AttributeKeySpendLimit)
+}
+
+// requireBudgetEvent checks the budget the last Set VS Account Authorization
+// event reports; an empty value must be absent.
+func requireBudgetEvent(t *testing.T, ctx sdk.Context, spendLimit, remaining, expiration string) {
+	t.Helper()
+	attrs := lastEvent(ctx, types.EventTypeSetVSAccountAuthorization)
+	require.Equal(t, spendLimit, attrs[types.AttributeKeySpendLimit])
+	for key, want := range map[string]string{types.AttributeKeyRemainingSpend: remaining, types.AttributeKeyExpiration: expiration} {
+		if want == "" {
+			require.NotContains(t, attrs, key)
+		} else {
+			require.Equal(t, want, attrs[key])
+		}
+	}
 }
 
 func TestRevokeVSAccountAuthorization(t *testing.T) {
@@ -198,8 +226,10 @@ func TestRevokeVSAccountAuthorization(t *testing.T) {
 	require.NotContains(t, f.vs.budgets, testVsID)
 	attrs := lastEvent(ctx, types.EventTypeRevokeVSAccountAuthorization)
 	require.Equal(t, "9", attrs["vs_id"])
+	require.Equal(t, account, attrs[types.AttributeKeyVsAccount])
 	require.Equal(t, "true", attrs[types.AttributeKeyBudgetDeleted])
 	require.Equal(t, uvna(2).String(), attrs[types.AttributeKeyFeeAllowanceTotal])
+	require.Contains(t, attrs, types.AttributeKeyFeeAllowancePeriod)
 
 	// A contribution larger than the recorded total aborts.
 	require.ErrorIs(t, f.keeper.RevokeVSAccountAuthorization(ctx, configuredEntry(testVsID, cfg)), types.ErrInvalidVSAccountConfig)
@@ -236,7 +266,9 @@ func TestVSAccountExclusivity(t *testing.T) {
 			Corporation: corporation, Signer: corporation, Grantee: grantee, MsgTypes: []types.MsgType{mtEcosystem},
 		})
 		require.ErrorIs(t, err, types.ErrVSOperatorAuthzExists)
+		require.EqualError(t, err, "grantee is a VS account of the corporation")
 	}
+
 	// The VS account of another corporation is not this corporation's.
 	f.vs.accounts[account] = testCorpID + 1
 	_, err := ms.GrantDelegateAuthorization(f.ctx, &types.MsgGrantDelegateAuthorization{

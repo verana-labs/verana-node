@@ -107,39 +107,47 @@ func TestStoreDigest_ExistingIsNoOp(t *testing.T) {
 	require.False(t, has)
 }
 
-func TestMsgStoreDigest_ValidateBasic(t *testing.T) {
+func TestMsgValidateBasic(t *testing.T) {
 	frac := time.Date(2026, 1, 1, 0, 0, 0, 1, time.UTC)
+	last, beyond := time.Date(9999, 12, 31, 23, 59, 59, 0, time.UTC), time.Date(10000, 1, 1, 0, 0, 0, 0, time.UTC)
+	lastFrac := last.Add(500 * time.Millisecond)
 	tests := []struct {
 		name string
-		msg  *types.MsgStoreDigest
-		err  string
+		msg  sdk.HasValidateBasic
+		err  error
 	}{
-		{"valid sha384", storeMsg(corpA, digest(1), 10, nil), ""},
-		{"valid sha512", storeMsg(corpA, make([]byte, 64), 10, nil), ""},
-		{"absent digest", storeMsg(corpA, nil, 10, nil), "48 or 64 bytes"},
-		{"sha256 size", storeMsg(corpA, make([]byte, 32), 10, nil), "48 or 64 bytes"},
-		{"no vs_id", storeMsg(corpA, digest(1), 0, nil), "vs_id"},
-		{"fractional expires", storeMsg(corpA, digest(1), 10, &frac), ""},
-		{"bad corporation", &types.MsgStoreDigest{Corporation: "x", Signer: corpA, Digest: digest(1), VsId: 10}, "corporation"},
+		{"valid sha384", storeMsg(corpA, digest(1), 10, nil), nil},
+		{"valid sha512", storeMsg(corpA, make([]byte, 64), 10, nil), nil},
+		{"absent digest", storeMsg(corpA, nil, 10, nil), types.ErrInvalidDigest},
+		{"sha256 size", storeMsg(corpA, make([]byte, 32), 10, nil), types.ErrInvalidDigest},
+		{"no vs_id", storeMsg(corpA, digest(1), 0, nil), types.ErrInvalidRequest},
+		{"fractional expires", storeMsg(corpA, digest(1), 10, &frac), types.ErrInvalidExpires},
+		{"fractional expires in the last second of 9999", storeMsg(corpA, digest(1), 10, &lastFrac), types.ErrInvalidExpires},
+		{"expires after 9999", storeMsg(corpA, digest(1), 10, &beyond), types.ErrInvalidExpires},
+		{"expires in the last second of 9999", storeMsg(corpA, digest(1), 10, &last), nil},
+		{"bad corporation", &types.MsgStoreDigest{Corporation: "x", Signer: corpA, Digest: digest(1), VsId: 10}, types.ErrInvalidRequest},
+		{"revoke", revokeMsg(corpA, corpA, digest(1), 3), nil},
+		{"revoke, bad signer", revokeMsg(corpA, "x", digest(1), 0), types.ErrInvalidRequest},
+		{"revoke, sha256 size", revokeMsg(corpA, corpA, make([]byte, 32), 0), types.ErrInvalidDigest},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			err := tc.msg.ValidateBasic()
-			if tc.err == "" {
+			if tc.err == nil {
 				require.NoError(t, err)
 				return
 			}
-			require.ErrorContains(t, err, tc.err)
+			require.ErrorIs(t, err, tc.err)
 		})
 	}
 }
 
 func TestStoreCredentialDigest(t *testing.T) {
 	f := initFixture(t)
-	exp := f.now.Add(90*time.Minute + 500*time.Millisecond)
+	exp := f.now.Add(90 * time.Minute)
 	require.NoError(t, f.keeper.StoreCredentialDigest(f.ctx, digest(1), 10, 7, exp))
 
-	// No event (the issuance event is the anchor), expires rounded up.
+	// No event (the issuance event is the anchor).
 	require.Nil(t, lastEvent(f.ctx, types.EventTypeStoreDigest))
 	vsID, schemaID, found, err := f.keeper.DigestAnchor(f.ctx, digest(1))
 	require.NoError(t, err)
@@ -147,7 +155,7 @@ func TestStoreCredentialDigest(t *testing.T) {
 	require.Equal(t, [2]uint64{10, 7}, [2]uint64{vsID, schemaID})
 	got, err := f.keeper.Digests.Get(f.ctx, digest(1))
 	require.NoError(t, err)
-	require.Equal(t, exp.Unix()+1, got.Expires)
+	require.Equal(t, exp.Unix(), got.Expires)
 
 	// An existing digest is kept as it is.
 	require.NoError(t, f.keeper.StoreCredentialDigest(f.ctx, digest(1), 30, 8, exp))
@@ -159,22 +167,11 @@ func TestStoreCredentialDigest(t *testing.T) {
 	require.NoError(t, err)
 	require.False(t, found)
 	require.ErrorIs(t, f.keeper.StoreCredentialDigest(f.ctx, make([]byte, 32), 10, 7, exp), types.ErrInvalidDigest)
-	require.EqualError(t, f.keeper.StoreCredentialDigest(f.ctx, digest(3), 10, 0, exp), "a credential digest needs its schema")
-}
-
-func TestStoreDigest_FractionalExpires(t *testing.T) {
-	f := initFixture(t)
-	exp := f.now.Add(time.Hour + 500*time.Millisecond)
-	_, err := f.ms.StoreDigest(f.ctx, storeMsg(corpA, digest(1), 10, &exp))
-	require.NoError(t, err)
-
-	// Rounded up to the next second, in the record, the queue and the event.
-	ceil := time.Unix(exp.Unix()+1, 0).UTC()
-	got, err := f.keeper.Digests.Get(f.ctx, digest(1))
-	require.NoError(t, err)
-	require.Equal(t, ceil.Unix(), got.Expires)
-	has, err := f.keeper.ExpiryQueue.Has(f.ctx, collections.Join(uint64(ceil.Unix()), digest(1)))
-	require.NoError(t, err)
-	require.True(t, has)
-	require.Equal(t, ceil.Format(time.RFC3339), lastEvent(f.ctx, types.EventTypeStoreDigest)[types.AttributeKeyExpires])
+	require.ErrorIs(t, f.keeper.StoreCredentialDigest(f.ctx, digest(3), 10, 0, exp), types.ErrInvalidRequest)
+	require.ErrorIs(t, f.keeper.StoreCredentialDigest(f.ctx, digest(3), 0, 7, exp), types.ErrInvalidRequest)
+	require.ErrorIs(t, f.keeper.StoreCredentialDigest(f.ctx, digest(3), 10, 7, time.Time{}), types.ErrInvalidExpires)
+	require.ErrorIs(t, f.keeper.StoreCredentialDigest(f.ctx, digest(3), 10, 7, f.now), types.ErrInvalidExpires)
+	require.ErrorIs(t, f.keeper.StoreCredentialDigest(f.ctx, digest(3), 10, 7, exp.Add(time.Millisecond)), types.ErrInvalidExpires)
+	require.ErrorIs(t, f.keeper.StoreCredentialDigest(f.ctx, digest(3), 10, 7, time.Date(10000, 1, 1, 0, 0, 0, 0, time.UTC)), types.ErrInvalidExpires)
+	require.Equal(t, 1, queueLen(t, f))
 }

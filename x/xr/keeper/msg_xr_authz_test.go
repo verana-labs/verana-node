@@ -50,7 +50,6 @@ func TestGrantExchangeRateAuthorization_Success(t *testing.T) {
 	attrs := eventAttrs(t, f, types.EventTypeGrantExchangeRateAuthorization)
 	require.Equal(t, "1", attrs[types.AttributeKeyXrID])
 	require.Equal(t, msg.Feeder, attrs[types.AttributeKeyFeeder])
-	require.Contains(t, attrs["msg"], `"max_deviation_bps":500`)
 
 	// a second grant replaces the record and unsets what it omits
 	msg.MinInterval = nil
@@ -90,6 +89,7 @@ func TestGrantExchangeRateAuthorization_MaxDeviationOutOfRange(t *testing.T) {
 	msg.MaxDeviationBps = 10001
 	_, err := keeper.NewMsgServerImpl(f.keeper).GrantExchangeRateAuthorization(f.ctx, msg)
 	require.ErrorIs(t, err, types.ErrInvalidMaxDeviation)
+	require.ErrorContains(t, err, "must be in range (0, 10000], got 10001")
 }
 
 func TestGrantExchangeRateAuthorization_InvalidMinInterval(t *testing.T) {
@@ -145,6 +145,8 @@ func TestGrantExchangeRateAuthorization_GenesisPairNeedsMaxDeviation(t *testing.
 
 	_, err := ms.GrantExchangeRateAuthorization(f.ctx, msg)
 	require.ErrorIs(t, err, types.ErrInvalidMaxDeviation)
+	require.ErrorContains(t, err, "max_deviation_bps is mandatory on the genesis exchange rate")
+	require.NotContains(t, err.Error(), "range")
 
 	msg.MaxDeviationBps = 1000
 	_, err = ms.GrantExchangeRateAuthorization(f.ctx, msg)
@@ -173,7 +175,6 @@ func TestRevokeExchangeRateAuthorization_Success(t *testing.T) {
 	attrs := eventAttrs(t, f, types.EventTypeRevokeExchangeRateAuthorization)
 	require.Equal(t, "1", attrs[types.AttributeKeyXrID])
 	require.Equal(t, feeder, attrs[types.AttributeKeyFeeder])
-	require.Contains(t, attrs["msg"], feeder)
 }
 
 func TestRevokeExchangeRateAuthorization_Missing(t *testing.T) {
@@ -184,6 +185,13 @@ func TestRevokeExchangeRateAuthorization_Missing(t *testing.T) {
 
 func TestRevokeExchangeRateAuthorization_NonAuthority(t *testing.T) {
 	f := initFixture(t)
-	_, err := keeper.NewMsgServerImpl(f.keeper).RevokeExchangeRateAuthorization(f.ctx, &types.MsgRevokeExchangeRateAuthorization{Signer: testAccount("not_council"), XrId: 1, Feeder: testAccount("feeder")})
+	id := createRate(t, f, createMsg(t, f), true)
+	feeder := testAccount("feeder")
+	grantAuthz(t, f, id, feeder, 0, 0)
+
+	_, err := keeper.NewMsgServerImpl(f.keeper).RevokeExchangeRateAuthorization(f.ctx, &types.MsgRevokeExchangeRateAuthorization{Signer: testAccount("not_council"), XrId: id, Feeder: feeder})
 	require.ErrorIs(t, err, types.ErrInvalidSigner)
+	has, err := f.keeper.ExchangeRateAuthorizations.Has(f.ctx, authzKey(t, id, feeder))
+	require.NoError(t, err)
+	require.True(t, has)
 }

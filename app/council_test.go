@@ -15,16 +15,21 @@ import (
 	dbm "github.com/cosmos/cosmos-db"
 	"github.com/cosmos/cosmos-sdk/baseapp"
 	codectypes "github.com/cosmos/cosmos-sdk/codec/types"
+	circuittypes "github.com/cosmos/cosmos-sdk/contrib/x/circuit/types"
 	"github.com/cosmos/cosmos-sdk/crypto/keys/ed25519"
 	"github.com/cosmos/cosmos-sdk/crypto/keys/secp256k1"
 	cryptotypes "github.com/cosmos/cosmos-sdk/crypto/types"
 	simtestutil "github.com/cosmos/cosmos-sdk/testutil/sims"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	authtypes "github.com/cosmos/cosmos-sdk/x/auth/types"
+	"github.com/cosmos/cosmos-sdk/x/authz"
 	banktypes "github.com/cosmos/cosmos-sdk/x/bank/types"
+	consensustypes "github.com/cosmos/cosmos-sdk/x/consensus/types"
 	stakingtypes "github.com/cosmos/cosmos-sdk/x/staking/types"
+	upgradetypes "github.com/cosmos/cosmos-sdk/x/upgrade/types"
 	gogoproto "github.com/cosmos/gogoproto/proto"
 	icagenesistypes "github.com/cosmos/ibc-go/v11/modules/apps/27-interchain-accounts/genesis/types"
+	icahosttypes "github.com/cosmos/ibc-go/v11/modules/apps/27-interchain-accounts/host/types"
 	icatypes "github.com/cosmos/ibc-go/v11/modules/apps/27-interchain-accounts/types"
 	"github.com/stretchr/testify/require"
 	"github.com/verana-labs/cosmos-group"
@@ -88,17 +93,23 @@ func councilGenesis(t *testing.T, a *app.App, n int) (map[string]json.RawMessage
 	bankGen.Balances = bals
 	gs[banktypes.ModuleName] = a.AppCodec().MustMarshalJSON(bankGen)
 	require.NoError(t, app.SetGenesisCouncil(a.AppCodec(), gs, spec, time.Unix(0, 0).UTC()))
+	app.SetGenesisExchangeRate(a.AppCodec(), gs, time.Unix(0, 0).UTC())
 	return gs, corps
 }
 
 func initChain(t *testing.T, a *app.App, gs map[string]json.RawMessage) error {
 	t.Helper()
-	app.SetGenesisExchangeRate(a.AppCodec(), gs, time.Unix(0, 0).UTC())
 	bz, err := json.Marshal(gs)
 	require.NoError(t, err)
-	_, err = a.InitChain(&abci.RequestInitChain{
-		ChainId: "council-test", AppStateBytes: bz,
-		ConsensusParams: simtestutil.DefaultConsensusParams, Time: time.Unix(0, 0).UTC(),
+	return initChainWith(a, bz, nil)
+}
+
+// initChainWith starts the chain with the given consensus-level authority; a real genesis leaves it empty.
+func initChainWith(a *app.App, appState []byte, auth *cmtproto.AuthorityParams) error {
+	params := *simtestutil.DefaultConsensusParams
+	params.Authority = auth
+	_, err := a.InitChain(&abci.RequestInitChain{
+		ChainId: "council-test", AppStateBytes: appState, ConsensusParams: &params, Time: time.Unix(0, 0).UTC(),
 	})
 	return err
 }
@@ -215,17 +226,60 @@ func TestInitChain_RejectsCorporationWithoutPolicy(t *testing.T) {
 	require.ErrorContains(t, initChain(t, a, gs), "has no group policy")
 }
 
-func TestInitChain_RejectsCorporationNotAdministeringItsPolicy(t *testing.T) {
+func TestInitChain_RejectsCouncilPolicyBelowTwoThirds(t *testing.T) {
+	windows := &group.DecisionPolicyWindows{VotingPeriod: time.Hour}
+	for _, policy := range []group.DecisionPolicy{
+		&group.PercentageDecisionPolicy{Percentage: "0.5", Windows: windows},
+		&group.ThresholdDecisionPolicy{Threshold: "1", Windows: windows},
+	} {
+		a := newTestApp(t)
+		gs, _ := councilGenesis(t, a, 3)
+		mutateCouncil(t, a, gs, func(cg *group.GenesisState) {
+			require.NoError(t, cg.GroupPolicies[0].SetDecisionPolicy(policy))
+		})
+		require.ErrorIs(t, initChain(t, a, gs), poatypes.ErrCouncilIntegrity)
+	}
+}
+
+func TestInitChain_RejectsDelegatedCouncilAuthority(t *testing.T) {
 	a := newTestApp(t)
 	gs, corps := councilGenesis(t, a, 3)
-	mutateCouncil(t, a, gs, func(cg *group.GenesisState) {
-		for _, p := range cg.GroupPolicies {
-			if p.Address == corps[1].policy.String() {
-				p.Admin = corps[1].member().String()
-			}
-		}
+	key := corps[1].member().String()
+	bz, err := json.Marshal(gs)
+	require.NoError(t, err)
+	require.ErrorContains(t, initChainWith(a, bz, &cmtproto.AuthorityParams{Authority: key}), "consensus authority")
+
+	a = newTestApp(t)
+	gs, _ = councilGenesis(t, a, 3)
+	exp := time.Unix(3600, 0).UTC()
+	auth, err := codectypes.NewAnyWithValue(authz.NewGenericAuthorization(sdk.MsgTypeURL(&poatypes.MsgAddValidator{})))
+	require.NoError(t, err)
+	mutate(t, a, gs, authz.ModuleName, func(g *authz.GenesisState) {
+		g.Authorization = append(g.Authorization, authz.GrantAuthorization{Granter: app.CouncilAuthority, Grantee: key, Authorization: auth, Expiration: &exp})
 	})
-	require.ErrorContains(t, initChain(t, a, gs), "must administer its own policy")
+	require.ErrorContains(t, initChain(t, a, gs), "council account grants")
+
+	a = newTestApp(t)
+	gs, _ = councilGenesis(t, a, 3)
+	mutate(t, a, gs, circuittypes.ModuleName, func(g *circuittypes.GenesisState) {
+		g.AccountPermissions = append(g.AccountPermissions, &circuittypes.GenesisAccountPermissions{
+			Address: key, Permissions: &circuittypes.Permissions{Level: circuittypes.Permissions_LEVEL_SUPER_ADMIN},
+		})
+	})
+	require.ErrorContains(t, initChain(t, a, gs), "circuit breaker permission")
+
+	a = newTestApp(t)
+	gs, _ = councilGenesis(t, a, 3)
+	bz, err = json.Marshal(gs)
+	require.NoError(t, err)
+	require.ErrorContains(t, initChainWith(a, bz, &cmtproto.AuthorityParams{Authority: strings.ToUpper(app.CouncilAuthority)}), "consensus authority")
+
+	a = newTestApp(t)
+	gs, _ = councilGenesis(t, a, 3)
+	mutate(t, a, gs, circuittypes.ModuleName, func(g *circuittypes.GenesisState) {
+		g.DisabledTypeUrls = append(g.DisabledTypeUrls, sdk.MsgTypeURL(&group.MsgVote{}))
+	})
+	require.ErrorContains(t, initChain(t, a, gs), "disables "+sdk.MsgTypeURL(&group.MsgVote{}))
 }
 
 func TestInitChain_RejectsValidatorOutsideCouncil(t *testing.T) {
@@ -272,13 +326,21 @@ func prebake(t *testing.T, cg *group.GenesisState, status group.ProposalStatus, 
 	cg.Proposals = []*group.Proposal{p}
 }
 
-func TestInitChain_RejectsPrebakedFencedProposal(t *testing.T) {
+// Genesis proposals are fenced when they execute, against the state of that block.
+func TestInitChain_PrebakedFencedProposalFailsAtExecution(t *testing.T) {
 	a := newTestApp(t)
-	gs, _ := councilGenesis(t, a, 3)
+	gs, corps := councilGenesis(t, a, 3)
 	mutateCouncil(t, a, gs, func(cg *group.GenesisState) {
-		prebake(t, cg, group.PROPOSAL_STATUS_SUBMITTED, &stakingtypes.MsgDelegate{DelegatorAddress: app.CouncilAuthority, ValidatorAddress: "v", Amount: sdk.NewInt64Coin("stake", 1)})
+		prebake(t, cg, group.PROPOSAL_STATUS_ACCEPTED, &stakingtypes.MsgDelegate{DelegatorAddress: app.CouncilAuthority, ValidatorAddress: "v", Amount: sdk.NewInt64Coin("stake", 1)})
 	})
-	require.ErrorContains(t, initChain(t, a, gs), "not allowed")
+	require.NoError(t, initChain(t, a, gs))
+	c := &liveChain{app: a, now: time.Unix(0, 0).UTC()}
+	c.block(t)
+	res := c.block(t, c.signed(t, corps[0].key, &group.MsgExec{ProposalId: 1, Executor: corps[0].member().String()}))
+	require.Zero(t, res.TxResults[0].Code, res.TxResults[0].Log)
+	_, ok := lastProposal(t, res.TxResults[0])
+	require.False(t, ok)
+	require.Contains(t, res.TxResults[0].Log+fmt.Sprint(res.TxResults[0].Events), "not allowed under proof of authority")
 }
 
 func TestInitChain_KeepsHistoricalProposals(t *testing.T) {
@@ -297,12 +359,13 @@ func TestInitChain_SeatIgnoresNetworkFrameworkAcceptance(t *testing.T) {
 	gs, corps := councilGenesis(t, a, 3)
 	at := time.Unix(0, 0).UTC()
 	mutate(t, a, gs, gftypes.ModuleName, func(g *gftypes.GenesisState) {
-		g.Versions = append(g.Versions, gftypes.GovernanceFrameworkVersion{Id: 2, Created: at, Version: 2, ActiveSince: &at})
+		gfvID, gfdID := g.GfvCounter+1, g.GfdCounter+1
+		g.Versions = append(g.Versions, gftypes.GovernanceFrameworkVersion{Id: gfvID, Created: at, Version: 2, ActiveSince: &at})
 		g.Documents = append(g.Documents, gftypes.GovernanceFrameworkDocument{
-			Id: 2, GfvId: 2, Created: at, Language: "en", Url: gftypes.DefaultNGFDocURL, DigestSri: gftypes.DefaultNGFDocDigestSRI,
+			Id: gfdID, GfvId: gfvID, Created: at, Language: "en", Url: gftypes.DefaultNGFDocURL, DigestSri: gftypes.DefaultNGFDocDigestSRI,
 		})
-		g.GfvCounter, g.GfdCounter = 2, 2
-		g.NetworkGovernance = gftypes.NetworkGovernance{NetworkGovernanceFrameworkVersions: []uint64{1, 2}, NgfAcceptanceDeadline: &at}
+		g.GfvCounter, g.GfdCounter = gfvID, gfdID
+		g.NetworkGovernance = gftypes.NetworkGovernance{NetworkGovernanceFrameworkVersions: []uint64{1, gfvID}, NgfAcceptanceDeadline: &at}
 	})
 	mutateCouncil(t, a, gs, func(cg *group.GenesisState) {
 		prebake(t, cg, group.PROPOSAL_STATUS_SUBMITTED, &group.MsgUpdateGroupMembers{
@@ -364,10 +427,10 @@ func TestGenesisValidator_CountedPerBlock(t *testing.T) {
 	ctx := a.NewContext(true)
 	got, err := a.DsKeeper.ValidatorBlocks.Get(ctx, sdk.ValAddress(corps[0].policy))
 	require.NoError(t, err)
-	require.Equal(t, dstypes.ValidatorBlocks{SignedBlocks: 1, MemberBlocks: 2}, got)
+	require.Equal(t, dstypes.ValidatorBlocks{SignedBlocks: 1, MemberBlocks: 1}, got)
 	n, err := a.DsKeeper.EpochBlocks.Get(ctx)
 	require.NoError(t, err)
-	require.Equal(t, uint64(2), n)
+	require.Equal(t, uint64(1), n)
 }
 
 func TestSeatAndUnseat_ThroughStaking(t *testing.T) {
@@ -500,6 +563,21 @@ func TestAuthorities_AreTheCouncil(t *testing.T) {
 	require.Equal(t, app.CouncilAuthority, a.TransferKeeper.GetAuthority())
 	require.Equal(t, app.CouncilAuthority, a.ICAHostKeeper.GetAuthority())
 	require.Equal(t, app.CouncilAuthority, a.ICAControllerKeeper.GetAuthority())
+	upgrade, err := a.UpgradeKeeper.Authority(a.NewContext(true), &upgradetypes.QueryAuthorityRequest{})
+	require.NoError(t, err)
+	require.Equal(t, app.CouncilAuthority, upgrade.Address)
+	require.Equal(t, council.Bytes(), a.CircuitBreakerKeeper.GetAuthority())
+	require.Equal(t, app.CouncilAuthority, a.ProtocolPoolKeeper.GetAuthority())
+	require.Equal(t, app.CouncilAuthority, a.CoKeeper.GetAuthority())
+	require.Equal(t, app.CouncilAuthority, a.CredentialschemaKeeper.GetAuthority())
+	require.Equal(t, council.Bytes(), a.DeKeeper.GetAuthority())
+	require.Equal(t, council.Bytes(), a.DiKeeper.GetAuthority())
+	require.Equal(t, app.CouncilAuthority, a.EcosystemKeeper.GetAuthority())
+	require.Equal(t, app.CouncilAuthority, a.GfKeeper.GetAuthority())
+	require.Equal(t, council.Bytes(), a.AcKeeper.GetAuthority())
+	require.Equal(t, app.CouncilAuthority, a.TrustdepositKeeper.GetAuthority())
+	require.Equal(t, council.Bytes(), a.VsKeeper.GetAuthority())
+	require.Equal(t, council.Bytes(), a.DsKeeper.GetAuthority())
 }
 
 func TestModuleAccounts_OnlyTransferMints(t *testing.T) {
@@ -727,6 +805,296 @@ func TestProposal_CouncilAdmitsCorporation(t *testing.T) {
 	require.True(t, member)
 }
 
+func TestProposal_CouncilAuthorityIsNotDelegable(t *testing.T) {
+	c, corps := seatedChain(t)
+	exp := c.now.Add(time.Hour)
+	grant, err := authz.NewMsgGrant(sdk.MustAccAddressFromBech32(app.CouncilAuthority), corps[1].member(),
+		authz.NewGenericAuthorization(sdk.MsgTypeURL(&poatypes.MsgAddValidator{})), &exp)
+	require.NoError(t, err)
+	cp := simtestutil.DefaultConsensusParams
+	consensus := &consensustypes.MsgUpdateParams{
+		Authority: app.CouncilAuthority, Block: cp.Block, Evidence: cp.Evidence, Validator: cp.Validator,
+		Auth: &cmtproto.AuthorityParams{Authority: corps[1].member().String()},
+	}
+	circuit := &circuittypes.MsgAuthorizeCircuitBreaker{
+		Granter: app.CouncilAuthority, Grantee: corps[1].member().String(), Permissions: &circuittypes.Permissions{Level: circuittypes.Permissions_LEVEL_SUPER_ADMIN},
+	}
+	upper := &consensustypes.MsgUpdateParams{
+		Authority: app.CouncilAuthority, Block: cp.Block, Evidence: cp.Evidence, Validator: cp.Validator,
+		Auth: &cmtproto.AuthorityParams{Authority: strings.ToUpper(app.CouncilAuthority)},
+	}
+	trip := &circuittypes.MsgTripCircuitBreaker{Authority: app.CouncilAuthority, MsgTypeUrls: []string{sdk.MsgTypeURL(&group.MsgExec{})}}
+	for _, msg := range []sdk.Msg{grant, consensus, circuit, upper, trip} {
+		submit := &group.MsgSubmitProposal{GroupPolicyAddress: app.CouncilAuthority, Proposers: []string{corps[0].policy.String()}, Title: "t", Summary: "s"}
+		require.NoError(t, submit.SetMsgs([]sdk.Msg{msg}))
+		res := c.block(t, c.asCorp(t, corps[0], submit))
+		require.Equal(t, poatypes.ErrCouncilIntegrity.ABCICode(), res.TxResults[0].Code, res.TxResults[0].Log)
+		require.Equal(t, poatypes.ModuleName, res.TxResults[0].Codespace)
+	}
+}
+
+func TestProposal_ICAHostStaysFenced(t *testing.T) {
+	c, corps := seatedChain(t)
+	host := func(allow ...string) *icahosttypes.MsgUpdateParams {
+		return &icahosttypes.MsgUpdateParams{Signer: app.CouncilAuthority, Params: icahosttypes.Params{HostEnabled: true, AllowMessages: allow}}
+	}
+	for _, allow := range []string{"*", sdk.MsgTypeURL(&stakingtypes.MsgCreateValidator{})} {
+		submit := &group.MsgSubmitProposal{GroupPolicyAddress: app.CouncilAuthority, Proposers: []string{corps[0].policy.String()}, Title: "t", Summary: "s"}
+		require.NoError(t, submit.SetMsgs([]sdk.Msg{host(allow)}))
+		res := c.block(t, c.asCorp(t, corps[0], submit))
+		require.Equal(t, poatypes.ErrICAHostAllowList.ABCICode(), res.TxResults[0].Code, res.TxResults[0].Log)
+	}
+	multiSend := sdk.MsgTypeURL(&banktypes.MsgMultiSend{})
+	exec := c.councilVote(t, corps, []int{0, 1}, host(sdk.MsgTypeURL(&banktypes.MsgSend{}), multiSend))
+	_, ok := lastProposal(t, exec)
+	require.True(t, ok)
+	require.Contains(t, c.app.ICAHostKeeper.GetParams(c.app.NewContext(true)).AllowMessages, multiSend)
+}
+
+// councilProposal builds a council proposal filed by proposer.
+func councilProposal(t *testing.T, proposer corp, msgs ...sdk.Msg) *group.MsgSubmitProposal {
+	t.Helper()
+	p := &group.MsgSubmitProposal{GroupPolicyAddress: app.CouncilAuthority, Proposers: []string{proposer.policy.String()}, Title: "t", Summary: "s"}
+	require.NoError(t, p.SetMsgs(msgs))
+	return p
+}
+
+// voteAndExec has the given corporations vote yes on a council proposal, executes it and reports success.
+func (c *liveChain) voteAndExec(t *testing.T, corps []corp, voters []int, id uint64) bool {
+	t.Helper()
+	var votes [][]byte
+	for _, i := range voters {
+		votes = append(votes, c.asCorp(t, corps[i], &group.MsgVote{ProposalId: id, Voter: corps[i].policy.String(), Option: group.VOTE_OPTION_YES}))
+	}
+	c.block(t, votes...)
+	res := c.block(t, c.signed(t, corps[0].key, &group.MsgExec{ProposalId: id, Executor: corps[0].member().String()}))
+	require.Zero(t, res.TxResults[0].Code, res.TxResults[0].Log)
+	_, ok := lastProposal(t, res.TxResults[0])
+	return ok
+}
+
+// seatState reports whether the seat is a council member and whether it runs a validator holding tokens.
+func seatState(t *testing.T, c *liveChain, seat corp) (member, validating bool) {
+	t.Helper()
+	ctx := c.app.NewContext(true)
+	member, err := c.app.PoaKeeper.IsCouncilMember(ctx, seat.policy.String())
+	require.NoError(t, err)
+	v, err := c.app.StakingKeeper.GetValidator(ctx, sdk.ValAddress(seat.policy))
+	return member, err == nil && v.Tokens.IsPositive()
+}
+
+func requireExportImports(t *testing.T, c *liveChain) {
+	t.Helper()
+	exported, err := c.app.ExportAppStateAndValidators(false, nil, nil)
+	require.NoError(t, err)
+	require.NoError(t, initChainWith(newTestApp(t), exported.AppState, nil))
+}
+
+// seatAndCheck asserts that the seat still runs its validator and that an export imports.
+func seatAndCheck(t *testing.T, c *liveChain, seat corp) {
+	t.Helper()
+	member, validating := seatState(t, c, seat)
+	require.True(t, member)
+	require.True(t, validating)
+	requireExportImports(t, c)
+}
+
+func dropSeat(seat corp) *group.MsgUpdateGroupMembers {
+	return &group.MsgUpdateGroupMembers{Admin: app.CouncilAuthority, GroupId: 1, MemberUpdates: []group.MemberRequest{{Address: seat.policy.String(), Weight: "0"}}}
+}
+
+func addValidatorMsg(t *testing.T, seat corp) *poatypes.MsgAddValidator {
+	t.Helper()
+	pk, err := codectypes.NewAnyWithValue(ed25519.GenPrivKey().PubKey())
+	require.NoError(t, err)
+	return &poatypes.MsgAddValidator{Authority: app.CouncilAuthority, ValidatorAddress: seat.policy.String(), Description: poatypes.Description{Moniker: "x"}, Pubkey: pk}
+}
+
+func fourSeatChain(t *testing.T) (*liveChain, []corp) {
+	t.Helper()
+	a := newTestApp(t)
+	gs, corps := councilGenesis(t, a, 4)
+	require.NoError(t, initChain(t, a, gs))
+	c := &liveChain{app: a, now: time.Unix(0, 0).UTC()}
+	c.block(t)
+	return c, corps
+}
+
+// A seat drop filed before its seat got a validator fails when it executes.
+func TestProposal_SeatDropFailsOnceItsSeatValidates(t *testing.T) {
+	c, corps := fourSeatChain(t)
+	res := c.block(t, c.asCorp(t, corps[0], councilProposal(t, corps[0], dropSeat(corps[2]))))
+	require.Zero(t, res.TxResults[0].Code, res.TxResults[0].Log)
+	dropID, _ := lastProposal(t, res.TxResults[0])
+
+	_, ok := lastProposal(t, c.councilVote(t, corps, []int{0, 1, 3}, addValidatorMsg(t, corps[2])))
+	require.True(t, ok)
+	require.False(t, c.voteAndExec(t, corps, []int{0, 1, 3}, dropID))
+	seatAndCheck(t, c, corps[2])
+}
+
+// A corporation proposal holding the council seat drop fails when it executes after the seat got a validator.
+func TestProposal_NestedSeatDropAfterItsSeatValidates(t *testing.T) {
+	c, corps := fourSeatChain(t)
+	pc := &group.MsgSubmitProposal{GroupPolicyAddress: corps[0].policy.String(), Proposers: []string{corps[0].member().String()}, Title: "t", Summary: "s"}
+	require.NoError(t, pc.SetMsgs([]sdk.Msg{councilProposal(t, corps[0], dropSeat(corps[2]))}))
+	res := c.block(t, c.signed(t, corps[0].key, pc))
+	require.Zero(t, res.TxResults[0].Code, res.TxResults[0].Log)
+	pcID, _ := lastProposal(t, res.TxResults[0])
+
+	_, ok := lastProposal(t, c.councilVote(t, corps, []int{0, 1, 3}, addValidatorMsg(t, corps[2])))
+	require.True(t, ok)
+	res = c.block(t, c.signed(t, corps[0].key, &group.MsgVote{ProposalId: pcID, Voter: corps[0].member().String(), Option: group.VOTE_OPTION_YES, Exec: group.Exec_EXEC_TRY}))
+	require.Zero(t, res.TxResults[0].Code, res.TxResults[0].Log)
+	_, ok = lastProposal(t, res.TxResults[0])
+	require.False(t, ok)
+	seatAndCheck(t, c, corps[2])
+}
+
+// The ante checks a whole tx before it runs; the drop filed after the seat validates in the same tx still fails.
+func TestProposal_SeatDropInTheTxThatSeatsItsValidator(t *testing.T) {
+	c, corps := fourSeatChain(t)
+	res := c.block(t, c.asCorp(t, corps[0], councilProposal(t, corps[0], addValidatorMsg(t, corps[2]))))
+	require.Zero(t, res.TxResults[0].Code, res.TxResults[0].Log)
+	addID, _ := lastProposal(t, res.TxResults[0])
+	var votes [][]byte
+	for _, i := range []int{0, 1, 3} {
+		votes = append(votes, c.asCorp(t, corps[i], &group.MsgVote{ProposalId: addID, Voter: corps[i].policy.String(), Option: group.VOTE_OPTION_YES}))
+	}
+	c.block(t, votes...)
+
+	corpSubmit := &group.MsgSubmitProposal{GroupPolicyAddress: corps[0].policy.String(), Proposers: []string{corps[0].member().String()}, Title: "t", Summary: "s", Exec: group.Exec_EXEC_TRY}
+	require.NoError(t, corpSubmit.SetMsgs([]sdk.Msg{councilProposal(t, corps[0], dropSeat(corps[2]))}))
+	res = c.block(t, c.signed(t, corps[0].key, &group.MsgExec{ProposalId: addID, Executor: corps[0].member().String()}, corpSubmit))
+	require.Zero(t, res.TxResults[0].Code, res.TxResults[0].Log)
+	results := map[string]int{}
+	for _, ev := range res.TxResults[0].Events {
+		if ev.Type == "cosmos.group.v1.EventExec" {
+			results[attr(ev, "result")]++
+		}
+	}
+	require.Equal(t, map[string]int{group.PROPOSAL_EXECUTOR_RESULT_SUCCESS.String(): 1, group.PROPOSAL_EXECUTOR_RESULT_FAILURE.String(): 1}, results)
+	seatAndCheck(t, c, corps[2])
+}
+
+// The council's own authz exec dispatches its messages through the fenced router too.
+func TestProposal_CouncilAuthzExecOfSeatThenDropFails(t *testing.T) {
+	c, corps := fourSeatChain(t)
+	exec := authz.NewMsgExec(sdk.MustAccAddressFromBech32(app.CouncilAuthority), []sdk.Msg{addValidatorMsg(t, corps[2]), dropSeat(corps[2])})
+	_, ok := lastProposal(t, c.councilVote(t, corps, []int{0, 1, 3}, &exec))
+	require.False(t, ok)
+	member, validating := seatState(t, c, corps[2])
+	require.True(t, member)
+	require.False(t, validating)
+	requireExportImports(t, c)
+}
+
+func TestProposal_SeatAndDropInOneProposalFailInEitherOrder(t *testing.T) {
+	for name, order := range map[string]func(corp) []sdk.Msg{
+		"seat then drop": func(s corp) []sdk.Msg { return []sdk.Msg{addValidatorMsg(t, s), dropSeat(s)} },
+		"drop then seat": func(s corp) []sdk.Msg { return []sdk.Msg{dropSeat(s), addValidatorMsg(t, s)} },
+	} {
+		c, corps := fourSeatChain(t)
+		_, ok := lastProposal(t, c.councilVote(t, corps, []int{0, 1, 3}, order(corps[2])...))
+		require.False(t, ok, name)
+		member, validating := seatState(t, c, corps[2])
+		require.True(t, member, name)
+		require.False(t, validating, name)
+		requireExportImports(t, c)
+	}
+}
+
+// A corporation's proposal that executes the council's drop runs it through the fenced router as well.
+func TestProposal_CorporationExecutesCouncilDropAfterSeatValidates(t *testing.T) {
+	c, corps := fourSeatChain(t)
+	res := c.block(t, c.asCorp(t, corps[0], councilProposal(t, corps[0], dropSeat(corps[2]))))
+	require.Zero(t, res.TxResults[0].Code, res.TxResults[0].Log)
+	dropID, _ := lastProposal(t, res.TxResults[0])
+	var votes [][]byte
+	for _, i := range []int{0, 1, 3} {
+		votes = append(votes, c.asCorp(t, corps[i], &group.MsgVote{ProposalId: dropID, Voter: corps[i].policy.String(), Option: group.VOTE_OPTION_YES}))
+	}
+	c.block(t, votes...)
+	_, ok := lastProposal(t, c.councilVote(t, corps, []int{0, 1, 3}, addValidatorMsg(t, corps[2])))
+	require.True(t, ok)
+
+	res = c.block(t, c.asCorp(t, corps[1], &group.MsgExec{ProposalId: dropID, Executor: corps[1].policy.String()}))
+	require.Zero(t, res.TxResults[0].Code, res.TxResults[0].Log)
+	seatAndCheck(t, c, corps[2])
+}
+
+// The fenced router lets ordinary corporation and council executions through.
+func TestProposal_FencedRouterKeepsOrdinaryExecutions(t *testing.T) {
+	c, corps := fourSeatChain(t)
+	info, err := c.app.GroupKeeper.GroupPolicyInfo(c.app.NewContext(true), &group.QueryGroupPolicyInfoRequest{Address: corps[1].policy.String()})
+	require.NoError(t, err)
+	dp := &group.MsgUpdateGroupPolicyDecisionPolicy{Admin: corps[1].policy.String(), GroupPolicyAddress: corps[1].policy.String()}
+	require.NoError(t, dp.SetDecisionPolicy(group.NewThresholdDecisionPolicy("1", 2*time.Hour, 0)))
+	exp := c.now.Add(24 * time.Hour)
+	grant, err := authz.NewMsgGrant(corps[1].policy, corps[1].member(), authz.NewGenericAuthorization(sdk.MsgTypeURL(&group.MsgVote{})), &exp)
+	require.NoError(t, err)
+	for _, m := range []sdk.Msg{
+		banktypes.NewMsgSend(corps[1].policy, corps[2].policy, sdk.NewCoins(sdk.NewInt64Coin(sdk.DefaultBondDenom, 1))),
+		&group.MsgUpdateGroupMembers{Admin: corps[1].policy.String(), GroupId: info.Info.GroupId, MemberUpdates: []group.MemberRequest{{Address: sdk.AccAddress(secp256k1.GenPrivKey().PubKey().Address()).String(), Weight: "1"}}},
+		dp,
+		grant,
+	} {
+		res := c.block(t, c.asCorp(t, corps[1], m))
+		require.Zero(t, res.TxResults[0].Code, res.TxResults[0].Log)
+		_, ok := lastProposal(t, res.TxResults[0])
+		require.True(t, ok, sdk.MsgTypeURL(m))
+	}
+
+	seat := corps[2]
+	cp := simtestutil.DefaultConsensusParams
+	send := sdk.MsgTypeURL(&banktypes.MsgSend{})
+	for _, msgs := range [][]sdk.Msg{
+		{addValidatorMsg(t, seat)},
+		{&circuittypes.MsgTripCircuitBreaker{Authority: app.CouncilAuthority, MsgTypeUrls: []string{send}}},
+		{&circuittypes.MsgResetCircuitBreaker{Authority: app.CouncilAuthority, MsgTypeUrls: []string{send}}},
+		{&icahosttypes.MsgUpdateParams{Signer: app.CouncilAuthority, Params: icahosttypes.Params{HostEnabled: true, AllowMessages: []string{send}}}},
+		{&consensustypes.MsgUpdateParams{Authority: app.CouncilAuthority, Block: cp.Block, Evidence: cp.Evidence, Validator: cp.Validator, Auth: &cmtproto.AuthorityParams{Authority: app.CouncilAuthority}}},
+		{&poatypes.MsgRemoveValidator{Authority: app.CouncilAuthority, ValidatorAddress: seat.policy.String()}, dropSeat(seat)},
+	} {
+		_, ok := lastProposal(t, c.councilVote(t, corps, []int{0, 1, 3}, msgs...))
+		require.True(t, ok, sdk.MsgTypeURL(msgs[0]))
+		c.block(t)
+	}
+	member, validating := seatState(t, c, seat)
+	require.False(t, member)
+	require.False(t, validating)
+	requireExportImports(t, c)
+}
+
+// GCO binds the genesis corporations; a corporation may later change its own group and policy admins.
+func TestExport_ImportsAfterCorporationChangesItsAdmins(t *testing.T) {
+	c, corps := seatedChain(t)
+	info, err := c.app.GroupKeeper.GroupPolicyInfo(c.app.NewContext(true), &group.QueryGroupPolicyInfoRequest{Address: corps[1].policy.String()})
+	require.NoError(t, err)
+	key := corps[1].member().String()
+	res := c.block(t, c.asCorp(t, corps[1],
+		&group.MsgUpdateGroupAdmin{Admin: corps[1].policy.String(), GroupId: info.Info.GroupId, NewAdmin: key},
+		&group.MsgUpdateGroupPolicyAdmin{Admin: corps[1].policy.String(), GroupPolicyAddress: corps[1].policy.String(), NewAdmin: key},
+	))
+	require.Zero(t, res.TxResults[0].Code, res.TxResults[0].Log)
+	_, ok := lastProposal(t, res.TxResults[0])
+	require.True(t, ok)
+	exported, err := c.app.ExportAppStateAndValidators(false, nil, nil)
+	require.NoError(t, err)
+	require.NoError(t, initChainWith(newTestApp(t), exported.AppState, nil))
+}
+
+func TestExport_ImportsAfterCircuitRevocation(t *testing.T) {
+	c, corps := seatedChain(t)
+	_, ok := lastProposal(t, c.councilVote(t, corps, []int{0, 1}, &circuittypes.MsgAuthorizeCircuitBreaker{
+		Granter: app.CouncilAuthority, Grantee: corps[1].member().String(), Permissions: &circuittypes.Permissions{Level: circuittypes.Permissions_LEVEL_NONE_UNSPECIFIED},
+	}))
+	require.True(t, ok)
+	exported, err := c.app.ExportAppStateAndValidators(false, nil, nil)
+	require.NoError(t, err)
+	require.NoError(t, initChainWith(newTestApp(t), exported.AppState, nil))
+}
+
 func TestSetGenesisCouncil_RejectsTwoCorporations(t *testing.T) {
 	a := newTestApp(t)
 	gs := a.DefaultGenesis()
@@ -735,6 +1103,40 @@ func TestSetGenesisCouncil_RejectsTwoCorporations(t *testing.T) {
 		{Vid: "did:example:b", Language: "en", Members: []string{sdk.AccAddress(secp256k1.GenPrivKey().PubKey().Address()).String()}},
 	}}
 	require.ErrorContains(t, app.SetGenesisCouncil(a.AppCodec(), gs, spec, time.Unix(0, 0).UTC()), "at least 3")
+}
+
+func TestSetGenesisCouncil_RejectsPercentageBelowTwoThirds(t *testing.T) {
+	a := newTestApp(t)
+	spec := app.GenesisCouncil{Percentage: "0.5", VotingPeriod: time.Hour}
+	for i := 0; i < 3; i++ {
+		spec.Corporations = append(spec.Corporations, app.GenesisCorporation{
+			Vid: fmt.Sprintf("did:example:corp%d", i), Language: "en", Members: []string{sdk.AccAddress(secp256k1.GenPrivKey().PubKey().Address()).String()},
+		})
+	}
+	require.ErrorIs(t, app.SetGenesisCouncil(a.AppCodec(), a.DefaultGenesis(), spec, time.Unix(0, 0).UTC()), poatypes.ErrCouncilIntegrity)
+}
+
+func TestSetGenesisCouncil_ChecksValidatorSet(t *testing.T) {
+	a := newTestApp(t)
+	spec := func(validators ...cryptotypes.PubKey) app.GenesisCouncil {
+		c := app.GenesisCouncil{Percentage: poatypes.CouncilPercentage, VotingPeriod: time.Hour, MaxValidators: 2}
+		for i := 0; i < 3; i++ {
+			gc := app.GenesisCorporation{Vid: fmt.Sprintf("did:example:corp%d", i), Language: "en", Members: []string{sdk.AccAddress(secp256k1.GenPrivKey().PubKey().Address()).String()}}
+			if i < len(validators) {
+				gc.Validator = &app.GenesisValidator{Moniker: fmt.Sprint(i), PubKey: validators[i]}
+			}
+			c.Corporations = append(c.Corporations, gc)
+		}
+		return c
+	}
+	seat := func(c app.GenesisCouncil) error {
+		return app.SetGenesisCouncil(a.AppCodec(), a.DefaultGenesis(), c, time.Unix(0, 0).UTC())
+	}
+	pk := ed25519.GenPrivKey().PubKey()
+	require.ErrorContains(t, seat(spec()), "at least one validator")
+	require.ErrorContains(t, seat(spec(pk, pk)), "consensus key")
+	require.ErrorContains(t, seat(spec(pk, ed25519.GenPrivKey().PubKey(), ed25519.GenPrivKey().PubKey())), "max_validators")
+	require.NoError(t, seat(spec(pk, ed25519.GenPrivKey().PubKey())))
 }
 
 func TestSetGenesisCouncil_FundsCorporationsWithSupply(t *testing.T) {
@@ -756,6 +1158,7 @@ func TestSetGenesisCouncil_FundsCorporationsWithSupply(t *testing.T) {
 			Vid: fmt.Sprintf("did:example:other%d", i), Language: "en", Members: []string{corps[i].member().String()}, Funds: extra,
 		})
 	}
+	spec.Corporations[2].Validator = &app.GenesisValidator{Moniker: "v", PubKey: ed25519.GenPrivKey().PubKey()}
 	require.NoError(t, app.SetGenesisCouncil(a.AppCodec(), fresh, spec, time.Unix(0, 0).UTC()))
 	var bank banktypes.GenesisState
 	a.AppCodec().MustUnmarshalJSON(fresh[banktypes.ModuleName], &bank)
@@ -778,6 +1181,7 @@ func TestSetGenesisCouncil_CorporationWindows(t *testing.T) {
 	}
 	spec.Corporations[0].VotingPeriod = 2 * time.Hour
 	spec.Corporations[0].MinExecutionPeriod = 30 * time.Minute
+	spec.Corporations[2].Validator = &app.GenesisValidator{Moniker: "v", PubKey: ed25519.GenPrivKey().PubKey()}
 	require.NoError(t, app.SetGenesisCouncil(a.AppCodec(), gs, spec, time.Unix(0, 0).UTC()))
 
 	var gg group.GenesisState

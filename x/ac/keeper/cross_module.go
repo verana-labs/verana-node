@@ -23,5 +23,5 @@ func (a CoAsACCorporationKeeper) ResolveSigner(ctx context.Context, corporation,
 	if err != nil {
 		return types.CorporationView{}, false, err
 	}
-	return types.CorporationView{Id: co.Id, PolicyAddress: co.PolicyAddress}, group, nil
+	return types.CorporationView{Id: co.Id}, group, nil
 }

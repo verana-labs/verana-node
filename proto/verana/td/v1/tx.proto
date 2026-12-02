@@ -14,8 +14,7 @@ option go_package = "github.com/verana-labs/verana-node/x/td/types";
 service Msg {
   option (cosmos.msg.v1.service) = true;
 
-  // UpdateParams defines a (governance) operation for updating the module
-  // parameters. The authority defaults to the x/gov module account.
+  // UpdateParams updates the module parameters; the council account signs it.
   rpc UpdateParams(MsgUpdateParams) returns (MsgUpdateParamsResponse);
   // SlashTrustDeposit slashes a corporation's trust deposit [MOD-TD-MSG-5].
   rpc SlashTrustDeposit(MsgSlashTrustDeposit) returns (MsgSlashTrustDepositResponse);
@@ -40,6 +39,11 @@ message MsgUpdateParams {
     (gogoproto.nullable) = false,
     (amino.dont_omitempty) = true
   ];
+
+  // pending_tu_decay_rate, when set, replaces the tu_decay_rate waiting for the
+  // first epoch boundary processed after the update, including one in the same
+  // block or a catch-up; the rate in force clears it. Unset keeps it.
+  string pending_tu_decay_rate = 3 [(gogoproto.customtype) = "cosmossdk.io/math.LegacyDec"];
 }
 
 // MsgUpdateParamsResponse defines the response structure for executing a

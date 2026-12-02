@@ -149,6 +149,7 @@ type mockTrustDeposit struct {
 	exclusions    []tdtypes.ParticipationTrustDeposit
 	mints         []mint
 	params        tdtypes.Params
+	panicOn       tdtypes.Participation
 }
 
 type mint struct {
@@ -209,6 +210,9 @@ func (m *mockTrustDeposit) AddParticipationAccreditation(_ context.Context, p td
 }
 
 func (m *mockTrustDeposit) RemoveParticipationAccreditation(_ context.Context, p tdtypes.Participation, id uint64) error {
+	if p == m.panicOn {
+		panic(tdtypes.ErrParticipationTrustDepositNotFound.Wrap("boom"))
+	}
 	i := slices.Index(m.ids[p], id)
 	if i < 0 {
 		return tdtypes.ErrParticipationTrustDepositNotFound
@@ -229,10 +233,10 @@ func (m *mockTrustDeposit) ParticipationBarred(_ context.Context, p tdtypes.Part
 }
 
 // WalkServiceParticipations walks in key order, as the store does.
-func (m *mockTrustDeposit) WalkServiceParticipations(_ context.Context, vsID uint64, fn func(tdtypes.ParticipationTrustDeposit) (bool, error)) error {
+func (m *mockTrustDeposit) WalkServiceParticipations(_ context.Context, vsID, schemaID uint64, fn func(tdtypes.ParticipationTrustDeposit) (bool, error)) error {
 	var ps []tdtypes.Participation
 	for p := range m.ids {
-		if p.VsId == vsID {
+		if p.VsId == vsID && (schemaID == 0 || p.SchemaId == schemaID) {
 			ps = append(ps, p)
 		}
 	}
@@ -309,7 +313,9 @@ func (m *mockServices) GetVerifiableService(_ context.Context, id uint64) (vstyp
 	}
 	vs := vstypes.VerifiableService{Id: id, CorporationId: co, Vid: fmt.Sprintf("did:example:service%d", id), VsAccount: m.accounts[id]}
 	if vs.VsAccount != "" {
+		period := time.Hour
 		vs.MsgTypes = []detypes.MsgType{detypes.MsgType_MSG_TYPE_TRIGGER_RESOLVER}
+		vs.Period, vs.FeeSpendLimit = &period, sdk.NewCoins(sdk.NewInt64Coin("uvna", 5))
 	}
 	return vs, nil
 }
@@ -324,16 +330,17 @@ func corpAddr(id uint64) string {
 func (mockCorporations) ResolveSigner(_ context.Context, corporation, signer string) (types.CorporationView, bool, error) {
 	for id := uint64(1); id <= 50; id++ {
 		if corpAddr(id) == corporation {
-			return types.CorporationView{Id: id, PolicyAddress: corporation}, signer == corporation, nil
+			return types.CorporationView{Id: id}, signer == corporation, nil
 		}
 	}
 	return types.CorporationView{}, false, errors.New("corporation not registered")
 }
 
-// mockDelegation authorizes the delegates listed per corporation and records the message types it checked.
+// mockDelegation authorizes the delegates listed per corporation and records the message types and VS entries it checked.
 type mockDelegation struct {
 	delegates   map[uint64]map[string]bool
 	checked     []detypes.MsgType
+	vsChecked   []detypes.VerifiableServiceView
 	delegateErr error
 	feeGrantErr error
 }
@@ -357,7 +364,8 @@ func (m *mockDelegation) CheckDelegateAuthorization(_ context.Context, corporati
 }
 
 func (m *mockDelegation) CheckVSAccountAuthorization(_ context.Context, corporationID uint64, signer string, perm *detypes.AccreditationView, vs *detypes.VerifiableServiceView, mt detypes.MsgType) error {
-	if perm != nil && !perm.Active || vs.CorporationId != corporationID || vs.VsAccount == "" || vs.VsAccount != signer || !slices.Contains(vs.MsgTypes, mt) {
+	m.vsChecked = append(m.vsChecked, *vs)
+	if perm != nil && !perm.Active || vs.CorporationId != corporationID || !detypes.SameAccount(vs.VsAccount, signer) || !slices.Contains(vs.MsgTypes, mt) {
 		return errorsmod.Wrapf(detypes.ErrVSAccountNotAuthorized, "%s", signer)
 	}
 	return nil

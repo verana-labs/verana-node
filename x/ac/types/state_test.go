@@ -72,6 +72,8 @@ func TestParseDigestSRI(t *testing.T) {
 		"no algorithm":      {"abc", "sha384", 0},
 		"not base64":        {"sha384-***", "sha384", 0},
 		"short for sha384":  {types.DigestSRI("sha384", bytes.Repeat([]byte{1}, 47)), "sha384", 0},
+		"line break":        {sha384[:20] + "\n" + sha384[20:], "sha384", 0},
+		"padding bits set":  {sha512[:len(sha512)-3] + "R==", "sha512", 0},
 	} {
 		b, err := types.ParseDigestSRI(tc.in, tc.alg)
 		if tc.size == 0 {

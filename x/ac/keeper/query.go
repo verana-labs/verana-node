@@ -14,6 +14,7 @@ import (
 	"github.com/verana-labs/verana-node/x/ac/types"
 	cstypes "github.com/verana-labs/verana-node/x/cs/types"
 	tdtypes "github.com/verana-labs/verana-node/x/td/types"
+	vstypes "github.com/verana-labs/verana-node/x/vs/types"
 )
 
 const (
@@ -45,12 +46,12 @@ func (q queryServer) Params(ctx context.Context, req *types.QueryParamsRequest) 
 	return &types.QueryParamsResponse{Params: params}, nil
 }
 
-// GetAccreditation implements [MOD-AC-QRY-2].
+// GetAccreditation implements [MOD-AC-QRY-2]; a due entry is absent.
 func (q queryServer) GetAccreditation(ctx context.Context, req *types.QueryGetAccreditationRequest) (*types.QueryGetAccreditationResponse, error) {
 	if req == nil || req.Id == 0 {
 		return nil, status.Error(codes.InvalidArgument, "id is required")
 	}
-	r, err := q.k.GetAccreditation(ctx, req.Id)
+	r, err := q.k.GetCurrentAccreditation(ctx, req.Id)
 	if errors.Is(err, types.ErrAccreditationNotFound) {
 		return nil, status.Error(codes.NotFound, err.Error())
 	}
@@ -65,7 +66,8 @@ func (q queryServer) GetAccreditation(ctx context.Context, req *types.QueryGetAc
 }
 
 // ListAccreditations implements [MOD-AC-QRY-1]: the entries of the deposits whose
-// key starts with vs_id, filtered, ordered by id.
+// key starts with vs_id, or with vs_id and schema_id, filtered, ordered by id.
+// A due entry is not current.
 func (q queryServer) ListAccreditations(ctx context.Context, req *types.QueryListAccreditationsRequest) (*types.QueryListAccreditationsResponse, error) {
 	if req == nil || req.VsId == 0 {
 		return nil, status.Error(codes.InvalidArgument, "vs_id is required")
@@ -79,8 +81,8 @@ func (q queryServer) ListAccreditations(ctx context.Context, req *types.QueryLis
 	}
 
 	var ids []uint64
-	err := q.k.td.WalkServiceParticipations(ctx, req.VsId, func(d tdtypes.ParticipationTrustDeposit) (bool, error) {
-		if (req.SchemaId == 0 || d.SchemaId == req.SchemaId) && (req.Role == tdtypes.AccreditationRole_UNSPECIFIED || d.Role == req.Role) {
+	err := q.k.td.WalkServiceParticipations(ctx, req.VsId, req.SchemaId, func(d tdtypes.ParticipationTrustDeposit) (bool, error) {
+		if req.Role == tdtypes.AccreditationRole_UNSPECIFIED || d.Role == req.Role {
 			ids = append(ids, d.AccreditationIds...)
 		}
 		return false, nil
@@ -96,7 +98,10 @@ func (q queryServer) ListAccreditations(ctx context.Context, req *types.QueryLis
 		if len(out) == int(size) {
 			break
 		}
-		r, err := q.k.GetAccreditation(ctx, id)
+		r, err := q.k.GetCurrentAccreditation(ctx, id)
+		if errors.Is(err, types.ErrAccreditationNotFound) {
+			continue
+		}
 		if err != nil {
 			return nil, status.Error(codes.Internal, err.Error())
 		}
@@ -137,6 +142,13 @@ func (q queryServer) FindBeneficiaries(goCtx context.Context, req *types.QueryFi
 		if issuer, err = q.k.referencedEntry(ctx, req.IssuerAccreditationId, cs.Id, tdtypes.AccreditationRole_ISSUER, now); err != nil {
 			return nil, queryError(err)
 		}
+	} else if err := q.k.checkServiceReference(ctx, req.IssuerVsId, cs.Id, tdtypes.AccreditationRole_ISSUER, now); err != nil {
+		return nil, queryError(err)
+	}
+	if req.VerifierVsId != 0 {
+		if err := q.k.checkServiceReference(ctx, req.VerifierVsId, cs.Id, tdtypes.AccreditationRole_VERIFIER, now); err != nil {
+			return nil, queryError(err)
+		}
 	}
 	if req.VerifierAccreditationId != 0 {
 		if verifier, err = q.k.referencedEntry(ctx, req.VerifierAccreditationId, cs.Id, tdtypes.AccreditationRole_VERIFIER, now); err != nil {
@@ -165,9 +177,10 @@ func (q queryServer) FindBeneficiaries(goCtx context.Context, req *types.QueryFi
 
 func queryError(err error) error {
 	switch {
-	case errors.Is(err, collections.ErrNotFound), errors.Is(err, cstypes.ErrCredentialSchemaNotFound), errors.Is(err, types.ErrAccreditationNotFound):
+	case errors.Is(err, collections.ErrNotFound), errors.Is(err, cstypes.ErrCredentialSchemaNotFound), errors.Is(err, types.ErrAccreditationNotFound),
+		errors.Is(err, vstypes.ErrVerifiableServiceNotFound):
 		return status.Error(codes.NotFound, err.Error())
-	case errorsmod.IsOf(err, types.ErrInvalidAccreditation):
+	case errorsmod.IsOf(err, types.ErrInvalidAccreditation, types.ErrInvalidExchange):
 		return status.Error(codes.InvalidArgument, err.Error())
 	}
 	return status.Error(codes.Internal, err.Error())

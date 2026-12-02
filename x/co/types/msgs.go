@@ -30,7 +30,7 @@ func (m MsgCreateCorporation) UnpackInterfaces(unpacker cdctypes.AnyUnpacker) er
 	return unpacker.UnpackAny(m.DecisionPolicy, &decisionPolicy)
 }
 
-// ValidateBasic on MsgUpdateParams: authority must be a valid bech32 address.
+// ValidateBasic on MsgUpdateParams: signer must be a valid bech32 address.
 func (m *MsgUpdateParams) ValidateBasic() error {
 	if m.Signer == "" {
 		return errors.Wrap(sdkerrors.ErrInvalidAddress, "signer is required")
@@ -112,7 +112,7 @@ func (m *MsgCreateCorporation) VsAccountConfig() detypes.VSAccountConfig {
 	return detypes.VSAccountConfig{
 		VsAccount: m.VsAccount, MsgTypes: m.VsAccountMsgTypes, SpendLimit: m.VsAccountSpendLimit,
 		Period: m.VsAccountPeriod, FeeSpendLimit: m.VsAccountFeeSpendLimit,
-	}
+	}.Normalized()
 }
 
 // ValidateBasic on MsgUpdateCorporation — MOD-CO-MSG-2.

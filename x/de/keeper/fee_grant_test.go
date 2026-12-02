@@ -1,10 +1,12 @@
 package keeper_test
 
 import (
+	"errors"
 	"testing"
 	"time"
 
 	"cosmossdk.io/collections"
+	errorsmod "cosmossdk.io/errors"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	feegrant "github.com/cosmos/cosmos-sdk/x/feegrant"
 	"github.com/stretchr/testify/require"
@@ -133,6 +135,9 @@ func TestGrantFeeAllowance_ForeignAllowance(t *testing.T) {
 		MsgTypes: []types.MsgType{mtEcosystem}, FeegrantSpendLimit: uvna(10),
 	})
 	require.ErrorIs(t, err, types.ErrFeeAllowanceNotOwned)
+	codespace, code, _ := errorsmod.ABCIInfo(err, false)
+	require.Equal(t, types.ModuleName, codespace)
+	require.Equal(t, types.ErrFeeAllowanceNotOwned.ABCICode(), code)
 
 	_, err = ms.GrantDelegateAuthorization(ctx, &types.MsgGrantDelegateAuthorization{
 		Corporation: corp, Signer: corp, Grantee: grantee, MsgTypes: []types.MsgType{mtEcosystem},
@@ -245,11 +250,44 @@ func TestRevokeFeeAllowance_EntryWithoutAllowance(t *testing.T) {
 func TestFeeAllowance_Events(t *testing.T) {
 	f, _, ctx := setupMsgServer(t)
 	grantee := acc("grantee_____________")
-	want := map[string]string{"module": types.ModuleName, "grantor_corporation_id": "7", "grantee": grantee}
+	key := map[string]string{"module": types.ModuleName, "grantor_corporation_id": "7", "grantee": grantee}
+	with := func(kv ...string) map[string]string {
+		m := map[string]string{}
+		for k, v := range key {
+			m[k] = v
+		}
+		for i := 0; i < len(kv); i += 2 {
+			m[kv[i]] = kv[i+1]
+		}
+		return m
+	}
+	period := time.Hour
+	exp := ctx.BlockTime().Add(period)
 
+	require.NoError(t, f.keeper.GrantFeeAllowance(ctx, 7, grantee, []types.MsgType{mtEcosystem, mtSchema}, &exp, uvna(10), &period))
 	require.NoError(t, f.keeper.GrantFeeAllowance(ctx, 7, grantee, []types.MsgType{mtEcosystem}, nil, nil, nil))
-	require.Equal(t, []map[string]string{want}, eventAttrs(ctx, types.EventTypeGrantFeeAllowance))
+	require.Equal(t, []map[string]string{
+		with("msg_types", "MSG_TYPE_CREATE_ECOSYSTEM,MSG_TYPE_CREATE_CREDENTIAL_SCHEMA", "expiration", exp.UTC().Format(time.RFC3339), "spend_limit", "10uvna", "period", "3600"),
+		with("msg_types", "MSG_TYPE_CREATE_ECOSYSTEM"),
+	}, eventAttrs(ctx, types.EventTypeGrantFeeAllowance))
 
 	require.NoError(t, f.keeper.RevokeFeeAllowance(ctx, 7, grantee))
-	require.Equal(t, []map[string]string{want}, eventAttrs(ctx, types.EventTypeRevokeFeeAllowance))
+	require.Equal(t, []map[string]string{key}, eventAttrs(ctx, types.EventTypeRevokeFeeAllowance))
+}
+
+// Only a missing allowance is an empty slot: any other read error aborts.
+func TestFeeAllowance_SlotReadError(t *testing.T) {
+	f, _, ctx := setupMsgServer(t)
+	grantee, other := acc("grantee_____________"), acc("other_______________")
+	require.NoError(t, f.keeper.GrantFeeAllowance(ctx, 7, grantee, []types.MsgType{mtEcosystem}, nil, uvna(5), nil))
+	own := slot(f, 7, grantee)
+	foreign := &feegrant.BasicAllowance{}
+	putSlot(f, 7, other, foreign)
+	readErr := errors.New("unpack allowance")
+	f.feegrants.getErr = readErr
+
+	require.ErrorIs(t, f.keeper.GrantFeeAllowance(ctx, 7, other, []types.MsgType{mtEcosystem}, nil, uvna(9), nil), readErr)
+	require.Same(t, foreign, slot(f, 7, other))
+	require.ErrorIs(t, f.keeper.RevokeFeeAllowance(ctx, 7, grantee), readErr)
+	require.Same(t, own, slot(f, 7, grantee))
 }

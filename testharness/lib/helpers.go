@@ -16,7 +16,6 @@ import (
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	authtypes "github.com/cosmos/cosmos-sdk/x/auth/types"
 	banktypes "github.com/cosmos/cosmos-sdk/x/bank/types"
-	minttypes "github.com/cosmos/cosmos-sdk/x/mint/types"
 	protocolpooltypes "github.com/cosmos/cosmos-sdk/x/protocolpool/types"
 	"github.com/verana-labs/cosmos-group"
 	"github.com/verana-labs/verana-node/util/events"
@@ -54,7 +53,6 @@ const (
 	CREDENTIAL_HOLDER_NAME         = "Credential_Holder"
 )
 
-// GenerateUniqueDID generates a unique DID
 // GenerateUniqueDID generates a unique DID with proper randomness
 func GenerateUniqueDID(client cosmosclient.Client, ctx context.Context) string {
 	// Create a more random base by including timestamp and random bytes
@@ -188,57 +186,6 @@ func LoadJourneyResult(journeyName string) JourneyResult {
 // GetAddressPrefix Get address prefix
 func GetAddressPrefix() string {
 	return addressPrefix
-}
-
-// GetTrustDeposit gets the trust deposit for an account
-func GetTrustDeposit(client cosmosclient.Client, ctx context.Context, account cosmosaccount.Account) (*tdtypes.TrustDeposit, error) {
-	return GetTrustDepositAtHeight(client, ctx, account, 0)
-}
-
-// GetTrustDepositAtHeight gets the trust deposit for an account at a specific block height
-// If height is 0, queries at latest height
-func GetTrustDepositAtHeight(client cosmosclient.Client, ctx context.Context, account cosmosaccount.Account, height int64) (*tdtypes.TrustDeposit, error) {
-	creatorAddr, err := account.Address(addressPrefix)
-	if err != nil {
-		return nil, fmt.Errorf("failed to get account address: %v", err)
-	}
-
-	corpID, err := ResolveCorporationIDByAddress(client, ctx, creatorAddr)
-	if err != nil {
-		return nil, fmt.Errorf("failed to resolve corporation_id for %s: %v", creatorAddr, err)
-	}
-
-	tdClient := tdtypes.NewQueryClient(client.Context())
-	req := &tdtypes.QueryGetTrustDepositRequest{
-		CorporationId: corpID,
-	}
-
-	// For height-specific queries, we need to use command line with --height flag
-	if height > 0 {
-		cmd := exec.Command("veranad", "q", "td", "get-trust-deposit", fmt.Sprintf("%d", corpID), "--height", fmt.Sprintf("%d", height), "-o", "json")
-		output, err := cmd.Output()
-		if err != nil {
-			return nil, fmt.Errorf("failed to query trust deposit at height %d: %v", height, err)
-		}
-
-		var resp struct {
-			TrustDeposit tdtypes.TrustDeposit `json:"trustDeposit"`
-		}
-
-		if err := json.Unmarshal(output, &resp); err != nil {
-			return nil, fmt.Errorf("failed to parse trust deposit JSON at height %d: %v", height, err)
-		}
-
-		return &resp.TrustDeposit, nil
-	}
-
-	// Use gRPC query for latest height
-	resp, err := tdClient.GetTrustDeposit(ctx, req)
-	if err != nil {
-		return nil, fmt.Errorf("failed to query trust deposit: %v", err)
-	}
-
-	return &resp.TrustDeposit, nil
 }
 
 // GetTrustDepositParams gets the trust deposit module parameters
@@ -566,246 +513,6 @@ func GetTrustDepositModuleAddress(client cosmosclient.Client, ctx context.Contex
 func GetProtocolPoolAddress(client cosmosclient.Client, ctx context.Context) (string, error) {
 	protocolPoolAddr := authtypes.NewModuleAddress(protocolpooltypes.ModuleName)
 	return protocolPoolAddr.String(), nil
-}
-
-// GetBlocksPerYear queries the mint module to get blocks_per_year
-func GetBlocksPerYear(client cosmosclient.Client, ctx context.Context) (uint64, error) {
-	mintClient := minttypes.NewQueryClient(client.Context())
-	resp, err := mintClient.Params(ctx, &minttypes.QueryParamsRequest{})
-	if err != nil {
-		return 0, fmt.Errorf("failed to query mint parameters: %v", err)
-	}
-	return resp.Params.BlocksPerYear, nil
-}
-
-// GetAllKnownTrustDeposits queries all known accounts and returns their trust deposits
-func GetAllKnownTrustDeposits(client cosmosclient.Client, ctx context.Context) ([]struct {
-	Address string
-	Account cosmosaccount.Account
-	TD      *tdtypes.TrustDeposit
-}, error) {
-	return GetAllKnownTrustDepositsAtHeight(client, ctx, 0)
-}
-
-// GetAllKnownTrustDepositsAtHeight queries all known accounts and returns their trust deposits at a specific block height
-// If height is 0, queries at latest height
-func GetAllKnownTrustDepositsAtHeight(client cosmosclient.Client, ctx context.Context, height int64) ([]struct {
-	Address string
-	Account cosmosaccount.Account
-	TD      *tdtypes.TrustDeposit
-}, error) {
-	accounts := []struct {
-		name    string
-		address string
-	}{
-		{ISSUER_APPLICANT_NAME, ISSUER_APPLICANT_ADDRESS},
-		{ISSUER_GRANTOR_APPLICANT_NAME, ISSUER_GRANTOR_APPLICANT_ADDRESS},
-		{VERIFIER_APPLICANT_NAME, VERIFIER_APPLICANT_ADDRESS},
-		{CREDENTIAL_HOLDER_NAME, CREDENTIAL_HOLDER_ADDRESS},
-		{TRUST_REGISTRY_CONTROLLER_NAME, TRUST_REGISTRY_CONTROLLER_ADDRESS},
-	}
-
-	var results []struct {
-		Address string
-		Account cosmosaccount.Account
-		TD      *tdtypes.TrustDeposit
-	}
-
-	for _, acc := range accounts {
-		account, err := client.Account(acc.name)
-		if err != nil {
-			continue
-		}
-
-		td, err := GetTrustDepositAtHeight(client, ctx, account, height)
-		if err != nil {
-			continue // Account doesn't have a trust deposit
-		}
-
-		results = append(results, struct {
-			Address string
-			Account cosmosaccount.Account
-			TD      *tdtypes.TrustDeposit
-		}{
-			Address: acc.address,
-			Account: account,
-			TD:      td,
-		})
-	}
-
-	return results, nil
-}
-
-// WaitForPermissionEffective polls until the permission becomes effective by checking block time.
-// Uses polling with 1-second intervals and a configurable timeout (default 60s).
-// This handles race conditions where block time may not have advanced sufficiently.
-func WaitForPermissionEffective(client cosmosclient.Client, ctx context.Context, effectiveFrom time.Time, timeoutSeconds int) error {
-	if timeoutSeconds <= 0 {
-		timeoutSeconds = 60 // Default 60s timeout as per PR #186 review
-	}
-
-	fmt.Printf("⏳ Polling for permission to become effective (timeout: %ds)...\n", timeoutSeconds)
-
-	pollInterval := 1 * time.Second
-	timeout := time.Duration(timeoutSeconds) * time.Second
-	startTime := time.Now()
-
-	for {
-		// Get current block time
-		blockTime, err := GetBlockTime(client, ctx)
-		if err != nil {
-			// If we can't get block time, wait and retry
-			fmt.Printf("    ⚠️ Error getting block time: %v, retrying...\n", err)
-			time.Sleep(pollInterval)
-			continue
-		}
-
-		// Check if block time has passed effectiveFrom
-		if blockTime.After(effectiveFrom) || blockTime.Equal(effectiveFrom) {
-			elapsed := time.Since(startTime)
-			fmt.Printf("    ✓ Permission is now effective (waited %.1fs, block time: %s)\n",
-				elapsed.Seconds(), blockTime.Format(time.RFC3339))
-			return nil
-		}
-
-		// Check timeout
-		if time.Since(startTime) >= timeout {
-			return fmt.Errorf("timeout after %ds waiting for permission to become effective. Block time: %s, effective_from: %s",
-				timeoutSeconds, blockTime.Format(time.RFC3339), effectiveFrom.Format(time.RFC3339))
-		}
-
-		// Wait before next poll
-		time.Sleep(pollInterval)
-	}
-}
-
-// GetBlockTime gets the current block time from the blockchain
-func GetBlockTime(client cosmosclient.Client, ctx context.Context) (time.Time, error) {
-	// Query latest block via command line
-	cmd := exec.Command("veranad", "q", "block", "-o", "json")
-	output, err := cmd.CombinedOutput()
-	if err != nil {
-		return time.Time{}, fmt.Errorf("failed to query latest block: %v, output: %s", err, string(output))
-	}
-
-	// Remove any prefix text
-	outputStr := string(output)
-	jsonStart := -1
-	for i := 0; i < len(outputStr); i++ {
-		if outputStr[i] == '{' {
-			jsonStart = i
-			break
-		}
-	}
-	if jsonStart == -1 {
-		return time.Time{}, fmt.Errorf("no JSON found in output: %s", outputStr)
-	}
-	jsonOutput := outputStr[jsonStart:]
-
-	var block struct {
-		Header struct {
-			Time string `json:"time"`
-		} `json:"header"`
-	}
-
-	if err := json.Unmarshal([]byte(jsonOutput), &block); err != nil {
-		return time.Time{}, fmt.Errorf("failed to parse block JSON: %v, output: %s", err, jsonOutput)
-	}
-
-	blockTime, err := time.Parse(time.RFC3339Nano, block.Header.Time)
-	if err != nil {
-		return time.Time{}, fmt.Errorf("failed to parse block time: %v", err)
-	}
-
-	return blockTime, nil
-}
-
-// GetYIPIncomingAmountFromBlockResults queries block results for yield_distribution events
-// Returns the YIP incoming balance from the yield_distribution event
-// This queries via command line since cosmosclient doesn't expose block results directly
-func GetYIPIncomingAmountFromBlockResults(blockHeight int64) (math.Int, error) {
-	// Use exec to query block results via veranad command
-	cmd := exec.Command("veranad", "q", "block-results", fmt.Sprintf("%d", blockHeight), "-o", "json")
-	output, err := cmd.Output()
-	if err != nil {
-		return math.ZeroInt(), fmt.Errorf("failed to query block results: %v", err)
-	}
-
-	// Parse JSON to extract yield_distribution event
-	var blockResults struct {
-		FinalizeBlockEvents []struct {
-			Type       string `json:"type"`
-			Attributes []struct {
-				Key   string `json:"key"`
-				Value string `json:"value"`
-			} `json:"attributes"`
-		} `json:"finalize_block_events"`
-	}
-
-	if err := json.Unmarshal(output, &blockResults); err != nil {
-		return math.ZeroInt(), fmt.Errorf("failed to parse block results JSON: %v", err)
-	}
-
-	// Find yield_distribution event and extract yip_incoming_balance
-	for _, event := range blockResults.FinalizeBlockEvents {
-		if event.Type == "yield_distribution" {
-			for _, attr := range event.Attributes {
-				if attr.Key == "yip_incoming_balance" {
-					amount, ok := math.NewIntFromString(attr.Value)
-					if !ok {
-						return math.ZeroInt(), fmt.Errorf("failed to parse YIP incoming balance: %s", attr.Value)
-					}
-					return amount, nil
-				}
-			}
-		}
-	}
-
-	return math.ZeroInt(), fmt.Errorf("yield_distribution event not found in block %d", blockHeight)
-}
-
-// GetBeginBlockTransferAmountFromBlockResults queries block results for yield_transfer events
-// Returns the transfer amount from BeginBlock to TD module
-func GetBeginBlockTransferAmountFromBlockResults(blockHeight int64) (math.Int, error) {
-	// Use exec to query block results via veranad command
-	cmd := exec.Command("veranad", "q", "block-results", fmt.Sprintf("%d", blockHeight), "-o", "json")
-	output, err := cmd.Output()
-	if err != nil {
-		return math.ZeroInt(), fmt.Errorf("failed to query block results: %v", err)
-	}
-
-	// Parse JSON to extract yield_transfer event
-	var blockResults struct {
-		FinalizeBlockEvents []struct {
-			Type       string `json:"type"`
-			Attributes []struct {
-				Key   string `json:"key"`
-				Value string `json:"value"`
-			} `json:"attributes"`
-		} `json:"finalize_block_events"`
-	}
-
-	if err := json.Unmarshal(output, &blockResults); err != nil {
-		return math.ZeroInt(), fmt.Errorf("failed to parse block results JSON: %v", err)
-	}
-
-	// Find yield_transfer event and extract transfer_amount
-	for _, event := range blockResults.FinalizeBlockEvents {
-		if event.Type == "yield_transfer" {
-			for _, attr := range event.Attributes {
-				if attr.Key == "transfer_amount" {
-					amount, ok := math.NewIntFromString(attr.Value)
-					if !ok {
-						return math.ZeroInt(), fmt.Errorf("failed to parse transfer amount: %s", attr.Value)
-					}
-					return amount, nil
-				}
-			}
-		}
-	}
-
-	// If no yield_transfer event found, BeginBlock didn't transfer anything (YIP was empty)
-	return math.ZeroInt(), nil
 }
 
 // GetLatestBlockHeight gets the latest block height
@@ -1249,7 +956,7 @@ func GrantDelegateAuthorizationWithSpendViaGroup(
 	authzSpendLimit sdk.Coins,
 	authzSpendLimitPeriod *time.Duration,
 ) error {
-	return submitGrantOpAuthzViaGroup(client, ctx, admin, voter2, policyAddr, &detypes.MsgGrantDelegateAuthorization{
+	return submitGrantDelegateAuthorizationViaGroup(client, ctx, admin, voter2, policyAddr, &detypes.MsgGrantDelegateAuthorization{
 		Corporation:           policyAddr,
 		Signer:                policyAddr, // group-proposal path: signer == corporation policy_address
 		Grantee:               granteeAddr,
@@ -1271,7 +978,7 @@ func GrantDelegateAuthorizationWithFeegrantViaGroup(
 	feegrantSpendLimit sdk.Coins,
 	expiration *time.Time,
 ) error {
-	return submitGrantOpAuthzViaGroup(client, ctx, admin, voter2, policyAddr, &detypes.MsgGrantDelegateAuthorization{
+	return submitGrantDelegateAuthorizationViaGroup(client, ctx, admin, voter2, policyAddr, &detypes.MsgGrantDelegateAuthorization{
 		Corporation:        policyAddr,
 		Signer:             policyAddr, // group-proposal path: signer == corporation policy_address
 		Grantee:            granteeAddr,
@@ -1281,8 +988,8 @@ func GrantDelegateAuthorizationWithFeegrantViaGroup(
 	})
 }
 
-// submitGrantOpAuthzViaGroup submits the grant via a group proposal and votes it through.
-func submitGrantOpAuthzViaGroup(
+// submitGrantDelegateAuthorizationViaGroup submits the grant via a group proposal and votes it through.
+func submitGrantDelegateAuthorizationViaGroup(
 	client cosmosclient.Client,
 	ctx context.Context,
 	admin cosmosaccount.Account,
@@ -1356,41 +1063,6 @@ func AcceptCorporationGovernanceFramework(client cosmosclient.Client, ctx contex
 		return fmt.Errorf("accepting the governance framework of corporation %d failed with code %d: %s", corpID, txResp.TxResponse.Code, txResp.TxResponse.RawLog)
 	}
 	fmt.Printf("✅ %s accepted version %d of the governance framework of corporation %d\n", delegateAddr, co.Corporation.ActiveVersion, corpID)
-	return nil
-}
-
-// GrantSelfDelegation grants a delegate self-delegation so they can execute messages
-// with corporation=signer (same address): signer == corporation bypasses
-// AUTHZ-CHECK-1 (corporation acting alone).
-func GrantSelfDelegation(
-	client cosmosclient.Client,
-	ctx context.Context,
-	account cosmosaccount.Account,
-	msgTypes []detypes.MsgType,
-) error {
-	addr, err := account.Address(addressPrefix)
-	if err != nil {
-		return fmt.Errorf("failed to get account address: %w", err)
-	}
-
-	msg := &detypes.MsgGrantDelegateAuthorization{
-		Corporation: addr,
-		Signer:      addr,
-		Grantee:     addr,
-		MsgTypes:    msgTypes,
-	}
-
-	txResp, err := client.BroadcastTx(ctx, account, msg)
-	if err != nil {
-		return fmt.Errorf("failed to broadcast self-delegation: %w", err)
-	}
-
-	if txResp.TxResponse.Code != 0 {
-		return fmt.Errorf("self-delegation failed with code %d: %s",
-			txResp.TxResponse.Code, txResp.TxResponse.RawLog)
-	}
-
-	fmt.Printf("✅ Granted self-delegation for %s\n", addr)
 	return nil
 }
 
