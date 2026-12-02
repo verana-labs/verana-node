@@ -2,6 +2,7 @@ package keeper_test
 
 import (
 	"fmt"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -358,6 +359,40 @@ func TestCreateCredentialSchema_HugeExponents(t *testing.T) {
 			require.ErrorIs(t, err, types.ErrInvalidJSONSchema)
 		}
 		require.Less(t, time.Since(start), time.Second)
+	}
+}
+
+// Draft-07 patterns of counted repeats fill 8 KiB at the cost of any other schema:
+// format "regex" parses each pattern without compiling it.
+func TestCreateCredentialSchema_CountedRepeats(t *testing.T) {
+	f, _ := newDeclFixture(t)
+	var branches []string
+	for i := 0; i < 60; i++ {
+		branches = append(branches, string(rune(0x100+2*i))+"b")
+	}
+	for _, tc := range []struct {
+		pattern string
+		n       int
+	}{
+		{"^" + strings.Repeat(strings.Repeat("(", 20)+strings.Repeat(")", 20)+"{0,1000}", 40) + "$", 4},
+		{"^" + strings.Repeat("(?:"+strings.Join(branches, "|")+"){1000}", 2) + "$", 15},
+	} {
+		var defs []string
+		for i := 0; i < tc.n; i++ {
+			defs = append(defs, fmt.Sprintf(`"d%d":{"pattern":%q}`, i, tc.pattern))
+		}
+		schema := `{"$schema":"http://json-schema.org/draft-07/schema#","title":"T","description":"d","type":"object","properties":{"a":{"type":"string"}},"definitions":{` + strings.Join(defs, ",") + `}}`
+		require.LessOrEqual(t, len(schema), int(types.DefaultParams().CredentialSchemaSchemaMaxSize))
+
+		var before, after runtime.MemStats
+		runtime.ReadMemStats(&before)
+		start := time.Now()
+		_, err := f.create(t, func(m *types.MsgCreateCredentialSchema) { m.JsonSchema = schema })
+		elapsed := time.Since(start)
+		runtime.ReadMemStats(&after)
+		require.NoError(t, err)
+		require.Less(t, elapsed, time.Second)
+		require.Less(t, after.TotalAlloc-before.TotalAlloc, uint64(64<<20))
 	}
 }
 

@@ -3,6 +3,8 @@ package types
 import (
 	"encoding/json"
 	"fmt"
+	"regexp"
+	"regexp/syntax"
 	"slices"
 	"strings"
 	"sync"
@@ -192,6 +194,7 @@ func deeperThan(v any, levels int) bool {
 var metaSchemas = sync.OnceValue(func() map[string]*jsonschema.Schema {
 	c := jsonschema.NewCompiler()
 	c.UseLoader(nil)
+	c.UseRegexpEngine(parseOnly)
 	m := map[string]*jsonschema.Schema{}
 	for _, url := range []string{
 		"http://json-schema.org/draft-04/schema#",
@@ -204,6 +207,25 @@ var metaSchemas = sync.OnceValue(func() map[string]*jsonschema.Schema {
 	}
 	return m
 })
+
+// parseOnly decides a pattern as regexp.Compile does, by parsing it, and compiles
+// it only when it is matched: format "regex" needs the verdict alone, and only the
+// meta-schemas' own patterns are matched.
+func parseOnly(pattern string) (jsonschema.Regexp, error) {
+	if _, err := syntax.Parse(pattern, syntax.Perl); err != nil {
+		return nil, err
+	}
+	return &parsedRegexp{pattern: pattern, compiled: sync.OnceValue(func() *regexp.Regexp { return regexp.MustCompile(pattern) })}, nil
+}
+
+type parsedRegexp struct {
+	pattern  string
+	compiled func() *regexp.Regexp
+}
+
+func (r *parsedRegexp) String() string { return r.pattern }
+
+func (r *parsedRegexp) MatchString(s string) bool { return r.compiled().MatchString(s) }
 
 func metaSchemaKey(url string) string {
 	return strings.Replace(strings.TrimSuffix(url, "#"), "http://", "https://", 1)
