@@ -28,14 +28,15 @@ func (ms msgServer) RecordCredentialIssuance(goCtx context.Context, msg *types.M
 	if err := ms.checkCredentialDigest(ctx, &p.cs, p.vs.Id, msg); err != nil {
 		return nil, err
 	}
-	vua, err := ms.vuaIssuer(ctx, msg.VuaIssuerAccreditationId, now)
+	params := ms.td.GetParams(ctx)
+	vua, err := ms.vuaIssuer(ctx, msg.VuaIssuerAccreditationId, now, params.VuaRewardRate)
 	if err != nil {
 		return nil, err
 	}
 
 	// [MOD-AC-MSG-10-3], [MOD-AC-MSG-10-4]
 	if err := ms.settleExchange(ctx, &exchange{
-		corporationID: p.co.Id, cs: &p.cs, issuer: p.entry, vua: vua, msgType: msgType,
+		corporationID: p.co.Id, cs: &p.cs, issuer: p.entry, vua: vua, msgType: msgType, depositRate: params.TrustDepositRate,
 		payer: tdtypes.Participation{VsId: p.vs.Id, SchemaId: p.cs.Id, Role: tdtypes.AccreditationRole_ISSUER},
 	}); err != nil {
 		return nil, err
@@ -109,14 +110,15 @@ func (ms msgServer) RecordCredentialPresentation(goCtx context.Context, msg *typ
 			return nil, err
 		}
 	}
-	vua, err := ms.vuaIssuer(ctx, msg.VuaIssuerAccreditationId, now)
+	params := ms.td.GetParams(ctx)
+	vua, err := ms.vuaIssuer(ctx, msg.VuaIssuerAccreditationId, now, params.VuaRewardRate)
 	if err != nil {
 		return nil, err
 	}
 
 	// [MOD-AC-MSG-16-3], [MOD-AC-MSG-16-4]
 	if err := ms.settleExchange(ctx, &exchange{
-		corporationID: p.co.Id, cs: &p.cs, verification: true, issuer: issuer, verifier: p.entry, vua: vua, msgType: msgType,
+		corporationID: p.co.Id, cs: &p.cs, verification: true, issuer: issuer, verifier: p.entry, vua: vua, msgType: msgType, depositRate: params.TrustDepositRate,
 		payer: tdtypes.Participation{VsId: p.vs.Id, SchemaId: p.cs.Id, Role: tdtypes.AccreditationRole_VERIFIER},
 	}); err != nil {
 		return nil, err

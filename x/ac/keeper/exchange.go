@@ -51,6 +51,7 @@ type exchange struct {
 	payer         tdtypes.Participation
 	vua           *vuaIssuer
 	msgType       detypes.MsgType
+	depositRate   math.LegacyDec
 }
 
 // share is what one beneficiary receives ([MOD-AC-MSG-17-4] step 1).
@@ -171,7 +172,8 @@ func (k Keeper) exchangePayer(ctx sdk.Context, corporation, signer string, schem
 }
 
 // vuaIssuer runs the basic checks of [MOD-AC-MSG-17-2]; nil when id is 0.
-func (k Keeper) vuaIssuer(ctx context.Context, id uint64, now time.Time) (*vuaIssuer, error) {
+// rate is the global vua_reward_rate.
+func (k Keeper) vuaIssuer(ctx context.Context, id uint64, now time.Time, rate math.LegacyDec) (*vuaIssuer, error) {
 	if id == 0 {
 		return nil, nil
 	}
@@ -185,7 +187,6 @@ func (k Keeper) vuaIssuer(ctx context.Context, id uint64, now time.Time) (*vuaIs
 	if !effective(&r, now) {
 		return nil, errorsmod.Wrapf(types.ErrNotEffective, "vua issuer accreditation %d", id)
 	}
-	rate := k.td.GetParams(ctx).VuaRewardRate
 	if r.VuaRewardRate != nil {
 		rate = math.LegacyMinDec(rate, types.RateDec(r.VuaRewardRate.Value))
 	}
@@ -285,7 +286,7 @@ func (k Keeper) settleExchange(ctx sdk.Context, x *exchange) error {
 	case !x.verification && x.issuer != nil:
 		discount = types.RateDec(x.issuer.r.IssuanceFeeDiscount)
 	}
-	rate := k.td.GetParams(ctx).TrustDepositRate
+	rate := x.depositRate
 	floor := func(v math.Int, r math.LegacyDec) math.Int { return math.LegacyNewDecFromInt(v).Mul(r).TruncateInt() }
 
 	shares := make([]share, 0, len(set))

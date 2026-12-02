@@ -250,6 +250,24 @@ func TestRecordCredentialIssuance_VuaRate(t *testing.T) {
 
 // A root awaiting the expiry sweep is gone: the walk stops at it and its
 // active successor is paid.
+// An exchange with a VUA issuer reads the x/td Params once.
+func TestRecordCredentialExchanges_ReadTheTdParamsOnce(t *testing.T) {
+	f, ms, ids := exchangeWorld(t)
+	issuance := issuanceMsg(ids.issuer)
+	issuance.VuaIssuerAccreditationId = ids.vua
+	f.td.paramReads = 0
+	_, err := ms.RecordCredentialIssuance(f.ctx, issuance)
+	require.NoError(t, err)
+	require.Equal(t, 1, f.td.paramReads)
+
+	presentation := presentationMsg(ids)
+	presentation.VuaIssuerAccreditationId = ids.vua
+	f.td.paramReads = 0
+	_, err = ms.RecordCredentialPresentation(f.ctx, presentation)
+	require.NoError(t, err)
+	require.Equal(t, 1, f.td.paramReads)
+}
+
 func TestRecordCredentialIssuance_RootAwaitingTheSweep(t *testing.T) {
 	f, ms, ids := exchangeWorld(t)
 	f.update(t, ids.root, func(r *types.AccreditationRecord) { r.EffectiveUntil = testNow.Unix() })

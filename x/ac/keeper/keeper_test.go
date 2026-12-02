@@ -149,6 +149,7 @@ type mockTrustDeposit struct {
 	exclusions    []tdtypes.ParticipationTrustDeposit
 	mints         []mint
 	params        tdtypes.Params
+	paramReads    int
 	panicOn       tdtypes.Participation
 }
 
@@ -202,7 +203,10 @@ func (m *mockTrustDeposit) MintTrustUnits(_ sdk.Context, p tdtypes.Participation
 	return math.LegacyZeroDec(), math.LegacyZeroDec(), nil
 }
 
-func (m *mockTrustDeposit) GetParams(context.Context) tdtypes.Params { return m.params }
+func (m *mockTrustDeposit) GetParams(context.Context) tdtypes.Params {
+	m.paramReads++
+	return m.params
+}
 
 func (m *mockTrustDeposit) AddParticipationAccreditation(_ context.Context, p tdtypes.Participation, id uint64) error {
 	m.ids[p] = append(m.ids[p], id)
