@@ -1,8 +1,12 @@
 package journeys
 
 import (
+	"bytes"
 	"context"
+	"crypto/sha512"
+	"encoding/base64"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/ignite/cli/v28/ignite/pkg/cosmosclient"
@@ -14,7 +18,7 @@ import (
 )
 
 // RunDiStoreDigestJourney implements Journey 501: DI Store Digest
-// Tests MsgStoreDigest with delegate authorization (fail without auth, grant, succeed with auth).
+// Tests MsgStoreDigest under a service entry with delegate authorization (fail without auth, grant, succeed with auth).
 // Depends on Journey 301 (group setup with delegate).
 func RunDiStoreDigestJourney(ctx context.Context, client cosmosclient.Client) error {
 	fmt.Println("Starting Journey 501: DI Store Digest with Delegate Authorization")
@@ -37,23 +41,40 @@ func RunDiStoreDigestJourney(ctx context.Context, client cosmosclient.Client) er
 	fmt.Println("✅ Step 1: Loaded journey 301 results")
 
 	// =========================================================================
-	// Step 2: Test StoreDigest WITHOUT authorization (expect failure)
+	// Step 2: Register a service entry, then StoreDigest without authorization
 	// =========================================================================
-	fmt.Println("\n--- Step 2: Delegate tries StoreDigest without auth (expect failure) ---")
+	fmt.Println("\n--- Step 2: Register an entry, then StoreDigest without auth (expect failure) ---")
 
-	testDigest := fmt.Sprintf("sha256-testdigest%d", time.Now().UnixNano())
+	err := lib.GrantDelegateAuthorizationViaGroup(
+		client, ctx, adminAccount, member1Account,
+		policyAddr, delegateAddr, delegateAddr,
+		[]detypes.MsgType{detypes.MsgType_MSG_TYPE_REGISTER_VERIFIABLE_SERVICE},
+	)
+	if err != nil {
+		return fmt.Errorf("step 2 failed: %w", err)
+	}
+	waitForTx("grant register verifiable service auth")
+	vsID, err := lib.EnsureVerifiableService(client, ctx, delegateAccount, policyAddr, fmt.Sprintf("did:web:di-%d.example", time.Now().UnixNano()))
+	if err != nil {
+		return fmt.Errorf("step 2 failed: %w", err)
+	}
+	waitForTx("register verifiable service")
+
+	sum := sha512.Sum384([]byte(fmt.Sprintf("journey501-%d", time.Now().UnixNano())))
+	testDigest := sum[:]
 	storeMsg := &ditypes.MsgStoreDigest{
 		Corporation: policyAddr,
 		Signer:      delegateAddr,
 		Digest:      testDigest,
+		VsId:        vsID,
 	}
 
 	txResp, err := client.BroadcastTx(ctx, delegateAccount, storeMsg)
 	if err == nil && txResp.TxResponse.Code != 0 {
 		err = fmt.Errorf("transaction failed with code %d: %s", txResp.TxResponse.Code, txResp.TxResponse.RawLog)
 	}
-	if err := expectAuthorizationError("Step 2", err); err != nil {
-		return err
+	if err == nil || !strings.Contains(err.Error(), "delegate authorization") {
+		return fmt.Errorf("step 2: expected a delegate authorization error, got %v", err)
 	}
 	fmt.Println("✅ Step 2: StoreDigest correctly rejected without authorization")
 	waitForTx("store digest rejection")
@@ -66,7 +87,7 @@ func RunDiStoreDigestJourney(ctx context.Context, client cosmosclient.Client) er
 	err = lib.GrantDelegateAuthorizationViaGroup(
 		client, ctx, adminAccount, member1Account,
 		policyAddr, delegateAddr, delegateAddr,
-		[]detypes.MsgType{detypes.MsgType_MSG_TYPE_STORE_DIGEST},
+		[]detypes.MsgType{detypes.MsgType_MSG_TYPE_REGISTER_VERIFIABLE_SERVICE, detypes.MsgType_MSG_TYPE_STORE_DIGEST},
 	)
 	if err != nil {
 		return fmt.Errorf("step 3 failed: %w", err)
@@ -83,6 +104,7 @@ func RunDiStoreDigestJourney(ctx context.Context, client cosmosclient.Client) er
 		Corporation: policyAddr,
 		Signer:      delegateAddr,
 		Digest:      testDigest,
+		VsId:        vsID,
 	}
 
 	txResp, err = client.BroadcastTx(ctx, delegateAccount, storeMsg)
@@ -92,7 +114,7 @@ func RunDiStoreDigestJourney(ctx context.Context, client cosmosclient.Client) er
 	if txResp.TxResponse.Code != 0 {
 		return fmt.Errorf("step 4 failed with code %d: %s", txResp.TxResponse.Code, txResp.TxResponse.RawLog)
 	}
-	fmt.Printf("✅ Step 4: StoreDigest succeeded (digest: %s)\n", testDigest)
+	fmt.Printf("✅ Step 4: StoreDigest succeeded (digest: %s)\n", base64.StdEncoding.EncodeToString(testDigest))
 	waitForTx("store digest success")
 
 	// =========================================================================
@@ -112,12 +134,13 @@ func RunDiStoreDigestJourney(ctx context.Context, client cosmosclient.Client) er
 		return fmt.Errorf("step 5 failed: digest response is nil")
 	}
 
-	if digestResp.Digest.Digest != testDigest {
-		return fmt.Errorf("step 5 failed: expected digest %s, got %s", testDigest, digestResp.Digest.Digest)
+	if !bytes.Equal(digestResp.Digest.Digest, testDigest) || digestResp.Digest.VsId != vsID || digestResp.Digest.Revoked != nil {
+		return fmt.Errorf("step 5 failed: unexpected entry %+v", digestResp.Digest)
 	}
 
 	fmt.Printf("✅ Step 5: Verified stored digest:\n")
-	fmt.Printf("    Digest:  %s\n", digestResp.Digest.Digest)
+	fmt.Printf("    Digest:  %s\n", base64.StdEncoding.EncodeToString(digestResp.Digest.Digest))
+	fmt.Printf("    VS id:   %d\n", digestResp.Digest.VsId)
 	fmt.Printf("    Created: %s\n", digestResp.Digest.Created.Format(time.RFC3339))
 
 	// =========================================================================

@@ -1,9 +1,8 @@
 syntax = "proto3";
 package verana.di.v1;
 
-import "amino/amino.proto";
 import "gogoproto/gogo.proto";
-import "verana/di/v1/tx.proto";
+import "verana/di/v1/types.proto";
 
 option go_package = "github.com/verana-labs/verana-node/x/di/types";
 

@@ -22,6 +22,8 @@ var (
 	fd_MsgStoreDigest_corporation protoreflect.FieldDescriptor
 	fd_MsgStoreDigest_signer      protoreflect.FieldDescriptor
 	fd_MsgStoreDigest_digest      protoreflect.FieldDescriptor
+	fd_MsgStoreDigest_vs_id       protoreflect.FieldDescriptor
+	fd_MsgStoreDigest_expires     protoreflect.FieldDescriptor
 )
 
 func init() {
@@ -30,6 +32,8 @@ func init() {
 	fd_MsgStoreDigest_corporation = md_MsgStoreDigest.Fields().ByName("corporation")
 	fd_MsgStoreDigest_signer = md_MsgStoreDigest.Fields().ByName("signer")
 	fd_MsgStoreDigest_digest = md_MsgStoreDigest.Fields().ByName("digest")
+	fd_MsgStoreDigest_vs_id = md_MsgStoreDigest.Fields().ByName("vs_id")
+	fd_MsgStoreDigest_expires = md_MsgStoreDigest.Fields().ByName("expires")
 }
 
 var _ protoreflect.Message = (*fastReflection_MsgStoreDigest)(nil)
@@ -109,9 +113,21 @@ func (x *fastReflection_MsgStoreDigest) Range(f func(protoreflect.FieldDescripto
 			return
 		}
 	}
-	if x.Digest != "" {
-		value := protoreflect.ValueOfString(x.Digest)
+	if len(x.Digest) != 0 {
+		value := protoreflect.ValueOfBytes(x.Digest)
 		if !f(fd_MsgStoreDigest_digest, value) {
+			return
+		}
+	}
+	if x.VsId != uint64(0) {
+		value := protoreflect.ValueOfUint64(x.VsId)
+		if !f(fd_MsgStoreDigest_vs_id, value) {
+			return
+		}
+	}
+	if x.Expires != nil {
+		value := protoreflect.ValueOfMessage(x.Expires.ProtoReflect())
+		if !f(fd_MsgStoreDigest_expires, value) {
 			return
 		}
 	}
@@ -135,7 +151,11 @@ func (x *fastReflection_MsgStoreDigest) Has(fd protoreflect.FieldDescriptor) boo
 	case "verana.di.v1.MsgStoreDigest.signer":
 		return x.Signer != ""
 	case "verana.di.v1.MsgStoreDigest.digest":
-		return x.Digest != ""
+		return len(x.Digest) != 0
+	case "verana.di.v1.MsgStoreDigest.vs_id":
+		return x.VsId != uint64(0)
+	case "verana.di.v1.MsgStoreDigest.expires":
+		return x.Expires != nil
 	default:
 		if fd.IsExtension() {
 			panic(fmt.Errorf("proto3 declared messages do not support extensions: verana.di.v1.MsgStoreDigest"))
@@ -157,7 +177,11 @@ func (x *fastReflection_MsgStoreDigest) Clear(fd protoreflect.FieldDescriptor) {
 	case "verana.di.v1.MsgStoreDigest.signer":
 		x.Signer = ""
 	case "verana.di.v1.MsgStoreDigest.digest":
-		x.Digest = ""
+		x.Digest = nil
+	case "verana.di.v1.MsgStoreDigest.vs_id":
+		x.VsId = uint64(0)
+	case "verana.di.v1.MsgStoreDigest.expires":
+		x.Expires = nil
 	default:
 		if fd.IsExtension() {
 			panic(fmt.Errorf("proto3 declared messages do not support extensions: verana.di.v1.MsgStoreDigest"))
@@ -182,7 +206,13 @@ func (x *fastReflection_MsgStoreDigest) Get(descriptor protoreflect.FieldDescrip
 		return protoreflect.ValueOfString(value)
 	case "verana.di.v1.MsgStoreDigest.digest":
 		value := x.Digest
-		return protoreflect.ValueOfString(value)
+		return protoreflect.ValueOfBytes(value)
+	case "verana.di.v1.MsgStoreDigest.vs_id":
+		value := x.VsId
+		return protoreflect.ValueOfUint64(value)
+	case "verana.di.v1.MsgStoreDigest.expires":
+		value := x.Expires
+		return protoreflect.ValueOfMessage(value.ProtoReflect())
 	default:
 		if descriptor.IsExtension() {
 			panic(fmt.Errorf("proto3 declared messages do not support extensions: verana.di.v1.MsgStoreDigest"))
@@ -208,7 +238,11 @@ func (x *fastReflection_MsgStoreDigest) Set(fd protoreflect.FieldDescriptor, val
 	case "verana.di.v1.MsgStoreDigest.signer":
 		x.Signer = value.Interface().(string)
 	case "verana.di.v1.MsgStoreDigest.digest":
-		x.Digest = value.Interface().(string)
+		x.Digest = value.Bytes()
+	case "verana.di.v1.MsgStoreDigest.vs_id":
+		x.VsId = value.Uint()
+	case "verana.di.v1.MsgStoreDigest.expires":
+		x.Expires = value.Message().Interface().(*timestamppb.Timestamp)
 	default:
 		if fd.IsExtension() {
 			panic(fmt.Errorf("proto3 declared messages do not support extensions: verana.di.v1.MsgStoreDigest"))
@@ -229,12 +263,19 @@ func (x *fastReflection_MsgStoreDigest) Set(fd protoreflect.FieldDescriptor, val
 // Mutable is a mutating operation and unsafe for concurrent use.
 func (x *fastReflection_MsgStoreDigest) Mutable(fd protoreflect.FieldDescriptor) protoreflect.Value {
 	switch fd.FullName() {
+	case "verana.di.v1.MsgStoreDigest.expires":
+		if x.Expires == nil {
+			x.Expires = new(timestamppb.Timestamp)
+		}
+		return protoreflect.ValueOfMessage(x.Expires.ProtoReflect())
 	case "verana.di.v1.MsgStoreDigest.corporation":
 		panic(fmt.Errorf("field corporation of message verana.di.v1.MsgStoreDigest is not mutable"))
 	case "verana.di.v1.MsgStoreDigest.signer":
 		panic(fmt.Errorf("field signer of message verana.di.v1.MsgStoreDigest is not mutable"))
 	case "verana.di.v1.MsgStoreDigest.digest":
 		panic(fmt.Errorf("field digest of message verana.di.v1.MsgStoreDigest is not mutable"))
+	case "verana.di.v1.MsgStoreDigest.vs_id":
+		panic(fmt.Errorf("field vs_id of message verana.di.v1.MsgStoreDigest is not mutable"))
 	default:
 		if fd.IsExtension() {
 			panic(fmt.Errorf("proto3 declared messages do not support extensions: verana.di.v1.MsgStoreDigest"))
@@ -253,7 +294,12 @@ func (x *fastReflection_MsgStoreDigest) NewField(fd protoreflect.FieldDescriptor
 	case "verana.di.v1.MsgStoreDigest.signer":
 		return protoreflect.ValueOfString("")
 	case "verana.di.v1.MsgStoreDigest.digest":
-		return protoreflect.ValueOfString("")
+		return protoreflect.ValueOfBytes(nil)
+	case "verana.di.v1.MsgStoreDigest.vs_id":
+		return protoreflect.ValueOfUint64(uint64(0))
+	case "verana.di.v1.MsgStoreDigest.expires":
+		m := new(timestamppb.Timestamp)
+		return protoreflect.ValueOfMessage(m.ProtoReflect())
 	default:
 		if fd.IsExtension() {
 			panic(fmt.Errorf("proto3 declared messages do not support extensions: verana.di.v1.MsgStoreDigest"))
@@ -335,6 +381,13 @@ func (x *fastReflection_MsgStoreDigest) ProtoMethods() *protoiface.Methods {
 		if l > 0 {
 			n += 1 + l + runtime.Sov(uint64(l))
 		}
+		if x.VsId != 0 {
+			n += 1 + runtime.Sov(uint64(x.VsId))
+		}
+		if x.Expires != nil {
+			l = options.Size(x.Expires)
+			n += 1 + l + runtime.Sov(uint64(l))
+		}
 		if x.unknownFields != nil {
 			n += len(x.unknownFields)
 		}
@@ -363,6 +416,25 @@ func (x *fastReflection_MsgStoreDigest) ProtoMethods() *protoiface.Methods {
 		if x.unknownFields != nil {
 			i -= len(x.unknownFields)
 			copy(dAtA[i:], x.unknownFields)
+		}
+		if x.Expires != nil {
+			encoded, err := options.Marshal(x.Expires)
+			if err != nil {
+				return protoiface.MarshalOutput{
+					NoUnkeyedLiterals: input.NoUnkeyedLiterals,
+					Buf:               input.Buf,
+				}, err
+			}
+			i -= len(encoded)
+			copy(dAtA[i:], encoded)
+			i = runtime.EncodeVarint(dAtA, i, uint64(len(encoded)))
+			i--
+			dAtA[i] = 0x2a
+		}
+		if x.VsId != 0 {
+			i = runtime.EncodeVarint(dAtA, i, uint64(x.VsId))
+			i--
+			dAtA[i] = 0x20
 		}
 		if len(x.Digest) > 0 {
 			i -= len(x.Digest)
@@ -502,7 +574,7 @@ func (x *fastReflection_MsgStoreDigest) ProtoMethods() *protoiface.Methods {
 				if wireType != 2 {
 					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, fmt.Errorf("proto: wrong wireType = %d for field Digest", wireType)
 				}
-				var stringLen uint64
+				var byteLen int
 				for shift := uint(0); ; shift += 7 {
 					if shift >= 64 {
 						return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, runtime.ErrIntOverflow
@@ -512,23 +584,80 @@ func (x *fastReflection_MsgStoreDigest) ProtoMethods() *protoiface.Methods {
 					}
 					b := dAtA[iNdEx]
 					iNdEx++
-					stringLen |= uint64(b&0x7F) << shift
+					byteLen |= int(b&0x7F) << shift
 					if b < 0x80 {
 						break
 					}
 				}
-				intStringLen := int(stringLen)
-				if intStringLen < 0 {
+				if byteLen < 0 {
 					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, runtime.ErrInvalidLength
 				}
-				postIndex := iNdEx + intStringLen
+				postIndex := iNdEx + byteLen
 				if postIndex < 0 {
 					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, runtime.ErrInvalidLength
 				}
 				if postIndex > l {
 					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, io.ErrUnexpectedEOF
 				}
-				x.Digest = string(dAtA[iNdEx:postIndex])
+				x.Digest = append(x.Digest[:0], dAtA[iNdEx:postIndex]...)
+				if x.Digest == nil {
+					x.Digest = []byte{}
+				}
+				iNdEx = postIndex
+			case 4:
+				if wireType != 0 {
+					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, fmt.Errorf("proto: wrong wireType = %d for field VsId", wireType)
+				}
+				x.VsId = 0
+				for shift := uint(0); ; shift += 7 {
+					if shift >= 64 {
+						return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, runtime.ErrIntOverflow
+					}
+					if iNdEx >= l {
+						return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, io.ErrUnexpectedEOF
+					}
+					b := dAtA[iNdEx]
+					iNdEx++
+					x.VsId |= uint64(b&0x7F) << shift
+					if b < 0x80 {
+						break
+					}
+				}
+			case 5:
+				if wireType != 2 {
+					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, fmt.Errorf("proto: wrong wireType = %d for field Expires", wireType)
+				}
+				var msglen int
+				for shift := uint(0); ; shift += 7 {
+					if shift >= 64 {
+						return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, runtime.ErrIntOverflow
+					}
+					if iNdEx >= l {
+						return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, io.ErrUnexpectedEOF
+					}
+					b := dAtA[iNdEx]
+					iNdEx++
+					msglen |= int(b&0x7F) << shift
+					if b < 0x80 {
+						break
+					}
+				}
+				if msglen < 0 {
+					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, runtime.ErrInvalidLength
+				}
+				postIndex := iNdEx + msglen
+				if postIndex < 0 {
+					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, runtime.ErrInvalidLength
+				}
+				if postIndex > l {
+					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, io.ErrUnexpectedEOF
+				}
+				if x.Expires == nil {
+					x.Expires = &timestamppb.Timestamp{}
+				}
+				if err := options.Unmarshal(dAtA[iNdEx:postIndex], x.Expires); err != nil {
+					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, err
+				}
 				iNdEx = postIndex
 			default:
 				iNdEx = preIndex
@@ -922,27 +1051,31 @@ func (x *fastReflection_MsgStoreDigestResponse) ProtoMethods() *protoiface.Metho
 }
 
 var (
-	md_Digest         protoreflect.MessageDescriptor
-	fd_Digest_digest  protoreflect.FieldDescriptor
-	fd_Digest_created protoreflect.FieldDescriptor
+	md_MsgRevokeDigest                  protoreflect.MessageDescriptor
+	fd_MsgRevokeDigest_corporation      protoreflect.FieldDescriptor
+	fd_MsgRevokeDigest_signer           protoreflect.FieldDescriptor
+	fd_MsgRevokeDigest_digest           protoreflect.FieldDescriptor
+	fd_MsgRevokeDigest_accreditation_id protoreflect.FieldDescriptor
 )
 
 func init() {
 	file_verana_di_v1_tx_proto_init()
-	md_Digest = File_verana_di_v1_tx_proto.Messages().ByName("Digest")
-	fd_Digest_digest = md_Digest.Fields().ByName("digest")
-	fd_Digest_created = md_Digest.Fields().ByName("created")
+	md_MsgRevokeDigest = File_verana_di_v1_tx_proto.Messages().ByName("MsgRevokeDigest")
+	fd_MsgRevokeDigest_corporation = md_MsgRevokeDigest.Fields().ByName("corporation")
+	fd_MsgRevokeDigest_signer = md_MsgRevokeDigest.Fields().ByName("signer")
+	fd_MsgRevokeDigest_digest = md_MsgRevokeDigest.Fields().ByName("digest")
+	fd_MsgRevokeDigest_accreditation_id = md_MsgRevokeDigest.Fields().ByName("accreditation_id")
 }
 
-var _ protoreflect.Message = (*fastReflection_Digest)(nil)
+var _ protoreflect.Message = (*fastReflection_MsgRevokeDigest)(nil)
 
-type fastReflection_Digest Digest
+type fastReflection_MsgRevokeDigest MsgRevokeDigest
 
-func (x *Digest) ProtoReflect() protoreflect.Message {
-	return (*fastReflection_Digest)(x)
+func (x *MsgRevokeDigest) ProtoReflect() protoreflect.Message {
+	return (*fastReflection_MsgRevokeDigest)(x)
 }
 
-func (x *Digest) slowProtoReflect() protoreflect.Message {
+func (x *MsgRevokeDigest) slowProtoReflect() protoreflect.Message {
 	mi := &file_verana_di_v1_tx_proto_msgTypes[2]
 	if protoimpl.UnsafeEnabled && x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -954,43 +1087,43 @@ func (x *Digest) slowProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-var _fastReflection_Digest_messageType fastReflection_Digest_messageType
-var _ protoreflect.MessageType = fastReflection_Digest_messageType{}
+var _fastReflection_MsgRevokeDigest_messageType fastReflection_MsgRevokeDigest_messageType
+var _ protoreflect.MessageType = fastReflection_MsgRevokeDigest_messageType{}
 
-type fastReflection_Digest_messageType struct{}
+type fastReflection_MsgRevokeDigest_messageType struct{}
 
-func (x fastReflection_Digest_messageType) Zero() protoreflect.Message {
-	return (*fastReflection_Digest)(nil)
+func (x fastReflection_MsgRevokeDigest_messageType) Zero() protoreflect.Message {
+	return (*fastReflection_MsgRevokeDigest)(nil)
 }
-func (x fastReflection_Digest_messageType) New() protoreflect.Message {
-	return new(fastReflection_Digest)
+func (x fastReflection_MsgRevokeDigest_messageType) New() protoreflect.Message {
+	return new(fastReflection_MsgRevokeDigest)
 }
-func (x fastReflection_Digest_messageType) Descriptor() protoreflect.MessageDescriptor {
-	return md_Digest
+func (x fastReflection_MsgRevokeDigest_messageType) Descriptor() protoreflect.MessageDescriptor {
+	return md_MsgRevokeDigest
 }
 
 // Descriptor returns message descriptor, which contains only the protobuf
 // type information for the message.
-func (x *fastReflection_Digest) Descriptor() protoreflect.MessageDescriptor {
-	return md_Digest
+func (x *fastReflection_MsgRevokeDigest) Descriptor() protoreflect.MessageDescriptor {
+	return md_MsgRevokeDigest
 }
 
 // Type returns the message type, which encapsulates both Go and protobuf
 // type information. If the Go type information is not needed,
 // it is recommended that the message descriptor be used instead.
-func (x *fastReflection_Digest) Type() protoreflect.MessageType {
-	return _fastReflection_Digest_messageType
+func (x *fastReflection_MsgRevokeDigest) Type() protoreflect.MessageType {
+	return _fastReflection_MsgRevokeDigest_messageType
 }
 
 // New returns a newly allocated and mutable empty message.
-func (x *fastReflection_Digest) New() protoreflect.Message {
-	return new(fastReflection_Digest)
+func (x *fastReflection_MsgRevokeDigest) New() protoreflect.Message {
+	return new(fastReflection_MsgRevokeDigest)
 }
 
 // Interface unwraps the message reflection interface and
 // returns the underlying ProtoMessage interface.
-func (x *fastReflection_Digest) Interface() protoreflect.ProtoMessage {
-	return (*Digest)(x)
+func (x *fastReflection_MsgRevokeDigest) Interface() protoreflect.ProtoMessage {
+	return (*MsgRevokeDigest)(x)
 }
 
 // Range iterates over every populated field in an undefined order,
@@ -998,16 +1131,28 @@ func (x *fastReflection_Digest) Interface() protoreflect.ProtoMessage {
 // Range returns immediately if f returns false.
 // While iterating, mutating operations may only be performed
 // on the current field descriptor.
-func (x *fastReflection_Digest) Range(f func(protoreflect.FieldDescriptor, protoreflect.Value) bool) {
-	if x.Digest != "" {
-		value := protoreflect.ValueOfString(x.Digest)
-		if !f(fd_Digest_digest, value) {
+func (x *fastReflection_MsgRevokeDigest) Range(f func(protoreflect.FieldDescriptor, protoreflect.Value) bool) {
+	if x.Corporation != "" {
+		value := protoreflect.ValueOfString(x.Corporation)
+		if !f(fd_MsgRevokeDigest_corporation, value) {
 			return
 		}
 	}
-	if x.Created != nil {
-		value := protoreflect.ValueOfMessage(x.Created.ProtoReflect())
-		if !f(fd_Digest_created, value) {
+	if x.Signer != "" {
+		value := protoreflect.ValueOfString(x.Signer)
+		if !f(fd_MsgRevokeDigest_signer, value) {
+			return
+		}
+	}
+	if len(x.Digest) != 0 {
+		value := protoreflect.ValueOfBytes(x.Digest)
+		if !f(fd_MsgRevokeDigest_digest, value) {
+			return
+		}
+	}
+	if x.AccreditationId != uint64(0) {
+		value := protoreflect.ValueOfUint64(x.AccreditationId)
+		if !f(fd_MsgRevokeDigest_accreditation_id, value) {
 			return
 		}
 	}
@@ -1024,17 +1169,21 @@ func (x *fastReflection_Digest) Range(f func(protoreflect.FieldDescriptor, proto
 // In other cases (aside from the nullable cases above),
 // a proto3 scalar field is populated if it contains a non-zero value, and
 // a repeated field is populated if it is non-empty.
-func (x *fastReflection_Digest) Has(fd protoreflect.FieldDescriptor) bool {
+func (x *fastReflection_MsgRevokeDigest) Has(fd protoreflect.FieldDescriptor) bool {
 	switch fd.FullName() {
-	case "verana.di.v1.Digest.digest":
-		return x.Digest != ""
-	case "verana.di.v1.Digest.created":
-		return x.Created != nil
+	case "verana.di.v1.MsgRevokeDigest.corporation":
+		return x.Corporation != ""
+	case "verana.di.v1.MsgRevokeDigest.signer":
+		return x.Signer != ""
+	case "verana.di.v1.MsgRevokeDigest.digest":
+		return len(x.Digest) != 0
+	case "verana.di.v1.MsgRevokeDigest.accreditation_id":
+		return x.AccreditationId != uint64(0)
 	default:
 		if fd.IsExtension() {
-			panic(fmt.Errorf("proto3 declared messages do not support extensions: verana.di.v1.Digest"))
+			panic(fmt.Errorf("proto3 declared messages do not support extensions: verana.di.v1.MsgRevokeDigest"))
 		}
-		panic(fmt.Errorf("message verana.di.v1.Digest does not contain field %s", fd.FullName()))
+		panic(fmt.Errorf("message verana.di.v1.MsgRevokeDigest does not contain field %s", fd.FullName()))
 	}
 }
 
@@ -1044,17 +1193,21 @@ func (x *fastReflection_Digest) Has(fd protoreflect.FieldDescriptor) bool {
 // associated with the given field number.
 //
 // Clear is a mutating operation and unsafe for concurrent use.
-func (x *fastReflection_Digest) Clear(fd protoreflect.FieldDescriptor) {
+func (x *fastReflection_MsgRevokeDigest) Clear(fd protoreflect.FieldDescriptor) {
 	switch fd.FullName() {
-	case "verana.di.v1.Digest.digest":
-		x.Digest = ""
-	case "verana.di.v1.Digest.created":
-		x.Created = nil
+	case "verana.di.v1.MsgRevokeDigest.corporation":
+		x.Corporation = ""
+	case "verana.di.v1.MsgRevokeDigest.signer":
+		x.Signer = ""
+	case "verana.di.v1.MsgRevokeDigest.digest":
+		x.Digest = nil
+	case "verana.di.v1.MsgRevokeDigest.accreditation_id":
+		x.AccreditationId = uint64(0)
 	default:
 		if fd.IsExtension() {
-			panic(fmt.Errorf("proto3 declared messages do not support extensions: verana.di.v1.Digest"))
+			panic(fmt.Errorf("proto3 declared messages do not support extensions: verana.di.v1.MsgRevokeDigest"))
 		}
-		panic(fmt.Errorf("message verana.di.v1.Digest does not contain field %s", fd.FullName()))
+		panic(fmt.Errorf("message verana.di.v1.MsgRevokeDigest does not contain field %s", fd.FullName()))
 	}
 }
 
@@ -1064,19 +1217,25 @@ func (x *fastReflection_Digest) Clear(fd protoreflect.FieldDescriptor) {
 // the default value of a bytes scalar is guaranteed to be a copy.
 // For unpopulated composite types, it returns an empty, read-only view
 // of the value; to obtain a mutable reference, use Mutable.
-func (x *fastReflection_Digest) Get(descriptor protoreflect.FieldDescriptor) protoreflect.Value {
+func (x *fastReflection_MsgRevokeDigest) Get(descriptor protoreflect.FieldDescriptor) protoreflect.Value {
 	switch descriptor.FullName() {
-	case "verana.di.v1.Digest.digest":
-		value := x.Digest
+	case "verana.di.v1.MsgRevokeDigest.corporation":
+		value := x.Corporation
 		return protoreflect.ValueOfString(value)
-	case "verana.di.v1.Digest.created":
-		value := x.Created
-		return protoreflect.ValueOfMessage(value.ProtoReflect())
+	case "verana.di.v1.MsgRevokeDigest.signer":
+		value := x.Signer
+		return protoreflect.ValueOfString(value)
+	case "verana.di.v1.MsgRevokeDigest.digest":
+		value := x.Digest
+		return protoreflect.ValueOfBytes(value)
+	case "verana.di.v1.MsgRevokeDigest.accreditation_id":
+		value := x.AccreditationId
+		return protoreflect.ValueOfUint64(value)
 	default:
 		if descriptor.IsExtension() {
-			panic(fmt.Errorf("proto3 declared messages do not support extensions: verana.di.v1.Digest"))
+			panic(fmt.Errorf("proto3 declared messages do not support extensions: verana.di.v1.MsgRevokeDigest"))
 		}
-		panic(fmt.Errorf("message verana.di.v1.Digest does not contain field %s", descriptor.FullName()))
+		panic(fmt.Errorf("message verana.di.v1.MsgRevokeDigest does not contain field %s", descriptor.FullName()))
 	}
 }
 
@@ -1090,17 +1249,21 @@ func (x *fastReflection_Digest) Get(descriptor protoreflect.FieldDescriptor) pro
 // empty, read-only value, then it panics.
 //
 // Set is a mutating operation and unsafe for concurrent use.
-func (x *fastReflection_Digest) Set(fd protoreflect.FieldDescriptor, value protoreflect.Value) {
+func (x *fastReflection_MsgRevokeDigest) Set(fd protoreflect.FieldDescriptor, value protoreflect.Value) {
 	switch fd.FullName() {
-	case "verana.di.v1.Digest.digest":
-		x.Digest = value.Interface().(string)
-	case "verana.di.v1.Digest.created":
-		x.Created = value.Message().Interface().(*timestamppb.Timestamp)
+	case "verana.di.v1.MsgRevokeDigest.corporation":
+		x.Corporation = value.Interface().(string)
+	case "verana.di.v1.MsgRevokeDigest.signer":
+		x.Signer = value.Interface().(string)
+	case "verana.di.v1.MsgRevokeDigest.digest":
+		x.Digest = value.Bytes()
+	case "verana.di.v1.MsgRevokeDigest.accreditation_id":
+		x.AccreditationId = value.Uint()
 	default:
 		if fd.IsExtension() {
-			panic(fmt.Errorf("proto3 declared messages do not support extensions: verana.di.v1.Digest"))
+			panic(fmt.Errorf("proto3 declared messages do not support extensions: verana.di.v1.MsgRevokeDigest"))
 		}
-		panic(fmt.Errorf("message verana.di.v1.Digest does not contain field %s", fd.FullName()))
+		panic(fmt.Errorf("message verana.di.v1.MsgRevokeDigest does not contain field %s", fd.FullName()))
 	}
 }
 
@@ -1114,48 +1277,52 @@ func (x *fastReflection_Digest) Set(fd protoreflect.FieldDescriptor, value proto
 // It panics if the field does not contain a composite type.
 //
 // Mutable is a mutating operation and unsafe for concurrent use.
-func (x *fastReflection_Digest) Mutable(fd protoreflect.FieldDescriptor) protoreflect.Value {
+func (x *fastReflection_MsgRevokeDigest) Mutable(fd protoreflect.FieldDescriptor) protoreflect.Value {
 	switch fd.FullName() {
-	case "verana.di.v1.Digest.created":
-		if x.Created == nil {
-			x.Created = new(timestamppb.Timestamp)
-		}
-		return protoreflect.ValueOfMessage(x.Created.ProtoReflect())
-	case "verana.di.v1.Digest.digest":
-		panic(fmt.Errorf("field digest of message verana.di.v1.Digest is not mutable"))
+	case "verana.di.v1.MsgRevokeDigest.corporation":
+		panic(fmt.Errorf("field corporation of message verana.di.v1.MsgRevokeDigest is not mutable"))
+	case "verana.di.v1.MsgRevokeDigest.signer":
+		panic(fmt.Errorf("field signer of message verana.di.v1.MsgRevokeDigest is not mutable"))
+	case "verana.di.v1.MsgRevokeDigest.digest":
+		panic(fmt.Errorf("field digest of message verana.di.v1.MsgRevokeDigest is not mutable"))
+	case "verana.di.v1.MsgRevokeDigest.accreditation_id":
+		panic(fmt.Errorf("field accreditation_id of message verana.di.v1.MsgRevokeDigest is not mutable"))
 	default:
 		if fd.IsExtension() {
-			panic(fmt.Errorf("proto3 declared messages do not support extensions: verana.di.v1.Digest"))
+			panic(fmt.Errorf("proto3 declared messages do not support extensions: verana.di.v1.MsgRevokeDigest"))
 		}
-		panic(fmt.Errorf("message verana.di.v1.Digest does not contain field %s", fd.FullName()))
+		panic(fmt.Errorf("message verana.di.v1.MsgRevokeDigest does not contain field %s", fd.FullName()))
 	}
 }
 
 // NewField returns a new value that is assignable to the field
 // for the given descriptor. For scalars, this returns the default value.
 // For lists, maps, and messages, this returns a new, empty, mutable value.
-func (x *fastReflection_Digest) NewField(fd protoreflect.FieldDescriptor) protoreflect.Value {
+func (x *fastReflection_MsgRevokeDigest) NewField(fd protoreflect.FieldDescriptor) protoreflect.Value {
 	switch fd.FullName() {
-	case "verana.di.v1.Digest.digest":
+	case "verana.di.v1.MsgRevokeDigest.corporation":
 		return protoreflect.ValueOfString("")
-	case "verana.di.v1.Digest.created":
-		m := new(timestamppb.Timestamp)
-		return protoreflect.ValueOfMessage(m.ProtoReflect())
+	case "verana.di.v1.MsgRevokeDigest.signer":
+		return protoreflect.ValueOfString("")
+	case "verana.di.v1.MsgRevokeDigest.digest":
+		return protoreflect.ValueOfBytes(nil)
+	case "verana.di.v1.MsgRevokeDigest.accreditation_id":
+		return protoreflect.ValueOfUint64(uint64(0))
 	default:
 		if fd.IsExtension() {
-			panic(fmt.Errorf("proto3 declared messages do not support extensions: verana.di.v1.Digest"))
+			panic(fmt.Errorf("proto3 declared messages do not support extensions: verana.di.v1.MsgRevokeDigest"))
 		}
-		panic(fmt.Errorf("message verana.di.v1.Digest does not contain field %s", fd.FullName()))
+		panic(fmt.Errorf("message verana.di.v1.MsgRevokeDigest does not contain field %s", fd.FullName()))
 	}
 }
 
 // WhichOneof reports which field within the oneof is populated,
 // returning nil if none are populated.
 // It panics if the oneof descriptor does not belong to this message.
-func (x *fastReflection_Digest) WhichOneof(d protoreflect.OneofDescriptor) protoreflect.FieldDescriptor {
+func (x *fastReflection_MsgRevokeDigest) WhichOneof(d protoreflect.OneofDescriptor) protoreflect.FieldDescriptor {
 	switch d.FullName() {
 	default:
-		panic(fmt.Errorf("%s is not a oneof field in verana.di.v1.Digest", d.FullName()))
+		panic(fmt.Errorf("%s is not a oneof field in verana.di.v1.MsgRevokeDigest", d.FullName()))
 	}
 	panic("unreachable")
 }
@@ -1163,7 +1330,7 @@ func (x *fastReflection_Digest) WhichOneof(d protoreflect.OneofDescriptor) proto
 // GetUnknown retrieves the entire list of unknown fields.
 // The caller may only mutate the contents of the RawFields
 // if the mutated bytes are stored back into the message with SetUnknown.
-func (x *fastReflection_Digest) GetUnknown() protoreflect.RawFields {
+func (x *fastReflection_MsgRevokeDigest) GetUnknown() protoreflect.RawFields {
 	return x.unknownFields
 }
 
@@ -1174,7 +1341,7 @@ func (x *fastReflection_Digest) GetUnknown() protoreflect.RawFields {
 // An empty RawFields may be passed to clear the fields.
 //
 // SetUnknown is a mutating operation and unsafe for concurrent use.
-func (x *fastReflection_Digest) SetUnknown(fields protoreflect.RawFields) {
+func (x *fastReflection_MsgRevokeDigest) SetUnknown(fields protoreflect.RawFields) {
 	x.unknownFields = fields
 }
 
@@ -1186,7 +1353,7 @@ func (x *fastReflection_Digest) SetUnknown(fields protoreflect.RawFields) {
 // message type, but the details are implementation dependent.
 // Validity is not part of the protobuf data model, and may not
 // be preserved in marshaling or other operations.
-func (x *fastReflection_Digest) IsValid() bool {
+func (x *fastReflection_MsgRevokeDigest) IsValid() bool {
 	return x != nil
 }
 
@@ -1196,9 +1363,9 @@ func (x *fastReflection_Digest) IsValid() bool {
 // The returned methods type is identical to
 // "google.golang.org/protobuf/runtime/protoiface".Methods.
 // Consult the protoiface package documentation for details.
-func (x *fastReflection_Digest) ProtoMethods() *protoiface.Methods {
+func (x *fastReflection_MsgRevokeDigest) ProtoMethods() *protoiface.Methods {
 	size := func(input protoiface.SizeInput) protoiface.SizeOutput {
-		x := input.Message.Interface().(*Digest)
+		x := input.Message.Interface().(*MsgRevokeDigest)
 		if x == nil {
 			return protoiface.SizeOutput{
 				NoUnkeyedLiterals: input.NoUnkeyedLiterals,
@@ -1210,13 +1377,20 @@ func (x *fastReflection_Digest) ProtoMethods() *protoiface.Methods {
 		var n int
 		var l int
 		_ = l
+		l = len(x.Corporation)
+		if l > 0 {
+			n += 1 + l + runtime.Sov(uint64(l))
+		}
+		l = len(x.Signer)
+		if l > 0 {
+			n += 1 + l + runtime.Sov(uint64(l))
+		}
 		l = len(x.Digest)
 		if l > 0 {
 			n += 1 + l + runtime.Sov(uint64(l))
 		}
-		if x.Created != nil {
-			l = options.Size(x.Created)
-			n += 1 + l + runtime.Sov(uint64(l))
+		if x.AccreditationId != 0 {
+			n += 1 + runtime.Sov(uint64(x.AccreditationId))
 		}
 		if x.unknownFields != nil {
 			n += len(x.unknownFields)
@@ -1228,7 +1402,7 @@ func (x *fastReflection_Digest) ProtoMethods() *protoiface.Methods {
 	}
 
 	marshal := func(input protoiface.MarshalInput) (protoiface.MarshalOutput, error) {
-		x := input.Message.Interface().(*Digest)
+		x := input.Message.Interface().(*MsgRevokeDigest)
 		if x == nil {
 			return protoiface.MarshalOutput{
 				NoUnkeyedLiterals: input.NoUnkeyedLiterals,
@@ -1247,24 +1421,29 @@ func (x *fastReflection_Digest) ProtoMethods() *protoiface.Methods {
 			i -= len(x.unknownFields)
 			copy(dAtA[i:], x.unknownFields)
 		}
-		if x.Created != nil {
-			encoded, err := options.Marshal(x.Created)
-			if err != nil {
-				return protoiface.MarshalOutput{
-					NoUnkeyedLiterals: input.NoUnkeyedLiterals,
-					Buf:               input.Buf,
-				}, err
-			}
-			i -= len(encoded)
-			copy(dAtA[i:], encoded)
-			i = runtime.EncodeVarint(dAtA, i, uint64(len(encoded)))
+		if x.AccreditationId != 0 {
+			i = runtime.EncodeVarint(dAtA, i, uint64(x.AccreditationId))
 			i--
-			dAtA[i] = 0x12
+			dAtA[i] = 0x20
 		}
 		if len(x.Digest) > 0 {
 			i -= len(x.Digest)
 			copy(dAtA[i:], x.Digest)
 			i = runtime.EncodeVarint(dAtA, i, uint64(len(x.Digest)))
+			i--
+			dAtA[i] = 0x1a
+		}
+		if len(x.Signer) > 0 {
+			i -= len(x.Signer)
+			copy(dAtA[i:], x.Signer)
+			i = runtime.EncodeVarint(dAtA, i, uint64(len(x.Signer)))
+			i--
+			dAtA[i] = 0x12
+		}
+		if len(x.Corporation) > 0 {
+			i -= len(x.Corporation)
+			copy(dAtA[i:], x.Corporation)
+			i = runtime.EncodeVarint(dAtA, i, uint64(len(x.Corporation)))
 			i--
 			dAtA[i] = 0xa
 		}
@@ -1279,7 +1458,7 @@ func (x *fastReflection_Digest) ProtoMethods() *protoiface.Methods {
 		}, nil
 	}
 	unmarshal := func(input protoiface.UnmarshalInput) (protoiface.UnmarshalOutput, error) {
-		x := input.Message.Interface().(*Digest)
+		x := input.Message.Interface().(*MsgRevokeDigest)
 		if x == nil {
 			return protoiface.UnmarshalOutput{
 				NoUnkeyedLiterals: input.NoUnkeyedLiterals,
@@ -1311,15 +1490,15 @@ func (x *fastReflection_Digest) ProtoMethods() *protoiface.Methods {
 			fieldNum := int32(wire >> 3)
 			wireType := int(wire & 0x7)
 			if wireType == 4 {
-				return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, fmt.Errorf("proto: Digest: wiretype end group for non-group")
+				return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, fmt.Errorf("proto: MsgRevokeDigest: wiretype end group for non-group")
 			}
 			if fieldNum <= 0 {
-				return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, fmt.Errorf("proto: Digest: illegal tag %d (wire type %d)", fieldNum, wire)
+				return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, fmt.Errorf("proto: MsgRevokeDigest: illegal tag %d (wire type %d)", fieldNum, wire)
 			}
 			switch fieldNum {
 			case 1:
 				if wireType != 2 {
-					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, fmt.Errorf("proto: wrong wireType = %d for field Digest", wireType)
+					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, fmt.Errorf("proto: wrong wireType = %d for field Corporation", wireType)
 				}
 				var stringLen uint64
 				for shift := uint(0); ; shift += 7 {
@@ -1347,13 +1526,13 @@ func (x *fastReflection_Digest) ProtoMethods() *protoiface.Methods {
 				if postIndex > l {
 					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, io.ErrUnexpectedEOF
 				}
-				x.Digest = string(dAtA[iNdEx:postIndex])
+				x.Corporation = string(dAtA[iNdEx:postIndex])
 				iNdEx = postIndex
 			case 2:
 				if wireType != 2 {
-					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, fmt.Errorf("proto: wrong wireType = %d for field Created", wireType)
+					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, fmt.Errorf("proto: wrong wireType = %d for field Signer", wireType)
 				}
-				var msglen int
+				var stringLen uint64
 				for shift := uint(0); ; shift += 7 {
 					if shift >= 64 {
 						return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, runtime.ErrIntOverflow
@@ -1363,28 +1542,433 @@ func (x *fastReflection_Digest) ProtoMethods() *protoiface.Methods {
 					}
 					b := dAtA[iNdEx]
 					iNdEx++
-					msglen |= int(b&0x7F) << shift
+					stringLen |= uint64(b&0x7F) << shift
 					if b < 0x80 {
 						break
 					}
 				}
-				if msglen < 0 {
+				intStringLen := int(stringLen)
+				if intStringLen < 0 {
 					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, runtime.ErrInvalidLength
 				}
-				postIndex := iNdEx + msglen
+				postIndex := iNdEx + intStringLen
 				if postIndex < 0 {
 					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, runtime.ErrInvalidLength
 				}
 				if postIndex > l {
 					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, io.ErrUnexpectedEOF
 				}
-				if x.Created == nil {
-					x.Created = &timestamppb.Timestamp{}
+				x.Signer = string(dAtA[iNdEx:postIndex])
+				iNdEx = postIndex
+			case 3:
+				if wireType != 2 {
+					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, fmt.Errorf("proto: wrong wireType = %d for field Digest", wireType)
 				}
-				if err := options.Unmarshal(dAtA[iNdEx:postIndex], x.Created); err != nil {
-					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, err
+				var byteLen int
+				for shift := uint(0); ; shift += 7 {
+					if shift >= 64 {
+						return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, runtime.ErrIntOverflow
+					}
+					if iNdEx >= l {
+						return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, io.ErrUnexpectedEOF
+					}
+					b := dAtA[iNdEx]
+					iNdEx++
+					byteLen |= int(b&0x7F) << shift
+					if b < 0x80 {
+						break
+					}
+				}
+				if byteLen < 0 {
+					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, runtime.ErrInvalidLength
+				}
+				postIndex := iNdEx + byteLen
+				if postIndex < 0 {
+					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, runtime.ErrInvalidLength
+				}
+				if postIndex > l {
+					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, io.ErrUnexpectedEOF
+				}
+				x.Digest = append(x.Digest[:0], dAtA[iNdEx:postIndex]...)
+				if x.Digest == nil {
+					x.Digest = []byte{}
 				}
 				iNdEx = postIndex
+			case 4:
+				if wireType != 0 {
+					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, fmt.Errorf("proto: wrong wireType = %d for field AccreditationId", wireType)
+				}
+				x.AccreditationId = 0
+				for shift := uint(0); ; shift += 7 {
+					if shift >= 64 {
+						return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, runtime.ErrIntOverflow
+					}
+					if iNdEx >= l {
+						return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, io.ErrUnexpectedEOF
+					}
+					b := dAtA[iNdEx]
+					iNdEx++
+					x.AccreditationId |= uint64(b&0x7F) << shift
+					if b < 0x80 {
+						break
+					}
+				}
+			default:
+				iNdEx = preIndex
+				skippy, err := runtime.Skip(dAtA[iNdEx:])
+				if err != nil {
+					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, err
+				}
+				if (skippy < 0) || (iNdEx+skippy) < 0 {
+					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, runtime.ErrInvalidLength
+				}
+				if (iNdEx + skippy) > l {
+					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, io.ErrUnexpectedEOF
+				}
+				if !options.DiscardUnknown {
+					x.unknownFields = append(x.unknownFields, dAtA[iNdEx:iNdEx+skippy]...)
+				}
+				iNdEx += skippy
+			}
+		}
+
+		if iNdEx > l {
+			return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, io.ErrUnexpectedEOF
+		}
+		return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, nil
+	}
+	return &protoiface.Methods{
+		NoUnkeyedLiterals: struct{}{},
+		Flags:             protoiface.SupportMarshalDeterministic | protoiface.SupportUnmarshalDiscardUnknown,
+		Size:              size,
+		Marshal:           marshal,
+		Unmarshal:         unmarshal,
+		Merge:             nil,
+		CheckInitialized:  nil,
+	}
+}
+
+var (
+	md_MsgRevokeDigestResponse protoreflect.MessageDescriptor
+)
+
+func init() {
+	file_verana_di_v1_tx_proto_init()
+	md_MsgRevokeDigestResponse = File_verana_di_v1_tx_proto.Messages().ByName("MsgRevokeDigestResponse")
+}
+
+var _ protoreflect.Message = (*fastReflection_MsgRevokeDigestResponse)(nil)
+
+type fastReflection_MsgRevokeDigestResponse MsgRevokeDigestResponse
+
+func (x *MsgRevokeDigestResponse) ProtoReflect() protoreflect.Message {
+	return (*fastReflection_MsgRevokeDigestResponse)(x)
+}
+
+func (x *MsgRevokeDigestResponse) slowProtoReflect() protoreflect.Message {
+	mi := &file_verana_di_v1_tx_proto_msgTypes[3]
+	if protoimpl.UnsafeEnabled && x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+var _fastReflection_MsgRevokeDigestResponse_messageType fastReflection_MsgRevokeDigestResponse_messageType
+var _ protoreflect.MessageType = fastReflection_MsgRevokeDigestResponse_messageType{}
+
+type fastReflection_MsgRevokeDigestResponse_messageType struct{}
+
+func (x fastReflection_MsgRevokeDigestResponse_messageType) Zero() protoreflect.Message {
+	return (*fastReflection_MsgRevokeDigestResponse)(nil)
+}
+func (x fastReflection_MsgRevokeDigestResponse_messageType) New() protoreflect.Message {
+	return new(fastReflection_MsgRevokeDigestResponse)
+}
+func (x fastReflection_MsgRevokeDigestResponse_messageType) Descriptor() protoreflect.MessageDescriptor {
+	return md_MsgRevokeDigestResponse
+}
+
+// Descriptor returns message descriptor, which contains only the protobuf
+// type information for the message.
+func (x *fastReflection_MsgRevokeDigestResponse) Descriptor() protoreflect.MessageDescriptor {
+	return md_MsgRevokeDigestResponse
+}
+
+// Type returns the message type, which encapsulates both Go and protobuf
+// type information. If the Go type information is not needed,
+// it is recommended that the message descriptor be used instead.
+func (x *fastReflection_MsgRevokeDigestResponse) Type() protoreflect.MessageType {
+	return _fastReflection_MsgRevokeDigestResponse_messageType
+}
+
+// New returns a newly allocated and mutable empty message.
+func (x *fastReflection_MsgRevokeDigestResponse) New() protoreflect.Message {
+	return new(fastReflection_MsgRevokeDigestResponse)
+}
+
+// Interface unwraps the message reflection interface and
+// returns the underlying ProtoMessage interface.
+func (x *fastReflection_MsgRevokeDigestResponse) Interface() protoreflect.ProtoMessage {
+	return (*MsgRevokeDigestResponse)(x)
+}
+
+// Range iterates over every populated field in an undefined order,
+// calling f for each field descriptor and value encountered.
+// Range returns immediately if f returns false.
+// While iterating, mutating operations may only be performed
+// on the current field descriptor.
+func (x *fastReflection_MsgRevokeDigestResponse) Range(f func(protoreflect.FieldDescriptor, protoreflect.Value) bool) {
+}
+
+// Has reports whether a field is populated.
+//
+// Some fields have the property of nullability where it is possible to
+// distinguish between the default value of a field and whether the field
+// was explicitly populated with the default value. Singular message fields,
+// member fields of a oneof, and proto2 scalar fields are nullable. Such
+// fields are populated only if explicitly set.
+//
+// In other cases (aside from the nullable cases above),
+// a proto3 scalar field is populated if it contains a non-zero value, and
+// a repeated field is populated if it is non-empty.
+func (x *fastReflection_MsgRevokeDigestResponse) Has(fd protoreflect.FieldDescriptor) bool {
+	switch fd.FullName() {
+	default:
+		if fd.IsExtension() {
+			panic(fmt.Errorf("proto3 declared messages do not support extensions: verana.di.v1.MsgRevokeDigestResponse"))
+		}
+		panic(fmt.Errorf("message verana.di.v1.MsgRevokeDigestResponse does not contain field %s", fd.FullName()))
+	}
+}
+
+// Clear clears the field such that a subsequent Has call reports false.
+//
+// Clearing an extension field clears both the extension type and value
+// associated with the given field number.
+//
+// Clear is a mutating operation and unsafe for concurrent use.
+func (x *fastReflection_MsgRevokeDigestResponse) Clear(fd protoreflect.FieldDescriptor) {
+	switch fd.FullName() {
+	default:
+		if fd.IsExtension() {
+			panic(fmt.Errorf("proto3 declared messages do not support extensions: verana.di.v1.MsgRevokeDigestResponse"))
+		}
+		panic(fmt.Errorf("message verana.di.v1.MsgRevokeDigestResponse does not contain field %s", fd.FullName()))
+	}
+}
+
+// Get retrieves the value for a field.
+//
+// For unpopulated scalars, it returns the default value, where
+// the default value of a bytes scalar is guaranteed to be a copy.
+// For unpopulated composite types, it returns an empty, read-only view
+// of the value; to obtain a mutable reference, use Mutable.
+func (x *fastReflection_MsgRevokeDigestResponse) Get(descriptor protoreflect.FieldDescriptor) protoreflect.Value {
+	switch descriptor.FullName() {
+	default:
+		if descriptor.IsExtension() {
+			panic(fmt.Errorf("proto3 declared messages do not support extensions: verana.di.v1.MsgRevokeDigestResponse"))
+		}
+		panic(fmt.Errorf("message verana.di.v1.MsgRevokeDigestResponse does not contain field %s", descriptor.FullName()))
+	}
+}
+
+// Set stores the value for a field.
+//
+// For a field belonging to a oneof, it implicitly clears any other field
+// that may be currently set within the same oneof.
+// For extension fields, it implicitly stores the provided ExtensionType.
+// When setting a composite type, it is unspecified whether the stored value
+// aliases the source's memory in any way. If the composite value is an
+// empty, read-only value, then it panics.
+//
+// Set is a mutating operation and unsafe for concurrent use.
+func (x *fastReflection_MsgRevokeDigestResponse) Set(fd protoreflect.FieldDescriptor, value protoreflect.Value) {
+	switch fd.FullName() {
+	default:
+		if fd.IsExtension() {
+			panic(fmt.Errorf("proto3 declared messages do not support extensions: verana.di.v1.MsgRevokeDigestResponse"))
+		}
+		panic(fmt.Errorf("message verana.di.v1.MsgRevokeDigestResponse does not contain field %s", fd.FullName()))
+	}
+}
+
+// Mutable returns a mutable reference to a composite type.
+//
+// If the field is unpopulated, it may allocate a composite value.
+// For a field belonging to a oneof, it implicitly clears any other field
+// that may be currently set within the same oneof.
+// For extension fields, it implicitly stores the provided ExtensionType
+// if not already stored.
+// It panics if the field does not contain a composite type.
+//
+// Mutable is a mutating operation and unsafe for concurrent use.
+func (x *fastReflection_MsgRevokeDigestResponse) Mutable(fd protoreflect.FieldDescriptor) protoreflect.Value {
+	switch fd.FullName() {
+	default:
+		if fd.IsExtension() {
+			panic(fmt.Errorf("proto3 declared messages do not support extensions: verana.di.v1.MsgRevokeDigestResponse"))
+		}
+		panic(fmt.Errorf("message verana.di.v1.MsgRevokeDigestResponse does not contain field %s", fd.FullName()))
+	}
+}
+
+// NewField returns a new value that is assignable to the field
+// for the given descriptor. For scalars, this returns the default value.
+// For lists, maps, and messages, this returns a new, empty, mutable value.
+func (x *fastReflection_MsgRevokeDigestResponse) NewField(fd protoreflect.FieldDescriptor) protoreflect.Value {
+	switch fd.FullName() {
+	default:
+		if fd.IsExtension() {
+			panic(fmt.Errorf("proto3 declared messages do not support extensions: verana.di.v1.MsgRevokeDigestResponse"))
+		}
+		panic(fmt.Errorf("message verana.di.v1.MsgRevokeDigestResponse does not contain field %s", fd.FullName()))
+	}
+}
+
+// WhichOneof reports which field within the oneof is populated,
+// returning nil if none are populated.
+// It panics if the oneof descriptor does not belong to this message.
+func (x *fastReflection_MsgRevokeDigestResponse) WhichOneof(d protoreflect.OneofDescriptor) protoreflect.FieldDescriptor {
+	switch d.FullName() {
+	default:
+		panic(fmt.Errorf("%s is not a oneof field in verana.di.v1.MsgRevokeDigestResponse", d.FullName()))
+	}
+	panic("unreachable")
+}
+
+// GetUnknown retrieves the entire list of unknown fields.
+// The caller may only mutate the contents of the RawFields
+// if the mutated bytes are stored back into the message with SetUnknown.
+func (x *fastReflection_MsgRevokeDigestResponse) GetUnknown() protoreflect.RawFields {
+	return x.unknownFields
+}
+
+// SetUnknown stores an entire list of unknown fields.
+// The raw fields must be syntactically valid according to the wire format.
+// An implementation may panic if this is not the case.
+// Once stored, the caller must not mutate the content of the RawFields.
+// An empty RawFields may be passed to clear the fields.
+//
+// SetUnknown is a mutating operation and unsafe for concurrent use.
+func (x *fastReflection_MsgRevokeDigestResponse) SetUnknown(fields protoreflect.RawFields) {
+	x.unknownFields = fields
+}
+
+// IsValid reports whether the message is valid.
+//
+// An invalid message is an empty, read-only value.
+//
+// An invalid message often corresponds to a nil pointer of the concrete
+// message type, but the details are implementation dependent.
+// Validity is not part of the protobuf data model, and may not
+// be preserved in marshaling or other operations.
+func (x *fastReflection_MsgRevokeDigestResponse) IsValid() bool {
+	return x != nil
+}
+
+// ProtoMethods returns optional fastReflectionFeature-path implementations of various operations.
+// This method may return nil.
+//
+// The returned methods type is identical to
+// "google.golang.org/protobuf/runtime/protoiface".Methods.
+// Consult the protoiface package documentation for details.
+func (x *fastReflection_MsgRevokeDigestResponse) ProtoMethods() *protoiface.Methods {
+	size := func(input protoiface.SizeInput) protoiface.SizeOutput {
+		x := input.Message.Interface().(*MsgRevokeDigestResponse)
+		if x == nil {
+			return protoiface.SizeOutput{
+				NoUnkeyedLiterals: input.NoUnkeyedLiterals,
+				Size:              0,
+			}
+		}
+		options := runtime.SizeInputToOptions(input)
+		_ = options
+		var n int
+		var l int
+		_ = l
+		if x.unknownFields != nil {
+			n += len(x.unknownFields)
+		}
+		return protoiface.SizeOutput{
+			NoUnkeyedLiterals: input.NoUnkeyedLiterals,
+			Size:              n,
+		}
+	}
+
+	marshal := func(input protoiface.MarshalInput) (protoiface.MarshalOutput, error) {
+		x := input.Message.Interface().(*MsgRevokeDigestResponse)
+		if x == nil {
+			return protoiface.MarshalOutput{
+				NoUnkeyedLiterals: input.NoUnkeyedLiterals,
+				Buf:               input.Buf,
+			}, nil
+		}
+		options := runtime.MarshalInputToOptions(input)
+		_ = options
+		size := options.Size(x)
+		dAtA := make([]byte, size)
+		i := len(dAtA)
+		_ = i
+		var l int
+		_ = l
+		if x.unknownFields != nil {
+			i -= len(x.unknownFields)
+			copy(dAtA[i:], x.unknownFields)
+		}
+		if input.Buf != nil {
+			input.Buf = append(input.Buf, dAtA...)
+		} else {
+			input.Buf = dAtA
+		}
+		return protoiface.MarshalOutput{
+			NoUnkeyedLiterals: input.NoUnkeyedLiterals,
+			Buf:               input.Buf,
+		}, nil
+	}
+	unmarshal := func(input protoiface.UnmarshalInput) (protoiface.UnmarshalOutput, error) {
+		x := input.Message.Interface().(*MsgRevokeDigestResponse)
+		if x == nil {
+			return protoiface.UnmarshalOutput{
+				NoUnkeyedLiterals: input.NoUnkeyedLiterals,
+				Flags:             input.Flags,
+			}, nil
+		}
+		options := runtime.UnmarshalInputToOptions(input)
+		_ = options
+		dAtA := input.Buf
+		l := len(dAtA)
+		iNdEx := 0
+		for iNdEx < l {
+			preIndex := iNdEx
+			var wire uint64
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, runtime.ErrIntOverflow
+				}
+				if iNdEx >= l {
+					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				wire |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			fieldNum := int32(wire >> 3)
+			wireType := int(wire & 0x7)
+			if wireType == 4 {
+				return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, fmt.Errorf("proto: MsgRevokeDigestResponse: wiretype end group for non-group")
+			}
+			if fieldNum <= 0 {
+				return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, fmt.Errorf("proto: MsgRevokeDigestResponse: illegal tag %d (wire type %d)", fieldNum, wire)
+			}
+			switch fieldNum {
 			default:
 				iNdEx = preIndex
 				skippy, err := runtime.Skip(dAtA[iNdEx:])
@@ -1433,7 +2017,8 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
-// [MOD-DI-MSG-1] MsgStoreDigest stores a digest on behalf of a corporation.
+// [MOD-DI-MSG-1] MsgStoreDigest anchors a digest under one of the corporation's
+// verifiable service entries.
 type MsgStoreDigest struct {
 	state         protoimpl.MessageState
 	sizeCache     protoimpl.SizeCache
@@ -1442,14 +2027,15 @@ type MsgStoreDigest struct {
 	// corporation is the policy_address of the corporation on whose behalf
 	// this message is executed.
 	Corporation string `protobuf:"bytes,1,opt,name=corporation,proto3" json:"corporation,omitempty"`
-	// signer is a delegate authorized by corporation, or corporation itself
-	// on the group-proposal path.
+	// signer is a delegate of corporation, the VS account of the entry vs_id, or
+	// corporation itself on the group-proposal path.
 	Signer string `protobuf:"bytes,2,opt,name=signer,proto3" json:"signer,omitempty"`
-	// digest is the digest string to store. It is opaque to the chain: bounded at
-	// 256 bytes, but no format is imposed and it is never recomputed against any
-	// content. For a credential digest this is the digestJCS; the algorithm is
-	// resolved from the digest_algorithm of the governing CredentialSchema.
-	Digest string `protobuf:"bytes,3,opt,name=digest,proto3" json:"digest,omitempty"`
+	// digest is the raw digest, 48 (sha384) or 64 (sha512) bytes.
+	Digest []byte `protobuf:"bytes,3,opt,name=digest,proto3" json:"digest,omitempty"`
+	// vs_id is the corporation's verifiable service entry under which the digest is anchored.
+	VsId uint64 `protobuf:"varint,4,opt,name=vs_id,json=vsId,proto3" json:"vs_id,omitempty"`
+	// expires is the block time after which the entry is deleted; absent keeps it.
+	Expires *timestamppb.Timestamp `protobuf:"bytes,5,opt,name=expires,proto3" json:"expires,omitempty"`
 }
 
 func (x *MsgStoreDigest) Reset() {
@@ -1486,11 +2072,25 @@ func (x *MsgStoreDigest) GetSigner() string {
 	return ""
 }
 
-func (x *MsgStoreDigest) GetDigest() string {
+func (x *MsgStoreDigest) GetDigest() []byte {
 	if x != nil {
 		return x.Digest
 	}
-	return ""
+	return nil
+}
+
+func (x *MsgStoreDigest) GetVsId() uint64 {
+	if x != nil {
+		return x.VsId
+	}
+	return 0
+}
+
+func (x *MsgStoreDigest) GetExpires() *timestamppb.Timestamp {
+	if x != nil {
+		return x.Expires
+	}
+	return nil
 }
 
 // MsgStoreDigestResponse defines the response for MsgStoreDigest.
@@ -1520,20 +2120,26 @@ func (*MsgStoreDigestResponse) Descriptor() ([]byte, []int) {
 	return file_verana_di_v1_tx_proto_rawDescGZIP(), []int{1}
 }
 
-// Digest is the stored digest record.
-type Digest struct {
+// [MOD-DI-MSG-2] MsgRevokeDigest revokes a digest.
+type MsgRevokeDigest struct {
 	state         protoimpl.MessageState
 	sizeCache     protoimpl.SizeCache
 	unknownFields protoimpl.UnknownFields
 
-	// digest is the digest string, opaque to the chain and stored verbatim.
-	Digest string `protobuf:"bytes,1,opt,name=digest,proto3" json:"digest,omitempty"`
-	// created is the timestamp when the digest was stored.
-	Created *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=created,proto3" json:"created,omitempty"`
+	// corporation is the policy_address of the corporation on whose behalf
+	// this message is executed.
+	Corporation string `protobuf:"bytes,1,opt,name=corporation,proto3" json:"corporation,omitempty"`
+	// signer is a delegate of corporation, a VS account it authorizes, or
+	// corporation itself on the group-proposal path.
+	Signer string `protobuf:"bytes,2,opt,name=signer,proto3" json:"signer,omitempty"`
+	// digest is the raw digest to revoke.
+	Digest []byte `protobuf:"bytes,3,opt,name=digest,proto3" json:"digest,omitempty"`
+	// accreditation_id is the entry in whose context a VS account acts; 0 when none.
+	AccreditationId uint64 `protobuf:"varint,4,opt,name=accreditation_id,json=accreditationId,proto3" json:"accreditation_id,omitempty"`
 }
 
-func (x *Digest) Reset() {
-	*x = Digest{}
+func (x *MsgRevokeDigest) Reset() {
+	*x = MsgRevokeDigest{}
 	if protoimpl.UnsafeEnabled {
 		mi := &file_verana_di_v1_tx_proto_msgTypes[2]
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -1541,29 +2147,70 @@ func (x *Digest) Reset() {
 	}
 }
 
-func (x *Digest) String() string {
+func (x *MsgRevokeDigest) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*Digest) ProtoMessage() {}
+func (*MsgRevokeDigest) ProtoMessage() {}
 
-// Deprecated: Use Digest.ProtoReflect.Descriptor instead.
-func (*Digest) Descriptor() ([]byte, []int) {
+// Deprecated: Use MsgRevokeDigest.ProtoReflect.Descriptor instead.
+func (*MsgRevokeDigest) Descriptor() ([]byte, []int) {
 	return file_verana_di_v1_tx_proto_rawDescGZIP(), []int{2}
 }
 
-func (x *Digest) GetDigest() string {
+func (x *MsgRevokeDigest) GetCorporation() string {
 	if x != nil {
-		return x.Digest
+		return x.Corporation
 	}
 	return ""
 }
 
-func (x *Digest) GetCreated() *timestamppb.Timestamp {
+func (x *MsgRevokeDigest) GetSigner() string {
 	if x != nil {
-		return x.Created
+		return x.Signer
+	}
+	return ""
+}
+
+func (x *MsgRevokeDigest) GetDigest() []byte {
+	if x != nil {
+		return x.Digest
 	}
 	return nil
+}
+
+func (x *MsgRevokeDigest) GetAccreditationId() uint64 {
+	if x != nil {
+		return x.AccreditationId
+	}
+	return 0
+}
+
+// MsgRevokeDigestResponse defines the response for MsgRevokeDigest.
+type MsgRevokeDigestResponse struct {
+	state         protoimpl.MessageState
+	sizeCache     protoimpl.SizeCache
+	unknownFields protoimpl.UnknownFields
+}
+
+func (x *MsgRevokeDigestResponse) Reset() {
+	*x = MsgRevokeDigestResponse{}
+	if protoimpl.UnsafeEnabled {
+		mi := &file_verana_di_v1_tx_proto_msgTypes[3]
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		ms.StoreMessageInfo(mi)
+	}
+}
+
+func (x *MsgRevokeDigestResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*MsgRevokeDigestResponse) ProtoMessage() {}
+
+// Deprecated: Use MsgRevokeDigestResponse.ProtoReflect.Descriptor instead.
+func (*MsgRevokeDigestResponse) Descriptor() ([]byte, []int) {
+	return file_verana_di_v1_tx_proto_rawDescGZIP(), []int{3}
 }
 
 var File_verana_di_v1_tx_proto protoreflect.FileDescriptor
@@ -1579,7 +2226,7 @@ var file_verana_di_v1_tx_proto_rawDesc = []byte{
 	0x67, 0x6f, 0x70, 0x72, 0x6f, 0x74, 0x6f, 0x2f, 0x67, 0x6f, 0x67, 0x6f, 0x2e, 0x70, 0x72, 0x6f,
 	0x74, 0x6f, 0x1a, 0x1f, 0x67, 0x6f, 0x6f, 0x67, 0x6c, 0x65, 0x2f, 0x70, 0x72, 0x6f, 0x74, 0x6f,
 	0x62, 0x75, 0x66, 0x2f, 0x74, 0x69, 0x6d, 0x65, 0x73, 0x74, 0x61, 0x6d, 0x70, 0x2e, 0x70, 0x72,
-	0x6f, 0x74, 0x6f, 0x22, 0xc2, 0x01, 0x0a, 0x0e, 0x4d, 0x73, 0x67, 0x53, 0x74, 0x6f, 0x72, 0x65,
+	0x6f, 0x74, 0x6f, 0x22, 0x93, 0x02, 0x0a, 0x0e, 0x4d, 0x73, 0x67, 0x53, 0x74, 0x6f, 0x72, 0x65,
 	0x44, 0x69, 0x67, 0x65, 0x73, 0x74, 0x12, 0x3a, 0x0a, 0x0b, 0x63, 0x6f, 0x72, 0x70, 0x6f, 0x72,
 	0x61, 0x74, 0x69, 0x6f, 0x6e, 0x18, 0x01, 0x20, 0x01, 0x28, 0x09, 0x42, 0x18, 0xd2, 0xb4, 0x2d,
 	0x14, 0x63, 0x6f, 0x73, 0x6d, 0x6f, 0x73, 0x2e, 0x41, 0x64, 0x64, 0x72, 0x65, 0x73, 0x73, 0x53,
@@ -1588,35 +2235,56 @@ var file_verana_di_v1_tx_proto_rawDesc = []byte{
 	0x28, 0x09, 0x42, 0x18, 0xd2, 0xb4, 0x2d, 0x14, 0x63, 0x6f, 0x73, 0x6d, 0x6f, 0x73, 0x2e, 0x41,
 	0x64, 0x64, 0x72, 0x65, 0x73, 0x73, 0x53, 0x74, 0x72, 0x69, 0x6e, 0x67, 0x52, 0x06, 0x73, 0x69,
 	0x67, 0x6e, 0x65, 0x72, 0x12, 0x16, 0x0a, 0x06, 0x64, 0x69, 0x67, 0x65, 0x73, 0x74, 0x18, 0x03,
-	0x20, 0x01, 0x28, 0x09, 0x52, 0x06, 0x64, 0x69, 0x67, 0x65, 0x73, 0x74, 0x3a, 0x2a, 0x82, 0xe7,
-	0xb0, 0x2a, 0x06, 0x73, 0x69, 0x67, 0x6e, 0x65, 0x72, 0x8a, 0xe7, 0xb0, 0x2a, 0x1a, 0x76, 0x65,
-	0x72, 0x61, 0x6e, 0x61, 0x2f, 0x78, 0x2f, 0x64, 0x69, 0x2f, 0x4d, 0x73, 0x67, 0x53, 0x74, 0x6f,
-	0x72, 0x65, 0x44, 0x69, 0x67, 0x65, 0x73, 0x74, 0x22, 0x18, 0x0a, 0x16, 0x4d, 0x73, 0x67, 0x53,
-	0x74, 0x6f, 0x72, 0x65, 0x44, 0x69, 0x67, 0x65, 0x73, 0x74, 0x52, 0x65, 0x73, 0x70, 0x6f, 0x6e,
-	0x73, 0x65, 0x22, 0x60, 0x0a, 0x06, 0x44, 0x69, 0x67, 0x65, 0x73, 0x74, 0x12, 0x16, 0x0a, 0x06,
-	0x64, 0x69, 0x67, 0x65, 0x73, 0x74, 0x18, 0x01, 0x20, 0x01, 0x28, 0x09, 0x52, 0x06, 0x64, 0x69,
-	0x67, 0x65, 0x73, 0x74, 0x12, 0x3e, 0x0a, 0x07, 0x63, 0x72, 0x65, 0x61, 0x74, 0x65, 0x64, 0x18,
-	0x02, 0x20, 0x01, 0x28, 0x0b, 0x32, 0x1a, 0x2e, 0x67, 0x6f, 0x6f, 0x67, 0x6c, 0x65, 0x2e, 0x70,
-	0x72, 0x6f, 0x74, 0x6f, 0x62, 0x75, 0x66, 0x2e, 0x54, 0x69, 0x6d, 0x65, 0x73, 0x74, 0x61, 0x6d,
-	0x70, 0x42, 0x08, 0xc8, 0xde, 0x1f, 0x00, 0x90, 0xdf, 0x1f, 0x01, 0x52, 0x07, 0x63, 0x72, 0x65,
-	0x61, 0x74, 0x65, 0x64, 0x32, 0x5f, 0x0a, 0x03, 0x4d, 0x73, 0x67, 0x12, 0x51, 0x0a, 0x0b, 0x53,
-	0x74, 0x6f, 0x72, 0x65, 0x44, 0x69, 0x67, 0x65, 0x73, 0x74, 0x12, 0x1c, 0x2e, 0x76, 0x65, 0x72,
-	0x61, 0x6e, 0x61, 0x2e, 0x64, 0x69, 0x2e, 0x76, 0x31, 0x2e, 0x4d, 0x73, 0x67, 0x53, 0x74, 0x6f,
-	0x72, 0x65, 0x44, 0x69, 0x67, 0x65, 0x73, 0x74, 0x1a, 0x24, 0x2e, 0x76, 0x65, 0x72, 0x61, 0x6e,
-	0x61, 0x2e, 0x64, 0x69, 0x2e, 0x76, 0x31, 0x2e, 0x4d, 0x73, 0x67, 0x53, 0x74, 0x6f, 0x72, 0x65,
-	0x44, 0x69, 0x67, 0x65, 0x73, 0x74, 0x52, 0x65, 0x73, 0x70, 0x6f, 0x6e, 0x73, 0x65, 0x1a, 0x05,
-	0x80, 0xe7, 0xb0, 0x2a, 0x01, 0x42, 0xa7, 0x01, 0x0a, 0x10, 0x63, 0x6f, 0x6d, 0x2e, 0x76, 0x65,
-	0x72, 0x61, 0x6e, 0x61, 0x2e, 0x64, 0x69, 0x2e, 0x76, 0x31, 0x42, 0x07, 0x54, 0x78, 0x50, 0x72,
-	0x6f, 0x74, 0x6f, 0x50, 0x01, 0x5a, 0x38, 0x67, 0x69, 0x74, 0x68, 0x75, 0x62, 0x2e, 0x63, 0x6f,
-	0x6d, 0x2f, 0x76, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x2d, 0x6c, 0x61, 0x62, 0x73, 0x2f, 0x76, 0x65,
-	0x72, 0x61, 0x6e, 0x61, 0x2d, 0x6e, 0x6f, 0x64, 0x65, 0x2f, 0x61, 0x70, 0x69, 0x2f, 0x76, 0x65,
-	0x72, 0x61, 0x6e, 0x61, 0x2f, 0x64, 0x69, 0x2f, 0x76, 0x31, 0x3b, 0x64, 0x69, 0x76, 0x31, 0xa2,
-	0x02, 0x03, 0x56, 0x44, 0x58, 0xaa, 0x02, 0x0c, 0x56, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x2e, 0x44,
-	0x69, 0x2e, 0x56, 0x31, 0xca, 0x02, 0x0c, 0x56, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x5c, 0x44, 0x69,
-	0x5c, 0x56, 0x31, 0xe2, 0x02, 0x18, 0x56, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x5c, 0x44, 0x69, 0x5c,
-	0x56, 0x31, 0x5c, 0x47, 0x50, 0x42, 0x4d, 0x65, 0x74, 0x61, 0x64, 0x61, 0x74, 0x61, 0xea, 0x02,
-	0x0e, 0x56, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x3a, 0x3a, 0x44, 0x69, 0x3a, 0x3a, 0x56, 0x31, 0x62,
-	0x06, 0x70, 0x72, 0x6f, 0x74, 0x6f, 0x33,
+	0x20, 0x01, 0x28, 0x0c, 0x52, 0x06, 0x64, 0x69, 0x67, 0x65, 0x73, 0x74, 0x12, 0x13, 0x0a, 0x05,
+	0x76, 0x73, 0x5f, 0x69, 0x64, 0x18, 0x04, 0x20, 0x01, 0x28, 0x04, 0x52, 0x04, 0x76, 0x73, 0x49,
+	0x64, 0x12, 0x3a, 0x0a, 0x07, 0x65, 0x78, 0x70, 0x69, 0x72, 0x65, 0x73, 0x18, 0x05, 0x20, 0x01,
+	0x28, 0x0b, 0x32, 0x1a, 0x2e, 0x67, 0x6f, 0x6f, 0x67, 0x6c, 0x65, 0x2e, 0x70, 0x72, 0x6f, 0x74,
+	0x6f, 0x62, 0x75, 0x66, 0x2e, 0x54, 0x69, 0x6d, 0x65, 0x73, 0x74, 0x61, 0x6d, 0x70, 0x42, 0x04,
+	0x90, 0xdf, 0x1f, 0x01, 0x52, 0x07, 0x65, 0x78, 0x70, 0x69, 0x72, 0x65, 0x73, 0x3a, 0x2a, 0x82,
+	0xe7, 0xb0, 0x2a, 0x06, 0x73, 0x69, 0x67, 0x6e, 0x65, 0x72, 0x8a, 0xe7, 0xb0, 0x2a, 0x1a, 0x76,
+	0x65, 0x72, 0x61, 0x6e, 0x61, 0x2f, 0x78, 0x2f, 0x64, 0x69, 0x2f, 0x4d, 0x73, 0x67, 0x53, 0x74,
+	0x6f, 0x72, 0x65, 0x44, 0x69, 0x67, 0x65, 0x73, 0x74, 0x22, 0x18, 0x0a, 0x16, 0x4d, 0x73, 0x67,
+	0x53, 0x74, 0x6f, 0x72, 0x65, 0x44, 0x69, 0x67, 0x65, 0x73, 0x74, 0x52, 0x65, 0x73, 0x70, 0x6f,
+	0x6e, 0x73, 0x65, 0x22, 0xef, 0x01, 0x0a, 0x0f, 0x4d, 0x73, 0x67, 0x52, 0x65, 0x76, 0x6f, 0x6b,
+	0x65, 0x44, 0x69, 0x67, 0x65, 0x73, 0x74, 0x12, 0x3a, 0x0a, 0x0b, 0x63, 0x6f, 0x72, 0x70, 0x6f,
+	0x72, 0x61, 0x74, 0x69, 0x6f, 0x6e, 0x18, 0x01, 0x20, 0x01, 0x28, 0x09, 0x42, 0x18, 0xd2, 0xb4,
+	0x2d, 0x14, 0x63, 0x6f, 0x73, 0x6d, 0x6f, 0x73, 0x2e, 0x41, 0x64, 0x64, 0x72, 0x65, 0x73, 0x73,
+	0x53, 0x74, 0x72, 0x69, 0x6e, 0x67, 0x52, 0x0b, 0x63, 0x6f, 0x72, 0x70, 0x6f, 0x72, 0x61, 0x74,
+	0x69, 0x6f, 0x6e, 0x12, 0x30, 0x0a, 0x06, 0x73, 0x69, 0x67, 0x6e, 0x65, 0x72, 0x18, 0x02, 0x20,
+	0x01, 0x28, 0x09, 0x42, 0x18, 0xd2, 0xb4, 0x2d, 0x14, 0x63, 0x6f, 0x73, 0x6d, 0x6f, 0x73, 0x2e,
+	0x41, 0x64, 0x64, 0x72, 0x65, 0x73, 0x73, 0x53, 0x74, 0x72, 0x69, 0x6e, 0x67, 0x52, 0x06, 0x73,
+	0x69, 0x67, 0x6e, 0x65, 0x72, 0x12, 0x16, 0x0a, 0x06, 0x64, 0x69, 0x67, 0x65, 0x73, 0x74, 0x18,
+	0x03, 0x20, 0x01, 0x28, 0x0c, 0x52, 0x06, 0x64, 0x69, 0x67, 0x65, 0x73, 0x74, 0x12, 0x29, 0x0a,
+	0x10, 0x61, 0x63, 0x63, 0x72, 0x65, 0x64, 0x69, 0x74, 0x61, 0x74, 0x69, 0x6f, 0x6e, 0x5f, 0x69,
+	0x64, 0x18, 0x04, 0x20, 0x01, 0x28, 0x04, 0x52, 0x0f, 0x61, 0x63, 0x63, 0x72, 0x65, 0x64, 0x69,
+	0x74, 0x61, 0x74, 0x69, 0x6f, 0x6e, 0x49, 0x64, 0x3a, 0x2b, 0x82, 0xe7, 0xb0, 0x2a, 0x06, 0x73,
+	0x69, 0x67, 0x6e, 0x65, 0x72, 0x8a, 0xe7, 0xb0, 0x2a, 0x1b, 0x76, 0x65, 0x72, 0x61, 0x6e, 0x61,
+	0x2f, 0x78, 0x2f, 0x64, 0x69, 0x2f, 0x4d, 0x73, 0x67, 0x52, 0x65, 0x76, 0x6f, 0x6b, 0x65, 0x44,
+	0x69, 0x67, 0x65, 0x73, 0x74, 0x22, 0x19, 0x0a, 0x17, 0x4d, 0x73, 0x67, 0x52, 0x65, 0x76, 0x6f,
+	0x6b, 0x65, 0x44, 0x69, 0x67, 0x65, 0x73, 0x74, 0x52, 0x65, 0x73, 0x70, 0x6f, 0x6e, 0x73, 0x65,
+	0x32, 0xb5, 0x01, 0x0a, 0x03, 0x4d, 0x73, 0x67, 0x12, 0x51, 0x0a, 0x0b, 0x53, 0x74, 0x6f, 0x72,
+	0x65, 0x44, 0x69, 0x67, 0x65, 0x73, 0x74, 0x12, 0x1c, 0x2e, 0x76, 0x65, 0x72, 0x61, 0x6e, 0x61,
+	0x2e, 0x64, 0x69, 0x2e, 0x76, 0x31, 0x2e, 0x4d, 0x73, 0x67, 0x53, 0x74, 0x6f, 0x72, 0x65, 0x44,
+	0x69, 0x67, 0x65, 0x73, 0x74, 0x1a, 0x24, 0x2e, 0x76, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x2e, 0x64,
+	0x69, 0x2e, 0x76, 0x31, 0x2e, 0x4d, 0x73, 0x67, 0x53, 0x74, 0x6f, 0x72, 0x65, 0x44, 0x69, 0x67,
+	0x65, 0x73, 0x74, 0x52, 0x65, 0x73, 0x70, 0x6f, 0x6e, 0x73, 0x65, 0x12, 0x54, 0x0a, 0x0c, 0x52,
+	0x65, 0x76, 0x6f, 0x6b, 0x65, 0x44, 0x69, 0x67, 0x65, 0x73, 0x74, 0x12, 0x1d, 0x2e, 0x76, 0x65,
+	0x72, 0x61, 0x6e, 0x61, 0x2e, 0x64, 0x69, 0x2e, 0x76, 0x31, 0x2e, 0x4d, 0x73, 0x67, 0x52, 0x65,
+	0x76, 0x6f, 0x6b, 0x65, 0x44, 0x69, 0x67, 0x65, 0x73, 0x74, 0x1a, 0x25, 0x2e, 0x76, 0x65, 0x72,
+	0x61, 0x6e, 0x61, 0x2e, 0x64, 0x69, 0x2e, 0x76, 0x31, 0x2e, 0x4d, 0x73, 0x67, 0x52, 0x65, 0x76,
+	0x6f, 0x6b, 0x65, 0x44, 0x69, 0x67, 0x65, 0x73, 0x74, 0x52, 0x65, 0x73, 0x70, 0x6f, 0x6e, 0x73,
+	0x65, 0x1a, 0x05, 0x80, 0xe7, 0xb0, 0x2a, 0x01, 0x42, 0xa7, 0x01, 0x0a, 0x10, 0x63, 0x6f, 0x6d,
+	0x2e, 0x76, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x2e, 0x64, 0x69, 0x2e, 0x76, 0x31, 0x42, 0x07, 0x54,
+	0x78, 0x50, 0x72, 0x6f, 0x74, 0x6f, 0x50, 0x01, 0x5a, 0x38, 0x67, 0x69, 0x74, 0x68, 0x75, 0x62,
+	0x2e, 0x63, 0x6f, 0x6d, 0x2f, 0x76, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x2d, 0x6c, 0x61, 0x62, 0x73,
+	0x2f, 0x76, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x2d, 0x6e, 0x6f, 0x64, 0x65, 0x2f, 0x61, 0x70, 0x69,
+	0x2f, 0x76, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x2f, 0x64, 0x69, 0x2f, 0x76, 0x31, 0x3b, 0x64, 0x69,
+	0x76, 0x31, 0xa2, 0x02, 0x03, 0x56, 0x44, 0x58, 0xaa, 0x02, 0x0c, 0x56, 0x65, 0x72, 0x61, 0x6e,
+	0x61, 0x2e, 0x44, 0x69, 0x2e, 0x56, 0x31, 0xca, 0x02, 0x0c, 0x56, 0x65, 0x72, 0x61, 0x6e, 0x61,
+	0x5c, 0x44, 0x69, 0x5c, 0x56, 0x31, 0xe2, 0x02, 0x18, 0x56, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x5c,
+	0x44, 0x69, 0x5c, 0x56, 0x31, 0x5c, 0x47, 0x50, 0x42, 0x4d, 0x65, 0x74, 0x61, 0x64, 0x61, 0x74,
+	0x61, 0xea, 0x02, 0x0e, 0x56, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x3a, 0x3a, 0x44, 0x69, 0x3a, 0x3a,
+	0x56, 0x31, 0x62, 0x06, 0x70, 0x72, 0x6f, 0x74, 0x6f, 0x33,
 }
 
 var (
@@ -1631,19 +2299,22 @@ func file_verana_di_v1_tx_proto_rawDescGZIP() []byte {
 	return file_verana_di_v1_tx_proto_rawDescData
 }
 
-var file_verana_di_v1_tx_proto_msgTypes = make([]protoimpl.MessageInfo, 3)
+var file_verana_di_v1_tx_proto_msgTypes = make([]protoimpl.MessageInfo, 4)
 var file_verana_di_v1_tx_proto_goTypes = []interface{}{
-	(*MsgStoreDigest)(nil),         // 0: verana.di.v1.MsgStoreDigest
-	(*MsgStoreDigestResponse)(nil), // 1: verana.di.v1.MsgStoreDigestResponse
-	(*Digest)(nil),                 // 2: verana.di.v1.Digest
-	(*timestamppb.Timestamp)(nil),  // 3: google.protobuf.Timestamp
+	(*MsgStoreDigest)(nil),          // 0: verana.di.v1.MsgStoreDigest
+	(*MsgStoreDigestResponse)(nil),  // 1: verana.di.v1.MsgStoreDigestResponse
+	(*MsgRevokeDigest)(nil),         // 2: verana.di.v1.MsgRevokeDigest
+	(*MsgRevokeDigestResponse)(nil), // 3: verana.di.v1.MsgRevokeDigestResponse
+	(*timestamppb.Timestamp)(nil),   // 4: google.protobuf.Timestamp
 }
 var file_verana_di_v1_tx_proto_depIdxs = []int32{
-	3, // 0: verana.di.v1.Digest.created:type_name -> google.protobuf.Timestamp
+	4, // 0: verana.di.v1.MsgStoreDigest.expires:type_name -> google.protobuf.Timestamp
 	0, // 1: verana.di.v1.Msg.StoreDigest:input_type -> verana.di.v1.MsgStoreDigest
-	1, // 2: verana.di.v1.Msg.StoreDigest:output_type -> verana.di.v1.MsgStoreDigestResponse
-	2, // [2:3] is the sub-list for method output_type
-	1, // [1:2] is the sub-list for method input_type
+	2, // 2: verana.di.v1.Msg.RevokeDigest:input_type -> verana.di.v1.MsgRevokeDigest
+	1, // 3: verana.di.v1.Msg.StoreDigest:output_type -> verana.di.v1.MsgStoreDigestResponse
+	3, // 4: verana.di.v1.Msg.RevokeDigest:output_type -> verana.di.v1.MsgRevokeDigestResponse
+	3, // [3:5] is the sub-list for method output_type
+	1, // [1:3] is the sub-list for method input_type
 	1, // [1:1] is the sub-list for extension type_name
 	1, // [1:1] is the sub-list for extension extendee
 	0, // [0:1] is the sub-list for field type_name
@@ -1680,7 +2351,19 @@ func file_verana_di_v1_tx_proto_init() {
 			}
 		}
 		file_verana_di_v1_tx_proto_msgTypes[2].Exporter = func(v interface{}, i int) interface{} {
-			switch v := v.(*Digest); i {
+			switch v := v.(*MsgRevokeDigest); i {
+			case 0:
+				return &v.state
+			case 1:
+				return &v.sizeCache
+			case 2:
+				return &v.unknownFields
+			default:
+				return nil
+			}
+		}
+		file_verana_di_v1_tx_proto_msgTypes[3].Exporter = func(v interface{}, i int) interface{} {
+			switch v := v.(*MsgRevokeDigestResponse); i {
 			case 0:
 				return &v.state
 			case 1:
@@ -1698,7 +2381,7 @@ func file_verana_di_v1_tx_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: file_verana_di_v1_tx_proto_rawDesc,
 			NumEnums:      0,
-			NumMessages:   3,
+			NumMessages:   4,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

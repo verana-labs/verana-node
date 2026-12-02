@@ -1,7 +1,9 @@
 package keeper
 
 import (
+	"context"
 	"fmt"
+	"time"
 
 	"cosmossdk.io/collections"
 	"cosmossdk.io/core/address"
@@ -18,12 +20,17 @@ type Keeper struct {
 	// authority is the council account.
 	authority []byte
 
-	// module references
-	delegationKeeper types.DelegationKeeper
-	coKeeper         types.CorporationKeeper
+	de types.DelegationKeeper
+	co types.CorporationKeeper
+	vs types.VerifiableServiceKeeper
+	td types.TrustDepositKeeper
+	cs types.CredentialSchemaKeeper
+	ec types.EcosystemKeeper
+	ac *accreditationKeeperRef
 
-	Schema  collections.Schema
-	Digests collections.Map[string, types.Digest]
+	Schema      collections.Schema
+	Digests     collections.Map[[]byte, types.DigestRecord]
+	ExpiryQueue collections.KeySet[collections.Pair[uint64, []byte]]
 }
 
 func NewKeeper(
@@ -31,30 +38,35 @@ func NewKeeper(
 	cdc codec.Codec,
 	addressCodec address.Codec,
 	authority []byte,
-	delegationKeeper types.DelegationKeeper,
-	coKeeper types.CorporationKeeper,
+	de types.DelegationKeeper,
+	co types.CorporationKeeper,
+	vs types.VerifiableServiceKeeper,
+	td types.TrustDepositKeeper,
+	cs types.CredentialSchemaKeeper,
+	ec types.EcosystemKeeper,
 ) Keeper {
 	if _, err := addressCodec.BytesToString(authority); err != nil {
 		panic(fmt.Sprintf("invalid authority address %s: %s", authority, err))
 	}
-	if delegationKeeper == nil {
-		panic("di: delegation keeper is required")
-	}
-	if coKeeper == nil {
-		panic("di: corporation keeper is required")
-	}
 
 	sb := collections.NewSchemaBuilder(storeService)
-
 	k := Keeper{
-		storeService:     storeService,
-		cdc:              cdc,
-		addressCodec:     addressCodec,
-		authority:        authority,
-		delegationKeeper: delegationKeeper,
-		coKeeper:         coKeeper,
+		storeService: storeService,
+		cdc:          cdc,
+		addressCodec: addressCodec,
+		authority:    authority,
+		de:           de,
+		co:           co,
+		vs:           vs,
+		td:           td,
+		cs:           cs,
+		ec:           ec,
+		ac:           &accreditationKeeperRef{K: notWiredAccreditationKeeper{}},
 
-		Digests: collections.NewMap(sb, types.DigestsKey, "digests", collections.StringKey, codec.CollValue[types.Digest](cdc)),
+		Digests: collections.NewMap(sb, types.DigestKey, "digests",
+			collections.BytesKey, codec.CollValue[types.DigestRecord](cdc)),
+		ExpiryQueue: collections.NewKeySet(sb, types.ExpiryQueueKey, "expiry_queue",
+			collections.PairKeyCodec(collections.Uint64Key, collections.BytesKey)),
 	}
 
 	schema, err := sb.Build()
@@ -69,4 +81,17 @@ func NewKeeper(
 // GetAuthority returns the module's authority.
 func (k Keeper) GetAuthority() []byte {
 	return k.authority
+}
+
+type accreditationKeeperRef struct{ K types.AccreditationKeeper }
+
+// SetAccreditationKeeper wires the accreditation module after construction.
+func (k Keeper) SetAccreditationKeeper(ac types.AccreditationKeeper) {
+	k.ac.K = ac
+}
+
+type notWiredAccreditationKeeper struct{}
+
+func (notWiredAccreditationKeeper) AccreditationContext(context.Context, uint64, time.Time) (types.AccreditationContext, bool, error) {
+	return types.AccreditationContext{}, false, types.ErrAccreditationKeeperNotWired
 }

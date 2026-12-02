@@ -317,6 +317,8 @@ func New(
 	app.TrustdepositKeeper.SetVerifiableServiceKeeper(app.VsKeeper)
 	// MOD-TD reads the ecosystem of a participation's schema from MOD-CS (BAR-CHECK-2).
 	app.TrustdepositKeeper.SetCredentialSchemaKeeper(app.CredentialschemaKeeper)
+	// MOD-DI reads the authority set of Revoke Digest from MOD-AC.
+	app.DiKeeper.SetAccreditationKeeper(acAsDIAccreditationKeeper{k: app.AcKeeper})
 
 	// add to default baseapp options
 	// enable optimistic execution
