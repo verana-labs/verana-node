@@ -30,6 +30,7 @@ import {
   getAccountInfo,
   signAndBroadcastWithRetry,
   fundAccount,
+  getDefaultFee,
 } from "../helpers/client";
 import { typeUrls } from "../helpers/registry";
 import { MsgGrantDelegateAuthorization } from "../../../src/codec/verana/de/v1/tx";
@@ -104,7 +105,7 @@ async function main() {
   const client = await createSigningClient(wallet);
   // Fixed fee (skip simulation) so the message reaches deliverTx and is rejected
   // there by AUTHZ-CHECK-5, rather than failing at the simulate step.
-  const fee = { amount: [{ denom: "uvna", amount: "10000" }], gas: "300000" };
+  const fee = getDefaultFee("300000");
 
   let failed = false;
   let errText = "";

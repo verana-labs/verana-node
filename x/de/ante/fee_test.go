@@ -92,8 +92,34 @@ func coins(uvna, uatom int64) sdk.Coins {
 	return sdk.NewCoins(sdk.NewInt64Coin("uvna", uvna), sdk.NewInt64Coin("uatom", uatom))
 }
 
+// requiredFee stands for the network fee checker: it returns the required fee, whatever the tx declares.
+func requiredFee(fee sdk.Coins) ante.TxFeeChecker {
+	return func(_ sdk.Context, _ sdk.FeeTx, _ bool) (sdk.Coins, error) { return fee, nil }
+}
+
+func newCtx(t *testing.T) sdk.Context {
+	key := storetypes.NewKVStoreKey("ante_test")
+	return testutil.DefaultContextWithDB(t, key, storetypes.NewTransientStoreKey("transient_ante_test")).Ctx.WithBlockHeight(1)
+}
+
+func txAttr(ctx sdk.Context, key string) string {
+	var v string
+	for _, ev := range ctx.EventManager().Events() {
+		if a, ok := ev.GetAttribute(key); ok {
+			v = a.Value
+		}
+	}
+	return v
+}
+
+func TestNewDeductFeeDecoratorNeedsAFeeChecker(t *testing.T) {
+	require.Panics(t, func() { ante.NewDeductFeeDecorator(nil, nil, nil, nil, nil) })
+}
+
 func TestDeductFeeDecorator(t *testing.T) {
 	fee := coins(10, 2)
+	// the tx declares more than the required fee: only the required fee is deducted and drawn
+	declared := coins(1000, 20)
 	cases := []struct {
 		name       string
 		granter    sdk.AccAddress
@@ -132,12 +158,11 @@ func TestDeductFeeDecorator(t *testing.T) {
 			if tc.sponsorBal != nil {
 				sp.of[corp.String()] = sponsor
 			}
-			key := storetypes.NewKVStoreKey("ante_test")
-			ctx := testutil.DefaultContextWithDB(t, key, storetypes.NewTransientStoreKey("transient_ante_test")).Ctx.WithBlockHeight(1)
+			ctx := newCtx(t)
 			before := map[string]sdk.Coins{signer.String(): b[signer.String()], corp.String(): b[corp.String()], sponsor.String(): b[sponsor.String()]}
 
-			d := ante.NewDeductFeeDecorator(accounts{}, b, a, sp, nil)
-			_, err := d.AnteHandle(ctx, feeTx{fee: fee, payer: signer, granter: tc.granter}, false, noop)
+			d := ante.NewDeductFeeDecorator(accounts{}, b, a, sp, requiredFee(fee))
+			_, err := d.AnteHandle(ctx, feeTx{fee: declared, payer: signer, granter: tc.granter}, false, noop)
 			if tc.wantErr != nil {
 				require.ErrorContains(t, err, tc.wantErr.Error())
 				return
@@ -150,19 +175,94 @@ func TestDeductFeeDecorator(t *testing.T) {
 				}
 				require.Equal(t, want.String(), b[addr].String(), addr)
 			}
-			var payer string
-			for _, ev := range ctx.EventManager().Events() {
-				if v, ok := ev.GetAttribute(sdk.AttributeKeyFeePayer); ok {
-					payer = v.Value
-				}
-			}
-			require.Equal(t, tc.wantPayer.String(), payer)
+			require.Equal(t, tc.wantPayer.String(), txAttr(ctx, sdk.AttributeKeyFeePayer))
+			require.Equal(t, fee.String(), txAttr(ctx, sdk.AttributeKeyFee))
 			if tc.wantPayer.Equals(sponsor) {
 				require.True(t, a[allowanceKey(sponsor, corp)].IsZero(), "the sponsor allowance pays")
 				require.True(t, a[allowanceKey(corp, signer)].IsZero(), "the corporation allowance is checked too")
 			} else if tc.sponsorFee != nil {
 				require.Equal(t, tc.sponsorFee, a[allowanceKey(sponsor, corp)], "the sponsor allowance is untouched")
 			}
+			if tc.wantPayer.Equals(corp) {
+				require.True(t, a[allowanceKey(corp, signer)].IsZero(), "the corporation allowance pays the required fee")
+			}
+		})
+	}
+}
+
+// A refused fee charges no one and draws no allowance.
+func TestDeductFeeDecorator_CheckerRefuses(t *testing.T) {
+	fee := coins(10, 2)
+	for _, granter := range []sdk.AccAddress{nil, corp} {
+		b := bank{signer.String(): fee, corp.String(): fee, sponsor.String(): fee}
+		a := allowances{allowanceKey(corp, signer): fee, allowanceKey(sponsor, corp): fee}
+		sp := sponsors{of: map[string]sdk.AccAddress{corp.String(): sponsor}}
+		refuse := func(_ sdk.Context, _ sdk.FeeTx, _ bool) (sdk.Coins, error) {
+			return nil, sdkerrors.ErrInsufficientFee.Wrap("below the required fee")
+		}
+		d := ante.NewDeductFeeDecorator(accounts{}, b, a, sp, refuse)
+		_, err := d.AnteHandle(newCtx(t), feeTx{fee: coins(1, 0), payer: signer, granter: granter}, false, noop)
+		require.ErrorIs(t, err, sdkerrors.ErrInsufficientFee)
+		for _, addr := range []sdk.AccAddress{signer, corp, sponsor} {
+			require.Equal(t, fee.String(), b[addr.String()].String(), addr)
+		}
+		require.Equal(t, fee, a[allowanceKey(corp, signer)])
+		require.Equal(t, fee, a[allowanceKey(sponsor, corp)])
+	}
+}
+
+// Simulation passes simulate to the checker, debits a payer that can pay as delivery does, and
+// refuses no payer for lack of funds.
+func TestDeductFeeDecorator_Simulate(t *testing.T) {
+	fee := coins(10, 2)
+	cases := []struct {
+		name       string
+		granter    sdk.AccAddress
+		bal        sdk.Coins
+		sponsorBal sdk.Coins
+		wantPayer  sdk.AccAddress
+		debited    bool
+	}{
+		{name: "self-paid", bal: fee, wantPayer: signer, debited: true},
+		{name: "self-paid without funds", wantPayer: signer},
+		{name: "fee-granted", granter: corp, bal: fee, wantPayer: corp, debited: true},
+		{name: "fee-granted without funds", granter: corp, wantPayer: corp},
+		{name: "sponsored", granter: corp, sponsorBal: fee, wantPayer: sponsor, debited: true},
+		{name: "sponsor without funds", granter: corp, sponsorBal: coins(1, 1), wantPayer: corp},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			b := bank{signer.String(): nil, corp.String(): nil, sponsor.String(): tc.sponsorBal}
+			if tc.granter == nil {
+				b[signer.String()] = tc.bal
+			} else {
+				b[corp.String()] = tc.bal
+			}
+			a := allowances{allowanceKey(corp, signer): fee, allowanceKey(sponsor, corp): fee}
+			sp := sponsors{of: map[string]sdk.AccAddress{}}
+			if tc.sponsorBal != nil {
+				sp.of[corp.String()] = sponsor
+			}
+			before := map[string]sdk.Coins{signer.String(): b[signer.String()], corp.String(): b[corp.String()], sponsor.String(): b[sponsor.String()]}
+			var simulated bool
+			checker := func(_ sdk.Context, _ sdk.FeeTx, simulate bool) (sdk.Coins, error) {
+				simulated = simulate
+				return fee, nil
+			}
+			ctx := newCtx(t)
+
+			d := ante.NewDeductFeeDecorator(accounts{}, b, a, sp, checker)
+			_, err := d.AnteHandle(ctx, feeTx{fee: nil, payer: signer, granter: tc.granter}, true, noop)
+			require.NoError(t, err)
+			require.True(t, simulated)
+			for addr, bal := range before {
+				want := bal
+				if tc.debited && addr == tc.wantPayer.String() {
+					want = bal.Sub(fee...)
+				}
+				require.Equal(t, want.String(), b[addr].String(), addr)
+			}
+			require.Equal(t, tc.wantPayer.String(), txAttr(ctx, sdk.AttributeKeyFeePayer))
 		})
 	}
 }

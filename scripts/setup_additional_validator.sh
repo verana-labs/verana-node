@@ -47,10 +47,6 @@ log "Validator address: $VALIDATOR_ADDRESS"
 log "Copying genesis file..."
 cp $HOME/genesis.json $HOME_DIR/config/genesis.json
 
-# Update minimum-gas-prices in app.toml
-log "Updating minimum gas prices..."
-sed -i '' 's/^minimum-gas-prices = ""/minimum-gas-prices = "0.25uvna"/' "$APP_TOML_PATH"
-
 # Configure ports in app.toml
 sed -i '' "s/:1317/:$API_PORT/" "$APP_TOML_PATH"
 sed -i '' "s/:9090/:$GRPC_PORT/" "$APP_TOML_PATH"
