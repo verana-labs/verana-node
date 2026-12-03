@@ -14,6 +14,9 @@ import (
 
 // SetParticipationExclusion implements [MOD-AC-MSG-13].
 func (k msgServer) SetParticipationExclusion(goCtx context.Context, msg *types.MsgSetParticipationExclusion) (*types.MsgSetParticipationExclusionResponse, error) {
+	if err := msg.ValidateBasic(); err != nil {
+		return nil, err
+	}
 	ctx := sdk.UnwrapSDKContext(goCtx)
 
 	// [MOD-AC-MSG-13-2-1] Basic checks.

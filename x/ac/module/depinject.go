@@ -39,14 +39,15 @@ type ModuleInputs struct {
 	Cdc          codec.Codec
 	AddressCodec address.Codec
 
-	TrustDepositKeeper      types.TrustDepositKeeper
-	CredentialSchemaKeeper  types.CredentialSchemaKeeper
-	VerifiableServiceKeeper types.VerifiableServiceKeeper
-	CorporationKeeper       types.CorporationKeeper
-	DelegationKeeper        types.DelegationKeeper
-	EcosystemKeeper         types.EcosystemKeeper
-	BankKeeper              types.BankKeeper
-	AccountKeeper           types.AccountKeeper
+	TrustDepositKeeper        types.TrustDepositKeeper
+	CredentialSchemaKeeper    types.CredentialSchemaKeeper
+	VerifiableServiceKeeper   types.VerifiableServiceKeeper
+	CorporationKeeper         types.CorporationKeeper
+	DelegationKeeper          types.DelegationKeeper
+	EcosystemKeeper           types.EcosystemKeeper
+	BankKeeper                types.BankKeeper
+	AccountKeeper             types.AccountKeeper
+	GovernanceFrameworkKeeper types.GovernanceFrameworkKeeper
 }
 
 type ModuleOutputs struct {
@@ -63,7 +64,7 @@ func ProvideModule(in ModuleInputs) ModuleOutputs {
 	authority := authtypes.NewModuleAddressOrBech32Address(in.Config.Authority)
 	k := keeper.NewKeeper(in.StoreService, in.Cdc, in.AddressCodec, authority,
 		in.TrustDepositKeeper, in.CredentialSchemaKeeper, in.VerifiableServiceKeeper,
-		in.CorporationKeeper, in.DelegationKeeper, in.EcosystemKeeper, in.BankKeeper, in.AccountKeeper)
+		in.CorporationKeeper, in.DelegationKeeper, in.EcosystemKeeper, in.BankKeeper, in.AccountKeeper, in.GovernanceFrameworkKeeper)
 	m := NewAppModule(in.Cdc, k)
 
 	return ModuleOutputs{AcKeeper: k, Module: m}
