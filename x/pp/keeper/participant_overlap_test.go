@@ -295,7 +295,7 @@ func TestSelfCreateParticipant_OverlapAlignment(t *testing.T) {
 
 	authority := sdk.AccAddress([]byte("sca_authority_______")).String()
 	validDid := "did:example:sca-eco"
-	trID := trkKeeper.CreateMockEcosystem(authority, validDid)
+	trID := trkKeeper.CreateMockEcosystem(authority)
 	csKeeper.UpdateMockCredentialSchema(1, trID,
 		cstypes.IssuerOnboardingMode_ISSUER_ONBOARDING_MODE_OPEN,
 		cstypes.VerifierOnboardingMode_VERIFIER_ONBOARDING_MODE_OPEN)
@@ -388,7 +388,7 @@ func TestTwoServicesEndToEnd(t *testing.T) {
 
 	validatorAddr := sdk.AccAddress([]byte("e2e_validator_addr__")).String()
 	authority := sdk.AccAddress([]byte("e2e_authority_______")).String()
-	trID := trkKeeper.CreateMockEcosystem(validatorAddr, "did:example:e2e-eco")
+	trID := trkKeeper.CreateMockEcosystem(validatorAddr)
 	csKeeper.UpdateMockCredentialSchema(1, trID,
 		cstypes.IssuerOnboardingMode_ISSUER_ONBOARDING_MODE_ECOSYSTEM_ONBOARDING_PROCESS,
 		cstypes.VerifierOnboardingMode_VERIFIER_ONBOARDING_MODE_ECOSYSTEM_ONBOARDING_PROCESS)
@@ -538,7 +538,7 @@ func TestOverlapChecks_EntryStates(t *testing.T) {
 	// does not overlap it
 	t.Run("MSG-7 new window starting exactly at existing effective_until succeeds", func(t *testing.T) {
 		authority := sdk.AccAddress([]byte("pin_root_auth_______")).String()
-		trID := trkKeeper.CreateMockEcosystem(authority, "did:example:pinroot")
+		trID := trkKeeper.CreateMockEcosystem(authority)
 		csKeeper.UpdateMockCredentialSchema(11, trID,
 			cstypes.IssuerOnboardingMode_ISSUER_ONBOARDING_MODE_GRANTOR_ONBOARDING_PROCESS,
 			cstypes.VerifierOnboardingMode_VERIFIER_ONBOARDING_MODE_GRANTOR_ONBOARDING_PROCESS)
@@ -647,7 +647,7 @@ func TestOverlapChecks_EntryStates_CreatePaths(t *testing.T) {
 
 	authority := sdk.AccAddress([]byte("pin_cp_authority____")).String()
 	validDid := "did:example:pin_cp"
-	trID := trkKeeper.CreateMockEcosystem(authority, validDid)
+	trID := trkKeeper.CreateMockEcosystem(authority)
 	csKeeper.UpdateMockCredentialSchema(1, trID,
 		cstypes.IssuerOnboardingMode_ISSUER_ONBOARDING_MODE_OPEN,
 		cstypes.VerifierOnboardingMode_VERIFIER_ONBOARDING_MODE_OPEN)

@@ -24,10 +24,10 @@ func (f fakeDIDOwner) ResolveDIDOwner(_ context.Context, did string) (uint64, bo
 	return 0, false, nil
 }
 
-func TestUpdateCorporation_RejectsDIDOwnedByForeignEcosystem(t *testing.T) {
+func TestUpdateCorporation_RejectsDIDOwnedByForeignParticipant(t *testing.T) {
 	grp := &mockGroup{policy: tkPolicy}
 	k, ctx := keepertest.CoKeeper(t, &mockDelegation{}, grp, &mockGF{})
-	k.SetEcosystemDIDResolver(fakeDIDOwner{did: "did:example:foreign", owner: 99})
+	k.SetParticipantDIDResolver(fakeDIDOwner{did: "did:example:foreign", owner: 99})
 	ms := keeper.NewMsgServerImpl(k)
 
 	_, err := ms.CreateCorporation(ctx, validCreateMsg(t)) // corp 1, did:example:1
@@ -57,18 +57,6 @@ func TestUpdateCorporation_AllowsDIDOwnedBySelf(t *testing.T) {
 		Did:         "did:example:self",
 	})
 	require.NoError(t, err)
-}
-
-// Creating a corporation whose did is already claimed by any ec/pp entry aborts.
-func TestCreateCorporation_RejectsDIDOwnedElsewhere(t *testing.T) {
-	grp := &mockGroup{policy: tkPolicy}
-	k, ctx := keepertest.CoKeeper(t, &mockDelegation{}, grp, &mockGF{})
-	msg := validCreateMsg(t)
-	k.SetEcosystemDIDResolver(fakeDIDOwner{did: msg.Did, owner: 5})
-	ms := keeper.NewMsgServerImpl(k)
-
-	_, err := ms.CreateCorporation(ctx, msg)
-	require.ErrorIs(t, err, types.ErrDIDOwnershipConflict)
 }
 
 // The participant leg of the create-time cross-check.

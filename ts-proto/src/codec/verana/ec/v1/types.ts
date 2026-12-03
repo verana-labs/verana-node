@@ -13,22 +13,17 @@ import Long = require("long");
 export const protobufPackage = "verana.ec.v1";
 
 /**
- * Ecosystem is the VPR-level entity introduced in spec v4-rc2 as the
- * replacement for the legacy Trust Registry concept. An Ecosystem is
- * identified by its uint64 `id` and controlled by the Corporation referenced
- * via `corporation_id`. Per-Ecosystem DID uniqueness is NOT enforced; the
- * `(did, corporation_id)` consistency invariant is enforced instead — see
- * MOD-ES-MSG-1-2-1 and MOD-ES-MSG-2-2-1.
+ * Ecosystem is identified by its `id`; its corporation is the owner of the
+ * VerifiableService entry `vs_id`, which several ecosystems may share.
  *
  * active_version is uint32 (spec literally says "int"); version numbers are
  * always >= 1 and this matches the MOD-GF version type.
  */
 export interface Ecosystem {
   id: number;
-  did: string;
-  corporationId: number;
+  /** vs_id is the VerifiableService entry of the ecosystem's identifier. */
+  vsId: number;
   created: Date | undefined;
-  modified: Date | undefined;
   archived: boolean;
   language: string;
   activeVersion: number;
@@ -40,16 +35,13 @@ export interface Ecosystem {
 }
 
 /**
- * EcosystemWithVersions is the query response shape (MOD-ES-QRY-1 /
- * MOD-ES-QRY-2) including nested governance framework versions and documents
- * pulled from the x/gf module.
+ * EcosystemWithVersions is the MOD-ES-QRY-1 response shape, with the nested
+ * governance framework versions and documents of x/gf.
  */
 export interface EcosystemWithVersions {
   id: number;
-  did: string;
-  corporationId: number;
+  vsId: number;
   created: Date | undefined;
-  modified: Date | undefined;
   archived: boolean;
   language: string;
   activeVersion: number;
@@ -60,10 +52,8 @@ export interface EcosystemWithVersions {
 function createBaseEcosystem(): Ecosystem {
   return {
     id: 0,
-    did: "",
-    corporationId: 0,
+    vsId: 0,
     created: undefined,
-    modified: undefined,
     archived: false,
     language: "",
     activeVersion: 0,
@@ -76,17 +66,11 @@ export const Ecosystem = {
     if (message.id !== 0) {
       writer.uint32(8).uint64(message.id);
     }
-    if (message.did !== "") {
-      writer.uint32(18).string(message.did);
-    }
-    if (message.corporationId !== 0) {
-      writer.uint32(24).uint64(message.corporationId);
+    if (message.vsId !== 0) {
+      writer.uint32(80).uint64(message.vsId);
     }
     if (message.created !== undefined) {
       Timestamp.encode(toTimestamp(message.created), writer.uint32(34).fork()).ldelim();
-    }
-    if (message.modified !== undefined) {
-      Timestamp.encode(toTimestamp(message.modified), writer.uint32(42).fork()).ldelim();
     }
     if (message.archived !== false) {
       writer.uint32(48).bool(message.archived);
@@ -117,19 +101,12 @@ export const Ecosystem = {
 
           message.id = longToNumber(reader.uint64() as Long);
           continue;
-        case 2:
-          if (tag !== 18) {
+        case 10:
+          if (tag !== 80) {
             break;
           }
 
-          message.did = reader.string();
-          continue;
-        case 3:
-          if (tag !== 24) {
-            break;
-          }
-
-          message.corporationId = longToNumber(reader.uint64() as Long);
+          message.vsId = longToNumber(reader.uint64() as Long);
           continue;
         case 4:
           if (tag !== 34) {
@@ -137,13 +114,6 @@ export const Ecosystem = {
           }
 
           message.created = fromTimestamp(Timestamp.decode(reader, reader.uint32()));
-          continue;
-        case 5:
-          if (tag !== 42) {
-            break;
-          }
-
-          message.modified = fromTimestamp(Timestamp.decode(reader, reader.uint32()));
           continue;
         case 6:
           if (tag !== 48) {
@@ -185,10 +155,8 @@ export const Ecosystem = {
   fromJSON(object: any): Ecosystem {
     return {
       id: isSet(object.id) ? globalThis.Number(object.id) : 0,
-      did: isSet(object.did) ? globalThis.String(object.did) : "",
-      corporationId: isSet(object.corporationId) ? globalThis.Number(object.corporationId) : 0,
+      vsId: isSet(object.vsId) ? globalThis.Number(object.vsId) : 0,
       created: isSet(object.created) ? fromJsonTimestamp(object.created) : undefined,
-      modified: isSet(object.modified) ? fromJsonTimestamp(object.modified) : undefined,
       archived: isSet(object.archived) ? globalThis.Boolean(object.archived) : false,
       language: isSet(object.language) ? globalThis.String(object.language) : "",
       activeVersion: isSet(object.activeVersion) ? globalThis.Number(object.activeVersion) : 0,
@@ -201,17 +169,11 @@ export const Ecosystem = {
     if (message.id !== 0) {
       obj.id = Math.round(message.id);
     }
-    if (message.did !== "") {
-      obj.did = message.did;
-    }
-    if (message.corporationId !== 0) {
-      obj.corporationId = Math.round(message.corporationId);
+    if (message.vsId !== 0) {
+      obj.vsId = Math.round(message.vsId);
     }
     if (message.created !== undefined) {
       obj.created = message.created.toISOString();
-    }
-    if (message.modified !== undefined) {
-      obj.modified = message.modified.toISOString();
     }
     if (message.archived !== false) {
       obj.archived = message.archived;
@@ -234,10 +196,8 @@ export const Ecosystem = {
   fromPartial<I extends Exact<DeepPartial<Ecosystem>, I>>(object: I): Ecosystem {
     const message = createBaseEcosystem();
     message.id = object.id ?? 0;
-    message.did = object.did ?? "";
-    message.corporationId = object.corporationId ?? 0;
+    message.vsId = object.vsId ?? 0;
     message.created = object.created ?? undefined;
-    message.modified = object.modified ?? undefined;
     message.archived = object.archived ?? false;
     message.language = object.language ?? "";
     message.activeVersion = object.activeVersion ?? 0;
@@ -249,10 +209,8 @@ export const Ecosystem = {
 function createBaseEcosystemWithVersions(): EcosystemWithVersions {
   return {
     id: 0,
-    did: "",
-    corporationId: 0,
+    vsId: 0,
     created: undefined,
-    modified: undefined,
     archived: false,
     language: "",
     activeVersion: 0,
@@ -266,17 +224,11 @@ export const EcosystemWithVersions = {
     if (message.id !== 0) {
       writer.uint32(8).uint64(message.id);
     }
-    if (message.did !== "") {
-      writer.uint32(18).string(message.did);
-    }
-    if (message.corporationId !== 0) {
-      writer.uint32(24).uint64(message.corporationId);
+    if (message.vsId !== 0) {
+      writer.uint32(88).uint64(message.vsId);
     }
     if (message.created !== undefined) {
       Timestamp.encode(toTimestamp(message.created), writer.uint32(34).fork()).ldelim();
-    }
-    if (message.modified !== undefined) {
-      Timestamp.encode(toTimestamp(message.modified), writer.uint32(42).fork()).ldelim();
     }
     if (message.archived !== false) {
       writer.uint32(48).bool(message.archived);
@@ -310,19 +262,12 @@ export const EcosystemWithVersions = {
 
           message.id = longToNumber(reader.uint64() as Long);
           continue;
-        case 2:
-          if (tag !== 18) {
+        case 11:
+          if (tag !== 88) {
             break;
           }
 
-          message.did = reader.string();
-          continue;
-        case 3:
-          if (tag !== 24) {
-            break;
-          }
-
-          message.corporationId = longToNumber(reader.uint64() as Long);
+          message.vsId = longToNumber(reader.uint64() as Long);
           continue;
         case 4:
           if (tag !== 34) {
@@ -330,13 +275,6 @@ export const EcosystemWithVersions = {
           }
 
           message.created = fromTimestamp(Timestamp.decode(reader, reader.uint32()));
-          continue;
-        case 5:
-          if (tag !== 42) {
-            break;
-          }
-
-          message.modified = fromTimestamp(Timestamp.decode(reader, reader.uint32()));
           continue;
         case 6:
           if (tag !== 48) {
@@ -385,10 +323,8 @@ export const EcosystemWithVersions = {
   fromJSON(object: any): EcosystemWithVersions {
     return {
       id: isSet(object.id) ? globalThis.Number(object.id) : 0,
-      did: isSet(object.did) ? globalThis.String(object.did) : "",
-      corporationId: isSet(object.corporationId) ? globalThis.Number(object.corporationId) : 0,
+      vsId: isSet(object.vsId) ? globalThis.Number(object.vsId) : 0,
       created: isSet(object.created) ? fromJsonTimestamp(object.created) : undefined,
-      modified: isSet(object.modified) ? fromJsonTimestamp(object.modified) : undefined,
       archived: isSet(object.archived) ? globalThis.Boolean(object.archived) : false,
       language: isSet(object.language) ? globalThis.String(object.language) : "",
       activeVersion: isSet(object.activeVersion) ? globalThis.Number(object.activeVersion) : 0,
@@ -404,17 +340,11 @@ export const EcosystemWithVersions = {
     if (message.id !== 0) {
       obj.id = Math.round(message.id);
     }
-    if (message.did !== "") {
-      obj.did = message.did;
-    }
-    if (message.corporationId !== 0) {
-      obj.corporationId = Math.round(message.corporationId);
+    if (message.vsId !== 0) {
+      obj.vsId = Math.round(message.vsId);
     }
     if (message.created !== undefined) {
       obj.created = message.created.toISOString();
-    }
-    if (message.modified !== undefined) {
-      obj.modified = message.modified.toISOString();
     }
     if (message.archived !== false) {
       obj.archived = message.archived;
@@ -440,10 +370,8 @@ export const EcosystemWithVersions = {
   fromPartial<I extends Exact<DeepPartial<EcosystemWithVersions>, I>>(object: I): EcosystemWithVersions {
     const message = createBaseEcosystemWithVersions();
     message.id = object.id ?? 0;
-    message.did = object.did ?? "";
-    message.corporationId = object.corporationId ?? 0;
+    message.vsId = object.vsId ?? 0;
     message.created = object.created ?? undefined;
-    message.modified = object.modified ?? undefined;
     message.archived = object.archived ?? false;
     message.language = object.language ?? "";
     message.activeVersion = object.activeVersion ?? 0;

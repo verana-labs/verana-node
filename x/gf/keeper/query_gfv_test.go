@@ -1,10 +1,13 @@
 package keeper_test
 
 import (
+	"errors"
 	"testing"
 	"time"
 
 	"github.com/stretchr/testify/require"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 
 	keepertest "github.com/verana-labs/verana-node/testutil/keeper"
 	"github.com/verana-labs/verana-node/x/gf/keeper"
@@ -77,6 +80,12 @@ func TestQueryGetGovernanceFrameworkVersion_EcosystemLanguageFallback(t *testing
 	require.Equal(t, uint64(7), eco.gotID)
 	require.Len(t, resp.Version.Documents, 1)
 	require.Equal(t, "fr", resp.Version.Documents[0].Language)
+
+	// a failed ecosystem lookup fails the query instead of dropping the language fallback
+	eco.err = errors.New("service entry lookup failed")
+	_, err = keeper.NewQueryServerImpl(k).GetGovernanceFrameworkVersion(ctx, &types.QueryGetGovernanceFrameworkVersionRequest{Id: 1, PreferredLanguage: "es"})
+	require.Equal(t, codes.Internal, status.Code(err))
+	require.ErrorContains(t, err, "service entry lookup failed")
 }
 
 // [MOD-GF-QRY-1-3] a network version has no owner language: preferred, else the earliest.

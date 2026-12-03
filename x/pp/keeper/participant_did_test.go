@@ -58,34 +58,6 @@ func TestStartParticipantOP_DIDCorporationConsistency(t *testing.T) {
 	require.NoError(t, err)
 }
 
-// Cross-type: a participant may not claim a did owned by another corporation's
-// ECOSYSTEM (no participant shares it), per the global DID ownership invariant.
-func TestStartParticipantOP_RejectsDIDOwnedByForeignEcosystem(t *testing.T) {
-	k, ms, csKeeper, trkKeeper, ctx, delKeeper := setupMsgServerWithDelegation(t)
-	sdkCtx := sdk.UnwrapSDKContext(ctx).WithBlockTime(time.Date(2024, 6, 1, 0, 0, 0, 0, time.UTC))
-	ctx = sdk.WrapSDKContext(sdkCtx)
-	now := sdkCtx.BlockTime()
-	past := now.Add(-1 * time.Hour)
-
-	corpA := sdk.AccAddress([]byte("did_ppeco_corp_a____")).String()
-	corpB := sdk.AccAddress([]byte("did_ppeco_corp_b____")).String()
-	csKeeper.CreateMockCredentialSchema(1,
-		cstypes.IssuerOnboardingMode_ISSUER_ONBOARDING_MODE_GRANTOR_ONBOARDING_PROCESS,
-		cstypes.VerifierOnboardingMode_VERIFIER_ONBOARDING_MODE_GRANTOR_ONBOARDING_PROCESS)
-	validatorID := vsoaValidator(t, k, sdkCtx, trkKeeper, corpA, now, past)
-
-	// corpB controls an ecosystem claiming sharedDID (no participant does).
-	sharedDID := "did:example:ppeco-shared"
-	trkKeeper.CreateMockEcosystem(corpB, sharedDID)
-	delKeeper.Reset()
-
-	_, err := ms.StartParticipantOP(ctx, &types.MsgStartParticipantOP{
-		Corporation: corpA, Signer: corpA, Role: types.ParticipantRole_ISSUER,
-		ValidatorParticipantId: validatorID, Did: sharedDID,
-	})
-	require.ErrorIs(t, err, types.ErrDIDOwnershipConflict)
-}
-
 func TestCreateRootParticipant_DIDCorporationConsistency(t *testing.T) {
 	k, ms, csKeeper, trkKeeper, ctx := setupMsgServer(t)
 	sdkCtx := sdk.UnwrapSDKContext(ctx).WithBlockTime(time.Date(2023, 1, 15, 0, 0, 0, 0, time.UTC))
@@ -98,7 +70,7 @@ func TestCreateRootParticipant_DIDCorporationConsistency(t *testing.T) {
 	corpA := sdk.AccAddress([]byte("did_root_corp_a_____")).String()
 	corpB := sdk.AccAddress([]byte("did_root_corp_b_____")).String()
 	ecoDID := "did:example:root-ecosystem"
-	trID := trkKeeper.CreateMockEcosystem(corpA, ecoDID)
+	trID := trkKeeper.CreateMockEcosystem(corpA)
 	csKeeper.UpdateMockCredentialSchema(1, trID,
 		cstypes.IssuerOnboardingMode_ISSUER_ONBOARDING_MODE_GRANTOR_ONBOARDING_PROCESS,
 		cstypes.VerifierOnboardingMode_VERIFIER_ONBOARDING_MODE_GRANTOR_ONBOARDING_PROCESS)
@@ -141,7 +113,7 @@ func TestSelfCreateParticipant_DIDCorporationConsistency(t *testing.T) {
 	corpA := sdk.AccAddress([]byte("did_self_corp_a_____")).String()
 	corpB := sdk.AccAddress([]byte("did_self_corp_b_____")).String()
 	ecoDID := "did:example:self-ecosystem"
-	trID := trkKeeper.CreateMockEcosystem(corpA, ecoDID)
+	trID := trkKeeper.CreateMockEcosystem(corpA)
 	csKeeper.UpdateMockCredentialSchema(1, trID,
 		cstypes.IssuerOnboardingMode_ISSUER_ONBOARDING_MODE_OPEN,
 		cstypes.VerifierOnboardingMode_VERIFIER_ONBOARDING_MODE_OPEN)
@@ -181,74 +153,6 @@ func TestSelfCreateParticipant_DIDCorporationConsistency(t *testing.T) {
 		EffectiveFrom: &future, EffectiveUntil: &farFuture,
 	})
 	require.NoError(t, err)
-}
-
-// Cross-type: CreateRootParticipant may not claim a did owned by another
-// corporation's ecosystem (no participant shares it).
-func TestCreateRootParticipant_RejectsDIDOwnedByForeignEcosystem(t *testing.T) {
-	_, ms, csKeeper, trkKeeper, ctx := setupMsgServer(t)
-	sdkCtx := sdk.UnwrapSDKContext(ctx).WithBlockTime(time.Date(2023, 1, 15, 0, 0, 0, 0, time.UTC))
-	ctx = sdk.WrapSDKContext(sdkCtx)
-	now := sdkCtx.BlockTime()
-	future := now.Add(1 * time.Hour)
-	farFuture := now.Add(24 * time.Hour)
-
-	corpA := sdk.AccAddress([]byte("did_root_eco_corp_a_")).String()
-	corpB := sdk.AccAddress([]byte("did_root_eco_corp_b_")).String()
-	ecoDID := "did:example:root-eco-self"
-	trID := trkKeeper.CreateMockEcosystem(corpA, ecoDID)
-	csKeeper.UpdateMockCredentialSchema(1, trID,
-		cstypes.IssuerOnboardingMode_ISSUER_ONBOARDING_MODE_GRANTOR_ONBOARDING_PROCESS,
-		cstypes.VerifierOnboardingMode_VERIFIER_ONBOARDING_MODE_GRANTOR_ONBOARDING_PROCESS)
-
-	// corpB controls a different ecosystem claiming sharedDID.
-	sharedDID := "did:example:root-eco-shared"
-	trkKeeper.CreateMockEcosystem(corpB, sharedDID)
-
-	_, err := ms.CreateRootParticipant(ctx, &types.MsgCreateRootParticipant{
-		Corporation: corpA, Signer: corpA, SchemaId: 1, Did: sharedDID,
-		EffectiveFrom: &future, EffectiveUntil: &farFuture,
-	})
-	require.ErrorIs(t, err, types.ErrDIDOwnershipConflict)
-}
-
-// Cross-type: SelfCreateParticipant may not claim a did owned by another
-// corporation's ecosystem.
-func TestSelfCreateParticipant_RejectsDIDOwnedByForeignEcosystem(t *testing.T) {
-	k, ms, csKeeper, trkKeeper, ctx, delKeeper := setupMsgServerWithDelegation(t)
-	sdkCtx := sdk.UnwrapSDKContext(ctx).WithBlockTime(time.Date(2023, 1, 15, 0, 0, 0, 0, time.UTC))
-	ctx = sdk.WrapSDKContext(sdkCtx)
-	now := sdkCtx.BlockTime()
-	past := now.Add(-1 * time.Hour)
-	future := now.Add(1 * time.Hour)
-	farFuture := now.Add(360 * 24 * time.Hour)
-
-	corpA := sdk.AccAddress([]byte("did_self_eco_corp_a_")).String()
-	corpB := sdk.AccAddress([]byte("did_self_eco_corp_b_")).String()
-	ecoDID := "did:example:self-eco-self"
-	trID := trkKeeper.CreateMockEcosystem(corpA, ecoDID)
-	csKeeper.UpdateMockCredentialSchema(1, trID,
-		cstypes.IssuerOnboardingMode_ISSUER_ONBOARDING_MODE_OPEN,
-		cstypes.VerifierOnboardingMode_VERIFIER_ONBOARDING_MODE_OPEN)
-
-	validatorID, err := k.CreateParticipant(sdkCtx, types.Participant{
-		SchemaId: 1, Role: types.ParticipantRole_ECOSYSTEM, Did: ecoDID,
-		CorporationId: trkKeeper.RegisterCorp(corpA), Created: &now, Modified: &now,
-		OpState: types.OnboardingState_VALIDATED, EffectiveFrom: &past,
-	})
-	require.NoError(t, err)
-
-	// corpB controls an ecosystem claiming sharedDID.
-	sharedDID := "did:example:self-eco-shared"
-	trkKeeper.CreateMockEcosystem(corpB, sharedDID)
-	delKeeper.Reset()
-
-	_, err = ms.SelfCreateParticipant(ctx, &types.MsgSelfCreateParticipant{
-		Corporation: corpA, Signer: corpA, Role: types.ParticipantRole_ISSUER,
-		ValidatorParticipantId: validatorID, Did: sharedDID,
-		EffectiveFrom: &future, EffectiveUntil: &farFuture,
-	})
-	require.ErrorIs(t, err, types.ErrDIDOwnershipConflict)
 }
 
 // The corporation leg of assertNoForeignDIDOwnerPP: rejects a did owned by a

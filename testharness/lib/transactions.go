@@ -12,7 +12,6 @@ import (
 	"github.com/ignite/cli/v28/ignite/pkg/cosmosclient"
 
 	cschema "github.com/verana-labs/verana-node/x/cs/types"
-	"github.com/verana-labs/verana-node/x/ec/types"
 	permtypes "github.com/verana-labs/verana-node/x/pp/types"
 )
 
@@ -35,56 +34,6 @@ func SendBankTransaction(client cosmosclient.Client, ctx context.Context, fromAd
 	fmt.Println(txResp)
 
 	return nil
-}
-
-// CreateEcosystem creates a new ecosystem.
-// Spec draft 13: MsgCreateEcosystem seeds the ecosystem, an active v1
-// governance framework version, AND the initial GF document from docURL +
-// docHash in the ecosystem's default language.
-func CreateEcosystem(client cosmosclient.Client, ctx context.Context, creator cosmosaccount.Account, did, docURL, docHash, language string) (string, error) {
-	addr, err := creator.Address(addressPrefix)
-	if err != nil {
-		log.Fatal(err)
-	}
-
-	msg := &types.MsgCreateEcosystem{
-		Corporation:  addr,
-		Signer:       addr,
-		Did:          did,
-		Language:     language,
-		DocUrl:       docURL,
-		DocDigestSri: docHash,
-	}
-
-	txResp, err := client.BroadcastTx(ctx, creator, msg)
-	if err != nil {
-		log.Fatal(err)
-	}
-
-	fmt.Print("MsgCreateEcosystem:\n\n")
-	fmt.Println(txResp)
-
-	var txResponse sdk.TxResponse
-	txResponseBytes, err := client.Context().Codec.MarshalJSON(txResp.TxResponse)
-	if err != nil {
-		log.Fatal(err)
-	}
-	err = client.Context().Codec.UnmarshalJSON(txResponseBytes, &txResponse)
-	if err != nil {
-		log.Fatal(err)
-	}
-
-	for _, event := range txResponse.Events {
-		if event.Type == "create_ecosystem" {
-			for _, attribute := range event.Attributes {
-				if attribute.Key == "ecosystem_id" {
-					fmt.Println("Created Ecosystem ID:", attribute.Value)
-					return attribute.Value, nil
-				}
-			}
-		}
-	}
-	return "no attribute found", fmt.Errorf("no attribute found")
 }
 
 // CreateCredentialSchema creates a new credential schema

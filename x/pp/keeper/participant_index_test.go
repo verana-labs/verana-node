@@ -85,7 +85,7 @@ func TestSelfCreateParticipant_GasIndependentOfStoreSize(t *testing.T) {
 		future := now.Add(time.Hour)
 
 		validatorAddr := sdk.AccAddress([]byte("gas_validator_addr__")).String()
-		eco := trkKeeper.CreateMockEcosystem(validatorAddr, "did:example:gas-eco")
+		eco := trkKeeper.CreateMockEcosystem(validatorAddr)
 		csKeeper.UpdateMockCredentialSchema(1, eco,
 			cstypes.IssuerOnboardingMode_ISSUER_ONBOARDING_MODE_OPEN,
 			cstypes.VerifierOnboardingMode_VERIFIER_ONBOARDING_MODE_OPEN)

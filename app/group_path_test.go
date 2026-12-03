@@ -102,7 +102,7 @@ func TestGroupPath_StoreDigestThroughSubmitVoteExec(t *testing.T) {
 }
 
 func TestGroupPath_DelegableMessages(t *testing.T) {
-	c, corps := seatedChain(t)
+	c, corps := vsChain(t)
 	co := corps[1]
 	policy := co.policy.String()
 	delegate := sdk.AccAddress("group_path_delegate_").String()
@@ -111,8 +111,9 @@ func TestGroupPath_DelegableMessages(t *testing.T) {
 		eventType string
 		msg       sdk.Msg
 	}{
+		{vstypes.EventTypeRegisterVerifiableService, &vstypes.MsgRegisterVerifiableService{Corporation: policy, Signer: policy, Vid: "did:web:eco-group.example"}},
 		{ectypes.EventTypeCreateEcosystem, &ectypes.MsgCreateEcosystem{
-			Corporation: policy, Signer: policy, Did: "did:example:eco-group", Language: "en",
+			Corporation: policy, Signer: policy, VsId: 1, Language: "en",
 			DocUrl: "https://example.com/egf.pdf", DocDigestSri: "sha384-MzNNbQTWCSUSi0bbz7dbua+RcENv7C6FvlmYJ1Y+I727HsPOHdzwELMYO9Mz68M26",
 		}},
 		{detypes.EventTypeGrantDelegateAuthorization, &detypes.MsgGrantDelegateAuthorization{

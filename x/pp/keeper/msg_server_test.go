@@ -64,7 +64,7 @@ func TestStartParticipantVP(t *testing.T) {
 	validDid := "did:example:123456789abcdefghi"
 
 	// First create a trust registry for our credential schema
-	trID := trkKeeper.CreateMockEcosystem(creator, validDid)
+	trID := trkKeeper.CreateMockEcosystem(creator)
 
 	// Create mock credential schema with specific participant management modes
 	csKeeper.UpdateMockCredentialSchema(1, trID,
@@ -2472,7 +2472,7 @@ func TestMsgServerCreateRootParticipant(t *testing.T) {
 	delegate := authority
 	validDid := "did:example:123456789abcdefghi"
 
-	trID := trkKeeper.CreateMockEcosystem(authority, validDid)
+	trID := trkKeeper.CreateMockEcosystem(authority)
 	mockCsKeeper.UpdateMockCredentialSchema(1, trID,
 		cstypes.IssuerOnboardingMode_ISSUER_ONBOARDING_MODE_GRANTOR_ONBOARDING_PROCESS,
 		cstypes.VerifierOnboardingMode_VERIFIER_ONBOARDING_MODE_GRANTOR_ONBOARDING_PROCESS)
@@ -4130,7 +4130,7 @@ func TestQueryParticipants(t *testing.T) {
 	validDid := "did:example:123456789abcdefghi"
 
 	// Create a trust registry
-	trID := trkKeeper.CreateMockEcosystem(creator, validDid)
+	trID := trkKeeper.CreateMockEcosystem(creator)
 
 	// Create mock credential schema
 	csKeeper.UpdateMockCredentialSchema(1, trID,
@@ -4286,8 +4286,7 @@ func TestSlashParticipantTrustDeposit(t *testing.T) {
 	unauthorizedAddr := sdk.AccAddress([]byte("unauthorized_____")).String()
 
 	// Create trust registry with trControllerAddr as controller
-	validDid := "did:example:123456789abcdefghi"
-	trID := trkKeeper.CreateMockEcosystem(trControllerAddr, validDid)
+	trID := trkKeeper.CreateMockEcosystem(trControllerAddr)
 
 	// Create mock credential schema linked to the TR
 	csKeeper.UpdateMockCredentialSchema(1, trID,
@@ -4549,7 +4548,7 @@ func TestSlashParticipantTrustDeposit_CumulativeBound(t *testing.T) {
 	delegate := sdk.AccAddress([]byte("test_delegate___")).String()
 	corp := sdk.AccAddress([]byte("test_applicant__")).String()
 
-	trID := trkKeeper.CreateMockEcosystem(controller, "did:example:123456789abcdefghi")
+	trID := trkKeeper.CreateMockEcosystem(controller)
 	csKeeper.UpdateMockCredentialSchema(1, trID,
 		cstypes.IssuerOnboardingMode_ISSUER_ONBOARDING_MODE_GRANTOR_ONBOARDING_PROCESS,
 		cstypes.VerifierOnboardingMode_VERIFIER_ONBOARDING_MODE_GRANTOR_ONBOARDING_PROCESS)
@@ -4934,7 +4933,7 @@ func TestCreateParticipant(t *testing.T) {
 	validDid := "did:example:123456789abcdefghi"
 	now := sdkCtx.BlockTime()
 
-	trID := trkKeeper.CreateMockEcosystem(authority, validDid)
+	trID := trkKeeper.CreateMockEcosystem(authority)
 	mockCsKeeper.UpdateMockCredentialSchema(1, trID,
 		cstypes.IssuerOnboardingMode_ISSUER_ONBOARDING_MODE_OPEN,
 		cstypes.VerifierOnboardingMode_VERIFIER_ONBOARDING_MODE_OPEN)
@@ -5226,7 +5225,7 @@ func TestSelfCreateParticipant_EffectiveFromResolution(t *testing.T) {
 	futureTime := now.Add(1 * time.Hour)
 	farFuture := now.Add(24 * time.Hour)
 
-	trID := trkKeeper.CreateMockEcosystem(authority, validDid)
+	trID := trkKeeper.CreateMockEcosystem(authority)
 	mockCsKeeper.UpdateMockCredentialSchema(1, trID,
 		cstypes.IssuerOnboardingMode_ISSUER_ONBOARDING_MODE_OPEN,
 		cstypes.VerifierOnboardingMode_VERIFIER_ONBOARDING_MODE_OPEN)
@@ -5379,7 +5378,7 @@ func TestCreateRootParticipant(t *testing.T) {
 	otherAddr := sdk.AccAddress([]byte("other_address_______")).String()
 
 	// Create trust registry where authority is the controller
-	trID := trkKeeper.CreateMockEcosystem(authority, validDid)
+	trID := trkKeeper.CreateMockEcosystem(authority)
 
 	// Create credential schema linked to the trust registry
 	csKeeper.UpdateMockCredentialSchema(1, trID,
@@ -5521,7 +5520,7 @@ func TestCreateRootParticipant_EffectiveFromResolution(t *testing.T) {
 
 	validDid := "did:example:123456789abcdefghi"
 	authority := sdk.AccAddress([]byte("test_authority______")).String()
-	trID := trkKeeper.CreateMockEcosystem(authority, validDid)
+	trID := trkKeeper.CreateMockEcosystem(authority)
 
 	now := sdkCtx.BlockTime()
 	pastTime := now.Add(-1 * time.Hour)
@@ -5635,7 +5634,7 @@ func TestCreateRootParticipant_OverlapChecks(t *testing.T) {
 	authority := sdk.AccAddress([]byte("test_authority______")).String()
 	delegate := authority
 
-	trID := trkKeeper.CreateMockEcosystem(authority, validDid)
+	trID := trkKeeper.CreateMockEcosystem(authority)
 	csKeeper.UpdateMockCredentialSchema(1, trID,
 		cstypes.IssuerOnboardingMode_ISSUER_ONBOARDING_MODE_GRANTOR_ONBOARDING_PROCESS,
 		cstypes.VerifierOnboardingMode_VERIFIER_ONBOARDING_MODE_GRANTOR_ONBOARDING_PROCESS)
@@ -5799,7 +5798,7 @@ func TestCreateRootParticipant_AuthzCheck(t *testing.T) {
 	authority := sdk.AccAddress([]byte("test_authority______")).String()
 	delegate := sdk.AccAddress([]byte("test_delegate_______")).String()
 
-	trID := trkKeeper.CreateMockEcosystem(authority, validDid)
+	trID := trkKeeper.CreateMockEcosystem(authority)
 	csKeeper.UpdateMockCredentialSchema(1, trID,
 		cstypes.IssuerOnboardingMode_ISSUER_ONBOARDING_MODE_GRANTOR_ONBOARDING_PROCESS,
 		cstypes.VerifierOnboardingMode_VERIFIER_ONBOARDING_MODE_GRANTOR_ONBOARDING_PROCESS)
@@ -5857,7 +5856,7 @@ func TestStartParticipantVP_ValidatorMustBeActive(t *testing.T) {
 	validDid := "did:example:123456789abcdefghi"
 
 	// Create trust registry
-	trID := trkKeeper.CreateMockEcosystem(creator, validDid)
+	trID := trkKeeper.CreateMockEcosystem(creator)
 
 	// Create mock credential schema
 	csKeeper.UpdateMockCredentialSchema(1, trID,
@@ -6147,7 +6146,7 @@ func TestRevokeParticipant_KeepsDeposit(t *testing.T) {
 	delegate := sdk.AccAddress([]byte("test_delegate___")).String()
 	ecoCtrl := sdk.AccAddress([]byte("test_eco_ctrl___")).String()
 
-	ecID := trkKeeper.CreateMockEcosystem(ecoCtrl, "did:example:ecosystem")
+	ecID := trkKeeper.CreateMockEcosystem(ecoCtrl)
 	csKeeper.UpdateMockCredentialSchema(1, ecID,
 		cstypes.IssuerOnboardingMode_ISSUER_ONBOARDING_MODE_GRANTOR_ONBOARDING_PROCESS,
 		cstypes.VerifierOnboardingMode_VERIFIER_ONBOARDING_MODE_GRANTOR_ONBOARDING_PROCESS)
@@ -6258,7 +6257,7 @@ func TestStartParticipantVP_OverlapCheck(t *testing.T) {
 	creator := sdk.AccAddress([]byte("test_creator")).String()
 	validDid := "did:example:123456789abcdefghi"
 
-	trID := trkKeeper.CreateMockEcosystem(creator, validDid)
+	trID := trkKeeper.CreateMockEcosystem(creator)
 	csKeeper.UpdateMockCredentialSchema(1, trID,
 		cstypes.IssuerOnboardingMode_ISSUER_ONBOARDING_MODE_GRANTOR_ONBOARDING_PROCESS,
 		cstypes.VerifierOnboardingMode_VERIFIER_ONBOARDING_MODE_GRANTOR_ONBOARDING_PROCESS)
@@ -6616,9 +6615,8 @@ func TestStartParticipantVP_OverlapCheck_ExcludesInactive(t *testing.T) {
 	ctx = sdk.WrapSDKContext(sdkCtx)
 
 	creator := sdk.AccAddress([]byte("test_creator")).String()
-	validDid := "did:example:123456789abcdefghi"
 
-	trID := trkKeeper.CreateMockEcosystem(creator, validDid)
+	trID := trkKeeper.CreateMockEcosystem(creator)
 	csKeeper.UpdateMockCredentialSchema(1, trID,
 		cstypes.IssuerOnboardingMode_ISSUER_ONBOARDING_MODE_GRANTOR_ONBOARDING_PROCESS,
 		cstypes.VerifierOnboardingMode_VERIFIER_ONBOARDING_MODE_GRANTOR_ONBOARDING_PROCESS)
@@ -6716,7 +6714,7 @@ func TestStartParticipantVP_AuthzCheck(t *testing.T) {
 	creator := sdk.AccAddress([]byte("test_creator")).String()
 	validDid := "did:example:123456789abcdefghi"
 
-	trID := trkKeeper.CreateMockEcosystem(creator, validDid)
+	trID := trkKeeper.CreateMockEcosystem(creator)
 	csKeeper.UpdateMockCredentialSchema(1, trID,
 		cstypes.IssuerOnboardingMode_ISSUER_ONBOARDING_MODE_GRANTOR_ONBOARDING_PROCESS,
 		cstypes.VerifierOnboardingMode_VERIFIER_ONBOARDING_MODE_GRANTOR_ONBOARDING_PROCESS)
@@ -6778,7 +6776,7 @@ func TestStartParticipantVP_ConsumedAmount(t *testing.T) {
 	creator := sdk.AccAddress([]byte("test_creator")).String()
 	delegate := sdk.AccAddress([]byte("test_delegate")).String()
 
-	trID := trkKeeper.CreateMockEcosystem(creator, "did:example:consumed")
+	trID := trkKeeper.CreateMockEcosystem(creator)
 	csKeeper.CreateMockCredentialSchemaFull(cstypes.CredentialSchema{
 		Id:                     1,
 		EcosystemId:            trID,
@@ -6830,7 +6828,7 @@ func TestStartParticipantVP_VsOperatorAndFields(t *testing.T) {
 	vsOperator := sdk.AccAddress([]byte("vs_operator_acct")).String()
 	validDid := "did:example:123456789abcdefghi"
 
-	trID := trkKeeper.CreateMockEcosystem(creator, validDid)
+	trID := trkKeeper.CreateMockEcosystem(creator)
 	csKeeper.UpdateMockCredentialSchema(1, trID,
 		cstypes.IssuerOnboardingMode_ISSUER_ONBOARDING_MODE_GRANTOR_ONBOARDING_PROCESS,
 		cstypes.VerifierOnboardingMode_VERIFIER_ONBOARDING_MODE_GRANTOR_ONBOARDING_PROCESS)
@@ -7170,7 +7168,7 @@ func TestVSOA_SelfCreateActiveRecord(t *testing.T) {
 
 	ecoDid := "did:example:vsoa-self-eco"
 	authority := sdk.AccAddress([]byte("vsoa_self_eco_auth__")).String()
-	trID := trkKeeper.CreateMockEcosystem(authority, ecoDid)
+	trID := trkKeeper.CreateMockEcosystem(authority)
 	mockCsKeeper.UpdateMockCredentialSchema(1, trID,
 		cstypes.IssuerOnboardingMode_ISSUER_ONBOARDING_MODE_OPEN,
 		cstypes.VerifierOnboardingMode_VERIFIER_ONBOARDING_MODE_OPEN)
@@ -7227,7 +7225,7 @@ func TestVSOA_CreateRootActiveRecord(t *testing.T) {
 
 	authority := sdk.AccAddress([]byte("vsoa_root_auth_a____")).String()
 	did := "did:example:vsoa-root-a"
-	trID := trkKeeper.CreateMockEcosystem(authority, did)
+	trID := trkKeeper.CreateMockEcosystem(authority)
 	mockCsKeeper.UpdateMockCredentialSchema(1, trID,
 		cstypes.IssuerOnboardingMode_ISSUER_ONBOARDING_MODE_GRANTOR_ONBOARDING_PROCESS,
 		cstypes.VerifierOnboardingMode_VERIFIER_ONBOARDING_MODE_GRANTOR_ONBOARDING_PROCESS)
@@ -7265,7 +7263,7 @@ func TestVSOA_CreateRootSkipsWithoutMsgTypes(t *testing.T) {
 
 	authority := sdk.AccAddress([]byte("vsoa_root_auth_b____")).String()
 	did := "did:example:vsoa-root-b"
-	trID := trkKeeper.CreateMockEcosystem(authority, did)
+	trID := trkKeeper.CreateMockEcosystem(authority)
 	mockCsKeeper.UpdateMockCredentialSchema(1, trID,
 		cstypes.IssuerOnboardingMode_ISSUER_ONBOARDING_MODE_GRANTOR_ONBOARDING_PROCESS,
 		cstypes.VerifierOnboardingMode_VERIFIER_ONBOARDING_MODE_GRANTOR_ONBOARDING_PROCESS)
@@ -7330,7 +7328,7 @@ func TestCreateRootParticipant_VsOperatorOwnPolicy(t *testing.T) {
 	corp := sdk.AccAddress([]byte("own_policy_root_____")).String()
 	delegate := sdk.AccAddress([]byte("own_policy_root_op__")).String()
 	did := "did:example:own-policy-root"
-	trID := trkKeeper.CreateMockEcosystem(corp, did)
+	trID := trkKeeper.CreateMockEcosystem(corp)
 	mockCsKeeper.UpdateMockCredentialSchema(1, trID,
 		cstypes.IssuerOnboardingMode_ISSUER_ONBOARDING_MODE_GRANTOR_ONBOARDING_PROCESS,
 		cstypes.VerifierOnboardingMode_VERIFIER_ONBOARDING_MODE_GRANTOR_ONBOARDING_PROCESS)
@@ -7365,7 +7363,7 @@ func TestSelfCreateParticipant_VsOperatorOwnPolicy(t *testing.T) {
 
 	ecoDid := "did:example:own-policy-eco"
 	ecoCorp := sdk.AccAddress([]byte("own_policy_eco______")).String()
-	trID := trkKeeper.CreateMockEcosystem(ecoCorp, ecoDid)
+	trID := trkKeeper.CreateMockEcosystem(ecoCorp)
 	mockCsKeeper.UpdateMockCredentialSchema(1, trID,
 		cstypes.IssuerOnboardingMode_ISSUER_ONBOARDING_MODE_OPEN,
 		cstypes.VerifierOnboardingMode_VERIFIER_ONBOARDING_MODE_OPEN)
@@ -7501,11 +7499,11 @@ func TestStartParticipantOP_UnrepaidSlashGate(t *testing.T) {
 	now := sdkCtx.BlockTime()
 	pastTime := now.Add(-1 * time.Hour)
 
-	eco1 := trkKeeper.CreateMockEcosystem(validatorAddr, "did:example:gate-eco1")
+	eco1 := trkKeeper.CreateMockEcosystem(validatorAddr)
 	csKeeper.UpdateMockCredentialSchema(1, eco1,
 		cstypes.IssuerOnboardingMode_ISSUER_ONBOARDING_MODE_GRANTOR_ONBOARDING_PROCESS,
 		cstypes.VerifierOnboardingMode_VERIFIER_ONBOARDING_MODE_GRANTOR_ONBOARDING_PROCESS)
-	eco2 := trkKeeper.CreateMockEcosystem(otherAddr, "did:example:gate-eco2")
+	eco2 := trkKeeper.CreateMockEcosystem(otherAddr)
 	csKeeper.UpdateMockCredentialSchema(2, eco2,
 		cstypes.IssuerOnboardingMode_ISSUER_ONBOARDING_MODE_GRANTOR_ONBOARDING_PROCESS,
 		cstypes.VerifierOnboardingMode_VERIFIER_ONBOARDING_MODE_GRANTOR_ONBOARDING_PROCESS)
@@ -7637,7 +7635,7 @@ func TestRenewParticipantOP_UnrepaidSlashGate(t *testing.T) {
 	pastTime := now.Add(-1 * time.Hour)
 	future := now.Add(24 * time.Hour)
 
-	eco1 := trkKeeper.CreateMockEcosystem(validatorAddr, "did:example:gate-eco1")
+	eco1 := trkKeeper.CreateMockEcosystem(validatorAddr)
 	csKeeper.UpdateMockCredentialSchema(1, eco1,
 		cstypes.IssuerOnboardingMode_ISSUER_ONBOARDING_MODE_GRANTOR_ONBOARDING_PROCESS,
 		cstypes.VerifierOnboardingMode_VERIFIER_ONBOARDING_MODE_GRANTOR_ONBOARDING_PROCESS)
@@ -7722,7 +7720,7 @@ func TestSelfCreateParticipant_UnrepaidSlashGate(t *testing.T) {
 	pastTime := now.Add(-1 * time.Hour)
 	futureTime := now.Add(1 * time.Hour)
 
-	eco1 := trkKeeper.CreateMockEcosystem(validatorAddr, "did:example:gate-eco1")
+	eco1 := trkKeeper.CreateMockEcosystem(validatorAddr)
 	csKeeper.UpdateMockCredentialSchema(1, eco1,
 		cstypes.IssuerOnboardingMode_ISSUER_ONBOARDING_MODE_OPEN,
 		cstypes.VerifierOnboardingMode_VERIFIER_ONBOARDING_MODE_OPEN)
@@ -7850,7 +7848,7 @@ func TestVSOA_DelegationErrorKeepsModuleCode(t *testing.T) {
 		now := ctx.BlockTime()
 		from, until := now.Add(time.Hour), now.Add(24*time.Hour)
 		did := "did:example:vsoa-code-root"
-		cs.UpdateMockCredentialSchema(1, eco.CreateMockEcosystem(validator, did),
+		cs.UpdateMockCredentialSchema(1, eco.CreateMockEcosystem(validator),
 			cstypes.IssuerOnboardingMode_ISSUER_ONBOARDING_MODE_GRANTOR_ONBOARDING_PROCESS,
 			cstypes.VerifierOnboardingMode_VERIFIER_ONBOARDING_MODE_GRANTOR_ONBOARDING_PROCESS)
 		eco.RegisterCorp(validator)
@@ -7906,7 +7904,7 @@ func TestVSOA_DelegationErrorKeepsModuleCode(t *testing.T) {
 	t.Run("slash", func(t *testing.T) {
 		k, ms, cs, eco, ctx, del := setup(t)
 		controller := sdk.AccAddress([]byte("vsoa_code_controller")).String()
-		cs.UpdateMockCredentialSchema(1, eco.CreateMockEcosystem(controller, "did:example:vsoa-code-eco"),
+		cs.UpdateMockCredentialSchema(1, eco.CreateMockEcosystem(controller),
 			cstypes.IssuerOnboardingMode_ISSUER_ONBOARDING_MODE_GRANTOR_ONBOARDING_PROCESS,
 			cstypes.VerifierOnboardingMode_VERIFIER_ONBOARDING_MODE_GRANTOR_ONBOARDING_PROCESS)
 		_, id := applicantOf(t, k, ctx, eco, types.OnboardingState_VALIDATED)
@@ -7922,7 +7920,7 @@ func TestVSOA_DelegationErrorKeepsModuleCode(t *testing.T) {
 		now := ctx.BlockTime()
 		past, from, until := now.Add(-time.Hour), now.Add(time.Hour), now.Add(360*24*time.Hour)
 		did := "did:example:vsoa-code-open"
-		cs.UpdateMockCredentialSchema(1, eco.CreateMockEcosystem(validator, did),
+		cs.UpdateMockCredentialSchema(1, eco.CreateMockEcosystem(validator),
 			cstypes.IssuerOnboardingMode_ISSUER_ONBOARDING_MODE_OPEN, cstypes.VerifierOnboardingMode_VERIFIER_ONBOARDING_MODE_OPEN)
 		root, err := k.CreateParticipant(ctx, types.Participant{
 			SchemaId: 1, Role: types.ParticipantRole_ECOSYSTEM, Did: did, CorporationId: eco.RegisterCorp(validator),

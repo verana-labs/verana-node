@@ -103,44 +103,39 @@ type ModuleSend struct {
 // MockEcosystemKeeper is a mock implementation of types.EcosystemKeeper.
 // Replaces the legacy MockTrustRegistryKeeper post-MOD-EC rename: stores
 // Ecosystem rows keyed by id (instead of TrustRegistry rows) so tests can
-// exercise the cs.ecosystem_id → ec.CorporationId ownership check.
+// exercise the cs.ecosystem_id → ecosystem.corporation_id ownership check.
 type MockEcosystemKeeper struct {
-	ecosystems map[uint64]ectypes.Ecosystem
+	// owners maps an ecosystem id to its corporation id.
+	owners map[uint64]uint64
 	// corporationByPolicyAddr is shared with MockCorporationKeeper so the
-	// resolved co.Id matches ec.CorporationId for the same `creator`.
+	// resolved co.Id matches ecosystem.corporation_id for the same `creator`.
 	corporationByPolicyAddr map[string]types.CorporationView
 }
 
 func NewMockEcosystemKeeper() *MockEcosystemKeeper {
 	return &MockEcosystemKeeper{
-		ecosystems:              make(map[uint64]ectypes.Ecosystem),
+		owners:                  make(map[uint64]uint64),
 		corporationByPolicyAddr: make(map[string]types.CorporationView),
 	}
 }
 
-func (k *MockEcosystemKeeper) GetEcosystem(ctx context.Context, id uint64) (ectypes.Ecosystem, error) {
-	if ec, ok := k.ecosystems[id]; ok {
-		return ec, nil
+func (k *MockEcosystemKeeper) EcosystemCorporationID(_ context.Context, id uint64) (uint64, error) {
+	if owner, ok := k.owners[id]; ok {
+		return owner, nil
 	}
-	return ectypes.Ecosystem{}, ectypes.ErrEcosystemNotFound
+	return 0, ectypes.ErrEcosystemNotFound
 }
 
 // CreateMockEcosystem registers an Ecosystem owned by the given signing
 // `corporation` (a bech32 policy_address). Also wires the policy_address →
 // CorporationView mapping so the paired MockCorporationKeeper resolves the
-// signer to a corp.id matching ec.CorporationId.
-func (k *MockEcosystemKeeper) CreateMockEcosystem(corporation string, did string) uint64 {
-	id := uint64(len(k.ecosystems) + 1)
+// signer to a corp.id matching ecosystem.corporation_id.
+func (k *MockEcosystemKeeper) CreateMockEcosystem(corporation string) uint64 {
+	id := uint64(len(k.owners) + 1)
 	// Use the same numeric id for corp.id so callers don't need to thread a
 	// separate corporation id through tests.
 	corpID := id
-	k.ecosystems[id] = ectypes.Ecosystem{
-		Id:            id,
-		Did:           did,
-		CorporationId: corpID,
-		ActiveVersion: 1,
-		Language:      "en",
-	}
+	k.owners[id] = corpID
 	k.corporationByPolicyAddr[corporation] = types.CorporationView{
 		Id:            corpID,
 		PolicyAddress: corporation,
@@ -150,7 +145,7 @@ func (k *MockEcosystemKeeper) CreateMockEcosystem(corporation string, did string
 
 // MockCorporationKeeper resolves a signing policy_address to a
 // CorporationView; shares its backing map with MockEcosystemKeeper so
-// the (ec.CorporationId == co.Id) ownership check passes for the same
+// the (ecosystem.corporation_id == co.Id) ownership check passes for the same
 // `corporation` that registered the Ecosystem.
 //
 // Unknown policy addresses get a *distinct* CorporationView with a high,

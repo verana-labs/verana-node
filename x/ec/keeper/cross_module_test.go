@@ -8,77 +8,56 @@ import (
 
 	"github.com/verana-labs/verana-node/x/ec/keeper"
 	"github.com/verana-labs/verana-node/x/ec/types"
+	vstypes "github.com/verana-labs/verana-node/x/vs/types"
 )
 
-// TestEcAsGFEcosystemKeeper_GetEcosystemView pins that the adapter returns
-// the real CorporationId (vs the interim TR adapter's hard-coded 0).
 func TestEcAsGFEcosystemKeeper_GetEcosystemView(t *testing.T) {
-	co := newMockCorporation()
-	co.register(tkCorp, 42)
-	gf := &mockGF{}
-	k, ctx := ecKeeper(t, &mockDelegation{}, co, gf)
-	ms := keeper.NewMsgServerImpl(k)
+	f := withEcosystem(t)
+	adapter := keeper.NewEcAsGFEcosystemKeeper(f.k)
 
-	resp, err := ms.CreateEcosystem(ctx, validCreateMsg(t))
+	view, ok, err := adapter.GetEcosystemView(f.ctx, 1)
 	require.NoError(t, err)
-
-	adapter := keeper.NewEcAsGFEcosystemKeeper(k)
-	view, ok := adapter.GetEcosystemView(ctx, resp.EcosystemId)
 	require.True(t, ok)
-	require.Equal(t, uint64(42), view.CorporationID, "view must surface the REAL corporation id (no longer the interim 0)")
+	require.Equal(t, uint64(1), view.CorporationID)
 	require.Equal(t, "en", view.Language)
 	require.Equal(t, uint32(1), view.ActiveVersion)
-}
 
-func TestEcAsGFEcosystemKeeper_GetEcosystemView_NotFound(t *testing.T) {
-	k, ctx := ecKeeper(t, &mockDelegation{}, newMockCorporation(), &mockGF{})
-	adapter := keeper.NewEcAsGFEcosystemKeeper(k)
-	_, ok := adapter.GetEcosystemView(ctx, 999)
-	require.False(t, ok)
-}
-
-// TestEcAsGFEcosystemKeeper_SetEcosystemActiveVersion pins the MOD-GF MSG-2
-// callback: bumps ec.ActiveVersion, sets ec.AcceptanceDeadline and ec.Modified.
-func TestEcAsGFEcosystemKeeper_SetEcosystemActiveVersion(t *testing.T) {
-	co := newMockCorporation()
-	co.register(tkCorp, 1)
-	k, ctx := ecKeeper(t, &mockDelegation{}, co, &mockGF{})
-	ms := keeper.NewMsgServerImpl(k)
-	ctx = ctx.WithBlockTime(time.Date(2026, 6, 1, 0, 0, 0, 0, time.UTC))
-	_, err := ms.CreateEcosystem(ctx, validCreateMsg(t))
+	// the corporation follows the identifier entry
+	f.vs.owners[1] = 7
+	view, ok, err = adapter.GetEcosystemView(f.ctx, 1)
 	require.NoError(t, err)
+	require.True(t, ok)
+	require.Equal(t, uint64(7), view.CorporationID)
 
-	bumpTime := time.Date(2026, 7, 1, 0, 0, 0, 0, time.UTC)
-	ctx = ctx.WithBlockTime(bumpTime)
-	adapter := keeper.NewEcAsGFEcosystemKeeper(k)
-	deadline := bumpTime.Add(30 * 24 * time.Hour)
-	require.NoError(t, adapter.SetEcosystemActiveVersion(ctx, 1, 5, deadline))
+	_, ok, err = adapter.GetEcosystemView(f.ctx, 999)
+	require.NoError(t, err)
+	require.False(t, ok)
 
-	ec, err := k.Ecosystem.Get(ctx, 1)
+	// a missing service entry is an error, not a missing ecosystem
+	delete(f.vs.owners, 1)
+	_, _, err = adapter.GetEcosystemView(f.ctx, 1)
+	require.ErrorIs(t, err, vstypes.ErrVerifiableServiceNotFound)
+}
+
+func TestEcAsGFEcosystemKeeper_SetEcosystemActiveVersion(t *testing.T) {
+	f := withEcosystem(t)
+	adapter := keeper.NewEcAsGFEcosystemKeeper(f.k)
+
+	deadline := blockTime.Add(30 * 24 * time.Hour)
+	require.NoError(t, adapter.SetEcosystemActiveVersion(f.ctx, 1, 5, deadline))
+	ec, err := f.k.GetEcosystem(f.ctx, 1)
 	require.NoError(t, err)
 	require.Equal(t, uint32(5), ec.ActiveVersion)
 	require.Equal(t, deadline, *ec.AcceptanceDeadline)
-	require.Equal(t, bumpTime, ec.Modified)
 
-	// A later activation replaces the deadline, whether later or earlier, and
-	// the view carries it.
+	// a later activation replaces the deadline, later or earlier, and the view carries it
 	for _, d := range []time.Time{deadline.Add(time.Hour), deadline.Add(-time.Hour)} {
-		require.NoError(t, adapter.SetEcosystemActiveVersion(ctx, 1, 6, d))
-		view, ok := adapter.GetEcosystemView(ctx, 1)
+		require.NoError(t, adapter.SetEcosystemActiveVersion(f.ctx, 1, 6, d))
+		view, ok, err := adapter.GetEcosystemView(f.ctx, 1)
+		require.NoError(t, err)
 		require.True(t, ok)
 		require.Equal(t, uint32(6), view.ActiveVersion)
 		require.Equal(t, d, *view.AcceptanceDeadline)
 	}
+	require.ErrorIs(t, adapter.SetEcosystemActiveVersion(f.ctx, 999, 5, deadline), types.ErrEcosystemNotFound)
 }
-
-func TestEcAsGFEcosystemKeeper_SetEcosystemActiveVersion_NotFound(t *testing.T) {
-	k, ctx := ecKeeper(t, &mockDelegation{}, newMockCorporation(), &mockGF{})
-	adapter := keeper.NewEcAsGFEcosystemKeeper(k)
-	err := adapter.SetEcosystemActiveVersion(ctx, 999, 5, time.Time{})
-	require.Error(t, err)
-	require.Contains(t, err.Error(), "not found")
-}
-
-// Interface satisfaction is checked at compile time by the gftypes.EcosystemKeeper
-// alias inside cross_module.go; this test just exercises the construction path.
-var _ = types.AttributeKeyEcosystemID

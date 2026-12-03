@@ -181,9 +181,8 @@ func init() {
 // concrete x/co keeper for MOD-CS AUTHZ-CHECK-5. Required because the adapter
 // maps the x/co Corporation onto the MOD-CS view.
 //
-// cstypes.EcosystemKeeper is NOT wired here: x/ec keeper.GetEcosystem
-// structurally satisfies cstypes.EcosystemKeeper, so depinject auto-binds
-// the interface to the concrete eckeeper.Keeper provided by ec/module.
+// cstypes.EcosystemKeeper is NOT wired here: x/ec keeper.EcosystemCorporationID
+// structurally satisfies it, so depinject auto-binds the concrete eckeeper.Keeper.
 func ProvideCorporationKeeperForCS(co cokeeper.Keeper) types.CorporationKeeper {
 	return keeper.NewCoAsCSCorporationKeeper(co)
 }

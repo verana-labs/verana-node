@@ -1,6 +1,7 @@
 package keeper_test
 
 import (
+	"errors"
 	"strings"
 	"testing"
 	"time"
@@ -142,6 +143,14 @@ func TestAcceptEcosystemGovernanceFramework(t *testing.T) {
 		k, ctx := networkKeeper(t, mockDelegation{}, &mockEcosystem{}, corp)
 		_, err := keeper.NewMsgServerImpl(k).AcceptGovernanceFrameworkVersion(ctx, acceptMsg(testDelegate, 7, false, 3))
 		require.ErrorIs(t, err, types.ErrSubjectNotFound)
+	})
+
+	t.Run("returns a failed ecosystem lookup as it is", func(t *testing.T) {
+		lookupErr := errors.New("service entry lookup failed")
+		k, ctx := networkKeeper(t, mockDelegation{}, &mockEcosystem{err: lookupErr}, corp)
+		_, err := keeper.NewMsgServerImpl(k).AcceptGovernanceFrameworkVersion(ctx, acceptMsg(testDelegate, 7, false, 3))
+		require.ErrorIs(t, err, lookupErr)
+		require.NotErrorIs(t, err, types.ErrSubjectNotFound)
 	})
 
 	t.Run("the controller accepts nothing", func(t *testing.T) {
