@@ -11,18 +11,17 @@ import (
 	"github.com/verana-labs/verana-node/x/ec/types"
 )
 
-// InitGenesis loads Ecosystem entries + the (did, corp_id) consistency index
-// + counters. GFV/GFD belong to x/gf and are loaded by that module.
+// InitGenesis loads Ecosystem entries and counters. GFV/GFD belong to x/gf.
 func InitGenesis(ctx sdk.Context, k keeper.Keeper, gs types.GenesisState) {
+	if err := gs.Validate(); err != nil {
+		panic(fmt.Sprintf("invalid genesis: %s", err))
+	}
 	if err := k.SetParams(ctx, gs.Params); err != nil {
 		panic(fmt.Sprintf("set params: %s", err))
 	}
 	for _, ec := range gs.Ecosystems {
-		if err := k.Ecosystem.Set(ctx, ec.Id, ec); err != nil {
+		if err := k.Ecosystem.Set(ctx, ec.Id, ec.Record()); err != nil {
 			panic(fmt.Sprintf("set ecosystem %d: %s", ec.Id, err))
-		}
-		if err := k.EcosystemByDIDCorp.Set(ctx, collections.Join(ec.Did, ec.Id), ec.CorporationId); err != nil {
-			panic(fmt.Sprintf("set (did,id) index for ecosystem %d: %s", ec.Id, err))
 		}
 	}
 	for _, c := range gs.Counters {
@@ -38,8 +37,8 @@ func ExportGenesis(ctx sdk.Context, k keeper.Keeper) *types.GenesisState {
 	gs.Params = k.GetParams(ctx)
 
 	var ecosystems []types.Ecosystem
-	if err := k.Ecosystem.Walk(ctx, nil, func(_ uint64, ec types.Ecosystem) (bool, error) {
-		ecosystems = append(ecosystems, ec)
+	if err := k.Ecosystem.Walk(ctx, nil, func(id uint64, r types.EcosystemRecord) (bool, error) {
+		ecosystems = append(ecosystems, r.Ecosystem(id))
 		return false, nil
 	}); err != nil {
 		panic(fmt.Sprintf("walk ecosystems: %s", err))

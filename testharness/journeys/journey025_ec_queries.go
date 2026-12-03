@@ -3,7 +3,6 @@ package journeys
 import (
 	"context"
 	"fmt"
-	"time"
 
 	"github.com/ignite/cli/v28/ignite/pkg/cosmosclient"
 
@@ -11,7 +10,7 @@ import (
 )
 
 // RunEcosystemQueriesJourney implements Journey 025: Comprehensive EC + GF query coverage.
-// [MOD-EC-QUERY-1] GetEcosystem, [MOD-EC-QUERY-2] ListEcosystems (filters),
+// [MOD-EC-QUERY-1] GetEcosystem,
 // [MOD-GF-QUERY-1] GetGFV, versions nested in Get Ecosystem / Get Corporation.
 // Depends on Journey 020-022 (ec-alpha created, GFD added, GFV increased).
 func RunEcosystemQueriesJourney(ctx context.Context, client cosmosclient.Client) error {
@@ -37,9 +36,9 @@ func RunEcosystemQueriesJourney(ctx context.Context, client cosmosclient.Client)
 	if err != nil {
 		return fmt.Errorf("step 1 GetEcosystem failed: %w", err)
 	}
-	fmt.Printf("✅ Step 1: ID=%d DID=%s language=%s active_version=%d archived=%v\n",
+	fmt.Printf("✅ Step 1: ID=%d vs_id=%d language=%s active_version=%d archived=%v\n",
 		ecID,
-		ecResp.Ecosystem.Did,
+		ecResp.Ecosystem.VsId,
 		ecResp.Ecosystem.Language,
 		ecResp.Ecosystem.ActiveVersion,
 		ecResp.Ecosystem.Archived,
@@ -52,36 +51,10 @@ func RunEcosystemQueriesJourney(ctx context.Context, client cosmosclient.Client)
 	fmt.Printf("✅ Step 1b: Non-existent ecosystem returned error: %v\n", err)
 
 	// =========================================================================
-	// Step 2: ListEcosystems — unfiltered and corp-filtered [MOD-EC-QUERY-2]
+	// Step 3: ListCredentialSchemas — cross-module sanity
 	// =========================================================================
-	fmt.Println("\n--- Step 2: ListEcosystems (unfiltered) ---")
-	allResp, err := lib.ListEcosystems(client, ctx, 0, 100)
-	if err != nil {
-		return fmt.Errorf("step 2 ListEcosystems failed: %w", err)
-	}
-	fmt.Printf("✅ Step 2: ListEcosystems returned %d ecosystem(s) total\n", len(allResp.Ecosystems))
-
-	fmt.Printf("\n--- Step 2b: ListEcosystems filtered by corp_id=%d ---\n", corpID)
-	corpResp, err := lib.ListEcosystems(client, ctx, corpID, 100)
-	if err != nil {
-		return fmt.Errorf("step 2b ListEcosystems(corp) failed: %w", err)
-	}
-	found := false
-	for _, ec := range corpResp.Ecosystems {
-		if ec.Id == ecID {
-			found = true
-		}
-	}
-	if !found {
-		return fmt.Errorf("step 2b failed: ec-alpha not in Corp A filtered list")
-	}
-	fmt.Printf("✅ Step 2b: Corp A has %d ecosystem(s), ec-alpha present\n", len(corpResp.Ecosystems))
-
-	// =========================================================================
-	// Step 3: ListCredentialSchemas (modified_after=epoch) — cross-module sanity
-	// =========================================================================
-	fmt.Println("\n--- Step 3: ListCredentialSchemas (modified_after=epoch) ---")
-	csResp, err := lib.ListCredentialSchemas(client, ctx, time.Unix(0, 0), 100)
+	fmt.Println("\n--- Step 3: ListCredentialSchemas ---")
+	csResp, err := lib.ListCredentialSchemas(client, ctx, 100)
 	if err != nil {
 		return fmt.Errorf("step 3 ListCredentialSchemas failed: %w", err)
 	}
@@ -150,7 +123,7 @@ func RunEcosystemQueriesJourney(ctx context.Context, client cosmosclient.Client)
 
 	fmt.Println("\n========================================")
 	fmt.Println("Journey 025 completed successfully!")
-	fmt.Println("Full EC + GF query coverage: GetEcosystem, ListEcosystems, GetGFV, ListGFVs all verified.")
+	fmt.Println("Full EC + GF query coverage: GetEcosystem, GetGFV, ListGFVs all verified.")
 	fmt.Println("========================================")
 
 	return nil

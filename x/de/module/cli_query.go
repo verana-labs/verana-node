@@ -22,9 +22,7 @@ func (am AppModule) GetQueryCmd() *cobra.Command {
 	}
 
 	cmd.AddCommand(CmdListDelegateAuthorizations())
-	cmd.AddCommand(CmdListVSOperatorAuthorizations())
 	cmd.AddCommand(CmdGetDelegateAuthorization())
-	cmd.AddCommand(CmdGetVSOperatorAuthorization())
 	cmd.AddCommand(CmdGetSponsorship())
 	cmd.AddCommand(CmdListSponsorships())
 
@@ -55,37 +53,6 @@ func CmdGetDelegateAuthorization() *cobra.Command {
 				CorporationId: corporationID,
 				Delegate:      args[1],
 			})
-			if err != nil {
-				return err
-			}
-			return clientCtx.PrintProto(res)
-		},
-	}
-	flags.AddQueryFlagsToCmd(cmd)
-	return cmd
-}
-
-// CmdGetVSOperatorAuthorization returns a cobra command for the
-// [MOD-DE-QRY-4] GetVSOperatorAuthorization query.
-func CmdGetVSOperatorAuthorization() *cobra.Command {
-	cmd := &cobra.Command{
-		Use:   "get-vs-operator-authorization [id]",
-		Short: "Get a VS operator authorization by id",
-		Long:  "[MOD-DE-QRY-4] Get a single VS operator authorization (with its records) by its id.",
-		Args:  cobra.ExactArgs(1),
-		RunE: func(cmd *cobra.Command, args []string) error {
-			clientCtx, err := client.GetClientQueryContext(cmd)
-			if err != nil {
-				return err
-			}
-
-			id, err := strconv.ParseUint(args[0], 10, 64)
-			if err != nil {
-				return fmt.Errorf("invalid id: %w", err)
-			}
-
-			queryClient := types.NewQueryClient(clientCtx)
-			res, err := queryClient.GetVSOperatorAuthorization(cmd.Context(), &types.QueryGetVSOperatorAuthorizationRequest{Id: id})
 			if err != nil {
 				return err
 			}
@@ -130,47 +97,6 @@ func CmdListDelegateAuthorizations() *cobra.Command {
 		},
 	}
 
-	cmd.Flags().Uint32("limit", 64, "maximum number of results (1-1024, default 64)")
-
-	flags.AddQueryFlagsToCmd(cmd)
-
-	return cmd
-}
-
-// CmdListVSOperatorAuthorizations returns a cobra command for the
-// [MOD-DE-QRY-2] ListVSOperatorAuthorizations query.
-func CmdListVSOperatorAuthorizations() *cobra.Command {
-	cmd := &cobra.Command{
-		Use:   "list-vs-operator-authorizations",
-		Short: "List VS operator authorizations with optional filters",
-		Long:  "[MOD-DE-QRY-2] List VS operator authorizations. Optionally filter by corporation and/or vs_operator address.",
-		RunE: func(cmd *cobra.Command, args []string) error {
-			clientCtx, err := client.GetClientQueryContext(cmd)
-			if err != nil {
-				return err
-			}
-
-			corporationID, _ := cmd.Flags().GetUint64("corporation-id")
-			vsOperator, _ := cmd.Flags().GetString("vs-operator")
-			limit, _ := cmd.Flags().GetUint32("limit")
-
-			queryClient := types.NewQueryClient(clientCtx)
-
-			res, err := queryClient.ListVSOperatorAuthorizations(cmd.Context(), &types.QueryListVSOperatorAuthorizationsRequest{
-				CorporationId:   corporationID,
-				VsOperator:      vsOperator,
-				ResponseMaxSize: limit,
-			})
-			if err != nil {
-				return err
-			}
-
-			return clientCtx.PrintProto(res)
-		},
-	}
-
-	cmd.Flags().Uint64("corporation-id", 0, "filter by the corporation id that granted the authorization")
-	cmd.Flags().String("vs-operator", "", "filter by the VS operator account")
 	cmd.Flags().Uint32("limit", 64, "maximum number of results (1-1024, default 64)")
 
 	flags.AddQueryFlagsToCmd(cmd)

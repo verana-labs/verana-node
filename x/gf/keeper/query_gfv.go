@@ -19,7 +19,11 @@ func (q querier) GetGovernanceFrameworkVersion(goCtx context.Context, req *types
 	if err != nil {
 		return nil, status.Errorf(codes.NotFound, "gfv %d not found", req.Id)
 	}
-	docs, err := q.collectDocs(goCtx, gfv.Id, req.PreferredLanguage, q.subjectLanguage(goCtx, gfv))
+	lang, err := q.subjectLanguage(goCtx, gfv)
+	if err != nil {
+		return nil, status.Errorf(codes.Internal, "subject language: %v", err)
+	}
+	docs, err := q.collectDocs(goCtx, gfv.Id, req.PreferredLanguage, lang)
 	if err != nil {
 		return nil, status.Errorf(codes.Internal, "collect docs: %v", err)
 	}
@@ -53,16 +57,16 @@ func (q querier) GetEcosystemAcceptance(goCtx context.Context, req *types.QueryG
 
 // subjectLanguage returns the language of the owner of gfv, empty for a
 // network version.
-func (k Keeper) subjectLanguage(ctx context.Context, gfv types.GovernanceFrameworkVersion) string {
+func (k Keeper) subjectLanguage(ctx context.Context, gfv types.GovernanceFrameworkVersion) (string, error) {
 	switch {
 	case gfv.EcosystemId > 0:
-		e, _ := k.ecosystemKeeper().GetEcosystemView(ctx, gfv.EcosystemId)
-		return e.Language
+		e, _, err := k.ecosystemKeeper().GetEcosystemView(ctx, gfv.EcosystemId)
+		return e.Language, err
 	case gfv.CorporationId > 0:
 		co, _ := k.corporationKeeper().GetByID(ctx, gfv.CorporationId)
-		return co.Language
+		return co.Language, nil
 	}
-	return ""
+	return "", nil
 }
 
 // collectDocs returns the documents of a version. With preferredLang set it

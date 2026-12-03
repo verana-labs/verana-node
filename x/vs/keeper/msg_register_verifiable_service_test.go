@@ -167,14 +167,6 @@ func TestRegisterVerifiableService_Refused(t *testing.T) {
 			err: types.ErrInvalidVsAccount,
 		},
 		{
-			name:  "vs_account is a VS operator of the corporation",
-			setup: func(f *fixture) { f.de.operators[delegateKey{7, delegate}] = true },
-			msg: func(corp string) *types.MsgRegisterVerifiableService {
-				return &types.MsgRegisterVerifiableService{Corporation: corp, Signer: corp, Vid: vid1, VsAccount: delegate}
-			},
-			err: types.ErrInvalidVsAccount,
-		},
-		{
 			name: "vs_account serves another corporation",
 			setup: func(f *fixture) {
 				f.corporation(8, 2)

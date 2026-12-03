@@ -16,6 +16,40 @@
     "application/json"
   ],
   "paths": {
+    "/verana.di.v1.Msg/RevokeDigest": {
+      "post": {
+        "summary": "[MOD-DI-MSG-2] Revoke Digest",
+        "operationId": "Msg_RevokeDigest",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/verana.di.v1.MsgRevokeDigestResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/google.rpc.Status"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "body",
+            "description": "[MOD-DI-MSG-2] MsgRevokeDigest revokes a digest.",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/verana.di.v1.MsgRevokeDigest"
+            }
+          }
+        ],
+        "tags": [
+          "Msg"
+        ]
+      }
+    },
     "/verana.di.v1.Msg/StoreDigest": {
       "post": {
         "summary": "[MOD-DI-MSG-1] Store Digest",
@@ -37,7 +71,7 @@
         "parameters": [
           {
             "name": "body",
-            "description": "[MOD-DI-MSG-1] MsgStoreDigest stores a digest on behalf of a corporation.",
+            "description": "[MOD-DI-MSG-1] MsgStoreDigest anchors a digest under one of the corporation's\nverifiable service entries.",
             "in": "body",
             "required": true,
             "schema": {
@@ -80,6 +114,34 @@
         }
       }
     },
+    "verana.di.v1.MsgRevokeDigest": {
+      "type": "object",
+      "properties": {
+        "corporation": {
+          "type": "string",
+          "description": "corporation is the policy_address of the corporation on whose behalf\nthis message is executed."
+        },
+        "signer": {
+          "type": "string",
+          "description": "signer is a delegate of corporation, a VS account it authorizes, or\ncorporation itself on the group-proposal path."
+        },
+        "digest": {
+          "type": "string",
+          "format": "byte",
+          "description": "digest is the raw digest to revoke."
+        },
+        "accreditation_id": {
+          "type": "string",
+          "format": "uint64",
+          "description": "accreditation_id is the entry in whose context a VS account acts; 0 when none."
+        }
+      },
+      "description": "[MOD-DI-MSG-2] MsgRevokeDigest revokes a digest."
+    },
+    "verana.di.v1.MsgRevokeDigestResponse": {
+      "type": "object",
+      "description": "MsgRevokeDigestResponse defines the response for MsgRevokeDigest."
+    },
     "verana.di.v1.MsgStoreDigest": {
       "type": "object",
       "properties": {
@@ -89,14 +151,25 @@
         },
         "signer": {
           "type": "string",
-          "description": "signer is a delegate authorized by corporation, or corporation itself\non the group-proposal path."
+          "description": "signer is a delegate of corporation, the VS account of the entry vs_id, or\ncorporation itself on the group-proposal path."
         },
         "digest": {
           "type": "string",
-          "description": "digest is the digest string to store. It is opaque to the chain: bounded at\n256 bytes, but no format is imposed and it is never recomputed against any\ncontent. For a credential digest this is the digestJCS; the algorithm is\nresolved from the digest_algorithm of the governing CredentialSchema."
+          "format": "byte",
+          "description": "digest is the raw digest, 48 (sha384) or 64 (sha512) bytes."
+        },
+        "vs_id": {
+          "type": "string",
+          "format": "uint64",
+          "description": "vs_id is the corporation's verifiable service entry under which the digest is anchored."
+        },
+        "expires": {
+          "type": "string",
+          "format": "date-time",
+          "description": "expires is the block time after which the entry is deleted; absent keeps it."
         }
       },
-      "description": "[MOD-DI-MSG-1] MsgStoreDigest stores a digest on behalf of a corporation."
+      "description": "[MOD-DI-MSG-1] MsgStoreDigest anchors a digest under one of the corporation's\nverifiable service entries."
     },
     "verana.di.v1.MsgStoreDigestResponse": {
       "type": "object",

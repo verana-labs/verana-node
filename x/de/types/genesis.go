@@ -9,11 +9,9 @@ import (
 // DefaultGenesis returns the default genesis state
 func DefaultGenesis() *GenesisState {
 	return &GenesisState{
-		DelegateAuthorizations:   []DelegateAuthorization{},
-		FeeGrants:                []FeeGrant{},
-		VsOperatorAuthorizations: []VSOperatorAuthorization{},
-		WindowEndQueue:           []WindowEndQueueEntry{},
-		Sponsorships:             []Sponsorship{},
+		DelegateAuthorizations: []DelegateAuthorization{},
+		FeeGrants:              []FeeGrant{},
+		Sponsorships:           []Sponsorship{},
 	}
 }
 
@@ -64,59 +62,6 @@ func (gs GenesisState) Validate() error {
 			return fmt.Errorf("fee_grants[%d]: duplicate (grantor_corporation_id, grantee) %s", i, key)
 		}
 		fgKeys[key] = true
-	}
-
-	// VSOperatorAuthorization: id (key) non-zero + unique; (corporation_id,
-	// vs_operator) unique and without a delegate authorization; the entry exists
-	// iff it has at least one record; each record's participant_id is globally
-	// unique across all VSOAs.
-	vsoaIDs := make(map[uint64]bool)
-	vsoaCorpOp := make(map[string]bool)
-	participantIDs := make(map[uint64]bool)
-	for i, vsoa := range gs.VsOperatorAuthorizations {
-		if vsoa.Id == 0 {
-			return fmt.Errorf("vs_operator_authorizations[%d]: id cannot be 0", i)
-		}
-		if vsoaIDs[vsoa.Id] {
-			return fmt.Errorf("vs_operator_authorizations[%d]: duplicate id %d", i, vsoa.Id)
-		}
-		vsoaIDs[vsoa.Id] = true
-		if vsoa.CorporationId == 0 {
-			return fmt.Errorf("vs_operator_authorizations[%d]: corporation_id cannot be 0", i)
-		}
-		vsOperator, err := sdk.AccAddressFromBech32(vsoa.VsOperator)
-		if err != nil {
-			return fmt.Errorf("vs_operator_authorizations[%d]: invalid vs_operator address: %w", i, err)
-		}
-		idx := fmt.Sprintf("%d/%s", vsoa.CorporationId, vsOperator)
-		if vsoaCorpOp[idx] {
-			return fmt.Errorf("vs_operator_authorizations[%d]: duplicate (corporation_id, vs_operator) %s", i, idx)
-		}
-		if daKeys[idx] {
-			return fmt.Errorf("vs_operator_authorizations[%d]: (corporation_id, vs_operator) %s also has a delegate authorization", i, idx)
-		}
-		vsoaCorpOp[idx] = true
-		if len(vsoa.Records) == 0 {
-			return fmt.Errorf("vs_operator_authorizations[%d]: must have at least one record", i)
-		}
-		for j, rec := range vsoa.Records {
-			if rec.ParticipantId == 0 {
-				return fmt.Errorf("vs_operator_authorizations[%d].records[%d]: participant_id cannot be 0", i, j)
-			}
-			if participantIDs[rec.ParticipantId] {
-				return fmt.Errorf("vs_operator_authorizations[%d].records[%d]: duplicate participant_id %d (must be globally unique)", i, j, rec.ParticipantId)
-			}
-			participantIDs[rec.ParticipantId] = true
-			if err := ValidateMsgTypes(rec.MsgTypes, VerifiableServiceMsgTypes); err != nil {
-				return fmt.Errorf("vs_operator_authorizations[%d].records[%d]: %w", i, j, err)
-			}
-		}
-	}
-
-	for i, e := range gs.WindowEndQueue {
-		if e.ParticipantId == 0 {
-			return fmt.Errorf("window_end_queue[%d]: participant_id cannot be 0", i)
-		}
 	}
 
 	spKeys := make(map[[2]uint64]bool)

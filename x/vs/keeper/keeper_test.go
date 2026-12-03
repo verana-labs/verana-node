@@ -46,7 +46,7 @@ func initFixture(t *testing.T) *fixture {
 	f := &fixture{
 		addressCodec: addressCodec,
 		co:           &mockCorporations{byPolicy: map[string]types.CorporationView{}},
-		de:           &mockDelegation{authz: map[delegateKey]bool{}, operators: map[delegateKey]bool{}, slotTaken: map[delegateKey]bool{}, allowances: map[delegateKey]sdk.Coins{}},
+		de:           &mockDelegation{authz: map[delegateKey]bool{}, slotTaken: map[delegateKey]bool{}, allowances: map[delegateKey]sdk.Coins{}},
 		xr:           &mockExchangeRate{factor: 2},
 		bank:         &mockBank{},
 		td:           &mockTrustDeposit{barred: map[uint64]bool{}},
@@ -154,8 +154,7 @@ type mockDelegation struct {
 	// allowances are the fee allowance totals by corporation and account.
 	allowances map[delegateKey]sdk.Coins
 	authz      map[delegateKey]bool
-	// operators are the interim VS operators, slotTaken the fee slots a sponsorship holds.
-	operators  map[delegateKey]bool
+	// slotTaken are the fee slots a sponsorship holds.
 	slotTaken  map[delegateKey]bool
 	consumed   []consumed
 	debits     []debit
@@ -206,10 +205,6 @@ func (m *mockDelegation) ConsumeDelegateSpend(_ context.Context, corporationID u
 
 func (m *mockDelegation) HasDelegateAuthorization(_ context.Context, corporationID uint64, delegate sdk.AccAddress) (bool, error) {
 	return m.authz[delegateKey{corporationID, delegate.String()}], nil
-}
-
-func (m *mockDelegation) HasVSOperatorAuthorization(_ context.Context, corporationID uint64, account sdk.AccAddress) (bool, error) {
-	return m.operators[delegateKey{corporationID, account.String()}], nil
 }
 
 func (m *mockDelegation) CheckVSAccountSlot(_ context.Context, corporationID uint64, account sdk.AccAddress) error {

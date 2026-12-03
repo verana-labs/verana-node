@@ -21,10 +21,8 @@ func (stubDIDOwnerResolver) ResolveDIDOwner(context.Context, string) (uint64, bo
 	return 0, false, nil
 }
 
-func (k Keeper) SetEcosystemDIDResolver(r types.DIDOwnerResolver)   { k.ecDIDRef.R = r }
 func (k Keeper) SetParticipantDIDResolver(r types.DIDOwnerResolver) { k.ppDIDRef.R = r }
 
-func (k Keeper) ecosystemDIDResolver() types.DIDOwnerResolver   { return k.ecDIDRef.R }
 func (k Keeper) participantDIDResolver() types.DIDOwnerResolver { return k.ppDIDRef.R }
 
 // ResolveDIDOwner returns the corporation whose own `did` equals `did`.
@@ -46,7 +44,7 @@ func (k Keeper) assertNoForeignDIDOwner(ctx context.Context, did string, selfCor
 	if did == "" {
 		return nil
 	}
-	for _, r := range []types.DIDOwnerResolver{k.ecosystemDIDResolver(), k.participantDIDResolver()} {
+	for _, r := range []types.DIDOwnerResolver{k.participantDIDResolver()} {
 		owner, found, err := r.ResolveDIDOwner(ctx, did)
 		if err != nil {
 			return err

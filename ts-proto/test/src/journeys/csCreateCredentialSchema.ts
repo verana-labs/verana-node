@@ -18,6 +18,7 @@ import {
   calculateFeeWithSimulation,
   signAndBroadcastWithRetry,
   generateUniqueDID,
+  registerVerifiableService,
   config,
 } from "../helpers/client";
 import { typeUrls } from "../helpers/registry";
@@ -31,6 +32,10 @@ import {
   VerifierOnboardingMode,
   HolderOnboardingMode,
   PricingAssetType,
+  SubjectKind,
+  PresentationMode,
+  CredentialFormat,
+  CredentialAnchoring,
 } from "../../../src/codec/verana/cs/v1/types";
 import { getCsAuthzSetup, saveCsActiveEC, saveActiveCS } from "../helpers/journeyResults";
 
@@ -117,7 +122,7 @@ async function main() {
     value: MsgCreateEcosystem.fromPartial({
       corporation: setup.authorityAddress,
       signer: account.address,
-      did: ecDid,
+      vsId: await registerVerifiableService(client, account.address, setup.authorityAddress, ecDid),
       language: "en",
       docUrl: "http://cs-ts-proto-test-ecosystem.com/doc-v1",
       docDigestSri: "sha384-MzNNbQTWCSUSi0bbz7dbua+RcENv7C6FvlmYJ1Y+I727HsPOHdzwELMYO9Mz68M26",
@@ -190,16 +195,20 @@ async function main() {
       signer: account.address,
       ecosystemId: ecId!,
       jsonSchema: jsonSchema,
-      issuerGrantorValidationValidityPeriod: OptionalUInt32.fromPartial({ value: 0 }),
-      verifierGrantorValidationValidityPeriod: OptionalUInt32.fromPartial({ value: 0 }),
-      issuerValidationValidityPeriod: OptionalUInt32.fromPartial({ value: 0 }),
-      verifierValidationValidityPeriod: OptionalUInt32.fromPartial({ value: 0 }),
-      holderValidationValidityPeriod: OptionalUInt32.fromPartial({ value: 0 }),
+      issuerGrantorAccreditationValidityPeriod: OptionalUInt32.fromPartial({ value: 0 }),
+      verifierGrantorAccreditationValidityPeriod: OptionalUInt32.fromPartial({ value: 0 }),
+      issuerAccreditationValidityPeriod: OptionalUInt32.fromPartial({ value: 0 }),
+      verifierAccreditationValidityPeriod: OptionalUInt32.fromPartial({ value: 0 }),
+      holderAccreditationValidityPeriod: OptionalUInt32.fromPartial({ value: 0 }),
       issuerOnboardingMode: IssuerOnboardingMode.ISSUER_ONBOARDING_MODE_GRANTOR_ONBOARDING_PROCESS,
       verifierOnboardingMode: VerifierOnboardingMode.VERIFIER_ONBOARDING_MODE_OPEN,
-      holderOnboardingMode: HolderOnboardingMode.HOLDER_ONBOARDING_MODE_PERMISSIONLESS,
-      pricingAssetType: PricingAssetType.TU,
-      pricingAsset: "tu",
+      holderOnboardingMode: HolderOnboardingMode.HOLDER_ONBOARDING_MODE_NO_ONBOARDING_PROCESS,
+      subjectKind: SubjectKind.SUBJECT_KIND_SERVICE,
+      presentationMode: PresentationMode.PRESENTATION_MODE_ON_REQUEST,
+      credentialFormat: CredentialFormat.CREDENTIAL_FORMAT_W3C_JSONLD,
+      credentialAnchoring: CredentialAnchoring.CREDENTIAL_ANCHORING_DIGEST,
+      pricingAssetType: PricingAssetType.COIN,
+      pricingAsset: "uvna",
       digestAlgorithm: "sha384",
     }),
   };
@@ -233,7 +242,7 @@ async function main() {
       for (const event of (csResult.events || [])) {
         if (event.type === "create_credential_schema" || event.type === "verana.cs.v1.EventCreateCredentialSchema") {
           for (const attr of event.attributes) {
-            if (attr.key === "credential_schema_id" || attr.key === "id") {
+            if (attr.key === "schema_id") {
               csId = parseInt(attr.value, 10);
               if (!isNaN(csId)) {
                 console.log(`  CS ID:   ${csId}`);

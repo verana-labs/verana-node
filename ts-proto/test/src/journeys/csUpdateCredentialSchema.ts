@@ -73,11 +73,11 @@ async function main() {
 
   // Step 4: Update Credential Schema validity periods
   console.log("Step 4: Updating Credential Schema validity periods...");
-  console.log("  IssuerGrantorValidationValidityPeriod:   730 days (2 years)");
-  console.log("  VerifierGrantorValidationValidityPeriod: 730 days (2 years)");
-  console.log("  IssuerValidationValidityPeriod:          365 days (1 year)");
-  console.log("  VerifierValidationValidityPeriod:        365 days (1 year)");
-  console.log("  HolderValidationValidityPeriod:          180 days (6 months)");
+  console.log("  IssuerGrantorAccreditationValidityPeriod:   730 days (2 years)");
+  console.log("  VerifierGrantorAccreditationValidityPeriod: 730 days (2 years)");
+  console.log("  IssuerAccreditationValidityPeriod:          365 days (1 year)");
+  console.log("  VerifierAccreditationValidityPeriod:        365 days (1 year)");
+  console.log("  HolderAccreditationValidityPeriod:          180 days (6 months)");
 
   const msg = {
     typeUrl: typeUrls.MsgUpdateCredentialSchema,
@@ -85,11 +85,11 @@ async function main() {
       corporation: setup.authorityAddress,
       signer: account.address,
       id: activeCS.schemaId,
-      issuerGrantorValidationValidityPeriod: OptionalUInt32.fromPartial({ value: 730 }),
-      verifierGrantorValidationValidityPeriod: OptionalUInt32.fromPartial({ value: 730 }),
-      issuerValidationValidityPeriod: OptionalUInt32.fromPartial({ value: 365 }),
-      verifierValidationValidityPeriod: OptionalUInt32.fromPartial({ value: 365 }),
-      holderValidationValidityPeriod: OptionalUInt32.fromPartial({ value: 180 }),
+      issuerGrantorAccreditationValidityPeriod: OptionalUInt32.fromPartial({ value: 730 }),
+      verifierGrantorAccreditationValidityPeriod: OptionalUInt32.fromPartial({ value: 730 }),
+      issuerAccreditationValidityPeriod: OptionalUInt32.fromPartial({ value: 365 }),
+      verifierAccreditationValidityPeriod: OptionalUInt32.fromPartial({ value: 365 }),
+      holderAccreditationValidityPeriod: OptionalUInt32.fromPartial({ value: 180 }),
     }),
   };
 

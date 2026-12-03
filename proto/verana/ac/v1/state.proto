@@ -1,0 +1,39 @@
+syntax = "proto3";
+package verana.ac.v1;
+
+import "verana/ac/v1/types.proto";
+import "verana/td/v1/types.proto";
+
+option go_package = "github.com/verana-labs/verana-node/x/ac/types";
+
+// AccreditationRecord is the stored Accreditation, keyed by id: times in Unix
+// seconds (0 when absent), rates scaled by 10^18, the funding account as raw
+// address bytes and the summary digest as its raw bytes.
+message AccreditationRecord {
+  uint64 schema_id = 1;
+  verana.td.v1.AccreditationRole role = 2;
+  uint64 vs_id = 3;
+  int64 created = 4;
+  int64 effective_from = 5;
+  int64 effective_until = 6;
+  uint64 validation_fees = 7;
+  uint64 issuance_fees = 8;
+  uint64 verification_fees = 9;
+  uint64 validator_accreditation_id = 10;
+  OnboardingState onboarding_state = 11;
+  int64 onboarding_exp = 12;
+  int64 onboarding_last_state_change = 13;
+  uint64 onboarding_fees = 14;
+  uint64 onboarding_deposit = 15;
+  bytes onboarding_funding_account = 16;
+  bytes onboarding_summary_digest = 17;
+  uint64 issuance_fee_discount = 18;
+  uint64 verification_fee_discount = 19;
+  // vua_reward_rate is absent for the global rate.
+  Rate vua_reward_rate = 20;
+}
+
+// Rate is a rate scaled by 10^18, a message so that 0 and absent differ.
+message Rate {
+  uint64 value = 1;
+}

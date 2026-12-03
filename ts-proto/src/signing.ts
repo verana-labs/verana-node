@@ -2,6 +2,32 @@ import { GeneratedType, Registry } from "@cosmjs/proto-signing";
 import { AminoTypes, defaultRegistryTypes, createDefaultAminoConverters } from "@cosmjs/stargate";
 import { createGroupAminoConverters } from "./amino-converter/group";
 import {
+  MsgRenewOnboarding,
+  MsgCreateRootAccreditation,
+  MsgRevokeAccreditation,
+  MsgSelfCreateAccreditation,
+  MsgSetAccreditationEffectiveUntil,
+  MsgSetParticipationExclusion,
+  MsgSlashParticipationTrustDeposit,
+  MsgStartOnboarding,
+  MsgTriggerResolver,
+  MsgValidateOnboarding,
+  MsgWithdrawOnboardingRequest,
+} from "./codec/verana/ac/v1/tx";
+import {
+  MsgRenewOnboardingAminoConverter,
+  MsgCreateRootAccreditationAminoConverter,
+  MsgRevokeAccreditationAminoConverter,
+  MsgSelfCreateAccreditationAminoConverter,
+  MsgSetAccreditationEffectiveUntilAminoConverter,
+  MsgSetParticipationExclusionAminoConverter,
+  MsgSlashParticipationTrustDepositAminoConverter,
+  MsgStartOnboardingAminoConverter,
+  MsgTriggerResolverAminoConverter,
+  MsgValidateOnboardingAminoConverter,
+  MsgWithdrawOnboardingRequestAminoConverter,
+} from "./amino-converter/ac";
+import {
   MsgCreateCorporation,
   MsgUpdateCorporation,
 } from "./codec/verana/co/v1/tx";
@@ -14,7 +40,7 @@ import {
   MsgGrantDelegateAuthorization,
   MsgRevokeDelegateAuthorization,
 } from "./codec/verana/de/v1/tx";
-import { MsgStoreDigest } from "./codec/verana/di/v1/tx";
+import { MsgRevokeDigest, MsgStoreDigest } from "./codec/verana/di/v1/tx";
 import {
   MsgArchiveEcosystem,
   MsgCreateEcosystem,
@@ -27,20 +53,6 @@ import {
   MsgIncreaseActiveGovernanceFrameworkVersion,
 } from "./codec/verana/gf/v1/tx";
 import {
-  MsgSetParticipantEffectiveUntil,
-  MsgCancelParticipantOPLastRequest,
-  MsgCreateOrUpdateParticipantSession,
-  MsgSelfCreateParticipant,
-  MsgCreateRootParticipant,
-  MsgRenewParticipantOP,
-  MsgRepayParticipantSlashedTrustDeposit,
-  MsgRevokeParticipant,
-  MsgSetParticipantOPToValidated,
-  MsgSlashParticipantTrustDeposit,
-  MsgStartParticipantOP,
-  MsgTriggerResolver,
-} from "./codec/verana/pp/v1/tx";
-import {
   MsgRepaySlash,
   MsgSetCorporationExclusion,
   MsgSlashTrustDeposit,
@@ -52,6 +64,7 @@ import {
   MsgSetExchangeRateState,
   MsgUpdateExchangeRate,
 } from "./codec/verana/xr/v1/tx";
+import { MsgRegisterVerifiableService } from "./codec/verana/vs/v1/tx";
 import {
   MsgCreateCorporationAminoConverter,
   MsgUpdateCorporationAminoConverter,
@@ -65,7 +78,7 @@ import {
   MsgGrantDelegateAuthorizationAminoConverter,
   MsgRevokeDelegateAuthorizationAminoConverter,
 } from "./amino-converter/de";
-import { MsgStoreDigestAminoConverter } from "./amino-converter/di";
+import { MsgRevokeDigestAminoConverter, MsgStoreDigestAminoConverter } from "./amino-converter/di";
 import {
   MsgArchiveEcosystemAminoConverter,
   MsgCreateEcosystemAminoConverter,
@@ -78,20 +91,6 @@ import {
   MsgIncreaseActiveGovernanceFrameworkVersionAminoConverter,
 } from "./amino-converter/gf";
 import {
-  MsgSetParticipantEffectiveUntilAminoConverter,
-  MsgCancelParticipantOPLastRequestAminoConverter,
-  MsgCreateOrUpdateParticipantSessionAminoConverter,
-  MsgSelfCreateParticipantAminoConverter,
-  MsgCreateRootParticipantAminoConverter,
-  MsgRenewParticipantOPAminoConverter,
-  MsgRepayParticipantSlashedTrustDepositAminoConverter,
-  MsgRevokeParticipantAminoConverter,
-  MsgSetParticipantOPToValidatedAminoConverter,
-  MsgSlashParticipantTrustDepositAminoConverter,
-  MsgStartParticipantOPAminoConverter,
-  MsgTriggerResolverAminoConverter,
-} from "./amino-converter/pp";
-import {
   MsgRepaySlashAminoConverter,
   MsgSetCorporationExclusionAminoConverter,
   MsgSlashTrustDepositAminoConverter,
@@ -103,6 +102,7 @@ import {
   MsgSetExchangeRateStateAminoConverter,
   MsgUpdateExchangeRateAminoConverter,
 } from "./amino-converter/xr";
+import { MsgRegisterVerifiableServiceAminoConverter } from "./amino-converter/vs";
 
 export const veranaTypeUrls = {
   MsgCreateCorporation: "/verana.co.v1.MsgCreateCorporation",
@@ -117,29 +117,30 @@ export const veranaTypeUrls = {
   MsgCreateCredentialSchema: "/verana.cs.v1.MsgCreateCredentialSchema",
   MsgUpdateCredentialSchema: "/verana.cs.v1.MsgUpdateCredentialSchema",
   MsgArchiveCredentialSchema: "/verana.cs.v1.MsgArchiveCredentialSchema",
-  MsgSelfCreateParticipant: "/verana.pp.v1.MsgSelfCreateParticipant",
-  MsgCreateRootParticipant: "/verana.pp.v1.MsgCreateRootParticipant",
-  MsgSetParticipantEffectiveUntil: "/verana.pp.v1.MsgSetParticipantEffectiveUntil",
-  MsgRevokeParticipant: "/verana.pp.v1.MsgRevokeParticipant",
-  MsgStartParticipantOP: "/verana.pp.v1.MsgStartParticipantOP",
-  MsgRenewParticipantOP: "/verana.pp.v1.MsgRenewParticipantOP",
-  MsgSetParticipantOPToValidated: "/verana.pp.v1.MsgSetParticipantOPToValidated",
-  MsgTriggerResolver: "/verana.pp.v1.MsgTriggerResolver",
-  MsgCancelParticipantOPLastRequest: "/verana.pp.v1.MsgCancelParticipantOPLastRequest",
-  MsgCreateOrUpdateParticipantSession: "/verana.pp.v1.MsgCreateOrUpdateParticipantSession",
-  MsgSlashParticipantTrustDeposit: "/verana.pp.v1.MsgSlashParticipantTrustDeposit",
-  MsgRepayParticipantSlashedTrustDeposit: "/verana.pp.v1.MsgRepayParticipantSlashedTrustDeposit",
   MsgSlashTrustDeposit: "/verana.td.v1.MsgSlashTrustDeposit",
   MsgRepaySlash: "/verana.td.v1.MsgRepaySlash",
   MsgSetCorporationExclusion: "/verana.td.v1.MsgSetCorporationExclusion",
+  MsgSlashParticipationTrustDeposit: "/verana.ac.v1.MsgSlashParticipationTrustDeposit",
+  MsgSetParticipationExclusion: "/verana.ac.v1.MsgSetParticipationExclusion",
+  MsgTriggerResolver: "/verana.ac.v1.MsgTriggerResolver",
   MsgGrantDelegateAuthorization: "/verana.de.v1.MsgGrantDelegateAuthorization",
   MsgRevokeDelegateAuthorization: "/verana.de.v1.MsgRevokeDelegateAuthorization",
   MsgStoreDigest: "/verana.di.v1.MsgStoreDigest",
+  MsgRevokeDigest: "/verana.di.v1.MsgRevokeDigest",
   MsgCreateExchangeRate: "/verana.xr.v1.MsgCreateExchangeRate",
   MsgUpdateExchangeRate: "/verana.xr.v1.MsgUpdateExchangeRate",
   MsgSetExchangeRateState: "/verana.xr.v1.MsgSetExchangeRateState",
   MsgGrantExchangeRateAuthorization: "/verana.xr.v1.MsgGrantExchangeRateAuthorization",
   MsgRevokeExchangeRateAuthorization: "/verana.xr.v1.MsgRevokeExchangeRateAuthorization",
+  MsgRegisterVerifiableService: "/verana.vs.v1.MsgRegisterVerifiableService",
+  MsgStartOnboarding: "/verana.ac.v1.MsgStartOnboarding",
+  MsgRenewOnboarding: "/verana.ac.v1.MsgRenewOnboarding",
+  MsgValidateOnboarding: "/verana.ac.v1.MsgValidateOnboarding",
+  MsgWithdrawOnboardingRequest: "/verana.ac.v1.MsgWithdrawOnboardingRequest",
+  MsgCreateRootAccreditation: "/verana.ac.v1.MsgCreateRootAccreditation",
+  MsgSetAccreditationEffectiveUntil: "/verana.ac.v1.MsgSetAccreditationEffectiveUntil",
+  MsgRevokeAccreditation: "/verana.ac.v1.MsgRevokeAccreditation",
+  MsgSelfCreateAccreditation: "/verana.ac.v1.MsgSelfCreateAccreditation",
 } as const;
 
 export const typeUrls = veranaTypeUrls;
@@ -157,29 +158,30 @@ export const veranaRegistryTypes: ReadonlyArray<[string, GeneratedType]> = [
   [veranaTypeUrls.MsgCreateCredentialSchema, MsgCreateCredentialSchema as GeneratedType],
   [veranaTypeUrls.MsgUpdateCredentialSchema, MsgUpdateCredentialSchema as GeneratedType],
   [veranaTypeUrls.MsgArchiveCredentialSchema, MsgArchiveCredentialSchema as GeneratedType],
-  [veranaTypeUrls.MsgSelfCreateParticipant, MsgSelfCreateParticipant as GeneratedType],
-  [veranaTypeUrls.MsgCreateRootParticipant, MsgCreateRootParticipant as GeneratedType],
-  [veranaTypeUrls.MsgSetParticipantEffectiveUntil, MsgSetParticipantEffectiveUntil as GeneratedType],
-  [veranaTypeUrls.MsgRevokeParticipant, MsgRevokeParticipant as GeneratedType],
-  [veranaTypeUrls.MsgStartParticipantOP, MsgStartParticipantOP as GeneratedType],
-  [veranaTypeUrls.MsgRenewParticipantOP, MsgRenewParticipantOP as GeneratedType],
-  [veranaTypeUrls.MsgSetParticipantOPToValidated, MsgSetParticipantOPToValidated as GeneratedType],
-  [veranaTypeUrls.MsgTriggerResolver, MsgTriggerResolver as GeneratedType],
-  [veranaTypeUrls.MsgCancelParticipantOPLastRequest, MsgCancelParticipantOPLastRequest as GeneratedType],
-  [veranaTypeUrls.MsgCreateOrUpdateParticipantSession, MsgCreateOrUpdateParticipantSession as GeneratedType],
-  [veranaTypeUrls.MsgSlashParticipantTrustDeposit, MsgSlashParticipantTrustDeposit as GeneratedType],
-  [veranaTypeUrls.MsgRepayParticipantSlashedTrustDeposit, MsgRepayParticipantSlashedTrustDeposit as GeneratedType],
   [veranaTypeUrls.MsgSlashTrustDeposit, MsgSlashTrustDeposit as GeneratedType],
   [veranaTypeUrls.MsgRepaySlash, MsgRepaySlash as GeneratedType],
   [veranaTypeUrls.MsgSetCorporationExclusion, MsgSetCorporationExclusion as GeneratedType],
+  [veranaTypeUrls.MsgSlashParticipationTrustDeposit, MsgSlashParticipationTrustDeposit as GeneratedType],
+  [veranaTypeUrls.MsgSetParticipationExclusion, MsgSetParticipationExclusion as GeneratedType],
+  [veranaTypeUrls.MsgTriggerResolver, MsgTriggerResolver as GeneratedType],
   [veranaTypeUrls.MsgGrantDelegateAuthorization, MsgGrantDelegateAuthorization as GeneratedType],
   [veranaTypeUrls.MsgRevokeDelegateAuthorization, MsgRevokeDelegateAuthorization as GeneratedType],
   [veranaTypeUrls.MsgStoreDigest, MsgStoreDigest as GeneratedType],
+  [veranaTypeUrls.MsgRevokeDigest, MsgRevokeDigest as GeneratedType],
   [veranaTypeUrls.MsgCreateExchangeRate, MsgCreateExchangeRate as GeneratedType],
   [veranaTypeUrls.MsgUpdateExchangeRate, MsgUpdateExchangeRate as GeneratedType],
   [veranaTypeUrls.MsgSetExchangeRateState, MsgSetExchangeRateState as GeneratedType],
   [veranaTypeUrls.MsgGrantExchangeRateAuthorization, MsgGrantExchangeRateAuthorization as GeneratedType],
   [veranaTypeUrls.MsgRevokeExchangeRateAuthorization, MsgRevokeExchangeRateAuthorization as GeneratedType],
+  [veranaTypeUrls.MsgRegisterVerifiableService, MsgRegisterVerifiableService as GeneratedType],
+  [veranaTypeUrls.MsgStartOnboarding, MsgStartOnboarding as GeneratedType],
+  [veranaTypeUrls.MsgRenewOnboarding, MsgRenewOnboarding as GeneratedType],
+  [veranaTypeUrls.MsgValidateOnboarding, MsgValidateOnboarding as GeneratedType],
+  [veranaTypeUrls.MsgWithdrawOnboardingRequest, MsgWithdrawOnboardingRequest as GeneratedType],
+  [veranaTypeUrls.MsgCreateRootAccreditation, MsgCreateRootAccreditation as GeneratedType],
+  [veranaTypeUrls.MsgSetAccreditationEffectiveUntil, MsgSetAccreditationEffectiveUntil as GeneratedType],
+  [veranaTypeUrls.MsgRevokeAccreditation, MsgRevokeAccreditation as GeneratedType],
+  [veranaTypeUrls.MsgSelfCreateAccreditation, MsgSelfCreateAccreditation as GeneratedType],
 ];
 
 export function createVeranaRegistry(): Registry {
@@ -209,29 +211,30 @@ export function createVeranaAminoTypes(): AminoTypes {
     [veranaTypeUrls.MsgCreateCredentialSchema]: MsgCreateCredentialSchemaAminoConverter,
     [veranaTypeUrls.MsgUpdateCredentialSchema]: MsgUpdateCredentialSchemaAminoConverter,
     [veranaTypeUrls.MsgArchiveCredentialSchema]: MsgArchiveCredentialSchemaAminoConverter,
-    [veranaTypeUrls.MsgSelfCreateParticipant]: MsgSelfCreateParticipantAminoConverter,
-    [veranaTypeUrls.MsgCreateRootParticipant]: MsgCreateRootParticipantAminoConverter,
-    [veranaTypeUrls.MsgSetParticipantEffectiveUntil]: MsgSetParticipantEffectiveUntilAminoConverter,
-    [veranaTypeUrls.MsgRevokeParticipant]: MsgRevokeParticipantAminoConverter,
-    [veranaTypeUrls.MsgStartParticipantOP]: MsgStartParticipantOPAminoConverter,
-    [veranaTypeUrls.MsgRenewParticipantOP]: MsgRenewParticipantOPAminoConverter,
-    [veranaTypeUrls.MsgSetParticipantOPToValidated]: MsgSetParticipantOPToValidatedAminoConverter,
-    [veranaTypeUrls.MsgTriggerResolver]: MsgTriggerResolverAminoConverter,
-    [veranaTypeUrls.MsgCancelParticipantOPLastRequest]: MsgCancelParticipantOPLastRequestAminoConverter,
-    [veranaTypeUrls.MsgCreateOrUpdateParticipantSession]: MsgCreateOrUpdateParticipantSessionAminoConverter,
-    [veranaTypeUrls.MsgSlashParticipantTrustDeposit]: MsgSlashParticipantTrustDepositAminoConverter,
-    [veranaTypeUrls.MsgRepayParticipantSlashedTrustDeposit]: MsgRepayParticipantSlashedTrustDepositAminoConverter,
     [veranaTypeUrls.MsgSlashTrustDeposit]: MsgSlashTrustDepositAminoConverter,
     [veranaTypeUrls.MsgRepaySlash]: MsgRepaySlashAminoConverter,
     [veranaTypeUrls.MsgSetCorporationExclusion]: MsgSetCorporationExclusionAminoConverter,
+    [veranaTypeUrls.MsgSlashParticipationTrustDeposit]: MsgSlashParticipationTrustDepositAminoConverter,
+    [veranaTypeUrls.MsgSetParticipationExclusion]: MsgSetParticipationExclusionAminoConverter,
+    [veranaTypeUrls.MsgTriggerResolver]: MsgTriggerResolverAminoConverter,
     [veranaTypeUrls.MsgGrantDelegateAuthorization]: MsgGrantDelegateAuthorizationAminoConverter,
     [veranaTypeUrls.MsgRevokeDelegateAuthorization]: MsgRevokeDelegateAuthorizationAminoConverter,
     [veranaTypeUrls.MsgStoreDigest]: MsgStoreDigestAminoConverter,
+    [veranaTypeUrls.MsgRevokeDigest]: MsgRevokeDigestAminoConverter,
     [veranaTypeUrls.MsgCreateExchangeRate]: MsgCreateExchangeRateAminoConverter,
     [veranaTypeUrls.MsgUpdateExchangeRate]: MsgUpdateExchangeRateAminoConverter,
     [veranaTypeUrls.MsgSetExchangeRateState]: MsgSetExchangeRateStateAminoConverter,
     [veranaTypeUrls.MsgGrantExchangeRateAuthorization]: MsgGrantExchangeRateAuthorizationAminoConverter,
     [veranaTypeUrls.MsgRevokeExchangeRateAuthorization]: MsgRevokeExchangeRateAuthorizationAminoConverter,
+    [veranaTypeUrls.MsgRegisterVerifiableService]: MsgRegisterVerifiableServiceAminoConverter,
+    [veranaTypeUrls.MsgStartOnboarding]: MsgStartOnboardingAminoConverter,
+    [veranaTypeUrls.MsgRenewOnboarding]: MsgRenewOnboardingAminoConverter,
+    [veranaTypeUrls.MsgValidateOnboarding]: MsgValidateOnboardingAminoConverter,
+    [veranaTypeUrls.MsgWithdrawOnboardingRequest]: MsgWithdrawOnboardingRequestAminoConverter,
+    [veranaTypeUrls.MsgCreateRootAccreditation]: MsgCreateRootAccreditationAminoConverter,
+    [veranaTypeUrls.MsgSetAccreditationEffectiveUntil]: MsgSetAccreditationEffectiveUntilAminoConverter,
+    [veranaTypeUrls.MsgRevokeAccreditation]: MsgRevokeAccreditationAminoConverter,
+    [veranaTypeUrls.MsgSelfCreateAccreditation]: MsgSelfCreateAccreditationAminoConverter,
   });
   return aminoTypesRef;
 }

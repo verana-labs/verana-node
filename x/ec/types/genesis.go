@@ -1,9 +1,9 @@
 package types
 
 import (
-	"cosmossdk.io/errors"
+	"time"
 
-	"github.com/verana-labs/verana-node/util/validation"
+	"cosmossdk.io/errors"
 )
 
 // DefaultGenesis returns the default genesis state.
@@ -15,12 +15,7 @@ func DefaultGenesis() *GenesisState {
 	}
 }
 
-// Validate enforces at-rest invariants for the EC module:
-//   - per-entry shape (id, corporation_id, language, timestamps);
-//   - duplicate-id rejection;
-//   - per-Ecosystem (did, corporation_id) consistency invariant
-//     (MOD-ES entity spec);
-//   - counter sanity (>= max(ecosystem.id)).
+// Validate checks each entry's shape, duplicate ids and the id counter.
 //
 // GFV/GFD live in x/gf and MUST NOT be exported from this module's genesis.
 func (gs GenesisState) Validate() error {
@@ -29,10 +24,6 @@ func (gs GenesisState) Validate() error {
 	}
 
 	seenIDs := make(map[uint64]struct{}, len(gs.Ecosystems))
-	// didOwner maps did → corporation_id; second hit with different owner
-	// violates the per-Ecosystem (did, corp_id) consistency invariant.
-	didOwner := make(map[string]uint64)
-
 	for i, ec := range gs.Ecosystems {
 		if ec.Id == 0 {
 			return errors.Wrapf(ErrInvalidSubject, "ecosystem at index %d: id must be > 0", i)
@@ -42,14 +33,8 @@ func (gs GenesisState) Validate() error {
 		}
 		seenIDs[ec.Id] = struct{}{}
 
-		if ec.CorporationId == 0 {
-			return errors.Wrapf(ErrInvalidSubject, "ecosystem %d: corporation_id must be > 0", ec.Id)
-		}
-		if ec.Did == "" {
-			return errors.Wrapf(ErrInvalidDID, "ecosystem %d: did is required", ec.Id)
-		}
-		if !validation.IsValidDID(ec.Did) {
-			return errors.Wrapf(ErrInvalidDID, "ecosystem %d: did syntax invalid", ec.Id)
+		if ec.VsId == 0 {
+			return errors.Wrapf(ErrInvalidSubject, "ecosystem %d: vs_id must be > 0", ec.Id)
 		}
 		if ec.Language == "" {
 			return errors.Wrapf(ErrInvalidLanguage, "ecosystem %d: language is required", ec.Id)
@@ -57,29 +42,17 @@ func (gs GenesisState) Validate() error {
 		if !IsValidBCP47(ec.Language) {
 			return errors.Wrapf(ErrInvalidLanguage, "ecosystem %d: language must be BCP 47", ec.Id)
 		}
-		if ec.Created.IsZero() {
-			return errors.Wrapf(ErrInvalidTimestamp, "ecosystem %d: created is required", ec.Id)
+		if ec.Created.IsZero() || !wholeSeconds(ec.Created) {
+			return errors.Wrapf(ErrInvalidTimestamp, "ecosystem %d: created must be set in whole seconds", ec.Id)
 		}
-		if ec.Modified.IsZero() {
-			return errors.Wrapf(ErrInvalidTimestamp, "ecosystem %d: modified is required", ec.Id)
-		}
-		if ec.Modified.Before(ec.Created) {
-			return errors.Wrapf(ErrInvalidTimestamp, "ecosystem %d: modified (%s) is before created (%s)", ec.Id, ec.Modified, ec.Created)
+		if ec.AcceptanceDeadline != nil && (ec.AcceptanceDeadline.Unix() <= 0 || !wholeSeconds(*ec.AcceptanceDeadline)) {
+			return errors.Wrapf(ErrInvalidTimestamp, "ecosystem %d: acceptance_deadline must be after the Unix epoch, in whole seconds", ec.Id)
 		}
 		if ec.ActiveVersion == 0 {
 			return errors.Wrapf(ErrInvalidSubject, "ecosystem %d: active_version must be >= 1", ec.Id)
 		}
-
-		if owner, seen := didOwner[ec.Did]; seen {
-			if owner != ec.CorporationId {
-				return errors.Wrapf(ErrDIDOwnershipConflict, "did %q owned by corporation %d but ecosystem %d claims corporation %d", ec.Did, owner, ec.Id, ec.CorporationId)
-			}
-		} else {
-			didOwner[ec.Did] = ec.CorporationId
-		}
 	}
 
-	// Counter sanity: only "ec" is meaningful here.
 	seenCounter := make(map[string]struct{}, len(gs.Counters))
 	var maxEcID uint64
 	for _, ec := range gs.Ecosystems {
@@ -106,3 +79,6 @@ func (gs GenesisState) Validate() error {
 	}
 	return nil
 }
+
+// wholeSeconds reports whether t survives the Unix-seconds storage unchanged.
+func wholeSeconds(t time.Time) bool { return t.Equal(t.Truncate(time.Second)) }

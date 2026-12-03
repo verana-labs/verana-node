@@ -5,7 +5,6 @@ import "amino/amino.proto";
 import "cosmos/base/query/v1beta1/pagination.proto";
 import "gogoproto/gogo.proto";
 import "google/api/annotations.proto";
-import "google/protobuf/timestamp.proto";
 import "verana/cs/v1/params.proto";
 import "verana/cs/v1/types.proto";
 
@@ -44,17 +43,11 @@ message QueryParamsResponse {
 }
 
 message QueryListCredentialSchemasRequest {
-  reserved 1; // tr_id removed in v4-rc2 (issue #305)
-  google.protobuf.Timestamp modified_after = 2 [
-    (gogoproto.stdtime) = true,
-    (gogoproto.nullable) = true
-  ];
+  reserved 1, 2, 5, 6, 7;
   uint32 response_max_size = 3;
   bool only_active = 4;
-  IssuerOnboardingMode issuer_onboarding_mode = 5;
-  VerifierOnboardingMode verifier_onboarding_mode = 6;
-  HolderOnboardingMode holder_onboarding_mode = 7;
-  uint64 ecosystem_id = 8; // optional filter (replaces tr_id)
+  // ecosystem_id filters by ecosystem when set.
+  uint64 ecosystem_id = 8;
 }
 
 message QueryListCredentialSchemasResponse {

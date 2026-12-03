@@ -1,0 +1,19 @@
+syntax = "proto3";
+package verana.ac.v1;
+
+import "amino/amino.proto";
+import "gogoproto/gogo.proto";
+import "verana/ac/v1/params.proto";
+import "verana/ac/v1/types.proto";
+
+option go_package = "github.com/verana-labs/verana-node/x/ac/types";
+
+// GenesisState defines the accreditation module's genesis state.
+message GenesisState {
+  Params params = 1 [
+    (gogoproto.nullable) = false,
+    (amino.dont_omitempty) = true
+  ];
+  repeated Accreditation accreditations = 2 [(gogoproto.nullable) = false];
+  uint64 next_accreditation_id = 3;
+}

@@ -110,14 +110,14 @@ func TestTrustDepositThroughVerifiableService_App(t *testing.T) {
 	corp := e.corp.String()
 	resp, err := ms.RegisterVerifiableService(ctx, &vstypes.MsgRegisterVerifiableService{Corporation: corp, Signer: corp, Vid: "did:web:td.example"})
 	require.NoError(t, err)
-	require.NoError(t, a.CredentialschemaKeeper.SetCredentialSchema(ctx, cstypes.CredentialSchema{Id: 11, EcosystemId: 5}))
+	require.NoError(t, a.CredentialschemaKeeper.CredentialSchema.Set(ctx, 11, cstypes.CredentialSchemaRecord{EcosystemId: 5}))
 	zero := math.LegacyZeroDec()
 
 	// Exclusion resolves the corporation through the service entry.
 	issuer := tdtypes.Participation{VsId: resp.Id, SchemaId: 11, Role: tdtypes.AccreditationRole_ISSUER}
 	change, err := a.TrustdepositKeeper.SetParticipationExclusion(ctx, issuer, true)
 	require.NoError(t, err)
-	require.Equal(t, &tdkeeper.BarChange{EcosystemID: 5, CorporationID: 4, Added: true}, change)
+	require.Equal(t, &tdtypes.BarChange{EcosystemID: 5, CorporationID: 4, Added: true}, change)
 	require.ErrorIs(t, a.TrustdepositKeeper.CheckEcosystemBar(ctx, 5, 4), tdtypes.ErrEcosystemBarred)
 	_, err = a.TrustdepositKeeper.SetParticipationExclusion(ctx, tdtypes.Participation{VsId: resp.Id + 1, SchemaId: 11, Role: tdtypes.AccreditationRole_ISSUER}, true)
 	require.ErrorIs(t, err, vstypes.ErrVerifiableServiceNotFound)
@@ -211,16 +211,11 @@ func TestVSAccountAuthorization_App(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, sdk.NewCoins(sdk.NewInt64Coin("uvna", 6)), got.Budget.RemainingSpend)
 
-	// The VS account cannot also be a delegate of the corporation, and its VS
-	// operator cannot become a VS account.
+	// The VS account cannot also be a delegate of the corporation.
 	_, err = dekeeper.NewMsgServerImpl(a.DeKeeper).GrantDelegateAuthorization(ctx, &detypes.MsgGrantDelegateAuthorization{
 		Corporation: corp, Signer: corp, Grantee: first.String(), MsgTypes: []detypes.MsgType{detypes.MsgType_MSG_TYPE_CREATE_ECOSYSTEM},
 	})
 	require.ErrorIs(t, err, detypes.ErrVSOperatorAuthzExists)
-	_, err = ms.RegisterVerifiableService(ctx, &vstypes.MsgRegisterVerifiableService{
-		Corporation: corp, Signer: corp, Vid: "did:web:operator.example", VsAccount: e.opAddr().String(),
-	})
-	require.ErrorIs(t, err, vstypes.ErrInvalidVsAccount)
 
 	// Moving the entry to another account moves the contribution and keeps the budget.
 	update := &vstypes.MsgUpdateVerifiableService{

@@ -7,6 +7,7 @@ import (
 	"errors"
 	stdmath "math"
 	"slices"
+	"time"
 
 	"cosmossdk.io/collections"
 	errorsmod "cosmossdk.io/errors"
@@ -72,8 +73,7 @@ func (k Keeper) checkVidFree(ctx context.Context, vid string) error {
 	return nil
 }
 
-// checkVsAccount runs the vs_account checks of [MOD-VS-MSG-1-2-1], and refuses a
-// VS operator of the interim participant module, which uses the same fee slot.
+// checkVsAccount runs the vs_account checks of [MOD-VS-MSG-1-2-1].
 func (k Keeper) checkVsAccount(ctx context.Context, co types.CorporationView, account sdk.AccAddress) error {
 	policy, err := k.addressCodec.StringToBytes(co.PolicyAddress)
 	if err != nil {
@@ -88,13 +88,6 @@ func (k Keeper) checkVsAccount(ctx context.Context, co types.CorporationView, ac
 	}
 	if delegated {
 		return errorsmod.Wrapf(types.ErrInvalidVsAccount, "%s holds a delegate authorization of corporation %d", account, co.Id)
-	}
-	operator, err := k.deKeeper.HasVSOperatorAuthorization(ctx, co.Id, account)
-	if err != nil {
-		return err
-	}
-	if operator {
-		return errorsmod.Wrapf(types.ErrInvalidVsAccount, "%s is a VS operator of corporation %d", account, co.Id)
 	}
 	owner, found, err := k.VsAccountCorporation(ctx, account)
 	if err != nil {
@@ -134,11 +127,34 @@ func (k Keeper) registrationDeposit(ctx context.Context) (math.Int, error) {
 	if err != nil {
 		return math.Int{}, err
 	}
+	return k.nativeDeposit(ctx, params.VsRegistrationDeposit)
+}
+
+// EcosystemCreationDeposit is the native value of ecosystem_creation_deposit at the block rate.
+func (k Keeper) EcosystemCreationDeposit(ctx context.Context) (math.Int, error) {
+	params, err := k.Params.Get(ctx)
+	if err != nil {
+		return math.Int{}, err
+	}
+	return k.nativeDeposit(ctx, params.EcosystemCreationDeposit)
+}
+
+// VidRotationMaxTransition is the longest transition an identifier change may grant.
+func (k Keeper) VidRotationMaxTransition(ctx context.Context) (time.Duration, error) {
+	params, err := k.Params.Get(ctx)
+	if err != nil {
+		return 0, err
+	}
+	return params.VidRotationMaxTransition, nil
+}
+
+// nativeDeposit prices a deposit in main fiat minor units, refusing a stale or disabled genesis rate.
+func (k Keeper) nativeDeposit(ctx context.Context, fiat uint64) (math.Int, error) {
 	if _, _, err := k.xrKeeper.GenesisRate(ctx); err != nil {
 		return math.Int{}, errorsmod.Wrap(err, "genesis exchange rate")
 	}
 	return k.xrKeeper.GetPrice(ctx, cstypes.PricingAssetType_FIAT, k.tdRef.K.MainFiatCurrency(ctx),
-		cstypes.PricingAssetType_COIN, tdtypes.BondDenom, math.NewIntFromUint64(params.VsRegistrationDeposit))
+		cstypes.PricingAssetType_COIN, tdtypes.BondDenom, math.NewIntFromUint64(fiat))
 }
 
 // checkRegistration runs the checks a new entry of co needs.

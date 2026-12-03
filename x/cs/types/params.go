@@ -1,10 +1,10 @@
 package types
 
 import (
-	"strconv"
+	"math"
+	"time"
 
 	errorsmod "cosmossdk.io/errors"
-	sdk "github.com/cosmos/cosmos-sdk/types"
 )
 
 const (
@@ -15,6 +15,9 @@ const (
 	DefaultCredentialSchemaVerifierAccreditationValidityPeriodMaxDays        = uint32(3650)
 	DefaultCredentialSchemaHolderAccreditationValidityPeriodMaxDays          = uint32(3650)
 	DefaultCredentialSchemaPresentationValidityPeriodMaxDays                 = uint32(3650)
+
+	// MaxPresentationValidityPeriodDays is the most days the uint32 seconds of the record hold.
+	MaxPresentationValidityPeriodDays = uint32(math.MaxUint32 / 86400)
 )
 
 // NewParams creates a new Params instance.
@@ -51,7 +54,7 @@ func DefaultParams() Params {
 	)
 }
 
-// Validate checks [MOD-CS-MSG-4-2-1]: every value MUST be > 0.
+// Validate checks [MOD-CS-MSG-4-2-1] (every value > 0) and that the presentation maximum fits the record.
 func (p Params) Validate() error {
 	if p.CredentialSchemaSchemaMaxSize == 0 {
 		return errorsmod.Wrap(ErrInvalidParams, "credential_schema_schema_max_size must be positive")
@@ -71,19 +74,35 @@ func (p Params) Validate() error {
 			return errorsmod.Wrapf(ErrInvalidParams, "%s must be positive", f.name)
 		}
 	}
+	if p.CredentialSchemaPresentationValidityPeriodMaxDays > MaxPresentationValidityPeriodDays {
+		return errorsmod.Wrapf(ErrInvalidParams, "credential_schema_presentation_validity_period_max_days must be at most %d", MaxPresentationValidityPeriodDays)
+	}
 	return nil
 }
 
-// EventAttributes lists every parameter value for the update event.
-func (p Params) EventAttributes() []sdk.Attribute {
-	u32 := func(v uint32) string { return strconv.FormatUint(uint64(v), 10) }
-	return []sdk.Attribute{
-		sdk.NewAttribute("credential_schema_schema_max_size", strconv.FormatUint(p.CredentialSchemaSchemaMaxSize, 10)),
-		sdk.NewAttribute("credential_schema_issuer_grantor_accreditation_validity_period_max_days", u32(p.CredentialSchemaIssuerGrantorAccreditationValidityPeriodMaxDays)),
-		sdk.NewAttribute("credential_schema_verifier_grantor_accreditation_validity_period_max_days", u32(p.CredentialSchemaVerifierGrantorAccreditationValidityPeriodMaxDays)),
-		sdk.NewAttribute("credential_schema_issuer_accreditation_validity_period_max_days", u32(p.CredentialSchemaIssuerAccreditationValidityPeriodMaxDays)),
-		sdk.NewAttribute("credential_schema_verifier_accreditation_validity_period_max_days", u32(p.CredentialSchemaVerifierAccreditationValidityPeriodMaxDays)),
-		sdk.NewAttribute("credential_schema_holder_accreditation_validity_period_max_days", u32(p.CredentialSchemaHolderAccreditationValidityPeriodMaxDays)),
-		sdk.NewAttribute("credential_schema_presentation_validity_period_max_days", u32(p.CredentialSchemaPresentationValidityPeriodMaxDays)),
+// ValidateAccreditationValidityPeriods checks the five periods, in days, against their maxima.
+func (p Params) ValidateAccreditationValidityPeriods(issuerGrantor, verifierGrantor, issuer, verifier, holder uint32) error {
+	for _, f := range []struct {
+		name   string
+		v, max uint32
+	}{
+		{"issuer_grantor_accreditation_validity_period", issuerGrantor, p.CredentialSchemaIssuerGrantorAccreditationValidityPeriodMaxDays},
+		{"verifier_grantor_accreditation_validity_period", verifierGrantor, p.CredentialSchemaVerifierGrantorAccreditationValidityPeriodMaxDays},
+		{"issuer_accreditation_validity_period", issuer, p.CredentialSchemaIssuerAccreditationValidityPeriodMaxDays},
+		{"verifier_accreditation_validity_period", verifier, p.CredentialSchemaVerifierAccreditationValidityPeriodMaxDays},
+		{"holder_accreditation_validity_period", holder, p.CredentialSchemaHolderAccreditationValidityPeriodMaxDays},
+	} {
+		if f.v > f.max {
+			return errorsmod.Wrapf(ErrInvalidValidityPeriod, "%s exceeds %d days", f.name, f.max)
+		}
 	}
+	return nil
+}
+
+// ValidatePresentationValidityPeriodMax checks d against credential_schema_presentation_validity_period_max_days.
+func (p Params) ValidatePresentationValidityPeriodMax(d time.Duration) error {
+	if d < 0 || uint64(d/time.Second) > uint64(p.CredentialSchemaPresentationValidityPeriodMaxDays)*86400 {
+		return errorsmod.Wrapf(ErrInvalidValidityPeriod, "presentation_validity_period exceeds %d days", p.CredentialSchemaPresentationValidityPeriodMaxDays)
+	}
+	return nil
 }

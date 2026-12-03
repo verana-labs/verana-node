@@ -30,21 +30,16 @@ var _ = time.Kitchen
 // proto package needs to be updated.
 const _ = proto.GoGoProtoPackageIsVersion3 // please upgrade the proto package
 
-// Ecosystem is the VPR-level entity introduced in spec v4-rc2 as the
-// replacement for the legacy Trust Registry concept. An Ecosystem is
-// identified by its uint64 `id` and controlled by the Corporation referenced
-// via `corporation_id`. Per-Ecosystem DID uniqueness is NOT enforced; the
-// `(did, corporation_id)` consistency invariant is enforced instead — see
-// MOD-ES-MSG-1-2-1 and MOD-ES-MSG-2-2-1.
+// Ecosystem is identified by its `id`; its corporation is the owner of the
+// VerifiableService entry `vs_id`, which several ecosystems may share.
 //
 // active_version is uint32 (spec literally says "int"); version numbers are
 // always >= 1 and this matches the MOD-GF version type.
 type Ecosystem struct {
-	Id            uint64    `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
-	Did           string    `protobuf:"bytes,2,opt,name=did,proto3" json:"did,omitempty"`
-	CorporationId uint64    `protobuf:"varint,3,opt,name=corporation_id,json=corporationId,proto3" json:"corporation_id,omitempty"`
+	Id uint64 `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
+	// vs_id is the VerifiableService entry of the ecosystem's identifier.
+	VsId          uint64    `protobuf:"varint,10,opt,name=vs_id,json=vsId,proto3" json:"vs_id,omitempty"`
 	Created       time.Time `protobuf:"bytes,4,opt,name=created,proto3,stdtime" json:"created"`
-	Modified      time.Time `protobuf:"bytes,5,opt,name=modified,proto3,stdtime" json:"modified"`
 	Archived      bool      `protobuf:"varint,6,opt,name=archived,proto3" json:"archived,omitempty"`
 	Language      string    `protobuf:"bytes,7,opt,name=language,proto3" json:"language,omitempty"`
 	ActiveVersion uint32    `protobuf:"varint,8,opt,name=active_version,json=activeVersion,proto3" json:"active_version,omitempty"`
@@ -93,16 +88,9 @@ func (m *Ecosystem) GetId() uint64 {
 	return 0
 }
 
-func (m *Ecosystem) GetDid() string {
+func (m *Ecosystem) GetVsId() uint64 {
 	if m != nil {
-		return m.Did
-	}
-	return ""
-}
-
-func (m *Ecosystem) GetCorporationId() uint64 {
-	if m != nil {
-		return m.CorporationId
+		return m.VsId
 	}
 	return 0
 }
@@ -110,13 +98,6 @@ func (m *Ecosystem) GetCorporationId() uint64 {
 func (m *Ecosystem) GetCreated() time.Time {
 	if m != nil {
 		return m.Created
-	}
-	return time.Time{}
-}
-
-func (m *Ecosystem) GetModified() time.Time {
-	if m != nil {
-		return m.Modified
 	}
 	return time.Time{}
 }
@@ -149,15 +130,12 @@ func (m *Ecosystem) GetAcceptanceDeadline() *time.Time {
 	return nil
 }
 
-// EcosystemWithVersions is the query response shape (MOD-ES-QRY-1 /
-// MOD-ES-QRY-2) including nested governance framework versions and documents
-// pulled from the x/gf module.
+// EcosystemWithVersions is the MOD-ES-QRY-1 response shape, with the nested
+// governance framework versions and documents of x/gf.
 type EcosystemWithVersions struct {
 	Id                 uint64                                     `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
-	Did                string                                     `protobuf:"bytes,2,opt,name=did,proto3" json:"did,omitempty"`
-	CorporationId      uint64                                     `protobuf:"varint,3,opt,name=corporation_id,json=corporationId,proto3" json:"corporation_id,omitempty"`
+	VsId               uint64                                     `protobuf:"varint,11,opt,name=vs_id,json=vsId,proto3" json:"vs_id,omitempty"`
 	Created            time.Time                                  `protobuf:"bytes,4,opt,name=created,proto3,stdtime" json:"created"`
-	Modified           time.Time                                  `protobuf:"bytes,5,opt,name=modified,proto3,stdtime" json:"modified"`
 	Archived           bool                                       `protobuf:"varint,6,opt,name=archived,proto3" json:"archived,omitempty"`
 	Language           string                                     `protobuf:"bytes,7,opt,name=language,proto3" json:"language,omitempty"`
 	ActiveVersion      uint32                                     `protobuf:"varint,8,opt,name=active_version,json=activeVersion,proto3" json:"active_version,omitempty"`
@@ -205,16 +183,9 @@ func (m *EcosystemWithVersions) GetId() uint64 {
 	return 0
 }
 
-func (m *EcosystemWithVersions) GetDid() string {
+func (m *EcosystemWithVersions) GetVsId() uint64 {
 	if m != nil {
-		return m.Did
-	}
-	return ""
-}
-
-func (m *EcosystemWithVersions) GetCorporationId() uint64 {
-	if m != nil {
-		return m.CorporationId
+		return m.VsId
 	}
 	return 0
 }
@@ -222,13 +193,6 @@ func (m *EcosystemWithVersions) GetCorporationId() uint64 {
 func (m *EcosystemWithVersions) GetCreated() time.Time {
 	if m != nil {
 		return m.Created
-	}
-	return time.Time{}
-}
-
-func (m *EcosystemWithVersions) GetModified() time.Time {
-	if m != nil {
-		return m.Modified
 	}
 	return time.Time{}
 }
@@ -276,38 +240,39 @@ func init() {
 func init() { proto.RegisterFile("verana/ec/v1/types.proto", fileDescriptor_aff797b864de501e) }
 
 var fileDescriptor_aff797b864de501e = []byte{
-	// 493 bytes of a gzipped FileDescriptorProto
-	0x1f, 0x8b, 0x08, 0x00, 0x00, 0x00, 0x00, 0x00, 0x02, 0xff, 0xec, 0x54, 0xcb, 0x6e, 0xd3, 0x40,
-	0x14, 0xcd, 0x24, 0xa1, 0x75, 0xa6, 0xa4, 0x02, 0x03, 0xd2, 0x90, 0x85, 0x63, 0x55, 0x42, 0xb2,
-	0x90, 0x6a, 0x93, 0xb2, 0x47, 0x28, 0x2a, 0x54, 0x2c, 0xb1, 0x10, 0x95, 0xd8, 0x44, 0x93, 0x99,
-	0x1b, 0x67, 0x44, 0xec, 0x1b, 0xcd, 0x4c, 0x0c, 0xfd, 0x03, 0x96, 0xfd, 0x0c, 0x96, 0x7c, 0x46,
-	0x97, 0x5d, 0xb2, 0x02, 0x94, 0x2c, 0x58, 0xf1, 0x0f, 0xc8, 0x8f, 0x18, 0x84, 0x84, 0x78, 0xac,
-	0xbb, 0xb1, 0xee, 0x39, 0xf7, 0x9e, 0x99, 0x33, 0x73, 0x34, 0xa6, 0x2c, 0x07, 0xcd, 0x33, 0x1e,
-	0x81, 0x88, 0xf2, 0x51, 0x64, 0xcf, 0x96, 0x60, 0xc2, 0xa5, 0x46, 0x8b, 0xee, 0xf5, 0xaa, 0x13,
-	0x82, 0x08, 0xf3, 0xd1, 0xe0, 0x26, 0x4f, 0x55, 0x86, 0x51, 0xf9, 0xad, 0x06, 0x06, 0x77, 0x05,
-	0x9a, 0x14, 0xcd, 0xa4, 0x44, 0x51, 0x05, 0xea, 0xd6, 0xed, 0x04, 0x13, 0xac, 0xf8, 0xa2, 0xaa,
-	0xd9, 0x61, 0x82, 0x98, 0x2c, 0x20, 0x2a, 0xd1, 0x74, 0x35, 0x8b, 0xac, 0x4a, 0xc1, 0x58, 0x9e,
-	0x2e, 0xeb, 0x81, 0xad, 0x99, 0x64, 0xf6, 0x8b, 0x99, 0x83, 0x77, 0x1d, 0xda, 0x7b, 0x22, 0xd0,
-	0x9c, 0x19, 0x0b, 0xa9, 0xbb, 0x4f, 0xdb, 0x4a, 0x32, 0xe2, 0x93, 0xa0, 0x1b, 0xb7, 0x95, 0x74,
-	0x6f, 0xd0, 0x8e, 0x54, 0x92, 0xb5, 0x7d, 0x12, 0xf4, 0xe2, 0xa2, 0x74, 0xef, 0xd1, 0x7d, 0x81,
-	0x7a, 0x89, 0x9a, 0x5b, 0x85, 0xd9, 0x44, 0x49, 0xd6, 0x29, 0xa7, 0xfb, 0x3f, 0xb1, 0xcf, 0xa4,
-	0xfb, 0x88, 0xee, 0x0a, 0x0d, 0xdc, 0x82, 0x64, 0x5d, 0x9f, 0x04, 0x7b, 0x47, 0x83, 0xb0, 0xf2,
-	0x18, 0x6e, 0x3d, 0x86, 0x2f, 0xb6, 0x1e, 0xc7, 0xce, 0xc5, 0xa7, 0x61, 0xeb, 0xfc, 0xf3, 0x90,
-	0xc4, 0x5b, 0x91, 0xfb, 0x98, 0x3a, 0x29, 0x4a, 0x35, 0x53, 0x20, 0xd9, 0xb5, 0x7f, 0x58, 0xa0,
-	0x51, 0xb9, 0x03, 0xea, 0x70, 0x2d, 0xe6, 0x2a, 0x07, 0xc9, 0x76, 0x7c, 0x12, 0x38, 0x71, 0x83,
-	0x8b, 0xde, 0x82, 0x67, 0xc9, 0x8a, 0x27, 0xc0, 0x76, 0xcb, 0xb3, 0x35, 0xb8, 0x38, 0x20, 0x17,
-	0x56, 0xe5, 0x30, 0xc9, 0x41, 0x1b, 0x85, 0x19, 0x73, 0x7c, 0x12, 0xf4, 0xe3, 0x7e, 0xc5, 0xbe,
-	0xac, 0x48, 0xf7, 0x39, 0xbd, 0xc5, 0x85, 0x80, 0xa5, 0xe5, 0x99, 0x80, 0x89, 0x04, 0x2e, 0x17,
-	0x2a, 0x03, 0xd6, 0xfb, 0xa3, 0xd7, 0x6e, 0xe9, 0xd3, 0xfd, 0x21, 0x3e, 0xae, 0xb5, 0x07, 0xdf,
-	0x3a, 0xf4, 0x4e, 0x13, 0xc5, 0xa9, 0xb2, 0xf3, 0x7a, 0x2f, 0x73, 0x15, 0xcb, 0x5f, 0xc7, 0x72,
-	0x4a, 0x9d, 0xba, 0x6f, 0x58, 0xcf, 0xef, 0x04, 0x7b, 0x47, 0x0f, 0xc2, 0xfa, 0xb9, 0x25, 0xb3,
-	0x30, 0x1f, 0x85, 0x27, 0x98, 0x83, 0xce, 0x8a, 0x7b, 0x7f, 0xaa, 0x79, 0x0a, 0x6f, 0x50, 0xbf,
-	0xae, 0xb5, 0xc5, 0x8d, 0x1f, 0xa3, 0x30, 0xe3, 0x5e, 0x61, 0xfb, 0xfd, 0xd7, 0x0f, 0xf7, 0x49,
-	0xdc, 0x2c, 0xf6, 0xbb, 0xbc, 0xe9, 0xff, 0xe7, 0x3d, 0x3e, 0xb9, 0x58, 0x7b, 0xe4, 0x72, 0xed,
-	0x91, 0x2f, 0x6b, 0x8f, 0x9c, 0x6f, 0xbc, 0xd6, 0xe5, 0xc6, 0x6b, 0x7d, 0xdc, 0x78, 0xad, 0x57,
-	0x87, 0x89, 0xb2, 0xf3, 0xd5, 0x34, 0x14, 0x98, 0x46, 0x95, 0xfb, 0xc3, 0x05, 0x9f, 0x9a, 0x6d,
-	0x9d, 0xa1, 0x84, 0xe8, 0x6d, 0xf1, 0x67, 0x29, 0x5f, 0xf2, 0x74, 0xa7, 0xdc, 0xf6, 0xe1, 0xf7,
-	0x00, 0x00, 0x00, 0xff, 0xff, 0xe9, 0x5c, 0x4c, 0xca, 0x73, 0x04, 0x00, 0x00,
+	// 501 bytes of a gzipped FileDescriptorProto
+	0x1f, 0x8b, 0x08, 0x00, 0x00, 0x00, 0x00, 0x00, 0x02, 0xff, 0xd4, 0x53, 0x4f, 0x8b, 0xd3, 0x4e,
+	0x18, 0xee, 0xb4, 0xd9, 0x6e, 0x3a, 0xfd, 0x6d, 0xe9, 0x2f, 0xab, 0x10, 0x7b, 0x48, 0xc3, 0x82,
+	0x10, 0x84, 0x4d, 0xec, 0x7a, 0xf7, 0x50, 0x56, 0x17, 0x7b, 0x33, 0x88, 0x0b, 0x5e, 0xca, 0x74,
+	0xe6, 0x6d, 0x3a, 0xd8, 0xe4, 0x2d, 0x99, 0xe9, 0xe8, 0x7e, 0x8b, 0xfd, 0x18, 0x1e, 0x3d, 0xfa,
+	0x11, 0xf6, 0xb8, 0xe0, 0xc5, 0x93, 0x4a, 0x7b, 0xf0, 0x6b, 0x48, 0xfe, 0xb4, 0x82, 0xb0, 0x78,
+	0x13, 0xbc, 0x84, 0x79, 0x9e, 0x67, 0x9e, 0xbc, 0x4f, 0x9e, 0xc9, 0x50, 0xd7, 0x40, 0xce, 0x32,
+	0x16, 0x01, 0x8f, 0xcc, 0x28, 0xd2, 0x57, 0x2b, 0x50, 0xe1, 0x2a, 0x47, 0x8d, 0xce, 0x7f, 0x95,
+	0x12, 0x02, 0x0f, 0xcd, 0x68, 0xf0, 0x3f, 0x4b, 0x65, 0x86, 0x51, 0xf9, 0xac, 0x36, 0x0c, 0x1e,
+	0x70, 0x54, 0x29, 0xaa, 0x69, 0x89, 0xa2, 0x0a, 0xd4, 0xd2, 0xbd, 0x04, 0x13, 0xac, 0xf8, 0x62,
+	0x55, 0xb3, 0xc3, 0x04, 0x31, 0x59, 0x42, 0x54, 0xa2, 0xd9, 0x7a, 0x1e, 0x69, 0x99, 0x82, 0xd2,
+	0x2c, 0x5d, 0xd5, 0x1b, 0x76, 0x61, 0x92, 0xf9, 0x6f, 0x61, 0x4e, 0x3e, 0x37, 0x69, 0xe7, 0x19,
+	0x47, 0x75, 0xa5, 0x34, 0xa4, 0x4e, 0x8f, 0x36, 0xa5, 0x70, 0x89, 0x4f, 0x02, 0x2b, 0x6e, 0x4a,
+	0xe1, 0x1c, 0xd3, 0x03, 0xa3, 0xa6, 0x52, 0xb8, 0xb4, 0xa4, 0x2c, 0xa3, 0x5e, 0x08, 0xe7, 0x29,
+	0x3d, 0xe4, 0x39, 0x30, 0x0d, 0xc2, 0xb5, 0x7c, 0x12, 0x74, 0xcf, 0x06, 0x61, 0x35, 0x3f, 0xdc,
+	0xcd, 0x0f, 0x5f, 0xed, 0xe6, 0x8f, 0xed, 0x9b, 0xaf, 0xc3, 0xc6, 0xf5, 0xb7, 0x21, 0x89, 0x77,
+	0x26, 0x67, 0x40, 0x6d, 0x96, 0xf3, 0x85, 0x34, 0x20, 0xdc, 0xb6, 0x4f, 0x02, 0x3b, 0xde, 0xe3,
+	0x42, 0x5b, 0xb2, 0x2c, 0x59, 0xb3, 0x04, 0xdc, 0x43, 0x9f, 0x04, 0x9d, 0x78, 0x8f, 0x9d, 0x87,
+	0xb4, 0xc7, 0xb8, 0x96, 0x06, 0xa6, 0x06, 0x72, 0x25, 0x31, 0x73, 0x6d, 0x9f, 0x04, 0x47, 0xf1,
+	0x51, 0xc5, 0xbe, 0xae, 0x48, 0xe7, 0x25, 0x3d, 0x66, 0x9c, 0xc3, 0x4a, 0xb3, 0x8c, 0xc3, 0x54,
+	0x00, 0x13, 0x4b, 0x99, 0x81, 0xdb, 0xf9, 0x63, 0x54, 0xab, 0x8c, 0xe9, 0xfc, 0x32, 0x9f, 0xd7,
+	0xde, 0x89, 0x65, 0x37, 0xfb, 0xad, 0x89, 0x65, 0xb7, 0xfa, 0xd6, 0xc4, 0xb2, 0x0f, 0xfa, 0xed,
+	0xb8, 0x25, 0xa4, 0x88, 0x7b, 0x1c, 0xf3, 0x15, 0xe6, 0x4c, 0x4b, 0xcc, 0xa6, 0x52, 0xc4, 0x76,
+	0x8a, 0x42, 0xce, 0x25, 0x88, 0x93, 0x4f, 0x2d, 0x7a, 0x7f, 0xdf, 0xea, 0xa5, 0xd4, 0x8b, 0x3a,
+	0x9c, 0xba, 0xbb, 0xe1, 0xee, 0xbf, 0xd3, 0xf0, 0x25, 0xb5, 0x6b, 0x5d, 0xb9, 0x1d, 0xbf, 0x15,
+	0x74, 0xcf, 0x1e, 0x87, 0xf5, 0x3f, 0x9d, 0xcc, 0x43, 0x33, 0x0a, 0x2f, 0xd0, 0x40, 0x9e, 0x15,
+	0x15, 0x3e, 0xcf, 0x59, 0x0a, 0xef, 0x30, 0x7f, 0x5b, 0x7b, 0x8b, 0x2e, 0xce, 0x91, 0xab, 0x71,
+	0xa7, 0x48, 0xfd, 0xe1, 0xc7, 0xc7, 0x47, 0x24, 0xde, 0xbf, 0xec, 0xae, 0xa3, 0xa3, 0x7f, 0xf1,
+	0xe8, 0xc6, 0x17, 0x37, 0x1b, 0x8f, 0xdc, 0x6e, 0x3c, 0xf2, 0x7d, 0xe3, 0x91, 0xeb, 0xad, 0xd7,
+	0xb8, 0xdd, 0x7a, 0x8d, 0x2f, 0x5b, 0xaf, 0xf1, 0xe6, 0x34, 0x91, 0x7a, 0xb1, 0x9e, 0x85, 0x1c,
+	0xd3, 0xa8, 0xfa, 0xdc, 0xd3, 0x25, 0x9b, 0xa9, 0xdd, 0x3a, 0x43, 0x01, 0xd1, 0xfb, 0xe2, 0xbe,
+	0x97, 0xf7, 0x6b, 0xd6, 0x2e, 0x73, 0x3e, 0xf9, 0x19, 0x00, 0x00, 0xff, 0xff, 0x17, 0xf8, 0xc7,
+	0x1a, 0x09, 0x04, 0x00, 0x00,
 }
 
 func (m *Ecosystem) Marshal() (dAtA []byte, err error) {
@@ -330,6 +295,11 @@ func (m *Ecosystem) MarshalToSizedBuffer(dAtA []byte) (int, error) {
 	_ = i
 	var l int
 	_ = l
+	if m.VsId != 0 {
+		i = encodeVarintTypes(dAtA, i, uint64(m.VsId))
+		i--
+		dAtA[i] = 0x50
+	}
 	if m.AcceptanceDeadline != nil {
 		n1, err1 := github_com_cosmos_gogoproto_types.StdTimeMarshalTo(*m.AcceptanceDeadline, dAtA[i-github_com_cosmos_gogoproto_types.SizeOfStdTime(*m.AcceptanceDeadline):])
 		if err1 != nil {
@@ -362,34 +332,14 @@ func (m *Ecosystem) MarshalToSizedBuffer(dAtA []byte) (int, error) {
 		i--
 		dAtA[i] = 0x30
 	}
-	n2, err2 := github_com_cosmos_gogoproto_types.StdTimeMarshalTo(m.Modified, dAtA[i-github_com_cosmos_gogoproto_types.SizeOfStdTime(m.Modified):])
+	n2, err2 := github_com_cosmos_gogoproto_types.StdTimeMarshalTo(m.Created, dAtA[i-github_com_cosmos_gogoproto_types.SizeOfStdTime(m.Created):])
 	if err2 != nil {
 		return 0, err2
 	}
 	i -= n2
 	i = encodeVarintTypes(dAtA, i, uint64(n2))
 	i--
-	dAtA[i] = 0x2a
-	n3, err3 := github_com_cosmos_gogoproto_types.StdTimeMarshalTo(m.Created, dAtA[i-github_com_cosmos_gogoproto_types.SizeOfStdTime(m.Created):])
-	if err3 != nil {
-		return 0, err3
-	}
-	i -= n3
-	i = encodeVarintTypes(dAtA, i, uint64(n3))
-	i--
 	dAtA[i] = 0x22
-	if m.CorporationId != 0 {
-		i = encodeVarintTypes(dAtA, i, uint64(m.CorporationId))
-		i--
-		dAtA[i] = 0x18
-	}
-	if len(m.Did) > 0 {
-		i -= len(m.Did)
-		copy(dAtA[i:], m.Did)
-		i = encodeVarintTypes(dAtA, i, uint64(len(m.Did)))
-		i--
-		dAtA[i] = 0x12
-	}
 	if m.Id != 0 {
 		i = encodeVarintTypes(dAtA, i, uint64(m.Id))
 		i--
@@ -418,13 +368,18 @@ func (m *EcosystemWithVersions) MarshalToSizedBuffer(dAtA []byte) (int, error) {
 	_ = i
 	var l int
 	_ = l
+	if m.VsId != 0 {
+		i = encodeVarintTypes(dAtA, i, uint64(m.VsId))
+		i--
+		dAtA[i] = 0x58
+	}
 	if m.AcceptanceDeadline != nil {
-		n4, err4 := github_com_cosmos_gogoproto_types.StdTimeMarshalTo(*m.AcceptanceDeadline, dAtA[i-github_com_cosmos_gogoproto_types.SizeOfStdTime(*m.AcceptanceDeadline):])
-		if err4 != nil {
-			return 0, err4
+		n3, err3 := github_com_cosmos_gogoproto_types.StdTimeMarshalTo(*m.AcceptanceDeadline, dAtA[i-github_com_cosmos_gogoproto_types.SizeOfStdTime(*m.AcceptanceDeadline):])
+		if err3 != nil {
+			return 0, err3
 		}
-		i -= n4
-		i = encodeVarintTypes(dAtA, i, uint64(n4))
+		i -= n3
+		i = encodeVarintTypes(dAtA, i, uint64(n3))
 		i--
 		dAtA[i] = 0x52
 	}
@@ -464,34 +419,14 @@ func (m *EcosystemWithVersions) MarshalToSizedBuffer(dAtA []byte) (int, error) {
 		i--
 		dAtA[i] = 0x30
 	}
-	n5, err5 := github_com_cosmos_gogoproto_types.StdTimeMarshalTo(m.Modified, dAtA[i-github_com_cosmos_gogoproto_types.SizeOfStdTime(m.Modified):])
-	if err5 != nil {
-		return 0, err5
+	n4, err4 := github_com_cosmos_gogoproto_types.StdTimeMarshalTo(m.Created, dAtA[i-github_com_cosmos_gogoproto_types.SizeOfStdTime(m.Created):])
+	if err4 != nil {
+		return 0, err4
 	}
-	i -= n5
-	i = encodeVarintTypes(dAtA, i, uint64(n5))
-	i--
-	dAtA[i] = 0x2a
-	n6, err6 := github_com_cosmos_gogoproto_types.StdTimeMarshalTo(m.Created, dAtA[i-github_com_cosmos_gogoproto_types.SizeOfStdTime(m.Created):])
-	if err6 != nil {
-		return 0, err6
-	}
-	i -= n6
-	i = encodeVarintTypes(dAtA, i, uint64(n6))
+	i -= n4
+	i = encodeVarintTypes(dAtA, i, uint64(n4))
 	i--
 	dAtA[i] = 0x22
-	if m.CorporationId != 0 {
-		i = encodeVarintTypes(dAtA, i, uint64(m.CorporationId))
-		i--
-		dAtA[i] = 0x18
-	}
-	if len(m.Did) > 0 {
-		i -= len(m.Did)
-		copy(dAtA[i:], m.Did)
-		i = encodeVarintTypes(dAtA, i, uint64(len(m.Did)))
-		i--
-		dAtA[i] = 0x12
-	}
 	if m.Id != 0 {
 		i = encodeVarintTypes(dAtA, i, uint64(m.Id))
 		i--
@@ -520,16 +455,7 @@ func (m *Ecosystem) Size() (n int) {
 	if m.Id != 0 {
 		n += 1 + sovTypes(uint64(m.Id))
 	}
-	l = len(m.Did)
-	if l > 0 {
-		n += 1 + l + sovTypes(uint64(l))
-	}
-	if m.CorporationId != 0 {
-		n += 1 + sovTypes(uint64(m.CorporationId))
-	}
 	l = github_com_cosmos_gogoproto_types.SizeOfStdTime(m.Created)
-	n += 1 + l + sovTypes(uint64(l))
-	l = github_com_cosmos_gogoproto_types.SizeOfStdTime(m.Modified)
 	n += 1 + l + sovTypes(uint64(l))
 	if m.Archived {
 		n += 2
@@ -545,6 +471,9 @@ func (m *Ecosystem) Size() (n int) {
 		l = github_com_cosmos_gogoproto_types.SizeOfStdTime(*m.AcceptanceDeadline)
 		n += 1 + l + sovTypes(uint64(l))
 	}
+	if m.VsId != 0 {
+		n += 1 + sovTypes(uint64(m.VsId))
+	}
 	return n
 }
 
@@ -557,16 +486,7 @@ func (m *EcosystemWithVersions) Size() (n int) {
 	if m.Id != 0 {
 		n += 1 + sovTypes(uint64(m.Id))
 	}
-	l = len(m.Did)
-	if l > 0 {
-		n += 1 + l + sovTypes(uint64(l))
-	}
-	if m.CorporationId != 0 {
-		n += 1 + sovTypes(uint64(m.CorporationId))
-	}
 	l = github_com_cosmos_gogoproto_types.SizeOfStdTime(m.Created)
-	n += 1 + l + sovTypes(uint64(l))
-	l = github_com_cosmos_gogoproto_types.SizeOfStdTime(m.Modified)
 	n += 1 + l + sovTypes(uint64(l))
 	if m.Archived {
 		n += 2
@@ -587,6 +507,9 @@ func (m *EcosystemWithVersions) Size() (n int) {
 	if m.AcceptanceDeadline != nil {
 		l = github_com_cosmos_gogoproto_types.SizeOfStdTime(*m.AcceptanceDeadline)
 		n += 1 + l + sovTypes(uint64(l))
+	}
+	if m.VsId != 0 {
+		n += 1 + sovTypes(uint64(m.VsId))
 	}
 	return n
 }
@@ -645,57 +568,6 @@ func (m *Ecosystem) Unmarshal(dAtA []byte) error {
 					break
 				}
 			}
-		case 2:
-			if wireType != 2 {
-				return fmt.Errorf("proto: wrong wireType = %d for field Did", wireType)
-			}
-			var stringLen uint64
-			for shift := uint(0); ; shift += 7 {
-				if shift >= 64 {
-					return ErrIntOverflowTypes
-				}
-				if iNdEx >= l {
-					return io.ErrUnexpectedEOF
-				}
-				b := dAtA[iNdEx]
-				iNdEx++
-				stringLen |= uint64(b&0x7F) << shift
-				if b < 0x80 {
-					break
-				}
-			}
-			intStringLen := int(stringLen)
-			if intStringLen < 0 {
-				return ErrInvalidLengthTypes
-			}
-			postIndex := iNdEx + intStringLen
-			if postIndex < 0 {
-				return ErrInvalidLengthTypes
-			}
-			if postIndex > l {
-				return io.ErrUnexpectedEOF
-			}
-			m.Did = string(dAtA[iNdEx:postIndex])
-			iNdEx = postIndex
-		case 3:
-			if wireType != 0 {
-				return fmt.Errorf("proto: wrong wireType = %d for field CorporationId", wireType)
-			}
-			m.CorporationId = 0
-			for shift := uint(0); ; shift += 7 {
-				if shift >= 64 {
-					return ErrIntOverflowTypes
-				}
-				if iNdEx >= l {
-					return io.ErrUnexpectedEOF
-				}
-				b := dAtA[iNdEx]
-				iNdEx++
-				m.CorporationId |= uint64(b&0x7F) << shift
-				if b < 0x80 {
-					break
-				}
-			}
 		case 4:
 			if wireType != 2 {
 				return fmt.Errorf("proto: wrong wireType = %d for field Created", wireType)
@@ -726,39 +598,6 @@ func (m *Ecosystem) Unmarshal(dAtA []byte) error {
 				return io.ErrUnexpectedEOF
 			}
 			if err := github_com_cosmos_gogoproto_types.StdTimeUnmarshal(&m.Created, dAtA[iNdEx:postIndex]); err != nil {
-				return err
-			}
-			iNdEx = postIndex
-		case 5:
-			if wireType != 2 {
-				return fmt.Errorf("proto: wrong wireType = %d for field Modified", wireType)
-			}
-			var msglen int
-			for shift := uint(0); ; shift += 7 {
-				if shift >= 64 {
-					return ErrIntOverflowTypes
-				}
-				if iNdEx >= l {
-					return io.ErrUnexpectedEOF
-				}
-				b := dAtA[iNdEx]
-				iNdEx++
-				msglen |= int(b&0x7F) << shift
-				if b < 0x80 {
-					break
-				}
-			}
-			if msglen < 0 {
-				return ErrInvalidLengthTypes
-			}
-			postIndex := iNdEx + msglen
-			if postIndex < 0 {
-				return ErrInvalidLengthTypes
-			}
-			if postIndex > l {
-				return io.ErrUnexpectedEOF
-			}
-			if err := github_com_cosmos_gogoproto_types.StdTimeUnmarshal(&m.Modified, dAtA[iNdEx:postIndex]); err != nil {
 				return err
 			}
 			iNdEx = postIndex
@@ -869,6 +708,25 @@ func (m *Ecosystem) Unmarshal(dAtA []byte) error {
 				return err
 			}
 			iNdEx = postIndex
+		case 10:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field VsId", wireType)
+			}
+			m.VsId = 0
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowTypes
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				m.VsId |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
 		default:
 			iNdEx = preIndex
 			skippy, err := skipTypes(dAtA[iNdEx:])
@@ -938,57 +796,6 @@ func (m *EcosystemWithVersions) Unmarshal(dAtA []byte) error {
 					break
 				}
 			}
-		case 2:
-			if wireType != 2 {
-				return fmt.Errorf("proto: wrong wireType = %d for field Did", wireType)
-			}
-			var stringLen uint64
-			for shift := uint(0); ; shift += 7 {
-				if shift >= 64 {
-					return ErrIntOverflowTypes
-				}
-				if iNdEx >= l {
-					return io.ErrUnexpectedEOF
-				}
-				b := dAtA[iNdEx]
-				iNdEx++
-				stringLen |= uint64(b&0x7F) << shift
-				if b < 0x80 {
-					break
-				}
-			}
-			intStringLen := int(stringLen)
-			if intStringLen < 0 {
-				return ErrInvalidLengthTypes
-			}
-			postIndex := iNdEx + intStringLen
-			if postIndex < 0 {
-				return ErrInvalidLengthTypes
-			}
-			if postIndex > l {
-				return io.ErrUnexpectedEOF
-			}
-			m.Did = string(dAtA[iNdEx:postIndex])
-			iNdEx = postIndex
-		case 3:
-			if wireType != 0 {
-				return fmt.Errorf("proto: wrong wireType = %d for field CorporationId", wireType)
-			}
-			m.CorporationId = 0
-			for shift := uint(0); ; shift += 7 {
-				if shift >= 64 {
-					return ErrIntOverflowTypes
-				}
-				if iNdEx >= l {
-					return io.ErrUnexpectedEOF
-				}
-				b := dAtA[iNdEx]
-				iNdEx++
-				m.CorporationId |= uint64(b&0x7F) << shift
-				if b < 0x80 {
-					break
-				}
-			}
 		case 4:
 			if wireType != 2 {
 				return fmt.Errorf("proto: wrong wireType = %d for field Created", wireType)
@@ -1019,39 +826,6 @@ func (m *EcosystemWithVersions) Unmarshal(dAtA []byte) error {
 				return io.ErrUnexpectedEOF
 			}
 			if err := github_com_cosmos_gogoproto_types.StdTimeUnmarshal(&m.Created, dAtA[iNdEx:postIndex]); err != nil {
-				return err
-			}
-			iNdEx = postIndex
-		case 5:
-			if wireType != 2 {
-				return fmt.Errorf("proto: wrong wireType = %d for field Modified", wireType)
-			}
-			var msglen int
-			for shift := uint(0); ; shift += 7 {
-				if shift >= 64 {
-					return ErrIntOverflowTypes
-				}
-				if iNdEx >= l {
-					return io.ErrUnexpectedEOF
-				}
-				b := dAtA[iNdEx]
-				iNdEx++
-				msglen |= int(b&0x7F) << shift
-				if b < 0x80 {
-					break
-				}
-			}
-			if msglen < 0 {
-				return ErrInvalidLengthTypes
-			}
-			postIndex := iNdEx + msglen
-			if postIndex < 0 {
-				return ErrInvalidLengthTypes
-			}
-			if postIndex > l {
-				return io.ErrUnexpectedEOF
-			}
-			if err := github_com_cosmos_gogoproto_types.StdTimeUnmarshal(&m.Modified, dAtA[iNdEx:postIndex]); err != nil {
 				return err
 			}
 			iNdEx = postIndex
@@ -1196,6 +970,25 @@ func (m *EcosystemWithVersions) Unmarshal(dAtA []byte) error {
 				return err
 			}
 			iNdEx = postIndex
+		case 11:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field VsId", wireType)
+			}
+			m.VsId = 0
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowTypes
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				m.VsId |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
 		default:
 			iNdEx = preIndex
 			skippy, err := skipTypes(dAtA[iNdEx:])

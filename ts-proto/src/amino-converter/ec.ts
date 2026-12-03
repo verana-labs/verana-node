@@ -4,14 +4,14 @@ import {
   MsgCreateEcosystem,
   MsgUpdateEcosystem,
 } from "../codec/verana/ec/v1/tx";
-import { clean, u64ToStr } from "./util/helpers";
+import { aminoToDuration, clean, durationToAmino, u64ToStr } from "./util/helpers";
 
 export const MsgCreateEcosystemAminoConverter: AminoConverter = {
   aminoType: "verana/x/ec/MsgCreateEcosystem",
-  toAmino: ({ corporation, signer, did, language, docUrl, docDigestSri }: MsgCreateEcosystem) => clean({
+  toAmino: ({ corporation, signer, vsId, language, docUrl, docDigestSri }: MsgCreateEcosystem) => clean({
     corporation: corporation || undefined,
     signer: signer || undefined,
-    did: did || undefined,
+    vs_id: u64ToStr(vsId as any),
     language: language || undefined,
     doc_url: docUrl || undefined,
     doc_digest_sri: docDigestSri || undefined,
@@ -20,7 +20,7 @@ export const MsgCreateEcosystemAminoConverter: AminoConverter = {
     MsgCreateEcosystem.fromPartial({
       corporation: value.corporation ?? "",
       signer: value.signer ?? "",
-      did: value.did ?? "",
+      vsId: value.vs_id != null ? Number(value.vs_id) : 0,
       language: value.language ?? "",
       docUrl: value.doc_url ?? "",
       docDigestSri: value.doc_digest_sri ?? "",
@@ -29,18 +29,20 @@ export const MsgCreateEcosystemAminoConverter: AminoConverter = {
 
 export const MsgUpdateEcosystemAminoConverter: AminoConverter = {
   aminoType: "verana/x/ec/MsgUpdateEcosystem",
-  toAmino: ({ corporation, signer, id, did }: MsgUpdateEcosystem) => clean({
+  toAmino: ({ corporation, signer, id, vsId, transition }: MsgUpdateEcosystem) => clean({
     corporation: corporation || undefined,
     signer: signer || undefined,
     id: u64ToStr(id as any),
-    did: did || undefined,
+    vs_id: u64ToStr(vsId as any),
+    transition: durationToAmino(transition),
   }),
   fromAmino: (value: any) =>
     MsgUpdateEcosystem.fromPartial({
       corporation: value.corporation ?? "",
       signer: value.signer ?? "",
       id: value.id != null ? Number(value.id) : 0,
-      did: value.did ?? "",
+      vsId: value.vs_id != null ? Number(value.vs_id) : 0,
+      transition: aminoToDuration(value.transition),
     }),
 };
 

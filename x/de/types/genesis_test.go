@@ -30,16 +30,7 @@ func TestGenesisState_Validate(t *testing.T) {
 			{GrantorCorporationId: 1, Grantee: addr, MsgTypes: mts},
 		}}
 	}
-	withRecord := func(mts ...types.MsgType) *types.GenesisState {
-		return &types.GenesisState{VsOperatorAuthorizations: []types.VSOperatorAuthorization{
-			{Id: 1, CorporationId: 1, VsOperator: addr, Records: []types.ParticipantAuthorizationRecord{{ParticipantId: 1, MsgTypes: mts}}},
-		}}
-	}
 	digest := []types.MsgType{types.MsgType_MSG_TYPE_STORE_DIGEST}
-	vsoa := func(id, corporationID uint64, vsOperator string) types.VSOperatorAuthorization {
-		return types.VSOperatorAuthorization{Id: id, CorporationId: corporationID, VsOperator: vsOperator,
-			Records: []types.ParticipantAuthorizationRecord{{ParticipantId: id, MsgTypes: []types.MsgType{types.MsgType_MSG_TYPE_VALIDATE_ONBOARDING}}}}
-	}
 	period, zero, exp := time.Hour, time.Duration(0), time.Unix(100, 0)
 	uvna := func(n int64) sdk.Coins { return sdk.NewCoins(sdk.NewInt64Coin("uvna", n)) }
 	unsorted := sdk.Coins{sdk.NewInt64Coin("uvna", 1), sdk.NewInt64Coin("uatom", 1)}
@@ -60,13 +51,6 @@ func TestGenesisState_Validate(t *testing.T) {
 			desc:     "empty genesis state",
 			genState: &types.GenesisState{},
 			valid:    true,
-		},
-		{
-			desc: "queue entry without participant is invalid",
-			genState: &types.GenesisState{
-				WindowEndQueue: []types.WindowEndQueueEntry{{ParticipantId: 0}},
-			},
-			valid: false,
 		},
 		{desc: "delegate authorization delegable value", genState: withDA(types.MsgType_MSG_TYPE_STORE_DIGEST), valid: true},
 		{desc: "delegate authorization issuance value", genState: withDA(types.MsgType_MSG_TYPE_RECORD_CREDENTIAL_ISSUANCE), valid: false},
@@ -105,25 +89,12 @@ func TestGenesisState_Validate(t *testing.T) {
 		{desc: "delegate authorization zero period", genState: withDAs(types.DelegateAuthorization{
 			CorporationId: 1, Delegate: addr, SpendLimit: limit, RemainingSpend: limit, Expiration: &exp, Period: new(time.Duration),
 		}), valid: false},
-		{desc: "fee grant session value", genState: withFG(types.MsgType_MSG_TYPE_RECORD_CREDENTIAL_PRESENTATION), valid: true},
+		{desc: "fee grant corporation framework value", genState: withFG(types.MsgType_MSG_TYPE_ACCEPT_CORPORATION_GOVERNANCE_FRAMEWORK), valid: true},
 		{desc: "fee grant unspecified value", genState: withFG(types.MsgType_MSG_TYPE_UNSPECIFIED), valid: false},
 		{desc: "fee grant duplicate key", genState: &types.GenesisState{FeeGrants: []types.FeeGrant{
 			{GrantorCorporationId: 1, Grantee: addr, MsgTypes: digest},
 			{GrantorCorporationId: 1, Grantee: strings.ToUpper(addr), MsgTypes: digest},
 		}}, valid: false},
-		{desc: "vs operator authorization duplicate key", genState: &types.GenesisState{VsOperatorAuthorizations: []types.VSOperatorAuthorization{
-			vsoa(1, 1, addr), vsoa(2, 1, strings.ToUpper(addr)),
-		}}, valid: false},
-		{desc: "delegate that is a vs operator of its corporation", genState: &types.GenesisState{
-			DelegateAuthorizations:   []types.DelegateAuthorization{{CorporationId: 1, Delegate: addr, MsgTypes: digest}},
-			VsOperatorAuthorizations: []types.VSOperatorAuthorization{vsoa(1, 1, strings.ToUpper(addr))},
-		}, valid: false},
-		{desc: "delegate that is a vs operator of another corporation", genState: &types.GenesisState{
-			DelegateAuthorizations:   []types.DelegateAuthorization{{CorporationId: 1, Delegate: addr, MsgTypes: digest}},
-			VsOperatorAuthorizations: []types.VSOperatorAuthorization{vsoa(1, 2, addr)},
-		}, valid: true},
-		{desc: "record vs value", genState: withRecord(types.MsgType_MSG_TYPE_VALIDATE_ONBOARDING), valid: true},
-		{desc: "record non-vs value", genState: withRecord(types.MsgType_MSG_TYPE_CREATE_ECOSYSTEM), valid: false},
 		{desc: "sponsorship", genState: withSp(types.Sponsorship{SponsorCorporationId: 1, SponsoredCorporationId: 2}), valid: true},
 		{desc: "sponsorship of itself", genState: withSp(types.Sponsorship{SponsorCorporationId: 1, SponsoredCorporationId: 1}), valid: false},
 		{desc: "sponsorship without sponsor", genState: withSp(types.Sponsorship{SponsoredCorporationId: 1}), valid: false},

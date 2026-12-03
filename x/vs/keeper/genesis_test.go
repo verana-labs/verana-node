@@ -90,11 +90,9 @@ func TestGenesis_VsAccountsAgreeWithDelegation(t *testing.T) {
 		{"allowance differs", nil, uvna(7), nil, types.ErrInvalidVerifiableService},
 		{"no allowance", nil, nil, nil, types.ErrInvalidVerifiableService},
 		{"VS account is a delegate", nil, uvna(5), func(m *mockDelegation) { m.authz[key] = true }, types.ErrInvalidVerifiableService},
-		{"VS account is a VS operator", nil, uvna(5), func(m *mockDelegation) { m.operators[key] = true }, types.ErrInvalidVerifiableService},
 		{"VS account holds the slot of a sponsorship", nil, uvna(5), func(m *mockDelegation) { m.slotTaken[key] = true }, detypes.ErrSponsorshipSlotTaken},
 		{"an unconfigured VS account holds an allowance", unconfiguredOnly, uvna(5), nil, types.ErrInvalidVerifiableService},
 		{"an unconfigured VS account is still not a delegate", unconfiguredOnly, nil, func(m *mockDelegation) { m.authz[key] = true }, types.ErrInvalidVerifiableService},
-		{"an unconfigured VS account is still not a VS operator", unconfiguredOnly, nil, func(m *mockDelegation) { m.operators[key] = true }, types.ErrInvalidVerifiableService},
 		{"an unconfigured VS account may be the policy of a sponsored corporation", unconfiguredOnly, nil, func(m *mockDelegation) { m.slotTaken[key] = true }, nil},
 	}
 	for _, tc := range testCases {

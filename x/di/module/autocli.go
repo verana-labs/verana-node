@@ -13,31 +13,38 @@ func (am AppModule) AutoCLIOptions() *autocliv1.ModuleOptions {
 			Service: types.Query_serviceDesc.ServiceName,
 			RpcCommandOptions: []*autocliv1.RpcCommandOptions{
 				{
-					RpcMethod: "GetDigest",
-					Use:       "get-digest [digest]",
-					Short:     "Look up a stored digest by its digest string",
-					PositionalArgs: []*autocliv1.PositionalArgDescriptor{
-						{ProtoField: "digest"},
-					},
+					RpcMethod:      "GetDigest",
+					Use:            "get-digest [digest]",
+					Short:          "Get a digest entry; the digest is given in base64 or hex",
+					PositionalArgs: []*autocliv1.PositionalArgDescriptor{{ProtoField: "digest"}},
 				},
-				// this line is used by ignite scaffolding # autocli/query
 			},
 		},
 		Tx: &autocliv1.ServiceCommandDescriptor{
 			Service:              types.Msg_serviceDesc.ServiceName,
-			EnhanceCustomCommand: true, // only required if you want to use the custom command
+			EnhanceCustomCommand: true,
 			RpcCommandOptions: []*autocliv1.RpcCommandOptions{
 				{
 					RpcMethod: "StoreDigest",
-					Use:       "store-digest [corporation] [digest]",
-					Short:     "Store a digest on behalf of a corporation",
-					Long:      "[MOD-DI-MSG-1] Store Digest. The signer (--from) stores a digest on behalf of the corporation.",
+					Use:       "store-digest [corporation] [vs-id] [digest]",
+					Short:     "Anchor a digest under one of the corporation's verifiable service entries",
+					Long:      "[MOD-DI-MSG-1] Store Digest. The digest is 48 or 64 bytes, given in base64 or hex; --expires sets when the entry is deleted.",
+					PositionalArgs: []*autocliv1.PositionalArgDescriptor{
+						{ProtoField: "corporation"},
+						{ProtoField: "vs_id"},
+						{ProtoField: "digest"},
+					},
+				},
+				{
+					RpcMethod: "RevokeDigest",
+					Use:       "revoke-digest [corporation] [digest]",
+					Short:     "Revoke a digest",
+					Long:      "[MOD-DI-MSG-2] Revoke Digest. The digest is given in base64 or hex; a VS account acting in the context of an accreditation passes --accreditation-id.",
 					PositionalArgs: []*autocliv1.PositionalArgDescriptor{
 						{ProtoField: "corporation"},
 						{ProtoField: "digest"},
 					},
 				},
-				// this line is used by ignite scaffolding # autocli/tx
 			},
 		},
 	}

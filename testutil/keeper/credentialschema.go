@@ -5,7 +5,6 @@ import (
 	"testing"
 
 	"cosmossdk.io/log/v2"
-	"cosmossdk.io/math"
 	cmtproto "github.com/cometbft/cometbft/proto/tendermint/types"
 	dbm "github.com/cosmos/cosmos-db"
 	"github.com/cosmos/cosmos-sdk/codec"
@@ -24,123 +23,42 @@ import (
 	ectypes "github.com/verana-labs/verana-node/x/ec/types"
 )
 
-// MockBankKeeper is a mock implementation of types.BankKeeper
-type MockBankKeeper struct {
-	bankBalances map[string]sdk.Coins
-
-	// ModuleSends records the transfers to module accounts, ModuleOutflows the transfers from them.
-	ModuleSends    []ModuleSend
-	ModuleOutflows []ModuleOutflow
-
-	// HasBalanceCap, when set, makes HasBalance succeed only for amounts up to
-	// the cap. Nil keeps the default always-true behavior.
-	HasBalanceCap *sdk.Coin
-}
-
-func (k *MockBankKeeper) SendCoins(ctx context.Context, from, to sdk.AccAddress, amt sdk.Coins) error {
-	return nil
-}
-
-func (k *MockBankKeeper) HasBalance(ctx context.Context, addr sdk.AccAddress, amt sdk.Coin) bool {
-	if k.HasBalanceCap != nil && amt.Denom == k.HasBalanceCap.Denom {
-		return amt.Amount.LTE(k.HasBalanceCap.Amount)
-	}
-	return true
-}
-
-func (k *MockBankKeeper) BurnCoins(ctx context.Context, name string, amt sdk.Coins) error {
-	return nil
-}
-
-func (k *MockBankKeeper) SendCoinsFromModuleToAccount(ctx context.Context, senderModule string, recipientAddr sdk.AccAddress, amt sdk.Coins) error {
-	k.ModuleOutflows = append(k.ModuleOutflows, ModuleOutflow{Module: senderModule, To: recipientAddr, Coins: amt})
-	return nil
-}
-
-func (k *MockBankKeeper) SendCoinsFromModuleToModule(ctx context.Context, senderModule, recipientModule string, amt sdk.Coins) error {
-	k.ModuleOutflows = append(k.ModuleOutflows, ModuleOutflow{Module: senderModule, ToModule: recipientModule, Coins: amt})
-	return nil
-}
-
-func (k *MockBankKeeper) SpendableCoins(ctx context.Context, address sdk.AccAddress) sdk.Coins {
-	return sdk.Coins{}
-}
-
-func (k *MockBankKeeper) GetBalance(ctx context.Context, addr sdk.AccAddress, denom string) sdk.Coin {
-	return sdk.NewCoin(denom, math.ZeroInt())
-}
-
-func (k *MockBankKeeper) GetAllBalances(ctx context.Context, addr sdk.AccAddress) sdk.Coins {
-	return sdk.Coins{}
-}
-
-func NewMockBankKeeper() *MockBankKeeper {
-	return &MockBankKeeper{
-		bankBalances: make(map[string]sdk.Coins),
-	}
-}
-
-func (k *MockBankKeeper) SendCoinsFromAccountToModule(ctx context.Context, senderAddr sdk.AccAddress, recipientAddr string, amt sdk.Coins) error {
-	k.ModuleSends = append(k.ModuleSends, ModuleSend{From: senderAddr, Module: recipientAddr, Coins: amt})
-	return nil
-}
-
-// ModuleOutflow is one transfer from a module account, to an account or to ToModule.
-type ModuleOutflow struct {
-	Module   string
-	To       sdk.AccAddress
-	ToModule string
-	Coins    sdk.Coins
-}
-
-// ModuleSend is one transfer to a module account recorded by MockBankKeeper.
-type ModuleSend struct {
-	From   sdk.AccAddress
-	Module string
-	Coins  sdk.Coins
-}
-
 // MockEcosystemKeeper is a mock implementation of types.EcosystemKeeper.
 // Replaces the legacy MockTrustRegistryKeeper post-MOD-EC rename: stores
 // Ecosystem rows keyed by id (instead of TrustRegistry rows) so tests can
-// exercise the cs.ecosystem_id → ec.CorporationId ownership check.
+// exercise the cs.ecosystem_id → ecosystem.corporation_id ownership check.
 type MockEcosystemKeeper struct {
-	ecosystems map[uint64]ectypes.Ecosystem
+	// owners maps an ecosystem id to its corporation id.
+	owners map[uint64]uint64
 	// corporationByPolicyAddr is shared with MockCorporationKeeper so the
-	// resolved co.Id matches ec.CorporationId for the same `creator`.
+	// resolved co.Id matches ecosystem.corporation_id for the same `creator`.
 	corporationByPolicyAddr map[string]types.CorporationView
 }
 
 func NewMockEcosystemKeeper() *MockEcosystemKeeper {
 	return &MockEcosystemKeeper{
-		ecosystems:              make(map[uint64]ectypes.Ecosystem),
+		owners:                  make(map[uint64]uint64),
 		corporationByPolicyAddr: make(map[string]types.CorporationView),
 	}
 }
 
-func (k *MockEcosystemKeeper) GetEcosystem(ctx context.Context, id uint64) (ectypes.Ecosystem, error) {
-	if ec, ok := k.ecosystems[id]; ok {
-		return ec, nil
+func (k *MockEcosystemKeeper) EcosystemCorporationID(_ context.Context, id uint64) (uint64, error) {
+	if owner, ok := k.owners[id]; ok {
+		return owner, nil
 	}
-	return ectypes.Ecosystem{}, ectypes.ErrEcosystemNotFound
+	return 0, ectypes.ErrEcosystemNotFound
 }
 
 // CreateMockEcosystem registers an Ecosystem owned by the given signing
 // `corporation` (a bech32 policy_address). Also wires the policy_address →
 // CorporationView mapping so the paired MockCorporationKeeper resolves the
-// signer to a corp.id matching ec.CorporationId.
-func (k *MockEcosystemKeeper) CreateMockEcosystem(corporation string, did string) uint64 {
-	id := uint64(len(k.ecosystems) + 1)
+// signer to a corp.id matching ecosystem.corporation_id.
+func (k *MockEcosystemKeeper) CreateMockEcosystem(corporation string) uint64 {
+	id := uint64(len(k.owners) + 1)
 	// Use the same numeric id for corp.id so callers don't need to thread a
 	// separate corporation id through tests.
 	corpID := id
-	k.ecosystems[id] = ectypes.Ecosystem{
-		Id:            id,
-		Did:           did,
-		CorporationId: corpID,
-		ActiveVersion: 1,
-		Language:      "en",
-	}
+	k.owners[id] = corpID
 	k.corporationByPolicyAddr[corporation] = types.CorporationView{
 		Id:            corpID,
 		PolicyAddress: corporation,
@@ -150,7 +68,7 @@ func (k *MockEcosystemKeeper) CreateMockEcosystem(corporation string, did string
 
 // MockCorporationKeeper resolves a signing policy_address to a
 // CorporationView; shares its backing map with MockEcosystemKeeper so
-// the (ec.CorporationId == co.Id) ownership check passes for the same
+// the (ecosystem.corporation_id == co.Id) ownership check passes for the same
 // `corporation` that registered the Ecosystem.
 //
 // Unknown policy addresses get a *distinct* CorporationView with a high,
@@ -170,19 +88,15 @@ func NewMockCorporationKeeper(ekKeeper *MockEcosystemKeeper) *MockCorporationKee
 
 const mockUnregisteredCorpID uint64 = 1 << 31
 
-func (k *MockCorporationKeeper) ResolveCorporationByPolicyAddress(_ context.Context, policyAddress string) (types.CorporationView, error) {
-	if k.Unregistered[policyAddress] {
-		return types.CorporationView{}, cotypes.ErrCorporationNotRegistered
+func (k *MockCorporationKeeper) ResolveSigner(_ context.Context, corporation, signer string) (types.CorporationView, bool, error) {
+	if k.Unregistered[corporation] {
+		return types.CorporationView{}, false, cotypes.ErrCorporationNotRegistered
 	}
-	if v, ok := k.corporationByPolicyAddr[policyAddress]; ok {
-		return v, nil
+	v, ok := k.corporationByPolicyAddr[corporation]
+	if !ok {
+		v = types.CorporationView{Id: mockUnregisteredCorpID, PolicyAddress: corporation}
 	}
-	return types.CorporationView{Id: mockUnregisteredCorpID, PolicyAddress: policyAddress}, nil
-}
-
-func (k *MockCorporationKeeper) ResolveSigner(ctx context.Context, corporation, signer string) (types.CorporationView, bool, error) {
-	v, err := k.ResolveCorporationByPolicyAddress(ctx, corporation)
-	return v, err == nil && signer == corporation, err
+	return v, signer == corporation, nil
 }
 
 func CredentialschemaKeeper(t testing.TB) (keeper.Keeper, *MockEcosystemKeeper, sdk.Context) {
@@ -204,7 +118,6 @@ func CredentialschemaKeeperWithMocks(t testing.TB) (keeper.Keeper, *MockEcosyste
 	authority := authtypes.NewModuleAddress(govtypes.ModuleName)
 
 	// Create mock keepers
-	bankKeeper := NewMockBankKeeper()
 	ecosystemKeeper := NewMockEcosystemKeeper()
 	coKeeper := NewMockCorporationKeeper(ecosystemKeeper)
 	mockDelegationKeeper := &MockDelegationKeeper{}
@@ -213,7 +126,6 @@ func CredentialschemaKeeperWithMocks(t testing.TB) (keeper.Keeper, *MockEcosyste
 		runtime.NewKVStoreService(storeKey),
 		log.NewNopLogger(),
 		authority.String(),
-		bankKeeper,
 		ecosystemKeeper,
 		coKeeper,
 		mockDelegationKeeper,

@@ -51,7 +51,10 @@ func (ms msgServer) authorize(ctx sdk.Context, corporation, signer string, msgTy
 // AUTHZ-CHECK-5.
 func (k Keeper) resolveSubject(ctx context.Context, coView types.CorporationView, ecosystemID uint64) (resolvedSubject, error) {
 	if ecosystemID != 0 {
-		eco, ok := k.ecosystemKeeper().GetEcosystemView(ctx, ecosystemID)
+		eco, ok, err := k.ecosystemKeeper().GetEcosystemView(ctx, ecosystemID)
+		if err != nil {
+			return resolvedSubject{}, err
+		}
 		if !ok {
 			return resolvedSubject{}, cerrors.Wrapf(types.ErrSubjectNotFound, "ecosystem %d", ecosystemID)
 		}

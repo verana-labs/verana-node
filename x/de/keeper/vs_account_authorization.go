@@ -2,7 +2,6 @@ package keeper
 
 import (
 	"context"
-	"strings"
 	"time"
 
 	"cosmossdk.io/collections"
@@ -126,18 +125,6 @@ func (k Keeper) RevokeVSAccountAuthorization(ctx context.Context, vs *types.Veri
 // policy_address of a corporation it sponsors.
 func (k Keeper) CheckVSAccountSlot(ctx context.Context, corporationID uint64, account sdk.AccAddress) error {
 	return k.checkNotSponsored(ctx, corporationID, account.String())
-}
-
-// HasVSOperatorAuthorization reports whether account, in either bech32 case,
-// is a VS operator of corporationID in the interim participant module, whose
-// records use the same fee slot as a VS account.
-func (k Keeper) HasVSOperatorAuthorization(ctx context.Context, corporationID uint64, account sdk.AccAddress) (bool, error) {
-	for _, spelling := range []string{account.String(), strings.ToUpper(account.String())} {
-		if has, err := k.VSOAByCorpOp.Has(ctx, collections.Join(corporationID, spelling)); err != nil || has {
-			return has, err
-		}
-	}
-	return false, nil
 }
 
 // adjustVSAccountFeeAllowance implements [MOD-DE-MSG-5-5] with the signed delta

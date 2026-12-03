@@ -214,7 +214,7 @@ func TestRecordEcosystemSlash(t *testing.T) {
 		k, ctx := setup(t)
 		change, err := k.RecordEcosystemSlash(ctx, testParticipation, dec("2"), dec("4"), false)
 		require.NoError(t, err)
-		require.Equal(t, &keeper.BarChange{EcosystemID: testEcosystemID, CorporationID: testCorpID, Added: true}, change)
+		require.Equal(t, &types.BarChange{EcosystemID: testEcosystemID, CorporationID: testCorpID, Added: true}, change)
 
 		td := getTD(t, k, ctx, testCorpID)
 		require.Equal(t, dec("8"), td.Tu)
@@ -323,7 +323,7 @@ func TestSetParticipationExclusion(t *testing.T) {
 
 	change, err := k.SetParticipationExclusion(ctx, testParticipation, true)
 	require.NoError(t, err)
-	require.Equal(t, &keeper.BarChange{EcosystemID: testEcosystemID, CorporationID: testCorpID, Added: true}, change)
+	require.Equal(t, &types.BarChange{EcosystemID: testEcosystemID, CorporationID: testCorpID, Added: true}, change)
 	require.True(t, getDeposit(t, k, ctx, testParticipation).Excluded)
 	_, err = k.SetParticipationExclusion(ctx, other, true)
 	require.NoError(t, err)
@@ -331,7 +331,7 @@ func TestSetParticipationExclusion(t *testing.T) {
 
 	change, err = k.SetParticipationExclusion(ctx, testParticipation, false)
 	require.NoError(t, err)
-	require.Equal(t, &keeper.BarChange{EcosystemID: testEcosystemID, CorporationID: testCorpID, Added: false}, change)
+	require.Equal(t, &types.BarChange{EcosystemID: testEcosystemID, CorporationID: testCorpID, Added: false}, change)
 	_, err = k.GetParticipation(ctx, testParticipation)
 	require.ErrorIs(t, err, types.ErrParticipationTrustDepositNotFound, "lifting leaves the deposit empty")
 	bar, err := k.GetEcosystemBar(ctx, &types.QueryGetEcosystemBarRequest{EcosystemId: testEcosystemID, CorporationId: testCorpID})
@@ -347,7 +347,7 @@ func TestSetParticipationExclusion(t *testing.T) {
 		holder := types.Participation{VsId: testVsID, SchemaId: testSchemaID, Role: types.AccreditationRole_HOLDER}
 		change, err := k.SetParticipationExclusion(ctx, holder, false)
 		require.NoError(t, err)
-		require.Equal(t, &keeper.BarChange{EcosystemID: testEcosystemID, CorporationID: testCorpID, Added: true}, change)
+		require.Equal(t, &types.BarChange{EcosystemID: testEcosystemID, CorporationID: testCorpID, Added: true}, change)
 		barred, err := k.ParticipationBarred(ctx, holder)
 		require.NoError(t, err)
 		require.True(t, barred)
@@ -369,6 +369,17 @@ func TestBarredPredicates(t *testing.T) {
 	require.NoError(t, err)
 	require.True(t, barred)
 
+	debt, err := k.OpenNetworkDebt(ctx, testCorpID+1)
+	require.NoError(t, err)
+	require.False(t, debt, "no trust deposit")
+	debt, err = k.OpenNetworkDebt(ctx, testCorpID)
+	require.NoError(t, err)
+	require.False(t, debt)
+	setTD(t, k, ctx, types.TrustDeposit{CorporationId: testCorpID, UnrepaidSlash: dec("1")})
+	debt, err = k.OpenNetworkDebt(ctx, testCorpID)
+	require.NoError(t, err)
+	require.True(t, debt)
+
 	barred, err = k.ParticipationBarred(ctx, testParticipation)
 	require.NoError(t, err)
 	require.False(t, barred, "no deposit")
@@ -383,7 +394,7 @@ func TestBarredPredicates(t *testing.T) {
 }
 
 func TestBarChangeAttributes(t *testing.T) {
-	change := &keeper.BarChange{EcosystemID: 5, CorporationID: 9, Added: true}
+	change := &types.BarChange{EcosystemID: 5, CorporationID: 9, Added: true}
 	attrs := func(e *events.Event) map[string][]string {
 		out := map[string][]string{}
 		for _, a := range e.Event().Attributes {
@@ -399,7 +410,7 @@ func TestBarChangeAttributes(t *testing.T) {
 	got = attrs(change.Attributes(events.New(types.ModuleName, "repay_slash").Uint("corporation_id", 9)))
 	require.Equal(t, []string{"9"}, got["corporation_id"])
 
-	var none *keeper.BarChange
+	var none *types.BarChange
 	require.Empty(t, attrs(none.Attributes(events.New(types.ModuleName, "repay_slash")))["bar_change"])
 }
 
@@ -415,6 +426,38 @@ func TestMintRoundingToZeroKeepsTheCostBasis(t *testing.T) {
 	require.NoError(t, k.RemoveParticipationAccreditation(ctx, testParticipation, 4))
 	d := getDeposit(t, k, ctx, testParticipation)
 	require.Equal(t, fiat, d.FiatCost, "the deposit keeps its cost basis")
+}
+
+func TestWalkServiceParticipations(t *testing.T) {
+	k, ctx, _ := setupLedger(t)
+	verifier := types.Participation{VsId: testVsID, SchemaId: testSchemaID, Role: types.AccreditationRole_VERIFIER}
+	otherSchema := types.Participation{VsId: testVsID, SchemaId: testSchemaID + 1, Role: types.AccreditationRole_ISSUER}
+	before := types.Participation{VsId: testVsID - 1, SchemaId: testSchemaID, Role: types.AccreditationRole_ISSUER}
+	after := types.Participation{VsId: testVsID + 1, SchemaId: testSchemaID, Role: types.AccreditationRole_ISSUER}
+	for i, p := range []types.Participation{otherSchema, after, verifier, before, testParticipation} {
+		require.NoError(t, k.AddParticipationAccreditation(ctx, p, uint64(i+1)))
+	}
+
+	walk := func(schemaID uint64) []types.Participation {
+		var got []types.Participation
+		require.NoError(t, k.WalkServiceParticipations(ctx, testVsID, schemaID, func(d types.ParticipationTrustDeposit) (bool, error) {
+			if d.VsId == testParticipation.VsId && d.SchemaId == testParticipation.SchemaId && d.Role == testParticipation.Role {
+				require.Equal(t, []uint64{5}, d.AccreditationIds)
+			}
+			got = append(got, types.Participation{VsId: d.VsId, SchemaId: d.SchemaId, Role: d.Role})
+			return false, nil
+		}))
+		return got
+	}
+	require.Equal(t, []types.Participation{testParticipation, verifier, otherSchema}, walk(0), "key order, keys filled in")
+	require.Equal(t, []types.Participation{testParticipation, verifier}, walk(testSchemaID), "the schema's deposits only")
+
+	n := 0
+	require.NoError(t, k.WalkServiceParticipations(ctx, testVsID, 0, func(types.ParticipationTrustDeposit) (bool, error) {
+		n++
+		return true, nil
+	}))
+	require.Equal(t, 1, n, "the walk stops when asked")
 }
 
 func TestParticipationKeyRefusesAnInvalidParticipation(t *testing.T) {

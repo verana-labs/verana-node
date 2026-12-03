@@ -6,8 +6,6 @@ import (
 
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	"github.com/stretchr/testify/require"
-
-	"github.com/verana-labs/verana-node/x/cs/keeper"
 )
 
 // [MOD-CS-MSG-1-3] json_schema MUST be saved canonized (JCS, RFC 8785), so
@@ -18,7 +16,7 @@ func TestCreateCredentialSchema_CanonicalizesJSON(t *testing.T) {
 
 	authority := sdk.AccAddress([]byte("order_authority_____")).String()
 	delegate := sdk.AccAddress([]byte("order_delegate______")).String()
-	trID := mockTrk.CreateMockEcosystem(authority, "did:example:order")
+	trID := mockTrk.CreateMockEcosystem(authority)
 
 	// Properties in deliberately NON-alphabetical order.
 	schema := `{
@@ -32,7 +30,7 @@ func TestCreateCredentialSchema_CanonicalizesJSON(t *testing.T) {
     "mango": { "type": "string" }
   }
 }`
-	msg := keeper.CreateMsgWithValidityPeriods(authority, delegate, trID, schema, 365, 365, 180, 180, 180, 2, 2, 2, 1, "tu", "sha384")
+	msg := createMsg(authority, delegate, trID, schema, 365, 365, 180, 180, 180)
 	require.NoError(t, msg.ValidateBasic())
 
 	resp, err := ms.CreateCredentialSchema(ctx, msg)

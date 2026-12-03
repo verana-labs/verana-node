@@ -12,11 +12,13 @@ import (
 // governance flows can sign them.
 func RegisterLegacyAminoCodec(cdc *codec.LegacyAmino) {
 	legacy.RegisterAminoMsg(cdc, &MsgStoreDigest{}, "verana/x/di/MsgStoreDigest")
+	legacy.RegisterAminoMsg(cdc, &MsgRevokeDigest{}, "verana/x/di/MsgRevokeDigest")
 }
 
 func RegisterInterfaces(registrar codectypes.InterfaceRegistry) {
 	registrar.RegisterImplementations((*sdk.Msg)(nil),
 		&MsgStoreDigest{},
+		&MsgRevokeDigest{},
 	)
 	msgservice.RegisterMsgServiceDesc(registrar, &_Msg_serviceDesc)
 }

@@ -6,6 +6,7 @@
 
 /* eslint-disable */
 import * as _m0 from "protobufjs/minimal";
+import { Duration } from "../../../google/protobuf/duration";
 import { Params } from "./params";
 import Long = require("long");
 
@@ -34,7 +35,8 @@ export interface MsgCreateEcosystem {
    * on the group-proposal path.
    */
   signer: string;
-  did: string;
+  /** vs_id is the VerifiableService entry of the ecosystem's identifier, owned by corporation. */
+  vsId: number;
   language: string;
   docUrl: string;
   docDigestSri: string;
@@ -44,7 +46,7 @@ export interface MsgCreateEcosystemResponse {
   ecosystemId: number;
 }
 
-/** MsgUpdateEcosystem implements MOD-ES-MSG-2. Only `did` is mutable. */
+/** MsgUpdateEcosystem implements MOD-ES-MSG-2: it moves the ecosystem to another identifier entry. */
 export interface MsgUpdateEcosystem {
   corporation: string;
   /**
@@ -53,7 +55,13 @@ export interface MsgUpdateEcosystem {
    */
   signer: string;
   id: number;
-  did: string;
+  /** vs_id is the VerifiableService entry that becomes the ecosystem's identifier. */
+  vsId: number;
+  /**
+   * transition is the window during which the former identifier stays acceptable;
+   * defaults to vid_rotation_max_transition, 0 ends it at once.
+   */
+  transition: Duration | undefined;
 }
 
 export interface MsgUpdateEcosystemResponse {
@@ -197,7 +205,7 @@ export const MsgUpdateParamsResponse = {
 };
 
 function createBaseMsgCreateEcosystem(): MsgCreateEcosystem {
-  return { corporation: "", signer: "", did: "", language: "", docUrl: "", docDigestSri: "" };
+  return { corporation: "", signer: "", vsId: 0, language: "", docUrl: "", docDigestSri: "" };
 }
 
 export const MsgCreateEcosystem = {
@@ -208,8 +216,8 @@ export const MsgCreateEcosystem = {
     if (message.signer !== "") {
       writer.uint32(18).string(message.signer);
     }
-    if (message.did !== "") {
-      writer.uint32(26).string(message.did);
+    if (message.vsId !== 0) {
+      writer.uint32(24).uint64(message.vsId);
     }
     if (message.language !== "") {
       writer.uint32(34).string(message.language);
@@ -245,11 +253,11 @@ export const MsgCreateEcosystem = {
           message.signer = reader.string();
           continue;
         case 3:
-          if (tag !== 26) {
+          if (tag !== 24) {
             break;
           }
 
-          message.did = reader.string();
+          message.vsId = longToNumber(reader.uint64() as Long);
           continue;
         case 4:
           if (tag !== 34) {
@@ -285,7 +293,7 @@ export const MsgCreateEcosystem = {
     return {
       corporation: isSet(object.corporation) ? globalThis.String(object.corporation) : "",
       signer: isSet(object.signer) ? globalThis.String(object.signer) : "",
-      did: isSet(object.did) ? globalThis.String(object.did) : "",
+      vsId: isSet(object.vsId) ? globalThis.Number(object.vsId) : 0,
       language: isSet(object.language) ? globalThis.String(object.language) : "",
       docUrl: isSet(object.docUrl) ? globalThis.String(object.docUrl) : "",
       docDigestSri: isSet(object.docDigestSri) ? globalThis.String(object.docDigestSri) : "",
@@ -300,8 +308,8 @@ export const MsgCreateEcosystem = {
     if (message.signer !== "") {
       obj.signer = message.signer;
     }
-    if (message.did !== "") {
-      obj.did = message.did;
+    if (message.vsId !== 0) {
+      obj.vsId = Math.round(message.vsId);
     }
     if (message.language !== "") {
       obj.language = message.language;
@@ -322,7 +330,7 @@ export const MsgCreateEcosystem = {
     const message = createBaseMsgCreateEcosystem();
     message.corporation = object.corporation ?? "";
     message.signer = object.signer ?? "";
-    message.did = object.did ?? "";
+    message.vsId = object.vsId ?? 0;
     message.language = object.language ?? "";
     message.docUrl = object.docUrl ?? "";
     message.docDigestSri = object.docDigestSri ?? "";
@@ -388,7 +396,7 @@ export const MsgCreateEcosystemResponse = {
 };
 
 function createBaseMsgUpdateEcosystem(): MsgUpdateEcosystem {
-  return { corporation: "", signer: "", id: 0, did: "" };
+  return { corporation: "", signer: "", id: 0, vsId: 0, transition: undefined };
 }
 
 export const MsgUpdateEcosystem = {
@@ -402,8 +410,11 @@ export const MsgUpdateEcosystem = {
     if (message.id !== 0) {
       writer.uint32(24).uint64(message.id);
     }
-    if (message.did !== "") {
-      writer.uint32(34).string(message.did);
+    if (message.vsId !== 0) {
+      writer.uint32(32).uint64(message.vsId);
+    }
+    if (message.transition !== undefined) {
+      Duration.encode(message.transition, writer.uint32(42).fork()).ldelim();
     }
     return writer;
   },
@@ -437,11 +448,18 @@ export const MsgUpdateEcosystem = {
           message.id = longToNumber(reader.uint64() as Long);
           continue;
         case 4:
-          if (tag !== 34) {
+          if (tag !== 32) {
             break;
           }
 
-          message.did = reader.string();
+          message.vsId = longToNumber(reader.uint64() as Long);
+          continue;
+        case 5:
+          if (tag !== 42) {
+            break;
+          }
+
+          message.transition = Duration.decode(reader, reader.uint32());
           continue;
       }
       if ((tag & 7) === 4 || tag === 0) {
@@ -457,7 +475,8 @@ export const MsgUpdateEcosystem = {
       corporation: isSet(object.corporation) ? globalThis.String(object.corporation) : "",
       signer: isSet(object.signer) ? globalThis.String(object.signer) : "",
       id: isSet(object.id) ? globalThis.Number(object.id) : 0,
-      did: isSet(object.did) ? globalThis.String(object.did) : "",
+      vsId: isSet(object.vsId) ? globalThis.Number(object.vsId) : 0,
+      transition: isSet(object.transition) ? Duration.fromJSON(object.transition) : undefined,
     };
   },
 
@@ -472,8 +491,11 @@ export const MsgUpdateEcosystem = {
     if (message.id !== 0) {
       obj.id = Math.round(message.id);
     }
-    if (message.did !== "") {
-      obj.did = message.did;
+    if (message.vsId !== 0) {
+      obj.vsId = Math.round(message.vsId);
+    }
+    if (message.transition !== undefined) {
+      obj.transition = Duration.toJSON(message.transition);
     }
     return obj;
   },
@@ -486,7 +508,10 @@ export const MsgUpdateEcosystem = {
     message.corporation = object.corporation ?? "";
     message.signer = object.signer ?? "";
     message.id = object.id ?? 0;
-    message.did = object.did ?? "";
+    message.vsId = object.vsId ?? 0;
+    message.transition = (object.transition !== undefined && object.transition !== null)
+      ? Duration.fromPartial(object.transition)
+      : undefined;
     return message;
   },
 };
@@ -687,7 +712,7 @@ export interface Msg {
   UpdateParams(request: MsgUpdateParams): Promise<MsgUpdateParamsResponse>;
   /** [MOD-ES-MSG-1] Create New Ecosystem. */
   CreateEcosystem(request: MsgCreateEcosystem): Promise<MsgCreateEcosystemResponse>;
-  /** [MOD-ES-MSG-2] Update Ecosystem (rotate did). */
+  /** [MOD-ES-MSG-2] Update Ecosystem: change the identifier entry. */
   UpdateEcosystem(request: MsgUpdateEcosystem): Promise<MsgUpdateEcosystemResponse>;
   /** [MOD-ES-MSG-3] Archive/unarchive Ecosystem. */
   ArchiveEcosystem(request: MsgArchiveEcosystem): Promise<MsgArchiveEcosystemResponse>;

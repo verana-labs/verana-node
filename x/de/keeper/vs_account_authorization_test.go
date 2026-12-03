@@ -59,21 +59,6 @@ func TestSetVSAccountAuthorization_SlotRefused(t *testing.T) {
 	require.Nil(t, f.feeAllowanceTotal(t, sponsored))
 }
 
-func TestHasVSOperatorAuthorization(t *testing.T) {
-	f := initFixture(t)
-	account := acc("vs_operator_________")
-	has, err := f.keeper.HasVSOperatorAuthorization(f.ctx, testCorpID, sdk.MustAccAddressFromBech32(account))
-	require.NoError(t, err)
-	require.False(t, has)
-	require.NoError(t, f.keeper.VSOAByCorpOp.Set(f.ctx, collections.Join(testCorpID, strings.ToUpper(account)), 1))
-	has, err = f.keeper.HasVSOperatorAuthorization(f.ctx, testCorpID, sdk.MustAccAddressFromBech32(account))
-	require.NoError(t, err)
-	require.True(t, has)
-	has, err = f.keeper.HasVSOperatorAuthorization(f.ctx, testCorpID+1, sdk.MustAccAddressFromBech32(account))
-	require.NoError(t, err)
-	require.False(t, has)
-}
-
 func TestSetVSAccountAuthorization_FeeAllowance(t *testing.T) {
 	f := initFixture(t)
 	ctx := sdk.UnwrapSDKContext(f.ctx)
@@ -283,17 +268,11 @@ func TestVSAccountExclusivity(t *testing.T) {
 		require.ErrorIs(t, err, types.ErrVSOperatorAuthzExists)
 		require.EqualError(t, err, "grantee is a VS account of the corporation")
 	}
-	// Nor a VS operator of one of its participants.
-	err := f.keeper.GrantVSOperatorAuthorization(f.ctx, testCorpID, account, types.ParticipantAuthorizationRecord{ParticipantId: 1, MsgTypes: []types.MsgType{mtIssuance}})
-	require.ErrorIs(t, err, types.ErrVSOperatorAuthzExists)
 
 	// The VS account of another corporation is not this corporation's.
 	f.vs.accounts[account] = testCorpID + 1
-	_, err = ms.GrantDelegateAuthorization(f.ctx, &types.MsgGrantDelegateAuthorization{
+	_, err := ms.GrantDelegateAuthorization(f.ctx, &types.MsgGrantDelegateAuthorization{
 		Corporation: corporation, Signer: corporation, Grantee: account, MsgTypes: []types.MsgType{mtEcosystem},
 	})
 	require.NoError(t, err)
-	operator := acc("vs_operator_________")
-	f.vs.accounts[operator] = testCorpID + 1
-	require.NoError(t, f.keeper.GrantVSOperatorAuthorization(f.ctx, testCorpID, operator, types.ParticipantAuthorizationRecord{ParticipantId: 1, MsgTypes: []types.MsgType{mtIssuance}}))
 }

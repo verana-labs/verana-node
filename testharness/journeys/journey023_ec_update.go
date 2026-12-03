@@ -74,14 +74,14 @@ func RunEcosystemUpdateJourney(ctx context.Context, client cosmosclient.Client) 
 	// Step 4: Verify old DID no longer matches
 	// =========================================================================
 	fmt.Println("\n--- Step 4: Confirm old DID no longer matches ---")
-	ecResp, err := lib.QueryEcosystem(client, ctx, ecID)
+	vid, err := lib.EcosystemVid(client, ctx, ecID)
 	if err != nil {
 		return fmt.Errorf("step 4 query failed: %w", err)
 	}
-	if ecResp.Ecosystem.Did == originalDID {
-		return fmt.Errorf("step 4 failed: old DID %s still present after update", originalDID)
+	if vid == originalDID {
+		return fmt.Errorf("step 4 failed: old identifier %s still present after update", originalDID)
 	}
-	fmt.Printf("✅ Step 4: Old DID no longer present. Current DID=%s\n", ecResp.Ecosystem.Did)
+	fmt.Printf("✅ Step 4: Old identifier no longer present. Current identifier=%s\n", vid)
 
 	fmt.Println("\n========================================")
 	fmt.Println("Journey 023 completed successfully!")

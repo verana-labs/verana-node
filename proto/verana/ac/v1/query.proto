@@ -1,0 +1,56 @@
+syntax = "proto3";
+package verana.ac.v1;
+
+import "amino/amino.proto";
+import "gogoproto/gogo.proto";
+import "google/api/annotations.proto";
+import "verana/ac/v1/params.proto";
+import "verana/ac/v1/types.proto";
+import "verana/td/v1/types.proto";
+
+option go_package = "github.com/verana-labs/verana-node/x/ac/types";
+
+// Query defines the gRPC querier service.
+service Query {
+  // Params is [MOD-AC-QRY-6].
+  rpc Params(QueryParamsRequest) returns (QueryParamsResponse) {
+    option (google.api.http).get = "/ac/v1/params";
+  }
+  // ListAccreditations is [MOD-AC-QRY-1].
+  rpc ListAccreditations(QueryListAccreditationsRequest) returns (QueryListAccreditationsResponse) {
+    option (google.api.http).get = "/ac/v1/list";
+  }
+  // GetAccreditation is [MOD-AC-QRY-2].
+  rpc GetAccreditation(QueryGetAccreditationRequest) returns (QueryGetAccreditationResponse) {
+    option (google.api.http).get = "/ac/v1/get";
+  }
+}
+
+message QueryParamsRequest {}
+
+message QueryParamsResponse {
+  Params params = 1 [
+    (gogoproto.nullable) = false,
+    (amino.dont_omitempty) = true
+  ];
+}
+
+message QueryListAccreditationsRequest {
+  uint64 vs_id = 1;
+  uint64 schema_id = 2;
+  verana.td.v1.AccreditationRole role = 3;
+  bool only_valid = 4;
+  uint32 response_max_size = 5;
+}
+
+message QueryListAccreditationsResponse {
+  repeated Accreditation accreditations = 1 [(gogoproto.nullable) = false];
+}
+
+message QueryGetAccreditationRequest {
+  uint64 id = 1;
+}
+
+message QueryGetAccreditationResponse {
+  Accreditation accreditation = 1 [(gogoproto.nullable) = false];
+}
