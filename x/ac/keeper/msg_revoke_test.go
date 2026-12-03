@@ -120,6 +120,23 @@ func TestRevokeAccreditation_RefundsPendingRenewal(t *testing.T) {
 	require.ErrorIs(t, err, types.ErrAccreditationNotFound)
 }
 
+// A pending renewal that escrowed nothing still names its zero refund, the fee
+// in the schema's pricing coin.
+func TestRevokeAccreditation_PendingRenewalWithoutEscrow(t *testing.T) {
+	f := initMsgFixture(t)
+	root := f.root(t, nil, nil)
+	r := validated(2, schemaID, tdtypes.AccreditationRole_ISSUER, 0)
+	r.ValidatorAccreditationId, r.OnboardingState = root, types.OnboardingState_PENDING
+	id, err := f.k.AddAccreditation(f.ctx, r)
+	require.NoError(t, err)
+
+	require.NoError(t, f.revoke(member, id))
+	require.Empty(t, f.bank.sent)
+	ev := lastEvent(f.ctx, types.EventTypeRevokeAccreditation)
+	require.Equal(t, "0uatom", ev[types.AttributeKeyOnboardingFees])
+	require.Equal(t, "0uvna", ev[types.AttributeKeyOnboardingDeposit])
+}
+
 // An entry whose window has ended no longer exists, before the sweep too: the
 // sweep deletes it with its expiry event, not a revocation.
 func TestRevokeAccreditation_LeavesADueEntryToTheSweep(t *testing.T) {

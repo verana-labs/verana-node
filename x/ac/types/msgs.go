@@ -134,3 +134,79 @@ func (m *MsgSelfCreateAccreditation) ValidateBasic() error {
 	}
 	return validateTime("effective_until", m.EffectiveUntil)
 }
+
+func validateID(field string, id uint64) error {
+	if id == 0 {
+		return errorsmod.Wrapf(sdkerrors.ErrInvalidRequest, "%s is mandatory", field)
+	}
+	return nil
+}
+
+// ValidateBasic runs the stateless checks of [MOD-AC-MSG-1-2-1].
+func (msg *MsgStartOnboarding) ValidateBasic() error {
+	if err := validateCorporationSigner(msg.Corporation, msg.Signer); err != nil {
+		return err
+	}
+	switch msg.Role {
+	case tdtypes.AccreditationRole_ISSUER_GRANTOR, tdtypes.AccreditationRole_VERIFIER_GRANTOR,
+		tdtypes.AccreditationRole_ISSUER, tdtypes.AccreditationRole_VERIFIER, tdtypes.AccreditationRole_HOLDER:
+	default:
+		return errorsmod.Wrapf(ErrInvalidOnboarding, "role %s cannot be onboarded", msg.Role)
+	}
+	if err := validateID("validator_accreditation_id", msg.ValidatorAccreditationId); err != nil {
+		return err
+	}
+	if err := validateID("vs_id", msg.VsId); err != nil {
+		return err
+	}
+	if msg.VuaRewardRate != nil {
+		if msg.Role != tdtypes.AccreditationRole_ISSUER {
+			return errorsmod.Wrap(ErrInvalidOnboarding, "vua_reward_rate is for ISSUER entries only")
+		}
+		if msg.VuaRewardRate.IsNil() || msg.VuaRewardRate.IsNegative() {
+			return errorsmod.Wrap(ErrInvalidOnboarding, "vua_reward_rate must not be negative")
+		}
+	}
+	return nil
+}
+
+// ValidateBasic runs the stateless checks of [MOD-AC-MSG-2-2-1].
+func (msg *MsgRenewOnboarding) ValidateBasic() error {
+	if err := validateCorporationSigner(msg.Corporation, msg.Signer); err != nil {
+		return err
+	}
+	return validateID("id", msg.Id)
+}
+
+// ValidateBasic runs the stateless checks of [MOD-AC-MSG-3-2-1].
+func (msg *MsgValidateOnboarding) ValidateBasic() error {
+	if err := validateCorporationSigner(msg.Corporation, msg.Signer); err != nil {
+		return err
+	}
+	if err := validateID("id", msg.Id); err != nil {
+		return err
+	}
+	if err := validateTime("effective_until", msg.EffectiveUntil); err != nil {
+		return err
+	}
+	for _, d := range []struct {
+		name  string
+		value math.LegacyDec
+	}{
+		{"issuance_fee_discount", msg.IssuanceFeeDiscount},
+		{"verification_fee_discount", msg.VerificationFeeDiscount},
+	} {
+		if d.value.IsNil() || d.value.IsNegative() || d.value.GT(math.LegacyOneDec()) {
+			return errorsmod.Wrapf(ErrInvalidOnboarding, "%s must be between 0 and 1", d.name)
+		}
+	}
+	return nil
+}
+
+// ValidateBasic runs the stateless checks of [MOD-AC-MSG-6-2-1].
+func (msg *MsgWithdrawOnboardingRequest) ValidateBasic() error {
+	if err := validateCorporationSigner(msg.Corporation, msg.Signer); err != nil {
+		return err
+	}
+	return validateID("id", msg.Id)
+}

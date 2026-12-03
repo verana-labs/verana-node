@@ -9,7 +9,6 @@ import (
 
 	"github.com/verana-labs/verana-node/util/events"
 	"github.com/verana-labs/verana-node/x/ac/types"
-	cstypes "github.com/verana-labs/verana-node/x/cs/types"
 	tdtypes "github.com/verana-labs/verana-node/x/td/types"
 )
 
@@ -32,32 +31,26 @@ func (k Keeper) revokeAccreditation(ctx sdk.Context, id uint64, now time.Time) (
 		if err != nil {
 			return nil, err
 		}
-		ev.Coins(types.AttributeKeyOnboardingFees, fees).Coins(types.AttributeKeyOnboardingDeposit, deposit)
+		ev.Str(types.AttributeKeyOnboardingFees, fees.String()).Str(types.AttributeKeyOnboardingDeposit, deposit.String())
 	}
 	return ev, nil
 }
 
-// refundOnboardingEscrow sends the escrowed fees, in the schema's pricing denom,
+// refundOnboardingEscrow sends the escrowed fees, in the schema's fee denom,
 // and the escrowed deposit, in native denom, back to the funding account.
-func (k Keeper) refundOnboardingEscrow(ctx sdk.Context, r *types.AccreditationRecord) (fees, deposit sdk.Coins, err error) {
-	denom := tdtypes.BondDenom
-	if r.OnboardingFees > 0 {
-		cs, err := k.cs.GetCredentialSchemaById(ctx, r.SchemaId)
-		if err != nil {
-			return nil, nil, err
-		}
-		if cs.PricingAssetType == cstypes.PricingAssetType_COIN {
-			denom = cs.PricingAsset
-		}
+func (k Keeper) refundOnboardingEscrow(ctx sdk.Context, r *types.AccreditationRecord) (fees, deposit sdk.Coin, err error) {
+	cs, err := k.cs.GetCredentialSchemaById(ctx, r.SchemaId)
+	if err != nil {
+		return fees, deposit, err
 	}
-	fees = sdk.NewCoins(sdk.NewCoin(denom, sdkmath.NewIntFromUint64(r.OnboardingFees)))
-	deposit = sdk.NewCoins(sdk.NewCoin(tdtypes.BondDenom, sdkmath.NewIntFromUint64(r.OnboardingDeposit)))
-	if refund := fees.Add(deposit...); !refund.IsZero() {
+	fees = sdk.NewCoin(feeDenom(&cs), sdkmath.NewIntFromUint64(r.OnboardingFees))
+	deposit = sdk.NewCoin(tdtypes.BondDenom, sdkmath.NewIntFromUint64(r.OnboardingDeposit))
+	if refund := sdk.NewCoins(fees).Add(deposit); !refund.IsZero() {
 		if len(r.OnboardingFundingAccount) == 0 {
-			return nil, nil, errorsmod.Wrapf(types.ErrInvalidAccreditation, "an escrow of %s has no funding account to return to", refund)
+			return fees, deposit, errorsmod.Wrapf(types.ErrInvalidAccreditation, "an escrow of %s has no funding account to return to", refund)
 		}
 		if err := k.bank.SendCoinsFromModuleToAccount(ctx, types.ModuleName, r.OnboardingFundingAccount, refund); err != nil {
-			return nil, nil, err
+			return fees, deposit, err
 		}
 	}
 	return fees, deposit, nil

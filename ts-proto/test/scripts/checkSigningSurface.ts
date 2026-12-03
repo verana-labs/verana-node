@@ -38,6 +38,10 @@ const requiredMappings = [
   "MsgGrantExchangeRateAuthorization",
   "MsgRevokeExchangeRateAuthorization",
   "MsgRegisterVerifiableService",
+  "MsgStartOnboarding",
+  "MsgRenewOnboarding",
+  "MsgValidateOnboarding",
+  "MsgWithdrawOnboardingRequest",
   "MsgCreateRootAccreditation",
   "MsgSetAccreditationEffectiveUntil",
   "MsgRevokeAccreditation",
@@ -253,5 +257,55 @@ const xrRevokeMsg = MsgRevokeExchangeRateAuthorization.fromPartial({
 const xrRevokeRoundTrip = xrRevokeConverter.fromAmino(xrRevokeConverter.toAmino(xrRevokeMsg));
 assert.equal(xrRevokeRoundTrip.xrId, 12);
 assert.equal(xrRevokeRoundTrip.feeder, "verana1feeder000000000000000000000000000000000");
+
+// Validate Onboarding keeps its mandatory discounts and the optional window.
+const acConverter = amino.register[veranaTypeUrls.MsgValidateOnboarding];
+const acAmino = acConverter.toAmino({
+  corporation: "verana1corporation000000000000000000000000000000",
+  signer: "verana1signer0000000000000000000000000000000000",
+  id: 7,
+  effectiveUntil: new Date("2027-01-01T00:00:00Z"),
+  validationFees: 0,
+  issuanceFees: 3,
+  verificationFees: 0,
+  onboardingSummaryDigest: "",
+  issuanceFeeDiscount: "0",
+  verificationFeeDiscount: "0",
+});
+assert.equal(acAmino.id, "7");
+assert.equal(acAmino.issuance_fees, "3");
+assert.equal(acAmino.validation_fees, undefined);
+assert.equal(acAmino.issuance_fee_discount, "0");
+assert.equal(acAmino.effective_until, "2027-01-01T00:00:00Z");
+const acRoundTrip = acConverter.fromAmino(acAmino);
+assert.equal(acRoundTrip.id, 7);
+assert.equal(acRoundTrip.effectiveUntil?.toISOString(), "2027-01-01T00:00:00.000Z");
+
+// The decimal fields go out in their wire form, as x/tx aminojson renders them
+// (x/ac/types/amino_test.go pins the same bytes).
+const sortKeys = (v: any): any =>
+  Array.isArray(v) ? v.map(sortKeys)
+    : v && typeof v === "object" ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, sortKeys(v[k])]))
+      : v;
+const aminoJSON = (typeUrl: string, msg: any) => {
+  const c = amino.register[typeUrl];
+  return JSON.stringify(sortKeys({ type: c.aminoType, value: c.toAmino(msg) }));
+};
+assert.equal(
+  aminoJSON(veranaTypeUrls.MsgValidateOnboarding, {
+    corporation: "verana1corporation", signer: "verana1signer", id: 7,
+    effectiveUntil: new Date("2027-01-01T00:00:00Z"), validationFees: 0, issuanceFees: 3, verificationFees: 0,
+    onboardingSummaryDigest: "sha384-abc", issuanceFeeDiscount: "500000000000000000", verificationFeeDiscount: "250000000000000000",
+  }),
+  '{"type":"verana/x/ac/MsgValidateOnboarding","value":{"corporation":"verana1corporation","effective_until":"2027-01-01T00:00:00Z","id":"7","issuance_fee_discount":"500000000000000000","issuance_fees":"3","onboarding_summary_digest":"sha384-abc","signer":"verana1signer","verification_fee_discount":"250000000000000000"}}',
+);
+assert.equal(
+  aminoJSON(veranaTypeUrls.MsgStartOnboarding, {
+    corporation: "verana1corporation", signer: "verana1signer", role: AccreditationRole.ISSUER,
+    validatorAccreditationId: 3, validationFees: 5, issuanceFees: 0, verificationFees: 0,
+    vuaRewardRate: "50000000000000000", vsId: 2,
+  }),
+  '{"type":"verana/x/ac/MsgStartOnboarding","value":{"corporation":"verana1corporation","role":1,"signer":"verana1signer","validation_fees":"5","validator_accreditation_id":"3","vs_id":"2","vua_reward_rate":"50000000000000000"}}',
+);
 
 console.log("signing surface check passed");
