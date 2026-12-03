@@ -23,12 +23,11 @@ func (ms msgServer) UpdateParams(goCtx context.Context, req *types.MsgUpdatePara
 	if err := ms.SetParams(ctx, req.Params); err != nil {
 		return nil, err
 	}
-	if err := events.EmitWithMsg(ctx, sdk.NewEvent(
-		types.EventTypeUpdateParams,
-		append([]sdk.Attribute{sdk.NewAttribute(types.AttributeKeySigner, req.Signer)}, req.Params.EventAttributes()...)...,
-	), false, ms.cdc, req); err != nil {
+	ev := events.New(types.ModuleName, types.EventTypeUpdateModuleParameters)
+	if err := ev.Msg(ctx, false, ms.cdc, req); err != nil {
 		return nil, err
 	}
+	ev.Emit(ctx)
 
 	return &types.MsgUpdateParamsResponse{}, nil
 }

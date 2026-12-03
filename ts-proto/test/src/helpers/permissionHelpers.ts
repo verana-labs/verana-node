@@ -13,7 +13,16 @@ import {
 } from "../../../src/codec/verana/pp/v1/tx";
 import { MsgCreateEcosystem } from "../../../src/codec/verana/ec/v1/tx";
 import { MsgCreateCredentialSchema, OptionalUInt32 } from "../../../src/codec/verana/cs/v1/tx";
-import { IssuerOnboardingMode, VerifierOnboardingMode, HolderOnboardingMode, PricingAssetType } from "../../../src/codec/verana/cs/v1/types";
+import {
+  IssuerOnboardingMode,
+  VerifierOnboardingMode,
+  HolderOnboardingMode,
+  PricingAssetType,
+  SubjectKind,
+  PresentationMode,
+  CredentialFormat,
+  CredentialAnchoring,
+} from "../../../src/codec/verana/cs/v1/types";
 import { ParticipantRole, OptionalUInt64 } from "../../../src/codec/verana/pp/v1/types";
 // Note: We use Date objects directly, not Timestamp objects
 import { calculateFeeWithSimulation, generateUniqueDID, registerVerifiableService, signAndBroadcastWithRetry, waitForPermissionToBecomeEffective, createQueryClient } from "./client";
@@ -404,16 +413,20 @@ export async function createCSWithDelegate(
       signer: delegate,
       ecosystemId,
       jsonSchema,
-      issuerGrantorValidationValidityPeriod: OptionalUInt32.fromPartial({ value: 0 }),
-      verifierGrantorValidationValidityPeriod: OptionalUInt32.fromPartial({ value: 0 }),
-      issuerValidationValidityPeriod: OptionalUInt32.fromPartial({ value: 0 }),
-      verifierValidationValidityPeriod: OptionalUInt32.fromPartial({ value: 0 }),
-      holderValidationValidityPeriod: OptionalUInt32.fromPartial({ value: 0 }),
+      issuerGrantorAccreditationValidityPeriod: OptionalUInt32.fromPartial({ value: 0 }),
+      verifierGrantorAccreditationValidityPeriod: OptionalUInt32.fromPartial({ value: 0 }),
+      issuerAccreditationValidityPeriod: OptionalUInt32.fromPartial({ value: 0 }),
+      verifierAccreditationValidityPeriod: OptionalUInt32.fromPartial({ value: 0 }),
+      holderAccreditationValidityPeriod: OptionalUInt32.fromPartial({ value: 0 }),
       issuerOnboardingMode: mode,
       verifierOnboardingMode: VerifierOnboardingMode.VERIFIER_ONBOARDING_MODE_OPEN,
-      holderOnboardingMode: HolderOnboardingMode.HOLDER_ONBOARDING_MODE_PERMISSIONLESS,
-      pricingAssetType: PricingAssetType.TU,
-      pricingAsset: "tu",
+      holderOnboardingMode: HolderOnboardingMode.HOLDER_ONBOARDING_MODE_NO_ONBOARDING_PROCESS,
+      subjectKind: SubjectKind.SUBJECT_KIND_SERVICE,
+      presentationMode: PresentationMode.PRESENTATION_MODE_ON_REQUEST,
+      credentialFormat: CredentialFormat.CREDENTIAL_FORMAT_W3C_JSONLD,
+      credentialAnchoring: CredentialAnchoring.CREDENTIAL_ANCHORING_DIGEST,
+      pricingAssetType: PricingAssetType.COIN,
+      pricingAsset: "uvna",
       digestAlgorithm: "sha384",
     }),
   };
@@ -426,7 +439,7 @@ export async function createCSWithDelegate(
     throw new Error(`Failed to create CS: ${result.rawLog}`);
   }
 
-  const csId = extractIdFromEvents(result.events || [], "create_credential_schema", ["credential_schema_id", "id", "cs_id"]);
+  const csId = extractIdFromEvents(result.events || [], "create_credential_schema", ["schema_id"]);
   if (!csId) throw new Error("Could not extract CS ID from events");
 
   await waitForTxConfirmation(client, result.transactionHash, delegate, seqBefore);

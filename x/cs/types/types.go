@@ -3,154 +3,27 @@ package types
 import (
 	"encoding/json"
 	"fmt"
+	"io"
+	"regexp"
+	"regexp/syntax"
+	"slices"
+	"strconv"
+	"strings"
+	"sync"
+	"time"
 
 	"cosmossdk.io/errors"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	sdkerrors "github.com/cosmos/cosmos-sdk/types/errors"
 	"github.com/gowebpki/jcs"
+	"github.com/santhosh-tekuri/jsonschema/v6"
 
 	"github.com/verana-labs/verana-node/util/iso4217"
 )
 
-// JsonSchemaMetaSchema Official meta-schema for Draft 2020-12
-const JsonSchemaMetaSchema = `{
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://example.com/meta-schema/credential-schema",
-  "title": "Credential Schema Meta-Schema",
-  "type": "object",
-  "required": ["$id", "$schema", "type", "title", "description", "properties"],
-  "properties": {
-    "$id": {
-      "type": "string",
-      "format": "uri-reference",
-      "pattern": "^vpr:verana:VPR_CHAIN_ID:cs:VPR_CREDENTIAL_SCHEMA_ID$",
-      "description": "$id must be a URI matching the rendering URL format"
-    },
-    "$schema": {
-      "type": "string",
-      "enum": ["https://json-schema.org/draft/2020-12/schema"],
-      "description": "$schema must be the Draft 2020-12 URI"
-    },
-    "type": {
-      "type": "string",
-      "enum": ["object"],
-      "description": "The root type must be 'object'"
-    },
-    "title": {
-      "type": "string",
-      "description": "The title of the credential schema"
-    },
-    "description": {
-      "type": "string",
-      "description": "The description of the credential schema"
-    },
-    "properties": {
-      "type": "object",
-      "additionalProperties": {
-        "type": "object",
-        "properties": {
-          "type": {
-            "type": "string",
-            "enum": ["string", "number", "integer", "boolean", "object", "array"],
-            "description": "The type of each property"
-          },
-          "description": {
-            "type": "string"
-          },
-          "default": {
-            "type": ["string", "number", "integer", "boolean", "object", "array", "null"]
-          }
-        },
-        "required": ["type"]
-      }
-    },
-    "required": {
-      "type": "array",
-      "items": {
-        "type": "string"
-      },
-      "description": "List of required properties"
-    },
-    "additionalProperties": {
-      "type": "boolean",
-      "default": true
-    },
-    "$defs": {
-      "type": "object",
-      "additionalProperties": {
-        "type": "object"
-      },
-      "description": "Optional definitions for reusable schema components"
-    }
-  },
-  "additionalProperties": false,
-  "examples": [
-    {
-      "$schema": "https://json-schema.org/draft/2020-12/schema",
-      "$id": "vpr:verana:mainnet:cs:1",
-      "title": "ExampleCredential",
-      "description": "ExampleCredential using JsonSchema",
-      "type": "object",
-      "properties": {
-        "name": {
-          "type": "string",
-          "description": "Name of the entity"
-        }
-      },
-      "required": ["name"],
-      "additionalProperties": false
-    }
-  ]
-}
-`
 const TypeMsgCreateCredentialSchema = "create_credential_schema"
 
-// ValidDigestAlgorithms defines the valid digest algorithms per [MOD-CS-MSG-1-1]
-var ValidDigestAlgorithms = map[string]bool{
-	"sha384": true,
-	"sha512": true,
-}
-
 var _ sdk.Msg = &MsgCreateCredentialSchema{}
-
-// NewMsgCreateCredentialSchema creates a new MsgCreateCredentialSchema instance
-func NewMsgCreateCredentialSchema(
-	authority string,
-	delegate string,
-	ecosystemId uint64,
-	jsonSchema string,
-	issuerGrantorValidationValidityPeriod uint32,
-	verifierGrantorValidationValidityPeriod uint32,
-	issuerValidationValidityPeriod uint32,
-	verifierValidationValidityPeriod uint32,
-	holderValidationValidityPeriod uint32,
-	issuerOnboardingMode uint32,
-	verifierOnboardingMode uint32,
-	holderOnboardingMode uint32,
-	pricingAssetType uint32,
-	pricingAsset string,
-	digestAlgorithm string,
-) *MsgCreateCredentialSchema {
-	msg := &MsgCreateCredentialSchema{
-		Corporation:                             authority,
-		Signer:                                  delegate,
-		EcosystemId:                             ecosystemId,
-		JsonSchema:                              jsonSchema,
-		IssuerGrantorValidationValidityPeriod:   &OptionalUInt32{Value: issuerGrantorValidationValidityPeriod},
-		VerifierGrantorValidationValidityPeriod: &OptionalUInt32{Value: verifierGrantorValidationValidityPeriod},
-		IssuerValidationValidityPeriod:          &OptionalUInt32{Value: issuerValidationValidityPeriod},
-		VerifierValidationValidityPeriod:        &OptionalUInt32{Value: verifierValidationValidityPeriod},
-		HolderValidationValidityPeriod:          &OptionalUInt32{Value: holderValidationValidityPeriod},
-		IssuerOnboardingMode:                    issuerOnboardingMode,
-		VerifierOnboardingMode:                  verifierOnboardingMode,
-		HolderOnboardingMode:                    holderOnboardingMode,
-		PricingAssetType:                        pricingAssetType,
-		PricingAsset:                            pricingAsset,
-		DigestAlgorithm:                         digestAlgorithm,
-	}
-
-	return msg
-}
 
 // Route implements sdk.Msg
 func (msg *MsgCreateCredentialSchema) Route() string {
@@ -190,9 +63,9 @@ func (msg *MsgCreateCredentialSchema) ValidateBasic() error {
 		return errors.Wrap(sdkerrors.ErrInvalidRequest, "ecosystem_id cannot be 0")
 	}
 
-	// Validate JSON Schema (without ID since it will be generated later)
-	if err := validateJSONSchema(msg.JsonSchema); err != nil {
-		return errors.Wrap(ErrInvalidJSONSchema, err.Error())
+	// The handler checks json_schema once its size is bounded.
+	if msg.JsonSchema == "" {
+		return errors.Wrap(ErrInvalidJSONSchema, "json schema cannot be empty")
 	}
 
 	// Validate validity periods (must be >= 0)
@@ -200,13 +73,29 @@ func (msg *MsgCreateCredentialSchema) ValidateBasic() error {
 		return errors.Wrap(sdkerrors.ErrInvalidRequest, err.Error())
 	}
 
-	// Validate perm management modes
-	if err := validatePermManagementModes(msg); err != nil {
+	if err := validateOnboardingModes(IssuerOnboardingMode(msg.IssuerOnboardingMode), VerifierOnboardingMode(msg.VerifierOnboardingMode), HolderOnboardingMode(msg.HolderOnboardingMode)); err != nil {
 		return errors.Wrap(sdkerrors.ErrInvalidRequest, err.Error())
+	}
+	if err := validateVerifierCredentialSchemaIDs(VerifierOnboardingMode(msg.VerifierOnboardingMode), msg.VerifierCredentialSchemaIds); err != nil {
+		return err
+	}
+	anchoring := CredentialAnchoring(msg.CredentialAnchoring)
+	if anchoring == CredentialAnchoring_CREDENTIAL_ANCHORING_UNSPECIFIED && CredentialFormat(msg.CredentialFormat) == CredentialFormat_CREDENTIAL_FORMAT_ANONCREDS {
+		anchoring = CredentialAnchoring_CREDENTIAL_ANCHORING_NO_DIGEST
+	}
+	var pvp time.Duration
+	if msg.PresentationValidityPeriod != nil {
+		pvp = *msg.PresentationValidityPeriod
+	}
+	if err := validateDeclarations(SubjectKind(msg.SubjectKind), PresentationMode(msg.PresentationMode), CredentialFormat(msg.CredentialFormat), anchoring, HolderOnboardingMode(msg.HolderOnboardingMode)); err != nil {
+		return errors.Wrap(sdkerrors.ErrInvalidRequest, err.Error())
+	}
+	if err := ValidatePresentationValidityPeriod(PresentationMode(msg.PresentationMode), pvp); err != nil {
+		return err
 	}
 
 	// Validate pricing asset type and pricing asset
-	if err := validatePricingAsset(msg); err != nil {
+	if err := validatePricingAsset(PricingAssetType(msg.PricingAssetType), msg.PricingAsset); err != nil {
 		return errors.Wrap(sdkerrors.ErrInvalidRequest, err.Error())
 	}
 
@@ -218,19 +107,24 @@ func (msg *MsgCreateCredentialSchema) ValidateBasic() error {
 	return nil
 }
 
-func validateJSONSchema(schemaJSON string) error {
+const (
+	// MaxJSONSchemaDepth bounds the nesting of json_schema, so that its validation work grows linearly with its size.
+	MaxJSONSchemaDepth = 64
+	// JSONSchemaGasPerByte is charged per byte of json_schema before it is parsed, for the worst case of checking it.
+	JSONSchemaGasPerByte = uint64(750)
+)
+
+// ValidateJSONSchema checks the JCS form of schemaJSON without its $id, which
+// execution sets: the document Create stores and genesis checks again.
+func ValidateJSONSchema(schemaJSON string) error {
 	if schemaJSON == "" {
 		return fmt.Errorf("json schema cannot be empty")
 	}
 
-	// Parse JSON
-	var schemaDoc map[string]interface{}
-	if err := json.Unmarshal([]byte(schemaJSON), &schemaDoc); err != nil {
-		return fmt.Errorf("invalid JSON format: %w", err)
+	schemaDoc, err := decodeSchema(schemaJSON)
+	if err != nil {
+		return err
 	}
-
-	// Ignore $id field - it will be set to canonical value on creation
-	// No validation of $id is needed
 
 	// Check required fields (excluding $id since it's optional and will be set)
 	requiredFields := []string{"$schema", "type", "title", "description"}
@@ -260,14 +154,203 @@ func validateJSONSchema(schemaJSON string) error {
 		return fmt.Errorf("schema must define non-empty properties")
 	}
 
+	delete(schemaDoc, "$id")
+	canonical, err := canonicalJSON(schemaDoc)
+	if err != nil {
+		return err
+	}
+	return validateAgainstMetaSchema(canonical, schemaDoc["$schema"])
+}
+
+// decodeSchema parses a json_schema object, refusing a duplicate key, a number
+// whose float64 (the value JCS stores) differs from it, and nesting deeper than
+// MaxJSONSchemaDepth.
+func decodeSchema(schemaJSON string) (map[string]any, error) {
+	dec := json.NewDecoder(strings.NewReader(schemaJSON))
+	dec.UseNumber()
+	v, err := decodeValue(dec, 0)
+	if err != nil {
+		return nil, err
+	}
+	if _, err := dec.Token(); err != io.EOF {
+		return nil, fmt.Errorf("invalid JSON format: data after the top-level value")
+	}
+	doc, ok := v.(map[string]any)
+	if !ok {
+		return nil, fmt.Errorf("json schema must be a JSON object")
+	}
+	return doc, nil
+}
+
+func decodeValue(dec *json.Decoder, depth int) (any, error) {
+	tok, err := dec.Token()
+	if err != nil {
+		return nil, fmt.Errorf("invalid JSON format: %w", err)
+	}
+	switch t := tok.(type) {
+	case json.Delim:
+		if depth == MaxJSONSchemaDepth {
+			return nil, fmt.Errorf("json schema nests deeper than %d levels", MaxJSONSchemaDepth)
+		}
+		if t == '[' {
+			a := []any{}
+			for dec.More() {
+				v, err := decodeValue(dec, depth+1)
+				if err != nil {
+					return nil, err
+				}
+				a = append(a, v)
+			}
+			return a, closeToken(dec)
+		}
+		m := map[string]any{}
+		for dec.More() {
+			k, err := dec.Token()
+			if err != nil {
+				return nil, fmt.Errorf("invalid JSON format: %w", err)
+			}
+			key := k.(string)
+			if _, ok := m[key]; ok {
+				return nil, fmt.Errorf("json schema has a duplicate key %q", key)
+			}
+			if m[key], err = decodeValue(dec, depth+1); err != nil {
+				return nil, err
+			}
+		}
+		return m, closeToken(dec)
+	case json.Number:
+		return exactFloat(t)
+	}
+	return tok, nil
+}
+
+func closeToken(dec *json.Decoder) error {
+	if _, err := dec.Token(); err != nil {
+		return fmt.Errorf("invalid JSON format: %w", err)
+	}
 	return nil
 }
 
-// InjectCanonicalID removes any existing $id from the JSON schema and injects the canonical $id
-// as the first property, preserving the original property ordering of all other fields.
-func InjectCanonicalID(schemaJSON string, chainID string, schemaID uint64) (string, error) {
-	canonicalID := fmt.Sprintf("vpr:verana:%s:cs:%d", chainID, schemaID)
-	return injectOrReplaceID(schemaJSON, canonicalID)
+// exactFloat returns the float64 of n, if it has the decimal value of n.
+func exactFloat(n json.Number) (float64, error) {
+	f, err := strconv.ParseFloat(n.String(), 64)
+	if err != nil {
+		return 0, fmt.Errorf("json schema number %s is out of the float64 range", n)
+	}
+	if decimal(n.String()) != decimal(strconv.FormatFloat(f, 'e', -1, 64)) {
+		stored, _ := jcs.NumberToJSON(f)
+		return 0, fmt.Errorf("json schema number %s would be stored as %s", n, stored)
+	}
+	return f, nil
+}
+
+// decimal returns the sign, significant digits and exponent of a JSON number,
+// the same for two numbers of the same value.
+func decimal(n string) string {
+	sign := ""
+	if strings.HasPrefix(n, "-") {
+		sign, n = "-", n[1:]
+	}
+	mantissa, e, hasExp := strings.Cut(strings.ToLower(n), "e")
+	whole, frac, _ := strings.Cut(mantissa, ".")
+	digits := strings.TrimLeft(whole+frac, "0")
+	if digits == "" {
+		return "0"
+	}
+	exp := 0
+	if hasExp {
+		var err error
+		if exp, err = strconv.Atoi(e); err != nil {
+			return ""
+		}
+	}
+	significant := strings.TrimRight(digits, "0")
+	return sign + significant + "e" + strconv.Itoa(exp-len(frac)+len(digits)-len(significant))
+}
+
+// metaSchemas maps each supported $schema, without its "#" and with https, to its
+// compiled meta-schema; they are embedded in the library, so nothing is fetched.
+var metaSchemas = sync.OnceValue(func() map[string]*jsonschema.Schema {
+	c := jsonschema.NewCompiler()
+	c.UseLoader(nil)
+	c.UseRegexpEngine(parseOnly)
+	m := map[string]*jsonschema.Schema{}
+	for _, url := range []string{
+		"http://json-schema.org/draft-04/schema#",
+		"http://json-schema.org/draft-06/schema#",
+		"http://json-schema.org/draft-07/schema#",
+		"https://json-schema.org/draft/2019-09/schema",
+		"https://json-schema.org/draft/2020-12/schema",
+	} {
+		m[metaSchemaKey(url)] = c.MustCompile(url)
+	}
+	return m
+})
+
+// parseOnly decides a pattern as regexp.Compile does, by parsing it, and compiles
+// it only when it is matched: format "regex" needs the verdict alone, and only the
+// meta-schemas' own patterns are matched.
+func parseOnly(pattern string) (jsonschema.Regexp, error) {
+	if _, err := syntax.Parse(pattern, syntax.Perl); err != nil {
+		return nil, err
+	}
+	return &parsedRegexp{pattern: pattern, compiled: sync.OnceValue(func() *regexp.Regexp { return regexp.MustCompile(pattern) })}, nil
+}
+
+type parsedRegexp struct {
+	pattern  string
+	compiled func() *regexp.Regexp
+}
+
+func (r *parsedRegexp) String() string { return r.pattern }
+
+func (r *parsedRegexp) MatchString(s string) bool { return r.compiled().MatchString(s) }
+
+func metaSchemaKey(url string) string {
+	return strings.Replace(strings.TrimSuffix(url, "#"), "http://", "https://", 1)
+}
+
+// validateAgainstMetaSchema checks that schemaJSON validates against the meta-schema
+// of the draft its $schema names; $ref targets are not resolved.
+func validateAgainstMetaSchema(schemaJSON string, schemaURL any) error {
+	url, _ := schemaURL.(string)
+	meta, ok := metaSchemas()[metaSchemaKey(url)]
+	if !ok {
+		return fmt.Errorf("$schema %q is not a supported JSON Schema draft (draft-04, -06, -07, 2019-09, 2020-12)", url)
+	}
+	doc, err := jsonschema.UnmarshalJSON(strings.NewReader(schemaJSON))
+	if err != nil {
+		return fmt.Errorf("invalid JSON format: %w", err)
+	}
+	if err := meta.Validate(doc); err != nil {
+		return fmt.Errorf("not a valid JSON Schema: %s", firstFailure(err))
+	}
+	return nil
+}
+
+// firstFailure returns the first failure by location and the count of all, the
+// same text whatever order the validator walked the schema in.
+func firstFailure(err error) string {
+	verr, ok := err.(*jsonschema.ValidationError)
+	if !ok {
+		return err.Error()
+	}
+	var failures []string
+	var walk func(*jsonschema.ValidationError)
+	walk = func(e *jsonschema.ValidationError) {
+		if len(e.Causes) == 0 {
+			failures = append(failures, e.Error())
+		}
+		for _, c := range e.Causes {
+			walk(c)
+		}
+	}
+	walk(verr)
+	slices.Sort(failures)
+	if len(failures) == 1 {
+		return failures[0]
+	}
+	return fmt.Sprintf("%s (first of %d failures)", failures[0], len(failures))
 }
 
 // EnsureCanonicalID ensures the JSON schema has the canonical $id, updating it if needed.
@@ -571,15 +654,18 @@ func CanonicalizeJCS(schemaJSON string) (string, error) {
 	return string(canonical), nil
 }
 
-// CanonicalizeWithID injects the canonical $id and JCS-canonicalizes in a single
-// parse, equivalent to InjectCanonicalID followed by CanonicalizeJCS (JCS re-sorts
-// keys anyway, so the order-preserving string surgery of the former is redundant).
+// CanonicalizeWithID sets the canonical $id and JCS-canonicalizes in a single parse.
 func CanonicalizeWithID(schemaJSON string, chainID string, schemaID uint64) (string, error) {
-	var doc map[string]interface{}
-	if err := json.Unmarshal([]byte(schemaJSON), &doc); err != nil {
-		return "", fmt.Errorf("invalid JSON schema: %w", err)
+	doc, err := decodeSchema(schemaJSON)
+	if err != nil {
+		return "", err
 	}
 	doc["$id"] = fmt.Sprintf("vpr:verana:%s:cs:%d", chainID, schemaID)
+	return canonicalJSON(doc)
+}
+
+// canonicalJSON returns the JCS form of doc, its numbers as float64.
+func canonicalJSON(doc map[string]interface{}) (string, error) {
 	b, err := json.Marshal(doc)
 	if err != nil {
 		return "", fmt.Errorf("failed to marshal JSON schema: %w", err)
@@ -589,87 +675,41 @@ func CanonicalizeWithID(schemaJSON string, chainID string, schemaID uint64) (str
 
 func validateValidityPeriods(msg *MsgCreateCredentialSchema) error {
 	// [MOD-CS-MSG-1-2-1] All validity period fields are mandatory
-	if msg.GetIssuerGrantorValidationValidityPeriod() == nil {
-		return fmt.Errorf("issuer_grantor_validation_validity_period is mandatory")
+	if msg.GetIssuerGrantorAccreditationValidityPeriod() == nil {
+		return fmt.Errorf("issuer_grantor_accreditation_validity_period is mandatory")
 	}
-	if msg.GetVerifierGrantorValidationValidityPeriod() == nil {
-		return fmt.Errorf("verifier_grantor_validation_validity_period is mandatory")
+	if msg.GetVerifierGrantorAccreditationValidityPeriod() == nil {
+		return fmt.Errorf("verifier_grantor_accreditation_validity_period is mandatory")
 	}
-	if msg.GetIssuerValidationValidityPeriod() == nil {
-		return fmt.Errorf("issuer_validation_validity_period is mandatory")
+	if msg.GetIssuerAccreditationValidityPeriod() == nil {
+		return fmt.Errorf("issuer_accreditation_validity_period is mandatory")
 	}
-	if msg.GetVerifierValidationValidityPeriod() == nil {
-		return fmt.Errorf("verifier_validation_validity_period is mandatory")
+	if msg.GetVerifierAccreditationValidityPeriod() == nil {
+		return fmt.Errorf("verifier_accreditation_validity_period is mandatory")
 	}
-	if msg.GetHolderValidationValidityPeriod() == nil {
-		return fmt.Errorf("holder_validation_validity_period is mandatory")
-	}
-
-	return nil
-}
-
-func validatePermManagementModes(msg *MsgCreateCredentialSchema) error {
-	if msg.IssuerOnboardingMode == 0 {
-		return fmt.Errorf("issuer onboarding mode must be specified")
-	}
-	if msg.IssuerOnboardingMode > 3 {
-		return fmt.Errorf("invalid issuer onboarding mode: must be between 1 and 3")
-	}
-
-	if msg.VerifierOnboardingMode == 0 {
-		return fmt.Errorf("verifier onboarding mode must be specified")
-	}
-	if msg.VerifierOnboardingMode > 3 {
-		return fmt.Errorf("invalid verifier onboarding mode: must be between 1 and 3")
-	}
-
-	// [MOD-CS-MSG-1-2-1] holder_onboarding_mode MUST be a valid HolderOnboardingMode.
-	// Enum values: ISSUER_ONBOARDING_PROCESS=1, PERMISSIONLESS=2. UNSPECIFIED=0 is invalid.
-	if msg.HolderOnboardingMode == 0 {
-		return fmt.Errorf("holder onboarding mode must be specified")
-	}
-	if msg.HolderOnboardingMode > 2 {
-		return fmt.Errorf("invalid holder onboarding mode: must be between 1 and 2")
+	if msg.GetHolderAccreditationValidityPeriod() == nil {
+		return fmt.Errorf("holder_accreditation_validity_period is mandatory")
 	}
 
 	return nil
 }
 
-func validatePricingAsset(msg *MsgCreateCredentialSchema) error {
-	if msg.PricingAssetType == 0 {
-		return fmt.Errorf("pricing_asset_type must be specified")
-	}
-	if msg.PricingAssetType > 3 {
-		return fmt.Errorf("invalid pricing_asset_type: must be between 1 and 3")
-	}
-
-	if msg.PricingAsset == "" {
+func validatePricingAsset(assetType PricingAssetType, asset string) error {
+	if asset == "" {
 		return fmt.Errorf("pricing_asset is mandatory")
 	}
-
-	// [MOD-CS-MSG-1] pricing_asset semantics by pricing_asset_type.
-	switch msg.PricingAssetType {
-	case uint32(PricingAssetType_TU):
-		// If TU, pricing_asset must be "tu"
-		if msg.PricingAsset != "tu" {
-			return fmt.Errorf("pricing_asset must be 'tu' when pricing_asset_type is TU")
+	switch assetType {
+	case PricingAssetType_FIAT:
+		if _, ok := iso4217.MinorUnits(asset); !ok {
+			return fmt.Errorf("pricing_asset %q is not a valid ISO-4217 currency code", asset)
 		}
-	case uint32(PricingAssetType_FIAT):
-		// Spec NOTE: "When pricing_currency is set to FIAT, pricing_asset MUST
-		// be an ISO-4217 currency code." Validated against the alpha-3 set.
-		if _, ok := iso4217.MinorUnits(msg.PricingAsset); !ok {
-			return fmt.Errorf("pricing_asset %q is not a valid ISO-4217 currency code", msg.PricingAsset)
-		}
-	case uint32(PricingAssetType_COIN):
-		// Spec shows examples like "uvna", "ibc/...", "factory/...". Cosmos SDK
-		// denom format accepts lowercase alphanumeric with separators; a full
-		// denom-regex check happens at bank level, but we can reject obvious
-		// garbage early by enforcing the canonical denom pattern.
-		if err := sdk.ValidateDenom(msg.PricingAsset); err != nil {
+	case PricingAssetType_COIN:
+		if err := sdk.ValidateDenom(asset); err != nil {
 			return fmt.Errorf("pricing_asset must be a valid Cosmos denom when pricing_asset_type is COIN: %w", err)
 		}
+	default:
+		return fmt.Errorf("pricing_asset_type must be COIN or FIAT")
 	}
-
 	return nil
 }
 
@@ -677,7 +717,7 @@ func validateDigestAlgorithm(algorithm string) error {
 	if algorithm == "" {
 		return fmt.Errorf("digest_algorithm is mandatory")
 	}
-	if !ValidDigestAlgorithms[algorithm] {
+	if _, ok := digestAlgorithms[algorithm]; !ok {
 		return fmt.Errorf("invalid digest_algorithm '%s': must be one of sha384, sha512", algorithm)
 	}
 	return nil
@@ -700,23 +740,27 @@ func (msg *MsgUpdateCredentialSchema) ValidateBasic() error {
 		return errors.Wrap(sdkerrors.ErrInvalidRequest, "id cannot be 0")
 	}
 
-	if msg.GetIssuerGrantorValidationValidityPeriod() == nil {
-		return errors.Wrap(sdkerrors.ErrInvalidRequest, "issuer_grantor_validation_validity_period is mandatory")
+	if msg.GetIssuerGrantorAccreditationValidityPeriod() == nil {
+		return errors.Wrap(sdkerrors.ErrInvalidRequest, "issuer_grantor_accreditation_validity_period is mandatory")
 	}
-	if msg.GetVerifierGrantorValidationValidityPeriod() == nil {
-		return errors.Wrap(sdkerrors.ErrInvalidRequest, "verifier_grantor_validation_validity_period is mandatory")
+	if msg.GetVerifierGrantorAccreditationValidityPeriod() == nil {
+		return errors.Wrap(sdkerrors.ErrInvalidRequest, "verifier_grantor_accreditation_validity_period is mandatory")
 	}
-	if msg.GetIssuerValidationValidityPeriod() == nil {
-		return errors.Wrap(sdkerrors.ErrInvalidRequest, "issuer_validation_validity_period is mandatory")
+	if msg.GetIssuerAccreditationValidityPeriod() == nil {
+		return errors.Wrap(sdkerrors.ErrInvalidRequest, "issuer_accreditation_validity_period is mandatory")
 	}
-	if msg.GetVerifierValidationValidityPeriod() == nil {
-		return errors.Wrap(sdkerrors.ErrInvalidRequest, "verifier_validation_validity_period is mandatory")
+	if msg.GetVerifierAccreditationValidityPeriod() == nil {
+		return errors.Wrap(sdkerrors.ErrInvalidRequest, "verifier_accreditation_validity_period is mandatory")
 	}
-	if msg.GetHolderValidationValidityPeriod() == nil {
-		return errors.Wrap(sdkerrors.ErrInvalidRequest, "holder_validation_validity_period is mandatory")
+	if msg.GetHolderAccreditationValidityPeriod() == nil {
+		return errors.Wrap(sdkerrors.ErrInvalidRequest, "holder_accreditation_validity_period is mandatory")
 	}
-
-	return nil
+	if msg.PresentationValidityPeriod != nil {
+		if err := ValidatePresentationValidityPeriod(PresentationMode_PRESENTATION_MODE_UNSPECIFIED, *msg.PresentationValidityPeriod); err != nil {
+			return err
+		}
+	}
+	return validateVerifierCredentialSchemaIDList(msg.VerifierCredentialSchemaIds)
 }
 
 func (msg *MsgArchiveCredentialSchema) ValidateBasic() error {
@@ -733,7 +777,7 @@ func (msg *MsgArchiveCredentialSchema) ValidateBasic() error {
 	}
 
 	if msg.Id == 0 {
-		return fmt.Errorf("credential schema id is required")
+		return errors.Wrap(sdkerrors.ErrInvalidRequest, "credential schema id is required")
 	}
 
 	return nil

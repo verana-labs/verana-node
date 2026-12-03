@@ -7,6 +7,7 @@ import (
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	"github.com/stretchr/testify/require"
 
+	"github.com/verana-labs/verana-node/util/events"
 	"github.com/verana-labs/verana-node/x/cs/types"
 )
 
@@ -73,9 +74,9 @@ func TestMsgUpdateParams(t *testing.T) {
 	}
 }
 
-func TestMsgUpdateParams_EmitsParamValues(t *testing.T) {
+func TestMsgUpdateParams_EmitsMsg(t *testing.T) {
 	k, ms, _, ctx := setupMsgServer(t)
-	wctx := sdk.UnwrapSDKContext(ctx)
+	wctx := events.WithProposal(sdk.UnwrapSDKContext(ctx))
 	params := types.DefaultParams()
 	params.CredentialSchemaPresentationValidityPeriodMaxDays = 30
 
@@ -83,16 +84,8 @@ func TestMsgUpdateParams_EmitsParamValues(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, params, k.GetParams(wctx))
 
-	attrs := map[string]string{}
-	for _, ev := range wctx.EventManager().Events() {
-		if ev.Type == types.EventTypeUpdateParams {
-			for _, a := range ev.Attributes {
-				attrs[a.Key] = a.Value
-			}
-		}
-	}
-	require.Equal(t, k.GetAuthority(), attrs[types.AttributeKeySigner])
-	require.Equal(t, "30", attrs["credential_schema_presentation_validity_period_max_days"])
-	require.Equal(t, "8192", attrs["credential_schema_schema_max_size"])
-	require.Len(t, attrs, 8)
+	attrs := eventAttrs(wctx, types.EventTypeUpdateModuleParameters)
+	require.Equal(t, types.ModuleName, attrs["module"])
+	require.Contains(t, attrs["msg"], `"credential_schema_presentation_validity_period_max_days":30`)
+	require.Len(t, attrs, 2)
 }

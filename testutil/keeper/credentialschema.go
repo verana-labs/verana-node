@@ -165,19 +165,15 @@ func NewMockCorporationKeeper(ekKeeper *MockEcosystemKeeper) *MockCorporationKee
 
 const mockUnregisteredCorpID uint64 = 1 << 31
 
-func (k *MockCorporationKeeper) ResolveCorporationByPolicyAddress(_ context.Context, policyAddress string) (types.CorporationView, error) {
-	if k.Unregistered[policyAddress] {
-		return types.CorporationView{}, cotypes.ErrCorporationNotRegistered
+func (k *MockCorporationKeeper) ResolveSigner(_ context.Context, corporation, signer string) (types.CorporationView, bool, error) {
+	if k.Unregistered[corporation] {
+		return types.CorporationView{}, false, cotypes.ErrCorporationNotRegistered
 	}
-	if v, ok := k.corporationByPolicyAddr[policyAddress]; ok {
-		return v, nil
+	v, ok := k.corporationByPolicyAddr[corporation]
+	if !ok {
+		v = types.CorporationView{Id: mockUnregisteredCorpID, PolicyAddress: corporation}
 	}
-	return types.CorporationView{Id: mockUnregisteredCorpID, PolicyAddress: policyAddress}, nil
-}
-
-func (k *MockCorporationKeeper) ResolveSigner(ctx context.Context, corporation, signer string) (types.CorporationView, bool, error) {
-	v, err := k.ResolveCorporationByPolicyAddress(ctx, corporation)
-	return v, err == nil && signer == corporation, err
+	return v, signer == corporation, nil
 }
 
 func CredentialschemaKeeper(t testing.TB) (keeper.Keeper, *MockEcosystemKeeper, sdk.Context) {
@@ -199,7 +195,6 @@ func CredentialschemaKeeperWithMocks(t testing.TB) (keeper.Keeper, *MockEcosyste
 	authority := authtypes.NewModuleAddress(govtypes.ModuleName)
 
 	// Create mock keepers
-	bankKeeper := NewMockBankKeeper()
 	ecosystemKeeper := NewMockEcosystemKeeper()
 	coKeeper := NewMockCorporationKeeper(ecosystemKeeper)
 	mockDelegationKeeper := &MockDelegationKeeper{}
@@ -208,7 +203,6 @@ func CredentialschemaKeeperWithMocks(t testing.TB) (keeper.Keeper, *MockEcosyste
 		runtime.NewKVStoreService(storeKey),
 		log.NewNopLogger(),
 		authority.String(),
-		bankKeeper,
 		ecosystemKeeper,
 		coKeeper,
 		mockDelegationKeeper,

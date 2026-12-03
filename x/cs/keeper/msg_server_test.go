@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"strings"
 	"testing"
 
 	"time"
@@ -169,11 +170,6 @@ func TestMsgServerCreateCredentialSchema(t *testing.T) {
 	err := json.Unmarshal([]byte(validJsonSchemaWithPlaceholder), &schemaDoc)
 	require.NoError(t, err, "JSON should be valid")
 
-	// Test the meta-schema JSON parsing
-	var metaDoc map[string]interface{}
-	err = json.Unmarshal([]byte(types.JsonSchemaMetaSchema), &metaDoc)
-	require.NoError(t, err, "Meta-schema JSON should be valid")
-
 	testCases := []struct {
 		name              string
 		msg               *types.MsgCreateCredentialSchema
@@ -182,31 +178,43 @@ func TestMsgServerCreateCredentialSchema(t *testing.T) {
 	}{
 		{
 			name:              "Valid Create Credential Schema with placeholder $id",
-			msg:               keeper.CreateMsgWithValidityPeriods(authority, delegate, trID, validJsonSchemaWithPlaceholder, 365, 365, 180, 180, 180, 2, 2, 2, 1, "tu", "sha384"),
+			msg:               createMsg(authority, delegate, trID, validJsonSchemaWithPlaceholder, 365, 365, 180, 180, 180),
 			isValid:           true,
 			expectIdInjection: true,
 		},
 		{
 			name:              "Valid Create Credential Schema with no $id",
-			msg:               keeper.CreateMsgWithValidityPeriods(authority, delegate, trID, validJsonSchemaNoId, 365, 365, 180, 180, 180, 2, 2, 2, 1, "tu", "sha384"),
+			msg:               createMsg(authority, delegate, trID, validJsonSchemaNoId, 365, 365, 180, 180, 180),
 			isValid:           true,
 			expectIdInjection: true,
 		},
 		{
 			name:              "Valid Create Credential Schema with wrong $id",
-			msg:               keeper.CreateMsgWithValidityPeriods(authority, delegate, trID, validJsonSchemaWrongId, 365, 365, 180, 180, 180, 2, 2, 2, 1, "tu", "sha384"),
+			msg:               createMsg(authority, delegate, trID, validJsonSchemaWrongId, 365, 365, 180, 180, 180),
+			isValid:           true,
+			expectIdInjection: true,
+		},
+		{
+			name:              "Valid Create Credential Schema with a $id that is not a string",
+			msg:               createMsg(authority, delegate, trID, strings.Replace(validJsonSchemaWrongId, `"lol-not-even-a-uri"`, `42`, 1), 365, 365, 180, 180, 180),
+			isValid:           true,
+			expectIdInjection: true,
+		},
+		{
+			name:              "Valid Create Credential Schema with a $id that has a fragment",
+			msg:               createMsg(authority, delegate, trID, strings.Replace(validJsonSchemaWrongId, `lol-not-even-a-uri`, `https://x.example/s#v1`, 1), 365, 365, 180, 180, 180),
 			isValid:           true,
 			expectIdInjection: true,
 		},
 		{
 			name:              "Non-existent Trust Registry",
-			msg:               keeper.CreateMsgWithValidityPeriods(authority, delegate, 999, validJsonSchemaWithPlaceholder, 365, 365, 180, 180, 180, 2, 2, 2, 1, "tu", "sha384"),
+			msg:               createMsg(authority, delegate, 999, validJsonSchemaWithPlaceholder, 365, 365, 180, 180, 180),
 			isValid:           false,
 			expectIdInjection: false,
 		},
 		{
 			name:              "Wrong Trust Registry Controller",
-			msg:               keeper.CreateMsgWithValidityPeriods(sdk.AccAddress([]byte("wrong_authority_____")).String(), delegate, trID, validJsonSchemaWithPlaceholder, 365, 365, 180, 180, 180, 2, 2, 2, 1, "tu", "sha384"),
+			msg:               createMsg(sdk.AccAddress([]byte("wrong_authority_____")).String(), delegate, trID, validJsonSchemaWithPlaceholder, 365, 365, 180, 180, 180),
 			isValid:           false,
 			expectIdInjection: false,
 		},
@@ -227,7 +235,7 @@ func TestMsgServerCreateCredentialSchema(t *testing.T) {
 				// Verify canonical $id injection if expected
 				if tc.expectIdInjection {
 					sdkCtx := sdk.UnwrapSDKContext(ctx)
-					schema, err := k.CredentialSchema.Get(ctx, resp.Id)
+					schema, err := k.GetCredentialSchemaById(sdkCtx, resp.Id)
 					require.NoError(t, err)
 
 					var schemaDoc map[string]interface{}
@@ -337,7 +345,7 @@ func TestCanonicalIdInjection(t *testing.T) {
 
 	for _, tc := range testCases {
 		t.Run(tc.name, func(t *testing.T) {
-			createMsg := keeper.CreateMsgWithValidityPeriods(authority, delegate, trID, tc.inputSchema, 365, 365, 180, 180, 180, 2, 2, 2, 1, "tu", "sha384")
+			createMsg := createMsg(authority, delegate, trID, tc.inputSchema, 365, 365, 180, 180, 180)
 			resp, err := ms.CreateCredentialSchema(ctx, createMsg)
 			require.NoError(t, err)
 			require.NotNil(t, resp)
@@ -395,7 +403,7 @@ func TestQueryCanonicalId(t *testing.T) {
   "additionalProperties": false
 }`
 
-	createMsg := keeper.CreateMsgWithValidityPeriods(authority, delegate, trID, schemaNoId, 365, 365, 180, 180, 180, 2, 2, 2, 1, "tu", "sha384")
+	createMsg := createMsg(authority, delegate, trID, schemaNoId, 365, 365, 180, 180, 180)
 	resp, err := ms.CreateCredentialSchema(ctx, createMsg)
 	require.NoError(t, err)
 	require.NotNil(t, resp)
@@ -463,18 +471,17 @@ func TestCredentialSchemaEvents_GroupPathCarriesMsg(t *testing.T) {
 	corporation := sdk.AccAddress([]byte("test_authority______")).String()
 	delegate := sdk.AccAddress([]byte("test_delegate_______")).String()
 	trID := mockTrk.CreateMockEcosystem(corporation)
-	schema := `{"$schema": "https://json-schema.org/draft/2020-12/schema", "type": "object", "properties": {"name": {"type": "string"}}}`
 
-	_, err := ms.CreateCredentialSchema(ctx, keeper.CreateMsgWithValidityPeriods(corporation, delegate, trID, schema, 365, 365, 180, 180, 180, 2, 2, 2, 1, "tu", "sha384"))
+	_, err := ms.CreateCredentialSchema(ctx, createMsg(corporation, delegate, trID, declJSONSchema, 365, 365, 180, 180, 180))
 	require.NoError(t, err)
 	keepertest.RequireEventMsg(t, ctx, types.EventTypeCreateCredentialSchema, nil)
 
-	create := keeper.CreateMsgWithValidityPeriods(corporation, corporation, trID, schema, 365, 365, 180, 180, 180, 2, 2, 2, 1, "tu", "sha384")
+	create := createMsg(corporation, corporation, trID, declJSONSchema, 365, 365, 180, 180, 180)
 	res, err := ms.CreateCredentialSchema(ctx, create)
 	require.NoError(t, err)
 	keepertest.RequireEventMsg(t, ctx, types.EventTypeCreateCredentialSchema, create)
 
-	update := keeper.CreateUpdateMsgWithValidityPeriods(corporation, corporation, res.Id, 365, 365, 180, 180, 90)
+	update := updateMsg(corporation, corporation, res.Id, 365, 365, 180, 180, 90)
 	_, err = ms.UpdateCredentialSchema(ctx, update)
 	require.NoError(t, err)
 	keepertest.RequireEventMsg(t, ctx, types.EventTypeUpdateCredentialSchema, update)
@@ -496,6 +503,8 @@ func TestUpdateCredentialSchema(t *testing.T) {
 	validJsonSchema := `{
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "$id": "/vpr/v1/cs/js/1",
+        "title": "T",
+        "description": "d",
         "type": "object",
         "properties": {
             "name": {
@@ -505,7 +514,7 @@ func TestUpdateCredentialSchema(t *testing.T) {
         "required": ["name"],
         "additionalProperties": false
     }`
-	createMsg := keeper.CreateMsgWithValidityPeriods(authority, delegate, trID, validJsonSchema, 365, 365, 180, 180, 180, 2, 2, 2, 1, "tu", "sha384")
+	createMsg := createMsg(authority, delegate, trID, validJsonSchema, 365, 365, 180, 180, 180)
 
 	schemaID, err := ms.CreateCredentialSchema(ctx, createMsg)
 	require.NoError(t, err)
@@ -521,26 +530,26 @@ func TestUpdateCredentialSchema(t *testing.T) {
 	}{
 		{
 			name:    "valid update",
-			msg:     keeper.CreateUpdateMsgWithValidityPeriods(authority, delegate, schemaID.Id, 365, 365, 180, 180, 180),
+			msg:     updateMsg(authority, delegate, schemaID.Id, 365, 365, 180, 180, 180),
 			expPass: true,
 		},
 		{
 			name:          "non-existent schema",
-			msg:           keeper.CreateUpdateMsgWithValidityPeriods(authority, delegate, 999, 365, 365, 180, 180, 180),
+			msg:           updateMsg(authority, delegate, 999, 365, 365, 180, 180, 180),
 			expPass:       false,
 			errorContains: "credential schema not found",
 		},
 		{
 			name:          "unauthorized update - not controller",
-			msg:           keeper.CreateUpdateMsgWithValidityPeriods(sdk.AccAddress([]byte("wrong_authority_____")).String(), delegate, schemaID.Id, 365, 365, 180, 180, 180),
+			msg:           updateMsg(sdk.AccAddress([]byte("wrong_authority_____")).String(), delegate, schemaID.Id, 365, 365, 180, 180, 180),
 			expPass:       false,
 			errorContains: "does not control",
 		},
 		{
 			name:          "invalid validity period - exceeds maximum",
-			msg:           keeper.CreateUpdateMsgWithValidityPeriods(authority, delegate, schemaID.Id, 99999, 365, 180, 180, 180),
+			msg:           updateMsg(authority, delegate, schemaID.Id, 99999, 365, 180, 180, 180),
 			expPass:       false,
-			errorContains: "exceeds maximum",
+			errorContains: "exceeds",
 		},
 	}
 
@@ -553,22 +562,21 @@ func TestUpdateCredentialSchema(t *testing.T) {
 
 				schema, err := k.CredentialSchema.Get(ctx, tc.msg.Id)
 				require.NoError(t, err)
-				if tc.msg.GetIssuerGrantorValidationValidityPeriod() != nil {
-					require.Equal(t, tc.msg.GetIssuerGrantorValidationValidityPeriod().GetValue(), schema.IssuerGrantorValidationValidityPeriod)
+				if tc.msg.GetIssuerGrantorAccreditationValidityPeriod() != nil {
+					require.Equal(t, tc.msg.GetIssuerGrantorAccreditationValidityPeriod().GetValue(), schema.IssuerGrantorAccreditationValidityPeriod)
 				}
-				if tc.msg.GetVerifierGrantorValidationValidityPeriod() != nil {
-					require.Equal(t, tc.msg.GetVerifierGrantorValidationValidityPeriod().GetValue(), schema.VerifierGrantorValidationValidityPeriod)
+				if tc.msg.GetVerifierGrantorAccreditationValidityPeriod() != nil {
+					require.Equal(t, tc.msg.GetVerifierGrantorAccreditationValidityPeriod().GetValue(), schema.VerifierGrantorAccreditationValidityPeriod)
 				}
-				if tc.msg.GetIssuerValidationValidityPeriod() != nil {
-					require.Equal(t, tc.msg.GetIssuerValidationValidityPeriod().GetValue(), schema.IssuerValidationValidityPeriod)
+				if tc.msg.GetIssuerAccreditationValidityPeriod() != nil {
+					require.Equal(t, tc.msg.GetIssuerAccreditationValidityPeriod().GetValue(), schema.IssuerAccreditationValidityPeriod)
 				}
-				if tc.msg.GetVerifierValidationValidityPeriod() != nil {
-					require.Equal(t, tc.msg.GetVerifierValidationValidityPeriod().GetValue(), schema.VerifierValidationValidityPeriod)
+				if tc.msg.GetVerifierAccreditationValidityPeriod() != nil {
+					require.Equal(t, tc.msg.GetVerifierAccreditationValidityPeriod().GetValue(), schema.VerifierAccreditationValidityPeriod)
 				}
-				if tc.msg.GetHolderValidationValidityPeriod() != nil {
-					require.Equal(t, tc.msg.GetHolderValidationValidityPeriod().GetValue(), schema.HolderValidationValidityPeriod)
+				if tc.msg.GetHolderAccreditationValidityPeriod() != nil {
+					require.Equal(t, tc.msg.GetHolderAccreditationValidityPeriod().GetValue(), schema.HolderAccreditationValidityPeriod)
 				}
-				require.NotEqual(t, schema.Created, schema.Modified)
 			} else {
 				require.Error(t, err)
 				if tc.errorContains != "" {
@@ -591,6 +599,8 @@ func TestArchiveCredentialSchema(t *testing.T) {
 	validJsonSchema := `{
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "$id": "/vpr/v1/cs/js/1",
+        "title": "T",
+        "description": "d",
         "type": "object",
         "properties": {
             "name": {
@@ -600,7 +610,7 @@ func TestArchiveCredentialSchema(t *testing.T) {
         "required": ["name"],
         "additionalProperties": false
     }`
-	createMsg := keeper.CreateMsgWithValidityPeriods(authority, delegate, trID, validJsonSchema, 365, 365, 180, 180, 180, 2, 2, 2, 1, "tu", "sha384")
+	createMsg := createMsg(authority, delegate, trID, validJsonSchema, 365, 365, 180, 180, 180)
 
 	schemaID, err := ms.CreateCredentialSchema(ctx, createMsg)
 	require.NoError(t, err)
@@ -721,12 +731,7 @@ func TestArchiveCredentialSchema(t *testing.T) {
 
 				schema, err := k.CredentialSchema.Get(ctx, tc.msg.Id)
 				require.NoError(t, err)
-				if tc.msg.Archive {
-					require.NotNil(t, schema.Archived)
-				} else {
-					require.Nil(t, schema.Archived)
-				}
-				require.NotEqual(t, schema.Created, schema.Modified)
+				require.Equal(t, tc.msg.Archive, schema.Archived)
 			} else {
 				require.Error(t, err)
 				if tc.errorContains != "" {
