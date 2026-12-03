@@ -14,7 +14,8 @@ GENESIS_JSON_PATH="$HOME_DIR/config/genesis.json"
 APP_TOML_PATH="$HOME_DIR/config/app.toml"
 CONFIG_TOML_PATH="$HOME_DIR/config/config.toml"
 VALIDATOR_NAME="cooluser"
-VALIDATOR_AMOUNT="1000000000000000000uvna"
+# The second coin lets the harness price schemas in a coin other than the native denom.
+VALIDATOR_AMOUNT="1000000000000000000uvna,1000000000000000uusdc"
 SEED_PHRASE_COOLUSER="pink glory help gown abstract eight nice crazy forward ketchup skill cheese"
 SEED_PHRASE_COUNCIL_MEMBER1="answer effort virtual mother muffin stadium buddy air enact luggage burger slim couch brass sight merge legend aspect clown boss august wish unknown wasp"
 SEED_PHRASE_COUNCIL_MEMBER2="kitchen enough rough enforce bamboo easily exchange bullet error phone please razor claim quarter bounce stereo execute path pool series invite lucky warfare next"
@@ -74,6 +75,11 @@ content = content.replace('"stake"', '"uvna"')
 with open(genesis_path, "w") as f:
     f.write(content)
 PYEOF
+
+# A short epoch lets the harness reach an epoch boundary.
+if [ -n "${EPOCH_LENGTH:-}" ]; then
+    python3 -c 'import json,sys; p=sys.argv[1]; g=json.load(open(p)); g["app_state"]["td"]["params"]["epoch_length"]=sys.argv[2]; json.dump(g, open(p, "w"), indent=2)' "$GENESIS_JSON_PATH" "$EPOCH_LENGTH"
+fi
 
 # Genesis exchange rate (XRG), fed by the validator key: without it no fee can be computed.
 python3 "$(dirname "$0")/add_genesis_exchange_rate.py" "$HOME_DIR/config/genesis.json" "$($BINARY keys show $VALIDATOR_NAME -a --keyring-backend test)"

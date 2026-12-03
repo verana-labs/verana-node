@@ -6,18 +6,11 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
-	"os/exec"
 	"strconv"
-	"strings"
 	"time"
 
-	"cosmossdk.io/math"
-	codectypes "github.com/cosmos/cosmos-sdk/codec/types"
 	sdk "github.com/cosmos/cosmos-sdk/types"
-	authtypes "github.com/cosmos/cosmos-sdk/x/auth/types"
-	banktypes "github.com/cosmos/cosmos-sdk/x/bank/types"
-	protocolpooltypes "github.com/cosmos/cosmos-sdk/x/protocolpool/types"
-	"github.com/verana-labs/cosmos-group"
+	group "github.com/verana-labs/cosmos-group"
 	"github.com/verana-labs/verana-node/util/events"
 	cotypes "github.com/verana-labs/verana-node/x/co/types"
 	detypes "github.com/verana-labs/verana-node/x/de/types"
@@ -35,24 +28,11 @@ import (
 )
 
 const (
-	COOLUSER_ADDRESS                  = "verana16mzeyu9l6kua2cdg9x0jk5g6e7h0kk8q6uadu4"
-	FAUCET_ADDRESS                    = "verana167vrykn5vhp8v9rng69xf0jzvqa3v79etmr0t2"
-	TRUST_REGISTRY_CONTROLLER_ADDRESS = "verana12dyk649yce4dvdppehsyraxe6p6jemzg2qwutf"
-	ISSUER_GRANTOR_APPLICANT_ADDRESS  = "verana10gcacdzdv6hw6qfyq93kcqkxrhcxc077ap9kmz"
-	ISSUER_APPLICANT_ADDRESS          = "verana1gnt6yu57zalyml8kumcypdvtdh28fvzfuqrn9l"
-	VERIFIER_APPLICANT_ADDRESS        = "verana1rx88fyxcrcpzx7v02aln0vks4c0dtnuy2yldlw"
-	CREDENTIAL_HOLDER_ADDRESS         = "verana15tc85w6wxmwemm7ytwxhkglm8rzsnmpkr4keer"
+	COOLUSER_ADDRESS = "verana16mzeyu9l6kua2cdg9x0jk5g6e7h0kk8q6uadu4"
+	COOLUSER_NAME    = "cooluser"
 )
 
-const (
-	COOLUSER_NAME                  = "cooluser"
-	TRUST_REGISTRY_CONTROLLER_NAME = "Trust_Registry_Controller"
-	ISSUER_GRANTOR_APPLICANT_NAME  = "Issuer_Grantor_Applicant"
-	ISSUER_APPLICANT_NAME          = "Issuer_Applicant"
-	VERIFIER_APPLICANT_NAME        = "Verifier_Applicant"
-	CREDENTIAL_HOLDER_NAME         = "Credential_Holder"
-)
-
+// GenerateUniqueDID generates a unique DID
 // GenerateUniqueDID generates a unique DID with proper randomness
 func GenerateUniqueDID(client cosmosclient.Client, ctx context.Context) string {
 	// Create a more random base by including timestamp and random bytes
@@ -72,45 +52,6 @@ func GenerateUniqueDID(client cosmosclient.Client, ctx context.Context) string {
 	uniqueID := fmt.Sprintf("%x%x", timestamp, randomBytes)
 
 	return baseDid + uniqueID
-}
-
-// CreateSimpleCredentialSchema creates a credential schema and returns its ID
-func CreateSimpleCredentialSchema(
-	client cosmosclient.Client,
-	ctx context.Context,
-	account cosmosaccount.Account,
-	trustRegistryID string,
-	schemaData string,
-	issuerMode cschema.IssuerOnboardingMode,
-	verifierMode cschema.VerifierOnboardingMode,
-) string {
-	ecosystemID, err := strconv.ParseUint(trustRegistryID, 10, 64)
-	if err != nil {
-		panic(fmt.Sprintf("Failed to parse ecosystem ID: %v", err))
-	}
-
-	// Create credential schema with default validity periods (0 = never expire).
-	// Spec draft 13: holder_onboarding_mode is mandatory.
-	csStrId, err := CreateCredentialSchema(client, ctx, account, cschema.MsgCreateCredentialSchema{
-		EcosystemId:            ecosystemID,
-		JsonSchema:             schemaData,
-		IssuerOnboardingMode:   uint32(issuerMode),
-		VerifierOnboardingMode: uint32(verifierMode),
-		HolderOnboardingMode:   uint32(cschema.HolderOnboardingMode_HOLDER_ONBOARDING_MODE_NO_ONBOARDING_PROCESS),
-		PricingAssetType:       uint32(cschema.PricingAssetType_FIAT),
-		PricingAsset:           "USD",
-		DigestAlgorithm:        "sha384",
-		// Validity periods are mandatory - use 0 (never expire) as default
-		IssuerGrantorAccreditationValidityPeriod:   &cschema.OptionalUInt32{Value: 0},
-		VerifierGrantorAccreditationValidityPeriod: &cschema.OptionalUInt32{Value: 0},
-		IssuerAccreditationValidityPeriod:          &cschema.OptionalUInt32{Value: 0},
-		VerifierAccreditationValidityPeriod:        &cschema.OptionalUInt32{Value: 0},
-		HolderAccreditationValidityPeriod:          &cschema.OptionalUInt32{Value: 0},
-	})
-	if err != nil {
-		panic(fmt.Sprintf("Failed to create credential schema: %v", err))
-	}
-	return csStrId
 }
 
 // SaveJourneyResult saves a journey result for later use
@@ -166,14 +107,6 @@ func GetAccount(client cosmosclient.Client, name string) cosmosaccount.Account {
 	return account
 }
 
-// SendFunds sends funds from one account to another, panicking on error
-func SendFunds(client cosmosclient.Client, ctx context.Context, fromAddress, toAddress string, amount math.Int) {
-	err := SendBankTransaction(client, ctx, fromAddress, toAddress, amount)
-	if err != nil {
-		panic(fmt.Sprintf("Failed to send funds from %s to %s: %v", fromAddress, toAddress, err))
-	}
-}
-
 // LoadJourneyResult loads a journey result, panicking on error
 func LoadJourneyResult(journeyName string) JourneyResult {
 	result, err := GetJourneyResult(journeyName)
@@ -190,181 +123,11 @@ func GetAddressPrefix() string {
 
 // GetTrustDepositParams gets the trust deposit module parameters
 func GetTrustDepositParams(client cosmosclient.Client, ctx context.Context) (*tdtypes.Params, error) {
-	return GetTrustDepositParamsAtHeight(client, ctx, 0)
-}
-
-// GetTrustDepositParamsAtHeight gets the trust deposit module parameters at a specific block height
-// If height is 0, queries at latest height
-func GetTrustDepositParamsAtHeight(client cosmosclient.Client, ctx context.Context, height int64) (*tdtypes.Params, error) {
-	// For height-specific queries, use command line with --height flag
-	if height > 0 {
-		cmd := exec.Command("veranad", "q", "td", "params", "--height", fmt.Sprintf("%d", height), "-o", "json")
-		output, err := cmd.Output()
-		if err != nil {
-			return nil, fmt.Errorf("failed to query trust deposit params at height %d: %v", height, err)
-		}
-
-		var resp struct {
-			Params tdtypes.Params `json:"params"`
-		}
-
-		if err := json.Unmarshal(output, &resp); err != nil {
-			return nil, fmt.Errorf("failed to parse trust deposit params JSON at height %d: %v", height, err)
-		}
-
-		return &resp.Params, nil
-	}
-
-	// Use gRPC query for latest height
-	tdClient := tdtypes.NewQueryClient(client.Context())
-	resp, err := tdClient.Params(ctx, &tdtypes.QueryParamsRequest{})
+	resp, err := tdtypes.NewQueryClient(client.Context()).Params(ctx, &tdtypes.QueryParamsRequest{})
 	if err != nil {
-		return nil, fmt.Errorf("failed to query trust deposit parameters: %v", err)
+		return nil, err
 	}
-
 	return &resp.Params, nil
-}
-
-// GetBankBalance gets the bank balance for an address
-func GetBankBalance(client cosmosclient.Client, ctx context.Context, address string) (sdk.Coin, error) {
-	return GetBankBalanceAtHeight(client, ctx, address, 0)
-}
-
-// GetBankBalanceAtHeight gets the bank balance for an address at a specific block height
-// If height is 0, queries at latest height
-func GetBankBalanceAtHeight(client cosmosclient.Client, ctx context.Context, address string, height int64) (sdk.Coin, error) {
-	bankClient := banktypes.NewQueryClient(client.Context())
-	req := &banktypes.QueryBalanceRequest{
-		Address: address,
-		Denom:   "uvna",
-	}
-
-	// Set height if specified (height > 0)
-	if height > 0 {
-		// Use command line query with --height flag for deterministic queries
-		cmd := exec.Command("veranad", "q", "bank", "balances", address, "--height", fmt.Sprintf("%d", height), "-o", "json")
-		output, err := cmd.Output()
-		if err != nil {
-			return sdk.Coin{}, fmt.Errorf("failed to query bank balance at height %d: %v", height, err)
-		}
-
-		var balancesResp struct {
-			Balances []struct {
-				Denom  string `json:"denom"`
-				Amount string `json:"amount"`
-			} `json:"balances"`
-		}
-
-		if err := json.Unmarshal(output, &balancesResp); err != nil {
-			return sdk.Coin{}, fmt.Errorf("failed to parse bank balance JSON at height %d: %v", height, err)
-		}
-
-		// Find uvna balance
-		for _, bal := range balancesResp.Balances {
-			if bal.Denom == "uvna" {
-				amount, ok := math.NewIntFromString(bal.Amount)
-				if !ok {
-					return sdk.Coin{}, fmt.Errorf("failed to parse amount: %s", bal.Amount)
-				}
-				return sdk.NewCoin("uvna", amount), nil
-			}
-		}
-
-		return sdk.NewCoin("uvna", math.ZeroInt()), nil
-	}
-
-	// Use gRPC query for latest height
-	resp, err := bankClient.Balance(ctx, req)
-	if err != nil {
-		return sdk.Coin{}, fmt.Errorf("failed to query bank balance: %v", err)
-	}
-
-	if resp.Balance == nil {
-		return sdk.NewCoin("uvna", math.ZeroInt()), nil
-	}
-
-	return *resp.Balance, nil
-}
-
-// AddGovernanceFrameworkDocument adds a new governance framework document to an ecosystem
-func AddGovernanceFrameworkDocument(
-	client cosmosclient.Client,
-	ctx context.Context,
-	creator cosmosaccount.Account,
-	msg gftypes.MsgAddGovernanceFrameworkDocument,
-) (string, error) {
-	creatorAddr, err := creator.Address(addressPrefix)
-	if err != nil {
-		return "", fmt.Errorf("failed to get creator address: %v", err)
-	}
-
-	// Create the complete message with authority and delegate addresses
-	// For v4 spec, authority and delegate are both the creator's address
-	msgWithCreator := gftypes.MsgAddGovernanceFrameworkDocument{
-		Corporation:  creatorAddr,
-		Signer:       creatorAddr,
-		EcosystemId:  msg.EcosystemId,
-		DocLanguage:  msg.DocLanguage,
-		DocUrl:       msg.DocUrl,
-		DocDigestSri: msg.DocDigestSri,
-		Version:      msg.Version,
-	}
-
-	txResp, err := client.BroadcastTx(ctx, creator, &msgWithCreator)
-	if err != nil {
-		return "", fmt.Errorf("failed to broadcast transaction: %v", err)
-	}
-
-	// Print response from broadcasting a transaction
-	fmt.Print("AddGovernanceFrameworkDocument:\n\n")
-	fmt.Println(txResp)
-
-	// Check if the transaction was successful
-	if txResp.TxResponse.Code != 0 {
-		return "", fmt.Errorf("transaction failed with code %d: %s",
-			txResp.TxResponse.Code, txResp.TxResponse.RawLog)
-	}
-
-	return "success", nil
-}
-
-// IncreaseActiveGovernanceFrameworkVersion increases the active version of an ecosystem's governance framework
-func IncreaseActiveGovernanceFrameworkVersion(
-	client cosmosclient.Client,
-	ctx context.Context,
-	creator cosmosaccount.Account,
-	msg gftypes.MsgIncreaseActiveGovernanceFrameworkVersion,
-) (string, error) {
-	creatorAddr, err := creator.Address(addressPrefix)
-	if err != nil {
-		return "", fmt.Errorf("failed to get creator address: %v", err)
-	}
-
-	// Create the complete message with authority and delegate addresses
-	// For v4 spec, authority and delegate are both the creator's address
-	msgWithCreator := gftypes.MsgIncreaseActiveGovernanceFrameworkVersion{
-		Corporation:     creatorAddr,
-		Signer:          creatorAddr,
-		EcosystemId:     msg.EcosystemId,
-		AcceptanceGrace: gftypes.DefaultGfAcceptanceGraceMin,
-	}
-
-	txResp, err := client.BroadcastTx(ctx, creator, &msgWithCreator)
-	if err != nil {
-		return "", fmt.Errorf("failed to broadcast transaction: %v", err)
-	}
-
-	// Print response from broadcasting a transaction
-	fmt.Print("IncreaseActiveGovernanceFrameworkVersion:\n\n")
-	fmt.Println(txResp)
-
-	// Check if the transaction was successful
-	if txResp.TxResponse.Code != 0 {
-		return "", fmt.Errorf("transaction failed with code %d: %s",
-			txResp.TxResponse.Code, txResp.TxResponse.RawLog)
-	}
-
-	return "success", nil
 }
 
 // VerifyGovernanceFrameworkUpdate verifies that an ecosystem's governance framework was updated correctly
@@ -405,490 +168,9 @@ func VerifyGovernanceFrameworkUpdate(
 	return true
 }
 
-// UpdateCredentialSchema updates an existing credential schema with new validation periods
-func UpdateCredentialSchema(
-	client cosmosclient.Client,
-	ctx context.Context,
-	creator cosmosaccount.Account,
-	schemaID uint64,
-	issuerGrantorAccreditationValidityPeriod uint32,
-	verifierGrantorAccreditationValidityPeriod uint32,
-	issuerAccreditationValidityPeriod uint32,
-	verifierAccreditationValidityPeriod uint32,
-	holderAccreditationValidityPeriod uint32,
-) (string, error) {
-	creatorAddr, err := creator.Address(addressPrefix)
-	if err != nil {
-		return "", fmt.Errorf("failed to get creator address: %w", err)
-	}
-
-	// Create complete message with authority/delegate addresses
-	// All validity period fields are mandatory - always set them (use 0 if not updating)
-	// For v4 spec, authority and delegate are both the creator's address
-	msgWithCreator := cschema.MsgUpdateCredentialSchema{
-		Corporation: creatorAddr,
-		Signer:      creatorAddr,
-		Id:          schemaID,
-		// Always set OptionalUInt32 fields (mandatory in new version)
-		IssuerGrantorAccreditationValidityPeriod: &cschema.OptionalUInt32{
-			Value: issuerGrantorAccreditationValidityPeriod,
-		},
-		VerifierGrantorAccreditationValidityPeriod: &cschema.OptionalUInt32{
-			Value: verifierGrantorAccreditationValidityPeriod,
-		},
-		IssuerAccreditationValidityPeriod: &cschema.OptionalUInt32{
-			Value: issuerAccreditationValidityPeriod,
-		},
-		VerifierAccreditationValidityPeriod: &cschema.OptionalUInt32{
-			Value: verifierAccreditationValidityPeriod,
-		},
-		HolderAccreditationValidityPeriod: &cschema.OptionalUInt32{
-			Value: holderAccreditationValidityPeriod,
-		},
-	}
-
-	txResp, err := client.BroadcastTx(ctx, creator, &msgWithCreator)
-	if err != nil {
-		return "", fmt.Errorf("failed to broadcast transaction: %w", err)
-	}
-
-	// Print response from broadcasting a transaction
-	fmt.Print("UpdateCredentialSchema:\n\n")
-	fmt.Println(txResp)
-
-	// Check if the transaction was successful
-	if txResp.TxResponse.Code != 0 {
-		return "", fmt.Errorf("transaction failed with code %d: %s",
-			txResp.TxResponse.Code, txResp.TxResponse.RawLog)
-	}
-
-	return "success", nil
-}
-
-// ArchiveCredentialSchema archives or unarchives a credential schema
-func ArchiveCredentialSchema(client cosmosclient.Client, ctx context.Context, creator cosmosaccount.Account, msg cschema.MsgArchiveCredentialSchema) (string, error) {
-	creatorAddr, err := creator.Address(addressPrefix)
-	if err != nil {
-		return "", fmt.Errorf("failed to get creator address: %w", err)
-	}
-
-	// Create complete message with authority/delegate addresses
-	// For v4 spec, authority and delegate are both the creator's address
-	msgWithCreator := cschema.MsgArchiveCredentialSchema{
-		Corporation: creatorAddr,
-		Signer:      creatorAddr,
-		Id:          msg.Id,
-		Archive:     msg.Archive,
-	}
-
-	txResp, err := client.BroadcastTx(ctx, creator, &msgWithCreator)
-	if err != nil {
-		return "", fmt.Errorf("failed to broadcast transaction: %w", err)
-	}
-
-	// Print response from broadcasting a transaction
-	fmt.Print("ArchiveCredentialSchema:\n\n")
-	fmt.Println(txResp)
-
-	// Check if the transaction was successful
-	if txResp.TxResponse.Code != 0 {
-		return "", fmt.Errorf("transaction failed with code %d: %s",
-			txResp.TxResponse.Code, txResp.TxResponse.RawLog)
-	}
-
-	if msg.Archive {
-		return "archived", nil
-	}
-	return "unarchived", nil
-}
-
-// GetTrustDepositModuleAddress gets the Trust Deposit module account address
-func GetTrustDepositModuleAddress(client cosmosclient.Client, ctx context.Context) (string, error) {
-	// The Trust Deposit module account address
-	tdModuleAddr := authtypes.NewModuleAddress("td")
-	return tdModuleAddr.String(), nil
-}
-
-// GetProtocolPoolAddress gets the Protocol Pool (community pool) module account address
-func GetProtocolPoolAddress(client cosmosclient.Client, ctx context.Context) (string, error) {
-	protocolPoolAddr := authtypes.NewModuleAddress(protocolpooltypes.ModuleName)
-	return protocolPoolAddr.String(), nil
-}
-
-// GetLatestBlockHeight gets the latest block height
-func GetLatestBlockHeight(client cosmosclient.Client, ctx context.Context) (int64, error) {
-	// Query latest block via command line
-	cmd := exec.Command("veranad", "q", "block", "-o", "json")
-	output, err := cmd.CombinedOutput()
-	if err != nil {
-		return 0, fmt.Errorf("failed to query latest block: %v, output: %s", err, string(output))
-	}
-
-	// Remove any prefix text like "Falling back to latest block height:"
-	outputStr := string(output)
-	jsonStart := -1
-	for i := 0; i < len(outputStr); i++ {
-		if outputStr[i] == '{' {
-			jsonStart = i
-			break
-		}
-	}
-	if jsonStart == -1 {
-		return 0, fmt.Errorf("no JSON found in output: %s", outputStr)
-	}
-	jsonOutput := outputStr[jsonStart:]
-
-	var block struct {
-		Header struct {
-			Height string `json:"height"`
-		} `json:"header"`
-	}
-
-	if err := json.Unmarshal([]byte(jsonOutput), &block); err != nil {
-		return 0, fmt.Errorf("failed to parse block JSON: %v, output: %s", err, jsonOutput)
-	}
-
-	height, err := strconv.ParseInt(block.Header.Height, 10, 64)
-	if err != nil {
-		return 0, fmt.Errorf("failed to parse block height: %v", err)
-	}
-
-	return height, nil
-}
-
-// =============================================================================
-// ERROR SCENARIO TESTING HELPERS
-// =============================================================================
-// These functions are designed for testing error scenarios.
-// Unlike the standard helpers, they return errors instead of calling log.Fatal.
-
-// ParseSchemaID parses a schema ID string to uint64
-func ParseSchemaID(schemaIDStr string) uint64 {
-	schemaID, err := strconv.ParseUint(schemaIDStr, 10, 64)
-	if err != nil {
-		panic(fmt.Sprintf("failed to parse schema ID: %v", err))
-	}
-	return schemaID
-}
-
 // =============================================================================
 // GROUP + DELEGATE AUTHORIZATION HELPERS
 // =============================================================================
-
-// CreateGroupWithPolicy creates a group with a threshold decision policy.
-// Returns the group ID and group policy address.
-func CreateGroupWithPolicy(
-	client cosmosclient.Client,
-	ctx context.Context,
-	admin cosmosaccount.Account,
-	memberAddresses []string,
-	threshold string,
-	votingPeriod time.Duration,
-) (uint64, string, error) {
-	adminAddr, err := admin.Address(addressPrefix)
-	if err != nil {
-		return 0, "", fmt.Errorf("failed to get admin address: %w", err)
-	}
-
-	// Build member requests
-	members := make([]group.MemberRequest, len(memberAddresses))
-	for i, addr := range memberAddresses {
-		members[i] = group.MemberRequest{
-			Address:  addr,
-			Weight:   "1",
-			Metadata: fmt.Sprintf("member_%d", i+1),
-		}
-	}
-
-	// Create threshold decision policy
-	decisionPolicy := &group.ThresholdDecisionPolicy{
-		Threshold: threshold,
-		Windows: &group.DecisionPolicyWindows{
-			VotingPeriod: votingPeriod,
-		},
-	}
-	decisionPolicyAny, err := codectypes.NewAnyWithValue(decisionPolicy)
-	if err != nil {
-		return 0, "", fmt.Errorf("failed to create decision policy any: %w", err)
-	}
-
-	msg := &group.MsgCreateGroupWithPolicy{
-		Admin:               adminAddr,
-		Members:             members,
-		GroupMetadata:       "test group for TR authz",
-		GroupPolicyMetadata: "threshold policy",
-		GroupPolicyAsAdmin:  true,
-		DecisionPolicy:      decisionPolicyAny,
-	}
-
-	txResp, err := client.BroadcastTx(ctx, admin, msg)
-	if err != nil {
-		return 0, "", fmt.Errorf("failed to broadcast CreateGroupWithPolicy: %w", err)
-	}
-
-	fmt.Print("CreateGroupWithPolicy:\n\n")
-	fmt.Println(txResp)
-
-	if txResp.TxResponse.Code != 0 {
-		return 0, "", fmt.Errorf("CreateGroupWithPolicy failed with code %d: %s",
-			txResp.TxResponse.Code, txResp.TxResponse.RawLog)
-	}
-
-	// Extract group ID and policy address from events
-	var groupID uint64
-	var policyAddr string
-
-	var txResponse sdk.TxResponse
-	txResponseBytes, err := client.Context().Codec.MarshalJSON(txResp.TxResponse)
-	if err != nil {
-		return 0, "", fmt.Errorf("failed to marshal tx response: %w", err)
-	}
-	err = client.Context().Codec.UnmarshalJSON(txResponseBytes, &txResponse)
-	if err != nil {
-		return 0, "", fmt.Errorf("failed to unmarshal tx response: %w", err)
-	}
-
-	for _, event := range txResponse.Events {
-		if event.Type == "cosmos.group.v1.EventCreateGroup" {
-			for _, attr := range event.Attributes {
-				if attr.Key == "group_id" {
-					groupID, _ = strconv.ParseUint(strings.Trim(attr.Value, "\""), 10, 64)
-				}
-			}
-		}
-		if event.Type == "cosmos.group.v1.EventCreateGroupPolicy" {
-			for _, attr := range event.Attributes {
-				if attr.Key == "address" {
-					policyAddr = strings.Trim(attr.Value, "\"")
-				}
-			}
-		}
-	}
-
-	if groupID == 0 || policyAddr == "" {
-		return 0, "", fmt.Errorf("failed to extract group ID or policy address from events")
-	}
-
-	fmt.Printf("✅ Created group ID: %d, policy address: %s\n", groupID, policyAddr)
-	return groupID, policyAddr, nil
-}
-
-// CreateCorporation atomically creates a group + group policy AND registers
-// the resulting policy_address as a MOD-CO Corporation. The resulting
-// policy_address is what MOD-ES AUTHZ-CHECK-5 accepts as a valid signing
-// `corporation` for downstream Msgs (MsgCreateEcosystem etc.).
-//
-// Returns (corporation_id, policy_address). corporation_id is the uint64 id
-// assigned to the new Corporation row (used for `ec.corporation_id` queries).
-func CreateCorporation(
-	client cosmosclient.Client,
-	ctx context.Context,
-	signer cosmosaccount.Account,
-	memberAddresses []string,
-	threshold string,
-	votingPeriod time.Duration,
-	vid, language, docURL, docDigestSRI string,
-) (uint64, string, error) {
-	signerAddr, err := signer.Address(addressPrefix)
-	if err != nil {
-		return 0, "", fmt.Errorf("failed to get signer address: %w", err)
-	}
-	gfParams, err := gftypes.NewQueryClient(client.Context()).Params(ctx, &gftypes.QueryParamsRequest{})
-	if err != nil {
-		return 0, "", fmt.Errorf("query gf params: %w", err)
-	}
-
-	members := make([]cotypes.Member, len(memberAddresses))
-	for i, addr := range memberAddresses {
-		members[i] = cotypes.Member{
-			Address:  addr,
-			Weight:   "1",
-			Metadata: fmt.Sprintf("member_%d", i+1),
-		}
-	}
-
-	decisionPolicy := &group.ThresholdDecisionPolicy{
-		Threshold: threshold,
-		Windows:   &group.DecisionPolicyWindows{VotingPeriod: votingPeriod},
-	}
-	decisionPolicyAny, err := codectypes.NewAnyWithValue(decisionPolicy)
-	if err != nil {
-		return 0, "", fmt.Errorf("failed to wrap decision policy: %w", err)
-	}
-
-	msg := &cotypes.MsgCreateCorporation{
-		Signer:              signerAddr,
-		Members:             members,
-		GroupMetadata:       "testharness corporation",
-		GroupPolicyMetadata: "testharness threshold policy",
-		DecisionPolicy:      decisionPolicyAny,
-		Vid:                 vid,
-		Language:            language,
-		DocUrl:              docURL,
-		DocDigestSri:        docDigestSRI,
-		NgfVersion:          gfParams.NgfVersion,
-	}
-
-	txResp, err := client.BroadcastTx(ctx, signer, msg)
-	if err != nil {
-		return 0, "", fmt.Errorf("failed to broadcast CreateCorporation: %w", err)
-	}
-	if txResp.TxResponse.Code != 0 {
-		return 0, "", fmt.Errorf("CreateCorporation failed with code %d: %s",
-			txResp.TxResponse.Code, txResp.TxResponse.RawLog)
-	}
-
-	// Extract corporation_id + policy_address from events.
-	var txResponse sdk.TxResponse
-	txResponseBytes, err := client.Context().Codec.MarshalJSON(txResp.TxResponse)
-	if err != nil {
-		return 0, "", fmt.Errorf("marshal tx response: %w", err)
-	}
-	if err := client.Context().Codec.UnmarshalJSON(txResponseBytes, &txResponse); err != nil {
-		return 0, "", fmt.Errorf("unmarshal tx response: %w", err)
-	}
-
-	var corpID uint64
-	var policyAddr string
-	for _, event := range txResponse.Events {
-		if event.Type == cotypes.EventTypeCreateCorporation {
-			for _, attr := range event.Attributes {
-				switch attr.Key {
-				case events.AttrCorporationID:
-					corpID, _ = strconv.ParseUint(strings.Trim(attr.Value, "\""), 10, 64)
-				case cotypes.AttributeKeyPolicyAddress:
-					policyAddr = strings.Trim(attr.Value, "\"")
-				}
-			}
-		}
-	}
-	if corpID == 0 || policyAddr == "" {
-		return 0, "", fmt.Errorf("failed to extract corporation_id or policy_address from events")
-	}
-
-	fmt.Printf("✅ Created Corporation id=%d, policy=%s\n", corpID, policyAddr)
-	return corpID, policyAddr, nil
-}
-
-// SubmitGroupProposal submits a group proposal with the given messages.
-// Returns the proposal ID.
-func SubmitGroupProposal(
-	client cosmosclient.Client,
-	ctx context.Context,
-	proposer cosmosaccount.Account,
-	policyAddr string,
-	innerMsgs []sdk.Msg,
-	title string,
-	summary string,
-) (uint64, error) {
-	proposerAddr, err := proposer.Address(addressPrefix)
-	if err != nil {
-		return 0, fmt.Errorf("failed to get proposer address: %w", err)
-	}
-
-	// Wrap messages in Any
-	anyMsgs := make([]*codectypes.Any, len(innerMsgs))
-	for i, innerMsg := range innerMsgs {
-		anyMsg, err := codectypes.NewAnyWithValue(innerMsg)
-		if err != nil {
-			return 0, fmt.Errorf("failed to create any for msg %d: %w", i, err)
-		}
-		anyMsgs[i] = anyMsg
-	}
-
-	msg := &group.MsgSubmitProposal{
-		GroupPolicyAddress: policyAddr,
-		Proposers:          []string{proposerAddr},
-		Messages:           anyMsgs,
-		Exec:               group.Exec_EXEC_UNSPECIFIED,
-		Title:              title,
-		Summary:            summary,
-	}
-
-	txResp, err := client.BroadcastTx(ctx, proposer, msg)
-	if err != nil {
-		return 0, fmt.Errorf("failed to broadcast SubmitGroupProposal: %w", err)
-	}
-
-	fmt.Print("SubmitGroupProposal:\n\n")
-	fmt.Println(txResp)
-
-	if txResp.TxResponse.Code != 0 {
-		return 0, fmt.Errorf("SubmitGroupProposal failed with code %d: %s",
-			txResp.TxResponse.Code, txResp.TxResponse.RawLog)
-	}
-
-	// Extract proposal ID from events
-	var txResponse sdk.TxResponse
-	txResponseBytes, err := client.Context().Codec.MarshalJSON(txResp.TxResponse)
-	if err != nil {
-		return 0, fmt.Errorf("failed to marshal tx response: %w", err)
-	}
-	err = client.Context().Codec.UnmarshalJSON(txResponseBytes, &txResponse)
-	if err != nil {
-		return 0, fmt.Errorf("failed to unmarshal tx response: %w", err)
-	}
-
-	for _, event := range txResponse.Events {
-		if event.Type == "cosmos.group.v1.EventSubmitProposal" {
-			for _, attr := range event.Attributes {
-				if attr.Key == "proposal_id" {
-					proposalID, parseErr := strconv.ParseUint(strings.Trim(attr.Value, "\""), 10, 64)
-					if parseErr != nil {
-						return 0, fmt.Errorf("failed to parse proposal ID: %w", parseErr)
-					}
-					fmt.Printf("✅ Submitted group proposal ID: %d\n", proposalID)
-					return proposalID, nil
-				}
-			}
-		}
-	}
-
-	return 0, fmt.Errorf("proposal ID not found in events")
-}
-
-// VoteOnGroupProposal votes YES on a group proposal.
-// If tryExec is true, uses EXEC_TRY for auto-execution.
-func VoteOnGroupProposal(
-	client cosmosclient.Client,
-	ctx context.Context,
-	voter cosmosaccount.Account,
-	proposalID uint64,
-	tryExec bool,
-) error {
-	voterAddr, err := voter.Address(addressPrefix)
-	if err != nil {
-		return fmt.Errorf("failed to get voter address: %w", err)
-	}
-
-	execMode := group.Exec_EXEC_UNSPECIFIED
-	if tryExec {
-		execMode = group.Exec_EXEC_TRY
-	}
-
-	msg := &group.MsgVote{
-		ProposalId: proposalID,
-		Voter:      voterAddr,
-		Option:     group.VOTE_OPTION_YES,
-		Exec:       execMode,
-	}
-
-	txResp, err := client.BroadcastTx(ctx, voter, msg)
-	if err != nil {
-		return fmt.Errorf("failed to broadcast VoteOnGroupProposal: %w", err)
-	}
-
-	fmt.Print("VoteOnGroupProposal:\n\n")
-	fmt.Println(txResp)
-
-	if txResp.TxResponse.Code != 0 {
-		return fmt.Errorf("VoteOnGroupProposal failed with code %d: %s",
-			txResp.TxResponse.Code, txResp.TxResponse.RawLog)
-	}
-
-	fmt.Printf("✅ Voted YES on group proposal %d (tryExec=%v)\n", proposalID, tryExec)
-	return nil
-}
 
 // ExecGroupProposal executes a group proposal.
 func ExecGroupProposal(
@@ -988,7 +270,7 @@ func GrantDelegateAuthorizationWithFeegrantViaGroup(
 	})
 }
 
-// submitGrantDelegateAuthorizationViaGroup submits the grant via a group proposal and votes it through.
+// submitGrantDelegateAuthorizationViaGroup executes the grant through a group proposal.
 func submitGrantDelegateAuthorizationViaGroup(
 	client cosmosclient.Client,
 	ctx context.Context,
@@ -997,46 +279,28 @@ func submitGrantDelegateAuthorizationViaGroup(
 	policyAddr string,
 	grantMsg *detypes.MsgGrantDelegateAuthorization,
 ) error {
-	title := fmt.Sprintf("Grant delegate auth (%d msg types)", len(grantMsg.MsgTypes))
-	proposalID, err := SubmitGroupProposal(
-		client, ctx, admin, policyAddr,
-		[]sdk.Msg{grantMsg},
-		title,
-		"Grant delegate authorization via group proposal",
-	)
+	evs, err := propose(client, ctx, admin, voter2, policyAddr, grantMsg)
 	if err != nil {
-		return fmt.Errorf("failed to submit group proposal: %w", err)
+		return fmt.Errorf("grant delegate authorization: %w", err)
 	}
-	fmt.Println("    - Waiting for proposal to be processed...")
-	time.Sleep(1 * time.Second)
-	if err = VoteOnGroupProposal(client, ctx, admin, proposalID, false); err != nil {
-		return fmt.Errorf("failed to vote from admin: %w", err)
-	}
-	fmt.Println("    - Waiting for admin vote to be processed...")
-	time.Sleep(1 * time.Second)
-	if err = VoteOnGroupProposal(client, ctx, voter2, proposalID, true); err != nil {
-		return fmt.Errorf("failed to vote from voter2: %w", err)
-	}
-	fmt.Println("    - Waiting for proposal execution to complete...")
-	time.Sleep(1 * time.Second)
 	fmt.Printf("✅ Granted delegate authorization for %s via group proposal\n", grantMsg.Grantee)
-	return AcceptCorporationGovernanceFramework(client, ctx, policyAddr, grantMsg.Grantee)
+	corpID, err := evs.First(detypes.EventTypeGrantDelegateAuthorization).ID(events.AttrCorporationID)
+	if err != nil {
+		return err
+	}
+	return AcceptCorporationGovernanceFramework(client, ctx, corpID, grantMsg.Grantee)
 }
 
 // AcceptCorporationGovernanceFramework has a delegate accept the version in
-// force of the governance framework of the corporation at policyAddr, without
+// force of the governance framework of corporation corpID, without
 // which GF-CHECK-2 refuses its authorization. A re-grant keeps the acceptance,
 // so a delegate that already accepted that version sends nothing; a delegate
 // not in the keyring cannot sign and is skipped.
-func AcceptCorporationGovernanceFramework(client cosmosclient.Client, ctx context.Context, policyAddr, delegateAddr string) error {
+func AcceptCorporationGovernanceFramework(client cosmosclient.Client, ctx context.Context, corpID uint64, delegateAddr string) error {
 	delegate, err := client.AccountRegistry.GetByAddress(delegateAddr)
 	if err != nil {
 		fmt.Printf("    - %s is not in the keyring, skipping its governance framework acceptance\n", delegateAddr)
 		return nil
-	}
-	corpID, err := ResolveCorporationIDByAddress(client, ctx, policyAddr)
-	if err != nil {
-		return err
 	}
 	co, err := QueryCorporation(client, ctx, corpID)
 	if err != nil {
