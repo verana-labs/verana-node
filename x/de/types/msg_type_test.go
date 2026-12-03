@@ -98,7 +98,14 @@ func TestMsgTypeURL(t *testing.T) {
 		types.MsgType_MSG_TYPE_CREATE_CREDENTIAL_SCHEMA:                     {"/verana.cs.v1.MsgCreateCredentialSchema"},
 		types.MsgType_MSG_TYPE_UPDATE_CREDENTIAL_SCHEMA:                     {"/verana.cs.v1.MsgUpdateCredentialSchema"},
 		types.MsgType_MSG_TYPE_ARCHIVE_CREDENTIAL_SCHEMA:                    {"/verana.cs.v1.MsgArchiveCredentialSchema"},
+		types.MsgType_MSG_TYPE_START_ONBOARDING:                             {"/verana.ac.v1.MsgStartOnboarding"},
+		types.MsgType_MSG_TYPE_RENEW_ONBOARDING:                             {"/verana.ac.v1.MsgRenewOnboarding"},
+		types.MsgType_MSG_TYPE_VALIDATE_ONBOARDING:                          {"/verana.ac.v1.MsgValidateOnboarding"},
+		types.MsgType_MSG_TYPE_WITHDRAW_ONBOARDING_REQUEST:                  {"/verana.ac.v1.MsgWithdrawOnboardingRequest"},
 		types.MsgType_MSG_TYPE_REPAY_SLASH:                                  {"/verana.td.v1.MsgRepaySlash"},
+		types.MsgType_MSG_TYPE_SLASH_PARTICIPATION_TRUST_DEPOSIT:            {"/verana.ac.v1.MsgSlashParticipationTrustDeposit"},
+		types.MsgType_MSG_TYPE_TRIGGER_RESOLVER:                             {"/verana.ac.v1.MsgTriggerResolver"},
+		types.MsgType_MSG_TYPE_SET_PARTICIPATION_EXCLUSION:                  {"/verana.ac.v1.MsgSetParticipationExclusion"},
 		types.MsgType_MSG_TYPE_GRANT_DELEGATE_AUTHORIZATION:                 {"/verana.de.v1.MsgGrantDelegateAuthorization"},
 		types.MsgType_MSG_TYPE_REVOKE_DELEGATE_AUTHORIZATION:                {"/verana.de.v1.MsgRevokeDelegateAuthorization"},
 		types.MsgType_MSG_TYPE_STORE_DIGEST:                                 {"/verana.di.v1.MsgStoreDigest"},
@@ -108,6 +115,10 @@ func TestMsgTypeURL(t *testing.T) {
 		types.MsgType_MSG_TYPE_REVOKE_SPONSORSHIP:                           {"/verana.de.v1.MsgRevokeSponsorship"},
 		types.MsgType_MSG_TYPE_ACCEPT_GOVERNANCE_FRAMEWORK_VERSION:          {"/verana.gf.v1.MsgAcceptGovernanceFrameworkVersion"},
 		types.MsgType_MSG_TYPE_ACCEPT_CORPORATION_GOVERNANCE_FRAMEWORK:      {"/verana.gf.v1.MsgAcceptCorporationGovernanceFramework"},
+		types.MsgType_MSG_TYPE_CREATE_ROOT_ACCREDITATION:                    {"/verana.ac.v1.MsgCreateRootAccreditation"},
+		types.MsgType_MSG_TYPE_SET_ACCREDITATION_EFFECTIVE_UNTIL:            {"/verana.ac.v1.MsgSetAccreditationEffectiveUntil"},
+		types.MsgType_MSG_TYPE_REVOKE_ACCREDITATION:                         {"/verana.ac.v1.MsgRevokeAccreditation"},
+		types.MsgType_MSG_TYPE_SELF_CREATE_ACCREDITATION:                    {"/verana.ac.v1.MsgSelfCreateAccreditation"},
 	}
 	for n := range types.MsgType_name {
 		mt := types.MsgType(n)
@@ -125,7 +136,7 @@ func TestMsgTypeURLs(t *testing.T) {
 		"/verana.ec.v1.MsgCreateEcosystem",
 	}, urls)
 
-	for _, mts := range [][]types.MsgType{msgTypes(1, 12), msgTypes(1, 17)} {
+	for _, mts := range [][]types.MsgType{msgTypes(1, 32), msgTypes(1, 17)} {
 		_, err = types.MsgTypeURLs(mts)
 		requireMsgTypeCode(t, err)
 	}
@@ -168,7 +179,7 @@ func TestValidateMsgTypes(t *testing.T) {
 		{"vs ok", msgTypes(24), types.VerifiableServiceMsgTypes, true},
 		{"vs type without a message", msgTypes(17), types.VerifiableServiceMsgTypes, false},
 		{"vs other value", msgTypes(10), types.VerifiableServiceMsgTypes, false},
-		{"permitted but no message yet", msgTypes(12), types.VerifiableServiceMsgTypes, false},
+		{"permitted but no message yet", msgTypes(32), types.VerifiableServiceMsgTypes, false},
 		{"cgf acceptance in a fee grant", msgTypes(31), types.FeeGrantMsgTypes, true},
 		{"gf acceptance delegable", msgTypes(30), types.DelegateAuthorizationMsgTypes, true},
 	}

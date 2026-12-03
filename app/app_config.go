@@ -189,6 +189,7 @@ var (
 		{Account: protocolpooltypes.ModuleName},
 		{Account: protocolpooltypes.ProtocolPoolEscrowAccount},
 		{Account: dsmoduletypes.ModuleName, Permissions: []string{authtypes.Burner}},
+		{Account: acmoduletypes.ModuleName},
 		// this line is used by starport scaffolding # stargate/app/maccPerms
 	}
 
@@ -198,6 +199,7 @@ var (
 		stakingtypes.BondedPoolName,
 		stakingtypes.NotBondedPoolName,
 		nft.ModuleName,
+		acmoduletypes.ModuleName,
 	}
 
 	// appConfig application configuration (used by depinject)

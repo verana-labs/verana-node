@@ -11,36 +11,12 @@ import (
 	"cosmossdk.io/collections"
 	errorsmod "cosmossdk.io/errors"
 	"cosmossdk.io/math"
-	abci "github.com/cometbft/cometbft/abci/types"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 
 	"github.com/verana-labs/verana-node/util/events"
 	dstypes "github.com/verana-labs/verana-node/x/ds/types"
 	"github.com/verana-labs/verana-node/x/td/types"
 )
-
-// BarChange is the [BAR-CHECK-2] change a method made, for its event.
-type BarChange struct {
-	EcosystemID   uint64
-	CorporationID uint64
-	Added         bool
-}
-
-// Attributes adds the bar change to the event of the calling method, with the
-// corporation unless the event already carries it.
-func (c *BarChange) Attributes(e *events.Event) *events.Event {
-	if c == nil {
-		return e
-	}
-	if !slices.ContainsFunc(e.Event().Attributes, func(a abci.EventAttribute) bool { return a.Key == events.AttrCorporationID }) {
-		e.Uint(events.AttrCorporationID, c.CorporationID)
-	}
-	change := types.BarChangeRemoved
-	if c.Added {
-		change = types.BarChangeAdded
-	}
-	return e.Uint(events.AttrEcosystemID, c.EcosystemID).Str(types.AttributeKeyBarChange, change)
-}
 
 func newTrustDeposit(corporationID uint64) types.TrustDeposit {
 	return types.TrustDeposit{
@@ -118,6 +94,12 @@ func (k Keeper) GetParticipation(ctx context.Context, p types.Participation) (ty
 func (k Keeper) CorporationBarred(ctx context.Context, corporationID uint64) (bool, error) {
 	td, found, err := k.getTrustDeposit(ctx, corporationID)
 	return found && td.Barred(), err
+}
+
+// OpenNetworkDebt reports an unrepaid network slash of the corporation.
+func (k Keeper) OpenNetworkDebt(ctx context.Context, corporationID uint64) (bool, error) {
+	td, found, err := k.getTrustDeposit(ctx, corporationID)
+	return found && td.UnrepaidSlash.IsPositive(), err
 }
 
 // ParticipationBarred reports an open ecosystem debt or an ecosystem exclusion of the participation.
@@ -221,7 +203,7 @@ func (k Keeper) tuPrices(ctx context.Context) (price, peg math.LegacyDec, err er
 
 // RecordEcosystemSlash is [MOD-TD-MSG-7], called by the accreditation module
 // only. It emits no event: the event of the calling method carries its values.
-func (k Keeper) RecordEcosystemSlash(ctx sdk.Context, p types.Participation, tuAmount, fiatAmount math.LegacyDec, exclude bool) (*BarChange, error) {
+func (k Keeper) RecordEcosystemSlash(ctx sdk.Context, p types.Participation, tuAmount, fiatAmount math.LegacyDec, exclude bool) (*types.BarChange, error) {
 	if err := p.Validate(); err != nil {
 		return nil, err
 	}
@@ -269,7 +251,7 @@ func (k Keeper) RecordEcosystemSlash(ctx sdk.Context, p types.Participation, tuA
 
 // setParticipationBarred stores d, deleting it when it is empty, and applies
 // [BAR-CHECK-2] to it.
-func (k Keeper) setParticipationBarred(ctx sdk.Context, d types.ParticipationTrustDeposit, corporationID uint64) (*BarChange, error) {
+func (k Keeper) setParticipationBarred(ctx sdk.Context, d types.ParticipationTrustDeposit, corporationID uint64) (*types.BarChange, error) {
 	if d.Empty() {
 		if err := k.ParticipationTrustDeposit.Remove(ctx, d.Participation().Key()); err != nil {
 			return nil, err
@@ -281,7 +263,7 @@ func (k Keeper) setParticipationBarred(ctx sdk.Context, d types.ParticipationTru
 }
 
 // maintainEcosystemBar is [BAR-CHECK-2] for d, whose service entry corporationID owns.
-func (k Keeper) maintainEcosystemBar(ctx sdk.Context, d types.ParticipationTrustDeposit, corporationID uint64) (*BarChange, error) {
+func (k Keeper) maintainEcosystemBar(ctx sdk.Context, d types.ParticipationTrustDeposit, corporationID uint64) (*types.BarChange, error) {
 	schema, err := k.cs.K.GetCredentialSchemaById(ctx, d.SchemaId)
 	if err != nil {
 		return nil, err
@@ -293,7 +275,7 @@ func (k Keeper) maintainEcosystemBar(ctx sdk.Context, d types.ParticipationTrust
 	}
 	i := slices.Index(bar.Participations, p)
 	key := collections.Join(schema.EcosystemId, corporationID)
-	change := &BarChange{EcosystemID: schema.EcosystemId, CorporationID: corporationID, Added: d.Barred()}
+	change := &types.BarChange{EcosystemID: schema.EcosystemId, CorporationID: corporationID, Added: d.Barred()}
 	switch {
 	case d.Barred() && i < 0:
 		if !found {
@@ -371,7 +353,7 @@ func (k Keeper) RemoveParticipationAccreditation(ctx context.Context, p types.Pa
 // SetParticipationExclusion sets or lifts the exclusion of a participation
 // ([MOD-AC-MSG-13]), creating its deposit when it excludes and deleting it when
 // lifting leaves it empty, and applies [BAR-CHECK-2].
-func (k Keeper) SetParticipationExclusion(ctx sdk.Context, p types.Participation, excluded bool) (*BarChange, error) {
+func (k Keeper) SetParticipationExclusion(ctx sdk.Context, p types.Participation, excluded bool) (*types.BarChange, error) {
 	if err := p.Validate(); err != nil {
 		return nil, err
 	}
@@ -400,10 +382,4 @@ func repayAmount(debtFiat, price math.LegacyDec) math.Int {
 		q.Add(q, big.NewInt(1))
 	}
 	return math.NewIntFromBigInt(q)
-}
-
-// slashedFiat is fiat_cost × tu_amount / tu, rounded down to the ledger precision.
-func slashedFiat(fiatCost, tuAmount, tu math.LegacyDec) math.LegacyDec {
-	n := new(big.Int).Mul(fiatCost.BigInt(), tuAmount.BigInt())
-	return math.LegacyNewDecFromBigIntWithPrec(n.Quo(n, tu.BigInt()), math.LegacyPrecision)
 }

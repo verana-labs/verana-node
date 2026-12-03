@@ -51,27 +51,27 @@ func (a *Accreditation) Record(ac address.Codec, digestAlgorithm string) (Accred
 		Role:                      a.Role,
 		VsId:                      a.VsId,
 		Created:                   a.Created.Unix(),
-		EffectiveFrom:             unix(a.EffectiveFrom),
-		EffectiveUntil:            unix(a.EffectiveUntil),
+		EffectiveFrom:             Unix(a.EffectiveFrom),
+		EffectiveUntil:            Unix(a.EffectiveUntil),
 		ValidationFees:            a.ValidationFees,
 		IssuanceFees:              a.IssuanceFees,
 		VerificationFees:          a.VerificationFees,
 		ValidatorAccreditationId:  a.ValidatorAccreditationId,
 		OnboardingState:           a.OnboardingState,
-		OnboardingExp:             unix(a.OnboardingExp),
+		OnboardingExp:             Unix(a.OnboardingExp),
 		OnboardingLastStateChange: a.OnboardingLastStateChange.Unix(),
 		OnboardingFees:            a.OnboardingFees,
 		OnboardingDeposit:         a.OnboardingDeposit,
 	}
 	var err error
-	if r.IssuanceFeeDiscount, err = rateValue(a.IssuanceFeeDiscount); err != nil {
+	if r.IssuanceFeeDiscount, err = RateValue(a.IssuanceFeeDiscount); err != nil {
 		return AccreditationRecord{}, fmt.Errorf("issuance_fee_discount: %w", err)
 	}
-	if r.VerificationFeeDiscount, err = rateValue(a.VerificationFeeDiscount); err != nil {
+	if r.VerificationFeeDiscount, err = RateValue(a.VerificationFeeDiscount); err != nil {
 		return AccreditationRecord{}, fmt.Errorf("verification_fee_discount: %w", err)
 	}
 	if a.VuaRewardRate != nil {
-		v, err := rateValue(*a.VuaRewardRate)
+		v, err := RateValue(*a.VuaRewardRate)
 		if err != nil {
 			return AccreditationRecord{}, fmt.Errorf("vua_reward_rate: %w", err)
 		}
@@ -99,22 +99,22 @@ func (r *AccreditationRecord) Accreditation(ac address.Codec, id uint64, digestA
 		Role:                      r.Role,
 		VsId:                      r.VsId,
 		Created:                   time.Unix(r.Created, 0).UTC(),
-		EffectiveFrom:             timeOf(r.EffectiveFrom),
-		EffectiveUntil:            timeOf(r.EffectiveUntil),
+		EffectiveFrom:             TimeOf(r.EffectiveFrom),
+		EffectiveUntil:            TimeOf(r.EffectiveUntil),
 		ValidationFees:            r.ValidationFees,
 		IssuanceFees:              r.IssuanceFees,
 		VerificationFees:          r.VerificationFees,
 		ValidatorAccreditationId:  r.ValidatorAccreditationId,
 		OnboardingState:           r.OnboardingState,
-		OnboardingExp:             timeOf(r.OnboardingExp),
+		OnboardingExp:             TimeOf(r.OnboardingExp),
 		OnboardingLastStateChange: time.Unix(r.OnboardingLastStateChange, 0).UTC(),
 		OnboardingFees:            r.OnboardingFees,
 		OnboardingDeposit:         r.OnboardingDeposit,
-		IssuanceFeeDiscount:       rateDec(r.IssuanceFeeDiscount),
-		VerificationFeeDiscount:   rateDec(r.VerificationFeeDiscount),
+		IssuanceFeeDiscount:       RateDec(r.IssuanceFeeDiscount),
+		VerificationFeeDiscount:   RateDec(r.VerificationFeeDiscount),
 	}
 	if r.VuaRewardRate != nil {
-		d := rateDec(r.VuaRewardRate.Value)
+		d := RateDec(r.VuaRewardRate.Value)
 		a.VuaRewardRate = &d
 	}
 	if len(r.OnboardingFundingAccount) > 0 {
@@ -155,8 +155,8 @@ func DigestSRI(algorithm string, b []byte) string {
 	return algorithm + "-" + base64.StdEncoding.EncodeToString(b)
 }
 
-// rateValue scales a rate in [0, 1] by 10^18.
-func rateValue(d math.LegacyDec) (uint64, error) {
+// RateValue is the stored form, scaled by 10^18, of a rate between 0 and 1.
+func RateValue(d math.LegacyDec) (uint64, error) {
 	if d.IsNil() {
 		return 0, nil
 	}
@@ -166,18 +166,24 @@ func rateValue(d math.LegacyDec) (uint64, error) {
 	return d.BigInt().Uint64(), nil
 }
 
-func rateDec(v uint64) math.LegacyDec {
+// RateDec is the API form of a stored rate.
+func RateDec(v uint64) math.LegacyDec {
 	return math.LegacyNewDecFromBigIntWithPrec(new(big.Int).SetUint64(v), math.LegacyPrecision)
 }
 
-func unix(t *time.Time) int64 {
+// MaxUnix is the last second a protobuf Timestamp holds, 9999-12-31T23:59:59Z.
+const MaxUnix = 253402300799
+
+// Unix gives the stored seconds of t, 0 when unset.
+func Unix(t *time.Time) int64 {
 	if t == nil {
 		return 0
 	}
 	return t.Unix()
 }
 
-func timeOf(s int64) *time.Time {
+// TimeOf is the API form of stored seconds s, nil when unset.
+func TimeOf(s int64) *time.Time {
 	if s == 0 {
 		return nil
 	}

@@ -14,7 +14,14 @@ var msgTypeURLs = map[MsgType][]string{
 	MsgType_MSG_TYPE_CREATE_CREDENTIAL_SCHEMA:                     {"/verana.cs.v1.MsgCreateCredentialSchema"},
 	MsgType_MSG_TYPE_UPDATE_CREDENTIAL_SCHEMA:                     {"/verana.cs.v1.MsgUpdateCredentialSchema"},
 	MsgType_MSG_TYPE_ARCHIVE_CREDENTIAL_SCHEMA:                    {"/verana.cs.v1.MsgArchiveCredentialSchema"},
+	MsgType_MSG_TYPE_START_ONBOARDING:                             {"/verana.ac.v1.MsgStartOnboarding"},
+	MsgType_MSG_TYPE_RENEW_ONBOARDING:                             {"/verana.ac.v1.MsgRenewOnboarding"},
+	MsgType_MSG_TYPE_VALIDATE_ONBOARDING:                          {"/verana.ac.v1.MsgValidateOnboarding"},
+	MsgType_MSG_TYPE_WITHDRAW_ONBOARDING_REQUEST:                  {"/verana.ac.v1.MsgWithdrawOnboardingRequest"},
 	MsgType_MSG_TYPE_REPAY_SLASH:                                  {"/verana.td.v1.MsgRepaySlash"},
+	MsgType_MSG_TYPE_SLASH_PARTICIPATION_TRUST_DEPOSIT:            {"/verana.ac.v1.MsgSlashParticipationTrustDeposit"},
+	MsgType_MSG_TYPE_TRIGGER_RESOLVER:                             {"/verana.ac.v1.MsgTriggerResolver"},
+	MsgType_MSG_TYPE_SET_PARTICIPATION_EXCLUSION:                  {"/verana.ac.v1.MsgSetParticipationExclusion"},
 	MsgType_MSG_TYPE_GRANT_DELEGATE_AUTHORIZATION:                 {"/verana.de.v1.MsgGrantDelegateAuthorization"},
 	MsgType_MSG_TYPE_REVOKE_DELEGATE_AUTHORIZATION:                {"/verana.de.v1.MsgRevokeDelegateAuthorization"},
 	MsgType_MSG_TYPE_STORE_DIGEST:                                 {"/verana.di.v1.MsgStoreDigest"},
@@ -24,6 +31,10 @@ var msgTypeURLs = map[MsgType][]string{
 	MsgType_MSG_TYPE_REVOKE_SPONSORSHIP:                           {"/verana.de.v1.MsgRevokeSponsorship"},
 	MsgType_MSG_TYPE_ACCEPT_GOVERNANCE_FRAMEWORK_VERSION:          {"/verana.gf.v1.MsgAcceptGovernanceFrameworkVersion"},
 	MsgType_MSG_TYPE_ACCEPT_CORPORATION_GOVERNANCE_FRAMEWORK:      {"/verana.gf.v1.MsgAcceptCorporationGovernanceFramework"},
+	MsgType_MSG_TYPE_CREATE_ROOT_ACCREDITATION:                    {"/verana.ac.v1.MsgCreateRootAccreditation"},
+	MsgType_MSG_TYPE_SET_ACCREDITATION_EFFECTIVE_UNTIL:            {"/verana.ac.v1.MsgSetAccreditationEffectiveUntil"},
+	MsgType_MSG_TYPE_REVOKE_ACCREDITATION:                         {"/verana.ac.v1.MsgRevokeAccreditation"},
+	MsgType_MSG_TYPE_SELF_CREATE_ACCREDITATION:                    {"/verana.ac.v1.MsgSelfCreateAccreditation"},
 }
 
 // MsgTypeSet is the set of values a msg_types list may hold.

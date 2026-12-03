@@ -19,7 +19,18 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	Msg_UpdateParams_FullMethodName = "/verana.ac.v1.Msg/UpdateParams"
+	Msg_UpdateParams_FullMethodName                   = "/verana.ac.v1.Msg/UpdateParams"
+	Msg_CreateRootAccreditation_FullMethodName        = "/verana.ac.v1.Msg/CreateRootAccreditation"
+	Msg_SetAccreditationEffectiveUntil_FullMethodName = "/verana.ac.v1.Msg/SetAccreditationEffectiveUntil"
+	Msg_RevokeAccreditation_FullMethodName            = "/verana.ac.v1.Msg/RevokeAccreditation"
+	Msg_SelfCreateAccreditation_FullMethodName        = "/verana.ac.v1.Msg/SelfCreateAccreditation"
+	Msg_SlashParticipationTrustDeposit_FullMethodName = "/verana.ac.v1.Msg/SlashParticipationTrustDeposit"
+	Msg_SetParticipationExclusion_FullMethodName      = "/verana.ac.v1.Msg/SetParticipationExclusion"
+	Msg_TriggerResolver_FullMethodName                = "/verana.ac.v1.Msg/TriggerResolver"
+	Msg_StartOnboarding_FullMethodName                = "/verana.ac.v1.Msg/StartOnboarding"
+	Msg_RenewOnboarding_FullMethodName                = "/verana.ac.v1.Msg/RenewOnboarding"
+	Msg_ValidateOnboarding_FullMethodName             = "/verana.ac.v1.Msg/ValidateOnboarding"
+	Msg_WithdrawOnboardingRequest_FullMethodName      = "/verana.ac.v1.Msg/WithdrawOnboardingRequest"
 )
 
 // MsgClient is the client API for Msg service.
@@ -30,6 +41,28 @@ const (
 type MsgClient interface {
 	// UpdateParams is [MOD-AC-MSG-11], executed through a governance proposal.
 	UpdateParams(ctx context.Context, in *MsgUpdateParams, opts ...grpc.CallOption) (*MsgUpdateParamsResponse, error)
+	// CreateRootAccreditation is [MOD-AC-MSG-7].
+	CreateRootAccreditation(ctx context.Context, in *MsgCreateRootAccreditation, opts ...grpc.CallOption) (*MsgCreateRootAccreditationResponse, error)
+	// SetAccreditationEffectiveUntil is [MOD-AC-MSG-8].
+	SetAccreditationEffectiveUntil(ctx context.Context, in *MsgSetAccreditationEffectiveUntil, opts ...grpc.CallOption) (*MsgSetAccreditationEffectiveUntilResponse, error)
+	// RevokeAccreditation is [MOD-AC-MSG-9].
+	RevokeAccreditation(ctx context.Context, in *MsgRevokeAccreditation, opts ...grpc.CallOption) (*MsgRevokeAccreditationResponse, error)
+	// SelfCreateAccreditation is [MOD-AC-MSG-14].
+	SelfCreateAccreditation(ctx context.Context, in *MsgSelfCreateAccreditation, opts ...grpc.CallOption) (*MsgSelfCreateAccreditationResponse, error)
+	// SlashParticipationTrustDeposit is [MOD-AC-MSG-12].
+	SlashParticipationTrustDeposit(ctx context.Context, in *MsgSlashParticipationTrustDeposit, opts ...grpc.CallOption) (*MsgSlashParticipationTrustDepositResponse, error)
+	// SetParticipationExclusion is [MOD-AC-MSG-13].
+	SetParticipationExclusion(ctx context.Context, in *MsgSetParticipationExclusion, opts ...grpc.CallOption) (*MsgSetParticipationExclusionResponse, error)
+	// TriggerResolver is [MOD-AC-MSG-15]; it only emits an event.
+	TriggerResolver(ctx context.Context, in *MsgTriggerResolver, opts ...grpc.CallOption) (*MsgTriggerResolverResponse, error)
+	// StartOnboarding is [MOD-AC-MSG-1].
+	StartOnboarding(ctx context.Context, in *MsgStartOnboarding, opts ...grpc.CallOption) (*MsgStartOnboardingResponse, error)
+	// RenewOnboarding is [MOD-AC-MSG-2].
+	RenewOnboarding(ctx context.Context, in *MsgRenewOnboarding, opts ...grpc.CallOption) (*MsgRenewOnboardingResponse, error)
+	// ValidateOnboarding is [MOD-AC-MSG-3].
+	ValidateOnboarding(ctx context.Context, in *MsgValidateOnboarding, opts ...grpc.CallOption) (*MsgValidateOnboardingResponse, error)
+	// WithdrawOnboardingRequest is [MOD-AC-MSG-6].
+	WithdrawOnboardingRequest(ctx context.Context, in *MsgWithdrawOnboardingRequest, opts ...grpc.CallOption) (*MsgWithdrawOnboardingRequestResponse, error)
 }
 
 type msgClient struct {
@@ -50,6 +83,116 @@ func (c *msgClient) UpdateParams(ctx context.Context, in *MsgUpdateParams, opts 
 	return out, nil
 }
 
+func (c *msgClient) CreateRootAccreditation(ctx context.Context, in *MsgCreateRootAccreditation, opts ...grpc.CallOption) (*MsgCreateRootAccreditationResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(MsgCreateRootAccreditationResponse)
+	err := c.cc.Invoke(ctx, Msg_CreateRootAccreditation_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *msgClient) SetAccreditationEffectiveUntil(ctx context.Context, in *MsgSetAccreditationEffectiveUntil, opts ...grpc.CallOption) (*MsgSetAccreditationEffectiveUntilResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(MsgSetAccreditationEffectiveUntilResponse)
+	err := c.cc.Invoke(ctx, Msg_SetAccreditationEffectiveUntil_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *msgClient) RevokeAccreditation(ctx context.Context, in *MsgRevokeAccreditation, opts ...grpc.CallOption) (*MsgRevokeAccreditationResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(MsgRevokeAccreditationResponse)
+	err := c.cc.Invoke(ctx, Msg_RevokeAccreditation_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *msgClient) SelfCreateAccreditation(ctx context.Context, in *MsgSelfCreateAccreditation, opts ...grpc.CallOption) (*MsgSelfCreateAccreditationResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(MsgSelfCreateAccreditationResponse)
+	err := c.cc.Invoke(ctx, Msg_SelfCreateAccreditation_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *msgClient) SlashParticipationTrustDeposit(ctx context.Context, in *MsgSlashParticipationTrustDeposit, opts ...grpc.CallOption) (*MsgSlashParticipationTrustDepositResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(MsgSlashParticipationTrustDepositResponse)
+	err := c.cc.Invoke(ctx, Msg_SlashParticipationTrustDeposit_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *msgClient) SetParticipationExclusion(ctx context.Context, in *MsgSetParticipationExclusion, opts ...grpc.CallOption) (*MsgSetParticipationExclusionResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(MsgSetParticipationExclusionResponse)
+	err := c.cc.Invoke(ctx, Msg_SetParticipationExclusion_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *msgClient) TriggerResolver(ctx context.Context, in *MsgTriggerResolver, opts ...grpc.CallOption) (*MsgTriggerResolverResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(MsgTriggerResolverResponse)
+	err := c.cc.Invoke(ctx, Msg_TriggerResolver_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *msgClient) StartOnboarding(ctx context.Context, in *MsgStartOnboarding, opts ...grpc.CallOption) (*MsgStartOnboardingResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(MsgStartOnboardingResponse)
+	err := c.cc.Invoke(ctx, Msg_StartOnboarding_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *msgClient) RenewOnboarding(ctx context.Context, in *MsgRenewOnboarding, opts ...grpc.CallOption) (*MsgRenewOnboardingResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(MsgRenewOnboardingResponse)
+	err := c.cc.Invoke(ctx, Msg_RenewOnboarding_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *msgClient) ValidateOnboarding(ctx context.Context, in *MsgValidateOnboarding, opts ...grpc.CallOption) (*MsgValidateOnboardingResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(MsgValidateOnboardingResponse)
+	err := c.cc.Invoke(ctx, Msg_ValidateOnboarding_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *msgClient) WithdrawOnboardingRequest(ctx context.Context, in *MsgWithdrawOnboardingRequest, opts ...grpc.CallOption) (*MsgWithdrawOnboardingRequestResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(MsgWithdrawOnboardingRequestResponse)
+	err := c.cc.Invoke(ctx, Msg_WithdrawOnboardingRequest_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // MsgServer is the server API for Msg service.
 // All implementations must embed UnimplementedMsgServer
 // for forward compatibility.
@@ -58,6 +201,28 @@ func (c *msgClient) UpdateParams(ctx context.Context, in *MsgUpdateParams, opts 
 type MsgServer interface {
 	// UpdateParams is [MOD-AC-MSG-11], executed through a governance proposal.
 	UpdateParams(context.Context, *MsgUpdateParams) (*MsgUpdateParamsResponse, error)
+	// CreateRootAccreditation is [MOD-AC-MSG-7].
+	CreateRootAccreditation(context.Context, *MsgCreateRootAccreditation) (*MsgCreateRootAccreditationResponse, error)
+	// SetAccreditationEffectiveUntil is [MOD-AC-MSG-8].
+	SetAccreditationEffectiveUntil(context.Context, *MsgSetAccreditationEffectiveUntil) (*MsgSetAccreditationEffectiveUntilResponse, error)
+	// RevokeAccreditation is [MOD-AC-MSG-9].
+	RevokeAccreditation(context.Context, *MsgRevokeAccreditation) (*MsgRevokeAccreditationResponse, error)
+	// SelfCreateAccreditation is [MOD-AC-MSG-14].
+	SelfCreateAccreditation(context.Context, *MsgSelfCreateAccreditation) (*MsgSelfCreateAccreditationResponse, error)
+	// SlashParticipationTrustDeposit is [MOD-AC-MSG-12].
+	SlashParticipationTrustDeposit(context.Context, *MsgSlashParticipationTrustDeposit) (*MsgSlashParticipationTrustDepositResponse, error)
+	// SetParticipationExclusion is [MOD-AC-MSG-13].
+	SetParticipationExclusion(context.Context, *MsgSetParticipationExclusion) (*MsgSetParticipationExclusionResponse, error)
+	// TriggerResolver is [MOD-AC-MSG-15]; it only emits an event.
+	TriggerResolver(context.Context, *MsgTriggerResolver) (*MsgTriggerResolverResponse, error)
+	// StartOnboarding is [MOD-AC-MSG-1].
+	StartOnboarding(context.Context, *MsgStartOnboarding) (*MsgStartOnboardingResponse, error)
+	// RenewOnboarding is [MOD-AC-MSG-2].
+	RenewOnboarding(context.Context, *MsgRenewOnboarding) (*MsgRenewOnboardingResponse, error)
+	// ValidateOnboarding is [MOD-AC-MSG-3].
+	ValidateOnboarding(context.Context, *MsgValidateOnboarding) (*MsgValidateOnboardingResponse, error)
+	// WithdrawOnboardingRequest is [MOD-AC-MSG-6].
+	WithdrawOnboardingRequest(context.Context, *MsgWithdrawOnboardingRequest) (*MsgWithdrawOnboardingRequestResponse, error)
 	mustEmbedUnimplementedMsgServer()
 }
 
@@ -70,6 +235,39 @@ type UnimplementedMsgServer struct{}
 
 func (UnimplementedMsgServer) UpdateParams(context.Context, *MsgUpdateParams) (*MsgUpdateParamsResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method UpdateParams not implemented")
+}
+func (UnimplementedMsgServer) CreateRootAccreditation(context.Context, *MsgCreateRootAccreditation) (*MsgCreateRootAccreditationResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method CreateRootAccreditation not implemented")
+}
+func (UnimplementedMsgServer) SetAccreditationEffectiveUntil(context.Context, *MsgSetAccreditationEffectiveUntil) (*MsgSetAccreditationEffectiveUntilResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method SetAccreditationEffectiveUntil not implemented")
+}
+func (UnimplementedMsgServer) RevokeAccreditation(context.Context, *MsgRevokeAccreditation) (*MsgRevokeAccreditationResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method RevokeAccreditation not implemented")
+}
+func (UnimplementedMsgServer) SelfCreateAccreditation(context.Context, *MsgSelfCreateAccreditation) (*MsgSelfCreateAccreditationResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method SelfCreateAccreditation not implemented")
+}
+func (UnimplementedMsgServer) SlashParticipationTrustDeposit(context.Context, *MsgSlashParticipationTrustDeposit) (*MsgSlashParticipationTrustDepositResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method SlashParticipationTrustDeposit not implemented")
+}
+func (UnimplementedMsgServer) SetParticipationExclusion(context.Context, *MsgSetParticipationExclusion) (*MsgSetParticipationExclusionResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method SetParticipationExclusion not implemented")
+}
+func (UnimplementedMsgServer) TriggerResolver(context.Context, *MsgTriggerResolver) (*MsgTriggerResolverResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method TriggerResolver not implemented")
+}
+func (UnimplementedMsgServer) StartOnboarding(context.Context, *MsgStartOnboarding) (*MsgStartOnboardingResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method StartOnboarding not implemented")
+}
+func (UnimplementedMsgServer) RenewOnboarding(context.Context, *MsgRenewOnboarding) (*MsgRenewOnboardingResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method RenewOnboarding not implemented")
+}
+func (UnimplementedMsgServer) ValidateOnboarding(context.Context, *MsgValidateOnboarding) (*MsgValidateOnboardingResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ValidateOnboarding not implemented")
+}
+func (UnimplementedMsgServer) WithdrawOnboardingRequest(context.Context, *MsgWithdrawOnboardingRequest) (*MsgWithdrawOnboardingRequestResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method WithdrawOnboardingRequest not implemented")
 }
 func (UnimplementedMsgServer) mustEmbedUnimplementedMsgServer() {}
 func (UnimplementedMsgServer) testEmbeddedByValue()             {}
@@ -110,6 +308,204 @@ func _Msg_UpdateParams_Handler(srv interface{}, ctx context.Context, dec func(in
 	return interceptor(ctx, in, info, handler)
 }
 
+func _Msg_CreateRootAccreditation_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(MsgCreateRootAccreditation)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MsgServer).CreateRootAccreditation(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Msg_CreateRootAccreditation_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MsgServer).CreateRootAccreditation(ctx, req.(*MsgCreateRootAccreditation))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Msg_SetAccreditationEffectiveUntil_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(MsgSetAccreditationEffectiveUntil)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MsgServer).SetAccreditationEffectiveUntil(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Msg_SetAccreditationEffectiveUntil_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MsgServer).SetAccreditationEffectiveUntil(ctx, req.(*MsgSetAccreditationEffectiveUntil))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Msg_RevokeAccreditation_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(MsgRevokeAccreditation)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MsgServer).RevokeAccreditation(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Msg_RevokeAccreditation_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MsgServer).RevokeAccreditation(ctx, req.(*MsgRevokeAccreditation))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Msg_SelfCreateAccreditation_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(MsgSelfCreateAccreditation)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MsgServer).SelfCreateAccreditation(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Msg_SelfCreateAccreditation_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MsgServer).SelfCreateAccreditation(ctx, req.(*MsgSelfCreateAccreditation))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Msg_SlashParticipationTrustDeposit_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(MsgSlashParticipationTrustDeposit)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MsgServer).SlashParticipationTrustDeposit(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Msg_SlashParticipationTrustDeposit_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MsgServer).SlashParticipationTrustDeposit(ctx, req.(*MsgSlashParticipationTrustDeposit))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Msg_SetParticipationExclusion_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(MsgSetParticipationExclusion)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MsgServer).SetParticipationExclusion(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Msg_SetParticipationExclusion_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MsgServer).SetParticipationExclusion(ctx, req.(*MsgSetParticipationExclusion))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Msg_TriggerResolver_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(MsgTriggerResolver)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MsgServer).TriggerResolver(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Msg_TriggerResolver_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MsgServer).TriggerResolver(ctx, req.(*MsgTriggerResolver))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Msg_StartOnboarding_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(MsgStartOnboarding)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MsgServer).StartOnboarding(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Msg_StartOnboarding_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MsgServer).StartOnboarding(ctx, req.(*MsgStartOnboarding))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Msg_RenewOnboarding_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(MsgRenewOnboarding)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MsgServer).RenewOnboarding(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Msg_RenewOnboarding_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MsgServer).RenewOnboarding(ctx, req.(*MsgRenewOnboarding))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Msg_ValidateOnboarding_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(MsgValidateOnboarding)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MsgServer).ValidateOnboarding(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Msg_ValidateOnboarding_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MsgServer).ValidateOnboarding(ctx, req.(*MsgValidateOnboarding))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Msg_WithdrawOnboardingRequest_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(MsgWithdrawOnboardingRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MsgServer).WithdrawOnboardingRequest(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Msg_WithdrawOnboardingRequest_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MsgServer).WithdrawOnboardingRequest(ctx, req.(*MsgWithdrawOnboardingRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // Msg_ServiceDesc is the grpc.ServiceDesc for Msg service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -120,6 +516,50 @@ var Msg_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "UpdateParams",
 			Handler:    _Msg_UpdateParams_Handler,
+		},
+		{
+			MethodName: "CreateRootAccreditation",
+			Handler:    _Msg_CreateRootAccreditation_Handler,
+		},
+		{
+			MethodName: "SetAccreditationEffectiveUntil",
+			Handler:    _Msg_SetAccreditationEffectiveUntil_Handler,
+		},
+		{
+			MethodName: "RevokeAccreditation",
+			Handler:    _Msg_RevokeAccreditation_Handler,
+		},
+		{
+			MethodName: "SelfCreateAccreditation",
+			Handler:    _Msg_SelfCreateAccreditation_Handler,
+		},
+		{
+			MethodName: "SlashParticipationTrustDeposit",
+			Handler:    _Msg_SlashParticipationTrustDeposit_Handler,
+		},
+		{
+			MethodName: "SetParticipationExclusion",
+			Handler:    _Msg_SetParticipationExclusion_Handler,
+		},
+		{
+			MethodName: "TriggerResolver",
+			Handler:    _Msg_TriggerResolver_Handler,
+		},
+		{
+			MethodName: "StartOnboarding",
+			Handler:    _Msg_StartOnboarding_Handler,
+		},
+		{
+			MethodName: "RenewOnboarding",
+			Handler:    _Msg_RenewOnboarding_Handler,
+		},
+		{
+			MethodName: "ValidateOnboarding",
+			Handler:    _Msg_ValidateOnboarding_Handler,
+		},
+		{
+			MethodName: "WithdrawOnboardingRequest",
+			Handler:    _Msg_WithdrawOnboardingRequest_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

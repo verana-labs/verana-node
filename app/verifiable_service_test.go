@@ -106,7 +106,7 @@ func TestTrustDepositThroughVerifiableService_App(t *testing.T) {
 	issuer := tdtypes.Participation{VsId: resp.Id, SchemaId: 11, Role: tdtypes.AccreditationRole_ISSUER}
 	change, err := a.TrustdepositKeeper.SetParticipationExclusion(ctx, issuer, true)
 	require.NoError(t, err)
-	require.Equal(t, &tdkeeper.BarChange{EcosystemID: 5, CorporationID: 4, Added: true}, change)
+	require.Equal(t, &tdtypes.BarChange{EcosystemID: 5, CorporationID: 4, Added: true}, change)
 	require.ErrorIs(t, a.TrustdepositKeeper.CheckEcosystemBar(ctx, 5, 4), tdtypes.ErrEcosystemBarred)
 	_, err = a.TrustdepositKeeper.SetParticipationExclusion(ctx, tdtypes.Participation{VsId: resp.Id + 1, SchemaId: 11, Role: tdtypes.AccreditationRole_ISSUER}, true)
 	require.ErrorIs(t, err, vstypes.ErrVerifiableServiceNotFound)

@@ -266,6 +266,12 @@ func TestArchiveCredentialSchema_Event(t *testing.T) {
 	require.Contains(t, attrs["msg"], `"archive":true`)
 }
 
+func TestGetCredentialSchemaById_UnknownID(t *testing.T) {
+	k, _, _, goCtx := setupMsgServer(t)
+	_, err := k.GetCredentialSchemaById(sdk.UnwrapSDKContext(goCtx), 99)
+	require.ErrorIs(t, err, types.ErrCredentialSchemaNotFound)
+}
+
 func TestRootAccreditations(t *testing.T) {
 	k, _, eco, goCtx := setupMsgServer(t)
 	ctx := sdk.UnwrapSDKContext(goCtx)
