@@ -11,6 +11,7 @@ import { Comet38Client } from "@cosmjs/tendermint-rpc";
 import { createVeranaRegistry, typeUrls } from "./registry";
 import { QueryClientImpl as CoQueryClient } from "../../../src/codec/verana/co/v1/query";
 import { MsgAcceptCorporationGovernanceFramework } from "../../../src/codec/verana/gf/v1/tx";
+import { MsgRegisterVerifiableService } from "../../../src/codec/verana/vs/v1/tx";
 import { createVeranaAminoTypes } from "../../../src/signing";
 
 // Default configuration - can be overridden via environment variables
@@ -498,6 +499,32 @@ export async function fundAccount(
 }
 
 /**
+ * Registers a VerifiableService entry for `corporation`, signed by `signer`, and returns its vs_id.
+ */
+export async function registerVerifiableService(
+  client: SigningStargateClient,
+  signer: string,
+  corporation: string,
+  vid: string,
+): Promise<number> {
+  const msg = {
+    typeUrl: typeUrls.MsgRegisterVerifiableService,
+    value: MsgRegisterVerifiableService.fromPartial({ corporation, signer, vid }),
+  };
+  const fee = await calculateFeeWithSimulation(client, signer, [msg], "Registering verifiable service");
+  const result = await signAndBroadcastWithRetry(client, signer, [msg], fee, "Registering verifiable service");
+  if (result.code !== 0) {
+    throw new Error(`Failed to register verifiable service: ${result.rawLog}`);
+  }
+  for (const event of result.events || []) {
+    if (event.type !== "register_verifiable_service") continue;
+    const attr = event.attributes.find((a) => a.key === "vs_id");
+    if (attr) return parseInt(attr.value, 10);
+  }
+  throw new Error("vs_id not found in register_verifiable_service events");
+}
+
+/**
  * Generates a unique DID for testing.
  */
 export function generateUniqueDID(): string {
@@ -539,41 +566,6 @@ export async function waitUntilBlockTime(
     await new Promise((resolve) => setTimeout(resolve, 1000));
   }
   throw new Error(`Block time did not reach ${targetTime.toISOString()} within ${maxWaitMs}ms`);
-}
-
-/**
- * Waits for a permission to become effective by checking blockchain block time.
- * This is needed because permissions are created with effective_from in the future,
- * and operations like Extend/Revoke require the permission to be effective.
- */
-export async function waitForPermissionToBecomeEffective(
-  client: StargateClient,
-  effectiveFrom: Date,
-  maxWaitMs: number = 30000
-): Promise<void> {
-  const startTime = Date.now();
-  let lastBlockTime: Date | null = null;
-
-  while (Date.now() - startTime < maxWaitMs) {
-    const blockTime = await getBlockTime(client);
-    lastBlockTime = blockTime;
-
-    // Check if block time has passed effective_from
-    if (blockTime >= effectiveFrom) {
-      return;
-    }
-
-    // Wait a bit before checking again (check every second)
-    await new Promise((resolve) => setTimeout(resolve, 1000));
-  }
-
-  // If we timeout, provide helpful error message
-  const timeRemaining = effectiveFrom.getTime() - (lastBlockTime?.getTime() || Date.now());
-  throw new Error(
-    `Permission not yet effective. Block time: ${lastBlockTime?.toISOString()}, ` +
-    `effective_from: ${effectiveFrom.toISOString()}, ` +
-    `time remaining: ${Math.ceil(timeRemaining / 1000)}s`
-  );
 }
 
 /**

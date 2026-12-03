@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 import * as _m0 from "protobufjs/minimal";
-import { Digest } from "./tx";
+import { Digest } from "./types";
 
 export const protobufPackage = "verana.di.v1";
 

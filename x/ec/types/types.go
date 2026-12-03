@@ -1,15 +1,15 @@
 package types
 
 import (
+	"time"
+
 	"cosmossdk.io/errors"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	sdkerrors "github.com/cosmos/cosmos-sdk/types/errors"
 	"github.com/verana-labs/verana-node/util/validation"
 )
 
-// MsgCreateEcosystem.ValidateBasic implements MOD-ES-MSG-1-2-1 stateless
-// preconditions: signer bech32, delegate bech32, did syntax, BCP-47 language,
-// http(s) doc_url, SRI-formatted doc_digest_sri.
+// MsgCreateEcosystem.ValidateBasic implements the stateless checks of MOD-ES-MSG-1-2-1.
 func (m *MsgCreateEcosystem) ValidateBasic() error {
 	if _, err := sdk.AccAddressFromBech32(m.Corporation); err != nil {
 		return errors.Wrapf(sdkerrors.ErrInvalidAddress, "corporation: %s", err)
@@ -17,11 +17,8 @@ func (m *MsgCreateEcosystem) ValidateBasic() error {
 	if _, err := sdk.AccAddressFromBech32(m.Signer); err != nil {
 		return errors.Wrapf(sdkerrors.ErrInvalidAddress, "signer: %s", err)
 	}
-	if m.Did == "" {
-		return errors.Wrap(ErrInvalidDID, "did is required")
-	}
-	if !validation.IsValidDID(m.Did) {
-		return errors.Wrap(ErrInvalidDID, "did syntax invalid")
+	if m.VsId == 0 {
+		return errors.Wrap(ErrInvalidSubject, "vs_id is required")
 	}
 	if m.Language == "" {
 		return errors.Wrap(ErrInvalidLanguage, "language is required")
@@ -44,8 +41,7 @@ func (m *MsgCreateEcosystem) ValidateBasic() error {
 	return nil
 }
 
-// MsgUpdateEcosystem.ValidateBasic implements MOD-ES-MSG-2-2-1 stateless
-// preconditions: signer bech32, delegate bech32, id>0, did syntax.
+// MsgUpdateEcosystem.ValidateBasic implements the stateless checks of MOD-ES-MSG-2-2-1.
 func (m *MsgUpdateEcosystem) ValidateBasic() error {
 	if _, err := sdk.AccAddressFromBech32(m.Corporation); err != nil {
 		return errors.Wrapf(sdkerrors.ErrInvalidAddress, "corporation: %s", err)
@@ -56,11 +52,11 @@ func (m *MsgUpdateEcosystem) ValidateBasic() error {
 	if m.Id == 0 {
 		return errors.Wrap(ErrInvalidSubject, "id is required")
 	}
-	if m.Did == "" {
-		return errors.Wrap(ErrInvalidDID, "did is required")
+	if m.VsId == 0 {
+		return errors.Wrap(ErrInvalidSubject, "vs_id is required")
 	}
-	if !validation.IsValidDID(m.Did) {
-		return errors.Wrap(ErrInvalidDID, "did syntax invalid")
+	if m.Transition != nil && (*m.Transition < 0 || *m.Transition%time.Second != 0) {
+		return errors.Wrap(ErrInvalidTransition, "transition must be a non-negative whole number of seconds")
 	}
 	return nil
 }

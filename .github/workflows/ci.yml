@@ -276,11 +276,6 @@ jobs:
           echo "==================================================================="
           echo ""
 
-          # Permission Amino parity (TS vs Go)
-          npx --prefix ts-proto/test tsx ts-proto/test/scripts/benches/amino/perm/ts.ts
-          go run ts-proto/test/scripts/benches/amino/perm/go.go
-          node ts-proto/test/scripts/benches/amino/perm/compare.js
-
           # Credential Schema Amino parity (TS vs Go)
           npx --prefix ts-proto/test tsx ts-proto/test/scripts/benches/amino/cs/ts.ts
           go run ts-proto/test/scripts/benches/amino/cs/go.go

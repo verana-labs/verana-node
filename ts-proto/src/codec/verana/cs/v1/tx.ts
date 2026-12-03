@@ -6,6 +6,7 @@
 
 /* eslint-disable */
 import * as _m0 from "protobufjs/minimal";
+import { Duration } from "../../../google/protobuf/duration";
 import { Params } from "./params";
 import Long = require("long");
 
@@ -40,11 +41,11 @@ export interface MsgCreateCredentialSchema {
    */
   signer: string;
   jsonSchema: string;
-  issuerGrantorValidationValidityPeriod: OptionalUInt32 | undefined;
-  verifierGrantorValidationValidityPeriod: OptionalUInt32 | undefined;
-  issuerValidationValidityPeriod: OptionalUInt32 | undefined;
-  verifierValidationValidityPeriod: OptionalUInt32 | undefined;
-  holderValidationValidityPeriod: OptionalUInt32 | undefined;
+  issuerGrantorAccreditationValidityPeriod: OptionalUInt32 | undefined;
+  verifierGrantorAccreditationValidityPeriod: OptionalUInt32 | undefined;
+  issuerAccreditationValidityPeriod: OptionalUInt32 | undefined;
+  verifierAccreditationValidityPeriod: OptionalUInt32 | undefined;
+  holderAccreditationValidityPeriod: OptionalUInt32 | undefined;
   issuerOnboardingMode: number;
   verifierOnboardingMode: number;
   pricingAssetType: number;
@@ -52,6 +53,16 @@ export interface MsgCreateCredentialSchema {
   digestAlgorithm: string;
   holderOnboardingMode: number;
   ecosystemId: number;
+  /** verifier_credential_schema_ids is set, non-empty, iff verifier_onboarding_mode is CREDENTIAL. */
+  verifierCredentialSchemaIds: number[];
+  subjectKind: number;
+  /** presentation_mode is set iff subject_kind is SERVICE. */
+  presentationMode: number;
+  credentialFormat: number;
+  /** credential_anchoring may be absent only for ANONCREDS, where it is NO_DIGEST. */
+  credentialAnchoring: number;
+  /** presentation_validity_period is 0 when absent. */
+  presentationValidityPeriod: Duration | undefined;
 }
 
 export interface MsgCreateCredentialSchemaResponse {
@@ -69,11 +80,19 @@ export interface MsgUpdateCredentialSchema {
    */
   signer: string;
   id: number;
-  issuerGrantorValidationValidityPeriod: OptionalUInt32 | undefined;
-  verifierGrantorValidationValidityPeriod: OptionalUInt32 | undefined;
-  issuerValidationValidityPeriod: OptionalUInt32 | undefined;
-  verifierValidationValidityPeriod: OptionalUInt32 | undefined;
-  holderValidationValidityPeriod: OptionalUInt32 | undefined;
+  issuerGrantorAccreditationValidityPeriod: OptionalUInt32 | undefined;
+  verifierGrantorAccreditationValidityPeriod: OptionalUInt32 | undefined;
+  issuerAccreditationValidityPeriod: OptionalUInt32 | undefined;
+  verifierAccreditationValidityPeriod: OptionalUInt32 | undefined;
+  holderAccreditationValidityPeriod:
+    | OptionalUInt32
+    | undefined;
+  /** presentation_validity_period is unchanged when absent. */
+  presentationValidityPeriod:
+    | Duration
+    | undefined;
+  /** verifier_credential_schema_ids replaces the list when non-empty. */
+  verifierCredentialSchemaIds: number[];
 }
 
 /** OptionalUInt32 is a wrapper for optional uint32 values */
@@ -224,11 +243,11 @@ function createBaseMsgCreateCredentialSchema(): MsgCreateCredentialSchema {
     corporation: "",
     signer: "",
     jsonSchema: "",
-    issuerGrantorValidationValidityPeriod: undefined,
-    verifierGrantorValidationValidityPeriod: undefined,
-    issuerValidationValidityPeriod: undefined,
-    verifierValidationValidityPeriod: undefined,
-    holderValidationValidityPeriod: undefined,
+    issuerGrantorAccreditationValidityPeriod: undefined,
+    verifierGrantorAccreditationValidityPeriod: undefined,
+    issuerAccreditationValidityPeriod: undefined,
+    verifierAccreditationValidityPeriod: undefined,
+    holderAccreditationValidityPeriod: undefined,
     issuerOnboardingMode: 0,
     verifierOnboardingMode: 0,
     pricingAssetType: 0,
@@ -236,6 +255,12 @@ function createBaseMsgCreateCredentialSchema(): MsgCreateCredentialSchema {
     digestAlgorithm: "",
     holderOnboardingMode: 0,
     ecosystemId: 0,
+    verifierCredentialSchemaIds: [],
+    subjectKind: 0,
+    presentationMode: 0,
+    credentialFormat: 0,
+    credentialAnchoring: 0,
+    presentationValidityPeriod: undefined,
   };
 }
 
@@ -250,20 +275,20 @@ export const MsgCreateCredentialSchema = {
     if (message.jsonSchema !== "") {
       writer.uint32(34).string(message.jsonSchema);
     }
-    if (message.issuerGrantorValidationValidityPeriod !== undefined) {
-      OptionalUInt32.encode(message.issuerGrantorValidationValidityPeriod, writer.uint32(42).fork()).ldelim();
+    if (message.issuerGrantorAccreditationValidityPeriod !== undefined) {
+      OptionalUInt32.encode(message.issuerGrantorAccreditationValidityPeriod, writer.uint32(42).fork()).ldelim();
     }
-    if (message.verifierGrantorValidationValidityPeriod !== undefined) {
-      OptionalUInt32.encode(message.verifierGrantorValidationValidityPeriod, writer.uint32(50).fork()).ldelim();
+    if (message.verifierGrantorAccreditationValidityPeriod !== undefined) {
+      OptionalUInt32.encode(message.verifierGrantorAccreditationValidityPeriod, writer.uint32(50).fork()).ldelim();
     }
-    if (message.issuerValidationValidityPeriod !== undefined) {
-      OptionalUInt32.encode(message.issuerValidationValidityPeriod, writer.uint32(58).fork()).ldelim();
+    if (message.issuerAccreditationValidityPeriod !== undefined) {
+      OptionalUInt32.encode(message.issuerAccreditationValidityPeriod, writer.uint32(58).fork()).ldelim();
     }
-    if (message.verifierValidationValidityPeriod !== undefined) {
-      OptionalUInt32.encode(message.verifierValidationValidityPeriod, writer.uint32(66).fork()).ldelim();
+    if (message.verifierAccreditationValidityPeriod !== undefined) {
+      OptionalUInt32.encode(message.verifierAccreditationValidityPeriod, writer.uint32(66).fork()).ldelim();
     }
-    if (message.holderValidationValidityPeriod !== undefined) {
-      OptionalUInt32.encode(message.holderValidationValidityPeriod, writer.uint32(74).fork()).ldelim();
+    if (message.holderAccreditationValidityPeriod !== undefined) {
+      OptionalUInt32.encode(message.holderAccreditationValidityPeriod, writer.uint32(74).fork()).ldelim();
     }
     if (message.issuerOnboardingMode !== 0) {
       writer.uint32(80).uint32(message.issuerOnboardingMode);
@@ -285,6 +310,26 @@ export const MsgCreateCredentialSchema = {
     }
     if (message.ecosystemId !== 0) {
       writer.uint32(128).uint64(message.ecosystemId);
+    }
+    writer.uint32(138).fork();
+    for (const v of message.verifierCredentialSchemaIds) {
+      writer.uint64(v);
+    }
+    writer.ldelim();
+    if (message.subjectKind !== 0) {
+      writer.uint32(144).uint32(message.subjectKind);
+    }
+    if (message.presentationMode !== 0) {
+      writer.uint32(152).uint32(message.presentationMode);
+    }
+    if (message.credentialFormat !== 0) {
+      writer.uint32(160).uint32(message.credentialFormat);
+    }
+    if (message.credentialAnchoring !== 0) {
+      writer.uint32(168).uint32(message.credentialAnchoring);
+    }
+    if (message.presentationValidityPeriod !== undefined) {
+      Duration.encode(message.presentationValidityPeriod, writer.uint32(178).fork()).ldelim();
     }
     return writer;
   },
@@ -322,35 +367,35 @@ export const MsgCreateCredentialSchema = {
             break;
           }
 
-          message.issuerGrantorValidationValidityPeriod = OptionalUInt32.decode(reader, reader.uint32());
+          message.issuerGrantorAccreditationValidityPeriod = OptionalUInt32.decode(reader, reader.uint32());
           continue;
         case 6:
           if (tag !== 50) {
             break;
           }
 
-          message.verifierGrantorValidationValidityPeriod = OptionalUInt32.decode(reader, reader.uint32());
+          message.verifierGrantorAccreditationValidityPeriod = OptionalUInt32.decode(reader, reader.uint32());
           continue;
         case 7:
           if (tag !== 58) {
             break;
           }
 
-          message.issuerValidationValidityPeriod = OptionalUInt32.decode(reader, reader.uint32());
+          message.issuerAccreditationValidityPeriod = OptionalUInt32.decode(reader, reader.uint32());
           continue;
         case 8:
           if (tag !== 66) {
             break;
           }
 
-          message.verifierValidationValidityPeriod = OptionalUInt32.decode(reader, reader.uint32());
+          message.verifierAccreditationValidityPeriod = OptionalUInt32.decode(reader, reader.uint32());
           continue;
         case 9:
           if (tag !== 74) {
             break;
           }
 
-          message.holderValidationValidityPeriod = OptionalUInt32.decode(reader, reader.uint32());
+          message.holderAccreditationValidityPeriod = OptionalUInt32.decode(reader, reader.uint32());
           continue;
         case 10:
           if (tag !== 80) {
@@ -401,6 +446,58 @@ export const MsgCreateCredentialSchema = {
 
           message.ecosystemId = longToNumber(reader.uint64() as Long);
           continue;
+        case 17:
+          if (tag === 136) {
+            message.verifierCredentialSchemaIds.push(longToNumber(reader.uint64() as Long));
+
+            continue;
+          }
+
+          if (tag === 138) {
+            const end2 = reader.uint32() + reader.pos;
+            while (reader.pos < end2) {
+              message.verifierCredentialSchemaIds.push(longToNumber(reader.uint64() as Long));
+            }
+
+            continue;
+          }
+
+          break;
+        case 18:
+          if (tag !== 144) {
+            break;
+          }
+
+          message.subjectKind = reader.uint32();
+          continue;
+        case 19:
+          if (tag !== 152) {
+            break;
+          }
+
+          message.presentationMode = reader.uint32();
+          continue;
+        case 20:
+          if (tag !== 160) {
+            break;
+          }
+
+          message.credentialFormat = reader.uint32();
+          continue;
+        case 21:
+          if (tag !== 168) {
+            break;
+          }
+
+          message.credentialAnchoring = reader.uint32();
+          continue;
+        case 22:
+          if (tag !== 178) {
+            break;
+          }
+
+          message.presentationValidityPeriod = Duration.decode(reader, reader.uint32());
+          continue;
       }
       if ((tag & 7) === 4 || tag === 0) {
         break;
@@ -415,20 +512,20 @@ export const MsgCreateCredentialSchema = {
       corporation: isSet(object.corporation) ? globalThis.String(object.corporation) : "",
       signer: isSet(object.signer) ? globalThis.String(object.signer) : "",
       jsonSchema: isSet(object.jsonSchema) ? globalThis.String(object.jsonSchema) : "",
-      issuerGrantorValidationValidityPeriod: isSet(object.issuerGrantorValidationValidityPeriod)
-        ? OptionalUInt32.fromJSON(object.issuerGrantorValidationValidityPeriod)
+      issuerGrantorAccreditationValidityPeriod: isSet(object.issuerGrantorAccreditationValidityPeriod)
+        ? OptionalUInt32.fromJSON(object.issuerGrantorAccreditationValidityPeriod)
         : undefined,
-      verifierGrantorValidationValidityPeriod: isSet(object.verifierGrantorValidationValidityPeriod)
-        ? OptionalUInt32.fromJSON(object.verifierGrantorValidationValidityPeriod)
+      verifierGrantorAccreditationValidityPeriod: isSet(object.verifierGrantorAccreditationValidityPeriod)
+        ? OptionalUInt32.fromJSON(object.verifierGrantorAccreditationValidityPeriod)
         : undefined,
-      issuerValidationValidityPeriod: isSet(object.issuerValidationValidityPeriod)
-        ? OptionalUInt32.fromJSON(object.issuerValidationValidityPeriod)
+      issuerAccreditationValidityPeriod: isSet(object.issuerAccreditationValidityPeriod)
+        ? OptionalUInt32.fromJSON(object.issuerAccreditationValidityPeriod)
         : undefined,
-      verifierValidationValidityPeriod: isSet(object.verifierValidationValidityPeriod)
-        ? OptionalUInt32.fromJSON(object.verifierValidationValidityPeriod)
+      verifierAccreditationValidityPeriod: isSet(object.verifierAccreditationValidityPeriod)
+        ? OptionalUInt32.fromJSON(object.verifierAccreditationValidityPeriod)
         : undefined,
-      holderValidationValidityPeriod: isSet(object.holderValidationValidityPeriod)
-        ? OptionalUInt32.fromJSON(object.holderValidationValidityPeriod)
+      holderAccreditationValidityPeriod: isSet(object.holderAccreditationValidityPeriod)
+        ? OptionalUInt32.fromJSON(object.holderAccreditationValidityPeriod)
         : undefined,
       issuerOnboardingMode: isSet(object.issuerOnboardingMode) ? globalThis.Number(object.issuerOnboardingMode) : 0,
       verifierOnboardingMode: isSet(object.verifierOnboardingMode)
@@ -439,6 +536,16 @@ export const MsgCreateCredentialSchema = {
       digestAlgorithm: isSet(object.digestAlgorithm) ? globalThis.String(object.digestAlgorithm) : "",
       holderOnboardingMode: isSet(object.holderOnboardingMode) ? globalThis.Number(object.holderOnboardingMode) : 0,
       ecosystemId: isSet(object.ecosystemId) ? globalThis.Number(object.ecosystemId) : 0,
+      verifierCredentialSchemaIds: globalThis.Array.isArray(object?.verifierCredentialSchemaIds)
+        ? object.verifierCredentialSchemaIds.map((e: any) => globalThis.Number(e))
+        : [],
+      subjectKind: isSet(object.subjectKind) ? globalThis.Number(object.subjectKind) : 0,
+      presentationMode: isSet(object.presentationMode) ? globalThis.Number(object.presentationMode) : 0,
+      credentialFormat: isSet(object.credentialFormat) ? globalThis.Number(object.credentialFormat) : 0,
+      credentialAnchoring: isSet(object.credentialAnchoring) ? globalThis.Number(object.credentialAnchoring) : 0,
+      presentationValidityPeriod: isSet(object.presentationValidityPeriod)
+        ? Duration.fromJSON(object.presentationValidityPeriod)
+        : undefined,
     };
   },
 
@@ -453,22 +560,24 @@ export const MsgCreateCredentialSchema = {
     if (message.jsonSchema !== "") {
       obj.jsonSchema = message.jsonSchema;
     }
-    if (message.issuerGrantorValidationValidityPeriod !== undefined) {
-      obj.issuerGrantorValidationValidityPeriod = OptionalUInt32.toJSON(message.issuerGrantorValidationValidityPeriod);
-    }
-    if (message.verifierGrantorValidationValidityPeriod !== undefined) {
-      obj.verifierGrantorValidationValidityPeriod = OptionalUInt32.toJSON(
-        message.verifierGrantorValidationValidityPeriod,
+    if (message.issuerGrantorAccreditationValidityPeriod !== undefined) {
+      obj.issuerGrantorAccreditationValidityPeriod = OptionalUInt32.toJSON(
+        message.issuerGrantorAccreditationValidityPeriod,
       );
     }
-    if (message.issuerValidationValidityPeriod !== undefined) {
-      obj.issuerValidationValidityPeriod = OptionalUInt32.toJSON(message.issuerValidationValidityPeriod);
+    if (message.verifierGrantorAccreditationValidityPeriod !== undefined) {
+      obj.verifierGrantorAccreditationValidityPeriod = OptionalUInt32.toJSON(
+        message.verifierGrantorAccreditationValidityPeriod,
+      );
     }
-    if (message.verifierValidationValidityPeriod !== undefined) {
-      obj.verifierValidationValidityPeriod = OptionalUInt32.toJSON(message.verifierValidationValidityPeriod);
+    if (message.issuerAccreditationValidityPeriod !== undefined) {
+      obj.issuerAccreditationValidityPeriod = OptionalUInt32.toJSON(message.issuerAccreditationValidityPeriod);
     }
-    if (message.holderValidationValidityPeriod !== undefined) {
-      obj.holderValidationValidityPeriod = OptionalUInt32.toJSON(message.holderValidationValidityPeriod);
+    if (message.verifierAccreditationValidityPeriod !== undefined) {
+      obj.verifierAccreditationValidityPeriod = OptionalUInt32.toJSON(message.verifierAccreditationValidityPeriod);
+    }
+    if (message.holderAccreditationValidityPeriod !== undefined) {
+      obj.holderAccreditationValidityPeriod = OptionalUInt32.toJSON(message.holderAccreditationValidityPeriod);
     }
     if (message.issuerOnboardingMode !== 0) {
       obj.issuerOnboardingMode = Math.round(message.issuerOnboardingMode);
@@ -491,6 +600,24 @@ export const MsgCreateCredentialSchema = {
     if (message.ecosystemId !== 0) {
       obj.ecosystemId = Math.round(message.ecosystemId);
     }
+    if (message.verifierCredentialSchemaIds?.length) {
+      obj.verifierCredentialSchemaIds = message.verifierCredentialSchemaIds.map((e) => Math.round(e));
+    }
+    if (message.subjectKind !== 0) {
+      obj.subjectKind = Math.round(message.subjectKind);
+    }
+    if (message.presentationMode !== 0) {
+      obj.presentationMode = Math.round(message.presentationMode);
+    }
+    if (message.credentialFormat !== 0) {
+      obj.credentialFormat = Math.round(message.credentialFormat);
+    }
+    if (message.credentialAnchoring !== 0) {
+      obj.credentialAnchoring = Math.round(message.credentialAnchoring);
+    }
+    if (message.presentationValidityPeriod !== undefined) {
+      obj.presentationValidityPeriod = Duration.toJSON(message.presentationValidityPeriod);
+    }
     return obj;
   },
 
@@ -502,27 +629,27 @@ export const MsgCreateCredentialSchema = {
     message.corporation = object.corporation ?? "";
     message.signer = object.signer ?? "";
     message.jsonSchema = object.jsonSchema ?? "";
-    message.issuerGrantorValidationValidityPeriod =
-      (object.issuerGrantorValidationValidityPeriod !== undefined &&
-          object.issuerGrantorValidationValidityPeriod !== null)
-        ? OptionalUInt32.fromPartial(object.issuerGrantorValidationValidityPeriod)
+    message.issuerGrantorAccreditationValidityPeriod =
+      (object.issuerGrantorAccreditationValidityPeriod !== undefined &&
+          object.issuerGrantorAccreditationValidityPeriod !== null)
+        ? OptionalUInt32.fromPartial(object.issuerGrantorAccreditationValidityPeriod)
         : undefined;
-    message.verifierGrantorValidationValidityPeriod =
-      (object.verifierGrantorValidationValidityPeriod !== undefined &&
-          object.verifierGrantorValidationValidityPeriod !== null)
-        ? OptionalUInt32.fromPartial(object.verifierGrantorValidationValidityPeriod)
+    message.verifierGrantorAccreditationValidityPeriod =
+      (object.verifierGrantorAccreditationValidityPeriod !== undefined &&
+          object.verifierGrantorAccreditationValidityPeriod !== null)
+        ? OptionalUInt32.fromPartial(object.verifierGrantorAccreditationValidityPeriod)
         : undefined;
-    message.issuerValidationValidityPeriod =
-      (object.issuerValidationValidityPeriod !== undefined && object.issuerValidationValidityPeriod !== null)
-        ? OptionalUInt32.fromPartial(object.issuerValidationValidityPeriod)
+    message.issuerAccreditationValidityPeriod =
+      (object.issuerAccreditationValidityPeriod !== undefined && object.issuerAccreditationValidityPeriod !== null)
+        ? OptionalUInt32.fromPartial(object.issuerAccreditationValidityPeriod)
         : undefined;
-    message.verifierValidationValidityPeriod =
-      (object.verifierValidationValidityPeriod !== undefined && object.verifierValidationValidityPeriod !== null)
-        ? OptionalUInt32.fromPartial(object.verifierValidationValidityPeriod)
+    message.verifierAccreditationValidityPeriod =
+      (object.verifierAccreditationValidityPeriod !== undefined && object.verifierAccreditationValidityPeriod !== null)
+        ? OptionalUInt32.fromPartial(object.verifierAccreditationValidityPeriod)
         : undefined;
-    message.holderValidationValidityPeriod =
-      (object.holderValidationValidityPeriod !== undefined && object.holderValidationValidityPeriod !== null)
-        ? OptionalUInt32.fromPartial(object.holderValidationValidityPeriod)
+    message.holderAccreditationValidityPeriod =
+      (object.holderAccreditationValidityPeriod !== undefined && object.holderAccreditationValidityPeriod !== null)
+        ? OptionalUInt32.fromPartial(object.holderAccreditationValidityPeriod)
         : undefined;
     message.issuerOnboardingMode = object.issuerOnboardingMode ?? 0;
     message.verifierOnboardingMode = object.verifierOnboardingMode ?? 0;
@@ -531,6 +658,15 @@ export const MsgCreateCredentialSchema = {
     message.digestAlgorithm = object.digestAlgorithm ?? "";
     message.holderOnboardingMode = object.holderOnboardingMode ?? 0;
     message.ecosystemId = object.ecosystemId ?? 0;
+    message.verifierCredentialSchemaIds = object.verifierCredentialSchemaIds?.map((e) => e) || [];
+    message.subjectKind = object.subjectKind ?? 0;
+    message.presentationMode = object.presentationMode ?? 0;
+    message.credentialFormat = object.credentialFormat ?? 0;
+    message.credentialAnchoring = object.credentialAnchoring ?? 0;
+    message.presentationValidityPeriod =
+      (object.presentationValidityPeriod !== undefined && object.presentationValidityPeriod !== null)
+        ? Duration.fromPartial(object.presentationValidityPeriod)
+        : undefined;
     return message;
   },
 };
@@ -601,11 +737,13 @@ function createBaseMsgUpdateCredentialSchema(): MsgUpdateCredentialSchema {
     corporation: "",
     signer: "",
     id: 0,
-    issuerGrantorValidationValidityPeriod: undefined,
-    verifierGrantorValidationValidityPeriod: undefined,
-    issuerValidationValidityPeriod: undefined,
-    verifierValidationValidityPeriod: undefined,
-    holderValidationValidityPeriod: undefined,
+    issuerGrantorAccreditationValidityPeriod: undefined,
+    verifierGrantorAccreditationValidityPeriod: undefined,
+    issuerAccreditationValidityPeriod: undefined,
+    verifierAccreditationValidityPeriod: undefined,
+    holderAccreditationValidityPeriod: undefined,
+    presentationValidityPeriod: undefined,
+    verifierCredentialSchemaIds: [],
   };
 }
 
@@ -620,21 +758,29 @@ export const MsgUpdateCredentialSchema = {
     if (message.id !== 0) {
       writer.uint32(24).uint64(message.id);
     }
-    if (message.issuerGrantorValidationValidityPeriod !== undefined) {
-      OptionalUInt32.encode(message.issuerGrantorValidationValidityPeriod, writer.uint32(34).fork()).ldelim();
+    if (message.issuerGrantorAccreditationValidityPeriod !== undefined) {
+      OptionalUInt32.encode(message.issuerGrantorAccreditationValidityPeriod, writer.uint32(34).fork()).ldelim();
     }
-    if (message.verifierGrantorValidationValidityPeriod !== undefined) {
-      OptionalUInt32.encode(message.verifierGrantorValidationValidityPeriod, writer.uint32(42).fork()).ldelim();
+    if (message.verifierGrantorAccreditationValidityPeriod !== undefined) {
+      OptionalUInt32.encode(message.verifierGrantorAccreditationValidityPeriod, writer.uint32(42).fork()).ldelim();
     }
-    if (message.issuerValidationValidityPeriod !== undefined) {
-      OptionalUInt32.encode(message.issuerValidationValidityPeriod, writer.uint32(50).fork()).ldelim();
+    if (message.issuerAccreditationValidityPeriod !== undefined) {
+      OptionalUInt32.encode(message.issuerAccreditationValidityPeriod, writer.uint32(50).fork()).ldelim();
     }
-    if (message.verifierValidationValidityPeriod !== undefined) {
-      OptionalUInt32.encode(message.verifierValidationValidityPeriod, writer.uint32(58).fork()).ldelim();
+    if (message.verifierAccreditationValidityPeriod !== undefined) {
+      OptionalUInt32.encode(message.verifierAccreditationValidityPeriod, writer.uint32(58).fork()).ldelim();
     }
-    if (message.holderValidationValidityPeriod !== undefined) {
-      OptionalUInt32.encode(message.holderValidationValidityPeriod, writer.uint32(66).fork()).ldelim();
+    if (message.holderAccreditationValidityPeriod !== undefined) {
+      OptionalUInt32.encode(message.holderAccreditationValidityPeriod, writer.uint32(66).fork()).ldelim();
     }
+    if (message.presentationValidityPeriod !== undefined) {
+      Duration.encode(message.presentationValidityPeriod, writer.uint32(74).fork()).ldelim();
+    }
+    writer.uint32(82).fork();
+    for (const v of message.verifierCredentialSchemaIds) {
+      writer.uint64(v);
+    }
+    writer.ldelim();
     return writer;
   },
 
@@ -671,36 +817,60 @@ export const MsgUpdateCredentialSchema = {
             break;
           }
 
-          message.issuerGrantorValidationValidityPeriod = OptionalUInt32.decode(reader, reader.uint32());
+          message.issuerGrantorAccreditationValidityPeriod = OptionalUInt32.decode(reader, reader.uint32());
           continue;
         case 5:
           if (tag !== 42) {
             break;
           }
 
-          message.verifierGrantorValidationValidityPeriod = OptionalUInt32.decode(reader, reader.uint32());
+          message.verifierGrantorAccreditationValidityPeriod = OptionalUInt32.decode(reader, reader.uint32());
           continue;
         case 6:
           if (tag !== 50) {
             break;
           }
 
-          message.issuerValidationValidityPeriod = OptionalUInt32.decode(reader, reader.uint32());
+          message.issuerAccreditationValidityPeriod = OptionalUInt32.decode(reader, reader.uint32());
           continue;
         case 7:
           if (tag !== 58) {
             break;
           }
 
-          message.verifierValidationValidityPeriod = OptionalUInt32.decode(reader, reader.uint32());
+          message.verifierAccreditationValidityPeriod = OptionalUInt32.decode(reader, reader.uint32());
           continue;
         case 8:
           if (tag !== 66) {
             break;
           }
 
-          message.holderValidationValidityPeriod = OptionalUInt32.decode(reader, reader.uint32());
+          message.holderAccreditationValidityPeriod = OptionalUInt32.decode(reader, reader.uint32());
           continue;
+        case 9:
+          if (tag !== 74) {
+            break;
+          }
+
+          message.presentationValidityPeriod = Duration.decode(reader, reader.uint32());
+          continue;
+        case 10:
+          if (tag === 80) {
+            message.verifierCredentialSchemaIds.push(longToNumber(reader.uint64() as Long));
+
+            continue;
+          }
+
+          if (tag === 82) {
+            const end2 = reader.uint32() + reader.pos;
+            while (reader.pos < end2) {
+              message.verifierCredentialSchemaIds.push(longToNumber(reader.uint64() as Long));
+            }
+
+            continue;
+          }
+
+          break;
       }
       if ((tag & 7) === 4 || tag === 0) {
         break;
@@ -715,21 +885,27 @@ export const MsgUpdateCredentialSchema = {
       corporation: isSet(object.corporation) ? globalThis.String(object.corporation) : "",
       signer: isSet(object.signer) ? globalThis.String(object.signer) : "",
       id: isSet(object.id) ? globalThis.Number(object.id) : 0,
-      issuerGrantorValidationValidityPeriod: isSet(object.issuerGrantorValidationValidityPeriod)
-        ? OptionalUInt32.fromJSON(object.issuerGrantorValidationValidityPeriod)
+      issuerGrantorAccreditationValidityPeriod: isSet(object.issuerGrantorAccreditationValidityPeriod)
+        ? OptionalUInt32.fromJSON(object.issuerGrantorAccreditationValidityPeriod)
         : undefined,
-      verifierGrantorValidationValidityPeriod: isSet(object.verifierGrantorValidationValidityPeriod)
-        ? OptionalUInt32.fromJSON(object.verifierGrantorValidationValidityPeriod)
+      verifierGrantorAccreditationValidityPeriod: isSet(object.verifierGrantorAccreditationValidityPeriod)
+        ? OptionalUInt32.fromJSON(object.verifierGrantorAccreditationValidityPeriod)
         : undefined,
-      issuerValidationValidityPeriod: isSet(object.issuerValidationValidityPeriod)
-        ? OptionalUInt32.fromJSON(object.issuerValidationValidityPeriod)
+      issuerAccreditationValidityPeriod: isSet(object.issuerAccreditationValidityPeriod)
+        ? OptionalUInt32.fromJSON(object.issuerAccreditationValidityPeriod)
         : undefined,
-      verifierValidationValidityPeriod: isSet(object.verifierValidationValidityPeriod)
-        ? OptionalUInt32.fromJSON(object.verifierValidationValidityPeriod)
+      verifierAccreditationValidityPeriod: isSet(object.verifierAccreditationValidityPeriod)
+        ? OptionalUInt32.fromJSON(object.verifierAccreditationValidityPeriod)
         : undefined,
-      holderValidationValidityPeriod: isSet(object.holderValidationValidityPeriod)
-        ? OptionalUInt32.fromJSON(object.holderValidationValidityPeriod)
+      holderAccreditationValidityPeriod: isSet(object.holderAccreditationValidityPeriod)
+        ? OptionalUInt32.fromJSON(object.holderAccreditationValidityPeriod)
         : undefined,
+      presentationValidityPeriod: isSet(object.presentationValidityPeriod)
+        ? Duration.fromJSON(object.presentationValidityPeriod)
+        : undefined,
+      verifierCredentialSchemaIds: globalThis.Array.isArray(object?.verifierCredentialSchemaIds)
+        ? object.verifierCredentialSchemaIds.map((e: any) => globalThis.Number(e))
+        : [],
     };
   },
 
@@ -744,22 +920,30 @@ export const MsgUpdateCredentialSchema = {
     if (message.id !== 0) {
       obj.id = Math.round(message.id);
     }
-    if (message.issuerGrantorValidationValidityPeriod !== undefined) {
-      obj.issuerGrantorValidationValidityPeriod = OptionalUInt32.toJSON(message.issuerGrantorValidationValidityPeriod);
-    }
-    if (message.verifierGrantorValidationValidityPeriod !== undefined) {
-      obj.verifierGrantorValidationValidityPeriod = OptionalUInt32.toJSON(
-        message.verifierGrantorValidationValidityPeriod,
+    if (message.issuerGrantorAccreditationValidityPeriod !== undefined) {
+      obj.issuerGrantorAccreditationValidityPeriod = OptionalUInt32.toJSON(
+        message.issuerGrantorAccreditationValidityPeriod,
       );
     }
-    if (message.issuerValidationValidityPeriod !== undefined) {
-      obj.issuerValidationValidityPeriod = OptionalUInt32.toJSON(message.issuerValidationValidityPeriod);
+    if (message.verifierGrantorAccreditationValidityPeriod !== undefined) {
+      obj.verifierGrantorAccreditationValidityPeriod = OptionalUInt32.toJSON(
+        message.verifierGrantorAccreditationValidityPeriod,
+      );
     }
-    if (message.verifierValidationValidityPeriod !== undefined) {
-      obj.verifierValidationValidityPeriod = OptionalUInt32.toJSON(message.verifierValidationValidityPeriod);
+    if (message.issuerAccreditationValidityPeriod !== undefined) {
+      obj.issuerAccreditationValidityPeriod = OptionalUInt32.toJSON(message.issuerAccreditationValidityPeriod);
     }
-    if (message.holderValidationValidityPeriod !== undefined) {
-      obj.holderValidationValidityPeriod = OptionalUInt32.toJSON(message.holderValidationValidityPeriod);
+    if (message.verifierAccreditationValidityPeriod !== undefined) {
+      obj.verifierAccreditationValidityPeriod = OptionalUInt32.toJSON(message.verifierAccreditationValidityPeriod);
+    }
+    if (message.holderAccreditationValidityPeriod !== undefined) {
+      obj.holderAccreditationValidityPeriod = OptionalUInt32.toJSON(message.holderAccreditationValidityPeriod);
+    }
+    if (message.presentationValidityPeriod !== undefined) {
+      obj.presentationValidityPeriod = Duration.toJSON(message.presentationValidityPeriod);
+    }
+    if (message.verifierCredentialSchemaIds?.length) {
+      obj.verifierCredentialSchemaIds = message.verifierCredentialSchemaIds.map((e) => Math.round(e));
     }
     return obj;
   },
@@ -772,28 +956,33 @@ export const MsgUpdateCredentialSchema = {
     message.corporation = object.corporation ?? "";
     message.signer = object.signer ?? "";
     message.id = object.id ?? 0;
-    message.issuerGrantorValidationValidityPeriod =
-      (object.issuerGrantorValidationValidityPeriod !== undefined &&
-          object.issuerGrantorValidationValidityPeriod !== null)
-        ? OptionalUInt32.fromPartial(object.issuerGrantorValidationValidityPeriod)
+    message.issuerGrantorAccreditationValidityPeriod =
+      (object.issuerGrantorAccreditationValidityPeriod !== undefined &&
+          object.issuerGrantorAccreditationValidityPeriod !== null)
+        ? OptionalUInt32.fromPartial(object.issuerGrantorAccreditationValidityPeriod)
         : undefined;
-    message.verifierGrantorValidationValidityPeriod =
-      (object.verifierGrantorValidationValidityPeriod !== undefined &&
-          object.verifierGrantorValidationValidityPeriod !== null)
-        ? OptionalUInt32.fromPartial(object.verifierGrantorValidationValidityPeriod)
+    message.verifierGrantorAccreditationValidityPeriod =
+      (object.verifierGrantorAccreditationValidityPeriod !== undefined &&
+          object.verifierGrantorAccreditationValidityPeriod !== null)
+        ? OptionalUInt32.fromPartial(object.verifierGrantorAccreditationValidityPeriod)
         : undefined;
-    message.issuerValidationValidityPeriod =
-      (object.issuerValidationValidityPeriod !== undefined && object.issuerValidationValidityPeriod !== null)
-        ? OptionalUInt32.fromPartial(object.issuerValidationValidityPeriod)
+    message.issuerAccreditationValidityPeriod =
+      (object.issuerAccreditationValidityPeriod !== undefined && object.issuerAccreditationValidityPeriod !== null)
+        ? OptionalUInt32.fromPartial(object.issuerAccreditationValidityPeriod)
         : undefined;
-    message.verifierValidationValidityPeriod =
-      (object.verifierValidationValidityPeriod !== undefined && object.verifierValidationValidityPeriod !== null)
-        ? OptionalUInt32.fromPartial(object.verifierValidationValidityPeriod)
+    message.verifierAccreditationValidityPeriod =
+      (object.verifierAccreditationValidityPeriod !== undefined && object.verifierAccreditationValidityPeriod !== null)
+        ? OptionalUInt32.fromPartial(object.verifierAccreditationValidityPeriod)
         : undefined;
-    message.holderValidationValidityPeriod =
-      (object.holderValidationValidityPeriod !== undefined && object.holderValidationValidityPeriod !== null)
-        ? OptionalUInt32.fromPartial(object.holderValidationValidityPeriod)
+    message.holderAccreditationValidityPeriod =
+      (object.holderAccreditationValidityPeriod !== undefined && object.holderAccreditationValidityPeriod !== null)
+        ? OptionalUInt32.fromPartial(object.holderAccreditationValidityPeriod)
         : undefined;
+    message.presentationValidityPeriod =
+      (object.presentationValidityPeriod !== undefined && object.presentationValidityPeriod !== null)
+        ? Duration.fromPartial(object.presentationValidityPeriod)
+        : undefined;
+    message.verifierCredentialSchemaIds = object.verifierCredentialSchemaIds?.map((e) => e) || [];
     return message;
   },
 };

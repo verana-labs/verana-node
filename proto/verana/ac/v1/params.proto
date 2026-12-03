@@ -1,0 +1,15 @@
+syntax = "proto3";
+package verana.ac.v1;
+
+import "amino/amino.proto";
+import "gogoproto/gogo.proto";
+
+option go_package = "github.com/verana-labs/verana-node/x/ac/types";
+
+// Params are the Accreditation parameters of GlobalVariables.
+message Params {
+  option (amino.name) = "verana/x/ac/Params";
+  option (gogoproto.equal) = true;
+
+  uint32 accreditation_max_entries_per_participation = 1;
+}

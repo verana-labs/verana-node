@@ -88,10 +88,9 @@ func (k Keeper) ExportGenesis(ctx context.Context) (*types.GenesisState, error) 
 }
 
 // checkVsAccounts checks the imported entries against MOD-DE, which x/vs follows
-// in genesis order: no VS account is a delegate or a VS operator of its
-// corporation, a configured one passes the fee slot check of [MOD-DE-MSG-5-2],
-// and the fee allowance of every VS account totals the contributions of its
-// entries [MOD-DE-MSG-5-5].
+// in genesis order: no VS account is a delegate of its corporation, a configured
+// one passes the fee slot check of [MOD-DE-MSG-5-2], and the fee allowance of
+// every VS account totals the contributions of its entries [MOD-DE-MSG-5-5].
 func (k Keeper) checkVsAccounts(ctx context.Context, entries []types.VerifiableService) error {
 	type slot struct {
 		corporationID uint64
@@ -125,13 +124,6 @@ func (k Keeper) checkVsAccounts(ctx context.Context, entries []types.VerifiableS
 		}
 		if delegated {
 			return errorsmod.Wrapf(types.ErrInvalidVerifiableService, "%s is both a VS account and a delegate of corporation %d", s.account, s.corporationID)
-		}
-		operator, err := k.deKeeper.HasVSOperatorAuthorization(ctx, s.corporationID, account)
-		if err != nil {
-			return err
-		}
-		if operator {
-			return errorsmod.Wrapf(types.ErrInvalidVerifiableService, "%s is both a VS account and a VS operator of corporation %d", s.account, s.corporationID)
 		}
 		if configured[s] {
 			if err := k.deKeeper.CheckVSAccountSlot(ctx, s.corporationID, account); err != nil {

@@ -1,0 +1,321 @@
+{
+  "swagger": "2.0",
+  "info": {
+    "title": "verana/ac/v1/query.proto",
+    "version": "version not set"
+  },
+  "tags": [
+    {
+      "name": "Query"
+    }
+  ],
+  "consumes": [
+    "application/json"
+  ],
+  "produces": [
+    "application/json"
+  ],
+  "paths": {
+    "/ac/v1/get": {
+      "get": {
+        "summary": "GetAccreditation is [MOD-AC-QRY-2].",
+        "operationId": "Query_GetAccreditation",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/verana.ac.v1.QueryGetAccreditationResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/google.rpc.Status"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "query",
+            "required": false,
+            "type": "string",
+            "format": "uint64"
+          }
+        ],
+        "tags": [
+          "Query"
+        ]
+      }
+    },
+    "/ac/v1/list": {
+      "get": {
+        "summary": "ListAccreditations is [MOD-AC-QRY-1].",
+        "operationId": "Query_ListAccreditations",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/verana.ac.v1.QueryListAccreditationsResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/google.rpc.Status"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "vs_id",
+            "in": "query",
+            "required": false,
+            "type": "string",
+            "format": "uint64"
+          },
+          {
+            "name": "schema_id",
+            "in": "query",
+            "required": false,
+            "type": "string",
+            "format": "uint64"
+          },
+          {
+            "name": "role",
+            "in": "query",
+            "required": false,
+            "type": "string",
+            "enum": [
+              "UNSPECIFIED",
+              "ISSUER",
+              "VERIFIER",
+              "ISSUER_GRANTOR",
+              "VERIFIER_GRANTOR",
+              "ECOSYSTEM",
+              "HOLDER"
+            ],
+            "default": "UNSPECIFIED"
+          },
+          {
+            "name": "only_valid",
+            "in": "query",
+            "required": false,
+            "type": "boolean"
+          },
+          {
+            "name": "response_max_size",
+            "in": "query",
+            "required": false,
+            "type": "integer",
+            "format": "int64"
+          }
+        ],
+        "tags": [
+          "Query"
+        ]
+      }
+    },
+    "/ac/v1/params": {
+      "get": {
+        "summary": "Params is [MOD-AC-QRY-6].",
+        "operationId": "Query_Params",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/verana.ac.v1.QueryParamsResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/google.rpc.Status"
+            }
+          }
+        },
+        "tags": [
+          "Query"
+        ]
+      }
+    }
+  },
+  "definitions": {
+    "google.protobuf.Any": {
+      "type": "object",
+      "properties": {
+        "@type": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": {}
+    },
+    "google.rpc.Status": {
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "message": {
+          "type": "string"
+        },
+        "details": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/google.protobuf.Any"
+          }
+        }
+      }
+    },
+    "verana.ac.v1.Accreditation": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uint64"
+        },
+        "schema_id": {
+          "type": "string",
+          "format": "uint64"
+        },
+        "role": {
+          "$ref": "#/definitions/verana.td.v1.AccreditationRole"
+        },
+        "vs_id": {
+          "type": "string",
+          "format": "uint64"
+        },
+        "created": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "effective_from": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "effective_until": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "validation_fees": {
+          "type": "string",
+          "format": "uint64"
+        },
+        "issuance_fees": {
+          "type": "string",
+          "format": "uint64"
+        },
+        "verification_fees": {
+          "type": "string",
+          "format": "uint64"
+        },
+        "validator_accreditation_id": {
+          "type": "string",
+          "format": "uint64",
+          "description": "validator_accreditation_id is 0 for an entry without a validator."
+        },
+        "onboarding_state": {
+          "$ref": "#/definitions/verana.ac.v1.OnboardingState"
+        },
+        "onboarding_exp": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "onboarding_last_state_change": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "onboarding_fees": {
+          "type": "string",
+          "format": "uint64"
+        },
+        "onboarding_deposit": {
+          "type": "string",
+          "format": "uint64"
+        },
+        "onboarding_funding_account": {
+          "type": "string"
+        },
+        "onboarding_summary_digest": {
+          "type": "string",
+          "description": "onboarding_summary_digest is in SRI form, with the digest algorithm of the schema."
+        },
+        "issuance_fee_discount": {
+          "type": "string"
+        },
+        "verification_fee_discount": {
+          "type": "string"
+        },
+        "vua_reward_rate": {
+          "type": "string",
+          "description": "vua_reward_rate is null for the global rate."
+        }
+      },
+      "description": "Accreditation is an Accreditation entry. Its corporation is the owner of its\nVerifiableService entry."
+    },
+    "verana.ac.v1.OnboardingState": {
+      "type": "string",
+      "enum": [
+        "UNSPECIFIED",
+        "PENDING",
+        "VALIDATED"
+      ],
+      "default": "UNSPECIFIED",
+      "description": "OnboardingState is the state of the onboarding process of an Accreditation entry."
+    },
+    "verana.ac.v1.Params": {
+      "type": "object",
+      "properties": {
+        "accreditation_max_entries_per_participation": {
+          "type": "integer",
+          "format": "int64"
+        }
+      },
+      "description": "Params are the Accreditation parameters of GlobalVariables."
+    },
+    "verana.ac.v1.QueryGetAccreditationResponse": {
+      "type": "object",
+      "properties": {
+        "accreditation": {
+          "$ref": "#/definitions/verana.ac.v1.Accreditation"
+        }
+      }
+    },
+    "verana.ac.v1.QueryListAccreditationsResponse": {
+      "type": "object",
+      "properties": {
+        "accreditations": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/verana.ac.v1.Accreditation"
+          }
+        }
+      }
+    },
+    "verana.ac.v1.QueryParamsResponse": {
+      "type": "object",
+      "properties": {
+        "params": {
+          "$ref": "#/definitions/verana.ac.v1.Params"
+        }
+      }
+    },
+    "verana.td.v1.AccreditationRole": {
+      "type": "string",
+      "enum": [
+        "UNSPECIFIED",
+        "ISSUER",
+        "VERIFIER",
+        "ISSUER_GRANTOR",
+        "VERIFIER_GRANTOR",
+        "ECOSYSTEM",
+        "HOLDER"
+      ],
+      "default": "UNSPECIFIED",
+      "description": "AccreditationRole is the role of a participation, the third component of its\nParticipationTrustDeposit key."
+    }
+  }
+}

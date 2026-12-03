@@ -81,7 +81,7 @@ go run cmd/main.go [journey_id]
 
 # Examples:
 go run cmd/main.go 101  # TR Delegate Authorization Setup
-go run cmd/main.go 304  # Permission Create Root Permission
+go run cmd/main.go 301  # Perm Delegate Authorization Setup
 ```
 
 ### Running All Journeys
@@ -100,11 +100,7 @@ go run cmd/main.go 304  # Permission Create Root Permission
 | 201 | CS Delegate Authorization Setup | Create group, add members, fund group policy for CS operations |
 | 202 | CS Operations with Delegate Auth | Test all 3 CS operations: fail without auth, grant auth, succeed with auth |
 | 301 | Perm Delegate Authorization Setup | Create group, add members, fund group policy for Permission operations |
-| 302 | Perm Operations with Delegate Auth | Test CancelVPLastRequest and CreateRootPermission: fail without auth, grant auth, succeed |
-| 303 | Perm Cancel VP Last Request | Cancel VP last request with delegate authorization |
-| 304 | Perm Create Root Permission | Create root permission with delegate authorization |
-| 305 | Perm Adjust Permission | Adjust permission with delegate authorization |
-| 306 | Perm Revoke Permission | Revoke permission with delegate authorization |
+| 313 | DE Fee Grant Allowance | Grant a delegate authorization with a fee grant spend limit, then revoke it and its x/feegrant allowance |
 
 ### Journey Dependencies
 
@@ -112,9 +108,7 @@ Journeys must be run in order within each module group:
 
 - **TR**: 101 -> 102
 - **CS**: 201 -> 202
-- **Perm**: 301 -> 302 -> 303, 304, 305, 306
-
-Each permission journey (303-306) depends on 301 and 302 for group/delegate setup. Journeys 304-306 also share results between them (e.g., 306 uses the trust registry from 304).
+- **Perm**: 301 -> 313
 
 ### Journey Pattern
 
@@ -145,11 +139,6 @@ testharness/
 │   ├── journey201_cs_authz_setup.go         # CS authorization setup
 │   ├── journey202_cs_authz_operations.go    # CS operations with auth
 │   ├── journey301_perm_authz_setup.go       # Perm authorization setup
-│   ├── journey302_perm_authz_operations.go  # Perm operations with auth
-│   ├── journey303_perm_cancel_vp.go         # Cancel VP last request
-│   ├── journey304_perm_create_root.go       # Create root permission
-│   ├── journey305_perm_adjust.go            # Adjust permission
-│   └── journey306_perm_revoke.go            # Revoke permission
 ├── scripts/
 │   ├── create_test_accounts.sh              # Create test accounts
 │   ├── run_all.sh                           # Run all journeys
@@ -179,7 +168,7 @@ testharness/
 
 ## Notes
 
-- Journeys within a module group must be run in order (e.g., 301 before 302)
+- Journeys within a module group must be run in order (e.g., 201 before 202)
 - The `run_all.sh` script runs all 10 journeys in the correct order
 - Journey results are saved to `journey_results/` directory as JSON files
 - Results from earlier journeys are loaded by later journeys (group policy address, delegate address, trust registry ID, etc.)

@@ -186,15 +186,6 @@ func TestUpdateVerifiableService_Refused(t *testing.T) {
 	_, err = ms.UpdateVerifiableService(f.ctx, &types.MsgUpdateVerifiableService{Corporation: corp, Signer: delegate, VsId: own})
 	require.ErrorIs(t, err, errNotAuthorized)
 
-	// A VS operator of the corporation cannot become its VS account; one of another corporation can.
-	operator := addr(4, false)
-	f.de.operators[delegateKey{7, operator.String()}] = true
-	_, err = ms.UpdateVerifiableService(f.ctx, &types.MsgUpdateVerifiableService{Corporation: corp, Signer: corp, VsId: own, VsAccount: operator.String()})
-	require.ErrorIs(t, err, types.ErrInvalidVsAccount)
-	f.de.operators = map[delegateKey]bool{{8, operator.String()}: true}
-	_, err = ms.UpdateVerifiableService(f.ctx, &types.MsgUpdateVerifiableService{Corporation: corp, Signer: corp, VsId: own, VsAccount: operator.String()})
-	require.NoError(t, err)
-
 	f.de.authz[delegateKey{7, delegate}] = true
 	_, err = ms.UpdateVerifiableService(f.ctx, &types.MsgUpdateVerifiableService{
 		Corporation: corp, Signer: delegate, VsId: own, VsAccount: addr(3, false).String(),

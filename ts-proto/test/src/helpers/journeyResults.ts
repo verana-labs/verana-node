@@ -16,29 +16,7 @@ export interface JourneyResult {
   // Journey 1: Ecosystem and Schema
   ecosystemId?: string;
   schemaId?: string;
-  rootPermissionId?: string;
   did?: string;
-
-  // Permission IDs for permission session setup
-  issuerPermId?: string;
-  verifierPermId?: string;
-  agentPermId?: string;
-  permissionId?: string;
-
-  // Additional fields for other journeys
-  issuerGrantorDid?: string;
-  issuerGrantorPermId?: string;
-  issuerDid?: string;
-  verifierDid?: string;
-
-  // Create Permission prerequisites
-  accountIndex?: string;
-  accountAddress?: string;
-  cooluserAddress?: string;
-
-  // Cancel Permission VP prerequisites
-  validatorPermId?: string;
-  applicantDid?: string;
 
   // DE + EC authz setup
   authorityAddress?: string;
@@ -47,9 +25,6 @@ export interface JourneyResult {
   // MOD-CO Corporation setup
   corporationId?: string;
   policyAddress?: string;
-
-  // Effective-from timestamp for root permissions
-  effectiveFrom?: string;
 }
 
 /**
@@ -202,73 +177,6 @@ export async function isEcosystemArchived(
 }
 
 /**
- * Checks if a Credential Schema is archived by querying the chain
- */
-export async function isCredentialSchemaArchived(
-  client: any,
-  schemaId: number
-): Promise<boolean> {
-  try {
-    // Query CS via LCD endpoint
-    const lcdEndpoint = process.env.VERANA_LCD_ENDPOINT || "http://localhost:1317";
-    const response = await fetch(`${lcdEndpoint}/verana/cs/v1/credential_schema/${schemaId}`);
-
-    if (!response.ok) {
-      // If not found, consider it as "needs creation"
-      return true;
-    }
-
-    const data = await response.json() as { credential_schema?: { archived?: string | null } };
-    // Check if archived field exists and is not null
-    return data.credential_schema?.archived != null;
-  } catch (error) {
-    // On error, assume it might be archived (safer to create new)
-    console.log(`  ⚠️  Could not check CS archive status: ${error}`);
-    return true;
-  }
-}
-
-/**
- * Saves the root permission ID for reuse in other journeys
- */
-export function saveRootPermissionId(permissionId: number): void {
-  saveJourneyResult("root-permission", {
-    rootPermissionId: permissionId.toString(),
-  });
-}
-
-/**
- * Gets the root permission ID from journey results
- */
-export function getRootPermissionId(): number | null {
-  const result = loadJourneyResult("root-permission");
-  if (result?.rootPermissionId) {
-    return parseInt(result.rootPermissionId, 10);
-  }
-  return null;
-}
-
-/**
- * Saves a permission ID for a specific journey
- */
-export function savePermissionId(permissionId: number, journeyName: string): void {
-  saveJourneyResult(`permission-${journeyName}`, {
-    permissionId: permissionId.toString(),
-  });
-}
-
-/**
- * Gets a permission ID for a specific journey
- */
-export function getPermissionId(journeyName: string): number | null {
-  const result = loadJourneyResult(`permission-${journeyName}`);
-  if (result?.permissionId) {
-    return parseInt(result.permissionId, 10);
-  }
-  return null;
-}
-
-/**
  * Saves the EC authz setup (authority/corporation policy_address + delegate).
  *
  * In v4-rc2 the "authority" is the policy_address of a registered Corporation
@@ -367,110 +275,3 @@ export function getCsActiveEC(): { ecosystemId: number } | null {
   }
   return null;
 }
-
-// ============================================================
-// PERM Module Journey Results
-// ============================================================
-
-/**
- * Saves the PERM authz setup (authority + delegate addresses)
- */
-export function savePermAuthzSetup(authorityAddress: string, delegateAddress: string): void {
-  saveJourneyResult("perm-authz-setup", {
-    authorityAddress,
-    delegateAddress,
-  });
-}
-
-/**
- * Gets the PERM authz setup
- */
-export function getPermAuthzSetup(): { authorityAddress: string; delegateAddress: string } | null {
-  const result = loadJourneyResult("perm-authz-setup");
-  if (result?.authorityAddress && result?.delegateAddress) {
-    return {
-      authorityAddress: result.authorityAddress,
-      delegateAddress: result.delegateAddress,
-    };
-  }
-  return null;
-}
-
-/**
- * Saves the PERM root setup (EC, CS, root permission, DID)
- */
-export function savePermRootSetup(ecId: number, schemaId: number, rootPermId: number, did: string, effectiveFrom?: Date): void {
-  saveJourneyResult("perm-root-setup", {
-    ecosystemId: ecId.toString(),
-    schemaId: schemaId.toString(),
-    rootPermissionId: rootPermId.toString(),
-    did,
-    effectiveFrom: effectiveFrom?.toISOString(),
-  });
-}
-
-/**
- * Gets the PERM root setup
- */
-export function getPermRootSetup(): { ecId: number; schemaId: number; rootPermId: number; did: string; effectiveFrom?: Date } | null {
-  const result = loadJourneyResult("perm-root-setup");
-  if (result?.ecosystemId && result?.schemaId && result?.rootPermissionId && result?.did) {
-    return {
-      ecId: parseInt(result.ecosystemId, 10),
-      schemaId: parseInt(result.schemaId, 10),
-      rootPermId: parseInt(result.rootPermissionId, 10),
-      did: result.did,
-      effectiveFrom: result.effectiveFrom ? new Date(result.effectiveFrom) : undefined,
-    };
-  }
-  return null;
-}
-
-/**
- * Saves the PERM VP setup (permission in VP lifecycle)
- */
-export function savePermVPSetup(vpPermId: number, schemaId: number): void {
-  saveJourneyResult("perm-vp-setup", {
-    permissionId: vpPermId.toString(),
-    schemaId: schemaId.toString(),
-  });
-}
-
-/**
- * Gets the PERM VP setup
- */
-export function getPermVPSetup(): { vpPermId: number; schemaId: number } | null {
-  const result = loadJourneyResult("perm-vp-setup");
-  if (result?.permissionId && result?.schemaId) {
-    return {
-      vpPermId: parseInt(result.permissionId, 10),
-      schemaId: parseInt(result.schemaId, 10),
-    };
-  }
-  return null;
-}
-
-/**
- * Saves the PERM slash setup
- */
-export function savePermSlashSetup(slashedPermId: number, schemaId: number): void {
-  saveJourneyResult("perm-slash-setup", {
-    permissionId: slashedPermId.toString(),
-    schemaId: schemaId.toString(),
-  });
-}
-
-/**
- * Gets the PERM slash setup
- */
-export function getPermSlashSetup(): { slashedPermId: number; schemaId: number } | null {
-  const result = loadJourneyResult("perm-slash-setup");
-  if (result?.permissionId && result?.schemaId) {
-    return {
-      slashedPermId: parseInt(result.permissionId, 10),
-      schemaId: parseInt(result.schemaId, 10),
-    };
-  }
-  return null;
-}
-

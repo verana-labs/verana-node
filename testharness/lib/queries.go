@@ -3,9 +3,6 @@ package lib
 import (
 	"context"
 	"fmt"
-	"time"
-
-	permtypes "github.com/verana-labs/verana-node/x/pp/types"
 
 	"github.com/ignite/cli/v28/ignite/pkg/cosmosclient"
 	"google.golang.org/grpc/codes"
@@ -23,20 +20,6 @@ func QueryEcosystem(client cosmosclient.Client, ctx context.Context, trID uint64
 	queryClient := ectypes.NewQueryClient(client.Context())
 	return queryClient.GetEcosystem(ctx, &ectypes.QueryGetEcosystemRequest{
 		Id: trID,
-	})
-}
-
-// ListTrustRegistries lists all ecosystems (kept for backward-compat; use ListEcosystems for new code).
-func ListTrustRegistries(client cosmosclient.Client, ctx context.Context, responseMaxSize uint32) (*ectypes.QueryListEcosystemsResponse, error) {
-	return ListEcosystems(client, ctx, 0, responseMaxSize)
-}
-
-// ListEcosystems lists ecosystems, optionally filtered by corporation.
-func ListEcosystems(client cosmosclient.Client, ctx context.Context, corporationID uint64, responseMaxSize uint32) (*ectypes.QueryListEcosystemsResponse, error) {
-	queryClient := ectypes.NewQueryClient(client.Context())
-	return queryClient.ListEcosystems(ctx, &ectypes.QueryListEcosystemsRequest{
-		CorporationId:   corporationID,
-		ResponseMaxSize: responseMaxSize,
 	})
 }
 
@@ -94,10 +77,9 @@ func ListGFVs(client cosmosclient.Client, ctx context.Context, corporationID, ec
 }
 
 // ListCredentialSchemas lists credential schemas
-func ListCredentialSchemas(client cosmosclient.Client, ctx context.Context, modifiedAfter time.Time, responseMaxSize uint32) (*cschema.QueryListCredentialSchemasResponse, error) {
+func ListCredentialSchemas(client cosmosclient.Client, ctx context.Context, responseMaxSize uint32) (*cschema.QueryListCredentialSchemasResponse, error) {
 	csClient := cschema.NewQueryClient(client.Context())
 	return csClient.ListCredentialSchemas(ctx, &cschema.QueryListCredentialSchemasRequest{
-		ModifiedAfter:   &modifiedAfter,
 		ResponseMaxSize: responseMaxSize,
 	})
 }
@@ -110,42 +92,32 @@ func QueryCredentialSchema(client cosmosclient.Client, ctx context.Context, csID
 	})
 }
 
-// QueryPermission queries for a permission by ID
-func QueryPermission(client cosmosclient.Client, ctx context.Context, permID uint64) (*permtypes.QueryGetParticipantResponse, error) {
-	permQueryClient := permtypes.NewQueryClient(client.Context())
-	return permQueryClient.GetParticipant(ctx, &permtypes.QueryGetParticipantRequest{Id: permID})
-}
-
-// ListPermissions lists all permissions
-func ListParticipants(client cosmosclient.Client, ctx context.Context) ([]permtypes.Participant, error) {
-	permQueryClient := permtypes.NewQueryClient(client.Context())
-	resp, err := permQueryClient.ListParticipants(ctx, &permtypes.QueryListParticipantsRequest{
-		ResponseMaxSize: 1024,
-	})
-	if err != nil {
-		return nil, err
-	}
-	return resp.Participants, nil
-}
-
 // VerifyEcosystem verifies an ecosystem exists with expected properties
-func VerifyEcosystem(client cosmosclient.Client, ctx context.Context, trID uint64, expectedDID string) bool {
-	resp, err := QueryEcosystem(client, ctx, trID)
+func VerifyEcosystem(client cosmosclient.Client, ctx context.Context, trID uint64, expectedVid string) bool {
+	vid, err := EcosystemVid(client, ctx, trID)
 	if err != nil {
 		fmt.Printf("❌ Ecosystem verification failed: %v\n", err)
 		return false
 	}
-
-	// Verify DID matches what we expect
-	if resp.Ecosystem.Did != expectedDID {
-		fmt.Printf("❌ Ecosystem verification failed: Expected DID %s, got %s\n",
-			expectedDID, resp.Ecosystem.Did)
+	if vid != expectedVid {
+		fmt.Printf("❌ Ecosystem verification failed: Expected identifier %s, got %s\n", expectedVid, vid)
 		return false
 	}
-
-	fmt.Printf("✅ Verified Ecosystem ID %d exists with expected DID %s\n",
-		trID, resp.Ecosystem.Did)
+	fmt.Printf("✅ Verified Ecosystem ID %d is identified by %s\n", trID, expectedVid)
 	return true
+}
+
+// EcosystemVid returns the identifier of the service entry an ecosystem points to.
+func EcosystemVid(client cosmosclient.Client, ctx context.Context, trID uint64) (string, error) {
+	resp, err := QueryEcosystem(client, ctx, trID)
+	if err != nil {
+		return "", err
+	}
+	vs, err := vstypes.NewQueryClient(client.Context()).GetVerifiableService(ctx, &vstypes.QueryGetVerifiableServiceRequest{Id: resp.Ecosystem.VsId})
+	if err != nil {
+		return "", fmt.Errorf("service entry %d: %w", resp.Ecosystem.VsId, err)
+	}
+	return vs.VerifiableService.Vid, nil
 }
 
 // VerifyCredentialSchema verifies a credential schema exists with expected properties
@@ -165,32 +137,5 @@ func VerifyCredentialSchema(client cosmosclient.Client, ctx context.Context, csI
 
 	fmt.Printf("✅ Verified Credential Schema ID %d exists with expected Ecosystem ID %d\n",
 		csID, resp.Schema.EcosystemId)
-	return true
-}
-
-// VerifyPermission verifies a permission exists with expected properties
-func VerifyPermission(client cosmosclient.Client, ctx context.Context, permID uint64, expectedSchemaID uint64, expectedType string) bool {
-	resp, err := QueryPermission(client, ctx, permID)
-	if err != nil {
-		fmt.Printf("❌ Permission verification failed: %v\n", err)
-		return false
-	}
-
-	// Verify Schema ID and permission type match what we expect
-	if resp.Participant.SchemaId != expectedSchemaID {
-		fmt.Printf("❌ Permission verification failed: Expected Schema ID %d, got %d\n",
-			expectedSchemaID, resp.Participant.SchemaId)
-		return false
-	}
-
-	permType := permtypes.ParticipantRole_name[int32(resp.Participant.Role)]
-	if permType != expectedType {
-		fmt.Printf("❌ Permission verification failed: Expected type %s, got %s\n",
-			expectedType, permType)
-		return false
-	}
-
-	fmt.Printf("✅ Verified Permission ID %d exists with expected Schema ID %d and type %s\n",
-		permID, resp.Participant.SchemaId, permType)
 	return true
 }

@@ -3,7 +3,6 @@ package keeper
 import (
 	"context"
 	"fmt"
-	"sort"
 
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	"github.com/verana-labs/verana-node/x/cs/types"
@@ -25,63 +24,23 @@ func (k Keeper) ListCredentialSchemas(goCtx context.Context, req *types.QueryLis
 		req.ResponseMaxSize = 64
 	}
 	if req.ResponseMaxSize > 1024 {
-		return nil, fmt.Errorf("response_max_size must be between 1 and 1024")
+		return nil, status.Error(codes.InvalidArgument, "response_max_size must be between 1 and 1024")
 	}
 
+	// [MOD-CS-QRY-1-3] ordered by id: the key order of the store
 	var schemas []types.CredentialSchema
-	err := k.CredentialSchema.Walk(ctx, nil, func(key uint64, schema types.CredentialSchema) (bool, error) {
-		// Filter by ecosystem if specified
-		if req.EcosystemId != 0 && schema.EcosystemId != req.EcosystemId {
+	err := k.CredentialSchema.Walk(ctx, nil, func(id uint64, r types.CredentialSchemaRecord) (bool, error) {
+		if req.EcosystemId != 0 && r.EcosystemId != req.EcosystemId {
 			return false, nil
 		}
-
-		// Filter by modification time if specified
-		if req.ModifiedAfter != nil && !schema.Modified.After(*req.ModifiedAfter) {
+		if req.OnlyActive && r.Archived {
 			return false, nil
 		}
-
-		// Filter archived entries if only_active is set
-		if req.OnlyActive && schema.Archived != nil {
-			return false, nil
-		}
-
-		// Filter by issuer_onboarding_mode if specified
-		if req.IssuerOnboardingMode != types.IssuerOnboardingMode_ISSUER_ONBOARDING_MODE_UNSPECIFIED &&
-			schema.IssuerOnboardingMode != req.IssuerOnboardingMode {
-			return false, nil
-		}
-
-		// Filter by verifier_onboarding_mode if specified
-		if req.VerifierOnboardingMode != types.VerifierOnboardingMode_VERIFIER_ONBOARDING_MODE_UNSPECIFIED &&
-			schema.VerifierOnboardingMode != req.VerifierOnboardingMode {
-			return false, nil
-		}
-
-		// Filter by holder_onboarding_mode if specified
-		if req.HolderOnboardingMode != types.HolderOnboardingMode_HOLDER_ONBOARDING_MODE_UNSPECIFIED &&
-			schema.HolderOnboardingMode != req.HolderOnboardingMode {
-			return false, nil
-		}
-
-		schemas = append(schemas, schema)
-		return false, nil
+		schemas = append(schemas, r.CredentialSchema(id))
+		return len(schemas) == int(req.ResponseMaxSize), nil
 	})
-
 	if err != nil {
 		return nil, err
-	}
-
-	// Sort by modified DESC, id ASC on ties (spec: ordered by modified DESC; stable for same-block ties).
-	sort.SliceStable(schemas, func(i, j int) bool {
-		if schemas[i].Modified.Equal(schemas[j].Modified) {
-			return schemas[i].Id < schemas[j].Id
-		}
-		return schemas[i].Modified.After(schemas[j].Modified)
-	})
-
-	// Apply response_max_size limit after sorting
-	if len(schemas) > int(req.ResponseMaxSize) {
-		schemas = schemas[:req.ResponseMaxSize]
 	}
 
 	// Ensure canonical $id only on the returned page, not every matched schema.
@@ -105,7 +64,7 @@ func (k Keeper) GetCredentialSchema(goCtx context.Context, req *types.QueryGetCr
 
 	ctx := sdk.UnwrapSDKContext(goCtx)
 
-	schema, err := k.CredentialSchema.Get(ctx, req.Id)
+	schema, err := k.GetCredentialSchemaById(ctx, req.Id)
 	if err != nil {
 		return nil, status.Error(codes.NotFound, "credential schema not found")
 	}
@@ -135,7 +94,7 @@ func (k Keeper) RenderJsonSchema(goCtx context.Context, req *types.QueryRenderJs
 	}
 
 	// Ensure canonical $id is present in the JSON schema
-	schemaWithCanonicalID, err := types.EnsureCanonicalID(schema.JsonSchema, ctx.ChainID(), schema.Id)
+	schemaWithCanonicalID, err := types.EnsureCanonicalID(schema.JsonSchema, ctx.ChainID(), req.Id)
 	if err != nil {
 		return nil, status.Error(codes.Internal, fmt.Sprintf("failed to ensure canonical ID: %v", err))
 	}

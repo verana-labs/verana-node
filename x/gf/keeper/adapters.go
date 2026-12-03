@@ -54,8 +54,8 @@ func NewStubEcosystemKeeper() gftypes.EcosystemKeeper {
 	return StubEcosystemKeeper{}
 }
 
-func (StubEcosystemKeeper) GetEcosystemView(_ context.Context, _ uint64) (gftypes.EcosystemView, bool) {
-	return gftypes.EcosystemView{}, false
+func (StubEcosystemKeeper) GetEcosystemView(_ context.Context, _ uint64) (gftypes.EcosystemView, bool, error) {
+	return gftypes.EcosystemView{}, false, nil
 }
 
 func (StubEcosystemKeeper) SetEcosystemActiveVersion(_ context.Context, _ uint64, _ uint32, _ time.Time) error {

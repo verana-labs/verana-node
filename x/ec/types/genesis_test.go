@@ -9,107 +9,59 @@ import (
 	"github.com/verana-labs/verana-node/x/ec/types"
 )
 
-func validEco(id uint64, did string, corpID uint64) types.Ecosystem {
-	return types.Ecosystem{
-		Id:            id,
-		Did:           did,
-		CorporationId: corpID,
-		Created:       time.Unix(0, 0),
-		Modified:      time.Unix(0, 0),
-		Language:      "en",
-		ActiveVersion: 1,
-	}
+func validEco(id, vsID uint64) types.Ecosystem {
+	return types.Ecosystem{Id: id, VsId: vsID, Created: time.Unix(100, 0).UTC(), Language: "en", ActiveVersion: 1}
+}
+
+func genesisOf(ecs ...types.Ecosystem) types.GenesisState {
+	return types.GenesisState{Params: types.DefaultParams(), Ecosystems: ecs, Counters: []types.Counter{{EntityType: "ec", Value: 9}}}
 }
 
 func TestGenesis_Default(t *testing.T) {
 	gs := types.DefaultGenesis()
-	require.NotNil(t, gs)
 	require.NoError(t, gs.Validate())
 	require.Empty(t, gs.Ecosystems)
 }
 
 func TestGenesis_Validate_Happy(t *testing.T) {
-	good := types.GenesisState{
-		Params: types.DefaultParams(),
-		Ecosystems: []types.Ecosystem{
-			validEco(1, "did:example:1", 1),
-			validEco(2, "did:example:2", 1),         // same corp, different did → OK
-			validEco(3, "did:example:1", 1),         // same corp+same did → OK (shared DID across corp-controlled ecosystems)
-			validEco(4, "did:example:other", 2),     // different corp → OK
-		},
-		Counters: []types.Counter{{EntityType: "ec", Value: 4}},
-	}
-	require.NoError(t, good.Validate())
+	deadline := time.Unix(200, 0).UTC()
+	withDeadline := validEco(3, 2)
+	withDeadline.AcceptanceDeadline = &deadline
+	// several ecosystems may share an identifier entry
+	require.NoError(t, genesisOf(validEco(1, 1), validEco(2, 1), withDeadline).Validate())
 }
 
 func TestGenesis_Validate_Rejects(t *testing.T) {
-	cases := map[string]types.GenesisState{
-		"id zero": {Params: types.DefaultParams(), Ecosystems: []types.Ecosystem{validEco(0, "did:example:1", 1)}},
-		"dup id": {Params: types.DefaultParams(), Ecosystems: []types.Ecosystem{
-			validEco(1, "did:example:1", 1),
-			validEco(1, "did:example:2", 1),
-		}},
-		"zero corp_id": {Params: types.DefaultParams(), Ecosystems: []types.Ecosystem{validEco(1, "did:example:1", 0)}},
-		"bad did": {Params: types.DefaultParams(), Ecosystems: []types.Ecosystem{validEco(1, "not-a-did", 1)}},
-		"bad lang": {Params: types.DefaultParams(), Ecosystems: []types.Ecosystem{
-			func() types.Ecosystem { e := validEco(1, "did:example:1", 1); e.Language = "!!"; return e }(),
-		}},
-		"zero created": {Params: types.DefaultParams(), Ecosystems: []types.Ecosystem{
-			func() types.Ecosystem { e := validEco(1, "did:example:1", 1); e.Created = time.Time{}; return e }(),
-		}},
-		"zero modified": {Params: types.DefaultParams(), Ecosystems: []types.Ecosystem{
-			func() types.Ecosystem { e := validEco(1, "did:example:1", 1); e.Modified = time.Time{}; return e }(),
-		}},
-		"modified before created": {Params: types.DefaultParams(), Ecosystems: []types.Ecosystem{
-			func() types.Ecosystem {
-				e := validEco(1, "did:example:1", 1)
-				e.Created = time.Unix(100, 0)
-				e.Modified = time.Unix(50, 0)
-				return e
-			}(),
-		}},
-		"zero active_version": {Params: types.DefaultParams(), Ecosystems: []types.Ecosystem{
-			func() types.Ecosystem { e := validEco(1, "did:example:1", 1); e.ActiveVersion = 0; return e }(),
-		}},
-		"(did,corp) consistency violation": {Params: types.DefaultParams(), Ecosystems: []types.Ecosystem{
-			validEco(1, "did:example:shared", 1),
-			validEco(2, "did:example:shared", 2), // SAME did, DIFFERENT corp_id → violates invariant
-		}},
-		"unknown counter type": {Params: types.DefaultParams(), Counters: []types.Counter{{EntityType: "tr", Value: 1}}},
-		"ec counter below max id": {
-			Params:     types.DefaultParams(),
-			Ecosystems: []types.Ecosystem{validEco(5, "did:example:1", 1)},
-			Counters:   []types.Counter{{EntityType: "ec", Value: 3}}, // 3 < 5 → reject
-		},
+	mut := func(f func(*types.Ecosystem)) types.Ecosystem {
+		e := validEco(1, 1)
+		f(&e)
+		return e
 	}
-	for name, gs := range cases {
+	fraction := time.Unix(200, 5).UTC()
+	epoch := time.Unix(0, 0).UTC()
+	cases := map[string]struct {
+		gs   types.GenesisState
+		want error
+	}{
+		"id zero":                               {genesisOf(validEco(0, 1)), types.ErrInvalidSubject},
+		"dup id":                                {genesisOf(validEco(1, 1), validEco(1, 2)), types.ErrInvalidSubject},
+		"zero vs_id":                            {genesisOf(validEco(1, 0)), types.ErrInvalidSubject},
+		"bad lang":                              {genesisOf(mut(func(e *types.Ecosystem) { e.Language = "!!" })), types.ErrInvalidLanguage},
+		"zero created":                          {genesisOf(mut(func(e *types.Ecosystem) { e.Created = time.Time{} })), types.ErrInvalidTimestamp},
+		"created below a second":                {genesisOf(mut(func(e *types.Ecosystem) { e.Created = fraction })), types.ErrInvalidTimestamp},
+		"acceptance_deadline below a second":    {genesisOf(mut(func(e *types.Ecosystem) { e.AcceptanceDeadline = &fraction })), types.ErrInvalidTimestamp},
+		"acceptance_deadline at the Unix epoch": {genesisOf(mut(func(e *types.Ecosystem) { e.AcceptanceDeadline = &epoch })), types.ErrInvalidTimestamp},
+		"zero active_version":                   {genesisOf(mut(func(e *types.Ecosystem) { e.ActiveVersion = 0 })), types.ErrInvalidSubject},
+		"unknown counter type":                  {types.GenesisState{Params: types.DefaultParams(), Counters: []types.Counter{{EntityType: "tr", Value: 1}}}, types.ErrInvalidSubject},
+		"ec counter below max id": {types.GenesisState{
+			Params:     types.DefaultParams(),
+			Ecosystems: []types.Ecosystem{validEco(5, 1)},
+			Counters:   []types.Counter{{EntityType: "ec", Value: 3}},
+		}, types.ErrInvalidSubject},
+	}
+	for name, tc := range cases {
 		t.Run(name, func(t *testing.T) {
-			require.Error(t, gs.Validate())
+			require.ErrorIs(t, tc.gs.Validate(), tc.want)
 		})
 	}
-}
-
-func TestGenesis_Validate_TimestampErrorKind(t *testing.T) {
-	mk := func(mut func(*types.Ecosystem)) types.GenesisState {
-		e := validEco(1, "did:example:1", 1)
-		mut(&e)
-		return types.GenesisState{Params: types.DefaultParams(), Ecosystems: []types.Ecosystem{e}}
-	}
-	require.ErrorIs(t, mk(func(e *types.Ecosystem) { e.Created = time.Time{} }).Validate(), types.ErrInvalidTimestamp)
-	require.ErrorIs(t, mk(func(e *types.Ecosystem) { e.Modified = time.Time{} }).Validate(), types.ErrInvalidTimestamp)
-	require.ErrorIs(t, mk(func(e *types.Ecosystem) {
-		e.Created = time.Unix(100, 0)
-		e.Modified = time.Unix(50, 0)
-	}).Validate(), types.ErrInvalidTimestamp)
-}
-
-func TestGenesis_Validate_DIDConflictErrorKind(t *testing.T) {
-	gs := types.GenesisState{
-		Params: types.DefaultParams(),
-		Ecosystems: []types.Ecosystem{
-			validEco(1, "did:example:shared", 1),
-			validEco(2, "did:example:shared", 2),
-		},
-	}
-	require.ErrorIs(t, gs.Validate(), types.ErrDIDOwnershipConflict)
 }

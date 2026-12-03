@@ -4,9 +4,11 @@ import (
 	"testing"
 	"time"
 
+	sdk "github.com/cosmos/cosmos-sdk/types"
 	"github.com/stretchr/testify/require"
 
 	keepertest "github.com/verana-labs/verana-node/testutil/keeper"
+	"github.com/verana-labs/verana-node/x/gf/keeper"
 	"github.com/verana-labs/verana-node/x/gf/types"
 )
 
@@ -79,14 +81,19 @@ func TestCreateInitialGFVersionForEcosystem_SetsActiveSince(t *testing.T) {
 	k, ctx := keepertest.GfKeeperWithDelegation(t, mockDelegation{}, &mockEcosystem{}, &mockCorporation{})
 
 	blockTime := time.Date(2026, 6, 1, 12, 0, 0, 0, time.UTC)
-	ctx = ctx.WithBlockTime(blockTime)
+	ctx = ctx.WithBlockTime(blockTime).WithEventManager(sdk.NewEventManager())
 
-	err := k.CreateInitialGFVersionForEcosystem(ctx, 7, "en", "https://x.example/e.pdf", "sha256-aGVsbG8=")
+	gfvID, gfdID, err := k.CreateInitialGFVersionForEcosystem(ctx, 7, "en", "https://x.example/e.pdf", "sha256-aGVsbG8=")
 	require.NoError(t, err)
+	require.Empty(t, ctx.EventManager().Events(), "the create_ecosystem event carries the seeded ids")
+	gfd, err := k.GFDocument.Get(ctx, gfdID)
+	require.NoError(t, err)
+	require.Equal(t, gfvID, gfd.GfvId)
 
 	count := 0
-	require.NoError(t, k.GFVersion.Walk(ctx, nil, func(_ uint64, gfv types.GovernanceFrameworkVersion) (bool, error) {
+	require.NoError(t, k.GFVersion.Walk(ctx, nil, func(id uint64, gfv types.GovernanceFrameworkVersion) (bool, error) {
 		count++
+		require.Equal(t, gfvID, id)
 		require.Equal(t, uint64(7), gfv.EcosystemId)
 		require.Zero(t, gfv.CorporationId, "ecosystem-owned GFV MUST have CorporationId=0 (XOR invariant)")
 		require.Equal(t, uint32(1), gfv.Version)
@@ -110,8 +117,9 @@ func TestCreateInitialGFVersionForEcosystem_SetsActiveSince(t *testing.T) {
 // a second seed for the same ec_id must abort cleanly.
 func TestCreateInitialGFVersionForEcosystem_RejectsDoubleSeed(t *testing.T) {
 	k, ctx := keepertest.GfKeeperWithDelegation(t, mockDelegation{}, &mockEcosystem{}, &mockCorporation{})
-	require.NoError(t, k.CreateInitialGFVersionForEcosystem(ctx, 1, "en", "https://x", "sha256-aGVsbG8="))
-	err := k.CreateInitialGFVersionForEcosystem(ctx, 1, "en", "https://x", "sha256-aGVsbG8=")
+	_, _, err := k.CreateInitialGFVersionForEcosystem(ctx, 1, "en", "https://x", "sha256-aGVsbG8=")
+	require.NoError(t, err)
+	_, _, err = k.CreateInitialGFVersionForEcosystem(ctx, 1, "en", "https://x", "sha256-aGVsbG8=")
 	require.ErrorIs(t, err, types.ErrInvalidVersion)
 }
 
@@ -119,6 +127,26 @@ func TestCreateInitialGFVersionForEcosystem_RejectsDoubleSeed(t *testing.T) {
 // defensive check on ec_id = 0.
 func TestCreateInitialGFVersionForEcosystem_RejectsZeroEcosystemID(t *testing.T) {
 	k, ctx := keepertest.GfKeeperWithDelegation(t, mockDelegation{}, &mockEcosystem{}, &mockCorporation{})
-	err := k.CreateInitialGFVersionForEcosystem(ctx, 0, "en", "https://x", "sha256-aGVsbG8=")
+	_, _, err := k.CreateInitialGFVersionForEcosystem(ctx, 0, "en", "https://x", "sha256-aGVsbG8=")
 	require.ErrorIs(t, err, types.ErrInvalidSubject)
+}
+
+// [MOD-ES-QRY-1] an ecosystem's documents fall back to its own language before the earliest.
+func TestListVersionsByEcosystem_EcosystemLanguageFallback(t *testing.T) {
+	corp := &mockCorporation{view: types.CorporationView{Id: 1, PolicyAddress: testCorp, Language: "en"}, found: true}
+	eco := &mockEcosystem{view: types.EcosystemView{Id: 7, CorporationID: 1, Language: "fr"}, found: true}
+	k, ctx := keepertest.GfKeeperWithDelegation(t, mockDelegation{}, eco, corp)
+	ms := keeper.NewMsgServerImpl(k)
+	for _, lang := range []string{"en", "fr"} {
+		msg := validMsg(testCorp, testDelegate, 7, 1)
+		msg.DocLanguage = lang
+		_, err := ms.AddGovernanceFrameworkDocument(ctx, msg)
+		require.NoError(t, err)
+	}
+
+	versions, err := k.ListVersionsByEcosystem(ctx, 7, "fr", 1, false, "de")
+	require.NoError(t, err)
+	require.Len(t, versions, 1)
+	require.Len(t, versions[0].Documents, 1)
+	require.Equal(t, "fr", versions[0].Documents[0].Language)
 }

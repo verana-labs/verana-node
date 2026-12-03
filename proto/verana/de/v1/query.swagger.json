@@ -176,87 +176,6 @@
           "Query"
         ]
       }
-    },
-    "/de/v1/vs-authz/get/{id}": {
-      "get": {
-        "summary": "[MOD-DE-QRY-4] GetVSOperatorAuthorization returns a single VSOperatorAuthorization by id.",
-        "operationId": "Query_GetVSOperatorAuthorization",
-        "responses": {
-          "200": {
-            "description": "A successful response.",
-            "schema": {
-              "$ref": "#/definitions/verana.de.v1.QueryGetVSOperatorAuthorizationResponse"
-            }
-          },
-          "default": {
-            "description": "An unexpected error response.",
-            "schema": {
-              "$ref": "#/definitions/google.rpc.Status"
-            }
-          }
-        },
-        "parameters": [
-          {
-            "name": "id",
-            "description": "id is the VSOperatorAuthorization id to fetch.",
-            "in": "path",
-            "required": true,
-            "type": "string",
-            "format": "uint64"
-          }
-        ],
-        "tags": [
-          "Query"
-        ]
-      }
-    },
-    "/de/v1/vs-authz/list": {
-      "get": {
-        "summary": "ListVSOperatorAuthorizations returns VS operator authorizations matching optional filters.",
-        "operationId": "Query_ListVSOperatorAuthorizations",
-        "responses": {
-          "200": {
-            "description": "A successful response.",
-            "schema": {
-              "$ref": "#/definitions/verana.de.v1.QueryListVSOperatorAuthorizationsResponse"
-            }
-          },
-          "default": {
-            "description": "An unexpected error response.",
-            "schema": {
-              "$ref": "#/definitions/google.rpc.Status"
-            }
-          }
-        },
-        "parameters": [
-          {
-            "name": "corporation_id",
-            "description": "corporation_id filters by the corporation that granted the authorization.",
-            "in": "query",
-            "required": false,
-            "type": "string",
-            "format": "uint64"
-          },
-          {
-            "name": "vs_operator",
-            "description": "vs_operator filters by the VS operator account.",
-            "in": "query",
-            "required": false,
-            "type": "string"
-          },
-          {
-            "name": "response_max_size",
-            "description": "response_max_size limits the number of results. Must be 1-1024, defaults to 64.",
-            "in": "query",
-            "required": false,
-            "type": "integer",
-            "format": "int64"
-          }
-        ],
-        "tags": [
-          "Query"
-        ]
-      }
     }
   },
   "definitions": {
@@ -405,61 +324,6 @@
       "default": "MSG_TYPE_UNSPECIFIED",
       "description": "MsgType enumerates the delegable messages of the VPR. Numbers are stable and\nonly ever appended to."
     },
-    "verana.de.v1.ParticipantAuthorizationRecord": {
-      "type": "object",
-      "properties": {
-        "participant_id": {
-          "type": "string",
-          "format": "uint64",
-          "description": "participant_id is the id of the Participant this record applies to. Globally\nunique across all ParticipantAuthorizationRecord entries."
-        },
-        "msg_types": {
-          "type": "array",
-          "items": {
-            "$ref": "#/definitions/verana.de.v1.MsgType"
-          },
-          "description": "msg_types is the list of delegable message types the vs_operator is\nauthorized for on behalf of corporation. Mandatory, frozen at create."
-        },
-        "spend_limit": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "$ref": "#/definitions/cosmos.base.v1beta1.Coin"
-          },
-          "description": "spend_limit is the maximum amount the vs_operator is allowed to spend."
-        },
-        "remaining_spend": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "$ref": "#/definitions/cosmos.base.v1beta1.Coin"
-          },
-          "description": "remaining_spend is the runtime balance for spend_limit. Present iff\nspend_limit is set."
-        },
-        "fee_spend_limit": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "$ref": "#/definitions/cosmos.base.v1beta1.Coin"
-          },
-          "description": "fee_spend_limit is this record's contribution to the aggregate fee\nallowance of vs_operator, per Params.vs_operator_fee_period. Set iff\nwith_feegrant is true; every amount is strictly positive."
-        },
-        "with_feegrant": {
-          "type": "boolean",
-          "description": "with_feegrant indicates the corporation pays the transaction fees for\nvs_operator."
-        },
-        "expiration": {
-          "type": "string",
-          "format": "date-time",
-          "description": "expiration is the end of the current operation-budget cycle. Set iff period\nis set and the cycle has started; it carries no window semantics."
-        },
-        "period": {
-          "type": "string",
-          "description": "period is the length of the operation-budget cycle for spend_limit."
-        }
-      },
-      "description": "ParticipantAuthorizationRecord is a per-participant VS-operator authorization\nnested inside a VSOperatorAuthorization. Keyed by participant_id, which is\nglobally unique across all records of all VSOperatorAuthorizations."
-    },
     "verana.de.v1.QueryGetDelegateAuthorizationResponse": {
       "type": "object",
       "properties": {
@@ -477,15 +341,6 @@
         }
       },
       "description": "QueryGetSponsorshipResponse is the response type for the\nQuery/GetSponsorship RPC method."
-    },
-    "verana.de.v1.QueryGetVSOperatorAuthorizationResponse": {
-      "type": "object",
-      "properties": {
-        "vs_operator_authorization": {
-          "$ref": "#/definitions/verana.de.v1.VSOperatorAuthorization"
-        }
-      },
-      "description": "QueryGetVSOperatorAuthorizationResponse is the response type for the\nQuery/GetVSOperatorAuthorization RPC method."
     },
     "verana.de.v1.QueryListDelegateAuthorizationsResponse": {
       "type": "object",
@@ -512,19 +367,6 @@
         }
       },
       "description": "QueryListSponsorshipsResponse is the response type for the\nQuery/ListSponsorships RPC method."
-    },
-    "verana.de.v1.QueryListVSOperatorAuthorizationsResponse": {
-      "type": "object",
-      "properties": {
-        "vs_operator_authorizations": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "$ref": "#/definitions/verana.de.v1.VSOperatorAuthorization"
-          }
-        }
-      },
-      "description": "QueryListVSOperatorAuthorizationsResponse is the response type for the\nQuery/ListVSOperatorAuthorizations RPC method."
     },
     "verana.de.v1.Sponsorship": {
       "type": "object",
@@ -590,34 +432,6 @@
         }
       },
       "description": "Sponsorship records a sponsor corporation's agreement to fund another\ncorporation, keyed by (sponsor_corporation_id, sponsored_corporation_id)."
-    },
-    "verana.de.v1.VSOperatorAuthorization": {
-      "type": "object",
-      "properties": {
-        "id": {
-          "type": "string",
-          "format": "uint64",
-          "description": "id is the own uint64 key of this VSOperatorAuthorization."
-        },
-        "corporation_id": {
-          "type": "string",
-          "format": "uint64",
-          "description": "corporation_id is the id of the corporation granting the authorization. The\n(corporation_id, vs_operator) tuple MUST be unique."
-        },
-        "vs_operator": {
-          "type": "string",
-          "description": "vs_operator is the operator account receiving the authorization."
-        },
-        "records": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "$ref": "#/definitions/verana.de.v1.ParticipantAuthorizationRecord"
-          },
-          "description": "records is the list of per-participant authorization records granted to\nvs_operator by corporation_id."
-        }
-      },
-      "description": "VSOperatorAuthorization is the VS-operator delegation, keyed by its own uint64\nid; (corporation_id, vs_operator) is a unique secondary index. The entry\nexists iff it has at least one record.\n\nField 1 (`string corporation`) and field 3 (`repeated uint64 permissions`)"
     }
   }
 }

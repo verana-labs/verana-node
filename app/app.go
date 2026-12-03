@@ -7,9 +7,10 @@ import (
 
 	"github.com/gorilla/mux"
 
+	ackeeper "github.com/verana-labs/verana-node/x/ac/keeper"
 	cstypes "github.com/verana-labs/verana-node/x/cs/types"
-	ppkeeper "github.com/verana-labs/verana-node/x/pp/keeper"
 
+	_ "github.com/verana-labs/verana-node/x/ac/module" // import for side-effects
 	_ "github.com/verana-labs/verana-node/x/co/module" // import for side-effects
 	_ "github.com/verana-labs/verana-node/x/cs/module" // import for side-effects
 	demodulekeeper "github.com/verana-labs/verana-node/x/de/keeper"
@@ -19,7 +20,6 @@ import (
 	_ "github.com/verana-labs/verana-node/x/gf/module" // import for side-effects
 	poamodulekeeper "github.com/verana-labs/verana-node/x/poa/keeper"
 	_ "github.com/verana-labs/verana-node/x/poa/module" // import for side-effects
-	_ "github.com/verana-labs/verana-node/x/pp/module"  // import for side-effects
 	_ "github.com/verana-labs/verana-node/x/td/module"  // import for side-effects
 	vsmodulekeeper "github.com/verana-labs/verana-node/x/vs/keeper"
 	xrmodulekeeper "github.com/verana-labs/verana-node/x/xr/keeper"
@@ -94,7 +94,6 @@ import (
 
 	credentialschemamodulekeeper "github.com/verana-labs/verana-node/x/cs/keeper"
 
-	participantmodulekeeper "github.com/verana-labs/verana-node/x/pp/keeper"
 	trustdepositmodulekeeper "github.com/verana-labs/verana-node/x/td/keeper"
 
 	// this line is used by starport scaffolding # stargate/app/moduleImport
@@ -157,7 +156,7 @@ type App struct {
 	CoKeeper               comodulekeeper.Keeper
 	GfKeeper               gfmodulekeeper.Keeper
 	CredentialschemaKeeper credentialschemamodulekeeper.Keeper
-	ParticipantKeeper      participantmodulekeeper.Keeper
+	AcKeeper               ackeeper.Keeper
 	TrustdepositKeeper     trustdepositmodulekeeper.Keeper
 	DeKeeper               demodulekeeper.Keeper
 	DiKeeper               dimodulekeeper.Keeper
@@ -204,8 +203,8 @@ func (app *App) GetEcosystemKeeper() ecmodulekeeper.Keeper {
 	return app.EcosystemKeeper
 }
 
-func (app *App) GetParticipantKeeper() participantmodulekeeper.Keeper {
-	return app.ParticipantKeeper
+func (app *App) GetAcKeeper() ackeeper.Keeper {
+	return app.AcKeeper
 }
 
 func (app *App) GetTrustDepositKeeper() trustdepositmodulekeeper.Keeper {
@@ -286,7 +285,7 @@ func New(
 		&app.GfKeeper,
 		&app.CoKeeper,
 		&app.CredentialschemaKeeper,
-		&app.ParticipantKeeper,
+		&app.AcKeeper,
 		&app.TrustdepositKeeper,
 		&app.DeKeeper,
 		&app.DiKeeper,
@@ -302,8 +301,6 @@ func New(
 
 	// Wire the x/feegrant keeper into MOD-DE (realizes FeeGrant as an allowance).
 	app.DeKeeper.SetFeegrantKeeper(newDeFeegrantAdapter(app.FeeGrantKeeper))
-	// Wire the MOD-PP participant view into MOD-DE (the VS operator records, v4 MOD-DE-MSG-5-5).
-	app.DeKeeper.SetParticipantKeeper(ppkeeper.NewPpAsDeParticipantKeeper(app.ParticipantKeeper))
 	// Wire MOD-GF into MOD-DE for GF-CHECK-2 (AUTHZ-CHECK-1 step 4).
 	app.DeKeeper.SetGovernanceFrameworkKeeper(app.GfKeeper)
 	// Wire MOD-VS into MOD-DE (vs_account_fee_period, the VsAccountBudget rows and the VS account index).
@@ -320,6 +317,8 @@ func New(
 	app.TrustdepositKeeper.SetVerifiableServiceKeeper(app.VsKeeper)
 	// MOD-TD reads the ecosystem of a participation's schema from MOD-CS (BAR-CHECK-2).
 	app.TrustdepositKeeper.SetCredentialSchemaKeeper(app.CredentialschemaKeeper)
+	// MOD-DI reads the authority set of Revoke Digest from MOD-AC.
+	app.DiKeeper.SetAccreditationKeeper(acAsDIAccreditationKeeper{k: app.AcKeeper})
 
 	// add to default baseapp options
 	// enable optimistic execution
@@ -371,9 +370,6 @@ func New(
 			return nil, err
 		}
 		if err := app.TrustdepositKeeper.InitNetworkGasPriceNative(ctx); err != nil {
-			return nil, err
-		}
-		if err := app.assertGenesisDIDConsistency(ctx); err != nil {
 			return nil, err
 		}
 		if err := app.assertGenesisCouncil(ctx); err != nil {

@@ -21,6 +21,7 @@ import {
   calculateFeeWithSimulation,
   signAndBroadcastWithRetry,
   generateUniqueDID,
+  registerVerifiableService,
   config,
 } from "../helpers/client";
 import { typeUrls } from "../helpers/registry";
@@ -78,13 +79,14 @@ async function main() {
   // Step 4: Create Ecosystem
   console.log("Step 4: Creating Ecosystem...");
   const did = generateUniqueDID();
+  const vsId = await registerVerifiableService(client, account.address, setup.authorityAddress, did);
 
   const msg = {
     typeUrl: typeUrls.MsgCreateEcosystem,
     value: MsgCreateEcosystem.fromPartial({
       corporation: setup.authorityAddress,
       signer: account.address,
-      did,
+      vsId,
       language: "en",
       docUrl: "http://ts-proto-test-ecosystem.com/doc-v1",
       docDigestSri: "sha384-MzNNbQTWCSUSi0bbz7dbua+RcENv7C6FvlmYJ1Y+I727HsPOHdzwELMYO9Mz68M26",
@@ -93,7 +95,7 @@ async function main() {
 
   console.log(`  Corporation: ${setup.authorityAddress}`);
   console.log(`  Delegate:    ${account.address}`);
-  console.log(`  DID:         ${did}`);
+  console.log(`  VID:         ${did} (vs_id ${vsId})`);
   console.log();
 
   try {

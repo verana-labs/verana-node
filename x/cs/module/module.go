@@ -99,20 +99,17 @@ type AppModule struct {
 
 	keeper        keeper.Keeper
 	accountKeeper types.AccountKeeper
-	bankKeeper    types.BankKeeper
 }
 
 func NewAppModule(
 	cdc codec.Codec,
 	keeper keeper.Keeper,
 	accountKeeper types.AccountKeeper,
-	bankKeeper types.BankKeeper,
 ) AppModule {
 	return AppModule{
 		AppModuleBasic: NewAppModuleBasic(cdc),
 		keeper:         keeper,
 		accountKeeper:  accountKeeper,
-		bankKeeper:     bankKeeper,
 	}
 }
 
@@ -181,9 +178,8 @@ func init() {
 // concrete x/co keeper for MOD-CS AUTHZ-CHECK-5. Required because the adapter
 // maps the x/co Corporation onto the MOD-CS view.
 //
-// cstypes.EcosystemKeeper is NOT wired here: x/ec keeper.GetEcosystem
-// structurally satisfies cstypes.EcosystemKeeper, so depinject auto-binds
-// the interface to the concrete eckeeper.Keeper provided by ec/module.
+// cstypes.EcosystemKeeper is NOT wired here: x/ec keeper.EcosystemCorporationID
+// structurally satisfies it, so depinject auto-binds the concrete eckeeper.Keeper.
 func ProvideCorporationKeeperForCS(co cokeeper.Keeper) types.CorporationKeeper {
 	return keeper.NewCoAsCSCorporationKeeper(co)
 }
@@ -196,7 +192,6 @@ type ModuleInputs struct {
 	Config       *modulev1.Module
 	Logger       log.Logger
 
-	BankKeeper        types.BankKeeper    `optional:"true"`
 	AccountKeeper     types.AccountKeeper `optional:"true"`
 	EcosystemKeeper   types.EcosystemKeeper
 	CorporationKeeper types.CorporationKeeper
@@ -220,7 +215,6 @@ func ProvideModule(in ModuleInputs) ModuleOutputs {
 		in.StoreService,
 		in.Logger,
 		authority.String(),
-		in.BankKeeper,
 		in.EcosystemKeeper,
 		in.CorporationKeeper,
 		in.DelegationKeeper,
@@ -229,7 +223,6 @@ func ProvideModule(in ModuleInputs) ModuleOutputs {
 		in.Cdc,
 		k,
 		in.AccountKeeper,
-		in.BankKeeper,
 	)
 
 	return ModuleOutputs{CredentialschemaKeeper: k, Module: m}

@@ -7,10 +7,14 @@
 /* eslint-disable */
 import * as _m0 from "protobufjs/minimal";
 import { Timestamp } from "../../../google/protobuf/timestamp";
+import Long = require("long");
 
 export const protobufPackage = "verana.di.v1";
 
-/** [MOD-DI-MSG-1] MsgStoreDigest stores a digest on behalf of a corporation. */
+/**
+ * [MOD-DI-MSG-1] MsgStoreDigest anchors a digest under one of the corporation's
+ * verifiable service entries.
+ */
 export interface MsgStoreDigest {
   /**
    * corporation is the policy_address of the corporation on whose behalf
@@ -18,33 +22,46 @@ export interface MsgStoreDigest {
    */
   corporation: string;
   /**
-   * signer is a delegate authorized by corporation, or corporation itself
-   * on the group-proposal path.
+   * signer is a delegate of corporation, the VS account of the entry vs_id, or
+   * corporation itself on the group-proposal path.
    */
   signer: string;
-  /**
-   * digest is the digest string to store. It is opaque to the chain: bounded at
-   * 256 bytes, but no format is imposed and it is never recomputed against any
-   * content. For a credential digest this is the digestJCS; the algorithm is
-   * resolved from the digest_algorithm of the governing CredentialSchema.
-   */
-  digest: string;
+  /** digest is the raw digest, 48 (sha384) or 64 (sha512) bytes. */
+  digest: Uint8Array;
+  /** vs_id is the corporation's verifiable service entry under which the digest is anchored. */
+  vsId: number;
+  /** expires is the block time after which the entry is deleted; absent keeps it. */
+  expires: Date | undefined;
 }
 
 /** MsgStoreDigestResponse defines the response for MsgStoreDigest. */
 export interface MsgStoreDigestResponse {
 }
 
-/** Digest is the stored digest record. */
-export interface Digest {
-  /** digest is the digest string, opaque to the chain and stored verbatim. */
-  digest: string;
-  /** created is the timestamp when the digest was stored. */
-  created: Date | undefined;
+/** [MOD-DI-MSG-2] MsgRevokeDigest revokes a digest. */
+export interface MsgRevokeDigest {
+  /**
+   * corporation is the policy_address of the corporation on whose behalf
+   * this message is executed.
+   */
+  corporation: string;
+  /**
+   * signer is a delegate of corporation, a VS account it authorizes, or
+   * corporation itself on the group-proposal path.
+   */
+  signer: string;
+  /** digest is the raw digest to revoke. */
+  digest: Uint8Array;
+  /** accreditation_id is the entry in whose context a VS account acts; 0 when none. */
+  accreditationId: number;
+}
+
+/** MsgRevokeDigestResponse defines the response for MsgRevokeDigest. */
+export interface MsgRevokeDigestResponse {
 }
 
 function createBaseMsgStoreDigest(): MsgStoreDigest {
-  return { corporation: "", signer: "", digest: "" };
+  return { corporation: "", signer: "", digest: new Uint8Array(0), vsId: 0, expires: undefined };
 }
 
 export const MsgStoreDigest = {
@@ -55,8 +72,14 @@ export const MsgStoreDigest = {
     if (message.signer !== "") {
       writer.uint32(18).string(message.signer);
     }
-    if (message.digest !== "") {
-      writer.uint32(26).string(message.digest);
+    if (message.digest.length !== 0) {
+      writer.uint32(26).bytes(message.digest);
+    }
+    if (message.vsId !== 0) {
+      writer.uint32(32).uint64(message.vsId);
+    }
+    if (message.expires !== undefined) {
+      Timestamp.encode(toTimestamp(message.expires), writer.uint32(42).fork()).ldelim();
     }
     return writer;
   },
@@ -87,7 +110,21 @@ export const MsgStoreDigest = {
             break;
           }
 
-          message.digest = reader.string();
+          message.digest = reader.bytes();
+          continue;
+        case 4:
+          if (tag !== 32) {
+            break;
+          }
+
+          message.vsId = longToNumber(reader.uint64() as Long);
+          continue;
+        case 5:
+          if (tag !== 42) {
+            break;
+          }
+
+          message.expires = fromTimestamp(Timestamp.decode(reader, reader.uint32()));
           continue;
       }
       if ((tag & 7) === 4 || tag === 0) {
@@ -102,7 +139,9 @@ export const MsgStoreDigest = {
     return {
       corporation: isSet(object.corporation) ? globalThis.String(object.corporation) : "",
       signer: isSet(object.signer) ? globalThis.String(object.signer) : "",
-      digest: isSet(object.digest) ? globalThis.String(object.digest) : "",
+      digest: isSet(object.digest) ? bytesFromBase64(object.digest) : new Uint8Array(0),
+      vsId: isSet(object.vsId) ? globalThis.Number(object.vsId) : 0,
+      expires: isSet(object.expires) ? fromJsonTimestamp(object.expires) : undefined,
     };
   },
 
@@ -114,8 +153,14 @@ export const MsgStoreDigest = {
     if (message.signer !== "") {
       obj.signer = message.signer;
     }
-    if (message.digest !== "") {
-      obj.digest = message.digest;
+    if (message.digest.length !== 0) {
+      obj.digest = base64FromBytes(message.digest);
+    }
+    if (message.vsId !== 0) {
+      obj.vsId = Math.round(message.vsId);
+    }
+    if (message.expires !== undefined) {
+      obj.expires = message.expires.toISOString();
     }
     return obj;
   },
@@ -127,7 +172,9 @@ export const MsgStoreDigest = {
     const message = createBaseMsgStoreDigest();
     message.corporation = object.corporation ?? "";
     message.signer = object.signer ?? "";
-    message.digest = object.digest ?? "";
+    message.digest = object.digest ?? new Uint8Array(0);
+    message.vsId = object.vsId ?? 0;
+    message.expires = object.expires ?? undefined;
     return message;
   },
 };
@@ -175,25 +222,31 @@ export const MsgStoreDigestResponse = {
   },
 };
 
-function createBaseDigest(): Digest {
-  return { digest: "", created: undefined };
+function createBaseMsgRevokeDigest(): MsgRevokeDigest {
+  return { corporation: "", signer: "", digest: new Uint8Array(0), accreditationId: 0 };
 }
 
-export const Digest = {
-  encode(message: Digest, writer: _m0.Writer = _m0.Writer.create()): _m0.Writer {
-    if (message.digest !== "") {
-      writer.uint32(10).string(message.digest);
+export const MsgRevokeDigest = {
+  encode(message: MsgRevokeDigest, writer: _m0.Writer = _m0.Writer.create()): _m0.Writer {
+    if (message.corporation !== "") {
+      writer.uint32(10).string(message.corporation);
     }
-    if (message.created !== undefined) {
-      Timestamp.encode(toTimestamp(message.created), writer.uint32(18).fork()).ldelim();
+    if (message.signer !== "") {
+      writer.uint32(18).string(message.signer);
+    }
+    if (message.digest.length !== 0) {
+      writer.uint32(26).bytes(message.digest);
+    }
+    if (message.accreditationId !== 0) {
+      writer.uint32(32).uint64(message.accreditationId);
     }
     return writer;
   },
 
-  decode(input: _m0.Reader | Uint8Array, length?: number): Digest {
+  decode(input: _m0.Reader | Uint8Array, length?: number): MsgRevokeDigest {
     const reader = input instanceof _m0.Reader ? input : _m0.Reader.create(input);
     let end = length === undefined ? reader.len : reader.pos + length;
-    const message = createBaseDigest();
+    const message = createBaseMsgRevokeDigest();
     while (reader.pos < end) {
       const tag = reader.uint32();
       switch (tag >>> 3) {
@@ -202,14 +255,28 @@ export const Digest = {
             break;
           }
 
-          message.digest = reader.string();
+          message.corporation = reader.string();
           continue;
         case 2:
           if (tag !== 18) {
             break;
           }
 
-          message.created = fromTimestamp(Timestamp.decode(reader, reader.uint32()));
+          message.signer = reader.string();
+          continue;
+        case 3:
+          if (tag !== 26) {
+            break;
+          }
+
+          message.digest = reader.bytes();
+          continue;
+        case 4:
+          if (tag !== 32) {
+            break;
+          }
+
+          message.accreditationId = longToNumber(reader.uint64() as Long);
           continue;
       }
       if ((tag & 7) === 4 || tag === 0) {
@@ -220,31 +287,84 @@ export const Digest = {
     return message;
   },
 
-  fromJSON(object: any): Digest {
+  fromJSON(object: any): MsgRevokeDigest {
     return {
-      digest: isSet(object.digest) ? globalThis.String(object.digest) : "",
-      created: isSet(object.created) ? fromJsonTimestamp(object.created) : undefined,
+      corporation: isSet(object.corporation) ? globalThis.String(object.corporation) : "",
+      signer: isSet(object.signer) ? globalThis.String(object.signer) : "",
+      digest: isSet(object.digest) ? bytesFromBase64(object.digest) : new Uint8Array(0),
+      accreditationId: isSet(object.accreditationId) ? globalThis.Number(object.accreditationId) : 0,
     };
   },
 
-  toJSON(message: Digest): unknown {
+  toJSON(message: MsgRevokeDigest): unknown {
     const obj: any = {};
-    if (message.digest !== "") {
-      obj.digest = message.digest;
+    if (message.corporation !== "") {
+      obj.corporation = message.corporation;
     }
-    if (message.created !== undefined) {
-      obj.created = message.created.toISOString();
+    if (message.signer !== "") {
+      obj.signer = message.signer;
+    }
+    if (message.digest.length !== 0) {
+      obj.digest = base64FromBytes(message.digest);
+    }
+    if (message.accreditationId !== 0) {
+      obj.accreditationId = Math.round(message.accreditationId);
     }
     return obj;
   },
 
-  create<I extends Exact<DeepPartial<Digest>, I>>(base?: I): Digest {
-    return Digest.fromPartial(base ?? ({} as any));
+  create<I extends Exact<DeepPartial<MsgRevokeDigest>, I>>(base?: I): MsgRevokeDigest {
+    return MsgRevokeDigest.fromPartial(base ?? ({} as any));
   },
-  fromPartial<I extends Exact<DeepPartial<Digest>, I>>(object: I): Digest {
-    const message = createBaseDigest();
-    message.digest = object.digest ?? "";
-    message.created = object.created ?? undefined;
+  fromPartial<I extends Exact<DeepPartial<MsgRevokeDigest>, I>>(object: I): MsgRevokeDigest {
+    const message = createBaseMsgRevokeDigest();
+    message.corporation = object.corporation ?? "";
+    message.signer = object.signer ?? "";
+    message.digest = object.digest ?? new Uint8Array(0);
+    message.accreditationId = object.accreditationId ?? 0;
+    return message;
+  },
+};
+
+function createBaseMsgRevokeDigestResponse(): MsgRevokeDigestResponse {
+  return {};
+}
+
+export const MsgRevokeDigestResponse = {
+  encode(_: MsgRevokeDigestResponse, writer: _m0.Writer = _m0.Writer.create()): _m0.Writer {
+    return writer;
+  },
+
+  decode(input: _m0.Reader | Uint8Array, length?: number): MsgRevokeDigestResponse {
+    const reader = input instanceof _m0.Reader ? input : _m0.Reader.create(input);
+    let end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseMsgRevokeDigestResponse();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skipType(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(_: any): MsgRevokeDigestResponse {
+    return {};
+  },
+
+  toJSON(_: MsgRevokeDigestResponse): unknown {
+    const obj: any = {};
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<MsgRevokeDigestResponse>, I>>(base?: I): MsgRevokeDigestResponse {
+    return MsgRevokeDigestResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<MsgRevokeDigestResponse>, I>>(_: I): MsgRevokeDigestResponse {
+    const message = createBaseMsgRevokeDigestResponse();
     return message;
   },
 };
@@ -253,6 +373,8 @@ export const Digest = {
 export interface Msg {
   /** [MOD-DI-MSG-1] Store Digest */
   StoreDigest(request: MsgStoreDigest): Promise<MsgStoreDigestResponse>;
+  /** [MOD-DI-MSG-2] Revoke Digest */
+  RevokeDigest(request: MsgRevokeDigest): Promise<MsgRevokeDigestResponse>;
 }
 
 export const MsgServiceName = "verana.di.v1.Msg";
@@ -263,16 +385,48 @@ export class MsgClientImpl implements Msg {
     this.service = opts?.service || MsgServiceName;
     this.rpc = rpc;
     this.StoreDigest = this.StoreDigest.bind(this);
+    this.RevokeDigest = this.RevokeDigest.bind(this);
   }
   StoreDigest(request: MsgStoreDigest): Promise<MsgStoreDigestResponse> {
     const data = MsgStoreDigest.encode(request).finish();
     const promise = this.rpc.request(this.service, "StoreDigest", data);
     return promise.then((data) => MsgStoreDigestResponse.decode(_m0.Reader.create(data)));
   }
+
+  RevokeDigest(request: MsgRevokeDigest): Promise<MsgRevokeDigestResponse> {
+    const data = MsgRevokeDigest.encode(request).finish();
+    const promise = this.rpc.request(this.service, "RevokeDigest", data);
+    return promise.then((data) => MsgRevokeDigestResponse.decode(_m0.Reader.create(data)));
+  }
 }
 
 interface Rpc {
   request(service: string, method: string, data: Uint8Array): Promise<Uint8Array>;
+}
+
+function bytesFromBase64(b64: string): Uint8Array {
+  if ((globalThis as any).Buffer) {
+    return Uint8Array.from(globalThis.Buffer.from(b64, "base64"));
+  } else {
+    const bin = globalThis.atob(b64);
+    const arr = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; ++i) {
+      arr[i] = bin.charCodeAt(i);
+    }
+    return arr;
+  }
+}
+
+function base64FromBytes(arr: Uint8Array): string {
+  if ((globalThis as any).Buffer) {
+    return globalThis.Buffer.from(arr).toString("base64");
+  } else {
+    const bin: string[] = [];
+    arr.forEach((byte) => {
+      bin.push(globalThis.String.fromCharCode(byte));
+    });
+    return globalThis.btoa(bin.join(""));
+  }
 }
 
 type Builtin = Date | Function | Uint8Array | string | number | boolean | undefined;
@@ -307,6 +461,21 @@ function fromJsonTimestamp(o: any): Date {
   } else {
     return fromTimestamp(Timestamp.fromJSON(o));
   }
+}
+
+function longToNumber(long: Long): number {
+  if (long.gt(globalThis.Number.MAX_SAFE_INTEGER)) {
+    throw new globalThis.Error("Value is larger than Number.MAX_SAFE_INTEGER");
+  }
+  if (long.lt(globalThis.Number.MIN_SAFE_INTEGER)) {
+    throw new globalThis.Error("Value is smaller than Number.MIN_SAFE_INTEGER");
+  }
+  return long.toNumber();
+}
+
+if (_m0.util.Long !== Long) {
+  _m0.util.Long = Long as any;
+  _m0.configure();
 }
 
 function isSet(value: any): boolean {

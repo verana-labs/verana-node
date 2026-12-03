@@ -15,6 +15,7 @@ import {
   calculateFeeWithSimulation,
   signAndBroadcastWithRetry,
   generateUniqueDID,
+  registerVerifiableService,
   config,
 } from "../helpers/client";
 import { typeUrls } from "../helpers/registry";
@@ -56,11 +57,12 @@ async function main() {
   console.log(`  Delegate:  ${account.address}`);
   console.log();
 
-  // Update Ecosystem — only DID is mutable
+  // Move the ecosystem to a new identifier entry of its corporation
   const newDid = generateUniqueDID();
+  const vsId = await registerVerifiableService(client, account.address, setup.authorityAddress, newDid);
 
   console.log("Updating Ecosystem...");
-  console.log(`  New DID: ${newDid}`);
+  console.log(`  New VID: ${newDid} (vs_id ${vsId})`);
 
   const msg = {
     typeUrl: typeUrls.MsgUpdateEcosystem,
@@ -68,7 +70,7 @@ async function main() {
       corporation: setup.authorityAddress,
       signer: account.address,
       id: activeEC.ecosystemId,
-      did: newDid,
+      vsId,
     }),
   };
 

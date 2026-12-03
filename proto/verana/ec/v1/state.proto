@@ -1,0 +1,15 @@
+syntax = "proto3";
+package verana.ec.v1;
+
+option go_package = "github.com/verana-labs/verana-node/x/ec/types";
+
+// EcosystemRecord is the stored Ecosystem, keyed by id; times in Unix seconds.
+message EcosystemRecord {
+  uint64 vs_id = 1;
+  int64 created = 2;
+  bool archived = 3;
+  string language = 4;
+  uint32 active_version = 5;
+  // acceptance_deadline is 0 when absent.
+  int64 acceptance_deadline = 6;
+}

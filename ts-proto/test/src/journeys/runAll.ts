@@ -36,21 +36,6 @@ const tests: TestConfig[] = [
   { name: "GF: Increase Active GF Version",        script: "test:gf-increase-version" },
   { name: "EC: Update Ecosystem",                  script: "test:ec-update" },
   { name: "EC: Archive Ecosystem",                 script: "test:ec-archive" },
-  { name: "DE: Grant PERM Delegate Authorization", script: "test:de-grant-perm-auth" },
-  // PERM module — every participant transaction, all in SIGN_MODE_LEGACY_AMINO_JSON.
-  { name: "PERM: Create Root Participant",            script: "test:perm-create-root" },
-  { name: "PERM: Start Participant OP",               script: "test:perm-start-vp" },
-  { name: "PERM: Set Participant OP To Validated",    script: "test:perm-validate-vp" },
-  { name: "PERM: Renew Participant OP",               script: "test:perm-renew" },
-  { name: "PERM: Cancel Participant OP Last Request", script: "test:perm-cancel-vp" },
-  { name: "PERM: Set Participant Effective Until",    script: "test:perm-adjust" },
-  { name: "PERM: Revoke Participant",                 script: "test:perm-revoke" },
-  { name: "PERM: Create/Update Participant Session",  script: "test:perm-csps" },
-  { name: "PERM: Self Create Participant",            script: "test:perm-create" },
-  { name: "PERM: Slash Participant Trust Deposit",    script: "test:perm-slash" },
-  { name: "PERM: Repay Slashed Trust Deposit",        script: "test:perm-repay" },
-  { name: "PERM: Trigger Resolver",                   script: "test:perm-trigger-resolver" },
-  { name: "PERM: Delegate spend_limit enforcement",   script: "test:perm-spend-enforcement" },
 ];
 
 /**

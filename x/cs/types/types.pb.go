@@ -10,6 +10,7 @@ import (
 	_ "github.com/cosmos/gogoproto/gogoproto"
 	proto "github.com/cosmos/gogoproto/proto"
 	github_com_cosmos_gogoproto_types "github.com/cosmos/gogoproto/types"
+	_ "google.golang.org/protobuf/types/known/durationpb"
 	_ "google.golang.org/protobuf/types/known/timestamppb"
 	io "io"
 	math "math"
@@ -34,7 +35,7 @@ type IssuerOnboardingMode int32
 
 const (
 	IssuerOnboardingMode_ISSUER_ONBOARDING_MODE_UNSPECIFIED IssuerOnboardingMode = 0
-	// Anyone can self-create an issuer permission
+	// Anyone can issue under its service entry
 	IssuerOnboardingMode_ISSUER_ONBOARDING_MODE_OPEN IssuerOnboardingMode = 1
 	// Requires an onboarding process with the ecosystem
 	IssuerOnboardingMode_ISSUER_ONBOARDING_MODE_ECOSYSTEM_ONBOARDING_PROCESS IssuerOnboardingMode = 2
@@ -69,12 +70,14 @@ type VerifierOnboardingMode int32
 
 const (
 	VerifierOnboardingMode_VERIFIER_ONBOARDING_MODE_UNSPECIFIED VerifierOnboardingMode = 0
-	// Anyone can self-create a verifier permission
+	// Anyone can verify under its service entry
 	VerifierOnboardingMode_VERIFIER_ONBOARDING_MODE_OPEN VerifierOnboardingMode = 1
 	// Requires an onboarding process with the ecosystem
 	VerifierOnboardingMode_VERIFIER_ONBOARDING_MODE_ECOSYSTEM_ONBOARDING_PROCESS VerifierOnboardingMode = 2
 	// Requires an onboarding process with a grantor
 	VerifierOnboardingMode_VERIFIER_ONBOARDING_MODE_GRANTOR_ONBOARDING_PROCESS VerifierOnboardingMode = 3
+	// Any service holding a credential of one of verifier_credential_schema_ids
+	VerifierOnboardingMode_VERIFIER_ONBOARDING_MODE_CREDENTIAL VerifierOnboardingMode = 4
 )
 
 var VerifierOnboardingMode_name = map[int32]string{
@@ -82,6 +85,7 @@ var VerifierOnboardingMode_name = map[int32]string{
 	1: "VERIFIER_ONBOARDING_MODE_OPEN",
 	2: "VERIFIER_ONBOARDING_MODE_ECOSYSTEM_ONBOARDING_PROCESS",
 	3: "VERIFIER_ONBOARDING_MODE_GRANTOR_ONBOARDING_PROCESS",
+	4: "VERIFIER_ONBOARDING_MODE_CREDENTIAL",
 }
 
 var VerifierOnboardingMode_value = map[string]int32{
@@ -89,6 +93,7 @@ var VerifierOnboardingMode_value = map[string]int32{
 	"VERIFIER_ONBOARDING_MODE_OPEN":                         1,
 	"VERIFIER_ONBOARDING_MODE_ECOSYSTEM_ONBOARDING_PROCESS": 2,
 	"VERIFIER_ONBOARDING_MODE_GRANTOR_ONBOARDING_PROCESS":   3,
+	"VERIFIER_ONBOARDING_MODE_CREDENTIAL":                   4,
 }
 
 func (x VerifierOnboardingMode) String() string {
@@ -106,20 +111,20 @@ const (
 	HolderOnboardingMode_HOLDER_ONBOARDING_MODE_UNSPECIFIED HolderOnboardingMode = 0
 	// Holders go through an onboarding process with the issuer
 	HolderOnboardingMode_HOLDER_ONBOARDING_MODE_ISSUER_ONBOARDING_PROCESS HolderOnboardingMode = 1
-	// Anyone can self-create a holder permission without an onboarding process
-	HolderOnboardingMode_HOLDER_ONBOARDING_MODE_PERMISSIONLESS HolderOnboardingMode = 2
+	// No onboarding process runs on the VPR for holders
+	HolderOnboardingMode_HOLDER_ONBOARDING_MODE_NO_ONBOARDING_PROCESS HolderOnboardingMode = 2
 )
 
 var HolderOnboardingMode_name = map[int32]string{
 	0: "HOLDER_ONBOARDING_MODE_UNSPECIFIED",
 	1: "HOLDER_ONBOARDING_MODE_ISSUER_ONBOARDING_PROCESS",
-	2: "HOLDER_ONBOARDING_MODE_PERMISSIONLESS",
+	2: "HOLDER_ONBOARDING_MODE_NO_ONBOARDING_PROCESS",
 }
 
 var HolderOnboardingMode_value = map[string]int32{
 	"HOLDER_ONBOARDING_MODE_UNSPECIFIED":               0,
 	"HOLDER_ONBOARDING_MODE_ISSUER_ONBOARDING_PROCESS": 1,
-	"HOLDER_ONBOARDING_MODE_PERMISSIONLESS":            2,
+	"HOLDER_ONBOARDING_MODE_NO_ONBOARDING_PROCESS":     2,
 }
 
 func (x HolderOnboardingMode) String() string {
@@ -130,14 +135,140 @@ func (HolderOnboardingMode) EnumDescriptor() ([]byte, []int) {
 	return fileDescriptor_73b144e4376bdc5f, []int{2}
 }
 
+// SubjectKind declares to whom credentials of a schema are issued.
+type SubjectKind int32
+
+const (
+	SubjectKind_SUBJECT_KIND_UNSPECIFIED SubjectKind = 0
+	SubjectKind_SUBJECT_KIND_SERVICE     SubjectKind = 1
+	SubjectKind_SUBJECT_KIND_PERSON      SubjectKind = 2
+)
+
+var SubjectKind_name = map[int32]string{
+	0: "SUBJECT_KIND_UNSPECIFIED",
+	1: "SUBJECT_KIND_SERVICE",
+	2: "SUBJECT_KIND_PERSON",
+}
+
+var SubjectKind_value = map[string]int32{
+	"SUBJECT_KIND_UNSPECIFIED": 0,
+	"SUBJECT_KIND_SERVICE":     1,
+	"SUBJECT_KIND_PERSON":      2,
+}
+
+func (x SubjectKind) String() string {
+	return proto.EnumName(SubjectKind_name, int32(x))
+}
+
+func (SubjectKind) EnumDescriptor() ([]byte, []int) {
+	return fileDescriptor_73b144e4376bdc5f, []int{3}
+}
+
+// PresentationMode declares how a service credential is made available to verifiers.
+type PresentationMode int32
+
+const (
+	PresentationMode_PRESENTATION_MODE_UNSPECIFIED PresentationMode = 0
+	PresentationMode_PRESENTATION_MODE_PUBLIC      PresentationMode = 1
+	PresentationMode_PRESENTATION_MODE_ON_REQUEST  PresentationMode = 2
+	PresentationMode_PRESENTATION_MODE_ON_APPROVAL PresentationMode = 3
+)
+
+var PresentationMode_name = map[int32]string{
+	0: "PRESENTATION_MODE_UNSPECIFIED",
+	1: "PRESENTATION_MODE_PUBLIC",
+	2: "PRESENTATION_MODE_ON_REQUEST",
+	3: "PRESENTATION_MODE_ON_APPROVAL",
+}
+
+var PresentationMode_value = map[string]int32{
+	"PRESENTATION_MODE_UNSPECIFIED": 0,
+	"PRESENTATION_MODE_PUBLIC":      1,
+	"PRESENTATION_MODE_ON_REQUEST":  2,
+	"PRESENTATION_MODE_ON_APPROVAL": 3,
+}
+
+func (x PresentationMode) String() string {
+	return proto.EnumName(PresentationMode_name, int32(x))
+}
+
+func (PresentationMode) EnumDescriptor() ([]byte, []int) {
+	return fileDescriptor_73b144e4376bdc5f, []int{4}
+}
+
+// CredentialFormat is the single format in which credentials of a schema are issued.
+type CredentialFormat int32
+
+const (
+	CredentialFormat_CREDENTIAL_FORMAT_UNSPECIFIED CredentialFormat = 0
+	CredentialFormat_CREDENTIAL_FORMAT_W3C_JSONLD  CredentialFormat = 1
+	CredentialFormat_CREDENTIAL_FORMAT_ANONCREDS   CredentialFormat = 2
+	CredentialFormat_CREDENTIAL_FORMAT_SD_JWT      CredentialFormat = 3
+	CredentialFormat_CREDENTIAL_FORMAT_MDOC        CredentialFormat = 4
+)
+
+var CredentialFormat_name = map[int32]string{
+	0: "CREDENTIAL_FORMAT_UNSPECIFIED",
+	1: "CREDENTIAL_FORMAT_W3C_JSONLD",
+	2: "CREDENTIAL_FORMAT_ANONCREDS",
+	3: "CREDENTIAL_FORMAT_SD_JWT",
+	4: "CREDENTIAL_FORMAT_MDOC",
+}
+
+var CredentialFormat_value = map[string]int32{
+	"CREDENTIAL_FORMAT_UNSPECIFIED": 0,
+	"CREDENTIAL_FORMAT_W3C_JSONLD":  1,
+	"CREDENTIAL_FORMAT_ANONCREDS":   2,
+	"CREDENTIAL_FORMAT_SD_JWT":      3,
+	"CREDENTIAL_FORMAT_MDOC":        4,
+}
+
+func (x CredentialFormat) String() string {
+	return proto.EnumName(CredentialFormat_name, int32(x))
+}
+
+func (CredentialFormat) EnumDescriptor() ([]byte, []int) {
+	return fileDescriptor_73b144e4376bdc5f, []int{5}
+}
+
+// CredentialAnchoring declares what the VPR holds of every credential of a schema.
+type CredentialAnchoring int32
+
+const (
+	CredentialAnchoring_CREDENTIAL_ANCHORING_UNSPECIFIED      CredentialAnchoring = 0
+	CredentialAnchoring_CREDENTIAL_ANCHORING_NO_DIGEST        CredentialAnchoring = 1
+	CredentialAnchoring_CREDENTIAL_ANCHORING_DIGEST           CredentialAnchoring = 2
+	CredentialAnchoring_CREDENTIAL_ANCHORING_REVOCABLE_DIGEST CredentialAnchoring = 3
+)
+
+var CredentialAnchoring_name = map[int32]string{
+	0: "CREDENTIAL_ANCHORING_UNSPECIFIED",
+	1: "CREDENTIAL_ANCHORING_NO_DIGEST",
+	2: "CREDENTIAL_ANCHORING_DIGEST",
+	3: "CREDENTIAL_ANCHORING_REVOCABLE_DIGEST",
+}
+
+var CredentialAnchoring_value = map[string]int32{
+	"CREDENTIAL_ANCHORING_UNSPECIFIED":      0,
+	"CREDENTIAL_ANCHORING_NO_DIGEST":        1,
+	"CREDENTIAL_ANCHORING_DIGEST":           2,
+	"CREDENTIAL_ANCHORING_REVOCABLE_DIGEST": 3,
+}
+
+func (x CredentialAnchoring) String() string {
+	return proto.EnumName(CredentialAnchoring_name, int32(x))
+}
+
+func (CredentialAnchoring) EnumDescriptor() ([]byte, []int) {
+	return fileDescriptor_73b144e4376bdc5f, []int{6}
+}
+
 // PricingAssetType defines the type of asset used for paying business fees
 type PricingAssetType int32
 
 const (
 	// Default to prevent accidental omission
 	PricingAssetType_PRICING_ASSET_TYPE_UNSPECIFIED PricingAssetType = 0
-	// Trust Unit (non-transferable token for fee definitions)
-	PricingAssetType_TU PricingAssetType = 1
 	// Native blockchain token or IBC asset
 	PricingAssetType_COIN PricingAssetType = 2
 	// Fiat currency (off-chain settlement)
@@ -146,14 +277,12 @@ const (
 
 var PricingAssetType_name = map[int32]string{
 	0: "PRICING_ASSET_TYPE_UNSPECIFIED",
-	1: "TU",
 	2: "COIN",
 	3: "FIAT",
 }
 
 var PricingAssetType_value = map[string]int32{
 	"PRICING_ASSET_TYPE_UNSPECIFIED": 0,
-	"TU":                             1,
 	"COIN":                           2,
 	"FIAT":                           3,
 }
@@ -163,30 +292,35 @@ func (x PricingAssetType) String() string {
 }
 
 func (PricingAssetType) EnumDescriptor() ([]byte, []int) {
-	return fileDescriptor_73b144e4376bdc5f, []int{3}
+	return fileDescriptor_73b144e4376bdc5f, []int{7}
 }
 
-// CredentialSchema defines the structure for a credential schema.
-// `ecosystem_id` is the v4-rc2 replacement for the legacy `tr_id` field (issue
-// #305): the owning subject is now an Ecosystem, identified by its uint64 id.
+// CredentialSchema is a credential schema of an ecosystem.
 type CredentialSchema struct {
-	Id                                      uint64                 `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
-	Created                                 time.Time              `protobuf:"bytes,3,opt,name=created,proto3,stdtime" json:"created"`
-	Modified                                time.Time              `protobuf:"bytes,4,opt,name=modified,proto3,stdtime" json:"modified"`
-	Archived                                *time.Time             `protobuf:"bytes,5,opt,name=archived,proto3,stdtime" json:"archived,omitempty"`
-	JsonSchema                              string                 `protobuf:"bytes,7,opt,name=json_schema,json=jsonSchema,proto3" json:"json_schema,omitempty"`
-	IssuerGrantorValidationValidityPeriod   uint32                 `protobuf:"varint,8,opt,name=issuer_grantor_validation_validity_period,json=issuerGrantorValidationValidityPeriod,proto3" json:"issuer_grantor_validation_validity_period,omitempty"`
-	VerifierGrantorValidationValidityPeriod uint32                 `protobuf:"varint,9,opt,name=verifier_grantor_validation_validity_period,json=verifierGrantorValidationValidityPeriod,proto3" json:"verifier_grantor_validation_validity_period,omitempty"`
-	IssuerValidationValidityPeriod          uint32                 `protobuf:"varint,10,opt,name=issuer_validation_validity_period,json=issuerValidationValidityPeriod,proto3" json:"issuer_validation_validity_period,omitempty"`
-	VerifierValidationValidityPeriod        uint32                 `protobuf:"varint,11,opt,name=verifier_validation_validity_period,json=verifierValidationValidityPeriod,proto3" json:"verifier_validation_validity_period,omitempty"`
-	HolderValidationValidityPeriod          uint32                 `protobuf:"varint,12,opt,name=holder_validation_validity_period,json=holderValidationValidityPeriod,proto3" json:"holder_validation_validity_period,omitempty"`
-	IssuerOnboardingMode                    IssuerOnboardingMode   `protobuf:"varint,13,opt,name=issuer_onboarding_mode,json=issuerOnboardingMode,proto3,enum=verana.cs.v1.IssuerOnboardingMode" json:"issuer_onboarding_mode,omitempty"`
-	VerifierOnboardingMode                  VerifierOnboardingMode `protobuf:"varint,14,opt,name=verifier_onboarding_mode,json=verifierOnboardingMode,proto3,enum=verana.cs.v1.VerifierOnboardingMode" json:"verifier_onboarding_mode,omitempty"`
-	PricingAssetType                        PricingAssetType       `protobuf:"varint,15,opt,name=pricing_asset_type,json=pricingAssetType,proto3,enum=verana.cs.v1.PricingAssetType" json:"pricing_asset_type,omitempty"`
-	PricingAsset                            string                 `protobuf:"bytes,16,opt,name=pricing_asset,json=pricingAsset,proto3" json:"pricing_asset,omitempty"`
-	DigestAlgorithm                         string                 `protobuf:"bytes,17,opt,name=digest_algorithm,json=digestAlgorithm,proto3" json:"digest_algorithm,omitempty"`
-	HolderOnboardingMode                    HolderOnboardingMode   `protobuf:"varint,18,opt,name=holder_onboarding_mode,json=holderOnboardingMode,proto3,enum=verana.cs.v1.HolderOnboardingMode" json:"holder_onboarding_mode,omitempty"`
-	EcosystemId                             uint64                 `protobuf:"varint,19,opt,name=ecosystem_id,json=ecosystemId,proto3" json:"ecosystem_id,omitempty"`
+	Id                                         uint64                 `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
+	Created                                    time.Time              `protobuf:"bytes,3,opt,name=created,proto3,stdtime" json:"created"`
+	Archived                                   bool                   `protobuf:"varint,20,opt,name=archived,proto3" json:"archived,omitempty"`
+	JsonSchema                                 string                 `protobuf:"bytes,7,opt,name=json_schema,json=jsonSchema,proto3" json:"json_schema,omitempty"`
+	IssuerGrantorAccreditationValidityPeriod   uint32                 `protobuf:"varint,8,opt,name=issuer_grantor_accreditation_validity_period,json=issuerGrantorAccreditationValidityPeriod,proto3" json:"issuer_grantor_accreditation_validity_period,omitempty"`
+	VerifierGrantorAccreditationValidityPeriod uint32                 `protobuf:"varint,9,opt,name=verifier_grantor_accreditation_validity_period,json=verifierGrantorAccreditationValidityPeriod,proto3" json:"verifier_grantor_accreditation_validity_period,omitempty"`
+	IssuerAccreditationValidityPeriod          uint32                 `protobuf:"varint,10,opt,name=issuer_accreditation_validity_period,json=issuerAccreditationValidityPeriod,proto3" json:"issuer_accreditation_validity_period,omitempty"`
+	VerifierAccreditationValidityPeriod        uint32                 `protobuf:"varint,11,opt,name=verifier_accreditation_validity_period,json=verifierAccreditationValidityPeriod,proto3" json:"verifier_accreditation_validity_period,omitempty"`
+	HolderAccreditationValidityPeriod          uint32                 `protobuf:"varint,12,opt,name=holder_accreditation_validity_period,json=holderAccreditationValidityPeriod,proto3" json:"holder_accreditation_validity_period,omitempty"`
+	IssuerOnboardingMode                       IssuerOnboardingMode   `protobuf:"varint,13,opt,name=issuer_onboarding_mode,json=issuerOnboardingMode,proto3,enum=verana.cs.v1.IssuerOnboardingMode" json:"issuer_onboarding_mode,omitempty"`
+	VerifierOnboardingMode                     VerifierOnboardingMode `protobuf:"varint,14,opt,name=verifier_onboarding_mode,json=verifierOnboardingMode,proto3,enum=verana.cs.v1.VerifierOnboardingMode" json:"verifier_onboarding_mode,omitempty"`
+	VerifierCredentialSchemaIds                []uint64               `protobuf:"varint,21,rep,packed,name=verifier_credential_schema_ids,json=verifierCredentialSchemaIds,proto3" json:"verifier_credential_schema_ids,omitempty"`
+	HolderOnboardingMode                       HolderOnboardingMode   `protobuf:"varint,18,opt,name=holder_onboarding_mode,json=holderOnboardingMode,proto3,enum=verana.cs.v1.HolderOnboardingMode" json:"holder_onboarding_mode,omitempty"`
+	SubjectKind                                SubjectKind            `protobuf:"varint,22,opt,name=subject_kind,json=subjectKind,proto3,enum=verana.cs.v1.SubjectKind" json:"subject_kind,omitempty"`
+	// presentation_mode is unspecified for a PERSON schema.
+	PresentationMode           PresentationMode    `protobuf:"varint,23,opt,name=presentation_mode,json=presentationMode,proto3,enum=verana.cs.v1.PresentationMode" json:"presentation_mode,omitempty"`
+	CredentialFormat           CredentialFormat    `protobuf:"varint,24,opt,name=credential_format,json=credentialFormat,proto3,enum=verana.cs.v1.CredentialFormat" json:"credential_format,omitempty"`
+	CredentialAnchoring        CredentialAnchoring `protobuf:"varint,25,opt,name=credential_anchoring,json=credentialAnchoring,proto3,enum=verana.cs.v1.CredentialAnchoring" json:"credential_anchoring,omitempty"`
+	PresentationValidityPeriod time.Duration       `protobuf:"bytes,26,opt,name=presentation_validity_period,json=presentationValidityPeriod,proto3,stdduration" json:"presentation_validity_period"`
+	PricingAssetType           PricingAssetType    `protobuf:"varint,15,opt,name=pricing_asset_type,json=pricingAssetType,proto3,enum=verana.cs.v1.PricingAssetType" json:"pricing_asset_type,omitempty"`
+	PricingAsset               string              `protobuf:"bytes,16,opt,name=pricing_asset,json=pricingAsset,proto3" json:"pricing_asset,omitempty"`
+	DigestAlgorithm            string              `protobuf:"bytes,17,opt,name=digest_algorithm,json=digestAlgorithm,proto3" json:"digest_algorithm,omitempty"`
+	EcosystemId                uint64              `protobuf:"varint,19,opt,name=ecosystem_id,json=ecosystemId,proto3" json:"ecosystem_id,omitempty"`
+	RootAccreditationIds       []uint64            `protobuf:"varint,27,rep,packed,name=root_accreditation_ids,json=rootAccreditationIds,proto3" json:"root_accreditation_ids,omitempty"`
 }
 
 func (m *CredentialSchema) Reset()         { *m = CredentialSchema{} }
@@ -236,18 +370,11 @@ func (m *CredentialSchema) GetCreated() time.Time {
 	return time.Time{}
 }
 
-func (m *CredentialSchema) GetModified() time.Time {
-	if m != nil {
-		return m.Modified
-	}
-	return time.Time{}
-}
-
-func (m *CredentialSchema) GetArchived() *time.Time {
+func (m *CredentialSchema) GetArchived() bool {
 	if m != nil {
 		return m.Archived
 	}
-	return nil
+	return false
 }
 
 func (m *CredentialSchema) GetJsonSchema() string {
@@ -257,37 +384,37 @@ func (m *CredentialSchema) GetJsonSchema() string {
 	return ""
 }
 
-func (m *CredentialSchema) GetIssuerGrantorValidationValidityPeriod() uint32 {
+func (m *CredentialSchema) GetIssuerGrantorAccreditationValidityPeriod() uint32 {
 	if m != nil {
-		return m.IssuerGrantorValidationValidityPeriod
+		return m.IssuerGrantorAccreditationValidityPeriod
 	}
 	return 0
 }
 
-func (m *CredentialSchema) GetVerifierGrantorValidationValidityPeriod() uint32 {
+func (m *CredentialSchema) GetVerifierGrantorAccreditationValidityPeriod() uint32 {
 	if m != nil {
-		return m.VerifierGrantorValidationValidityPeriod
+		return m.VerifierGrantorAccreditationValidityPeriod
 	}
 	return 0
 }
 
-func (m *CredentialSchema) GetIssuerValidationValidityPeriod() uint32 {
+func (m *CredentialSchema) GetIssuerAccreditationValidityPeriod() uint32 {
 	if m != nil {
-		return m.IssuerValidationValidityPeriod
+		return m.IssuerAccreditationValidityPeriod
 	}
 	return 0
 }
 
-func (m *CredentialSchema) GetVerifierValidationValidityPeriod() uint32 {
+func (m *CredentialSchema) GetVerifierAccreditationValidityPeriod() uint32 {
 	if m != nil {
-		return m.VerifierValidationValidityPeriod
+		return m.VerifierAccreditationValidityPeriod
 	}
 	return 0
 }
 
-func (m *CredentialSchema) GetHolderValidationValidityPeriod() uint32 {
+func (m *CredentialSchema) GetHolderAccreditationValidityPeriod() uint32 {
 	if m != nil {
-		return m.HolderValidationValidityPeriod
+		return m.HolderAccreditationValidityPeriod
 	}
 	return 0
 }
@@ -304,6 +431,55 @@ func (m *CredentialSchema) GetVerifierOnboardingMode() VerifierOnboardingMode {
 		return m.VerifierOnboardingMode
 	}
 	return VerifierOnboardingMode_VERIFIER_ONBOARDING_MODE_UNSPECIFIED
+}
+
+func (m *CredentialSchema) GetVerifierCredentialSchemaIds() []uint64 {
+	if m != nil {
+		return m.VerifierCredentialSchemaIds
+	}
+	return nil
+}
+
+func (m *CredentialSchema) GetHolderOnboardingMode() HolderOnboardingMode {
+	if m != nil {
+		return m.HolderOnboardingMode
+	}
+	return HolderOnboardingMode_HOLDER_ONBOARDING_MODE_UNSPECIFIED
+}
+
+func (m *CredentialSchema) GetSubjectKind() SubjectKind {
+	if m != nil {
+		return m.SubjectKind
+	}
+	return SubjectKind_SUBJECT_KIND_UNSPECIFIED
+}
+
+func (m *CredentialSchema) GetPresentationMode() PresentationMode {
+	if m != nil {
+		return m.PresentationMode
+	}
+	return PresentationMode_PRESENTATION_MODE_UNSPECIFIED
+}
+
+func (m *CredentialSchema) GetCredentialFormat() CredentialFormat {
+	if m != nil {
+		return m.CredentialFormat
+	}
+	return CredentialFormat_CREDENTIAL_FORMAT_UNSPECIFIED
+}
+
+func (m *CredentialSchema) GetCredentialAnchoring() CredentialAnchoring {
+	if m != nil {
+		return m.CredentialAnchoring
+	}
+	return CredentialAnchoring_CREDENTIAL_ANCHORING_UNSPECIFIED
+}
+
+func (m *CredentialSchema) GetPresentationValidityPeriod() time.Duration {
+	if m != nil {
+		return m.PresentationValidityPeriod
+	}
+	return 0
 }
 
 func (m *CredentialSchema) GetPricingAssetType() PricingAssetType {
@@ -327,13 +503,6 @@ func (m *CredentialSchema) GetDigestAlgorithm() string {
 	return ""
 }
 
-func (m *CredentialSchema) GetHolderOnboardingMode() HolderOnboardingMode {
-	if m != nil {
-		return m.HolderOnboardingMode
-	}
-	return HolderOnboardingMode_HOLDER_ONBOARDING_MODE_UNSPECIFIED
-}
-
 func (m *CredentialSchema) GetEcosystemId() uint64 {
 	if m != nil {
 		return m.EcosystemId
@@ -341,10 +510,21 @@ func (m *CredentialSchema) GetEcosystemId() uint64 {
 	return 0
 }
 
+func (m *CredentialSchema) GetRootAccreditationIds() []uint64 {
+	if m != nil {
+		return m.RootAccreditationIds
+	}
+	return nil
+}
+
 func init() {
 	proto.RegisterEnum("verana.cs.v1.IssuerOnboardingMode", IssuerOnboardingMode_name, IssuerOnboardingMode_value)
 	proto.RegisterEnum("verana.cs.v1.VerifierOnboardingMode", VerifierOnboardingMode_name, VerifierOnboardingMode_value)
 	proto.RegisterEnum("verana.cs.v1.HolderOnboardingMode", HolderOnboardingMode_name, HolderOnboardingMode_value)
+	proto.RegisterEnum("verana.cs.v1.SubjectKind", SubjectKind_name, SubjectKind_value)
+	proto.RegisterEnum("verana.cs.v1.PresentationMode", PresentationMode_name, PresentationMode_value)
+	proto.RegisterEnum("verana.cs.v1.CredentialFormat", CredentialFormat_name, CredentialFormat_value)
+	proto.RegisterEnum("verana.cs.v1.CredentialAnchoring", CredentialAnchoring_name, CredentialAnchoring_value)
 	proto.RegisterEnum("verana.cs.v1.PricingAssetType", PricingAssetType_name, PricingAssetType_value)
 	proto.RegisterType((*CredentialSchema)(nil), "verana.cs.v1.CredentialSchema")
 }
@@ -352,60 +532,88 @@ func init() {
 func init() { proto.RegisterFile("verana/cs/v1/types.proto", fileDescriptor_73b144e4376bdc5f) }
 
 var fileDescriptor_73b144e4376bdc5f = []byte{
-	// 846 bytes of a gzipped FileDescriptorProto
-	0x1f, 0x8b, 0x08, 0x00, 0x00, 0x00, 0x00, 0x00, 0x02, 0xff, 0x94, 0x95, 0xdf, 0x6e, 0xdb, 0x36,
-	0x14, 0xc6, 0x2d, 0x27, 0x6b, 0xdd, 0x93, 0x3f, 0x55, 0xb9, 0x20, 0xd0, 0x32, 0x4c, 0x76, 0xd2,
-	0x76, 0x73, 0x32, 0x54, 0x5a, 0x9a, 0x15, 0xc5, 0x6e, 0x86, 0x39, 0x8e, 0x9a, 0x6a, 0x88, 0x2d,
-	0x43, 0x72, 0x82, 0x76, 0x18, 0x26, 0xc8, 0x22, 0x2b, 0x73, 0xb0, 0x44, 0x43, 0x52, 0x8c, 0xe5,
-	0x2d, 0xfa, 0x06, 0x7b, 0x9d, 0xde, 0xad, 0x97, 0xdb, 0xcd, 0x36, 0x24, 0x0f, 0xb2, 0x41, 0xa4,
-	0x64, 0x24, 0x9e, 0xe5, 0x74, 0x37, 0x06, 0x79, 0xf8, 0x9d, 0x9f, 0xcf, 0x47, 0xf2, 0x88, 0xa0,
-	0x4c, 0x48, 0xec, 0x45, 0x9e, 0xee, 0x27, 0xfa, 0x64, 0x5f, 0x4f, 0x2f, 0xc6, 0x24, 0xd1, 0xc6,
-	0x31, 0x4b, 0x19, 0x5a, 0x15, 0x2b, 0x9a, 0x9f, 0x68, 0x93, 0xfd, 0xad, 0x07, 0x5e, 0x48, 0x23,
-	0xa6, 0xf3, 0x5f, 0x21, 0xd8, 0xfa, 0xc4, 0x67, 0x49, 0xc8, 0x12, 0x97, 0xcf, 0x74, 0x31, 0xc9,
-	0x97, 0x36, 0x02, 0x16, 0x30, 0x11, 0xcf, 0x46, 0x79, 0xb4, 0x1e, 0x30, 0x16, 0x8c, 0x88, 0xce,
-	0x67, 0x83, 0xf3, 0x37, 0x7a, 0x4a, 0x43, 0x92, 0xa4, 0x5e, 0x38, 0x16, 0x82, 0x9d, 0x7f, 0x6a,
-	0x20, 0xb7, 0x63, 0x82, 0x49, 0x94, 0x52, 0x6f, 0xe4, 0xf8, 0x43, 0x12, 0x7a, 0x68, 0x1d, 0xaa,
-	0x14, 0x2b, 0x52, 0x43, 0x6a, 0x2e, 0xdb, 0x55, 0x8a, 0xd1, 0xb7, 0x70, 0xd7, 0x8f, 0x89, 0x97,
-	0x12, 0xac, 0x2c, 0x35, 0xa4, 0xe6, 0xca, 0xd3, 0x2d, 0x4d, 0x70, 0xb5, 0x82, 0xab, 0xf5, 0x0b,
-	0xee, 0x61, 0xed, 0xdd, 0x9f, 0xf5, 0xca, 0xdb, 0xbf, 0xea, 0x92, 0x5d, 0x24, 0xa1, 0xef, 0xa0,
-	0x16, 0x32, 0x4c, 0xdf, 0x50, 0x82, 0x95, 0xe5, 0xff, 0x01, 0x98, 0x66, 0x65, 0x04, 0x2f, 0xf6,
-	0x87, 0x74, 0x42, 0xb0, 0xf2, 0xd1, 0x07, 0x11, 0x24, 0x41, 0x28, 0xb2, 0x50, 0x1d, 0x56, 0x7e,
-	0x4e, 0x58, 0xe4, 0x26, 0xdc, 0xa2, 0x72, 0xb7, 0x21, 0x35, 0xef, 0xd9, 0x90, 0x85, 0x72, 0xd3,
-	0xaf, 0x60, 0x97, 0x26, 0xc9, 0x39, 0x89, 0xdd, 0x20, 0xf6, 0xa2, 0x94, 0xc5, 0xee, 0xc4, 0x1b,
-	0x51, 0xec, 0xa5, 0x94, 0x45, 0x62, 0x48, 0xd3, 0x0b, 0x77, 0x4c, 0x62, 0xca, 0xb0, 0x52, 0x6b,
-	0x48, 0xcd, 0x35, 0xfb, 0xb1, 0x48, 0x38, 0x16, 0xfa, 0xb3, 0xa9, 0xfc, 0x2c, 0x57, 0xf7, 0xb8,
-	0x18, 0xfd, 0x08, 0x5f, 0x4e, 0x48, 0x9c, 0x19, 0xf9, 0x20, 0xf6, 0x3d, 0xce, 0xfe, 0xa2, 0x48,
-	0xb9, 0x8d, 0x6e, 0xc2, 0x76, 0x5e, 0xf7, 0x02, 0x26, 0x70, 0xa6, 0x2a, 0x84, 0xa5, 0xa8, 0x0e,
-	0x3c, 0x9c, 0x16, 0xba, 0x00, 0xb6, 0xc2, 0x61, 0x8d, 0x42, 0xba, 0xa8, 0xb2, 0x21, 0x1b, 0xe1,
-	0xc5, 0xb0, 0x55, 0x51, 0x99, 0x10, 0x96, 0xa2, 0x5e, 0xc1, 0x66, 0x6e, 0x92, 0x45, 0x03, 0xe6,
-	0xc5, 0x98, 0x46, 0x81, 0x1b, 0x32, 0x4c, 0x94, 0xb5, 0x86, 0xd4, 0x5c, 0x7f, 0xba, 0xa3, 0x5d,
-	0x6f, 0x1d, 0xcd, 0xe4, 0x5a, 0x6b, 0x2a, 0xed, 0x30, 0x4c, 0xec, 0x0d, 0x3a, 0x27, 0x8a, 0x7e,
-	0xe2, 0xfd, 0x28, 0x3c, 0xcf, 0xb2, 0xd7, 0x39, 0xfb, 0xd1, 0x4d, 0xf6, 0x59, 0xae, 0x9e, 0xa1,
-	0x6f, 0x4e, 0xe6, 0xc6, 0xd1, 0x09, 0xa0, 0x71, 0x4c, 0xfd, 0x8c, 0xe9, 0x25, 0x09, 0x49, 0xdd,
-	0xac, 0xe1, 0x95, 0xfb, 0x9c, 0xac, 0xde, 0x24, 0xf7, 0x84, 0xae, 0x95, 0xc9, 0xfa, 0x17, 0x63,
-	0x62, 0xcb, 0xe3, 0x99, 0x08, 0x7a, 0x08, 0x6b, 0x37, 0x68, 0x8a, 0xcc, 0xef, 0xf1, 0xea, 0x75,
-	0x21, 0xda, 0x05, 0x19, 0xd3, 0x80, 0x24, 0xa9, 0xeb, 0x8d, 0x02, 0x16, 0xd3, 0x74, 0x18, 0x2a,
-	0x0f, 0xb8, 0xee, 0xbe, 0x88, 0xb7, 0x8a, 0x70, 0xb6, 0xaf, 0xf9, 0x11, 0xcd, 0x7a, 0x47, 0xf3,
-	0xf6, 0xf5, 0x25, 0xd7, 0xce, 0xee, 0xeb, 0x70, 0x4e, 0x14, 0x6d, 0xc3, 0x2a, 0xf1, 0x59, 0x72,
-	0x91, 0xa4, 0x24, 0x74, 0x29, 0x56, 0x3e, 0xe6, 0x5f, 0x93, 0x95, 0x69, 0xcc, 0xc4, 0xdf, 0x2f,
-	0xd7, 0xaa, 0xf2, 0xd2, 0xde, 0x6f, 0x12, 0x6c, 0xcc, 0x3b, 0x2f, 0xf4, 0x39, 0xec, 0x98, 0x8e,
-	0x73, 0x6a, 0xd8, 0xae, 0xd5, 0x3d, 0xb4, 0x5a, 0xf6, 0x91, 0xd9, 0x3d, 0x76, 0x3b, 0xd6, 0x91,
-	0xe1, 0x9e, 0x76, 0x9d, 0x9e, 0xd1, 0x36, 0x5f, 0x98, 0xc6, 0x91, 0x5c, 0x41, 0x75, 0xf8, 0xb4,
-	0x44, 0x67, 0xf5, 0x8c, 0xae, 0x2c, 0xa1, 0xe7, 0x70, 0x50, 0x22, 0x30, 0xda, 0x96, 0xf3, 0xda,
-	0xe9, 0x1b, 0x9d, 0xeb, 0x2b, 0x3d, 0xdb, 0x6a, 0x1b, 0x8e, 0x23, 0x57, 0xd1, 0x33, 0xd8, 0x2f,
-	0x49, 0x3c, 0xb6, 0x5b, 0xdd, 0xbe, 0x65, 0xcf, 0x4b, 0x5b, 0xda, 0xfb, 0x43, 0x82, 0xcd, 0xf9,
-	0xb7, 0x04, 0x35, 0xe1, 0xd1, 0x99, 0x61, 0x67, 0x95, 0xdf, 0xe6, 0x6a, 0x1b, 0x3e, 0x2b, 0x55,
-	0xe6, 0xbe, 0xbe, 0x81, 0x67, 0xa5, 0x92, 0x5b, 0x9c, 0x3d, 0x87, 0x83, 0xd2, 0xd4, 0x85, 0xde,
-	0x7e, 0x95, 0x60, 0x63, 0xde, 0x2d, 0xc8, 0x4e, 0xeb, 0xa5, 0x75, 0x72, 0x74, 0xab, 0xaf, 0xaf,
-	0xe1, 0xab, 0x12, 0xdd, 0x7f, 0xb7, 0xba, 0xf8, 0x5b, 0x09, 0xed, 0xc2, 0xe3, 0x92, 0xac, 0x9e,
-	0x61, 0x77, 0x4c, 0xc7, 0x31, 0xad, 0xee, 0x09, 0xb7, 0xb6, 0x67, 0x83, 0x3c, 0xdb, 0x48, 0x68,
-	0x07, 0xd4, 0x9e, 0x6d, 0xb6, 0xb3, 0xa4, 0x96, 0xe3, 0x18, 0x7d, 0xb7, 0xff, 0xba, 0x37, 0x5b,
-	0xd8, 0x1d, 0xa8, 0xf6, 0x4f, 0x65, 0x09, 0xd5, 0x60, 0xb9, 0x6d, 0x99, 0x5d, 0xb9, 0x9a, 0x8d,
-	0x5e, 0x98, 0xad, 0xbe, 0xbc, 0x74, 0x78, 0xfc, 0xee, 0x52, 0x95, 0xde, 0x5f, 0xaa, 0xd2, 0xdf,
-	0x97, 0xaa, 0xf4, 0xf6, 0x4a, 0xad, 0xbc, 0xbf, 0x52, 0x2b, 0xbf, 0x5f, 0xa9, 0x95, 0x1f, 0x9e,
-	0x04, 0x34, 0x1d, 0x9e, 0x0f, 0x34, 0x9f, 0x85, 0xba, 0x68, 0x95, 0x27, 0x23, 0x6f, 0x90, 0x14,
-	0xe3, 0x88, 0x61, 0xa2, 0xff, 0x92, 0x3d, 0xf5, 0xfc, 0x9d, 0x1f, 0xdc, 0xe1, 0xaf, 0xd5, 0xc1,
-	0xbf, 0x01, 0x00, 0x00, 0xff, 0xff, 0x24, 0xa5, 0xbb, 0xff, 0x04, 0x08, 0x00, 0x00,
+	// 1281 bytes of a gzipped FileDescriptorProto
+	0x1f, 0x8b, 0x08, 0x00, 0x00, 0x00, 0x00, 0x00, 0x02, 0xff, 0x8c, 0x97, 0x41, 0x73, 0xd3, 0x46,
+	0x14, 0xc7, 0x23, 0xdb, 0x80, 0x79, 0x09, 0x20, 0x36, 0x6e, 0x50, 0x4c, 0x70, 0x9c, 0x90, 0x52,
+	0xe3, 0x01, 0x1b, 0x08, 0x0c, 0xd3, 0x99, 0x4e, 0x67, 0x14, 0x59, 0x09, 0x0a, 0x8e, 0xa4, 0xae,
+	0x94, 0x50, 0x7a, 0x40, 0x23, 0x4b, 0xc2, 0x16, 0x8d, 0xb5, 0x1e, 0x49, 0xf1, 0x34, 0xd7, 0x7e,
+	0x02, 0x8e, 0x7c, 0x82, 0x5e, 0x7a, 0xeb, 0xa7, 0xe0, 0x56, 0x7a, 0xeb, 0xa9, 0xed, 0x90, 0x2f,
+	0xd2, 0xd1, 0x4a, 0x4e, 0x6c, 0x59, 0x4e, 0xb8, 0x64, 0xbc, 0xef, 0xfd, 0xde, 0x7f, 0xdf, 0xdb,
+	0xb7, 0xfb, 0x1c, 0x03, 0x37, 0x74, 0x7c, 0xd3, 0x33, 0x9b, 0x56, 0xd0, 0x1c, 0x3e, 0x6e, 0x86,
+	0xc7, 0x03, 0x27, 0x68, 0x0c, 0x7c, 0x12, 0x12, 0xb4, 0x10, 0x7b, 0x1a, 0x56, 0xd0, 0x18, 0x3e,
+	0x2e, 0xdf, 0x34, 0xfb, 0xae, 0x47, 0x9a, 0xf4, 0x6f, 0x0c, 0x94, 0x97, 0x2d, 0x12, 0xf4, 0x49,
+	0x60, 0xd0, 0x55, 0x33, 0x5e, 0x24, 0xae, 0x52, 0x97, 0x74, 0x49, 0x6c, 0x8f, 0x3e, 0x25, 0xd6,
+	0x4a, 0x97, 0x90, 0xee, 0xa1, 0xd3, 0xa4, 0xab, 0xce, 0xd1, 0xdb, 0xa6, 0x7d, 0xe4, 0x9b, 0xa1,
+	0x4b, 0xbc, 0xc4, 0xbf, 0x9a, 0xf6, 0x87, 0x6e, 0xdf, 0x09, 0x42, 0xb3, 0x3f, 0x88, 0x81, 0xf5,
+	0xbf, 0x16, 0x80, 0x15, 0x7c, 0xc7, 0x76, 0xbc, 0xd0, 0x35, 0x0f, 0x35, 0xab, 0xe7, 0xf4, 0x4d,
+	0x74, 0x1d, 0x72, 0xae, 0xcd, 0x31, 0x55, 0xa6, 0x56, 0xc0, 0x39, 0xd7, 0x46, 0xdf, 0xc3, 0x15,
+	0xcb, 0x77, 0xcc, 0xd0, 0xb1, 0xb9, 0x7c, 0x95, 0xa9, 0xcd, 0x3f, 0x29, 0x37, 0x62, 0xdd, 0xc6,
+	0x48, 0xb7, 0xa1, 0x8f, 0x74, 0xb7, 0x8a, 0x1f, 0xff, 0x59, 0x9d, 0x7b, 0xff, 0xef, 0x2a, 0x83,
+	0x47, 0x41, 0xa8, 0x0c, 0x45, 0xd3, 0xb7, 0x7a, 0xee, 0xd0, 0xb1, 0xb9, 0x52, 0x95, 0xa9, 0x15,
+	0xf1, 0xe9, 0x1a, 0xad, 0xc2, 0xfc, 0xbb, 0x80, 0x78, 0x46, 0x40, 0xb7, 0xe6, 0xae, 0x54, 0x99,
+	0xda, 0x55, 0x0c, 0x91, 0x29, 0x49, 0xe6, 0x0d, 0x3c, 0x70, 0x83, 0xe0, 0xc8, 0xf1, 0x8d, 0xae,
+	0x6f, 0x7a, 0x21, 0xf1, 0x0d, 0xd3, 0xb2, 0x7c, 0xc7, 0x76, 0x43, 0x5a, 0xa8, 0x31, 0x34, 0x0f,
+	0x5d, 0xdb, 0x0d, 0x8f, 0x8d, 0x81, 0xe3, 0xbb, 0xc4, 0xe6, 0x8a, 0x55, 0xa6, 0x76, 0x0d, 0xd7,
+	0xe2, 0x98, 0x9d, 0x38, 0x84, 0x1f, 0x8f, 0x38, 0x48, 0x02, 0x54, 0xca, 0xa3, 0x0e, 0x34, 0x86,
+	0x8e, 0xef, 0xbe, 0x75, 0xbf, 0x78, 0x87, 0xab, 0x74, 0x87, 0xfa, 0x28, 0xea, 0x0b, 0xf6, 0x50,
+	0x60, 0x23, 0xa9, 0xe1, 0x7c, 0x65, 0xa0, 0xca, 0x6b, 0x31, 0x7b, 0x9e, 0xa0, 0x06, 0xf7, 0x4e,
+	0x93, 0x3e, 0x5f, 0x72, 0x9e, 0x4a, 0xde, 0x1d, 0xd1, 0x17, 0x64, 0xd9, 0x23, 0x87, 0xf6, 0x85,
+	0x92, 0x0b, 0x71, 0x96, 0x31, 0x7b, 0x9e, 0xe0, 0x8f, 0xb0, 0x94, 0x94, 0x4d, 0xbc, 0x0e, 0x31,
+	0x7d, 0xdb, 0xf5, 0xba, 0x46, 0x9f, 0xd8, 0x0e, 0x77, 0xad, 0xca, 0xd4, 0xae, 0x3f, 0x59, 0x6f,
+	0x8c, 0x3f, 0x88, 0x86, 0x44, 0x59, 0xe5, 0x14, 0xdd, 0x23, 0xb6, 0x83, 0x4b, 0x6e, 0x86, 0x15,
+	0xbd, 0xa1, 0xaf, 0x2c, 0xae, 0x3f, 0xad, 0x7d, 0x9d, 0x6a, 0x6f, 0x4c, 0x6a, 0x1f, 0x24, 0x74,
+	0x4a, 0x7d, 0x69, 0x98, 0x69, 0x47, 0x02, 0x54, 0x4e, 0xf5, 0xad, 0xd3, 0xe7, 0x91, 0x5c, 0x52,
+	0xc3, 0xb5, 0x03, 0xee, 0xab, 0x6a, 0xbe, 0x56, 0xc0, 0xb7, 0x47, 0x54, 0xfa, 0x0d, 0x49, 0x76,
+	0x10, 0x95, 0x9f, 0x9c, 0x67, 0x3a, 0x45, 0x94, 0x55, 0xfe, 0x0b, 0xca, 0xa6, 0xcb, 0xef, 0x65,
+	0x58, 0xd1, 0x77, 0xb0, 0x10, 0x1c, 0x75, 0xde, 0x39, 0x56, 0x68, 0xfc, 0xec, 0x7a, 0x36, 0xb7,
+	0x44, 0xf5, 0x96, 0x27, 0xf5, 0xb4, 0x98, 0x78, 0xe9, 0x7a, 0x36, 0x9e, 0x0f, 0xce, 0x16, 0xe8,
+	0x25, 0xdc, 0x1c, 0xf8, 0x4e, 0xe0, 0x78, 0x49, 0x7f, 0x69, 0x4a, 0xb7, 0xa8, 0x44, 0x65, 0x52,
+	0x42, 0x1d, 0xc3, 0x68, 0x3a, 0xec, 0x20, 0x65, 0x89, 0xc4, 0xc6, 0x0e, 0xe8, 0x2d, 0xf1, 0xfb,
+	0x66, 0xc8, 0x71, 0x59, 0x62, 0x67, 0x47, 0xb4, 0x4d, 0x29, 0xcc, 0x5a, 0x29, 0x0b, 0xd2, 0xa1,
+	0x34, 0x26, 0x66, 0x7a, 0x56, 0x8f, 0xf8, 0xae, 0xd7, 0xe5, 0x96, 0xa9, 0xde, 0xda, 0x2c, 0x3d,
+	0x7e, 0x04, 0xe2, 0x45, 0x6b, 0xda, 0x88, 0x1c, 0x58, 0x99, 0xa8, 0x37, 0x7d, 0x9f, 0xcb, 0x74,
+	0xa6, 0x2d, 0x4f, 0xcd, 0xb4, 0x56, 0x32, 0x4b, 0xe3, 0x91, 0xf6, 0x21, 0x1a, 0x69, 0xe5, 0x71,
+	0xa1, 0xd4, 0x6d, 0x6f, 0x03, 0x1a, 0xf8, 0xae, 0x15, 0x35, 0xd9, 0x0c, 0x02, 0x27, 0x34, 0xa2,
+	0xd1, 0xcf, 0xdd, 0xc8, 0x3e, 0x57, 0xca, 0xf1, 0x11, 0xa6, 0x1f, 0x0f, 0xe8, 0xb9, 0x4e, 0x5a,
+	0xd0, 0x5d, 0xb8, 0x36, 0xa1, 0xc6, 0xb1, 0x74, 0x32, 0x2e, 0x8c, 0x83, 0xe8, 0x3e, 0xb0, 0xb6,
+	0xdb, 0x75, 0x82, 0xd0, 0x30, 0x0f, 0xbb, 0xc4, 0x77, 0xc3, 0x5e, 0x9f, 0xbb, 0x49, 0xb9, 0x1b,
+	0xb1, 0x9d, 0x1f, 0x99, 0xd1, 0x1a, 0x2c, 0x38, 0x16, 0x09, 0x8e, 0x83, 0xd0, 0xe9, 0x1b, 0xae,
+	0xcd, 0x2d, 0xd2, 0xe9, 0x3e, 0x7f, 0x6a, 0x93, 0x6c, 0xf4, 0x14, 0x96, 0x7c, 0x42, 0xc2, 0xd4,
+	0xeb, 0x8f, 0x2e, 0xfb, 0x6d, 0x7a, 0xd9, 0x4b, 0x91, 0x77, 0xe2, 0xbd, 0x4b, 0x76, 0xb0, 0x5b,
+	0x28, 0xe6, 0xd8, 0xfc, 0x6e, 0xa1, 0x58, 0x60, 0x2f, 0xed, 0x16, 0x8a, 0x97, 0xd8, 0xcb, 0xf5,
+	0x3f, 0x19, 0x28, 0x65, 0xbd, 0x65, 0x74, 0x0f, 0xd6, 0x25, 0x4d, 0xdb, 0x17, 0xb1, 0xa1, 0xc8,
+	0x5b, 0x0a, 0x8f, 0x5b, 0x92, 0xbc, 0x63, 0xec, 0x29, 0x2d, 0xd1, 0xd8, 0x97, 0x35, 0x55, 0x14,
+	0xa4, 0x6d, 0x49, 0x6c, 0xb1, 0x73, 0x68, 0x15, 0x6e, 0xcf, 0xe0, 0x14, 0x55, 0x94, 0x59, 0x06,
+	0x3d, 0x87, 0xcd, 0x19, 0x80, 0x28, 0x28, 0xda, 0x6b, 0x4d, 0x17, 0xf7, 0xc6, 0x3d, 0x2a, 0x56,
+	0x04, 0x51, 0xd3, 0xd8, 0x1c, 0x7a, 0x06, 0x8f, 0x67, 0x04, 0xee, 0x60, 0x5e, 0xd6, 0x15, 0x9c,
+	0x15, 0x96, 0xaf, 0xff, 0x9a, 0x83, 0xa5, 0xec, 0x09, 0x82, 0x6a, 0xb0, 0x71, 0x20, 0xe2, 0x28,
+	0xf3, 0x8b, 0xaa, 0x5a, 0x83, 0x3b, 0x33, 0xc9, 0xa4, 0xae, 0x6f, 0xe1, 0xd9, 0x4c, 0xe4, 0x82,
+	0xca, 0x9e, 0xc3, 0xe6, 0xcc, 0xd0, 0xf3, 0x6a, 0x43, 0xdf, 0xc0, 0xdd, 0x99, 0x81, 0x02, 0x16,
+	0x5b, 0xa2, 0xac, 0x4b, 0x7c, 0x9b, 0x2d, 0xd4, 0x7f, 0x63, 0xa0, 0x94, 0x35, 0xa3, 0xa2, 0xb6,
+	0xbe, 0x50, 0xda, 0xad, 0x0b, 0x0f, 0xe0, 0x29, 0x3c, 0x9a, 0xc1, 0x4d, 0xf7, 0x64, 0x94, 0x1f,
+	0x83, 0x1e, 0xc1, 0x83, 0x19, 0x51, 0xb2, 0x92, 0x79, 0x14, 0xf5, 0x37, 0x30, 0x3f, 0x36, 0xfb,
+	0xd0, 0x0a, 0x70, 0xda, 0xfe, 0xd6, 0xae, 0x28, 0xe8, 0xc6, 0x4b, 0x49, 0x6e, 0xa5, 0x92, 0xe2,
+	0xa0, 0x34, 0xe1, 0xd5, 0x44, 0x7c, 0x20, 0x09, 0x22, 0xcb, 0xa0, 0x5b, 0xb0, 0x38, 0xe1, 0x51,
+	0x45, 0xac, 0x29, 0x32, 0x9b, 0xab, 0x7f, 0x60, 0x80, 0x4d, 0x4f, 0xc6, 0xa8, 0xbb, 0x2a, 0x16,
+	0x35, 0x51, 0xd6, 0x79, 0x5d, 0x52, 0xe4, 0xac, 0xfa, 0x57, 0x80, 0x9b, 0x46, 0xd4, 0xfd, 0xad,
+	0xb6, 0x24, 0xb0, 0x0c, 0xaa, 0xc2, 0xca, 0xb4, 0x57, 0x91, 0x0d, 0x2c, 0xfe, 0xb0, 0x2f, 0x6a,
+	0x3a, 0x9b, 0xcb, 0xde, 0x42, 0x91, 0x0d, 0x5e, 0x55, 0xb1, 0x72, 0xc0, 0xb7, 0xd9, 0x7c, 0xfd,
+	0x0f, 0x66, 0xfc, 0xdf, 0xb9, 0x64, 0xaa, 0xae, 0xc1, 0x9d, 0xb3, 0x46, 0x1a, 0xdb, 0x0a, 0xde,
+	0xe3, 0xf5, 0x54, 0x6a, 0x55, 0x58, 0x99, 0x46, 0x5e, 0x6d, 0x0a, 0xc6, 0xae, 0xa6, 0xc8, 0xed,
+	0x16, 0xcb, 0x44, 0x6f, 0x72, 0x9a, 0xe0, 0x65, 0x45, 0x8e, 0xac, 0xd1, 0x05, 0x5c, 0x01, 0x6e,
+	0x1a, 0xd0, 0x5a, 0xc6, 0xee, 0x2b, 0x9d, 0xcd, 0xa3, 0x32, 0x2c, 0x4d, 0x7b, 0xf7, 0x5a, 0x8a,
+	0xc0, 0x16, 0xea, 0xbf, 0x33, 0xb0, 0x98, 0x31, 0xcc, 0xd1, 0x06, 0x54, 0xc7, 0x62, 0x78, 0x59,
+	0x78, 0xa1, 0xe0, 0xa8, 0xd3, 0x93, 0xa9, 0xaf, 0x43, 0x25, 0x93, 0x92, 0x15, 0xa3, 0x25, 0xed,
+	0x44, 0x27, 0x97, 0x4e, 0xfe, 0x8c, 0x49, 0x80, 0x1c, 0xba, 0x0f, 0x5f, 0x67, 0x02, 0x58, 0x3c,
+	0x50, 0x04, 0x7e, 0xab, 0x2d, 0x8e, 0xd0, 0x7c, 0x5d, 0x8f, 0x9a, 0x9f, 0x1a, 0xd6, 0xeb, 0x50,
+	0x51, 0xb1, 0x24, 0x44, 0x11, 0xbc, 0xa6, 0x89, 0xba, 0xa1, 0xbf, 0x56, 0xd3, 0xdd, 0x2f, 0x42,
+	0x41, 0x50, 0x24, 0x99, 0xcd, 0x45, 0x9f, 0xb6, 0x25, 0x5e, 0x67, 0xf3, 0xeb, 0x85, 0x22, 0xc3,
+	0x32, 0xf5, 0x9c, 0xbe, 0xbf, 0xb5, 0xf3, 0xf1, 0x73, 0x85, 0xf9, 0xf4, 0xb9, 0xc2, 0xfc, 0xf7,
+	0xb9, 0xc2, 0xbc, 0x3f, 0xa9, 0xcc, 0x7d, 0x3a, 0xa9, 0xcc, 0xfd, 0x7d, 0x52, 0x99, 0xfb, 0xe9,
+	0x61, 0xd7, 0x0d, 0x7b, 0x47, 0x9d, 0x86, 0x45, 0xfa, 0xcd, 0xf8, 0x4b, 0xe4, 0xe1, 0xa1, 0xd9,
+	0x09, 0x46, 0x9f, 0x3d, 0x62, 0x3b, 0xcd, 0x5f, 0xa2, 0x1f, 0x1b, 0xf4, 0x97, 0x46, 0xe7, 0x32,
+	0xfd, 0xfa, 0xda, 0xfc, 0x3f, 0x00, 0x00, 0xff, 0xff, 0xe6, 0x66, 0xbe, 0x59, 0x86, 0x0c, 0x00,
+	0x00,
 }
 
 func (m *CredentialSchema) Marshal() (dAtA []byte, err error) {
@@ -428,6 +636,96 @@ func (m *CredentialSchema) MarshalToSizedBuffer(dAtA []byte) (int, error) {
 	_ = i
 	var l int
 	_ = l
+	if len(m.RootAccreditationIds) > 0 {
+		dAtA2 := make([]byte, len(m.RootAccreditationIds)*10)
+		var j1 int
+		for _, num := range m.RootAccreditationIds {
+			for num >= 1<<7 {
+				dAtA2[j1] = uint8(uint64(num)&0x7f | 0x80)
+				num >>= 7
+				j1++
+			}
+			dAtA2[j1] = uint8(num)
+			j1++
+		}
+		i -= j1
+		copy(dAtA[i:], dAtA2[:j1])
+		i = encodeVarintTypes(dAtA, i, uint64(j1))
+		i--
+		dAtA[i] = 0x1
+		i--
+		dAtA[i] = 0xda
+	}
+	n3, err3 := github_com_cosmos_gogoproto_types.StdDurationMarshalTo(m.PresentationValidityPeriod, dAtA[i-github_com_cosmos_gogoproto_types.SizeOfStdDuration(m.PresentationValidityPeriod):])
+	if err3 != nil {
+		return 0, err3
+	}
+	i -= n3
+	i = encodeVarintTypes(dAtA, i, uint64(n3))
+	i--
+	dAtA[i] = 0x1
+	i--
+	dAtA[i] = 0xd2
+	if m.CredentialAnchoring != 0 {
+		i = encodeVarintTypes(dAtA, i, uint64(m.CredentialAnchoring))
+		i--
+		dAtA[i] = 0x1
+		i--
+		dAtA[i] = 0xc8
+	}
+	if m.CredentialFormat != 0 {
+		i = encodeVarintTypes(dAtA, i, uint64(m.CredentialFormat))
+		i--
+		dAtA[i] = 0x1
+		i--
+		dAtA[i] = 0xc0
+	}
+	if m.PresentationMode != 0 {
+		i = encodeVarintTypes(dAtA, i, uint64(m.PresentationMode))
+		i--
+		dAtA[i] = 0x1
+		i--
+		dAtA[i] = 0xb8
+	}
+	if m.SubjectKind != 0 {
+		i = encodeVarintTypes(dAtA, i, uint64(m.SubjectKind))
+		i--
+		dAtA[i] = 0x1
+		i--
+		dAtA[i] = 0xb0
+	}
+	if len(m.VerifierCredentialSchemaIds) > 0 {
+		dAtA5 := make([]byte, len(m.VerifierCredentialSchemaIds)*10)
+		var j4 int
+		for _, num := range m.VerifierCredentialSchemaIds {
+			for num >= 1<<7 {
+				dAtA5[j4] = uint8(uint64(num)&0x7f | 0x80)
+				num >>= 7
+				j4++
+			}
+			dAtA5[j4] = uint8(num)
+			j4++
+		}
+		i -= j4
+		copy(dAtA[i:], dAtA5[:j4])
+		i = encodeVarintTypes(dAtA, i, uint64(j4))
+		i--
+		dAtA[i] = 0x1
+		i--
+		dAtA[i] = 0xaa
+	}
+	if m.Archived {
+		i--
+		if m.Archived {
+			dAtA[i] = 1
+		} else {
+			dAtA[i] = 0
+		}
+		i--
+		dAtA[i] = 0x1
+		i--
+		dAtA[i] = 0xa0
+	}
 	if m.EcosystemId != 0 {
 		i = encodeVarintTypes(dAtA, i, uint64(m.EcosystemId))
 		i--
@@ -475,28 +773,28 @@ func (m *CredentialSchema) MarshalToSizedBuffer(dAtA []byte) (int, error) {
 		i--
 		dAtA[i] = 0x68
 	}
-	if m.HolderValidationValidityPeriod != 0 {
-		i = encodeVarintTypes(dAtA, i, uint64(m.HolderValidationValidityPeriod))
+	if m.HolderAccreditationValidityPeriod != 0 {
+		i = encodeVarintTypes(dAtA, i, uint64(m.HolderAccreditationValidityPeriod))
 		i--
 		dAtA[i] = 0x60
 	}
-	if m.VerifierValidationValidityPeriod != 0 {
-		i = encodeVarintTypes(dAtA, i, uint64(m.VerifierValidationValidityPeriod))
+	if m.VerifierAccreditationValidityPeriod != 0 {
+		i = encodeVarintTypes(dAtA, i, uint64(m.VerifierAccreditationValidityPeriod))
 		i--
 		dAtA[i] = 0x58
 	}
-	if m.IssuerValidationValidityPeriod != 0 {
-		i = encodeVarintTypes(dAtA, i, uint64(m.IssuerValidationValidityPeriod))
+	if m.IssuerAccreditationValidityPeriod != 0 {
+		i = encodeVarintTypes(dAtA, i, uint64(m.IssuerAccreditationValidityPeriod))
 		i--
 		dAtA[i] = 0x50
 	}
-	if m.VerifierGrantorValidationValidityPeriod != 0 {
-		i = encodeVarintTypes(dAtA, i, uint64(m.VerifierGrantorValidationValidityPeriod))
+	if m.VerifierGrantorAccreditationValidityPeriod != 0 {
+		i = encodeVarintTypes(dAtA, i, uint64(m.VerifierGrantorAccreditationValidityPeriod))
 		i--
 		dAtA[i] = 0x48
 	}
-	if m.IssuerGrantorValidationValidityPeriod != 0 {
-		i = encodeVarintTypes(dAtA, i, uint64(m.IssuerGrantorValidationValidityPeriod))
+	if m.IssuerGrantorAccreditationValidityPeriod != 0 {
+		i = encodeVarintTypes(dAtA, i, uint64(m.IssuerGrantorAccreditationValidityPeriod))
 		i--
 		dAtA[i] = 0x40
 	}
@@ -507,30 +805,12 @@ func (m *CredentialSchema) MarshalToSizedBuffer(dAtA []byte) (int, error) {
 		i--
 		dAtA[i] = 0x3a
 	}
-	if m.Archived != nil {
-		n1, err1 := github_com_cosmos_gogoproto_types.StdTimeMarshalTo(*m.Archived, dAtA[i-github_com_cosmos_gogoproto_types.SizeOfStdTime(*m.Archived):])
-		if err1 != nil {
-			return 0, err1
-		}
-		i -= n1
-		i = encodeVarintTypes(dAtA, i, uint64(n1))
-		i--
-		dAtA[i] = 0x2a
+	n6, err6 := github_com_cosmos_gogoproto_types.StdTimeMarshalTo(m.Created, dAtA[i-github_com_cosmos_gogoproto_types.SizeOfStdTime(m.Created):])
+	if err6 != nil {
+		return 0, err6
 	}
-	n2, err2 := github_com_cosmos_gogoproto_types.StdTimeMarshalTo(m.Modified, dAtA[i-github_com_cosmos_gogoproto_types.SizeOfStdTime(m.Modified):])
-	if err2 != nil {
-		return 0, err2
-	}
-	i -= n2
-	i = encodeVarintTypes(dAtA, i, uint64(n2))
-	i--
-	dAtA[i] = 0x22
-	n3, err3 := github_com_cosmos_gogoproto_types.StdTimeMarshalTo(m.Created, dAtA[i-github_com_cosmos_gogoproto_types.SizeOfStdTime(m.Created):])
-	if err3 != nil {
-		return 0, err3
-	}
-	i -= n3
-	i = encodeVarintTypes(dAtA, i, uint64(n3))
+	i -= n6
+	i = encodeVarintTypes(dAtA, i, uint64(n6))
 	i--
 	dAtA[i] = 0x1a
 	if m.Id != 0 {
@@ -563,30 +843,24 @@ func (m *CredentialSchema) Size() (n int) {
 	}
 	l = github_com_cosmos_gogoproto_types.SizeOfStdTime(m.Created)
 	n += 1 + l + sovTypes(uint64(l))
-	l = github_com_cosmos_gogoproto_types.SizeOfStdTime(m.Modified)
-	n += 1 + l + sovTypes(uint64(l))
-	if m.Archived != nil {
-		l = github_com_cosmos_gogoproto_types.SizeOfStdTime(*m.Archived)
-		n += 1 + l + sovTypes(uint64(l))
-	}
 	l = len(m.JsonSchema)
 	if l > 0 {
 		n += 1 + l + sovTypes(uint64(l))
 	}
-	if m.IssuerGrantorValidationValidityPeriod != 0 {
-		n += 1 + sovTypes(uint64(m.IssuerGrantorValidationValidityPeriod))
+	if m.IssuerGrantorAccreditationValidityPeriod != 0 {
+		n += 1 + sovTypes(uint64(m.IssuerGrantorAccreditationValidityPeriod))
 	}
-	if m.VerifierGrantorValidationValidityPeriod != 0 {
-		n += 1 + sovTypes(uint64(m.VerifierGrantorValidationValidityPeriod))
+	if m.VerifierGrantorAccreditationValidityPeriod != 0 {
+		n += 1 + sovTypes(uint64(m.VerifierGrantorAccreditationValidityPeriod))
 	}
-	if m.IssuerValidationValidityPeriod != 0 {
-		n += 1 + sovTypes(uint64(m.IssuerValidationValidityPeriod))
+	if m.IssuerAccreditationValidityPeriod != 0 {
+		n += 1 + sovTypes(uint64(m.IssuerAccreditationValidityPeriod))
 	}
-	if m.VerifierValidationValidityPeriod != 0 {
-		n += 1 + sovTypes(uint64(m.VerifierValidationValidityPeriod))
+	if m.VerifierAccreditationValidityPeriod != 0 {
+		n += 1 + sovTypes(uint64(m.VerifierAccreditationValidityPeriod))
 	}
-	if m.HolderValidationValidityPeriod != 0 {
-		n += 1 + sovTypes(uint64(m.HolderValidationValidityPeriod))
+	if m.HolderAccreditationValidityPeriod != 0 {
+		n += 1 + sovTypes(uint64(m.HolderAccreditationValidityPeriod))
 	}
 	if m.IssuerOnboardingMode != 0 {
 		n += 1 + sovTypes(uint64(m.IssuerOnboardingMode))
@@ -610,6 +884,37 @@ func (m *CredentialSchema) Size() (n int) {
 	}
 	if m.EcosystemId != 0 {
 		n += 2 + sovTypes(uint64(m.EcosystemId))
+	}
+	if m.Archived {
+		n += 3
+	}
+	if len(m.VerifierCredentialSchemaIds) > 0 {
+		l = 0
+		for _, e := range m.VerifierCredentialSchemaIds {
+			l += sovTypes(uint64(e))
+		}
+		n += 2 + sovTypes(uint64(l)) + l
+	}
+	if m.SubjectKind != 0 {
+		n += 2 + sovTypes(uint64(m.SubjectKind))
+	}
+	if m.PresentationMode != 0 {
+		n += 2 + sovTypes(uint64(m.PresentationMode))
+	}
+	if m.CredentialFormat != 0 {
+		n += 2 + sovTypes(uint64(m.CredentialFormat))
+	}
+	if m.CredentialAnchoring != 0 {
+		n += 2 + sovTypes(uint64(m.CredentialAnchoring))
+	}
+	l = github_com_cosmos_gogoproto_types.SizeOfStdDuration(m.PresentationValidityPeriod)
+	n += 2 + l + sovTypes(uint64(l))
+	if len(m.RootAccreditationIds) > 0 {
+		l = 0
+		for _, e := range m.RootAccreditationIds {
+			l += sovTypes(uint64(e))
+		}
+		n += 2 + sovTypes(uint64(l)) + l
 	}
 	return n
 }
@@ -701,75 +1006,6 @@ func (m *CredentialSchema) Unmarshal(dAtA []byte) error {
 				return err
 			}
 			iNdEx = postIndex
-		case 4:
-			if wireType != 2 {
-				return fmt.Errorf("proto: wrong wireType = %d for field Modified", wireType)
-			}
-			var msglen int
-			for shift := uint(0); ; shift += 7 {
-				if shift >= 64 {
-					return ErrIntOverflowTypes
-				}
-				if iNdEx >= l {
-					return io.ErrUnexpectedEOF
-				}
-				b := dAtA[iNdEx]
-				iNdEx++
-				msglen |= int(b&0x7F) << shift
-				if b < 0x80 {
-					break
-				}
-			}
-			if msglen < 0 {
-				return ErrInvalidLengthTypes
-			}
-			postIndex := iNdEx + msglen
-			if postIndex < 0 {
-				return ErrInvalidLengthTypes
-			}
-			if postIndex > l {
-				return io.ErrUnexpectedEOF
-			}
-			if err := github_com_cosmos_gogoproto_types.StdTimeUnmarshal(&m.Modified, dAtA[iNdEx:postIndex]); err != nil {
-				return err
-			}
-			iNdEx = postIndex
-		case 5:
-			if wireType != 2 {
-				return fmt.Errorf("proto: wrong wireType = %d for field Archived", wireType)
-			}
-			var msglen int
-			for shift := uint(0); ; shift += 7 {
-				if shift >= 64 {
-					return ErrIntOverflowTypes
-				}
-				if iNdEx >= l {
-					return io.ErrUnexpectedEOF
-				}
-				b := dAtA[iNdEx]
-				iNdEx++
-				msglen |= int(b&0x7F) << shift
-				if b < 0x80 {
-					break
-				}
-			}
-			if msglen < 0 {
-				return ErrInvalidLengthTypes
-			}
-			postIndex := iNdEx + msglen
-			if postIndex < 0 {
-				return ErrInvalidLengthTypes
-			}
-			if postIndex > l {
-				return io.ErrUnexpectedEOF
-			}
-			if m.Archived == nil {
-				m.Archived = new(time.Time)
-			}
-			if err := github_com_cosmos_gogoproto_types.StdTimeUnmarshal(m.Archived, dAtA[iNdEx:postIndex]); err != nil {
-				return err
-			}
-			iNdEx = postIndex
 		case 7:
 			if wireType != 2 {
 				return fmt.Errorf("proto: wrong wireType = %d for field JsonSchema", wireType)
@@ -804,9 +1040,9 @@ func (m *CredentialSchema) Unmarshal(dAtA []byte) error {
 			iNdEx = postIndex
 		case 8:
 			if wireType != 0 {
-				return fmt.Errorf("proto: wrong wireType = %d for field IssuerGrantorValidationValidityPeriod", wireType)
+				return fmt.Errorf("proto: wrong wireType = %d for field IssuerGrantorAccreditationValidityPeriod", wireType)
 			}
-			m.IssuerGrantorValidationValidityPeriod = 0
+			m.IssuerGrantorAccreditationValidityPeriod = 0
 			for shift := uint(0); ; shift += 7 {
 				if shift >= 64 {
 					return ErrIntOverflowTypes
@@ -816,16 +1052,16 @@ func (m *CredentialSchema) Unmarshal(dAtA []byte) error {
 				}
 				b := dAtA[iNdEx]
 				iNdEx++
-				m.IssuerGrantorValidationValidityPeriod |= uint32(b&0x7F) << shift
+				m.IssuerGrantorAccreditationValidityPeriod |= uint32(b&0x7F) << shift
 				if b < 0x80 {
 					break
 				}
 			}
 		case 9:
 			if wireType != 0 {
-				return fmt.Errorf("proto: wrong wireType = %d for field VerifierGrantorValidationValidityPeriod", wireType)
+				return fmt.Errorf("proto: wrong wireType = %d for field VerifierGrantorAccreditationValidityPeriod", wireType)
 			}
-			m.VerifierGrantorValidationValidityPeriod = 0
+			m.VerifierGrantorAccreditationValidityPeriod = 0
 			for shift := uint(0); ; shift += 7 {
 				if shift >= 64 {
 					return ErrIntOverflowTypes
@@ -835,16 +1071,16 @@ func (m *CredentialSchema) Unmarshal(dAtA []byte) error {
 				}
 				b := dAtA[iNdEx]
 				iNdEx++
-				m.VerifierGrantorValidationValidityPeriod |= uint32(b&0x7F) << shift
+				m.VerifierGrantorAccreditationValidityPeriod |= uint32(b&0x7F) << shift
 				if b < 0x80 {
 					break
 				}
 			}
 		case 10:
 			if wireType != 0 {
-				return fmt.Errorf("proto: wrong wireType = %d for field IssuerValidationValidityPeriod", wireType)
+				return fmt.Errorf("proto: wrong wireType = %d for field IssuerAccreditationValidityPeriod", wireType)
 			}
-			m.IssuerValidationValidityPeriod = 0
+			m.IssuerAccreditationValidityPeriod = 0
 			for shift := uint(0); ; shift += 7 {
 				if shift >= 64 {
 					return ErrIntOverflowTypes
@@ -854,16 +1090,16 @@ func (m *CredentialSchema) Unmarshal(dAtA []byte) error {
 				}
 				b := dAtA[iNdEx]
 				iNdEx++
-				m.IssuerValidationValidityPeriod |= uint32(b&0x7F) << shift
+				m.IssuerAccreditationValidityPeriod |= uint32(b&0x7F) << shift
 				if b < 0x80 {
 					break
 				}
 			}
 		case 11:
 			if wireType != 0 {
-				return fmt.Errorf("proto: wrong wireType = %d for field VerifierValidationValidityPeriod", wireType)
+				return fmt.Errorf("proto: wrong wireType = %d for field VerifierAccreditationValidityPeriod", wireType)
 			}
-			m.VerifierValidationValidityPeriod = 0
+			m.VerifierAccreditationValidityPeriod = 0
 			for shift := uint(0); ; shift += 7 {
 				if shift >= 64 {
 					return ErrIntOverflowTypes
@@ -873,16 +1109,16 @@ func (m *CredentialSchema) Unmarshal(dAtA []byte) error {
 				}
 				b := dAtA[iNdEx]
 				iNdEx++
-				m.VerifierValidationValidityPeriod |= uint32(b&0x7F) << shift
+				m.VerifierAccreditationValidityPeriod |= uint32(b&0x7F) << shift
 				if b < 0x80 {
 					break
 				}
 			}
 		case 12:
 			if wireType != 0 {
-				return fmt.Errorf("proto: wrong wireType = %d for field HolderValidationValidityPeriod", wireType)
+				return fmt.Errorf("proto: wrong wireType = %d for field HolderAccreditationValidityPeriod", wireType)
 			}
-			m.HolderValidationValidityPeriod = 0
+			m.HolderAccreditationValidityPeriod = 0
 			for shift := uint(0); ; shift += 7 {
 				if shift >= 64 {
 					return ErrIntOverflowTypes
@@ -892,7 +1128,7 @@ func (m *CredentialSchema) Unmarshal(dAtA []byte) error {
 				}
 				b := dAtA[iNdEx]
 				iNdEx++
-				m.HolderValidationValidityPeriod |= uint32(b&0x7F) << shift
+				m.HolderAccreditationValidityPeriod |= uint32(b&0x7F) << shift
 				if b < 0x80 {
 					break
 				}
@@ -1055,6 +1291,287 @@ func (m *CredentialSchema) Unmarshal(dAtA []byte) error {
 				if b < 0x80 {
 					break
 				}
+			}
+		case 20:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field Archived", wireType)
+			}
+			var v int
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowTypes
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				v |= int(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			m.Archived = bool(v != 0)
+		case 21:
+			if wireType == 0 {
+				var v uint64
+				for shift := uint(0); ; shift += 7 {
+					if shift >= 64 {
+						return ErrIntOverflowTypes
+					}
+					if iNdEx >= l {
+						return io.ErrUnexpectedEOF
+					}
+					b := dAtA[iNdEx]
+					iNdEx++
+					v |= uint64(b&0x7F) << shift
+					if b < 0x80 {
+						break
+					}
+				}
+				m.VerifierCredentialSchemaIds = append(m.VerifierCredentialSchemaIds, v)
+			} else if wireType == 2 {
+				var packedLen int
+				for shift := uint(0); ; shift += 7 {
+					if shift >= 64 {
+						return ErrIntOverflowTypes
+					}
+					if iNdEx >= l {
+						return io.ErrUnexpectedEOF
+					}
+					b := dAtA[iNdEx]
+					iNdEx++
+					packedLen |= int(b&0x7F) << shift
+					if b < 0x80 {
+						break
+					}
+				}
+				if packedLen < 0 {
+					return ErrInvalidLengthTypes
+				}
+				postIndex := iNdEx + packedLen
+				if postIndex < 0 {
+					return ErrInvalidLengthTypes
+				}
+				if postIndex > l {
+					return io.ErrUnexpectedEOF
+				}
+				var elementCount int
+				var count int
+				for _, integer := range dAtA[iNdEx:postIndex] {
+					if integer < 128 {
+						count++
+					}
+				}
+				elementCount = count
+				if elementCount != 0 && len(m.VerifierCredentialSchemaIds) == 0 {
+					m.VerifierCredentialSchemaIds = make([]uint64, 0, elementCount)
+				}
+				for iNdEx < postIndex {
+					var v uint64
+					for shift := uint(0); ; shift += 7 {
+						if shift >= 64 {
+							return ErrIntOverflowTypes
+						}
+						if iNdEx >= l {
+							return io.ErrUnexpectedEOF
+						}
+						b := dAtA[iNdEx]
+						iNdEx++
+						v |= uint64(b&0x7F) << shift
+						if b < 0x80 {
+							break
+						}
+					}
+					m.VerifierCredentialSchemaIds = append(m.VerifierCredentialSchemaIds, v)
+				}
+			} else {
+				return fmt.Errorf("proto: wrong wireType = %d for field VerifierCredentialSchemaIds", wireType)
+			}
+		case 22:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field SubjectKind", wireType)
+			}
+			m.SubjectKind = 0
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowTypes
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				m.SubjectKind |= SubjectKind(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+		case 23:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field PresentationMode", wireType)
+			}
+			m.PresentationMode = 0
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowTypes
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				m.PresentationMode |= PresentationMode(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+		case 24:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field CredentialFormat", wireType)
+			}
+			m.CredentialFormat = 0
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowTypes
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				m.CredentialFormat |= CredentialFormat(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+		case 25:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field CredentialAnchoring", wireType)
+			}
+			m.CredentialAnchoring = 0
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowTypes
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				m.CredentialAnchoring |= CredentialAnchoring(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+		case 26:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field PresentationValidityPeriod", wireType)
+			}
+			var msglen int
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowTypes
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				msglen |= int(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			if msglen < 0 {
+				return ErrInvalidLengthTypes
+			}
+			postIndex := iNdEx + msglen
+			if postIndex < 0 {
+				return ErrInvalidLengthTypes
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			if err := github_com_cosmos_gogoproto_types.StdDurationUnmarshal(&m.PresentationValidityPeriod, dAtA[iNdEx:postIndex]); err != nil {
+				return err
+			}
+			iNdEx = postIndex
+		case 27:
+			if wireType == 0 {
+				var v uint64
+				for shift := uint(0); ; shift += 7 {
+					if shift >= 64 {
+						return ErrIntOverflowTypes
+					}
+					if iNdEx >= l {
+						return io.ErrUnexpectedEOF
+					}
+					b := dAtA[iNdEx]
+					iNdEx++
+					v |= uint64(b&0x7F) << shift
+					if b < 0x80 {
+						break
+					}
+				}
+				m.RootAccreditationIds = append(m.RootAccreditationIds, v)
+			} else if wireType == 2 {
+				var packedLen int
+				for shift := uint(0); ; shift += 7 {
+					if shift >= 64 {
+						return ErrIntOverflowTypes
+					}
+					if iNdEx >= l {
+						return io.ErrUnexpectedEOF
+					}
+					b := dAtA[iNdEx]
+					iNdEx++
+					packedLen |= int(b&0x7F) << shift
+					if b < 0x80 {
+						break
+					}
+				}
+				if packedLen < 0 {
+					return ErrInvalidLengthTypes
+				}
+				postIndex := iNdEx + packedLen
+				if postIndex < 0 {
+					return ErrInvalidLengthTypes
+				}
+				if postIndex > l {
+					return io.ErrUnexpectedEOF
+				}
+				var elementCount int
+				var count int
+				for _, integer := range dAtA[iNdEx:postIndex] {
+					if integer < 128 {
+						count++
+					}
+				}
+				elementCount = count
+				if elementCount != 0 && len(m.RootAccreditationIds) == 0 {
+					m.RootAccreditationIds = make([]uint64, 0, elementCount)
+				}
+				for iNdEx < postIndex {
+					var v uint64
+					for shift := uint(0); ; shift += 7 {
+						if shift >= 64 {
+							return ErrIntOverflowTypes
+						}
+						if iNdEx >= l {
+							return io.ErrUnexpectedEOF
+						}
+						b := dAtA[iNdEx]
+						iNdEx++
+						v |= uint64(b&0x7F) << shift
+						if b < 0x80 {
+							break
+						}
+					}
+					m.RootAccreditationIds = append(m.RootAccreditationIds, v)
+				}
+			} else {
+				return fmt.Errorf("proto: wrong wireType = %d for field RootAccreditationIds", wireType)
 			}
 		default:
 			iNdEx = preIndex

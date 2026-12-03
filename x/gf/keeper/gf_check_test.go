@@ -1,6 +1,7 @@
 package keeper_test
 
 import (
+	"errors"
 	"testing"
 	"time"
 
@@ -177,5 +178,12 @@ func TestCheckEcosystemGFAcceptance(t *testing.T) {
 	t.Run("aborts when the ecosystem does not exist", func(t *testing.T) {
 		k, ctx := keepertest.GfKeeperWithDelegation(t, mockDelegation{}, &mockEcosystem{}, &mockCorporation{})
 		require.ErrorIs(t, k.CheckEcosystemGFAcceptance(ctx, 7, 1, now), types.ErrSubjectNotFound)
+	})
+	t.Run("returns a failed ecosystem lookup as it is", func(t *testing.T) {
+		lookupErr := errors.New("service entry lookup failed")
+		k, ctx := keepertest.GfKeeperWithDelegation(t, mockDelegation{}, &mockEcosystem{err: lookupErr}, &mockCorporation{})
+		err := k.CheckEcosystemGFAcceptance(ctx, 7, 1, now)
+		require.ErrorIs(t, err, lookupErr)
+		require.NotErrorIs(t, err, types.ErrSubjectNotFound)
 	})
 }

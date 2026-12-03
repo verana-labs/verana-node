@@ -19,11 +19,6 @@ func (am AppModule) AutoCLIOptions() *autocliv1.ModuleOptions {
 					RpcMethod: "ListDelegateAuthorizations",
 					Skip:      true,
 				},
-				{
-					// Skip autocli for this RPC -- custom command provided in cli_query.go
-					RpcMethod: "ListVSOperatorAuthorizations",
-					Skip:      true,
-				},
 				{RpcMethod: "GetSponsorship", Skip: true},
 				{RpcMethod: "ListSponsorships", Skip: true},
 				// this line is used by ignite scaffolding # autocli/query

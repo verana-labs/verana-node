@@ -1,35 +1,21 @@
 package keeper
 
 import (
-	"fmt"
-
+	errorsmod "cosmossdk.io/errors"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 
 	"github.com/verana-labs/verana-node/x/cs/types"
 )
 
-// checkSchemaOwnership enforces that the message's corporation, resolved by
-// AUTHZ-CHECK-5 to corporationID, controls the Ecosystem that owns cs.
-func (k Keeper) checkSchemaOwnership(ctx sdk.Context, cs types.CredentialSchema, corporationID uint64) error {
-	ec, err := k.ecosystemKeeper.GetEcosystem(ctx, cs.EcosystemId)
+// checkEcosystemOwnership enforces that the corporation resolved by
+// AUTHZ-CHECK-5 controls the ecosystem, through its service entry.
+func (k Keeper) checkEcosystemOwnership(ctx sdk.Context, ecosystemID, corporationID uint64) error {
+	owner, err := k.ecosystemKeeper.EcosystemCorporationID(ctx, ecosystemID)
 	if err != nil {
-		return fmt.Errorf("ecosystem %d not found: %w", cs.EcosystemId, err)
+		return errorsmod.Wrapf(err, "ecosystem %d", ecosystemID)
 	}
-	if ec.CorporationId != corporationID {
-		return fmt.Errorf("corporation %d does not control the ecosystem (%d) that owns this credential schema", corporationID, cs.EcosystemId)
-	}
-	return nil
-}
-
-// checkCreateSchemaOwnership enforces ownership at CreateCredentialSchema time
-// where the CredentialSchema entry does not yet exist.
-func (k Keeper) checkCreateSchemaOwnership(ctx sdk.Context, ecosystemID, corporationID uint64) error {
-	ec, err := k.ecosystemKeeper.GetEcosystem(ctx, ecosystemID)
-	if err != nil {
-		return fmt.Errorf("ecosystem %d not found: %w", ecosystemID, err)
-	}
-	if ec.CorporationId != corporationID {
-		return fmt.Errorf("corporation %d does not control ecosystem %d", corporationID, ecosystemID)
+	if owner != corporationID {
+		return errorsmod.Wrapf(types.ErrEcosystemNotControlled, "ecosystem %d is controlled by corporation %d, not %d", ecosystemID, owner, corporationID)
 	}
 	return nil
 }

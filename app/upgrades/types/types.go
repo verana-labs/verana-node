@@ -8,9 +8,9 @@ import (
 	authkeeper "github.com/cosmos/cosmos-sdk/x/auth/keeper"
 	bankkeeper "github.com/cosmos/cosmos-sdk/x/bank/keeper"
 	upgradetypes "github.com/cosmos/cosmos-sdk/x/upgrade/types"
+	ackeeper "github.com/verana-labs/verana-node/x/ac/keeper"
 	credentialschemakeeper "github.com/verana-labs/verana-node/x/cs/keeper"
 	ecosystem "github.com/verana-labs/verana-node/x/ec/keeper"
-	participant "github.com/verana-labs/verana-node/x/pp/keeper"
 	trustdeposit "github.com/verana-labs/verana-node/x/td/keeper"
 )
 
@@ -21,7 +21,7 @@ type BaseAppParamManager interface {
 
 type AppKeepers interface {
 	GetEcosystemKeeper() ecosystem.Keeper
-	GetParticipantKeeper() participant.Keeper
+	GetAcKeeper() ackeeper.Keeper
 	GetTrustDepositKeeper() trustdeposit.Keeper
 	GetCredentialSchemaKeeper() credentialschemakeeper.Keeper
 	GetBankKeeper() bankkeeper.Keeper

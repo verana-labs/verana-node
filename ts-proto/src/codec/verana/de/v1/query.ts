@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 import * as _m0 from "protobufjs/minimal";
-import { DelegateAuthorization, Sponsorship, VSOperatorAuthorization } from "./types";
+import { DelegateAuthorization, Sponsorship } from "./types";
 import Long = require("long");
 
 export const protobufPackage = "verana.de.v1";
@@ -31,27 +31,6 @@ export interface QueryListDelegateAuthorizationsResponse {
 }
 
 /**
- * QueryListVSOperatorAuthorizationsRequest is the request type for the
- * Query/ListVSOperatorAuthorizations RPC method.
- */
-export interface QueryListVSOperatorAuthorizationsRequest {
-  /** corporation_id filters by the corporation that granted the authorization. */
-  corporationId: number;
-  /** vs_operator filters by the VS operator account. */
-  vsOperator: string;
-  /** response_max_size limits the number of results. Must be 1-1024, defaults to 64. */
-  responseMaxSize: number;
-}
-
-/**
- * QueryListVSOperatorAuthorizationsResponse is the response type for the
- * Query/ListVSOperatorAuthorizations RPC method.
- */
-export interface QueryListVSOperatorAuthorizationsResponse {
-  vsOperatorAuthorizations: VSOperatorAuthorization[];
-}
-
-/**
  * QueryGetDelegateAuthorizationRequest is the request type for the
  * Query/GetDelegateAuthorization RPC method.
  */
@@ -68,23 +47,6 @@ export interface QueryGetDelegateAuthorizationRequest {
  */
 export interface QueryGetDelegateAuthorizationResponse {
   delegateAuthorization: DelegateAuthorization | undefined;
-}
-
-/**
- * QueryGetVSOperatorAuthorizationRequest is the request type for the
- * Query/GetVSOperatorAuthorization RPC method.
- */
-export interface QueryGetVSOperatorAuthorizationRequest {
-  /** id is the VSOperatorAuthorization id to fetch. */
-  id: number;
-}
-
-/**
- * QueryGetVSOperatorAuthorizationResponse is the response type for the
- * Query/GetVSOperatorAuthorization RPC method.
- */
-export interface QueryGetVSOperatorAuthorizationResponse {
-  vsOperatorAuthorization: VSOperatorAuthorization | undefined;
 }
 
 /**
@@ -279,165 +241,6 @@ export const QueryListDelegateAuthorizationsResponse = {
   },
 };
 
-function createBaseQueryListVSOperatorAuthorizationsRequest(): QueryListVSOperatorAuthorizationsRequest {
-  return { corporationId: 0, vsOperator: "", responseMaxSize: 0 };
-}
-
-export const QueryListVSOperatorAuthorizationsRequest = {
-  encode(message: QueryListVSOperatorAuthorizationsRequest, writer: _m0.Writer = _m0.Writer.create()): _m0.Writer {
-    if (message.corporationId !== 0) {
-      writer.uint32(8).uint64(message.corporationId);
-    }
-    if (message.vsOperator !== "") {
-      writer.uint32(18).string(message.vsOperator);
-    }
-    if (message.responseMaxSize !== 0) {
-      writer.uint32(24).uint32(message.responseMaxSize);
-    }
-    return writer;
-  },
-
-  decode(input: _m0.Reader | Uint8Array, length?: number): QueryListVSOperatorAuthorizationsRequest {
-    const reader = input instanceof _m0.Reader ? input : _m0.Reader.create(input);
-    let end = length === undefined ? reader.len : reader.pos + length;
-    const message = createBaseQueryListVSOperatorAuthorizationsRequest();
-    while (reader.pos < end) {
-      const tag = reader.uint32();
-      switch (tag >>> 3) {
-        case 1:
-          if (tag !== 8) {
-            break;
-          }
-
-          message.corporationId = longToNumber(reader.uint64() as Long);
-          continue;
-        case 2:
-          if (tag !== 18) {
-            break;
-          }
-
-          message.vsOperator = reader.string();
-          continue;
-        case 3:
-          if (tag !== 24) {
-            break;
-          }
-
-          message.responseMaxSize = reader.uint32();
-          continue;
-      }
-      if ((tag & 7) === 4 || tag === 0) {
-        break;
-      }
-      reader.skipType(tag & 7);
-    }
-    return message;
-  },
-
-  fromJSON(object: any): QueryListVSOperatorAuthorizationsRequest {
-    return {
-      corporationId: isSet(object.corporationId) ? globalThis.Number(object.corporationId) : 0,
-      vsOperator: isSet(object.vsOperator) ? globalThis.String(object.vsOperator) : "",
-      responseMaxSize: isSet(object.responseMaxSize) ? globalThis.Number(object.responseMaxSize) : 0,
-    };
-  },
-
-  toJSON(message: QueryListVSOperatorAuthorizationsRequest): unknown {
-    const obj: any = {};
-    if (message.corporationId !== 0) {
-      obj.corporationId = Math.round(message.corporationId);
-    }
-    if (message.vsOperator !== "") {
-      obj.vsOperator = message.vsOperator;
-    }
-    if (message.responseMaxSize !== 0) {
-      obj.responseMaxSize = Math.round(message.responseMaxSize);
-    }
-    return obj;
-  },
-
-  create<I extends Exact<DeepPartial<QueryListVSOperatorAuthorizationsRequest>, I>>(
-    base?: I,
-  ): QueryListVSOperatorAuthorizationsRequest {
-    return QueryListVSOperatorAuthorizationsRequest.fromPartial(base ?? ({} as any));
-  },
-  fromPartial<I extends Exact<DeepPartial<QueryListVSOperatorAuthorizationsRequest>, I>>(
-    object: I,
-  ): QueryListVSOperatorAuthorizationsRequest {
-    const message = createBaseQueryListVSOperatorAuthorizationsRequest();
-    message.corporationId = object.corporationId ?? 0;
-    message.vsOperator = object.vsOperator ?? "";
-    message.responseMaxSize = object.responseMaxSize ?? 0;
-    return message;
-  },
-};
-
-function createBaseQueryListVSOperatorAuthorizationsResponse(): QueryListVSOperatorAuthorizationsResponse {
-  return { vsOperatorAuthorizations: [] };
-}
-
-export const QueryListVSOperatorAuthorizationsResponse = {
-  encode(message: QueryListVSOperatorAuthorizationsResponse, writer: _m0.Writer = _m0.Writer.create()): _m0.Writer {
-    for (const v of message.vsOperatorAuthorizations) {
-      VSOperatorAuthorization.encode(v!, writer.uint32(10).fork()).ldelim();
-    }
-    return writer;
-  },
-
-  decode(input: _m0.Reader | Uint8Array, length?: number): QueryListVSOperatorAuthorizationsResponse {
-    const reader = input instanceof _m0.Reader ? input : _m0.Reader.create(input);
-    let end = length === undefined ? reader.len : reader.pos + length;
-    const message = createBaseQueryListVSOperatorAuthorizationsResponse();
-    while (reader.pos < end) {
-      const tag = reader.uint32();
-      switch (tag >>> 3) {
-        case 1:
-          if (tag !== 10) {
-            break;
-          }
-
-          message.vsOperatorAuthorizations.push(VSOperatorAuthorization.decode(reader, reader.uint32()));
-          continue;
-      }
-      if ((tag & 7) === 4 || tag === 0) {
-        break;
-      }
-      reader.skipType(tag & 7);
-    }
-    return message;
-  },
-
-  fromJSON(object: any): QueryListVSOperatorAuthorizationsResponse {
-    return {
-      vsOperatorAuthorizations: globalThis.Array.isArray(object?.vsOperatorAuthorizations)
-        ? object.vsOperatorAuthorizations.map((e: any) => VSOperatorAuthorization.fromJSON(e))
-        : [],
-    };
-  },
-
-  toJSON(message: QueryListVSOperatorAuthorizationsResponse): unknown {
-    const obj: any = {};
-    if (message.vsOperatorAuthorizations?.length) {
-      obj.vsOperatorAuthorizations = message.vsOperatorAuthorizations.map((e) => VSOperatorAuthorization.toJSON(e));
-    }
-    return obj;
-  },
-
-  create<I extends Exact<DeepPartial<QueryListVSOperatorAuthorizationsResponse>, I>>(
-    base?: I,
-  ): QueryListVSOperatorAuthorizationsResponse {
-    return QueryListVSOperatorAuthorizationsResponse.fromPartial(base ?? ({} as any));
-  },
-  fromPartial<I extends Exact<DeepPartial<QueryListVSOperatorAuthorizationsResponse>, I>>(
-    object: I,
-  ): QueryListVSOperatorAuthorizationsResponse {
-    const message = createBaseQueryListVSOperatorAuthorizationsResponse();
-    message.vsOperatorAuthorizations =
-      object.vsOperatorAuthorizations?.map((e) => VSOperatorAuthorization.fromPartial(e)) || [];
-    return message;
-  },
-};
-
 function createBaseQueryGetDelegateAuthorizationRequest(): QueryGetDelegateAuthorizationRequest {
   return { corporationId: 0, delegate: "" };
 }
@@ -579,135 +382,6 @@ export const QueryGetDelegateAuthorizationResponse = {
     message.delegateAuthorization =
       (object.delegateAuthorization !== undefined && object.delegateAuthorization !== null)
         ? DelegateAuthorization.fromPartial(object.delegateAuthorization)
-        : undefined;
-    return message;
-  },
-};
-
-function createBaseQueryGetVSOperatorAuthorizationRequest(): QueryGetVSOperatorAuthorizationRequest {
-  return { id: 0 };
-}
-
-export const QueryGetVSOperatorAuthorizationRequest = {
-  encode(message: QueryGetVSOperatorAuthorizationRequest, writer: _m0.Writer = _m0.Writer.create()): _m0.Writer {
-    if (message.id !== 0) {
-      writer.uint32(8).uint64(message.id);
-    }
-    return writer;
-  },
-
-  decode(input: _m0.Reader | Uint8Array, length?: number): QueryGetVSOperatorAuthorizationRequest {
-    const reader = input instanceof _m0.Reader ? input : _m0.Reader.create(input);
-    let end = length === undefined ? reader.len : reader.pos + length;
-    const message = createBaseQueryGetVSOperatorAuthorizationRequest();
-    while (reader.pos < end) {
-      const tag = reader.uint32();
-      switch (tag >>> 3) {
-        case 1:
-          if (tag !== 8) {
-            break;
-          }
-
-          message.id = longToNumber(reader.uint64() as Long);
-          continue;
-      }
-      if ((tag & 7) === 4 || tag === 0) {
-        break;
-      }
-      reader.skipType(tag & 7);
-    }
-    return message;
-  },
-
-  fromJSON(object: any): QueryGetVSOperatorAuthorizationRequest {
-    return { id: isSet(object.id) ? globalThis.Number(object.id) : 0 };
-  },
-
-  toJSON(message: QueryGetVSOperatorAuthorizationRequest): unknown {
-    const obj: any = {};
-    if (message.id !== 0) {
-      obj.id = Math.round(message.id);
-    }
-    return obj;
-  },
-
-  create<I extends Exact<DeepPartial<QueryGetVSOperatorAuthorizationRequest>, I>>(
-    base?: I,
-  ): QueryGetVSOperatorAuthorizationRequest {
-    return QueryGetVSOperatorAuthorizationRequest.fromPartial(base ?? ({} as any));
-  },
-  fromPartial<I extends Exact<DeepPartial<QueryGetVSOperatorAuthorizationRequest>, I>>(
-    object: I,
-  ): QueryGetVSOperatorAuthorizationRequest {
-    const message = createBaseQueryGetVSOperatorAuthorizationRequest();
-    message.id = object.id ?? 0;
-    return message;
-  },
-};
-
-function createBaseQueryGetVSOperatorAuthorizationResponse(): QueryGetVSOperatorAuthorizationResponse {
-  return { vsOperatorAuthorization: undefined };
-}
-
-export const QueryGetVSOperatorAuthorizationResponse = {
-  encode(message: QueryGetVSOperatorAuthorizationResponse, writer: _m0.Writer = _m0.Writer.create()): _m0.Writer {
-    if (message.vsOperatorAuthorization !== undefined) {
-      VSOperatorAuthorization.encode(message.vsOperatorAuthorization, writer.uint32(10).fork()).ldelim();
-    }
-    return writer;
-  },
-
-  decode(input: _m0.Reader | Uint8Array, length?: number): QueryGetVSOperatorAuthorizationResponse {
-    const reader = input instanceof _m0.Reader ? input : _m0.Reader.create(input);
-    let end = length === undefined ? reader.len : reader.pos + length;
-    const message = createBaseQueryGetVSOperatorAuthorizationResponse();
-    while (reader.pos < end) {
-      const tag = reader.uint32();
-      switch (tag >>> 3) {
-        case 1:
-          if (tag !== 10) {
-            break;
-          }
-
-          message.vsOperatorAuthorization = VSOperatorAuthorization.decode(reader, reader.uint32());
-          continue;
-      }
-      if ((tag & 7) === 4 || tag === 0) {
-        break;
-      }
-      reader.skipType(tag & 7);
-    }
-    return message;
-  },
-
-  fromJSON(object: any): QueryGetVSOperatorAuthorizationResponse {
-    return {
-      vsOperatorAuthorization: isSet(object.vsOperatorAuthorization)
-        ? VSOperatorAuthorization.fromJSON(object.vsOperatorAuthorization)
-        : undefined,
-    };
-  },
-
-  toJSON(message: QueryGetVSOperatorAuthorizationResponse): unknown {
-    const obj: any = {};
-    if (message.vsOperatorAuthorization !== undefined) {
-      obj.vsOperatorAuthorization = VSOperatorAuthorization.toJSON(message.vsOperatorAuthorization);
-    }
-    return obj;
-  },
-
-  create<I extends Exact<DeepPartial<QueryGetVSOperatorAuthorizationResponse>, I>>(
-    base?: I,
-  ): QueryGetVSOperatorAuthorizationResponse {
-    return QueryGetVSOperatorAuthorizationResponse.fromPartial(base ?? ({} as any));
-  },
-  fromPartial<I extends Exact<DeepPartial<QueryGetVSOperatorAuthorizationResponse>, I>>(
-    object: I,
-  ): QueryGetVSOperatorAuthorizationResponse {
-    const message = createBaseQueryGetVSOperatorAuthorizationResponse();
-    message.vsOperatorAuthorization =
-      (object.vsOperatorAuthorization !== undefined && object.vsOperatorAuthorization !== null)
-        ? VSOperatorAuthorization.fromPartial(object.vsOperatorAuthorization)
         : undefined;
     return message;
   },
@@ -1067,18 +741,10 @@ export interface Query {
   ListDelegateAuthorizations(
     request: QueryListDelegateAuthorizationsRequest,
   ): Promise<QueryListDelegateAuthorizationsResponse>;
-  /** ListVSOperatorAuthorizations returns VS operator authorizations matching optional filters. */
-  ListVSOperatorAuthorizations(
-    request: QueryListVSOperatorAuthorizationsRequest,
-  ): Promise<QueryListVSOperatorAuthorizationsResponse>;
   /** [MOD-DE-QRY-3] GetDelegateAuthorization returns the DelegateAuthorization of (corporation_id, delegate). */
   GetDelegateAuthorization(
     request: QueryGetDelegateAuthorizationRequest,
   ): Promise<QueryGetDelegateAuthorizationResponse>;
-  /** [MOD-DE-QRY-4] GetVSOperatorAuthorization returns a single VSOperatorAuthorization by id. */
-  GetVSOperatorAuthorization(
-    request: QueryGetVSOperatorAuthorizationRequest,
-  ): Promise<QueryGetVSOperatorAuthorizationResponse>;
   /**
    * [MOD-DE-QRY-5] GetSponsorship returns the Sponsorship of a sponsor and a
    * sponsored corporation.
@@ -1099,9 +765,7 @@ export class QueryClientImpl implements Query {
     this.service = opts?.service || QueryServiceName;
     this.rpc = rpc;
     this.ListDelegateAuthorizations = this.ListDelegateAuthorizations.bind(this);
-    this.ListVSOperatorAuthorizations = this.ListVSOperatorAuthorizations.bind(this);
     this.GetDelegateAuthorization = this.GetDelegateAuthorization.bind(this);
-    this.GetVSOperatorAuthorization = this.GetVSOperatorAuthorization.bind(this);
     this.GetSponsorship = this.GetSponsorship.bind(this);
     this.ListSponsorships = this.ListSponsorships.bind(this);
   }
@@ -1113,28 +777,12 @@ export class QueryClientImpl implements Query {
     return promise.then((data) => QueryListDelegateAuthorizationsResponse.decode(_m0.Reader.create(data)));
   }
 
-  ListVSOperatorAuthorizations(
-    request: QueryListVSOperatorAuthorizationsRequest,
-  ): Promise<QueryListVSOperatorAuthorizationsResponse> {
-    const data = QueryListVSOperatorAuthorizationsRequest.encode(request).finish();
-    const promise = this.rpc.request(this.service, "ListVSOperatorAuthorizations", data);
-    return promise.then((data) => QueryListVSOperatorAuthorizationsResponse.decode(_m0.Reader.create(data)));
-  }
-
   GetDelegateAuthorization(
     request: QueryGetDelegateAuthorizationRequest,
   ): Promise<QueryGetDelegateAuthorizationResponse> {
     const data = QueryGetDelegateAuthorizationRequest.encode(request).finish();
     const promise = this.rpc.request(this.service, "GetDelegateAuthorization", data);
     return promise.then((data) => QueryGetDelegateAuthorizationResponse.decode(_m0.Reader.create(data)));
-  }
-
-  GetVSOperatorAuthorization(
-    request: QueryGetVSOperatorAuthorizationRequest,
-  ): Promise<QueryGetVSOperatorAuthorizationResponse> {
-    const data = QueryGetVSOperatorAuthorizationRequest.encode(request).finish();
-    const promise = this.rpc.request(this.service, "GetVSOperatorAuthorization", data);
-    return promise.then((data) => QueryGetVSOperatorAuthorizationResponse.decode(_m0.Reader.create(data)));
   }
 
   GetSponsorship(request: QueryGetSponsorshipRequest): Promise<QueryGetSponsorshipResponse> {

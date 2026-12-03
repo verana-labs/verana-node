@@ -65,21 +65,6 @@ type NetworkFeeKeeper interface {
 	MaxGasMsgTypeURLs(ctx context.Context) ([]string, error)
 }
 
-// ParticipantView is what MOD-DE reads about a Participant entry: its glossary
-// state at block time and its window end.
-type ParticipantView struct {
-	Active         bool
-	Future         bool
-	EffectiveUntil *time.Time
-}
-
-// ParticipantKeeper backs the VS operator records (v4 AUTHZ-CHECK-3 step 1, MOD-DE-MSG-5-5).
-// Wired post-construction via Keeper.SetParticipantKeeper: MOD-PP depends on
-// MOD-DE, so MOD-DE cannot import MOD-PP.
-type ParticipantKeeper interface {
-	ViewParticipant(ctx context.Context, id uint64) (ParticipantView, bool)
-}
-
 // GovernanceFrameworkKeeper runs GF-CHECK-2 for a delegate (AUTHZ-CHECK-1 step
 // 4). Wired post-construction via Keeper.SetGovernanceFrameworkKeeper: MOD-GF
 // depends on MOD-DE.

@@ -69,11 +69,11 @@ func RunEcosystemCreateJourney(ctx context.Context, client cosmosclient.Client) 
 	if err != nil {
 		return fmt.Errorf("step 3 GetEcosystem failed: %w", err)
 	}
-	if ecResp.Ecosystem.Did != ecAlphaDID {
-		return fmt.Errorf("step 3 failed: DID mismatch — got %s", ecResp.Ecosystem.Did)
+	if !lib.VerifyEcosystem(client, ctx, ecID, ecAlphaDID) {
+		return fmt.Errorf("step 3 failed: identifier mismatch")
 	}
-	fmt.Printf("✅ Step 3: GetEcosystem ID=%d DID=%s language=%s active_version=%d\n",
-		ecID, ecResp.Ecosystem.Did, ecResp.Ecosystem.Language, ecResp.Ecosystem.ActiveVersion)
+	fmt.Printf("✅ Step 3: GetEcosystem ID=%d vs_id=%d language=%s active_version=%d\n",
+		ecID, ecResp.Ecosystem.VsId, ecResp.Ecosystem.Language, ecResp.Ecosystem.ActiveVersion)
 
 	// Step 3b: GetEcosystem with non-existent ID (expect error)
 	fmt.Println("\n--- Step 3b: GetEcosystem with non-existent ID (expect error) ---")
@@ -82,47 +82,6 @@ func RunEcosystemCreateJourney(ctx context.Context, client cosmosclient.Client) 
 		return fmt.Errorf("step 3b failed: expected error for non-existent ecosystem")
 	}
 	fmt.Printf("✅ Step 3b: Correctly returned error for non-existent ecosystem: %v\n", err)
-
-	// =========================================================================
-	// Step 4: ListEcosystems [MOD-EC-QUERY-2]
-	// =========================================================================
-	fmt.Println("\n--- Step 4: ListEcosystems ---")
-	listResp, err := lib.ListEcosystems(client, ctx, 0, 100)
-	if err != nil {
-		return fmt.Errorf("step 4 ListEcosystems failed: %w", err)
-	}
-	found := false
-	for _, ec := range listResp.Ecosystems {
-		if ec.Id == ecID {
-			found = true
-			break
-		}
-	}
-	if !found {
-		return fmt.Errorf("step 4 failed: ec-alpha (ID=%d) not found in ListEcosystems", ecID)
-	}
-	fmt.Printf("✅ Step 4: ListEcosystems returned %d ecosystems, ec-alpha found\n", len(listResp.Ecosystems))
-
-	// Step 4b: ListEcosystems filtered by Corp A's corporation_id
-	corpIDStr := setup.EcosystemID // reused field holds corp ID in J001
-	var corpID uint64
-	fmt.Sscanf(corpIDStr, "%d", &corpID)
-	fmt.Printf("\n--- Step 4b: ListEcosystems filtered by corp_id=%d ---\n", corpID)
-	filtResp, err := lib.ListEcosystems(client, ctx, corpID, 100)
-	if err != nil {
-		return fmt.Errorf("step 4b ListEcosystems(corp_id) failed: %w", err)
-	}
-	found = false
-	for _, ec := range filtResp.Ecosystems {
-		if ec.Id == ecID {
-			found = true
-			break
-		}
-	}
-	if !found {
-		return fmt.Errorf("step 4b failed: ec-alpha not in Corp A filtered list")
-	}
-	fmt.Printf("✅ Step 4b: Corp A filtered list has %d ecosystem(s), ec-alpha present\n", len(filtResp.Ecosystems))
 
 	// =========================================================================
 	// Save results
@@ -138,7 +97,7 @@ func RunEcosystemCreateJourney(ctx context.Context, client cosmosclient.Client) 
 
 	fmt.Println("\n========================================")
 	fmt.Println("Journey 020 completed successfully!")
-	fmt.Println("ec-alpha created and verified via GetEcosystem + ListEcosystems.")
+	fmt.Println("ec-alpha created and verified via GetEcosystem.")
 	fmt.Println("========================================")
 
 	return nil

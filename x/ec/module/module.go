@@ -28,7 +28,6 @@ var (
 	_ module.AppModuleBasic      = (*AppModule)(nil)
 	_ module.AppModuleSimulation = (*AppModule)(nil)
 	_ module.HasGenesis          = (*AppModule)(nil)
-	_ module.HasInvariants       = (*AppModule)(nil)
 	_ module.HasConsensusVersion = (*AppModule)(nil)
 
 	_ appmodule.AppModule       = (*AppModule)(nil)
@@ -98,10 +97,6 @@ func (am AppModule) RegisterServices(cfg module.Configurator) {
 	types.RegisterQueryServer(cfg.QueryServer(), keeper.NewQueryServerImpl(am.keeper))
 }
 
-func (am AppModule) RegisterInvariants(ir sdk.InvariantRegistry) {
-	ir.RegisterRoute(types.ModuleName, "did-consistency", keeper.DIDConsistencyInvariant(am.keeper))
-}
-
 func (am AppModule) InitGenesis(ctx sdk.Context, cdc codec.JSONCodec, gs json.RawMessage) {
 	var genState types.GenesisState
 	cdc.MustUnmarshalJSON(gs, &genState)
@@ -161,8 +156,7 @@ type ModuleInputs struct {
 	DelegationKeeper  types.DelegationKeeper
 	CorporationKeeper types.CorporationKeeper
 	GFKeeper          gfkeeper.Keeper
-	// Concrete co keeper, for the co↔ec DID-resolver cycle break.
-	CoKeeper cokeeper.Keeper
+	VsKeeper          types.VerifiableServiceKeeper
 }
 
 type ModuleOutputs struct {
@@ -182,9 +176,11 @@ func ProvideModule(in ModuleInputs) ModuleOutputs {
 		in.StoreService,
 		in.Logger,
 		authority.String(),
+		in.BankKeeper,
 		in.DelegationKeeper,
 		in.CorporationKeeper,
 		in.GFKeeper,
+		in.VsKeeper,
 	)
 	// Cycle break per #305: now that the MOD-ES keeper exists, wire it into
 	// MOD-GF. The inner *ecoKeeperRef in gfkeeper.Keeper is shared by all

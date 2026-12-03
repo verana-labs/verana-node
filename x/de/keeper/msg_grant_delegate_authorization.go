@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"slices"
 
-	"cosmossdk.io/collections"
 	errorsmod "cosmossdk.io/errors"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	sdkerrors "github.com/cosmos/cosmos-sdk/types/errors"
@@ -62,15 +61,6 @@ func (ms msgServer) GrantDelegateAuthorization(goCtx context.Context, msg *types
 	// A delegate does not grant an authorization to itself.
 	if grantee.Equals(signer) {
 		return nil, types.ErrGranteeIsSigner
-	}
-
-	// Mutual exclusivity: grantee MUST NOT be a VS account of the corporation.
-	hasVSOA, err := ms.VSOAByCorpOp.Has(ctx, collections.Join(co.Id, grantee.String()))
-	if err != nil {
-		return nil, fmt.Errorf("failed to check VSOperatorAuthorization: %w", err)
-	}
-	if hasVSOA {
-		return nil, types.ErrVSOperatorAuthzExists
 	}
 
 	// grantee MUST NOT be the vs_account of a VerifiableService entry of co.
