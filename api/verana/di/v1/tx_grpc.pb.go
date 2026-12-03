@@ -19,7 +19,8 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	Msg_StoreDigest_FullMethodName = "/verana.di.v1.Msg/StoreDigest"
+	Msg_StoreDigest_FullMethodName  = "/verana.di.v1.Msg/StoreDigest"
+	Msg_RevokeDigest_FullMethodName = "/verana.di.v1.Msg/RevokeDigest"
 )
 
 // MsgClient is the client API for Msg service.
@@ -30,6 +31,8 @@ const (
 type MsgClient interface {
 	// [MOD-DI-MSG-1] Store Digest
 	StoreDigest(ctx context.Context, in *MsgStoreDigest, opts ...grpc.CallOption) (*MsgStoreDigestResponse, error)
+	// [MOD-DI-MSG-2] Revoke Digest
+	RevokeDigest(ctx context.Context, in *MsgRevokeDigest, opts ...grpc.CallOption) (*MsgRevokeDigestResponse, error)
 }
 
 type msgClient struct {
@@ -50,6 +53,16 @@ func (c *msgClient) StoreDigest(ctx context.Context, in *MsgStoreDigest, opts ..
 	return out, nil
 }
 
+func (c *msgClient) RevokeDigest(ctx context.Context, in *MsgRevokeDigest, opts ...grpc.CallOption) (*MsgRevokeDigestResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(MsgRevokeDigestResponse)
+	err := c.cc.Invoke(ctx, Msg_RevokeDigest_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // MsgServer is the server API for Msg service.
 // All implementations must embed UnimplementedMsgServer
 // for forward compatibility.
@@ -58,6 +71,8 @@ func (c *msgClient) StoreDigest(ctx context.Context, in *MsgStoreDigest, opts ..
 type MsgServer interface {
 	// [MOD-DI-MSG-1] Store Digest
 	StoreDigest(context.Context, *MsgStoreDigest) (*MsgStoreDigestResponse, error)
+	// [MOD-DI-MSG-2] Revoke Digest
+	RevokeDigest(context.Context, *MsgRevokeDigest) (*MsgRevokeDigestResponse, error)
 	mustEmbedUnimplementedMsgServer()
 }
 
@@ -70,6 +85,9 @@ type UnimplementedMsgServer struct{}
 
 func (UnimplementedMsgServer) StoreDigest(context.Context, *MsgStoreDigest) (*MsgStoreDigestResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method StoreDigest not implemented")
+}
+func (UnimplementedMsgServer) RevokeDigest(context.Context, *MsgRevokeDigest) (*MsgRevokeDigestResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method RevokeDigest not implemented")
 }
 func (UnimplementedMsgServer) mustEmbedUnimplementedMsgServer() {}
 func (UnimplementedMsgServer) testEmbeddedByValue()             {}
@@ -110,6 +128,24 @@ func _Msg_StoreDigest_Handler(srv interface{}, ctx context.Context, dec func(int
 	return interceptor(ctx, in, info, handler)
 }
 
+func _Msg_RevokeDigest_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(MsgRevokeDigest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MsgServer).RevokeDigest(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Msg_RevokeDigest_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MsgServer).RevokeDigest(ctx, req.(*MsgRevokeDigest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // Msg_ServiceDesc is the grpc.ServiceDesc for Msg service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -120,6 +156,10 @@ var Msg_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "StoreDigest",
 			Handler:    _Msg_StoreDigest_Handler,
+		},
+		{
+			MethodName: "RevokeDigest",
+			Handler:    _Msg_RevokeDigest_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

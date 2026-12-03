@@ -109,6 +109,7 @@ func TestMsgTypeURL(t *testing.T) {
 		types.MsgType_MSG_TYPE_GRANT_DELEGATE_AUTHORIZATION:                 {"/verana.de.v1.MsgGrantDelegateAuthorization"},
 		types.MsgType_MSG_TYPE_REVOKE_DELEGATE_AUTHORIZATION:                {"/verana.de.v1.MsgRevokeDelegateAuthorization"},
 		types.MsgType_MSG_TYPE_STORE_DIGEST:                                 {"/verana.di.v1.MsgStoreDigest"},
+		types.MsgType_MSG_TYPE_REVOKE_DIGEST:                                {"/verana.di.v1.MsgRevokeDigest"},
 		types.MsgType_MSG_TYPE_REGISTER_VERIFIABLE_SERVICE:                  {"/verana.vs.v1.MsgRegisterVerifiableService"},
 		types.MsgType_MSG_TYPE_UPDATE_VERIFIABLE_SERVICE:                    {"/verana.vs.v1.MsgUpdateVerifiableService"},
 		types.MsgType_MSG_TYPE_REVOKE_SPONSORSHIP:                           {"/verana.de.v1.MsgRevokeSponsorship"},
@@ -135,7 +136,7 @@ func TestMsgTypeURLs(t *testing.T) {
 		"/verana.ec.v1.MsgCreateEcosystem",
 	}, urls)
 
-	for _, mts := range [][]types.MsgType{msgTypes(1, 25), msgTypes(1, 17)} {
+	for _, mts := range [][]types.MsgType{msgTypes(1, 32), msgTypes(1, 17)} {
 		_, err = types.MsgTypeURLs(mts)
 		requireMsgTypeCode(t, err)
 	}
@@ -178,7 +179,7 @@ func TestValidateMsgTypes(t *testing.T) {
 		{"vs ok", msgTypes(24), types.VerifiableServiceMsgTypes, true},
 		{"vs type without a message", msgTypes(17), types.VerifiableServiceMsgTypes, false},
 		{"vs other value", msgTypes(10), types.VerifiableServiceMsgTypes, false},
-		{"permitted but no message yet", msgTypes(25), types.VerifiableServiceMsgTypes, false},
+		{"permitted but no message yet", msgTypes(32), types.VerifiableServiceMsgTypes, false},
 		{"cgf acceptance in a fee grant", msgTypes(31), types.FeeGrantMsgTypes, true},
 		{"gf acceptance delegable", msgTypes(30), types.DelegateAuthorizationMsgTypes, true},
 	}

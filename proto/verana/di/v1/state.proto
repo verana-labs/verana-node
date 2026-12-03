@@ -1,0 +1,14 @@
+syntax = "proto3";
+package verana.di.v1;
+
+option go_package = "github.com/verana-labs/verana-node/x/di/types";
+
+// DigestRecord is the stored Digest, keyed by its raw bytes: times in Unix
+// seconds, 0 when absent.
+message DigestRecord {
+  uint64 vs_id = 1;
+  uint64 schema_id = 2;
+  int64 created = 3;
+  int64 revoked = 4;
+  int64 expires = 5;
+}

@@ -80,7 +80,7 @@ func acceptCGF(t *testing.T, c *liveChain, owner corp, delegate sdk.AccAddress) 
 func TestGroupPath_StoreDigestThroughSubmitVoteExec(t *testing.T) {
 	c, corps := seatedChain(t)
 	co := corps[1]
-	msg := &ditypes.MsgStoreDigest{Corporation: co.policy.String(), Signer: co.policy.String(), Digest: "sha384-group-path"}
+	msg := &ditypes.MsgStoreDigest{Corporation: co.policy.String(), Signer: co.policy.String(), VsId: digestEntry(t, c, 2), Digest: sha384("group-path")}
 
 	submit := &group.MsgSubmitProposal{GroupPolicyAddress: co.policy.String(), Proposers: []string{co.member().String()}, Title: "t", Summary: "s"}
 	require.NoError(t, submit.SetMsgs([]sdk.Msg{msg}))
@@ -136,7 +136,7 @@ func TestGroupPath_DelegableMessages(t *testing.T) {
 // The policy of one corporation is a delegate like any other account for another corporation.
 func TestGroupPath_OtherCorporationNeedsAuthorization(t *testing.T) {
 	c, corps := seatedChain(t)
-	msg := &ditypes.MsgStoreDigest{Corporation: corps[2].policy.String(), Signer: corps[1].policy.String(), Digest: "sha384-other-corporation"}
+	msg := &ditypes.MsgStoreDigest{Corporation: corps[2].policy.String(), Signer: corps[1].policy.String(), VsId: digestEntry(t, c, 3), Digest: sha384("other-corporation")}
 	res := c.block(t, c.asCorp(t, corps[1], msg))
 	require.Zero(t, res.TxResults[0].Code, res.TxResults[0].Log)
 	_, ok := lastProposal(t, res.TxResults[0])
@@ -162,7 +162,7 @@ func TestGroupPath_DelegateEventCarriesNoMsg(t *testing.T) {
 	res = c.block(t, c.signed(t, delegate.key, acceptCGF(t, c, co, delegate.member())))
 	require.Zero(t, res.TxResults[0].Code, res.TxResults[0].Log)
 
-	msg := &ditypes.MsgStoreDigest{Corporation: policy, Signer: delegate.member().String(), Digest: "sha384-by-delegate"}
+	msg := &ditypes.MsgStoreDigest{Corporation: policy, Signer: delegate.member().String(), VsId: digestEntry(t, c, 2), Digest: sha384("by-delegate")}
 	res = c.block(t, c.signed(t, delegate.key, msg))
 	require.Zero(t, res.TxResults[0].Code, res.TxResults[0].Log)
 	requireMsgEvent(t, c, res.TxResults[0], ditypes.EventTypeStoreDigest, msg, false)
@@ -185,7 +185,7 @@ func TestGroupPath_PolicyAsDelegateOfAnotherCorporation(t *testing.T) {
 	requireExecuted(t, res.TxResults[0])
 	requireMsgEvent(t, c, res.TxResults[0], gftypes.EventTypeAcceptCorporationGovernanceFramework, accept, true)
 
-	msg := &ditypes.MsgStoreDigest{Corporation: owner.policy.String(), Signer: acting.policy.String(), Digest: "sha384-policy-as-delegate"}
+	msg := &ditypes.MsgStoreDigest{Corporation: owner.policy.String(), Signer: acting.policy.String(), VsId: digestEntry(t, c, 3), Digest: sha384("policy-as-delegate")}
 	res = c.block(t, c.asCorp(t, acting, msg))
 	requireExecuted(t, res.TxResults[0])
 	requireMsgEvent(t, c, res.TxResults[0], ditypes.EventTypeStoreDigest, msg, true)
@@ -214,13 +214,14 @@ func TestGroupPath_AuthzExecMarksOnlyInsideAProposal(t *testing.T) {
 		require.Zero(t, res.TxResults[0].Code, res.TxResults[0].Log)
 	}
 
-	direct := &ditypes.MsgStoreDigest{Corporation: owner.policy.String(), Signer: delegate.member().String(), Digest: "sha384-authz-direct"}
+	vsID := digestEntry(t, c, 3)
+	direct := &ditypes.MsgStoreDigest{Corporation: owner.policy.String(), Signer: delegate.member().String(), VsId: vsID, Digest: sha384("authz-direct")}
 	exec := authz.NewMsgExec(acting.member(), []sdk.Msg{direct})
 	res = c.block(t, c.signed(t, acting.key, &exec))
 	require.Zero(t, res.TxResults[0].Code, res.TxResults[0].Log)
 	requireMsgEvent(t, c, res.TxResults[0], ditypes.EventTypeStoreDigest, direct, false)
 
-	inner := &ditypes.MsgStoreDigest{Corporation: owner.policy.String(), Signer: delegate.member().String(), Digest: "sha384-authz-in-proposal"}
+	inner := &ditypes.MsgStoreDigest{Corporation: owner.policy.String(), Signer: delegate.member().String(), VsId: vsID, Digest: sha384("authz-in-proposal")}
 	proposed := authz.NewMsgExec(acting.policy, []sdk.Msg{inner})
 	res = c.block(t, c.asCorp(t, acting, &proposed))
 	requireExecuted(t, res.TxResults[0])
