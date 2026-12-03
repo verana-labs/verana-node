@@ -5,8 +5,8 @@
 // source: verana/co/v1/state.proto
 
 /* eslint-disable */
-import * as _m0 from "protobufjs/minimal";
-import Long = require("long");
+import Long from "long";
+import _m0 from "protobufjs/minimal";
 
 export const protobufPackage = "verana.co.v1";
 
@@ -16,25 +16,25 @@ export const protobufPackage = "verana.co.v1";
  */
 export interface CorporationRecord {
   policyAddress: Uint8Array;
-  vsId: number;
-  created: number;
+  vsId: Long;
+  created: Long;
   language: string;
   activeVersion: number;
   acceptedNgfVersion: number;
-  acceptanceDeadline: number;
-  sponsorCorporationId: number;
+  acceptanceDeadline: Long;
+  sponsorCorporationId: Long;
 }
 
 function createBaseCorporationRecord(): CorporationRecord {
   return {
     policyAddress: new Uint8Array(0),
-    vsId: 0,
-    created: 0,
+    vsId: Long.UZERO,
+    created: Long.ZERO,
     language: "",
     activeVersion: 0,
     acceptedNgfVersion: 0,
-    acceptanceDeadline: 0,
-    sponsorCorporationId: 0,
+    acceptanceDeadline: Long.ZERO,
+    sponsorCorporationId: Long.UZERO,
   };
 }
 
@@ -43,10 +43,10 @@ export const CorporationRecord = {
     if (message.policyAddress.length !== 0) {
       writer.uint32(10).bytes(message.policyAddress);
     }
-    if (message.vsId !== 0) {
+    if (!message.vsId.equals(Long.UZERO)) {
       writer.uint32(16).uint64(message.vsId);
     }
-    if (message.created !== 0) {
+    if (!message.created.equals(Long.ZERO)) {
       writer.uint32(24).int64(message.created);
     }
     if (message.language !== "") {
@@ -58,10 +58,10 @@ export const CorporationRecord = {
     if (message.acceptedNgfVersion !== 0) {
       writer.uint32(48).uint32(message.acceptedNgfVersion);
     }
-    if (message.acceptanceDeadline !== 0) {
+    if (!message.acceptanceDeadline.equals(Long.ZERO)) {
       writer.uint32(56).int64(message.acceptanceDeadline);
     }
-    if (message.sponsorCorporationId !== 0) {
+    if (!message.sponsorCorporationId.equals(Long.UZERO)) {
       writer.uint32(64).uint64(message.sponsorCorporationId);
     }
     return writer;
@@ -86,14 +86,14 @@ export const CorporationRecord = {
             break;
           }
 
-          message.vsId = longToNumber(reader.uint64() as Long);
+          message.vsId = reader.uint64() as Long;
           continue;
         case 3:
           if (tag !== 24) {
             break;
           }
 
-          message.created = longToNumber(reader.int64() as Long);
+          message.created = reader.int64() as Long;
           continue;
         case 4:
           if (tag !== 34) {
@@ -121,14 +121,14 @@ export const CorporationRecord = {
             break;
           }
 
-          message.acceptanceDeadline = longToNumber(reader.int64() as Long);
+          message.acceptanceDeadline = reader.int64() as Long;
           continue;
         case 8:
           if (tag !== 64) {
             break;
           }
 
-          message.sponsorCorporationId = longToNumber(reader.uint64() as Long);
+          message.sponsorCorporationId = reader.uint64() as Long;
           continue;
       }
       if ((tag & 7) === 4 || tag === 0) {
@@ -142,13 +142,15 @@ export const CorporationRecord = {
   fromJSON(object: any): CorporationRecord {
     return {
       policyAddress: isSet(object.policyAddress) ? bytesFromBase64(object.policyAddress) : new Uint8Array(0),
-      vsId: isSet(object.vsId) ? globalThis.Number(object.vsId) : 0,
-      created: isSet(object.created) ? globalThis.Number(object.created) : 0,
+      vsId: isSet(object.vsId) ? Long.fromValue(object.vsId) : Long.UZERO,
+      created: isSet(object.created) ? Long.fromValue(object.created) : Long.ZERO,
       language: isSet(object.language) ? globalThis.String(object.language) : "",
       activeVersion: isSet(object.activeVersion) ? globalThis.Number(object.activeVersion) : 0,
       acceptedNgfVersion: isSet(object.acceptedNgfVersion) ? globalThis.Number(object.acceptedNgfVersion) : 0,
-      acceptanceDeadline: isSet(object.acceptanceDeadline) ? globalThis.Number(object.acceptanceDeadline) : 0,
-      sponsorCorporationId: isSet(object.sponsorCorporationId) ? globalThis.Number(object.sponsorCorporationId) : 0,
+      acceptanceDeadline: isSet(object.acceptanceDeadline) ? Long.fromValue(object.acceptanceDeadline) : Long.ZERO,
+      sponsorCorporationId: isSet(object.sponsorCorporationId)
+        ? Long.fromValue(object.sponsorCorporationId)
+        : Long.UZERO,
     };
   },
 
@@ -157,11 +159,11 @@ export const CorporationRecord = {
     if (message.policyAddress.length !== 0) {
       obj.policyAddress = base64FromBytes(message.policyAddress);
     }
-    if (message.vsId !== 0) {
-      obj.vsId = Math.round(message.vsId);
+    if (!message.vsId.equals(Long.UZERO)) {
+      obj.vsId = (message.vsId || Long.UZERO).toString();
     }
-    if (message.created !== 0) {
-      obj.created = Math.round(message.created);
+    if (!message.created.equals(Long.ZERO)) {
+      obj.created = (message.created || Long.ZERO).toString();
     }
     if (message.language !== "") {
       obj.language = message.language;
@@ -172,11 +174,11 @@ export const CorporationRecord = {
     if (message.acceptedNgfVersion !== 0) {
       obj.acceptedNgfVersion = Math.round(message.acceptedNgfVersion);
     }
-    if (message.acceptanceDeadline !== 0) {
-      obj.acceptanceDeadline = Math.round(message.acceptanceDeadline);
+    if (!message.acceptanceDeadline.equals(Long.ZERO)) {
+      obj.acceptanceDeadline = (message.acceptanceDeadline || Long.ZERO).toString();
     }
-    if (message.sponsorCorporationId !== 0) {
-      obj.sponsorCorporationId = Math.round(message.sponsorCorporationId);
+    if (!message.sponsorCorporationId.equals(Long.UZERO)) {
+      obj.sponsorCorporationId = (message.sponsorCorporationId || Long.UZERO).toString();
     }
     return obj;
   },
@@ -187,13 +189,19 @@ export const CorporationRecord = {
   fromPartial<I extends Exact<DeepPartial<CorporationRecord>, I>>(object: I): CorporationRecord {
     const message = createBaseCorporationRecord();
     message.policyAddress = object.policyAddress ?? new Uint8Array(0);
-    message.vsId = object.vsId ?? 0;
-    message.created = object.created ?? 0;
+    message.vsId = (object.vsId !== undefined && object.vsId !== null) ? Long.fromValue(object.vsId) : Long.UZERO;
+    message.created = (object.created !== undefined && object.created !== null)
+      ? Long.fromValue(object.created)
+      : Long.ZERO;
     message.language = object.language ?? "";
     message.activeVersion = object.activeVersion ?? 0;
     message.acceptedNgfVersion = object.acceptedNgfVersion ?? 0;
-    message.acceptanceDeadline = object.acceptanceDeadline ?? 0;
-    message.sponsorCorporationId = object.sponsorCorporationId ?? 0;
+    message.acceptanceDeadline = (object.acceptanceDeadline !== undefined && object.acceptanceDeadline !== null)
+      ? Long.fromValue(object.acceptanceDeadline)
+      : Long.ZERO;
+    message.sponsorCorporationId = (object.sponsorCorporationId !== undefined && object.sponsorCorporationId !== null)
+      ? Long.fromValue(object.sponsorCorporationId)
+      : Long.UZERO;
     return message;
   },
 };
@@ -226,7 +234,7 @@ function base64FromBytes(arr: Uint8Array): string {
 type Builtin = Date | Function | Uint8Array | string | number | boolean | undefined;
 
 export type DeepPartial<T> = T extends Builtin ? T
-  : T extends globalThis.Array<infer U> ? globalThis.Array<DeepPartial<U>>
+  : T extends Long ? string | number | Long : T extends globalThis.Array<infer U> ? globalThis.Array<DeepPartial<U>>
   : T extends ReadonlyArray<infer U> ? ReadonlyArray<DeepPartial<U>>
   : T extends {} ? { [K in keyof T]?: DeepPartial<T[K]> }
   : Partial<T>;
@@ -234,16 +242,6 @@ export type DeepPartial<T> = T extends Builtin ? T
 type KeysOfUnion<T> = T extends T ? keyof T : never;
 export type Exact<P, I extends P> = P extends Builtin ? P
   : P & { [K in keyof P]: Exact<P[K], I[K]> } & { [K in Exclude<keyof I, KeysOfUnion<P>>]: never };
-
-function longToNumber(long: Long): number {
-  if (long.gt(globalThis.Number.MAX_SAFE_INTEGER)) {
-    throw new globalThis.Error("Value is larger than Number.MAX_SAFE_INTEGER");
-  }
-  if (long.lt(globalThis.Number.MIN_SAFE_INTEGER)) {
-    throw new globalThis.Error("Value is smaller than Number.MIN_SAFE_INTEGER");
-  }
-  return long.toNumber();
-}
 
 if (_m0.util.Long !== Long) {
   _m0.util.Long = Long as any;

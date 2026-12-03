@@ -275,14 +275,12 @@ jobs:
           export PATH=$PATH:$BINARYPATH
 
           echo "==================================================================="
-          echo "Running Amino bench parity checks"
+          echo "Running Amino parity checks"
           echo "==================================================================="
           echo ""
 
-          # Credential Schema Amino parity (TS vs Go)
-          npx --prefix ts-proto/test tsx ts-proto/test/scripts/benches/amino/cs/ts.ts
-          go run ts-proto/test/scripts/benches/amino/cs/go.go
-          node ts-proto/test/scripts/benches/amino/cs/compare.js
+          # Amino parity for every message (golden from app/amino_parity_test.go)
+          npx --prefix ts-proto/test tsx ts-proto/test/scripts/checkAminoParity.ts
 
           # Package-owned registry/amino coverage for current main surface
           npx --prefix ts-proto/test tsx ts-proto/test/scripts/checkSigningSurface.ts

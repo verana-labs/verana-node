@@ -5,12 +5,12 @@
 // source: verana/de/v1/types.proto
 
 /* eslint-disable */
-import * as _m0 from "protobufjs/minimal";
+import Long from "long";
+import _m0 from "protobufjs/minimal";
 import { Coin } from "../../../cosmos/base/v1beta1/coin";
 import { Duration } from "../../../google/protobuf/duration";
 import { Timestamp } from "../../../google/protobuf/timestamp";
 import { MsgType, msgTypeFromJSON, msgTypeToJSON } from "./msg_type";
-import Long = require("long");
 
 export const protobufPackage = "verana.de.v1";
 
@@ -20,7 +20,7 @@ export const protobufPackage = "verana.de.v1";
  */
 export interface DelegateAuthorization {
   /** corporation_id is the id of the corporation granting the authorization. */
-  corporationId: number;
+  corporationId: Long;
   /** delegate is the account receiving the authorization. */
   delegate: string;
   /** msg_types is the list of message types this authorization applies to. */
@@ -36,11 +36,11 @@ export interface DelegateAuthorization {
    * expiration is the absolute end of the authorization when period is unset,
    * else the end of its current cycle.
    */
-  expiration:
+  expiration?:
     | Date
     | undefined;
   /** period is the reset period for spend_limit. If set, expiration MUST also be set. */
-  period:
+  period?:
     | Duration
     | undefined;
   /**
@@ -59,7 +59,7 @@ export interface FeeGrant {
    * grantor_corporation_id is the id of the corporation granting the fee
    * allowance. Together with grantee it forms the composite key.
    */
-  grantorCorporationId: number;
+  grantorCorporationId: Long;
   /** grantee is the account that receives the fee grant from grantor. */
   grantee: string;
   /**
@@ -75,14 +75,14 @@ export interface FeeGrant {
    */
   remainingSpend: Coin[];
   /** expiration is the timestamp after which the fee grant is no longer valid. */
-  expiration:
+  expiration?:
     | Date
     | undefined;
   /**
    * period is the reset period for spend_limit. If set, expiration MUST also be
    * set.
    */
-  period: Duration | undefined;
+  period?: Duration | undefined;
 }
 
 /**
@@ -91,12 +91,12 @@ export interface FeeGrant {
  */
 export interface Sponsorship {
   /** sponsor_corporation_id is the id of the corporation that pays. */
-  sponsorCorporationId: number;
+  sponsorCorporationId: Long;
   /**
    * sponsored_corporation_id is the id of the corporation whose fund movements
    * are paid.
    */
-  sponsoredCorporationId: number;
+  sponsoredCorporationId: Long;
   /** msg_types are the covered paying message types; empty means all of them. */
   msgTypes: MsgType[];
   /**
@@ -115,11 +115,11 @@ export interface Sponsorship {
    * sets remaining_spend to spend_limit and expiration to that time plus
    * period; until then the stored values are returned.
    */
-  expiration:
+  expiration?:
     | Date
     | undefined;
   /** period is the reset period for spend_limit. */
-  period:
+  period?:
     | Duration
     | undefined;
   /**
@@ -133,12 +133,12 @@ export interface Sponsorship {
    */
   feeSpendLimit: Coin[];
   /** created is the creation timestamp. */
-  created: Date | undefined;
+  created?: Date | undefined;
 }
 
 function createBaseDelegateAuthorization(): DelegateAuthorization {
   return {
-    corporationId: 0,
+    corporationId: Long.UZERO,
     delegate: "",
     msgTypes: [],
     spendLimit: [],
@@ -151,7 +151,7 @@ function createBaseDelegateAuthorization(): DelegateAuthorization {
 
 export const DelegateAuthorization = {
   encode(message: DelegateAuthorization, writer: _m0.Writer = _m0.Writer.create()): _m0.Writer {
-    if (message.corporationId !== 0) {
+    if (!message.corporationId.equals(Long.UZERO)) {
       writer.uint32(16).uint64(message.corporationId);
     }
     if (message.delegate !== "") {
@@ -192,7 +192,7 @@ export const DelegateAuthorization = {
             break;
           }
 
-          message.corporationId = longToNumber(reader.uint64() as Long);
+          message.corporationId = reader.uint64() as Long;
           continue;
         case 3:
           if (tag !== 26) {
@@ -264,7 +264,7 @@ export const DelegateAuthorization = {
 
   fromJSON(object: any): DelegateAuthorization {
     return {
-      corporationId: isSet(object.corporationId) ? globalThis.Number(object.corporationId) : 0,
+      corporationId: isSet(object.corporationId) ? Long.fromValue(object.corporationId) : Long.UZERO,
       delegate: isSet(object.delegate) ? globalThis.String(object.delegate) : "",
       msgTypes: globalThis.Array.isArray(object?.msgTypes) ? object.msgTypes.map((e: any) => msgTypeFromJSON(e)) : [],
       spendLimit: globalThis.Array.isArray(object?.spendLimit)
@@ -281,8 +281,8 @@ export const DelegateAuthorization = {
 
   toJSON(message: DelegateAuthorization): unknown {
     const obj: any = {};
-    if (message.corporationId !== 0) {
-      obj.corporationId = Math.round(message.corporationId);
+    if (!message.corporationId.equals(Long.UZERO)) {
+      obj.corporationId = (message.corporationId || Long.UZERO).toString();
     }
     if (message.delegate !== "") {
       obj.delegate = message.delegate;
@@ -313,7 +313,9 @@ export const DelegateAuthorization = {
   },
   fromPartial<I extends Exact<DeepPartial<DelegateAuthorization>, I>>(object: I): DelegateAuthorization {
     const message = createBaseDelegateAuthorization();
-    message.corporationId = object.corporationId ?? 0;
+    message.corporationId = (object.corporationId !== undefined && object.corporationId !== null)
+      ? Long.fromValue(object.corporationId)
+      : Long.UZERO;
     message.delegate = object.delegate ?? "";
     message.msgTypes = object.msgTypes?.map((e) => e) || [];
     message.spendLimit = object.spendLimit?.map((e) => Coin.fromPartial(e)) || [];
@@ -329,7 +331,7 @@ export const DelegateAuthorization = {
 
 function createBaseFeeGrant(): FeeGrant {
   return {
-    grantorCorporationId: 0,
+    grantorCorporationId: Long.UZERO,
     grantee: "",
     msgTypes: [],
     spendLimit: [],
@@ -341,7 +343,7 @@ function createBaseFeeGrant(): FeeGrant {
 
 export const FeeGrant = {
   encode(message: FeeGrant, writer: _m0.Writer = _m0.Writer.create()): _m0.Writer {
-    if (message.grantorCorporationId !== 0) {
+    if (!message.grantorCorporationId.equals(Long.UZERO)) {
       writer.uint32(8).uint64(message.grantorCorporationId);
     }
     if (message.grantee !== "") {
@@ -379,7 +381,7 @@ export const FeeGrant = {
             break;
           }
 
-          message.grantorCorporationId = longToNumber(reader.uint64() as Long);
+          message.grantorCorporationId = reader.uint64() as Long;
           continue;
         case 2:
           if (tag !== 18) {
@@ -444,7 +446,9 @@ export const FeeGrant = {
 
   fromJSON(object: any): FeeGrant {
     return {
-      grantorCorporationId: isSet(object.grantorCorporationId) ? globalThis.Number(object.grantorCorporationId) : 0,
+      grantorCorporationId: isSet(object.grantorCorporationId)
+        ? Long.fromValue(object.grantorCorporationId)
+        : Long.UZERO,
       grantee: isSet(object.grantee) ? globalThis.String(object.grantee) : "",
       msgTypes: globalThis.Array.isArray(object?.msgTypes) ? object.msgTypes.map((e: any) => msgTypeFromJSON(e)) : [],
       spendLimit: globalThis.Array.isArray(object?.spendLimit)
@@ -460,8 +464,8 @@ export const FeeGrant = {
 
   toJSON(message: FeeGrant): unknown {
     const obj: any = {};
-    if (message.grantorCorporationId !== 0) {
-      obj.grantorCorporationId = Math.round(message.grantorCorporationId);
+    if (!message.grantorCorporationId.equals(Long.UZERO)) {
+      obj.grantorCorporationId = (message.grantorCorporationId || Long.UZERO).toString();
     }
     if (message.grantee !== "") {
       obj.grantee = message.grantee;
@@ -489,7 +493,9 @@ export const FeeGrant = {
   },
   fromPartial<I extends Exact<DeepPartial<FeeGrant>, I>>(object: I): FeeGrant {
     const message = createBaseFeeGrant();
-    message.grantorCorporationId = object.grantorCorporationId ?? 0;
+    message.grantorCorporationId = (object.grantorCorporationId !== undefined && object.grantorCorporationId !== null)
+      ? Long.fromValue(object.grantorCorporationId)
+      : Long.UZERO;
     message.grantee = object.grantee ?? "";
     message.msgTypes = object.msgTypes?.map((e) => e) || [];
     message.spendLimit = object.spendLimit?.map((e) => Coin.fromPartial(e)) || [];
@@ -504,8 +510,8 @@ export const FeeGrant = {
 
 function createBaseSponsorship(): Sponsorship {
   return {
-    sponsorCorporationId: 0,
-    sponsoredCorporationId: 0,
+    sponsorCorporationId: Long.UZERO,
+    sponsoredCorporationId: Long.UZERO,
     msgTypes: [],
     spendLimit: [],
     remainingSpend: [],
@@ -519,10 +525,10 @@ function createBaseSponsorship(): Sponsorship {
 
 export const Sponsorship = {
   encode(message: Sponsorship, writer: _m0.Writer = _m0.Writer.create()): _m0.Writer {
-    if (message.sponsorCorporationId !== 0) {
+    if (!message.sponsorCorporationId.equals(Long.UZERO)) {
       writer.uint32(8).uint64(message.sponsorCorporationId);
     }
-    if (message.sponsoredCorporationId !== 0) {
+    if (!message.sponsoredCorporationId.equals(Long.UZERO)) {
       writer.uint32(16).uint64(message.sponsoredCorporationId);
     }
     writer.uint32(26).fork();
@@ -566,14 +572,14 @@ export const Sponsorship = {
             break;
           }
 
-          message.sponsorCorporationId = longToNumber(reader.uint64() as Long);
+          message.sponsorCorporationId = reader.uint64() as Long;
           continue;
         case 2:
           if (tag !== 16) {
             break;
           }
 
-          message.sponsoredCorporationId = longToNumber(reader.uint64() as Long);
+          message.sponsoredCorporationId = reader.uint64() as Long;
           continue;
         case 3:
           if (tag === 24) {
@@ -652,10 +658,12 @@ export const Sponsorship = {
 
   fromJSON(object: any): Sponsorship {
     return {
-      sponsorCorporationId: isSet(object.sponsorCorporationId) ? globalThis.Number(object.sponsorCorporationId) : 0,
+      sponsorCorporationId: isSet(object.sponsorCorporationId)
+        ? Long.fromValue(object.sponsorCorporationId)
+        : Long.UZERO,
       sponsoredCorporationId: isSet(object.sponsoredCorporationId)
-        ? globalThis.Number(object.sponsoredCorporationId)
-        : 0,
+        ? Long.fromValue(object.sponsoredCorporationId)
+        : Long.UZERO,
       msgTypes: globalThis.Array.isArray(object?.msgTypes) ? object.msgTypes.map((e: any) => msgTypeFromJSON(e)) : [],
       spendLimit: globalThis.Array.isArray(object?.spendLimit)
         ? object.spendLimit.map((e: any) => Coin.fromJSON(e))
@@ -675,11 +683,11 @@ export const Sponsorship = {
 
   toJSON(message: Sponsorship): unknown {
     const obj: any = {};
-    if (message.sponsorCorporationId !== 0) {
-      obj.sponsorCorporationId = Math.round(message.sponsorCorporationId);
+    if (!message.sponsorCorporationId.equals(Long.UZERO)) {
+      obj.sponsorCorporationId = (message.sponsorCorporationId || Long.UZERO).toString();
     }
-    if (message.sponsoredCorporationId !== 0) {
-      obj.sponsoredCorporationId = Math.round(message.sponsoredCorporationId);
+    if (!message.sponsoredCorporationId.equals(Long.UZERO)) {
+      obj.sponsoredCorporationId = (message.sponsoredCorporationId || Long.UZERO).toString();
     }
     if (message.msgTypes?.length) {
       obj.msgTypes = message.msgTypes.map((e) => msgTypeToJSON(e));
@@ -713,8 +721,13 @@ export const Sponsorship = {
   },
   fromPartial<I extends Exact<DeepPartial<Sponsorship>, I>>(object: I): Sponsorship {
     const message = createBaseSponsorship();
-    message.sponsorCorporationId = object.sponsorCorporationId ?? 0;
-    message.sponsoredCorporationId = object.sponsoredCorporationId ?? 0;
+    message.sponsorCorporationId = (object.sponsorCorporationId !== undefined && object.sponsorCorporationId !== null)
+      ? Long.fromValue(object.sponsorCorporationId)
+      : Long.UZERO;
+    message.sponsoredCorporationId =
+      (object.sponsoredCorporationId !== undefined && object.sponsoredCorporationId !== null)
+        ? Long.fromValue(object.sponsoredCorporationId)
+        : Long.UZERO;
     message.msgTypes = object.msgTypes?.map((e) => e) || [];
     message.spendLimit = object.spendLimit?.map((e) => Coin.fromPartial(e)) || [];
     message.remainingSpend = object.remainingSpend?.map((e) => Coin.fromPartial(e)) || [];
@@ -732,7 +745,7 @@ export const Sponsorship = {
 type Builtin = Date | Function | Uint8Array | string | number | boolean | undefined;
 
 export type DeepPartial<T> = T extends Builtin ? T
-  : T extends globalThis.Array<infer U> ? globalThis.Array<DeepPartial<U>>
+  : T extends Long ? string | number | Long : T extends globalThis.Array<infer U> ? globalThis.Array<DeepPartial<U>>
   : T extends ReadonlyArray<infer U> ? ReadonlyArray<DeepPartial<U>>
   : T extends {} ? { [K in keyof T]?: DeepPartial<T[K]> }
   : Partial<T>;
@@ -742,13 +755,13 @@ export type Exact<P, I extends P> = P extends Builtin ? P
   : P & { [K in keyof P]: Exact<P[K], I[K]> } & { [K in Exclude<keyof I, KeysOfUnion<P>>]: never };
 
 function toTimestamp(date: Date): Timestamp {
-  const seconds = Math.trunc(date.getTime() / 1_000);
+  const seconds = numberToLong(Math.trunc(date.getTime() / 1_000));
   const nanos = (date.getTime() % 1_000) * 1_000_000;
   return { seconds, nanos };
 }
 
 function fromTimestamp(t: Timestamp): Date {
-  let millis = (t.seconds || 0) * 1_000;
+  let millis = (t.seconds.toNumber() || 0) * 1_000;
   millis += (t.nanos || 0) / 1_000_000;
   return new globalThis.Date(millis);
 }
@@ -763,14 +776,8 @@ function fromJsonTimestamp(o: any): Date {
   }
 }
 
-function longToNumber(long: Long): number {
-  if (long.gt(globalThis.Number.MAX_SAFE_INTEGER)) {
-    throw new globalThis.Error("Value is larger than Number.MAX_SAFE_INTEGER");
-  }
-  if (long.lt(globalThis.Number.MIN_SAFE_INTEGER)) {
-    throw new globalThis.Error("Value is smaller than Number.MIN_SAFE_INTEGER");
-  }
-  return long.toNumber();
+function numberToLong(number: number) {
+  return Long.fromNumber(number);
 }
 
 if (_m0.util.Long !== Long) {

@@ -5,7 +5,8 @@
 // source: verana/td/v1/genesis.proto
 
 /* eslint-disable */
-import * as _m0 from "protobufjs/minimal";
+import Long from "long";
+import _m0 from "protobufjs/minimal";
 import { Timestamp } from "../../../google/protobuf/timestamp";
 import { UInt64Value } from "../../../google/protobuf/wrappers";
 import { Params } from "./params";
@@ -16,7 +17,7 @@ export const protobufPackage = "verana.td.v1";
 /** GenesisState defines the trustdeposit module's genesis state. */
 export interface GenesisState {
   /** params defines all the parameters of the module. */
-  params: Params | undefined;
+  params?: Params | undefined;
   trustDeposits: TrustDeposit[];
   participationTrustDeposits: ParticipationTrustDeposit[];
   /**
@@ -27,11 +28,11 @@ export interface GenesisState {
   /** tu_peg_value is the trust unit index; tu_peg_value_genesis until an epoch is closed. */
   tuPegValue: string;
   /** epoch_origin is the start of epoch 0, in whole seconds; the genesis time truncated to the second when absent. */
-  epochOrigin:
+  epochOrigin?:
     | Date
     | undefined;
   /** last_closed_epoch is null when no epoch is closed. */
-  lastClosedEpoch: number | undefined;
+  lastClosedEpoch?: Long | undefined;
   ecosystemBars: EcosystemBar[];
   /**
    * network_gas_price_native is the gas price of the current epoch in native denom base units;
@@ -177,7 +178,7 @@ export const GenesisState = {
       pendingTuDecayRate: isSet(object.pendingTuDecayRate) ? globalThis.String(object.pendingTuDecayRate) : "",
       tuPegValue: isSet(object.tuPegValue) ? globalThis.String(object.tuPegValue) : "",
       epochOrigin: isSet(object.epochOrigin) ? fromJsonTimestamp(object.epochOrigin) : undefined,
-      lastClosedEpoch: isSet(object.lastClosedEpoch) ? Number(object.lastClosedEpoch) : undefined,
+      lastClosedEpoch: isSet(object.lastClosedEpoch) ? Long.fromValue(object.lastClosedEpoch) : undefined,
       ecosystemBars: globalThis.Array.isArray(object?.ecosystemBars)
         ? object.ecosystemBars.map((e: any) => EcosystemBar.fromJSON(e))
         : [],
@@ -233,7 +234,9 @@ export const GenesisState = {
     message.pendingTuDecayRate = object.pendingTuDecayRate ?? "";
     message.tuPegValue = object.tuPegValue ?? "";
     message.epochOrigin = object.epochOrigin ?? undefined;
-    message.lastClosedEpoch = object.lastClosedEpoch ?? undefined;
+    message.lastClosedEpoch = (object.lastClosedEpoch !== undefined && object.lastClosedEpoch !== null)
+      ? Long.fromValue(object.lastClosedEpoch)
+      : undefined;
     message.ecosystemBars = object.ecosystemBars?.map((e) => EcosystemBar.fromPartial(e)) || [];
     message.networkGasPriceNative = object.networkGasPriceNative ?? "";
     return message;
@@ -243,7 +246,7 @@ export const GenesisState = {
 type Builtin = Date | Function | Uint8Array | string | number | boolean | undefined;
 
 export type DeepPartial<T> = T extends Builtin ? T
-  : T extends globalThis.Array<infer U> ? globalThis.Array<DeepPartial<U>>
+  : T extends Long ? string | number | Long : T extends globalThis.Array<infer U> ? globalThis.Array<DeepPartial<U>>
   : T extends ReadonlyArray<infer U> ? ReadonlyArray<DeepPartial<U>>
   : T extends {} ? { [K in keyof T]?: DeepPartial<T[K]> }
   : Partial<T>;
@@ -253,13 +256,13 @@ export type Exact<P, I extends P> = P extends Builtin ? P
   : P & { [K in keyof P]: Exact<P[K], I[K]> } & { [K in Exclude<keyof I, KeysOfUnion<P>>]: never };
 
 function toTimestamp(date: Date): Timestamp {
-  const seconds = Math.trunc(date.getTime() / 1_000);
+  const seconds = numberToLong(Math.trunc(date.getTime() / 1_000));
   const nanos = (date.getTime() % 1_000) * 1_000_000;
   return { seconds, nanos };
 }
 
 function fromTimestamp(t: Timestamp): Date {
-  let millis = (t.seconds || 0) * 1_000;
+  let millis = (t.seconds.toNumber() || 0) * 1_000;
   millis += (t.nanos || 0) / 1_000_000;
   return new globalThis.Date(millis);
 }
@@ -272,6 +275,15 @@ function fromJsonTimestamp(o: any): Date {
   } else {
     return fromTimestamp(Timestamp.fromJSON(o));
   }
+}
+
+function numberToLong(number: number) {
+  return Long.fromNumber(number);
+}
+
+if (_m0.util.Long !== Long) {
+  _m0.util.Long = Long as any;
+  _m0.configure();
 }
 
 function isSet(value: any): boolean {

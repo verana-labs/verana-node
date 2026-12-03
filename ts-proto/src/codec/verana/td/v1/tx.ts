@@ -5,10 +5,10 @@
 // source: verana/td/v1/tx.proto
 
 /* eslint-disable */
-import * as _m0 from "protobufjs/minimal";
+import Long from "long";
+import _m0 from "protobufjs/minimal";
 import { Params } from "./params";
 import { AccreditationRole, accreditationRoleFromJSON, accreditationRoleToJSON } from "./types";
-import Long = require("long");
 
 export const protobufPackage = "verana.td.v1";
 
@@ -21,7 +21,7 @@ export interface MsgUpdateParams {
    *
    * NOTE: All parameters must be supplied.
    */
-  params:
+  params?:
     | Params
     | undefined;
   /**
@@ -43,7 +43,7 @@ export interface MsgUpdateParamsResponse {
 export interface MsgSlashTrustDeposit {
   /** signer is the council account. */
   signer: string;
-  corporationId: number;
+  corporationId: Long;
   /** percent is the fraction of the trust deposit to slash, in (0, 1]. */
   percent: string;
   /** exclude also bars the corporation until the exclusion is lifted. */
@@ -63,8 +63,8 @@ export interface MsgRepaySlash {
   corporation: string;
   /** signer is a delegate of the corporation, or the corporation itself on the group path. */
   signer: string;
-  vsId: number;
-  schemaId: number;
+  vsId: Long;
+  schemaId: Long;
   role: AccreditationRole;
 }
 
@@ -76,7 +76,7 @@ export interface MsgRepaySlashResponse {
 export interface MsgSetCorporationExclusion {
   /** signer is the council account. */
   signer: string;
-  corporationId: number;
+  corporationId: Long;
   excluded: boolean;
 }
 
@@ -219,7 +219,7 @@ export const MsgUpdateParamsResponse = {
 };
 
 function createBaseMsgSlashTrustDeposit(): MsgSlashTrustDeposit {
-  return { signer: "", corporationId: 0, percent: "", exclude: false };
+  return { signer: "", corporationId: Long.UZERO, percent: "", exclude: false };
 }
 
 export const MsgSlashTrustDeposit = {
@@ -227,7 +227,7 @@ export const MsgSlashTrustDeposit = {
     if (message.signer !== "") {
       writer.uint32(10).string(message.signer);
     }
-    if (message.corporationId !== 0) {
+    if (!message.corporationId.equals(Long.UZERO)) {
       writer.uint32(16).uint64(message.corporationId);
     }
     if (message.percent !== "") {
@@ -258,7 +258,7 @@ export const MsgSlashTrustDeposit = {
             break;
           }
 
-          message.corporationId = longToNumber(reader.uint64() as Long);
+          message.corporationId = reader.uint64() as Long;
           continue;
         case 3:
           if (tag !== 26) {
@@ -286,7 +286,7 @@ export const MsgSlashTrustDeposit = {
   fromJSON(object: any): MsgSlashTrustDeposit {
     return {
       signer: isSet(object.signer) ? globalThis.String(object.signer) : "",
-      corporationId: isSet(object.corporationId) ? globalThis.Number(object.corporationId) : 0,
+      corporationId: isSet(object.corporationId) ? Long.fromValue(object.corporationId) : Long.UZERO,
       percent: isSet(object.percent) ? globalThis.String(object.percent) : "",
       exclude: isSet(object.exclude) ? globalThis.Boolean(object.exclude) : false,
     };
@@ -297,8 +297,8 @@ export const MsgSlashTrustDeposit = {
     if (message.signer !== "") {
       obj.signer = message.signer;
     }
-    if (message.corporationId !== 0) {
-      obj.corporationId = Math.round(message.corporationId);
+    if (!message.corporationId.equals(Long.UZERO)) {
+      obj.corporationId = (message.corporationId || Long.UZERO).toString();
     }
     if (message.percent !== "") {
       obj.percent = message.percent;
@@ -315,7 +315,9 @@ export const MsgSlashTrustDeposit = {
   fromPartial<I extends Exact<DeepPartial<MsgSlashTrustDeposit>, I>>(object: I): MsgSlashTrustDeposit {
     const message = createBaseMsgSlashTrustDeposit();
     message.signer = object.signer ?? "";
-    message.corporationId = object.corporationId ?? 0;
+    message.corporationId = (object.corporationId !== undefined && object.corporationId !== null)
+      ? Long.fromValue(object.corporationId)
+      : Long.UZERO;
     message.percent = object.percent ?? "";
     message.exclude = object.exclude ?? false;
     return message;
@@ -366,7 +368,7 @@ export const MsgSlashTrustDepositResponse = {
 };
 
 function createBaseMsgRepaySlash(): MsgRepaySlash {
-  return { corporation: "", signer: "", vsId: 0, schemaId: 0, role: 0 };
+  return { corporation: "", signer: "", vsId: Long.UZERO, schemaId: Long.UZERO, role: 0 };
 }
 
 export const MsgRepaySlash = {
@@ -377,10 +379,10 @@ export const MsgRepaySlash = {
     if (message.signer !== "") {
       writer.uint32(18).string(message.signer);
     }
-    if (message.vsId !== 0) {
+    if (!message.vsId.equals(Long.UZERO)) {
       writer.uint32(24).uint64(message.vsId);
     }
-    if (message.schemaId !== 0) {
+    if (!message.schemaId.equals(Long.UZERO)) {
       writer.uint32(32).uint64(message.schemaId);
     }
     if (message.role !== 0) {
@@ -415,14 +417,14 @@ export const MsgRepaySlash = {
             break;
           }
 
-          message.vsId = longToNumber(reader.uint64() as Long);
+          message.vsId = reader.uint64() as Long;
           continue;
         case 4:
           if (tag !== 32) {
             break;
           }
 
-          message.schemaId = longToNumber(reader.uint64() as Long);
+          message.schemaId = reader.uint64() as Long;
           continue;
         case 5:
           if (tag !== 40) {
@@ -444,8 +446,8 @@ export const MsgRepaySlash = {
     return {
       corporation: isSet(object.corporation) ? globalThis.String(object.corporation) : "",
       signer: isSet(object.signer) ? globalThis.String(object.signer) : "",
-      vsId: isSet(object.vsId) ? globalThis.Number(object.vsId) : 0,
-      schemaId: isSet(object.schemaId) ? globalThis.Number(object.schemaId) : 0,
+      vsId: isSet(object.vsId) ? Long.fromValue(object.vsId) : Long.UZERO,
+      schemaId: isSet(object.schemaId) ? Long.fromValue(object.schemaId) : Long.UZERO,
       role: isSet(object.role) ? accreditationRoleFromJSON(object.role) : 0,
     };
   },
@@ -458,11 +460,11 @@ export const MsgRepaySlash = {
     if (message.signer !== "") {
       obj.signer = message.signer;
     }
-    if (message.vsId !== 0) {
-      obj.vsId = Math.round(message.vsId);
+    if (!message.vsId.equals(Long.UZERO)) {
+      obj.vsId = (message.vsId || Long.UZERO).toString();
     }
-    if (message.schemaId !== 0) {
-      obj.schemaId = Math.round(message.schemaId);
+    if (!message.schemaId.equals(Long.UZERO)) {
+      obj.schemaId = (message.schemaId || Long.UZERO).toString();
     }
     if (message.role !== 0) {
       obj.role = accreditationRoleToJSON(message.role);
@@ -477,8 +479,10 @@ export const MsgRepaySlash = {
     const message = createBaseMsgRepaySlash();
     message.corporation = object.corporation ?? "";
     message.signer = object.signer ?? "";
-    message.vsId = object.vsId ?? 0;
-    message.schemaId = object.schemaId ?? 0;
+    message.vsId = (object.vsId !== undefined && object.vsId !== null) ? Long.fromValue(object.vsId) : Long.UZERO;
+    message.schemaId = (object.schemaId !== undefined && object.schemaId !== null)
+      ? Long.fromValue(object.schemaId)
+      : Long.UZERO;
     message.role = object.role ?? 0;
     return message;
   },
@@ -528,7 +532,7 @@ export const MsgRepaySlashResponse = {
 };
 
 function createBaseMsgSetCorporationExclusion(): MsgSetCorporationExclusion {
-  return { signer: "", corporationId: 0, excluded: false };
+  return { signer: "", corporationId: Long.UZERO, excluded: false };
 }
 
 export const MsgSetCorporationExclusion = {
@@ -536,7 +540,7 @@ export const MsgSetCorporationExclusion = {
     if (message.signer !== "") {
       writer.uint32(10).string(message.signer);
     }
-    if (message.corporationId !== 0) {
+    if (!message.corporationId.equals(Long.UZERO)) {
       writer.uint32(16).uint64(message.corporationId);
     }
     if (message.excluded !== false) {
@@ -564,7 +568,7 @@ export const MsgSetCorporationExclusion = {
             break;
           }
 
-          message.corporationId = longToNumber(reader.uint64() as Long);
+          message.corporationId = reader.uint64() as Long;
           continue;
         case 3:
           if (tag !== 24) {
@@ -585,7 +589,7 @@ export const MsgSetCorporationExclusion = {
   fromJSON(object: any): MsgSetCorporationExclusion {
     return {
       signer: isSet(object.signer) ? globalThis.String(object.signer) : "",
-      corporationId: isSet(object.corporationId) ? globalThis.Number(object.corporationId) : 0,
+      corporationId: isSet(object.corporationId) ? Long.fromValue(object.corporationId) : Long.UZERO,
       excluded: isSet(object.excluded) ? globalThis.Boolean(object.excluded) : false,
     };
   },
@@ -595,8 +599,8 @@ export const MsgSetCorporationExclusion = {
     if (message.signer !== "") {
       obj.signer = message.signer;
     }
-    if (message.corporationId !== 0) {
-      obj.corporationId = Math.round(message.corporationId);
+    if (!message.corporationId.equals(Long.UZERO)) {
+      obj.corporationId = (message.corporationId || Long.UZERO).toString();
     }
     if (message.excluded !== false) {
       obj.excluded = message.excluded;
@@ -610,7 +614,9 @@ export const MsgSetCorporationExclusion = {
   fromPartial<I extends Exact<DeepPartial<MsgSetCorporationExclusion>, I>>(object: I): MsgSetCorporationExclusion {
     const message = createBaseMsgSetCorporationExclusion();
     message.signer = object.signer ?? "";
-    message.corporationId = object.corporationId ?? 0;
+    message.corporationId = (object.corporationId !== undefined && object.corporationId !== null)
+      ? Long.fromValue(object.corporationId)
+      : Long.UZERO;
     message.excluded = object.excluded ?? false;
     return message;
   },
@@ -719,7 +725,7 @@ interface Rpc {
 type Builtin = Date | Function | Uint8Array | string | number | boolean | undefined;
 
 export type DeepPartial<T> = T extends Builtin ? T
-  : T extends globalThis.Array<infer U> ? globalThis.Array<DeepPartial<U>>
+  : T extends Long ? string | number | Long : T extends globalThis.Array<infer U> ? globalThis.Array<DeepPartial<U>>
   : T extends ReadonlyArray<infer U> ? ReadonlyArray<DeepPartial<U>>
   : T extends {} ? { [K in keyof T]?: DeepPartial<T[K]> }
   : Partial<T>;
@@ -727,16 +733,6 @@ export type DeepPartial<T> = T extends Builtin ? T
 type KeysOfUnion<T> = T extends T ? keyof T : never;
 export type Exact<P, I extends P> = P extends Builtin ? P
   : P & { [K in keyof P]: Exact<P[K], I[K]> } & { [K in Exclude<keyof I, KeysOfUnion<P>>]: never };
-
-function longToNumber(long: Long): number {
-  if (long.gt(globalThis.Number.MAX_SAFE_INTEGER)) {
-    throw new globalThis.Error("Value is larger than Number.MAX_SAFE_INTEGER");
-  }
-  if (long.lt(globalThis.Number.MIN_SAFE_INTEGER)) {
-    throw new globalThis.Error("Value is smaller than Number.MIN_SAFE_INTEGER");
-  }
-  return long.toNumber();
-}
 
 if (_m0.util.Long !== Long) {
   _m0.util.Long = Long as any;

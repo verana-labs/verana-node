@@ -1,14 +1,11 @@
 package types
 
 import (
-	"encoding/json"
-	"strconv"
 	"strings"
 	"time"
 
 	errorsmod "cosmossdk.io/errors"
 	"cosmossdk.io/math"
-	sdk "github.com/cosmos/cosmos-sdk/types"
 
 	"github.com/verana-labs/verana-node/util/iso4217"
 )
@@ -154,24 +151,4 @@ func decString(v math.LegacyDec) string {
 		return "<nil>"
 	}
 	return v.String()
-}
-
-// EventAttributes lists every parameter value for the update event.
-func (p Params) EventAttributes() []sdk.Attribute {
-	m := make(map[string]uint64, len(p.MaxGasPerMsgType))
-	for _, e := range p.MaxGasPerMsgType {
-		m[e.MsgTypeUrl] = e.MaxGas
-	}
-	maxGas, _ := json.Marshal(m)
-	return []sdk.Attribute{
-		sdk.NewAttribute("trust_deposit_rate", p.TrustDepositRate.String()),
-		sdk.NewAttribute("main_fiat_currency", p.MainFiatCurrency),
-		sdk.NewAttribute("tu_peg_value_genesis", p.TuPegValueGenesis.String()),
-		sdk.NewAttribute("tu_decay_rate", p.TuDecayRate.String()),
-		sdk.NewAttribute("epoch_length", p.EpochLength.String()),
-		sdk.NewAttribute("vua_reward_rate", p.VuaRewardRate.String()),
-		sdk.NewAttribute("vna_total_supply", strconv.FormatUint(p.VnaTotalSupply, 10)),
-		sdk.NewAttribute("network_gas_price", p.NetworkGasPrice.String()),
-		sdk.NewAttribute("max_gas_per_msg_type", string(maxGas)),
-	}
 }

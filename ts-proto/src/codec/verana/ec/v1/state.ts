@@ -5,32 +5,39 @@
 // source: verana/ec/v1/state.proto
 
 /* eslint-disable */
-import * as _m0 from "protobufjs/minimal";
-import Long = require("long");
+import Long from "long";
+import _m0 from "protobufjs/minimal";
 
 export const protobufPackage = "verana.ec.v1";
 
 /** EcosystemRecord is the stored Ecosystem, keyed by id; times in Unix seconds. */
 export interface EcosystemRecord {
-  vsId: number;
-  created: number;
+  vsId: Long;
+  created: Long;
   archived: boolean;
   language: string;
   activeVersion: number;
   /** acceptance_deadline is 0 when absent. */
-  acceptanceDeadline: number;
+  acceptanceDeadline: Long;
 }
 
 function createBaseEcosystemRecord(): EcosystemRecord {
-  return { vsId: 0, created: 0, archived: false, language: "", activeVersion: 0, acceptanceDeadline: 0 };
+  return {
+    vsId: Long.UZERO,
+    created: Long.ZERO,
+    archived: false,
+    language: "",
+    activeVersion: 0,
+    acceptanceDeadline: Long.ZERO,
+  };
 }
 
 export const EcosystemRecord = {
   encode(message: EcosystemRecord, writer: _m0.Writer = _m0.Writer.create()): _m0.Writer {
-    if (message.vsId !== 0) {
+    if (!message.vsId.equals(Long.UZERO)) {
       writer.uint32(8).uint64(message.vsId);
     }
-    if (message.created !== 0) {
+    if (!message.created.equals(Long.ZERO)) {
       writer.uint32(16).int64(message.created);
     }
     if (message.archived !== false) {
@@ -42,7 +49,7 @@ export const EcosystemRecord = {
     if (message.activeVersion !== 0) {
       writer.uint32(40).uint32(message.activeVersion);
     }
-    if (message.acceptanceDeadline !== 0) {
+    if (!message.acceptanceDeadline.equals(Long.ZERO)) {
       writer.uint32(48).int64(message.acceptanceDeadline);
     }
     return writer;
@@ -60,14 +67,14 @@ export const EcosystemRecord = {
             break;
           }
 
-          message.vsId = longToNumber(reader.uint64() as Long);
+          message.vsId = reader.uint64() as Long;
           continue;
         case 2:
           if (tag !== 16) {
             break;
           }
 
-          message.created = longToNumber(reader.int64() as Long);
+          message.created = reader.int64() as Long;
           continue;
         case 3:
           if (tag !== 24) {
@@ -95,7 +102,7 @@ export const EcosystemRecord = {
             break;
           }
 
-          message.acceptanceDeadline = longToNumber(reader.int64() as Long);
+          message.acceptanceDeadline = reader.int64() as Long;
           continue;
       }
       if ((tag & 7) === 4 || tag === 0) {
@@ -108,22 +115,22 @@ export const EcosystemRecord = {
 
   fromJSON(object: any): EcosystemRecord {
     return {
-      vsId: isSet(object.vsId) ? globalThis.Number(object.vsId) : 0,
-      created: isSet(object.created) ? globalThis.Number(object.created) : 0,
+      vsId: isSet(object.vsId) ? Long.fromValue(object.vsId) : Long.UZERO,
+      created: isSet(object.created) ? Long.fromValue(object.created) : Long.ZERO,
       archived: isSet(object.archived) ? globalThis.Boolean(object.archived) : false,
       language: isSet(object.language) ? globalThis.String(object.language) : "",
       activeVersion: isSet(object.activeVersion) ? globalThis.Number(object.activeVersion) : 0,
-      acceptanceDeadline: isSet(object.acceptanceDeadline) ? globalThis.Number(object.acceptanceDeadline) : 0,
+      acceptanceDeadline: isSet(object.acceptanceDeadline) ? Long.fromValue(object.acceptanceDeadline) : Long.ZERO,
     };
   },
 
   toJSON(message: EcosystemRecord): unknown {
     const obj: any = {};
-    if (message.vsId !== 0) {
-      obj.vsId = Math.round(message.vsId);
+    if (!message.vsId.equals(Long.UZERO)) {
+      obj.vsId = (message.vsId || Long.UZERO).toString();
     }
-    if (message.created !== 0) {
-      obj.created = Math.round(message.created);
+    if (!message.created.equals(Long.ZERO)) {
+      obj.created = (message.created || Long.ZERO).toString();
     }
     if (message.archived !== false) {
       obj.archived = message.archived;
@@ -134,8 +141,8 @@ export const EcosystemRecord = {
     if (message.activeVersion !== 0) {
       obj.activeVersion = Math.round(message.activeVersion);
     }
-    if (message.acceptanceDeadline !== 0) {
-      obj.acceptanceDeadline = Math.round(message.acceptanceDeadline);
+    if (!message.acceptanceDeadline.equals(Long.ZERO)) {
+      obj.acceptanceDeadline = (message.acceptanceDeadline || Long.ZERO).toString();
     }
     return obj;
   },
@@ -145,12 +152,16 @@ export const EcosystemRecord = {
   },
   fromPartial<I extends Exact<DeepPartial<EcosystemRecord>, I>>(object: I): EcosystemRecord {
     const message = createBaseEcosystemRecord();
-    message.vsId = object.vsId ?? 0;
-    message.created = object.created ?? 0;
+    message.vsId = (object.vsId !== undefined && object.vsId !== null) ? Long.fromValue(object.vsId) : Long.UZERO;
+    message.created = (object.created !== undefined && object.created !== null)
+      ? Long.fromValue(object.created)
+      : Long.ZERO;
     message.archived = object.archived ?? false;
     message.language = object.language ?? "";
     message.activeVersion = object.activeVersion ?? 0;
-    message.acceptanceDeadline = object.acceptanceDeadline ?? 0;
+    message.acceptanceDeadline = (object.acceptanceDeadline !== undefined && object.acceptanceDeadline !== null)
+      ? Long.fromValue(object.acceptanceDeadline)
+      : Long.ZERO;
     return message;
   },
 };
@@ -158,7 +169,7 @@ export const EcosystemRecord = {
 type Builtin = Date | Function | Uint8Array | string | number | boolean | undefined;
 
 export type DeepPartial<T> = T extends Builtin ? T
-  : T extends globalThis.Array<infer U> ? globalThis.Array<DeepPartial<U>>
+  : T extends Long ? string | number | Long : T extends globalThis.Array<infer U> ? globalThis.Array<DeepPartial<U>>
   : T extends ReadonlyArray<infer U> ? ReadonlyArray<DeepPartial<U>>
   : T extends {} ? { [K in keyof T]?: DeepPartial<T[K]> }
   : Partial<T>;
@@ -166,16 +177,6 @@ export type DeepPartial<T> = T extends Builtin ? T
 type KeysOfUnion<T> = T extends T ? keyof T : never;
 export type Exact<P, I extends P> = P extends Builtin ? P
   : P & { [K in keyof P]: Exact<P[K], I[K]> } & { [K in Exclude<keyof I, KeysOfUnion<P>>]: never };
-
-function longToNumber(long: Long): number {
-  if (long.gt(globalThis.Number.MAX_SAFE_INTEGER)) {
-    throw new globalThis.Error("Value is larger than Number.MAX_SAFE_INTEGER");
-  }
-  if (long.lt(globalThis.Number.MIN_SAFE_INTEGER)) {
-    throw new globalThis.Error("Value is smaller than Number.MIN_SAFE_INTEGER");
-  }
-  return long.toNumber();
-}
 
 if (_m0.util.Long !== Long) {
   _m0.util.Long = Long as any;

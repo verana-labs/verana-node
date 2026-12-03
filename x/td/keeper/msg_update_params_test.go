@@ -8,6 +8,7 @@ import (
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	"github.com/stretchr/testify/require"
 
+	"github.com/verana-labs/verana-node/util/events"
 	"github.com/verana-labs/verana-node/x/td/types"
 )
 
@@ -146,34 +147,35 @@ func TestMsgUpdateParams(t *testing.T) {
 	}
 }
 
-func TestMsgUpdateParams_EmitsParamValues(t *testing.T) {
+func TestMsgUpdateParams_Event(t *testing.T) {
 	k, ms, ctx, _ := setupMsgServer(t)
-	wctx := sdk.UnwrapSDKContext(ctx)
+	wctx := events.WithProposal(sdk.UnwrapSDKContext(ctx))
 	require.NoError(t, k.SetParams(wctx, types.DefaultParams()))
+	attrsOf := func() map[string]string {
+		attrs := map[string]string{}
+		for _, a := range lastEvent(t, wctx, types.EventTypeUpdateModuleParameters).Attributes {
+			attrs[a.Key] = a.Value
+		}
+		return attrs
+	}
 
 	next := types.DefaultParams()
 	next.NetworkGasPrice = math.LegacyMustNewDecFromStr("0.5")
-	next.MaxGasPerMsgType[0].MaxGas = 100000
-	pending := math.LegacyMustNewDecFromStr("0.002")
-	_, err := ms.UpdateParams(wctx, &types.MsgUpdateParams{Signer: k.GetAuthority(), Params: next, PendingTuDecayRate: &pending})
+	_, err := ms.UpdateParams(wctx, &types.MsgUpdateParams{Signer: k.GetAuthority(), Params: next})
 	require.NoError(t, err)
+	attrs := attrsOf()
+	require.Equal(t, types.ModuleName, attrs["module"])
+	require.Contains(t, attrs["msg"], `"signer":"`+k.GetAuthority()+`"`)
+	require.Contains(t, attrs["msg"], `"network_gas_price":"0.500000000000000000"`)
+	require.Len(t, attrs, 2)
 
-	ev := lastEvent(t, wctx, types.EventTypeUpdateModuleParameters)
-	attrs := map[string]string{}
-	for _, a := range ev.Attributes {
-		attrs[a.Key] = a.Value
-	}
-	require.Equal(t, k.GetAuthority(), attrs[types.AttributeKeySigner])
-	require.Equal(t, "0.500000000000000000", attrs["network_gas_price"])
-	require.Equal(t, "0.001000000000000000", attrs["tu_decay_rate"])
+	pending := math.LegacyMustNewDecFromStr("0.002")
+	_, err = ms.UpdateParams(wctx, &types.MsgUpdateParams{Signer: k.GetAuthority(), Params: next, PendingTuDecayRate: &pending})
+	require.NoError(t, err)
+	attrs = attrsOf()
 	require.Equal(t, "0.002000000000000000", attrs[types.AttributeKeyPendingTuDecayRate])
-	require.Contains(t, attrs["max_gas_per_msg_type"], `"`+next.MaxGasPerMsgType[0].MsgTypeUrl+`":100000`)
-	for _, key := range []string{
-		"trust_deposit_rate", "main_fiat_currency", "tu_peg_value_genesis", "epoch_length",
-		"vua_reward_rate", "vna_total_supply", "max_gas_per_msg_type",
-	} {
-		require.Contains(t, attrs, key)
-	}
+	require.Contains(t, attrs["msg"], `"pending_tu_decay_rate":"0.002000000000000000"`)
+	require.Len(t, attrs, 3)
 }
 
 func TestMsgUpdateParams_PendingTuDecayRate(t *testing.T) {

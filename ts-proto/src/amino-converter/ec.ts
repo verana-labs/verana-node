@@ -4,14 +4,14 @@ import {
   MsgCreateEcosystem,
   MsgUpdateEcosystem,
 } from "../codec/verana/ec/v1/tx";
-import { aminoToDuration, clean, durationToAmino, u64ToStr } from "./util/helpers";
+import { aminoToDuration, aminoToU64, clean, durationToAmino, u64ToStrIfNonZero } from "./util/helpers";
 
 export const MsgCreateEcosystemAminoConverter: AminoConverter = {
   aminoType: "verana/x/ec/MsgCreateEcosystem",
   toAmino: ({ corporation, signer, vsId, language, docUrl, docDigestSri }: MsgCreateEcosystem) => clean({
     corporation: corporation || undefined,
     signer: signer || undefined,
-    vs_id: u64ToStr(vsId as any),
+    vs_id: u64ToStrIfNonZero(vsId as any),
     language: language || undefined,
     doc_url: docUrl || undefined,
     doc_digest_sri: docDigestSri || undefined,
@@ -20,7 +20,7 @@ export const MsgCreateEcosystemAminoConverter: AminoConverter = {
     MsgCreateEcosystem.fromPartial({
       corporation: value.corporation ?? "",
       signer: value.signer ?? "",
-      vsId: value.vs_id != null ? Number(value.vs_id) : 0,
+      vsId: aminoToU64(value.vs_id),
       language: value.language ?? "",
       docUrl: value.doc_url ?? "",
       docDigestSri: value.doc_digest_sri ?? "",
@@ -32,16 +32,16 @@ export const MsgUpdateEcosystemAminoConverter: AminoConverter = {
   toAmino: ({ corporation, signer, id, vsId, transition }: MsgUpdateEcosystem) => clean({
     corporation: corporation || undefined,
     signer: signer || undefined,
-    id: u64ToStr(id as any),
-    vs_id: u64ToStr(vsId as any),
+    id: u64ToStrIfNonZero(id as any),
+    vs_id: u64ToStrIfNonZero(vsId as any),
     transition: durationToAmino(transition),
   }),
   fromAmino: (value: any) =>
     MsgUpdateEcosystem.fromPartial({
       corporation: value.corporation ?? "",
       signer: value.signer ?? "",
-      id: value.id != null ? Number(value.id) : 0,
-      vsId: value.vs_id != null ? Number(value.vs_id) : 0,
+      id: aminoToU64(value.id),
+      vsId: aminoToU64(value.vs_id),
       transition: aminoToDuration(value.transition),
     }),
 };
@@ -51,14 +51,14 @@ export const MsgArchiveEcosystemAminoConverter: AminoConverter = {
   toAmino: ({ corporation, signer, id, archive }: MsgArchiveEcosystem) => clean({
     corporation: corporation || undefined,
     signer: signer || undefined,
-    id: u64ToStr(id as any),
-    archive: archive,
+    id: u64ToStrIfNonZero(id as any),
+    archive: archive || undefined,
   }),
   fromAmino: (value: any) =>
     MsgArchiveEcosystem.fromPartial({
       corporation: value.corporation ?? "",
       signer: value.signer ?? "",
-      id: value.id != null ? Number(value.id) : 0,
+      id: aminoToU64(value.id),
       archive: value.archive ?? false,
     }),
 };

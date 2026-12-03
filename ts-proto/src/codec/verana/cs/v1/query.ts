@@ -5,10 +5,10 @@
 // source: verana/cs/v1/query.proto
 
 /* eslint-disable */
-import * as _m0 from "protobufjs/minimal";
+import Long from "long";
+import _m0 from "protobufjs/minimal";
 import { Params } from "./params";
 import { CredentialSchema } from "./types";
-import Long = require("long");
 
 export const protobufPackage = "verana.cs.v1";
 
@@ -19,14 +19,14 @@ export interface QueryParamsRequest {
 /** QueryParamsResponse is response type for the Query/Params RPC method. */
 export interface QueryParamsResponse {
   /** params holds all the parameters of this module. */
-  params: Params | undefined;
+  params?: Params | undefined;
 }
 
 export interface QueryListCredentialSchemasRequest {
   responseMaxSize: number;
   onlyActive: boolean;
   /** ecosystem_id filters by ecosystem when set. */
-  ecosystemId: number;
+  ecosystemId: Long;
 }
 
 export interface QueryListCredentialSchemasResponse {
@@ -34,15 +34,15 @@ export interface QueryListCredentialSchemasResponse {
 }
 
 export interface QueryGetCredentialSchemaRequest {
-  id: number;
+  id: Long;
 }
 
 export interface QueryGetCredentialSchemaResponse {
-  schema: CredentialSchema | undefined;
+  schema?: CredentialSchema | undefined;
 }
 
 export interface QueryRenderJsonSchemaRequest {
-  id: number;
+  id: Long;
 }
 
 export interface QueryRenderJsonSchemaResponse {
@@ -152,7 +152,7 @@ export const QueryParamsResponse = {
 };
 
 function createBaseQueryListCredentialSchemasRequest(): QueryListCredentialSchemasRequest {
-  return { responseMaxSize: 0, onlyActive: false, ecosystemId: 0 };
+  return { responseMaxSize: 0, onlyActive: false, ecosystemId: Long.UZERO };
 }
 
 export const QueryListCredentialSchemasRequest = {
@@ -163,7 +163,7 @@ export const QueryListCredentialSchemasRequest = {
     if (message.onlyActive !== false) {
       writer.uint32(32).bool(message.onlyActive);
     }
-    if (message.ecosystemId !== 0) {
+    if (!message.ecosystemId.equals(Long.UZERO)) {
       writer.uint32(64).uint64(message.ecosystemId);
     }
     return writer;
@@ -195,7 +195,7 @@ export const QueryListCredentialSchemasRequest = {
             break;
           }
 
-          message.ecosystemId = longToNumber(reader.uint64() as Long);
+          message.ecosystemId = reader.uint64() as Long;
           continue;
       }
       if ((tag & 7) === 4 || tag === 0) {
@@ -210,7 +210,7 @@ export const QueryListCredentialSchemasRequest = {
     return {
       responseMaxSize: isSet(object.responseMaxSize) ? globalThis.Number(object.responseMaxSize) : 0,
       onlyActive: isSet(object.onlyActive) ? globalThis.Boolean(object.onlyActive) : false,
-      ecosystemId: isSet(object.ecosystemId) ? globalThis.Number(object.ecosystemId) : 0,
+      ecosystemId: isSet(object.ecosystemId) ? Long.fromValue(object.ecosystemId) : Long.UZERO,
     };
   },
 
@@ -222,8 +222,8 @@ export const QueryListCredentialSchemasRequest = {
     if (message.onlyActive !== false) {
       obj.onlyActive = message.onlyActive;
     }
-    if (message.ecosystemId !== 0) {
-      obj.ecosystemId = Math.round(message.ecosystemId);
+    if (!message.ecosystemId.equals(Long.UZERO)) {
+      obj.ecosystemId = (message.ecosystemId || Long.UZERO).toString();
     }
     return obj;
   },
@@ -239,7 +239,9 @@ export const QueryListCredentialSchemasRequest = {
     const message = createBaseQueryListCredentialSchemasRequest();
     message.responseMaxSize = object.responseMaxSize ?? 0;
     message.onlyActive = object.onlyActive ?? false;
-    message.ecosystemId = object.ecosystemId ?? 0;
+    message.ecosystemId = (object.ecosystemId !== undefined && object.ecosystemId !== null)
+      ? Long.fromValue(object.ecosystemId)
+      : Long.UZERO;
     return message;
   },
 };
@@ -310,12 +312,12 @@ export const QueryListCredentialSchemasResponse = {
 };
 
 function createBaseQueryGetCredentialSchemaRequest(): QueryGetCredentialSchemaRequest {
-  return { id: 0 };
+  return { id: Long.UZERO };
 }
 
 export const QueryGetCredentialSchemaRequest = {
   encode(message: QueryGetCredentialSchemaRequest, writer: _m0.Writer = _m0.Writer.create()): _m0.Writer {
-    if (message.id !== 0) {
+    if (!message.id.equals(Long.UZERO)) {
       writer.uint32(8).uint64(message.id);
     }
     return writer;
@@ -333,7 +335,7 @@ export const QueryGetCredentialSchemaRequest = {
             break;
           }
 
-          message.id = longToNumber(reader.uint64() as Long);
+          message.id = reader.uint64() as Long;
           continue;
       }
       if ((tag & 7) === 4 || tag === 0) {
@@ -345,13 +347,13 @@ export const QueryGetCredentialSchemaRequest = {
   },
 
   fromJSON(object: any): QueryGetCredentialSchemaRequest {
-    return { id: isSet(object.id) ? globalThis.Number(object.id) : 0 };
+    return { id: isSet(object.id) ? Long.fromValue(object.id) : Long.UZERO };
   },
 
   toJSON(message: QueryGetCredentialSchemaRequest): unknown {
     const obj: any = {};
-    if (message.id !== 0) {
-      obj.id = Math.round(message.id);
+    if (!message.id.equals(Long.UZERO)) {
+      obj.id = (message.id || Long.UZERO).toString();
     }
     return obj;
   },
@@ -363,7 +365,7 @@ export const QueryGetCredentialSchemaRequest = {
     object: I,
   ): QueryGetCredentialSchemaRequest {
     const message = createBaseQueryGetCredentialSchemaRequest();
-    message.id = object.id ?? 0;
+    message.id = (object.id !== undefined && object.id !== null) ? Long.fromValue(object.id) : Long.UZERO;
     return message;
   },
 };
@@ -432,12 +434,12 @@ export const QueryGetCredentialSchemaResponse = {
 };
 
 function createBaseQueryRenderJsonSchemaRequest(): QueryRenderJsonSchemaRequest {
-  return { id: 0 };
+  return { id: Long.UZERO };
 }
 
 export const QueryRenderJsonSchemaRequest = {
   encode(message: QueryRenderJsonSchemaRequest, writer: _m0.Writer = _m0.Writer.create()): _m0.Writer {
-    if (message.id !== 0) {
+    if (!message.id.equals(Long.UZERO)) {
       writer.uint32(8).uint64(message.id);
     }
     return writer;
@@ -455,7 +457,7 @@ export const QueryRenderJsonSchemaRequest = {
             break;
           }
 
-          message.id = longToNumber(reader.uint64() as Long);
+          message.id = reader.uint64() as Long;
           continue;
       }
       if ((tag & 7) === 4 || tag === 0) {
@@ -467,13 +469,13 @@ export const QueryRenderJsonSchemaRequest = {
   },
 
   fromJSON(object: any): QueryRenderJsonSchemaRequest {
-    return { id: isSet(object.id) ? globalThis.Number(object.id) : 0 };
+    return { id: isSet(object.id) ? Long.fromValue(object.id) : Long.UZERO };
   },
 
   toJSON(message: QueryRenderJsonSchemaRequest): unknown {
     const obj: any = {};
-    if (message.id !== 0) {
-      obj.id = Math.round(message.id);
+    if (!message.id.equals(Long.UZERO)) {
+      obj.id = (message.id || Long.UZERO).toString();
     }
     return obj;
   },
@@ -483,7 +485,7 @@ export const QueryRenderJsonSchemaRequest = {
   },
   fromPartial<I extends Exact<DeepPartial<QueryRenderJsonSchemaRequest>, I>>(object: I): QueryRenderJsonSchemaRequest {
     const message = createBaseQueryRenderJsonSchemaRequest();
-    message.id = object.id ?? 0;
+    message.id = (object.id !== undefined && object.id !== null) ? Long.fromValue(object.id) : Long.UZERO;
     return message;
   },
 };
@@ -603,7 +605,7 @@ interface Rpc {
 type Builtin = Date | Function | Uint8Array | string | number | boolean | undefined;
 
 export type DeepPartial<T> = T extends Builtin ? T
-  : T extends globalThis.Array<infer U> ? globalThis.Array<DeepPartial<U>>
+  : T extends Long ? string | number | Long : T extends globalThis.Array<infer U> ? globalThis.Array<DeepPartial<U>>
   : T extends ReadonlyArray<infer U> ? ReadonlyArray<DeepPartial<U>>
   : T extends {} ? { [K in keyof T]?: DeepPartial<T[K]> }
   : Partial<T>;
@@ -611,16 +613,6 @@ export type DeepPartial<T> = T extends Builtin ? T
 type KeysOfUnion<T> = T extends T ? keyof T : never;
 export type Exact<P, I extends P> = P extends Builtin ? P
   : P & { [K in keyof P]: Exact<P[K], I[K]> } & { [K in Exclude<keyof I, KeysOfUnion<P>>]: never };
-
-function longToNumber(long: Long): number {
-  if (long.gt(globalThis.Number.MAX_SAFE_INTEGER)) {
-    throw new globalThis.Error("Value is larger than Number.MAX_SAFE_INTEGER");
-  }
-  if (long.lt(globalThis.Number.MIN_SAFE_INTEGER)) {
-    throw new globalThis.Error("Value is smaller than Number.MIN_SAFE_INTEGER");
-  }
-  return long.toNumber();
-}
 
 if (_m0.util.Long !== Long) {
   _m0.util.Long = Long as any;

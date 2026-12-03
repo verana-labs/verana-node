@@ -28,11 +28,6 @@
       "types": "./dist/amino-converter/*.d.ts",
       "require": "./dist/amino-converter/*.js",
       "default": "./dist/amino-converter/*.js"
-    },
-    "./helpers/*": {
-      "types": "./dist/helpers/*.d.ts",
-      "require": "./dist/helpers/*.js",
-      "default": "./dist/helpers/*.js"
     }
   },
   "scripts": {

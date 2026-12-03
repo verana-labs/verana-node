@@ -5,7 +5,8 @@
 // source: verana/gf/v1/genesis.proto
 
 /* eslint-disable */
-import * as _m0 from "protobufjs/minimal";
+import Long from "long";
+import _m0 from "protobufjs/minimal";
 import { Params } from "./params";
 import {
   EcosystemAcceptance,
@@ -13,18 +14,17 @@ import {
   GovernanceFrameworkVersion,
   NetworkGovernance,
 } from "./types";
-import Long = require("long");
 
 export const protobufPackage = "verana.gf.v1";
 
 /** GenesisState defines the gf module's genesis state. */
 export interface GenesisState {
-  params: Params | undefined;
+  params?: Params | undefined;
   versions: GovernanceFrameworkVersion[];
   documents: GovernanceFrameworkDocument[];
-  gfvCounter: number;
-  gfdCounter: number;
-  networkGovernance: NetworkGovernance | undefined;
+  gfvCounter: Long;
+  gfdCounter: Long;
+  networkGovernance?: NetworkGovernance | undefined;
   ecosystemAcceptances: EcosystemAcceptance[];
 }
 
@@ -33,8 +33,8 @@ function createBaseGenesisState(): GenesisState {
     params: undefined,
     versions: [],
     documents: [],
-    gfvCounter: 0,
-    gfdCounter: 0,
+    gfvCounter: Long.UZERO,
+    gfdCounter: Long.UZERO,
     networkGovernance: undefined,
     ecosystemAcceptances: [],
   };
@@ -51,10 +51,10 @@ export const GenesisState = {
     for (const v of message.documents) {
       GovernanceFrameworkDocument.encode(v!, writer.uint32(26).fork()).ldelim();
     }
-    if (message.gfvCounter !== 0) {
+    if (!message.gfvCounter.equals(Long.UZERO)) {
       writer.uint32(32).uint64(message.gfvCounter);
     }
-    if (message.gfdCounter !== 0) {
+    if (!message.gfdCounter.equals(Long.UZERO)) {
       writer.uint32(40).uint64(message.gfdCounter);
     }
     if (message.networkGovernance !== undefined) {
@@ -99,14 +99,14 @@ export const GenesisState = {
             break;
           }
 
-          message.gfvCounter = longToNumber(reader.uint64() as Long);
+          message.gfvCounter = reader.uint64() as Long;
           continue;
         case 5:
           if (tag !== 40) {
             break;
           }
 
-          message.gfdCounter = longToNumber(reader.uint64() as Long);
+          message.gfdCounter = reader.uint64() as Long;
           continue;
         case 6:
           if (tag !== 50) {
@@ -140,8 +140,8 @@ export const GenesisState = {
       documents: globalThis.Array.isArray(object?.documents)
         ? object.documents.map((e: any) => GovernanceFrameworkDocument.fromJSON(e))
         : [],
-      gfvCounter: isSet(object.gfvCounter) ? globalThis.Number(object.gfvCounter) : 0,
-      gfdCounter: isSet(object.gfdCounter) ? globalThis.Number(object.gfdCounter) : 0,
+      gfvCounter: isSet(object.gfvCounter) ? Long.fromValue(object.gfvCounter) : Long.UZERO,
+      gfdCounter: isSet(object.gfdCounter) ? Long.fromValue(object.gfdCounter) : Long.UZERO,
       networkGovernance: isSet(object.networkGovernance)
         ? NetworkGovernance.fromJSON(object.networkGovernance)
         : undefined,
@@ -162,11 +162,11 @@ export const GenesisState = {
     if (message.documents?.length) {
       obj.documents = message.documents.map((e) => GovernanceFrameworkDocument.toJSON(e));
     }
-    if (message.gfvCounter !== 0) {
-      obj.gfvCounter = Math.round(message.gfvCounter);
+    if (!message.gfvCounter.equals(Long.UZERO)) {
+      obj.gfvCounter = (message.gfvCounter || Long.UZERO).toString();
     }
-    if (message.gfdCounter !== 0) {
-      obj.gfdCounter = Math.round(message.gfdCounter);
+    if (!message.gfdCounter.equals(Long.UZERO)) {
+      obj.gfdCounter = (message.gfdCounter || Long.UZERO).toString();
     }
     if (message.networkGovernance !== undefined) {
       obj.networkGovernance = NetworkGovernance.toJSON(message.networkGovernance);
@@ -187,8 +187,12 @@ export const GenesisState = {
       : undefined;
     message.versions = object.versions?.map((e) => GovernanceFrameworkVersion.fromPartial(e)) || [];
     message.documents = object.documents?.map((e) => GovernanceFrameworkDocument.fromPartial(e)) || [];
-    message.gfvCounter = object.gfvCounter ?? 0;
-    message.gfdCounter = object.gfdCounter ?? 0;
+    message.gfvCounter = (object.gfvCounter !== undefined && object.gfvCounter !== null)
+      ? Long.fromValue(object.gfvCounter)
+      : Long.UZERO;
+    message.gfdCounter = (object.gfdCounter !== undefined && object.gfdCounter !== null)
+      ? Long.fromValue(object.gfdCounter)
+      : Long.UZERO;
     message.networkGovernance = (object.networkGovernance !== undefined && object.networkGovernance !== null)
       ? NetworkGovernance.fromPartial(object.networkGovernance)
       : undefined;
@@ -200,7 +204,7 @@ export const GenesisState = {
 type Builtin = Date | Function | Uint8Array | string | number | boolean | undefined;
 
 export type DeepPartial<T> = T extends Builtin ? T
-  : T extends globalThis.Array<infer U> ? globalThis.Array<DeepPartial<U>>
+  : T extends Long ? string | number | Long : T extends globalThis.Array<infer U> ? globalThis.Array<DeepPartial<U>>
   : T extends ReadonlyArray<infer U> ? ReadonlyArray<DeepPartial<U>>
   : T extends {} ? { [K in keyof T]?: DeepPartial<T[K]> }
   : Partial<T>;
@@ -208,16 +212,6 @@ export type DeepPartial<T> = T extends Builtin ? T
 type KeysOfUnion<T> = T extends T ? keyof T : never;
 export type Exact<P, I extends P> = P extends Builtin ? P
   : P & { [K in keyof P]: Exact<P[K], I[K]> } & { [K in Exclude<keyof I, KeysOfUnion<P>>]: never };
-
-function longToNumber(long: Long): number {
-  if (long.gt(globalThis.Number.MAX_SAFE_INTEGER)) {
-    throw new globalThis.Error("Value is larger than Number.MAX_SAFE_INTEGER");
-  }
-  if (long.lt(globalThis.Number.MIN_SAFE_INTEGER)) {
-    throw new globalThis.Error("Value is smaller than Number.MIN_SAFE_INTEGER");
-  }
-  return long.toNumber();
-}
 
 if (_m0.util.Long !== Long) {
   _m0.util.Long = Long as any;

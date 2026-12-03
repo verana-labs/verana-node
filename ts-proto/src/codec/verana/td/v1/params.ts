@@ -5,9 +5,9 @@
 // source: verana/td/v1/params.proto
 
 /* eslint-disable */
-import * as _m0 from "protobufjs/minimal";
+import Long from "long";
+import _m0 from "protobufjs/minimal";
 import { Duration } from "../../../google/protobuf/duration";
-import Long = require("long");
 
 export const protobufPackage = "verana.td.v1";
 
@@ -27,10 +27,10 @@ export interface Params {
    */
   tuDecayRate: string;
   /** immutable */
-  epochLength: Duration | undefined;
+  epochLength?: Duration | undefined;
   vuaRewardRate: string;
   /** immutable */
-  vnaTotalSupply: number;
+  vnaTotalSupply: Long;
   networkGasPrice: string;
   /** one entry per protobuf type URL */
   maxGasPerMsgType: MaxGasEntry[];
@@ -39,7 +39,7 @@ export interface Params {
 /** MaxGasEntry is one entry of the max_gas_per_msg_type map. */
 export interface MaxGasEntry {
   msgTypeUrl: string;
-  maxGas: number;
+  maxGas: Long;
 }
 
 function createBaseParams(): Params {
@@ -50,7 +50,7 @@ function createBaseParams(): Params {
     tuDecayRate: "",
     epochLength: undefined,
     vuaRewardRate: "",
-    vnaTotalSupply: 0,
+    vnaTotalSupply: Long.UZERO,
     networkGasPrice: "",
     maxGasPerMsgType: [],
   };
@@ -76,7 +76,7 @@ export const Params = {
     if (message.vuaRewardRate !== "") {
       writer.uint32(50).string(message.vuaRewardRate);
     }
-    if (message.vnaTotalSupply !== 0) {
+    if (!message.vnaTotalSupply.equals(Long.UZERO)) {
       writer.uint32(56).uint64(message.vnaTotalSupply);
     }
     if (message.networkGasPrice !== "") {
@@ -142,7 +142,7 @@ export const Params = {
             break;
           }
 
-          message.vnaTotalSupply = longToNumber(reader.uint64() as Long);
+          message.vnaTotalSupply = reader.uint64() as Long;
           continue;
         case 8:
           if (tag !== 66) {
@@ -175,7 +175,7 @@ export const Params = {
       tuDecayRate: isSet(object.tuDecayRate) ? globalThis.String(object.tuDecayRate) : "",
       epochLength: isSet(object.epochLength) ? Duration.fromJSON(object.epochLength) : undefined,
       vuaRewardRate: isSet(object.vuaRewardRate) ? globalThis.String(object.vuaRewardRate) : "",
-      vnaTotalSupply: isSet(object.vnaTotalSupply) ? globalThis.Number(object.vnaTotalSupply) : 0,
+      vnaTotalSupply: isSet(object.vnaTotalSupply) ? Long.fromValue(object.vnaTotalSupply) : Long.UZERO,
       networkGasPrice: isSet(object.networkGasPrice) ? globalThis.String(object.networkGasPrice) : "",
       maxGasPerMsgType: globalThis.Array.isArray(object?.maxGasPerMsgType)
         ? object.maxGasPerMsgType.map((e: any) => MaxGasEntry.fromJSON(e))
@@ -203,8 +203,8 @@ export const Params = {
     if (message.vuaRewardRate !== "") {
       obj.vuaRewardRate = message.vuaRewardRate;
     }
-    if (message.vnaTotalSupply !== 0) {
-      obj.vnaTotalSupply = Math.round(message.vnaTotalSupply);
+    if (!message.vnaTotalSupply.equals(Long.UZERO)) {
+      obj.vnaTotalSupply = (message.vnaTotalSupply || Long.UZERO).toString();
     }
     if (message.networkGasPrice !== "") {
       obj.networkGasPrice = message.networkGasPrice;
@@ -228,7 +228,9 @@ export const Params = {
       ? Duration.fromPartial(object.epochLength)
       : undefined;
     message.vuaRewardRate = object.vuaRewardRate ?? "";
-    message.vnaTotalSupply = object.vnaTotalSupply ?? 0;
+    message.vnaTotalSupply = (object.vnaTotalSupply !== undefined && object.vnaTotalSupply !== null)
+      ? Long.fromValue(object.vnaTotalSupply)
+      : Long.UZERO;
     message.networkGasPrice = object.networkGasPrice ?? "";
     message.maxGasPerMsgType = object.maxGasPerMsgType?.map((e) => MaxGasEntry.fromPartial(e)) || [];
     return message;
@@ -236,7 +238,7 @@ export const Params = {
 };
 
 function createBaseMaxGasEntry(): MaxGasEntry {
-  return { msgTypeUrl: "", maxGas: 0 };
+  return { msgTypeUrl: "", maxGas: Long.UZERO };
 }
 
 export const MaxGasEntry = {
@@ -244,7 +246,7 @@ export const MaxGasEntry = {
     if (message.msgTypeUrl !== "") {
       writer.uint32(10).string(message.msgTypeUrl);
     }
-    if (message.maxGas !== 0) {
+    if (!message.maxGas.equals(Long.UZERO)) {
       writer.uint32(16).uint64(message.maxGas);
     }
     return writer;
@@ -269,7 +271,7 @@ export const MaxGasEntry = {
             break;
           }
 
-          message.maxGas = longToNumber(reader.uint64() as Long);
+          message.maxGas = reader.uint64() as Long;
           continue;
       }
       if ((tag & 7) === 4 || tag === 0) {
@@ -283,7 +285,7 @@ export const MaxGasEntry = {
   fromJSON(object: any): MaxGasEntry {
     return {
       msgTypeUrl: isSet(object.msgTypeUrl) ? globalThis.String(object.msgTypeUrl) : "",
-      maxGas: isSet(object.maxGas) ? globalThis.Number(object.maxGas) : 0,
+      maxGas: isSet(object.maxGas) ? Long.fromValue(object.maxGas) : Long.UZERO,
     };
   },
 
@@ -292,8 +294,8 @@ export const MaxGasEntry = {
     if (message.msgTypeUrl !== "") {
       obj.msgTypeUrl = message.msgTypeUrl;
     }
-    if (message.maxGas !== 0) {
-      obj.maxGas = Math.round(message.maxGas);
+    if (!message.maxGas.equals(Long.UZERO)) {
+      obj.maxGas = (message.maxGas || Long.UZERO).toString();
     }
     return obj;
   },
@@ -304,7 +306,9 @@ export const MaxGasEntry = {
   fromPartial<I extends Exact<DeepPartial<MaxGasEntry>, I>>(object: I): MaxGasEntry {
     const message = createBaseMaxGasEntry();
     message.msgTypeUrl = object.msgTypeUrl ?? "";
-    message.maxGas = object.maxGas ?? 0;
+    message.maxGas = (object.maxGas !== undefined && object.maxGas !== null)
+      ? Long.fromValue(object.maxGas)
+      : Long.UZERO;
     return message;
   },
 };
@@ -312,7 +316,7 @@ export const MaxGasEntry = {
 type Builtin = Date | Function | Uint8Array | string | number | boolean | undefined;
 
 export type DeepPartial<T> = T extends Builtin ? T
-  : T extends globalThis.Array<infer U> ? globalThis.Array<DeepPartial<U>>
+  : T extends Long ? string | number | Long : T extends globalThis.Array<infer U> ? globalThis.Array<DeepPartial<U>>
   : T extends ReadonlyArray<infer U> ? ReadonlyArray<DeepPartial<U>>
   : T extends {} ? { [K in keyof T]?: DeepPartial<T[K]> }
   : Partial<T>;
@@ -320,16 +324,6 @@ export type DeepPartial<T> = T extends Builtin ? T
 type KeysOfUnion<T> = T extends T ? keyof T : never;
 export type Exact<P, I extends P> = P extends Builtin ? P
   : P & { [K in keyof P]: Exact<P[K], I[K]> } & { [K in Exclude<keyof I, KeysOfUnion<P>>]: never };
-
-function longToNumber(long: Long): number {
-  if (long.gt(globalThis.Number.MAX_SAFE_INTEGER)) {
-    throw new globalThis.Error("Value is larger than Number.MAX_SAFE_INTEGER");
-  }
-  if (long.lt(globalThis.Number.MIN_SAFE_INTEGER)) {
-    throw new globalThis.Error("Value is smaller than Number.MIN_SAFE_INTEGER");
-  }
-  return long.toNumber();
-}
 
 if (_m0.util.Long !== Long) {
   _m0.util.Long = Long as any;

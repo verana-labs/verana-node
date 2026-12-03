@@ -1,0 +1,2270 @@
+[
+  {
+    "name": "ac/MsgUpdateParams",
+    "type_url": "/verana.ac.v1.MsgUpdateParams",
+    "proto": "Cg52ZXJhbmExY291bmNpbBICCDI=",
+    "amino": {
+      "type": "verana/x/ac/MsgUpdateParams",
+      "value": {
+        "params": {
+          "accreditation_max_entries_per_participation": 50
+        },
+        "signer": "verana1council"
+      }
+    }
+  },
+  {
+    "name": "ac/MsgStartOnboarding",
+    "type_url": "/verana.ac.v1.MsgStartOnboarding",
+    "proto": "ChJ2ZXJhbmExY29ycG9yYXRpb24SDXZlcmFuYTFzaWduZXIYASADKAUwBjgHQhE1MDAwMDAwMDAwMDAwMDAwMEgC",
+    "amino": {
+      "type": "verana/x/ac/MsgStartOnboarding",
+      "value": {
+        "corporation": "verana1corporation",
+        "issuance_fees": "6",
+        "role": 1,
+        "signer": "verana1signer",
+        "validation_fees": "5",
+        "validator_accreditation_id": "3",
+        "verification_fees": "7",
+        "vs_id": "2",
+        "vua_reward_rate": "50000000000000000"
+      }
+    }
+  },
+  {
+    "name": "ac/MsgRenewOnboarding",
+    "type_url": "/verana.ac.v1.MsgRenewOnboarding",
+    "proto": "ChJ2ZXJhbmExY29ycG9yYXRpb24SDXZlcmFuYTFzaWduZXIYBA==",
+    "amino": {
+      "type": "verana/x/ac/MsgRenewOnboarding",
+      "value": {
+        "corporation": "verana1corporation",
+        "id": "4",
+        "signer": "verana1signer"
+      }
+    }
+  },
+  {
+    "name": "ac/MsgValidateOnboarding",
+    "type_url": "/verana.ac.v1.MsgValidateOnboarding",
+    "proto": "ChJ2ZXJhbmExY29ycG9yYXRpb24SDXZlcmFuYTFzaWduZXIYBCIGCIDZ29kGKAEwAzgCQkdzaGEzODQtT0xCZ3AxR3NsamhNMlRKK3NiSGphaUg5dHhFVXZnZERUQXpIdjJQMjRkb25UdDYvNTI5bCs5VWEwdkZJbUxsYkoSNTAwMDAwMDAwMDAwMDAwMDAwUhIyNTAwMDAwMDAwMDAwMDAwMDA=",
+    "amino": {
+      "type": "verana/x/ac/MsgValidateOnboarding",
+      "value": {
+        "corporation": "verana1corporation",
+        "effective_until": "2027-01-01T00:00:00Z",
+        "id": "4",
+        "issuance_fee_discount": "500000000000000000",
+        "issuance_fees": "3",
+        "onboarding_summary_digest": "sha384-OLBgp1GsljhM2TJ+sbHjaiH9txEUvgdDTAzHv2P24donTt6/529l+9Ua0vFImLlb",
+        "signer": "verana1signer",
+        "validation_fees": "1",
+        "verification_fee_discount": "250000000000000000",
+        "verification_fees": "2"
+      }
+    }
+  },
+  {
+    "name": "ac/MsgWithdrawOnboardingRequest",
+    "type_url": "/verana.ac.v1.MsgWithdrawOnboardingRequest",
+    "proto": "ChJ2ZXJhbmExY29ycG9yYXRpb24SDXZlcmFuYTFzaWduZXIYBA==",
+    "amino": {
+      "type": "verana/x/ac/MsgWithdrawOnboarding",
+      "value": {
+        "corporation": "verana1corporation",
+        "id": "4",
+        "signer": "verana1signer"
+      }
+    }
+  },
+  {
+    "name": "ac/MsgSlashParticipationTrustDeposit",
+    "type_url": "/verana.ac.v1.MsgSlashParticipationTrustDeposit",
+    "proto": "ChJ2ZXJhbmExY29ycG9yYXRpb24SDXZlcmFuYTFzaWduZXIYAiADKAIyEjEwMDAwMDAwMDAwMDAwMDAwMDgB",
+    "amino": {
+      "type": "verana/x/ac/MsgSlashParticipation",
+      "value": {
+        "corporation": "verana1corporation",
+        "exclude": true,
+        "percent": "100000000000000000",
+        "role": 2,
+        "schema_id": "3",
+        "signer": "verana1signer",
+        "vs_id": "2"
+      }
+    }
+  },
+  {
+    "name": "ac/MsgSetParticipationExclusion",
+    "type_url": "/verana.ac.v1.MsgSetParticipationExclusion",
+    "proto": "ChJ2ZXJhbmExY29ycG9yYXRpb24SDXZlcmFuYTFzaWduZXIYAiADKAYwAQ==",
+    "amino": {
+      "type": "verana/x/ac/MsgSetExclusion",
+      "value": {
+        "corporation": "verana1corporation",
+        "excluded": true,
+        "role": 6,
+        "schema_id": "3",
+        "signer": "verana1signer",
+        "vs_id": "2"
+      }
+    }
+  },
+  {
+    "name": "ac/MsgTriggerResolver",
+    "type_url": "/verana.ac.v1.MsgTriggerResolver",
+    "proto": "ChJ2ZXJhbmExY29ycG9yYXRpb24SDXZlcmFuYTFzaWduZXIYAiAJ",
+    "amino": {
+      "type": "verana/x/ac/MsgTriggerResolver",
+      "value": {
+        "corporation": "verana1corporation",
+        "id": "9",
+        "signer": "verana1signer",
+        "vs_id": "2"
+      }
+    }
+  },
+  {
+    "name": "ac/MsgCreateRootAccreditation",
+    "type_url": "/verana.ac.v1.MsgCreateRootAccreditation",
+    "proto": "ChJ2ZXJhbmExY29ycG9yYXRpb24SDXZlcmFuYTFzaWduZXIYAyACKgYIgJy42AYyDAiAg73nBhCAyrXuATgBQAJIAw==",
+    "amino": {
+      "type": "verana/x/ac/MsgCreateRootAccreditation",
+      "value": {
+        "corporation": "verana1corporation",
+        "effective_from": "2026-12-01T00:00:00Z",
+        "effective_until": "2027-12-01T00:00:00.5Z",
+        "issuance_fees": "2",
+        "schema_id": "3",
+        "signer": "verana1signer",
+        "validation_fees": "1",
+        "verification_fees": "3",
+        "vs_id": "2"
+      }
+    }
+  },
+  {
+    "name": "ac/MsgCreateRootAccreditation/above-2^53",
+    "type_url": "/verana.ac.v1.MsgCreateRootAccreditation",
+    "proto": "ChJ2ZXJhbmExY29ycG9yYXRpb24SDXZlcmFuYTFzaWduZXIYAyACOIGAhP6m3uERQP///////////wFIgYCAgICAgBA=",
+    "amino": {
+      "type": "verana/x/ac/MsgCreateRootAccreditation",
+      "value": {
+        "corporation": "verana1corporation",
+        "issuance_fees": "18446744073709551615",
+        "schema_id": "3",
+        "signer": "verana1signer",
+        "validation_fees": "10000000000000001",
+        "verification_fees": "9007199254740993",
+        "vs_id": "2"
+      }
+    }
+  },
+  {
+    "name": "ac/MsgSetAccreditationEffectiveUntil",
+    "type_url": "/verana.ac.v1.MsgSetAccreditationEffectiveUntil",
+    "proto": "ChJ2ZXJhbmExY29ycG9yYXRpb24SDXZlcmFuYTFzaWduZXIYBSIGCIDA4OgG",
+    "amino": {
+      "type": "verana/x/ac/MsgSetEffectiveUntil",
+      "value": {
+        "corporation": "verana1corporation",
+        "effective_until": "2028-01-01T00:00:00Z",
+        "id": "5",
+        "signer": "verana1signer"
+      }
+    }
+  },
+  {
+    "name": "ac/MsgRevokeAccreditation",
+    "type_url": "/verana.ac.v1.MsgRevokeAccreditation",
+    "proto": "ChJ2ZXJhbmExY29ycG9yYXRpb24SDXZlcmFuYTFzaWduZXIYBQ==",
+    "amino": {
+      "type": "verana/x/ac/MsgRevokeAccreditation",
+      "value": {
+        "corporation": "verana1corporation",
+        "id": "5",
+        "signer": "verana1signer"
+      }
+    }
+  },
+  {
+    "name": "ac/MsgSelfCreateAccreditation",
+    "type_url": "/verana.ac.v1.MsgSelfCreateAccreditation",
+    "proto": "ChJ2ZXJhbmExY29ycG9yYXRpb24SDXZlcmFuYTFzaWduZXIYAiADKAIyBgiAnLjYBjoGCICDvecGQARIAg==",
+    "amino": {
+      "type": "verana/x/ac/MsgSelfCreateAccreditation",
+      "value": {
+        "corporation": "verana1corporation",
+        "effective_from": "2026-12-01T00:00:00Z",
+        "effective_until": "2027-12-01T00:00:00Z",
+        "role": 2,
+        "signer": "verana1signer",
+        "validation_fees": "2",
+        "validator_accreditation_id": "3",
+        "verification_fees": "4",
+        "vs_id": "2"
+      }
+    }
+  },
+  {
+    "name": "ac/MsgRecordCredentialIssuance",
+    "type_url": "/verana.ac.v1.MsgRecordCredentialIssuance",
+    "proto": "ChJ2ZXJhbmExY29ycG9yYXRpb24SDXZlcmFuYTFzaWduZXIaBGV4LTEgAygFMAI4BkIwAAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8gISIjJCUmJygpKissLS4vSgYIwM/63wY=",
+    "amino": {
+      "type": "verana/x/ac/MsgRecordIssuance",
+      "value": {
+        "corporation": "verana1corporation",
+        "credential_digest": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8gISIjJCUmJygpKissLS4v",
+        "credential_valid_until": "2027-06-01T12:00:00Z",
+        "exchange_id": "ex-1",
+        "issuer_accreditation_id": "5",
+        "issuer_vs_id": "2",
+        "schema_id": "3",
+        "signer": "verana1signer",
+        "vua_issuer_accreditation_id": "6"
+      }
+    }
+  },
+  {
+    "name": "ac/MsgRecordCredentialPresentation",
+    "type_url": "/verana.ac.v1.MsgRecordCredentialPresentation",
+    "proto": "ChJ2ZXJhbmExY29ycG9yYXRpb24SDXZlcmFuYTFzaWduZXIaBGV4LTIgAygHMAQ4BUACSAZSMAABAgMEBQYHCAkKCwwNDg8QERITFBUWFxgZGhscHR4fICEiIyQlJicoKSorLC0uLw==",
+    "amino": {
+      "type": "verana/x/ac/MsgRecordPresentation",
+      "value": {
+        "corporation": "verana1corporation",
+        "exchange_id": "ex-2",
+        "issuer_accreditation_id": "5",
+        "issuer_vs_id": "2",
+        "presentation_digest": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8gISIjJCUmJygpKissLS4v",
+        "schema_id": "3",
+        "signer": "verana1signer",
+        "verifier_accreditation_id": "7",
+        "verifier_vs_id": "4",
+        "vua_issuer_accreditation_id": "6"
+      }
+    }
+  },
+  {
+    "name": "co/MsgUpdateParams",
+    "type_url": "/verana.co.v1.MsgUpdateParams",
+    "proto": "Cg52ZXJhbmExY291bmNpbBIA",
+    "amino": {
+      "type": "verana/x/co/MsgUpdateParams",
+      "value": {
+        "params": {},
+        "signer": "verana1council"
+      }
+    }
+  },
+  {
+    "name": "co/MsgCreateCorporation",
+    "type_url": "/verana.co.v1.MsgCreateCorporation",
+    "proto": "Cg12ZXJhbmExc2lnbmVyEhUKDXZlcmFuYTFtZW1iZXISATEaAW0aAWciAXAqOQooL2Nvc21vcy5ncm91cC52MS5UaHJlc2hvbGREZWNpc2lvblBvbGljeRINCgExEggKBAiAowUSADoCZW5CHGh0dHBzOi8vY29ycC5leGFtcGxlL2VnZi5wZGZKCnNoYTM4NC1hYmNSFGRpZDp3ZWI6Y29ycC5leGFtcGxlWhB2ZXJhbmExdnNhY2NvdW50YAJqAhQBcgoKBHV2bmESAjcwegoKBHV2bmESAjQwggEFCJAcEAU=",
+    "amino": {
+      "type": "verana/x/co/MsgCreateCorporation",
+      "value": {
+        "decision_policy": {
+          "type": "cosmos-sdk/ThresholdDecisionPolicy",
+          "value": {
+            "threshold": "1",
+            "windows": {
+              "min_execution_period": "0",
+              "voting_period": "86400000000000"
+            }
+          }
+        },
+        "doc_digest_sri": "sha384-abc",
+        "doc_url": "https://corp.example/egf.pdf",
+        "group_metadata": "g",
+        "group_policy_metadata": "p",
+        "language": "en",
+        "members": [
+          {
+            "address": "verana1member",
+            "metadata": "m",
+            "weight": "1"
+          }
+        ],
+        "ngf_version": 2,
+        "signer": "verana1signer",
+        "vid": "did:web:corp.example",
+        "vs_account": "verana1vsaccount",
+        "vs_account_fee_spend_limit": [
+          {
+            "amount": "40",
+            "denom": "uvna"
+          }
+        ],
+        "vs_account_msg_types": [
+          20,
+          1
+        ],
+        "vs_account_period": "3600000000005",
+        "vs_account_spend_limit": [
+          {
+            "amount": "70",
+            "denom": "uvna"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "co/MsgUpdateCorporation",
+    "type_url": "/verana.co.v1.MsgUpdateCorporation",
+    "proto": "ChJ2ZXJhbmExY29ycG9yYXRpb24SDXZlcmFuYTFzaWduZXIgBw==",
+    "amino": {
+      "type": "verana/x/co/MsgUpdateCorporation",
+      "value": {
+        "corporation": "verana1corporation",
+        "signer": "verana1signer",
+        "vs_id": "7"
+      }
+    }
+  },
+  {
+    "name": "co/MsgSetSponsor",
+    "type_url": "/verana.co.v1.MsgSetSponsor",
+    "proto": "ChJ2ZXJhbmExY29ycG9yYXRpb24QAw==",
+    "amino": {
+      "type": "verana/x/co/MsgSetSponsor",
+      "value": {
+        "signer": "verana1corporation",
+        "sponsor_corporation_id": "3"
+      }
+    }
+  },
+  {
+    "name": "co/MsgSetSponsor/clear",
+    "type_url": "/verana.co.v1.MsgSetSponsor",
+    "proto": "ChJ2ZXJhbmExY29ycG9yYXRpb24=",
+    "amino": {
+      "type": "verana/x/co/MsgSetSponsor",
+      "value": {
+        "signer": "verana1corporation"
+      }
+    }
+  },
+  {
+    "name": "cs/MsgUpdateParams",
+    "type_url": "/verana.cs.v1.MsgUpdateParams",
+    "proto": "Cg52ZXJhbmExY291bmNpbBIVCIBAEMIcGMIcIMIcKMIcMMIcOO0C",
+    "amino": {
+      "type": "verana/x/cs/MsgUpdateParams",
+      "value": {
+        "params": {
+          "credential_schema_holder_accreditation_validity_period_max_days": 3650,
+          "credential_schema_issuer_accreditation_validity_period_max_days": 3650,
+          "credential_schema_issuer_grantor_accreditation_validity_period_max_days": 3650,
+          "credential_schema_presentation_validity_period_max_days": 365,
+          "credential_schema_schema_max_size": "8192",
+          "credential_schema_verifier_accreditation_validity_period_max_days": 3650,
+          "credential_schema_verifier_grantor_accreditation_validity_period_max_days": 3650
+        },
+        "signer": "verana1council"
+      }
+    }
+  },
+  {
+    "name": "cs/MsgCreateCredentialSchema",
+    "type_url": "/verana.cs.v1.MsgCreateCredentialSchema",
+    "proto": "ChJ2ZXJhbmExY29ycG9yYXRpb24SDXZlcmFuYTFzaWduZXIiO3siJGlkIjoidnByOnZlcmFuYTptYWlubmV0L2NzL3YxL2pzLzEiLCJ0aXRsZSI6IkEgJiBCIDxjPiJ9KgMI7QIyADoDCLQBQgBKAggeUAFYAmABagR1dm5hcgZzaGEzODR4AYABB4oBAgMEkAEBmAEBoAEBqAEBsgEECICjBQ==",
+    "amino": {
+      "type": "verana/x/cs/MsgCreateCredentialSchema",
+      "value": {
+        "corporation": "verana1corporation",
+        "credential_anchoring": 1,
+        "credential_format": 1,
+        "digest_algorithm": "sha384",
+        "ecosystem_id": "7",
+        "holder_accreditation_validity_period": {
+          "value": 30
+        },
+        "holder_onboarding_mode": 1,
+        "issuer_accreditation_validity_period": {
+          "value": 180
+        },
+        "issuer_grantor_accreditation_validity_period": {
+          "value": 365
+        },
+        "issuer_onboarding_mode": 1,
+        "json_schema": "{\"$id\":\"vpr:verana:mainnet/cs/v1/js/1\",\"title\":\"A \u0026 B \u003cc\u003e\"}",
+        "presentation_mode": 1,
+        "presentation_validity_period": "86400000000000",
+        "pricing_asset": "uvna",
+        "pricing_asset_type": 1,
+        "signer": "verana1signer",
+        "subject_kind": 1,
+        "verifier_accreditation_validity_period": {},
+        "verifier_credential_schema_ids": [
+          "3",
+          "4"
+        ],
+        "verifier_grantor_accreditation_validity_period": {},
+        "verifier_onboarding_mode": 2
+      }
+    }
+  },
+  {
+    "name": "cs/MsgUpdateCredentialSchema",
+    "type_url": "/verana.cs.v1.MsgUpdateCredentialSchema",
+    "proto": "ChJ2ZXJhbmExY29ycG9yYXRpb24SDXZlcmFuYTFzaWduZXIYAyIAKgIIWjIAQgIIB0oDCJAcUgEF",
+    "amino": {
+      "type": "verana/x/cs/MsgUpdateCredentialSchema",
+      "value": {
+        "corporation": "verana1corporation",
+        "holder_accreditation_validity_period": {
+          "value": 7
+        },
+        "id": "3",
+        "issuer_accreditation_validity_period": {},
+        "issuer_grantor_accreditation_validity_period": {},
+        "presentation_validity_period": "3600000000000",
+        "signer": "verana1signer",
+        "verifier_credential_schema_ids": [
+          "5"
+        ],
+        "verifier_grantor_accreditation_validity_period": {
+          "value": 90
+        }
+      }
+    }
+  },
+  {
+    "name": "cs/MsgCreateCredentialSchema/verifier-periods",
+    "type_url": "/verana.cs.v1.MsgCreateCredentialSchema",
+    "proto": "ChJ2ZXJhbmExY29ycG9yYXRpb24SDXZlcmFuYTFzaWduZXIyAghaQgIIPIABBw==",
+    "amino": {
+      "type": "verana/x/cs/MsgCreateCredentialSchema",
+      "value": {
+        "corporation": "verana1corporation",
+        "ecosystem_id": "7",
+        "signer": "verana1signer",
+        "verifier_accreditation_validity_period": {
+          "value": 60
+        },
+        "verifier_grantor_accreditation_validity_period": {
+          "value": 90
+        }
+      }
+    }
+  },
+  {
+    "name": "cs/MsgUpdateCredentialSchema/issuer-periods",
+    "type_url": "/verana.cs.v1.MsgUpdateCredentialSchema",
+    "proto": "ChJ2ZXJhbmExY29ycG9yYXRpb24SDXZlcmFuYTFzaWduZXIYAyIDCMgBMgIIZDoCCDI=",
+    "amino": {
+      "type": "verana/x/cs/MsgUpdateCredentialSchema",
+      "value": {
+        "corporation": "verana1corporation",
+        "id": "3",
+        "issuer_accreditation_validity_period": {
+          "value": 100
+        },
+        "issuer_grantor_accreditation_validity_period": {
+          "value": 200
+        },
+        "signer": "verana1signer",
+        "verifier_accreditation_validity_period": {
+          "value": 50
+        }
+      }
+    }
+  },
+  {
+    "name": "cs/MsgArchiveCredentialSchema",
+    "type_url": "/verana.cs.v1.MsgArchiveCredentialSchema",
+    "proto": "ChJ2ZXJhbmExY29ycG9yYXRpb24SDXZlcmFuYTFzaWduZXIYAyAB",
+    "amino": {
+      "type": "verana/x/cs/MsgArchiveCredentialSchema",
+      "value": {
+        "archive": true,
+        "corporation": "verana1corporation",
+        "id": "3",
+        "signer": "verana1signer"
+      }
+    }
+  },
+  {
+    "name": "de/MsgGrantDelegateAuthorization",
+    "type_url": "/verana.de.v1.MsgGrantDelegateAuthorization",
+    "proto": "ChJ2ZXJhbmExY29ycG9yYXRpb24SDXZlcmFuYTFzaWduZXIaDnZlcmFuYTFncmFudGVlIgICGCoGCIDZ29kGMgsKBHV2bmESAzEwMDoDCJAcSgoKBHV2bmESAjUwUgMIoDg=",
+    "amino": {
+      "type": "verana/x/de/MsgGrantDelegateAuthz",
+      "value": {
+        "authz_spend_limit": [
+          {
+            "amount": "100",
+            "denom": "uvna"
+          }
+        ],
+        "authz_spend_limit_period": "3600000000000",
+        "corporation": "verana1corporation",
+        "expiration": "2027-01-01T00:00:00Z",
+        "feegrant_spend_limit": [
+          {
+            "amount": "50",
+            "denom": "uvna"
+          }
+        ],
+        "feegrant_spend_limit_period": "7200000000000",
+        "grantee": "verana1grantee",
+        "msg_types": [
+          2,
+          24
+        ],
+        "signer": "verana1signer"
+      }
+    }
+  },
+  {
+    "name": "de/MsgRevokeDelegateAuthorization",
+    "type_url": "/verana.de.v1.MsgRevokeDelegateAuthorization",
+    "proto": "ChJ2ZXJhbmExY29ycG9yYXRpb24SDXZlcmFuYTFzaWduZXIaDnZlcmFuYTFncmFudGVl",
+    "amino": {
+      "type": "verana/x/de/MsgRevokeDelegateAuthz",
+      "value": {
+        "corporation": "verana1corporation",
+        "grantee": "verana1grantee",
+        "signer": "verana1signer"
+      }
+    }
+  },
+  {
+    "name": "de/MsgGrantSponsorship",
+    "type_url": "/verana.de.v1.MsgGrantSponsorship",
+    "proto": "ChJ2ZXJhbmExY29ycG9yYXRpb24QBBoCGBEiDAoEdXZuYRIEMTAwMCoECICjBTIGCIDZ29kGOAFCCwoEdXZuYRIDMjAw",
+    "amino": {
+      "type": "verana/x/de/MsgGrantSponsorship",
+      "value": {
+        "covers_fees": true,
+        "expiration": "2027-01-01T00:00:00Z",
+        "fee_spend_limit": [
+          {
+            "amount": "200",
+            "denom": "uvna"
+          }
+        ],
+        "msg_types": [
+          24,
+          17
+        ],
+        "period": "86400000000000",
+        "signer": "verana1corporation",
+        "spend_limit": [
+          {
+            "amount": "1000",
+            "denom": "uvna"
+          }
+        ],
+        "sponsored_corporation_id": "4"
+      }
+    }
+  },
+  {
+    "name": "de/MsgGrantSponsorship/minimal",
+    "type_url": "/verana.de.v1.MsgGrantSponsorship",
+    "proto": "ChJ2ZXJhbmExY29ycG9yYXRpb24QBA==",
+    "amino": {
+      "type": "verana/x/de/MsgGrantSponsorship",
+      "value": {
+        "signer": "verana1corporation",
+        "sponsored_corporation_id": "4"
+      }
+    }
+  },
+  {
+    "name": "de/MsgRevokeSponsorship",
+    "type_url": "/verana.de.v1.MsgRevokeSponsorship",
+    "proto": "ChJ2ZXJhbmExY29ycG9yYXRpb24SDXZlcmFuYTFzaWduZXIYBA==",
+    "amino": {
+      "type": "verana/x/de/MsgRevokeSponsorship",
+      "value": {
+        "corporation": "verana1corporation",
+        "signer": "verana1signer",
+        "sponsored_corporation_id": "4"
+      }
+    }
+  },
+  {
+    "name": "di/MsgStoreDigest",
+    "type_url": "/verana.di.v1.MsgStoreDigest",
+    "proto": "ChJ2ZXJhbmExY29ycG9yYXRpb24SDXZlcmFuYTFzaWduZXIaMAABAgMEBQYHCAkKCwwNDg8QERITFBUWFxgZGhscHR4fICEiIyQlJicoKSorLC0uLyAHKgYIpevcygY=",
+    "amino": {
+      "type": "verana/x/di/MsgStoreDigest",
+      "value": {
+        "corporation": "verana1corporation",
+        "digest": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8gISIjJCUmJygpKissLS4v",
+        "expires": "2026-01-02T03:04:05Z",
+        "signer": "verana1signer",
+        "vs_id": "7"
+      }
+    }
+  },
+  {
+    "name": "di/MsgRevokeDigest",
+    "type_url": "/verana.di.v1.MsgRevokeDigest",
+    "proto": "ChJ2ZXJhbmExY29ycG9yYXRpb24SDXZlcmFuYTFzaWduZXIaMAABAgMEBQYHCAkKCwwNDg8QERITFBUWFxgZGhscHR4fICEiIyQlJicoKSorLC0uLyAD",
+    "amino": {
+      "type": "verana/x/di/MsgRevokeDigest",
+      "value": {
+        "accreditation_id": "3",
+        "corporation": "verana1corporation",
+        "digest": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8gISIjJCUmJygpKissLS4v",
+        "signer": "verana1signer"
+      }
+    }
+  },
+  {
+    "name": "ds/MsgUpdateParams",
+    "type_url": "/verana.ds.v1.MsgUpdateParams",
+    "proto": "Cg52ZXJhbmExY291bmNpbBKSAQoSMzAwMDAwMDAwMDAwMDAwMDAwEhI5NTAwMDAwMDAwMDAwMDAwMDAaEjUwMDAwMDAwMDAwMDAwMDAwMCISMTAwMDAwMDAwMDAwMDAwMDAwKhIxMDAwMDAwMDAwMDAwMDAwMDAyEXZlcmFuYTFmb3VuZGF0aW9uOhE4MDAwMDAwMDAwMDAwMDAwMEIECIDfbkgB",
+    "amino": {
+      "type": "verana/x/ds/MsgUpdateParams",
+      "value": {
+        "params": {
+          "bonding_enabled": true,
+          "council_budget": "100000000000000000",
+          "foundation_account": "verana1foundation",
+          "foundation_budget": "100000000000000000",
+          "unbonding_period": "1814400000000000",
+          "validator_min_uptime": "500000000000000000",
+          "validator_node_budget": "300000000000000000",
+          "validator_target_uptime": "950000000000000000",
+          "vna_holder_max_yield_rate": "80000000000000000"
+        },
+        "signer": "verana1council"
+      }
+    }
+  },
+  {
+    "name": "ec/MsgUpdateParams",
+    "type_url": "/verana.ec.v1.MsgUpdateParams",
+    "proto": "Cg52ZXJhbmExY291bmNpbBIA",
+    "amino": {
+      "type": "verana/x/ec/MsgUpdateParams",
+      "value": {
+        "params": {},
+        "signer": "verana1council"
+      }
+    }
+  },
+  {
+    "name": "ec/MsgCreateEcosystem",
+    "type_url": "/verana.ec.v1.MsgCreateEcosystem",
+    "proto": "ChJ2ZXJhbmExY29ycG9yYXRpb24SDXZlcmFuYTFzaWduZXIYAiICZW4qG2h0dHBzOi8vZWNvLmV4YW1wbGUvZWdmLnBkZjIKc2hhMzg0LWFiYw==",
+    "amino": {
+      "type": "verana/x/ec/MsgCreateEcosystem",
+      "value": {
+        "corporation": "verana1corporation",
+        "doc_digest_sri": "sha384-abc",
+        "doc_url": "https://eco.example/egf.pdf",
+        "language": "en",
+        "signer": "verana1signer",
+        "vs_id": "2"
+      }
+    }
+  },
+  {
+    "name": "ec/MsgUpdateEcosystem",
+    "type_url": "/verana.ec.v1.MsgUpdateEcosystem",
+    "proto": "ChJ2ZXJhbmExY29ycG9yYXRpb24SDXZlcmFuYTFzaWduZXIYByADKgMIkBw=",
+    "amino": {
+      "type": "verana/x/ec/MsgUpdateEcosystem",
+      "value": {
+        "corporation": "verana1corporation",
+        "id": "7",
+        "signer": "verana1signer",
+        "transition": "3600000000000",
+        "vs_id": "3"
+      }
+    }
+  },
+  {
+    "name": "ec/MsgArchiveEcosystem",
+    "type_url": "/verana.ec.v1.MsgArchiveEcosystem",
+    "proto": "ChJ2ZXJhbmExY29ycG9yYXRpb24SDXZlcmFuYTFzaWduZXIYByAB",
+    "amino": {
+      "type": "verana/x/ec/MsgArchiveEcosystem",
+      "value": {
+        "archive": true,
+        "corporation": "verana1corporation",
+        "id": "7",
+        "signer": "verana1signer"
+      }
+    }
+  },
+  {
+    "name": "gf/MsgUpdateParams",
+    "type_url": "/verana.gf.v1.MsgUpdateParams",
+    "proto": "Cg52ZXJhbmExY291bmNpbBIHCgUIgJqeAQ==",
+    "amino": {
+      "type": "verana/x/gf/MsgUpdateParams",
+      "value": {
+        "params": {
+          "gf_acceptance_grace_min": "2592000000000000"
+        },
+        "signer": "verana1council"
+      }
+    }
+  },
+  {
+    "name": "gf/MsgAddGovernanceFrameworkDocument",
+    "type_url": "/verana.gf.v1.MsgAddGovernanceFrameworkDocument",
+    "proto": "ChJ2ZXJhbmExY29ycG9yYXRpb24SDXZlcmFuYTFzaWduZXIYByICZW4qHmh0dHBzOi8vZWNvLmV4YW1wbGUvZWdmLXYyLnBkZjIKc2hhMzg0LWFiYzgC",
+    "amino": {
+      "type": "verana/x/gf/MsgAddGFDocument",
+      "value": {
+        "corporation": "verana1corporation",
+        "doc_digest_sri": "sha384-abc",
+        "doc_language": "en",
+        "doc_url": "https://eco.example/egf-v2.pdf",
+        "ecosystem_id": "7",
+        "signer": "verana1signer",
+        "version": 2
+      }
+    }
+  },
+  {
+    "name": "gf/MsgAddGovernanceFrameworkDocument/network",
+    "type_url": "/verana.gf.v1.MsgAddGovernanceFrameworkDocument",
+    "proto": "Eg52ZXJhbmExY291bmNpbCICZW4qHmh0dHBzOi8vdmVyYW5hLmV4YW1wbGUvbmdmLnBkZjIKc2hhMzg0LWFiYzgCQAE=",
+    "amino": {
+      "type": "verana/x/gf/MsgAddGFDocument",
+      "value": {
+        "doc_digest_sri": "sha384-abc",
+        "doc_language": "en",
+        "doc_url": "https://verana.example/ngf.pdf",
+        "network": true,
+        "signer": "verana1council",
+        "version": 2
+      }
+    }
+  },
+  {
+    "name": "gf/MsgIncreaseActiveGovernanceFrameworkVersion",
+    "type_url": "/verana.gf.v1.MsgIncreaseActiveGovernanceFrameworkVersion",
+    "proto": "ChJ2ZXJhbmExY29ycG9yYXRpb24SDXZlcmFuYTFzaWduZXIYByoFCICangE=",
+    "amino": {
+      "type": "verana/x/gf/MsgIncreaseActiveGFVersion",
+      "value": {
+        "acceptance_grace": "2592000000000000",
+        "corporation": "verana1corporation",
+        "ecosystem_id": "7",
+        "signer": "verana1signer"
+      }
+    }
+  },
+  {
+    "name": "gf/MsgIncreaseActiveGovernanceFrameworkVersion/network",
+    "type_url": "/verana.gf.v1.MsgIncreaseActiveGovernanceFrameworkVersion",
+    "proto": "Eg52ZXJhbmExY291bmNpbCABKgUIgJqeAQ==",
+    "amino": {
+      "type": "verana/x/gf/MsgIncreaseActiveGFVersion",
+      "value": {
+        "acceptance_grace": "2592000000000000",
+        "network": true,
+        "signer": "verana1council"
+      }
+    }
+  },
+  {
+    "name": "gf/MsgAcceptGovernanceFrameworkVersion",
+    "type_url": "/verana.gf.v1.MsgAcceptGovernanceFrameworkVersion",
+    "proto": "ChJ2ZXJhbmExY29ycG9yYXRpb24SDXZlcmFuYTFzaWduZXIgASgB",
+    "amino": {
+      "type": "verana/x/gf/MsgAcceptGFVersion",
+      "value": {
+        "corporation": "verana1corporation",
+        "network": true,
+        "signer": "verana1signer",
+        "version": 1
+      }
+    }
+  },
+  {
+    "name": "gf/MsgAcceptGovernanceFrameworkVersion/ecosystem",
+    "type_url": "/verana.gf.v1.MsgAcceptGovernanceFrameworkVersion",
+    "proto": "ChJ2ZXJhbmExY29ycG9yYXRpb24SDXZlcmFuYTFzaWduZXIYBygD",
+    "amino": {
+      "type": "verana/x/gf/MsgAcceptGFVersion",
+      "value": {
+        "corporation": "verana1corporation",
+        "ecosystem_id": "7",
+        "signer": "verana1signer",
+        "version": 3
+      }
+    }
+  },
+  {
+    "name": "gf/MsgAcceptCorporationGovernanceFramework",
+    "type_url": "/verana.gf.v1.MsgAcceptCorporationGovernanceFramework",
+    "proto": "Cg12ZXJhbmExc2lnbmVyEAEYAg==",
+    "amino": {
+      "type": "verana/x/gf/MsgAcceptCorporationGF",
+      "value": {
+        "corporation_id": "1",
+        "signer": "verana1signer",
+        "version": 2
+      }
+    }
+  },
+  {
+    "name": "poa/MsgAddValidator",
+    "type_url": "/verana.poa.v1.MsgAddValidator",
+    "proto": "Cg52ZXJhbmExY291bmNpbBIXdmVyYW5hdmFsb3BlcjF2YWxpZGF0b3IaUgoFdmFsLTESEDZBMEQ2NUUyOUE0Q0JDOEUaE2h0dHBzOi8vdmFsLmV4YW1wbGUiD29wc0B2YWwuZXhhbXBsZSoRY291bmNpbCB2YWxpZGF0b3IiQwodL2Nvc21vcy5jcnlwdG8uZWQyNTUxOS5QdWJLZXkSIgogAAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=",
+    "amino": {
+      "type": "verana/x/poa/MsgAddValidator",
+      "value": {
+        "authority": "verana1council",
+        "description": {
+          "details": "council validator",
+          "identity": "6A0D65E29A4CBC8E",
+          "moniker": "val-1",
+          "security_contact": "ops@val.example",
+          "website": "https://val.example"
+        },
+        "pubkey": {
+          "type": "tendermint/PubKeyEd25519",
+          "value": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8="
+        },
+        "validator_address": "veranavaloper1validator"
+      }
+    }
+  },
+  {
+    "name": "poa/MsgAddValidator/empty-description",
+    "type_url": "/verana.poa.v1.MsgAddValidator",
+    "proto": "Cg52ZXJhbmExY291bmNpbBIXdmVyYW5hdmFsb3BlcjF2YWxpZGF0b3IaAA==",
+    "amino": {
+      "type": "verana/x/poa/MsgAddValidator",
+      "value": {
+        "authority": "verana1council",
+        "description": {},
+        "validator_address": "veranavaloper1validator"
+      }
+    }
+  },
+  {
+    "name": "poa/MsgRemoveValidator",
+    "type_url": "/verana.poa.v1.MsgRemoveValidator",
+    "proto": "Cg52ZXJhbmExY291bmNpbBIXdmVyYW5hdmFsb3BlcjF2YWxpZGF0b3I=",
+    "amino": {
+      "type": "verana/x/poa/MsgRemoveValidator",
+      "value": {
+        "authority": "verana1council",
+        "validator_address": "veranavaloper1validator"
+      }
+    }
+  },
+  {
+    "name": "poa/MsgSelfRemoveValidator",
+    "type_url": "/verana.poa.v1.MsgSelfRemoveValidator",
+    "proto": "Chd2ZXJhbmF2YWxvcGVyMXZhbGlkYXRvcg==",
+    "amino": {
+      "type": "verana/x/poa/MsgSelfRemoveValidator",
+      "value": {
+        "validator_address": "veranavaloper1validator"
+      }
+    }
+  },
+  {
+    "name": "td/MsgUpdateParams",
+    "type_url": "/verana.td.v1.MsgUpdateParams",
+    "proto": "Cg52ZXJhbmExY291bmNpbBLBAQoSMjAwMDAwMDAwMDAwMDAwMDAwEgNVU0QaEzEwMDAwMDAwMDAwMDAwMDAwMDAiETEwMDAwMDAwMDAwMDAwMDAwKgQIgKMFMhE1MDAwMDAwMDAwMDAwMDAwMDiAgJqm6q/jAUIQMzAwMDAwMDAwMDAwMDAwMEoiChwvdmVyYW5hLmRpLnYxLk1zZ1N0b3JlRGlnZXN0EMCaDEomCiAvdmVyYW5hLmVjLnYxLk1zZ0NyZWF0ZUVjb3N5c3RlbRCAtRg=",
+    "amino": {
+      "type": "verana/x/td/MsgUpdateParams",
+      "value": {
+        "params": {
+          "epoch_length": "86400000000000",
+          "main_fiat_currency": "USD",
+          "max_gas_per_msg_type": [
+            {
+              "max_gas": "200000",
+              "msg_type_url": "/verana.di.v1.MsgStoreDigest"
+            },
+            {
+              "max_gas": "400000",
+              "msg_type_url": "/verana.ec.v1.MsgCreateEcosystem"
+            }
+          ],
+          "network_gas_price": "3000000000000000",
+          "trust_deposit_rate": "200000000000000000",
+          "tu_decay_rate": "10000000000000000",
+          "tu_peg_value_genesis": "1000000000000000000",
+          "vna_total_supply": "1000000000000000",
+          "vua_reward_rate": "50000000000000000"
+        },
+        "signer": "verana1council"
+      }
+    }
+  },
+  {
+    "name": "td/MsgUpdateParams/pending",
+    "type_url": "/verana.td.v1.MsgUpdateParams",
+    "proto": "Cg52ZXJhbmExY291bmNpbBLBAQoSMjAwMDAwMDAwMDAwMDAwMDAwEgNVU0QaEzEwMDAwMDAwMDAwMDAwMDAwMDAiETEwMDAwMDAwMDAwMDAwMDAwKgQIgKMFMhE1MDAwMDAwMDAwMDAwMDAwMDiAgJqm6q/jAUIQMzAwMDAwMDAwMDAwMDAwMEoiChwvdmVyYW5hLmRpLnYxLk1zZ1N0b3JlRGlnZXN0EMCaDEomCiAvdmVyYW5hLmVjLnYxLk1zZ0NyZWF0ZUVjb3N5c3RlbRCAtRgaEDIwMDAwMDAwMDAwMDAwMDA=",
+    "amino": {
+      "type": "verana/x/td/MsgUpdateParams",
+      "value": {
+        "params": {
+          "epoch_length": "86400000000000",
+          "main_fiat_currency": "USD",
+          "max_gas_per_msg_type": [
+            {
+              "max_gas": "200000",
+              "msg_type_url": "/verana.di.v1.MsgStoreDigest"
+            },
+            {
+              "max_gas": "400000",
+              "msg_type_url": "/verana.ec.v1.MsgCreateEcosystem"
+            }
+          ],
+          "network_gas_price": "3000000000000000",
+          "trust_deposit_rate": "200000000000000000",
+          "tu_decay_rate": "10000000000000000",
+          "tu_peg_value_genesis": "1000000000000000000",
+          "vna_total_supply": "1000000000000000",
+          "vua_reward_rate": "50000000000000000"
+        },
+        "pending_tu_decay_rate": "2000000000000000",
+        "signer": "verana1council"
+      }
+    }
+  },
+  {
+    "name": "td/MsgSlashTrustDeposit",
+    "type_url": "/verana.td.v1.MsgSlashTrustDeposit",
+    "proto": "Cg52ZXJhbmExY291bmNpbBAEGhIyNTAwMDAwMDAwMDAwMDAwMDAgAQ==",
+    "amino": {
+      "type": "verana/x/td/MsgSlashTrustDeposit",
+      "value": {
+        "corporation_id": "4",
+        "exclude": true,
+        "percent": "250000000000000000",
+        "signer": "verana1council"
+      }
+    }
+  },
+  {
+    "name": "td/MsgRepaySlash",
+    "type_url": "/verana.td.v1.MsgRepaySlash",
+    "proto": "ChJ2ZXJhbmExY29ycG9yYXRpb24SDXZlcmFuYTFzaWduZXIYAiADKAE=",
+    "amino": {
+      "type": "verana/x/td/MsgRepaySlash",
+      "value": {
+        "corporation": "verana1corporation",
+        "role": 1,
+        "schema_id": "3",
+        "signer": "verana1signer",
+        "vs_id": "2"
+      }
+    }
+  },
+  {
+    "name": "td/MsgSetCorporationExclusion",
+    "type_url": "/verana.td.v1.MsgSetCorporationExclusion",
+    "proto": "Cg52ZXJhbmExY291bmNpbBAEGAE=",
+    "amino": {
+      "type": "verana/x/td/MsgSetCorporationExclusion",
+      "value": {
+        "corporation_id": "4",
+        "excluded": true,
+        "signer": "verana1council"
+      }
+    }
+  },
+  {
+    "name": "vs/MsgUpdateParams",
+    "type_url": "/verana.vs.v1.MsgUpdateParams",
+    "proto": "Cg52ZXJhbmExY291bmNpbBITCOgHENAPGgQIgPUkIgUIgJqeAQ==",
+    "amino": {
+      "type": "verana/x/vs/MsgUpdateParams",
+      "value": {
+        "params": {
+          "ecosystem_creation_deposit": "2000",
+          "vid_rotation_max_transition": "604800000000000",
+          "vs_account_fee_period": "2592000000000000",
+          "vs_registration_deposit": "1000"
+        },
+        "signer": "verana1council"
+      }
+    }
+  },
+  {
+    "name": "vs/MsgRegisterVerifiableService",
+    "type_url": "/verana.vs.v1.MsgRegisterVerifiableService",
+    "proto": "ChJ2ZXJhbmExY29ycG9yYXRpb24SDXZlcmFuYTFzaWduZXIaEmRpZDp3ZWI6dnMuZXhhbXBsZSIQdmVyYW5hMXZzYWNjb3VudCoCGBEyCgoEdXZuYRICNzA6CgoEdXZuYRICNDBCAwiQHA==",
+    "amino": {
+      "type": "verana/x/vs/MsgRegisterVS",
+      "value": {
+        "corporation": "verana1corporation",
+        "signer": "verana1signer",
+        "vid": "did:web:vs.example",
+        "vs_account": "verana1vsaccount",
+        "vs_account_fee_spend_limit": [
+          {
+            "amount": "40",
+            "denom": "uvna"
+          }
+        ],
+        "vs_account_msg_types": [
+          24,
+          17
+        ],
+        "vs_account_period": "3600000000000",
+        "vs_account_spend_limit": [
+          {
+            "amount": "70",
+            "denom": "uvna"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "vs/MsgUpdateVerifiableService",
+    "type_url": "/verana.vs.v1.MsgUpdateVerifiableService",
+    "proto": "ChJ2ZXJhbmExY29ycG9yYXRpb24SDXZlcmFuYTFzaWduZXIYAiIRdmVyYW5hMXZzYWNjb3VudDIqAhgRMgoKBHV2bmESAjgwOgoKBHV2bmESAjMwQgMIoDg=",
+    "amino": {
+      "type": "verana/x/vs/MsgUpdateVerifiableService",
+      "value": {
+        "corporation": "verana1corporation",
+        "signer": "verana1signer",
+        "vs_account": "verana1vsaccount2",
+        "vs_account_fee_spend_limit": [
+          {
+            "amount": "30",
+            "denom": "uvna"
+          }
+        ],
+        "vs_account_msg_types": [
+          24,
+          17
+        ],
+        "vs_account_period": "7200000000000",
+        "vs_account_spend_limit": [
+          {
+            "amount": "80",
+            "denom": "uvna"
+          }
+        ],
+        "vs_id": "2"
+      }
+    }
+  },
+  {
+    "name": "vs/MsgUpdateVerifiableService/clear-account",
+    "type_url": "/verana.vs.v1.MsgUpdateVerifiableService",
+    "proto": "ChJ2ZXJhbmExY29ycG9yYXRpb24SDXZlcmFuYTFzaWduZXIYAg==",
+    "amino": {
+      "type": "verana/x/vs/MsgUpdateVerifiableService",
+      "value": {
+        "corporation": "verana1corporation",
+        "signer": "verana1signer",
+        "vs_id": "2"
+      }
+    }
+  },
+  {
+    "name": "vs/MsgRotateVerifiableIdentifier",
+    "type_url": "/verana.vs.v1.MsgRotateVerifiableIdentifier",
+    "proto": "ChJ2ZXJhbmExY29ycG9yYXRpb24QAhoTZGlkOndlYjpuZXcuZXhhbXBsZSIDCJAc",
+    "amino": {
+      "type": "verana/x/vs/MsgRotateVID",
+      "value": {
+        "signer": "verana1corporation",
+        "transition": "3600000000000",
+        "vid": "did:web:new.example",
+        "vs_id": "2"
+      }
+    }
+  },
+  {
+    "name": "xr/MsgUpdateParams",
+    "type_url": "/verana.xr.v1.MsgUpdateParams",
+    "proto": "Cg52ZXJhbmExY291bmNpbBIFCgMI2AQ=",
+    "amino": {
+      "type": "verana/x/xr/MsgUpdateParams",
+      "value": {
+        "params": {
+          "twap_window": "600000000000"
+        },
+        "signer": "verana1council"
+      }
+    }
+  },
+  {
+    "name": "xr/MsgCreateExchangeRate",
+    "type_url": "/verana.xr.v1.MsgCreateExchangeRate",
+    "proto": "Cg52ZXJhbmExY291bmNpbBACGgR1dm5hIAMqA1VTRDDcCzgGQgMIkBw=",
+    "amino": {
+      "type": "verana/x/xr/MsgCreateExchangeRate",
+      "value": {
+        "base_asset": "uvna",
+        "base_asset_type": 2,
+        "quote_asset": "USD",
+        "quote_asset_type": 3,
+        "rate": "1500",
+        "rate_scale": 6,
+        "signer": "verana1council",
+        "validity_duration": "3600000000000"
+      }
+    }
+  },
+  {
+    "name": "xr/MsgUpdateExchangeRate",
+    "type_url": "/verana.xr.v1.MsgUpdateExchangeRate",
+    "proto": "Cg12ZXJhbmExZmVlZGVyEAEYwAw=",
+    "amino": {
+      "type": "verana/x/xr/MsgUpdateExchangeRate",
+      "value": {
+        "id": "1",
+        "rate": "1600",
+        "signer": "verana1feeder"
+      }
+    }
+  },
+  {
+    "name": "xr/MsgUpdateExchangeRate/above-2^53",
+    "type_url": "/verana.xr.v1.MsgUpdateExchangeRate",
+    "proto": "Cg12ZXJhbmExZmVlZGVyEAEYgYCAgICAgBA=",
+    "amino": {
+      "type": "verana/x/xr/MsgUpdateExchangeRate",
+      "value": {
+        "id": "1",
+        "rate": "9007199254740993",
+        "signer": "verana1feeder"
+      }
+    }
+  },
+  {
+    "name": "xr/MsgSetExchangeRateState",
+    "type_url": "/verana.xr.v1.MsgSetExchangeRateState",
+    "proto": "Cg52ZXJhbmExY291bmNpbBABGAE=",
+    "amino": {
+      "type": "verana/x/xr/MsgSetExchangeRateState",
+      "value": {
+        "id": "1",
+        "signer": "verana1council",
+        "state": true
+      }
+    }
+  },
+  {
+    "name": "xr/MsgGrantExchangeRateAuthorization",
+    "type_url": "/verana.xr.v1.MsgGrantExchangeRateAuthorization",
+    "proto": "Cg52ZXJhbmExY291bmNpbBABGg12ZXJhbmExZmVlZGVyIgYIgNnb2QYqAgg8MPQD",
+    "amino": {
+      "type": "verana/x/xr/MsgGrantXrAuthz",
+      "value": {
+        "expiration": "2027-01-01T00:00:00Z",
+        "feeder": "verana1feeder",
+        "max_deviation_bps": 500,
+        "min_interval": "60000000000",
+        "signer": "verana1council",
+        "xr_id": "1"
+      }
+    }
+  },
+  {
+    "name": "xr/MsgRevokeExchangeRateAuthorization",
+    "type_url": "/verana.xr.v1.MsgRevokeExchangeRateAuthorization",
+    "proto": "Cg52ZXJhbmExY291bmNpbBABGg12ZXJhbmExZmVlZGVy",
+    "amino": {
+      "type": "verana/x/xr/MsgRevokeXrAuthz",
+      "value": {
+        "feeder": "verana1feeder",
+        "signer": "verana1council",
+        "xr_id": "1"
+      }
+    }
+  },
+  {
+    "name": "ac/MsgValidateOnboarding/minimal",
+    "type_url": "/verana.ac.v1.MsgValidateOnboarding",
+    "proto": "ChJ2ZXJhbmExY29ycG9yYXRpb24SDXZlcmFuYTFzaWduZXIYBA==",
+    "amino": {
+      "type": "verana/x/ac/MsgValidateOnboarding",
+      "value": {
+        "corporation": "verana1corporation",
+        "id": "4",
+        "issuance_fee_discount": "0",
+        "signer": "verana1signer",
+        "verification_fee_discount": "0"
+      }
+    }
+  },
+  {
+    "name": "cs/MsgUpdateParams/empty",
+    "type_url": "/verana.cs.v1.MsgUpdateParams",
+    "proto": "Cg52ZXJhbmExY291bmNpbBIA",
+    "amino": {
+      "type": "verana/x/cs/MsgUpdateParams",
+      "value": {
+        "params": {},
+        "signer": "verana1council"
+      }
+    }
+  },
+  {
+    "name": "ds/MsgUpdateParams/empty",
+    "type_url": "/verana.ds.v1.MsgUpdateParams",
+    "proto": "Cg52ZXJhbmExY291bmNpbBIA",
+    "amino": {
+      "type": "verana/x/ds/MsgUpdateParams",
+      "value": {
+        "params": {
+          "council_budget": "0",
+          "foundation_budget": "0",
+          "unbonding_period": "0",
+          "validator_min_uptime": "0",
+          "validator_node_budget": "0",
+          "validator_target_uptime": "0",
+          "vna_holder_max_yield_rate": "0"
+        },
+        "signer": "verana1council"
+      }
+    }
+  },
+  {
+    "name": "gf/MsgUpdateParams/empty",
+    "type_url": "/verana.gf.v1.MsgUpdateParams",
+    "proto": "Cg52ZXJhbmExY291bmNpbBIA",
+    "amino": {
+      "type": "verana/x/gf/MsgUpdateParams",
+      "value": {
+        "params": {
+          "gf_acceptance_grace_min": "0"
+        },
+        "signer": "verana1council"
+      }
+    }
+  },
+  {
+    "name": "td/MsgUpdateParams/empty",
+    "type_url": "/verana.td.v1.MsgUpdateParams",
+    "proto": "Cg52ZXJhbmExY291bmNpbBIA",
+    "amino": {
+      "type": "verana/x/td/MsgUpdateParams",
+      "value": {
+        "params": {
+          "epoch_length": "0",
+          "network_gas_price": "0",
+          "trust_deposit_rate": "0",
+          "tu_decay_rate": "0",
+          "tu_peg_value_genesis": "0",
+          "vua_reward_rate": "0"
+        },
+        "signer": "verana1council"
+      }
+    }
+  },
+  {
+    "name": "vs/MsgUpdateParams/empty",
+    "type_url": "/verana.vs.v1.MsgUpdateParams",
+    "proto": "Cg52ZXJhbmExY291bmNpbBIA",
+    "amino": {
+      "type": "verana/x/vs/MsgUpdateParams",
+      "value": {
+        "params": {
+          "vid_rotation_max_transition": "0",
+          "vs_account_fee_period": "0"
+        },
+        "signer": "verana1council"
+      }
+    }
+  },
+  {
+    "name": "xr/MsgUpdateParams/empty",
+    "type_url": "/verana.xr.v1.MsgUpdateParams",
+    "proto": "Cg52ZXJhbmExY291bmNpbBIA",
+    "amino": {
+      "type": "verana/x/xr/MsgUpdateParams",
+      "value": {
+        "params": {
+          "twap_window": "0"
+        },
+        "signer": "verana1council"
+      }
+    }
+  },
+  {
+    "name": "xr/MsgCreateExchangeRate/no-validity",
+    "type_url": "/verana.xr.v1.MsgCreateExchangeRate",
+    "proto": "Cg52ZXJhbmExY291bmNpbBACGgR1dm5hIAMqA1VTRDDcCzgG",
+    "amino": {
+      "type": "verana/x/xr/MsgCreateExchangeRate",
+      "value": {
+        "base_asset": "uvna",
+        "base_asset_type": 2,
+        "quote_asset": "USD",
+        "quote_asset_type": 3,
+        "rate": "1500",
+        "rate_scale": 6,
+        "signer": "verana1council",
+        "validity_duration": "0"
+      }
+    }
+  },
+  {
+    "name": "ds/MsgUpdateParams/partial",
+    "type_url": "/verana.ds.v1.MsgUpdateParams",
+    "proto": "Cg52ZXJhbmExY291bmNpbBIbChMxMDAwMDAwMDAwMDAwMDAwMDAwQgQIgN9u",
+    "amino": {
+      "type": "verana/x/ds/MsgUpdateParams",
+      "value": {
+        "params": {
+          "council_budget": "0",
+          "foundation_budget": "0",
+          "unbonding_period": "1814400000000000",
+          "validator_min_uptime": "0",
+          "validator_node_budget": "1000000000000000000",
+          "validator_target_uptime": "0",
+          "vna_holder_max_yield_rate": "0"
+        },
+        "signer": "verana1council"
+      }
+    }
+  },
+  {
+    "name": "group/MsgSubmitProposal/no-exec",
+    "type_url": "/cosmos.group.v1.MsgSubmitProposal",
+    "proto": "Cg52ZXJhbmExY291bmNpbBINdmVyYW5hMW1lbWJlciIzCh0vdmVyYW5hLmNvLnYxLk1zZ1VwZGF0ZVBhcmFtcxISCg52ZXJhbmExY291bmNpbBIAIk4KHS92ZXJhbmEuZHMudjEuTXNnVXBkYXRlUGFyYW1zEi0KDnZlcmFuYTFjb3VuY2lsEhsKEzEwMDAwMDAwMDAwMDAwMDAwMDBCBAiA324yAXQ6AXM=",
+    "amino": {
+      "type": "cosmos-sdk/group/MsgSubmitProposal",
+      "value": {
+        "group_policy_address": "verana1council",
+        "messages": [
+          {
+            "type": "verana/x/co/MsgUpdateParams",
+            "value": {
+              "params": {},
+              "signer": "verana1council"
+            }
+          },
+          {
+            "type": "verana/x/ds/MsgUpdateParams",
+            "value": {
+              "params": {
+                "council_budget": "0",
+                "foundation_budget": "0",
+                "unbonding_period": "1814400000000000",
+                "validator_min_uptime": "0",
+                "validator_node_budget": "1000000000000000000",
+                "validator_target_uptime": "0",
+                "vna_holder_max_yield_rate": "0"
+              },
+              "signer": "verana1council"
+            }
+          }
+        ],
+        "proposers": [
+          "verana1member"
+        ],
+        "summary": "s",
+        "title": "t"
+      }
+    }
+  },
+  {
+    "name": "group/MsgSubmitProposal/td-params",
+    "type_url": "/cosmos.group.v1.MsgSubmitProposal",
+    "proto": "Cg52ZXJhbmExY291bmNpbBINdmVyYW5hMW1lbWJlchoPaXBmczovL3Byb3Bvc2FsIogCCh0vdmVyYW5hLnRkLnYxLk1zZ1VwZGF0ZVBhcmFtcxLmAQoOdmVyYW5hMWNvdW5jaWwSwQEKEjIwMDAwMDAwMDAwMDAwMDAwMBIDVVNEGhMxMDAwMDAwMDAwMDAwMDAwMDAwIhExMDAwMDAwMDAwMDAwMDAwMCoECICjBTIRNTAwMDAwMDAwMDAwMDAwMDA4gICapuqv4wFCEDMwMDAwMDAwMDAwMDAwMDBKIgocL3ZlcmFuYS5kaS52MS5Nc2dTdG9yZURpZ2VzdBDAmgxKJgogL3ZlcmFuYS5lYy52MS5Nc2dDcmVhdGVFY29zeXN0ZW0QgLUYGhAyMDAwMDAwMDAwMDAwMDAwKAEyEFVwZGF0ZSB0ZCBwYXJhbXM6CGdhcyBjYXBz",
+    "amino": {
+      "type": "cosmos-sdk/group/MsgSubmitProposal",
+      "value": {
+        "exec": 1,
+        "group_policy_address": "verana1council",
+        "messages": [
+          {
+            "type": "verana/x/td/MsgUpdateParams",
+            "value": {
+              "params": {
+                "epoch_length": "86400000000000",
+                "main_fiat_currency": "USD",
+                "max_gas_per_msg_type": [
+                  {
+                    "max_gas": "200000",
+                    "msg_type_url": "/verana.di.v1.MsgStoreDigest"
+                  },
+                  {
+                    "max_gas": "400000",
+                    "msg_type_url": "/verana.ec.v1.MsgCreateEcosystem"
+                  }
+                ],
+                "network_gas_price": "3000000000000000",
+                "trust_deposit_rate": "200000000000000000",
+                "tu_decay_rate": "10000000000000000",
+                "tu_peg_value_genesis": "1000000000000000000",
+                "vna_total_supply": "1000000000000000",
+                "vua_reward_rate": "50000000000000000"
+              },
+              "pending_tu_decay_rate": "2000000000000000",
+              "signer": "verana1council"
+            }
+          }
+        ],
+        "metadata": "ipfs://proposal",
+        "proposers": [
+          "verana1member"
+        ],
+        "summary": "gas caps",
+        "title": "Update td params"
+      }
+    }
+  },
+  {
+    "name": "group/MsgSubmitProposal/members",
+    "type_url": "/cosmos.group.v1.MsgSubmitProposal",
+    "proto": "ChJ2ZXJhbmExY29ycG9yYXRpb24SDXZlcmFuYTFtZW1iZXIiVQomL2Nvc21vcy5ncm91cC52MS5Nc2dVcGRhdGVHcm91cE1lbWJlcnMSKwoSdmVyYW5hMWNvcnBvcmF0aW9uEAMaEwoOdmVyYW5hMW1lbWJlcjISATEyDEFkZCBhIG1lbWJlcjoBcw==",
+    "amino": {
+      "type": "cosmos-sdk/group/MsgSubmitProposal",
+      "value": {
+        "group_policy_address": "verana1corporation",
+        "messages": [
+          {
+            "type": "cosmos-sdk/MsgUpdateGroupMembers",
+            "value": {
+              "admin": "verana1corporation",
+              "group_id": "3",
+              "member_updates": [
+                {
+                  "address": "verana1member2",
+                  "weight": "1"
+                }
+              ]
+            }
+          }
+        ],
+        "proposers": [
+          "verana1member"
+        ],
+        "summary": "s",
+        "title": "Add a member"
+      }
+    }
+  },
+  {
+    "name": "group/MsgVote",
+    "type_url": "/cosmos.group.v1.MsgVote",
+    "proto": "CAcSDXZlcmFuYTFtZW1iZXIYASIBbSgB",
+    "amino": {
+      "type": "cosmos-sdk/group/MsgVote",
+      "value": {
+        "exec": 1,
+        "metadata": "m",
+        "option": 1,
+        "proposal_id": "7",
+        "voter": "verana1member"
+      }
+    }
+  },
+  {
+    "name": "group/MsgExec",
+    "type_url": "/cosmos.group.v1.MsgExec",
+    "proto": "CAcSDXZlcmFuYTFtZW1iZXI=",
+    "amino": {
+      "type": "cosmos-sdk/group/MsgExec",
+      "value": {
+        "executor": "verana1member",
+        "proposal_id": "7"
+      }
+    }
+  },
+  {
+    "name": "group/MsgWithdrawProposal",
+    "type_url": "/cosmos.group.v1.MsgWithdrawProposal",
+    "proto": "CAcSDXZlcmFuYTFtZW1iZXI=",
+    "amino": {
+      "type": "cosmos-sdk/group/MsgWithdrawProposal",
+      "value": {
+        "address": "verana1member",
+        "proposal_id": "7"
+      }
+    }
+  },
+  {
+    "name": "group/MsgLeaveGroup",
+    "type_url": "/cosmos.group.v1.MsgLeaveGroup",
+    "proto": "Cg12ZXJhbmExbWVtYmVyEAM=",
+    "amino": {
+      "type": "cosmos-sdk/group/MsgLeaveGroup",
+      "value": {
+        "address": "verana1member",
+        "group_id": "3"
+      }
+    }
+  },
+  {
+    "name": "group/MsgUpdateGroupMembers",
+    "type_url": "/cosmos.group.v1.MsgUpdateGroupMembers",
+    "proto": "ChJ2ZXJhbmExY29ycG9yYXRpb24QAxoWCg52ZXJhbmExbWVtYmVyMhIBMhoBbRoSCg12ZXJhbmExbWVtYmVyEgEw",
+    "amino": {
+      "type": "cosmos-sdk/MsgUpdateGroupMembers",
+      "value": {
+        "admin": "verana1corporation",
+        "group_id": "3",
+        "member_updates": [
+          {
+            "address": "verana1member2",
+            "metadata": "m",
+            "weight": "2"
+          },
+          {
+            "address": "verana1member",
+            "weight": "0"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "group/MsgUpdateGroupAdmin",
+    "type_url": "/cosmos.group.v1.MsgUpdateGroupAdmin",
+    "proto": "ChJ2ZXJhbmExY29ycG9yYXRpb24QAxoMdmVyYW5hMWFkbWlu",
+    "amino": {
+      "type": "cosmos-sdk/MsgUpdateGroupAdmin",
+      "value": {
+        "admin": "verana1corporation",
+        "group_id": "3",
+        "new_admin": "verana1admin"
+      }
+    }
+  },
+  {
+    "name": "group/MsgUpdateGroupMetadata",
+    "type_url": "/cosmos.group.v1.MsgUpdateGroupMetadata",
+    "proto": "ChJ2ZXJhbmExY29ycG9yYXRpb24QAxoBZw==",
+    "amino": {
+      "type": "cosmos-sdk/MsgUpdateGroupMetadata",
+      "value": {
+        "admin": "verana1corporation",
+        "group_id": "3",
+        "metadata": "g"
+      }
+    }
+  },
+  {
+    "name": "group/MsgUpdateGroupPolicyAdmin",
+    "type_url": "/cosmos.group.v1.MsgUpdateGroupPolicyAdmin",
+    "proto": "ChJ2ZXJhbmExY29ycG9yYXRpb24SEnZlcmFuYTFjb3Jwb3JhdGlvbhoMdmVyYW5hMWFkbWlu",
+    "amino": {
+      "type": "cosmos-sdk/MsgUpdateGroupPolicyAdmin",
+      "value": {
+        "admin": "verana1corporation",
+        "group_policy_address": "verana1corporation",
+        "new_admin": "verana1admin"
+      }
+    }
+  },
+  {
+    "name": "group/MsgUpdateGroupPolicyMetadata",
+    "type_url": "/cosmos.group.v1.MsgUpdateGroupPolicyMetadata",
+    "proto": "ChJ2ZXJhbmExY29ycG9yYXRpb24SEnZlcmFuYTFjb3Jwb3JhdGlvbhoBcA==",
+    "amino": {
+      "type": "cosmos-sdk/MsgUpdateGroupPolicyMetadata",
+      "value": {
+        "admin": "verana1corporation",
+        "group_policy_address": "verana1corporation",
+        "metadata": "p"
+      }
+    }
+  },
+  {
+    "name": "group/MsgUpdateGroupPolicyDecisionPolicy/threshold",
+    "type_url": "/cosmos.group.v1.MsgUpdateGroupPolicyDecisionPolicy",
+    "proto": "ChJ2ZXJhbmExY29ycG9yYXRpb24SEnZlcmFuYTFjb3Jwb3JhdGlvbho8CigvY29zbW9zLmdyb3VwLnYxLlRocmVzaG9sZERlY2lzaW9uUG9saWN5EhAKATISCwoECICjBRIDCJAc",
+    "amino": {
+      "type": "cosmos-sdk/MsgUpdateGroupDecisionPolicy",
+      "value": {
+        "admin": "verana1corporation",
+        "decision_policy": {
+          "type": "cosmos-sdk/ThresholdDecisionPolicy",
+          "value": {
+            "threshold": "2",
+            "windows": {
+              "min_execution_period": "3600000000000",
+              "voting_period": "86400000000000"
+            }
+          }
+        },
+        "group_policy_address": "verana1corporation"
+      }
+    }
+  },
+  {
+    "name": "group/MsgUpdateGroupPolicyDecisionPolicy/percentage",
+    "type_url": "/cosmos.group.v1.MsgUpdateGroupPolicyDecisionPolicy",
+    "proto": "Cg52ZXJhbmExY291bmNpbBIOdmVyYW5hMWNvdW5jaWwaQQopL2Nvc21vcy5ncm91cC52MS5QZXJjZW50YWdlRGVjaXNpb25Qb2xpY3kSFAoGMC42NjY2EgoKBAiAowUSAgg8",
+    "amino": {
+      "type": "cosmos-sdk/MsgUpdateGroupDecisionPolicy",
+      "value": {
+        "admin": "verana1council",
+        "decision_policy": {
+          "type": "cosmos-sdk/PercentageDecisionPolicy",
+          "value": {
+            "percentage": "0.6666",
+            "windows": {
+              "min_execution_period": "60000000000",
+              "voting_period": "86400000000000"
+            }
+          }
+        },
+        "group_policy_address": "verana1council"
+      }
+    }
+  },
+  {
+    "name": "empty /verana.ac.v1.MsgCreateRootAccreditation",
+    "type_url": "/verana.ac.v1.MsgCreateRootAccreditation",
+    "proto": "",
+    "amino": {
+      "type": "verana/x/ac/MsgCreateRootAccreditation",
+      "value": {}
+    }
+  },
+  {
+    "name": "empty /verana.ac.v1.MsgRecordCredentialIssuance",
+    "type_url": "/verana.ac.v1.MsgRecordCredentialIssuance",
+    "proto": "",
+    "amino": {
+      "type": "verana/x/ac/MsgRecordIssuance",
+      "value": {}
+    }
+  },
+  {
+    "name": "empty /verana.ac.v1.MsgRecordCredentialPresentation",
+    "type_url": "/verana.ac.v1.MsgRecordCredentialPresentation",
+    "proto": "",
+    "amino": {
+      "type": "verana/x/ac/MsgRecordPresentation",
+      "value": {}
+    }
+  },
+  {
+    "name": "empty /verana.ac.v1.MsgRenewOnboarding",
+    "type_url": "/verana.ac.v1.MsgRenewOnboarding",
+    "proto": "",
+    "amino": {
+      "type": "verana/x/ac/MsgRenewOnboarding",
+      "value": {}
+    }
+  },
+  {
+    "name": "empty /verana.ac.v1.MsgRevokeAccreditation",
+    "type_url": "/verana.ac.v1.MsgRevokeAccreditation",
+    "proto": "",
+    "amino": {
+      "type": "verana/x/ac/MsgRevokeAccreditation",
+      "value": {}
+    }
+  },
+  {
+    "name": "empty /verana.ac.v1.MsgSelfCreateAccreditation",
+    "type_url": "/verana.ac.v1.MsgSelfCreateAccreditation",
+    "proto": "",
+    "amino": {
+      "type": "verana/x/ac/MsgSelfCreateAccreditation",
+      "value": {}
+    }
+  },
+  {
+    "name": "empty /verana.ac.v1.MsgSetAccreditationEffectiveUntil",
+    "type_url": "/verana.ac.v1.MsgSetAccreditationEffectiveUntil",
+    "proto": "",
+    "amino": {
+      "type": "verana/x/ac/MsgSetEffectiveUntil",
+      "value": {}
+    }
+  },
+  {
+    "name": "empty /verana.ac.v1.MsgSetParticipationExclusion",
+    "type_url": "/verana.ac.v1.MsgSetParticipationExclusion",
+    "proto": "",
+    "amino": {
+      "type": "verana/x/ac/MsgSetExclusion",
+      "value": {}
+    }
+  },
+  {
+    "name": "empty /verana.ac.v1.MsgSlashParticipationTrustDeposit",
+    "type_url": "/verana.ac.v1.MsgSlashParticipationTrustDeposit",
+    "proto": "",
+    "amino": {
+      "type": "verana/x/ac/MsgSlashParticipation",
+      "value": {
+        "percent": "0"
+      }
+    }
+  },
+  {
+    "name": "empty /verana.ac.v1.MsgStartOnboarding",
+    "type_url": "/verana.ac.v1.MsgStartOnboarding",
+    "proto": "",
+    "amino": {
+      "type": "verana/x/ac/MsgStartOnboarding",
+      "value": {}
+    }
+  },
+  {
+    "name": "empty /verana.ac.v1.MsgTriggerResolver",
+    "type_url": "/verana.ac.v1.MsgTriggerResolver",
+    "proto": "",
+    "amino": {
+      "type": "verana/x/ac/MsgTriggerResolver",
+      "value": {}
+    }
+  },
+  {
+    "name": "empty /verana.ac.v1.MsgUpdateParams",
+    "type_url": "/verana.ac.v1.MsgUpdateParams",
+    "proto": "",
+    "amino": {
+      "type": "verana/x/ac/MsgUpdateParams",
+      "value": {
+        "params": {}
+      }
+    }
+  },
+  {
+    "name": "empty /verana.ac.v1.MsgValidateOnboarding",
+    "type_url": "/verana.ac.v1.MsgValidateOnboarding",
+    "proto": "",
+    "amino": {
+      "type": "verana/x/ac/MsgValidateOnboarding",
+      "value": {
+        "issuance_fee_discount": "0",
+        "verification_fee_discount": "0"
+      }
+    }
+  },
+  {
+    "name": "empty /verana.ac.v1.MsgWithdrawOnboardingRequest",
+    "type_url": "/verana.ac.v1.MsgWithdrawOnboardingRequest",
+    "proto": "",
+    "amino": {
+      "type": "verana/x/ac/MsgWithdrawOnboarding",
+      "value": {}
+    }
+  },
+  {
+    "name": "empty /verana.co.v1.MsgCreateCorporation",
+    "type_url": "/verana.co.v1.MsgCreateCorporation",
+    "proto": "",
+    "amino": {
+      "type": "verana/x/co/MsgCreateCorporation",
+      "value": {
+        "members": null
+      }
+    }
+  },
+  {
+    "name": "empty /verana.co.v1.MsgSetSponsor",
+    "type_url": "/verana.co.v1.MsgSetSponsor",
+    "proto": "",
+    "amino": {
+      "type": "verana/x/co/MsgSetSponsor",
+      "value": {}
+    }
+  },
+  {
+    "name": "empty /verana.co.v1.MsgUpdateCorporation",
+    "type_url": "/verana.co.v1.MsgUpdateCorporation",
+    "proto": "",
+    "amino": {
+      "type": "verana/x/co/MsgUpdateCorporation",
+      "value": {}
+    }
+  },
+  {
+    "name": "empty /verana.co.v1.MsgUpdateParams",
+    "type_url": "/verana.co.v1.MsgUpdateParams",
+    "proto": "",
+    "amino": {
+      "type": "verana/x/co/MsgUpdateParams",
+      "value": {
+        "params": {}
+      }
+    }
+  },
+  {
+    "name": "empty /verana.cs.v1.MsgArchiveCredentialSchema",
+    "type_url": "/verana.cs.v1.MsgArchiveCredentialSchema",
+    "proto": "",
+    "amino": {
+      "type": "verana/x/cs/MsgArchiveCredentialSchema",
+      "value": {}
+    }
+  },
+  {
+    "name": "empty /verana.cs.v1.MsgCreateCredentialSchema",
+    "type_url": "/verana.cs.v1.MsgCreateCredentialSchema",
+    "proto": "",
+    "amino": {
+      "type": "verana/x/cs/MsgCreateCredentialSchema",
+      "value": {}
+    }
+  },
+  {
+    "name": "empty /verana.cs.v1.MsgUpdateCredentialSchema",
+    "type_url": "/verana.cs.v1.MsgUpdateCredentialSchema",
+    "proto": "",
+    "amino": {
+      "type": "verana/x/cs/MsgUpdateCredentialSchema",
+      "value": {}
+    }
+  },
+  {
+    "name": "empty /verana.cs.v1.MsgUpdateParams",
+    "type_url": "/verana.cs.v1.MsgUpdateParams",
+    "proto": "",
+    "amino": {
+      "type": "verana/x/cs/MsgUpdateParams",
+      "value": {
+        "params": {}
+      }
+    }
+  },
+  {
+    "name": "empty /verana.de.v1.MsgGrantDelegateAuthorization",
+    "type_url": "/verana.de.v1.MsgGrantDelegateAuthorization",
+    "proto": "",
+    "amino": {
+      "type": "verana/x/de/MsgGrantDelegateAuthz",
+      "value": {}
+    }
+  },
+  {
+    "name": "empty /verana.de.v1.MsgGrantSponsorship",
+    "type_url": "/verana.de.v1.MsgGrantSponsorship",
+    "proto": "",
+    "amino": {
+      "type": "verana/x/de/MsgGrantSponsorship",
+      "value": {}
+    }
+  },
+  {
+    "name": "empty /verana.de.v1.MsgRevokeDelegateAuthorization",
+    "type_url": "/verana.de.v1.MsgRevokeDelegateAuthorization",
+    "proto": "",
+    "amino": {
+      "type": "verana/x/de/MsgRevokeDelegateAuthz",
+      "value": {}
+    }
+  },
+  {
+    "name": "empty /verana.de.v1.MsgRevokeSponsorship",
+    "type_url": "/verana.de.v1.MsgRevokeSponsorship",
+    "proto": "",
+    "amino": {
+      "type": "verana/x/de/MsgRevokeSponsorship",
+      "value": {}
+    }
+  },
+  {
+    "name": "empty /verana.di.v1.MsgRevokeDigest",
+    "type_url": "/verana.di.v1.MsgRevokeDigest",
+    "proto": "",
+    "amino": {
+      "type": "verana/x/di/MsgRevokeDigest",
+      "value": {}
+    }
+  },
+  {
+    "name": "empty /verana.di.v1.MsgStoreDigest",
+    "type_url": "/verana.di.v1.MsgStoreDigest",
+    "proto": "",
+    "amino": {
+      "type": "verana/x/di/MsgStoreDigest",
+      "value": {}
+    }
+  },
+  {
+    "name": "empty /verana.ds.v1.MsgUpdateParams",
+    "type_url": "/verana.ds.v1.MsgUpdateParams",
+    "proto": "",
+    "amino": {
+      "type": "verana/x/ds/MsgUpdateParams",
+      "value": {
+        "params": {
+          "council_budget": "0",
+          "foundation_budget": "0",
+          "unbonding_period": "0",
+          "validator_min_uptime": "0",
+          "validator_node_budget": "0",
+          "validator_target_uptime": "0",
+          "vna_holder_max_yield_rate": "0"
+        }
+      }
+    }
+  },
+  {
+    "name": "empty /verana.ec.v1.MsgArchiveEcosystem",
+    "type_url": "/verana.ec.v1.MsgArchiveEcosystem",
+    "proto": "",
+    "amino": {
+      "type": "verana/x/ec/MsgArchiveEcosystem",
+      "value": {}
+    }
+  },
+  {
+    "name": "empty /verana.ec.v1.MsgCreateEcosystem",
+    "type_url": "/verana.ec.v1.MsgCreateEcosystem",
+    "proto": "",
+    "amino": {
+      "type": "verana/x/ec/MsgCreateEcosystem",
+      "value": {}
+    }
+  },
+  {
+    "name": "empty /verana.ec.v1.MsgUpdateEcosystem",
+    "type_url": "/verana.ec.v1.MsgUpdateEcosystem",
+    "proto": "",
+    "amino": {
+      "type": "verana/x/ec/MsgUpdateEcosystem",
+      "value": {}
+    }
+  },
+  {
+    "name": "empty /verana.ec.v1.MsgUpdateParams",
+    "type_url": "/verana.ec.v1.MsgUpdateParams",
+    "proto": "",
+    "amino": {
+      "type": "verana/x/ec/MsgUpdateParams",
+      "value": {
+        "params": {}
+      }
+    }
+  },
+  {
+    "name": "empty /verana.gf.v1.MsgAcceptCorporationGovernanceFramework",
+    "type_url": "/verana.gf.v1.MsgAcceptCorporationGovernanceFramework",
+    "proto": "",
+    "amino": {
+      "type": "verana/x/gf/MsgAcceptCorporationGF",
+      "value": {}
+    }
+  },
+  {
+    "name": "empty /verana.gf.v1.MsgAcceptGovernanceFrameworkVersion",
+    "type_url": "/verana.gf.v1.MsgAcceptGovernanceFrameworkVersion",
+    "proto": "",
+    "amino": {
+      "type": "verana/x/gf/MsgAcceptGFVersion",
+      "value": {}
+    }
+  },
+  {
+    "name": "empty /verana.gf.v1.MsgAddGovernanceFrameworkDocument",
+    "type_url": "/verana.gf.v1.MsgAddGovernanceFrameworkDocument",
+    "proto": "",
+    "amino": {
+      "type": "verana/x/gf/MsgAddGFDocument",
+      "value": {}
+    }
+  },
+  {
+    "name": "empty /verana.gf.v1.MsgIncreaseActiveGovernanceFrameworkVersion",
+    "type_url": "/verana.gf.v1.MsgIncreaseActiveGovernanceFrameworkVersion",
+    "proto": "",
+    "amino": {
+      "type": "verana/x/gf/MsgIncreaseActiveGFVersion",
+      "value": {
+        "acceptance_grace": "0"
+      }
+    }
+  },
+  {
+    "name": "empty /verana.gf.v1.MsgUpdateParams",
+    "type_url": "/verana.gf.v1.MsgUpdateParams",
+    "proto": "",
+    "amino": {
+      "type": "verana/x/gf/MsgUpdateParams",
+      "value": {
+        "params": {
+          "gf_acceptance_grace_min": "0"
+        }
+      }
+    }
+  },
+  {
+    "name": "empty /verana.poa.v1.MsgAddValidator",
+    "type_url": "/verana.poa.v1.MsgAddValidator",
+    "proto": "",
+    "amino": {
+      "type": "verana/x/poa/MsgAddValidator",
+      "value": {
+        "description": {}
+      }
+    }
+  },
+  {
+    "name": "empty /verana.poa.v1.MsgRemoveValidator",
+    "type_url": "/verana.poa.v1.MsgRemoveValidator",
+    "proto": "",
+    "amino": {
+      "type": "verana/x/poa/MsgRemoveValidator",
+      "value": {}
+    }
+  },
+  {
+    "name": "empty /verana.poa.v1.MsgSelfRemoveValidator",
+    "type_url": "/verana.poa.v1.MsgSelfRemoveValidator",
+    "proto": "",
+    "amino": {
+      "type": "verana/x/poa/MsgSelfRemoveValidator",
+      "value": {}
+    }
+  },
+  {
+    "name": "empty /verana.td.v1.MsgRepaySlash",
+    "type_url": "/verana.td.v1.MsgRepaySlash",
+    "proto": "",
+    "amino": {
+      "type": "verana/x/td/MsgRepaySlash",
+      "value": {}
+    }
+  },
+  {
+    "name": "empty /verana.td.v1.MsgSetCorporationExclusion",
+    "type_url": "/verana.td.v1.MsgSetCorporationExclusion",
+    "proto": "",
+    "amino": {
+      "type": "verana/x/td/MsgSetCorporationExclusion",
+      "value": {}
+    }
+  },
+  {
+    "name": "empty /verana.td.v1.MsgSlashTrustDeposit",
+    "type_url": "/verana.td.v1.MsgSlashTrustDeposit",
+    "proto": "",
+    "amino": {
+      "type": "verana/x/td/MsgSlashTrustDeposit",
+      "value": {
+        "percent": "0"
+      }
+    }
+  },
+  {
+    "name": "empty /verana.td.v1.MsgUpdateParams",
+    "type_url": "/verana.td.v1.MsgUpdateParams",
+    "proto": "",
+    "amino": {
+      "type": "verana/x/td/MsgUpdateParams",
+      "value": {
+        "params": {
+          "epoch_length": "0",
+          "network_gas_price": "0",
+          "trust_deposit_rate": "0",
+          "tu_decay_rate": "0",
+          "tu_peg_value_genesis": "0",
+          "vua_reward_rate": "0"
+        }
+      }
+    }
+  },
+  {
+    "name": "empty /verana.vs.v1.MsgRegisterVerifiableService",
+    "type_url": "/verana.vs.v1.MsgRegisterVerifiableService",
+    "proto": "",
+    "amino": {
+      "type": "verana/x/vs/MsgRegisterVS",
+      "value": {}
+    }
+  },
+  {
+    "name": "empty /verana.vs.v1.MsgRotateVerifiableIdentifier",
+    "type_url": "/verana.vs.v1.MsgRotateVerifiableIdentifier",
+    "proto": "",
+    "amino": {
+      "type": "verana/x/vs/MsgRotateVID",
+      "value": {}
+    }
+  },
+  {
+    "name": "empty /verana.vs.v1.MsgUpdateParams",
+    "type_url": "/verana.vs.v1.MsgUpdateParams",
+    "proto": "",
+    "amino": {
+      "type": "verana/x/vs/MsgUpdateParams",
+      "value": {
+        "params": {
+          "vid_rotation_max_transition": "0",
+          "vs_account_fee_period": "0"
+        }
+      }
+    }
+  },
+  {
+    "name": "empty /verana.vs.v1.MsgUpdateVerifiableService",
+    "type_url": "/verana.vs.v1.MsgUpdateVerifiableService",
+    "proto": "",
+    "amino": {
+      "type": "verana/x/vs/MsgUpdateVerifiableService",
+      "value": {}
+    }
+  },
+  {
+    "name": "empty /verana.xr.v1.MsgCreateExchangeRate",
+    "type_url": "/verana.xr.v1.MsgCreateExchangeRate",
+    "proto": "",
+    "amino": {
+      "type": "verana/x/xr/MsgCreateExchangeRate",
+      "value": {
+        "validity_duration": "0"
+      }
+    }
+  },
+  {
+    "name": "empty /verana.xr.v1.MsgGrantExchangeRateAuthorization",
+    "type_url": "/verana.xr.v1.MsgGrantExchangeRateAuthorization",
+    "proto": "",
+    "amino": {
+      "type": "verana/x/xr/MsgGrantXrAuthz",
+      "value": {}
+    }
+  },
+  {
+    "name": "empty /verana.xr.v1.MsgRevokeExchangeRateAuthorization",
+    "type_url": "/verana.xr.v1.MsgRevokeExchangeRateAuthorization",
+    "proto": "",
+    "amino": {
+      "type": "verana/x/xr/MsgRevokeXrAuthz",
+      "value": {}
+    }
+  },
+  {
+    "name": "empty /verana.xr.v1.MsgSetExchangeRateState",
+    "type_url": "/verana.xr.v1.MsgSetExchangeRateState",
+    "proto": "",
+    "amino": {
+      "type": "verana/x/xr/MsgSetExchangeRateState",
+      "value": {}
+    }
+  },
+  {
+    "name": "empty /verana.xr.v1.MsgUpdateExchangeRate",
+    "type_url": "/verana.xr.v1.MsgUpdateExchangeRate",
+    "proto": "",
+    "amino": {
+      "type": "verana/x/xr/MsgUpdateExchangeRate",
+      "value": {}
+    }
+  },
+  {
+    "name": "empty /verana.xr.v1.MsgUpdateParams",
+    "type_url": "/verana.xr.v1.MsgUpdateParams",
+    "proto": "",
+    "amino": {
+      "type": "verana/x/xr/MsgUpdateParams",
+      "value": {
+        "params": {
+          "twap_window": "0"
+        }
+      }
+    }
+  },
+  {
+    "name": "empty /cosmos.group.v1.MsgExec",
+    "type_url": "/cosmos.group.v1.MsgExec",
+    "proto": "",
+    "amino": {
+      "type": "cosmos-sdk/group/MsgExec",
+      "value": {}
+    }
+  },
+  {
+    "name": "empty /cosmos.group.v1.MsgLeaveGroup",
+    "type_url": "/cosmos.group.v1.MsgLeaveGroup",
+    "proto": "",
+    "amino": {
+      "type": "cosmos-sdk/group/MsgLeaveGroup",
+      "value": {}
+    }
+  },
+  {
+    "name": "empty /cosmos.group.v1.MsgSubmitProposal",
+    "type_url": "/cosmos.group.v1.MsgSubmitProposal",
+    "proto": "",
+    "amino": {
+      "type": "cosmos-sdk/group/MsgSubmitProposal",
+      "value": {}
+    }
+  },
+  {
+    "name": "empty /cosmos.group.v1.MsgUpdateGroupAdmin",
+    "type_url": "/cosmos.group.v1.MsgUpdateGroupAdmin",
+    "proto": "",
+    "amino": {
+      "type": "cosmos-sdk/MsgUpdateGroupAdmin",
+      "value": {}
+    }
+  },
+  {
+    "name": "empty /cosmos.group.v1.MsgUpdateGroupMembers",
+    "type_url": "/cosmos.group.v1.MsgUpdateGroupMembers",
+    "proto": "",
+    "amino": {
+      "type": "cosmos-sdk/MsgUpdateGroupMembers",
+      "value": {
+        "member_updates": null
+      }
+    }
+  },
+  {
+    "name": "empty /cosmos.group.v1.MsgUpdateGroupMetadata",
+    "type_url": "/cosmos.group.v1.MsgUpdateGroupMetadata",
+    "proto": "",
+    "amino": {
+      "type": "cosmos-sdk/MsgUpdateGroupMetadata",
+      "value": {}
+    }
+  },
+  {
+    "name": "empty /cosmos.group.v1.MsgUpdateGroupPolicyAdmin",
+    "type_url": "/cosmos.group.v1.MsgUpdateGroupPolicyAdmin",
+    "proto": "",
+    "amino": {
+      "type": "cosmos-sdk/MsgUpdateGroupPolicyAdmin",
+      "value": {}
+    }
+  },
+  {
+    "name": "empty /cosmos.group.v1.MsgUpdateGroupPolicyDecisionPolicy",
+    "type_url": "/cosmos.group.v1.MsgUpdateGroupPolicyDecisionPolicy",
+    "proto": "",
+    "amino": {
+      "type": "cosmos-sdk/MsgUpdateGroupDecisionPolicy",
+      "value": {}
+    }
+  },
+  {
+    "name": "empty /cosmos.group.v1.MsgUpdateGroupPolicyMetadata",
+    "type_url": "/cosmos.group.v1.MsgUpdateGroupPolicyMetadata",
+    "proto": "",
+    "amino": {
+      "type": "cosmos-sdk/MsgUpdateGroupPolicyMetadata",
+      "value": {}
+    }
+  },
+  {
+    "name": "empty /cosmos.group.v1.MsgVote",
+    "type_url": "/cosmos.group.v1.MsgVote",
+    "proto": "",
+    "amino": {
+      "type": "cosmos-sdk/group/MsgVote",
+      "value": {}
+    }
+  },
+  {
+    "name": "empty /cosmos.group.v1.MsgWithdrawProposal",
+    "type_url": "/cosmos.group.v1.MsgWithdrawProposal",
+    "proto": "",
+    "amino": {
+      "type": "cosmos-sdk/group/MsgWithdrawProposal",
+      "value": {}
+    }
+  }
+]

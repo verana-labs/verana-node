@@ -5,10 +5,10 @@
 // source: verana/co/v1/types.proto
 
 /* eslint-disable */
-import * as _m0 from "protobufjs/minimal";
+import Long from "long";
+import _m0 from "protobufjs/minimal";
 import { Timestamp } from "../../../google/protobuf/timestamp";
 import { GovernanceFrameworkVersionWithDocs } from "../../gf/v1/types";
-import Long = require("long");
 
 export const protobufPackage = "verana.co.v1";
 
@@ -19,27 +19,27 @@ export const protobufPackage = "verana.co.v1";
  * account that signs Msgs on its behalf.
  */
 export interface Corporation {
-  id: number;
+  id: Long;
   policyAddress: string;
-  created: Date | undefined;
+  created?: Date | undefined;
   language: string;
   activeVersion: number;
   /**
    * sponsor_corporation_id is the elected sponsor; 0 when the corporation
    * funds itself.
    */
-  sponsorCorporationId: number;
+  sponsorCorporationId: Long;
   /** accepted_ngf_version is the network governance framework version accepted. */
   acceptedNgfVersion: number;
   /**
    * acceptance_deadline ends the grace period of the last activation of the
    * corporation's governance framework.
    */
-  acceptanceDeadline:
+  acceptanceDeadline?:
     | Date
     | undefined;
   /** vs_id is the VerifiableService entry of the corporation's own identifier. */
-  vsId: number;
+  vsId: Long;
 }
 
 /**
@@ -47,9 +47,9 @@ export interface Corporation {
  * framework versions (each with its documents), returned by MOD-CO-QRY-1.
  */
 export interface CorporationWithGF {
-  id: number;
+  id: Long;
   policyAddress: string;
-  created: Date | undefined;
+  created?: Date | undefined;
   language: string;
   activeVersion: number;
   versions: GovernanceFrameworkVersionWithDocs[];
@@ -57,29 +57,29 @@ export interface CorporationWithGF {
    * sponsor_corporation_id is the elected sponsor; 0 when the corporation
    * funds itself.
    */
-  sponsorCorporationId: number;
+  sponsorCorporationId: Long;
   acceptedNgfVersion: number;
-  acceptanceDeadline: Date | undefined;
-  vsId: number;
+  acceptanceDeadline?: Date | undefined;
+  vsId: Long;
 }
 
 function createBaseCorporation(): Corporation {
   return {
-    id: 0,
+    id: Long.UZERO,
     policyAddress: "",
     created: undefined,
     language: "",
     activeVersion: 0,
-    sponsorCorporationId: 0,
+    sponsorCorporationId: Long.UZERO,
     acceptedNgfVersion: 0,
     acceptanceDeadline: undefined,
-    vsId: 0,
+    vsId: Long.UZERO,
   };
 }
 
 export const Corporation = {
   encode(message: Corporation, writer: _m0.Writer = _m0.Writer.create()): _m0.Writer {
-    if (message.id !== 0) {
+    if (!message.id.equals(Long.UZERO)) {
       writer.uint32(8).uint64(message.id);
     }
     if (message.policyAddress !== "") {
@@ -94,7 +94,7 @@ export const Corporation = {
     if (message.activeVersion !== 0) {
       writer.uint32(56).uint32(message.activeVersion);
     }
-    if (message.sponsorCorporationId !== 0) {
+    if (!message.sponsorCorporationId.equals(Long.UZERO)) {
       writer.uint32(64).uint64(message.sponsorCorporationId);
     }
     if (message.acceptedNgfVersion !== 0) {
@@ -103,7 +103,7 @@ export const Corporation = {
     if (message.acceptanceDeadline !== undefined) {
       Timestamp.encode(toTimestamp(message.acceptanceDeadline), writer.uint32(82).fork()).ldelim();
     }
-    if (message.vsId !== 0) {
+    if (!message.vsId.equals(Long.UZERO)) {
       writer.uint32(88).uint64(message.vsId);
     }
     return writer;
@@ -121,7 +121,7 @@ export const Corporation = {
             break;
           }
 
-          message.id = longToNumber(reader.uint64() as Long);
+          message.id = reader.uint64() as Long;
           continue;
         case 2:
           if (tag !== 18) {
@@ -156,7 +156,7 @@ export const Corporation = {
             break;
           }
 
-          message.sponsorCorporationId = longToNumber(reader.uint64() as Long);
+          message.sponsorCorporationId = reader.uint64() as Long;
           continue;
         case 9:
           if (tag !== 72) {
@@ -177,7 +177,7 @@ export const Corporation = {
             break;
           }
 
-          message.vsId = longToNumber(reader.uint64() as Long);
+          message.vsId = reader.uint64() as Long;
           continue;
       }
       if ((tag & 7) === 4 || tag === 0) {
@@ -190,22 +190,24 @@ export const Corporation = {
 
   fromJSON(object: any): Corporation {
     return {
-      id: isSet(object.id) ? globalThis.Number(object.id) : 0,
+      id: isSet(object.id) ? Long.fromValue(object.id) : Long.UZERO,
       policyAddress: isSet(object.policyAddress) ? globalThis.String(object.policyAddress) : "",
       created: isSet(object.created) ? fromJsonTimestamp(object.created) : undefined,
       language: isSet(object.language) ? globalThis.String(object.language) : "",
       activeVersion: isSet(object.activeVersion) ? globalThis.Number(object.activeVersion) : 0,
-      sponsorCorporationId: isSet(object.sponsorCorporationId) ? globalThis.Number(object.sponsorCorporationId) : 0,
+      sponsorCorporationId: isSet(object.sponsorCorporationId)
+        ? Long.fromValue(object.sponsorCorporationId)
+        : Long.UZERO,
       acceptedNgfVersion: isSet(object.acceptedNgfVersion) ? globalThis.Number(object.acceptedNgfVersion) : 0,
       acceptanceDeadline: isSet(object.acceptanceDeadline) ? fromJsonTimestamp(object.acceptanceDeadline) : undefined,
-      vsId: isSet(object.vsId) ? globalThis.Number(object.vsId) : 0,
+      vsId: isSet(object.vsId) ? Long.fromValue(object.vsId) : Long.UZERO,
     };
   },
 
   toJSON(message: Corporation): unknown {
     const obj: any = {};
-    if (message.id !== 0) {
-      obj.id = Math.round(message.id);
+    if (!message.id.equals(Long.UZERO)) {
+      obj.id = (message.id || Long.UZERO).toString();
     }
     if (message.policyAddress !== "") {
       obj.policyAddress = message.policyAddress;
@@ -219,8 +221,8 @@ export const Corporation = {
     if (message.activeVersion !== 0) {
       obj.activeVersion = Math.round(message.activeVersion);
     }
-    if (message.sponsorCorporationId !== 0) {
-      obj.sponsorCorporationId = Math.round(message.sponsorCorporationId);
+    if (!message.sponsorCorporationId.equals(Long.UZERO)) {
+      obj.sponsorCorporationId = (message.sponsorCorporationId || Long.UZERO).toString();
     }
     if (message.acceptedNgfVersion !== 0) {
       obj.acceptedNgfVersion = Math.round(message.acceptedNgfVersion);
@@ -228,8 +230,8 @@ export const Corporation = {
     if (message.acceptanceDeadline !== undefined) {
       obj.acceptanceDeadline = message.acceptanceDeadline.toISOString();
     }
-    if (message.vsId !== 0) {
-      obj.vsId = Math.round(message.vsId);
+    if (!message.vsId.equals(Long.UZERO)) {
+      obj.vsId = (message.vsId || Long.UZERO).toString();
     }
     return obj;
   },
@@ -239,37 +241,39 @@ export const Corporation = {
   },
   fromPartial<I extends Exact<DeepPartial<Corporation>, I>>(object: I): Corporation {
     const message = createBaseCorporation();
-    message.id = object.id ?? 0;
+    message.id = (object.id !== undefined && object.id !== null) ? Long.fromValue(object.id) : Long.UZERO;
     message.policyAddress = object.policyAddress ?? "";
     message.created = object.created ?? undefined;
     message.language = object.language ?? "";
     message.activeVersion = object.activeVersion ?? 0;
-    message.sponsorCorporationId = object.sponsorCorporationId ?? 0;
+    message.sponsorCorporationId = (object.sponsorCorporationId !== undefined && object.sponsorCorporationId !== null)
+      ? Long.fromValue(object.sponsorCorporationId)
+      : Long.UZERO;
     message.acceptedNgfVersion = object.acceptedNgfVersion ?? 0;
     message.acceptanceDeadline = object.acceptanceDeadline ?? undefined;
-    message.vsId = object.vsId ?? 0;
+    message.vsId = (object.vsId !== undefined && object.vsId !== null) ? Long.fromValue(object.vsId) : Long.UZERO;
     return message;
   },
 };
 
 function createBaseCorporationWithGF(): CorporationWithGF {
   return {
-    id: 0,
+    id: Long.UZERO,
     policyAddress: "",
     created: undefined,
     language: "",
     activeVersion: 0,
     versions: [],
-    sponsorCorporationId: 0,
+    sponsorCorporationId: Long.UZERO,
     acceptedNgfVersion: 0,
     acceptanceDeadline: undefined,
-    vsId: 0,
+    vsId: Long.UZERO,
   };
 }
 
 export const CorporationWithGF = {
   encode(message: CorporationWithGF, writer: _m0.Writer = _m0.Writer.create()): _m0.Writer {
-    if (message.id !== 0) {
+    if (!message.id.equals(Long.UZERO)) {
       writer.uint32(8).uint64(message.id);
     }
     if (message.policyAddress !== "") {
@@ -287,7 +291,7 @@ export const CorporationWithGF = {
     for (const v of message.versions) {
       GovernanceFrameworkVersionWithDocs.encode(v!, writer.uint32(66).fork()).ldelim();
     }
-    if (message.sponsorCorporationId !== 0) {
+    if (!message.sponsorCorporationId.equals(Long.UZERO)) {
       writer.uint32(72).uint64(message.sponsorCorporationId);
     }
     if (message.acceptedNgfVersion !== 0) {
@@ -296,7 +300,7 @@ export const CorporationWithGF = {
     if (message.acceptanceDeadline !== undefined) {
       Timestamp.encode(toTimestamp(message.acceptanceDeadline), writer.uint32(90).fork()).ldelim();
     }
-    if (message.vsId !== 0) {
+    if (!message.vsId.equals(Long.UZERO)) {
       writer.uint32(96).uint64(message.vsId);
     }
     return writer;
@@ -314,7 +318,7 @@ export const CorporationWithGF = {
             break;
           }
 
-          message.id = longToNumber(reader.uint64() as Long);
+          message.id = reader.uint64() as Long;
           continue;
         case 2:
           if (tag !== 18) {
@@ -356,7 +360,7 @@ export const CorporationWithGF = {
             break;
           }
 
-          message.sponsorCorporationId = longToNumber(reader.uint64() as Long);
+          message.sponsorCorporationId = reader.uint64() as Long;
           continue;
         case 10:
           if (tag !== 80) {
@@ -377,7 +381,7 @@ export const CorporationWithGF = {
             break;
           }
 
-          message.vsId = longToNumber(reader.uint64() as Long);
+          message.vsId = reader.uint64() as Long;
           continue;
       }
       if ((tag & 7) === 4 || tag === 0) {
@@ -390,7 +394,7 @@ export const CorporationWithGF = {
 
   fromJSON(object: any): CorporationWithGF {
     return {
-      id: isSet(object.id) ? globalThis.Number(object.id) : 0,
+      id: isSet(object.id) ? Long.fromValue(object.id) : Long.UZERO,
       policyAddress: isSet(object.policyAddress) ? globalThis.String(object.policyAddress) : "",
       created: isSet(object.created) ? fromJsonTimestamp(object.created) : undefined,
       language: isSet(object.language) ? globalThis.String(object.language) : "",
@@ -398,17 +402,19 @@ export const CorporationWithGF = {
       versions: globalThis.Array.isArray(object?.versions)
         ? object.versions.map((e: any) => GovernanceFrameworkVersionWithDocs.fromJSON(e))
         : [],
-      sponsorCorporationId: isSet(object.sponsorCorporationId) ? globalThis.Number(object.sponsorCorporationId) : 0,
+      sponsorCorporationId: isSet(object.sponsorCorporationId)
+        ? Long.fromValue(object.sponsorCorporationId)
+        : Long.UZERO,
       acceptedNgfVersion: isSet(object.acceptedNgfVersion) ? globalThis.Number(object.acceptedNgfVersion) : 0,
       acceptanceDeadline: isSet(object.acceptanceDeadline) ? fromJsonTimestamp(object.acceptanceDeadline) : undefined,
-      vsId: isSet(object.vsId) ? globalThis.Number(object.vsId) : 0,
+      vsId: isSet(object.vsId) ? Long.fromValue(object.vsId) : Long.UZERO,
     };
   },
 
   toJSON(message: CorporationWithGF): unknown {
     const obj: any = {};
-    if (message.id !== 0) {
-      obj.id = Math.round(message.id);
+    if (!message.id.equals(Long.UZERO)) {
+      obj.id = (message.id || Long.UZERO).toString();
     }
     if (message.policyAddress !== "") {
       obj.policyAddress = message.policyAddress;
@@ -425,8 +431,8 @@ export const CorporationWithGF = {
     if (message.versions?.length) {
       obj.versions = message.versions.map((e) => GovernanceFrameworkVersionWithDocs.toJSON(e));
     }
-    if (message.sponsorCorporationId !== 0) {
-      obj.sponsorCorporationId = Math.round(message.sponsorCorporationId);
+    if (!message.sponsorCorporationId.equals(Long.UZERO)) {
+      obj.sponsorCorporationId = (message.sponsorCorporationId || Long.UZERO).toString();
     }
     if (message.acceptedNgfVersion !== 0) {
       obj.acceptedNgfVersion = Math.round(message.acceptedNgfVersion);
@@ -434,8 +440,8 @@ export const CorporationWithGF = {
     if (message.acceptanceDeadline !== undefined) {
       obj.acceptanceDeadline = message.acceptanceDeadline.toISOString();
     }
-    if (message.vsId !== 0) {
-      obj.vsId = Math.round(message.vsId);
+    if (!message.vsId.equals(Long.UZERO)) {
+      obj.vsId = (message.vsId || Long.UZERO).toString();
     }
     return obj;
   },
@@ -445,16 +451,18 @@ export const CorporationWithGF = {
   },
   fromPartial<I extends Exact<DeepPartial<CorporationWithGF>, I>>(object: I): CorporationWithGF {
     const message = createBaseCorporationWithGF();
-    message.id = object.id ?? 0;
+    message.id = (object.id !== undefined && object.id !== null) ? Long.fromValue(object.id) : Long.UZERO;
     message.policyAddress = object.policyAddress ?? "";
     message.created = object.created ?? undefined;
     message.language = object.language ?? "";
     message.activeVersion = object.activeVersion ?? 0;
     message.versions = object.versions?.map((e) => GovernanceFrameworkVersionWithDocs.fromPartial(e)) || [];
-    message.sponsorCorporationId = object.sponsorCorporationId ?? 0;
+    message.sponsorCorporationId = (object.sponsorCorporationId !== undefined && object.sponsorCorporationId !== null)
+      ? Long.fromValue(object.sponsorCorporationId)
+      : Long.UZERO;
     message.acceptedNgfVersion = object.acceptedNgfVersion ?? 0;
     message.acceptanceDeadline = object.acceptanceDeadline ?? undefined;
-    message.vsId = object.vsId ?? 0;
+    message.vsId = (object.vsId !== undefined && object.vsId !== null) ? Long.fromValue(object.vsId) : Long.UZERO;
     return message;
   },
 };
@@ -462,7 +470,7 @@ export const CorporationWithGF = {
 type Builtin = Date | Function | Uint8Array | string | number | boolean | undefined;
 
 export type DeepPartial<T> = T extends Builtin ? T
-  : T extends globalThis.Array<infer U> ? globalThis.Array<DeepPartial<U>>
+  : T extends Long ? string | number | Long : T extends globalThis.Array<infer U> ? globalThis.Array<DeepPartial<U>>
   : T extends ReadonlyArray<infer U> ? ReadonlyArray<DeepPartial<U>>
   : T extends {} ? { [K in keyof T]?: DeepPartial<T[K]> }
   : Partial<T>;
@@ -472,13 +480,13 @@ export type Exact<P, I extends P> = P extends Builtin ? P
   : P & { [K in keyof P]: Exact<P[K], I[K]> } & { [K in Exclude<keyof I, KeysOfUnion<P>>]: never };
 
 function toTimestamp(date: Date): Timestamp {
-  const seconds = Math.trunc(date.getTime() / 1_000);
+  const seconds = numberToLong(Math.trunc(date.getTime() / 1_000));
   const nanos = (date.getTime() % 1_000) * 1_000_000;
   return { seconds, nanos };
 }
 
 function fromTimestamp(t: Timestamp): Date {
-  let millis = (t.seconds || 0) * 1_000;
+  let millis = (t.seconds.toNumber() || 0) * 1_000;
   millis += (t.nanos || 0) / 1_000_000;
   return new globalThis.Date(millis);
 }
@@ -493,14 +501,8 @@ function fromJsonTimestamp(o: any): Date {
   }
 }
 
-function longToNumber(long: Long): number {
-  if (long.gt(globalThis.Number.MAX_SAFE_INTEGER)) {
-    throw new globalThis.Error("Value is larger than Number.MAX_SAFE_INTEGER");
-  }
-  if (long.lt(globalThis.Number.MIN_SAFE_INTEGER)) {
-    throw new globalThis.Error("Value is smaller than Number.MIN_SAFE_INTEGER");
-  }
-  return long.toNumber();
+function numberToLong(number: number) {
+  return Long.fromNumber(number);
 }
 
 if (_m0.util.Long !== Long) {

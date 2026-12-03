@@ -5,12 +5,12 @@
 // source: verana/de/v1/tx.proto
 
 /* eslint-disable */
-import * as _m0 from "protobufjs/minimal";
+import Long from "long";
+import _m0 from "protobufjs/minimal";
 import { Coin } from "../../../cosmos/base/v1beta1/coin";
 import { Duration } from "../../../google/protobuf/duration";
 import { Timestamp } from "../../../google/protobuf/timestamp";
 import { MsgType, msgTypeFromJSON, msgTypeToJSON } from "./msg_type";
-import Long = require("long");
 
 export const protobufPackage = "verana.de.v1";
 
@@ -41,7 +41,7 @@ export interface MsgGrantDelegateAuthorization {
    * when authz_spend_limit and authz_spend_limit_period are set; a fee
    * allowance receives the same value.
    */
-  expiration:
+  expiration?:
     | Date
     | undefined;
   /** authz_spend_limit is the optional maximum spendable amount. */
@@ -51,7 +51,7 @@ export interface MsgGrantDelegateAuthorization {
    * authz_spend_limit. It requires expiration and has no effect without
    * authz_spend_limit.
    */
-  authzSpendLimitPeriod:
+  authzSpendLimitPeriod?:
     | Duration
     | undefined;
   /**
@@ -64,7 +64,7 @@ export interface MsgGrantDelegateAuthorization {
    * feegrant_spend_limit. It requires expiration, authz_spend_limit and
    * authz_spend_limit_period, and has no effect without feegrant_spend_limit.
    */
-  feegrantSpendLimitPeriod: Duration | undefined;
+  feegrantSpendLimitPeriod?: Duration | undefined;
 }
 
 /**
@@ -107,20 +107,20 @@ export interface MsgGrantSponsorship {
   /** signer is the policy_address of the sponsor corporation. */
   signer: string;
   /** sponsored_corporation_id is the id of the corporation to sponsor. */
-  sponsoredCorporationId: number;
+  sponsoredCorporationId: Long;
   /** msg_types are the covered paying message types; empty means all of them. */
   msgTypes: MsgType[];
   /** spend_limit is the maximum operation funds paid per cycle. */
   spendLimit: Coin[];
   /** period is the cycle length for spend_limit. */
-  period:
+  period?:
     | Duration
     | undefined;
   /**
    * expiration is the end of the sponsorship, or the end of the first cycle
    * when period is set.
    */
-  expiration:
+  expiration?:
     | Date
     | undefined;
   /**
@@ -153,7 +153,7 @@ export interface MsgRevokeSponsorship {
    */
   signer: string;
   /** sponsored_corporation_id is the id of the sponsored corporation. */
-  sponsoredCorporationId: number;
+  sponsoredCorporationId: Long;
 }
 
 /** MsgRevokeSponsorshipResponse defines the response for MsgRevokeSponsorship. */
@@ -565,7 +565,7 @@ export const MsgRevokeDelegateAuthorizationResponse = {
 function createBaseMsgGrantSponsorship(): MsgGrantSponsorship {
   return {
     signer: "",
-    sponsoredCorporationId: 0,
+    sponsoredCorporationId: Long.UZERO,
     msgTypes: [],
     spendLimit: [],
     period: undefined,
@@ -580,7 +580,7 @@ export const MsgGrantSponsorship = {
     if (message.signer !== "") {
       writer.uint32(10).string(message.signer);
     }
-    if (message.sponsoredCorporationId !== 0) {
+    if (!message.sponsoredCorporationId.equals(Long.UZERO)) {
       writer.uint32(16).uint64(message.sponsoredCorporationId);
     }
     writer.uint32(26).fork();
@@ -625,7 +625,7 @@ export const MsgGrantSponsorship = {
             break;
           }
 
-          message.sponsoredCorporationId = longToNumber(reader.uint64() as Long);
+          message.sponsoredCorporationId = reader.uint64() as Long;
           continue;
         case 3:
           if (tag === 24) {
@@ -692,8 +692,8 @@ export const MsgGrantSponsorship = {
     return {
       signer: isSet(object.signer) ? globalThis.String(object.signer) : "",
       sponsoredCorporationId: isSet(object.sponsoredCorporationId)
-        ? globalThis.Number(object.sponsoredCorporationId)
-        : 0,
+        ? Long.fromValue(object.sponsoredCorporationId)
+        : Long.UZERO,
       msgTypes: globalThis.Array.isArray(object?.msgTypes) ? object.msgTypes.map((e: any) => msgTypeFromJSON(e)) : [],
       spendLimit: globalThis.Array.isArray(object?.spendLimit)
         ? object.spendLimit.map((e: any) => Coin.fromJSON(e))
@@ -712,8 +712,8 @@ export const MsgGrantSponsorship = {
     if (message.signer !== "") {
       obj.signer = message.signer;
     }
-    if (message.sponsoredCorporationId !== 0) {
-      obj.sponsoredCorporationId = Math.round(message.sponsoredCorporationId);
+    if (!message.sponsoredCorporationId.equals(Long.UZERO)) {
+      obj.sponsoredCorporationId = (message.sponsoredCorporationId || Long.UZERO).toString();
     }
     if (message.msgTypes?.length) {
       obj.msgTypes = message.msgTypes.map((e) => msgTypeToJSON(e));
@@ -742,7 +742,10 @@ export const MsgGrantSponsorship = {
   fromPartial<I extends Exact<DeepPartial<MsgGrantSponsorship>, I>>(object: I): MsgGrantSponsorship {
     const message = createBaseMsgGrantSponsorship();
     message.signer = object.signer ?? "";
-    message.sponsoredCorporationId = object.sponsoredCorporationId ?? 0;
+    message.sponsoredCorporationId =
+      (object.sponsoredCorporationId !== undefined && object.sponsoredCorporationId !== null)
+        ? Long.fromValue(object.sponsoredCorporationId)
+        : Long.UZERO;
     message.msgTypes = object.msgTypes?.map((e) => e) || [];
     message.spendLimit = object.spendLimit?.map((e) => Coin.fromPartial(e)) || [];
     message.period = (object.period !== undefined && object.period !== null)
@@ -799,7 +802,7 @@ export const MsgGrantSponsorshipResponse = {
 };
 
 function createBaseMsgRevokeSponsorship(): MsgRevokeSponsorship {
-  return { corporation: "", signer: "", sponsoredCorporationId: 0 };
+  return { corporation: "", signer: "", sponsoredCorporationId: Long.UZERO };
 }
 
 export const MsgRevokeSponsorship = {
@@ -810,7 +813,7 @@ export const MsgRevokeSponsorship = {
     if (message.signer !== "") {
       writer.uint32(18).string(message.signer);
     }
-    if (message.sponsoredCorporationId !== 0) {
+    if (!message.sponsoredCorporationId.equals(Long.UZERO)) {
       writer.uint32(24).uint64(message.sponsoredCorporationId);
     }
     return writer;
@@ -842,7 +845,7 @@ export const MsgRevokeSponsorship = {
             break;
           }
 
-          message.sponsoredCorporationId = longToNumber(reader.uint64() as Long);
+          message.sponsoredCorporationId = reader.uint64() as Long;
           continue;
       }
       if ((tag & 7) === 4 || tag === 0) {
@@ -858,8 +861,8 @@ export const MsgRevokeSponsorship = {
       corporation: isSet(object.corporation) ? globalThis.String(object.corporation) : "",
       signer: isSet(object.signer) ? globalThis.String(object.signer) : "",
       sponsoredCorporationId: isSet(object.sponsoredCorporationId)
-        ? globalThis.Number(object.sponsoredCorporationId)
-        : 0,
+        ? Long.fromValue(object.sponsoredCorporationId)
+        : Long.UZERO,
     };
   },
 
@@ -871,8 +874,8 @@ export const MsgRevokeSponsorship = {
     if (message.signer !== "") {
       obj.signer = message.signer;
     }
-    if (message.sponsoredCorporationId !== 0) {
-      obj.sponsoredCorporationId = Math.round(message.sponsoredCorporationId);
+    if (!message.sponsoredCorporationId.equals(Long.UZERO)) {
+      obj.sponsoredCorporationId = (message.sponsoredCorporationId || Long.UZERO).toString();
     }
     return obj;
   },
@@ -884,7 +887,10 @@ export const MsgRevokeSponsorship = {
     const message = createBaseMsgRevokeSponsorship();
     message.corporation = object.corporation ?? "";
     message.signer = object.signer ?? "";
-    message.sponsoredCorporationId = object.sponsoredCorporationId ?? 0;
+    message.sponsoredCorporationId =
+      (object.sponsoredCorporationId !== undefined && object.sponsoredCorporationId !== null)
+        ? Long.fromValue(object.sponsoredCorporationId)
+        : Long.UZERO;
     return message;
   },
 };
@@ -990,7 +996,7 @@ interface Rpc {
 type Builtin = Date | Function | Uint8Array | string | number | boolean | undefined;
 
 export type DeepPartial<T> = T extends Builtin ? T
-  : T extends globalThis.Array<infer U> ? globalThis.Array<DeepPartial<U>>
+  : T extends Long ? string | number | Long : T extends globalThis.Array<infer U> ? globalThis.Array<DeepPartial<U>>
   : T extends ReadonlyArray<infer U> ? ReadonlyArray<DeepPartial<U>>
   : T extends {} ? { [K in keyof T]?: DeepPartial<T[K]> }
   : Partial<T>;
@@ -1000,13 +1006,13 @@ export type Exact<P, I extends P> = P extends Builtin ? P
   : P & { [K in keyof P]: Exact<P[K], I[K]> } & { [K in Exclude<keyof I, KeysOfUnion<P>>]: never };
 
 function toTimestamp(date: Date): Timestamp {
-  const seconds = Math.trunc(date.getTime() / 1_000);
+  const seconds = numberToLong(Math.trunc(date.getTime() / 1_000));
   const nanos = (date.getTime() % 1_000) * 1_000_000;
   return { seconds, nanos };
 }
 
 function fromTimestamp(t: Timestamp): Date {
-  let millis = (t.seconds || 0) * 1_000;
+  let millis = (t.seconds.toNumber() || 0) * 1_000;
   millis += (t.nanos || 0) / 1_000_000;
   return new globalThis.Date(millis);
 }
@@ -1021,14 +1027,8 @@ function fromJsonTimestamp(o: any): Date {
   }
 }
 
-function longToNumber(long: Long): number {
-  if (long.gt(globalThis.Number.MAX_SAFE_INTEGER)) {
-    throw new globalThis.Error("Value is larger than Number.MAX_SAFE_INTEGER");
-  }
-  if (long.lt(globalThis.Number.MIN_SAFE_INTEGER)) {
-    throw new globalThis.Error("Value is smaller than Number.MIN_SAFE_INTEGER");
-  }
-  return long.toNumber();
+function numberToLong(number: number) {
+  return Long.fromNumber(number);
 }
 
 if (_m0.util.Long !== Long) {

@@ -5,29 +5,29 @@
 // source: verana/xr/v1/genesis.proto
 
 /* eslint-disable */
-import * as _m0 from "protobufjs/minimal";
+import Long from "long";
+import _m0 from "protobufjs/minimal";
 import { Params } from "./params";
 import { ExchangeRate, ExchangeRateAuthorization } from "./tx";
-import Long = require("long");
 
 export const protobufPackage = "verana.xr.v1";
 
 /** GenesisState defines the xr module's genesis state. */
 export interface GenesisState {
   /** params defines all the parameters of the module. */
-  params:
+  params?:
     | Params
     | undefined;
   /** exchange_rates is the list of all exchange rate entries. */
   exchangeRates: ExchangeRate[];
   /** next_exchange_rate_id is the last exchange rate id assigned; the next one is above it. */
-  nextExchangeRateId: number;
+  nextExchangeRateId: Long;
   /** exchange_rate_authorizations is the list of all exchange rate authorizations. */
   exchangeRateAuthorizations: ExchangeRateAuthorization[];
 }
 
 function createBaseGenesisState(): GenesisState {
-  return { params: undefined, exchangeRates: [], nextExchangeRateId: 0, exchangeRateAuthorizations: [] };
+  return { params: undefined, exchangeRates: [], nextExchangeRateId: Long.UZERO, exchangeRateAuthorizations: [] };
 }
 
 export const GenesisState = {
@@ -38,7 +38,7 @@ export const GenesisState = {
     for (const v of message.exchangeRates) {
       ExchangeRate.encode(v!, writer.uint32(18).fork()).ldelim();
     }
-    if (message.nextExchangeRateId !== 0) {
+    if (!message.nextExchangeRateId.equals(Long.UZERO)) {
       writer.uint32(24).uint64(message.nextExchangeRateId);
     }
     for (const v of message.exchangeRateAuthorizations) {
@@ -73,7 +73,7 @@ export const GenesisState = {
             break;
           }
 
-          message.nextExchangeRateId = longToNumber(reader.uint64() as Long);
+          message.nextExchangeRateId = reader.uint64() as Long;
           continue;
         case 4:
           if (tag !== 34) {
@@ -97,7 +97,7 @@ export const GenesisState = {
       exchangeRates: globalThis.Array.isArray(object?.exchangeRates)
         ? object.exchangeRates.map((e: any) => ExchangeRate.fromJSON(e))
         : [],
-      nextExchangeRateId: isSet(object.nextExchangeRateId) ? globalThis.Number(object.nextExchangeRateId) : 0,
+      nextExchangeRateId: isSet(object.nextExchangeRateId) ? Long.fromValue(object.nextExchangeRateId) : Long.UZERO,
       exchangeRateAuthorizations: globalThis.Array.isArray(object?.exchangeRateAuthorizations)
         ? object.exchangeRateAuthorizations.map((e: any) => ExchangeRateAuthorization.fromJSON(e))
         : [],
@@ -112,8 +112,8 @@ export const GenesisState = {
     if (message.exchangeRates?.length) {
       obj.exchangeRates = message.exchangeRates.map((e) => ExchangeRate.toJSON(e));
     }
-    if (message.nextExchangeRateId !== 0) {
-      obj.nextExchangeRateId = Math.round(message.nextExchangeRateId);
+    if (!message.nextExchangeRateId.equals(Long.UZERO)) {
+      obj.nextExchangeRateId = (message.nextExchangeRateId || Long.UZERO).toString();
     }
     if (message.exchangeRateAuthorizations?.length) {
       obj.exchangeRateAuthorizations = message.exchangeRateAuthorizations.map((e) =>
@@ -132,7 +132,9 @@ export const GenesisState = {
       ? Params.fromPartial(object.params)
       : undefined;
     message.exchangeRates = object.exchangeRates?.map((e) => ExchangeRate.fromPartial(e)) || [];
-    message.nextExchangeRateId = object.nextExchangeRateId ?? 0;
+    message.nextExchangeRateId = (object.nextExchangeRateId !== undefined && object.nextExchangeRateId !== null)
+      ? Long.fromValue(object.nextExchangeRateId)
+      : Long.UZERO;
     message.exchangeRateAuthorizations =
       object.exchangeRateAuthorizations?.map((e) => ExchangeRateAuthorization.fromPartial(e)) || [];
     return message;
@@ -142,7 +144,7 @@ export const GenesisState = {
 type Builtin = Date | Function | Uint8Array | string | number | boolean | undefined;
 
 export type DeepPartial<T> = T extends Builtin ? T
-  : T extends globalThis.Array<infer U> ? globalThis.Array<DeepPartial<U>>
+  : T extends Long ? string | number | Long : T extends globalThis.Array<infer U> ? globalThis.Array<DeepPartial<U>>
   : T extends ReadonlyArray<infer U> ? ReadonlyArray<DeepPartial<U>>
   : T extends {} ? { [K in keyof T]?: DeepPartial<T[K]> }
   : Partial<T>;
@@ -150,16 +152,6 @@ export type DeepPartial<T> = T extends Builtin ? T
 type KeysOfUnion<T> = T extends T ? keyof T : never;
 export type Exact<P, I extends P> = P extends Builtin ? P
   : P & { [K in keyof P]: Exact<P[K], I[K]> } & { [K in Exclude<keyof I, KeysOfUnion<P>>]: never };
-
-function longToNumber(long: Long): number {
-  if (long.gt(globalThis.Number.MAX_SAFE_INTEGER)) {
-    throw new globalThis.Error("Value is larger than Number.MAX_SAFE_INTEGER");
-  }
-  if (long.lt(globalThis.Number.MIN_SAFE_INTEGER)) {
-    throw new globalThis.Error("Value is smaller than Number.MIN_SAFE_INTEGER");
-  }
-  return long.toNumber();
-}
 
 if (_m0.util.Long !== Long) {
   _m0.util.Long = Long as any;

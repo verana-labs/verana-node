@@ -5,10 +5,10 @@
 // source: verana/ac/v1/types.proto
 
 /* eslint-disable */
-import * as _m0 from "protobufjs/minimal";
+import Long from "long";
+import _m0 from "protobufjs/minimal";
 import { Timestamp } from "../../../google/protobuf/timestamp";
 import { AccreditationRole, accreditationRoleFromJSON, accreditationRoleToJSON } from "../../td/v1/types";
-import Long = require("long");
 
 export const protobufPackage = "verana.ac.v1";
 
@@ -57,23 +57,23 @@ export function onboardingStateToJSON(object: OnboardingState): string {
  * VerifiableService entry.
  */
 export interface Accreditation {
-  id: number;
-  schemaId: number;
+  id: Long;
+  schemaId: Long;
   role: AccreditationRole;
-  vsId: number;
-  created: Date | undefined;
-  effectiveFrom: Date | undefined;
-  effectiveUntil: Date | undefined;
-  validationFees: number;
-  issuanceFees: number;
-  verificationFees: number;
+  vsId: Long;
+  created?: Date | undefined;
+  effectiveFrom?: Date | undefined;
+  effectiveUntil?: Date | undefined;
+  validationFees: Long;
+  issuanceFees: Long;
+  verificationFees: Long;
   /** validator_accreditation_id is 0 for an entry without a validator. */
-  validatorAccreditationId: number;
+  validatorAccreditationId: Long;
   onboardingState: OnboardingState;
-  onboardingExp: Date | undefined;
-  onboardingLastStateChange: Date | undefined;
-  onboardingFees: number;
-  onboardingDeposit: number;
+  onboardingExp?: Date | undefined;
+  onboardingLastStateChange?: Date | undefined;
+  onboardingFees: Long;
+  onboardingDeposit: Long;
   onboardingFundingAccount: string;
   /** onboarding_summary_digest is in SRI form, with the digest algorithm of the schema. */
   onboardingSummaryDigest: string;
@@ -85,22 +85,22 @@ export interface Accreditation {
 
 function createBaseAccreditation(): Accreditation {
   return {
-    id: 0,
-    schemaId: 0,
+    id: Long.UZERO,
+    schemaId: Long.UZERO,
     role: 0,
-    vsId: 0,
+    vsId: Long.UZERO,
     created: undefined,
     effectiveFrom: undefined,
     effectiveUntil: undefined,
-    validationFees: 0,
-    issuanceFees: 0,
-    verificationFees: 0,
-    validatorAccreditationId: 0,
+    validationFees: Long.UZERO,
+    issuanceFees: Long.UZERO,
+    verificationFees: Long.UZERO,
+    validatorAccreditationId: Long.UZERO,
     onboardingState: 0,
     onboardingExp: undefined,
     onboardingLastStateChange: undefined,
-    onboardingFees: 0,
-    onboardingDeposit: 0,
+    onboardingFees: Long.UZERO,
+    onboardingDeposit: Long.UZERO,
     onboardingFundingAccount: "",
     onboardingSummaryDigest: "",
     issuanceFeeDiscount: "",
@@ -111,16 +111,16 @@ function createBaseAccreditation(): Accreditation {
 
 export const Accreditation = {
   encode(message: Accreditation, writer: _m0.Writer = _m0.Writer.create()): _m0.Writer {
-    if (message.id !== 0) {
+    if (!message.id.equals(Long.UZERO)) {
       writer.uint32(8).uint64(message.id);
     }
-    if (message.schemaId !== 0) {
+    if (!message.schemaId.equals(Long.UZERO)) {
       writer.uint32(16).uint64(message.schemaId);
     }
     if (message.role !== 0) {
       writer.uint32(24).int32(message.role);
     }
-    if (message.vsId !== 0) {
+    if (!message.vsId.equals(Long.UZERO)) {
       writer.uint32(32).uint64(message.vsId);
     }
     if (message.created !== undefined) {
@@ -132,16 +132,16 @@ export const Accreditation = {
     if (message.effectiveUntil !== undefined) {
       Timestamp.encode(toTimestamp(message.effectiveUntil), writer.uint32(58).fork()).ldelim();
     }
-    if (message.validationFees !== 0) {
+    if (!message.validationFees.equals(Long.UZERO)) {
       writer.uint32(64).uint64(message.validationFees);
     }
-    if (message.issuanceFees !== 0) {
+    if (!message.issuanceFees.equals(Long.UZERO)) {
       writer.uint32(72).uint64(message.issuanceFees);
     }
-    if (message.verificationFees !== 0) {
+    if (!message.verificationFees.equals(Long.UZERO)) {
       writer.uint32(80).uint64(message.verificationFees);
     }
-    if (message.validatorAccreditationId !== 0) {
+    if (!message.validatorAccreditationId.equals(Long.UZERO)) {
       writer.uint32(88).uint64(message.validatorAccreditationId);
     }
     if (message.onboardingState !== 0) {
@@ -153,10 +153,10 @@ export const Accreditation = {
     if (message.onboardingLastStateChange !== undefined) {
       Timestamp.encode(toTimestamp(message.onboardingLastStateChange), writer.uint32(114).fork()).ldelim();
     }
-    if (message.onboardingFees !== 0) {
+    if (!message.onboardingFees.equals(Long.UZERO)) {
       writer.uint32(120).uint64(message.onboardingFees);
     }
-    if (message.onboardingDeposit !== 0) {
+    if (!message.onboardingDeposit.equals(Long.UZERO)) {
       writer.uint32(128).uint64(message.onboardingDeposit);
     }
     if (message.onboardingFundingAccount !== "") {
@@ -189,14 +189,14 @@ export const Accreditation = {
             break;
           }
 
-          message.id = longToNumber(reader.uint64() as Long);
+          message.id = reader.uint64() as Long;
           continue;
         case 2:
           if (tag !== 16) {
             break;
           }
 
-          message.schemaId = longToNumber(reader.uint64() as Long);
+          message.schemaId = reader.uint64() as Long;
           continue;
         case 3:
           if (tag !== 24) {
@@ -210,7 +210,7 @@ export const Accreditation = {
             break;
           }
 
-          message.vsId = longToNumber(reader.uint64() as Long);
+          message.vsId = reader.uint64() as Long;
           continue;
         case 5:
           if (tag !== 42) {
@@ -238,28 +238,28 @@ export const Accreditation = {
             break;
           }
 
-          message.validationFees = longToNumber(reader.uint64() as Long);
+          message.validationFees = reader.uint64() as Long;
           continue;
         case 9:
           if (tag !== 72) {
             break;
           }
 
-          message.issuanceFees = longToNumber(reader.uint64() as Long);
+          message.issuanceFees = reader.uint64() as Long;
           continue;
         case 10:
           if (tag !== 80) {
             break;
           }
 
-          message.verificationFees = longToNumber(reader.uint64() as Long);
+          message.verificationFees = reader.uint64() as Long;
           continue;
         case 11:
           if (tag !== 88) {
             break;
           }
 
-          message.validatorAccreditationId = longToNumber(reader.uint64() as Long);
+          message.validatorAccreditationId = reader.uint64() as Long;
           continue;
         case 12:
           if (tag !== 96) {
@@ -287,14 +287,14 @@ export const Accreditation = {
             break;
           }
 
-          message.onboardingFees = longToNumber(reader.uint64() as Long);
+          message.onboardingFees = reader.uint64() as Long;
           continue;
         case 16:
           if (tag !== 128) {
             break;
           }
 
-          message.onboardingDeposit = longToNumber(reader.uint64() as Long);
+          message.onboardingDeposit = reader.uint64() as Long;
           continue;
         case 17:
           if (tag !== 138) {
@@ -342,26 +342,26 @@ export const Accreditation = {
 
   fromJSON(object: any): Accreditation {
     return {
-      id: isSet(object.id) ? globalThis.Number(object.id) : 0,
-      schemaId: isSet(object.schemaId) ? globalThis.Number(object.schemaId) : 0,
+      id: isSet(object.id) ? Long.fromValue(object.id) : Long.UZERO,
+      schemaId: isSet(object.schemaId) ? Long.fromValue(object.schemaId) : Long.UZERO,
       role: isSet(object.role) ? accreditationRoleFromJSON(object.role) : 0,
-      vsId: isSet(object.vsId) ? globalThis.Number(object.vsId) : 0,
+      vsId: isSet(object.vsId) ? Long.fromValue(object.vsId) : Long.UZERO,
       created: isSet(object.created) ? fromJsonTimestamp(object.created) : undefined,
       effectiveFrom: isSet(object.effectiveFrom) ? fromJsonTimestamp(object.effectiveFrom) : undefined,
       effectiveUntil: isSet(object.effectiveUntil) ? fromJsonTimestamp(object.effectiveUntil) : undefined,
-      validationFees: isSet(object.validationFees) ? globalThis.Number(object.validationFees) : 0,
-      issuanceFees: isSet(object.issuanceFees) ? globalThis.Number(object.issuanceFees) : 0,
-      verificationFees: isSet(object.verificationFees) ? globalThis.Number(object.verificationFees) : 0,
+      validationFees: isSet(object.validationFees) ? Long.fromValue(object.validationFees) : Long.UZERO,
+      issuanceFees: isSet(object.issuanceFees) ? Long.fromValue(object.issuanceFees) : Long.UZERO,
+      verificationFees: isSet(object.verificationFees) ? Long.fromValue(object.verificationFees) : Long.UZERO,
       validatorAccreditationId: isSet(object.validatorAccreditationId)
-        ? globalThis.Number(object.validatorAccreditationId)
-        : 0,
+        ? Long.fromValue(object.validatorAccreditationId)
+        : Long.UZERO,
       onboardingState: isSet(object.onboardingState) ? onboardingStateFromJSON(object.onboardingState) : 0,
       onboardingExp: isSet(object.onboardingExp) ? fromJsonTimestamp(object.onboardingExp) : undefined,
       onboardingLastStateChange: isSet(object.onboardingLastStateChange)
         ? fromJsonTimestamp(object.onboardingLastStateChange)
         : undefined,
-      onboardingFees: isSet(object.onboardingFees) ? globalThis.Number(object.onboardingFees) : 0,
-      onboardingDeposit: isSet(object.onboardingDeposit) ? globalThis.Number(object.onboardingDeposit) : 0,
+      onboardingFees: isSet(object.onboardingFees) ? Long.fromValue(object.onboardingFees) : Long.UZERO,
+      onboardingDeposit: isSet(object.onboardingDeposit) ? Long.fromValue(object.onboardingDeposit) : Long.UZERO,
       onboardingFundingAccount: isSet(object.onboardingFundingAccount)
         ? globalThis.String(object.onboardingFundingAccount)
         : "",
@@ -378,17 +378,17 @@ export const Accreditation = {
 
   toJSON(message: Accreditation): unknown {
     const obj: any = {};
-    if (message.id !== 0) {
-      obj.id = Math.round(message.id);
+    if (!message.id.equals(Long.UZERO)) {
+      obj.id = (message.id || Long.UZERO).toString();
     }
-    if (message.schemaId !== 0) {
-      obj.schemaId = Math.round(message.schemaId);
+    if (!message.schemaId.equals(Long.UZERO)) {
+      obj.schemaId = (message.schemaId || Long.UZERO).toString();
     }
     if (message.role !== 0) {
       obj.role = accreditationRoleToJSON(message.role);
     }
-    if (message.vsId !== 0) {
-      obj.vsId = Math.round(message.vsId);
+    if (!message.vsId.equals(Long.UZERO)) {
+      obj.vsId = (message.vsId || Long.UZERO).toString();
     }
     if (message.created !== undefined) {
       obj.created = message.created.toISOString();
@@ -399,17 +399,17 @@ export const Accreditation = {
     if (message.effectiveUntil !== undefined) {
       obj.effectiveUntil = message.effectiveUntil.toISOString();
     }
-    if (message.validationFees !== 0) {
-      obj.validationFees = Math.round(message.validationFees);
+    if (!message.validationFees.equals(Long.UZERO)) {
+      obj.validationFees = (message.validationFees || Long.UZERO).toString();
     }
-    if (message.issuanceFees !== 0) {
-      obj.issuanceFees = Math.round(message.issuanceFees);
+    if (!message.issuanceFees.equals(Long.UZERO)) {
+      obj.issuanceFees = (message.issuanceFees || Long.UZERO).toString();
     }
-    if (message.verificationFees !== 0) {
-      obj.verificationFees = Math.round(message.verificationFees);
+    if (!message.verificationFees.equals(Long.UZERO)) {
+      obj.verificationFees = (message.verificationFees || Long.UZERO).toString();
     }
-    if (message.validatorAccreditationId !== 0) {
-      obj.validatorAccreditationId = Math.round(message.validatorAccreditationId);
+    if (!message.validatorAccreditationId.equals(Long.UZERO)) {
+      obj.validatorAccreditationId = (message.validatorAccreditationId || Long.UZERO).toString();
     }
     if (message.onboardingState !== 0) {
       obj.onboardingState = onboardingStateToJSON(message.onboardingState);
@@ -420,11 +420,11 @@ export const Accreditation = {
     if (message.onboardingLastStateChange !== undefined) {
       obj.onboardingLastStateChange = message.onboardingLastStateChange.toISOString();
     }
-    if (message.onboardingFees !== 0) {
-      obj.onboardingFees = Math.round(message.onboardingFees);
+    if (!message.onboardingFees.equals(Long.UZERO)) {
+      obj.onboardingFees = (message.onboardingFees || Long.UZERO).toString();
     }
-    if (message.onboardingDeposit !== 0) {
-      obj.onboardingDeposit = Math.round(message.onboardingDeposit);
+    if (!message.onboardingDeposit.equals(Long.UZERO)) {
+      obj.onboardingDeposit = (message.onboardingDeposit || Long.UZERO).toString();
     }
     if (message.onboardingFundingAccount !== "") {
       obj.onboardingFundingAccount = message.onboardingFundingAccount;
@@ -449,22 +449,37 @@ export const Accreditation = {
   },
   fromPartial<I extends Exact<DeepPartial<Accreditation>, I>>(object: I): Accreditation {
     const message = createBaseAccreditation();
-    message.id = object.id ?? 0;
-    message.schemaId = object.schemaId ?? 0;
+    message.id = (object.id !== undefined && object.id !== null) ? Long.fromValue(object.id) : Long.UZERO;
+    message.schemaId = (object.schemaId !== undefined && object.schemaId !== null)
+      ? Long.fromValue(object.schemaId)
+      : Long.UZERO;
     message.role = object.role ?? 0;
-    message.vsId = object.vsId ?? 0;
+    message.vsId = (object.vsId !== undefined && object.vsId !== null) ? Long.fromValue(object.vsId) : Long.UZERO;
     message.created = object.created ?? undefined;
     message.effectiveFrom = object.effectiveFrom ?? undefined;
     message.effectiveUntil = object.effectiveUntil ?? undefined;
-    message.validationFees = object.validationFees ?? 0;
-    message.issuanceFees = object.issuanceFees ?? 0;
-    message.verificationFees = object.verificationFees ?? 0;
-    message.validatorAccreditationId = object.validatorAccreditationId ?? 0;
+    message.validationFees = (object.validationFees !== undefined && object.validationFees !== null)
+      ? Long.fromValue(object.validationFees)
+      : Long.UZERO;
+    message.issuanceFees = (object.issuanceFees !== undefined && object.issuanceFees !== null)
+      ? Long.fromValue(object.issuanceFees)
+      : Long.UZERO;
+    message.verificationFees = (object.verificationFees !== undefined && object.verificationFees !== null)
+      ? Long.fromValue(object.verificationFees)
+      : Long.UZERO;
+    message.validatorAccreditationId =
+      (object.validatorAccreditationId !== undefined && object.validatorAccreditationId !== null)
+        ? Long.fromValue(object.validatorAccreditationId)
+        : Long.UZERO;
     message.onboardingState = object.onboardingState ?? 0;
     message.onboardingExp = object.onboardingExp ?? undefined;
     message.onboardingLastStateChange = object.onboardingLastStateChange ?? undefined;
-    message.onboardingFees = object.onboardingFees ?? 0;
-    message.onboardingDeposit = object.onboardingDeposit ?? 0;
+    message.onboardingFees = (object.onboardingFees !== undefined && object.onboardingFees !== null)
+      ? Long.fromValue(object.onboardingFees)
+      : Long.UZERO;
+    message.onboardingDeposit = (object.onboardingDeposit !== undefined && object.onboardingDeposit !== null)
+      ? Long.fromValue(object.onboardingDeposit)
+      : Long.UZERO;
     message.onboardingFundingAccount = object.onboardingFundingAccount ?? "";
     message.onboardingSummaryDigest = object.onboardingSummaryDigest ?? "";
     message.issuanceFeeDiscount = object.issuanceFeeDiscount ?? "";
@@ -477,7 +492,7 @@ export const Accreditation = {
 type Builtin = Date | Function | Uint8Array | string | number | boolean | undefined;
 
 export type DeepPartial<T> = T extends Builtin ? T
-  : T extends globalThis.Array<infer U> ? globalThis.Array<DeepPartial<U>>
+  : T extends Long ? string | number | Long : T extends globalThis.Array<infer U> ? globalThis.Array<DeepPartial<U>>
   : T extends ReadonlyArray<infer U> ? ReadonlyArray<DeepPartial<U>>
   : T extends {} ? { [K in keyof T]?: DeepPartial<T[K]> }
   : Partial<T>;
@@ -487,13 +502,13 @@ export type Exact<P, I extends P> = P extends Builtin ? P
   : P & { [K in keyof P]: Exact<P[K], I[K]> } & { [K in Exclude<keyof I, KeysOfUnion<P>>]: never };
 
 function toTimestamp(date: Date): Timestamp {
-  const seconds = Math.trunc(date.getTime() / 1_000);
+  const seconds = numberToLong(Math.trunc(date.getTime() / 1_000));
   const nanos = (date.getTime() % 1_000) * 1_000_000;
   return { seconds, nanos };
 }
 
 function fromTimestamp(t: Timestamp): Date {
-  let millis = (t.seconds || 0) * 1_000;
+  let millis = (t.seconds.toNumber() || 0) * 1_000;
   millis += (t.nanos || 0) / 1_000_000;
   return new globalThis.Date(millis);
 }
@@ -508,14 +523,8 @@ function fromJsonTimestamp(o: any): Date {
   }
 }
 
-function longToNumber(long: Long): number {
-  if (long.gt(globalThis.Number.MAX_SAFE_INTEGER)) {
-    throw new globalThis.Error("Value is larger than Number.MAX_SAFE_INTEGER");
-  }
-  if (long.lt(globalThis.Number.MIN_SAFE_INTEGER)) {
-    throw new globalThis.Error("Value is smaller than Number.MIN_SAFE_INTEGER");
-  }
-  return long.toNumber();
+function numberToLong(number: number) {
+  return Long.fromNumber(number);
 }
 
 if (_m0.util.Long !== Long) {

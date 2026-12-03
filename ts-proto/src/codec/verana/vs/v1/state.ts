@@ -5,10 +5,10 @@
 // source: verana/vs/v1/state.proto
 
 /* eslint-disable */
-import * as _m0 from "protobufjs/minimal";
+import Long from "long";
+import _m0 from "protobufjs/minimal";
 import { Coin } from "../../../cosmos/base/v1beta1/coin";
 import { MsgType, msgTypeFromJSON, msgTypeToJSON } from "../../de/v1/msg_type";
-import Long = require("long");
 
 export const protobufPackage = "verana.vs.v1";
 
@@ -17,13 +17,13 @@ export const protobufPackage = "verana.vs.v1";
  * Unix seconds, durations in seconds, vs_account as raw address bytes.
  */
 export interface VerifiableServiceRecord {
-  corporationId: number;
+  corporationId: Long;
   vid: string;
   vsAccount: Uint8Array;
   msgTypes: MsgType[];
   period: number;
   feeSpendLimit: Coin[];
-  created: number;
+  created: Long;
 }
 
 /**
@@ -33,24 +33,24 @@ export interface VerifiableServiceRecord {
 export interface VsAccountBudgetRecord {
   spendLimit: Coin[];
   remainingSpend: Coin[];
-  expiration: number;
+  expiration: Long;
 }
 
 function createBaseVerifiableServiceRecord(): VerifiableServiceRecord {
   return {
-    corporationId: 0,
+    corporationId: Long.UZERO,
     vid: "",
     vsAccount: new Uint8Array(0),
     msgTypes: [],
     period: 0,
     feeSpendLimit: [],
-    created: 0,
+    created: Long.ZERO,
   };
 }
 
 export const VerifiableServiceRecord = {
   encode(message: VerifiableServiceRecord, writer: _m0.Writer = _m0.Writer.create()): _m0.Writer {
-    if (message.corporationId !== 0) {
+    if (!message.corporationId.equals(Long.UZERO)) {
       writer.uint32(8).uint64(message.corporationId);
     }
     if (message.vid !== "") {
@@ -70,7 +70,7 @@ export const VerifiableServiceRecord = {
     for (const v of message.feeSpendLimit) {
       Coin.encode(v!, writer.uint32(50).fork()).ldelim();
     }
-    if (message.created !== 0) {
+    if (!message.created.equals(Long.ZERO)) {
       writer.uint32(56).int64(message.created);
     }
     return writer;
@@ -88,7 +88,7 @@ export const VerifiableServiceRecord = {
             break;
           }
 
-          message.corporationId = longToNumber(reader.uint64() as Long);
+          message.corporationId = reader.uint64() as Long;
           continue;
         case 2:
           if (tag !== 18) {
@@ -140,7 +140,7 @@ export const VerifiableServiceRecord = {
             break;
           }
 
-          message.created = longToNumber(reader.int64() as Long);
+          message.created = reader.int64() as Long;
           continue;
       }
       if ((tag & 7) === 4 || tag === 0) {
@@ -153,7 +153,7 @@ export const VerifiableServiceRecord = {
 
   fromJSON(object: any): VerifiableServiceRecord {
     return {
-      corporationId: isSet(object.corporationId) ? globalThis.Number(object.corporationId) : 0,
+      corporationId: isSet(object.corporationId) ? Long.fromValue(object.corporationId) : Long.UZERO,
       vid: isSet(object.vid) ? globalThis.String(object.vid) : "",
       vsAccount: isSet(object.vsAccount) ? bytesFromBase64(object.vsAccount) : new Uint8Array(0),
       msgTypes: globalThis.Array.isArray(object?.msgTypes) ? object.msgTypes.map((e: any) => msgTypeFromJSON(e)) : [],
@@ -161,14 +161,14 @@ export const VerifiableServiceRecord = {
       feeSpendLimit: globalThis.Array.isArray(object?.feeSpendLimit)
         ? object.feeSpendLimit.map((e: any) => Coin.fromJSON(e))
         : [],
-      created: isSet(object.created) ? globalThis.Number(object.created) : 0,
+      created: isSet(object.created) ? Long.fromValue(object.created) : Long.ZERO,
     };
   },
 
   toJSON(message: VerifiableServiceRecord): unknown {
     const obj: any = {};
-    if (message.corporationId !== 0) {
-      obj.corporationId = Math.round(message.corporationId);
+    if (!message.corporationId.equals(Long.UZERO)) {
+      obj.corporationId = (message.corporationId || Long.UZERO).toString();
     }
     if (message.vid !== "") {
       obj.vid = message.vid;
@@ -185,8 +185,8 @@ export const VerifiableServiceRecord = {
     if (message.feeSpendLimit?.length) {
       obj.feeSpendLimit = message.feeSpendLimit.map((e) => Coin.toJSON(e));
     }
-    if (message.created !== 0) {
-      obj.created = Math.round(message.created);
+    if (!message.created.equals(Long.ZERO)) {
+      obj.created = (message.created || Long.ZERO).toString();
     }
     return obj;
   },
@@ -196,19 +196,23 @@ export const VerifiableServiceRecord = {
   },
   fromPartial<I extends Exact<DeepPartial<VerifiableServiceRecord>, I>>(object: I): VerifiableServiceRecord {
     const message = createBaseVerifiableServiceRecord();
-    message.corporationId = object.corporationId ?? 0;
+    message.corporationId = (object.corporationId !== undefined && object.corporationId !== null)
+      ? Long.fromValue(object.corporationId)
+      : Long.UZERO;
     message.vid = object.vid ?? "";
     message.vsAccount = object.vsAccount ?? new Uint8Array(0);
     message.msgTypes = object.msgTypes?.map((e) => e) || [];
     message.period = object.period ?? 0;
     message.feeSpendLimit = object.feeSpendLimit?.map((e) => Coin.fromPartial(e)) || [];
-    message.created = object.created ?? 0;
+    message.created = (object.created !== undefined && object.created !== null)
+      ? Long.fromValue(object.created)
+      : Long.ZERO;
     return message;
   },
 };
 
 function createBaseVsAccountBudgetRecord(): VsAccountBudgetRecord {
-  return { spendLimit: [], remainingSpend: [], expiration: 0 };
+  return { spendLimit: [], remainingSpend: [], expiration: Long.ZERO };
 }
 
 export const VsAccountBudgetRecord = {
@@ -219,7 +223,7 @@ export const VsAccountBudgetRecord = {
     for (const v of message.remainingSpend) {
       Coin.encode(v!, writer.uint32(18).fork()).ldelim();
     }
-    if (message.expiration !== 0) {
+    if (!message.expiration.equals(Long.ZERO)) {
       writer.uint32(24).int64(message.expiration);
     }
     return writer;
@@ -251,7 +255,7 @@ export const VsAccountBudgetRecord = {
             break;
           }
 
-          message.expiration = longToNumber(reader.int64() as Long);
+          message.expiration = reader.int64() as Long;
           continue;
       }
       if ((tag & 7) === 4 || tag === 0) {
@@ -270,7 +274,7 @@ export const VsAccountBudgetRecord = {
       remainingSpend: globalThis.Array.isArray(object?.remainingSpend)
         ? object.remainingSpend.map((e: any) => Coin.fromJSON(e))
         : [],
-      expiration: isSet(object.expiration) ? globalThis.Number(object.expiration) : 0,
+      expiration: isSet(object.expiration) ? Long.fromValue(object.expiration) : Long.ZERO,
     };
   },
 
@@ -282,8 +286,8 @@ export const VsAccountBudgetRecord = {
     if (message.remainingSpend?.length) {
       obj.remainingSpend = message.remainingSpend.map((e) => Coin.toJSON(e));
     }
-    if (message.expiration !== 0) {
-      obj.expiration = Math.round(message.expiration);
+    if (!message.expiration.equals(Long.ZERO)) {
+      obj.expiration = (message.expiration || Long.ZERO).toString();
     }
     return obj;
   },
@@ -295,7 +299,9 @@ export const VsAccountBudgetRecord = {
     const message = createBaseVsAccountBudgetRecord();
     message.spendLimit = object.spendLimit?.map((e) => Coin.fromPartial(e)) || [];
     message.remainingSpend = object.remainingSpend?.map((e) => Coin.fromPartial(e)) || [];
-    message.expiration = object.expiration ?? 0;
+    message.expiration = (object.expiration !== undefined && object.expiration !== null)
+      ? Long.fromValue(object.expiration)
+      : Long.ZERO;
     return message;
   },
 };
@@ -328,7 +334,7 @@ function base64FromBytes(arr: Uint8Array): string {
 type Builtin = Date | Function | Uint8Array | string | number | boolean | undefined;
 
 export type DeepPartial<T> = T extends Builtin ? T
-  : T extends globalThis.Array<infer U> ? globalThis.Array<DeepPartial<U>>
+  : T extends Long ? string | number | Long : T extends globalThis.Array<infer U> ? globalThis.Array<DeepPartial<U>>
   : T extends ReadonlyArray<infer U> ? ReadonlyArray<DeepPartial<U>>
   : T extends {} ? { [K in keyof T]?: DeepPartial<T[K]> }
   : Partial<T>;
@@ -336,16 +342,6 @@ export type DeepPartial<T> = T extends Builtin ? T
 type KeysOfUnion<T> = T extends T ? keyof T : never;
 export type Exact<P, I extends P> = P extends Builtin ? P
   : P & { [K in keyof P]: Exact<P[K], I[K]> } & { [K in Exclude<keyof I, KeysOfUnion<P>>]: never };
-
-function longToNumber(long: Long): number {
-  if (long.gt(globalThis.Number.MAX_SAFE_INTEGER)) {
-    throw new globalThis.Error("Value is larger than Number.MAX_SAFE_INTEGER");
-  }
-  if (long.lt(globalThis.Number.MIN_SAFE_INTEGER)) {
-    throw new globalThis.Error("Value is smaller than Number.MIN_SAFE_INTEGER");
-  }
-  return long.toNumber();
-}
 
 if (_m0.util.Long !== Long) {
   _m0.util.Long = Long as any;

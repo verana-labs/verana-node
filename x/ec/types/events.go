@@ -1,10 +1,9 @@
 package types
 
 const (
-	EventTypeCreateEcosystem        = "create_ecosystem"
-	EventTypeUpdateEcosystem        = "update_ecosystem"
-	EventTypeArchiveEcosystem       = "archive_ecosystem"
-	EventTypeUpdateModuleParameters = "update_module_parameters"
+	EventTypeCreateEcosystem  = "create_ecosystem"
+	EventTypeUpdateEcosystem  = "update_ecosystem"
+	EventTypeArchiveEcosystem = "archive_ecosystem"
 
 	AttributeKeyEcosystemID     = "ecosystem_id"
 	AttributeKeyGfvID           = "gfv_id"
