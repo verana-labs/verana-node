@@ -126,57 +126,40 @@ npm run test:all
 
 This executes all test journeys and provides a summary report.
 
-### Amino Sign Bench (Frontend Debug Aid)
+### Amino Parity Check
 
-When the frontend struggles with invalid tx signatures, use the Amino sign bench to verify the exact bytes being signed. It demonstrates why small JSON differences (like including zero fees) produce different sign bytes and fail verification.
+Every message the chain accepts has golden cases in `fixtures/amino-parity.json`: the protobuf bytes and the amino JSON the chain signs for them (legacy amino sign mode). `app/amino_parity_test.go` writes the golden and checks that every `Msg` service method has a case. `scripts/checkAminoParity.ts` decodes the same bytes, runs the TS amino converters, and requires identical JSON and a stable round trip.
 
 ```bash
 # From ts-proto/test
-npx tsx scripts/benches/amino/cs/ts.ts
+npm run test:amino-parity
+
+# After changing a message or a sample (from repo root)
+UPDATE_AMINO_GOLDEN=1 go test ./app -run TestAminoParity
 ```
 
-Notes:
-- Uses `VERANA_RPC_ENDPOINT` to fetch on-chain `account_number` and `sequence`.
-- Falls back to `0, 0` if the node is unreachable (still useful for comparing sign bytes).
-- Edit the message payload in `ts-proto/test/scripts/benches/amino/cs/ts.ts` to test new message types.
-- Root cause example: the chain omits zero-value fields in legacy Amino JSON (Go `omitempty`), while the client originally included `"verification_fees": "0"` / `"validation_fees": "0"`. That changes the sign bytes and causes signature verification to fail. The bench shows “client-style” (zeros included) vs “server-style” (zeros omitted) bytes.
-- After running both benches, compare outputs with `node ts-proto/test/scripts/benches/amino/cs/compare.js`. The script normalizes JSON by sorting keys, so raw JSON strings can differ even when the bytes match.
+The golden is what the chain verifies: the Go test builds each transaction and takes the message from the app's legacy amino sign doc, after the tx decoder re-encoded it. The `empty` cases show the fields the chain signs even when a client leaves them out.
 
-### Go Corollary (Server-Style Sign Bytes)
+If a frontend gets signature failures in amino mode, compare its `toAmino` output with the golden case for that message. The rules:
 
-If you want to reproduce the server's legacy Amino sign bytes in Go (and compare them to a client-style payload), run:
+- Zero values and empty lists are omitted.
+- Non-nullable decimals and durations are `"0"` when unset.
+- `uint64` is a string; `uint32` and enums are numbers.
+- Durations are nanosecond strings, bytes are base64, and decimals are 18-digit integers.
 
-```bash
-# From repo root
-go run ts-proto/test/scripts/benches/amino/cs/go.go
-```
-
-This prints the server-style sign bytes (omitting zero fees) and a client-style variant that includes zeros, showing the exact byte mismatch.
-
-### Recommended Run Sequence (TS → Go → Compare)
-
-Run the three scripts in this order so the comparison uses fresh outputs:
-
-```bash
-# From repo root
-npx tsx ts-proto/test/scripts/benches/amino/cs/ts.ts
-go run ts-proto/test/scripts/benches/amino/cs/go.go
-node ts-proto/test/scripts/benches/amino/cs/compare.js
-```
-
-### Create a Trust Registry
+### Run the CO/DE/EC/GF journeys
 
 ```bash
 # Using the default cooluser mnemonic (recommended for local testing)
-npm run test:create-tr
+npm run test:co-ec-gf
 
 # Using your own mnemonic
-MNEMONIC="your twelve word mnemonic phrase goes here" npm run test:create-tr
+MNEMONIC="your twelve word mnemonic phrase goes here" npm run test:co-ec-gf
 
 # With custom endpoint
 VERANA_RPC_ENDPOINT="https://rpc.testnet.verana.network:443" \
 MNEMONIC="your mnemonic" \
-npm run test:create-tr
+npm run test:co-ec-gf
 ```
 
 ## Local Testing Setup
@@ -197,7 +180,7 @@ npm run test:create-tr
 2. **Run the test**:
    ```bash
    cd ts-proto/test
-   npm run test:create-tr
+   npm run test:co-ec-gf
    ```
 
 The `cooluser` account is already funded, so no additional funding is needed!
@@ -228,14 +211,14 @@ If you're using a different chain setup:
 3. **Run the test**:
    ```bash
    cd ts-proto/test
-   npm run test:create-tr
+   npm run test:co-ec-gf
    ```
 
 ## How It Works
 
 We use the same transaction signing approach as the frontend:
 
-1. **Gas Simulation**: Uses `client.simulate()` to estimate gas usage. `simulate()` sets no fee granter, so for a fee-granted transaction its estimate leaves out the fee-grant draw (about 36,000 gas when the corporation pays, 51,000 when its sponsor pays): simulate the signed transaction with its granter set, and keep its gas limit within the sum of `max_gas_per_msg_type` of its messages (`veranad q td gas-price`).
+1. **Gas Simulation**: Uses `client.simulate()` to estimate gas usage. `simulate()` sets no fee granter, so for a fee-granted transaction its estimate leaves out the fee-grant draw (for a delegate's first transaction, about 74,000 gas when the corporation pays, 180,000 when its sponsor pays): simulate the signed transaction with its granter set, and keep its gas limit within the sum of `max_gas_per_msg_type` of its messages (`veranad q td gas-price`).
 2. **Gas Adjustment**: Applies a 2x multiplier for safety (matches frontend)
 3. **Fee Calculation**: Uses `calculateFee()` from `@cosmjs/stargate`
 4. **Registry**: Custom registry with all Verana message types registered
@@ -255,26 +238,26 @@ test/
     ├── helpers/
     │   ├── client.ts         # CosmJS client setup utilities (matches frontend)
     │   ├── registry.ts       # Custom type registry for Verana messages
-    │   ├── aminoConverters.ts # Amino type converters
+    │   ├── journeyResults.ts # IDs passed between journeys
     │   └── index.ts          # Helper exports
     └── journeys/
-        ├── runAll.ts                                # Run all tests sequentially
-        ├── deGrantDelegateAuthorization.ts           # DE: Grant TR delegate auth
-        ├── deGrantCsDelegateAuthorization.ts         # DE: Grant CS delegate auth
-        ├── trCreateTrustRegistry.ts                  # TR: Create trust registry
-        ├── trAddGovernanceFrameworkDocument.ts        # TR: Add GF document
-        ├── trIncreaseActiveGovernanceFrameworkVersion.ts # TR: Increase GF version
-        ├── trUpdateTrustRegistry.ts                  # TR: Update trust registry
-        ├── trArchiveTrustRegistry.ts                 # TR: Archive trust registry
+        ├── runAll.ts, runCoEcGf.ts                   # Run the journeys sequentially
+        ├── coCreateCorporation.ts                    # CO: Create corporation
+        ├── deGrantDelegateAuthorization.ts           # DE: Grant delegate authorization
+        ├── deGrantCsDelegateAuthorization.ts         # DE: Grant CS delegate authorization
+        ├── authzCheck5Unregistered.ts                # AUTHZ-CHECK-5 refusal
+        ├── ecCreateEcosystem.ts                      # EC: Create ecosystem
+        ├── ecUpdateEcosystem.ts                      # EC: Update ecosystem
+        ├── ecArchiveEcosystem.ts                     # EC: Archive ecosystem
+        ├── gfAddGovernanceFrameworkDocument.ts       # GF: Add GF document
+        ├── gfIncreaseActiveGovernanceFrameworkVersion.ts # GF: Increase GF version
         ├── csCreateCredentialSchema.ts               # CS: Create credential schema
         ├── csUpdateCredentialSchema.ts               # CS: Update credential schema
         └── csArchiveCredentialSchema.ts              # CS: Archive credential schema
 ```
 
 Runtime artifacts:
-- `journey_results/*.json` are generated/overwritten by journeys to pass IDs between steps.
-- `out/` is generated by Amino bench scripts.
-- Both are intentionally gitignored.
+- `journey_results/*.json` are generated/overwritten by journeys to pass IDs between steps, and are gitignored.
 
 ## Using in Your Frontend
 
@@ -284,7 +267,8 @@ You can use these same patterns in your frontend application. The test code matc
 import { DirectSecp256k1HdWallet } from "@cosmjs/proto-signing";
 import { SigningStargateClient } from "@cosmjs/stargate";
 import { createVeranaRegistry, typeUrls } from "./helpers/registry";
-import { MsgCreateTrustRegistry } from "@verana-labs/verana-types/codec/verana/tr/v1/tx";
+import Long from "long";
+import { MsgCreateEcosystem } from "@verana-labs/verana-types/codec/verana/ec/v1/tx";
 import { calculateFeeWithSimulation } from "./helpers/client";
 
 // Create wallet (in browser, use Keplr or similar)
@@ -301,13 +285,13 @@ const client = await SigningStargateClient.connectWithSigner(
 
 // Create message
 const msg = {
-  typeUrl: typeUrls.MsgCreateTrustRegistry,
-  value: MsgCreateTrustRegistry.fromPartial({
-    creator: address,
-    did: "did:verana:example",
-    aka: "http://example.com", // Must be a valid URI
+  typeUrl: typeUrls.MsgCreateEcosystem,
+  value: MsgCreateEcosystem.fromPartial({
+    corporation: corporationPolicyAddress,
+    signer: address, // a delegate of the corporation
+    vsId: Long.fromString("7", true),
     language: "en",
-    docUrl: "https://example.com/gf.pdf",
+    docUrl: "https://example.com/egf.pdf",
     docDigestSri: "sha384-...",
   }),
 };
@@ -317,11 +301,11 @@ const fee = await calculateFeeWithSimulation(
   client,
   address,
   [msg],
-  "Creating Trust Registry"
+  "Creating Ecosystem"
 );
 
 // Sign and broadcast
-const result = await client.signAndBroadcast(address, [msg], fee, "Creating Trust Registry");
+const result = await client.signAndBroadcast(address, [msg], fee, "Creating Ecosystem");
 ```
 
 ## Integrating with Keplr (Browser)
@@ -338,9 +322,6 @@ Gas simulation should handle this automatically. If you see this error, check:
 - The account has sufficient balance
 - The gas price is set correctly (default: `3uvna`)
 - The chain is producing blocks
-
-### "Invalid AKA URI"
-The `aka` field must be a valid URI (e.g., `http://example.com`), not plain text.
 
 ### "Invalid type URL"
 Use the correct type URL from `typeUrls` and ensure the message is registered in the registry.
@@ -374,17 +355,17 @@ Our frontend uses a more manual signing flow (see `signAndBroadcastManualDirect.
 To add a new transaction type test:
 
 1. **Create a journey file** in `src/journeys/`
-   - Name: `create<MessageName>.ts` or `send<MessageName>.ts`
-   - Follow the pattern from `createTrustRegistry.ts`
+   - Name: `<module><MessageName>.ts`
+   - Follow the pattern from `ecCreateEcosystem.ts`
 
 2. **Add to package.json** scripts:
    ```json
-   "test:create-<name>": "npx tsx src/journeys/create<Name>.ts"
+   "test:<module>-<name>": "npx tsx src/journeys/<module><Name>.ts"
    ```
 
 3. **Add to runAll.ts**:
    ```typescript
-   { name: "Create <Name>", script: "test:create-<name>" }
+   { name: "<Module>: <Name>", script: "test:<module>-<name>" }
    ```
 
 4. **Register in registry.ts** (if not already):
@@ -398,8 +379,10 @@ Currently tested transaction types:
 
 | Module | Operations | Status |
 |--------|-----------|--------|
-| Delegation Engine (DE) | Grant delegate authorization (TR, CS) | Done |
-| Trust Registry (TR) | Create, Add GF Document, Increase GF Version, Update, Archive | Done |
+| Corporation (CO) | Create | Done |
+| Delegation (DE) | Grant delegate authorization (EC, CS), AUTHZ-CHECK-5 refusal | Done |
+| Ecosystem (EC) | Create, Update, Archive | Done |
+| Governance Framework (GF) | Add document, Increase active version | Done |
 | Credential Schema (CS) | Create, Update, Archive | Done |
 
 ## Maintenance

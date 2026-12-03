@@ -7,6 +7,7 @@ import (
 	"cosmossdk.io/math"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	sdkerrors "github.com/cosmos/cosmos-sdk/types/errors"
+	"github.com/google/uuid"
 
 	tdtypes "github.com/verana-labs/verana-node/x/td/types"
 )
@@ -209,4 +210,40 @@ func (msg *MsgWithdrawOnboardingRequest) ValidateBasic() error {
 		return err
 	}
 	return validateID("id", msg.Id)
+}
+
+// validateExchange checks the fields both exchange records share.
+func validateExchange(corporation, signer, exchangeID string, schemaID, issuerAccreditationID, issuerVsID uint64) error {
+	if err := validateCorporationSigner(corporation, signer); err != nil {
+		return err
+	}
+	if u, err := uuid.Parse(exchangeID); err != nil || u.String() != exchangeID {
+		return errorsmod.Wrapf(sdkerrors.ErrInvalidRequest, "exchange_id %q is not a UUID in canonical form", exchangeID)
+	}
+	if schemaID == 0 {
+		return errorsmod.Wrap(sdkerrors.ErrInvalidRequest, "schema_id is mandatory")
+	}
+	if (issuerAccreditationID == 0) == (issuerVsID == 0) {
+		return errorsmod.Wrap(sdkerrors.ErrInvalidRequest, "exactly one of issuer_accreditation_id and issuer_vs_id must be set")
+	}
+	return nil
+}
+
+// ValidateBasic implements sdk.Msg [MOD-AC-MSG-10-2].
+func (m *MsgRecordCredentialIssuance) ValidateBasic() error {
+	if err := validateExchange(m.Corporation, m.Signer, m.ExchangeId, m.SchemaId, m.IssuerAccreditationId, m.IssuerVsId); err != nil {
+		return err
+	}
+	return validateTime("credential_valid_until", m.CredentialValidUntil)
+}
+
+// ValidateBasic implements sdk.Msg [MOD-AC-MSG-16-2].
+func (m *MsgRecordCredentialPresentation) ValidateBasic() error {
+	if err := validateExchange(m.Corporation, m.Signer, m.ExchangeId, m.SchemaId, m.IssuerAccreditationId, m.IssuerVsId); err != nil {
+		return err
+	}
+	if (m.VerifierAccreditationId == 0) == (m.VerifierVsId == 0) {
+		return errorsmod.Wrap(sdkerrors.ErrInvalidRequest, "exactly one of verifier_accreditation_id and verifier_vs_id must be set")
+	}
+	return nil
 }

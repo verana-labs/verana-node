@@ -5,10 +5,10 @@
 // source: verana/vs/v1/query.proto
 
 /* eslint-disable */
-import * as _m0 from "protobufjs/minimal";
+import Long from "long";
+import _m0 from "protobufjs/minimal";
 import { Params } from "./params";
-import { VerifiableService } from "./types";
-import Long = require("long");
+import { VerifiableService, VsAccountBudget } from "./types";
 
 export const protobufPackage = "verana.vs.v1";
 
@@ -18,18 +18,26 @@ export interface QueryParamsRequest {
 
 /** QueryParamsResponse is response type for the Query/Params RPC method. */
 export interface QueryParamsResponse {
-  params: Params | undefined;
+  params?: Params | undefined;
 }
 
 /** QueryGetVerifiableServiceRequest takes exactly one of id and vid. */
 export interface QueryGetVerifiableServiceRequest {
-  id: number;
+  id: Long;
   vid: string;
 }
 
 /** QueryGetVerifiableServiceResponse returns the matching entry. */
 export interface QueryGetVerifiableServiceResponse {
-  verifiableService: VerifiableService | undefined;
+  verifiableService?:
+    | VerifiableService
+    | undefined;
+  /**
+   * budget is the entry's VsAccountBudget, if any. A cycle that has ended is
+   * shown reset as AUTHZ-CHECK-3 step 5 would reset it, with an expiration
+   * computed from the query's block time; the next use writes its own.
+   */
+  budget?: VsAccountBudget | undefined;
 }
 
 /** QueryListVerifiableServicesRequest lists the entries whose vs_account is the given account. */
@@ -147,12 +155,12 @@ export const QueryParamsResponse = {
 };
 
 function createBaseQueryGetVerifiableServiceRequest(): QueryGetVerifiableServiceRequest {
-  return { id: 0, vid: "" };
+  return { id: Long.UZERO, vid: "" };
 }
 
 export const QueryGetVerifiableServiceRequest = {
   encode(message: QueryGetVerifiableServiceRequest, writer: _m0.Writer = _m0.Writer.create()): _m0.Writer {
-    if (message.id !== 0) {
+    if (!message.id.equals(Long.UZERO)) {
       writer.uint32(8).uint64(message.id);
     }
     if (message.vid !== "") {
@@ -173,7 +181,7 @@ export const QueryGetVerifiableServiceRequest = {
             break;
           }
 
-          message.id = longToNumber(reader.uint64() as Long);
+          message.id = reader.uint64() as Long;
           continue;
         case 2:
           if (tag !== 18) {
@@ -193,15 +201,15 @@ export const QueryGetVerifiableServiceRequest = {
 
   fromJSON(object: any): QueryGetVerifiableServiceRequest {
     return {
-      id: isSet(object.id) ? globalThis.Number(object.id) : 0,
+      id: isSet(object.id) ? Long.fromValue(object.id) : Long.UZERO,
       vid: isSet(object.vid) ? globalThis.String(object.vid) : "",
     };
   },
 
   toJSON(message: QueryGetVerifiableServiceRequest): unknown {
     const obj: any = {};
-    if (message.id !== 0) {
-      obj.id = Math.round(message.id);
+    if (!message.id.equals(Long.UZERO)) {
+      obj.id = (message.id || Long.UZERO).toString();
     }
     if (message.vid !== "") {
       obj.vid = message.vid;
@@ -218,20 +226,23 @@ export const QueryGetVerifiableServiceRequest = {
     object: I,
   ): QueryGetVerifiableServiceRequest {
     const message = createBaseQueryGetVerifiableServiceRequest();
-    message.id = object.id ?? 0;
+    message.id = (object.id !== undefined && object.id !== null) ? Long.fromValue(object.id) : Long.UZERO;
     message.vid = object.vid ?? "";
     return message;
   },
 };
 
 function createBaseQueryGetVerifiableServiceResponse(): QueryGetVerifiableServiceResponse {
-  return { verifiableService: undefined };
+  return { verifiableService: undefined, budget: undefined };
 }
 
 export const QueryGetVerifiableServiceResponse = {
   encode(message: QueryGetVerifiableServiceResponse, writer: _m0.Writer = _m0.Writer.create()): _m0.Writer {
     if (message.verifiableService !== undefined) {
       VerifiableService.encode(message.verifiableService, writer.uint32(10).fork()).ldelim();
+    }
+    if (message.budget !== undefined) {
+      VsAccountBudget.encode(message.budget, writer.uint32(18).fork()).ldelim();
     }
     return writer;
   },
@@ -250,6 +261,13 @@ export const QueryGetVerifiableServiceResponse = {
 
           message.verifiableService = VerifiableService.decode(reader, reader.uint32());
           continue;
+        case 2:
+          if (tag !== 18) {
+            break;
+          }
+
+          message.budget = VsAccountBudget.decode(reader, reader.uint32());
+          continue;
       }
       if ((tag & 7) === 4 || tag === 0) {
         break;
@@ -264,6 +282,7 @@ export const QueryGetVerifiableServiceResponse = {
       verifiableService: isSet(object.verifiableService)
         ? VerifiableService.fromJSON(object.verifiableService)
         : undefined,
+      budget: isSet(object.budget) ? VsAccountBudget.fromJSON(object.budget) : undefined,
     };
   },
 
@@ -271,6 +290,9 @@ export const QueryGetVerifiableServiceResponse = {
     const obj: any = {};
     if (message.verifiableService !== undefined) {
       obj.verifiableService = VerifiableService.toJSON(message.verifiableService);
+    }
+    if (message.budget !== undefined) {
+      obj.budget = VsAccountBudget.toJSON(message.budget);
     }
     return obj;
   },
@@ -286,6 +308,9 @@ export const QueryGetVerifiableServiceResponse = {
     const message = createBaseQueryGetVerifiableServiceResponse();
     message.verifiableService = (object.verifiableService !== undefined && object.verifiableService !== null)
       ? VerifiableService.fromPartial(object.verifiableService)
+      : undefined;
+    message.budget = (object.budget !== undefined && object.budget !== null)
+      ? VsAccountBudget.fromPartial(object.budget)
       : undefined;
     return message;
   },
@@ -481,7 +506,7 @@ interface Rpc {
 type Builtin = Date | Function | Uint8Array | string | number | boolean | undefined;
 
 export type DeepPartial<T> = T extends Builtin ? T
-  : T extends globalThis.Array<infer U> ? globalThis.Array<DeepPartial<U>>
+  : T extends Long ? string | number | Long : T extends globalThis.Array<infer U> ? globalThis.Array<DeepPartial<U>>
   : T extends ReadonlyArray<infer U> ? ReadonlyArray<DeepPartial<U>>
   : T extends {} ? { [K in keyof T]?: DeepPartial<T[K]> }
   : Partial<T>;
@@ -489,16 +514,6 @@ export type DeepPartial<T> = T extends Builtin ? T
 type KeysOfUnion<T> = T extends T ? keyof T : never;
 export type Exact<P, I extends P> = P extends Builtin ? P
   : P & { [K in keyof P]: Exact<P[K], I[K]> } & { [K in Exclude<keyof I, KeysOfUnion<P>>]: never };
-
-function longToNumber(long: Long): number {
-  if (long.gt(globalThis.Number.MAX_SAFE_INTEGER)) {
-    throw new globalThis.Error("Value is larger than Number.MAX_SAFE_INTEGER");
-  }
-  if (long.lt(globalThis.Number.MIN_SAFE_INTEGER)) {
-    throw new globalThis.Error("Value is smaller than Number.MIN_SAFE_INTEGER");
-  }
-  return long.toNumber();
-}
 
 if (_m0.util.Long !== Long) {
   _m0.util.Long = Long as any;

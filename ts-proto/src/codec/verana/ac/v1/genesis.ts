@@ -5,22 +5,22 @@
 // source: verana/ac/v1/genesis.proto
 
 /* eslint-disable */
-import * as _m0 from "protobufjs/minimal";
+import Long from "long";
+import _m0 from "protobufjs/minimal";
 import { Params } from "./params";
 import { Accreditation } from "./types";
-import Long = require("long");
 
 export const protobufPackage = "verana.ac.v1";
 
 /** GenesisState defines the accreditation module's genesis state. */
 export interface GenesisState {
-  params: Params | undefined;
+  params?: Params | undefined;
   accreditations: Accreditation[];
-  nextAccreditationId: number;
+  nextAccreditationId: Long;
 }
 
 function createBaseGenesisState(): GenesisState {
-  return { params: undefined, accreditations: [], nextAccreditationId: 0 };
+  return { params: undefined, accreditations: [], nextAccreditationId: Long.UZERO };
 }
 
 export const GenesisState = {
@@ -31,7 +31,7 @@ export const GenesisState = {
     for (const v of message.accreditations) {
       Accreditation.encode(v!, writer.uint32(18).fork()).ldelim();
     }
-    if (message.nextAccreditationId !== 0) {
+    if (!message.nextAccreditationId.equals(Long.UZERO)) {
       writer.uint32(24).uint64(message.nextAccreditationId);
     }
     return writer;
@@ -63,7 +63,7 @@ export const GenesisState = {
             break;
           }
 
-          message.nextAccreditationId = longToNumber(reader.uint64() as Long);
+          message.nextAccreditationId = reader.uint64() as Long;
           continue;
       }
       if ((tag & 7) === 4 || tag === 0) {
@@ -80,7 +80,7 @@ export const GenesisState = {
       accreditations: globalThis.Array.isArray(object?.accreditations)
         ? object.accreditations.map((e: any) => Accreditation.fromJSON(e))
         : [],
-      nextAccreditationId: isSet(object.nextAccreditationId) ? globalThis.Number(object.nextAccreditationId) : 0,
+      nextAccreditationId: isSet(object.nextAccreditationId) ? Long.fromValue(object.nextAccreditationId) : Long.UZERO,
     };
   },
 
@@ -92,8 +92,8 @@ export const GenesisState = {
     if (message.accreditations?.length) {
       obj.accreditations = message.accreditations.map((e) => Accreditation.toJSON(e));
     }
-    if (message.nextAccreditationId !== 0) {
-      obj.nextAccreditationId = Math.round(message.nextAccreditationId);
+    if (!message.nextAccreditationId.equals(Long.UZERO)) {
+      obj.nextAccreditationId = (message.nextAccreditationId || Long.UZERO).toString();
     }
     return obj;
   },
@@ -107,7 +107,9 @@ export const GenesisState = {
       ? Params.fromPartial(object.params)
       : undefined;
     message.accreditations = object.accreditations?.map((e) => Accreditation.fromPartial(e)) || [];
-    message.nextAccreditationId = object.nextAccreditationId ?? 0;
+    message.nextAccreditationId = (object.nextAccreditationId !== undefined && object.nextAccreditationId !== null)
+      ? Long.fromValue(object.nextAccreditationId)
+      : Long.UZERO;
     return message;
   },
 };
@@ -115,7 +117,7 @@ export const GenesisState = {
 type Builtin = Date | Function | Uint8Array | string | number | boolean | undefined;
 
 export type DeepPartial<T> = T extends Builtin ? T
-  : T extends globalThis.Array<infer U> ? globalThis.Array<DeepPartial<U>>
+  : T extends Long ? string | number | Long : T extends globalThis.Array<infer U> ? globalThis.Array<DeepPartial<U>>
   : T extends ReadonlyArray<infer U> ? ReadonlyArray<DeepPartial<U>>
   : T extends {} ? { [K in keyof T]?: DeepPartial<T[K]> }
   : Partial<T>;
@@ -123,16 +125,6 @@ export type DeepPartial<T> = T extends Builtin ? T
 type KeysOfUnion<T> = T extends T ? keyof T : never;
 export type Exact<P, I extends P> = P extends Builtin ? P
   : P & { [K in keyof P]: Exact<P[K], I[K]> } & { [K in Exclude<keyof I, KeysOfUnion<P>>]: never };
-
-function longToNumber(long: Long): number {
-  if (long.gt(globalThis.Number.MAX_SAFE_INTEGER)) {
-    throw new globalThis.Error("Value is larger than Number.MAX_SAFE_INTEGER");
-  }
-  if (long.lt(globalThis.Number.MIN_SAFE_INTEGER)) {
-    throw new globalThis.Error("Value is smaller than Number.MIN_SAFE_INTEGER");
-  }
-  return long.toNumber();
-}
 
 if (_m0.util.Long !== Long) {
   _m0.util.Long = Long as any;

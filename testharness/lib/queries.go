@@ -27,24 +27,10 @@ func QueryCorporation(client cosmosclient.Client, ctx context.Context, corpID ui
 	return qc.GetCorporation(ctx, &cotypes.QueryGetCorporationRequest{CorporationId: corpID})
 }
 
-// ListCorporations lists corporations up to responseMaxSize results.
-func ListCorporations(client cosmosclient.Client, ctx context.Context, responseMaxSize uint32) (*cotypes.QueryListCorporationsResponse, error) {
-	qc := cotypes.NewQueryClient(client.Context())
-	return qc.ListCorporations(ctx, &cotypes.QueryListCorporationsRequest{ResponseMaxSize: responseMaxSize})
-}
-
-// ResolveCorporationIDByAddress resolves a corporation_id from its policy_address.
-func ResolveCorporationIDByAddress(client cosmosclient.Client, ctx context.Context, policyAddress string) (uint64, error) {
-	resp, err := ListCorporations(client, ctx, 1000)
-	if err != nil {
-		return 0, err
-	}
-	for _, co := range resp.Corporations {
-		if co.PolicyAddress == policyAddress {
-			return co.Id, nil
-		}
-	}
-	return 0, fmt.Errorf("no corporation found for policy_address %s", policyAddress)
+// QueryVerifiableService fetches a VerifiableService entry by its id.
+func QueryVerifiableService(client cosmosclient.Client, ctx context.Context, id uint64) (*vstypes.QueryGetVerifiableServiceResponse, error) {
+	qc := vstypes.NewQueryClient(client.Context())
+	return qc.GetVerifiableService(ctx, &vstypes.QueryGetVerifiableServiceRequest{Id: id})
 }
 
 // QueryGFV fetches a GovernanceFrameworkVersion by its id.

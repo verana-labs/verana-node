@@ -303,7 +303,7 @@ func New(
 	app.DeKeeper.SetFeegrantKeeper(newDeFeegrantAdapter(app.FeeGrantKeeper))
 	// Wire MOD-GF into MOD-DE for GF-CHECK-2 (AUTHZ-CHECK-1 step 4).
 	app.DeKeeper.SetGovernanceFrameworkKeeper(app.GfKeeper)
-	// Wire MOD-VS into MOD-DE (vs_account_fee_period, MOD-DE-MSG-5-5).
+	// Wire MOD-VS into MOD-DE (vs_account_fee_period, the VsAccountBudget rows and the VS account index).
 	app.DeKeeper.SetVerifiableServiceKeeper(app.VsKeeper)
 	// Wire MOD-TD into MOD-DE (max_gas_per_msg_type, the sponsorship fee allowance filter).
 	app.DeKeeper.SetNetworkFeeKeeper(app.TrustdepositKeeper)
@@ -369,16 +369,7 @@ func New(
 		if err != nil {
 			return nil, err
 		}
-		if err := app.TrustdepositKeeper.InitNetworkGasPriceNative(ctx); err != nil {
-			return nil, err
-		}
-		if err := app.assertGenesisDIDConsistency(ctx); err != nil {
-			return nil, err
-		}
-		if err := app.assertGenesisCouncil(ctx); err != nil {
-			return nil, err
-		}
-		if err := app.assertGenesisVerifiableServices(ctx); err != nil {
+		if err := app.finishGenesis(ctx); err != nil {
 			return nil, err
 		}
 		return res, nil

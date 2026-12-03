@@ -20,8 +20,8 @@ func RegisterInterfaces(registry cdctypes.InterfaceRegistry) {
 
 func RegisterLegacyAminoCodec(cdc *codec.LegacyAmino) {
 	cdc.RegisterConcrete(&MsgUpdateParams{}, "verana/x/gf/MsgUpdateParams", nil)
-	cdc.RegisterConcrete(&MsgAddGovernanceFrameworkDocument{}, "verana/x/gf/MsgAddGovernanceFrameworkDocument", nil)
-	cdc.RegisterConcrete(&MsgIncreaseActiveGovernanceFrameworkVersion{}, "verana/x/gf/MsgIncreaseActiveGovernanceFrameworkVersion", nil)
+	cdc.RegisterConcrete(&MsgAddGovernanceFrameworkDocument{}, "verana/x/gf/MsgAddGFDocument", nil)
+	cdc.RegisterConcrete(&MsgIncreaseActiveGovernanceFrameworkVersion{}, "verana/x/gf/MsgIncreaseActiveGFVersion", nil)
 	cdc.RegisterConcrete(&MsgAcceptGovernanceFrameworkVersion{}, "verana/x/gf/MsgAcceptGFVersion", nil)
 	cdc.RegisterConcrete(&MsgAcceptCorporationGovernanceFramework{}, "verana/x/gf/MsgAcceptCorporationGF", nil)
 }

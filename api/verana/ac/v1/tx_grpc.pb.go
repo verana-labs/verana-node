@@ -31,6 +31,8 @@ const (
 	Msg_RenewOnboarding_FullMethodName                = "/verana.ac.v1.Msg/RenewOnboarding"
 	Msg_ValidateOnboarding_FullMethodName             = "/verana.ac.v1.Msg/ValidateOnboarding"
 	Msg_WithdrawOnboardingRequest_FullMethodName      = "/verana.ac.v1.Msg/WithdrawOnboardingRequest"
+	Msg_RecordCredentialIssuance_FullMethodName       = "/verana.ac.v1.Msg/RecordCredentialIssuance"
+	Msg_RecordCredentialPresentation_FullMethodName   = "/verana.ac.v1.Msg/RecordCredentialPresentation"
 )
 
 // MsgClient is the client API for Msg service.
@@ -63,6 +65,10 @@ type MsgClient interface {
 	ValidateOnboarding(ctx context.Context, in *MsgValidateOnboarding, opts ...grpc.CallOption) (*MsgValidateOnboardingResponse, error)
 	// WithdrawOnboardingRequest is [MOD-AC-MSG-6].
 	WithdrawOnboardingRequest(ctx context.Context, in *MsgWithdrawOnboardingRequest, opts ...grpc.CallOption) (*MsgWithdrawOnboardingRequestResponse, error)
+	// RecordCredentialIssuance is [MOD-AC-MSG-10].
+	RecordCredentialIssuance(ctx context.Context, in *MsgRecordCredentialIssuance, opts ...grpc.CallOption) (*MsgRecordCredentialIssuanceResponse, error)
+	// RecordCredentialPresentation is [MOD-AC-MSG-16].
+	RecordCredentialPresentation(ctx context.Context, in *MsgRecordCredentialPresentation, opts ...grpc.CallOption) (*MsgRecordCredentialPresentationResponse, error)
 }
 
 type msgClient struct {
@@ -193,6 +199,26 @@ func (c *msgClient) WithdrawOnboardingRequest(ctx context.Context, in *MsgWithdr
 	return out, nil
 }
 
+func (c *msgClient) RecordCredentialIssuance(ctx context.Context, in *MsgRecordCredentialIssuance, opts ...grpc.CallOption) (*MsgRecordCredentialIssuanceResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(MsgRecordCredentialIssuanceResponse)
+	err := c.cc.Invoke(ctx, Msg_RecordCredentialIssuance_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *msgClient) RecordCredentialPresentation(ctx context.Context, in *MsgRecordCredentialPresentation, opts ...grpc.CallOption) (*MsgRecordCredentialPresentationResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(MsgRecordCredentialPresentationResponse)
+	err := c.cc.Invoke(ctx, Msg_RecordCredentialPresentation_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // MsgServer is the server API for Msg service.
 // All implementations must embed UnimplementedMsgServer
 // for forward compatibility.
@@ -223,6 +249,10 @@ type MsgServer interface {
 	ValidateOnboarding(context.Context, *MsgValidateOnboarding) (*MsgValidateOnboardingResponse, error)
 	// WithdrawOnboardingRequest is [MOD-AC-MSG-6].
 	WithdrawOnboardingRequest(context.Context, *MsgWithdrawOnboardingRequest) (*MsgWithdrawOnboardingRequestResponse, error)
+	// RecordCredentialIssuance is [MOD-AC-MSG-10].
+	RecordCredentialIssuance(context.Context, *MsgRecordCredentialIssuance) (*MsgRecordCredentialIssuanceResponse, error)
+	// RecordCredentialPresentation is [MOD-AC-MSG-16].
+	RecordCredentialPresentation(context.Context, *MsgRecordCredentialPresentation) (*MsgRecordCredentialPresentationResponse, error)
 	mustEmbedUnimplementedMsgServer()
 }
 
@@ -268,6 +298,12 @@ func (UnimplementedMsgServer) ValidateOnboarding(context.Context, *MsgValidateOn
 }
 func (UnimplementedMsgServer) WithdrawOnboardingRequest(context.Context, *MsgWithdrawOnboardingRequest) (*MsgWithdrawOnboardingRequestResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method WithdrawOnboardingRequest not implemented")
+}
+func (UnimplementedMsgServer) RecordCredentialIssuance(context.Context, *MsgRecordCredentialIssuance) (*MsgRecordCredentialIssuanceResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method RecordCredentialIssuance not implemented")
+}
+func (UnimplementedMsgServer) RecordCredentialPresentation(context.Context, *MsgRecordCredentialPresentation) (*MsgRecordCredentialPresentationResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method RecordCredentialPresentation not implemented")
 }
 func (UnimplementedMsgServer) mustEmbedUnimplementedMsgServer() {}
 func (UnimplementedMsgServer) testEmbeddedByValue()             {}
@@ -506,6 +542,42 @@ func _Msg_WithdrawOnboardingRequest_Handler(srv interface{}, ctx context.Context
 	return interceptor(ctx, in, info, handler)
 }
 
+func _Msg_RecordCredentialIssuance_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(MsgRecordCredentialIssuance)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MsgServer).RecordCredentialIssuance(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Msg_RecordCredentialIssuance_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MsgServer).RecordCredentialIssuance(ctx, req.(*MsgRecordCredentialIssuance))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Msg_RecordCredentialPresentation_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(MsgRecordCredentialPresentation)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MsgServer).RecordCredentialPresentation(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Msg_RecordCredentialPresentation_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MsgServer).RecordCredentialPresentation(ctx, req.(*MsgRecordCredentialPresentation))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // Msg_ServiceDesc is the grpc.ServiceDesc for Msg service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -560,6 +632,14 @@ var Msg_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "WithdrawOnboardingRequest",
 			Handler:    _Msg_WithdrawOnboardingRequest_Handler,
+		},
+		{
+			MethodName: "RecordCredentialIssuance",
+			Handler:    _Msg_RecordCredentialIssuance_Handler,
+		},
+		{
+			MethodName: "RecordCredentialPresentation",
+			Handler:    _Msg_RecordCredentialPresentation_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

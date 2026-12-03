@@ -5,8 +5,8 @@
 // source: verana/poa/v1/query.proto
 
 /* eslint-disable */
-import * as _m0 from "protobufjs/minimal";
-import Long = require("long");
+import Long from "long";
+import _m0 from "protobufjs/minimal";
 
 export const protobufPackage = "verana.poa.v1";
 
@@ -15,7 +15,7 @@ export interface QueryCouncilRequest {
 
 export interface QueryCouncilResponse {
   authority: string;
-  groupId: number;
+  groupId: Long;
   members: string[];
   membersWithoutValidator: string[];
   validatorsWithoutSeat: string[];
@@ -65,7 +65,7 @@ export const QueryCouncilRequest = {
 };
 
 function createBaseQueryCouncilResponse(): QueryCouncilResponse {
-  return { authority: "", groupId: 0, members: [], membersWithoutValidator: [], validatorsWithoutSeat: [] };
+  return { authority: "", groupId: Long.UZERO, members: [], membersWithoutValidator: [], validatorsWithoutSeat: [] };
 }
 
 export const QueryCouncilResponse = {
@@ -73,7 +73,7 @@ export const QueryCouncilResponse = {
     if (message.authority !== "") {
       writer.uint32(10).string(message.authority);
     }
-    if (message.groupId !== 0) {
+    if (!message.groupId.equals(Long.UZERO)) {
       writer.uint32(16).uint64(message.groupId);
     }
     for (const v of message.members) {
@@ -107,7 +107,7 @@ export const QueryCouncilResponse = {
             break;
           }
 
-          message.groupId = longToNumber(reader.uint64() as Long);
+          message.groupId = reader.uint64() as Long;
           continue;
         case 3:
           if (tag !== 26) {
@@ -142,7 +142,7 @@ export const QueryCouncilResponse = {
   fromJSON(object: any): QueryCouncilResponse {
     return {
       authority: isSet(object.authority) ? globalThis.String(object.authority) : "",
-      groupId: isSet(object.groupId) ? globalThis.Number(object.groupId) : 0,
+      groupId: isSet(object.groupId) ? Long.fromValue(object.groupId) : Long.UZERO,
       members: globalThis.Array.isArray(object?.members) ? object.members.map((e: any) => globalThis.String(e)) : [],
       membersWithoutValidator: globalThis.Array.isArray(object?.membersWithoutValidator)
         ? object.membersWithoutValidator.map((e: any) => globalThis.String(e))
@@ -158,8 +158,8 @@ export const QueryCouncilResponse = {
     if (message.authority !== "") {
       obj.authority = message.authority;
     }
-    if (message.groupId !== 0) {
-      obj.groupId = Math.round(message.groupId);
+    if (!message.groupId.equals(Long.UZERO)) {
+      obj.groupId = (message.groupId || Long.UZERO).toString();
     }
     if (message.members?.length) {
       obj.members = message.members;
@@ -179,7 +179,9 @@ export const QueryCouncilResponse = {
   fromPartial<I extends Exact<DeepPartial<QueryCouncilResponse>, I>>(object: I): QueryCouncilResponse {
     const message = createBaseQueryCouncilResponse();
     message.authority = object.authority ?? "";
-    message.groupId = object.groupId ?? 0;
+    message.groupId = (object.groupId !== undefined && object.groupId !== null)
+      ? Long.fromValue(object.groupId)
+      : Long.UZERO;
     message.members = object.members?.map((e) => e) || [];
     message.membersWithoutValidator = object.membersWithoutValidator?.map((e) => e) || [];
     message.validatorsWithoutSeat = object.validatorsWithoutSeat?.map((e) => e) || [];
@@ -216,7 +218,7 @@ interface Rpc {
 type Builtin = Date | Function | Uint8Array | string | number | boolean | undefined;
 
 export type DeepPartial<T> = T extends Builtin ? T
-  : T extends globalThis.Array<infer U> ? globalThis.Array<DeepPartial<U>>
+  : T extends Long ? string | number | Long : T extends globalThis.Array<infer U> ? globalThis.Array<DeepPartial<U>>
   : T extends ReadonlyArray<infer U> ? ReadonlyArray<DeepPartial<U>>
   : T extends {} ? { [K in keyof T]?: DeepPartial<T[K]> }
   : Partial<T>;
@@ -224,16 +226,6 @@ export type DeepPartial<T> = T extends Builtin ? T
 type KeysOfUnion<T> = T extends T ? keyof T : never;
 export type Exact<P, I extends P> = P extends Builtin ? P
   : P & { [K in keyof P]: Exact<P[K], I[K]> } & { [K in Exclude<keyof I, KeysOfUnion<P>>]: never };
-
-function longToNumber(long: Long): number {
-  if (long.gt(globalThis.Number.MAX_SAFE_INTEGER)) {
-    throw new globalThis.Error("Value is larger than Number.MAX_SAFE_INTEGER");
-  }
-  if (long.lt(globalThis.Number.MIN_SAFE_INTEGER)) {
-    throw new globalThis.Error("Value is smaller than Number.MIN_SAFE_INTEGER");
-  }
-  return long.toNumber();
-}
 
 if (_m0.util.Long !== Long) {
   _m0.util.Long = Long as any;

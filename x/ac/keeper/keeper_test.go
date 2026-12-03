@@ -47,9 +47,9 @@ type fixture struct {
 	ec           mockEcosystems
 	bank         *mockBank
 	ob           *onboardingMocks
+	di           *mockDigests
 	storeService corestore.KVStoreService
 	cdc          codec.Codec
-	auth         *mockAccounts
 }
 
 func initFixture(t *testing.T) *fixture {
@@ -79,13 +79,13 @@ func initFixture(t *testing.T) *fixture {
 		de:           &mockDelegation{delegates: map[uint64]map[string]bool{}},
 		ec:           mockEcosystems{},
 		bank:         &mockBank{},
-		auth:         &mockAccounts{},
 		ob:           newOnboardingMocks(),
+		di:           &mockDigests{anchors: map[string][2]uint64{}},
 		storeService: runtime.NewKVStoreService(storeKey),
 		cdc:          encCfg.Codec,
 	}
 	f.keeper = keeper.NewKeeper(f.storeService, f.cdc, addressCodec,
-		authtypes.NewModuleAddress("council"), f.td, f.cs, f.vs, f.co, f.de, f.ec, f.bank, f.auth, mockGF{}, f.ob)
+		authtypes.NewModuleAddress("council"), f.td, f.cs, f.vs, f.co, f.de, f.ec, f.bank, mockGF{}, f.ob, f.di)
 	require.NoError(t, f.keeper.InitGenesis(ctx, *types.DefaultGenesis()))
 	f.ctx = ctx
 	return f
@@ -96,7 +96,7 @@ func initFixture(t *testing.T) *fixture {
 func (f *fixture) useOnboardingMocks() {
 	o := f.ob
 	f.keeper = keeper.NewKeeper(f.storeService, f.cdc, f.addressCodec, authtypes.NewModuleAddress("council"),
-		f.td, f.cs, &mockVS{mockServices: f.vs, accounts: o.vsAccounts}, o, o, o, o, o, o, o)
+		f.td, f.cs, &mockVS{mockServices: f.vs, accounts: o.vsAccounts}, o, o, o, o, o, o, f.di)
 }
 
 func (f *fixture) authority(t *testing.T) string {
@@ -147,6 +147,7 @@ type mockTrustDeposit struct {
 	exclusions    []tdtypes.ParticipationTrustDeposit
 	mints         []mint
 	params        tdtypes.Params
+	paramReads    int
 	panicOn       tdtypes.Participation
 }
 
@@ -200,7 +201,10 @@ func (m *mockTrustDeposit) MintTrustUnits(_ sdk.Context, p tdtypes.Participation
 	return math.LegacyZeroDec(), math.LegacyZeroDec(), nil
 }
 
-func (m *mockTrustDeposit) GetParams(context.Context) tdtypes.Params { return m.params }
+func (m *mockTrustDeposit) GetParams(context.Context) tdtypes.Params {
+	m.paramReads++
+	return m.params
+}
 
 func (m *mockTrustDeposit) AddParticipationAccreditation(_ context.Context, p tdtypes.Participation, id uint64) error {
 	m.ids[p] = append(m.ids[p], id)
@@ -369,6 +373,10 @@ func (m *mockDelegation) CheckVSAccountAuthorization(_ context.Context, corporat
 	return nil
 }
 
+func (m *mockDelegation) ConsumeVSAccountSpend(context.Context, uint64, sdk.Coins) error {
+	return nil
+}
+
 func (m *mockDelegation) CheckVSAccountFeeGrant(context.Context, string, *detypes.VerifiableServiceView) error {
 	return m.feeGrantErr
 }
@@ -392,17 +400,14 @@ type sendCall struct {
 
 type mockBank struct{ sent []sendCall }
 
+func (m *mockBank) SendCoins(context.Context, sdk.AccAddress, sdk.AccAddress, sdk.Coins) error {
+	return errors.New("unexpected transfer")
+}
+
 func (m *mockBank) SendCoinsFromModuleToAccount(_ context.Context, module string, to sdk.AccAddress, amt sdk.Coins) error {
 	if module != types.ModuleName {
 		return errors.New("unexpected module " + module)
 	}
 	m.sent = append(m.sent, sendCall{to: to, amt: amt})
 	return nil
-}
-
-type mockAccounts struct{ created []string }
-
-func (m *mockAccounts) GetModuleAccount(_ context.Context, name string) sdk.ModuleAccountI {
-	m.created = append(m.created, name)
-	return authtypes.NewEmptyModuleAccount(name)
 }

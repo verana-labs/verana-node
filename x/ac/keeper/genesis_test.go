@@ -59,11 +59,11 @@ func TestGenesisDigestTakesTheSchemaAlgorithm(t *testing.T) {
 	f := initFixture(t)
 	f.cs.algorithms[5] = "sha384"
 	created := testNow.Add(-time.Hour)
-	entry := types.Accreditation{Id: 1, SchemaId: 5, Role: tdtypes.AccreditationRole_ISSUER, VsId: 1, Created: created,
+	entry := types.Accreditation{Id: 3, SchemaId: 5, Role: tdtypes.AccreditationRole_ISSUER, VsId: 1, Created: created,
 		OnboardingState: types.OnboardingState_PENDING, OnboardingLastStateChange: created, ValidatorAccreditationId: 2,
 		IssuanceFeeDiscount: math.LegacyZeroDec(), VerificationFeeDiscount: math.LegacyZeroDec(),
 		OnboardingSummaryDigest: types.DigestSRI("sha512", bytes.Repeat([]byte{1}, 64))}
-	gs := types.GenesisState{Params: types.DefaultParams(), Accreditations: []types.Accreditation{entry}, NextAccreditationId: 2}
+	gs := types.GenesisState{Params: types.DefaultParams(), Accreditations: []types.Accreditation{entry}, NextAccreditationId: 4}
 	require.NoError(t, gs.Validate())
 	require.Error(t, f.keeper.InitGenesis(f.ctx, gs), "a sha512 digest on a sha384 schema")
 
@@ -75,8 +75,8 @@ func TestGenesisRefusesInvalidState(t *testing.T) {
 	created := testNow.Add(-time.Hour)
 	beforeEpoch, epochStart := time.Unix(-20, 0).UTC(), time.Unix(-10, 0).UTC()
 	valid := func() types.GenesisState {
-		return types.GenesisState{Params: types.DefaultParams(), NextAccreditationId: 2, Accreditations: []types.Accreditation{{
-			Id: 1, SchemaId: 5, Role: tdtypes.AccreditationRole_ISSUER, VsId: 1, Created: created,
+		return types.GenesisState{Params: types.DefaultParams(), NextAccreditationId: 4, Accreditations: []types.Accreditation{{
+			Id: 3, SchemaId: 5, Role: tdtypes.AccreditationRole_ISSUER, VsId: 1, Created: created,
 			EffectiveFrom: &created, OnboardingState: types.OnboardingState_VALIDATED, OnboardingLastStateChange: created,
 			ValidatorAccreditationId: 2, IssuanceFeeDiscount: math.LegacyZeroDec(), VerificationFeeDiscount: math.LegacyZeroDec(),
 		}}}
@@ -100,7 +100,7 @@ func TestGenesisRefusesInvalidState(t *testing.T) {
 		{"escrow without a funding account", "names its onboarding_funding_account", func(gs *types.GenesisState) {
 			gs.Accreditations[0].OnboardingState, gs.Accreditations[0].OnboardingDeposit = types.OnboardingState_PENDING, 6
 		}},
-		{"duplicate id", "duplicate accreditation id 1", func(gs *types.GenesisState) {
+		{"duplicate id", "duplicate accreditation id 3", func(gs *types.GenesisState) {
 			gs.Accreditations = append(gs.Accreditations, gs.Accreditations[0])
 		}},
 	} {
@@ -110,7 +110,7 @@ func TestGenesisRefusesInvalidState(t *testing.T) {
 			tc.mutate(&gs)
 			require.ErrorContains(t, gs.Validate(), tc.want)
 			require.ErrorContains(t, f.keeper.InitGenesis(f.ctx, gs), tc.want)
-			_, err := f.keeper.GetStoredAccreditation(f.ctx, 1)
+			_, err := f.keeper.GetStoredAccreditation(f.ctx, 3)
 			require.ErrorIs(t, err, types.ErrAccreditationNotFound, "nothing is stored")
 			require.Empty(t, f.queue(t))
 			params, err := f.keeper.Params.Get(f.ctx)
@@ -122,7 +122,6 @@ func TestGenesisRefusesInvalidState(t *testing.T) {
 
 func TestGenesisDefault(t *testing.T) {
 	f := initFixture(t)
-	require.Equal(t, []string{types.ModuleName}, f.auth.created, "genesis creates the escrow account")
 	got, err := f.keeper.ExportGenesis(f.ctx)
 	require.NoError(t, err)
 	require.Equal(t, types.DefaultGenesis(), got)

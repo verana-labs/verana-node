@@ -5,12 +5,12 @@
 // source: verana/vs/v1/types.proto
 
 /* eslint-disable */
-import * as _m0 from "protobufjs/minimal";
+import Long from "long";
+import _m0 from "protobufjs/minimal";
 import { Coin } from "../../../cosmos/base/v1beta1/coin";
 import { Duration } from "../../../google/protobuf/duration";
 import { Timestamp } from "../../../google/protobuf/timestamp";
 import { MsgType, msgTypeFromJSON, msgTypeToJSON } from "../../de/v1/msg_type";
-import Long = require("long");
 
 export const protobufPackage = "verana.vs.v1";
 
@@ -19,9 +19,9 @@ export const protobufPackage = "verana.vs.v1";
  * service signs with and that account's configuration.
  */
 export interface VerifiableService {
-  id: number;
+  id: Long;
   /** corporation_id is the owner corporation, set at registration and never changed. */
-  corporationId: number;
+  corporationId: Long;
   /** vid is the current identifier string, unique among current values. */
   vid: string;
   /** vs_account is the account the service signs with; empty when none is set. */
@@ -29,18 +29,27 @@ export interface VerifiableService {
   /** msg_types are the delegable message types vs_account may execute for the owner. */
   msgTypes: MsgType[];
   /** period is the cycle of the entry's operation budget. */
-  period:
+  period?:
     | Duration
     | undefined;
   /** fee_spend_limit is the entry's contribution to the fee allowance of vs_account. */
   feeSpendLimit: Coin[];
-  created: Date | undefined;
+  created?: Date | undefined;
+}
+
+/** VsAccountBudget is the running operation budget of the vs_account of entry vs_id. */
+export interface VsAccountBudget {
+  vsId: Long;
+  spendLimit: Coin[];
+  remainingSpend: Coin[];
+  /** expiration ends the current cycle; set if and only if the entry has a period. */
+  expiration?: Date | undefined;
 }
 
 function createBaseVerifiableService(): VerifiableService {
   return {
-    id: 0,
-    corporationId: 0,
+    id: Long.UZERO,
+    corporationId: Long.UZERO,
     vid: "",
     vsAccount: "",
     msgTypes: [],
@@ -52,10 +61,10 @@ function createBaseVerifiableService(): VerifiableService {
 
 export const VerifiableService = {
   encode(message: VerifiableService, writer: _m0.Writer = _m0.Writer.create()): _m0.Writer {
-    if (message.id !== 0) {
+    if (!message.id.equals(Long.UZERO)) {
       writer.uint32(8).uint64(message.id);
     }
-    if (message.corporationId !== 0) {
+    if (!message.corporationId.equals(Long.UZERO)) {
       writer.uint32(16).uint64(message.corporationId);
     }
     if (message.vid !== "") {
@@ -93,14 +102,14 @@ export const VerifiableService = {
             break;
           }
 
-          message.id = longToNumber(reader.uint64() as Long);
+          message.id = reader.uint64() as Long;
           continue;
         case 2:
           if (tag !== 16) {
             break;
           }
 
-          message.corporationId = longToNumber(reader.uint64() as Long);
+          message.corporationId = reader.uint64() as Long;
           continue;
         case 3:
           if (tag !== 26) {
@@ -165,8 +174,8 @@ export const VerifiableService = {
 
   fromJSON(object: any): VerifiableService {
     return {
-      id: isSet(object.id) ? globalThis.Number(object.id) : 0,
-      corporationId: isSet(object.corporationId) ? globalThis.Number(object.corporationId) : 0,
+      id: isSet(object.id) ? Long.fromValue(object.id) : Long.UZERO,
+      corporationId: isSet(object.corporationId) ? Long.fromValue(object.corporationId) : Long.UZERO,
       vid: isSet(object.vid) ? globalThis.String(object.vid) : "",
       vsAccount: isSet(object.vsAccount) ? globalThis.String(object.vsAccount) : "",
       msgTypes: globalThis.Array.isArray(object?.msgTypes) ? object.msgTypes.map((e: any) => msgTypeFromJSON(e)) : [],
@@ -180,11 +189,11 @@ export const VerifiableService = {
 
   toJSON(message: VerifiableService): unknown {
     const obj: any = {};
-    if (message.id !== 0) {
-      obj.id = Math.round(message.id);
+    if (!message.id.equals(Long.UZERO)) {
+      obj.id = (message.id || Long.UZERO).toString();
     }
-    if (message.corporationId !== 0) {
-      obj.corporationId = Math.round(message.corporationId);
+    if (!message.corporationId.equals(Long.UZERO)) {
+      obj.corporationId = (message.corporationId || Long.UZERO).toString();
     }
     if (message.vid !== "") {
       obj.vid = message.vid;
@@ -212,8 +221,10 @@ export const VerifiableService = {
   },
   fromPartial<I extends Exact<DeepPartial<VerifiableService>, I>>(object: I): VerifiableService {
     const message = createBaseVerifiableService();
-    message.id = object.id ?? 0;
-    message.corporationId = object.corporationId ?? 0;
+    message.id = (object.id !== undefined && object.id !== null) ? Long.fromValue(object.id) : Long.UZERO;
+    message.corporationId = (object.corporationId !== undefined && object.corporationId !== null)
+      ? Long.fromValue(object.corporationId)
+      : Long.UZERO;
     message.vid = object.vid ?? "";
     message.vsAccount = object.vsAccount ?? "";
     message.msgTypes = object.msgTypes?.map((e) => e) || [];
@@ -226,10 +237,118 @@ export const VerifiableService = {
   },
 };
 
+function createBaseVsAccountBudget(): VsAccountBudget {
+  return { vsId: Long.UZERO, spendLimit: [], remainingSpend: [], expiration: undefined };
+}
+
+export const VsAccountBudget = {
+  encode(message: VsAccountBudget, writer: _m0.Writer = _m0.Writer.create()): _m0.Writer {
+    if (!message.vsId.equals(Long.UZERO)) {
+      writer.uint32(8).uint64(message.vsId);
+    }
+    for (const v of message.spendLimit) {
+      Coin.encode(v!, writer.uint32(18).fork()).ldelim();
+    }
+    for (const v of message.remainingSpend) {
+      Coin.encode(v!, writer.uint32(26).fork()).ldelim();
+    }
+    if (message.expiration !== undefined) {
+      Timestamp.encode(toTimestamp(message.expiration), writer.uint32(34).fork()).ldelim();
+    }
+    return writer;
+  },
+
+  decode(input: _m0.Reader | Uint8Array, length?: number): VsAccountBudget {
+    const reader = input instanceof _m0.Reader ? input : _m0.Reader.create(input);
+    let end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseVsAccountBudget();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1:
+          if (tag !== 8) {
+            break;
+          }
+
+          message.vsId = reader.uint64() as Long;
+          continue;
+        case 2:
+          if (tag !== 18) {
+            break;
+          }
+
+          message.spendLimit.push(Coin.decode(reader, reader.uint32()));
+          continue;
+        case 3:
+          if (tag !== 26) {
+            break;
+          }
+
+          message.remainingSpend.push(Coin.decode(reader, reader.uint32()));
+          continue;
+        case 4:
+          if (tag !== 34) {
+            break;
+          }
+
+          message.expiration = fromTimestamp(Timestamp.decode(reader, reader.uint32()));
+          continue;
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skipType(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): VsAccountBudget {
+    return {
+      vsId: isSet(object.vsId) ? Long.fromValue(object.vsId) : Long.UZERO,
+      spendLimit: globalThis.Array.isArray(object?.spendLimit)
+        ? object.spendLimit.map((e: any) => Coin.fromJSON(e))
+        : [],
+      remainingSpend: globalThis.Array.isArray(object?.remainingSpend)
+        ? object.remainingSpend.map((e: any) => Coin.fromJSON(e))
+        : [],
+      expiration: isSet(object.expiration) ? fromJsonTimestamp(object.expiration) : undefined,
+    };
+  },
+
+  toJSON(message: VsAccountBudget): unknown {
+    const obj: any = {};
+    if (!message.vsId.equals(Long.UZERO)) {
+      obj.vsId = (message.vsId || Long.UZERO).toString();
+    }
+    if (message.spendLimit?.length) {
+      obj.spendLimit = message.spendLimit.map((e) => Coin.toJSON(e));
+    }
+    if (message.remainingSpend?.length) {
+      obj.remainingSpend = message.remainingSpend.map((e) => Coin.toJSON(e));
+    }
+    if (message.expiration !== undefined) {
+      obj.expiration = message.expiration.toISOString();
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<VsAccountBudget>, I>>(base?: I): VsAccountBudget {
+    return VsAccountBudget.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<VsAccountBudget>, I>>(object: I): VsAccountBudget {
+    const message = createBaseVsAccountBudget();
+    message.vsId = (object.vsId !== undefined && object.vsId !== null) ? Long.fromValue(object.vsId) : Long.UZERO;
+    message.spendLimit = object.spendLimit?.map((e) => Coin.fromPartial(e)) || [];
+    message.remainingSpend = object.remainingSpend?.map((e) => Coin.fromPartial(e)) || [];
+    message.expiration = object.expiration ?? undefined;
+    return message;
+  },
+};
+
 type Builtin = Date | Function | Uint8Array | string | number | boolean | undefined;
 
 export type DeepPartial<T> = T extends Builtin ? T
-  : T extends globalThis.Array<infer U> ? globalThis.Array<DeepPartial<U>>
+  : T extends Long ? string | number | Long : T extends globalThis.Array<infer U> ? globalThis.Array<DeepPartial<U>>
   : T extends ReadonlyArray<infer U> ? ReadonlyArray<DeepPartial<U>>
   : T extends {} ? { [K in keyof T]?: DeepPartial<T[K]> }
   : Partial<T>;
@@ -239,13 +358,13 @@ export type Exact<P, I extends P> = P extends Builtin ? P
   : P & { [K in keyof P]: Exact<P[K], I[K]> } & { [K in Exclude<keyof I, KeysOfUnion<P>>]: never };
 
 function toTimestamp(date: Date): Timestamp {
-  const seconds = Math.trunc(date.getTime() / 1_000);
+  const seconds = numberToLong(Math.trunc(date.getTime() / 1_000));
   const nanos = (date.getTime() % 1_000) * 1_000_000;
   return { seconds, nanos };
 }
 
 function fromTimestamp(t: Timestamp): Date {
-  let millis = (t.seconds || 0) * 1_000;
+  let millis = (t.seconds.toNumber() || 0) * 1_000;
   millis += (t.nanos || 0) / 1_000_000;
   return new globalThis.Date(millis);
 }
@@ -260,14 +379,8 @@ function fromJsonTimestamp(o: any): Date {
   }
 }
 
-function longToNumber(long: Long): number {
-  if (long.gt(globalThis.Number.MAX_SAFE_INTEGER)) {
-    throw new globalThis.Error("Value is larger than Number.MAX_SAFE_INTEGER");
-  }
-  if (long.lt(globalThis.Number.MIN_SAFE_INTEGER)) {
-    throw new globalThis.Error("Value is smaller than Number.MIN_SAFE_INTEGER");
-  }
-  return long.toNumber();
+function numberToLong(number: number) {
+  return Long.fromNumber(number);
 }
 
 if (_m0.util.Long !== Long) {

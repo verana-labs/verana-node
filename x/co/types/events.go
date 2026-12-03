@@ -3,10 +3,14 @@ package types
 const (
 	EventTypeCreateCorporation = "create_corporation"
 	EventTypeUpdateCorporation = "update_corporation"
-	EventTypeUpdateParams      = "update_params"
+	EventTypeSetSponsor        = "set_sponsor"
 
-	AttributeKeyCorporationID      = "corporation_id"
 	AttributeKeyPolicyAddress      = "policy_address"
-	AttributeKeyDID                = "did"
 	AttributeKeyAcceptedNgfVersion = "accepted_ngf_version"
+	AttributeKeyVid                = "vid"
+	AttributeKeyVsAccount          = "vs_account"
+	AttributeKeyFormerVsID         = "former_vs_id"
+	AttributeKeyGFVersionID        = "gfv_id"
+	AttributeKeyGFDocID            = "gfd_id"
+	AttributeKeyDeposit            = "deposit"
 )

@@ -5,23 +5,24 @@
 // source: verana/vs/v1/genesis.proto
 
 /* eslint-disable */
-import * as _m0 from "protobufjs/minimal";
+import Long from "long";
+import _m0 from "protobufjs/minimal";
 import { Params } from "./params";
-import { VerifiableService } from "./types";
-import Long = require("long");
+import { VerifiableService, VsAccountBudget } from "./types";
 
 export const protobufPackage = "verana.vs.v1";
 
 /** GenesisState defines the vs module's genesis state. */
 export interface GenesisState {
-  params: Params | undefined;
+  params?: Params | undefined;
   verifiableServices: VerifiableService[];
   /** next_verifiable_service_id is the id the next registration takes. */
-  nextVerifiableServiceId: number;
+  nextVerifiableServiceId: Long;
+  vsAccountBudgets: VsAccountBudget[];
 }
 
 function createBaseGenesisState(): GenesisState {
-  return { params: undefined, verifiableServices: [], nextVerifiableServiceId: 0 };
+  return { params: undefined, verifiableServices: [], nextVerifiableServiceId: Long.UZERO, vsAccountBudgets: [] };
 }
 
 export const GenesisState = {
@@ -32,8 +33,11 @@ export const GenesisState = {
     for (const v of message.verifiableServices) {
       VerifiableService.encode(v!, writer.uint32(18).fork()).ldelim();
     }
-    if (message.nextVerifiableServiceId !== 0) {
+    if (!message.nextVerifiableServiceId.equals(Long.UZERO)) {
       writer.uint32(24).uint64(message.nextVerifiableServiceId);
+    }
+    for (const v of message.vsAccountBudgets) {
+      VsAccountBudget.encode(v!, writer.uint32(34).fork()).ldelim();
     }
     return writer;
   },
@@ -64,7 +68,14 @@ export const GenesisState = {
             break;
           }
 
-          message.nextVerifiableServiceId = longToNumber(reader.uint64() as Long);
+          message.nextVerifiableServiceId = reader.uint64() as Long;
+          continue;
+        case 4:
+          if (tag !== 34) {
+            break;
+          }
+
+          message.vsAccountBudgets.push(VsAccountBudget.decode(reader, reader.uint32()));
           continue;
       }
       if ((tag & 7) === 4 || tag === 0) {
@@ -82,8 +93,11 @@ export const GenesisState = {
         ? object.verifiableServices.map((e: any) => VerifiableService.fromJSON(e))
         : [],
       nextVerifiableServiceId: isSet(object.nextVerifiableServiceId)
-        ? globalThis.Number(object.nextVerifiableServiceId)
-        : 0,
+        ? Long.fromValue(object.nextVerifiableServiceId)
+        : Long.UZERO,
+      vsAccountBudgets: globalThis.Array.isArray(object?.vsAccountBudgets)
+        ? object.vsAccountBudgets.map((e: any) => VsAccountBudget.fromJSON(e))
+        : [],
     };
   },
 
@@ -95,8 +109,11 @@ export const GenesisState = {
     if (message.verifiableServices?.length) {
       obj.verifiableServices = message.verifiableServices.map((e) => VerifiableService.toJSON(e));
     }
-    if (message.nextVerifiableServiceId !== 0) {
-      obj.nextVerifiableServiceId = Math.round(message.nextVerifiableServiceId);
+    if (!message.nextVerifiableServiceId.equals(Long.UZERO)) {
+      obj.nextVerifiableServiceId = (message.nextVerifiableServiceId || Long.UZERO).toString();
+    }
+    if (message.vsAccountBudgets?.length) {
+      obj.vsAccountBudgets = message.vsAccountBudgets.map((e) => VsAccountBudget.toJSON(e));
     }
     return obj;
   },
@@ -110,7 +127,11 @@ export const GenesisState = {
       ? Params.fromPartial(object.params)
       : undefined;
     message.verifiableServices = object.verifiableServices?.map((e) => VerifiableService.fromPartial(e)) || [];
-    message.nextVerifiableServiceId = object.nextVerifiableServiceId ?? 0;
+    message.nextVerifiableServiceId =
+      (object.nextVerifiableServiceId !== undefined && object.nextVerifiableServiceId !== null)
+        ? Long.fromValue(object.nextVerifiableServiceId)
+        : Long.UZERO;
+    message.vsAccountBudgets = object.vsAccountBudgets?.map((e) => VsAccountBudget.fromPartial(e)) || [];
     return message;
   },
 };
@@ -118,7 +139,7 @@ export const GenesisState = {
 type Builtin = Date | Function | Uint8Array | string | number | boolean | undefined;
 
 export type DeepPartial<T> = T extends Builtin ? T
-  : T extends globalThis.Array<infer U> ? globalThis.Array<DeepPartial<U>>
+  : T extends Long ? string | number | Long : T extends globalThis.Array<infer U> ? globalThis.Array<DeepPartial<U>>
   : T extends ReadonlyArray<infer U> ? ReadonlyArray<DeepPartial<U>>
   : T extends {} ? { [K in keyof T]?: DeepPartial<T[K]> }
   : Partial<T>;
@@ -126,16 +147,6 @@ export type DeepPartial<T> = T extends Builtin ? T
 type KeysOfUnion<T> = T extends T ? keyof T : never;
 export type Exact<P, I extends P> = P extends Builtin ? P
   : P & { [K in keyof P]: Exact<P[K], I[K]> } & { [K in Exclude<keyof I, KeysOfUnion<P>>]: never };
-
-function longToNumber(long: Long): number {
-  if (long.gt(globalThis.Number.MAX_SAFE_INTEGER)) {
-    throw new globalThis.Error("Value is larger than Number.MAX_SAFE_INTEGER");
-  }
-  if (long.lt(globalThis.Number.MIN_SAFE_INTEGER)) {
-    throw new globalThis.Error("Value is smaller than Number.MIN_SAFE_INTEGER");
-  }
-  return long.toNumber();
-}
 
 if (_m0.util.Long !== Long) {
   _m0.util.Long = Long as any;

@@ -46,7 +46,7 @@ func initFixture(t *testing.T) *fixture {
 	f := &fixture{
 		addressCodec: addressCodec,
 		co:           &mockCorporations{byPolicy: map[string]types.CorporationView{}},
-		de:           &mockDelegation{authz: map[delegateKey]bool{}},
+		de:           &mockDelegation{authz: map[delegateKey]bool{}, slotTaken: map[delegateKey]bool{}, allowances: map[delegateKey]sdk.Coins{}},
 		xr:           &mockExchangeRate{factor: 2},
 		bank:         &mockBank{},
 		td:           &mockTrustDeposit{barred: map[uint64]bool{}},
@@ -147,7 +147,15 @@ type debit struct {
 }
 
 type mockDelegation struct {
+	// sets and revokes record the VS account configuration calls.
+	sets    []setCall
+	revokes []detypes.VerifiableServiceView
+	setErr  error
+	// allowances are the fee allowance totals by corporation and account.
+	allowances map[delegateKey]sdk.Coins
 	authz      map[delegateKey]bool
+	// slotTaken are the fee slots a sponsorship holds.
+	slotTaken  map[delegateKey]bool
 	consumed   []consumed
 	debits     []debit
 	debitErr   error
@@ -155,7 +163,30 @@ type mockDelegation struct {
 	sponsor    sdk.AccAddress
 }
 
+type setCall struct {
+	corporationID uint64
+	vs            detypes.VerifiableServiceView
+	cfg           detypes.VSAccountConfig
+}
+
 var errNotAuthorized = errors.New("not authorized")
+
+func (m *mockDelegation) SetVSAccountAuthorization(_ context.Context, corporationID uint64, vs *detypes.VerifiableServiceView, cfg *detypes.VSAccountConfig) error {
+	if m.setErr != nil {
+		return m.setErr
+	}
+	m.sets = append(m.sets, setCall{corporationID, *vs, *cfg})
+	return nil
+}
+
+func (m *mockDelegation) VSAccountFeeAllowance(_ context.Context, corporationID uint64, account string) (sdk.Coins, error) {
+	return m.allowances[delegateKey{corporationID, account}], nil
+}
+
+func (m *mockDelegation) RevokeVSAccountAuthorization(_ context.Context, vs *detypes.VerifiableServiceView) error {
+	m.revokes = append(m.revokes, *vs)
+	return nil
+}
 
 func (m *mockDelegation) CheckDelegateAuthorization(_ context.Context, corporationID uint64, delegate string, _ detypes.MsgType, _ time.Time) error {
 	if !m.authz[delegateKey{corporationID, delegate}] {
@@ -174,6 +205,13 @@ func (m *mockDelegation) ConsumeDelegateSpend(_ context.Context, corporationID u
 
 func (m *mockDelegation) HasDelegateAuthorization(_ context.Context, corporationID uint64, delegate sdk.AccAddress) (bool, error) {
 	return m.authz[delegateKey{corporationID, delegate.String()}], nil
+}
+
+func (m *mockDelegation) CheckVSAccountSlot(_ context.Context, corporationID uint64, account sdk.AccAddress) error {
+	if m.slotTaken[delegateKey{corporationID, account.String()}] {
+		return detypes.ErrSponsorshipSlotTaken
+	}
+	return nil
 }
 
 func (m *mockDelegation) ResolveDebitAccount(_ context.Context, corporationID uint64, msgType detypes.MsgType, totals sdk.Coins) (sdk.AccAddress, error) {
@@ -219,6 +257,15 @@ type send struct {
 type mockBank struct {
 	sends   []send
 	sendErr error
+	// spendable overrides the large default balance when set.
+	spendable *math.Int
+}
+
+func (m *mockBank) SpendableCoin(_ context.Context, _ sdk.AccAddress, denom string) sdk.Coin {
+	if m.spendable != nil {
+		return sdk.NewCoin(denom, *m.spendable)
+	}
+	return sdk.NewInt64Coin(denom, 1_000_000_000)
 }
 
 func (m *mockBank) SendCoinsFromAccountToModule(_ context.Context, from sdk.AccAddress, module string, amt sdk.Coins) error {

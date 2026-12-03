@@ -97,16 +97,25 @@ type VsAccountBudget struct {
 	Expiration     *time.Time
 }
 
-// VsAccountBudgetStore holds the VsAccountBudget rows keyed by vs_id that
-// AUTHZ-CHECK-3 steps 5 and 6 read and write. Get returns
-// collections.ErrNotFound when the entry has no budget.
-type VsAccountBudgetStore interface {
-	Get(ctx context.Context, vsID uint64) (VsAccountBudget, error)
-	Set(ctx context.Context, vsID uint64, budget VsAccountBudget) error
+// VSAccountConfig is the VS account configuration applied to an entry
+// [MOD-DE-MSG-5-1].
+type VSAccountConfig struct {
+	VsAccount     string
+	MsgTypes      []MsgType
+	SpendLimit    sdk.Coins
+	Period        *time.Duration
+	FeeSpendLimit sdk.Coins
 }
 
-// VerifiableServiceKeeper serves GlobalVariables.vs_account_fee_period, owned by
-// MOD-VS. Wired post-construction via Keeper.SetVerifiableServiceKeeper.
+// VerifiableServiceKeeper is what MOD-DE uses of MOD-VS: the fee period, the
+// VsAccountBudget rows and the index of entries by VS account. Wired
+// post-construction via Keeper.SetVerifiableServiceKeeper.
 type VerifiableServiceKeeper interface {
 	VsAccountFeePeriod(ctx context.Context) (time.Duration, error)
+	GetVsAccountBudget(ctx context.Context, vsID uint64) (VsAccountBudget, bool, error)
+	SetVsAccountBudget(ctx context.Context, vsID uint64, budget VsAccountBudget) error
+	// RemoveVsAccountBudget deletes the budget of entry vsID and reports whether it existed.
+	RemoveVsAccountBudget(ctx context.Context, vsID uint64) (bool, error)
+	// VsAccountCorporation returns the corporation whose entries account is the VS account of.
+	VsAccountCorporation(ctx context.Context, account sdk.AccAddress) (uint64, bool, error)
 }

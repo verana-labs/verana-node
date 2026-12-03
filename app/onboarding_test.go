@@ -51,15 +51,15 @@ func newOnboardingEnv(t *testing.T, pricing cstypes.PricingAssetType, asset stri
 		Rate: 3, ValidityDuration: 3600, Updated: e.now.Unix(), Expires: e.now.Add(time.Hour).Unix(), State: true,
 	}))
 	applicant := cotypes.Corporation{Id: 9, PolicyAddress: e.other.String(), AcceptedNgfVersion: 1}
-	require.NoError(t, a.CoKeeper.Corporation.Set(ctx, applicant.Id, applicant))
-	require.NoError(t, a.CoKeeper.CorporationByPolicyAddr.Set(ctx, applicant.PolicyAddress, applicant.Id))
+	require.NoError(t, a.CoKeeper.SetCorporation(ctx, applicant))
+	require.NoError(t, a.CoKeeper.CorporationByPolicyAddr.Set(ctx, sdk.MustAccAddressFromBech32(applicant.PolicyAddress), applicant.Id))
 
 	corp, other := e.corp.String(), e.other.String()
 	validatorVS, err := vskeeper.NewMsgServerImpl(a.VsKeeper).RegisterVerifiableService(ctx,
 		&vstypes.MsgRegisterVerifiableService{Corporation: corp, Signer: corp, Vid: "did:web:validator.example"})
 	require.NoError(t, err)
 	e.validatorVS = validatorVS.Id
-	e.applicantVS, _, err = a.VsKeeper.RegisterForCorporation(ctx, vstypes.CorporationView{Id: 9, PolicyAddress: other}, e.other, "did:web:applicant.example", "")
+	e.applicantVS, err = a.VsKeeper.RegisterForCorporation(ctx, vstypes.CorporationView{Id: 9, PolicyAddress: other}, e.other, "did:web:applicant.example", "", math.ZeroInt())
 	require.NoError(t, err)
 	require.NoError(t, a.EcosystemKeeper.Ecosystem.Set(ctx, 5, ectypes.EcosystemRecord{VsId: e.validatorVS, Created: past, Language: "en", ActiveVersion: 1}))
 	require.NoError(t, a.CredentialschemaKeeper.CredentialSchema.Set(ctx, 11, cstypes.CredentialSchemaRecord{
@@ -101,7 +101,7 @@ func TestOnboardingEscrowAndMint_App(t *testing.T) {
 	ctx := e.nextBlockCtx()
 	corp, other := e.corp.String(), e.other.String()
 	rootID, applicantVS, validatorVS := e.root, e.applicantVS, e.validatorVS
-	applicant, err := a.CoKeeper.Corporation.Get(ctx, 9)
+	applicant, err := a.CoKeeper.GetCorporation(ctx, 9)
 	require.NoError(t, err)
 
 	escrow := authtypes.NewModuleAddress(actypes.ModuleName)
@@ -155,7 +155,7 @@ func TestOnboardingEscrowAndMint_App(t *testing.T) {
 	require.NoError(t, a.DeKeeper.Sponsorships.Set(ctx, collections.Join(uint64(4), uint64(9)),
 		detypes.Sponsorship{SponsorCorporationId: 4, SponsoredCorporationId: 9, Created: e.now}))
 	applicant.SponsorCorporationId = 4
-	require.NoError(t, a.CoKeeper.Corporation.Set(ctx, applicant.Id, applicant))
+	require.NoError(t, a.CoKeeper.SetCorporation(ctx, applicant))
 	sponsorFunds, applicantFunds := balance(e.corp), balance(e.other)
 	start, err = ms.StartOnboarding(ctx, &actypes.MsgStartOnboarding{
 		Corporation: other, Signer: other, Role: tdtypes.AccreditationRole_VERIFIER,

@@ -5,10 +5,10 @@
 // source: verana/cs/v1/types.proto
 
 /* eslint-disable */
-import * as _m0 from "protobufjs/minimal";
+import Long from "long";
+import _m0 from "protobufjs/minimal";
 import { Duration } from "../../../google/protobuf/duration";
 import { Timestamp } from "../../../google/protobuf/timestamp";
-import Long = require("long");
 
 export const protobufPackage = "verana.cs.v1";
 
@@ -388,8 +388,8 @@ export function pricingAssetTypeToJSON(object: PricingAssetType): string {
 
 /** CredentialSchema is a credential schema of an ecosystem. */
 export interface CredentialSchema {
-  id: number;
-  created: Date | undefined;
+  id: Long;
+  created?: Date | undefined;
   archived: boolean;
   jsonSchema: string;
   issuerGrantorAccreditationValidityPeriod: number;
@@ -399,24 +399,24 @@ export interface CredentialSchema {
   holderAccreditationValidityPeriod: number;
   issuerOnboardingMode: IssuerOnboardingMode;
   verifierOnboardingMode: VerifierOnboardingMode;
-  verifierCredentialSchemaIds: number[];
+  verifierCredentialSchemaIds: Long[];
   holderOnboardingMode: HolderOnboardingMode;
   subjectKind: SubjectKind;
   /** presentation_mode is unspecified for a PERSON schema. */
   presentationMode: PresentationMode;
   credentialFormat: CredentialFormat;
   credentialAnchoring: CredentialAnchoring;
-  presentationValidityPeriod: Duration | undefined;
+  presentationValidityPeriod?: Duration | undefined;
   pricingAssetType: PricingAssetType;
   pricingAsset: string;
   digestAlgorithm: string;
-  ecosystemId: number;
-  rootAccreditationIds: number[];
+  ecosystemId: Long;
+  rootAccreditationIds: Long[];
 }
 
 function createBaseCredentialSchema(): CredentialSchema {
   return {
-    id: 0,
+    id: Long.UZERO,
     created: undefined,
     archived: false,
     jsonSchema: "",
@@ -437,14 +437,14 @@ function createBaseCredentialSchema(): CredentialSchema {
     pricingAssetType: 0,
     pricingAsset: "",
     digestAlgorithm: "",
-    ecosystemId: 0,
+    ecosystemId: Long.UZERO,
     rootAccreditationIds: [],
   };
 }
 
 export const CredentialSchema = {
   encode(message: CredentialSchema, writer: _m0.Writer = _m0.Writer.create()): _m0.Writer {
-    if (message.id !== 0) {
+    if (!message.id.equals(Long.UZERO)) {
       writer.uint32(8).uint64(message.id);
     }
     if (message.created !== undefined) {
@@ -509,7 +509,7 @@ export const CredentialSchema = {
     if (message.digestAlgorithm !== "") {
       writer.uint32(138).string(message.digestAlgorithm);
     }
-    if (message.ecosystemId !== 0) {
+    if (!message.ecosystemId.equals(Long.UZERO)) {
       writer.uint32(152).uint64(message.ecosystemId);
     }
     writer.uint32(218).fork();
@@ -532,7 +532,7 @@ export const CredentialSchema = {
             break;
           }
 
-          message.id = longToNumber(reader.uint64() as Long);
+          message.id = reader.uint64() as Long;
           continue;
         case 3:
           if (tag !== 26) {
@@ -606,7 +606,7 @@ export const CredentialSchema = {
           continue;
         case 21:
           if (tag === 168) {
-            message.verifierCredentialSchemaIds.push(longToNumber(reader.uint64() as Long));
+            message.verifierCredentialSchemaIds.push(reader.uint64() as Long);
 
             continue;
           }
@@ -614,7 +614,7 @@ export const CredentialSchema = {
           if (tag === 170) {
             const end2 = reader.uint32() + reader.pos;
             while (reader.pos < end2) {
-              message.verifierCredentialSchemaIds.push(longToNumber(reader.uint64() as Long));
+              message.verifierCredentialSchemaIds.push(reader.uint64() as Long);
             }
 
             continue;
@@ -689,11 +689,11 @@ export const CredentialSchema = {
             break;
           }
 
-          message.ecosystemId = longToNumber(reader.uint64() as Long);
+          message.ecosystemId = reader.uint64() as Long;
           continue;
         case 27:
           if (tag === 216) {
-            message.rootAccreditationIds.push(longToNumber(reader.uint64() as Long));
+            message.rootAccreditationIds.push(reader.uint64() as Long);
 
             continue;
           }
@@ -701,7 +701,7 @@ export const CredentialSchema = {
           if (tag === 218) {
             const end2 = reader.uint32() + reader.pos;
             while (reader.pos < end2) {
-              message.rootAccreditationIds.push(longToNumber(reader.uint64() as Long));
+              message.rootAccreditationIds.push(reader.uint64() as Long);
             }
 
             continue;
@@ -719,7 +719,7 @@ export const CredentialSchema = {
 
   fromJSON(object: any): CredentialSchema {
     return {
-      id: isSet(object.id) ? globalThis.Number(object.id) : 0,
+      id: isSet(object.id) ? Long.fromValue(object.id) : Long.UZERO,
       created: isSet(object.created) ? fromJsonTimestamp(object.created) : undefined,
       archived: isSet(object.archived) ? globalThis.Boolean(object.archived) : false,
       jsonSchema: isSet(object.jsonSchema) ? globalThis.String(object.jsonSchema) : "",
@@ -745,7 +745,7 @@ export const CredentialSchema = {
         ? verifierOnboardingModeFromJSON(object.verifierOnboardingMode)
         : 0,
       verifierCredentialSchemaIds: globalThis.Array.isArray(object?.verifierCredentialSchemaIds)
-        ? object.verifierCredentialSchemaIds.map((e: any) => globalThis.Number(e))
+        ? object.verifierCredentialSchemaIds.map((e: any) => Long.fromValue(e))
         : [],
       holderOnboardingMode: isSet(object.holderOnboardingMode)
         ? holderOnboardingModeFromJSON(object.holderOnboardingMode)
@@ -762,17 +762,17 @@ export const CredentialSchema = {
       pricingAssetType: isSet(object.pricingAssetType) ? pricingAssetTypeFromJSON(object.pricingAssetType) : 0,
       pricingAsset: isSet(object.pricingAsset) ? globalThis.String(object.pricingAsset) : "",
       digestAlgorithm: isSet(object.digestAlgorithm) ? globalThis.String(object.digestAlgorithm) : "",
-      ecosystemId: isSet(object.ecosystemId) ? globalThis.Number(object.ecosystemId) : 0,
+      ecosystemId: isSet(object.ecosystemId) ? Long.fromValue(object.ecosystemId) : Long.UZERO,
       rootAccreditationIds: globalThis.Array.isArray(object?.rootAccreditationIds)
-        ? object.rootAccreditationIds.map((e: any) => globalThis.Number(e))
+        ? object.rootAccreditationIds.map((e: any) => Long.fromValue(e))
         : [],
     };
   },
 
   toJSON(message: CredentialSchema): unknown {
     const obj: any = {};
-    if (message.id !== 0) {
-      obj.id = Math.round(message.id);
+    if (!message.id.equals(Long.UZERO)) {
+      obj.id = (message.id || Long.UZERO).toString();
     }
     if (message.created !== undefined) {
       obj.created = message.created.toISOString();
@@ -805,7 +805,7 @@ export const CredentialSchema = {
       obj.verifierOnboardingMode = verifierOnboardingModeToJSON(message.verifierOnboardingMode);
     }
     if (message.verifierCredentialSchemaIds?.length) {
-      obj.verifierCredentialSchemaIds = message.verifierCredentialSchemaIds.map((e) => Math.round(e));
+      obj.verifierCredentialSchemaIds = message.verifierCredentialSchemaIds.map((e) => (e || Long.UZERO).toString());
     }
     if (message.holderOnboardingMode !== 0) {
       obj.holderOnboardingMode = holderOnboardingModeToJSON(message.holderOnboardingMode);
@@ -834,11 +834,11 @@ export const CredentialSchema = {
     if (message.digestAlgorithm !== "") {
       obj.digestAlgorithm = message.digestAlgorithm;
     }
-    if (message.ecosystemId !== 0) {
-      obj.ecosystemId = Math.round(message.ecosystemId);
+    if (!message.ecosystemId.equals(Long.UZERO)) {
+      obj.ecosystemId = (message.ecosystemId || Long.UZERO).toString();
     }
     if (message.rootAccreditationIds?.length) {
-      obj.rootAccreditationIds = message.rootAccreditationIds.map((e) => Math.round(e));
+      obj.rootAccreditationIds = message.rootAccreditationIds.map((e) => (e || Long.UZERO).toString());
     }
     return obj;
   },
@@ -848,7 +848,7 @@ export const CredentialSchema = {
   },
   fromPartial<I extends Exact<DeepPartial<CredentialSchema>, I>>(object: I): CredentialSchema {
     const message = createBaseCredentialSchema();
-    message.id = object.id ?? 0;
+    message.id = (object.id !== undefined && object.id !== null) ? Long.fromValue(object.id) : Long.UZERO;
     message.created = object.created ?? undefined;
     message.archived = object.archived ?? false;
     message.jsonSchema = object.jsonSchema ?? "";
@@ -859,7 +859,7 @@ export const CredentialSchema = {
     message.holderAccreditationValidityPeriod = object.holderAccreditationValidityPeriod ?? 0;
     message.issuerOnboardingMode = object.issuerOnboardingMode ?? 0;
     message.verifierOnboardingMode = object.verifierOnboardingMode ?? 0;
-    message.verifierCredentialSchemaIds = object.verifierCredentialSchemaIds?.map((e) => e) || [];
+    message.verifierCredentialSchemaIds = object.verifierCredentialSchemaIds?.map((e) => Long.fromValue(e)) || [];
     message.holderOnboardingMode = object.holderOnboardingMode ?? 0;
     message.subjectKind = object.subjectKind ?? 0;
     message.presentationMode = object.presentationMode ?? 0;
@@ -872,8 +872,10 @@ export const CredentialSchema = {
     message.pricingAssetType = object.pricingAssetType ?? 0;
     message.pricingAsset = object.pricingAsset ?? "";
     message.digestAlgorithm = object.digestAlgorithm ?? "";
-    message.ecosystemId = object.ecosystemId ?? 0;
-    message.rootAccreditationIds = object.rootAccreditationIds?.map((e) => e) || [];
+    message.ecosystemId = (object.ecosystemId !== undefined && object.ecosystemId !== null)
+      ? Long.fromValue(object.ecosystemId)
+      : Long.UZERO;
+    message.rootAccreditationIds = object.rootAccreditationIds?.map((e) => Long.fromValue(e)) || [];
     return message;
   },
 };
@@ -881,7 +883,7 @@ export const CredentialSchema = {
 type Builtin = Date | Function | Uint8Array | string | number | boolean | undefined;
 
 export type DeepPartial<T> = T extends Builtin ? T
-  : T extends globalThis.Array<infer U> ? globalThis.Array<DeepPartial<U>>
+  : T extends Long ? string | number | Long : T extends globalThis.Array<infer U> ? globalThis.Array<DeepPartial<U>>
   : T extends ReadonlyArray<infer U> ? ReadonlyArray<DeepPartial<U>>
   : T extends {} ? { [K in keyof T]?: DeepPartial<T[K]> }
   : Partial<T>;
@@ -891,13 +893,13 @@ export type Exact<P, I extends P> = P extends Builtin ? P
   : P & { [K in keyof P]: Exact<P[K], I[K]> } & { [K in Exclude<keyof I, KeysOfUnion<P>>]: never };
 
 function toTimestamp(date: Date): Timestamp {
-  const seconds = Math.trunc(date.getTime() / 1_000);
+  const seconds = numberToLong(Math.trunc(date.getTime() / 1_000));
   const nanos = (date.getTime() % 1_000) * 1_000_000;
   return { seconds, nanos };
 }
 
 function fromTimestamp(t: Timestamp): Date {
-  let millis = (t.seconds || 0) * 1_000;
+  let millis = (t.seconds.toNumber() || 0) * 1_000;
   millis += (t.nanos || 0) / 1_000_000;
   return new globalThis.Date(millis);
 }
@@ -912,14 +914,8 @@ function fromJsonTimestamp(o: any): Date {
   }
 }
 
-function longToNumber(long: Long): number {
-  if (long.gt(globalThis.Number.MAX_SAFE_INTEGER)) {
-    throw new globalThis.Error("Value is larger than Number.MAX_SAFE_INTEGER");
-  }
-  if (long.lt(globalThis.Number.MIN_SAFE_INTEGER)) {
-    throw new globalThis.Error("Value is smaller than Number.MIN_SAFE_INTEGER");
-  }
-  return long.toNumber();
+function numberToLong(number: number) {
+  return Long.fromNumber(number);
 }
 
 if (_m0.util.Long !== Long) {

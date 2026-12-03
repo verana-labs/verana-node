@@ -60,57 +60,6 @@
         ]
       }
     },
-    "/co/v1/list": {
-      "get": {
-        "summary": "[MOD-CO-QRY-2] List Corporations, optionally filtered by modified_after,\nwith nested GF data per corporation. Ordered by `modified` descending.",
-        "operationId": "Query_ListCorporations",
-        "responses": {
-          "200": {
-            "description": "A successful response.",
-            "schema": {
-              "$ref": "#/definitions/verana.co.v1.QueryListCorporationsResponse"
-            }
-          },
-          "default": {
-            "description": "An unexpected error response.",
-            "schema": {
-              "$ref": "#/definitions/google.rpc.Status"
-            }
-          }
-        },
-        "parameters": [
-          {
-            "name": "modified_after",
-            "in": "query",
-            "required": false,
-            "type": "string",
-            "format": "date-time"
-          },
-          {
-            "name": "active_gf_only",
-            "in": "query",
-            "required": false,
-            "type": "boolean"
-          },
-          {
-            "name": "preferred_language",
-            "in": "query",
-            "required": false,
-            "type": "string"
-          },
-          {
-            "name": "response_max_size",
-            "in": "query",
-            "required": false,
-            "type": "integer",
-            "format": "int64"
-          }
-        ],
-        "tags": [
-          "Query"
-        ]
-      }
-    },
     "/co/v1/params": {
       "get": {
         "summary": "Params returns the total set of module parameters.",
@@ -176,14 +125,7 @@
         "policy_address": {
           "type": "string"
         },
-        "did": {
-          "type": "string"
-        },
         "created": {
-          "type": "string",
-          "format": "date-time"
-        },
-        "modified": {
           "type": "string",
           "format": "date-time"
         },
@@ -213,9 +155,13 @@
         "acceptance_deadline": {
           "type": "string",
           "format": "date-time"
+        },
+        "vs_id": {
+          "type": "string",
+          "format": "uint64"
         }
       },
-      "description": "CorporationWithGF is the query response shape including nested governance\nframework versions (each with its documents). Returned by MOD-CO-QRY-1\n(Get Corporation) and MOD-CO-QRY-2 (List Corporations)."
+      "description": "CorporationWithGF is the query response shape including nested governance\nframework versions (each with its documents), returned by MOD-CO-QRY-1."
     },
     "verana.co.v1.Params": {
       "type": "object",
@@ -226,18 +172,6 @@
       "properties": {
         "corporation": {
           "$ref": "#/definitions/verana.co.v1.CorporationWithGF"
-        }
-      }
-    },
-    "verana.co.v1.QueryListCorporationsResponse": {
-      "type": "object",
-      "properties": {
-        "corporations": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "$ref": "#/definitions/verana.co.v1.CorporationWithGF"
-          }
         }
       }
     },

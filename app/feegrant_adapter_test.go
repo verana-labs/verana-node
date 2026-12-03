@@ -148,8 +148,8 @@ func newSelfGrantEnv(t *testing.T) selfGrantEnv {
 		pX:  sdk.AccAddress([]byte("policy_corp_X_______")),
 		des: dekeeper.NewMsgServerImpl(a.DeKeeper),
 	}
-	require.NoError(t, a.CoKeeper.Corporation.Set(ctx, 2, cotypes.Corporation{Id: 2, PolicyAddress: e.pX.String(), Did: "did:example:corpx", ActiveVersion: 1, AcceptedNgfVersion: 1}))
-	require.NoError(t, a.CoKeeper.CorporationByPolicyAddr.Set(ctx, e.pX.String(), 2))
+	require.NoError(t, a.CoKeeper.SetCorporation(ctx, cotypes.Corporation{Id: 2, PolicyAddress: e.pX.String(), ActiveVersion: 1, AcceptedNgfVersion: 1}))
+	require.NoError(t, a.CoKeeper.CorporationByPolicyAddr.Set(ctx, e.pX, 2))
 	return e
 }
 
@@ -223,8 +223,8 @@ func TestDeFeeAllowance_SlotOwnership(t *testing.T) {
 	p := sdk.AccAddress([]byte("policy_corp_X_______"))
 	g := sdk.AccAddress([]byte("delegate_X__________"))
 	m := sdk.AccAddress([]byte("member_X____________"))
-	require.NoError(t, a.CoKeeper.Corporation.Set(ctx, 2, cotypes.Corporation{Id: 2, PolicyAddress: p.String(), Did: "did:example:corpx"}))
-	require.NoError(t, a.CoKeeper.CorporationByPolicyAddr.Set(ctx, p.String(), 2))
+	require.NoError(t, a.CoKeeper.SetCorporation(ctx, cotypes.Corporation{Id: 2, PolicyAddress: p.String()}))
+	require.NoError(t, a.CoKeeper.CorporationByPolicyAddr.Set(ctx, p, 2))
 	de := a.DeKeeper
 	mts := []detypes.MsgType{detypes.MsgType_MSG_TYPE_CREATE_ECOSYSTEM}
 	limit := sdk.NewCoins(sdk.NewInt64Coin("uvna", 10))

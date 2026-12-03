@@ -6,6 +6,9 @@ const (
 	EventTypeGrantFeeAllowance           = "grant_fee_allowance"
 	EventTypeRevokeFeeAllowance          = "revoke_fee_allowance"
 
+	EventTypeSetVSAccountAuthorization    = "set_vs_account_authorization"
+	EventTypeRevokeVSAccountAuthorization = "revoke_vs_account_authorization"
+
 	EventTypeGrantSponsorship  = "grant_sponsorship"
 	EventTypeRevokeSponsorship = "revoke_sponsorship"
 	// FUND-CHECK-1 step 1 failed for a corporation with an active sponsor.
@@ -22,6 +25,18 @@ const (
 	AttributeKeyExpiration           = "expiration"
 	AttributeKeySpendLimit           = "spend_limit"
 	AttributeKeyPeriod               = "period"
+
+	// The VS account of an entry, its VsAccountBudget (with spend_limit and
+	// expiration above) or the deletion of it, and the total and period of the
+	// VS account's fee allowance.
+	AttributeKeyVsAccount          = "vs_account"
+	AttributeKeyRemainingSpend     = "remaining_spend"
+	AttributeKeyBudgetDeleted      = "budget_deleted"
+	AttributeKeyFeeAllowanceTotal  = "fee_allowance_total"
+	AttributeKeyFeeAllowancePeriod = "fee_allowance_period"
+	// The former VS account of an entry that moved, and its fee allowance total.
+	AttributeKeyFormerVsAccount         = "former_vs_account"
+	AttributeKeyFormerFeeAllowanceTotal = "former_fee_allowance_total"
 
 	AttributeKeySponsorCorporationID   = "sponsor_corporation_id"
 	AttributeKeySponsoredCorporationID = "sponsored_corporation_id"

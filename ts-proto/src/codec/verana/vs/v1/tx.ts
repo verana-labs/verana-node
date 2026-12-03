@@ -5,10 +5,12 @@
 // source: verana/vs/v1/tx.proto
 
 /* eslint-disable */
-import * as _m0 from "protobufjs/minimal";
+import Long from "long";
+import _m0 from "protobufjs/minimal";
+import { Coin } from "../../../cosmos/base/v1beta1/coin";
 import { Duration } from "../../../google/protobuf/duration";
+import { MsgType, msgTypeFromJSON, msgTypeToJSON } from "../../de/v1/msg_type";
 import { Params } from "./params";
-import Long = require("long");
 
 export const protobufPackage = "verana.vs.v1";
 
@@ -17,7 +19,7 @@ export interface MsgUpdateParams {
   /** signer is the council account. */
   signer: string;
   /** NOTE: All parameters must be supplied. */
-  params: Params | undefined;
+  params?: Params | undefined;
 }
 
 /**
@@ -43,11 +45,25 @@ export interface MsgRegisterVerifiableService {
   vid: string;
   /** vs_account is the account the service signs with; empty for none. */
   vsAccount: string;
+  /**
+   * vs_account_msg_types is the VS account configuration trigger: the message
+   * types vs_account may execute for corporation on this entry.
+   */
+  vsAccountMsgTypes: MsgType[];
+  /** vs_account_spend_limit is the operation budget of the entry. */
+  vsAccountSpendLimit: Coin[];
+  /**
+   * vs_account_fee_spend_limit is the entry's contribution to the fee
+   * allowance of vs_account.
+   */
+  vsAccountFeeSpendLimit: Coin[];
+  /** vs_account_period is the cycle of the operation budget. */
+  vsAccountPeriod?: Duration | undefined;
 }
 
 /** MsgRegisterVerifiableServiceResponse returns the id of the registered entry. */
 export interface MsgRegisterVerifiableServiceResponse {
-  id: number;
+  id: Long;
 }
 
 /**
@@ -62,9 +78,23 @@ export interface MsgUpdateVerifiableService {
    * on the group-proposal path.
    */
   signer: string;
-  vsId: number;
+  vsId: Long;
   /** vs_account is the new VS account; empty clears it. */
   vsAccount: string;
+  /**
+   * vs_account_msg_types is the VS account configuration trigger: the message
+   * types vs_account may execute for corporation on this entry.
+   */
+  vsAccountMsgTypes: MsgType[];
+  /** vs_account_spend_limit is the operation budget of the entry. */
+  vsAccountSpendLimit: Coin[];
+  /**
+   * vs_account_fee_spend_limit is the entry's contribution to the fee
+   * allowance of vs_account.
+   */
+  vsAccountFeeSpendLimit: Coin[];
+  /** vs_account_period is the cycle of the operation budget. */
+  vsAccountPeriod?: Duration | undefined;
 }
 
 /** MsgUpdateVerifiableServiceResponse defines the response for MsgUpdateVerifiableService. */
@@ -79,14 +109,14 @@ export interface MsgUpdateVerifiableServiceResponse {
 export interface MsgRotateVerifiableIdentifier {
   /** signer is the policy_address of the owner corporation. */
   signer: string;
-  vsId: number;
+  vsId: Long;
   /** vid is the new identifier string. */
   vid: string;
   /**
    * transition is the window during which the former string stays acceptable;
    * defaults to vid_rotation_max_transition, 0 ends it at once.
    */
-  transition: Duration | undefined;
+  transition?: Duration | undefined;
 }
 
 /** MsgRotateVerifiableIdentifierResponse defines the response for MsgRotateVerifiableIdentifier. */
@@ -213,7 +243,16 @@ export const MsgUpdateParamsResponse = {
 };
 
 function createBaseMsgRegisterVerifiableService(): MsgRegisterVerifiableService {
-  return { corporation: "", signer: "", vid: "", vsAccount: "" };
+  return {
+    corporation: "",
+    signer: "",
+    vid: "",
+    vsAccount: "",
+    vsAccountMsgTypes: [],
+    vsAccountSpendLimit: [],
+    vsAccountFeeSpendLimit: [],
+    vsAccountPeriod: undefined,
+  };
 }
 
 export const MsgRegisterVerifiableService = {
@@ -229,6 +268,20 @@ export const MsgRegisterVerifiableService = {
     }
     if (message.vsAccount !== "") {
       writer.uint32(34).string(message.vsAccount);
+    }
+    writer.uint32(42).fork();
+    for (const v of message.vsAccountMsgTypes) {
+      writer.int32(v);
+    }
+    writer.ldelim();
+    for (const v of message.vsAccountSpendLimit) {
+      Coin.encode(v!, writer.uint32(50).fork()).ldelim();
+    }
+    for (const v of message.vsAccountFeeSpendLimit) {
+      Coin.encode(v!, writer.uint32(58).fork()).ldelim();
+    }
+    if (message.vsAccountPeriod !== undefined) {
+      Duration.encode(message.vsAccountPeriod, writer.uint32(66).fork()).ldelim();
     }
     return writer;
   },
@@ -268,6 +321,44 @@ export const MsgRegisterVerifiableService = {
 
           message.vsAccount = reader.string();
           continue;
+        case 5:
+          if (tag === 40) {
+            message.vsAccountMsgTypes.push(reader.int32() as any);
+
+            continue;
+          }
+
+          if (tag === 42) {
+            const end2 = reader.uint32() + reader.pos;
+            while (reader.pos < end2) {
+              message.vsAccountMsgTypes.push(reader.int32() as any);
+            }
+
+            continue;
+          }
+
+          break;
+        case 6:
+          if (tag !== 50) {
+            break;
+          }
+
+          message.vsAccountSpendLimit.push(Coin.decode(reader, reader.uint32()));
+          continue;
+        case 7:
+          if (tag !== 58) {
+            break;
+          }
+
+          message.vsAccountFeeSpendLimit.push(Coin.decode(reader, reader.uint32()));
+          continue;
+        case 8:
+          if (tag !== 66) {
+            break;
+          }
+
+          message.vsAccountPeriod = Duration.decode(reader, reader.uint32());
+          continue;
       }
       if ((tag & 7) === 4 || tag === 0) {
         break;
@@ -283,6 +374,16 @@ export const MsgRegisterVerifiableService = {
       signer: isSet(object.signer) ? globalThis.String(object.signer) : "",
       vid: isSet(object.vid) ? globalThis.String(object.vid) : "",
       vsAccount: isSet(object.vsAccount) ? globalThis.String(object.vsAccount) : "",
+      vsAccountMsgTypes: globalThis.Array.isArray(object?.vsAccountMsgTypes)
+        ? object.vsAccountMsgTypes.map((e: any) => msgTypeFromJSON(e))
+        : [],
+      vsAccountSpendLimit: globalThis.Array.isArray(object?.vsAccountSpendLimit)
+        ? object.vsAccountSpendLimit.map((e: any) => Coin.fromJSON(e))
+        : [],
+      vsAccountFeeSpendLimit: globalThis.Array.isArray(object?.vsAccountFeeSpendLimit)
+        ? object.vsAccountFeeSpendLimit.map((e: any) => Coin.fromJSON(e))
+        : [],
+      vsAccountPeriod: isSet(object.vsAccountPeriod) ? Duration.fromJSON(object.vsAccountPeriod) : undefined,
     };
   },
 
@@ -300,6 +401,18 @@ export const MsgRegisterVerifiableService = {
     if (message.vsAccount !== "") {
       obj.vsAccount = message.vsAccount;
     }
+    if (message.vsAccountMsgTypes?.length) {
+      obj.vsAccountMsgTypes = message.vsAccountMsgTypes.map((e) => msgTypeToJSON(e));
+    }
+    if (message.vsAccountSpendLimit?.length) {
+      obj.vsAccountSpendLimit = message.vsAccountSpendLimit.map((e) => Coin.toJSON(e));
+    }
+    if (message.vsAccountFeeSpendLimit?.length) {
+      obj.vsAccountFeeSpendLimit = message.vsAccountFeeSpendLimit.map((e) => Coin.toJSON(e));
+    }
+    if (message.vsAccountPeriod !== undefined) {
+      obj.vsAccountPeriod = Duration.toJSON(message.vsAccountPeriod);
+    }
     return obj;
   },
 
@@ -312,17 +425,23 @@ export const MsgRegisterVerifiableService = {
     message.signer = object.signer ?? "";
     message.vid = object.vid ?? "";
     message.vsAccount = object.vsAccount ?? "";
+    message.vsAccountMsgTypes = object.vsAccountMsgTypes?.map((e) => e) || [];
+    message.vsAccountSpendLimit = object.vsAccountSpendLimit?.map((e) => Coin.fromPartial(e)) || [];
+    message.vsAccountFeeSpendLimit = object.vsAccountFeeSpendLimit?.map((e) => Coin.fromPartial(e)) || [];
+    message.vsAccountPeriod = (object.vsAccountPeriod !== undefined && object.vsAccountPeriod !== null)
+      ? Duration.fromPartial(object.vsAccountPeriod)
+      : undefined;
     return message;
   },
 };
 
 function createBaseMsgRegisterVerifiableServiceResponse(): MsgRegisterVerifiableServiceResponse {
-  return { id: 0 };
+  return { id: Long.UZERO };
 }
 
 export const MsgRegisterVerifiableServiceResponse = {
   encode(message: MsgRegisterVerifiableServiceResponse, writer: _m0.Writer = _m0.Writer.create()): _m0.Writer {
-    if (message.id !== 0) {
+    if (!message.id.equals(Long.UZERO)) {
       writer.uint32(8).uint64(message.id);
     }
     return writer;
@@ -340,7 +459,7 @@ export const MsgRegisterVerifiableServiceResponse = {
             break;
           }
 
-          message.id = longToNumber(reader.uint64() as Long);
+          message.id = reader.uint64() as Long;
           continue;
       }
       if ((tag & 7) === 4 || tag === 0) {
@@ -352,13 +471,13 @@ export const MsgRegisterVerifiableServiceResponse = {
   },
 
   fromJSON(object: any): MsgRegisterVerifiableServiceResponse {
-    return { id: isSet(object.id) ? globalThis.Number(object.id) : 0 };
+    return { id: isSet(object.id) ? Long.fromValue(object.id) : Long.UZERO };
   },
 
   toJSON(message: MsgRegisterVerifiableServiceResponse): unknown {
     const obj: any = {};
-    if (message.id !== 0) {
-      obj.id = Math.round(message.id);
+    if (!message.id.equals(Long.UZERO)) {
+      obj.id = (message.id || Long.UZERO).toString();
     }
     return obj;
   },
@@ -372,13 +491,22 @@ export const MsgRegisterVerifiableServiceResponse = {
     object: I,
   ): MsgRegisterVerifiableServiceResponse {
     const message = createBaseMsgRegisterVerifiableServiceResponse();
-    message.id = object.id ?? 0;
+    message.id = (object.id !== undefined && object.id !== null) ? Long.fromValue(object.id) : Long.UZERO;
     return message;
   },
 };
 
 function createBaseMsgUpdateVerifiableService(): MsgUpdateVerifiableService {
-  return { corporation: "", signer: "", vsId: 0, vsAccount: "" };
+  return {
+    corporation: "",
+    signer: "",
+    vsId: Long.UZERO,
+    vsAccount: "",
+    vsAccountMsgTypes: [],
+    vsAccountSpendLimit: [],
+    vsAccountFeeSpendLimit: [],
+    vsAccountPeriod: undefined,
+  };
 }
 
 export const MsgUpdateVerifiableService = {
@@ -389,11 +517,25 @@ export const MsgUpdateVerifiableService = {
     if (message.signer !== "") {
       writer.uint32(18).string(message.signer);
     }
-    if (message.vsId !== 0) {
+    if (!message.vsId.equals(Long.UZERO)) {
       writer.uint32(24).uint64(message.vsId);
     }
     if (message.vsAccount !== "") {
       writer.uint32(34).string(message.vsAccount);
+    }
+    writer.uint32(42).fork();
+    for (const v of message.vsAccountMsgTypes) {
+      writer.int32(v);
+    }
+    writer.ldelim();
+    for (const v of message.vsAccountSpendLimit) {
+      Coin.encode(v!, writer.uint32(50).fork()).ldelim();
+    }
+    for (const v of message.vsAccountFeeSpendLimit) {
+      Coin.encode(v!, writer.uint32(58).fork()).ldelim();
+    }
+    if (message.vsAccountPeriod !== undefined) {
+      Duration.encode(message.vsAccountPeriod, writer.uint32(66).fork()).ldelim();
     }
     return writer;
   },
@@ -424,7 +566,7 @@ export const MsgUpdateVerifiableService = {
             break;
           }
 
-          message.vsId = longToNumber(reader.uint64() as Long);
+          message.vsId = reader.uint64() as Long;
           continue;
         case 4:
           if (tag !== 34) {
@@ -432,6 +574,44 @@ export const MsgUpdateVerifiableService = {
           }
 
           message.vsAccount = reader.string();
+          continue;
+        case 5:
+          if (tag === 40) {
+            message.vsAccountMsgTypes.push(reader.int32() as any);
+
+            continue;
+          }
+
+          if (tag === 42) {
+            const end2 = reader.uint32() + reader.pos;
+            while (reader.pos < end2) {
+              message.vsAccountMsgTypes.push(reader.int32() as any);
+            }
+
+            continue;
+          }
+
+          break;
+        case 6:
+          if (tag !== 50) {
+            break;
+          }
+
+          message.vsAccountSpendLimit.push(Coin.decode(reader, reader.uint32()));
+          continue;
+        case 7:
+          if (tag !== 58) {
+            break;
+          }
+
+          message.vsAccountFeeSpendLimit.push(Coin.decode(reader, reader.uint32()));
+          continue;
+        case 8:
+          if (tag !== 66) {
+            break;
+          }
+
+          message.vsAccountPeriod = Duration.decode(reader, reader.uint32());
           continue;
       }
       if ((tag & 7) === 4 || tag === 0) {
@@ -446,8 +626,18 @@ export const MsgUpdateVerifiableService = {
     return {
       corporation: isSet(object.corporation) ? globalThis.String(object.corporation) : "",
       signer: isSet(object.signer) ? globalThis.String(object.signer) : "",
-      vsId: isSet(object.vsId) ? globalThis.Number(object.vsId) : 0,
+      vsId: isSet(object.vsId) ? Long.fromValue(object.vsId) : Long.UZERO,
       vsAccount: isSet(object.vsAccount) ? globalThis.String(object.vsAccount) : "",
+      vsAccountMsgTypes: globalThis.Array.isArray(object?.vsAccountMsgTypes)
+        ? object.vsAccountMsgTypes.map((e: any) => msgTypeFromJSON(e))
+        : [],
+      vsAccountSpendLimit: globalThis.Array.isArray(object?.vsAccountSpendLimit)
+        ? object.vsAccountSpendLimit.map((e: any) => Coin.fromJSON(e))
+        : [],
+      vsAccountFeeSpendLimit: globalThis.Array.isArray(object?.vsAccountFeeSpendLimit)
+        ? object.vsAccountFeeSpendLimit.map((e: any) => Coin.fromJSON(e))
+        : [],
+      vsAccountPeriod: isSet(object.vsAccountPeriod) ? Duration.fromJSON(object.vsAccountPeriod) : undefined,
     };
   },
 
@@ -459,11 +649,23 @@ export const MsgUpdateVerifiableService = {
     if (message.signer !== "") {
       obj.signer = message.signer;
     }
-    if (message.vsId !== 0) {
-      obj.vsId = Math.round(message.vsId);
+    if (!message.vsId.equals(Long.UZERO)) {
+      obj.vsId = (message.vsId || Long.UZERO).toString();
     }
     if (message.vsAccount !== "") {
       obj.vsAccount = message.vsAccount;
+    }
+    if (message.vsAccountMsgTypes?.length) {
+      obj.vsAccountMsgTypes = message.vsAccountMsgTypes.map((e) => msgTypeToJSON(e));
+    }
+    if (message.vsAccountSpendLimit?.length) {
+      obj.vsAccountSpendLimit = message.vsAccountSpendLimit.map((e) => Coin.toJSON(e));
+    }
+    if (message.vsAccountFeeSpendLimit?.length) {
+      obj.vsAccountFeeSpendLimit = message.vsAccountFeeSpendLimit.map((e) => Coin.toJSON(e));
+    }
+    if (message.vsAccountPeriod !== undefined) {
+      obj.vsAccountPeriod = Duration.toJSON(message.vsAccountPeriod);
     }
     return obj;
   },
@@ -475,8 +677,14 @@ export const MsgUpdateVerifiableService = {
     const message = createBaseMsgUpdateVerifiableService();
     message.corporation = object.corporation ?? "";
     message.signer = object.signer ?? "";
-    message.vsId = object.vsId ?? 0;
+    message.vsId = (object.vsId !== undefined && object.vsId !== null) ? Long.fromValue(object.vsId) : Long.UZERO;
     message.vsAccount = object.vsAccount ?? "";
+    message.vsAccountMsgTypes = object.vsAccountMsgTypes?.map((e) => e) || [];
+    message.vsAccountSpendLimit = object.vsAccountSpendLimit?.map((e) => Coin.fromPartial(e)) || [];
+    message.vsAccountFeeSpendLimit = object.vsAccountFeeSpendLimit?.map((e) => Coin.fromPartial(e)) || [];
+    message.vsAccountPeriod = (object.vsAccountPeriod !== undefined && object.vsAccountPeriod !== null)
+      ? Duration.fromPartial(object.vsAccountPeriod)
+      : undefined;
     return message;
   },
 };
@@ -529,7 +737,7 @@ export const MsgUpdateVerifiableServiceResponse = {
 };
 
 function createBaseMsgRotateVerifiableIdentifier(): MsgRotateVerifiableIdentifier {
-  return { signer: "", vsId: 0, vid: "", transition: undefined };
+  return { signer: "", vsId: Long.UZERO, vid: "", transition: undefined };
 }
 
 export const MsgRotateVerifiableIdentifier = {
@@ -537,7 +745,7 @@ export const MsgRotateVerifiableIdentifier = {
     if (message.signer !== "") {
       writer.uint32(10).string(message.signer);
     }
-    if (message.vsId !== 0) {
+    if (!message.vsId.equals(Long.UZERO)) {
       writer.uint32(16).uint64(message.vsId);
     }
     if (message.vid !== "") {
@@ -568,7 +776,7 @@ export const MsgRotateVerifiableIdentifier = {
             break;
           }
 
-          message.vsId = longToNumber(reader.uint64() as Long);
+          message.vsId = reader.uint64() as Long;
           continue;
         case 3:
           if (tag !== 26) {
@@ -596,7 +804,7 @@ export const MsgRotateVerifiableIdentifier = {
   fromJSON(object: any): MsgRotateVerifiableIdentifier {
     return {
       signer: isSet(object.signer) ? globalThis.String(object.signer) : "",
-      vsId: isSet(object.vsId) ? globalThis.Number(object.vsId) : 0,
+      vsId: isSet(object.vsId) ? Long.fromValue(object.vsId) : Long.UZERO,
       vid: isSet(object.vid) ? globalThis.String(object.vid) : "",
       transition: isSet(object.transition) ? Duration.fromJSON(object.transition) : undefined,
     };
@@ -607,8 +815,8 @@ export const MsgRotateVerifiableIdentifier = {
     if (message.signer !== "") {
       obj.signer = message.signer;
     }
-    if (message.vsId !== 0) {
-      obj.vsId = Math.round(message.vsId);
+    if (!message.vsId.equals(Long.UZERO)) {
+      obj.vsId = (message.vsId || Long.UZERO).toString();
     }
     if (message.vid !== "") {
       obj.vid = message.vid;
@@ -627,7 +835,7 @@ export const MsgRotateVerifiableIdentifier = {
   ): MsgRotateVerifiableIdentifier {
     const message = createBaseMsgRotateVerifiableIdentifier();
     message.signer = object.signer ?? "";
-    message.vsId = object.vsId ?? 0;
+    message.vsId = (object.vsId !== undefined && object.vsId !== null) ? Long.fromValue(object.vsId) : Long.UZERO;
     message.vid = object.vid ?? "";
     message.transition = (object.transition !== undefined && object.transition !== null)
       ? Duration.fromPartial(object.transition)
@@ -739,7 +947,7 @@ interface Rpc {
 type Builtin = Date | Function | Uint8Array | string | number | boolean | undefined;
 
 export type DeepPartial<T> = T extends Builtin ? T
-  : T extends globalThis.Array<infer U> ? globalThis.Array<DeepPartial<U>>
+  : T extends Long ? string | number | Long : T extends globalThis.Array<infer U> ? globalThis.Array<DeepPartial<U>>
   : T extends ReadonlyArray<infer U> ? ReadonlyArray<DeepPartial<U>>
   : T extends {} ? { [K in keyof T]?: DeepPartial<T[K]> }
   : Partial<T>;
@@ -747,16 +955,6 @@ export type DeepPartial<T> = T extends Builtin ? T
 type KeysOfUnion<T> = T extends T ? keyof T : never;
 export type Exact<P, I extends P> = P extends Builtin ? P
   : P & { [K in keyof P]: Exact<P[K], I[K]> } & { [K in Exclude<keyof I, KeysOfUnion<P>>]: never };
-
-function longToNumber(long: Long): number {
-  if (long.gt(globalThis.Number.MAX_SAFE_INTEGER)) {
-    throw new globalThis.Error("Value is larger than Number.MAX_SAFE_INTEGER");
-  }
-  if (long.lt(globalThis.Number.MIN_SAFE_INTEGER)) {
-    throw new globalThis.Error("Value is smaller than Number.MIN_SAFE_INTEGER");
-  }
-  return long.toNumber();
-}
 
 if (_m0.util.Long !== Long) {
   _m0.util.Long = Long as any;

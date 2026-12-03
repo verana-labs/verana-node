@@ -2,70 +2,91 @@ package types
 
 import "sort"
 
-// defaultMaxGas lists every VPR message and the group messages a corporation runs, by type URL: twice the gas once
-// measured on the costliest fee path, the sponsored one, rounded up to 10,000 (a sponsored Update Exchange Rate now uses
-// 192,000 of its 330,000). A message carrying a payload is sized at the
-// largest payload the parameters allow (credential schema_max_size, and a group proposal holding such a message).
-// A message the journeys do not run takes the value of a measured message of its kind; the council-only and
-// corporation-only ones, which run only inside a group execution, take that of executing a small proposal.
+// twice is a cap of twice gas, rounded up to 10,000, plus 10,000 for a few keys added to this map or a small
+// change of the fee path, each of which adds gas to every sponsored transaction.
+func twice(gas uint64) uint64 { return (2*gas+9_999)/10_000*10_000 + 10_000 }
+
+// jsonSchemaGas is the json_schema charge of Create Credential Schema at the default
+// credential_schema_schema_max_size: 750 gas per byte over 8,192 bytes.
+const jsonSchemaGas = 750 * 8_192
+
+// policyOnly is the cap of a message the spec reserves to a council or corporation policy, which runs only inside
+// a group execution: that of executing a small proposal. A corporation group whose admin was handed to a key can
+// send MsgUpdateGroupMembers directly; this cap does not size that path, which the spec forbids.
+var policyOnly = twice(231_704)
+
+// defaultMaxGas lists every VPR message and the group messages a corporation runs, by type URL: twice the gas
+// measured on the costliest fee path, as twice rounds it. That path is the first transaction of a key whose fee
+// a sponsored corporation pays: a delegate or VS account with a periodic allowance filtering every type it may
+// hold, or a member with a plain allowance for group messages, plus the sponsor's periodic allowance filtering
+// every key of this map; up to about 180,000 gas above a self-paid transaction. Each figure is measured at the
+// largest payload and state the default parameters allow: a json_schema of credential_schema_schema_max_size
+// for Create Credential Schema and the group messages holding it; accreditation_max_entries_per_participation (8)
+// entries under 8 grantors for the participation slash, Revoke Digest and the accreditation and onboarding messages; and the
+// most beneficiaries for the exchanges. Raising either parameter needs a review of those caps. Payloads no parameter
+// bounds are sized at a stated count: an ecosystem bar of 10 barred participations (the participation slash, Set
+// Participation Exclusion, Repay Slash), 3 members of Create Corporation, a VS account serving 4 entries.
 var defaultMaxGas = map[string]uint64{
-	"/cosmos.group.v1.MsgExec":                                  1_450_000,
-	"/cosmos.group.v1.MsgSubmitProposal":                        2_250_000,
-	"/cosmos.group.v1.MsgUpdateGroupMembers":                    400_000,
-	"/cosmos.group.v1.MsgVote":                                  1_640_000,
-	"/cosmos.group.v1.MsgWithdrawProposal":                      1_040_000,
-	"/verana.ac.v1.MsgCreateRootAccreditation":                  550_000,
-	"/verana.ac.v1.MsgRenewOnboarding":                          710_000,
-	"/verana.ac.v1.MsgRevokeAccreditation":                      630_000,
-	"/verana.ac.v1.MsgSelfCreateAccreditation":                  570_000,
-	"/verana.ac.v1.MsgSetAccreditationEffectiveUntil":           570_000,
-	"/verana.ac.v1.MsgSetParticipationExclusion":                550_000,
-	"/verana.ac.v1.MsgSlashParticipationTrustDeposit":           1_430_000,
-	"/verana.ac.v1.MsgStartOnboarding":                          730_000,
-	"/verana.ac.v1.MsgTriggerResolver":                          540_000,
-	"/verana.ac.v1.MsgUpdateParams":                             430_000,
-	"/verana.ac.v1.MsgValidateOnboarding":                       790_000,
-	"/verana.ac.v1.MsgWithdrawOnboardingRequest":                580_000,
-	"/verana.co.v1.MsgCreateCorporation":                        710_000,
-	"/verana.co.v1.MsgUpdateCorporation":                        380_000,
-	"/verana.co.v1.MsgUpdateParams":                             430_000,
-	"/verana.cs.v1.MsgArchiveCredentialSchema":                  390_000,
-	"/verana.cs.v1.MsgCreateCredentialSchema":                   1_000_000,
-	"/verana.cs.v1.MsgUpdateCredentialSchema":                   400_000,
-	"/verana.cs.v1.MsgUpdateParams":                             430_000,
-	"/verana.de.v1.MsgGrantDelegateAuthorization":               500_000,
-	"/verana.de.v1.MsgGrantSponsorship":                         430_000,
-	"/verana.de.v1.MsgRevokeDelegateAuthorization":              500_000,
-	"/verana.de.v1.MsgRevokeSponsorship":                        500_000,
-	"/verana.di.v1.MsgRevokeDigest":                             790_000,
-	"/verana.di.v1.MsgStoreDigest":                              500_000,
-	"/verana.ds.v1.MsgUpdateParams":                             430_000,
-	"/verana.ec.v1.MsgArchiveEcosystem":                         350_000,
-	"/verana.ec.v1.MsgCreateEcosystem":                          440_000,
-	"/verana.ec.v1.MsgUpdateEcosystem":                          370_000,
-	"/verana.ec.v1.MsgUpdateParams":                             430_000,
-	"/verana.gf.v1.MsgAcceptCorporationGovernanceFramework":     360_000,
-	"/verana.gf.v1.MsgAcceptGovernanceFrameworkVersion":         360_000,
-	"/verana.gf.v1.MsgAddGovernanceFrameworkDocument":           390_000,
-	"/verana.gf.v1.MsgIncreaseActiveGovernanceFrameworkVersion": 370_000,
-	"/verana.gf.v1.MsgUpdateParams":                             430_000,
-	"/verana.poa.v1.MsgAddValidator":                            430_000,
-	"/verana.poa.v1.MsgRemoveValidator":                         430_000,
-	"/verana.poa.v1.MsgSelfRemoveValidator":                     380_000,
-	"/verana.td.v1.MsgRepaySlash":                               430_000,
-	"/verana.td.v1.MsgSetCorporationExclusion":                  430_000,
-	"/verana.td.v1.MsgSlashTrustDeposit":                        430_000,
-	"/verana.td.v1.MsgUpdateParams":                             430_000,
-	"/verana.vs.v1.MsgUpdateParams":                             430_000,
-	"/verana.vs.v1.MsgRegisterVerifiableService":                760_000,
-	"/verana.vs.v1.MsgRotateVerifiableIdentifier":               430_000,
-	"/verana.vs.v1.MsgUpdateVerifiableService":                  700_000,
-	"/verana.xr.v1.MsgCreateExchangeRate":                       430_000,
-	"/verana.xr.v1.MsgGrantExchangeRateAuthorization":           430_000,
-	"/verana.xr.v1.MsgRevokeExchangeRateAuthorization":          430_000,
-	"/verana.xr.v1.MsgSetExchangeRateState":                     430_000,
-	"/verana.xr.v1.MsgUpdateExchangeRate":                       330_000,
-	"/verana.xr.v1.MsgUpdateParams":                             430_000,
+	"/cosmos.group.v1.MsgExec":                                  twice(531_851 + jsonSchemaGas),
+	"/cosmos.group.v1.MsgSubmitProposal":                        twice(938_771 + jsonSchemaGas), // EXEC_TRY
+	"/cosmos.group.v1.MsgUpdateGroupMembers":                    policyOnly,
+	"/cosmos.group.v1.MsgVote":                                  twice(576_396 + jsonSchemaGas), // EXEC_TRY
+	"/cosmos.group.v1.MsgWithdrawProposal":                      twice(518_314),
+	"/verana.ac.v1.MsgCreateRootAccreditation":                  twice(274_971),
+	"/verana.ac.v1.MsgRecordCredentialIssuance":                 twice(571_241),
+	"/verana.ac.v1.MsgRecordCredentialPresentation":             twice(675_389),
+	"/verana.ac.v1.MsgRenewOnboarding":                          twice(351_118),
+	"/verana.ac.v1.MsgRevokeAccreditation":                      twice(302_384),
+	"/verana.ac.v1.MsgSelfCreateAccreditation":                  twice(285_142),
+	"/verana.ac.v1.MsgSetAccreditationEffectiveUntil":           twice(280_887),
+	"/verana.ac.v1.MsgSetParticipationExclusion":                twice(272_241),
+	"/verana.ac.v1.MsgSlashParticipationTrustDeposit":           twice(715_097),
+	"/verana.ac.v1.MsgStartOnboarding":                          twice(364_650),
+	"/verana.ac.v1.MsgTriggerResolver":                          twice(270_355),
+	"/verana.ac.v1.MsgUpdateParams":                             policyOnly,
+	"/verana.ac.v1.MsgValidateOnboarding":                       twice(390_378),
+	"/verana.ac.v1.MsgWithdrawOnboardingRequest":                twice(288_382),
+	"/verana.co.v1.MsgCreateCorporation":                        twice(545_268), // 3 members
+	"/verana.co.v1.MsgSetSponsor":                               policyOnly,
+	"/verana.co.v1.MsgUpdateCorporation":                        twice(254_400),
+	"/verana.co.v1.MsgUpdateParams":                             policyOnly,
+	"/verana.cs.v1.MsgArchiveCredentialSchema":                  twice(256_390),
+	"/verana.cs.v1.MsgCreateCredentialSchema":                   twice(589_311 + jsonSchemaGas),
+	"/verana.cs.v1.MsgUpdateCredentialSchema":                   twice(257_937),
+	"/verana.cs.v1.MsgUpdateParams":                             policyOnly,
+	"/verana.de.v1.MsgGrantDelegateAuthorization":               twice(333_356),
+	"/verana.de.v1.MsgGrantSponsorship":                         policyOnly,
+	"/verana.de.v1.MsgRevokeDelegateAuthorization":              twice(268_132),
+	"/verana.de.v1.MsgRevokeSponsorship":                        twice(276_201),
+	"/verana.di.v1.MsgRevokeDigest":                             twice(353_899),
+	"/verana.di.v1.MsgStoreDigest":                              twice(262_870),
+	"/verana.ds.v1.MsgUpdateParams":                             policyOnly,
+	"/verana.ec.v1.MsgArchiveEcosystem":                         twice(254_426),
+	"/verana.ec.v1.MsgCreateEcosystem":                          twice(302_535),
+	"/verana.ec.v1.MsgUpdateEcosystem":                          twice(256_587),
+	"/verana.ec.v1.MsgUpdateParams":                             policyOnly,
+	"/verana.gf.v1.MsgAcceptCorporationGovernanceFramework":     twice(252_626),
+	"/verana.gf.v1.MsgAcceptGovernanceFrameworkVersion":         twice(254_382),
+	"/verana.gf.v1.MsgAddGovernanceFrameworkDocument":           twice(277_435),
+	"/verana.gf.v1.MsgIncreaseActiveGovernanceFrameworkVersion": twice(262_709),
+	"/verana.gf.v1.MsgUpdateParams":                             policyOnly,
+	"/verana.poa.v1.MsgAddValidator":                            policyOnly,
+	"/verana.poa.v1.MsgRemoveValidator":                         policyOnly,
+	"/verana.poa.v1.MsgSelfRemoveValidator":                     twice(255_000), // not measured: a single-record message
+	"/verana.td.v1.MsgRepaySlash":                               twice(322_462),
+	"/verana.td.v1.MsgSetCorporationExclusion":                  policyOnly,
+	"/verana.td.v1.MsgSlashTrustDeposit":                        policyOnly,
+	"/verana.td.v1.MsgUpdateParams":                             policyOnly,
+	"/verana.vs.v1.MsgRegisterVerifiableService":                twice(375_967),
+	"/verana.vs.v1.MsgRotateVerifiableIdentifier":               policyOnly,
+	"/verana.vs.v1.MsgUpdateParams":                             policyOnly,
+	"/verana.vs.v1.MsgUpdateVerifiableService":                  twice(349_507), // VS account of 4 entries
+	"/verana.xr.v1.MsgCreateExchangeRate":                       policyOnly,
+	"/verana.xr.v1.MsgGrantExchangeRateAuthorization":           policyOnly,
+	"/verana.xr.v1.MsgRevokeExchangeRateAuthorization":          policyOnly,
+	"/verana.xr.v1.MsgSetExchangeRateState":                     policyOnly,
+	"/verana.xr.v1.MsgUpdateExchangeRate":                       twice(251_976),
+	"/verana.xr.v1.MsgUpdateParams":                             policyOnly,
 }
 
 // DefaultMaxGasPerMsgType returns the max_gas_per_msg_type genesis value, sorted by type URL.

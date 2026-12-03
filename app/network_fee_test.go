@@ -108,7 +108,8 @@ func TestNetworkFee_GasCapOfGrantedTx(t *testing.T) {
 	require.Equal(t, uvnaCoins(9*envFee), allowance().(*feegrant.BasicAllowance).SpendLimit)
 }
 
-// The default max_gas_per_msg_type lists every VPR message and the group messages a corporation runs.
+// The default max_gas_per_msg_type lists every VPR message and the group messages a corporation runs, and
+// nothing else that is registered.
 func TestDefaultMaxGasPerMsgTypeListsEveryVPRMessage(t *testing.T) {
 	e := newFeeGranterEnv(t)
 	listed := make(map[string]bool)
@@ -203,8 +204,8 @@ func TestNetworkFee_ZeroBalanceSignerSimulates(t *testing.T) {
 	}
 }
 
-// The default caps cover the costliest fee path: a sponsored Update Exchange Rate, whose sponsor allowance has the
-// MOD-DE-MSG-10 shape (a filter of every max_gas_per_msg_type key), runs at its default cap.
+// A sponsored Update Exchange Rate, whose sponsor allowance has the MOD-DE-MSG-10 shape (a filter of every
+// max_gas_per_msg_type key), runs at its default cap.
 func TestNetworkFee_SponsoredTxFitsDefaultCap(t *testing.T) {
 	e := newFeeGranterEnv(t)
 	a := e.app
@@ -214,13 +215,13 @@ func TestNetworkFee_SponsoredTxFitsDefaultCap(t *testing.T) {
 	require.NoError(t, a.TrustdepositKeeper.SetParams(ctx, p))
 	sponsor := sdk.AccAddress([]byte("sponsor_policy______"))
 	require.NoError(t, a.BankKeeper.SendCoins(ctx, e.other, sponsor, uvnaCoins(1e9)))
-	sp := cotypes.Corporation{Id: 9, PolicyAddress: sponsor.String(), Did: "did:example:sponsor"}
-	require.NoError(t, a.CoKeeper.Corporation.Set(ctx, sp.Id, sp))
-	require.NoError(t, a.CoKeeper.CorporationByPolicyAddr.Set(ctx, sp.PolicyAddress, sp.Id))
+	sp := cotypes.Corporation{Id: 9, PolicyAddress: sponsor.String(), AcceptedNgfVersion: 1}
+	require.NoError(t, a.CoKeeper.SetCorporation(ctx, sp))
+	require.NoError(t, a.CoKeeper.CorporationByPolicyAddr.Set(ctx, sponsor, sp.Id))
 	corp, err := a.CoKeeper.GetCorporationByPolicyAddress(ctx, e.corp.String())
 	require.NoError(t, err)
 	corp.SponsorCorporationId = sp.Id
-	require.NoError(t, a.CoKeeper.Corporation.Set(ctx, corp.Id, corp))
+	require.NoError(t, a.CoKeeper.SetCorporation(ctx, corp))
 	require.NoError(t, a.DeKeeper.Sponsorships.Set(ctx, collections.Join(sp.Id, corp.Id), detypes.Sponsorship{
 		SponsorCorporationId: sp.Id, SponsoredCorporationId: corp.Id, CoversFees: true,
 	}))

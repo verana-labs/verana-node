@@ -10,6 +10,7 @@ import (
 	authtypes "github.com/cosmos/cosmos-sdk/x/auth/types"
 
 	"github.com/verana-labs/verana-node/util/events"
+	"github.com/verana-labs/verana-node/util/timestamp"
 	"github.com/verana-labs/verana-node/x/ac/types"
 	cstypes "github.com/verana-labs/verana-node/x/cs/types"
 	detypes "github.com/verana-labs/verana-node/x/de/types"
@@ -238,8 +239,8 @@ func onboardingExp(a *types.AccreditationRecord, cs *cstypes.CredentialSchema, n
 // effectiveUntil checks the requested effective_until of [MOD-AC-MSG-3-2-1] and
 // returns the value to write: the request, else exp.
 func effectiveUntil(requested *time.Time, a *types.AccreditationRecord, exp, now int64) (int64, error) {
-	if exp > types.MaxUnix {
-		return 0, errorsmod.Wrapf(types.ErrInvalidWindow, "the onboarding expiration %s is later than %s", time.Unix(exp, 0).UTC(), time.Unix(types.MaxUnix, 0).UTC())
+	if exp > timestamp.MaxUnix {
+		return 0, errorsmod.Wrapf(types.ErrInvalidWindow, "the onboarding expiration %s is later than %s", time.Unix(exp, 0).UTC(), time.Unix(timestamp.MaxUnix, 0).UTC())
 	}
 	if requested == nil {
 		return exp, nil
@@ -372,4 +373,21 @@ func onboardingAttributes(ev *events.Event, cs *cstypes.CredentialSchema, fees, 
 
 func nativeCoins(v math.Int) sdk.Coins {
 	return sdk.NewCoins(sdk.NewCoin(tdtypes.BondDenom, v))
+}
+
+// PendingEscrow is the escrow the escrow account holds for the PENDING entries.
+func (k Keeper) PendingEscrow(ctx context.Context) (sdk.Coins, error) {
+	total := sdk.NewCoins()
+	err := k.Accreditations.Walk(ctx, nil, func(_ uint64, r types.AccreditationRecord) (bool, error) {
+		if r.OnboardingState != types.OnboardingState_PENDING || r.OnboardingFees == 0 && r.OnboardingDeposit == 0 {
+			return false, nil
+		}
+		cs, err := k.cs.GetCredentialSchemaById(sdk.UnwrapSDKContext(ctx), r.SchemaId)
+		if err != nil {
+			return true, err
+		}
+		total = total.Add(escrowCoins(&cs, r.OnboardingFees, r.OnboardingDeposit)...)
+		return false, nil
+	})
+	return total, err
 }

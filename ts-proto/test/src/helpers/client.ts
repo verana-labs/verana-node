@@ -9,7 +9,7 @@ import { SigningStargateClient, StargateClient, GasPrice, calculateFee, DeliverT
 import { stringToPath } from "@cosmjs/crypto";
 import { Comet38Client } from "@cosmjs/tendermint-rpc";
 import { createVeranaRegistry, typeUrls } from "./registry";
-import { QueryClientImpl as CoQueryClient } from "../../../src/codec/verana/co/v1/query";
+import { QueryClientImpl as CoQueryClient, QueryGetCorporationRequest } from "../../../src/codec/verana/co/v1/query";
 import { MsgAcceptCorporationGovernanceFramework } from "../../../src/codec/verana/gf/v1/tx";
 import { MsgRegisterVerifiableService } from "../../../src/codec/verana/vs/v1/tx";
 import { createVeranaAminoTypes } from "../../../src/signing";
@@ -217,7 +217,7 @@ export async function calculateFeeWithSimulation(
   messages: any[],
   memo: string = ""
 ) {
-  // Simulate gas usage (matches frontend signAndBroadcastManualDirect)
+  // Simulate gas usage (matches frontend signAndBroadcastManualDirect); no fee granter, see docs/v5-client-changes.md "Fees"
   const simulated = await client.simulate(address, messages, memo);
   const gasLimit = Math.ceil(simulated * config.gasAdjustment);
   const gasPrice = GasPrice.fromString(config.gasPrice);
@@ -656,7 +656,7 @@ export async function acceptCorporationGovernanceFramework(
   let version: number;
   try {
     const co = new CoQueryClient(createProtobufRpcClient(new QueryClient(cometClient as any)));
-    const resp = await co.GetCorporation({ corporationId, activeGfOnly: true, preferredLanguage: "" });
+    const resp = await co.GetCorporation(QueryGetCorporationRequest.fromPartial({ corporationId, activeGfOnly: true }));
     version = resp.corporation!.activeVersion;
   } finally {
     cometClient.disconnect();

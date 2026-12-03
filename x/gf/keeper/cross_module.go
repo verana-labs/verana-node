@@ -8,7 +8,6 @@ import (
 	cerrors "cosmossdk.io/errors"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 
-	"github.com/verana-labs/verana-node/util/events"
 	"github.com/verana-labs/verana-node/x/gf/types"
 )
 
@@ -27,22 +26,22 @@ func (k Keeper) CreateInitialGFVersionForCorporation(
 	ctx context.Context,
 	corpID uint64,
 	language, docURL, docDigestSRI string,
-) error {
+) (gfvID, gfdID uint64, err error) {
 	if corpID == 0 {
-		return cerrors.Wrap(types.ErrInvalidSubject, "corporation_id must be > 0")
+		return 0, 0, cerrors.Wrap(types.ErrInvalidSubject, "corporation_id must be > 0")
 	}
 	if has, err := k.GFVersionByCorporation.Has(ctx, collections.Join(corpID, uint32(1))); err != nil {
-		return fmt.Errorf("check existing gfv: %w", err)
+		return 0, 0, fmt.Errorf("check existing gfv: %w", err)
 	} else if has {
-		return cerrors.Wrapf(types.ErrInvalidVersion, "initial GFV for corporation %d already exists", corpID)
+		return 0, 0, cerrors.Wrapf(types.ErrInvalidVersion, "initial GFV for corporation %d already exists", corpID)
 	}
 
 	sdkCtx := sdk.UnwrapSDKContext(ctx)
 	now := sdkCtx.BlockTime()
 
-	gfvID, err := k.GetNextID(sdkCtx, "gfv")
+	gfvID, err = k.GetNextID(sdkCtx, "gfv")
 	if err != nil {
-		return err
+		return 0, 0, err
 	}
 	gfv := types.GovernanceFrameworkVersion{
 		Id:            gfvID,
@@ -52,15 +51,15 @@ func (k Keeper) CreateInitialGFVersionForCorporation(
 		ActiveSince:   &now, // MOD-CO MSG-1 seed: v1 is born active per spec.
 	}
 	if err := k.GFVersion.Set(ctx, gfv.Id, gfv); err != nil {
-		return fmt.Errorf("persist gfv: %w", err)
+		return 0, 0, fmt.Errorf("persist gfv: %w", err)
 	}
 	if err := k.GFVersionByCorporation.Set(ctx, collections.Join(corpID, uint32(1)), gfv.Id); err != nil {
-		return fmt.Errorf("persist gfv corp index: %w", err)
+		return 0, 0, fmt.Errorf("persist gfv corp index: %w", err)
 	}
 
-	gfdID, err := k.GetNextID(sdkCtx, "gfd")
+	gfdID, err = k.GetNextID(sdkCtx, "gfd")
 	if err != nil {
-		return err
+		return 0, 0, err
 	}
 	gfd := types.GovernanceFrameworkDocument{
 		Id:        gfdID,
@@ -71,20 +70,12 @@ func (k Keeper) CreateInitialGFVersionForCorporation(
 		DigestSri: docDigestSRI,
 	}
 	if err := k.GFDocument.Set(ctx, gfd.Id, gfd); err != nil {
-		return fmt.Errorf("persist gfd: %w", err)
+		return 0, 0, fmt.Errorf("persist gfd: %w", err)
 	}
 	if err := k.GFDocumentByGFVLang.Set(ctx, collections.Join(gfv.Id, language), gfd.Id); err != nil {
-		return fmt.Errorf("persist gfd index: %w", err)
+		return 0, 0, fmt.Errorf("persist gfd index: %w", err)
 	}
-
-	events.New(types.ModuleName, types.EventTypeAddGovernanceFrameworkDocument).
-		Uint(events.AttrCorporationID, corpID).
-		Uint(types.AttributeKeyGFVersionID, gfv.Id).
-		Uint(types.AttributeKeyGFDocID, gfd.Id).
-		Uint(types.AttributeKeyVersion, 1).
-		Emit(sdkCtx)
-
-	return nil
+	return gfvID, gfdID, nil
 }
 
 // CreateInitialGFVersionForEcosystem seeds version 1 of the Ecosystem's

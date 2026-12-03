@@ -12695,6 +12695,2505 @@ func (x *fastReflection_MsgWithdrawOnboardingRequestResponse) ProtoMethods() *pr
 	}
 }
 
+var (
+	md_MsgRecordCredentialIssuance                             protoreflect.MessageDescriptor
+	fd_MsgRecordCredentialIssuance_corporation                 protoreflect.FieldDescriptor
+	fd_MsgRecordCredentialIssuance_signer                      protoreflect.FieldDescriptor
+	fd_MsgRecordCredentialIssuance_exchange_id                 protoreflect.FieldDescriptor
+	fd_MsgRecordCredentialIssuance_schema_id                   protoreflect.FieldDescriptor
+	fd_MsgRecordCredentialIssuance_issuer_accreditation_id     protoreflect.FieldDescriptor
+	fd_MsgRecordCredentialIssuance_issuer_vs_id                protoreflect.FieldDescriptor
+	fd_MsgRecordCredentialIssuance_vua_issuer_accreditation_id protoreflect.FieldDescriptor
+	fd_MsgRecordCredentialIssuance_credential_digest           protoreflect.FieldDescriptor
+	fd_MsgRecordCredentialIssuance_credential_valid_until      protoreflect.FieldDescriptor
+)
+
+func init() {
+	file_verana_ac_v1_tx_proto_init()
+	md_MsgRecordCredentialIssuance = File_verana_ac_v1_tx_proto.Messages().ByName("MsgRecordCredentialIssuance")
+	fd_MsgRecordCredentialIssuance_corporation = md_MsgRecordCredentialIssuance.Fields().ByName("corporation")
+	fd_MsgRecordCredentialIssuance_signer = md_MsgRecordCredentialIssuance.Fields().ByName("signer")
+	fd_MsgRecordCredentialIssuance_exchange_id = md_MsgRecordCredentialIssuance.Fields().ByName("exchange_id")
+	fd_MsgRecordCredentialIssuance_schema_id = md_MsgRecordCredentialIssuance.Fields().ByName("schema_id")
+	fd_MsgRecordCredentialIssuance_issuer_accreditation_id = md_MsgRecordCredentialIssuance.Fields().ByName("issuer_accreditation_id")
+	fd_MsgRecordCredentialIssuance_issuer_vs_id = md_MsgRecordCredentialIssuance.Fields().ByName("issuer_vs_id")
+	fd_MsgRecordCredentialIssuance_vua_issuer_accreditation_id = md_MsgRecordCredentialIssuance.Fields().ByName("vua_issuer_accreditation_id")
+	fd_MsgRecordCredentialIssuance_credential_digest = md_MsgRecordCredentialIssuance.Fields().ByName("credential_digest")
+	fd_MsgRecordCredentialIssuance_credential_valid_until = md_MsgRecordCredentialIssuance.Fields().ByName("credential_valid_until")
+}
+
+var _ protoreflect.Message = (*fastReflection_MsgRecordCredentialIssuance)(nil)
+
+type fastReflection_MsgRecordCredentialIssuance MsgRecordCredentialIssuance
+
+func (x *MsgRecordCredentialIssuance) ProtoReflect() protoreflect.Message {
+	return (*fastReflection_MsgRecordCredentialIssuance)(x)
+}
+
+func (x *MsgRecordCredentialIssuance) slowProtoReflect() protoreflect.Message {
+	mi := &file_verana_ac_v1_tx_proto_msgTypes[24]
+	if protoimpl.UnsafeEnabled && x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+var _fastReflection_MsgRecordCredentialIssuance_messageType fastReflection_MsgRecordCredentialIssuance_messageType
+var _ protoreflect.MessageType = fastReflection_MsgRecordCredentialIssuance_messageType{}
+
+type fastReflection_MsgRecordCredentialIssuance_messageType struct{}
+
+func (x fastReflection_MsgRecordCredentialIssuance_messageType) Zero() protoreflect.Message {
+	return (*fastReflection_MsgRecordCredentialIssuance)(nil)
+}
+func (x fastReflection_MsgRecordCredentialIssuance_messageType) New() protoreflect.Message {
+	return new(fastReflection_MsgRecordCredentialIssuance)
+}
+func (x fastReflection_MsgRecordCredentialIssuance_messageType) Descriptor() protoreflect.MessageDescriptor {
+	return md_MsgRecordCredentialIssuance
+}
+
+// Descriptor returns message descriptor, which contains only the protobuf
+// type information for the message.
+func (x *fastReflection_MsgRecordCredentialIssuance) Descriptor() protoreflect.MessageDescriptor {
+	return md_MsgRecordCredentialIssuance
+}
+
+// Type returns the message type, which encapsulates both Go and protobuf
+// type information. If the Go type information is not needed,
+// it is recommended that the message descriptor be used instead.
+func (x *fastReflection_MsgRecordCredentialIssuance) Type() protoreflect.MessageType {
+	return _fastReflection_MsgRecordCredentialIssuance_messageType
+}
+
+// New returns a newly allocated and mutable empty message.
+func (x *fastReflection_MsgRecordCredentialIssuance) New() protoreflect.Message {
+	return new(fastReflection_MsgRecordCredentialIssuance)
+}
+
+// Interface unwraps the message reflection interface and
+// returns the underlying ProtoMessage interface.
+func (x *fastReflection_MsgRecordCredentialIssuance) Interface() protoreflect.ProtoMessage {
+	return (*MsgRecordCredentialIssuance)(x)
+}
+
+// Range iterates over every populated field in an undefined order,
+// calling f for each field descriptor and value encountered.
+// Range returns immediately if f returns false.
+// While iterating, mutating operations may only be performed
+// on the current field descriptor.
+func (x *fastReflection_MsgRecordCredentialIssuance) Range(f func(protoreflect.FieldDescriptor, protoreflect.Value) bool) {
+	if x.Corporation != "" {
+		value := protoreflect.ValueOfString(x.Corporation)
+		if !f(fd_MsgRecordCredentialIssuance_corporation, value) {
+			return
+		}
+	}
+	if x.Signer != "" {
+		value := protoreflect.ValueOfString(x.Signer)
+		if !f(fd_MsgRecordCredentialIssuance_signer, value) {
+			return
+		}
+	}
+	if x.ExchangeId != "" {
+		value := protoreflect.ValueOfString(x.ExchangeId)
+		if !f(fd_MsgRecordCredentialIssuance_exchange_id, value) {
+			return
+		}
+	}
+	if x.SchemaId != uint64(0) {
+		value := protoreflect.ValueOfUint64(x.SchemaId)
+		if !f(fd_MsgRecordCredentialIssuance_schema_id, value) {
+			return
+		}
+	}
+	if x.IssuerAccreditationId != uint64(0) {
+		value := protoreflect.ValueOfUint64(x.IssuerAccreditationId)
+		if !f(fd_MsgRecordCredentialIssuance_issuer_accreditation_id, value) {
+			return
+		}
+	}
+	if x.IssuerVsId != uint64(0) {
+		value := protoreflect.ValueOfUint64(x.IssuerVsId)
+		if !f(fd_MsgRecordCredentialIssuance_issuer_vs_id, value) {
+			return
+		}
+	}
+	if x.VuaIssuerAccreditationId != uint64(0) {
+		value := protoreflect.ValueOfUint64(x.VuaIssuerAccreditationId)
+		if !f(fd_MsgRecordCredentialIssuance_vua_issuer_accreditation_id, value) {
+			return
+		}
+	}
+	if len(x.CredentialDigest) != 0 {
+		value := protoreflect.ValueOfBytes(x.CredentialDigest)
+		if !f(fd_MsgRecordCredentialIssuance_credential_digest, value) {
+			return
+		}
+	}
+	if x.CredentialValidUntil != nil {
+		value := protoreflect.ValueOfMessage(x.CredentialValidUntil.ProtoReflect())
+		if !f(fd_MsgRecordCredentialIssuance_credential_valid_until, value) {
+			return
+		}
+	}
+}
+
+// Has reports whether a field is populated.
+//
+// Some fields have the property of nullability where it is possible to
+// distinguish between the default value of a field and whether the field
+// was explicitly populated with the default value. Singular message fields,
+// member fields of a oneof, and proto2 scalar fields are nullable. Such
+// fields are populated only if explicitly set.
+//
+// In other cases (aside from the nullable cases above),
+// a proto3 scalar field is populated if it contains a non-zero value, and
+// a repeated field is populated if it is non-empty.
+func (x *fastReflection_MsgRecordCredentialIssuance) Has(fd protoreflect.FieldDescriptor) bool {
+	switch fd.FullName() {
+	case "verana.ac.v1.MsgRecordCredentialIssuance.corporation":
+		return x.Corporation != ""
+	case "verana.ac.v1.MsgRecordCredentialIssuance.signer":
+		return x.Signer != ""
+	case "verana.ac.v1.MsgRecordCredentialIssuance.exchange_id":
+		return x.ExchangeId != ""
+	case "verana.ac.v1.MsgRecordCredentialIssuance.schema_id":
+		return x.SchemaId != uint64(0)
+	case "verana.ac.v1.MsgRecordCredentialIssuance.issuer_accreditation_id":
+		return x.IssuerAccreditationId != uint64(0)
+	case "verana.ac.v1.MsgRecordCredentialIssuance.issuer_vs_id":
+		return x.IssuerVsId != uint64(0)
+	case "verana.ac.v1.MsgRecordCredentialIssuance.vua_issuer_accreditation_id":
+		return x.VuaIssuerAccreditationId != uint64(0)
+	case "verana.ac.v1.MsgRecordCredentialIssuance.credential_digest":
+		return len(x.CredentialDigest) != 0
+	case "verana.ac.v1.MsgRecordCredentialIssuance.credential_valid_until":
+		return x.CredentialValidUntil != nil
+	default:
+		if fd.IsExtension() {
+			panic(fmt.Errorf("proto3 declared messages do not support extensions: verana.ac.v1.MsgRecordCredentialIssuance"))
+		}
+		panic(fmt.Errorf("message verana.ac.v1.MsgRecordCredentialIssuance does not contain field %s", fd.FullName()))
+	}
+}
+
+// Clear clears the field such that a subsequent Has call reports false.
+//
+// Clearing an extension field clears both the extension type and value
+// associated with the given field number.
+//
+// Clear is a mutating operation and unsafe for concurrent use.
+func (x *fastReflection_MsgRecordCredentialIssuance) Clear(fd protoreflect.FieldDescriptor) {
+	switch fd.FullName() {
+	case "verana.ac.v1.MsgRecordCredentialIssuance.corporation":
+		x.Corporation = ""
+	case "verana.ac.v1.MsgRecordCredentialIssuance.signer":
+		x.Signer = ""
+	case "verana.ac.v1.MsgRecordCredentialIssuance.exchange_id":
+		x.ExchangeId = ""
+	case "verana.ac.v1.MsgRecordCredentialIssuance.schema_id":
+		x.SchemaId = uint64(0)
+	case "verana.ac.v1.MsgRecordCredentialIssuance.issuer_accreditation_id":
+		x.IssuerAccreditationId = uint64(0)
+	case "verana.ac.v1.MsgRecordCredentialIssuance.issuer_vs_id":
+		x.IssuerVsId = uint64(0)
+	case "verana.ac.v1.MsgRecordCredentialIssuance.vua_issuer_accreditation_id":
+		x.VuaIssuerAccreditationId = uint64(0)
+	case "verana.ac.v1.MsgRecordCredentialIssuance.credential_digest":
+		x.CredentialDigest = nil
+	case "verana.ac.v1.MsgRecordCredentialIssuance.credential_valid_until":
+		x.CredentialValidUntil = nil
+	default:
+		if fd.IsExtension() {
+			panic(fmt.Errorf("proto3 declared messages do not support extensions: verana.ac.v1.MsgRecordCredentialIssuance"))
+		}
+		panic(fmt.Errorf("message verana.ac.v1.MsgRecordCredentialIssuance does not contain field %s", fd.FullName()))
+	}
+}
+
+// Get retrieves the value for a field.
+//
+// For unpopulated scalars, it returns the default value, where
+// the default value of a bytes scalar is guaranteed to be a copy.
+// For unpopulated composite types, it returns an empty, read-only view
+// of the value; to obtain a mutable reference, use Mutable.
+func (x *fastReflection_MsgRecordCredentialIssuance) Get(descriptor protoreflect.FieldDescriptor) protoreflect.Value {
+	switch descriptor.FullName() {
+	case "verana.ac.v1.MsgRecordCredentialIssuance.corporation":
+		value := x.Corporation
+		return protoreflect.ValueOfString(value)
+	case "verana.ac.v1.MsgRecordCredentialIssuance.signer":
+		value := x.Signer
+		return protoreflect.ValueOfString(value)
+	case "verana.ac.v1.MsgRecordCredentialIssuance.exchange_id":
+		value := x.ExchangeId
+		return protoreflect.ValueOfString(value)
+	case "verana.ac.v1.MsgRecordCredentialIssuance.schema_id":
+		value := x.SchemaId
+		return protoreflect.ValueOfUint64(value)
+	case "verana.ac.v1.MsgRecordCredentialIssuance.issuer_accreditation_id":
+		value := x.IssuerAccreditationId
+		return protoreflect.ValueOfUint64(value)
+	case "verana.ac.v1.MsgRecordCredentialIssuance.issuer_vs_id":
+		value := x.IssuerVsId
+		return protoreflect.ValueOfUint64(value)
+	case "verana.ac.v1.MsgRecordCredentialIssuance.vua_issuer_accreditation_id":
+		value := x.VuaIssuerAccreditationId
+		return protoreflect.ValueOfUint64(value)
+	case "verana.ac.v1.MsgRecordCredentialIssuance.credential_digest":
+		value := x.CredentialDigest
+		return protoreflect.ValueOfBytes(value)
+	case "verana.ac.v1.MsgRecordCredentialIssuance.credential_valid_until":
+		value := x.CredentialValidUntil
+		return protoreflect.ValueOfMessage(value.ProtoReflect())
+	default:
+		if descriptor.IsExtension() {
+			panic(fmt.Errorf("proto3 declared messages do not support extensions: verana.ac.v1.MsgRecordCredentialIssuance"))
+		}
+		panic(fmt.Errorf("message verana.ac.v1.MsgRecordCredentialIssuance does not contain field %s", descriptor.FullName()))
+	}
+}
+
+// Set stores the value for a field.
+//
+// For a field belonging to a oneof, it implicitly clears any other field
+// that may be currently set within the same oneof.
+// For extension fields, it implicitly stores the provided ExtensionType.
+// When setting a composite type, it is unspecified whether the stored value
+// aliases the source's memory in any way. If the composite value is an
+// empty, read-only value, then it panics.
+//
+// Set is a mutating operation and unsafe for concurrent use.
+func (x *fastReflection_MsgRecordCredentialIssuance) Set(fd protoreflect.FieldDescriptor, value protoreflect.Value) {
+	switch fd.FullName() {
+	case "verana.ac.v1.MsgRecordCredentialIssuance.corporation":
+		x.Corporation = value.Interface().(string)
+	case "verana.ac.v1.MsgRecordCredentialIssuance.signer":
+		x.Signer = value.Interface().(string)
+	case "verana.ac.v1.MsgRecordCredentialIssuance.exchange_id":
+		x.ExchangeId = value.Interface().(string)
+	case "verana.ac.v1.MsgRecordCredentialIssuance.schema_id":
+		x.SchemaId = value.Uint()
+	case "verana.ac.v1.MsgRecordCredentialIssuance.issuer_accreditation_id":
+		x.IssuerAccreditationId = value.Uint()
+	case "verana.ac.v1.MsgRecordCredentialIssuance.issuer_vs_id":
+		x.IssuerVsId = value.Uint()
+	case "verana.ac.v1.MsgRecordCredentialIssuance.vua_issuer_accreditation_id":
+		x.VuaIssuerAccreditationId = value.Uint()
+	case "verana.ac.v1.MsgRecordCredentialIssuance.credential_digest":
+		x.CredentialDigest = value.Bytes()
+	case "verana.ac.v1.MsgRecordCredentialIssuance.credential_valid_until":
+		x.CredentialValidUntil = value.Message().Interface().(*timestamppb.Timestamp)
+	default:
+		if fd.IsExtension() {
+			panic(fmt.Errorf("proto3 declared messages do not support extensions: verana.ac.v1.MsgRecordCredentialIssuance"))
+		}
+		panic(fmt.Errorf("message verana.ac.v1.MsgRecordCredentialIssuance does not contain field %s", fd.FullName()))
+	}
+}
+
+// Mutable returns a mutable reference to a composite type.
+//
+// If the field is unpopulated, it may allocate a composite value.
+// For a field belonging to a oneof, it implicitly clears any other field
+// that may be currently set within the same oneof.
+// For extension fields, it implicitly stores the provided ExtensionType
+// if not already stored.
+// It panics if the field does not contain a composite type.
+//
+// Mutable is a mutating operation and unsafe for concurrent use.
+func (x *fastReflection_MsgRecordCredentialIssuance) Mutable(fd protoreflect.FieldDescriptor) protoreflect.Value {
+	switch fd.FullName() {
+	case "verana.ac.v1.MsgRecordCredentialIssuance.credential_valid_until":
+		if x.CredentialValidUntil == nil {
+			x.CredentialValidUntil = new(timestamppb.Timestamp)
+		}
+		return protoreflect.ValueOfMessage(x.CredentialValidUntil.ProtoReflect())
+	case "verana.ac.v1.MsgRecordCredentialIssuance.corporation":
+		panic(fmt.Errorf("field corporation of message verana.ac.v1.MsgRecordCredentialIssuance is not mutable"))
+	case "verana.ac.v1.MsgRecordCredentialIssuance.signer":
+		panic(fmt.Errorf("field signer of message verana.ac.v1.MsgRecordCredentialIssuance is not mutable"))
+	case "verana.ac.v1.MsgRecordCredentialIssuance.exchange_id":
+		panic(fmt.Errorf("field exchange_id of message verana.ac.v1.MsgRecordCredentialIssuance is not mutable"))
+	case "verana.ac.v1.MsgRecordCredentialIssuance.schema_id":
+		panic(fmt.Errorf("field schema_id of message verana.ac.v1.MsgRecordCredentialIssuance is not mutable"))
+	case "verana.ac.v1.MsgRecordCredentialIssuance.issuer_accreditation_id":
+		panic(fmt.Errorf("field issuer_accreditation_id of message verana.ac.v1.MsgRecordCredentialIssuance is not mutable"))
+	case "verana.ac.v1.MsgRecordCredentialIssuance.issuer_vs_id":
+		panic(fmt.Errorf("field issuer_vs_id of message verana.ac.v1.MsgRecordCredentialIssuance is not mutable"))
+	case "verana.ac.v1.MsgRecordCredentialIssuance.vua_issuer_accreditation_id":
+		panic(fmt.Errorf("field vua_issuer_accreditation_id of message verana.ac.v1.MsgRecordCredentialIssuance is not mutable"))
+	case "verana.ac.v1.MsgRecordCredentialIssuance.credential_digest":
+		panic(fmt.Errorf("field credential_digest of message verana.ac.v1.MsgRecordCredentialIssuance is not mutable"))
+	default:
+		if fd.IsExtension() {
+			panic(fmt.Errorf("proto3 declared messages do not support extensions: verana.ac.v1.MsgRecordCredentialIssuance"))
+		}
+		panic(fmt.Errorf("message verana.ac.v1.MsgRecordCredentialIssuance does not contain field %s", fd.FullName()))
+	}
+}
+
+// NewField returns a new value that is assignable to the field
+// for the given descriptor. For scalars, this returns the default value.
+// For lists, maps, and messages, this returns a new, empty, mutable value.
+func (x *fastReflection_MsgRecordCredentialIssuance) NewField(fd protoreflect.FieldDescriptor) protoreflect.Value {
+	switch fd.FullName() {
+	case "verana.ac.v1.MsgRecordCredentialIssuance.corporation":
+		return protoreflect.ValueOfString("")
+	case "verana.ac.v1.MsgRecordCredentialIssuance.signer":
+		return protoreflect.ValueOfString("")
+	case "verana.ac.v1.MsgRecordCredentialIssuance.exchange_id":
+		return protoreflect.ValueOfString("")
+	case "verana.ac.v1.MsgRecordCredentialIssuance.schema_id":
+		return protoreflect.ValueOfUint64(uint64(0))
+	case "verana.ac.v1.MsgRecordCredentialIssuance.issuer_accreditation_id":
+		return protoreflect.ValueOfUint64(uint64(0))
+	case "verana.ac.v1.MsgRecordCredentialIssuance.issuer_vs_id":
+		return protoreflect.ValueOfUint64(uint64(0))
+	case "verana.ac.v1.MsgRecordCredentialIssuance.vua_issuer_accreditation_id":
+		return protoreflect.ValueOfUint64(uint64(0))
+	case "verana.ac.v1.MsgRecordCredentialIssuance.credential_digest":
+		return protoreflect.ValueOfBytes(nil)
+	case "verana.ac.v1.MsgRecordCredentialIssuance.credential_valid_until":
+		m := new(timestamppb.Timestamp)
+		return protoreflect.ValueOfMessage(m.ProtoReflect())
+	default:
+		if fd.IsExtension() {
+			panic(fmt.Errorf("proto3 declared messages do not support extensions: verana.ac.v1.MsgRecordCredentialIssuance"))
+		}
+		panic(fmt.Errorf("message verana.ac.v1.MsgRecordCredentialIssuance does not contain field %s", fd.FullName()))
+	}
+}
+
+// WhichOneof reports which field within the oneof is populated,
+// returning nil if none are populated.
+// It panics if the oneof descriptor does not belong to this message.
+func (x *fastReflection_MsgRecordCredentialIssuance) WhichOneof(d protoreflect.OneofDescriptor) protoreflect.FieldDescriptor {
+	switch d.FullName() {
+	default:
+		panic(fmt.Errorf("%s is not a oneof field in verana.ac.v1.MsgRecordCredentialIssuance", d.FullName()))
+	}
+	panic("unreachable")
+}
+
+// GetUnknown retrieves the entire list of unknown fields.
+// The caller may only mutate the contents of the RawFields
+// if the mutated bytes are stored back into the message with SetUnknown.
+func (x *fastReflection_MsgRecordCredentialIssuance) GetUnknown() protoreflect.RawFields {
+	return x.unknownFields
+}
+
+// SetUnknown stores an entire list of unknown fields.
+// The raw fields must be syntactically valid according to the wire format.
+// An implementation may panic if this is not the case.
+// Once stored, the caller must not mutate the content of the RawFields.
+// An empty RawFields may be passed to clear the fields.
+//
+// SetUnknown is a mutating operation and unsafe for concurrent use.
+func (x *fastReflection_MsgRecordCredentialIssuance) SetUnknown(fields protoreflect.RawFields) {
+	x.unknownFields = fields
+}
+
+// IsValid reports whether the message is valid.
+//
+// An invalid message is an empty, read-only value.
+//
+// An invalid message often corresponds to a nil pointer of the concrete
+// message type, but the details are implementation dependent.
+// Validity is not part of the protobuf data model, and may not
+// be preserved in marshaling or other operations.
+func (x *fastReflection_MsgRecordCredentialIssuance) IsValid() bool {
+	return x != nil
+}
+
+// ProtoMethods returns optional fastReflectionFeature-path implementations of various operations.
+// This method may return nil.
+//
+// The returned methods type is identical to
+// "google.golang.org/protobuf/runtime/protoiface".Methods.
+// Consult the protoiface package documentation for details.
+func (x *fastReflection_MsgRecordCredentialIssuance) ProtoMethods() *protoiface.Methods {
+	size := func(input protoiface.SizeInput) protoiface.SizeOutput {
+		x := input.Message.Interface().(*MsgRecordCredentialIssuance)
+		if x == nil {
+			return protoiface.SizeOutput{
+				NoUnkeyedLiterals: input.NoUnkeyedLiterals,
+				Size:              0,
+			}
+		}
+		options := runtime.SizeInputToOptions(input)
+		_ = options
+		var n int
+		var l int
+		_ = l
+		l = len(x.Corporation)
+		if l > 0 {
+			n += 1 + l + runtime.Sov(uint64(l))
+		}
+		l = len(x.Signer)
+		if l > 0 {
+			n += 1 + l + runtime.Sov(uint64(l))
+		}
+		l = len(x.ExchangeId)
+		if l > 0 {
+			n += 1 + l + runtime.Sov(uint64(l))
+		}
+		if x.SchemaId != 0 {
+			n += 1 + runtime.Sov(uint64(x.SchemaId))
+		}
+		if x.IssuerAccreditationId != 0 {
+			n += 1 + runtime.Sov(uint64(x.IssuerAccreditationId))
+		}
+		if x.IssuerVsId != 0 {
+			n += 1 + runtime.Sov(uint64(x.IssuerVsId))
+		}
+		if x.VuaIssuerAccreditationId != 0 {
+			n += 1 + runtime.Sov(uint64(x.VuaIssuerAccreditationId))
+		}
+		l = len(x.CredentialDigest)
+		if l > 0 {
+			n += 1 + l + runtime.Sov(uint64(l))
+		}
+		if x.CredentialValidUntil != nil {
+			l = options.Size(x.CredentialValidUntil)
+			n += 1 + l + runtime.Sov(uint64(l))
+		}
+		if x.unknownFields != nil {
+			n += len(x.unknownFields)
+		}
+		return protoiface.SizeOutput{
+			NoUnkeyedLiterals: input.NoUnkeyedLiterals,
+			Size:              n,
+		}
+	}
+
+	marshal := func(input protoiface.MarshalInput) (protoiface.MarshalOutput, error) {
+		x := input.Message.Interface().(*MsgRecordCredentialIssuance)
+		if x == nil {
+			return protoiface.MarshalOutput{
+				NoUnkeyedLiterals: input.NoUnkeyedLiterals,
+				Buf:               input.Buf,
+			}, nil
+		}
+		options := runtime.MarshalInputToOptions(input)
+		_ = options
+		size := options.Size(x)
+		dAtA := make([]byte, size)
+		i := len(dAtA)
+		_ = i
+		var l int
+		_ = l
+		if x.unknownFields != nil {
+			i -= len(x.unknownFields)
+			copy(dAtA[i:], x.unknownFields)
+		}
+		if x.CredentialValidUntil != nil {
+			encoded, err := options.Marshal(x.CredentialValidUntil)
+			if err != nil {
+				return protoiface.MarshalOutput{
+					NoUnkeyedLiterals: input.NoUnkeyedLiterals,
+					Buf:               input.Buf,
+				}, err
+			}
+			i -= len(encoded)
+			copy(dAtA[i:], encoded)
+			i = runtime.EncodeVarint(dAtA, i, uint64(len(encoded)))
+			i--
+			dAtA[i] = 0x4a
+		}
+		if len(x.CredentialDigest) > 0 {
+			i -= len(x.CredentialDigest)
+			copy(dAtA[i:], x.CredentialDigest)
+			i = runtime.EncodeVarint(dAtA, i, uint64(len(x.CredentialDigest)))
+			i--
+			dAtA[i] = 0x42
+		}
+		if x.VuaIssuerAccreditationId != 0 {
+			i = runtime.EncodeVarint(dAtA, i, uint64(x.VuaIssuerAccreditationId))
+			i--
+			dAtA[i] = 0x38
+		}
+		if x.IssuerVsId != 0 {
+			i = runtime.EncodeVarint(dAtA, i, uint64(x.IssuerVsId))
+			i--
+			dAtA[i] = 0x30
+		}
+		if x.IssuerAccreditationId != 0 {
+			i = runtime.EncodeVarint(dAtA, i, uint64(x.IssuerAccreditationId))
+			i--
+			dAtA[i] = 0x28
+		}
+		if x.SchemaId != 0 {
+			i = runtime.EncodeVarint(dAtA, i, uint64(x.SchemaId))
+			i--
+			dAtA[i] = 0x20
+		}
+		if len(x.ExchangeId) > 0 {
+			i -= len(x.ExchangeId)
+			copy(dAtA[i:], x.ExchangeId)
+			i = runtime.EncodeVarint(dAtA, i, uint64(len(x.ExchangeId)))
+			i--
+			dAtA[i] = 0x1a
+		}
+		if len(x.Signer) > 0 {
+			i -= len(x.Signer)
+			copy(dAtA[i:], x.Signer)
+			i = runtime.EncodeVarint(dAtA, i, uint64(len(x.Signer)))
+			i--
+			dAtA[i] = 0x12
+		}
+		if len(x.Corporation) > 0 {
+			i -= len(x.Corporation)
+			copy(dAtA[i:], x.Corporation)
+			i = runtime.EncodeVarint(dAtA, i, uint64(len(x.Corporation)))
+			i--
+			dAtA[i] = 0xa
+		}
+		if input.Buf != nil {
+			input.Buf = append(input.Buf, dAtA...)
+		} else {
+			input.Buf = dAtA
+		}
+		return protoiface.MarshalOutput{
+			NoUnkeyedLiterals: input.NoUnkeyedLiterals,
+			Buf:               input.Buf,
+		}, nil
+	}
+	unmarshal := func(input protoiface.UnmarshalInput) (protoiface.UnmarshalOutput, error) {
+		x := input.Message.Interface().(*MsgRecordCredentialIssuance)
+		if x == nil {
+			return protoiface.UnmarshalOutput{
+				NoUnkeyedLiterals: input.NoUnkeyedLiterals,
+				Flags:             input.Flags,
+			}, nil
+		}
+		options := runtime.UnmarshalInputToOptions(input)
+		_ = options
+		dAtA := input.Buf
+		l := len(dAtA)
+		iNdEx := 0
+		for iNdEx < l {
+			preIndex := iNdEx
+			var wire uint64
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, runtime.ErrIntOverflow
+				}
+				if iNdEx >= l {
+					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				wire |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			fieldNum := int32(wire >> 3)
+			wireType := int(wire & 0x7)
+			if wireType == 4 {
+				return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, fmt.Errorf("proto: MsgRecordCredentialIssuance: wiretype end group for non-group")
+			}
+			if fieldNum <= 0 {
+				return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, fmt.Errorf("proto: MsgRecordCredentialIssuance: illegal tag %d (wire type %d)", fieldNum, wire)
+			}
+			switch fieldNum {
+			case 1:
+				if wireType != 2 {
+					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, fmt.Errorf("proto: wrong wireType = %d for field Corporation", wireType)
+				}
+				var stringLen uint64
+				for shift := uint(0); ; shift += 7 {
+					if shift >= 64 {
+						return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, runtime.ErrIntOverflow
+					}
+					if iNdEx >= l {
+						return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, io.ErrUnexpectedEOF
+					}
+					b := dAtA[iNdEx]
+					iNdEx++
+					stringLen |= uint64(b&0x7F) << shift
+					if b < 0x80 {
+						break
+					}
+				}
+				intStringLen := int(stringLen)
+				if intStringLen < 0 {
+					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, runtime.ErrInvalidLength
+				}
+				postIndex := iNdEx + intStringLen
+				if postIndex < 0 {
+					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, runtime.ErrInvalidLength
+				}
+				if postIndex > l {
+					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, io.ErrUnexpectedEOF
+				}
+				x.Corporation = string(dAtA[iNdEx:postIndex])
+				iNdEx = postIndex
+			case 2:
+				if wireType != 2 {
+					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, fmt.Errorf("proto: wrong wireType = %d for field Signer", wireType)
+				}
+				var stringLen uint64
+				for shift := uint(0); ; shift += 7 {
+					if shift >= 64 {
+						return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, runtime.ErrIntOverflow
+					}
+					if iNdEx >= l {
+						return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, io.ErrUnexpectedEOF
+					}
+					b := dAtA[iNdEx]
+					iNdEx++
+					stringLen |= uint64(b&0x7F) << shift
+					if b < 0x80 {
+						break
+					}
+				}
+				intStringLen := int(stringLen)
+				if intStringLen < 0 {
+					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, runtime.ErrInvalidLength
+				}
+				postIndex := iNdEx + intStringLen
+				if postIndex < 0 {
+					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, runtime.ErrInvalidLength
+				}
+				if postIndex > l {
+					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, io.ErrUnexpectedEOF
+				}
+				x.Signer = string(dAtA[iNdEx:postIndex])
+				iNdEx = postIndex
+			case 3:
+				if wireType != 2 {
+					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, fmt.Errorf("proto: wrong wireType = %d for field ExchangeId", wireType)
+				}
+				var stringLen uint64
+				for shift := uint(0); ; shift += 7 {
+					if shift >= 64 {
+						return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, runtime.ErrIntOverflow
+					}
+					if iNdEx >= l {
+						return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, io.ErrUnexpectedEOF
+					}
+					b := dAtA[iNdEx]
+					iNdEx++
+					stringLen |= uint64(b&0x7F) << shift
+					if b < 0x80 {
+						break
+					}
+				}
+				intStringLen := int(stringLen)
+				if intStringLen < 0 {
+					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, runtime.ErrInvalidLength
+				}
+				postIndex := iNdEx + intStringLen
+				if postIndex < 0 {
+					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, runtime.ErrInvalidLength
+				}
+				if postIndex > l {
+					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, io.ErrUnexpectedEOF
+				}
+				x.ExchangeId = string(dAtA[iNdEx:postIndex])
+				iNdEx = postIndex
+			case 4:
+				if wireType != 0 {
+					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, fmt.Errorf("proto: wrong wireType = %d for field SchemaId", wireType)
+				}
+				x.SchemaId = 0
+				for shift := uint(0); ; shift += 7 {
+					if shift >= 64 {
+						return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, runtime.ErrIntOverflow
+					}
+					if iNdEx >= l {
+						return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, io.ErrUnexpectedEOF
+					}
+					b := dAtA[iNdEx]
+					iNdEx++
+					x.SchemaId |= uint64(b&0x7F) << shift
+					if b < 0x80 {
+						break
+					}
+				}
+			case 5:
+				if wireType != 0 {
+					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, fmt.Errorf("proto: wrong wireType = %d for field IssuerAccreditationId", wireType)
+				}
+				x.IssuerAccreditationId = 0
+				for shift := uint(0); ; shift += 7 {
+					if shift >= 64 {
+						return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, runtime.ErrIntOverflow
+					}
+					if iNdEx >= l {
+						return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, io.ErrUnexpectedEOF
+					}
+					b := dAtA[iNdEx]
+					iNdEx++
+					x.IssuerAccreditationId |= uint64(b&0x7F) << shift
+					if b < 0x80 {
+						break
+					}
+				}
+			case 6:
+				if wireType != 0 {
+					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, fmt.Errorf("proto: wrong wireType = %d for field IssuerVsId", wireType)
+				}
+				x.IssuerVsId = 0
+				for shift := uint(0); ; shift += 7 {
+					if shift >= 64 {
+						return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, runtime.ErrIntOverflow
+					}
+					if iNdEx >= l {
+						return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, io.ErrUnexpectedEOF
+					}
+					b := dAtA[iNdEx]
+					iNdEx++
+					x.IssuerVsId |= uint64(b&0x7F) << shift
+					if b < 0x80 {
+						break
+					}
+				}
+			case 7:
+				if wireType != 0 {
+					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, fmt.Errorf("proto: wrong wireType = %d for field VuaIssuerAccreditationId", wireType)
+				}
+				x.VuaIssuerAccreditationId = 0
+				for shift := uint(0); ; shift += 7 {
+					if shift >= 64 {
+						return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, runtime.ErrIntOverflow
+					}
+					if iNdEx >= l {
+						return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, io.ErrUnexpectedEOF
+					}
+					b := dAtA[iNdEx]
+					iNdEx++
+					x.VuaIssuerAccreditationId |= uint64(b&0x7F) << shift
+					if b < 0x80 {
+						break
+					}
+				}
+			case 8:
+				if wireType != 2 {
+					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, fmt.Errorf("proto: wrong wireType = %d for field CredentialDigest", wireType)
+				}
+				var byteLen int
+				for shift := uint(0); ; shift += 7 {
+					if shift >= 64 {
+						return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, runtime.ErrIntOverflow
+					}
+					if iNdEx >= l {
+						return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, io.ErrUnexpectedEOF
+					}
+					b := dAtA[iNdEx]
+					iNdEx++
+					byteLen |= int(b&0x7F) << shift
+					if b < 0x80 {
+						break
+					}
+				}
+				if byteLen < 0 {
+					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, runtime.ErrInvalidLength
+				}
+				postIndex := iNdEx + byteLen
+				if postIndex < 0 {
+					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, runtime.ErrInvalidLength
+				}
+				if postIndex > l {
+					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, io.ErrUnexpectedEOF
+				}
+				x.CredentialDigest = append(x.CredentialDigest[:0], dAtA[iNdEx:postIndex]...)
+				if x.CredentialDigest == nil {
+					x.CredentialDigest = []byte{}
+				}
+				iNdEx = postIndex
+			case 9:
+				if wireType != 2 {
+					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, fmt.Errorf("proto: wrong wireType = %d for field CredentialValidUntil", wireType)
+				}
+				var msglen int
+				for shift := uint(0); ; shift += 7 {
+					if shift >= 64 {
+						return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, runtime.ErrIntOverflow
+					}
+					if iNdEx >= l {
+						return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, io.ErrUnexpectedEOF
+					}
+					b := dAtA[iNdEx]
+					iNdEx++
+					msglen |= int(b&0x7F) << shift
+					if b < 0x80 {
+						break
+					}
+				}
+				if msglen < 0 {
+					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, runtime.ErrInvalidLength
+				}
+				postIndex := iNdEx + msglen
+				if postIndex < 0 {
+					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, runtime.ErrInvalidLength
+				}
+				if postIndex > l {
+					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, io.ErrUnexpectedEOF
+				}
+				if x.CredentialValidUntil == nil {
+					x.CredentialValidUntil = &timestamppb.Timestamp{}
+				}
+				if err := options.Unmarshal(dAtA[iNdEx:postIndex], x.CredentialValidUntil); err != nil {
+					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, err
+				}
+				iNdEx = postIndex
+			default:
+				iNdEx = preIndex
+				skippy, err := runtime.Skip(dAtA[iNdEx:])
+				if err != nil {
+					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, err
+				}
+				if (skippy < 0) || (iNdEx+skippy) < 0 {
+					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, runtime.ErrInvalidLength
+				}
+				if (iNdEx + skippy) > l {
+					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, io.ErrUnexpectedEOF
+				}
+				if !options.DiscardUnknown {
+					x.unknownFields = append(x.unknownFields, dAtA[iNdEx:iNdEx+skippy]...)
+				}
+				iNdEx += skippy
+			}
+		}
+
+		if iNdEx > l {
+			return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, io.ErrUnexpectedEOF
+		}
+		return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, nil
+	}
+	return &protoiface.Methods{
+		NoUnkeyedLiterals: struct{}{},
+		Flags:             protoiface.SupportMarshalDeterministic | protoiface.SupportUnmarshalDiscardUnknown,
+		Size:              size,
+		Marshal:           marshal,
+		Unmarshal:         unmarshal,
+		Merge:             nil,
+		CheckInitialized:  nil,
+	}
+}
+
+var (
+	md_MsgRecordCredentialIssuanceResponse protoreflect.MessageDescriptor
+)
+
+func init() {
+	file_verana_ac_v1_tx_proto_init()
+	md_MsgRecordCredentialIssuanceResponse = File_verana_ac_v1_tx_proto.Messages().ByName("MsgRecordCredentialIssuanceResponse")
+}
+
+var _ protoreflect.Message = (*fastReflection_MsgRecordCredentialIssuanceResponse)(nil)
+
+type fastReflection_MsgRecordCredentialIssuanceResponse MsgRecordCredentialIssuanceResponse
+
+func (x *MsgRecordCredentialIssuanceResponse) ProtoReflect() protoreflect.Message {
+	return (*fastReflection_MsgRecordCredentialIssuanceResponse)(x)
+}
+
+func (x *MsgRecordCredentialIssuanceResponse) slowProtoReflect() protoreflect.Message {
+	mi := &file_verana_ac_v1_tx_proto_msgTypes[25]
+	if protoimpl.UnsafeEnabled && x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+var _fastReflection_MsgRecordCredentialIssuanceResponse_messageType fastReflection_MsgRecordCredentialIssuanceResponse_messageType
+var _ protoreflect.MessageType = fastReflection_MsgRecordCredentialIssuanceResponse_messageType{}
+
+type fastReflection_MsgRecordCredentialIssuanceResponse_messageType struct{}
+
+func (x fastReflection_MsgRecordCredentialIssuanceResponse_messageType) Zero() protoreflect.Message {
+	return (*fastReflection_MsgRecordCredentialIssuanceResponse)(nil)
+}
+func (x fastReflection_MsgRecordCredentialIssuanceResponse_messageType) New() protoreflect.Message {
+	return new(fastReflection_MsgRecordCredentialIssuanceResponse)
+}
+func (x fastReflection_MsgRecordCredentialIssuanceResponse_messageType) Descriptor() protoreflect.MessageDescriptor {
+	return md_MsgRecordCredentialIssuanceResponse
+}
+
+// Descriptor returns message descriptor, which contains only the protobuf
+// type information for the message.
+func (x *fastReflection_MsgRecordCredentialIssuanceResponse) Descriptor() protoreflect.MessageDescriptor {
+	return md_MsgRecordCredentialIssuanceResponse
+}
+
+// Type returns the message type, which encapsulates both Go and protobuf
+// type information. If the Go type information is not needed,
+// it is recommended that the message descriptor be used instead.
+func (x *fastReflection_MsgRecordCredentialIssuanceResponse) Type() protoreflect.MessageType {
+	return _fastReflection_MsgRecordCredentialIssuanceResponse_messageType
+}
+
+// New returns a newly allocated and mutable empty message.
+func (x *fastReflection_MsgRecordCredentialIssuanceResponse) New() protoreflect.Message {
+	return new(fastReflection_MsgRecordCredentialIssuanceResponse)
+}
+
+// Interface unwraps the message reflection interface and
+// returns the underlying ProtoMessage interface.
+func (x *fastReflection_MsgRecordCredentialIssuanceResponse) Interface() protoreflect.ProtoMessage {
+	return (*MsgRecordCredentialIssuanceResponse)(x)
+}
+
+// Range iterates over every populated field in an undefined order,
+// calling f for each field descriptor and value encountered.
+// Range returns immediately if f returns false.
+// While iterating, mutating operations may only be performed
+// on the current field descriptor.
+func (x *fastReflection_MsgRecordCredentialIssuanceResponse) Range(f func(protoreflect.FieldDescriptor, protoreflect.Value) bool) {
+}
+
+// Has reports whether a field is populated.
+//
+// Some fields have the property of nullability where it is possible to
+// distinguish between the default value of a field and whether the field
+// was explicitly populated with the default value. Singular message fields,
+// member fields of a oneof, and proto2 scalar fields are nullable. Such
+// fields are populated only if explicitly set.
+//
+// In other cases (aside from the nullable cases above),
+// a proto3 scalar field is populated if it contains a non-zero value, and
+// a repeated field is populated if it is non-empty.
+func (x *fastReflection_MsgRecordCredentialIssuanceResponse) Has(fd protoreflect.FieldDescriptor) bool {
+	switch fd.FullName() {
+	default:
+		if fd.IsExtension() {
+			panic(fmt.Errorf("proto3 declared messages do not support extensions: verana.ac.v1.MsgRecordCredentialIssuanceResponse"))
+		}
+		panic(fmt.Errorf("message verana.ac.v1.MsgRecordCredentialIssuanceResponse does not contain field %s", fd.FullName()))
+	}
+}
+
+// Clear clears the field such that a subsequent Has call reports false.
+//
+// Clearing an extension field clears both the extension type and value
+// associated with the given field number.
+//
+// Clear is a mutating operation and unsafe for concurrent use.
+func (x *fastReflection_MsgRecordCredentialIssuanceResponse) Clear(fd protoreflect.FieldDescriptor) {
+	switch fd.FullName() {
+	default:
+		if fd.IsExtension() {
+			panic(fmt.Errorf("proto3 declared messages do not support extensions: verana.ac.v1.MsgRecordCredentialIssuanceResponse"))
+		}
+		panic(fmt.Errorf("message verana.ac.v1.MsgRecordCredentialIssuanceResponse does not contain field %s", fd.FullName()))
+	}
+}
+
+// Get retrieves the value for a field.
+//
+// For unpopulated scalars, it returns the default value, where
+// the default value of a bytes scalar is guaranteed to be a copy.
+// For unpopulated composite types, it returns an empty, read-only view
+// of the value; to obtain a mutable reference, use Mutable.
+func (x *fastReflection_MsgRecordCredentialIssuanceResponse) Get(descriptor protoreflect.FieldDescriptor) protoreflect.Value {
+	switch descriptor.FullName() {
+	default:
+		if descriptor.IsExtension() {
+			panic(fmt.Errorf("proto3 declared messages do not support extensions: verana.ac.v1.MsgRecordCredentialIssuanceResponse"))
+		}
+		panic(fmt.Errorf("message verana.ac.v1.MsgRecordCredentialIssuanceResponse does not contain field %s", descriptor.FullName()))
+	}
+}
+
+// Set stores the value for a field.
+//
+// For a field belonging to a oneof, it implicitly clears any other field
+// that may be currently set within the same oneof.
+// For extension fields, it implicitly stores the provided ExtensionType.
+// When setting a composite type, it is unspecified whether the stored value
+// aliases the source's memory in any way. If the composite value is an
+// empty, read-only value, then it panics.
+//
+// Set is a mutating operation and unsafe for concurrent use.
+func (x *fastReflection_MsgRecordCredentialIssuanceResponse) Set(fd protoreflect.FieldDescriptor, value protoreflect.Value) {
+	switch fd.FullName() {
+	default:
+		if fd.IsExtension() {
+			panic(fmt.Errorf("proto3 declared messages do not support extensions: verana.ac.v1.MsgRecordCredentialIssuanceResponse"))
+		}
+		panic(fmt.Errorf("message verana.ac.v1.MsgRecordCredentialIssuanceResponse does not contain field %s", fd.FullName()))
+	}
+}
+
+// Mutable returns a mutable reference to a composite type.
+//
+// If the field is unpopulated, it may allocate a composite value.
+// For a field belonging to a oneof, it implicitly clears any other field
+// that may be currently set within the same oneof.
+// For extension fields, it implicitly stores the provided ExtensionType
+// if not already stored.
+// It panics if the field does not contain a composite type.
+//
+// Mutable is a mutating operation and unsafe for concurrent use.
+func (x *fastReflection_MsgRecordCredentialIssuanceResponse) Mutable(fd protoreflect.FieldDescriptor) protoreflect.Value {
+	switch fd.FullName() {
+	default:
+		if fd.IsExtension() {
+			panic(fmt.Errorf("proto3 declared messages do not support extensions: verana.ac.v1.MsgRecordCredentialIssuanceResponse"))
+		}
+		panic(fmt.Errorf("message verana.ac.v1.MsgRecordCredentialIssuanceResponse does not contain field %s", fd.FullName()))
+	}
+}
+
+// NewField returns a new value that is assignable to the field
+// for the given descriptor. For scalars, this returns the default value.
+// For lists, maps, and messages, this returns a new, empty, mutable value.
+func (x *fastReflection_MsgRecordCredentialIssuanceResponse) NewField(fd protoreflect.FieldDescriptor) protoreflect.Value {
+	switch fd.FullName() {
+	default:
+		if fd.IsExtension() {
+			panic(fmt.Errorf("proto3 declared messages do not support extensions: verana.ac.v1.MsgRecordCredentialIssuanceResponse"))
+		}
+		panic(fmt.Errorf("message verana.ac.v1.MsgRecordCredentialIssuanceResponse does not contain field %s", fd.FullName()))
+	}
+}
+
+// WhichOneof reports which field within the oneof is populated,
+// returning nil if none are populated.
+// It panics if the oneof descriptor does not belong to this message.
+func (x *fastReflection_MsgRecordCredentialIssuanceResponse) WhichOneof(d protoreflect.OneofDescriptor) protoreflect.FieldDescriptor {
+	switch d.FullName() {
+	default:
+		panic(fmt.Errorf("%s is not a oneof field in verana.ac.v1.MsgRecordCredentialIssuanceResponse", d.FullName()))
+	}
+	panic("unreachable")
+}
+
+// GetUnknown retrieves the entire list of unknown fields.
+// The caller may only mutate the contents of the RawFields
+// if the mutated bytes are stored back into the message with SetUnknown.
+func (x *fastReflection_MsgRecordCredentialIssuanceResponse) GetUnknown() protoreflect.RawFields {
+	return x.unknownFields
+}
+
+// SetUnknown stores an entire list of unknown fields.
+// The raw fields must be syntactically valid according to the wire format.
+// An implementation may panic if this is not the case.
+// Once stored, the caller must not mutate the content of the RawFields.
+// An empty RawFields may be passed to clear the fields.
+//
+// SetUnknown is a mutating operation and unsafe for concurrent use.
+func (x *fastReflection_MsgRecordCredentialIssuanceResponse) SetUnknown(fields protoreflect.RawFields) {
+	x.unknownFields = fields
+}
+
+// IsValid reports whether the message is valid.
+//
+// An invalid message is an empty, read-only value.
+//
+// An invalid message often corresponds to a nil pointer of the concrete
+// message type, but the details are implementation dependent.
+// Validity is not part of the protobuf data model, and may not
+// be preserved in marshaling or other operations.
+func (x *fastReflection_MsgRecordCredentialIssuanceResponse) IsValid() bool {
+	return x != nil
+}
+
+// ProtoMethods returns optional fastReflectionFeature-path implementations of various operations.
+// This method may return nil.
+//
+// The returned methods type is identical to
+// "google.golang.org/protobuf/runtime/protoiface".Methods.
+// Consult the protoiface package documentation for details.
+func (x *fastReflection_MsgRecordCredentialIssuanceResponse) ProtoMethods() *protoiface.Methods {
+	size := func(input protoiface.SizeInput) protoiface.SizeOutput {
+		x := input.Message.Interface().(*MsgRecordCredentialIssuanceResponse)
+		if x == nil {
+			return protoiface.SizeOutput{
+				NoUnkeyedLiterals: input.NoUnkeyedLiterals,
+				Size:              0,
+			}
+		}
+		options := runtime.SizeInputToOptions(input)
+		_ = options
+		var n int
+		var l int
+		_ = l
+		if x.unknownFields != nil {
+			n += len(x.unknownFields)
+		}
+		return protoiface.SizeOutput{
+			NoUnkeyedLiterals: input.NoUnkeyedLiterals,
+			Size:              n,
+		}
+	}
+
+	marshal := func(input protoiface.MarshalInput) (protoiface.MarshalOutput, error) {
+		x := input.Message.Interface().(*MsgRecordCredentialIssuanceResponse)
+		if x == nil {
+			return protoiface.MarshalOutput{
+				NoUnkeyedLiterals: input.NoUnkeyedLiterals,
+				Buf:               input.Buf,
+			}, nil
+		}
+		options := runtime.MarshalInputToOptions(input)
+		_ = options
+		size := options.Size(x)
+		dAtA := make([]byte, size)
+		i := len(dAtA)
+		_ = i
+		var l int
+		_ = l
+		if x.unknownFields != nil {
+			i -= len(x.unknownFields)
+			copy(dAtA[i:], x.unknownFields)
+		}
+		if input.Buf != nil {
+			input.Buf = append(input.Buf, dAtA...)
+		} else {
+			input.Buf = dAtA
+		}
+		return protoiface.MarshalOutput{
+			NoUnkeyedLiterals: input.NoUnkeyedLiterals,
+			Buf:               input.Buf,
+		}, nil
+	}
+	unmarshal := func(input protoiface.UnmarshalInput) (protoiface.UnmarshalOutput, error) {
+		x := input.Message.Interface().(*MsgRecordCredentialIssuanceResponse)
+		if x == nil {
+			return protoiface.UnmarshalOutput{
+				NoUnkeyedLiterals: input.NoUnkeyedLiterals,
+				Flags:             input.Flags,
+			}, nil
+		}
+		options := runtime.UnmarshalInputToOptions(input)
+		_ = options
+		dAtA := input.Buf
+		l := len(dAtA)
+		iNdEx := 0
+		for iNdEx < l {
+			preIndex := iNdEx
+			var wire uint64
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, runtime.ErrIntOverflow
+				}
+				if iNdEx >= l {
+					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				wire |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			fieldNum := int32(wire >> 3)
+			wireType := int(wire & 0x7)
+			if wireType == 4 {
+				return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, fmt.Errorf("proto: MsgRecordCredentialIssuanceResponse: wiretype end group for non-group")
+			}
+			if fieldNum <= 0 {
+				return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, fmt.Errorf("proto: MsgRecordCredentialIssuanceResponse: illegal tag %d (wire type %d)", fieldNum, wire)
+			}
+			switch fieldNum {
+			default:
+				iNdEx = preIndex
+				skippy, err := runtime.Skip(dAtA[iNdEx:])
+				if err != nil {
+					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, err
+				}
+				if (skippy < 0) || (iNdEx+skippy) < 0 {
+					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, runtime.ErrInvalidLength
+				}
+				if (iNdEx + skippy) > l {
+					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, io.ErrUnexpectedEOF
+				}
+				if !options.DiscardUnknown {
+					x.unknownFields = append(x.unknownFields, dAtA[iNdEx:iNdEx+skippy]...)
+				}
+				iNdEx += skippy
+			}
+		}
+
+		if iNdEx > l {
+			return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, io.ErrUnexpectedEOF
+		}
+		return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, nil
+	}
+	return &protoiface.Methods{
+		NoUnkeyedLiterals: struct{}{},
+		Flags:             protoiface.SupportMarshalDeterministic | protoiface.SupportUnmarshalDiscardUnknown,
+		Size:              size,
+		Marshal:           marshal,
+		Unmarshal:         unmarshal,
+		Merge:             nil,
+		CheckInitialized:  nil,
+	}
+}
+
+var (
+	md_MsgRecordCredentialPresentation                             protoreflect.MessageDescriptor
+	fd_MsgRecordCredentialPresentation_corporation                 protoreflect.FieldDescriptor
+	fd_MsgRecordCredentialPresentation_signer                      protoreflect.FieldDescriptor
+	fd_MsgRecordCredentialPresentation_exchange_id                 protoreflect.FieldDescriptor
+	fd_MsgRecordCredentialPresentation_schema_id                   protoreflect.FieldDescriptor
+	fd_MsgRecordCredentialPresentation_verifier_accreditation_id   protoreflect.FieldDescriptor
+	fd_MsgRecordCredentialPresentation_verifier_vs_id              protoreflect.FieldDescriptor
+	fd_MsgRecordCredentialPresentation_issuer_accreditation_id     protoreflect.FieldDescriptor
+	fd_MsgRecordCredentialPresentation_issuer_vs_id                protoreflect.FieldDescriptor
+	fd_MsgRecordCredentialPresentation_vua_issuer_accreditation_id protoreflect.FieldDescriptor
+	fd_MsgRecordCredentialPresentation_presentation_digest         protoreflect.FieldDescriptor
+)
+
+func init() {
+	file_verana_ac_v1_tx_proto_init()
+	md_MsgRecordCredentialPresentation = File_verana_ac_v1_tx_proto.Messages().ByName("MsgRecordCredentialPresentation")
+	fd_MsgRecordCredentialPresentation_corporation = md_MsgRecordCredentialPresentation.Fields().ByName("corporation")
+	fd_MsgRecordCredentialPresentation_signer = md_MsgRecordCredentialPresentation.Fields().ByName("signer")
+	fd_MsgRecordCredentialPresentation_exchange_id = md_MsgRecordCredentialPresentation.Fields().ByName("exchange_id")
+	fd_MsgRecordCredentialPresentation_schema_id = md_MsgRecordCredentialPresentation.Fields().ByName("schema_id")
+	fd_MsgRecordCredentialPresentation_verifier_accreditation_id = md_MsgRecordCredentialPresentation.Fields().ByName("verifier_accreditation_id")
+	fd_MsgRecordCredentialPresentation_verifier_vs_id = md_MsgRecordCredentialPresentation.Fields().ByName("verifier_vs_id")
+	fd_MsgRecordCredentialPresentation_issuer_accreditation_id = md_MsgRecordCredentialPresentation.Fields().ByName("issuer_accreditation_id")
+	fd_MsgRecordCredentialPresentation_issuer_vs_id = md_MsgRecordCredentialPresentation.Fields().ByName("issuer_vs_id")
+	fd_MsgRecordCredentialPresentation_vua_issuer_accreditation_id = md_MsgRecordCredentialPresentation.Fields().ByName("vua_issuer_accreditation_id")
+	fd_MsgRecordCredentialPresentation_presentation_digest = md_MsgRecordCredentialPresentation.Fields().ByName("presentation_digest")
+}
+
+var _ protoreflect.Message = (*fastReflection_MsgRecordCredentialPresentation)(nil)
+
+type fastReflection_MsgRecordCredentialPresentation MsgRecordCredentialPresentation
+
+func (x *MsgRecordCredentialPresentation) ProtoReflect() protoreflect.Message {
+	return (*fastReflection_MsgRecordCredentialPresentation)(x)
+}
+
+func (x *MsgRecordCredentialPresentation) slowProtoReflect() protoreflect.Message {
+	mi := &file_verana_ac_v1_tx_proto_msgTypes[26]
+	if protoimpl.UnsafeEnabled && x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+var _fastReflection_MsgRecordCredentialPresentation_messageType fastReflection_MsgRecordCredentialPresentation_messageType
+var _ protoreflect.MessageType = fastReflection_MsgRecordCredentialPresentation_messageType{}
+
+type fastReflection_MsgRecordCredentialPresentation_messageType struct{}
+
+func (x fastReflection_MsgRecordCredentialPresentation_messageType) Zero() protoreflect.Message {
+	return (*fastReflection_MsgRecordCredentialPresentation)(nil)
+}
+func (x fastReflection_MsgRecordCredentialPresentation_messageType) New() protoreflect.Message {
+	return new(fastReflection_MsgRecordCredentialPresentation)
+}
+func (x fastReflection_MsgRecordCredentialPresentation_messageType) Descriptor() protoreflect.MessageDescriptor {
+	return md_MsgRecordCredentialPresentation
+}
+
+// Descriptor returns message descriptor, which contains only the protobuf
+// type information for the message.
+func (x *fastReflection_MsgRecordCredentialPresentation) Descriptor() protoreflect.MessageDescriptor {
+	return md_MsgRecordCredentialPresentation
+}
+
+// Type returns the message type, which encapsulates both Go and protobuf
+// type information. If the Go type information is not needed,
+// it is recommended that the message descriptor be used instead.
+func (x *fastReflection_MsgRecordCredentialPresentation) Type() protoreflect.MessageType {
+	return _fastReflection_MsgRecordCredentialPresentation_messageType
+}
+
+// New returns a newly allocated and mutable empty message.
+func (x *fastReflection_MsgRecordCredentialPresentation) New() protoreflect.Message {
+	return new(fastReflection_MsgRecordCredentialPresentation)
+}
+
+// Interface unwraps the message reflection interface and
+// returns the underlying ProtoMessage interface.
+func (x *fastReflection_MsgRecordCredentialPresentation) Interface() protoreflect.ProtoMessage {
+	return (*MsgRecordCredentialPresentation)(x)
+}
+
+// Range iterates over every populated field in an undefined order,
+// calling f for each field descriptor and value encountered.
+// Range returns immediately if f returns false.
+// While iterating, mutating operations may only be performed
+// on the current field descriptor.
+func (x *fastReflection_MsgRecordCredentialPresentation) Range(f func(protoreflect.FieldDescriptor, protoreflect.Value) bool) {
+	if x.Corporation != "" {
+		value := protoreflect.ValueOfString(x.Corporation)
+		if !f(fd_MsgRecordCredentialPresentation_corporation, value) {
+			return
+		}
+	}
+	if x.Signer != "" {
+		value := protoreflect.ValueOfString(x.Signer)
+		if !f(fd_MsgRecordCredentialPresentation_signer, value) {
+			return
+		}
+	}
+	if x.ExchangeId != "" {
+		value := protoreflect.ValueOfString(x.ExchangeId)
+		if !f(fd_MsgRecordCredentialPresentation_exchange_id, value) {
+			return
+		}
+	}
+	if x.SchemaId != uint64(0) {
+		value := protoreflect.ValueOfUint64(x.SchemaId)
+		if !f(fd_MsgRecordCredentialPresentation_schema_id, value) {
+			return
+		}
+	}
+	if x.VerifierAccreditationId != uint64(0) {
+		value := protoreflect.ValueOfUint64(x.VerifierAccreditationId)
+		if !f(fd_MsgRecordCredentialPresentation_verifier_accreditation_id, value) {
+			return
+		}
+	}
+	if x.VerifierVsId != uint64(0) {
+		value := protoreflect.ValueOfUint64(x.VerifierVsId)
+		if !f(fd_MsgRecordCredentialPresentation_verifier_vs_id, value) {
+			return
+		}
+	}
+	if x.IssuerAccreditationId != uint64(0) {
+		value := protoreflect.ValueOfUint64(x.IssuerAccreditationId)
+		if !f(fd_MsgRecordCredentialPresentation_issuer_accreditation_id, value) {
+			return
+		}
+	}
+	if x.IssuerVsId != uint64(0) {
+		value := protoreflect.ValueOfUint64(x.IssuerVsId)
+		if !f(fd_MsgRecordCredentialPresentation_issuer_vs_id, value) {
+			return
+		}
+	}
+	if x.VuaIssuerAccreditationId != uint64(0) {
+		value := protoreflect.ValueOfUint64(x.VuaIssuerAccreditationId)
+		if !f(fd_MsgRecordCredentialPresentation_vua_issuer_accreditation_id, value) {
+			return
+		}
+	}
+	if len(x.PresentationDigest) != 0 {
+		value := protoreflect.ValueOfBytes(x.PresentationDigest)
+		if !f(fd_MsgRecordCredentialPresentation_presentation_digest, value) {
+			return
+		}
+	}
+}
+
+// Has reports whether a field is populated.
+//
+// Some fields have the property of nullability where it is possible to
+// distinguish between the default value of a field and whether the field
+// was explicitly populated with the default value. Singular message fields,
+// member fields of a oneof, and proto2 scalar fields are nullable. Such
+// fields are populated only if explicitly set.
+//
+// In other cases (aside from the nullable cases above),
+// a proto3 scalar field is populated if it contains a non-zero value, and
+// a repeated field is populated if it is non-empty.
+func (x *fastReflection_MsgRecordCredentialPresentation) Has(fd protoreflect.FieldDescriptor) bool {
+	switch fd.FullName() {
+	case "verana.ac.v1.MsgRecordCredentialPresentation.corporation":
+		return x.Corporation != ""
+	case "verana.ac.v1.MsgRecordCredentialPresentation.signer":
+		return x.Signer != ""
+	case "verana.ac.v1.MsgRecordCredentialPresentation.exchange_id":
+		return x.ExchangeId != ""
+	case "verana.ac.v1.MsgRecordCredentialPresentation.schema_id":
+		return x.SchemaId != uint64(0)
+	case "verana.ac.v1.MsgRecordCredentialPresentation.verifier_accreditation_id":
+		return x.VerifierAccreditationId != uint64(0)
+	case "verana.ac.v1.MsgRecordCredentialPresentation.verifier_vs_id":
+		return x.VerifierVsId != uint64(0)
+	case "verana.ac.v1.MsgRecordCredentialPresentation.issuer_accreditation_id":
+		return x.IssuerAccreditationId != uint64(0)
+	case "verana.ac.v1.MsgRecordCredentialPresentation.issuer_vs_id":
+		return x.IssuerVsId != uint64(0)
+	case "verana.ac.v1.MsgRecordCredentialPresentation.vua_issuer_accreditation_id":
+		return x.VuaIssuerAccreditationId != uint64(0)
+	case "verana.ac.v1.MsgRecordCredentialPresentation.presentation_digest":
+		return len(x.PresentationDigest) != 0
+	default:
+		if fd.IsExtension() {
+			panic(fmt.Errorf("proto3 declared messages do not support extensions: verana.ac.v1.MsgRecordCredentialPresentation"))
+		}
+		panic(fmt.Errorf("message verana.ac.v1.MsgRecordCredentialPresentation does not contain field %s", fd.FullName()))
+	}
+}
+
+// Clear clears the field such that a subsequent Has call reports false.
+//
+// Clearing an extension field clears both the extension type and value
+// associated with the given field number.
+//
+// Clear is a mutating operation and unsafe for concurrent use.
+func (x *fastReflection_MsgRecordCredentialPresentation) Clear(fd protoreflect.FieldDescriptor) {
+	switch fd.FullName() {
+	case "verana.ac.v1.MsgRecordCredentialPresentation.corporation":
+		x.Corporation = ""
+	case "verana.ac.v1.MsgRecordCredentialPresentation.signer":
+		x.Signer = ""
+	case "verana.ac.v1.MsgRecordCredentialPresentation.exchange_id":
+		x.ExchangeId = ""
+	case "verana.ac.v1.MsgRecordCredentialPresentation.schema_id":
+		x.SchemaId = uint64(0)
+	case "verana.ac.v1.MsgRecordCredentialPresentation.verifier_accreditation_id":
+		x.VerifierAccreditationId = uint64(0)
+	case "verana.ac.v1.MsgRecordCredentialPresentation.verifier_vs_id":
+		x.VerifierVsId = uint64(0)
+	case "verana.ac.v1.MsgRecordCredentialPresentation.issuer_accreditation_id":
+		x.IssuerAccreditationId = uint64(0)
+	case "verana.ac.v1.MsgRecordCredentialPresentation.issuer_vs_id":
+		x.IssuerVsId = uint64(0)
+	case "verana.ac.v1.MsgRecordCredentialPresentation.vua_issuer_accreditation_id":
+		x.VuaIssuerAccreditationId = uint64(0)
+	case "verana.ac.v1.MsgRecordCredentialPresentation.presentation_digest":
+		x.PresentationDigest = nil
+	default:
+		if fd.IsExtension() {
+			panic(fmt.Errorf("proto3 declared messages do not support extensions: verana.ac.v1.MsgRecordCredentialPresentation"))
+		}
+		panic(fmt.Errorf("message verana.ac.v1.MsgRecordCredentialPresentation does not contain field %s", fd.FullName()))
+	}
+}
+
+// Get retrieves the value for a field.
+//
+// For unpopulated scalars, it returns the default value, where
+// the default value of a bytes scalar is guaranteed to be a copy.
+// For unpopulated composite types, it returns an empty, read-only view
+// of the value; to obtain a mutable reference, use Mutable.
+func (x *fastReflection_MsgRecordCredentialPresentation) Get(descriptor protoreflect.FieldDescriptor) protoreflect.Value {
+	switch descriptor.FullName() {
+	case "verana.ac.v1.MsgRecordCredentialPresentation.corporation":
+		value := x.Corporation
+		return protoreflect.ValueOfString(value)
+	case "verana.ac.v1.MsgRecordCredentialPresentation.signer":
+		value := x.Signer
+		return protoreflect.ValueOfString(value)
+	case "verana.ac.v1.MsgRecordCredentialPresentation.exchange_id":
+		value := x.ExchangeId
+		return protoreflect.ValueOfString(value)
+	case "verana.ac.v1.MsgRecordCredentialPresentation.schema_id":
+		value := x.SchemaId
+		return protoreflect.ValueOfUint64(value)
+	case "verana.ac.v1.MsgRecordCredentialPresentation.verifier_accreditation_id":
+		value := x.VerifierAccreditationId
+		return protoreflect.ValueOfUint64(value)
+	case "verana.ac.v1.MsgRecordCredentialPresentation.verifier_vs_id":
+		value := x.VerifierVsId
+		return protoreflect.ValueOfUint64(value)
+	case "verana.ac.v1.MsgRecordCredentialPresentation.issuer_accreditation_id":
+		value := x.IssuerAccreditationId
+		return protoreflect.ValueOfUint64(value)
+	case "verana.ac.v1.MsgRecordCredentialPresentation.issuer_vs_id":
+		value := x.IssuerVsId
+		return protoreflect.ValueOfUint64(value)
+	case "verana.ac.v1.MsgRecordCredentialPresentation.vua_issuer_accreditation_id":
+		value := x.VuaIssuerAccreditationId
+		return protoreflect.ValueOfUint64(value)
+	case "verana.ac.v1.MsgRecordCredentialPresentation.presentation_digest":
+		value := x.PresentationDigest
+		return protoreflect.ValueOfBytes(value)
+	default:
+		if descriptor.IsExtension() {
+			panic(fmt.Errorf("proto3 declared messages do not support extensions: verana.ac.v1.MsgRecordCredentialPresentation"))
+		}
+		panic(fmt.Errorf("message verana.ac.v1.MsgRecordCredentialPresentation does not contain field %s", descriptor.FullName()))
+	}
+}
+
+// Set stores the value for a field.
+//
+// For a field belonging to a oneof, it implicitly clears any other field
+// that may be currently set within the same oneof.
+// For extension fields, it implicitly stores the provided ExtensionType.
+// When setting a composite type, it is unspecified whether the stored value
+// aliases the source's memory in any way. If the composite value is an
+// empty, read-only value, then it panics.
+//
+// Set is a mutating operation and unsafe for concurrent use.
+func (x *fastReflection_MsgRecordCredentialPresentation) Set(fd protoreflect.FieldDescriptor, value protoreflect.Value) {
+	switch fd.FullName() {
+	case "verana.ac.v1.MsgRecordCredentialPresentation.corporation":
+		x.Corporation = value.Interface().(string)
+	case "verana.ac.v1.MsgRecordCredentialPresentation.signer":
+		x.Signer = value.Interface().(string)
+	case "verana.ac.v1.MsgRecordCredentialPresentation.exchange_id":
+		x.ExchangeId = value.Interface().(string)
+	case "verana.ac.v1.MsgRecordCredentialPresentation.schema_id":
+		x.SchemaId = value.Uint()
+	case "verana.ac.v1.MsgRecordCredentialPresentation.verifier_accreditation_id":
+		x.VerifierAccreditationId = value.Uint()
+	case "verana.ac.v1.MsgRecordCredentialPresentation.verifier_vs_id":
+		x.VerifierVsId = value.Uint()
+	case "verana.ac.v1.MsgRecordCredentialPresentation.issuer_accreditation_id":
+		x.IssuerAccreditationId = value.Uint()
+	case "verana.ac.v1.MsgRecordCredentialPresentation.issuer_vs_id":
+		x.IssuerVsId = value.Uint()
+	case "verana.ac.v1.MsgRecordCredentialPresentation.vua_issuer_accreditation_id":
+		x.VuaIssuerAccreditationId = value.Uint()
+	case "verana.ac.v1.MsgRecordCredentialPresentation.presentation_digest":
+		x.PresentationDigest = value.Bytes()
+	default:
+		if fd.IsExtension() {
+			panic(fmt.Errorf("proto3 declared messages do not support extensions: verana.ac.v1.MsgRecordCredentialPresentation"))
+		}
+		panic(fmt.Errorf("message verana.ac.v1.MsgRecordCredentialPresentation does not contain field %s", fd.FullName()))
+	}
+}
+
+// Mutable returns a mutable reference to a composite type.
+//
+// If the field is unpopulated, it may allocate a composite value.
+// For a field belonging to a oneof, it implicitly clears any other field
+// that may be currently set within the same oneof.
+// For extension fields, it implicitly stores the provided ExtensionType
+// if not already stored.
+// It panics if the field does not contain a composite type.
+//
+// Mutable is a mutating operation and unsafe for concurrent use.
+func (x *fastReflection_MsgRecordCredentialPresentation) Mutable(fd protoreflect.FieldDescriptor) protoreflect.Value {
+	switch fd.FullName() {
+	case "verana.ac.v1.MsgRecordCredentialPresentation.corporation":
+		panic(fmt.Errorf("field corporation of message verana.ac.v1.MsgRecordCredentialPresentation is not mutable"))
+	case "verana.ac.v1.MsgRecordCredentialPresentation.signer":
+		panic(fmt.Errorf("field signer of message verana.ac.v1.MsgRecordCredentialPresentation is not mutable"))
+	case "verana.ac.v1.MsgRecordCredentialPresentation.exchange_id":
+		panic(fmt.Errorf("field exchange_id of message verana.ac.v1.MsgRecordCredentialPresentation is not mutable"))
+	case "verana.ac.v1.MsgRecordCredentialPresentation.schema_id":
+		panic(fmt.Errorf("field schema_id of message verana.ac.v1.MsgRecordCredentialPresentation is not mutable"))
+	case "verana.ac.v1.MsgRecordCredentialPresentation.verifier_accreditation_id":
+		panic(fmt.Errorf("field verifier_accreditation_id of message verana.ac.v1.MsgRecordCredentialPresentation is not mutable"))
+	case "verana.ac.v1.MsgRecordCredentialPresentation.verifier_vs_id":
+		panic(fmt.Errorf("field verifier_vs_id of message verana.ac.v1.MsgRecordCredentialPresentation is not mutable"))
+	case "verana.ac.v1.MsgRecordCredentialPresentation.issuer_accreditation_id":
+		panic(fmt.Errorf("field issuer_accreditation_id of message verana.ac.v1.MsgRecordCredentialPresentation is not mutable"))
+	case "verana.ac.v1.MsgRecordCredentialPresentation.issuer_vs_id":
+		panic(fmt.Errorf("field issuer_vs_id of message verana.ac.v1.MsgRecordCredentialPresentation is not mutable"))
+	case "verana.ac.v1.MsgRecordCredentialPresentation.vua_issuer_accreditation_id":
+		panic(fmt.Errorf("field vua_issuer_accreditation_id of message verana.ac.v1.MsgRecordCredentialPresentation is not mutable"))
+	case "verana.ac.v1.MsgRecordCredentialPresentation.presentation_digest":
+		panic(fmt.Errorf("field presentation_digest of message verana.ac.v1.MsgRecordCredentialPresentation is not mutable"))
+	default:
+		if fd.IsExtension() {
+			panic(fmt.Errorf("proto3 declared messages do not support extensions: verana.ac.v1.MsgRecordCredentialPresentation"))
+		}
+		panic(fmt.Errorf("message verana.ac.v1.MsgRecordCredentialPresentation does not contain field %s", fd.FullName()))
+	}
+}
+
+// NewField returns a new value that is assignable to the field
+// for the given descriptor. For scalars, this returns the default value.
+// For lists, maps, and messages, this returns a new, empty, mutable value.
+func (x *fastReflection_MsgRecordCredentialPresentation) NewField(fd protoreflect.FieldDescriptor) protoreflect.Value {
+	switch fd.FullName() {
+	case "verana.ac.v1.MsgRecordCredentialPresentation.corporation":
+		return protoreflect.ValueOfString("")
+	case "verana.ac.v1.MsgRecordCredentialPresentation.signer":
+		return protoreflect.ValueOfString("")
+	case "verana.ac.v1.MsgRecordCredentialPresentation.exchange_id":
+		return protoreflect.ValueOfString("")
+	case "verana.ac.v1.MsgRecordCredentialPresentation.schema_id":
+		return protoreflect.ValueOfUint64(uint64(0))
+	case "verana.ac.v1.MsgRecordCredentialPresentation.verifier_accreditation_id":
+		return protoreflect.ValueOfUint64(uint64(0))
+	case "verana.ac.v1.MsgRecordCredentialPresentation.verifier_vs_id":
+		return protoreflect.ValueOfUint64(uint64(0))
+	case "verana.ac.v1.MsgRecordCredentialPresentation.issuer_accreditation_id":
+		return protoreflect.ValueOfUint64(uint64(0))
+	case "verana.ac.v1.MsgRecordCredentialPresentation.issuer_vs_id":
+		return protoreflect.ValueOfUint64(uint64(0))
+	case "verana.ac.v1.MsgRecordCredentialPresentation.vua_issuer_accreditation_id":
+		return protoreflect.ValueOfUint64(uint64(0))
+	case "verana.ac.v1.MsgRecordCredentialPresentation.presentation_digest":
+		return protoreflect.ValueOfBytes(nil)
+	default:
+		if fd.IsExtension() {
+			panic(fmt.Errorf("proto3 declared messages do not support extensions: verana.ac.v1.MsgRecordCredentialPresentation"))
+		}
+		panic(fmt.Errorf("message verana.ac.v1.MsgRecordCredentialPresentation does not contain field %s", fd.FullName()))
+	}
+}
+
+// WhichOneof reports which field within the oneof is populated,
+// returning nil if none are populated.
+// It panics if the oneof descriptor does not belong to this message.
+func (x *fastReflection_MsgRecordCredentialPresentation) WhichOneof(d protoreflect.OneofDescriptor) protoreflect.FieldDescriptor {
+	switch d.FullName() {
+	default:
+		panic(fmt.Errorf("%s is not a oneof field in verana.ac.v1.MsgRecordCredentialPresentation", d.FullName()))
+	}
+	panic("unreachable")
+}
+
+// GetUnknown retrieves the entire list of unknown fields.
+// The caller may only mutate the contents of the RawFields
+// if the mutated bytes are stored back into the message with SetUnknown.
+func (x *fastReflection_MsgRecordCredentialPresentation) GetUnknown() protoreflect.RawFields {
+	return x.unknownFields
+}
+
+// SetUnknown stores an entire list of unknown fields.
+// The raw fields must be syntactically valid according to the wire format.
+// An implementation may panic if this is not the case.
+// Once stored, the caller must not mutate the content of the RawFields.
+// An empty RawFields may be passed to clear the fields.
+//
+// SetUnknown is a mutating operation and unsafe for concurrent use.
+func (x *fastReflection_MsgRecordCredentialPresentation) SetUnknown(fields protoreflect.RawFields) {
+	x.unknownFields = fields
+}
+
+// IsValid reports whether the message is valid.
+//
+// An invalid message is an empty, read-only value.
+//
+// An invalid message often corresponds to a nil pointer of the concrete
+// message type, but the details are implementation dependent.
+// Validity is not part of the protobuf data model, and may not
+// be preserved in marshaling or other operations.
+func (x *fastReflection_MsgRecordCredentialPresentation) IsValid() bool {
+	return x != nil
+}
+
+// ProtoMethods returns optional fastReflectionFeature-path implementations of various operations.
+// This method may return nil.
+//
+// The returned methods type is identical to
+// "google.golang.org/protobuf/runtime/protoiface".Methods.
+// Consult the protoiface package documentation for details.
+func (x *fastReflection_MsgRecordCredentialPresentation) ProtoMethods() *protoiface.Methods {
+	size := func(input protoiface.SizeInput) protoiface.SizeOutput {
+		x := input.Message.Interface().(*MsgRecordCredentialPresentation)
+		if x == nil {
+			return protoiface.SizeOutput{
+				NoUnkeyedLiterals: input.NoUnkeyedLiterals,
+				Size:              0,
+			}
+		}
+		options := runtime.SizeInputToOptions(input)
+		_ = options
+		var n int
+		var l int
+		_ = l
+		l = len(x.Corporation)
+		if l > 0 {
+			n += 1 + l + runtime.Sov(uint64(l))
+		}
+		l = len(x.Signer)
+		if l > 0 {
+			n += 1 + l + runtime.Sov(uint64(l))
+		}
+		l = len(x.ExchangeId)
+		if l > 0 {
+			n += 1 + l + runtime.Sov(uint64(l))
+		}
+		if x.SchemaId != 0 {
+			n += 1 + runtime.Sov(uint64(x.SchemaId))
+		}
+		if x.VerifierAccreditationId != 0 {
+			n += 1 + runtime.Sov(uint64(x.VerifierAccreditationId))
+		}
+		if x.VerifierVsId != 0 {
+			n += 1 + runtime.Sov(uint64(x.VerifierVsId))
+		}
+		if x.IssuerAccreditationId != 0 {
+			n += 1 + runtime.Sov(uint64(x.IssuerAccreditationId))
+		}
+		if x.IssuerVsId != 0 {
+			n += 1 + runtime.Sov(uint64(x.IssuerVsId))
+		}
+		if x.VuaIssuerAccreditationId != 0 {
+			n += 1 + runtime.Sov(uint64(x.VuaIssuerAccreditationId))
+		}
+		l = len(x.PresentationDigest)
+		if l > 0 {
+			n += 1 + l + runtime.Sov(uint64(l))
+		}
+		if x.unknownFields != nil {
+			n += len(x.unknownFields)
+		}
+		return protoiface.SizeOutput{
+			NoUnkeyedLiterals: input.NoUnkeyedLiterals,
+			Size:              n,
+		}
+	}
+
+	marshal := func(input protoiface.MarshalInput) (protoiface.MarshalOutput, error) {
+		x := input.Message.Interface().(*MsgRecordCredentialPresentation)
+		if x == nil {
+			return protoiface.MarshalOutput{
+				NoUnkeyedLiterals: input.NoUnkeyedLiterals,
+				Buf:               input.Buf,
+			}, nil
+		}
+		options := runtime.MarshalInputToOptions(input)
+		_ = options
+		size := options.Size(x)
+		dAtA := make([]byte, size)
+		i := len(dAtA)
+		_ = i
+		var l int
+		_ = l
+		if x.unknownFields != nil {
+			i -= len(x.unknownFields)
+			copy(dAtA[i:], x.unknownFields)
+		}
+		if len(x.PresentationDigest) > 0 {
+			i -= len(x.PresentationDigest)
+			copy(dAtA[i:], x.PresentationDigest)
+			i = runtime.EncodeVarint(dAtA, i, uint64(len(x.PresentationDigest)))
+			i--
+			dAtA[i] = 0x52
+		}
+		if x.VuaIssuerAccreditationId != 0 {
+			i = runtime.EncodeVarint(dAtA, i, uint64(x.VuaIssuerAccreditationId))
+			i--
+			dAtA[i] = 0x48
+		}
+		if x.IssuerVsId != 0 {
+			i = runtime.EncodeVarint(dAtA, i, uint64(x.IssuerVsId))
+			i--
+			dAtA[i] = 0x40
+		}
+		if x.IssuerAccreditationId != 0 {
+			i = runtime.EncodeVarint(dAtA, i, uint64(x.IssuerAccreditationId))
+			i--
+			dAtA[i] = 0x38
+		}
+		if x.VerifierVsId != 0 {
+			i = runtime.EncodeVarint(dAtA, i, uint64(x.VerifierVsId))
+			i--
+			dAtA[i] = 0x30
+		}
+		if x.VerifierAccreditationId != 0 {
+			i = runtime.EncodeVarint(dAtA, i, uint64(x.VerifierAccreditationId))
+			i--
+			dAtA[i] = 0x28
+		}
+		if x.SchemaId != 0 {
+			i = runtime.EncodeVarint(dAtA, i, uint64(x.SchemaId))
+			i--
+			dAtA[i] = 0x20
+		}
+		if len(x.ExchangeId) > 0 {
+			i -= len(x.ExchangeId)
+			copy(dAtA[i:], x.ExchangeId)
+			i = runtime.EncodeVarint(dAtA, i, uint64(len(x.ExchangeId)))
+			i--
+			dAtA[i] = 0x1a
+		}
+		if len(x.Signer) > 0 {
+			i -= len(x.Signer)
+			copy(dAtA[i:], x.Signer)
+			i = runtime.EncodeVarint(dAtA, i, uint64(len(x.Signer)))
+			i--
+			dAtA[i] = 0x12
+		}
+		if len(x.Corporation) > 0 {
+			i -= len(x.Corporation)
+			copy(dAtA[i:], x.Corporation)
+			i = runtime.EncodeVarint(dAtA, i, uint64(len(x.Corporation)))
+			i--
+			dAtA[i] = 0xa
+		}
+		if input.Buf != nil {
+			input.Buf = append(input.Buf, dAtA...)
+		} else {
+			input.Buf = dAtA
+		}
+		return protoiface.MarshalOutput{
+			NoUnkeyedLiterals: input.NoUnkeyedLiterals,
+			Buf:               input.Buf,
+		}, nil
+	}
+	unmarshal := func(input protoiface.UnmarshalInput) (protoiface.UnmarshalOutput, error) {
+		x := input.Message.Interface().(*MsgRecordCredentialPresentation)
+		if x == nil {
+			return protoiface.UnmarshalOutput{
+				NoUnkeyedLiterals: input.NoUnkeyedLiterals,
+				Flags:             input.Flags,
+			}, nil
+		}
+		options := runtime.UnmarshalInputToOptions(input)
+		_ = options
+		dAtA := input.Buf
+		l := len(dAtA)
+		iNdEx := 0
+		for iNdEx < l {
+			preIndex := iNdEx
+			var wire uint64
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, runtime.ErrIntOverflow
+				}
+				if iNdEx >= l {
+					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				wire |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			fieldNum := int32(wire >> 3)
+			wireType := int(wire & 0x7)
+			if wireType == 4 {
+				return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, fmt.Errorf("proto: MsgRecordCredentialPresentation: wiretype end group for non-group")
+			}
+			if fieldNum <= 0 {
+				return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, fmt.Errorf("proto: MsgRecordCredentialPresentation: illegal tag %d (wire type %d)", fieldNum, wire)
+			}
+			switch fieldNum {
+			case 1:
+				if wireType != 2 {
+					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, fmt.Errorf("proto: wrong wireType = %d for field Corporation", wireType)
+				}
+				var stringLen uint64
+				for shift := uint(0); ; shift += 7 {
+					if shift >= 64 {
+						return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, runtime.ErrIntOverflow
+					}
+					if iNdEx >= l {
+						return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, io.ErrUnexpectedEOF
+					}
+					b := dAtA[iNdEx]
+					iNdEx++
+					stringLen |= uint64(b&0x7F) << shift
+					if b < 0x80 {
+						break
+					}
+				}
+				intStringLen := int(stringLen)
+				if intStringLen < 0 {
+					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, runtime.ErrInvalidLength
+				}
+				postIndex := iNdEx + intStringLen
+				if postIndex < 0 {
+					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, runtime.ErrInvalidLength
+				}
+				if postIndex > l {
+					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, io.ErrUnexpectedEOF
+				}
+				x.Corporation = string(dAtA[iNdEx:postIndex])
+				iNdEx = postIndex
+			case 2:
+				if wireType != 2 {
+					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, fmt.Errorf("proto: wrong wireType = %d for field Signer", wireType)
+				}
+				var stringLen uint64
+				for shift := uint(0); ; shift += 7 {
+					if shift >= 64 {
+						return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, runtime.ErrIntOverflow
+					}
+					if iNdEx >= l {
+						return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, io.ErrUnexpectedEOF
+					}
+					b := dAtA[iNdEx]
+					iNdEx++
+					stringLen |= uint64(b&0x7F) << shift
+					if b < 0x80 {
+						break
+					}
+				}
+				intStringLen := int(stringLen)
+				if intStringLen < 0 {
+					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, runtime.ErrInvalidLength
+				}
+				postIndex := iNdEx + intStringLen
+				if postIndex < 0 {
+					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, runtime.ErrInvalidLength
+				}
+				if postIndex > l {
+					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, io.ErrUnexpectedEOF
+				}
+				x.Signer = string(dAtA[iNdEx:postIndex])
+				iNdEx = postIndex
+			case 3:
+				if wireType != 2 {
+					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, fmt.Errorf("proto: wrong wireType = %d for field ExchangeId", wireType)
+				}
+				var stringLen uint64
+				for shift := uint(0); ; shift += 7 {
+					if shift >= 64 {
+						return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, runtime.ErrIntOverflow
+					}
+					if iNdEx >= l {
+						return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, io.ErrUnexpectedEOF
+					}
+					b := dAtA[iNdEx]
+					iNdEx++
+					stringLen |= uint64(b&0x7F) << shift
+					if b < 0x80 {
+						break
+					}
+				}
+				intStringLen := int(stringLen)
+				if intStringLen < 0 {
+					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, runtime.ErrInvalidLength
+				}
+				postIndex := iNdEx + intStringLen
+				if postIndex < 0 {
+					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, runtime.ErrInvalidLength
+				}
+				if postIndex > l {
+					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, io.ErrUnexpectedEOF
+				}
+				x.ExchangeId = string(dAtA[iNdEx:postIndex])
+				iNdEx = postIndex
+			case 4:
+				if wireType != 0 {
+					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, fmt.Errorf("proto: wrong wireType = %d for field SchemaId", wireType)
+				}
+				x.SchemaId = 0
+				for shift := uint(0); ; shift += 7 {
+					if shift >= 64 {
+						return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, runtime.ErrIntOverflow
+					}
+					if iNdEx >= l {
+						return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, io.ErrUnexpectedEOF
+					}
+					b := dAtA[iNdEx]
+					iNdEx++
+					x.SchemaId |= uint64(b&0x7F) << shift
+					if b < 0x80 {
+						break
+					}
+				}
+			case 5:
+				if wireType != 0 {
+					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, fmt.Errorf("proto: wrong wireType = %d for field VerifierAccreditationId", wireType)
+				}
+				x.VerifierAccreditationId = 0
+				for shift := uint(0); ; shift += 7 {
+					if shift >= 64 {
+						return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, runtime.ErrIntOverflow
+					}
+					if iNdEx >= l {
+						return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, io.ErrUnexpectedEOF
+					}
+					b := dAtA[iNdEx]
+					iNdEx++
+					x.VerifierAccreditationId |= uint64(b&0x7F) << shift
+					if b < 0x80 {
+						break
+					}
+				}
+			case 6:
+				if wireType != 0 {
+					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, fmt.Errorf("proto: wrong wireType = %d for field VerifierVsId", wireType)
+				}
+				x.VerifierVsId = 0
+				for shift := uint(0); ; shift += 7 {
+					if shift >= 64 {
+						return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, runtime.ErrIntOverflow
+					}
+					if iNdEx >= l {
+						return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, io.ErrUnexpectedEOF
+					}
+					b := dAtA[iNdEx]
+					iNdEx++
+					x.VerifierVsId |= uint64(b&0x7F) << shift
+					if b < 0x80 {
+						break
+					}
+				}
+			case 7:
+				if wireType != 0 {
+					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, fmt.Errorf("proto: wrong wireType = %d for field IssuerAccreditationId", wireType)
+				}
+				x.IssuerAccreditationId = 0
+				for shift := uint(0); ; shift += 7 {
+					if shift >= 64 {
+						return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, runtime.ErrIntOverflow
+					}
+					if iNdEx >= l {
+						return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, io.ErrUnexpectedEOF
+					}
+					b := dAtA[iNdEx]
+					iNdEx++
+					x.IssuerAccreditationId |= uint64(b&0x7F) << shift
+					if b < 0x80 {
+						break
+					}
+				}
+			case 8:
+				if wireType != 0 {
+					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, fmt.Errorf("proto: wrong wireType = %d for field IssuerVsId", wireType)
+				}
+				x.IssuerVsId = 0
+				for shift := uint(0); ; shift += 7 {
+					if shift >= 64 {
+						return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, runtime.ErrIntOverflow
+					}
+					if iNdEx >= l {
+						return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, io.ErrUnexpectedEOF
+					}
+					b := dAtA[iNdEx]
+					iNdEx++
+					x.IssuerVsId |= uint64(b&0x7F) << shift
+					if b < 0x80 {
+						break
+					}
+				}
+			case 9:
+				if wireType != 0 {
+					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, fmt.Errorf("proto: wrong wireType = %d for field VuaIssuerAccreditationId", wireType)
+				}
+				x.VuaIssuerAccreditationId = 0
+				for shift := uint(0); ; shift += 7 {
+					if shift >= 64 {
+						return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, runtime.ErrIntOverflow
+					}
+					if iNdEx >= l {
+						return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, io.ErrUnexpectedEOF
+					}
+					b := dAtA[iNdEx]
+					iNdEx++
+					x.VuaIssuerAccreditationId |= uint64(b&0x7F) << shift
+					if b < 0x80 {
+						break
+					}
+				}
+			case 10:
+				if wireType != 2 {
+					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, fmt.Errorf("proto: wrong wireType = %d for field PresentationDigest", wireType)
+				}
+				var byteLen int
+				for shift := uint(0); ; shift += 7 {
+					if shift >= 64 {
+						return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, runtime.ErrIntOverflow
+					}
+					if iNdEx >= l {
+						return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, io.ErrUnexpectedEOF
+					}
+					b := dAtA[iNdEx]
+					iNdEx++
+					byteLen |= int(b&0x7F) << shift
+					if b < 0x80 {
+						break
+					}
+				}
+				if byteLen < 0 {
+					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, runtime.ErrInvalidLength
+				}
+				postIndex := iNdEx + byteLen
+				if postIndex < 0 {
+					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, runtime.ErrInvalidLength
+				}
+				if postIndex > l {
+					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, io.ErrUnexpectedEOF
+				}
+				x.PresentationDigest = append(x.PresentationDigest[:0], dAtA[iNdEx:postIndex]...)
+				if x.PresentationDigest == nil {
+					x.PresentationDigest = []byte{}
+				}
+				iNdEx = postIndex
+			default:
+				iNdEx = preIndex
+				skippy, err := runtime.Skip(dAtA[iNdEx:])
+				if err != nil {
+					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, err
+				}
+				if (skippy < 0) || (iNdEx+skippy) < 0 {
+					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, runtime.ErrInvalidLength
+				}
+				if (iNdEx + skippy) > l {
+					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, io.ErrUnexpectedEOF
+				}
+				if !options.DiscardUnknown {
+					x.unknownFields = append(x.unknownFields, dAtA[iNdEx:iNdEx+skippy]...)
+				}
+				iNdEx += skippy
+			}
+		}
+
+		if iNdEx > l {
+			return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, io.ErrUnexpectedEOF
+		}
+		return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, nil
+	}
+	return &protoiface.Methods{
+		NoUnkeyedLiterals: struct{}{},
+		Flags:             protoiface.SupportMarshalDeterministic | protoiface.SupportUnmarshalDiscardUnknown,
+		Size:              size,
+		Marshal:           marshal,
+		Unmarshal:         unmarshal,
+		Merge:             nil,
+		CheckInitialized:  nil,
+	}
+}
+
+var (
+	md_MsgRecordCredentialPresentationResponse protoreflect.MessageDescriptor
+)
+
+func init() {
+	file_verana_ac_v1_tx_proto_init()
+	md_MsgRecordCredentialPresentationResponse = File_verana_ac_v1_tx_proto.Messages().ByName("MsgRecordCredentialPresentationResponse")
+}
+
+var _ protoreflect.Message = (*fastReflection_MsgRecordCredentialPresentationResponse)(nil)
+
+type fastReflection_MsgRecordCredentialPresentationResponse MsgRecordCredentialPresentationResponse
+
+func (x *MsgRecordCredentialPresentationResponse) ProtoReflect() protoreflect.Message {
+	return (*fastReflection_MsgRecordCredentialPresentationResponse)(x)
+}
+
+func (x *MsgRecordCredentialPresentationResponse) slowProtoReflect() protoreflect.Message {
+	mi := &file_verana_ac_v1_tx_proto_msgTypes[27]
+	if protoimpl.UnsafeEnabled && x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+var _fastReflection_MsgRecordCredentialPresentationResponse_messageType fastReflection_MsgRecordCredentialPresentationResponse_messageType
+var _ protoreflect.MessageType = fastReflection_MsgRecordCredentialPresentationResponse_messageType{}
+
+type fastReflection_MsgRecordCredentialPresentationResponse_messageType struct{}
+
+func (x fastReflection_MsgRecordCredentialPresentationResponse_messageType) Zero() protoreflect.Message {
+	return (*fastReflection_MsgRecordCredentialPresentationResponse)(nil)
+}
+func (x fastReflection_MsgRecordCredentialPresentationResponse_messageType) New() protoreflect.Message {
+	return new(fastReflection_MsgRecordCredentialPresentationResponse)
+}
+func (x fastReflection_MsgRecordCredentialPresentationResponse_messageType) Descriptor() protoreflect.MessageDescriptor {
+	return md_MsgRecordCredentialPresentationResponse
+}
+
+// Descriptor returns message descriptor, which contains only the protobuf
+// type information for the message.
+func (x *fastReflection_MsgRecordCredentialPresentationResponse) Descriptor() protoreflect.MessageDescriptor {
+	return md_MsgRecordCredentialPresentationResponse
+}
+
+// Type returns the message type, which encapsulates both Go and protobuf
+// type information. If the Go type information is not needed,
+// it is recommended that the message descriptor be used instead.
+func (x *fastReflection_MsgRecordCredentialPresentationResponse) Type() protoreflect.MessageType {
+	return _fastReflection_MsgRecordCredentialPresentationResponse_messageType
+}
+
+// New returns a newly allocated and mutable empty message.
+func (x *fastReflection_MsgRecordCredentialPresentationResponse) New() protoreflect.Message {
+	return new(fastReflection_MsgRecordCredentialPresentationResponse)
+}
+
+// Interface unwraps the message reflection interface and
+// returns the underlying ProtoMessage interface.
+func (x *fastReflection_MsgRecordCredentialPresentationResponse) Interface() protoreflect.ProtoMessage {
+	return (*MsgRecordCredentialPresentationResponse)(x)
+}
+
+// Range iterates over every populated field in an undefined order,
+// calling f for each field descriptor and value encountered.
+// Range returns immediately if f returns false.
+// While iterating, mutating operations may only be performed
+// on the current field descriptor.
+func (x *fastReflection_MsgRecordCredentialPresentationResponse) Range(f func(protoreflect.FieldDescriptor, protoreflect.Value) bool) {
+}
+
+// Has reports whether a field is populated.
+//
+// Some fields have the property of nullability where it is possible to
+// distinguish between the default value of a field and whether the field
+// was explicitly populated with the default value. Singular message fields,
+// member fields of a oneof, and proto2 scalar fields are nullable. Such
+// fields are populated only if explicitly set.
+//
+// In other cases (aside from the nullable cases above),
+// a proto3 scalar field is populated if it contains a non-zero value, and
+// a repeated field is populated if it is non-empty.
+func (x *fastReflection_MsgRecordCredentialPresentationResponse) Has(fd protoreflect.FieldDescriptor) bool {
+	switch fd.FullName() {
+	default:
+		if fd.IsExtension() {
+			panic(fmt.Errorf("proto3 declared messages do not support extensions: verana.ac.v1.MsgRecordCredentialPresentationResponse"))
+		}
+		panic(fmt.Errorf("message verana.ac.v1.MsgRecordCredentialPresentationResponse does not contain field %s", fd.FullName()))
+	}
+}
+
+// Clear clears the field such that a subsequent Has call reports false.
+//
+// Clearing an extension field clears both the extension type and value
+// associated with the given field number.
+//
+// Clear is a mutating operation and unsafe for concurrent use.
+func (x *fastReflection_MsgRecordCredentialPresentationResponse) Clear(fd protoreflect.FieldDescriptor) {
+	switch fd.FullName() {
+	default:
+		if fd.IsExtension() {
+			panic(fmt.Errorf("proto3 declared messages do not support extensions: verana.ac.v1.MsgRecordCredentialPresentationResponse"))
+		}
+		panic(fmt.Errorf("message verana.ac.v1.MsgRecordCredentialPresentationResponse does not contain field %s", fd.FullName()))
+	}
+}
+
+// Get retrieves the value for a field.
+//
+// For unpopulated scalars, it returns the default value, where
+// the default value of a bytes scalar is guaranteed to be a copy.
+// For unpopulated composite types, it returns an empty, read-only view
+// of the value; to obtain a mutable reference, use Mutable.
+func (x *fastReflection_MsgRecordCredentialPresentationResponse) Get(descriptor protoreflect.FieldDescriptor) protoreflect.Value {
+	switch descriptor.FullName() {
+	default:
+		if descriptor.IsExtension() {
+			panic(fmt.Errorf("proto3 declared messages do not support extensions: verana.ac.v1.MsgRecordCredentialPresentationResponse"))
+		}
+		panic(fmt.Errorf("message verana.ac.v1.MsgRecordCredentialPresentationResponse does not contain field %s", descriptor.FullName()))
+	}
+}
+
+// Set stores the value for a field.
+//
+// For a field belonging to a oneof, it implicitly clears any other field
+// that may be currently set within the same oneof.
+// For extension fields, it implicitly stores the provided ExtensionType.
+// When setting a composite type, it is unspecified whether the stored value
+// aliases the source's memory in any way. If the composite value is an
+// empty, read-only value, then it panics.
+//
+// Set is a mutating operation and unsafe for concurrent use.
+func (x *fastReflection_MsgRecordCredentialPresentationResponse) Set(fd protoreflect.FieldDescriptor, value protoreflect.Value) {
+	switch fd.FullName() {
+	default:
+		if fd.IsExtension() {
+			panic(fmt.Errorf("proto3 declared messages do not support extensions: verana.ac.v1.MsgRecordCredentialPresentationResponse"))
+		}
+		panic(fmt.Errorf("message verana.ac.v1.MsgRecordCredentialPresentationResponse does not contain field %s", fd.FullName()))
+	}
+}
+
+// Mutable returns a mutable reference to a composite type.
+//
+// If the field is unpopulated, it may allocate a composite value.
+// For a field belonging to a oneof, it implicitly clears any other field
+// that may be currently set within the same oneof.
+// For extension fields, it implicitly stores the provided ExtensionType
+// if not already stored.
+// It panics if the field does not contain a composite type.
+//
+// Mutable is a mutating operation and unsafe for concurrent use.
+func (x *fastReflection_MsgRecordCredentialPresentationResponse) Mutable(fd protoreflect.FieldDescriptor) protoreflect.Value {
+	switch fd.FullName() {
+	default:
+		if fd.IsExtension() {
+			panic(fmt.Errorf("proto3 declared messages do not support extensions: verana.ac.v1.MsgRecordCredentialPresentationResponse"))
+		}
+		panic(fmt.Errorf("message verana.ac.v1.MsgRecordCredentialPresentationResponse does not contain field %s", fd.FullName()))
+	}
+}
+
+// NewField returns a new value that is assignable to the field
+// for the given descriptor. For scalars, this returns the default value.
+// For lists, maps, and messages, this returns a new, empty, mutable value.
+func (x *fastReflection_MsgRecordCredentialPresentationResponse) NewField(fd protoreflect.FieldDescriptor) protoreflect.Value {
+	switch fd.FullName() {
+	default:
+		if fd.IsExtension() {
+			panic(fmt.Errorf("proto3 declared messages do not support extensions: verana.ac.v1.MsgRecordCredentialPresentationResponse"))
+		}
+		panic(fmt.Errorf("message verana.ac.v1.MsgRecordCredentialPresentationResponse does not contain field %s", fd.FullName()))
+	}
+}
+
+// WhichOneof reports which field within the oneof is populated,
+// returning nil if none are populated.
+// It panics if the oneof descriptor does not belong to this message.
+func (x *fastReflection_MsgRecordCredentialPresentationResponse) WhichOneof(d protoreflect.OneofDescriptor) protoreflect.FieldDescriptor {
+	switch d.FullName() {
+	default:
+		panic(fmt.Errorf("%s is not a oneof field in verana.ac.v1.MsgRecordCredentialPresentationResponse", d.FullName()))
+	}
+	panic("unreachable")
+}
+
+// GetUnknown retrieves the entire list of unknown fields.
+// The caller may only mutate the contents of the RawFields
+// if the mutated bytes are stored back into the message with SetUnknown.
+func (x *fastReflection_MsgRecordCredentialPresentationResponse) GetUnknown() protoreflect.RawFields {
+	return x.unknownFields
+}
+
+// SetUnknown stores an entire list of unknown fields.
+// The raw fields must be syntactically valid according to the wire format.
+// An implementation may panic if this is not the case.
+// Once stored, the caller must not mutate the content of the RawFields.
+// An empty RawFields may be passed to clear the fields.
+//
+// SetUnknown is a mutating operation and unsafe for concurrent use.
+func (x *fastReflection_MsgRecordCredentialPresentationResponse) SetUnknown(fields protoreflect.RawFields) {
+	x.unknownFields = fields
+}
+
+// IsValid reports whether the message is valid.
+//
+// An invalid message is an empty, read-only value.
+//
+// An invalid message often corresponds to a nil pointer of the concrete
+// message type, but the details are implementation dependent.
+// Validity is not part of the protobuf data model, and may not
+// be preserved in marshaling or other operations.
+func (x *fastReflection_MsgRecordCredentialPresentationResponse) IsValid() bool {
+	return x != nil
+}
+
+// ProtoMethods returns optional fastReflectionFeature-path implementations of various operations.
+// This method may return nil.
+//
+// The returned methods type is identical to
+// "google.golang.org/protobuf/runtime/protoiface".Methods.
+// Consult the protoiface package documentation for details.
+func (x *fastReflection_MsgRecordCredentialPresentationResponse) ProtoMethods() *protoiface.Methods {
+	size := func(input protoiface.SizeInput) protoiface.SizeOutput {
+		x := input.Message.Interface().(*MsgRecordCredentialPresentationResponse)
+		if x == nil {
+			return protoiface.SizeOutput{
+				NoUnkeyedLiterals: input.NoUnkeyedLiterals,
+				Size:              0,
+			}
+		}
+		options := runtime.SizeInputToOptions(input)
+		_ = options
+		var n int
+		var l int
+		_ = l
+		if x.unknownFields != nil {
+			n += len(x.unknownFields)
+		}
+		return protoiface.SizeOutput{
+			NoUnkeyedLiterals: input.NoUnkeyedLiterals,
+			Size:              n,
+		}
+	}
+
+	marshal := func(input protoiface.MarshalInput) (protoiface.MarshalOutput, error) {
+		x := input.Message.Interface().(*MsgRecordCredentialPresentationResponse)
+		if x == nil {
+			return protoiface.MarshalOutput{
+				NoUnkeyedLiterals: input.NoUnkeyedLiterals,
+				Buf:               input.Buf,
+			}, nil
+		}
+		options := runtime.MarshalInputToOptions(input)
+		_ = options
+		size := options.Size(x)
+		dAtA := make([]byte, size)
+		i := len(dAtA)
+		_ = i
+		var l int
+		_ = l
+		if x.unknownFields != nil {
+			i -= len(x.unknownFields)
+			copy(dAtA[i:], x.unknownFields)
+		}
+		if input.Buf != nil {
+			input.Buf = append(input.Buf, dAtA...)
+		} else {
+			input.Buf = dAtA
+		}
+		return protoiface.MarshalOutput{
+			NoUnkeyedLiterals: input.NoUnkeyedLiterals,
+			Buf:               input.Buf,
+		}, nil
+	}
+	unmarshal := func(input protoiface.UnmarshalInput) (protoiface.UnmarshalOutput, error) {
+		x := input.Message.Interface().(*MsgRecordCredentialPresentationResponse)
+		if x == nil {
+			return protoiface.UnmarshalOutput{
+				NoUnkeyedLiterals: input.NoUnkeyedLiterals,
+				Flags:             input.Flags,
+			}, nil
+		}
+		options := runtime.UnmarshalInputToOptions(input)
+		_ = options
+		dAtA := input.Buf
+		l := len(dAtA)
+		iNdEx := 0
+		for iNdEx < l {
+			preIndex := iNdEx
+			var wire uint64
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, runtime.ErrIntOverflow
+				}
+				if iNdEx >= l {
+					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				wire |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			fieldNum := int32(wire >> 3)
+			wireType := int(wire & 0x7)
+			if wireType == 4 {
+				return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, fmt.Errorf("proto: MsgRecordCredentialPresentationResponse: wiretype end group for non-group")
+			}
+			if fieldNum <= 0 {
+				return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, fmt.Errorf("proto: MsgRecordCredentialPresentationResponse: illegal tag %d (wire type %d)", fieldNum, wire)
+			}
+			switch fieldNum {
+			default:
+				iNdEx = preIndex
+				skippy, err := runtime.Skip(dAtA[iNdEx:])
+				if err != nil {
+					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, err
+				}
+				if (skippy < 0) || (iNdEx+skippy) < 0 {
+					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, runtime.ErrInvalidLength
+				}
+				if (iNdEx + skippy) > l {
+					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, io.ErrUnexpectedEOF
+				}
+				if !options.DiscardUnknown {
+					x.unknownFields = append(x.unknownFields, dAtA[iNdEx:iNdEx+skippy]...)
+				}
+				iNdEx += skippy
+			}
+		}
+
+		if iNdEx > l {
+			return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, io.ErrUnexpectedEOF
+		}
+		return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, nil
+	}
+	return &protoiface.Methods{
+		NoUnkeyedLiterals: struct{}{},
+		Flags:             protoiface.SupportMarshalDeterministic | protoiface.SupportUnmarshalDiscardUnknown,
+		Size:              size,
+		Marshal:           marshal,
+		Unmarshal:         unmarshal,
+		Merge:             nil,
+		CheckInitialized:  nil,
+	}
+}
+
 // Code generated by protoc-gen-go. DO NOT EDIT.
 // versions:
 // 	protoc-gen-go v1.27.0
@@ -13986,6 +16485,278 @@ func (*MsgWithdrawOnboardingRequestResponse) Descriptor() ([]byte, []int) {
 	return file_verana_ac_v1_tx_proto_rawDescGZIP(), []int{23}
 }
 
+// MsgRecordCredentialIssuance records the issuance of one credential and routes its fees.
+type MsgRecordCredentialIssuance struct {
+	state         protoimpl.MessageState
+	sizeCache     protoimpl.SizeCache
+	unknownFields protoimpl.UnknownFields
+
+	// corporation is the policy_address of the issuer's corporation.
+	Corporation string `protobuf:"bytes,1,opt,name=corporation,proto3" json:"corporation,omitempty"`
+	// signer is the VS account of the issuer's verifiable service entry.
+	Signer string `protobuf:"bytes,2,opt,name=signer,proto3" json:"signer,omitempty"`
+	// exchange_id is a UUID in canonical lower-case form.
+	ExchangeId string `protobuf:"bytes,3,opt,name=exchange_id,json=exchangeId,proto3" json:"exchange_id,omitempty"`
+	SchemaId   uint64 `protobuf:"varint,4,opt,name=schema_id,json=schemaId,proto3" json:"schema_id,omitempty"`
+	// Exactly one of issuer_accreditation_id and issuer_vs_id is set.
+	IssuerAccreditationId    uint64 `protobuf:"varint,5,opt,name=issuer_accreditation_id,json=issuerAccreditationId,proto3" json:"issuer_accreditation_id,omitempty"`
+	IssuerVsId               uint64 `protobuf:"varint,6,opt,name=issuer_vs_id,json=issuerVsId,proto3" json:"issuer_vs_id,omitempty"`
+	VuaIssuerAccreditationId uint64 `protobuf:"varint,7,opt,name=vua_issuer_accreditation_id,json=vuaIssuerAccreditationId,proto3" json:"vua_issuer_accreditation_id,omitempty"`
+	// credential_digest is the raw digest, 48 (sha384) or 64 (sha512) bytes.
+	CredentialDigest []byte `protobuf:"bytes,8,opt,name=credential_digest,json=credentialDigest,proto3" json:"credential_digest,omitempty"`
+	// credential_valid_until is set under REVOCABLE_DIGEST only. Whole seconds: a value with a fraction of a second is refused.
+	CredentialValidUntil *timestamppb.Timestamp `protobuf:"bytes,9,opt,name=credential_valid_until,json=credentialValidUntil,proto3" json:"credential_valid_until,omitempty"`
+}
+
+func (x *MsgRecordCredentialIssuance) Reset() {
+	*x = MsgRecordCredentialIssuance{}
+	if protoimpl.UnsafeEnabled {
+		mi := &file_verana_ac_v1_tx_proto_msgTypes[24]
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		ms.StoreMessageInfo(mi)
+	}
+}
+
+func (x *MsgRecordCredentialIssuance) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*MsgRecordCredentialIssuance) ProtoMessage() {}
+
+// Deprecated: Use MsgRecordCredentialIssuance.ProtoReflect.Descriptor instead.
+func (*MsgRecordCredentialIssuance) Descriptor() ([]byte, []int) {
+	return file_verana_ac_v1_tx_proto_rawDescGZIP(), []int{24}
+}
+
+func (x *MsgRecordCredentialIssuance) GetCorporation() string {
+	if x != nil {
+		return x.Corporation
+	}
+	return ""
+}
+
+func (x *MsgRecordCredentialIssuance) GetSigner() string {
+	if x != nil {
+		return x.Signer
+	}
+	return ""
+}
+
+func (x *MsgRecordCredentialIssuance) GetExchangeId() string {
+	if x != nil {
+		return x.ExchangeId
+	}
+	return ""
+}
+
+func (x *MsgRecordCredentialIssuance) GetSchemaId() uint64 {
+	if x != nil {
+		return x.SchemaId
+	}
+	return 0
+}
+
+func (x *MsgRecordCredentialIssuance) GetIssuerAccreditationId() uint64 {
+	if x != nil {
+		return x.IssuerAccreditationId
+	}
+	return 0
+}
+
+func (x *MsgRecordCredentialIssuance) GetIssuerVsId() uint64 {
+	if x != nil {
+		return x.IssuerVsId
+	}
+	return 0
+}
+
+func (x *MsgRecordCredentialIssuance) GetVuaIssuerAccreditationId() uint64 {
+	if x != nil {
+		return x.VuaIssuerAccreditationId
+	}
+	return 0
+}
+
+func (x *MsgRecordCredentialIssuance) GetCredentialDigest() []byte {
+	if x != nil {
+		return x.CredentialDigest
+	}
+	return nil
+}
+
+func (x *MsgRecordCredentialIssuance) GetCredentialValidUntil() *timestamppb.Timestamp {
+	if x != nil {
+		return x.CredentialValidUntil
+	}
+	return nil
+}
+
+type MsgRecordCredentialIssuanceResponse struct {
+	state         protoimpl.MessageState
+	sizeCache     protoimpl.SizeCache
+	unknownFields protoimpl.UnknownFields
+}
+
+func (x *MsgRecordCredentialIssuanceResponse) Reset() {
+	*x = MsgRecordCredentialIssuanceResponse{}
+	if protoimpl.UnsafeEnabled {
+		mi := &file_verana_ac_v1_tx_proto_msgTypes[25]
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		ms.StoreMessageInfo(mi)
+	}
+}
+
+func (x *MsgRecordCredentialIssuanceResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*MsgRecordCredentialIssuanceResponse) ProtoMessage() {}
+
+// Deprecated: Use MsgRecordCredentialIssuanceResponse.ProtoReflect.Descriptor instead.
+func (*MsgRecordCredentialIssuanceResponse) Descriptor() ([]byte, []int) {
+	return file_verana_ac_v1_tx_proto_rawDescGZIP(), []int{25}
+}
+
+// MsgRecordCredentialPresentation records the presentation of one credential to a verifier and routes its fees.
+type MsgRecordCredentialPresentation struct {
+	state         protoimpl.MessageState
+	sizeCache     protoimpl.SizeCache
+	unknownFields protoimpl.UnknownFields
+
+	// corporation is the policy_address of the verifier's corporation.
+	Corporation string `protobuf:"bytes,1,opt,name=corporation,proto3" json:"corporation,omitempty"`
+	// signer is the VS account of the verifier's verifiable service entry.
+	Signer string `protobuf:"bytes,2,opt,name=signer,proto3" json:"signer,omitempty"`
+	// exchange_id is a UUID in canonical lower-case form.
+	ExchangeId string `protobuf:"bytes,3,opt,name=exchange_id,json=exchangeId,proto3" json:"exchange_id,omitempty"`
+	SchemaId   uint64 `protobuf:"varint,4,opt,name=schema_id,json=schemaId,proto3" json:"schema_id,omitempty"`
+	// Exactly one of verifier_accreditation_id and verifier_vs_id is set.
+	VerifierAccreditationId uint64 `protobuf:"varint,5,opt,name=verifier_accreditation_id,json=verifierAccreditationId,proto3" json:"verifier_accreditation_id,omitempty"`
+	VerifierVsId            uint64 `protobuf:"varint,6,opt,name=verifier_vs_id,json=verifierVsId,proto3" json:"verifier_vs_id,omitempty"`
+	// Exactly one of issuer_accreditation_id and issuer_vs_id is set.
+	IssuerAccreditationId    uint64 `protobuf:"varint,7,opt,name=issuer_accreditation_id,json=issuerAccreditationId,proto3" json:"issuer_accreditation_id,omitempty"`
+	IssuerVsId               uint64 `protobuf:"varint,8,opt,name=issuer_vs_id,json=issuerVsId,proto3" json:"issuer_vs_id,omitempty"`
+	VuaIssuerAccreditationId uint64 `protobuf:"varint,9,opt,name=vua_issuer_accreditation_id,json=vuaIssuerAccreditationId,proto3" json:"vua_issuer_accreditation_id,omitempty"`
+	// presentation_digest is the raw digest, 48 (sha384) or 64 (sha512) bytes.
+	PresentationDigest []byte `protobuf:"bytes,10,opt,name=presentation_digest,json=presentationDigest,proto3" json:"presentation_digest,omitempty"`
+}
+
+func (x *MsgRecordCredentialPresentation) Reset() {
+	*x = MsgRecordCredentialPresentation{}
+	if protoimpl.UnsafeEnabled {
+		mi := &file_verana_ac_v1_tx_proto_msgTypes[26]
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		ms.StoreMessageInfo(mi)
+	}
+}
+
+func (x *MsgRecordCredentialPresentation) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*MsgRecordCredentialPresentation) ProtoMessage() {}
+
+// Deprecated: Use MsgRecordCredentialPresentation.ProtoReflect.Descriptor instead.
+func (*MsgRecordCredentialPresentation) Descriptor() ([]byte, []int) {
+	return file_verana_ac_v1_tx_proto_rawDescGZIP(), []int{26}
+}
+
+func (x *MsgRecordCredentialPresentation) GetCorporation() string {
+	if x != nil {
+		return x.Corporation
+	}
+	return ""
+}
+
+func (x *MsgRecordCredentialPresentation) GetSigner() string {
+	if x != nil {
+		return x.Signer
+	}
+	return ""
+}
+
+func (x *MsgRecordCredentialPresentation) GetExchangeId() string {
+	if x != nil {
+		return x.ExchangeId
+	}
+	return ""
+}
+
+func (x *MsgRecordCredentialPresentation) GetSchemaId() uint64 {
+	if x != nil {
+		return x.SchemaId
+	}
+	return 0
+}
+
+func (x *MsgRecordCredentialPresentation) GetVerifierAccreditationId() uint64 {
+	if x != nil {
+		return x.VerifierAccreditationId
+	}
+	return 0
+}
+
+func (x *MsgRecordCredentialPresentation) GetVerifierVsId() uint64 {
+	if x != nil {
+		return x.VerifierVsId
+	}
+	return 0
+}
+
+func (x *MsgRecordCredentialPresentation) GetIssuerAccreditationId() uint64 {
+	if x != nil {
+		return x.IssuerAccreditationId
+	}
+	return 0
+}
+
+func (x *MsgRecordCredentialPresentation) GetIssuerVsId() uint64 {
+	if x != nil {
+		return x.IssuerVsId
+	}
+	return 0
+}
+
+func (x *MsgRecordCredentialPresentation) GetVuaIssuerAccreditationId() uint64 {
+	if x != nil {
+		return x.VuaIssuerAccreditationId
+	}
+	return 0
+}
+
+func (x *MsgRecordCredentialPresentation) GetPresentationDigest() []byte {
+	if x != nil {
+		return x.PresentationDigest
+	}
+	return nil
+}
+
+type MsgRecordCredentialPresentationResponse struct {
+	state         protoimpl.MessageState
+	sizeCache     protoimpl.SizeCache
+	unknownFields protoimpl.UnknownFields
+}
+
+func (x *MsgRecordCredentialPresentationResponse) Reset() {
+	*x = MsgRecordCredentialPresentationResponse{}
+	if protoimpl.UnsafeEnabled {
+		mi := &file_verana_ac_v1_tx_proto_msgTypes[27]
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		ms.StoreMessageInfo(mi)
+	}
+}
+
+func (x *MsgRecordCredentialPresentationResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*MsgRecordCredentialPresentationResponse) ProtoMessage() {}
+
+// Deprecated: Use MsgRecordCredentialPresentationResponse.ProtoReflect.Descriptor instead.
+func (*MsgRecordCredentialPresentationResponse) Descriptor() ([]byte, []int) {
+	return file_verana_ac_v1_tx_proto_rawDescGZIP(), []int{27}
+}
+
 var File_verana_ac_v1_tx_proto protoreflect.FileDescriptor
 
 var file_verana_ac_v1_tx_proto_rawDesc = []byte{
@@ -14302,103 +17073,193 @@ var file_verana_ac_v1_tx_proto_rawDesc = []byte{
 	0x4f, 0x6e, 0x62, 0x6f, 0x61, 0x72, 0x64, 0x69, 0x6e, 0x67, 0x22, 0x26, 0x0a, 0x24, 0x4d, 0x73,
 	0x67, 0x57, 0x69, 0x74, 0x68, 0x64, 0x72, 0x61, 0x77, 0x4f, 0x6e, 0x62, 0x6f, 0x61, 0x72, 0x64,
 	0x69, 0x6e, 0x67, 0x52, 0x65, 0x71, 0x75, 0x65, 0x73, 0x74, 0x52, 0x65, 0x73, 0x70, 0x6f, 0x6e,
-	0x73, 0x65, 0x32, 0xd4, 0x0a, 0x0a, 0x03, 0x4d, 0x73, 0x67, 0x12, 0x54, 0x0a, 0x0c, 0x55, 0x70,
-	0x64, 0x61, 0x74, 0x65, 0x50, 0x61, 0x72, 0x61, 0x6d, 0x73, 0x12, 0x1d, 0x2e, 0x76, 0x65, 0x72,
-	0x61, 0x6e, 0x61, 0x2e, 0x61, 0x63, 0x2e, 0x76, 0x31, 0x2e, 0x4d, 0x73, 0x67, 0x55, 0x70, 0x64,
-	0x61, 0x74, 0x65, 0x50, 0x61, 0x72, 0x61, 0x6d, 0x73, 0x1a, 0x25, 0x2e, 0x76, 0x65, 0x72, 0x61,
-	0x6e, 0x61, 0x2e, 0x61, 0x63, 0x2e, 0x76, 0x31, 0x2e, 0x4d, 0x73, 0x67, 0x55, 0x70, 0x64, 0x61,
-	0x74, 0x65, 0x50, 0x61, 0x72, 0x61, 0x6d, 0x73, 0x52, 0x65, 0x73, 0x70, 0x6f, 0x6e, 0x73, 0x65,
-	0x12, 0x75, 0x0a, 0x17, 0x43, 0x72, 0x65, 0x61, 0x74, 0x65, 0x52, 0x6f, 0x6f, 0x74, 0x41, 0x63,
-	0x63, 0x72, 0x65, 0x64, 0x69, 0x74, 0x61, 0x74, 0x69, 0x6f, 0x6e, 0x12, 0x28, 0x2e, 0x76, 0x65,
-	0x72, 0x61, 0x6e, 0x61, 0x2e, 0x61, 0x63, 0x2e, 0x76, 0x31, 0x2e, 0x4d, 0x73, 0x67, 0x43, 0x72,
+	0x73, 0x65, 0x22, 0x96, 0x04, 0x0a, 0x1b, 0x4d, 0x73, 0x67, 0x52, 0x65, 0x63, 0x6f, 0x72, 0x64,
+	0x43, 0x72, 0x65, 0x64, 0x65, 0x6e, 0x74, 0x69, 0x61, 0x6c, 0x49, 0x73, 0x73, 0x75, 0x61, 0x6e,
+	0x63, 0x65, 0x12, 0x3a, 0x0a, 0x0b, 0x63, 0x6f, 0x72, 0x70, 0x6f, 0x72, 0x61, 0x74, 0x69, 0x6f,
+	0x6e, 0x18, 0x01, 0x20, 0x01, 0x28, 0x09, 0x42, 0x18, 0xd2, 0xb4, 0x2d, 0x14, 0x63, 0x6f, 0x73,
+	0x6d, 0x6f, 0x73, 0x2e, 0x41, 0x64, 0x64, 0x72, 0x65, 0x73, 0x73, 0x53, 0x74, 0x72, 0x69, 0x6e,
+	0x67, 0x52, 0x0b, 0x63, 0x6f, 0x72, 0x70, 0x6f, 0x72, 0x61, 0x74, 0x69, 0x6f, 0x6e, 0x12, 0x30,
+	0x0a, 0x06, 0x73, 0x69, 0x67, 0x6e, 0x65, 0x72, 0x18, 0x02, 0x20, 0x01, 0x28, 0x09, 0x42, 0x18,
+	0xd2, 0xb4, 0x2d, 0x14, 0x63, 0x6f, 0x73, 0x6d, 0x6f, 0x73, 0x2e, 0x41, 0x64, 0x64, 0x72, 0x65,
+	0x73, 0x73, 0x53, 0x74, 0x72, 0x69, 0x6e, 0x67, 0x52, 0x06, 0x73, 0x69, 0x67, 0x6e, 0x65, 0x72,
+	0x12, 0x1f, 0x0a, 0x0b, 0x65, 0x78, 0x63, 0x68, 0x61, 0x6e, 0x67, 0x65, 0x5f, 0x69, 0x64, 0x18,
+	0x03, 0x20, 0x01, 0x28, 0x09, 0x52, 0x0a, 0x65, 0x78, 0x63, 0x68, 0x61, 0x6e, 0x67, 0x65, 0x49,
+	0x64, 0x12, 0x1b, 0x0a, 0x09, 0x73, 0x63, 0x68, 0x65, 0x6d, 0x61, 0x5f, 0x69, 0x64, 0x18, 0x04,
+	0x20, 0x01, 0x28, 0x04, 0x52, 0x08, 0x73, 0x63, 0x68, 0x65, 0x6d, 0x61, 0x49, 0x64, 0x12, 0x36,
+	0x0a, 0x17, 0x69, 0x73, 0x73, 0x75, 0x65, 0x72, 0x5f, 0x61, 0x63, 0x63, 0x72, 0x65, 0x64, 0x69,
+	0x74, 0x61, 0x74, 0x69, 0x6f, 0x6e, 0x5f, 0x69, 0x64, 0x18, 0x05, 0x20, 0x01, 0x28, 0x04, 0x52,
+	0x15, 0x69, 0x73, 0x73, 0x75, 0x65, 0x72, 0x41, 0x63, 0x63, 0x72, 0x65, 0x64, 0x69, 0x74, 0x61,
+	0x74, 0x69, 0x6f, 0x6e, 0x49, 0x64, 0x12, 0x20, 0x0a, 0x0c, 0x69, 0x73, 0x73, 0x75, 0x65, 0x72,
+	0x5f, 0x76, 0x73, 0x5f, 0x69, 0x64, 0x18, 0x06, 0x20, 0x01, 0x28, 0x04, 0x52, 0x0a, 0x69, 0x73,
+	0x73, 0x75, 0x65, 0x72, 0x56, 0x73, 0x49, 0x64, 0x12, 0x3d, 0x0a, 0x1b, 0x76, 0x75, 0x61, 0x5f,
+	0x69, 0x73, 0x73, 0x75, 0x65, 0x72, 0x5f, 0x61, 0x63, 0x63, 0x72, 0x65, 0x64, 0x69, 0x74, 0x61,
+	0x74, 0x69, 0x6f, 0x6e, 0x5f, 0x69, 0x64, 0x18, 0x07, 0x20, 0x01, 0x28, 0x04, 0x52, 0x18, 0x76,
+	0x75, 0x61, 0x49, 0x73, 0x73, 0x75, 0x65, 0x72, 0x41, 0x63, 0x63, 0x72, 0x65, 0x64, 0x69, 0x74,
+	0x61, 0x74, 0x69, 0x6f, 0x6e, 0x49, 0x64, 0x12, 0x2b, 0x0a, 0x11, 0x63, 0x72, 0x65, 0x64, 0x65,
+	0x6e, 0x74, 0x69, 0x61, 0x6c, 0x5f, 0x64, 0x69, 0x67, 0x65, 0x73, 0x74, 0x18, 0x08, 0x20, 0x01,
+	0x28, 0x0c, 0x52, 0x10, 0x63, 0x72, 0x65, 0x64, 0x65, 0x6e, 0x74, 0x69, 0x61, 0x6c, 0x44, 0x69,
+	0x67, 0x65, 0x73, 0x74, 0x12, 0x56, 0x0a, 0x16, 0x63, 0x72, 0x65, 0x64, 0x65, 0x6e, 0x74, 0x69,
+	0x61, 0x6c, 0x5f, 0x76, 0x61, 0x6c, 0x69, 0x64, 0x5f, 0x75, 0x6e, 0x74, 0x69, 0x6c, 0x18, 0x09,
+	0x20, 0x01, 0x28, 0x0b, 0x32, 0x1a, 0x2e, 0x67, 0x6f, 0x6f, 0x67, 0x6c, 0x65, 0x2e, 0x70, 0x72,
+	0x6f, 0x74, 0x6f, 0x62, 0x75, 0x66, 0x2e, 0x54, 0x69, 0x6d, 0x65, 0x73, 0x74, 0x61, 0x6d, 0x70,
+	0x42, 0x04, 0x90, 0xdf, 0x1f, 0x01, 0x52, 0x14, 0x63, 0x72, 0x65, 0x64, 0x65, 0x6e, 0x74, 0x69,
+	0x61, 0x6c, 0x56, 0x61, 0x6c, 0x69, 0x64, 0x55, 0x6e, 0x74, 0x69, 0x6c, 0x3a, 0x2d, 0x82, 0xe7,
+	0xb0, 0x2a, 0x06, 0x73, 0x69, 0x67, 0x6e, 0x65, 0x72, 0x8a, 0xe7, 0xb0, 0x2a, 0x1d, 0x76, 0x65,
+	0x72, 0x61, 0x6e, 0x61, 0x2f, 0x78, 0x2f, 0x61, 0x63, 0x2f, 0x4d, 0x73, 0x67, 0x52, 0x65, 0x63,
+	0x6f, 0x72, 0x64, 0x49, 0x73, 0x73, 0x75, 0x61, 0x6e, 0x63, 0x65, 0x22, 0x25, 0x0a, 0x23, 0x4d,
+	0x73, 0x67, 0x52, 0x65, 0x63, 0x6f, 0x72, 0x64, 0x43, 0x72, 0x65, 0x64, 0x65, 0x6e, 0x74, 0x69,
+	0x61, 0x6c, 0x49, 0x73, 0x73, 0x75, 0x61, 0x6e, 0x63, 0x65, 0x52, 0x65, 0x73, 0x70, 0x6f, 0x6e,
+	0x73, 0x65, 0x22, 0xac, 0x04, 0x0a, 0x1f, 0x4d, 0x73, 0x67, 0x52, 0x65, 0x63, 0x6f, 0x72, 0x64,
+	0x43, 0x72, 0x65, 0x64, 0x65, 0x6e, 0x74, 0x69, 0x61, 0x6c, 0x50, 0x72, 0x65, 0x73, 0x65, 0x6e,
+	0x74, 0x61, 0x74, 0x69, 0x6f, 0x6e, 0x12, 0x3a, 0x0a, 0x0b, 0x63, 0x6f, 0x72, 0x70, 0x6f, 0x72,
+	0x61, 0x74, 0x69, 0x6f, 0x6e, 0x18, 0x01, 0x20, 0x01, 0x28, 0x09, 0x42, 0x18, 0xd2, 0xb4, 0x2d,
+	0x14, 0x63, 0x6f, 0x73, 0x6d, 0x6f, 0x73, 0x2e, 0x41, 0x64, 0x64, 0x72, 0x65, 0x73, 0x73, 0x53,
+	0x74, 0x72, 0x69, 0x6e, 0x67, 0x52, 0x0b, 0x63, 0x6f, 0x72, 0x70, 0x6f, 0x72, 0x61, 0x74, 0x69,
+	0x6f, 0x6e, 0x12, 0x30, 0x0a, 0x06, 0x73, 0x69, 0x67, 0x6e, 0x65, 0x72, 0x18, 0x02, 0x20, 0x01,
+	0x28, 0x09, 0x42, 0x18, 0xd2, 0xb4, 0x2d, 0x14, 0x63, 0x6f, 0x73, 0x6d, 0x6f, 0x73, 0x2e, 0x41,
+	0x64, 0x64, 0x72, 0x65, 0x73, 0x73, 0x53, 0x74, 0x72, 0x69, 0x6e, 0x67, 0x52, 0x06, 0x73, 0x69,
+	0x67, 0x6e, 0x65, 0x72, 0x12, 0x1f, 0x0a, 0x0b, 0x65, 0x78, 0x63, 0x68, 0x61, 0x6e, 0x67, 0x65,
+	0x5f, 0x69, 0x64, 0x18, 0x03, 0x20, 0x01, 0x28, 0x09, 0x52, 0x0a, 0x65, 0x78, 0x63, 0x68, 0x61,
+	0x6e, 0x67, 0x65, 0x49, 0x64, 0x12, 0x1b, 0x0a, 0x09, 0x73, 0x63, 0x68, 0x65, 0x6d, 0x61, 0x5f,
+	0x69, 0x64, 0x18, 0x04, 0x20, 0x01, 0x28, 0x04, 0x52, 0x08, 0x73, 0x63, 0x68, 0x65, 0x6d, 0x61,
+	0x49, 0x64, 0x12, 0x3a, 0x0a, 0x19, 0x76, 0x65, 0x72, 0x69, 0x66, 0x69, 0x65, 0x72, 0x5f, 0x61,
+	0x63, 0x63, 0x72, 0x65, 0x64, 0x69, 0x74, 0x61, 0x74, 0x69, 0x6f, 0x6e, 0x5f, 0x69, 0x64, 0x18,
+	0x05, 0x20, 0x01, 0x28, 0x04, 0x52, 0x17, 0x76, 0x65, 0x72, 0x69, 0x66, 0x69, 0x65, 0x72, 0x41,
+	0x63, 0x63, 0x72, 0x65, 0x64, 0x69, 0x74, 0x61, 0x74, 0x69, 0x6f, 0x6e, 0x49, 0x64, 0x12, 0x24,
+	0x0a, 0x0e, 0x76, 0x65, 0x72, 0x69, 0x66, 0x69, 0x65, 0x72, 0x5f, 0x76, 0x73, 0x5f, 0x69, 0x64,
+	0x18, 0x06, 0x20, 0x01, 0x28, 0x04, 0x52, 0x0c, 0x76, 0x65, 0x72, 0x69, 0x66, 0x69, 0x65, 0x72,
+	0x56, 0x73, 0x49, 0x64, 0x12, 0x36, 0x0a, 0x17, 0x69, 0x73, 0x73, 0x75, 0x65, 0x72, 0x5f, 0x61,
+	0x63, 0x63, 0x72, 0x65, 0x64, 0x69, 0x74, 0x61, 0x74, 0x69, 0x6f, 0x6e, 0x5f, 0x69, 0x64, 0x18,
+	0x07, 0x20, 0x01, 0x28, 0x04, 0x52, 0x15, 0x69, 0x73, 0x73, 0x75, 0x65, 0x72, 0x41, 0x63, 0x63,
+	0x72, 0x65, 0x64, 0x69, 0x74, 0x61, 0x74, 0x69, 0x6f, 0x6e, 0x49, 0x64, 0x12, 0x20, 0x0a, 0x0c,
+	0x69, 0x73, 0x73, 0x75, 0x65, 0x72, 0x5f, 0x76, 0x73, 0x5f, 0x69, 0x64, 0x18, 0x08, 0x20, 0x01,
+	0x28, 0x04, 0x52, 0x0a, 0x69, 0x73, 0x73, 0x75, 0x65, 0x72, 0x56, 0x73, 0x49, 0x64, 0x12, 0x3d,
+	0x0a, 0x1b, 0x76, 0x75, 0x61, 0x5f, 0x69, 0x73, 0x73, 0x75, 0x65, 0x72, 0x5f, 0x61, 0x63, 0x63,
+	0x72, 0x65, 0x64, 0x69, 0x74, 0x61, 0x74, 0x69, 0x6f, 0x6e, 0x5f, 0x69, 0x64, 0x18, 0x09, 0x20,
+	0x01, 0x28, 0x04, 0x52, 0x18, 0x76, 0x75, 0x61, 0x49, 0x73, 0x73, 0x75, 0x65, 0x72, 0x41, 0x63,
+	0x63, 0x72, 0x65, 0x64, 0x69, 0x74, 0x61, 0x74, 0x69, 0x6f, 0x6e, 0x49, 0x64, 0x12, 0x2f, 0x0a,
+	0x13, 0x70, 0x72, 0x65, 0x73, 0x65, 0x6e, 0x74, 0x61, 0x74, 0x69, 0x6f, 0x6e, 0x5f, 0x64, 0x69,
+	0x67, 0x65, 0x73, 0x74, 0x18, 0x0a, 0x20, 0x01, 0x28, 0x0c, 0x52, 0x12, 0x70, 0x72, 0x65, 0x73,
+	0x65, 0x6e, 0x74, 0x61, 0x74, 0x69, 0x6f, 0x6e, 0x44, 0x69, 0x67, 0x65, 0x73, 0x74, 0x3a, 0x31,
+	0x82, 0xe7, 0xb0, 0x2a, 0x06, 0x73, 0x69, 0x67, 0x6e, 0x65, 0x72, 0x8a, 0xe7, 0xb0, 0x2a, 0x21,
+	0x76, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x2f, 0x78, 0x2f, 0x61, 0x63, 0x2f, 0x4d, 0x73, 0x67, 0x52,
+	0x65, 0x63, 0x6f, 0x72, 0x64, 0x50, 0x72, 0x65, 0x73, 0x65, 0x6e, 0x74, 0x61, 0x74, 0x69, 0x6f,
+	0x6e, 0x22, 0x29, 0x0a, 0x27, 0x4d, 0x73, 0x67, 0x52, 0x65, 0x63, 0x6f, 0x72, 0x64, 0x43, 0x72,
+	0x65, 0x64, 0x65, 0x6e, 0x74, 0x69, 0x61, 0x6c, 0x50, 0x72, 0x65, 0x73, 0x65, 0x6e, 0x74, 0x61,
+	0x74, 0x69, 0x6f, 0x6e, 0x52, 0x65, 0x73, 0x70, 0x6f, 0x6e, 0x73, 0x65, 0x32, 0xd5, 0x0c, 0x0a,
+	0x03, 0x4d, 0x73, 0x67, 0x12, 0x54, 0x0a, 0x0c, 0x55, 0x70, 0x64, 0x61, 0x74, 0x65, 0x50, 0x61,
+	0x72, 0x61, 0x6d, 0x73, 0x12, 0x1d, 0x2e, 0x76, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x2e, 0x61, 0x63,
+	0x2e, 0x76, 0x31, 0x2e, 0x4d, 0x73, 0x67, 0x55, 0x70, 0x64, 0x61, 0x74, 0x65, 0x50, 0x61, 0x72,
+	0x61, 0x6d, 0x73, 0x1a, 0x25, 0x2e, 0x76, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x2e, 0x61, 0x63, 0x2e,
+	0x76, 0x31, 0x2e, 0x4d, 0x73, 0x67, 0x55, 0x70, 0x64, 0x61, 0x74, 0x65, 0x50, 0x61, 0x72, 0x61,
+	0x6d, 0x73, 0x52, 0x65, 0x73, 0x70, 0x6f, 0x6e, 0x73, 0x65, 0x12, 0x75, 0x0a, 0x17, 0x43, 0x72,
 	0x65, 0x61, 0x74, 0x65, 0x52, 0x6f, 0x6f, 0x74, 0x41, 0x63, 0x63, 0x72, 0x65, 0x64, 0x69, 0x74,
-	0x61, 0x74, 0x69, 0x6f, 0x6e, 0x1a, 0x30, 0x2e, 0x76, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x2e, 0x61,
+	0x61, 0x74, 0x69, 0x6f, 0x6e, 0x12, 0x28, 0x2e, 0x76, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x2e, 0x61,
 	0x63, 0x2e, 0x76, 0x31, 0x2e, 0x4d, 0x73, 0x67, 0x43, 0x72, 0x65, 0x61, 0x74, 0x65, 0x52, 0x6f,
-	0x6f, 0x74, 0x41, 0x63, 0x63, 0x72, 0x65, 0x64, 0x69, 0x74, 0x61, 0x74, 0x69, 0x6f, 0x6e, 0x52,
-	0x65, 0x73, 0x70, 0x6f, 0x6e, 0x73, 0x65, 0x12, 0x8a, 0x01, 0x0a, 0x1e, 0x53, 0x65, 0x74, 0x41,
-	0x63, 0x63, 0x72, 0x65, 0x64, 0x69, 0x74, 0x61, 0x74, 0x69, 0x6f, 0x6e, 0x45, 0x66, 0x66, 0x65,
-	0x63, 0x74, 0x69, 0x76, 0x65, 0x55, 0x6e, 0x74, 0x69, 0x6c, 0x12, 0x2f, 0x2e, 0x76, 0x65, 0x72,
-	0x61, 0x6e, 0x61, 0x2e, 0x61, 0x63, 0x2e, 0x76, 0x31, 0x2e, 0x4d, 0x73, 0x67, 0x53, 0x65, 0x74,
-	0x41, 0x63, 0x63, 0x72, 0x65, 0x64, 0x69, 0x74, 0x61, 0x74, 0x69, 0x6f, 0x6e, 0x45, 0x66, 0x66,
-	0x65, 0x63, 0x74, 0x69, 0x76, 0x65, 0x55, 0x6e, 0x74, 0x69, 0x6c, 0x1a, 0x37, 0x2e, 0x76, 0x65,
-	0x72, 0x61, 0x6e, 0x61, 0x2e, 0x61, 0x63, 0x2e, 0x76, 0x31, 0x2e, 0x4d, 0x73, 0x67, 0x53, 0x65,
-	0x74, 0x41, 0x63, 0x63, 0x72, 0x65, 0x64, 0x69, 0x74, 0x61, 0x74, 0x69, 0x6f, 0x6e, 0x45, 0x66,
-	0x66, 0x65, 0x63, 0x74, 0x69, 0x76, 0x65, 0x55, 0x6e, 0x74, 0x69, 0x6c, 0x52, 0x65, 0x73, 0x70,
-	0x6f, 0x6e, 0x73, 0x65, 0x12, 0x69, 0x0a, 0x13, 0x52, 0x65, 0x76, 0x6f, 0x6b, 0x65, 0x41, 0x63,
-	0x63, 0x72, 0x65, 0x64, 0x69, 0x74, 0x61, 0x74, 0x69, 0x6f, 0x6e, 0x12, 0x24, 0x2e, 0x76, 0x65,
+	0x6f, 0x74, 0x41, 0x63, 0x63, 0x72, 0x65, 0x64, 0x69, 0x74, 0x61, 0x74, 0x69, 0x6f, 0x6e, 0x1a,
+	0x30, 0x2e, 0x76, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x2e, 0x61, 0x63, 0x2e, 0x76, 0x31, 0x2e, 0x4d,
+	0x73, 0x67, 0x43, 0x72, 0x65, 0x61, 0x74, 0x65, 0x52, 0x6f, 0x6f, 0x74, 0x41, 0x63, 0x63, 0x72,
+	0x65, 0x64, 0x69, 0x74, 0x61, 0x74, 0x69, 0x6f, 0x6e, 0x52, 0x65, 0x73, 0x70, 0x6f, 0x6e, 0x73,
+	0x65, 0x12, 0x8a, 0x01, 0x0a, 0x1e, 0x53, 0x65, 0x74, 0x41, 0x63, 0x63, 0x72, 0x65, 0x64, 0x69,
+	0x74, 0x61, 0x74, 0x69, 0x6f, 0x6e, 0x45, 0x66, 0x66, 0x65, 0x63, 0x74, 0x69, 0x76, 0x65, 0x55,
+	0x6e, 0x74, 0x69, 0x6c, 0x12, 0x2f, 0x2e, 0x76, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x2e, 0x61, 0x63,
+	0x2e, 0x76, 0x31, 0x2e, 0x4d, 0x73, 0x67, 0x53, 0x65, 0x74, 0x41, 0x63, 0x63, 0x72, 0x65, 0x64,
+	0x69, 0x74, 0x61, 0x74, 0x69, 0x6f, 0x6e, 0x45, 0x66, 0x66, 0x65, 0x63, 0x74, 0x69, 0x76, 0x65,
+	0x55, 0x6e, 0x74, 0x69, 0x6c, 0x1a, 0x37, 0x2e, 0x76, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x2e, 0x61,
+	0x63, 0x2e, 0x76, 0x31, 0x2e, 0x4d, 0x73, 0x67, 0x53, 0x65, 0x74, 0x41, 0x63, 0x63, 0x72, 0x65,
+	0x64, 0x69, 0x74, 0x61, 0x74, 0x69, 0x6f, 0x6e, 0x45, 0x66, 0x66, 0x65, 0x63, 0x74, 0x69, 0x76,
+	0x65, 0x55, 0x6e, 0x74, 0x69, 0x6c, 0x52, 0x65, 0x73, 0x70, 0x6f, 0x6e, 0x73, 0x65, 0x12, 0x69,
+	0x0a, 0x13, 0x52, 0x65, 0x76, 0x6f, 0x6b, 0x65, 0x41, 0x63, 0x63, 0x72, 0x65, 0x64, 0x69, 0x74,
+	0x61, 0x74, 0x69, 0x6f, 0x6e, 0x12, 0x24, 0x2e, 0x76, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x2e, 0x61,
+	0x63, 0x2e, 0x76, 0x31, 0x2e, 0x4d, 0x73, 0x67, 0x52, 0x65, 0x76, 0x6f, 0x6b, 0x65, 0x41, 0x63,
+	0x63, 0x72, 0x65, 0x64, 0x69, 0x74, 0x61, 0x74, 0x69, 0x6f, 0x6e, 0x1a, 0x2c, 0x2e, 0x76, 0x65,
 	0x72, 0x61, 0x6e, 0x61, 0x2e, 0x61, 0x63, 0x2e, 0x76, 0x31, 0x2e, 0x4d, 0x73, 0x67, 0x52, 0x65,
 	0x76, 0x6f, 0x6b, 0x65, 0x41, 0x63, 0x63, 0x72, 0x65, 0x64, 0x69, 0x74, 0x61, 0x74, 0x69, 0x6f,
-	0x6e, 0x1a, 0x2c, 0x2e, 0x76, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x2e, 0x61, 0x63, 0x2e, 0x76, 0x31,
-	0x2e, 0x4d, 0x73, 0x67, 0x52, 0x65, 0x76, 0x6f, 0x6b, 0x65, 0x41, 0x63, 0x63, 0x72, 0x65, 0x64,
-	0x69, 0x74, 0x61, 0x74, 0x69, 0x6f, 0x6e, 0x52, 0x65, 0x73, 0x70, 0x6f, 0x6e, 0x73, 0x65, 0x12,
-	0x75, 0x0a, 0x17, 0x53, 0x65, 0x6c, 0x66, 0x43, 0x72, 0x65, 0x61, 0x74, 0x65, 0x41, 0x63, 0x63,
-	0x72, 0x65, 0x64, 0x69, 0x74, 0x61, 0x74, 0x69, 0x6f, 0x6e, 0x12, 0x28, 0x2e, 0x76, 0x65, 0x72,
-	0x61, 0x6e, 0x61, 0x2e, 0x61, 0x63, 0x2e, 0x76, 0x31, 0x2e, 0x4d, 0x73, 0x67, 0x53, 0x65, 0x6c,
+	0x6e, 0x52, 0x65, 0x73, 0x70, 0x6f, 0x6e, 0x73, 0x65, 0x12, 0x75, 0x0a, 0x17, 0x53, 0x65, 0x6c,
 	0x66, 0x43, 0x72, 0x65, 0x61, 0x74, 0x65, 0x41, 0x63, 0x63, 0x72, 0x65, 0x64, 0x69, 0x74, 0x61,
-	0x74, 0x69, 0x6f, 0x6e, 0x1a, 0x30, 0x2e, 0x76, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x2e, 0x61, 0x63,
+	0x74, 0x69, 0x6f, 0x6e, 0x12, 0x28, 0x2e, 0x76, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x2e, 0x61, 0x63,
 	0x2e, 0x76, 0x31, 0x2e, 0x4d, 0x73, 0x67, 0x53, 0x65, 0x6c, 0x66, 0x43, 0x72, 0x65, 0x61, 0x74,
-	0x65, 0x41, 0x63, 0x63, 0x72, 0x65, 0x64, 0x69, 0x74, 0x61, 0x74, 0x69, 0x6f, 0x6e, 0x52, 0x65,
-	0x73, 0x70, 0x6f, 0x6e, 0x73, 0x65, 0x12, 0x8a, 0x01, 0x0a, 0x1e, 0x53, 0x6c, 0x61, 0x73, 0x68,
-	0x50, 0x61, 0x72, 0x74, 0x69, 0x63, 0x69, 0x70, 0x61, 0x74, 0x69, 0x6f, 0x6e, 0x54, 0x72, 0x75,
-	0x73, 0x74, 0x44, 0x65, 0x70, 0x6f, 0x73, 0x69, 0x74, 0x12, 0x2f, 0x2e, 0x76, 0x65, 0x72, 0x61,
-	0x6e, 0x61, 0x2e, 0x61, 0x63, 0x2e, 0x76, 0x31, 0x2e, 0x4d, 0x73, 0x67, 0x53, 0x6c, 0x61, 0x73,
-	0x68, 0x50, 0x61, 0x72, 0x74, 0x69, 0x63, 0x69, 0x70, 0x61, 0x74, 0x69, 0x6f, 0x6e, 0x54, 0x72,
-	0x75, 0x73, 0x74, 0x44, 0x65, 0x70, 0x6f, 0x73, 0x69, 0x74, 0x1a, 0x37, 0x2e, 0x76, 0x65, 0x72,
-	0x61, 0x6e, 0x61, 0x2e, 0x61, 0x63, 0x2e, 0x76, 0x31, 0x2e, 0x4d, 0x73, 0x67, 0x53, 0x6c, 0x61,
-	0x73, 0x68, 0x50, 0x61, 0x72, 0x74, 0x69, 0x63, 0x69, 0x70, 0x61, 0x74, 0x69, 0x6f, 0x6e, 0x54,
-	0x72, 0x75, 0x73, 0x74, 0x44, 0x65, 0x70, 0x6f, 0x73, 0x69, 0x74, 0x52, 0x65, 0x73, 0x70, 0x6f,
-	0x6e, 0x73, 0x65, 0x12, 0x7b, 0x0a, 0x19, 0x53, 0x65, 0x74, 0x50, 0x61, 0x72, 0x74, 0x69, 0x63,
-	0x69, 0x70, 0x61, 0x74, 0x69, 0x6f, 0x6e, 0x45, 0x78, 0x63, 0x6c, 0x75, 0x73, 0x69, 0x6f, 0x6e,
-	0x12, 0x2a, 0x2e, 0x76, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x2e, 0x61, 0x63, 0x2e, 0x76, 0x31, 0x2e,
-	0x4d, 0x73, 0x67, 0x53, 0x65, 0x74, 0x50, 0x61, 0x72, 0x74, 0x69, 0x63, 0x69, 0x70, 0x61, 0x74,
-	0x69, 0x6f, 0x6e, 0x45, 0x78, 0x63, 0x6c, 0x75, 0x73, 0x69, 0x6f, 0x6e, 0x1a, 0x32, 0x2e, 0x76,
-	0x65, 0x72, 0x61, 0x6e, 0x61, 0x2e, 0x61, 0x63, 0x2e, 0x76, 0x31, 0x2e, 0x4d, 0x73, 0x67, 0x53,
-	0x65, 0x74, 0x50, 0x61, 0x72, 0x74, 0x69, 0x63, 0x69, 0x70, 0x61, 0x74, 0x69, 0x6f, 0x6e, 0x45,
-	0x78, 0x63, 0x6c, 0x75, 0x73, 0x69, 0x6f, 0x6e, 0x52, 0x65, 0x73, 0x70, 0x6f, 0x6e, 0x73, 0x65,
-	0x12, 0x5d, 0x0a, 0x0f, 0x54, 0x72, 0x69, 0x67, 0x67, 0x65, 0x72, 0x52, 0x65, 0x73, 0x6f, 0x6c,
-	0x76, 0x65, 0x72, 0x12, 0x20, 0x2e, 0x76, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x2e, 0x61, 0x63, 0x2e,
-	0x76, 0x31, 0x2e, 0x4d, 0x73, 0x67, 0x54, 0x72, 0x69, 0x67, 0x67, 0x65, 0x72, 0x52, 0x65, 0x73,
-	0x6f, 0x6c, 0x76, 0x65, 0x72, 0x1a, 0x28, 0x2e, 0x76, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x2e, 0x61,
-	0x63, 0x2e, 0x76, 0x31, 0x2e, 0x4d, 0x73, 0x67, 0x54, 0x72, 0x69, 0x67, 0x67, 0x65, 0x72, 0x52,
-	0x65, 0x73, 0x6f, 0x6c, 0x76, 0x65, 0x72, 0x52, 0x65, 0x73, 0x70, 0x6f, 0x6e, 0x73, 0x65, 0x12,
-	0x5d, 0x0a, 0x0f, 0x53, 0x74, 0x61, 0x72, 0x74, 0x4f, 0x6e, 0x62, 0x6f, 0x61, 0x72, 0x64, 0x69,
-	0x6e, 0x67, 0x12, 0x20, 0x2e, 0x76, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x2e, 0x61, 0x63, 0x2e, 0x76,
-	0x31, 0x2e, 0x4d, 0x73, 0x67, 0x53, 0x74, 0x61, 0x72, 0x74, 0x4f, 0x6e, 0x62, 0x6f, 0x61, 0x72,
-	0x64, 0x69, 0x6e, 0x67, 0x1a, 0x28, 0x2e, 0x76, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x2e, 0x61, 0x63,
-	0x2e, 0x76, 0x31, 0x2e, 0x4d, 0x73, 0x67, 0x53, 0x74, 0x61, 0x72, 0x74, 0x4f, 0x6e, 0x62, 0x6f,
-	0x61, 0x72, 0x64, 0x69, 0x6e, 0x67, 0x52, 0x65, 0x73, 0x70, 0x6f, 0x6e, 0x73, 0x65, 0x12, 0x5d,
-	0x0a, 0x0f, 0x52, 0x65, 0x6e, 0x65, 0x77, 0x4f, 0x6e, 0x62, 0x6f, 0x61, 0x72, 0x64, 0x69, 0x6e,
-	0x67, 0x12, 0x20, 0x2e, 0x76, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x2e, 0x61, 0x63, 0x2e, 0x76, 0x31,
-	0x2e, 0x4d, 0x73, 0x67, 0x52, 0x65, 0x6e, 0x65, 0x77, 0x4f, 0x6e, 0x62, 0x6f, 0x61, 0x72, 0x64,
-	0x69, 0x6e, 0x67, 0x1a, 0x28, 0x2e, 0x76, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x2e, 0x61, 0x63, 0x2e,
-	0x76, 0x31, 0x2e, 0x4d, 0x73, 0x67, 0x52, 0x65, 0x6e, 0x65, 0x77, 0x4f, 0x6e, 0x62, 0x6f, 0x61,
-	0x72, 0x64, 0x69, 0x6e, 0x67, 0x52, 0x65, 0x73, 0x70, 0x6f, 0x6e, 0x73, 0x65, 0x12, 0x66, 0x0a,
-	0x12, 0x56, 0x61, 0x6c, 0x69, 0x64, 0x61, 0x74, 0x65, 0x4f, 0x6e, 0x62, 0x6f, 0x61, 0x72, 0x64,
-	0x69, 0x6e, 0x67, 0x12, 0x23, 0x2e, 0x76, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x2e, 0x61, 0x63, 0x2e,
-	0x76, 0x31, 0x2e, 0x4d, 0x73, 0x67, 0x56, 0x61, 0x6c, 0x69, 0x64, 0x61, 0x74, 0x65, 0x4f, 0x6e,
-	0x62, 0x6f, 0x61, 0x72, 0x64, 0x69, 0x6e, 0x67, 0x1a, 0x2b, 0x2e, 0x76, 0x65, 0x72, 0x61, 0x6e,
-	0x61, 0x2e, 0x61, 0x63, 0x2e, 0x76, 0x31, 0x2e, 0x4d, 0x73, 0x67, 0x56, 0x61, 0x6c, 0x69, 0x64,
-	0x61, 0x74, 0x65, 0x4f, 0x6e, 0x62, 0x6f, 0x61, 0x72, 0x64, 0x69, 0x6e, 0x67, 0x52, 0x65, 0x73,
-	0x70, 0x6f, 0x6e, 0x73, 0x65, 0x12, 0x7b, 0x0a, 0x19, 0x57, 0x69, 0x74, 0x68, 0x64, 0x72, 0x61,
-	0x77, 0x4f, 0x6e, 0x62, 0x6f, 0x61, 0x72, 0x64, 0x69, 0x6e, 0x67, 0x52, 0x65, 0x71, 0x75, 0x65,
-	0x73, 0x74, 0x12, 0x2a, 0x2e, 0x76, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x2e, 0x61, 0x63, 0x2e, 0x76,
-	0x31, 0x2e, 0x4d, 0x73, 0x67, 0x57, 0x69, 0x74, 0x68, 0x64, 0x72, 0x61, 0x77, 0x4f, 0x6e, 0x62,
-	0x6f, 0x61, 0x72, 0x64, 0x69, 0x6e, 0x67, 0x52, 0x65, 0x71, 0x75, 0x65, 0x73, 0x74, 0x1a, 0x32,
+	0x65, 0x41, 0x63, 0x63, 0x72, 0x65, 0x64, 0x69, 0x74, 0x61, 0x74, 0x69, 0x6f, 0x6e, 0x1a, 0x30,
 	0x2e, 0x76, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x2e, 0x61, 0x63, 0x2e, 0x76, 0x31, 0x2e, 0x4d, 0x73,
-	0x67, 0x57, 0x69, 0x74, 0x68, 0x64, 0x72, 0x61, 0x77, 0x4f, 0x6e, 0x62, 0x6f, 0x61, 0x72, 0x64,
-	0x69, 0x6e, 0x67, 0x52, 0x65, 0x71, 0x75, 0x65, 0x73, 0x74, 0x52, 0x65, 0x73, 0x70, 0x6f, 0x6e,
-	0x73, 0x65, 0x1a, 0x05, 0x80, 0xe7, 0xb0, 0x2a, 0x01, 0x42, 0xa7, 0x01, 0x0a, 0x10, 0x63, 0x6f,
-	0x6d, 0x2e, 0x76, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x2e, 0x61, 0x63, 0x2e, 0x76, 0x31, 0x42, 0x07,
-	0x54, 0x78, 0x50, 0x72, 0x6f, 0x74, 0x6f, 0x50, 0x01, 0x5a, 0x38, 0x67, 0x69, 0x74, 0x68, 0x75,
-	0x62, 0x2e, 0x63, 0x6f, 0x6d, 0x2f, 0x76, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x2d, 0x6c, 0x61, 0x62,
-	0x73, 0x2f, 0x76, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x2d, 0x6e, 0x6f, 0x64, 0x65, 0x2f, 0x61, 0x70,
-	0x69, 0x2f, 0x76, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x2f, 0x61, 0x63, 0x2f, 0x76, 0x31, 0x3b, 0x61,
-	0x63, 0x76, 0x31, 0xa2, 0x02, 0x03, 0x56, 0x41, 0x58, 0xaa, 0x02, 0x0c, 0x56, 0x65, 0x72, 0x61,
-	0x6e, 0x61, 0x2e, 0x41, 0x63, 0x2e, 0x56, 0x31, 0xca, 0x02, 0x0c, 0x56, 0x65, 0x72, 0x61, 0x6e,
-	0x61, 0x5c, 0x41, 0x63, 0x5c, 0x56, 0x31, 0xe2, 0x02, 0x18, 0x56, 0x65, 0x72, 0x61, 0x6e, 0x61,
-	0x5c, 0x41, 0x63, 0x5c, 0x56, 0x31, 0x5c, 0x47, 0x50, 0x42, 0x4d, 0x65, 0x74, 0x61, 0x64, 0x61,
-	0x74, 0x61, 0xea, 0x02, 0x0e, 0x56, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x3a, 0x3a, 0x41, 0x63, 0x3a,
-	0x3a, 0x56, 0x31, 0x62, 0x06, 0x70, 0x72, 0x6f, 0x74, 0x6f, 0x33,
+	0x67, 0x53, 0x65, 0x6c, 0x66, 0x43, 0x72, 0x65, 0x61, 0x74, 0x65, 0x41, 0x63, 0x63, 0x72, 0x65,
+	0x64, 0x69, 0x74, 0x61, 0x74, 0x69, 0x6f, 0x6e, 0x52, 0x65, 0x73, 0x70, 0x6f, 0x6e, 0x73, 0x65,
+	0x12, 0x8a, 0x01, 0x0a, 0x1e, 0x53, 0x6c, 0x61, 0x73, 0x68, 0x50, 0x61, 0x72, 0x74, 0x69, 0x63,
+	0x69, 0x70, 0x61, 0x74, 0x69, 0x6f, 0x6e, 0x54, 0x72, 0x75, 0x73, 0x74, 0x44, 0x65, 0x70, 0x6f,
+	0x73, 0x69, 0x74, 0x12, 0x2f, 0x2e, 0x76, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x2e, 0x61, 0x63, 0x2e,
+	0x76, 0x31, 0x2e, 0x4d, 0x73, 0x67, 0x53, 0x6c, 0x61, 0x73, 0x68, 0x50, 0x61, 0x72, 0x74, 0x69,
+	0x63, 0x69, 0x70, 0x61, 0x74, 0x69, 0x6f, 0x6e, 0x54, 0x72, 0x75, 0x73, 0x74, 0x44, 0x65, 0x70,
+	0x6f, 0x73, 0x69, 0x74, 0x1a, 0x37, 0x2e, 0x76, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x2e, 0x61, 0x63,
+	0x2e, 0x76, 0x31, 0x2e, 0x4d, 0x73, 0x67, 0x53, 0x6c, 0x61, 0x73, 0x68, 0x50, 0x61, 0x72, 0x74,
+	0x69, 0x63, 0x69, 0x70, 0x61, 0x74, 0x69, 0x6f, 0x6e, 0x54, 0x72, 0x75, 0x73, 0x74, 0x44, 0x65,
+	0x70, 0x6f, 0x73, 0x69, 0x74, 0x52, 0x65, 0x73, 0x70, 0x6f, 0x6e, 0x73, 0x65, 0x12, 0x7b, 0x0a,
+	0x19, 0x53, 0x65, 0x74, 0x50, 0x61, 0x72, 0x74, 0x69, 0x63, 0x69, 0x70, 0x61, 0x74, 0x69, 0x6f,
+	0x6e, 0x45, 0x78, 0x63, 0x6c, 0x75, 0x73, 0x69, 0x6f, 0x6e, 0x12, 0x2a, 0x2e, 0x76, 0x65, 0x72,
+	0x61, 0x6e, 0x61, 0x2e, 0x61, 0x63, 0x2e, 0x76, 0x31, 0x2e, 0x4d, 0x73, 0x67, 0x53, 0x65, 0x74,
+	0x50, 0x61, 0x72, 0x74, 0x69, 0x63, 0x69, 0x70, 0x61, 0x74, 0x69, 0x6f, 0x6e, 0x45, 0x78, 0x63,
+	0x6c, 0x75, 0x73, 0x69, 0x6f, 0x6e, 0x1a, 0x32, 0x2e, 0x76, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x2e,
+	0x61, 0x63, 0x2e, 0x76, 0x31, 0x2e, 0x4d, 0x73, 0x67, 0x53, 0x65, 0x74, 0x50, 0x61, 0x72, 0x74,
+	0x69, 0x63, 0x69, 0x70, 0x61, 0x74, 0x69, 0x6f, 0x6e, 0x45, 0x78, 0x63, 0x6c, 0x75, 0x73, 0x69,
+	0x6f, 0x6e, 0x52, 0x65, 0x73, 0x70, 0x6f, 0x6e, 0x73, 0x65, 0x12, 0x5d, 0x0a, 0x0f, 0x54, 0x72,
+	0x69, 0x67, 0x67, 0x65, 0x72, 0x52, 0x65, 0x73, 0x6f, 0x6c, 0x76, 0x65, 0x72, 0x12, 0x20, 0x2e,
+	0x76, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x2e, 0x61, 0x63, 0x2e, 0x76, 0x31, 0x2e, 0x4d, 0x73, 0x67,
+	0x54, 0x72, 0x69, 0x67, 0x67, 0x65, 0x72, 0x52, 0x65, 0x73, 0x6f, 0x6c, 0x76, 0x65, 0x72, 0x1a,
+	0x28, 0x2e, 0x76, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x2e, 0x61, 0x63, 0x2e, 0x76, 0x31, 0x2e, 0x4d,
+	0x73, 0x67, 0x54, 0x72, 0x69, 0x67, 0x67, 0x65, 0x72, 0x52, 0x65, 0x73, 0x6f, 0x6c, 0x76, 0x65,
+	0x72, 0x52, 0x65, 0x73, 0x70, 0x6f, 0x6e, 0x73, 0x65, 0x12, 0x5d, 0x0a, 0x0f, 0x53, 0x74, 0x61,
+	0x72, 0x74, 0x4f, 0x6e, 0x62, 0x6f, 0x61, 0x72, 0x64, 0x69, 0x6e, 0x67, 0x12, 0x20, 0x2e, 0x76,
+	0x65, 0x72, 0x61, 0x6e, 0x61, 0x2e, 0x61, 0x63, 0x2e, 0x76, 0x31, 0x2e, 0x4d, 0x73, 0x67, 0x53,
+	0x74, 0x61, 0x72, 0x74, 0x4f, 0x6e, 0x62, 0x6f, 0x61, 0x72, 0x64, 0x69, 0x6e, 0x67, 0x1a, 0x28,
+	0x2e, 0x76, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x2e, 0x61, 0x63, 0x2e, 0x76, 0x31, 0x2e, 0x4d, 0x73,
+	0x67, 0x53, 0x74, 0x61, 0x72, 0x74, 0x4f, 0x6e, 0x62, 0x6f, 0x61, 0x72, 0x64, 0x69, 0x6e, 0x67,
+	0x52, 0x65, 0x73, 0x70, 0x6f, 0x6e, 0x73, 0x65, 0x12, 0x5d, 0x0a, 0x0f, 0x52, 0x65, 0x6e, 0x65,
+	0x77, 0x4f, 0x6e, 0x62, 0x6f, 0x61, 0x72, 0x64, 0x69, 0x6e, 0x67, 0x12, 0x20, 0x2e, 0x76, 0x65,
+	0x72, 0x61, 0x6e, 0x61, 0x2e, 0x61, 0x63, 0x2e, 0x76, 0x31, 0x2e, 0x4d, 0x73, 0x67, 0x52, 0x65,
+	0x6e, 0x65, 0x77, 0x4f, 0x6e, 0x62, 0x6f, 0x61, 0x72, 0x64, 0x69, 0x6e, 0x67, 0x1a, 0x28, 0x2e,
+	0x76, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x2e, 0x61, 0x63, 0x2e, 0x76, 0x31, 0x2e, 0x4d, 0x73, 0x67,
+	0x52, 0x65, 0x6e, 0x65, 0x77, 0x4f, 0x6e, 0x62, 0x6f, 0x61, 0x72, 0x64, 0x69, 0x6e, 0x67, 0x52,
+	0x65, 0x73, 0x70, 0x6f, 0x6e, 0x73, 0x65, 0x12, 0x66, 0x0a, 0x12, 0x56, 0x61, 0x6c, 0x69, 0x64,
+	0x61, 0x74, 0x65, 0x4f, 0x6e, 0x62, 0x6f, 0x61, 0x72, 0x64, 0x69, 0x6e, 0x67, 0x12, 0x23, 0x2e,
+	0x76, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x2e, 0x61, 0x63, 0x2e, 0x76, 0x31, 0x2e, 0x4d, 0x73, 0x67,
+	0x56, 0x61, 0x6c, 0x69, 0x64, 0x61, 0x74, 0x65, 0x4f, 0x6e, 0x62, 0x6f, 0x61, 0x72, 0x64, 0x69,
+	0x6e, 0x67, 0x1a, 0x2b, 0x2e, 0x76, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x2e, 0x61, 0x63, 0x2e, 0x76,
+	0x31, 0x2e, 0x4d, 0x73, 0x67, 0x56, 0x61, 0x6c, 0x69, 0x64, 0x61, 0x74, 0x65, 0x4f, 0x6e, 0x62,
+	0x6f, 0x61, 0x72, 0x64, 0x69, 0x6e, 0x67, 0x52, 0x65, 0x73, 0x70, 0x6f, 0x6e, 0x73, 0x65, 0x12,
+	0x7b, 0x0a, 0x19, 0x57, 0x69, 0x74, 0x68, 0x64, 0x72, 0x61, 0x77, 0x4f, 0x6e, 0x62, 0x6f, 0x61,
+	0x72, 0x64, 0x69, 0x6e, 0x67, 0x52, 0x65, 0x71, 0x75, 0x65, 0x73, 0x74, 0x12, 0x2a, 0x2e, 0x76,
+	0x65, 0x72, 0x61, 0x6e, 0x61, 0x2e, 0x61, 0x63, 0x2e, 0x76, 0x31, 0x2e, 0x4d, 0x73, 0x67, 0x57,
+	0x69, 0x74, 0x68, 0x64, 0x72, 0x61, 0x77, 0x4f, 0x6e, 0x62, 0x6f, 0x61, 0x72, 0x64, 0x69, 0x6e,
+	0x67, 0x52, 0x65, 0x71, 0x75, 0x65, 0x73, 0x74, 0x1a, 0x32, 0x2e, 0x76, 0x65, 0x72, 0x61, 0x6e,
+	0x61, 0x2e, 0x61, 0x63, 0x2e, 0x76, 0x31, 0x2e, 0x4d, 0x73, 0x67, 0x57, 0x69, 0x74, 0x68, 0x64,
+	0x72, 0x61, 0x77, 0x4f, 0x6e, 0x62, 0x6f, 0x61, 0x72, 0x64, 0x69, 0x6e, 0x67, 0x52, 0x65, 0x71,
+	0x75, 0x65, 0x73, 0x74, 0x52, 0x65, 0x73, 0x70, 0x6f, 0x6e, 0x73, 0x65, 0x12, 0x78, 0x0a, 0x18,
+	0x52, 0x65, 0x63, 0x6f, 0x72, 0x64, 0x43, 0x72, 0x65, 0x64, 0x65, 0x6e, 0x74, 0x69, 0x61, 0x6c,
+	0x49, 0x73, 0x73, 0x75, 0x61, 0x6e, 0x63, 0x65, 0x12, 0x29, 0x2e, 0x76, 0x65, 0x72, 0x61, 0x6e,
+	0x61, 0x2e, 0x61, 0x63, 0x2e, 0x76, 0x31, 0x2e, 0x4d, 0x73, 0x67, 0x52, 0x65, 0x63, 0x6f, 0x72,
+	0x64, 0x43, 0x72, 0x65, 0x64, 0x65, 0x6e, 0x74, 0x69, 0x61, 0x6c, 0x49, 0x73, 0x73, 0x75, 0x61,
+	0x6e, 0x63, 0x65, 0x1a, 0x31, 0x2e, 0x76, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x2e, 0x61, 0x63, 0x2e,
+	0x76, 0x31, 0x2e, 0x4d, 0x73, 0x67, 0x52, 0x65, 0x63, 0x6f, 0x72, 0x64, 0x43, 0x72, 0x65, 0x64,
+	0x65, 0x6e, 0x74, 0x69, 0x61, 0x6c, 0x49, 0x73, 0x73, 0x75, 0x61, 0x6e, 0x63, 0x65, 0x52, 0x65,
+	0x73, 0x70, 0x6f, 0x6e, 0x73, 0x65, 0x12, 0x84, 0x01, 0x0a, 0x1c, 0x52, 0x65, 0x63, 0x6f, 0x72,
+	0x64, 0x43, 0x72, 0x65, 0x64, 0x65, 0x6e, 0x74, 0x69, 0x61, 0x6c, 0x50, 0x72, 0x65, 0x73, 0x65,
+	0x6e, 0x74, 0x61, 0x74, 0x69, 0x6f, 0x6e, 0x12, 0x2d, 0x2e, 0x76, 0x65, 0x72, 0x61, 0x6e, 0x61,
+	0x2e, 0x61, 0x63, 0x2e, 0x76, 0x31, 0x2e, 0x4d, 0x73, 0x67, 0x52, 0x65, 0x63, 0x6f, 0x72, 0x64,
+	0x43, 0x72, 0x65, 0x64, 0x65, 0x6e, 0x74, 0x69, 0x61, 0x6c, 0x50, 0x72, 0x65, 0x73, 0x65, 0x6e,
+	0x74, 0x61, 0x74, 0x69, 0x6f, 0x6e, 0x1a, 0x35, 0x2e, 0x76, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x2e,
+	0x61, 0x63, 0x2e, 0x76, 0x31, 0x2e, 0x4d, 0x73, 0x67, 0x52, 0x65, 0x63, 0x6f, 0x72, 0x64, 0x43,
+	0x72, 0x65, 0x64, 0x65, 0x6e, 0x74, 0x69, 0x61, 0x6c, 0x50, 0x72, 0x65, 0x73, 0x65, 0x6e, 0x74,
+	0x61, 0x74, 0x69, 0x6f, 0x6e, 0x52, 0x65, 0x73, 0x70, 0x6f, 0x6e, 0x73, 0x65, 0x1a, 0x05, 0x80,
+	0xe7, 0xb0, 0x2a, 0x01, 0x42, 0xa7, 0x01, 0x0a, 0x10, 0x63, 0x6f, 0x6d, 0x2e, 0x76, 0x65, 0x72,
+	0x61, 0x6e, 0x61, 0x2e, 0x61, 0x63, 0x2e, 0x76, 0x31, 0x42, 0x07, 0x54, 0x78, 0x50, 0x72, 0x6f,
+	0x74, 0x6f, 0x50, 0x01, 0x5a, 0x38, 0x67, 0x69, 0x74, 0x68, 0x75, 0x62, 0x2e, 0x63, 0x6f, 0x6d,
+	0x2f, 0x76, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x2d, 0x6c, 0x61, 0x62, 0x73, 0x2f, 0x76, 0x65, 0x72,
+	0x61, 0x6e, 0x61, 0x2d, 0x6e, 0x6f, 0x64, 0x65, 0x2f, 0x61, 0x70, 0x69, 0x2f, 0x76, 0x65, 0x72,
+	0x61, 0x6e, 0x61, 0x2f, 0x61, 0x63, 0x2f, 0x76, 0x31, 0x3b, 0x61, 0x63, 0x76, 0x31, 0xa2, 0x02,
+	0x03, 0x56, 0x41, 0x58, 0xaa, 0x02, 0x0c, 0x56, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x2e, 0x41, 0x63,
+	0x2e, 0x56, 0x31, 0xca, 0x02, 0x0c, 0x56, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x5c, 0x41, 0x63, 0x5c,
+	0x56, 0x31, 0xe2, 0x02, 0x18, 0x56, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x5c, 0x41, 0x63, 0x5c, 0x56,
+	0x31, 0x5c, 0x47, 0x50, 0x42, 0x4d, 0x65, 0x74, 0x61, 0x64, 0x61, 0x74, 0x61, 0xea, 0x02, 0x0e,
+	0x56, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x3a, 0x3a, 0x41, 0x63, 0x3a, 0x3a, 0x56, 0x31, 0x62, 0x06,
+	0x70, 0x72, 0x6f, 0x74, 0x6f, 0x33,
 }
 
 var (
@@ -14413,7 +17274,7 @@ func file_verana_ac_v1_tx_proto_rawDescGZIP() []byte {
 	return file_verana_ac_v1_tx_proto_rawDescData
 }
 
-var file_verana_ac_v1_tx_proto_msgTypes = make([]protoimpl.MessageInfo, 24)
+var file_verana_ac_v1_tx_proto_msgTypes = make([]protoimpl.MessageInfo, 28)
 var file_verana_ac_v1_tx_proto_goTypes = []interface{}{
 	(*MsgUpdateParams)(nil),                           // 0: verana.ac.v1.MsgUpdateParams
 	(*MsgUpdateParamsResponse)(nil),                   // 1: verana.ac.v1.MsgUpdateParamsResponse
@@ -14439,51 +17300,60 @@ var file_verana_ac_v1_tx_proto_goTypes = []interface{}{
 	(*MsgValidateOnboardingResponse)(nil),             // 21: verana.ac.v1.MsgValidateOnboardingResponse
 	(*MsgWithdrawOnboardingRequest)(nil),              // 22: verana.ac.v1.MsgWithdrawOnboardingRequest
 	(*MsgWithdrawOnboardingRequestResponse)(nil),      // 23: verana.ac.v1.MsgWithdrawOnboardingRequestResponse
-	(*Params)(nil),                // 24: verana.ac.v1.Params
-	(*timestamppb.Timestamp)(nil), // 25: google.protobuf.Timestamp
-	(v1.AccreditationRole)(0),     // 26: verana.td.v1.AccreditationRole
+	(*MsgRecordCredentialIssuance)(nil),               // 24: verana.ac.v1.MsgRecordCredentialIssuance
+	(*MsgRecordCredentialIssuanceResponse)(nil),       // 25: verana.ac.v1.MsgRecordCredentialIssuanceResponse
+	(*MsgRecordCredentialPresentation)(nil),           // 26: verana.ac.v1.MsgRecordCredentialPresentation
+	(*MsgRecordCredentialPresentationResponse)(nil),   // 27: verana.ac.v1.MsgRecordCredentialPresentationResponse
+	(*Params)(nil),                // 28: verana.ac.v1.Params
+	(*timestamppb.Timestamp)(nil), // 29: google.protobuf.Timestamp
+	(v1.AccreditationRole)(0),     // 30: verana.td.v1.AccreditationRole
 }
 var file_verana_ac_v1_tx_proto_depIdxs = []int32{
-	24, // 0: verana.ac.v1.MsgUpdateParams.params:type_name -> verana.ac.v1.Params
-	25, // 1: verana.ac.v1.MsgCreateRootAccreditation.effective_from:type_name -> google.protobuf.Timestamp
-	25, // 2: verana.ac.v1.MsgCreateRootAccreditation.effective_until:type_name -> google.protobuf.Timestamp
-	25, // 3: verana.ac.v1.MsgSetAccreditationEffectiveUntil.effective_until:type_name -> google.protobuf.Timestamp
-	26, // 4: verana.ac.v1.MsgSelfCreateAccreditation.role:type_name -> verana.td.v1.AccreditationRole
-	25, // 5: verana.ac.v1.MsgSelfCreateAccreditation.effective_from:type_name -> google.protobuf.Timestamp
-	25, // 6: verana.ac.v1.MsgSelfCreateAccreditation.effective_until:type_name -> google.protobuf.Timestamp
-	26, // 7: verana.ac.v1.MsgSlashParticipationTrustDeposit.role:type_name -> verana.td.v1.AccreditationRole
-	26, // 8: verana.ac.v1.MsgSetParticipationExclusion.role:type_name -> verana.td.v1.AccreditationRole
-	26, // 9: verana.ac.v1.MsgStartOnboarding.role:type_name -> verana.td.v1.AccreditationRole
-	25, // 10: verana.ac.v1.MsgValidateOnboarding.effective_until:type_name -> google.protobuf.Timestamp
-	0,  // 11: verana.ac.v1.Msg.UpdateParams:input_type -> verana.ac.v1.MsgUpdateParams
-	2,  // 12: verana.ac.v1.Msg.CreateRootAccreditation:input_type -> verana.ac.v1.MsgCreateRootAccreditation
-	4,  // 13: verana.ac.v1.Msg.SetAccreditationEffectiveUntil:input_type -> verana.ac.v1.MsgSetAccreditationEffectiveUntil
-	6,  // 14: verana.ac.v1.Msg.RevokeAccreditation:input_type -> verana.ac.v1.MsgRevokeAccreditation
-	8,  // 15: verana.ac.v1.Msg.SelfCreateAccreditation:input_type -> verana.ac.v1.MsgSelfCreateAccreditation
-	10, // 16: verana.ac.v1.Msg.SlashParticipationTrustDeposit:input_type -> verana.ac.v1.MsgSlashParticipationTrustDeposit
-	12, // 17: verana.ac.v1.Msg.SetParticipationExclusion:input_type -> verana.ac.v1.MsgSetParticipationExclusion
-	14, // 18: verana.ac.v1.Msg.TriggerResolver:input_type -> verana.ac.v1.MsgTriggerResolver
-	16, // 19: verana.ac.v1.Msg.StartOnboarding:input_type -> verana.ac.v1.MsgStartOnboarding
-	18, // 20: verana.ac.v1.Msg.RenewOnboarding:input_type -> verana.ac.v1.MsgRenewOnboarding
-	20, // 21: verana.ac.v1.Msg.ValidateOnboarding:input_type -> verana.ac.v1.MsgValidateOnboarding
-	22, // 22: verana.ac.v1.Msg.WithdrawOnboardingRequest:input_type -> verana.ac.v1.MsgWithdrawOnboardingRequest
-	1,  // 23: verana.ac.v1.Msg.UpdateParams:output_type -> verana.ac.v1.MsgUpdateParamsResponse
-	3,  // 24: verana.ac.v1.Msg.CreateRootAccreditation:output_type -> verana.ac.v1.MsgCreateRootAccreditationResponse
-	5,  // 25: verana.ac.v1.Msg.SetAccreditationEffectiveUntil:output_type -> verana.ac.v1.MsgSetAccreditationEffectiveUntilResponse
-	7,  // 26: verana.ac.v1.Msg.RevokeAccreditation:output_type -> verana.ac.v1.MsgRevokeAccreditationResponse
-	9,  // 27: verana.ac.v1.Msg.SelfCreateAccreditation:output_type -> verana.ac.v1.MsgSelfCreateAccreditationResponse
-	11, // 28: verana.ac.v1.Msg.SlashParticipationTrustDeposit:output_type -> verana.ac.v1.MsgSlashParticipationTrustDepositResponse
-	13, // 29: verana.ac.v1.Msg.SetParticipationExclusion:output_type -> verana.ac.v1.MsgSetParticipationExclusionResponse
-	15, // 30: verana.ac.v1.Msg.TriggerResolver:output_type -> verana.ac.v1.MsgTriggerResolverResponse
-	17, // 31: verana.ac.v1.Msg.StartOnboarding:output_type -> verana.ac.v1.MsgStartOnboardingResponse
-	19, // 32: verana.ac.v1.Msg.RenewOnboarding:output_type -> verana.ac.v1.MsgRenewOnboardingResponse
-	21, // 33: verana.ac.v1.Msg.ValidateOnboarding:output_type -> verana.ac.v1.MsgValidateOnboardingResponse
-	23, // 34: verana.ac.v1.Msg.WithdrawOnboardingRequest:output_type -> verana.ac.v1.MsgWithdrawOnboardingRequestResponse
-	23, // [23:35] is the sub-list for method output_type
-	11, // [11:23] is the sub-list for method input_type
-	11, // [11:11] is the sub-list for extension type_name
-	11, // [11:11] is the sub-list for extension extendee
-	0,  // [0:11] is the sub-list for field type_name
+	28, // 0: verana.ac.v1.MsgUpdateParams.params:type_name -> verana.ac.v1.Params
+	29, // 1: verana.ac.v1.MsgCreateRootAccreditation.effective_from:type_name -> google.protobuf.Timestamp
+	29, // 2: verana.ac.v1.MsgCreateRootAccreditation.effective_until:type_name -> google.protobuf.Timestamp
+	29, // 3: verana.ac.v1.MsgSetAccreditationEffectiveUntil.effective_until:type_name -> google.protobuf.Timestamp
+	30, // 4: verana.ac.v1.MsgSelfCreateAccreditation.role:type_name -> verana.td.v1.AccreditationRole
+	29, // 5: verana.ac.v1.MsgSelfCreateAccreditation.effective_from:type_name -> google.protobuf.Timestamp
+	29, // 6: verana.ac.v1.MsgSelfCreateAccreditation.effective_until:type_name -> google.protobuf.Timestamp
+	30, // 7: verana.ac.v1.MsgSlashParticipationTrustDeposit.role:type_name -> verana.td.v1.AccreditationRole
+	30, // 8: verana.ac.v1.MsgSetParticipationExclusion.role:type_name -> verana.td.v1.AccreditationRole
+	30, // 9: verana.ac.v1.MsgStartOnboarding.role:type_name -> verana.td.v1.AccreditationRole
+	29, // 10: verana.ac.v1.MsgValidateOnboarding.effective_until:type_name -> google.protobuf.Timestamp
+	29, // 11: verana.ac.v1.MsgRecordCredentialIssuance.credential_valid_until:type_name -> google.protobuf.Timestamp
+	0,  // 12: verana.ac.v1.Msg.UpdateParams:input_type -> verana.ac.v1.MsgUpdateParams
+	2,  // 13: verana.ac.v1.Msg.CreateRootAccreditation:input_type -> verana.ac.v1.MsgCreateRootAccreditation
+	4,  // 14: verana.ac.v1.Msg.SetAccreditationEffectiveUntil:input_type -> verana.ac.v1.MsgSetAccreditationEffectiveUntil
+	6,  // 15: verana.ac.v1.Msg.RevokeAccreditation:input_type -> verana.ac.v1.MsgRevokeAccreditation
+	8,  // 16: verana.ac.v1.Msg.SelfCreateAccreditation:input_type -> verana.ac.v1.MsgSelfCreateAccreditation
+	10, // 17: verana.ac.v1.Msg.SlashParticipationTrustDeposit:input_type -> verana.ac.v1.MsgSlashParticipationTrustDeposit
+	12, // 18: verana.ac.v1.Msg.SetParticipationExclusion:input_type -> verana.ac.v1.MsgSetParticipationExclusion
+	14, // 19: verana.ac.v1.Msg.TriggerResolver:input_type -> verana.ac.v1.MsgTriggerResolver
+	16, // 20: verana.ac.v1.Msg.StartOnboarding:input_type -> verana.ac.v1.MsgStartOnboarding
+	18, // 21: verana.ac.v1.Msg.RenewOnboarding:input_type -> verana.ac.v1.MsgRenewOnboarding
+	20, // 22: verana.ac.v1.Msg.ValidateOnboarding:input_type -> verana.ac.v1.MsgValidateOnboarding
+	22, // 23: verana.ac.v1.Msg.WithdrawOnboardingRequest:input_type -> verana.ac.v1.MsgWithdrawOnboardingRequest
+	24, // 24: verana.ac.v1.Msg.RecordCredentialIssuance:input_type -> verana.ac.v1.MsgRecordCredentialIssuance
+	26, // 25: verana.ac.v1.Msg.RecordCredentialPresentation:input_type -> verana.ac.v1.MsgRecordCredentialPresentation
+	1,  // 26: verana.ac.v1.Msg.UpdateParams:output_type -> verana.ac.v1.MsgUpdateParamsResponse
+	3,  // 27: verana.ac.v1.Msg.CreateRootAccreditation:output_type -> verana.ac.v1.MsgCreateRootAccreditationResponse
+	5,  // 28: verana.ac.v1.Msg.SetAccreditationEffectiveUntil:output_type -> verana.ac.v1.MsgSetAccreditationEffectiveUntilResponse
+	7,  // 29: verana.ac.v1.Msg.RevokeAccreditation:output_type -> verana.ac.v1.MsgRevokeAccreditationResponse
+	9,  // 30: verana.ac.v1.Msg.SelfCreateAccreditation:output_type -> verana.ac.v1.MsgSelfCreateAccreditationResponse
+	11, // 31: verana.ac.v1.Msg.SlashParticipationTrustDeposit:output_type -> verana.ac.v1.MsgSlashParticipationTrustDepositResponse
+	13, // 32: verana.ac.v1.Msg.SetParticipationExclusion:output_type -> verana.ac.v1.MsgSetParticipationExclusionResponse
+	15, // 33: verana.ac.v1.Msg.TriggerResolver:output_type -> verana.ac.v1.MsgTriggerResolverResponse
+	17, // 34: verana.ac.v1.Msg.StartOnboarding:output_type -> verana.ac.v1.MsgStartOnboardingResponse
+	19, // 35: verana.ac.v1.Msg.RenewOnboarding:output_type -> verana.ac.v1.MsgRenewOnboardingResponse
+	21, // 36: verana.ac.v1.Msg.ValidateOnboarding:output_type -> verana.ac.v1.MsgValidateOnboardingResponse
+	23, // 37: verana.ac.v1.Msg.WithdrawOnboardingRequest:output_type -> verana.ac.v1.MsgWithdrawOnboardingRequestResponse
+	25, // 38: verana.ac.v1.Msg.RecordCredentialIssuance:output_type -> verana.ac.v1.MsgRecordCredentialIssuanceResponse
+	27, // 39: verana.ac.v1.Msg.RecordCredentialPresentation:output_type -> verana.ac.v1.MsgRecordCredentialPresentationResponse
+	26, // [26:40] is the sub-list for method output_type
+	12, // [12:26] is the sub-list for method input_type
+	12, // [12:12] is the sub-list for extension type_name
+	12, // [12:12] is the sub-list for extension extendee
+	0,  // [0:12] is the sub-list for field type_name
 }
 
 func init() { file_verana_ac_v1_tx_proto_init() }
@@ -14781,6 +17651,54 @@ func file_verana_ac_v1_tx_proto_init() {
 				return nil
 			}
 		}
+		file_verana_ac_v1_tx_proto_msgTypes[24].Exporter = func(v interface{}, i int) interface{} {
+			switch v := v.(*MsgRecordCredentialIssuance); i {
+			case 0:
+				return &v.state
+			case 1:
+				return &v.sizeCache
+			case 2:
+				return &v.unknownFields
+			default:
+				return nil
+			}
+		}
+		file_verana_ac_v1_tx_proto_msgTypes[25].Exporter = func(v interface{}, i int) interface{} {
+			switch v := v.(*MsgRecordCredentialIssuanceResponse); i {
+			case 0:
+				return &v.state
+			case 1:
+				return &v.sizeCache
+			case 2:
+				return &v.unknownFields
+			default:
+				return nil
+			}
+		}
+		file_verana_ac_v1_tx_proto_msgTypes[26].Exporter = func(v interface{}, i int) interface{} {
+			switch v := v.(*MsgRecordCredentialPresentation); i {
+			case 0:
+				return &v.state
+			case 1:
+				return &v.sizeCache
+			case 2:
+				return &v.unknownFields
+			default:
+				return nil
+			}
+		}
+		file_verana_ac_v1_tx_proto_msgTypes[27].Exporter = func(v interface{}, i int) interface{} {
+			switch v := v.(*MsgRecordCredentialPresentationResponse); i {
+			case 0:
+				return &v.state
+			case 1:
+				return &v.sizeCache
+			case 2:
+				return &v.unknownFields
+			default:
+				return nil
+			}
+		}
 	}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
@@ -14788,7 +17706,7 @@ func file_verana_ac_v1_tx_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: file_verana_ac_v1_tx_proto_rawDesc,
 			NumEnums:      0,
-			NumMessages:   24,
+			NumMessages:   28,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

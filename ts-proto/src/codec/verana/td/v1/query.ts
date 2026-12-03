@@ -5,7 +5,8 @@
 // source: verana/td/v1/query.proto
 
 /* eslint-disable */
-import * as _m0 from "protobufjs/minimal";
+import Long from "long";
+import _m0 from "protobufjs/minimal";
 import { Timestamp } from "../../../google/protobuf/timestamp";
 import { MaxGasEntry, Params } from "./params";
 import {
@@ -16,7 +17,6 @@ import {
   ParticipationTrustDeposit,
   TrustDeposit,
 } from "./types";
-import Long = require("long");
 
 export const protobufPackage = "verana.td.v1";
 
@@ -27,7 +27,7 @@ export interface QueryParamsRequest {
 /** QueryParamsResponse is response type for the Query/Params RPC method. */
 export interface QueryParamsResponse {
   /** params holds all the parameters of this module. */
-  params:
+  params?:
     | Params
     | undefined;
   /**
@@ -39,37 +39,37 @@ export interface QueryParamsResponse {
 
 /** QueryGetTrustDepositRequest is the request type for Query/GetTrustDeposit. */
 export interface QueryGetTrustDepositRequest {
-  corporationId: number;
+  corporationId: Long;
 }
 
 /** QueryGetTrustDepositResponse is the response type for Query/GetTrustDeposit. */
 export interface QueryGetTrustDepositResponse {
-  trustDeposit: TrustDeposit | undefined;
+  trustDeposit?: TrustDeposit | undefined;
   tuPegValue: string;
 }
 
 /** QueryGetParticipationTrustDepositRequest is the request type for Query/GetParticipationTrustDeposit. */
 export interface QueryGetParticipationTrustDepositRequest {
-  vsId: number;
-  schemaId: number;
+  vsId: Long;
+  schemaId: Long;
   role: AccreditationRole;
 }
 
 /** QueryGetParticipationTrustDepositResponse is the response type for Query/GetParticipationTrustDeposit. */
 export interface QueryGetParticipationTrustDepositResponse {
-  participationTrustDeposit: ParticipationTrustDeposit | undefined;
+  participationTrustDeposit?: ParticipationTrustDeposit | undefined;
   tuPegValue: string;
 }
 
 /** QueryGetEcosystemBarRequest is the request type for Query/GetEcosystemBar. */
 export interface QueryGetEcosystemBarRequest {
-  ecosystemId: number;
-  corporationId: number;
+  ecosystemId: Long;
+  corporationId: Long;
 }
 
 /** QueryGetEcosystemBarResponse is the response type for Query/GetEcosystemBar. */
 export interface QueryGetEcosystemBarResponse {
-  ecosystemBar: EcosystemBar | undefined;
+  ecosystemBar?: EcosystemBar | undefined;
 }
 
 /** QueryGetNetworkGasPriceRequest is request type for the GetNetworkGasPrice RPC method. */
@@ -83,9 +83,9 @@ export interface QueryGetNetworkGasPriceResponse {
   /** network_gas_price_native is the price of one unit of gas in native denom base units for the current epoch. */
   networkGasPriceNative: string;
   /** epoch is the current epoch number. */
-  epoch: number;
+  epoch: Long;
   /** epoch_ends is the start of the next epoch, after which network_gas_price_native may change. */
-  epochEnds:
+  epochEnds?:
     | Date
     | undefined;
   /** max_gas_per_msg_type is the gas cap per message type of a fee-granted transaction. */
@@ -212,12 +212,12 @@ export const QueryParamsResponse = {
 };
 
 function createBaseQueryGetTrustDepositRequest(): QueryGetTrustDepositRequest {
-  return { corporationId: 0 };
+  return { corporationId: Long.UZERO };
 }
 
 export const QueryGetTrustDepositRequest = {
   encode(message: QueryGetTrustDepositRequest, writer: _m0.Writer = _m0.Writer.create()): _m0.Writer {
-    if (message.corporationId !== 0) {
+    if (!message.corporationId.equals(Long.UZERO)) {
       writer.uint32(8).uint64(message.corporationId);
     }
     return writer;
@@ -235,7 +235,7 @@ export const QueryGetTrustDepositRequest = {
             break;
           }
 
-          message.corporationId = longToNumber(reader.uint64() as Long);
+          message.corporationId = reader.uint64() as Long;
           continue;
       }
       if ((tag & 7) === 4 || tag === 0) {
@@ -247,13 +247,13 @@ export const QueryGetTrustDepositRequest = {
   },
 
   fromJSON(object: any): QueryGetTrustDepositRequest {
-    return { corporationId: isSet(object.corporationId) ? globalThis.Number(object.corporationId) : 0 };
+    return { corporationId: isSet(object.corporationId) ? Long.fromValue(object.corporationId) : Long.UZERO };
   },
 
   toJSON(message: QueryGetTrustDepositRequest): unknown {
     const obj: any = {};
-    if (message.corporationId !== 0) {
-      obj.corporationId = Math.round(message.corporationId);
+    if (!message.corporationId.equals(Long.UZERO)) {
+      obj.corporationId = (message.corporationId || Long.UZERO).toString();
     }
     return obj;
   },
@@ -263,7 +263,9 @@ export const QueryGetTrustDepositRequest = {
   },
   fromPartial<I extends Exact<DeepPartial<QueryGetTrustDepositRequest>, I>>(object: I): QueryGetTrustDepositRequest {
     const message = createBaseQueryGetTrustDepositRequest();
-    message.corporationId = object.corporationId ?? 0;
+    message.corporationId = (object.corporationId !== undefined && object.corporationId !== null)
+      ? Long.fromValue(object.corporationId)
+      : Long.UZERO;
     return message;
   },
 };
@@ -345,15 +347,15 @@ export const QueryGetTrustDepositResponse = {
 };
 
 function createBaseQueryGetParticipationTrustDepositRequest(): QueryGetParticipationTrustDepositRequest {
-  return { vsId: 0, schemaId: 0, role: 0 };
+  return { vsId: Long.UZERO, schemaId: Long.UZERO, role: 0 };
 }
 
 export const QueryGetParticipationTrustDepositRequest = {
   encode(message: QueryGetParticipationTrustDepositRequest, writer: _m0.Writer = _m0.Writer.create()): _m0.Writer {
-    if (message.vsId !== 0) {
+    if (!message.vsId.equals(Long.UZERO)) {
       writer.uint32(8).uint64(message.vsId);
     }
-    if (message.schemaId !== 0) {
+    if (!message.schemaId.equals(Long.UZERO)) {
       writer.uint32(16).uint64(message.schemaId);
     }
     if (message.role !== 0) {
@@ -374,14 +376,14 @@ export const QueryGetParticipationTrustDepositRequest = {
             break;
           }
 
-          message.vsId = longToNumber(reader.uint64() as Long);
+          message.vsId = reader.uint64() as Long;
           continue;
         case 2:
           if (tag !== 16) {
             break;
           }
 
-          message.schemaId = longToNumber(reader.uint64() as Long);
+          message.schemaId = reader.uint64() as Long;
           continue;
         case 3:
           if (tag !== 24) {
@@ -401,19 +403,19 @@ export const QueryGetParticipationTrustDepositRequest = {
 
   fromJSON(object: any): QueryGetParticipationTrustDepositRequest {
     return {
-      vsId: isSet(object.vsId) ? globalThis.Number(object.vsId) : 0,
-      schemaId: isSet(object.schemaId) ? globalThis.Number(object.schemaId) : 0,
+      vsId: isSet(object.vsId) ? Long.fromValue(object.vsId) : Long.UZERO,
+      schemaId: isSet(object.schemaId) ? Long.fromValue(object.schemaId) : Long.UZERO,
       role: isSet(object.role) ? accreditationRoleFromJSON(object.role) : 0,
     };
   },
 
   toJSON(message: QueryGetParticipationTrustDepositRequest): unknown {
     const obj: any = {};
-    if (message.vsId !== 0) {
-      obj.vsId = Math.round(message.vsId);
+    if (!message.vsId.equals(Long.UZERO)) {
+      obj.vsId = (message.vsId || Long.UZERO).toString();
     }
-    if (message.schemaId !== 0) {
-      obj.schemaId = Math.round(message.schemaId);
+    if (!message.schemaId.equals(Long.UZERO)) {
+      obj.schemaId = (message.schemaId || Long.UZERO).toString();
     }
     if (message.role !== 0) {
       obj.role = accreditationRoleToJSON(message.role);
@@ -430,8 +432,10 @@ export const QueryGetParticipationTrustDepositRequest = {
     object: I,
   ): QueryGetParticipationTrustDepositRequest {
     const message = createBaseQueryGetParticipationTrustDepositRequest();
-    message.vsId = object.vsId ?? 0;
-    message.schemaId = object.schemaId ?? 0;
+    message.vsId = (object.vsId !== undefined && object.vsId !== null) ? Long.fromValue(object.vsId) : Long.UZERO;
+    message.schemaId = (object.schemaId !== undefined && object.schemaId !== null)
+      ? Long.fromValue(object.schemaId)
+      : Long.UZERO;
     message.role = object.role ?? 0;
     return message;
   },
@@ -521,15 +525,15 @@ export const QueryGetParticipationTrustDepositResponse = {
 };
 
 function createBaseQueryGetEcosystemBarRequest(): QueryGetEcosystemBarRequest {
-  return { ecosystemId: 0, corporationId: 0 };
+  return { ecosystemId: Long.UZERO, corporationId: Long.UZERO };
 }
 
 export const QueryGetEcosystemBarRequest = {
   encode(message: QueryGetEcosystemBarRequest, writer: _m0.Writer = _m0.Writer.create()): _m0.Writer {
-    if (message.ecosystemId !== 0) {
+    if (!message.ecosystemId.equals(Long.UZERO)) {
       writer.uint32(8).uint64(message.ecosystemId);
     }
-    if (message.corporationId !== 0) {
+    if (!message.corporationId.equals(Long.UZERO)) {
       writer.uint32(16).uint64(message.corporationId);
     }
     return writer;
@@ -547,14 +551,14 @@ export const QueryGetEcosystemBarRequest = {
             break;
           }
 
-          message.ecosystemId = longToNumber(reader.uint64() as Long);
+          message.ecosystemId = reader.uint64() as Long;
           continue;
         case 2:
           if (tag !== 16) {
             break;
           }
 
-          message.corporationId = longToNumber(reader.uint64() as Long);
+          message.corporationId = reader.uint64() as Long;
           continue;
       }
       if ((tag & 7) === 4 || tag === 0) {
@@ -567,18 +571,18 @@ export const QueryGetEcosystemBarRequest = {
 
   fromJSON(object: any): QueryGetEcosystemBarRequest {
     return {
-      ecosystemId: isSet(object.ecosystemId) ? globalThis.Number(object.ecosystemId) : 0,
-      corporationId: isSet(object.corporationId) ? globalThis.Number(object.corporationId) : 0,
+      ecosystemId: isSet(object.ecosystemId) ? Long.fromValue(object.ecosystemId) : Long.UZERO,
+      corporationId: isSet(object.corporationId) ? Long.fromValue(object.corporationId) : Long.UZERO,
     };
   },
 
   toJSON(message: QueryGetEcosystemBarRequest): unknown {
     const obj: any = {};
-    if (message.ecosystemId !== 0) {
-      obj.ecosystemId = Math.round(message.ecosystemId);
+    if (!message.ecosystemId.equals(Long.UZERO)) {
+      obj.ecosystemId = (message.ecosystemId || Long.UZERO).toString();
     }
-    if (message.corporationId !== 0) {
-      obj.corporationId = Math.round(message.corporationId);
+    if (!message.corporationId.equals(Long.UZERO)) {
+      obj.corporationId = (message.corporationId || Long.UZERO).toString();
     }
     return obj;
   },
@@ -588,8 +592,12 @@ export const QueryGetEcosystemBarRequest = {
   },
   fromPartial<I extends Exact<DeepPartial<QueryGetEcosystemBarRequest>, I>>(object: I): QueryGetEcosystemBarRequest {
     const message = createBaseQueryGetEcosystemBarRequest();
-    message.ecosystemId = object.ecosystemId ?? 0;
-    message.corporationId = object.corporationId ?? 0;
+    message.ecosystemId = (object.ecosystemId !== undefined && object.ecosystemId !== null)
+      ? Long.fromValue(object.ecosystemId)
+      : Long.UZERO;
+    message.corporationId = (object.corporationId !== undefined && object.corporationId !== null)
+      ? Long.fromValue(object.corporationId)
+      : Long.UZERO;
     return message;
   },
 };
@@ -697,7 +705,13 @@ export const QueryGetNetworkGasPriceRequest = {
 };
 
 function createBaseQueryGetNetworkGasPriceResponse(): QueryGetNetworkGasPriceResponse {
-  return { networkGasPrice: "", networkGasPriceNative: "", epoch: 0, epochEnds: undefined, maxGasPerMsgType: [] };
+  return {
+    networkGasPrice: "",
+    networkGasPriceNative: "",
+    epoch: Long.UZERO,
+    epochEnds: undefined,
+    maxGasPerMsgType: [],
+  };
 }
 
 export const QueryGetNetworkGasPriceResponse = {
@@ -708,7 +722,7 @@ export const QueryGetNetworkGasPriceResponse = {
     if (message.networkGasPriceNative !== "") {
       writer.uint32(18).string(message.networkGasPriceNative);
     }
-    if (message.epoch !== 0) {
+    if (!message.epoch.equals(Long.UZERO)) {
       writer.uint32(24).uint64(message.epoch);
     }
     if (message.epochEnds !== undefined) {
@@ -746,7 +760,7 @@ export const QueryGetNetworkGasPriceResponse = {
             break;
           }
 
-          message.epoch = longToNumber(reader.uint64() as Long);
+          message.epoch = reader.uint64() as Long;
           continue;
         case 4:
           if (tag !== 34) {
@@ -775,7 +789,7 @@ export const QueryGetNetworkGasPriceResponse = {
     return {
       networkGasPrice: isSet(object.networkGasPrice) ? globalThis.String(object.networkGasPrice) : "",
       networkGasPriceNative: isSet(object.networkGasPriceNative) ? globalThis.String(object.networkGasPriceNative) : "",
-      epoch: isSet(object.epoch) ? globalThis.Number(object.epoch) : 0,
+      epoch: isSet(object.epoch) ? Long.fromValue(object.epoch) : Long.UZERO,
       epochEnds: isSet(object.epochEnds) ? fromJsonTimestamp(object.epochEnds) : undefined,
       maxGasPerMsgType: globalThis.Array.isArray(object?.maxGasPerMsgType)
         ? object.maxGasPerMsgType.map((e: any) => MaxGasEntry.fromJSON(e))
@@ -791,8 +805,8 @@ export const QueryGetNetworkGasPriceResponse = {
     if (message.networkGasPriceNative !== "") {
       obj.networkGasPriceNative = message.networkGasPriceNative;
     }
-    if (message.epoch !== 0) {
-      obj.epoch = Math.round(message.epoch);
+    if (!message.epoch.equals(Long.UZERO)) {
+      obj.epoch = (message.epoch || Long.UZERO).toString();
     }
     if (message.epochEnds !== undefined) {
       obj.epochEnds = message.epochEnds.toISOString();
@@ -812,7 +826,7 @@ export const QueryGetNetworkGasPriceResponse = {
     const message = createBaseQueryGetNetworkGasPriceResponse();
     message.networkGasPrice = object.networkGasPrice ?? "";
     message.networkGasPriceNative = object.networkGasPriceNative ?? "";
-    message.epoch = object.epoch ?? 0;
+    message.epoch = (object.epoch !== undefined && object.epoch !== null) ? Long.fromValue(object.epoch) : Long.UZERO;
     message.epochEnds = object.epochEnds ?? undefined;
     message.maxGasPerMsgType = object.maxGasPerMsgType?.map((e) => MaxGasEntry.fromPartial(e)) || [];
     return message;
@@ -888,7 +902,7 @@ interface Rpc {
 type Builtin = Date | Function | Uint8Array | string | number | boolean | undefined;
 
 export type DeepPartial<T> = T extends Builtin ? T
-  : T extends globalThis.Array<infer U> ? globalThis.Array<DeepPartial<U>>
+  : T extends Long ? string | number | Long : T extends globalThis.Array<infer U> ? globalThis.Array<DeepPartial<U>>
   : T extends ReadonlyArray<infer U> ? ReadonlyArray<DeepPartial<U>>
   : T extends {} ? { [K in keyof T]?: DeepPartial<T[K]> }
   : Partial<T>;
@@ -898,13 +912,13 @@ export type Exact<P, I extends P> = P extends Builtin ? P
   : P & { [K in keyof P]: Exact<P[K], I[K]> } & { [K in Exclude<keyof I, KeysOfUnion<P>>]: never };
 
 function toTimestamp(date: Date): Timestamp {
-  const seconds = Math.trunc(date.getTime() / 1_000);
+  const seconds = numberToLong(Math.trunc(date.getTime() / 1_000));
   const nanos = (date.getTime() % 1_000) * 1_000_000;
   return { seconds, nanos };
 }
 
 function fromTimestamp(t: Timestamp): Date {
-  let millis = (t.seconds || 0) * 1_000;
+  let millis = (t.seconds.toNumber() || 0) * 1_000;
   millis += (t.nanos || 0) / 1_000_000;
   return new globalThis.Date(millis);
 }
@@ -919,14 +933,8 @@ function fromJsonTimestamp(o: any): Date {
   }
 }
 
-function longToNumber(long: Long): number {
-  if (long.gt(globalThis.Number.MAX_SAFE_INTEGER)) {
-    throw new globalThis.Error("Value is larger than Number.MAX_SAFE_INTEGER");
-  }
-  if (long.lt(globalThis.Number.MIN_SAFE_INTEGER)) {
-    throw new globalThis.Error("Value is smaller than Number.MIN_SAFE_INTEGER");
-  }
-  return long.toNumber();
+function numberToLong(number: number) {
+  return Long.fromNumber(number);
 }
 
 if (_m0.util.Long !== Long) {

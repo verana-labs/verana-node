@@ -5,10 +5,10 @@
 // source: verana/gf/v1/tx.proto
 
 /* eslint-disable */
-import * as _m0 from "protobufjs/minimal";
+import Long from "long";
+import _m0 from "protobufjs/minimal";
 import { Duration } from "../../../google/protobuf/duration";
 import { Params } from "./params";
-import Long = require("long");
 
 export const protobufPackage = "verana.gf.v1";
 
@@ -20,7 +20,7 @@ export interface MsgUpdateParams {
    * params defines the module parameters to update.
    * NOTE: All parameters must be supplied.
    */
-  params: Params | undefined;
+  params?: Params | undefined;
 }
 
 export interface MsgUpdateParamsResponse {
@@ -45,7 +45,7 @@ export interface MsgAddGovernanceFrameworkDocument {
    * ecosystem_id is optional. If set, the GF target is an Ecosystem controlled
    * by `corporation`. If zero, the GF target is `corporation`'s own CGF.
    */
-  ecosystemId: number;
+  ecosystemId: Long;
   /** doc_language is a BCP 47 language tag. */
   docLanguage: string;
   /** doc_url is the URL where the document is published. */
@@ -80,14 +80,14 @@ export interface MsgIncreaseActiveGovernanceFrameworkVersion {
    * ecosystem_id is optional. If set, target is the Ecosystem; otherwise
    * `corporation`'s own CGF.
    */
-  ecosystemId: number;
+  ecosystemId: Long;
   /** network targets the network governance framework. */
   network: boolean;
   /**
    * acceptance_grace is the grace period, from the activation, during which the
    * parties that accepted a former version keep acting.
    */
-  acceptanceGrace: Duration | undefined;
+  acceptanceGrace?: Duration | undefined;
 }
 
 export interface MsgIncreaseActiveGovernanceFrameworkVersionResponse {
@@ -106,7 +106,7 @@ export interface MsgAcceptGovernanceFrameworkVersion {
    */
   signer: string;
   /** ecosystem_id is the ecosystem whose framework is accepted; zero when network is true. */
-  ecosystemId: number;
+  ecosystemId: Long;
   /** network accepts the network governance framework. */
   network: boolean;
   /** version is the version accepted, the version in force. */
@@ -124,7 +124,7 @@ export interface MsgAcceptCorporationGovernanceFramework {
   /** signer is the delegate, the account that holds the authorization. */
   signer: string;
   /** corporation_id is the corporation whose framework is accepted. */
-  corporationId: number;
+  corporationId: Long;
   /** version is the version accepted, the version in force. */
   version: number;
 }
@@ -255,7 +255,7 @@ function createBaseMsgAddGovernanceFrameworkDocument(): MsgAddGovernanceFramewor
   return {
     corporation: "",
     signer: "",
-    ecosystemId: 0,
+    ecosystemId: Long.UZERO,
     docLanguage: "",
     docUrl: "",
     docDigestSri: "",
@@ -272,7 +272,7 @@ export const MsgAddGovernanceFrameworkDocument = {
     if (message.signer !== "") {
       writer.uint32(18).string(message.signer);
     }
-    if (message.ecosystemId !== 0) {
+    if (!message.ecosystemId.equals(Long.UZERO)) {
       writer.uint32(24).uint64(message.ecosystemId);
     }
     if (message.docLanguage !== "") {
@@ -319,7 +319,7 @@ export const MsgAddGovernanceFrameworkDocument = {
             break;
           }
 
-          message.ecosystemId = longToNumber(reader.uint64() as Long);
+          message.ecosystemId = reader.uint64() as Long;
           continue;
         case 4:
           if (tag !== 34) {
@@ -369,7 +369,7 @@ export const MsgAddGovernanceFrameworkDocument = {
     return {
       corporation: isSet(object.corporation) ? globalThis.String(object.corporation) : "",
       signer: isSet(object.signer) ? globalThis.String(object.signer) : "",
-      ecosystemId: isSet(object.ecosystemId) ? globalThis.Number(object.ecosystemId) : 0,
+      ecosystemId: isSet(object.ecosystemId) ? Long.fromValue(object.ecosystemId) : Long.UZERO,
       docLanguage: isSet(object.docLanguage) ? globalThis.String(object.docLanguage) : "",
       docUrl: isSet(object.docUrl) ? globalThis.String(object.docUrl) : "",
       docDigestSri: isSet(object.docDigestSri) ? globalThis.String(object.docDigestSri) : "",
@@ -386,8 +386,8 @@ export const MsgAddGovernanceFrameworkDocument = {
     if (message.signer !== "") {
       obj.signer = message.signer;
     }
-    if (message.ecosystemId !== 0) {
-      obj.ecosystemId = Math.round(message.ecosystemId);
+    if (!message.ecosystemId.equals(Long.UZERO)) {
+      obj.ecosystemId = (message.ecosystemId || Long.UZERO).toString();
     }
     if (message.docLanguage !== "") {
       obj.docLanguage = message.docLanguage;
@@ -418,7 +418,9 @@ export const MsgAddGovernanceFrameworkDocument = {
     const message = createBaseMsgAddGovernanceFrameworkDocument();
     message.corporation = object.corporation ?? "";
     message.signer = object.signer ?? "";
-    message.ecosystemId = object.ecosystemId ?? 0;
+    message.ecosystemId = (object.ecosystemId !== undefined && object.ecosystemId !== null)
+      ? Long.fromValue(object.ecosystemId)
+      : Long.UZERO;
     message.docLanguage = object.docLanguage ?? "";
     message.docUrl = object.docUrl ?? "";
     message.docDigestSri = object.docDigestSri ?? "";
@@ -476,7 +478,7 @@ export const MsgAddGovernanceFrameworkDocumentResponse = {
 };
 
 function createBaseMsgIncreaseActiveGovernanceFrameworkVersion(): MsgIncreaseActiveGovernanceFrameworkVersion {
-  return { corporation: "", signer: "", ecosystemId: 0, network: false, acceptanceGrace: undefined };
+  return { corporation: "", signer: "", ecosystemId: Long.UZERO, network: false, acceptanceGrace: undefined };
 }
 
 export const MsgIncreaseActiveGovernanceFrameworkVersion = {
@@ -487,7 +489,7 @@ export const MsgIncreaseActiveGovernanceFrameworkVersion = {
     if (message.signer !== "") {
       writer.uint32(18).string(message.signer);
     }
-    if (message.ecosystemId !== 0) {
+    if (!message.ecosystemId.equals(Long.UZERO)) {
       writer.uint32(24).uint64(message.ecosystemId);
     }
     if (message.network !== false) {
@@ -525,7 +527,7 @@ export const MsgIncreaseActiveGovernanceFrameworkVersion = {
             break;
           }
 
-          message.ecosystemId = longToNumber(reader.uint64() as Long);
+          message.ecosystemId = reader.uint64() as Long;
           continue;
         case 4:
           if (tag !== 32) {
@@ -554,7 +556,7 @@ export const MsgIncreaseActiveGovernanceFrameworkVersion = {
     return {
       corporation: isSet(object.corporation) ? globalThis.String(object.corporation) : "",
       signer: isSet(object.signer) ? globalThis.String(object.signer) : "",
-      ecosystemId: isSet(object.ecosystemId) ? globalThis.Number(object.ecosystemId) : 0,
+      ecosystemId: isSet(object.ecosystemId) ? Long.fromValue(object.ecosystemId) : Long.UZERO,
       network: isSet(object.network) ? globalThis.Boolean(object.network) : false,
       acceptanceGrace: isSet(object.acceptanceGrace) ? Duration.fromJSON(object.acceptanceGrace) : undefined,
     };
@@ -568,8 +570,8 @@ export const MsgIncreaseActiveGovernanceFrameworkVersion = {
     if (message.signer !== "") {
       obj.signer = message.signer;
     }
-    if (message.ecosystemId !== 0) {
-      obj.ecosystemId = Math.round(message.ecosystemId);
+    if (!message.ecosystemId.equals(Long.UZERO)) {
+      obj.ecosystemId = (message.ecosystemId || Long.UZERO).toString();
     }
     if (message.network !== false) {
       obj.network = message.network;
@@ -591,7 +593,9 @@ export const MsgIncreaseActiveGovernanceFrameworkVersion = {
     const message = createBaseMsgIncreaseActiveGovernanceFrameworkVersion();
     message.corporation = object.corporation ?? "";
     message.signer = object.signer ?? "";
-    message.ecosystemId = object.ecosystemId ?? 0;
+    message.ecosystemId = (object.ecosystemId !== undefined && object.ecosystemId !== null)
+      ? Long.fromValue(object.ecosystemId)
+      : Long.UZERO;
     message.network = object.network ?? false;
     message.acceptanceGrace = (object.acceptanceGrace !== undefined && object.acceptanceGrace !== null)
       ? Duration.fromPartial(object.acceptanceGrace)
@@ -648,7 +652,7 @@ export const MsgIncreaseActiveGovernanceFrameworkVersionResponse = {
 };
 
 function createBaseMsgAcceptGovernanceFrameworkVersion(): MsgAcceptGovernanceFrameworkVersion {
-  return { corporation: "", signer: "", ecosystemId: 0, network: false, version: 0 };
+  return { corporation: "", signer: "", ecosystemId: Long.UZERO, network: false, version: 0 };
 }
 
 export const MsgAcceptGovernanceFrameworkVersion = {
@@ -659,7 +663,7 @@ export const MsgAcceptGovernanceFrameworkVersion = {
     if (message.signer !== "") {
       writer.uint32(18).string(message.signer);
     }
-    if (message.ecosystemId !== 0) {
+    if (!message.ecosystemId.equals(Long.UZERO)) {
       writer.uint32(24).uint64(message.ecosystemId);
     }
     if (message.network !== false) {
@@ -697,7 +701,7 @@ export const MsgAcceptGovernanceFrameworkVersion = {
             break;
           }
 
-          message.ecosystemId = longToNumber(reader.uint64() as Long);
+          message.ecosystemId = reader.uint64() as Long;
           continue;
         case 4:
           if (tag !== 32) {
@@ -726,7 +730,7 @@ export const MsgAcceptGovernanceFrameworkVersion = {
     return {
       corporation: isSet(object.corporation) ? globalThis.String(object.corporation) : "",
       signer: isSet(object.signer) ? globalThis.String(object.signer) : "",
-      ecosystemId: isSet(object.ecosystemId) ? globalThis.Number(object.ecosystemId) : 0,
+      ecosystemId: isSet(object.ecosystemId) ? Long.fromValue(object.ecosystemId) : Long.UZERO,
       network: isSet(object.network) ? globalThis.Boolean(object.network) : false,
       version: isSet(object.version) ? globalThis.Number(object.version) : 0,
     };
@@ -740,8 +744,8 @@ export const MsgAcceptGovernanceFrameworkVersion = {
     if (message.signer !== "") {
       obj.signer = message.signer;
     }
-    if (message.ecosystemId !== 0) {
-      obj.ecosystemId = Math.round(message.ecosystemId);
+    if (!message.ecosystemId.equals(Long.UZERO)) {
+      obj.ecosystemId = (message.ecosystemId || Long.UZERO).toString();
     }
     if (message.network !== false) {
       obj.network = message.network;
@@ -763,7 +767,9 @@ export const MsgAcceptGovernanceFrameworkVersion = {
     const message = createBaseMsgAcceptGovernanceFrameworkVersion();
     message.corporation = object.corporation ?? "";
     message.signer = object.signer ?? "";
-    message.ecosystemId = object.ecosystemId ?? 0;
+    message.ecosystemId = (object.ecosystemId !== undefined && object.ecosystemId !== null)
+      ? Long.fromValue(object.ecosystemId)
+      : Long.UZERO;
     message.network = object.network ?? false;
     message.version = object.version ?? 0;
     return message;
@@ -818,7 +824,7 @@ export const MsgAcceptGovernanceFrameworkVersionResponse = {
 };
 
 function createBaseMsgAcceptCorporationGovernanceFramework(): MsgAcceptCorporationGovernanceFramework {
-  return { signer: "", corporationId: 0, version: 0 };
+  return { signer: "", corporationId: Long.UZERO, version: 0 };
 }
 
 export const MsgAcceptCorporationGovernanceFramework = {
@@ -826,7 +832,7 @@ export const MsgAcceptCorporationGovernanceFramework = {
     if (message.signer !== "") {
       writer.uint32(10).string(message.signer);
     }
-    if (message.corporationId !== 0) {
+    if (!message.corporationId.equals(Long.UZERO)) {
       writer.uint32(16).uint64(message.corporationId);
     }
     if (message.version !== 0) {
@@ -854,7 +860,7 @@ export const MsgAcceptCorporationGovernanceFramework = {
             break;
           }
 
-          message.corporationId = longToNumber(reader.uint64() as Long);
+          message.corporationId = reader.uint64() as Long;
           continue;
         case 3:
           if (tag !== 24) {
@@ -875,7 +881,7 @@ export const MsgAcceptCorporationGovernanceFramework = {
   fromJSON(object: any): MsgAcceptCorporationGovernanceFramework {
     return {
       signer: isSet(object.signer) ? globalThis.String(object.signer) : "",
-      corporationId: isSet(object.corporationId) ? globalThis.Number(object.corporationId) : 0,
+      corporationId: isSet(object.corporationId) ? Long.fromValue(object.corporationId) : Long.UZERO,
       version: isSet(object.version) ? globalThis.Number(object.version) : 0,
     };
   },
@@ -885,8 +891,8 @@ export const MsgAcceptCorporationGovernanceFramework = {
     if (message.signer !== "") {
       obj.signer = message.signer;
     }
-    if (message.corporationId !== 0) {
-      obj.corporationId = Math.round(message.corporationId);
+    if (!message.corporationId.equals(Long.UZERO)) {
+      obj.corporationId = (message.corporationId || Long.UZERO).toString();
     }
     if (message.version !== 0) {
       obj.version = Math.round(message.version);
@@ -904,7 +910,9 @@ export const MsgAcceptCorporationGovernanceFramework = {
   ): MsgAcceptCorporationGovernanceFramework {
     const message = createBaseMsgAcceptCorporationGovernanceFramework();
     message.signer = object.signer ?? "";
-    message.corporationId = object.corporationId ?? 0;
+    message.corporationId = (object.corporationId !== undefined && object.corporationId !== null)
+      ? Long.fromValue(object.corporationId)
+      : Long.UZERO;
     message.version = object.version ?? 0;
     return message;
   },
@@ -1038,7 +1046,7 @@ interface Rpc {
 type Builtin = Date | Function | Uint8Array | string | number | boolean | undefined;
 
 export type DeepPartial<T> = T extends Builtin ? T
-  : T extends globalThis.Array<infer U> ? globalThis.Array<DeepPartial<U>>
+  : T extends Long ? string | number | Long : T extends globalThis.Array<infer U> ? globalThis.Array<DeepPartial<U>>
   : T extends ReadonlyArray<infer U> ? ReadonlyArray<DeepPartial<U>>
   : T extends {} ? { [K in keyof T]?: DeepPartial<T[K]> }
   : Partial<T>;
@@ -1046,16 +1054,6 @@ export type DeepPartial<T> = T extends Builtin ? T
 type KeysOfUnion<T> = T extends T ? keyof T : never;
 export type Exact<P, I extends P> = P extends Builtin ? P
   : P & { [K in keyof P]: Exact<P[K], I[K]> } & { [K in Exclude<keyof I, KeysOfUnion<P>>]: never };
-
-function longToNumber(long: Long): number {
-  if (long.gt(globalThis.Number.MAX_SAFE_INTEGER)) {
-    throw new globalThis.Error("Value is larger than Number.MAX_SAFE_INTEGER");
-  }
-  if (long.lt(globalThis.Number.MIN_SAFE_INTEGER)) {
-    throw new globalThis.Error("Value is smaller than Number.MIN_SAFE_INTEGER");
-  }
-  return long.toNumber();
-}
 
 if (_m0.util.Long !== Long) {
   _m0.util.Long = Long as any;

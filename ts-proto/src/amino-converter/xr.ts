@@ -8,26 +8,26 @@ import {
 } from "../codec/verana/xr/v1/tx";
 import {
   aminoToDuration,
+  aminoToU64,
   clean,
   dateToIsoAmino,
   durationToAmino,
   isoToDate,
-  strToU64Num,
   u32ToAmino,
-  u64ToStr,
+  u64ToStrIfNonZero,
 } from "./util/helpers";
 
 export const MsgCreateExchangeRateAminoConverter: AminoConverter = {
   aminoType: "verana/x/xr/MsgCreateExchangeRate",
   toAmino: (m: MsgCreateExchangeRate) => clean({
     signer: m.signer || undefined,
-    base_asset_type: m.baseAssetType ?? 0,
+    base_asset_type: m.baseAssetType || undefined,
     base_asset: m.baseAsset || undefined,
-    quote_asset_type: m.quoteAssetType ?? 0,
+    quote_asset_type: m.quoteAssetType || undefined,
     quote_asset: m.quoteAsset || undefined,
-    rate: u64ToStr(m.rate),
+    rate: u64ToStrIfNonZero(m.rate),
     rate_scale: u32ToAmino(m.rateScale),
-    validity_duration: durationToAmino(m.validityDuration),
+    validity_duration: durationToAmino(m.validityDuration) ?? "0",
   }),
   fromAmino: (a: any): MsgCreateExchangeRate =>
     MsgCreateExchangeRate.fromPartial({
@@ -36,7 +36,7 @@ export const MsgCreateExchangeRateAminoConverter: AminoConverter = {
       baseAsset: a.base_asset ?? "",
       quoteAssetType: a.quote_asset_type ?? 0,
       quoteAsset: a.quote_asset ?? "",
-      rate: strToU64Num(a.rate),
+      rate: aminoToU64(a.rate),
       rateScale: a.rate_scale ?? 0,
       validityDuration: aminoToDuration(a.validity_duration),
     }),
@@ -46,14 +46,14 @@ export const MsgUpdateExchangeRateAminoConverter: AminoConverter = {
   aminoType: "verana/x/xr/MsgUpdateExchangeRate",
   toAmino: (m: MsgUpdateExchangeRate) => clean({
     signer: m.signer || undefined,
-    id: u64ToStr(m.id),
-    rate: u64ToStr(m.rate),
+    id: u64ToStrIfNonZero(m.id),
+    rate: u64ToStrIfNonZero(m.rate),
   }),
   fromAmino: (a: any): MsgUpdateExchangeRate =>
     MsgUpdateExchangeRate.fromPartial({
       signer: a.signer ?? "",
-      id: strToU64Num(a.id),
-      rate: strToU64Num(a.rate),
+      id: aminoToU64(a.id),
+      rate: aminoToU64(a.rate),
     }),
 };
 
@@ -61,13 +61,13 @@ export const MsgSetExchangeRateStateAminoConverter: AminoConverter = {
   aminoType: "verana/x/xr/MsgSetExchangeRateState",
   toAmino: (m: MsgSetExchangeRateState) => clean({
     signer: m.signer || undefined,
-    id: u64ToStr(m.id),
+    id: u64ToStrIfNonZero(m.id),
     state: m.state ? true : undefined,
   }),
   fromAmino: (a: any): MsgSetExchangeRateState =>
     MsgSetExchangeRateState.fromPartial({
       signer: a.signer ?? "",
-      id: strToU64Num(a.id),
+      id: aminoToU64(a.id),
       state: a.state ?? false,
     }),
 };
@@ -76,7 +76,7 @@ export const MsgGrantExchangeRateAuthorizationAminoConverter: AminoConverter = {
   aminoType: "verana/x/xr/MsgGrantXrAuthz",
   toAmino: (m: MsgGrantExchangeRateAuthorization) => clean({
     signer: m.signer || undefined,
-    xr_id: u64ToStr(m.xrId),
+    xr_id: u64ToStrIfNonZero(m.xrId),
     feeder: m.feeder || undefined,
     expiration: dateToIsoAmino(m.expiration),
     min_interval: durationToAmino(m.minInterval),
@@ -85,7 +85,7 @@ export const MsgGrantExchangeRateAuthorizationAminoConverter: AminoConverter = {
   fromAmino: (a: any): MsgGrantExchangeRateAuthorization =>
     MsgGrantExchangeRateAuthorization.fromPartial({
       signer: a.signer ?? "",
-      xrId: strToU64Num(a.xr_id),
+      xrId: aminoToU64(a.xr_id),
       feeder: a.feeder ?? "",
       expiration: isoToDate(a.expiration),
       minInterval: aminoToDuration(a.min_interval),
@@ -97,13 +97,13 @@ export const MsgRevokeExchangeRateAuthorizationAminoConverter: AminoConverter = 
   aminoType: "verana/x/xr/MsgRevokeXrAuthz",
   toAmino: (m: MsgRevokeExchangeRateAuthorization) => clean({
     signer: m.signer || undefined,
-    xr_id: u64ToStr(m.xrId),
+    xr_id: u64ToStrIfNonZero(m.xrId),
     feeder: m.feeder || undefined,
   }),
   fromAmino: (a: any): MsgRevokeExchangeRateAuthorization =>
     MsgRevokeExchangeRateAuthorization.fromPartial({
       signer: a.signer ?? "",
-      xrId: strToU64Num(a.xr_id),
+      xrId: aminoToU64(a.xr_id),
       feeder: a.feeder ?? "",
     }),
 };

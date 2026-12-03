@@ -12,8 +12,7 @@ const (
 
 var (
 	ParamsKey                     = collections.NewPrefix(1)
-	CorporationKey                = collections.NewPrefix(2) // id → Corporation
-	CorporationByPolicyAddressKey = collections.NewPrefix(3) // policy_address → id (reverse index for AUTHZ-CHECK-5)
-	CorporationByDIDKey           = collections.NewPrefix(4) // did → id (for uniqueness check)
+	CorporationKey                = collections.NewPrefix(2) // id → CorporationRecord
+	CorporationByPolicyAddressKey = collections.NewPrefix(3) // policy_address bytes → id (AUTHZ-CHECK-5)
 	CounterKey                    = collections.NewPrefix(5)
 )

@@ -70,11 +70,9 @@ func requireExecuted(t *testing.T, res *abci.ExecTxResult) {
 func acceptCGF(t *testing.T, c *liveChain, owner corp, delegate sdk.AccAddress) *gftypes.MsgAcceptCorporationGovernanceFramework {
 	t.Helper()
 	ctx := c.app.NewContext(true)
-	id, err := c.app.CoKeeper.CorporationByPolicyAddr.Get(ctx, owner.policy.String())
+	co, err := c.app.CoKeeper.GetCorporationByPolicyAddress(ctx, owner.policy.String())
 	require.NoError(t, err)
-	co, err := c.app.CoKeeper.Corporation.Get(ctx, id)
-	require.NoError(t, err)
-	return &gftypes.MsgAcceptCorporationGovernanceFramework{Signer: delegate.String(), CorporationId: id, Version: co.ActiveVersion}
+	return &gftypes.MsgAcceptCorporationGovernanceFramework{Signer: delegate.String(), CorporationId: co.Id, Version: co.ActiveVersion}
 }
 
 func TestGroupPath_StoreDigestThroughSubmitVoteExec(t *testing.T) {
@@ -106,6 +104,9 @@ func TestGroupPath_DelegableMessages(t *testing.T) {
 	co := corps[1]
 	policy := co.policy.String()
 	delegate := sdk.AccAddress("group_path_delegate_").String()
+	requireExecuted(t, c.block(t, c.asCorp(t, co, &vstypes.MsgRegisterVerifiableService{Corporation: policy, Signer: policy, Vid: "did:web:corp1-moved.example"})).TxResults[0])
+	moved, err := c.app.VsKeeper.NextID.Peek(c.app.NewContext(true))
+	require.NoError(t, err)
 
 	cases := []struct {
 		eventType string
@@ -113,14 +114,14 @@ func TestGroupPath_DelegableMessages(t *testing.T) {
 	}{
 		{vstypes.EventTypeRegisterVerifiableService, &vstypes.MsgRegisterVerifiableService{Corporation: policy, Signer: policy, Vid: "did:web:eco-group.example"}},
 		{ectypes.EventTypeCreateEcosystem, &ectypes.MsgCreateEcosystem{
-			Corporation: policy, Signer: policy, VsId: 1, Language: "en",
+			Corporation: policy, Signer: policy, VsId: moved + 1, Language: "en",
 			DocUrl: "https://example.com/egf.pdf", DocDigestSri: "sha384-MzNNbQTWCSUSi0bbz7dbua+RcENv7C6FvlmYJ1Y+I727HsPOHdzwELMYO9Mz68M26",
 		}},
 		{detypes.EventTypeGrantDelegateAuthorization, &detypes.MsgGrantDelegateAuthorization{
 			Corporation: policy, Signer: policy, Grantee: delegate, MsgTypes: []detypes.MsgType{detypes.MsgType_MSG_TYPE_STORE_DIGEST},
 			AuthzSpendLimit: sdk.NewCoins(sdk.NewInt64Coin("uvna", 100)),
 		}},
-		{cotypes.EventTypeUpdateCorporation, &cotypes.MsgUpdateCorporation{Corporation: policy, Signer: policy, Did: "did:example:corp1-moved"}},
+		{cotypes.EventTypeUpdateCorporation, &cotypes.MsgUpdateCorporation{Corporation: policy, Signer: policy, VsId: moved}},
 		{gftypes.EventTypeAddGovernanceFrameworkDocument, &gftypes.MsgAddGovernanceFrameworkDocument{
 			Corporation: policy, Signer: policy, EcosystemId: 1, DocLanguage: "en", DocUrl: "https://example.com/egf-v2.pdf",
 			DocDigestSri: "sha384-MzNNbQTWCSUSi0bbz7dbua+RcENv7C6FvlmYJ1Y+I727HsPOHdzwELMYO9Mz68M26", Version: 2,
@@ -254,7 +255,7 @@ func TestGroupPath_CouncilProposalCarriesMsg(t *testing.T) {
 
 	carried := map[string]bool{}
 	for _, ev := range res.Events {
-		if ev.Type == "update_params" || ev.Type == gftypes.EventTypeUpdateModuleParameters || ev.Type == actypes.EventTypeUpdateModuleParameters {
+		if ev.Type == gftypes.EventTypeUpdateModuleParameters || ev.Type == actypes.EventTypeUpdateModuleParameters {
 			carried[attr(ev, "msg")] = true
 		}
 	}
@@ -267,12 +268,14 @@ func TestGroupPath_CouncilProposalCarriesMsg(t *testing.T) {
 
 // Create Corporation is not delegable, but executed through a proposal its event carries the message too.
 func TestGroupPath_CreateCorporationThroughAProposal(t *testing.T) {
-	c, corps := seatedChain(t)
+	c, corps := vsChain(t)
 	policy, err := codectypes.NewAnyWithValue(&group.ThresholdDecisionPolicy{Threshold: "1", Windows: &group.DecisionPolicyWindows{VotingPeriod: time.Hour}})
+	require.NoError(t, err)
+	ngf, err := c.app.GfKeeper.NetworkGFVersionInForce(c.app.NewContext(true))
 	require.NoError(t, err)
 	msg := &cotypes.MsgCreateCorporation{
 		Signer: corps[1].policy.String(), Members: []cotypes.Member{{Address: corps[1].member().String(), Weight: "1"}},
-		DecisionPolicy: policy, Did: "did:example:created-by-proposal", Language: "en",
+		DecisionPolicy: policy, Vid: "did:web:created-by-proposal.example", Language: "en", NgfVersion: ngf,
 		DocUrl: "https://example.com/cgf.pdf", DocDigestSri: "sha384-MzNNbQTWCSUSi0bbz7dbua+RcENv7C6FvlmYJ1Y+I727HsPOHdzwELMYO9Mz68M26",
 	}
 	res := c.block(t, c.asCorp(t, corps[1], msg))
@@ -413,10 +416,60 @@ func TestGroupPath_GrantSponsorshipOnlyThroughOwnProposal(t *testing.T) {
 	require.True(t, has(a))
 }
 
+// Set Sponsor is not delegable: only a proposal of the sponsored corporation's own group runs it.
+func TestGroupPath_SetSponsorOnlyThroughOwnProposal(t *testing.T) {
+	c, corps := seatedChain(t)
+	key, a, b := corps[0], corps[1], corps[2]
+	ctx := c.app.NewContext(true)
+	co, err := c.app.CoKeeper.GetCorporationByPolicyAddress(ctx, a.policy.String())
+	require.NoError(t, err)
+	sponsor, err := c.app.CoKeeper.GetCorporationByPolicyAddress(ctx, b.policy.String())
+	require.NoError(t, err)
+	requireExecuted(t, c.block(t, c.asCorp(t, b, &detypes.MsgGrantSponsorship{Signer: b.policy.String(), SponsoredCorporationId: co.Id})).TxResults[0])
+	set := &cotypes.MsgSetSponsor{Signer: a.policy.String(), SponsorCorporationId: sponsor.Id}
+	elected := func() uint64 {
+		got, err := c.app.CoKeeper.GetCorporation(c.app.NewContext(true), co.Id)
+		require.NoError(t, err)
+		return got.SponsorCorporationId
+	}
+	generic := authz.NewGenericAuthorization(sdk.MsgTypeURL(set))
+	refusal := "must be executed through a proposal of " + a.policy.String()
+
+	grant, err := authz.NewMsgGrant(a.policy, key.member(), generic, nil)
+	require.NoError(t, err)
+	requireExecuted(t, c.block(t, c.asCorp(t, a, grant)).TxResults[0])
+	direct := authz.NewMsgExec(key.member(), []sdk.Msg{set})
+	res := c.block(t, c.signed(t, key.key, &direct)).TxResults[0]
+	require.Equal(t, sdkerrors.ErrUnauthorized.Codespace(), res.Codespace, res.Log)
+	require.Equal(t, sdkerrors.ErrUnauthorized.ABCICode(), res.Code, res.Log)
+	require.Contains(t, res.Log, refusal)
+	require.Zero(t, elected())
+
+	grant, err = authz.NewMsgGrant(a.policy, b.policy, generic, nil)
+	require.NoError(t, err)
+	requireExecuted(t, c.block(t, c.asCorp(t, a, grant)).TxResults[0])
+	nested := authz.NewMsgExec(b.policy, []sdk.Msg{set})
+	res = c.block(t, c.asCorp(t, b, &nested)).TxResults[0]
+	require.Zero(t, res.Code, res.Log)
+	var logs string
+	for _, ev := range res.Events {
+		if ev.Type == "cosmos.group.v1.EventExec" {
+			logs += attr(ev, "logs")
+		}
+	}
+	require.Contains(t, logs, refusal)
+	require.Zero(t, elected())
+
+	res = c.block(t, c.asCorp(t, a, set)).TxResults[0]
+	requireExecuted(t, res)
+	requireMsgEvent(t, c, res, cotypes.EventTypeSetSponsor, set, true)
+	require.Equal(t, sponsor.Id, elected())
+}
+
 // A nested group execution runs under its own policy, and an authz MsgExec inside
 // the sponsor's own proposal keeps that proposal's policy.
 func TestGroupPath_GrantSponsorshipNestedAndThroughOwnAuthz(t *testing.T) {
-	c, corps := seatedChain(t)
+	c, corps := vsChain(t)
 	a := corps[1]
 	ctx := c.app.NewContext(true)
 	sponsored, err := c.app.CoKeeper.GetCorporationByPolicyAddress(ctx, corps[0].policy.String())
@@ -432,9 +485,11 @@ func TestGroupPath_GrantSponsorshipNestedAndThroughOwnAuthz(t *testing.T) {
 	// S's only member is A's policy, so A's proposal can submit and execute S's proposal.
 	policy, err := codectypes.NewAnyWithValue(&group.ThresholdDecisionPolicy{Threshold: "1", Windows: &group.DecisionPolicyWindows{VotingPeriod: time.Hour}})
 	require.NoError(t, err)
+	ngf, err := c.app.GfKeeper.NetworkGFVersionInForce(ctx)
+	require.NoError(t, err)
 	create := &cotypes.MsgCreateCorporation{
 		Signer: a.policy.String(), Members: []cotypes.Member{{Address: a.policy.String(), Weight: "1"}},
-		DecisionPolicy: policy, Did: "did:example:nested-sponsor", Language: "en",
+		DecisionPolicy: policy, Vid: "did:web:nested-sponsor.example", Language: "en", NgfVersion: ngf,
 		DocUrl: "https://example.com/cgf.pdf", DocDigestSri: "sha384-MzNNbQTWCSUSi0bbz7dbua+RcENv7C6FvlmYJ1Y+I727HsPOHdzwELMYO9Mz68M26",
 	}
 	res := c.block(t, c.asCorp(t, a, create)).TxResults[0]

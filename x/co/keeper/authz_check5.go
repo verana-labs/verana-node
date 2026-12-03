@@ -51,13 +51,18 @@ func (k Keeper) ResolveSigner(ctx context.Context, corporation, signer string) (
 // without GF-CHECK-1, for lookups of an account that is not the message's
 // corporation.
 func (k Keeper) GetCorporationByPolicyAddress(ctx context.Context, policyAddress string) (types.Corporation, error) {
-	id, err := k.CorporationByPolicyAddr.Get(ctx, policyAddress)
+	notRegistered := errors.Wrapf(types.ErrCorporationNotRegistered,
+		"corporation account %s has not been registered as the policy_address of a Corporation (see MOD-CO-MSG-1)", policyAddress)
+	addr, err := sdk.AccAddressFromBech32(policyAddress)
+	if err != nil {
+		return types.Corporation{}, notRegistered
+	}
+	id, err := k.CorporationByPolicyAddr.Get(ctx, addr)
 	if stderrors.Is(err, collections.ErrNotFound) {
-		return types.Corporation{}, errors.Wrapf(types.ErrCorporationNotRegistered,
-			"corporation account %s has not been registered as the policy_address of a Corporation (see MOD-CO-MSG-1)", policyAddress)
+		return types.Corporation{}, notRegistered
 	}
 	if err != nil {
 		return types.Corporation{}, err
 	}
-	return k.Corporation.Get(ctx, id)
+	return k.GetCorporation(ctx, id)
 }

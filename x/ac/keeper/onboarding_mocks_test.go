@@ -25,7 +25,7 @@ type debit struct {
 }
 
 // onboardingMocks stands for the corporation, delegation, governance framework,
-// ecosystem, exchange rate, bank and auth keepers.
+// ecosystem, exchange rate and bank keepers.
 type onboardingMocks struct {
 	corps       map[string]uint64
 	delegates   map[string]bool
@@ -39,13 +39,14 @@ type onboardingMocks struct {
 	funders     map[uint64]sdk.AccAddress
 	debits      []debit
 	vsAccounts  map[uint64]vstypes.VerifiableService
+	vsSpent     map[uint64]sdk.Coins
 }
 
 func newOnboardingMocks() *onboardingMocks {
 	return &onboardingMocks{
 		corps: map[string]uint64{}, delegates: map[string]bool{}, notAccepted: map[[2]uint64]bool{},
 		controllers: map[uint64]uint64{}, prices: map[string]int64{}, balances: map[string]sdk.Coins{},
-		funders: map[uint64]sdk.AccAddress{}, vsAccounts: map[uint64]vstypes.VerifiableService{},
+		funders: map[uint64]sdk.AccAddress{}, vsAccounts: map[uint64]vstypes.VerifiableService{}, vsSpent: map[uint64]sdk.Coins{},
 	}
 }
 
@@ -69,12 +70,26 @@ func (m *onboardingMocks) ConsumeDelegateSpend(_ context.Context, _ uint64, _ st
 	return nil
 }
 
-func (m *onboardingMocks) CheckVSAccountAuthorization(_ context.Context, _ uint64, _ string, perm *detypes.AccreditationView, vs *detypes.VerifiableServiceView, msgType detypes.MsgType) error {
-	m.vsChecks = append(m.vsChecks, *perm)
-	if !perm.Active || !slices.Contains(vs.MsgTypes, msgType) {
+func (m *onboardingMocks) CheckVSAccountAuthorization(_ context.Context, corporationID uint64, signer string, perm *detypes.AccreditationView, vs *detypes.VerifiableServiceView, msgType detypes.MsgType) error {
+	if perm != nil {
+		m.vsChecks = append(m.vsChecks, *perm)
+		if !perm.Active {
+			return errUnauthorized
+		}
+	}
+	if vs.CorporationId != corporationID || vs.VsAccount != signer || !slices.Contains(vs.MsgTypes, msgType) {
 		return errUnauthorized
 	}
 	return nil
+}
+
+func (m *onboardingMocks) ConsumeVSAccountSpend(_ context.Context, vsID uint64, amount sdk.Coins) error {
+	m.vsSpent[vsID] = m.vsSpent[vsID].Add(amount...)
+	return nil
+}
+
+func (m *onboardingMocks) SendCoins(_ context.Context, from, to sdk.AccAddress, amt sdk.Coins) error {
+	return m.move(from, to, amt)
 }
 
 func (m *onboardingMocks) CheckVSAccountFeeGrant(context.Context, string, *detypes.VerifiableServiceView) error {
@@ -129,10 +144,6 @@ func (m *onboardingMocks) SendCoinsFromModuleToAccount(_ context.Context, module
 	return m.move(authtypes.NewModuleAddress(module), to, amt)
 }
 
-func (m *onboardingMocks) GetModuleAccount(_ context.Context, name string) sdk.ModuleAccountI {
-	return authtypes.NewEmptyModuleAccount(name)
-}
-
 func (m *onboardingMocks) balance(addr sdk.AccAddress) sdk.Coins { return m.balances[addr.String()] }
 
 // mockVS gives the VS accounts of the onboarding tests their message types.
@@ -166,4 +177,27 @@ func (m *mockDelegation) ResolveCreditAccount(context.Context, uint64) (sdk.AccA
 
 func (m *mockBank) SendCoinsFromAccountToModule(context.Context, sdk.AccAddress, string, sdk.Coins) error {
 	return errors.New("unexpected escrow")
+}
+
+// mockDigests holds the anchors of the credential digests.
+type mockDigests struct {
+	anchors map[string][2]uint64
+	expires map[string]time.Time
+}
+
+func (m *mockDigests) DigestAnchor(_ context.Context, digest []byte) (uint64, uint64, bool, error) {
+	a, ok := m.anchors[string(digest)]
+	return a[0], a[1], ok, nil
+}
+
+func (m *mockDigests) StoreCredentialDigest(_ context.Context, digest []byte, vsID, schemaID uint64, expires time.Time) error {
+	if _, ok := m.anchors[string(digest)]; ok {
+		return nil
+	}
+	m.anchors[string(digest)] = [2]uint64{vsID, schemaID}
+	if m.expires == nil {
+		m.expires = map[string]time.Time{}
+	}
+	m.expires[string(digest)] = expires
+	return nil
 }

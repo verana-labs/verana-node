@@ -5,11 +5,11 @@
 // source: verana/ac/v1/query.proto
 
 /* eslint-disable */
-import * as _m0 from "protobufjs/minimal";
+import Long from "long";
+import _m0 from "protobufjs/minimal";
 import { AccreditationRole, accreditationRoleFromJSON, accreditationRoleToJSON } from "../../td/v1/types";
 import { Params } from "./params";
 import { Accreditation } from "./types";
-import Long = require("long");
 
 export const protobufPackage = "verana.ac.v1";
 
@@ -17,12 +17,12 @@ export interface QueryParamsRequest {
 }
 
 export interface QueryParamsResponse {
-  params: Params | undefined;
+  params?: Params | undefined;
 }
 
 export interface QueryListAccreditationsRequest {
-  vsId: number;
-  schemaId: number;
+  vsId: Long;
+  schemaId: Long;
   role: AccreditationRole;
   onlyValid: boolean;
   responseMaxSize: number;
@@ -33,11 +33,31 @@ export interface QueryListAccreditationsResponse {
 }
 
 export interface QueryGetAccreditationRequest {
-  id: number;
+  id: Long;
 }
 
 export interface QueryGetAccreditationResponse {
-  accreditation: Accreditation | undefined;
+  accreditation?: Accreditation | undefined;
+}
+
+/**
+ * QueryFindBeneficiariesRequest names the parties of a credential exchange.
+ * Exactly one issuer reference is set; a presentation sets at most one verifier
+ * reference, an issuance none.
+ */
+export interface QueryFindBeneficiariesRequest {
+  schemaId: Long;
+  /** verification is true for a presentation, false for an issuance. */
+  verification: boolean;
+  issuerAccreditationId: Long;
+  issuerVsId: Long;
+  verifierAccreditationId: Long;
+  verifierVsId: Long;
+}
+
+/** QueryFindBeneficiariesResponse lists the beneficiary entries, ordered by id. */
+export interface QueryFindBeneficiariesResponse {
+  accreditations: Accreditation[];
 }
 
 function createBaseQueryParamsRequest(): QueryParamsRequest {
@@ -143,15 +163,15 @@ export const QueryParamsResponse = {
 };
 
 function createBaseQueryListAccreditationsRequest(): QueryListAccreditationsRequest {
-  return { vsId: 0, schemaId: 0, role: 0, onlyValid: false, responseMaxSize: 0 };
+  return { vsId: Long.UZERO, schemaId: Long.UZERO, role: 0, onlyValid: false, responseMaxSize: 0 };
 }
 
 export const QueryListAccreditationsRequest = {
   encode(message: QueryListAccreditationsRequest, writer: _m0.Writer = _m0.Writer.create()): _m0.Writer {
-    if (message.vsId !== 0) {
+    if (!message.vsId.equals(Long.UZERO)) {
       writer.uint32(8).uint64(message.vsId);
     }
-    if (message.schemaId !== 0) {
+    if (!message.schemaId.equals(Long.UZERO)) {
       writer.uint32(16).uint64(message.schemaId);
     }
     if (message.role !== 0) {
@@ -178,14 +198,14 @@ export const QueryListAccreditationsRequest = {
             break;
           }
 
-          message.vsId = longToNumber(reader.uint64() as Long);
+          message.vsId = reader.uint64() as Long;
           continue;
         case 2:
           if (tag !== 16) {
             break;
           }
 
-          message.schemaId = longToNumber(reader.uint64() as Long);
+          message.schemaId = reader.uint64() as Long;
           continue;
         case 3:
           if (tag !== 24) {
@@ -219,8 +239,8 @@ export const QueryListAccreditationsRequest = {
 
   fromJSON(object: any): QueryListAccreditationsRequest {
     return {
-      vsId: isSet(object.vsId) ? globalThis.Number(object.vsId) : 0,
-      schemaId: isSet(object.schemaId) ? globalThis.Number(object.schemaId) : 0,
+      vsId: isSet(object.vsId) ? Long.fromValue(object.vsId) : Long.UZERO,
+      schemaId: isSet(object.schemaId) ? Long.fromValue(object.schemaId) : Long.UZERO,
       role: isSet(object.role) ? accreditationRoleFromJSON(object.role) : 0,
       onlyValid: isSet(object.onlyValid) ? globalThis.Boolean(object.onlyValid) : false,
       responseMaxSize: isSet(object.responseMaxSize) ? globalThis.Number(object.responseMaxSize) : 0,
@@ -229,11 +249,11 @@ export const QueryListAccreditationsRequest = {
 
   toJSON(message: QueryListAccreditationsRequest): unknown {
     const obj: any = {};
-    if (message.vsId !== 0) {
-      obj.vsId = Math.round(message.vsId);
+    if (!message.vsId.equals(Long.UZERO)) {
+      obj.vsId = (message.vsId || Long.UZERO).toString();
     }
-    if (message.schemaId !== 0) {
-      obj.schemaId = Math.round(message.schemaId);
+    if (!message.schemaId.equals(Long.UZERO)) {
+      obj.schemaId = (message.schemaId || Long.UZERO).toString();
     }
     if (message.role !== 0) {
       obj.role = accreditationRoleToJSON(message.role);
@@ -254,8 +274,10 @@ export const QueryListAccreditationsRequest = {
     object: I,
   ): QueryListAccreditationsRequest {
     const message = createBaseQueryListAccreditationsRequest();
-    message.vsId = object.vsId ?? 0;
-    message.schemaId = object.schemaId ?? 0;
+    message.vsId = (object.vsId !== undefined && object.vsId !== null) ? Long.fromValue(object.vsId) : Long.UZERO;
+    message.schemaId = (object.schemaId !== undefined && object.schemaId !== null)
+      ? Long.fromValue(object.schemaId)
+      : Long.UZERO;
     message.role = object.role ?? 0;
     message.onlyValid = object.onlyValid ?? false;
     message.responseMaxSize = object.responseMaxSize ?? 0;
@@ -327,12 +349,12 @@ export const QueryListAccreditationsResponse = {
 };
 
 function createBaseQueryGetAccreditationRequest(): QueryGetAccreditationRequest {
-  return { id: 0 };
+  return { id: Long.UZERO };
 }
 
 export const QueryGetAccreditationRequest = {
   encode(message: QueryGetAccreditationRequest, writer: _m0.Writer = _m0.Writer.create()): _m0.Writer {
-    if (message.id !== 0) {
+    if (!message.id.equals(Long.UZERO)) {
       writer.uint32(8).uint64(message.id);
     }
     return writer;
@@ -350,7 +372,7 @@ export const QueryGetAccreditationRequest = {
             break;
           }
 
-          message.id = longToNumber(reader.uint64() as Long);
+          message.id = reader.uint64() as Long;
           continue;
       }
       if ((tag & 7) === 4 || tag === 0) {
@@ -362,13 +384,13 @@ export const QueryGetAccreditationRequest = {
   },
 
   fromJSON(object: any): QueryGetAccreditationRequest {
-    return { id: isSet(object.id) ? globalThis.Number(object.id) : 0 };
+    return { id: isSet(object.id) ? Long.fromValue(object.id) : Long.UZERO };
   },
 
   toJSON(message: QueryGetAccreditationRequest): unknown {
     const obj: any = {};
-    if (message.id !== 0) {
-      obj.id = Math.round(message.id);
+    if (!message.id.equals(Long.UZERO)) {
+      obj.id = (message.id || Long.UZERO).toString();
     }
     return obj;
   },
@@ -378,7 +400,7 @@ export const QueryGetAccreditationRequest = {
   },
   fromPartial<I extends Exact<DeepPartial<QueryGetAccreditationRequest>, I>>(object: I): QueryGetAccreditationRequest {
     const message = createBaseQueryGetAccreditationRequest();
-    message.id = object.id ?? 0;
+    message.id = (object.id !== undefined && object.id !== null) ? Long.fromValue(object.id) : Long.UZERO;
     return message;
   },
 };
@@ -444,6 +466,228 @@ export const QueryGetAccreditationResponse = {
   },
 };
 
+function createBaseQueryFindBeneficiariesRequest(): QueryFindBeneficiariesRequest {
+  return {
+    schemaId: Long.UZERO,
+    verification: false,
+    issuerAccreditationId: Long.UZERO,
+    issuerVsId: Long.UZERO,
+    verifierAccreditationId: Long.UZERO,
+    verifierVsId: Long.UZERO,
+  };
+}
+
+export const QueryFindBeneficiariesRequest = {
+  encode(message: QueryFindBeneficiariesRequest, writer: _m0.Writer = _m0.Writer.create()): _m0.Writer {
+    if (!message.schemaId.equals(Long.UZERO)) {
+      writer.uint32(8).uint64(message.schemaId);
+    }
+    if (message.verification !== false) {
+      writer.uint32(16).bool(message.verification);
+    }
+    if (!message.issuerAccreditationId.equals(Long.UZERO)) {
+      writer.uint32(24).uint64(message.issuerAccreditationId);
+    }
+    if (!message.issuerVsId.equals(Long.UZERO)) {
+      writer.uint32(32).uint64(message.issuerVsId);
+    }
+    if (!message.verifierAccreditationId.equals(Long.UZERO)) {
+      writer.uint32(40).uint64(message.verifierAccreditationId);
+    }
+    if (!message.verifierVsId.equals(Long.UZERO)) {
+      writer.uint32(48).uint64(message.verifierVsId);
+    }
+    return writer;
+  },
+
+  decode(input: _m0.Reader | Uint8Array, length?: number): QueryFindBeneficiariesRequest {
+    const reader = input instanceof _m0.Reader ? input : _m0.Reader.create(input);
+    let end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseQueryFindBeneficiariesRequest();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1:
+          if (tag !== 8) {
+            break;
+          }
+
+          message.schemaId = reader.uint64() as Long;
+          continue;
+        case 2:
+          if (tag !== 16) {
+            break;
+          }
+
+          message.verification = reader.bool();
+          continue;
+        case 3:
+          if (tag !== 24) {
+            break;
+          }
+
+          message.issuerAccreditationId = reader.uint64() as Long;
+          continue;
+        case 4:
+          if (tag !== 32) {
+            break;
+          }
+
+          message.issuerVsId = reader.uint64() as Long;
+          continue;
+        case 5:
+          if (tag !== 40) {
+            break;
+          }
+
+          message.verifierAccreditationId = reader.uint64() as Long;
+          continue;
+        case 6:
+          if (tag !== 48) {
+            break;
+          }
+
+          message.verifierVsId = reader.uint64() as Long;
+          continue;
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skipType(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): QueryFindBeneficiariesRequest {
+    return {
+      schemaId: isSet(object.schemaId) ? Long.fromValue(object.schemaId) : Long.UZERO,
+      verification: isSet(object.verification) ? globalThis.Boolean(object.verification) : false,
+      issuerAccreditationId: isSet(object.issuerAccreditationId)
+        ? Long.fromValue(object.issuerAccreditationId)
+        : Long.UZERO,
+      issuerVsId: isSet(object.issuerVsId) ? Long.fromValue(object.issuerVsId) : Long.UZERO,
+      verifierAccreditationId: isSet(object.verifierAccreditationId)
+        ? Long.fromValue(object.verifierAccreditationId)
+        : Long.UZERO,
+      verifierVsId: isSet(object.verifierVsId) ? Long.fromValue(object.verifierVsId) : Long.UZERO,
+    };
+  },
+
+  toJSON(message: QueryFindBeneficiariesRequest): unknown {
+    const obj: any = {};
+    if (!message.schemaId.equals(Long.UZERO)) {
+      obj.schemaId = (message.schemaId || Long.UZERO).toString();
+    }
+    if (message.verification !== false) {
+      obj.verification = message.verification;
+    }
+    if (!message.issuerAccreditationId.equals(Long.UZERO)) {
+      obj.issuerAccreditationId = (message.issuerAccreditationId || Long.UZERO).toString();
+    }
+    if (!message.issuerVsId.equals(Long.UZERO)) {
+      obj.issuerVsId = (message.issuerVsId || Long.UZERO).toString();
+    }
+    if (!message.verifierAccreditationId.equals(Long.UZERO)) {
+      obj.verifierAccreditationId = (message.verifierAccreditationId || Long.UZERO).toString();
+    }
+    if (!message.verifierVsId.equals(Long.UZERO)) {
+      obj.verifierVsId = (message.verifierVsId || Long.UZERO).toString();
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<QueryFindBeneficiariesRequest>, I>>(base?: I): QueryFindBeneficiariesRequest {
+    return QueryFindBeneficiariesRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<QueryFindBeneficiariesRequest>, I>>(
+    object: I,
+  ): QueryFindBeneficiariesRequest {
+    const message = createBaseQueryFindBeneficiariesRequest();
+    message.schemaId = (object.schemaId !== undefined && object.schemaId !== null)
+      ? Long.fromValue(object.schemaId)
+      : Long.UZERO;
+    message.verification = object.verification ?? false;
+    message.issuerAccreditationId =
+      (object.issuerAccreditationId !== undefined && object.issuerAccreditationId !== null)
+        ? Long.fromValue(object.issuerAccreditationId)
+        : Long.UZERO;
+    message.issuerVsId = (object.issuerVsId !== undefined && object.issuerVsId !== null)
+      ? Long.fromValue(object.issuerVsId)
+      : Long.UZERO;
+    message.verifierAccreditationId =
+      (object.verifierAccreditationId !== undefined && object.verifierAccreditationId !== null)
+        ? Long.fromValue(object.verifierAccreditationId)
+        : Long.UZERO;
+    message.verifierVsId = (object.verifierVsId !== undefined && object.verifierVsId !== null)
+      ? Long.fromValue(object.verifierVsId)
+      : Long.UZERO;
+    return message;
+  },
+};
+
+function createBaseQueryFindBeneficiariesResponse(): QueryFindBeneficiariesResponse {
+  return { accreditations: [] };
+}
+
+export const QueryFindBeneficiariesResponse = {
+  encode(message: QueryFindBeneficiariesResponse, writer: _m0.Writer = _m0.Writer.create()): _m0.Writer {
+    for (const v of message.accreditations) {
+      Accreditation.encode(v!, writer.uint32(10).fork()).ldelim();
+    }
+    return writer;
+  },
+
+  decode(input: _m0.Reader | Uint8Array, length?: number): QueryFindBeneficiariesResponse {
+    const reader = input instanceof _m0.Reader ? input : _m0.Reader.create(input);
+    let end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseQueryFindBeneficiariesResponse();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1:
+          if (tag !== 10) {
+            break;
+          }
+
+          message.accreditations.push(Accreditation.decode(reader, reader.uint32()));
+          continue;
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skipType(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): QueryFindBeneficiariesResponse {
+    return {
+      accreditations: globalThis.Array.isArray(object?.accreditations)
+        ? object.accreditations.map((e: any) => Accreditation.fromJSON(e))
+        : [],
+    };
+  },
+
+  toJSON(message: QueryFindBeneficiariesResponse): unknown {
+    const obj: any = {};
+    if (message.accreditations?.length) {
+      obj.accreditations = message.accreditations.map((e) => Accreditation.toJSON(e));
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<QueryFindBeneficiariesResponse>, I>>(base?: I): QueryFindBeneficiariesResponse {
+    return QueryFindBeneficiariesResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<QueryFindBeneficiariesResponse>, I>>(
+    object: I,
+  ): QueryFindBeneficiariesResponse {
+    const message = createBaseQueryFindBeneficiariesResponse();
+    message.accreditations = object.accreditations?.map((e) => Accreditation.fromPartial(e)) || [];
+    return message;
+  },
+};
+
 /** Query defines the gRPC querier service. */
 export interface Query {
   /** Params is [MOD-AC-QRY-6]. */
@@ -452,6 +696,8 @@ export interface Query {
   ListAccreditations(request: QueryListAccreditationsRequest): Promise<QueryListAccreditationsResponse>;
   /** GetAccreditation is [MOD-AC-QRY-2]. */
   GetAccreditation(request: QueryGetAccreditationRequest): Promise<QueryGetAccreditationResponse>;
+  /** FindBeneficiaries is [MOD-AC-QRY-4]. */
+  FindBeneficiaries(request: QueryFindBeneficiariesRequest): Promise<QueryFindBeneficiariesResponse>;
 }
 
 export const QueryServiceName = "verana.ac.v1.Query";
@@ -464,6 +710,7 @@ export class QueryClientImpl implements Query {
     this.Params = this.Params.bind(this);
     this.ListAccreditations = this.ListAccreditations.bind(this);
     this.GetAccreditation = this.GetAccreditation.bind(this);
+    this.FindBeneficiaries = this.FindBeneficiaries.bind(this);
   }
   Params(request: QueryParamsRequest): Promise<QueryParamsResponse> {
     const data = QueryParamsRequest.encode(request).finish();
@@ -482,6 +729,12 @@ export class QueryClientImpl implements Query {
     const promise = this.rpc.request(this.service, "GetAccreditation", data);
     return promise.then((data) => QueryGetAccreditationResponse.decode(_m0.Reader.create(data)));
   }
+
+  FindBeneficiaries(request: QueryFindBeneficiariesRequest): Promise<QueryFindBeneficiariesResponse> {
+    const data = QueryFindBeneficiariesRequest.encode(request).finish();
+    const promise = this.rpc.request(this.service, "FindBeneficiaries", data);
+    return promise.then((data) => QueryFindBeneficiariesResponse.decode(_m0.Reader.create(data)));
+  }
 }
 
 interface Rpc {
@@ -491,7 +744,7 @@ interface Rpc {
 type Builtin = Date | Function | Uint8Array | string | number | boolean | undefined;
 
 export type DeepPartial<T> = T extends Builtin ? T
-  : T extends globalThis.Array<infer U> ? globalThis.Array<DeepPartial<U>>
+  : T extends Long ? string | number | Long : T extends globalThis.Array<infer U> ? globalThis.Array<DeepPartial<U>>
   : T extends ReadonlyArray<infer U> ? ReadonlyArray<DeepPartial<U>>
   : T extends {} ? { [K in keyof T]?: DeepPartial<T[K]> }
   : Partial<T>;
@@ -499,16 +752,6 @@ export type DeepPartial<T> = T extends Builtin ? T
 type KeysOfUnion<T> = T extends T ? keyof T : never;
 export type Exact<P, I extends P> = P extends Builtin ? P
   : P & { [K in keyof P]: Exact<P[K], I[K]> } & { [K in Exclude<keyof I, KeysOfUnion<P>>]: never };
-
-function longToNumber(long: Long): number {
-  if (long.gt(globalThis.Number.MAX_SAFE_INTEGER)) {
-    throw new globalThis.Error("Value is larger than Number.MAX_SAFE_INTEGER");
-  }
-  if (long.lt(globalThis.Number.MIN_SAFE_INTEGER)) {
-    throw new globalThis.Error("Value is smaller than Number.MIN_SAFE_INTEGER");
-  }
-  return long.toNumber();
-}
 
 if (_m0.util.Long !== Long) {
   _m0.util.Long = Long as any;

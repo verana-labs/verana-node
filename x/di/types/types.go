@@ -5,6 +5,8 @@ import (
 
 	errorsmod "cosmossdk.io/errors"
 	sdk "github.com/cosmos/cosmos-sdk/types"
+
+	"github.com/verana-labs/verana-node/util/timestamp"
 )
 
 // ValidateDigest checks the raw length of a sha384 or sha512 digest.
@@ -15,14 +17,12 @@ func ValidateDigest(digest []byte) error {
 	return nil
 }
 
-// maxExpires is the last second a protobuf Timestamp holds.
-var maxExpires = time.Date(9999, 12, 31, 23, 59, 59, 0, time.UTC)
-
 // ValidateExpires checks that expires is a whole second within the Timestamp range, as stored.
 func ValidateExpires(expires time.Time) error {
-	if expires.Nanosecond() != 0 || expires.After(maxExpires) {
+	last := time.Unix(timestamp.MaxUnix, 0).UTC()
+	if expires.Nanosecond() != 0 || expires.After(last) {
 		return errorsmod.Wrapf(ErrInvalidExpires, "expires must be a whole second no later than %s, got %s",
-			maxExpires.Format(time.RFC3339), expires.Format(time.RFC3339Nano))
+			last.Format(time.RFC3339), expires.Format(time.RFC3339Nano))
 	}
 	return nil
 }

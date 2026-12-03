@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"time"
 
-	"cosmossdk.io/collections"
+	sdk "github.com/cosmos/cosmos-sdk/types"
 
 	"github.com/verana-labs/verana-node/x/de/types"
 )
@@ -64,23 +64,6 @@ func (StubGovernanceFrameworkKeeper) CheckDelegateCGFAcceptance(_ context.Contex
 	return fmt.Errorf("governance framework keeper not wired: cannot run GF-CHECK-2 for corporation %d", corporationID)
 }
 
-// vsAccountBudgetStoreRef holds the VsAccountBudgetStore behind a shared pointer.
-// Wired via SetVsAccountBudgetStore.
-type vsAccountBudgetStoreRef struct {
-	S types.VsAccountBudgetStore
-}
-
-// StubVsAccountBudgetStore is the pre-wiring default: no entry has a budget.
-type StubVsAccountBudgetStore struct{}
-
-func (StubVsAccountBudgetStore) Get(_ context.Context, _ uint64) (types.VsAccountBudget, error) {
-	return types.VsAccountBudget{}, collections.ErrNotFound
-}
-
-func (StubVsAccountBudgetStore) Set(_ context.Context, vsID uint64, _ types.VsAccountBudget) error {
-	return fmt.Errorf("VS account budget store not wired: cannot write the budget of entry %d", vsID)
-}
-
 // networkFeeKeeperRef holds the NetworkFeeKeeper behind a shared pointer.
 type networkFeeKeeperRef struct {
 	K types.NetworkFeeKeeper
@@ -98,9 +81,25 @@ type vsKeeperRef struct {
 	K types.VerifiableServiceKeeper
 }
 
-// StubVerifiableServiceKeeper is the pre-wiring default: the fee period is unknown.
+// StubVerifiableServiceKeeper is the pre-wiring default: every call fails.
 type StubVerifiableServiceKeeper struct{}
 
 func (StubVerifiableServiceKeeper) VsAccountFeePeriod(context.Context) (time.Duration, error) {
 	return 0, fmt.Errorf("verifiable service keeper not wired: vs_account_fee_period unknown")
+}
+
+func (StubVerifiableServiceKeeper) GetVsAccountBudget(_ context.Context, vsID uint64) (types.VsAccountBudget, bool, error) {
+	return types.VsAccountBudget{}, false, fmt.Errorf("verifiable service keeper not wired: cannot read the budget of entry %d", vsID)
+}
+
+func (StubVerifiableServiceKeeper) SetVsAccountBudget(_ context.Context, vsID uint64, _ types.VsAccountBudget) error {
+	return fmt.Errorf("verifiable service keeper not wired: cannot write the budget of entry %d", vsID)
+}
+
+func (StubVerifiableServiceKeeper) RemoveVsAccountBudget(_ context.Context, vsID uint64) (bool, error) {
+	return false, fmt.Errorf("verifiable service keeper not wired: cannot delete the budget of entry %d", vsID)
+}
+
+func (StubVerifiableServiceKeeper) VsAccountCorporation(context.Context, sdk.AccAddress) (uint64, bool, error) {
+	return 0, false, fmt.Errorf("verifiable service keeper not wired: the VS account index is unavailable")
 }

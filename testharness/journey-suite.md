@@ -2,22 +2,20 @@
 
 ## 1. Scope
 
-### Modules implemented — write journeys now
-| Module | Spec prefix | Status |
-|--------|-------------|--------|
-| MOD-CO | Corporation | PR #319 merged |
-| MOD-GF | Governance Framework | PR #318 merged |
-| MOD-EC | Ecosystem (renamed from TR) | PR #322 this branch |
-| MOD-DE | Delegation (partial — authz bootstrap only) | already wired |
+Every v5 module except POA has journeys: CO, GF, EC, VS, CS, DE, TD, AC, DI, XR, DS, and the network fees.
+Sections 2 to 6 describe the corporation and ecosystem journeys (J001–J025, J101–J102); section 7
+lists the journeys built on the shared fixtures of section 8.
 
-### Modules planned — plan only, no journeys yet
-| Module | Spec prefix |
-|--------|-------------|
-| MOD-CS | Credential Schema |
-| MOD-AC | Accreditation |
-| MOD-TD | Trust Deposit |
-| MOD-DI | Digest |
-| MOD-XR | Exchange Rate |
+No journey sends these messages; app and keeper tests cover them:
+
+- `poa` `MsgAddValidator`, `MsgRemoveValidator` and `MsgSelfRemoveValidator`: they need more than one node,
+  and CI runs one (`app/council_test.go`, `app/group_path_test.go`, `x/poa/keeper`).
+- The council's `MsgUpdateParams` of `ac`, `cs`, `td` and `xr` (`app/group_path_test.go` and each module's
+  `msg_update_params_test.go`), including `pending_tu_decay_rate`, which only the td message sets
+  (`app/params_proposal_test.go`). Journeys send only those of `gf`, `vs` and `ds`.
+- `MsgUpdateParams` of `co` and `ec`, which is always refused (`x/co/keeper`, `x/ec/keeper`).
+- The group messages `MsgUpdateGroupMembers` and `MsgWithdrawProposal` (`app/council_test.go`,
+  `app/exchange_fee_test.go`).
 
 ---
 
@@ -25,13 +23,15 @@
 
 ### Corporation (x/co)
 ```
-id               uint64
-policy_address   string   // group_policy_address; signs all delegable msgs
-did              string   // unique per-Corporation
-created          Timestamp
-modified         Timestamp
-language         string   // BCP-47, max 17 chars
-active_version   uint32   // starts at 1
+id                      uint64
+policy_address          string     // group policy address; signs all delegable msgs
+created                 Timestamp
+language                string     // BCP-47, max 17 chars
+active_version          uint32     // starts at 1
+sponsor_corporation_id  uint64     // elected sponsor, 0 when none
+accepted_ngf_version    uint32     // network framework version accepted
+acceptance_deadline     Timestamp  // grace of the delegates after a framework activation
+vs_id                   uint64     // the corporation's own service entry, which holds its VID
 ```
 
 ### GovernanceFrameworkVersion (x/gf)
@@ -56,14 +56,13 @@ digest_sri       string
 
 ### Ecosystem (x/ec)
 ```
-id               uint64
-did              string
-corporation_id   uint64
-created          Timestamp
-modified         Timestamp
-archived         bool     // false at creation
-language         string   // BCP-47, max 17 chars
-active_version   uint32   // starts at 1
+id                   uint64
+vs_id                uint64     // service entry of the controller corporation, which holds the VID
+created              Timestamp
+archived             bool       // false at creation
+language             string     // BCP-47, max 17 chars
+active_version       uint32     // starts at 1
+acceptance_deadline  Timestamp  // grace of the corporations acting in it after an activation
 ```
 
 ### DelegateAuthorization (x/de)
@@ -109,7 +108,7 @@ Decision policy: ThresholdDecisionPolicy, threshold = 2 of 3 members (weight 1 e
 | Group admin | `corp_c_admin` |
 | Delegate | `corp_c_delegate` |
 
-Corp C is created at the start of J003 (the first journey that needs a DID conflict test). Corp C creation uses `MsgCreateCorporation` signed by `corp_c_admin` with did="did:verana:co:corp-c". Corp C does NOT need a bootstrap delegate authz for the purposes of the journeys below (it is used only as an adversary whose DID or ecosystem id is referenced in negative tests).
+Corp C is created at the start of J003 (the first journey that needs a VID conflict test). Corp C creation uses `MsgCreateCorporation` signed by `corp_c_admin` with a fresh VID. Corp C does NOT need a bootstrap delegate authz for the purposes of the journeys below (it is used only as an adversary whose VID or ecosystem id is referenced in negative tests).
 
 ### System accounts
 | Name | Address | Role |
@@ -147,7 +146,7 @@ Corp policy addresses must hold **≥ 5 VNA** to:
        │         │
        │         └──▶ J005: Corp CGF – IncreaseActiveGFV (v1→v2)
        │
-       ├──▶ J006: CO + GF Queries (GetCorporation, ListCorporations, GetGFV, ListGFVs)
+       ├──▶ J006: CO + GF Queries (GetCorporation, GetGFV, ListGFVs)
        │
        ├──▶ J020: CreateEcosystem
        │         │
@@ -155,7 +154,7 @@ Corp policy addresses must hold **≥ 5 VNA** to:
        │         │         │
        │         │         └──▶ J022: EC GF – IncreaseActiveGFV (v1→v2)
        │         │
-       │         ├──▶ J023: UpdateEcosystem (DID rotation)
+       │         ├──▶ J023: UpdateEcosystem (service entry move)
        │         │
        │         ├──▶ J024: ArchiveEcosystem + Unarchive
        │         │
@@ -166,21 +165,14 @@ Corp policy addresses must hold **≥ 5 VNA** to:
 [Corp B accounts funded]
        │
        ▼
-  J101: Corp B setup (EC group + authz) ── REWRITE (TR→EC)
+  J101: Corp B setup (EC group + authz)
        │
        ▼
-  J102: EC + GF authz operations ────────── REWRITE (TR→EC)
+  J102: EC + GF authz operations
 ```
 
-Planned (not implementing now):
-```
-  J201: CS authz setup
-  J202: CS authz operations
-  J301: group and funded accounts (J313 uses them)
-  J302–J312, J314: removed with x/pp; the AC journeys are pending
-  J501: DI store digest
-  J601–J603: XR exchange rates
-```
+J201–J202 (credential schemas with delegate authorization) follow the same pattern as J101–J102. The
+journeys of section 7 build their own corporations and depend on no other journey.
 
 ---
 
@@ -201,13 +193,15 @@ Planned (not implementing now):
 | signer | co_admin |
 | members | [{co_admin, weight:1}, {co_member1, weight:1}, {co_member2, weight:1}] |
 | decision_policy | ThresholdDecisionPolicy{threshold:2, voting_period:30s} |
-| did | "did:verana:co:corp-a" |
+| vid | "did:verana:co:corp-a" |
 | language | "en" |
 | doc_url | "https://corp-a.example.com/cgf-v1.pdf" |
 | doc_digest_sri | "sha256-aGVsbG8=" |
+| ngf_version | network GF version in force |
 
 #### Expected chain state
-- Corporation entry: `co.id = auto, co.policy_address = group_policy_addr, co.did = "did:verana:co:corp-a", co.language = "en", co.active_version = 1, co.created = co.modified = block_time`
+- Corporation entry: `co.id = auto, co.policy_address = group_policy_addr, co.vs_id = vs.id, co.language = "en", co.active_version = 1, co.accepted_ngf_version = ngf_version, co.created = block_time`
+- VerifiableService entry: `vs.vid = "did:verana:co:corp-a", vs.corporation_id = co.id`, registration deposit paid by the signer
 - GovernanceFrameworkVersion: `gfv.version = 1, gfv.corporation_id = co.id, gfv.ecosystem_id = null, gfv.active_since = block_time`
 - GovernanceFrameworkDocument: `gfd.gfv_id = gfv.id, gfd.language = "en", gfd.url = doc_url`
 
@@ -262,31 +256,30 @@ On first authorization, no DelegateAuthorization exists yet. The corporation exe
 
 #### Test steps
 
-**Step 1 — Happy path: DID rotation**
+**Step 1 — Happy path: move to another own entry**
 | Field | Value |
 |-------|-------|
 | corporation | corp_a_policy_addr |
 | delegate | co_delegate_addr |
-| did | "did:verana:co:corp-a-rotated" |
+| vs_id | a second entry of corp_a |
 
-Expected: co.did updated, co.modified bumped, `update_corporation` event emitted.
+Expected: co.vs_id updated, `update_corporation` event emitted.
 
-**Step 2 — No-op: same DID**
-Send UpdateCorporation with did = "did:verana:co:corp-a-rotated" (already set).  
-Expected: succeeds (no error). Spec MOD-CO-MSG-2-2-1 allows rotating to the current value. Whether `co.modified` is bumped is implementation-defined — verify actual behavior and assert accordingly.
+**Step 2 — No-op: same vs_id**
+Send UpdateCorporation with the current vs_id.  
+Expected: succeeds, nothing changes, no event.
 
-**Step 3 — DID conflict: another corp already owns the target DID**
-Precondition: Corp C exists with did = "did:verana:co:corp-c".  
-Send UpdateCorporation(corp_a, co_delegate, did="did:verana:co:corp-c").  
-Expected: abort with ErrDIDOwnershipConflict.
+**Step 3 — Entry of another corporation**
+Send UpdateCorporation(corp_a, co_delegate, vs_id = an entry of corp_c).  
+Expected: abort with ErrVerifiableServiceNotOwned.
 
 **Step 4 — Wrong delegate (unauthorized)**
 Send UpdateCorporation(corp_a, corp_c_delegate_addr, ...).  
 Expected: abort with authorization error (AUTHZ-CHECK-1 fails).
 
 #### Verification
-- After Step 1: GetCorporation → assert did = "did:verana:co:corp-a-rotated", modified > created
-- After Step 2: GetCorporation → assert modified unchanged
+- After Step 1: GetCorporation → assert vs_id = the second entry
+- After Step 2: GetCorporation → assert vs_id unchanged
 
 ---
 
@@ -363,7 +356,7 @@ Expected: abort with authorization error.
 | delegate | co_delegate_addr |
 | ecosystem_id | (not set) |
 
-Expected: corp.active_version bumped 1→2; corp.modified updated; gfv(v2).active_since set to block_time; `increase_active_governance_framework_version` event emitted.
+Expected: corp.active_version bumped 1→2; gfv(v2).active_since set to block_time; `increase_active_governance_framework_version` event emitted.
 
 **Step 2 — Attempt to promote again (no v3 exists)**
 Send IncreaseActiveGFV again immediately.  
@@ -382,18 +375,13 @@ Expected: abort — no GFD for gfv(v3) with language = "en" exists.
 
 ### J006 — CO + GF Queries
 
-**Spec**: MOD-CO-QRY-1, MOD-CO-QRY-2, MOD-GF-QRY-1, MOD-GF-QRY-2  
+**Spec**: MOD-CO-QRY-1, MOD-GF-QRY-1, MOD-GF-QRY-2  
 **Prerequisites**: J001, J004, J005 (need both corporations and multiple versions)
 
 #### MOD-CO-QRY-1: GetCorporation
 - `GetCorporation(id=corp_a_id, active_gf_only=false, preferred_language="")` → returns all GFVs and all GFDs
 - `GetCorporation(id=corp_a_id, active_gf_only=true, preferred_language="en")` → returns only active version GFV + one GFD per version
 - `GetCorporation(id=99999)` → not found error
-
-#### MOD-CO-QRY-2: ListCorporations
-- `ListCorporations(modified_after=epoch)` → all corporations, ordered by modified desc
-- `ListCorporations(response_max_size=1)` → returns at most 1
-- `ListCorporations(response_max_size=2000)` → error (max 1024)
 
 #### MOD-GF-QRY-1: GetGFV
 - `GetGFV(id=corp_a_gfv2_id, preferred_language="en")` → returns GFV with one GFD
@@ -443,33 +431,16 @@ Expected: abort — no GFD for gfv(v3) with language = "en" exists.
 
 #### Test steps
 
-**Step 1 — Happy path**
-| Field | Value |
-|-------|-------|
-| corporation | corp_a_policy_addr |
-| delegate | co_delegate_addr |
-| did | "did:verana:ec:alpha" |
-| language | "en" |
-| doc_url | "https://corp-a.example.com/ec-gf-v1.pdf" |
-| doc_digest_sri | "sha256-ZWNhbHBoYQ==" |
+**Step 1 — Unauthorized caller**
+A delegate without the message type sends CreateEcosystem. Expected: abort (AUTHZ-CHECK-1).
 
-Expected:
-- Ecosystem: `ec.id=auto, ec.did="did:verana:ec:alpha", ec.corporation_id=corp_a_id, ec.archived=false, ec.active_version=1, ec.created=ec.modified=block_time`
-- GFV: `gfv.ecosystem_id=ec.id, gfv.corporation_id=null, gfv.version=1, gfv.active_since=block_time`
-- GFD: `gfd.gfv_id=gfv.id, gfd.language="en", gfd.url=doc_url`
-- Event `create_ecosystem` with ecosystem_id, corporation_id, did, language attributes
+**Step 2 — Happy path**
+The authorized delegate registers a service entry for a fresh VID and creates ec-alpha on it (`vs_id`,
+language "en", document URL and SRI). Expected: the ecosystem with `active_version` 1, its version 1
+active, event `create_ecosystem`.
 
-**Step 2 — Same DID, same corp (allowed)**
-Send CreateEcosystem with same did="did:verana:ec:alpha", same corp_a.  
-Expected: succeeds, new ec.id allocated (DID uniqueness is per-corporation-id, not globally unique per DID).
-
-**Step 3 — Same DID, different corp (conflict)**
-Send CreateEcosystem with did="did:verana:ec:alpha", corporation=corp_c_policy_addr.  
-Expected: abort with ErrDIDOwnershipConflict (MOD-EC-MSG-1-2-1: DID already exists for a different corp_id).
-
-**Step 4 — Missing mandatory field**
-Send CreateEcosystem with did="" (empty).  
-Expected: abort (ValidateBasic fails).
+**Step 3 — Get Ecosystem**
+Expected: the ecosystem resolves to the VID of its service entry.
 
 #### Saves to J020.json
 `ec_alpha_id, ec_alpha_gfv1_id`
@@ -553,41 +524,22 @@ Expected: abort — spec MOD-GF-MSG-2-2-1: "Find a GovernanceFrameworkDocument g
 
 ---
 
-### J023 — UpdateEcosystem (DID rotation)
+### J023 — UpdateEcosystem (service entry move)
 
 **Spec**: MOD-EC-MSG-2  
 **Signer**: corporation = corp_a_policy_addr, delegate = co_delegate  
-**Prerequisites**: J001, J002, J020  
-**AUTHZ-CHECK**: Must pass for (corp_a, co_delegate, MsgUpdateEcosystem)
+**Prerequisites**: J001, J020  
 
 #### Test steps
 
-**Step 1 — Happy path: rotate DID**
-| Field | Value |
-|-------|-------|
-| corporation | corp_a_policy_addr |
-| delegate | co_delegate_addr |
-| id | ec_alpha_id |
-| did | "did:verana:ec:alpha-v2" |
+**Step 1 — Unauthorized caller**: expected abort (AUTHZ-CHECK-1).
 
-Expected: ec.did updated, ec.modified bumped, `update_ecosystem` event emitted.
+**Step 2 — Happy path**: the delegate moves ec-alpha to a service entry of a fresh VID (`vs_id`).
+Expected: event `update_ecosystem`.
 
-**Step 2 — No-op: same DID**
-Send with did = "did:verana:ec:alpha-v2" (already set).  
-Expected: succeeds, ec.modified NOT bumped, no update event emitted.
+**Step 3 — Get Ecosystem**: the ecosystem resolves to the new VID.
 
-**Step 3 — DID conflict with different corp**
-Precondition: Corp B owns Ecosystem B with did="did:verana:ec:beta".  
-Send UpdateEcosystem(corp_a, co_delegate, id=ec_alpha_id, did="did:verana:ec:beta").  
-Expected: abort ErrDIDOwnershipConflict.
-
-**Step 4 — Ecosystem not owned by this corp**
-Send with id = <ecosystem owned by Corp B>.  
-Expected: abort ErrUnauthorizedDelegate (ec.corporation_id ≠ co.id).
-
-**Step 5 — Wrong delegate**
-Send with delegate = corp_c_delegate.  
-Expected: abort (AUTHZ-CHECK-1 fails).
+**Step 4 — Former VID**: the ecosystem no longer resolves to the former VID.
 
 ---
 
@@ -640,33 +592,25 @@ Expected: abort ErrUnauthorizedDelegate.
 
 ---
 
-### J101 — Corp B Setup (REWRITE: TR→EC rename)
+### J101 — Corp B Setup
 
-**Status**: Exists, BROKEN — imports reference old TR types.  
 **Spec**: MOD-CO-MSG-1, MOD-DE-MSG-3 (bootstrap)  
 **Accounts**: ec_admin, ec_member1, ec_member2, ec_delegate (Corp B)
 
-This journey is the same structure as J001+J002 but uses Corp B accounts. After rewriting:
-- All `trtypes.*` imports → `ectypes.*`
-- All `verana-labs/verana/x/tr` paths → `verana-labs/verana/x/ec`
-- All `TrustRegistry` field names → `Ecosystem` field names
-- Event type constants: `EventTypeCreateTrustRegistry` → `EventTypeCreateEcosystem`
-- Attribute key constants updated accordingly
-- lib helper calls: any `CreateTrustRegistry` → `CreateEcosystem`
+Same structure as J001+J002, with Corp B accounts.
 
-**Steps** (same as before, new type names):
+**Steps**:
 1. Create/recover ec_admin, ec_member1, ec_member2, ec_delegate from mnemonics
 2. Fund all accounts (50 VNA each) from cooluser
-3. CreateCorporation (Corp B) via co_admin using new `cotypes.MsgCreateCorporation`
+3. CreateCorporation (Corp B) via ec_admin
 4. Fund Corp B policy_address (5 VNA)
 5. Bootstrap DelegateAuthorization via group proposal for ec_delegate
-6. Save: corp_b_id, corp_b_policy_addr, corp_b_group_id, ec_delegate_addr
+6. Save: corp_b_policy_addr, corp_b_group_id, ec_delegate_addr
 
 ---
 
-### J102 — EC + GF Authz Operations (REWRITE: TR→EC rename)
+### J102 — EC + GF Authz Operations
 
-**Status**: Exists, BROKEN — imports reference old TR types.  
 **Spec**: MOD-EC-MSG-1/2/3, MOD-GF-MSG-1/2  
 **Accounts**: Corp B (from J101)  
 **Pattern**: For each operation: (a) attempt without auth → expect failure, (b) grant auth, (c) attempt with auth → expect success
@@ -678,118 +622,53 @@ This journey is the same structure as J001+J002 but uses Corp B accounts. After 
 4. UpdateEcosystem (MsgUpdateEcosystem)
 5. ArchiveEcosystem (MsgArchiveEcosystem) — includes archive+unarchive+idempotency
 
-#### Rename changes required
-- `trtypes.MsgCreateTrustRegistry` → `ectypes.MsgCreateEcosystem`
-- `trtypes.MsgUpdateTrustRegistry` → `ectypes.MsgUpdateEcosystem`
-- `trtypes.MsgArchiveTrustRegistry` → `ectypes.MsgArchiveEcosystem`
-- All TR event type strings → EC event type strings
-- All TR attribute key constants → EC attribute key constants
-- Import path `verana-labs/verana/x/tr/types` → `verana-labs/verana/x/ec/types`
-- lib helper function calls renamed accordingly
-- Response field: `TrustRegistryId` → `EcosystemId`
+---
+
+## 7. v5 Journeys
+
+Each journey builds its own corporations through the fixtures of section 8, so it runs alone on any
+chain started by `scripts/setup_primary_validator.sh`.
+
+| ID | Journey | What it verifies |
+|----|---------|------------------|
+| J004 | co_sponsorship | Create Corporation with a VS account configuration (entry, budget, fee allowance); Grant Sponsorship refused to a delegate and to itself, raise-only re-grant; Set Sponsor refused without a sponsorship, to itself, outside a proposal, through x/authz and in another corporation's proposal; the sponsor pays a registration deposit from the sponsorship spend; clearing the sponsor; Revoke Sponsorship by a delegate clears the election |
+| J026 | gf_acceptance | GF-CHECK-3: acting in an ecosystem needs its active version, a former acceptance holds within the grace only; GF-CHECK-2: a delegate needs the active version of its corporation's framework; GF-CHECK-1: the council activates a network framework version, corporations act within its grace and are refused after the stored deadline until they accept; versions other than the active one refused; grace below `gf_acceptance_grace_min` refused |
+| J030 | vs_services | Register Verifiable Service with a VS account (deposit, events, budget, fee allowance, list by VS account, lookup by VID); the VS account acts for its own service and message types only; refused VID, policy address, delegate and VS account roles; Update moves and clears the configuration; Rotate Verifiable Identifier refused outside a proposal, by the corporation within `vid_rotation_max_transition` |
+| J313 | de_grants | Grant Delegate Authorization through a proposal; the delegate needs its governance framework acceptance; operation spend limit consumed and exceeded; fee spend limit realizes and a re-grant revokes the fee allowance; own policy address and unspecified type refused; list; Revoke Delegate Authorization by the delegate |
+| J401 | td_slash_repay | Council network slash (refused to a corporation), the debt bars registrations; Repay Slash by a delegate pays debt_fiat / P rounded up and restores the slashed trust units and cost basis; slash with exclusion bars until the council lifts it |
+| J501 | di_digests | Store Digest under the corporation's service (idempotent, refused under another service, in the past, of another size); Revoke Digest by the owner only, a second one a no-op; expiry sweep; an issuer's grantor, which does not control the ecosystem, revokes a digest the issuer anchored (authority set) |
+| J601 | xr_exchange_rates | Council creates and enables a rate; a proposal below the threshold is rejected; feeder authorization, updates within `max_deviation_bps`, Get Price, revocation; state changes reserved to the council |
+| J701 | ac_accreditations | Root accreditations: one current root and one successor, no overlap, controller only; self-created ISSUER entries within their root; Set Accreditation Effective Until; expiry sweep with its events; Revoke Accreditation |
+| J702 | ac_onboarding | Start Onboarding escrows fees and deposit; Withdraw refunds and deletes; Validate pays the validator net of its deposit and mints both deposits; Renew keeps the fees; withdrawing a renewal keeps the entry; under FIAT and another coin, twice the deposit-bound value is escrowed and halved at validation, coin fees paid net of their deposit-bound portion |
+| J703 | ac_slash_resolver | Trigger Resolver by the owner and by the validator's corporation, refused to others; participation slash by the controller revokes the entries and bars the corporation in the ecosystem until repaid; Set Participation Exclusion by the controller only |
+| J704 | ac_exchanges | Record Credential Issuance and Presentation: root and issuer paid net of deposits, payer and VS account budget debited, trust units minted, revocable digest anchored; failure branches; FIAT deposits at Get Price; FindBeneficiaries; the VUA reward; a sponsor pays, and a fee due to a sponsored issuer is credited to its sponsor; the controller revokes an issued digest |
+| J801 | network_fees | Required fee = gas × network_gas_price_native, deducted exactly whatever the declared excess; underpaid and non-native fees refused; failed transactions pay; fee-granted transactions paid by the corporation up to the gas cap; a sponsor covering fees pays |
+| J901 | ds_epoch_payout | At an epoch boundary the pool pays each validator its budget pro-rated and docked by uptime, then the council and foundation budgets at Get Price, burns the residual and is left empty; then the trust unit peg declines by tu_decay_rate |
 
 ---
 
-## 7. Planned Journeys (implement after remaining modules land)
+## 8. Fixtures
 
-### J201 — CS Authz Setup
-Spec: similar to J101 but for Credential Schema module.
-
-### J202 — CS Authz Operations
-Spec: MOD-CS-MSG-1 through MOD-CS-MSG-7 + queries.
-
-### J301 — Group and Funded Accounts
-Sets up a group and funds its accounts; J313 uses them.  
-J302–J312 and J314 were removed with x/pp; the AC journeys are pending.
-
-### J501 — DI Store Digest
-Spec: MOD-DI-MSG-1 (StoreDigest).
-
-### J601-J603 — XR Exchange Rate
-Spec: MOD-XR-MSG-1/2/3 + queries. Uses x/gov governance proposals.
-
----
-
-## 8. lib/ Changes Required
-
-### lib/transactions.go
-- Rename `CreateTrustRegistry()` → already named `CreateEcosystem()` (confirm import path)
-- Confirm all internal type references use `ectypes` not `trtypes`
-- Add: `UpdateCorporation()`, helper for query wrappers if missing
-
-### lib/helpers.go
-- Rename helper wrappers: `CreateEcosystemWithAuthority()`, `UpdateEcosystemWithAuthority()`, `ArchiveEcosystemWithAuthority()` — confirm these use updated type names
-- Add: `CreateCorporationWithAuthority()` — wraps MsgCreateCorporation via group proposal (for J001 variant where corp_admin submits directly)
-- Add: `UpdateCorporationWithAuthority()` — wraps MsgUpdateCorporation
-- Add: `AddGFDWithAuthority()` for corporation subject (ecosystem_id = null)
-- Add: `IncreaseActiveGFVWithAuthority()` for corporation subject
-- Add: `RevokeDelegateAuthorizationViaGroup()` — for J007
-- Update: `VerifyEcosystem()` — confirm uses `ectypes`
-
-### lib/queries.go
-- Add: `QueryCorporation()`, `QueryListCorporations()`
-- Add: `QueryGFV()`, `QueryListGFVs()`
-- Confirm: `QueryEcosystem()`, `QueryListEcosystems()` use `ectypes`
-
-### lib/fixtures.go
-- Extend JourneyResult struct: add fields for `CorporationId`, `CorporationPolicyAddr`, `GFV2Id`
-
-### testharness/cmd/main.go
-- Add case entries: 1, 2, 3, 4, 5, 6, 7 (new CO/GF/EC journeys)
-- Confirm 101, 102 cases call the rewritten journey functions
+- `lib/corporation.go`: `Account` (keyring account funded from cooluser), `NewCorporation` (a 2-of-2 group
+  with its service entry, a funded policy address and an authorized delegate that accepted the
+  corporation's framework), `Propose` (corporation proposal executed in two transactions), `Send`
+  (delegate), `CreateEcosystem`, `AcceptEcosystem`, `CreateSchema` (open onboarding, native pricing, the
+  four declarations), `CreateRoot`, `RegisterService`, `Sponsor` (grant and election).
+- `lib/ecosystem.go`: `NewEcosystem` (controller, ecosystem, schema and root), `NewParticipant` (a
+  corporation that accepted the ecosystem's framework), `NewVSAccount`, `Digest`, `ExchangeID`.
+- `lib/fees.go`: the client pays `gas × network_gas_price_native` from the gas price query;
+  `BroadcastWithFee` signs with an explicit gas limit, fee and fee granter; `NativePrice` converts through Get Price.
+- `lib/checks.go`: `Checks` records expectations, `Events` reads transaction and block events (`ID` fails
+  on a missing id), `ErrIs` matches a refusal by the description of a registered error, `CodeIs` by the
+  codespace and code of a transaction result, `Absent` reads only NotFound as absence, and `Balance`
+  reads balances at a height; a failed query fails the journey.
+- `lib/council.go`: `CouncilAct` passes a council proposal with every seat the keyring controls;
+  `EnsureRegistrationDeposit` sets a positive service registration deposit, `NativeRegistrationDeposit` prices it.
 
 ---
 
-## 9. File Layout After Implementation
+## 9. Running
 
-```
-testharness/
-├── cmd/main.go                          (updated: add J001-J007 cases)
-├── journey-suite.md                     (this file)
-├── journeys/
-│   ├── journey001_co_create_corp.go     (new)
-│   ├── journey002_co_delegate_authz.go  (new)
-│   ├── journey003_co_update_corp.go     (new)
-│   ├── journey004_gf_corp_add_gfd.go    (new)
-│   ├── journey005_gf_corp_increase_gfv.go (new)
-│   ├── journey006_co_gf_queries.go      (new)
-│   ├── journey007_co_revoke_authz.go    (new)
-│   ├── journey020_ec_create_ecosystem.go (new)
-│   ├── journey021_ec_gf_add_gfd.go     (new)
-│   ├── journey022_ec_gf_increase_gfv.go (new)
-│   ├── journey023_ec_update.go          (new)
-│   ├── journey024_ec_archive.go         (new)
-│   ├── journey025_ec_queries.go         (new)
-│   ├── journey101_ec_authz_setup.go     (rewrite: TR→EC)
-│   ├── journey102_ec_authz_operations.go (rewrite: TR→EC)
-│   └── ... (existing journeys 201-603 unchanged for now)
-├── lib/
-│   ├── client.go      (no change)
-│   ├── fixtures.go    (extend JourneyResult)
-│   ├── helpers.go     (add CO/GF helpers, fix EC rename)
-│   ├── queries.go     (add CO/GF queries, confirm EC)
-│   ├── transactions.go (fix EC imports, add CO helpers)
-│   └── utils.go       (no change)
-└── scripts/           (no change)
-```
-
----
-
-## 10. Implementation Order
-
-1. Fix `lib/transactions.go` and `lib/helpers.go` (TR→EC rename + add CO/GF helpers)
-2. Fix `lib/queries.go` (add CO/GF query wrappers)
-3. Fix `lib/fixtures.go` (extend JourneyResult)
-4. Rewrite `journey101_ec_authz_setup.go`
-5. Rewrite `journey102_ec_authz_operations.go`
-6. Add `journey001_co_create_corp.go`
-7. Add `journey002_co_delegate_authz.go`
-8. Add `journey003_co_update_corp.go`
-9. Add `journey004_gf_corp_add_gfd.go`
-10. Add `journey005_gf_corp_increase_gfv.go`
-11. Add `journey006_co_gf_queries.go`
-12. Add `journey007_co_revoke_authz.go`
-13. Add `journey020_ec_create_ecosystem.go` through `journey025_ec_queries.go`
-14. Update `cmd/main.go`
-15. `go build ./...` — verify clean compile
-16. Run individual journeys against a local chain
+`scripts/run_all.sh` runs every journey. J901 needs an epoch boundary within minutes: start the chain
+with `EPOCH_LENGTH=120s ./scripts/setup_primary_validator.sh`, as CI does. J702 prices a schema in the second
+coin that script gives the validator.

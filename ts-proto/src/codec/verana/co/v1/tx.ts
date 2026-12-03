@@ -5,10 +5,13 @@
 // source: verana/co/v1/tx.proto
 
 /* eslint-disable */
-import * as _m0 from "protobufjs/minimal";
+import Long from "long";
+import _m0 from "protobufjs/minimal";
+import { Coin } from "../../../cosmos/base/v1beta1/coin";
 import { Any } from "../../../google/protobuf/any";
+import { Duration } from "../../../google/protobuf/duration";
+import { MsgType, msgTypeFromJSON, msgTypeToJSON } from "../../de/v1/msg_type";
 import { Params } from "./params";
-import Long = require("long");
 
 export const protobufPackage = "verana.co.v1";
 
@@ -34,7 +37,7 @@ export interface Member {
 export interface MsgUpdateParams {
   /** signer is the council account. */
   signer: string;
-  params: Params | undefined;
+  params?: Params | undefined;
 }
 
 export interface MsgUpdateParamsResponse {
@@ -59,27 +62,49 @@ export interface MsgCreateCorporation {
    * decision_policy must encode a cosmos.group.v1.ThresholdDecisionPolicy or
    * cosmos.group.v1.PercentageDecisionPolicy. Passed through to x/group.
    */
-  decisionPolicy:
+  decisionPolicy?:
     | Any
     | undefined;
-  /** did is the DID of the new Corporation. MUST be globally unique. */
-  did: string;
   /** language is the primary language tag (BCP 47). */
   language: string;
   /** doc_url is the URL of the v1 CGF document. */
   docUrl: string;
   /** doc_digest_sri is the digest_sri of the v1 CGF document. */
   docDigestSri: string;
+  /** vid is the identifier registered as the Corporation's VerifiableService entry. */
+  vid: string;
+  /** vs_account is the account the service signs with; empty for none. */
+  vsAccount: string;
+  /**
+   * ngf_version is the network governance framework version accepted; it must
+   * be the version in force.
+   */
+  ngfVersion: number;
+  /**
+   * vs_account_msg_types is the VS account configuration trigger: the message
+   * types vs_account may execute for the new Corporation on its entry.
+   */
+  vsAccountMsgTypes: MsgType[];
+  /** vs_account_spend_limit is the operation budget of the entry. */
+  vsAccountSpendLimit: Coin[];
+  /**
+   * vs_account_fee_spend_limit is the entry's contribution to the fee
+   * allowance of vs_account.
+   */
+  vsAccountFeeSpendLimit: Coin[];
+  /** vs_account_period is the cycle of the operation budget. */
+  vsAccountPeriod?: Duration | undefined;
 }
 
 export interface MsgCreateCorporationResponse {
-  corporationId: number;
+  corporationId: Long;
   policyAddress: string;
+  vsId: Long;
 }
 
 /**
- * MsgUpdateCorporation — MOD-CO-MSG-2. Rotates the DID of an existing
- * Corporation. `language` is immutable and cannot be updated.
+ * MsgUpdateCorporation — MOD-CO-MSG-2. Points the Corporation at another of
+ * its VerifiableService entries. `language` is immutable.
  */
 export interface MsgUpdateCorporation {
   corporation: string;
@@ -88,10 +113,25 @@ export interface MsgUpdateCorporation {
    * on the group-proposal path.
    */
   signer: string;
-  did: string;
+  /** vs_id is the VerifiableService entry that becomes the Corporation's identifier. */
+  vsId: Long;
 }
 
 export interface MsgUpdateCorporationResponse {
+}
+
+/**
+ * MsgSetSponsor — MOD-CO-MSG-4. Executed by the corporation's group policy
+ * account through a passed proposal; it carries no corporation field.
+ */
+export interface MsgSetSponsor {
+  /** signer is the policy_address of the corporation. */
+  signer: string;
+  /** sponsor_corporation_id is the corporation to elect; 0 clears the sponsor. */
+  sponsorCorporationId: Long;
+}
+
+export interface MsgSetSponsorResponse {
 }
 
 function createBaseMember(): Member {
@@ -309,10 +349,16 @@ function createBaseMsgCreateCorporation(): MsgCreateCorporation {
     groupMetadata: "",
     groupPolicyMetadata: "",
     decisionPolicy: undefined,
-    did: "",
     language: "",
     docUrl: "",
     docDigestSri: "",
+    vid: "",
+    vsAccount: "",
+    ngfVersion: 0,
+    vsAccountMsgTypes: [],
+    vsAccountSpendLimit: [],
+    vsAccountFeeSpendLimit: [],
+    vsAccountPeriod: undefined,
   };
 }
 
@@ -333,9 +379,6 @@ export const MsgCreateCorporation = {
     if (message.decisionPolicy !== undefined) {
       Any.encode(message.decisionPolicy, writer.uint32(42).fork()).ldelim();
     }
-    if (message.did !== "") {
-      writer.uint32(50).string(message.did);
-    }
     if (message.language !== "") {
       writer.uint32(58).string(message.language);
     }
@@ -344,6 +387,29 @@ export const MsgCreateCorporation = {
     }
     if (message.docDigestSri !== "") {
       writer.uint32(74).string(message.docDigestSri);
+    }
+    if (message.vid !== "") {
+      writer.uint32(82).string(message.vid);
+    }
+    if (message.vsAccount !== "") {
+      writer.uint32(90).string(message.vsAccount);
+    }
+    if (message.ngfVersion !== 0) {
+      writer.uint32(96).uint32(message.ngfVersion);
+    }
+    writer.uint32(106).fork();
+    for (const v of message.vsAccountMsgTypes) {
+      writer.int32(v);
+    }
+    writer.ldelim();
+    for (const v of message.vsAccountSpendLimit) {
+      Coin.encode(v!, writer.uint32(114).fork()).ldelim();
+    }
+    for (const v of message.vsAccountFeeSpendLimit) {
+      Coin.encode(v!, writer.uint32(122).fork()).ldelim();
+    }
+    if (message.vsAccountPeriod !== undefined) {
+      Duration.encode(message.vsAccountPeriod, writer.uint32(130).fork()).ldelim();
     }
     return writer;
   },
@@ -390,13 +456,6 @@ export const MsgCreateCorporation = {
 
           message.decisionPolicy = Any.decode(reader, reader.uint32());
           continue;
-        case 6:
-          if (tag !== 50) {
-            break;
-          }
-
-          message.did = reader.string();
-          continue;
         case 7:
           if (tag !== 58) {
             break;
@@ -418,6 +477,65 @@ export const MsgCreateCorporation = {
 
           message.docDigestSri = reader.string();
           continue;
+        case 10:
+          if (tag !== 82) {
+            break;
+          }
+
+          message.vid = reader.string();
+          continue;
+        case 11:
+          if (tag !== 90) {
+            break;
+          }
+
+          message.vsAccount = reader.string();
+          continue;
+        case 12:
+          if (tag !== 96) {
+            break;
+          }
+
+          message.ngfVersion = reader.uint32();
+          continue;
+        case 13:
+          if (tag === 104) {
+            message.vsAccountMsgTypes.push(reader.int32() as any);
+
+            continue;
+          }
+
+          if (tag === 106) {
+            const end2 = reader.uint32() + reader.pos;
+            while (reader.pos < end2) {
+              message.vsAccountMsgTypes.push(reader.int32() as any);
+            }
+
+            continue;
+          }
+
+          break;
+        case 14:
+          if (tag !== 114) {
+            break;
+          }
+
+          message.vsAccountSpendLimit.push(Coin.decode(reader, reader.uint32()));
+          continue;
+        case 15:
+          if (tag !== 122) {
+            break;
+          }
+
+          message.vsAccountFeeSpendLimit.push(Coin.decode(reader, reader.uint32()));
+          continue;
+        case 16:
+          if (tag !== 130) {
+            break;
+          }
+
+          message.vsAccountPeriod = Duration.decode(reader, reader.uint32());
+          continue;
       }
       if ((tag & 7) === 4 || tag === 0) {
         break;
@@ -434,10 +552,22 @@ export const MsgCreateCorporation = {
       groupMetadata: isSet(object.groupMetadata) ? globalThis.String(object.groupMetadata) : "",
       groupPolicyMetadata: isSet(object.groupPolicyMetadata) ? globalThis.String(object.groupPolicyMetadata) : "",
       decisionPolicy: isSet(object.decisionPolicy) ? Any.fromJSON(object.decisionPolicy) : undefined,
-      did: isSet(object.did) ? globalThis.String(object.did) : "",
       language: isSet(object.language) ? globalThis.String(object.language) : "",
       docUrl: isSet(object.docUrl) ? globalThis.String(object.docUrl) : "",
       docDigestSri: isSet(object.docDigestSri) ? globalThis.String(object.docDigestSri) : "",
+      vid: isSet(object.vid) ? globalThis.String(object.vid) : "",
+      vsAccount: isSet(object.vsAccount) ? globalThis.String(object.vsAccount) : "",
+      ngfVersion: isSet(object.ngfVersion) ? globalThis.Number(object.ngfVersion) : 0,
+      vsAccountMsgTypes: globalThis.Array.isArray(object?.vsAccountMsgTypes)
+        ? object.vsAccountMsgTypes.map((e: any) => msgTypeFromJSON(e))
+        : [],
+      vsAccountSpendLimit: globalThis.Array.isArray(object?.vsAccountSpendLimit)
+        ? object.vsAccountSpendLimit.map((e: any) => Coin.fromJSON(e))
+        : [],
+      vsAccountFeeSpendLimit: globalThis.Array.isArray(object?.vsAccountFeeSpendLimit)
+        ? object.vsAccountFeeSpendLimit.map((e: any) => Coin.fromJSON(e))
+        : [],
+      vsAccountPeriod: isSet(object.vsAccountPeriod) ? Duration.fromJSON(object.vsAccountPeriod) : undefined,
     };
   },
 
@@ -458,9 +588,6 @@ export const MsgCreateCorporation = {
     if (message.decisionPolicy !== undefined) {
       obj.decisionPolicy = Any.toJSON(message.decisionPolicy);
     }
-    if (message.did !== "") {
-      obj.did = message.did;
-    }
     if (message.language !== "") {
       obj.language = message.language;
     }
@@ -469,6 +596,27 @@ export const MsgCreateCorporation = {
     }
     if (message.docDigestSri !== "") {
       obj.docDigestSri = message.docDigestSri;
+    }
+    if (message.vid !== "") {
+      obj.vid = message.vid;
+    }
+    if (message.vsAccount !== "") {
+      obj.vsAccount = message.vsAccount;
+    }
+    if (message.ngfVersion !== 0) {
+      obj.ngfVersion = Math.round(message.ngfVersion);
+    }
+    if (message.vsAccountMsgTypes?.length) {
+      obj.vsAccountMsgTypes = message.vsAccountMsgTypes.map((e) => msgTypeToJSON(e));
+    }
+    if (message.vsAccountSpendLimit?.length) {
+      obj.vsAccountSpendLimit = message.vsAccountSpendLimit.map((e) => Coin.toJSON(e));
+    }
+    if (message.vsAccountFeeSpendLimit?.length) {
+      obj.vsAccountFeeSpendLimit = message.vsAccountFeeSpendLimit.map((e) => Coin.toJSON(e));
+    }
+    if (message.vsAccountPeriod !== undefined) {
+      obj.vsAccountPeriod = Duration.toJSON(message.vsAccountPeriod);
     }
     return obj;
   },
@@ -485,25 +633,36 @@ export const MsgCreateCorporation = {
     message.decisionPolicy = (object.decisionPolicy !== undefined && object.decisionPolicy !== null)
       ? Any.fromPartial(object.decisionPolicy)
       : undefined;
-    message.did = object.did ?? "";
     message.language = object.language ?? "";
     message.docUrl = object.docUrl ?? "";
     message.docDigestSri = object.docDigestSri ?? "";
+    message.vid = object.vid ?? "";
+    message.vsAccount = object.vsAccount ?? "";
+    message.ngfVersion = object.ngfVersion ?? 0;
+    message.vsAccountMsgTypes = object.vsAccountMsgTypes?.map((e) => e) || [];
+    message.vsAccountSpendLimit = object.vsAccountSpendLimit?.map((e) => Coin.fromPartial(e)) || [];
+    message.vsAccountFeeSpendLimit = object.vsAccountFeeSpendLimit?.map((e) => Coin.fromPartial(e)) || [];
+    message.vsAccountPeriod = (object.vsAccountPeriod !== undefined && object.vsAccountPeriod !== null)
+      ? Duration.fromPartial(object.vsAccountPeriod)
+      : undefined;
     return message;
   },
 };
 
 function createBaseMsgCreateCorporationResponse(): MsgCreateCorporationResponse {
-  return { corporationId: 0, policyAddress: "" };
+  return { corporationId: Long.UZERO, policyAddress: "", vsId: Long.UZERO };
 }
 
 export const MsgCreateCorporationResponse = {
   encode(message: MsgCreateCorporationResponse, writer: _m0.Writer = _m0.Writer.create()): _m0.Writer {
-    if (message.corporationId !== 0) {
+    if (!message.corporationId.equals(Long.UZERO)) {
       writer.uint32(8).uint64(message.corporationId);
     }
     if (message.policyAddress !== "") {
       writer.uint32(18).string(message.policyAddress);
+    }
+    if (!message.vsId.equals(Long.UZERO)) {
+      writer.uint32(24).uint64(message.vsId);
     }
     return writer;
   },
@@ -520,7 +679,7 @@ export const MsgCreateCorporationResponse = {
             break;
           }
 
-          message.corporationId = longToNumber(reader.uint64() as Long);
+          message.corporationId = reader.uint64() as Long;
           continue;
         case 2:
           if (tag !== 18) {
@@ -528,6 +687,13 @@ export const MsgCreateCorporationResponse = {
           }
 
           message.policyAddress = reader.string();
+          continue;
+        case 3:
+          if (tag !== 24) {
+            break;
+          }
+
+          message.vsId = reader.uint64() as Long;
           continue;
       }
       if ((tag & 7) === 4 || tag === 0) {
@@ -540,18 +706,22 @@ export const MsgCreateCorporationResponse = {
 
   fromJSON(object: any): MsgCreateCorporationResponse {
     return {
-      corporationId: isSet(object.corporationId) ? globalThis.Number(object.corporationId) : 0,
+      corporationId: isSet(object.corporationId) ? Long.fromValue(object.corporationId) : Long.UZERO,
       policyAddress: isSet(object.policyAddress) ? globalThis.String(object.policyAddress) : "",
+      vsId: isSet(object.vsId) ? Long.fromValue(object.vsId) : Long.UZERO,
     };
   },
 
   toJSON(message: MsgCreateCorporationResponse): unknown {
     const obj: any = {};
-    if (message.corporationId !== 0) {
-      obj.corporationId = Math.round(message.corporationId);
+    if (!message.corporationId.equals(Long.UZERO)) {
+      obj.corporationId = (message.corporationId || Long.UZERO).toString();
     }
     if (message.policyAddress !== "") {
       obj.policyAddress = message.policyAddress;
+    }
+    if (!message.vsId.equals(Long.UZERO)) {
+      obj.vsId = (message.vsId || Long.UZERO).toString();
     }
     return obj;
   },
@@ -561,14 +731,17 @@ export const MsgCreateCorporationResponse = {
   },
   fromPartial<I extends Exact<DeepPartial<MsgCreateCorporationResponse>, I>>(object: I): MsgCreateCorporationResponse {
     const message = createBaseMsgCreateCorporationResponse();
-    message.corporationId = object.corporationId ?? 0;
+    message.corporationId = (object.corporationId !== undefined && object.corporationId !== null)
+      ? Long.fromValue(object.corporationId)
+      : Long.UZERO;
     message.policyAddress = object.policyAddress ?? "";
+    message.vsId = (object.vsId !== undefined && object.vsId !== null) ? Long.fromValue(object.vsId) : Long.UZERO;
     return message;
   },
 };
 
 function createBaseMsgUpdateCorporation(): MsgUpdateCorporation {
-  return { corporation: "", signer: "", did: "" };
+  return { corporation: "", signer: "", vsId: Long.UZERO };
 }
 
 export const MsgUpdateCorporation = {
@@ -579,8 +752,8 @@ export const MsgUpdateCorporation = {
     if (message.signer !== "") {
       writer.uint32(18).string(message.signer);
     }
-    if (message.did !== "") {
-      writer.uint32(26).string(message.did);
+    if (!message.vsId.equals(Long.UZERO)) {
+      writer.uint32(32).uint64(message.vsId);
     }
     return writer;
   },
@@ -606,12 +779,12 @@ export const MsgUpdateCorporation = {
 
           message.signer = reader.string();
           continue;
-        case 3:
-          if (tag !== 26) {
+        case 4:
+          if (tag !== 32) {
             break;
           }
 
-          message.did = reader.string();
+          message.vsId = reader.uint64() as Long;
           continue;
       }
       if ((tag & 7) === 4 || tag === 0) {
@@ -626,7 +799,7 @@ export const MsgUpdateCorporation = {
     return {
       corporation: isSet(object.corporation) ? globalThis.String(object.corporation) : "",
       signer: isSet(object.signer) ? globalThis.String(object.signer) : "",
-      did: isSet(object.did) ? globalThis.String(object.did) : "",
+      vsId: isSet(object.vsId) ? Long.fromValue(object.vsId) : Long.UZERO,
     };
   },
 
@@ -638,8 +811,8 @@ export const MsgUpdateCorporation = {
     if (message.signer !== "") {
       obj.signer = message.signer;
     }
-    if (message.did !== "") {
-      obj.did = message.did;
+    if (!message.vsId.equals(Long.UZERO)) {
+      obj.vsId = (message.vsId || Long.UZERO).toString();
     }
     return obj;
   },
@@ -651,7 +824,7 @@ export const MsgUpdateCorporation = {
     const message = createBaseMsgUpdateCorporation();
     message.corporation = object.corporation ?? "";
     message.signer = object.signer ?? "";
-    message.did = object.did ?? "";
+    message.vsId = (object.vsId !== undefined && object.vsId !== null) ? Long.fromValue(object.vsId) : Long.UZERO;
     return message;
   },
 };
@@ -699,21 +872,144 @@ export const MsgUpdateCorporationResponse = {
   },
 };
 
+function createBaseMsgSetSponsor(): MsgSetSponsor {
+  return { signer: "", sponsorCorporationId: Long.UZERO };
+}
+
+export const MsgSetSponsor = {
+  encode(message: MsgSetSponsor, writer: _m0.Writer = _m0.Writer.create()): _m0.Writer {
+    if (message.signer !== "") {
+      writer.uint32(10).string(message.signer);
+    }
+    if (!message.sponsorCorporationId.equals(Long.UZERO)) {
+      writer.uint32(16).uint64(message.sponsorCorporationId);
+    }
+    return writer;
+  },
+
+  decode(input: _m0.Reader | Uint8Array, length?: number): MsgSetSponsor {
+    const reader = input instanceof _m0.Reader ? input : _m0.Reader.create(input);
+    let end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseMsgSetSponsor();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1:
+          if (tag !== 10) {
+            break;
+          }
+
+          message.signer = reader.string();
+          continue;
+        case 2:
+          if (tag !== 16) {
+            break;
+          }
+
+          message.sponsorCorporationId = reader.uint64() as Long;
+          continue;
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skipType(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): MsgSetSponsor {
+    return {
+      signer: isSet(object.signer) ? globalThis.String(object.signer) : "",
+      sponsorCorporationId: isSet(object.sponsorCorporationId)
+        ? Long.fromValue(object.sponsorCorporationId)
+        : Long.UZERO,
+    };
+  },
+
+  toJSON(message: MsgSetSponsor): unknown {
+    const obj: any = {};
+    if (message.signer !== "") {
+      obj.signer = message.signer;
+    }
+    if (!message.sponsorCorporationId.equals(Long.UZERO)) {
+      obj.sponsorCorporationId = (message.sponsorCorporationId || Long.UZERO).toString();
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<MsgSetSponsor>, I>>(base?: I): MsgSetSponsor {
+    return MsgSetSponsor.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<MsgSetSponsor>, I>>(object: I): MsgSetSponsor {
+    const message = createBaseMsgSetSponsor();
+    message.signer = object.signer ?? "";
+    message.sponsorCorporationId = (object.sponsorCorporationId !== undefined && object.sponsorCorporationId !== null)
+      ? Long.fromValue(object.sponsorCorporationId)
+      : Long.UZERO;
+    return message;
+  },
+};
+
+function createBaseMsgSetSponsorResponse(): MsgSetSponsorResponse {
+  return {};
+}
+
+export const MsgSetSponsorResponse = {
+  encode(_: MsgSetSponsorResponse, writer: _m0.Writer = _m0.Writer.create()): _m0.Writer {
+    return writer;
+  },
+
+  decode(input: _m0.Reader | Uint8Array, length?: number): MsgSetSponsorResponse {
+    const reader = input instanceof _m0.Reader ? input : _m0.Reader.create(input);
+    let end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseMsgSetSponsorResponse();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skipType(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(_: any): MsgSetSponsorResponse {
+    return {};
+  },
+
+  toJSON(_: MsgSetSponsorResponse): unknown {
+    const obj: any = {};
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<MsgSetSponsorResponse>, I>>(base?: I): MsgSetSponsorResponse {
+    return MsgSetSponsorResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<MsgSetSponsorResponse>, I>>(_: I): MsgSetSponsorResponse {
+    const message = createBaseMsgSetSponsorResponse();
+    return message;
+  },
+};
+
 /** Msg defines the Msg service. */
 export interface Msg {
   /** UpdateParams updates the module parameters; the council account signs it. */
   UpdateParams(request: MsgUpdateParams): Promise<MsgUpdateParamsResponse>;
   /**
-   * [MOD-CO-MSG-1] Create New Corporation — atomically create an x/group
-   * group + group policy and register the resulting policy_address as a new
-   * Corporation VPR entry.
+   * [MOD-CO-MSG-1] Create Corporation: atomically create an x/group group and
+   * group policy, register the resulting policy_address as a new Corporation
+   * and register its identifier as a VerifiableService entry.
    */
   CreateCorporation(request: MsgCreateCorporation): Promise<MsgCreateCorporationResponse>;
   /**
-   * [MOD-CO-MSG-2] Update Corporation — rotate the DID of an existing
-   * Corporation.
+   * [MOD-CO-MSG-2] Update Corporation: point the Corporation at another of its
+   * VerifiableService entries.
    */
   UpdateCorporation(request: MsgUpdateCorporation): Promise<MsgUpdateCorporationResponse>;
+  /** [MOD-CO-MSG-4] Set Sponsor: elect a sponsor or clear the election. */
+  SetSponsor(request: MsgSetSponsor): Promise<MsgSetSponsorResponse>;
 }
 
 export const MsgServiceName = "verana.co.v1.Msg";
@@ -726,6 +1022,7 @@ export class MsgClientImpl implements Msg {
     this.UpdateParams = this.UpdateParams.bind(this);
     this.CreateCorporation = this.CreateCorporation.bind(this);
     this.UpdateCorporation = this.UpdateCorporation.bind(this);
+    this.SetSponsor = this.SetSponsor.bind(this);
   }
   UpdateParams(request: MsgUpdateParams): Promise<MsgUpdateParamsResponse> {
     const data = MsgUpdateParams.encode(request).finish();
@@ -744,6 +1041,12 @@ export class MsgClientImpl implements Msg {
     const promise = this.rpc.request(this.service, "UpdateCorporation", data);
     return promise.then((data) => MsgUpdateCorporationResponse.decode(_m0.Reader.create(data)));
   }
+
+  SetSponsor(request: MsgSetSponsor): Promise<MsgSetSponsorResponse> {
+    const data = MsgSetSponsor.encode(request).finish();
+    const promise = this.rpc.request(this.service, "SetSponsor", data);
+    return promise.then((data) => MsgSetSponsorResponse.decode(_m0.Reader.create(data)));
+  }
 }
 
 interface Rpc {
@@ -753,7 +1056,7 @@ interface Rpc {
 type Builtin = Date | Function | Uint8Array | string | number | boolean | undefined;
 
 export type DeepPartial<T> = T extends Builtin ? T
-  : T extends globalThis.Array<infer U> ? globalThis.Array<DeepPartial<U>>
+  : T extends Long ? string | number | Long : T extends globalThis.Array<infer U> ? globalThis.Array<DeepPartial<U>>
   : T extends ReadonlyArray<infer U> ? ReadonlyArray<DeepPartial<U>>
   : T extends {} ? { [K in keyof T]?: DeepPartial<T[K]> }
   : Partial<T>;
@@ -761,16 +1064,6 @@ export type DeepPartial<T> = T extends Builtin ? T
 type KeysOfUnion<T> = T extends T ? keyof T : never;
 export type Exact<P, I extends P> = P extends Builtin ? P
   : P & { [K in keyof P]: Exact<P[K], I[K]> } & { [K in Exclude<keyof I, KeysOfUnion<P>>]: never };
-
-function longToNumber(long: Long): number {
-  if (long.gt(globalThis.Number.MAX_SAFE_INTEGER)) {
-    throw new globalThis.Error("Value is larger than Number.MAX_SAFE_INTEGER");
-  }
-  if (long.lt(globalThis.Number.MIN_SAFE_INTEGER)) {
-    throw new globalThis.Error("Value is smaller than Number.MIN_SAFE_INTEGER");
-  }
-  return long.toNumber();
-}
 
 if (_m0.util.Long !== Long) {
   _m0.util.Long = Long as any;

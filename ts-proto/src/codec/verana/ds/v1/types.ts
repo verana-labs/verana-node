@@ -5,8 +5,8 @@
 // source: verana/ds/v1/types.proto
 
 /* eslint-disable */
-import * as _m0 from "protobufjs/minimal";
-import Long = require("long");
+import Long from "long";
+import _m0 from "protobufjs/minimal";
 
 export const protobufPackage = "verana.ds.v1";
 
@@ -16,21 +16,21 @@ export const protobufPackage = "verana.ds.v1";
  */
 export interface ValidatorBlocks {
   /** blocks whose last commit carries its signature */
-  signedBlocks: number;
+  signedBlocks: Long;
   /** blocks it is measured over: listed in the last commit, or out of the active set */
-  memberBlocks: number;
+  memberBlocks: Long;
 }
 
 function createBaseValidatorBlocks(): ValidatorBlocks {
-  return { signedBlocks: 0, memberBlocks: 0 };
+  return { signedBlocks: Long.UZERO, memberBlocks: Long.UZERO };
 }
 
 export const ValidatorBlocks = {
   encode(message: ValidatorBlocks, writer: _m0.Writer = _m0.Writer.create()): _m0.Writer {
-    if (message.signedBlocks !== 0) {
+    if (!message.signedBlocks.equals(Long.UZERO)) {
       writer.uint32(8).uint64(message.signedBlocks);
     }
-    if (message.memberBlocks !== 0) {
+    if (!message.memberBlocks.equals(Long.UZERO)) {
       writer.uint32(16).uint64(message.memberBlocks);
     }
     return writer;
@@ -48,14 +48,14 @@ export const ValidatorBlocks = {
             break;
           }
 
-          message.signedBlocks = longToNumber(reader.uint64() as Long);
+          message.signedBlocks = reader.uint64() as Long;
           continue;
         case 2:
           if (tag !== 16) {
             break;
           }
 
-          message.memberBlocks = longToNumber(reader.uint64() as Long);
+          message.memberBlocks = reader.uint64() as Long;
           continue;
       }
       if ((tag & 7) === 4 || tag === 0) {
@@ -68,18 +68,18 @@ export const ValidatorBlocks = {
 
   fromJSON(object: any): ValidatorBlocks {
     return {
-      signedBlocks: isSet(object.signedBlocks) ? globalThis.Number(object.signedBlocks) : 0,
-      memberBlocks: isSet(object.memberBlocks) ? globalThis.Number(object.memberBlocks) : 0,
+      signedBlocks: isSet(object.signedBlocks) ? Long.fromValue(object.signedBlocks) : Long.UZERO,
+      memberBlocks: isSet(object.memberBlocks) ? Long.fromValue(object.memberBlocks) : Long.UZERO,
     };
   },
 
   toJSON(message: ValidatorBlocks): unknown {
     const obj: any = {};
-    if (message.signedBlocks !== 0) {
-      obj.signedBlocks = Math.round(message.signedBlocks);
+    if (!message.signedBlocks.equals(Long.UZERO)) {
+      obj.signedBlocks = (message.signedBlocks || Long.UZERO).toString();
     }
-    if (message.memberBlocks !== 0) {
-      obj.memberBlocks = Math.round(message.memberBlocks);
+    if (!message.memberBlocks.equals(Long.UZERO)) {
+      obj.memberBlocks = (message.memberBlocks || Long.UZERO).toString();
     }
     return obj;
   },
@@ -89,8 +89,12 @@ export const ValidatorBlocks = {
   },
   fromPartial<I extends Exact<DeepPartial<ValidatorBlocks>, I>>(object: I): ValidatorBlocks {
     const message = createBaseValidatorBlocks();
-    message.signedBlocks = object.signedBlocks ?? 0;
-    message.memberBlocks = object.memberBlocks ?? 0;
+    message.signedBlocks = (object.signedBlocks !== undefined && object.signedBlocks !== null)
+      ? Long.fromValue(object.signedBlocks)
+      : Long.UZERO;
+    message.memberBlocks = (object.memberBlocks !== undefined && object.memberBlocks !== null)
+      ? Long.fromValue(object.memberBlocks)
+      : Long.UZERO;
     return message;
   },
 };
@@ -98,7 +102,7 @@ export const ValidatorBlocks = {
 type Builtin = Date | Function | Uint8Array | string | number | boolean | undefined;
 
 export type DeepPartial<T> = T extends Builtin ? T
-  : T extends globalThis.Array<infer U> ? globalThis.Array<DeepPartial<U>>
+  : T extends Long ? string | number | Long : T extends globalThis.Array<infer U> ? globalThis.Array<DeepPartial<U>>
   : T extends ReadonlyArray<infer U> ? ReadonlyArray<DeepPartial<U>>
   : T extends {} ? { [K in keyof T]?: DeepPartial<T[K]> }
   : Partial<T>;
@@ -106,16 +110,6 @@ export type DeepPartial<T> = T extends Builtin ? T
 type KeysOfUnion<T> = T extends T ? keyof T : never;
 export type Exact<P, I extends P> = P extends Builtin ? P
   : P & { [K in keyof P]: Exact<P[K], I[K]> } & { [K in Exclude<keyof I, KeysOfUnion<P>>]: never };
-
-function longToNumber(long: Long): number {
-  if (long.gt(globalThis.Number.MAX_SAFE_INTEGER)) {
-    throw new globalThis.Error("Value is larger than Number.MAX_SAFE_INTEGER");
-  }
-  if (long.lt(globalThis.Number.MIN_SAFE_INTEGER)) {
-    throw new globalThis.Error("Value is smaller than Number.MIN_SAFE_INTEGER");
-  }
-  return long.toNumber();
-}
 
 if (_m0.util.Long !== Long) {
   _m0.util.Long = Long as any;

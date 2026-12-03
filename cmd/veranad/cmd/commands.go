@@ -5,6 +5,7 @@ import (
 
 	"cosmossdk.io/log/v2"
 	confixcmd "cosmossdk.io/tools/confix/cmd"
+	cmttypes "github.com/cometbft/cometbft/types"
 	dbm "github.com/cosmos/cosmos-db"
 	"github.com/cosmos/cosmos-sdk/client"
 	"github.com/cosmos/cosmos-sdk/client/debug"
@@ -18,7 +19,9 @@ import (
 	servertypes "github.com/cosmos/cosmos-sdk/server/types"
 	"github.com/cosmos/cosmos-sdk/types/module"
 	authcmd "github.com/cosmos/cosmos-sdk/x/auth/client/cli"
+	"github.com/cosmos/cosmos-sdk/x/genutil"
 	genutilcli "github.com/cosmos/cosmos-sdk/x/genutil/client/cli"
+	genutiltypes "github.com/cosmos/cosmos-sdk/x/genutil/types"
 	"github.com/spf13/cobra"
 	"github.com/spf13/viper"
 
@@ -31,7 +34,7 @@ func initRootCmd(
 	basicManager module.BasicManager,
 ) {
 	rootCmd.AddCommand(
-		genutilcli.InitCmd(basicManager, app.DefaultNodeHome),
+		initCmd(basicManager, app.DefaultNodeHome),
 		NewInPlaceTestnetCmd(addModuleInitFlags),
 		debug.Cmd(),
 		confixcmd.ConfigCommand(),
@@ -49,8 +52,40 @@ func initRootCmd(
 		txCommand(),
 		keys.Commands(),
 		AddGenesisAccountCmd(app.DefaultNodeHome),
-		genutilcli.ValidateGenesisCmd(basicManager),
+		ValidateGenesisCmd(basicManager),
 	)
+}
+
+// initCmd is the SDK init command; the genesis it writes bounds block gas.
+func initCmd(basicManager module.BasicManager, defaultNodeHome string) *cobra.Command {
+	cmd := genutilcli.InitCmd(basicManager, defaultNodeHome)
+	run := cmd.RunE
+	cmd.RunE = func(cmd *cobra.Command, args []string) error {
+		if err := run(cmd, args); err != nil {
+			return err
+		}
+		genFile := server.GetServerContextFromCmd(cmd).Config.GenesisFile()
+		genDoc, err := genutiltypes.AppGenesisFromFile(genFile)
+		if err != nil {
+			return err
+		}
+		setBlockMaxGas(genDoc)
+		return genutil.ExportGenesisFile(genDoc, genFile)
+	}
+	return cmd
+}
+
+// setBlockMaxGas sets the block gas limit of a genesis that has none.
+func setBlockMaxGas(genDoc *genutiltypes.AppGenesis) {
+	if genDoc.Consensus == nil {
+		genDoc.Consensus = &genutiltypes.ConsensusGenesis{}
+	}
+	if genDoc.Consensus.Params == nil {
+		genDoc.Consensus.Params = cmttypes.DefaultConsensusParams()
+	}
+	if genDoc.Consensus.Params.Block.MaxGas <= 0 {
+		genDoc.Consensus.Params.Block.MaxGas = app.BlockMaxGas
+	}
 }
 
 func addModuleInitFlags(startCmd *cobra.Command) {
@@ -63,10 +98,11 @@ func genesisCommand(txConfig client.TxConfig, basicManager module.BasicManager, 
 	for _, c := range cmd.Commands() {
 		// validators are seated by add-council or a council proposal; InitChain refuses gentxs
 		switch c.Name() {
-		case "gentx", "collect-gentxs":
+		case "validate", "gentx", "collect-gentxs":
 			cmd.RemoveCommand(c)
 		}
 	}
+	cmd.AddCommand(ValidateGenesisCmd(basicManager))
 
 	for _, subCmd := range cmds {
 		cmd.AddCommand(subCmd)

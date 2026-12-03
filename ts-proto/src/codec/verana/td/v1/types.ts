@@ -5,8 +5,8 @@
 // source: verana/td/v1/types.proto
 
 /* eslint-disable */
-import * as _m0 from "protobufjs/minimal";
-import Long = require("long");
+import Long from "long";
+import _m0 from "protobufjs/minimal";
 
 export const protobufPackage = "verana.td.v1";
 
@@ -79,7 +79,7 @@ export function accreditationRoleToJSON(object: AccreditationRole): string {
 
 /** TrustDeposit is the trust unit ledger of a corporation. */
 export interface TrustDeposit {
-  corporationId: number;
+  corporationId: Long;
   /** tu is the trust unit balance, less the network debt. */
   tu: string;
   /** fiat_cost is the mint-time cost basis of tu, in main fiat currency. */
@@ -94,8 +94,8 @@ export interface TrustDeposit {
 
 /** Participation is the key of a ParticipationTrustDeposit. */
 export interface Participation {
-  vsId: number;
-  schemaId: number;
+  vsId: Long;
+  schemaId: Long;
   role: AccreditationRole;
 }
 
@@ -104,8 +104,8 @@ export interface Participation {
  * attributed to one participation; the corporation owns vs_id.
  */
 export interface ParticipationTrustDeposit {
-  vsId: number;
-  schemaId: number;
+  vsId: Long;
+  schemaId: Long;
   role: AccreditationRole;
   tu: string;
   fiatCost: string;
@@ -115,7 +115,7 @@ export interface ParticipationTrustDeposit {
   slashCount: number;
   excluded: boolean;
   /** accreditation_ids are the current Accreditation entries of the participation. */
-  accreditationIds: number[];
+  accreditationIds: Long[];
 }
 
 /**
@@ -123,8 +123,8 @@ export interface ParticipationTrustDeposit {
  * ecosystem. It exists only while the list is not empty.
  */
 export interface EcosystemBar {
-  ecosystemId: number;
-  corporationId: number;
+  ecosystemId: Long;
+  corporationId: Long;
   participations: Participation[];
 }
 
@@ -149,7 +149,7 @@ export interface ParticipationTrustDepositState {
   unrepaidFiat: Uint8Array;
   slashCount: number;
   excluded: boolean;
-  accreditationIds: number[];
+  accreditationIds: Long[];
 }
 
 /**
@@ -162,7 +162,7 @@ export interface EcosystemBarState {
 
 function createBaseTrustDeposit(): TrustDeposit {
   return {
-    corporationId: 0,
+    corporationId: Long.UZERO,
     tu: "",
     fiatCost: "",
     unrepaidSlash: "",
@@ -174,7 +174,7 @@ function createBaseTrustDeposit(): TrustDeposit {
 
 export const TrustDeposit = {
   encode(message: TrustDeposit, writer: _m0.Writer = _m0.Writer.create()): _m0.Writer {
-    if (message.corporationId !== 0) {
+    if (!message.corporationId.equals(Long.UZERO)) {
       writer.uint32(8).uint64(message.corporationId);
     }
     if (message.tu !== "") {
@@ -210,7 +210,7 @@ export const TrustDeposit = {
             break;
           }
 
-          message.corporationId = longToNumber(reader.uint64() as Long);
+          message.corporationId = reader.uint64() as Long;
           continue;
         case 2:
           if (tag !== 18) {
@@ -265,7 +265,7 @@ export const TrustDeposit = {
 
   fromJSON(object: any): TrustDeposit {
     return {
-      corporationId: isSet(object.corporationId) ? globalThis.Number(object.corporationId) : 0,
+      corporationId: isSet(object.corporationId) ? Long.fromValue(object.corporationId) : Long.UZERO,
       tu: isSet(object.tu) ? globalThis.String(object.tu) : "",
       fiatCost: isSet(object.fiatCost) ? globalThis.String(object.fiatCost) : "",
       unrepaidSlash: isSet(object.unrepaidSlash) ? globalThis.String(object.unrepaidSlash) : "",
@@ -277,8 +277,8 @@ export const TrustDeposit = {
 
   toJSON(message: TrustDeposit): unknown {
     const obj: any = {};
-    if (message.corporationId !== 0) {
-      obj.corporationId = Math.round(message.corporationId);
+    if (!message.corporationId.equals(Long.UZERO)) {
+      obj.corporationId = (message.corporationId || Long.UZERO).toString();
     }
     if (message.tu !== "") {
       obj.tu = message.tu;
@@ -306,7 +306,9 @@ export const TrustDeposit = {
   },
   fromPartial<I extends Exact<DeepPartial<TrustDeposit>, I>>(object: I): TrustDeposit {
     const message = createBaseTrustDeposit();
-    message.corporationId = object.corporationId ?? 0;
+    message.corporationId = (object.corporationId !== undefined && object.corporationId !== null)
+      ? Long.fromValue(object.corporationId)
+      : Long.UZERO;
     message.tu = object.tu ?? "";
     message.fiatCost = object.fiatCost ?? "";
     message.unrepaidSlash = object.unrepaidSlash ?? "";
@@ -318,15 +320,15 @@ export const TrustDeposit = {
 };
 
 function createBaseParticipation(): Participation {
-  return { vsId: 0, schemaId: 0, role: 0 };
+  return { vsId: Long.UZERO, schemaId: Long.UZERO, role: 0 };
 }
 
 export const Participation = {
   encode(message: Participation, writer: _m0.Writer = _m0.Writer.create()): _m0.Writer {
-    if (message.vsId !== 0) {
+    if (!message.vsId.equals(Long.UZERO)) {
       writer.uint32(8).uint64(message.vsId);
     }
-    if (message.schemaId !== 0) {
+    if (!message.schemaId.equals(Long.UZERO)) {
       writer.uint32(16).uint64(message.schemaId);
     }
     if (message.role !== 0) {
@@ -347,14 +349,14 @@ export const Participation = {
             break;
           }
 
-          message.vsId = longToNumber(reader.uint64() as Long);
+          message.vsId = reader.uint64() as Long;
           continue;
         case 2:
           if (tag !== 16) {
             break;
           }
 
-          message.schemaId = longToNumber(reader.uint64() as Long);
+          message.schemaId = reader.uint64() as Long;
           continue;
         case 3:
           if (tag !== 24) {
@@ -374,19 +376,19 @@ export const Participation = {
 
   fromJSON(object: any): Participation {
     return {
-      vsId: isSet(object.vsId) ? globalThis.Number(object.vsId) : 0,
-      schemaId: isSet(object.schemaId) ? globalThis.Number(object.schemaId) : 0,
+      vsId: isSet(object.vsId) ? Long.fromValue(object.vsId) : Long.UZERO,
+      schemaId: isSet(object.schemaId) ? Long.fromValue(object.schemaId) : Long.UZERO,
       role: isSet(object.role) ? accreditationRoleFromJSON(object.role) : 0,
     };
   },
 
   toJSON(message: Participation): unknown {
     const obj: any = {};
-    if (message.vsId !== 0) {
-      obj.vsId = Math.round(message.vsId);
+    if (!message.vsId.equals(Long.UZERO)) {
+      obj.vsId = (message.vsId || Long.UZERO).toString();
     }
-    if (message.schemaId !== 0) {
-      obj.schemaId = Math.round(message.schemaId);
+    if (!message.schemaId.equals(Long.UZERO)) {
+      obj.schemaId = (message.schemaId || Long.UZERO).toString();
     }
     if (message.role !== 0) {
       obj.role = accreditationRoleToJSON(message.role);
@@ -399,8 +401,10 @@ export const Participation = {
   },
   fromPartial<I extends Exact<DeepPartial<Participation>, I>>(object: I): Participation {
     const message = createBaseParticipation();
-    message.vsId = object.vsId ?? 0;
-    message.schemaId = object.schemaId ?? 0;
+    message.vsId = (object.vsId !== undefined && object.vsId !== null) ? Long.fromValue(object.vsId) : Long.UZERO;
+    message.schemaId = (object.schemaId !== undefined && object.schemaId !== null)
+      ? Long.fromValue(object.schemaId)
+      : Long.UZERO;
     message.role = object.role ?? 0;
     return message;
   },
@@ -408,8 +412,8 @@ export const Participation = {
 
 function createBaseParticipationTrustDeposit(): ParticipationTrustDeposit {
   return {
-    vsId: 0,
-    schemaId: 0,
+    vsId: Long.UZERO,
+    schemaId: Long.UZERO,
     role: 0,
     tu: "",
     fiatCost: "",
@@ -423,10 +427,10 @@ function createBaseParticipationTrustDeposit(): ParticipationTrustDeposit {
 
 export const ParticipationTrustDeposit = {
   encode(message: ParticipationTrustDeposit, writer: _m0.Writer = _m0.Writer.create()): _m0.Writer {
-    if (message.vsId !== 0) {
+    if (!message.vsId.equals(Long.UZERO)) {
       writer.uint32(8).uint64(message.vsId);
     }
-    if (message.schemaId !== 0) {
+    if (!message.schemaId.equals(Long.UZERO)) {
       writer.uint32(16).uint64(message.schemaId);
     }
     if (message.role !== 0) {
@@ -470,14 +474,14 @@ export const ParticipationTrustDeposit = {
             break;
           }
 
-          message.vsId = longToNumber(reader.uint64() as Long);
+          message.vsId = reader.uint64() as Long;
           continue;
         case 2:
           if (tag !== 16) {
             break;
           }
 
-          message.schemaId = longToNumber(reader.uint64() as Long);
+          message.schemaId = reader.uint64() as Long;
           continue;
         case 3:
           if (tag !== 24) {
@@ -530,7 +534,7 @@ export const ParticipationTrustDeposit = {
           continue;
         case 10:
           if (tag === 80) {
-            message.accreditationIds.push(longToNumber(reader.uint64() as Long));
+            message.accreditationIds.push(reader.uint64() as Long);
 
             continue;
           }
@@ -538,7 +542,7 @@ export const ParticipationTrustDeposit = {
           if (tag === 82) {
             const end2 = reader.uint32() + reader.pos;
             while (reader.pos < end2) {
-              message.accreditationIds.push(longToNumber(reader.uint64() as Long));
+              message.accreditationIds.push(reader.uint64() as Long);
             }
 
             continue;
@@ -556,8 +560,8 @@ export const ParticipationTrustDeposit = {
 
   fromJSON(object: any): ParticipationTrustDeposit {
     return {
-      vsId: isSet(object.vsId) ? globalThis.Number(object.vsId) : 0,
-      schemaId: isSet(object.schemaId) ? globalThis.Number(object.schemaId) : 0,
+      vsId: isSet(object.vsId) ? Long.fromValue(object.vsId) : Long.UZERO,
+      schemaId: isSet(object.schemaId) ? Long.fromValue(object.schemaId) : Long.UZERO,
       role: isSet(object.role) ? accreditationRoleFromJSON(object.role) : 0,
       tu: isSet(object.tu) ? globalThis.String(object.tu) : "",
       fiatCost: isSet(object.fiatCost) ? globalThis.String(object.fiatCost) : "",
@@ -566,18 +570,18 @@ export const ParticipationTrustDeposit = {
       slashCount: isSet(object.slashCount) ? globalThis.Number(object.slashCount) : 0,
       excluded: isSet(object.excluded) ? globalThis.Boolean(object.excluded) : false,
       accreditationIds: globalThis.Array.isArray(object?.accreditationIds)
-        ? object.accreditationIds.map((e: any) => globalThis.Number(e))
+        ? object.accreditationIds.map((e: any) => Long.fromValue(e))
         : [],
     };
   },
 
   toJSON(message: ParticipationTrustDeposit): unknown {
     const obj: any = {};
-    if (message.vsId !== 0) {
-      obj.vsId = Math.round(message.vsId);
+    if (!message.vsId.equals(Long.UZERO)) {
+      obj.vsId = (message.vsId || Long.UZERO).toString();
     }
-    if (message.schemaId !== 0) {
-      obj.schemaId = Math.round(message.schemaId);
+    if (!message.schemaId.equals(Long.UZERO)) {
+      obj.schemaId = (message.schemaId || Long.UZERO).toString();
     }
     if (message.role !== 0) {
       obj.role = accreditationRoleToJSON(message.role);
@@ -601,7 +605,7 @@ export const ParticipationTrustDeposit = {
       obj.excluded = message.excluded;
     }
     if (message.accreditationIds?.length) {
-      obj.accreditationIds = message.accreditationIds.map((e) => Math.round(e));
+      obj.accreditationIds = message.accreditationIds.map((e) => (e || Long.UZERO).toString());
     }
     return obj;
   },
@@ -611,8 +615,10 @@ export const ParticipationTrustDeposit = {
   },
   fromPartial<I extends Exact<DeepPartial<ParticipationTrustDeposit>, I>>(object: I): ParticipationTrustDeposit {
     const message = createBaseParticipationTrustDeposit();
-    message.vsId = object.vsId ?? 0;
-    message.schemaId = object.schemaId ?? 0;
+    message.vsId = (object.vsId !== undefined && object.vsId !== null) ? Long.fromValue(object.vsId) : Long.UZERO;
+    message.schemaId = (object.schemaId !== undefined && object.schemaId !== null)
+      ? Long.fromValue(object.schemaId)
+      : Long.UZERO;
     message.role = object.role ?? 0;
     message.tu = object.tu ?? "";
     message.fiatCost = object.fiatCost ?? "";
@@ -620,21 +626,21 @@ export const ParticipationTrustDeposit = {
     message.unrepaidFiat = object.unrepaidFiat ?? "";
     message.slashCount = object.slashCount ?? 0;
     message.excluded = object.excluded ?? false;
-    message.accreditationIds = object.accreditationIds?.map((e) => e) || [];
+    message.accreditationIds = object.accreditationIds?.map((e) => Long.fromValue(e)) || [];
     return message;
   },
 };
 
 function createBaseEcosystemBar(): EcosystemBar {
-  return { ecosystemId: 0, corporationId: 0, participations: [] };
+  return { ecosystemId: Long.UZERO, corporationId: Long.UZERO, participations: [] };
 }
 
 export const EcosystemBar = {
   encode(message: EcosystemBar, writer: _m0.Writer = _m0.Writer.create()): _m0.Writer {
-    if (message.ecosystemId !== 0) {
+    if (!message.ecosystemId.equals(Long.UZERO)) {
       writer.uint32(8).uint64(message.ecosystemId);
     }
-    if (message.corporationId !== 0) {
+    if (!message.corporationId.equals(Long.UZERO)) {
       writer.uint32(16).uint64(message.corporationId);
     }
     for (const v of message.participations) {
@@ -655,14 +661,14 @@ export const EcosystemBar = {
             break;
           }
 
-          message.ecosystemId = longToNumber(reader.uint64() as Long);
+          message.ecosystemId = reader.uint64() as Long;
           continue;
         case 2:
           if (tag !== 16) {
             break;
           }
 
-          message.corporationId = longToNumber(reader.uint64() as Long);
+          message.corporationId = reader.uint64() as Long;
           continue;
         case 3:
           if (tag !== 26) {
@@ -682,8 +688,8 @@ export const EcosystemBar = {
 
   fromJSON(object: any): EcosystemBar {
     return {
-      ecosystemId: isSet(object.ecosystemId) ? globalThis.Number(object.ecosystemId) : 0,
-      corporationId: isSet(object.corporationId) ? globalThis.Number(object.corporationId) : 0,
+      ecosystemId: isSet(object.ecosystemId) ? Long.fromValue(object.ecosystemId) : Long.UZERO,
+      corporationId: isSet(object.corporationId) ? Long.fromValue(object.corporationId) : Long.UZERO,
       participations: globalThis.Array.isArray(object?.participations)
         ? object.participations.map((e: any) => Participation.fromJSON(e))
         : [],
@@ -692,11 +698,11 @@ export const EcosystemBar = {
 
   toJSON(message: EcosystemBar): unknown {
     const obj: any = {};
-    if (message.ecosystemId !== 0) {
-      obj.ecosystemId = Math.round(message.ecosystemId);
+    if (!message.ecosystemId.equals(Long.UZERO)) {
+      obj.ecosystemId = (message.ecosystemId || Long.UZERO).toString();
     }
-    if (message.corporationId !== 0) {
-      obj.corporationId = Math.round(message.corporationId);
+    if (!message.corporationId.equals(Long.UZERO)) {
+      obj.corporationId = (message.corporationId || Long.UZERO).toString();
     }
     if (message.participations?.length) {
       obj.participations = message.participations.map((e) => Participation.toJSON(e));
@@ -709,8 +715,12 @@ export const EcosystemBar = {
   },
   fromPartial<I extends Exact<DeepPartial<EcosystemBar>, I>>(object: I): EcosystemBar {
     const message = createBaseEcosystemBar();
-    message.ecosystemId = object.ecosystemId ?? 0;
-    message.corporationId = object.corporationId ?? 0;
+    message.ecosystemId = (object.ecosystemId !== undefined && object.ecosystemId !== null)
+      ? Long.fromValue(object.ecosystemId)
+      : Long.UZERO;
+    message.corporationId = (object.corporationId !== undefined && object.corporationId !== null)
+      ? Long.fromValue(object.corporationId)
+      : Long.UZERO;
     message.participations = object.participations?.map((e) => Participation.fromPartial(e)) || [];
     return message;
   },
@@ -948,7 +958,7 @@ export const ParticipationTrustDepositState = {
           continue;
         case 7:
           if (tag === 56) {
-            message.accreditationIds.push(longToNumber(reader.uint64() as Long));
+            message.accreditationIds.push(reader.uint64() as Long);
 
             continue;
           }
@@ -956,7 +966,7 @@ export const ParticipationTrustDepositState = {
           if (tag === 58) {
             const end2 = reader.uint32() + reader.pos;
             while (reader.pos < end2) {
-              message.accreditationIds.push(longToNumber(reader.uint64() as Long));
+              message.accreditationIds.push(reader.uint64() as Long);
             }
 
             continue;
@@ -981,7 +991,7 @@ export const ParticipationTrustDepositState = {
       slashCount: isSet(object.slashCount) ? globalThis.Number(object.slashCount) : 0,
       excluded: isSet(object.excluded) ? globalThis.Boolean(object.excluded) : false,
       accreditationIds: globalThis.Array.isArray(object?.accreditationIds)
-        ? object.accreditationIds.map((e: any) => globalThis.Number(e))
+        ? object.accreditationIds.map((e: any) => Long.fromValue(e))
         : [],
     };
   },
@@ -1007,7 +1017,7 @@ export const ParticipationTrustDepositState = {
       obj.excluded = message.excluded;
     }
     if (message.accreditationIds?.length) {
-      obj.accreditationIds = message.accreditationIds.map((e) => Math.round(e));
+      obj.accreditationIds = message.accreditationIds.map((e) => (e || Long.UZERO).toString());
     }
     return obj;
   },
@@ -1025,7 +1035,7 @@ export const ParticipationTrustDepositState = {
     message.unrepaidFiat = object.unrepaidFiat ?? new Uint8Array(0);
     message.slashCount = object.slashCount ?? 0;
     message.excluded = object.excluded ?? false;
-    message.accreditationIds = object.accreditationIds?.map((e) => e) || [];
+    message.accreditationIds = object.accreditationIds?.map((e) => Long.fromValue(e)) || [];
     return message;
   },
 };
@@ -1119,7 +1129,7 @@ function base64FromBytes(arr: Uint8Array): string {
 type Builtin = Date | Function | Uint8Array | string | number | boolean | undefined;
 
 export type DeepPartial<T> = T extends Builtin ? T
-  : T extends globalThis.Array<infer U> ? globalThis.Array<DeepPartial<U>>
+  : T extends Long ? string | number | Long : T extends globalThis.Array<infer U> ? globalThis.Array<DeepPartial<U>>
   : T extends ReadonlyArray<infer U> ? ReadonlyArray<DeepPartial<U>>
   : T extends {} ? { [K in keyof T]?: DeepPartial<T[K]> }
   : Partial<T>;
@@ -1127,16 +1137,6 @@ export type DeepPartial<T> = T extends Builtin ? T
 type KeysOfUnion<T> = T extends T ? keyof T : never;
 export type Exact<P, I extends P> = P extends Builtin ? P
   : P & { [K in keyof P]: Exact<P[K], I[K]> } & { [K in Exclude<keyof I, KeysOfUnion<P>>]: never };
-
-function longToNumber(long: Long): number {
-  if (long.gt(globalThis.Number.MAX_SAFE_INTEGER)) {
-    throw new globalThis.Error("Value is larger than Number.MAX_SAFE_INTEGER");
-  }
-  if (long.lt(globalThis.Number.MIN_SAFE_INTEGER)) {
-    throw new globalThis.Error("Value is smaller than Number.MIN_SAFE_INTEGER");
-  }
-  return long.toNumber();
-}
 
 if (_m0.util.Long !== Long) {
   _m0.util.Long = Long as any;

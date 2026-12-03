@@ -5,8 +5,8 @@
 // source: verana/di/v1/state.proto
 
 /* eslint-disable */
-import * as _m0 from "protobufjs/minimal";
-import Long = require("long");
+import Long from "long";
+import _m0 from "protobufjs/minimal";
 
 export const protobufPackage = "verana.di.v1";
 
@@ -15,32 +15,32 @@ export const protobufPackage = "verana.di.v1";
  * seconds, 0 when absent.
  */
 export interface DigestRecord {
-  vsId: number;
-  schemaId: number;
-  created: number;
-  revoked: number;
-  expires: number;
+  vsId: Long;
+  schemaId: Long;
+  created: Long;
+  revoked: Long;
+  expires: Long;
 }
 
 function createBaseDigestRecord(): DigestRecord {
-  return { vsId: 0, schemaId: 0, created: 0, revoked: 0, expires: 0 };
+  return { vsId: Long.UZERO, schemaId: Long.UZERO, created: Long.ZERO, revoked: Long.ZERO, expires: Long.ZERO };
 }
 
 export const DigestRecord = {
   encode(message: DigestRecord, writer: _m0.Writer = _m0.Writer.create()): _m0.Writer {
-    if (message.vsId !== 0) {
+    if (!message.vsId.equals(Long.UZERO)) {
       writer.uint32(8).uint64(message.vsId);
     }
-    if (message.schemaId !== 0) {
+    if (!message.schemaId.equals(Long.UZERO)) {
       writer.uint32(16).uint64(message.schemaId);
     }
-    if (message.created !== 0) {
+    if (!message.created.equals(Long.ZERO)) {
       writer.uint32(24).int64(message.created);
     }
-    if (message.revoked !== 0) {
+    if (!message.revoked.equals(Long.ZERO)) {
       writer.uint32(32).int64(message.revoked);
     }
-    if (message.expires !== 0) {
+    if (!message.expires.equals(Long.ZERO)) {
       writer.uint32(40).int64(message.expires);
     }
     return writer;
@@ -58,35 +58,35 @@ export const DigestRecord = {
             break;
           }
 
-          message.vsId = longToNumber(reader.uint64() as Long);
+          message.vsId = reader.uint64() as Long;
           continue;
         case 2:
           if (tag !== 16) {
             break;
           }
 
-          message.schemaId = longToNumber(reader.uint64() as Long);
+          message.schemaId = reader.uint64() as Long;
           continue;
         case 3:
           if (tag !== 24) {
             break;
           }
 
-          message.created = longToNumber(reader.int64() as Long);
+          message.created = reader.int64() as Long;
           continue;
         case 4:
           if (tag !== 32) {
             break;
           }
 
-          message.revoked = longToNumber(reader.int64() as Long);
+          message.revoked = reader.int64() as Long;
           continue;
         case 5:
           if (tag !== 40) {
             break;
           }
 
-          message.expires = longToNumber(reader.int64() as Long);
+          message.expires = reader.int64() as Long;
           continue;
       }
       if ((tag & 7) === 4 || tag === 0) {
@@ -99,30 +99,30 @@ export const DigestRecord = {
 
   fromJSON(object: any): DigestRecord {
     return {
-      vsId: isSet(object.vsId) ? globalThis.Number(object.vsId) : 0,
-      schemaId: isSet(object.schemaId) ? globalThis.Number(object.schemaId) : 0,
-      created: isSet(object.created) ? globalThis.Number(object.created) : 0,
-      revoked: isSet(object.revoked) ? globalThis.Number(object.revoked) : 0,
-      expires: isSet(object.expires) ? globalThis.Number(object.expires) : 0,
+      vsId: isSet(object.vsId) ? Long.fromValue(object.vsId) : Long.UZERO,
+      schemaId: isSet(object.schemaId) ? Long.fromValue(object.schemaId) : Long.UZERO,
+      created: isSet(object.created) ? Long.fromValue(object.created) : Long.ZERO,
+      revoked: isSet(object.revoked) ? Long.fromValue(object.revoked) : Long.ZERO,
+      expires: isSet(object.expires) ? Long.fromValue(object.expires) : Long.ZERO,
     };
   },
 
   toJSON(message: DigestRecord): unknown {
     const obj: any = {};
-    if (message.vsId !== 0) {
-      obj.vsId = Math.round(message.vsId);
+    if (!message.vsId.equals(Long.UZERO)) {
+      obj.vsId = (message.vsId || Long.UZERO).toString();
     }
-    if (message.schemaId !== 0) {
-      obj.schemaId = Math.round(message.schemaId);
+    if (!message.schemaId.equals(Long.UZERO)) {
+      obj.schemaId = (message.schemaId || Long.UZERO).toString();
     }
-    if (message.created !== 0) {
-      obj.created = Math.round(message.created);
+    if (!message.created.equals(Long.ZERO)) {
+      obj.created = (message.created || Long.ZERO).toString();
     }
-    if (message.revoked !== 0) {
-      obj.revoked = Math.round(message.revoked);
+    if (!message.revoked.equals(Long.ZERO)) {
+      obj.revoked = (message.revoked || Long.ZERO).toString();
     }
-    if (message.expires !== 0) {
-      obj.expires = Math.round(message.expires);
+    if (!message.expires.equals(Long.ZERO)) {
+      obj.expires = (message.expires || Long.ZERO).toString();
     }
     return obj;
   },
@@ -132,11 +132,19 @@ export const DigestRecord = {
   },
   fromPartial<I extends Exact<DeepPartial<DigestRecord>, I>>(object: I): DigestRecord {
     const message = createBaseDigestRecord();
-    message.vsId = object.vsId ?? 0;
-    message.schemaId = object.schemaId ?? 0;
-    message.created = object.created ?? 0;
-    message.revoked = object.revoked ?? 0;
-    message.expires = object.expires ?? 0;
+    message.vsId = (object.vsId !== undefined && object.vsId !== null) ? Long.fromValue(object.vsId) : Long.UZERO;
+    message.schemaId = (object.schemaId !== undefined && object.schemaId !== null)
+      ? Long.fromValue(object.schemaId)
+      : Long.UZERO;
+    message.created = (object.created !== undefined && object.created !== null)
+      ? Long.fromValue(object.created)
+      : Long.ZERO;
+    message.revoked = (object.revoked !== undefined && object.revoked !== null)
+      ? Long.fromValue(object.revoked)
+      : Long.ZERO;
+    message.expires = (object.expires !== undefined && object.expires !== null)
+      ? Long.fromValue(object.expires)
+      : Long.ZERO;
     return message;
   },
 };
@@ -144,7 +152,7 @@ export const DigestRecord = {
 type Builtin = Date | Function | Uint8Array | string | number | boolean | undefined;
 
 export type DeepPartial<T> = T extends Builtin ? T
-  : T extends globalThis.Array<infer U> ? globalThis.Array<DeepPartial<U>>
+  : T extends Long ? string | number | Long : T extends globalThis.Array<infer U> ? globalThis.Array<DeepPartial<U>>
   : T extends ReadonlyArray<infer U> ? ReadonlyArray<DeepPartial<U>>
   : T extends {} ? { [K in keyof T]?: DeepPartial<T[K]> }
   : Partial<T>;
@@ -152,16 +160,6 @@ export type DeepPartial<T> = T extends Builtin ? T
 type KeysOfUnion<T> = T extends T ? keyof T : never;
 export type Exact<P, I extends P> = P extends Builtin ? P
   : P & { [K in keyof P]: Exact<P[K], I[K]> } & { [K in Exclude<keyof I, KeysOfUnion<P>>]: never };
-
-function longToNumber(long: Long): number {
-  if (long.gt(globalThis.Number.MAX_SAFE_INTEGER)) {
-    throw new globalThis.Error("Value is larger than Number.MAX_SAFE_INTEGER");
-  }
-  if (long.lt(globalThis.Number.MIN_SAFE_INTEGER)) {
-    throw new globalThis.Error("Value is smaller than Number.MIN_SAFE_INTEGER");
-  }
-  return long.toNumber();
-}
 
 if (_m0.util.Long !== Long) {
   _m0.util.Long = Long as any;

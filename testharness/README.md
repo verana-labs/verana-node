@@ -1,184 +1,90 @@
 # Verana Test Harness
 
-This directory contains the end-to-end test harness for the Verana blockchain. The test harness validates all Verana modules through delegate-authorization journeys that test the v4 authority/delegate pattern with AUTHZ-CHECK delegation.
-
-## Overview
-
-The test harness provides:
-
-- **10 Journey Tests**: End-to-end tests covering Trust Registry, Credential Schema, and Permission module operations with delegate authorization
-- **Automated Test Execution**: Scripts to run individual journeys or all journeys sequentially
+End-to-end journeys against a running Verana chain, one per v5 message group: corporations and
+sponsorship, governance framework acceptance, ecosystems, verifiable services and VS accounts,
+credential schemas, delegate authorizations, trust deposits, accreditations and onboarding, credential
+exchanges, digests, exchange rates, network fees and the epoch payout. `journey-suite.md` describes
+what each journey verifies.
 
 ## Prerequisites
 
-- **Go 1.22+** installed
-- A running Verana blockchain node (local or remote)
-- Environment variables configured (see Configuration section)
-- Necessary accounts created
-
-## Account Creation
-
-This script will create the necessary accounts for the testharness execution:
-
-```bash
-cd testharness
-./scripts/setup_accounts.sh
-```
-
-## Installation
-
-The test harness is part of the Verana repository. No separate installation is needed:
-
-```bash
-# From the Verana repository root
-cd testharness
-
-# Ensure dependencies are installed
-go mod tidy
-```
+- Go 1.26.8 (go.mod)
+- A running Verana node; for the epoch payout journey (901), started with a short epoch:
+  `EPOCH_LENGTH=120s ./scripts/setup_primary_validator.sh`
+- The test accounts: `./scripts/setup_accounts.sh` (from `testharness/`)
 
 ## Configuration
-
-Set up environment variables for the test harness:
-
-### Local Development
 
 ```bash
 export ADDRESS_PREFIX="verana"
 export HOME_DIR="~/.verana"
 export NODE_RPC="http://localhost:26657"
-export GAS="auto"  # or a fixed value like "500000"
-export FEES="750000uvna"
+export GAS="auto"  # or a fixed gas limit, e.g. "500000"
 ```
 
-### Devnet
-
-```bash
-export ADDRESS_PREFIX="verana"
-export HOME_DIR="~/.verana"
-export NODE_RPC="http://node1.devnet.verana.network:26657"
-export GAS="auto"  # auto-estimates with 1.5x adjustment
-export FEES="750000uvna"
-```
-
-### Testnet
-
-```bash
-export ADDRESS_PREFIX="verana"
-export HOME_DIR="~/.verana"
-export NODE_RPC="http://node1.testnet.verana.network:26657"
-export GAS="auto"  # auto-estimates with 1.5x adjustment
-export FEES="750000uvna"
-```
+Every transaction pays the exact required fee: the client reads `network_gas_price_native` from the
+gas price query (`/td/v1/gas-price`) and signs `fee = gas_limit × price`.
 
 ## Usage
 
-### Running Individual Journeys
-
 ```bash
-# Run a specific journey by ID
-go run cmd/main.go [journey_id]
-
-# Examples:
-go run cmd/main.go 101  # TR Delegate Authorization Setup
-go run cmd/main.go 301  # Perm Delegate Authorization Setup
+go run cmd/main.go 801   # one journey
+./scripts/run_all.sh     # every journey, in order
 ```
 
-### Running All Journeys
+## Journeys
 
-```bash
-# Run all 10 journey tests sequentially
-./scripts/run_all.sh
-```
+| ID | Journey |
+|----|---------|
+| 1 | Create Corporation (Corp A) + bootstrap delegate authorization |
+| 2 | Update Corporation + CO queries |
+| 3 | Corporation governance framework: add document, increase version, queries |
+| 4 | Create Corporation with a VS account, sponsorship and Set Sponsor |
+| 20–25 | Create, update and archive an ecosystem, its governance framework, queries |
+| 26 | Governance framework acceptance by corporations and delegates |
+| 30 | Verifiable services and VS account authorization |
+| 101–102 | Ecosystem operations with delegate authorization |
+| 110 | AUTHZ-CHECK-5: delegable message from an unregistered corporation |
+| 201–202 | Credential schema operations with delegate authorization |
+| 313 | Delegate authorizations: spend limit, fee allowance, revoke |
+| 401 | Network slash, repayment and exclusion of a trust deposit |
+| 501 | Store and Revoke Digest, digest expiry |
+| 601 | Exchange rates: council, feeder, Get Price |
+| 701 | Root accreditations, self-created entries, expiry and revocation |
+| 702 | Onboarding: start, withdraw, validate, renew |
+| 703 | Trigger Resolver, participation slash and exclusion |
+| 704 | Credential issuance and presentation settlement |
+| 801 | Network fees: required fee, fee grants, gas cap, sponsor |
+| 901 | Distribution pool payout at an epoch boundary |
 
-### Available Journeys
-
-| ID  | Journey Name | Description |
-|-----|--------------|-------------|
-| 101 | TR Delegate Authorization Setup | Create group, add members, fund group policy for TR operations |
-| 102 | TR Operations with Delegate Auth | Test all 5 TR operations: fail without auth, grant auth, succeed with auth |
-| 201 | CS Delegate Authorization Setup | Create group, add members, fund group policy for CS operations |
-| 202 | CS Operations with Delegate Auth | Test all 3 CS operations: fail without auth, grant auth, succeed with auth |
-| 301 | Perm Delegate Authorization Setup | Create group, add members, fund group policy for Permission operations |
-| 313 | DE Fee Grant Allowance | Grant a delegate authorization with a fee grant spend limit, then revoke it and its x/feegrant allowance |
-
-### Journey Dependencies
-
-Journeys must be run in order within each module group:
-
-- **TR**: 101 -> 102
-- **CS**: 201 -> 202
-- **Perm**: 301 -> 313
-
-### Journey Pattern
-
-All journeys follow the same authorization test pattern:
-
-1. **Fail without auth**: Delegate tries the operation without delegation authorization (expect failure)
-2. **Grant auth**: Admin proposes and members vote to grant delegate authorization via group policy
-3. **Succeed with auth**: Delegate retries the operation with authorization (expect success)
-4. **Verify**: Check the on-chain state matches expectations
-5. **Unauthorized delegate**: A different delegate tries the same operation (expect failure)
+Journeys 2–3 and 20–25 reuse what 1 and 20 saved in `journey_results/`, 102 what 101 saved, 202 what
+201 saved; the others build their own corporations with the fixtures in `lib/corporation.go` and
+`lib/ecosystem.go`. Journey 26 activates a new network governance framework version: on a chain where it
+has run, journeys 2, 3, 21–25, 102 and 202 fail when rerun alone, since the corporations they reuse
+never accepted that version.
 
 ## Project Structure
 
 ```
 testharness/
-├── cmd/
-│   └── main.go                              # Entry point for running journeys
+├── cmd/main.go          # journey dispatch
+├── journeys/            # one file per journey
 ├── lib/
-│   ├── client.go                            # Cosmos client setup
-│   ├── fixtures.go                          # Test account fixtures
-│   ├── helpers.go                           # Helper functions
-│   ├── queries.go                           # Query operations
-│   ├── transactions.go                      # Transaction operations
-│   └── utils.go                             # Utility functions
-├── journeys/
-│   ├── journey101_tr_authz_setup.go         # TR authorization setup
-│   ├── journey102_tr_authz_operations.go    # TR operations with auth
-│   ├── journey201_cs_authz_setup.go         # CS authorization setup
-│   ├── journey202_cs_authz_operations.go    # CS operations with auth
-│   ├── journey301_perm_authz_setup.go       # Perm authorization setup
-├── scripts/
-│   ├── create_test_accounts.sh              # Create test accounts
-│   ├── run_all.sh                           # Run all journeys
-│   └── setup_accounts.sh                    # Setup accounts
-├── journey_results/                         # Journey execution results (JSON)
-└── README.md                                # This file
+│   ├── checks.go        # expectations, events, balances, block time
+│   ├── client.go        # client paying the network gas price
+│   ├── corporation.go   # accounts, corporations, proposals, services, sponsorship
+│   ├── council.go       # council proposals
+│   ├── ecosystem.go     # ecosystems, participants, VS accounts
+│   ├── fees.go          # gas price, required fee, gas caps, explicit-fee transactions
+│   ├── fixtures.go      # schema template, saved journey results
+│   ├── helpers.go       # group and delegate helpers of the earlier journeys
+│   └── queries.go
+└── scripts/             # accounts, run_all.sh
 ```
 
 ## Troubleshooting
 
-### Common Issues
-
-**"Account does not exist on chain"**
-- Ensure the test accounts have been funded. Use `scripts/create_test_accounts.sh` or fund manually.
-
-**"Insufficient fees"**
-- Increase the `FEES` environment variable or ensure accounts have sufficient balance.
-
-**"Connection refused"**
-- Verify the blockchain node is running and accessible at the configured `NODE_RPC` endpoint.
-
-**"Transaction failed"**
-- Check the transaction logs for specific error messages. Common issues include:
-  - Invalid parameters
-  - Insufficient permissions / missing delegate authorization
-  - Invalid state transitions
-
-## Notes
-
-- Journeys within a module group must be run in order (e.g., 201 before 202)
-- The `run_all.sh` script runs all 10 journeys in the correct order
-- Journey results are saved to `journey_results/` directory as JSON files
-- Results from earlier journeys are loaded by later journeys (group policy address, delegate address, trust registry ID, etc.)
-
-## Contributing
-
-When adding new journeys:
-
-1. Create a new file `journeyXXX_description.go` in the `journeys/` directory
-2. Implement the journey function following the authorization test pattern
-3. Add the journey to `cmd/main.go` switch statement
-4. Update `scripts/run_all.sh`
-5. Update this README with the journey description
+- **insufficient fee**: the network gas price changed at an epoch boundary between signing and
+  execution; rerun the journey.
+- **epoch ... ends at ...**: journey 901 needs a chain started with a short `EPOCH_LENGTH`.
+- **Connection refused**: check that the node answers at `NODE_RPC`.

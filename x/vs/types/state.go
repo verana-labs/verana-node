@@ -4,6 +4,8 @@ import (
 	"time"
 
 	"cosmossdk.io/core/address"
+
+	detypes "github.com/verana-labs/verana-node/x/de/types"
 )
 
 // Record returns the stored form of vs.
@@ -50,4 +52,54 @@ func (r *VerifiableServiceRecord) VerifiableService(ac address.Codec, id uint64)
 		vs.Period = &p
 	}
 	return vs, nil
+}
+
+// BudgetRecord returns the stored form of b.
+func BudgetRecord(b detypes.VsAccountBudget) VsAccountBudgetRecord {
+	r := VsAccountBudgetRecord{SpendLimit: b.SpendLimit, RemainingSpend: b.RemainingSpend}
+	if b.Expiration != nil {
+		r.Expiration = b.Expiration.Unix()
+	}
+	return r
+}
+
+// Budget returns the budget r stores.
+func (r *VsAccountBudgetRecord) Budget() detypes.VsAccountBudget {
+	b := detypes.VsAccountBudget{SpendLimit: r.SpendLimit, RemainingSpend: r.RemainingSpend}
+	if r.Expiration != 0 {
+		t := time.Unix(r.Expiration, 0).UTC()
+		b.Expiration = &t
+	}
+	return b
+}
+
+// VsAccountBudget returns the API form of the budget of entry vsID.
+func (r *VsAccountBudgetRecord) VsAccountBudget(vsID uint64) VsAccountBudget {
+	b := r.Budget()
+	return VsAccountBudget{VsId: vsID, SpendLimit: b.SpendLimit, RemainingSpend: b.RemainingSpend, Expiration: b.Expiration}
+}
+
+// Record returns the stored form of b.
+func (b *VsAccountBudget) Record() VsAccountBudgetRecord {
+	return BudgetRecord(detypes.VsAccountBudget{SpendLimit: b.SpendLimit, RemainingSpend: b.RemainingSpend, Expiration: b.Expiration})
+}
+
+// View returns what MOD-DE reads of entry id.
+func (r *VerifiableServiceRecord) View(ac address.Codec, id uint64) (detypes.VerifiableServiceView, error) {
+	vs, err := r.VerifiableService(ac, id)
+	if err != nil {
+		return detypes.VerifiableServiceView{}, err
+	}
+	return detypes.VerifiableServiceView{
+		Id: id, CorporationId: vs.CorporationId, VsAccount: vs.VsAccount,
+		MsgTypes: vs.MsgTypes, Period: vs.Period, FeeSpendLimit: vs.FeeSpendLimit,
+	}, nil
+}
+
+// SetConfig writes the VS account configuration of cfg on r; vs_account is left to the caller.
+func (r *VerifiableServiceRecord) SetConfig(cfg *detypes.VSAccountConfig) {
+	r.MsgTypes, r.FeeSpendLimit, r.Period = cfg.MsgTypes, cfg.FeeSpendLimit, 0
+	if cfg.Period != nil {
+		r.Period = uint32(*cfg.Period / time.Second)
+	}
 }

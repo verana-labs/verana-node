@@ -26,4 +26,8 @@ var (
 	ErrInvalidSlash           = errors.Register(ModuleName, 1170, "invalid participation slash")
 	ErrNotAuthorized          = errors.Register(ModuleName, 1171, "not authorized")
 	ErrAccreditationNotActive = errors.Register(ModuleName, 1172, "accreditation not active")
+
+	ErrInvalidExchange = errors.Register(ModuleName, 1200, "invalid credential exchange")
+	ErrDigestAnchored  = errors.Register(ModuleName, 1201, "digest anchored under another service entry or schema")
+	ErrNotEffective    = errors.Register(ModuleName, 1202, "accreditation entry has not become effective")
 )

@@ -225,6 +225,10 @@
       "properties": {
         "verifiable_service": {
           "$ref": "#/definitions/verana.vs.v1.VerifiableService"
+        },
+        "budget": {
+          "$ref": "#/definitions/verana.vs.v1.VsAccountBudget",
+          "description": "budget is the entry's VsAccountBudget, if any. A cycle that has ended is\nshown reset as AUTHZ-CHECK-3 step 5 would reset it, with an expiration\ncomputed from the query's block time; the next use writes its own."
         }
       },
       "description": "QueryGetVerifiableServiceResponse returns the matching entry."
@@ -296,6 +300,35 @@
         }
       },
       "description": "VerifiableService registers a VID: its owner corporation, the account its\nservice signs with and that account's configuration."
+    },
+    "verana.vs.v1.VsAccountBudget": {
+      "type": "object",
+      "properties": {
+        "vs_id": {
+          "type": "string",
+          "format": "uint64"
+        },
+        "spend_limit": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/cosmos.base.v1beta1.Coin"
+          }
+        },
+        "remaining_spend": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/cosmos.base.v1beta1.Coin"
+          }
+        },
+        "expiration": {
+          "type": "string",
+          "format": "date-time",
+          "description": "expiration ends the current cycle; set if and only if the entry has a period."
+        }
+      },
+      "description": "VsAccountBudget is the running operation budget of the vs_account of entry vs_id."
     }
   }
 }

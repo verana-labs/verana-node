@@ -82,9 +82,14 @@ func newFeeGranterGenesis(t *testing.T) (*feeGranterEnv, map[string]json.RawMess
 	bankGen := banktypes.DefaultGenesisState()
 	bankGen.Balances = bals
 	gen[banktypes.ModuleName] = a.AppCodec().MustMarshalJSON(bankGen)
-	spec := GenesisCouncil{Percentage: poatypes.CouncilPercentage, VotingPeriod: time.Hour}
+	spec := GenesisCouncil{Percentage: poatypes.CouncilPercentage, VotingPeriod: time.Hour, NetworkFramework: &GenesisDocument{
+		Language: "en", URL: "https://example.org/network-governance-framework.pdf", DigestSRI: "sha384-C0cSNAEpjLIwSGDvgzOPYZe5sHk8xzdYYOt8qFiZnw7GITb5Pr3hclfqq4YVTkLm",
+	}}
 	for i := 0; i < poatypes.MinCouncilCorporations; i++ {
-		gc := GenesisCorporation{Did: fmt.Sprintf("did:example:council%d", i), Language: "en", Members: []string{e.opAddr().String()}}
+		gc := GenesisCorporation{
+			Vid: fmt.Sprintf("did:example:council%d", i), Language: "en", Members: []string{e.opAddr().String()},
+			DocURL: gftypes.DefaultNGFDocURL, DocDigestSRI: gftypes.DefaultNGFDocDigestSRI,
+		}
 		if i == 0 {
 			gc.Validator = &GenesisValidator{Moniker: "v", PubKey: ed25519.GenPrivKey().PubKey()}
 		}
@@ -92,6 +97,7 @@ func newFeeGranterGenesis(t *testing.T) (*feeGranterEnv, map[string]json.RawMess
 	}
 	require.NoError(t, SetGenesisCouncil(a.AppCodec(), gen, spec, e.now))
 	setGenesisExchangeRate(a.AppCodec(), gen, e.now)
+	setGenesisTotalSupply(a.AppCodec(), gen)
 	return e, gen
 }
 
@@ -101,7 +107,7 @@ func (e *feeGranterEnv) initChain(gen map[string]json.RawMessage) error {
 		return err
 	}
 	params := *simtestutil.DefaultConsensusParams
-	params.Block = &cmtproto.BlockParams{MaxBytes: 22020096, MaxGas: -1}
+	params.Block = &cmtproto.BlockParams{MaxBytes: 22020096, MaxGas: BlockMaxGas}
 	params.Authority = nil
 	_, err = e.app.InitChain(&abci.RequestInitChain{
 		ChainId: feeGranterChainID, Time: e.now, ConsensusParams: &params, AppStateBytes: state,
@@ -109,14 +115,15 @@ func (e *feeGranterEnv) initChain(gen map[string]json.RawMessage) error {
 	return err
 }
 
-// seed registers corporation 4, the plain allowances and the gas caps of the env's fee-granted message types.
+// seed registers corporation 4, the plain allowances, and the default gas caps plus those of the env's
+// fee-granted message types.
 func (e *feeGranterEnv) seed(t *testing.T) {
 	t.Helper()
 	a := e.app
 	ctx := e.nextBlockCtx()
-	corp := cotypes.Corporation{Id: 4, PolicyAddress: e.corp.String(), Did: "did:example:corp", AcceptedNgfVersion: 1}
-	require.NoError(t, a.CoKeeper.Corporation.Set(ctx, corp.Id, corp))
-	require.NoError(t, a.CoKeeper.CorporationByPolicyAddr.Set(ctx, corp.PolicyAddress, corp.Id))
+	corp := cotypes.Corporation{Id: 4, PolicyAddress: e.corp.String(), AcceptedNgfVersion: 1}
+	require.NoError(t, a.CoKeeper.SetCorporation(ctx, corp))
+	require.NoError(t, a.CoKeeper.CorporationByPolicyAddr.Set(ctx, e.corp, corp.Id))
 	// The default gas caps, with the env's fee-granted message types at envGas.
 	tdParams := a.TrustdepositKeeper.GetParams(ctx)
 	tdParams.MaxGasPerMsgType = tdtypes.DefaultMaxGasPerMsgType()
@@ -211,10 +218,10 @@ func TestDelegateFeeAllowancePaysCGFAcceptance(t *testing.T) {
 	addr := sdk.AccAddress(delegate.PubKey().Address())
 
 	ctx := e.nextBlockCtx()
-	co, err := e.app.CoKeeper.Corporation.Get(ctx, 4)
+	co, err := e.app.CoKeeper.GetCorporation(ctx, 4)
 	require.NoError(t, err)
 	co.ActiveVersion = 1
-	require.NoError(t, e.app.CoKeeper.Corporation.Set(ctx, co.Id, co))
+	require.NoError(t, e.app.CoKeeper.SetCorporation(ctx, co))
 	_, err = demodulekeeper.NewMsgServerImpl(e.app.DeKeeper).GrantDelegateAuthorization(ctx, &detypes.MsgGrantDelegateAuthorization{
 		Corporation: e.corp.String(), Signer: e.corp.String(), Grantee: addr.String(),
 		MsgTypes:           []detypes.MsgType{detypes.MsgType_MSG_TYPE_STORE_DIGEST},

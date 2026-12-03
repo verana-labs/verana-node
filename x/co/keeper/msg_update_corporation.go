@@ -2,7 +2,6 @@ package keeper
 
 import (
 	"context"
-	"fmt"
 
 	"cosmossdk.io/errors"
 	sdk "github.com/cosmos/cosmos-sdk/types"
@@ -12,11 +11,8 @@ import (
 	detypes "github.com/verana-labs/verana-node/x/de/types"
 )
 
-// UpdateCorporation implements MOD-CO-MSG-2.
-//
-// Rotates the DID of an existing Corporation. The corporation field on the msg
-// is the policy_address (= AUTHZ-CHECK-5 subject); a delegate signer must hold
-// a delegation from that Corporation for THIS msg type. Language is immutable.
+// UpdateCorporation implements [MOD-CO-MSG-2]: it points the Corporation at
+// another VerifiableService entry it owns. Language is immutable.
 func (ms msgServer) UpdateCorporation(goCtx context.Context, msg *types.MsgUpdateCorporation) (*types.MsgUpdateCorporationResponse, error) {
 	if err := msg.ValidateBasic(); err != nil {
 		return nil, err
@@ -33,46 +29,30 @@ func (ms msgServer) UpdateCorporation(goCtx context.Context, msg *types.MsgUpdat
 			return nil, err
 		}
 	}
-
-	if msg.Did == co.Did {
-		// No-op: nothing to mutate, no event.
+	owner, err := ms.vsKeeper.GetVerifiableServiceCorporationID(ctx, msg.VsId)
+	if err != nil {
+		return nil, err
+	}
+	if owner != co.Id {
+		return nil, errors.Wrapf(types.ErrVerifiableServiceNotOwned, "verifiable service %d belongs to corporation %d", msg.VsId, owner)
+	}
+	if msg.VsId == co.VsId {
 		return &types.MsgUpdateCorporationResponse{}, nil
 	}
 
-	// DID uniqueness gate: the new did must not be bound to a different Corporation.
-	if has, err := ms.CorporationByDID.Has(ctx, msg.Did); err != nil {
-		return nil, fmt.Errorf("check did uniqueness: %w", err)
-	} else if has {
-		return nil, errors.Wrap(types.ErrDIDAlreadyExists, msg.Did)
+	former := co.VsId
+	co.VsId = msg.VsId
+	if err := ms.SetCorporation(ctx, co); err != nil {
+		return nil, errors.Wrap(err, "persist corporation")
 	}
 
-	// [MOD-CO-MSG-2-2-1] DID ownership invariant: the corp's own ec/pp entries
-	// may hold this did; entries of a different corporation must not.
-	if err := ms.assertNoForeignDIDOwner(ctx, msg.Did, co.Id); err != nil {
+	ev := events.New(types.ModuleName, types.EventTypeUpdateCorporation).
+		Uint(events.AttrCorporationID, co.Id).
+		Uint(types.AttributeKeyFormerVsID, former).
+		Uint(events.AttrVsID, co.VsId)
+	if err := ev.Msg(ctx, group, ms.cdc, msg); err != nil {
 		return nil, err
 	}
-
-	// Swap the DID index (remove old, add new) and update the Corporation row.
-	if err := ms.CorporationByDID.Remove(ctx, co.Did); err != nil {
-		return nil, fmt.Errorf("remove old did index: %w", err)
-	}
-	if err := ms.CorporationByDID.Set(ctx, msg.Did, co.Id); err != nil {
-		return nil, fmt.Errorf("persist new did index: %w", err)
-	}
-	co.Did = msg.Did
-	co.Modified = ctx.BlockTime()
-	if err := ms.Corporation.Set(ctx, co.Id, co); err != nil {
-		return nil, fmt.Errorf("persist corporation: %w", err)
-	}
-
-	if err := events.EmitWithMsg(ctx, sdk.NewEvent(
-		types.EventTypeUpdateCorporation,
-		sdk.NewAttribute(types.AttributeKeyCorporationID, fmt.Sprintf("%d", co.Id)),
-		sdk.NewAttribute(types.AttributeKeyPolicyAddress, co.PolicyAddress),
-		sdk.NewAttribute(types.AttributeKeyDID, msg.Did),
-	), group, ms.cdc, msg); err != nil {
-		return nil, err
-	}
-
+	ev.Emit(ctx)
 	return &types.MsgUpdateCorporationResponse{}, nil
 }
