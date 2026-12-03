@@ -113,7 +113,7 @@ func initMsgFixture(t *testing.T) *msgFixture {
 	}
 	vs := &mockServices{owners: map[uint64]uint64{1: controller, 2: member, 3: other, 4: member}}
 	f.k = keeper.NewKeeper(runtime.NewKVStoreService(storeKey), encCfg.Codec, ac,
-		authtypes.NewModuleAddress("council"), f.td, f.cs, vs, mockCorporations{}, f.de, mockEcosystems{ecoID: controller}, f.bank, &mockAccounts{}, f.gf, nil)
+		authtypes.NewModuleAddress("council"), f.td, f.cs, vs, mockCorporations{}, f.de, mockEcosystems{ecoID: controller}, f.bank, &mockAccounts{}, f.gf, nil, nil)
 	require.NoError(t, f.k.InitGenesis(ctx, *types.DefaultGenesis()))
 	f.ctx = ctx
 	f.ms = keeper.NewMsgServerImpl(f.k)

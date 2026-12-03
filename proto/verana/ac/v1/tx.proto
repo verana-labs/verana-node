@@ -46,6 +46,12 @@ service Msg {
 
   // WithdrawOnboardingRequest is [MOD-AC-MSG-6].
   rpc WithdrawOnboardingRequest(MsgWithdrawOnboardingRequest) returns (MsgWithdrawOnboardingRequestResponse);
+
+  // RecordCredentialIssuance is [MOD-AC-MSG-10].
+  rpc RecordCredentialIssuance(MsgRecordCredentialIssuance) returns (MsgRecordCredentialIssuanceResponse);
+
+  // RecordCredentialPresentation is [MOD-AC-MSG-16].
+  rpc RecordCredentialPresentation(MsgRecordCredentialPresentation) returns (MsgRecordCredentialPresentationResponse);
 }
 
 // MsgUpdateParams is the Msg/UpdateParams request type.
@@ -302,3 +308,52 @@ message MsgWithdrawOnboardingRequest {
 }
 
 message MsgWithdrawOnboardingRequestResponse {}
+
+// MsgRecordCredentialIssuance records the issuance of one credential and routes its fees.
+message MsgRecordCredentialIssuance {
+  option (cosmos.msg.v1.signer) = "signer";
+  option (amino.name) = "verana/x/ac/MsgRecordIssuance";
+
+  // corporation is the policy_address of the issuer's corporation.
+  string corporation = 1 [(cosmos_proto.scalar) = "cosmos.AddressString"];
+  // signer is the VS account of the issuer's verifiable service entry.
+  string signer = 2 [(cosmos_proto.scalar) = "cosmos.AddressString"];
+  // exchange_id is a UUID in canonical lower-case form.
+  string exchange_id = 3;
+  uint64 schema_id = 4;
+  // Exactly one of issuer_accreditation_id and issuer_vs_id is set.
+  uint64 issuer_accreditation_id = 5;
+  uint64 issuer_vs_id = 6;
+  uint64 vua_issuer_accreditation_id = 7;
+  // credential_digest is the raw digest, 48 (sha384) or 64 (sha512) bytes.
+  bytes credential_digest = 8;
+  // credential_valid_until is set under REVOCABLE_DIGEST only. Whole seconds: a value with a fraction of a second is refused.
+  google.protobuf.Timestamp credential_valid_until = 9 [(gogoproto.stdtime) = true];
+}
+
+message MsgRecordCredentialIssuanceResponse {}
+
+// MsgRecordCredentialPresentation records the presentation of one credential to a verifier and routes its fees.
+message MsgRecordCredentialPresentation {
+  option (cosmos.msg.v1.signer) = "signer";
+  option (amino.name) = "verana/x/ac/MsgRecordPresentation";
+
+  // corporation is the policy_address of the verifier's corporation.
+  string corporation = 1 [(cosmos_proto.scalar) = "cosmos.AddressString"];
+  // signer is the VS account of the verifier's verifiable service entry.
+  string signer = 2 [(cosmos_proto.scalar) = "cosmos.AddressString"];
+  // exchange_id is a UUID in canonical lower-case form.
+  string exchange_id = 3;
+  uint64 schema_id = 4;
+  // Exactly one of verifier_accreditation_id and verifier_vs_id is set.
+  uint64 verifier_accreditation_id = 5;
+  uint64 verifier_vs_id = 6;
+  // Exactly one of issuer_accreditation_id and issuer_vs_id is set.
+  uint64 issuer_accreditation_id = 7;
+  uint64 issuer_vs_id = 8;
+  uint64 vua_issuer_accreditation_id = 9;
+  // presentation_digest is the raw digest, 48 (sha384) or 64 (sha512) bytes.
+  bytes presentation_digest = 10;
+}
+
+message MsgRecordCredentialPresentationResponse {}

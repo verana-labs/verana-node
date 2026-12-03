@@ -58,7 +58,7 @@ func (am AppModule) AutoCLIOptions() *autocliv1.ModuleOptions {
 					},
 					FlagOptions: map[string]*autocliv1.FlagOptions{
 						"vs_account":                 {Name: "vs-account", Usage: "account the service signs with"},
-						"vs_account_msg_types":       {Name: "vs-account-msg-types", Usage: "message types the VS account may execute, among record-credential-issuance, record-credential-presentation, validate-onboarding, store-digest and trigger-resolver (repeat the flag); triggers the configuration"},
+						"vs_account_msg_types":       {Name: "vs-account-msg-types", Usage: "message types the VS account may execute, among record-credential-issuance, record-credential-presentation, validate-onboarding, store-digest, revoke-digest and trigger-resolver (repeat the flag); triggers the configuration"},
 						"vs_account_spend_limit":     {Name: "vs-account-spend-limit", Usage: "operation budget of the entry (repeat the flag for each denom)"},
 						"vs_account_period":          {Name: "vs-account-period", Usage: "cycle of the operation budget, whole seconds"},
 						"vs_account_fee_spend_limit": {Name: "vs-account-fee-spend-limit", Usage: "the entry's contribution to the VS account's fee allowance (repeat the flag for each denom)"},
@@ -75,7 +75,7 @@ func (am AppModule) AutoCLIOptions() *autocliv1.ModuleOptions {
 					},
 					FlagOptions: map[string]*autocliv1.FlagOptions{
 						"vs_account":                 {Name: "vs-account", Usage: "new VS account; omit to clear it"},
-						"vs_account_msg_types":       {Name: "vs-account-msg-types", Usage: "message types the VS account may execute, among record-credential-issuance, record-credential-presentation, validate-onboarding, store-digest and trigger-resolver (repeat the flag); triggers the configuration"},
+						"vs_account_msg_types":       {Name: "vs-account-msg-types", Usage: "message types the VS account may execute, among record-credential-issuance, record-credential-presentation, validate-onboarding, store-digest, revoke-digest and trigger-resolver (repeat the flag); triggers the configuration"},
 						"vs_account_spend_limit":     {Name: "vs-account-spend-limit", Usage: "operation budget of the entry (repeat the flag for each denom)"},
 						"vs_account_period":          {Name: "vs-account-period", Usage: "cycle of the operation budget, whole seconds"},
 						"vs_account_fee_spend_limit": {Name: "vs-account-fee-spend-limit", Usage: "the entry's contribution to the VS account's fee allowance (repeat the flag for each denom)"},

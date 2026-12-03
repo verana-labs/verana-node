@@ -24,6 +24,20 @@ func (am AppModule) AutoCLIOptions() *autocliv1.ModuleOptions {
 					PositionalArgs: []*autocliv1.PositionalArgDescriptor{{ProtoField: "id"}},
 				},
 				{
+					RpcMethod:      "FindBeneficiaries",
+					Use:            "beneficiaries [schema-id]",
+					Short:          "Find the fee beneficiaries of a credential exchange",
+					Long:           "[MOD-AC-QRY-4] The entries paid by an issuance (--issuer-accreditation-id or --issuer-vs-id) or, with --verification, by a presentation (plus --verifier-accreditation-id or --verifier-vs-id, none for a verifiable user agent), ordered by id.",
+					PositionalArgs: []*autocliv1.PositionalArgDescriptor{{ProtoField: "schema_id"}},
+					FlagOptions: map[string]*autocliv1.FlagOptions{
+						"verification":              {Usage: "a presentation; an issuance without it"},
+						"issuer_accreditation_id":   {Usage: "the issuer's ISSUER entry for the schema, in any state"},
+						"issuer_vs_id":              {Usage: "the issuer's service entry, when it holds no active ISSUER entry for the schema"},
+						"verifier_accreditation_id": {Usage: "the verifier's active VERIFIER entry for the schema"},
+						"verifier_vs_id":            {Usage: "the verifier's service entry, when it holds no active VERIFIER entry for the schema"},
+					},
+				},
+				{
 					RpcMethod:      "ListAccreditations",
 					Use:            "list [vs-id]",
 					Short:          "List the accreditation entries of a verifiable service entry",
@@ -147,6 +161,43 @@ func (am AppModule) AutoCLIOptions() *autocliv1.ModuleOptions {
 					Short:     "Set or lift the exclusion of a participation",
 					PositionalArgs: []*autocliv1.PositionalArgDescriptor{
 						{ProtoField: "corporation"}, {ProtoField: "vs_id"}, {ProtoField: "schema_id"}, {ProtoField: "role"}, {ProtoField: "excluded"},
+					},
+				},
+				{
+					RpcMethod: "RecordCredentialIssuance",
+					Use:       "record-issuance [corporation] [exchange-id] [schema-id]",
+					Short:     "Record the issuance of a credential and pay its issuance fees",
+					Long:      "[MOD-AC-MSG-10] Signed by the VS account of the issuer's service entry. Exactly one of --issuer-accreditation-id and --issuer-vs-id; --credential-digest (base64 or hex) unless the schema anchors no digest; --credential-valid-until under REVOCABLE_DIGEST only.",
+					PositionalArgs: []*autocliv1.PositionalArgDescriptor{
+						{ProtoField: "corporation"},
+						{ProtoField: "exchange_id"},
+						{ProtoField: "schema_id"},
+					},
+					FlagOptions: map[string]*autocliv1.FlagOptions{
+						"issuer_accreditation_id":     {Usage: "the issuer's active ISSUER entry for the schema"},
+						"issuer_vs_id":                {Usage: "the issuer's service entry, when it holds no active ISSUER entry (OPEN issuer onboarding only)"},
+						"vua_issuer_accreditation_id": {Usage: "with a verifiable user agent as holder, the ISSUER entry of its vendor"},
+						"credential_digest":           {Usage: "the credential digest, base64, hex or a file; unless the schema anchors no digest"},
+						"credential_valid_until":      {Usage: "the expiry of the credential under REVOCABLE_DIGEST, RFC 3339 in whole seconds"},
+					},
+				},
+				{
+					RpcMethod: "RecordCredentialPresentation",
+					Use:       "record-presentation [corporation] [exchange-id] [schema-id]",
+					Short:     "Record the presentation of a credential to a verifier and pay its verification fees",
+					Long:      "[MOD-AC-MSG-16] Signed by the VS account of the verifier's service entry. Exactly one of --verifier-accreditation-id and --verifier-vs-id, and one of --issuer-accreditation-id and --issuer-vs-id; --presentation-digest (base64 or hex) is required when the schema's presentation_validity_period is positive.",
+					PositionalArgs: []*autocliv1.PositionalArgDescriptor{
+						{ProtoField: "corporation"},
+						{ProtoField: "exchange_id"},
+						{ProtoField: "schema_id"},
+					},
+					FlagOptions: map[string]*autocliv1.FlagOptions{
+						"verifier_accreditation_id":   {Usage: "the verifier's active VERIFIER entry for the schema"},
+						"verifier_vs_id":              {Usage: "the verifier's service entry, when it holds no active VERIFIER entry (OPEN or CREDENTIAL verifier onboarding)"},
+						"issuer_accreditation_id":     {Usage: "the issuer's ISSUER entry the credential was anchored under, or an effective one"},
+						"issuer_vs_id":                {Usage: "the issuer's service entry, when it holds no active ISSUER entry"},
+						"vua_issuer_accreditation_id": {Usage: "with a verifiable user agent as holder, the ISSUER entry of its vendor"},
+						"presentation_digest":         {Usage: "the presentation digest, base64, hex or a file"},
 					},
 				},
 				{

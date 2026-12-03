@@ -150,6 +150,14 @@ func ParseDigestSRI(s, alg string) ([]byte, error) {
 	return b, nil
 }
 
+// CheckDigestSize refuses a digest that is not the output size of algorithm.
+func CheckDigestSize(algorithm string, b []byte) error {
+	if size, known := digestSizes[algorithm]; !known || len(b) != size {
+		return fmt.Errorf("a %s digest must be %d bytes, got %d", algorithm, size, len(b))
+	}
+	return nil
+}
+
 // DigestSRI renders raw digest bytes in SRI form.
 func DigestSRI(algorithm string, b []byte) string {
 	return algorithm + "-" + base64.StdEncoding.EncodeToString(b)
@@ -170,9 +178,6 @@ func RateValue(d math.LegacyDec) (uint64, error) {
 func RateDec(v uint64) math.LegacyDec {
 	return math.LegacyNewDecFromBigIntWithPrec(new(big.Int).SetUint64(v), math.LegacyPrecision)
 }
-
-// MaxUnix is the last second a protobuf Timestamp holds, 9999-12-31T23:59:59Z.
-const MaxUnix = 253402300799
 
 // Unix gives the stored seconds of t, 0 when unset.
 func Unix(t *time.Time) int64 {
