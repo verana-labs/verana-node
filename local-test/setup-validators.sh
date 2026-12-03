@@ -321,7 +321,11 @@ sed -i.bak 's/stake/uvna/g' validator1/config/genesis.json
 
 # Every wallet is a genesis account and the member of one council corporation, which runs that validator
 COUNCIL_FILE=validator1/config/council.json
-echo '{"corporations":[' > "$COUNCIL_FILE"
+# Local document of version 1 of each genesis corporation's governance framework
+CGF_DOC='"doc_url":"https://example.com/corporation-governance-framework.pdf","doc_digest_sri":"sha384-iXPlds1m5yD2uOxs8evnG1sBsKGE5piPHLFzYML8oOcrffrOHPK4XEvYugu/Qxzz"'
+# Local document of version 1 of the network governance framework; a first genesis refuses the default placeholder
+NGF_DOC='{"language":"en","doc_url":"https://example.com/local-network-governance-framework.pdf","doc_digest_sri":"sha384-C0cSNAEpjLIwSGDvgzOPYZe5sHk8xzdYYOt8qFiZnw7GITb5Pr3hclfqq4YVTkLm"}'
+echo '{"network_framework":'"$NGF_DOC"',"corporations":[' > "$COUNCIL_FILE"
 for i in {1..5}; do
     validator="validator$i"
     wallet="wallet$i"
@@ -330,10 +334,10 @@ for i in {1..5}; do
         -v "$(pwd)/validator1:/root/.verana" \
         $DOCKER_IMAGE \
         keys add "$wallet" --recover --keyring-backend test >/dev/null 2>&1 || true
-    docker run --rm -v $(pwd)/validator1:/root/.verana $DOCKER_IMAGE add-genesis-account "$wallet" 10000000000000000000uvna --keyring-backend test
+    docker run --rm -v $(pwd)/validator1:/root/.verana $DOCKER_IMAGE add-genesis-account "$wallet" 1000000000000000000uvna --keyring-backend test
     pubkey=$(docker run --rm -v "$(pwd)/$validator:/root/.verana" $DOCKER_IMAGE comet show-validator)
     [ "$i" -ne 1 ] && echo ',' >> "$COUNCIL_FILE"
-    echo "{\"vid\":\"did:example:council-$i\",\"language\":\"en\",\"members\":[\"$wallet\"],\"funds\":\"10000000uvna\",\"validator\":{\"moniker\":\"$validator\",\"pubkey\":$pubkey}}" >> "$COUNCIL_FILE"
+    echo "{\"vid\":\"did:example:council-$i\",\"language\":\"en\",$CGF_DOC,\"members\":[\"$wallet\"],\"funds\":\"10000000uvna\",\"validator\":{\"moniker\":\"$validator\",\"pubkey\":$pubkey}}" >> "$COUNCIL_FILE"
 done
 echo ']}' >> "$COUNCIL_FILE"
 
@@ -343,6 +347,8 @@ docker run --rm -v $(pwd)/validator1:/root/.verana $DOCKER_IMAGE genesis add-cou
 # Genesis exchange rate (XRG), fed by wallet1: without it no fee can be computed
 python3 "$(dirname "$0")/../scripts/add_genesis_exchange_rate.py" validator1/config/genesis.json \
     "$(docker run --rm -v $(pwd)/validator1:/root/.verana $DOCKER_IMAGE keys show wallet1 -a --keyring-backend test)"
+# At the first genesis vna_total_supply is the uvna supply
+python3 "$(dirname "$0")/../scripts/set_genesis_total_supply.py" validator1/config/genesis.json
 docker run --rm -v $(pwd)/validator1:/root/.verana $DOCKER_IMAGE validate-genesis
 
 # =============================================================================

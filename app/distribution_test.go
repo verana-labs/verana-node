@@ -50,6 +50,7 @@ func TestEpochBoundary_PaysOutThePool(t *testing.T) {
 	mutate(t, a, gs, banktypes.ModuleName, func(g *banktypes.GenesisState) {
 		g.Balances = append(g.Balances, banktypes.Balance{Address: pool.String(), Coins: sdk.NewCoins(sdk.NewInt64Coin(tdtypes.BondDenom, 500_000_000))})
 	})
+	app.SetGenesisTotalSupply(a.AppCodec(), gs)
 	require.NoError(t, initChain(t, a, gs))
 
 	first, seated := sdk.ConsAddress(corps[0].cons.PubKey().Address()), ed25519.GenPrivKey()

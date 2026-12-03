@@ -14,22 +14,30 @@ func (k Keeper) InitGenesis(ctx sdk.Context, gs types.GenesisState) error {
 	if err := k.SetParams(ctx, gs.Params); err != nil {
 		return err
 	}
-	// [NGG] Version 1 of the network framework is created and active at
-	// genesis time unless the genesis sets those times; an export keeps them.
+	// [NGG, GCO] Version 1 of the network framework and of each corporation's
+	// framework is created and active at genesis time unless the genesis sets
+	// those times; an export keeps them.
 	var genesisNGF uint64
+	atGenesis := map[uint64]bool{}
 	if ids := gs.NetworkGovernance.NetworkGovernanceFrameworkVersions; len(ids) > 0 {
 		genesisNGF = ids[0]
+		atGenesis[genesisNGF] = true
+	}
+	for _, gfv := range gs.Versions {
+		if gfv.CorporationId > 0 && gfv.Version == 1 {
+			atGenesis[gfv.Id] = true
+		}
 	}
 	now := ctx.BlockTime()
 	var maxGFV, maxGFD uint64
 	for _, gfv := range gs.Versions {
-		if gfv.Id == genesisNGF {
+		if atGenesis[gfv.Id] {
 			if gfv.Created.IsZero() {
 				gfv.Created = now
 			}
 			if gfv.ActiveSince == nil {
 				gfv.ActiveSince = &now
-			} else if gfv.ActiveSince.After(now) {
+			} else if gfv.Id == genesisNGF && gfv.ActiveSince.After(now) {
 				return types.ErrInvalidVersion.Wrapf("version 1 of the network governance framework is active since %s, after the genesis time %s", gfv.ActiveSince, now)
 			}
 		}
@@ -51,7 +59,7 @@ func (k Keeper) InitGenesis(ctx sdk.Context, gs types.GenesisState) error {
 		}
 	}
 	for _, gfd := range gs.Documents {
-		if gfd.GfvId == genesisNGF && gfd.Created.IsZero() {
+		if atGenesis[gfd.GfvId] && gfd.Created.IsZero() {
 			gfd.Created = now
 		}
 		if err := k.GFDocument.Set(ctx, gfd.Id, gfd); err != nil {

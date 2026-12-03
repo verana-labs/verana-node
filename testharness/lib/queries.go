@@ -5,8 +5,6 @@ import (
 	"fmt"
 
 	"github.com/ignite/cli/v28/ignite/pkg/cosmosclient"
-	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/status"
 
 	cotypes "github.com/verana-labs/verana-node/x/co/types"
 	cschema "github.com/verana-labs/verana-node/x/cs/types"
@@ -27,23 +25,6 @@ func QueryEcosystem(client cosmosclient.Client, ctx context.Context, trID uint64
 func QueryCorporation(client cosmosclient.Client, ctx context.Context, corpID uint64) (*cotypes.QueryGetCorporationResponse, error) {
 	qc := cotypes.NewQueryClient(client.Context())
 	return qc.GetCorporation(ctx, &cotypes.QueryGetCorporationRequest{CorporationId: corpID})
-}
-
-// ResolveCorporationIDByAddress resolves a corporation_id from its policy_address
-// by reading corporations in id order; listing is an indexer function.
-func ResolveCorporationIDByAddress(client cosmosclient.Client, ctx context.Context, policyAddress string) (uint64, error) {
-	for id := uint64(1); ; id++ {
-		resp, err := QueryCorporation(client, ctx, id)
-		if err != nil {
-			if status.Code(err) == codes.NotFound {
-				return 0, fmt.Errorf("no corporation found for policy_address %s", policyAddress)
-			}
-			return 0, err
-		}
-		if resp.Corporation.PolicyAddress == policyAddress {
-			return id, nil
-		}
-	}
 }
 
 // QueryVerifiableService fetches a VerifiableService entry by its id.

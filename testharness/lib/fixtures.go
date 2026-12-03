@@ -49,60 +49,10 @@ func GenerateSimpleSchema(trustRegistryID string) string {
 }
 
 type JourneyResult struct {
-	// Journey 1 fields
-	EcosystemID      string
-	SchemaID         string
-	RootPermissionID string
-	DID              string
+	EcosystemID string
+	SchemaID    string
+	DID         string
 
-	// Journey 2 fields
-	IssuerGrantorDID    string
-	IssuerGrantorPermID string
-
-	// Journey 3 fields
-	IssuerDID    string
-	IssuerPermID string
-
-	// Journey 4 fields
-	VerifierDID    string
-	VerifierPermID string
-
-	// Journey 5 fields
-	HolderWalletDID     string
-	HolderWalletPermID  string
-	CredentialSessionID string
-
-	// Journey 6 fields
-	VerificationSessionID string
-
-	// Journey 7 fields
-	RenewalTimestamp string
-
-	// Journey 8 fields
-	TerminationTimestamp string
-
-	// Journey 9 fields
-	GfVersion     string
-	GfDocumentURL string
-
-	// Journey 10 fields
-	DepositHolder        string
-	DepositHolderAddress string
-	InitialDepositAmount string
-	FinalDepositAmount   string
-
-	// Journey 12 fields
-	RevocationTimestamp string
-
-	// Journey 13 fields
-	ExtensionTimestamp string
-	NewEffectiveUntil  string
-	PermissionID       string
-
-	// Journey 15 fields
-	FailedPermissionID string
-
-	// Journey 101 fields (TR Delegate Authorization)
 	GroupID         string
 	GroupPolicyAddr string
 	DelegateAddr    string
@@ -110,11 +60,6 @@ type JourneyResult struct {
 	Member1Addr     string
 	Member2Addr     string
 
-	// Journey 601 fields (XR Exchange Rate)
-	ExchangeRateID string
-
-	// Journey 001-007 fields (CO/GF dedicated journeys — Corp A)
-	// GroupID / GroupPolicyAddr / DelegateAddr are reused from Journey 101 fields above.
 	GFV2Id    string // GFV id for corp's own v2 governance framework version
 	EcAlphaId string // Ecosystem id created in Journey 020
 }

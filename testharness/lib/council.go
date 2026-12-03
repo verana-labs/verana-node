@@ -7,18 +7,16 @@ import (
 	"strings"
 	"time"
 
+	"cosmossdk.io/math"
 	codectypes "github.com/cosmos/cosmos-sdk/codec/types"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	"github.com/ignite/cli/v28/ignite/pkg/cosmosaccount"
 	"github.com/ignite/cli/v28/ignite/pkg/cosmosclient"
-	"github.com/verana-labs/cosmos-group"
+	group "github.com/verana-labs/cosmos-group"
 
+	cstypes "github.com/verana-labs/verana-node/x/cs/types"
 	poatypes "github.com/verana-labs/verana-node/x/poa/types"
-)
-
-const (
-	COUNCIL_MEMBER1_NAME = "council_member1"
-	COUNCIL_MEMBER2_NAME = "council_member2"
+	vstypes "github.com/verana-labs/verana-node/x/vs/types"
 )
 
 func CouncilAuthority() string { return poatypes.CouncilAuthorityBech32(addressPrefix) }
@@ -157,16 +155,49 @@ func QueryCouncilProposal(client cosmosclient.Client, ctx context.Context, id ui
 	return res.Proposal, nil
 }
 
+// CouncilVoters returns, for each council seat, a member of its group held in the keyring.
+func CouncilVoters(client cosmosclient.Client, ctx context.Context) ([]cosmosaccount.Account, error) {
+	council, err := poatypes.NewQueryClient(client.Context()).Council(ctx, &poatypes.QueryCouncilRequest{})
+	if err != nil {
+		return nil, err
+	}
+	gq := group.NewQueryClient(client.Context())
+	var voters []cosmosaccount.Account
+	for _, seat := range council.Members {
+		info, err := gq.GroupPolicyInfo(ctx, &group.QueryGroupPolicyInfoRequest{Address: seat})
+		if err != nil {
+			return nil, err
+		}
+		members, err := gq.GroupMembers(ctx, &group.QueryGroupMembersRequest{GroupId: info.Info.GroupId})
+		if err != nil {
+			return nil, err
+		}
+		for _, m := range members.Members {
+			if acc, err := client.AccountRegistry.GetByAddress(m.Member.Address); err == nil {
+				voters = append(voters, acc)
+				break
+			}
+		}
+	}
+	if len(voters) == 0 {
+		return nil, fmt.Errorf("no council seat has a member in the keyring")
+	}
+	return voters, nil
+}
+
+// PassCouncilProposal votes yes on proposal id with every seat the keyring controls, then executes it.
 func PassCouncilProposal(client cosmosclient.Client, ctx context.Context, id uint64) error {
-	cooluser := GetAccount(client, COOLUSER_NAME)
-	if err := VoteCouncilProposal(client, ctx, cooluser, id, false); err != nil {
+	voters, err := CouncilVoters(client, ctx)
+	if err != nil {
 		return err
 	}
-	if err := VoteCouncilProposal(client, ctx, GetAccount(client, COUNCIL_MEMBER1_NAME), id, false); err != nil {
-		return err
+	for _, v := range voters {
+		if err := VoteCouncilProposal(client, ctx, v, id, false); err != nil {
+			return err
+		}
 	}
 	for attempt := 0; attempt < 20; attempt++ {
-		if err := ExecCouncilProposal(client, ctx, cooluser, id); err != nil {
+		if err := ExecCouncilProposal(client, ctx, voters[0], id); err != nil {
 			return err
 		}
 		p, err := QueryCouncilProposal(client, ctx, id)
@@ -183,4 +214,43 @@ func PassCouncilProposal(client cosmosclient.Client, ctx context.Context, id uin
 		time.Sleep(3 * time.Second)
 	}
 	return fmt.Errorf("proposal %d accepted but never executed", id)
+}
+
+// CouncilAct has the council execute msgs through a passed proposal.
+func CouncilAct(client cosmosclient.Client, ctx context.Context, title string, msgs ...sdk.Msg) error {
+	voters, err := CouncilVoters(client, ctx)
+	if err != nil {
+		return err
+	}
+	id, err := SubmitCouncilProposal(client, ctx, voters[0], title, title, msgs...)
+	if err != nil {
+		return err
+	}
+	return PassCouncilProposal(client, ctx, id)
+}
+
+// RegistrationDeposit is the service registration deposit the harness runs with, in main fiat minor units.
+const RegistrationDeposit = 5
+
+// EnsureRegistrationDeposit has the council set a positive service registration deposit.
+func EnsureRegistrationDeposit(client cosmosclient.Client, ctx context.Context) error {
+	p, err := vstypes.NewQueryClient(client.Context()).Params(ctx, &vstypes.QueryParamsRequest{})
+	if err != nil || p.Params.VsRegistrationDeposit > 0 {
+		return err
+	}
+	p.Params.VsRegistrationDeposit = RegistrationDeposit
+	return CouncilAct(client, ctx, "set the service registration deposit", &vstypes.MsgUpdateParams{Signer: CouncilAuthority(), Params: p.Params})
+}
+
+// NativeRegistrationDeposit is vs_registration_deposit priced in the native denom at the block rate.
+func NativeRegistrationDeposit(client cosmosclient.Client, ctx context.Context) (math.Int, error) {
+	p, err := vstypes.NewQueryClient(client.Context()).Params(ctx, &vstypes.QueryParamsRequest{})
+	if err != nil {
+		return math.Int{}, err
+	}
+	fiat, err := MainFiatCurrency(client, ctx)
+	if err != nil {
+		return math.Int{}, err
+	}
+	return NativePrice(client, ctx, cstypes.PricingAssetType_FIAT, fiat, math.NewIntFromUint64(p.Params.VsRegistrationDeposit))
 }

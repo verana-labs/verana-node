@@ -11,11 +11,6 @@ import (
 	cstypes "github.com/verana-labs/verana-node/x/cs/types"
 )
 
-// AccountKeeper creates the pool module account at genesis.
-type AccountKeeper interface {
-	GetModuleAccount(ctx context.Context, moduleName string) sdk.ModuleAccountI
-}
-
 type BankKeeper interface {
 	GetBalance(ctx context.Context, addr sdk.AccAddress, denom string) sdk.Coin
 	SendCoinsFromModuleToAccount(ctx context.Context, senderModule string, recipientAddr sdk.AccAddress, amt sdk.Coins) error

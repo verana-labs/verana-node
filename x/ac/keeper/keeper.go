@@ -25,7 +25,6 @@ type Keeper struct {
 	de   types.DelegationKeeper
 	ec   types.EcosystemKeeper
 	bank types.BankKeeper
-	auth types.AccountKeeper
 	gf   types.GovernanceFrameworkKeeper
 	xr   types.ExchangeRateKeeper
 	di   types.DigestKeeper
@@ -49,7 +48,6 @@ func NewKeeper(
 	de types.DelegationKeeper,
 	ec types.EcosystemKeeper,
 	bank types.BankKeeper,
-	auth types.AccountKeeper,
 	gf types.GovernanceFrameworkKeeper,
 	xr types.ExchangeRateKeeper,
 	di types.DigestKeeper,
@@ -71,7 +69,6 @@ func NewKeeper(
 		de:           de,
 		ec:           ec,
 		bank:         bank,
-		auth:         auth,
 		gf:           gf,
 		xr:           xr,
 		di:           di,

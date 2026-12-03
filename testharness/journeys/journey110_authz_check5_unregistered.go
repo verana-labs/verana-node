@@ -38,7 +38,9 @@ func RunAuthzCheck5UnregisteredJourney(ctx context.Context, client cosmosclient.
 	if err != nil {
 		return fmt.Errorf("failed to derive unregistered account address: %w", err)
 	}
-	lib.SendFunds(client, ctx, lib.COOLUSER_ADDRESS, addr, math.NewInt(10_000_000))
+	if err := lib.SendFunds(client, ctx, lib.COOLUSER_ADDRESS, addr, lib.Uvna(math.NewInt(10_000_000))); err != nil {
+		return err
+	}
 	fmt.Printf("  Unregistered account: %s\n", addr)
 	waitForTx("fund unregistered account")
 

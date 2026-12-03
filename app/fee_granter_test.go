@@ -82,9 +82,14 @@ func newFeeGranterGenesis(t *testing.T) (*feeGranterEnv, map[string]json.RawMess
 	bankGen := banktypes.DefaultGenesisState()
 	bankGen.Balances = bals
 	gen[banktypes.ModuleName] = a.AppCodec().MustMarshalJSON(bankGen)
-	spec := GenesisCouncil{Percentage: poatypes.CouncilPercentage, VotingPeriod: time.Hour}
+	spec := GenesisCouncil{Percentage: poatypes.CouncilPercentage, VotingPeriod: time.Hour, NetworkFramework: &GenesisDocument{
+		Language: "en", URL: "https://example.org/network-governance-framework.pdf", DigestSRI: "sha384-C0cSNAEpjLIwSGDvgzOPYZe5sHk8xzdYYOt8qFiZnw7GITb5Pr3hclfqq4YVTkLm",
+	}}
 	for i := 0; i < poatypes.MinCouncilCorporations; i++ {
-		gc := GenesisCorporation{Vid: fmt.Sprintf("did:example:council%d", i), Language: "en", Members: []string{e.opAddr().String()}}
+		gc := GenesisCorporation{
+			Vid: fmt.Sprintf("did:example:council%d", i), Language: "en", Members: []string{e.opAddr().String()},
+			DocURL: gftypes.DefaultNGFDocURL, DocDigestSRI: gftypes.DefaultNGFDocDigestSRI,
+		}
 		if i == 0 {
 			gc.Validator = &GenesisValidator{Moniker: "v", PubKey: ed25519.GenPrivKey().PubKey()}
 		}
@@ -92,6 +97,7 @@ func newFeeGranterGenesis(t *testing.T) (*feeGranterEnv, map[string]json.RawMess
 	}
 	require.NoError(t, SetGenesisCouncil(a.AppCodec(), gen, spec, e.now))
 	setGenesisExchangeRate(a.AppCodec(), gen, e.now)
+	setGenesisTotalSupply(a.AppCodec(), gen)
 	return e, gen
 }
 
@@ -101,7 +107,7 @@ func (e *feeGranterEnv) initChain(gen map[string]json.RawMessage) error {
 		return err
 	}
 	params := *simtestutil.DefaultConsensusParams
-	params.Block = &cmtproto.BlockParams{MaxBytes: 22020096, MaxGas: -1}
+	params.Block = &cmtproto.BlockParams{MaxBytes: 22020096, MaxGas: BlockMaxGas}
 	params.Authority = nil
 	_, err = e.app.InitChain(&abci.RequestInitChain{
 		ChainId: feeGranterChainID, Time: e.now, ConsensusParams: &params, AppStateBytes: state,

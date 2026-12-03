@@ -1,0 +1,112 @@
+package journeys
+
+import (
+	"context"
+	"time"
+
+	sdk "github.com/cosmos/cosmos-sdk/types"
+	"github.com/cosmos/cosmos-sdk/x/feegrant"
+	"github.com/ignite/cli/v28/ignite/pkg/cosmosclient"
+
+	"github.com/verana-labs/verana-node/testharness/lib"
+	detypes "github.com/verana-labs/verana-node/x/de/types"
+	vstypes "github.com/verana-labs/verana-node/x/vs/types"
+)
+
+// RunDelegateGrantsJourney covers Grant and Revoke Delegate Authorization: message types, the
+// operation spend limit, the corporation fee allowance and the queries.
+func RunDelegateGrantsJourney(ctx context.Context, client cosmosclient.Client) error {
+	var c lib.Checks
+	if err := lib.EnsureRegistrationDeposit(client, ctx); err != nil {
+		return err
+	}
+	deQ := detypes.NewQueryClient(client.Context())
+	fgQ := feegrant.NewQueryClient(client.Context())
+	co, err := lib.NewCorporation(client, ctx, "de_c")
+	if err != nil {
+		return err
+	}
+	register := func() (lib.Events, error) {
+		return co.Send(client, ctx, &vstypes.MsgRegisterVerifiableService{Corporation: co.Policy, Signer: co.DelegateAddr, Vid: lib.GenerateUniqueDID(client, ctx)})
+	}
+	authorization := func() (*detypes.DelegateAuthorization, error) {
+		r, err := deQ.GetDelegateAuthorization(ctx, &detypes.QueryGetDelegateAuthorizationRequest{CorporationId: co.ID, Delegate: co.DelegateAddr})
+		if err != nil {
+			return nil, err
+		}
+		return &r.DelegateAuthorization, nil
+	}
+	allowance := func() error {
+		_, err := fgQ.Allowance(ctx, &feegrant.QueryAllowanceRequest{Granter: co.Policy, Grantee: co.DelegateAddr})
+		return err
+	}
+	expected, err := lib.NativeRegistrationDeposit(client, ctx)
+	if err != nil {
+		return err
+	}
+	_, err = register()
+	c.Check("delegate without authorization refused", lib.ErrHas(err, "delegate authorization not found"), err)
+
+	// The spend limit caps what the delegate moves out of the corporation per period.
+	evs, err := co.Propose(client, ctx, &detypes.MsgGrantDelegateAuthorization{Corporation: co.Policy, Signer: co.Policy, Grantee: co.DelegateAddr,
+		MsgTypes: []detypes.MsgType{detypes.MsgType_MSG_TYPE_REGISTER_VERIFIABLE_SERVICE}})
+	c.Check("grant through a corporation proposal", err == nil && evs.First(detypes.EventTypeGrantDelegateAuthorization)["delegate"] == co.DelegateAddr, err, evs.First(detypes.EventTypeGrantDelegateAuthorization))
+	_, err = register()
+	c.Check("delegate refused until it accepts the corporation's governance framework", lib.ErrHas(err, "must accept version"), err)
+	if err := lib.AcceptCorporationGovernanceFramework(client, ctx, co.ID, co.DelegateAddr); err != nil {
+		return err
+	}
+	a, err := authorization()
+	c.Check("authorization records the accepted version", err == nil && a.AcceptedCgfVersion > 0, err, a)
+	evs, err = register()
+	deposit := evs.First(vstypes.EventTypeRegisterVerifiableService)[vstypes.AttributeKeyDeposit]
+	c.Check("authorized delegate registers a service for vs_registration_deposit at the block rate", err == nil && deposit == expected.String(), err, deposit)
+
+	limit := lib.Uvna(expected)
+	period := time.Hour
+	_, err = co.Propose(client, ctx, &detypes.MsgGrantDelegateAuthorization{Corporation: co.Policy, Signer: co.Policy, Grantee: co.DelegateAddr,
+		MsgTypes: []detypes.MsgType{detypes.MsgType_MSG_TYPE_REGISTER_VERIFIABLE_SERVICE}, AuthzSpendLimit: limit.Add(limit...), AuthzSpendLimitPeriod: &period,
+		Expiration: func() *time.Time { t := time.Now().Add(24 * time.Hour); return &t }()})
+	c.Check("re-grant with a spend limit of two deposits per hour", err == nil, err)
+	a, _ = authorization()
+	c.Check("re-grant keeps the governance framework acceptance", a != nil && a.AcceptedCgfVersion > 0 && a.RemainingSpend.Equal(limit.Add(limit...)), a)
+	_, err1 := register()
+	_, err2 := register()
+	_, err3 := register()
+	a, _ = authorization()
+	c.Check("two deposits within the spend limit", err1 == nil && err2 == nil, err1, err2)
+	c.Check("a third deposit exceeds the spend limit", lib.ErrHas(err3, "spend limit exceeded"), err3)
+	c.Check("remaining spend consumed", a != nil && a.RemainingSpend.IsZero(), a)
+
+	// A fee spend limit realizes a fee allowance from the corporation; a re-grant without it revokes it.
+	expiration := time.Now().Add(24 * time.Hour)
+	evs, err = co.Propose(client, ctx, &detypes.MsgGrantDelegateAuthorization{Corporation: co.Policy, Signer: co.Policy, Grantee: co.DelegateAddr,
+		MsgTypes:           []detypes.MsgType{detypes.MsgType_MSG_TYPE_REGISTER_VERIFIABLE_SERVICE, detypes.MsgType_MSG_TYPE_REVOKE_DELEGATE_AUTHORIZATION},
+		FeegrantSpendLimit: sdk.NewCoins(sdk.NewInt64Coin("uvna", 5_000_000)), Expiration: &expiration})
+	c.Check("grant with a fee spend limit", err == nil && len(evs.Of(detypes.EventTypeGrantFeeAllowance)) == 1, err)
+	c.Check("fee allowance from the corporation to its delegate", allowance() == nil)
+	evs, err = co.Propose(client, ctx, &detypes.MsgGrantDelegateAuthorization{Corporation: co.Policy, Signer: co.Policy, Grantee: co.DelegateAddr,
+		MsgTypes: []detypes.MsgType{detypes.MsgType_MSG_TYPE_REGISTER_VERIFIABLE_SERVICE, detypes.MsgType_MSG_TYPE_REVOKE_DELEGATE_AUTHORIZATION}})
+	c.Check("re-grant without a fee spend limit revokes the allowance", err == nil && len(evs.Of(detypes.EventTypeRevokeFeeAllowance)) == 1 && allowance() != nil, err)
+
+	_, err = co.Propose(client, ctx, &detypes.MsgGrantDelegateAuthorization{Corporation: co.Policy, Signer: co.Policy, Grantee: co.Policy,
+		MsgTypes: []detypes.MsgType{detypes.MsgType_MSG_TYPE_REGISTER_VERIFIABLE_SERVICE}})
+	c.Check("the corporation's own policy address refused as delegate", lib.ErrIs(err, detypes.ErrOwnPolicyAddress), err)
+	_, err = co.Propose(client, ctx, &detypes.MsgGrantDelegateAuthorization{Corporation: co.Policy, Signer: co.Policy, Grantee: co.DelegateAddr,
+		MsgTypes: []detypes.MsgType{detypes.MsgType_MSG_TYPE_UNSPECIFIED}})
+	c.Check("an unspecified message type refused", lib.ErrHas(err, "invalid or non-delegable message type"), err)
+
+	listed, err := deQ.ListDelegateAuthorizations(ctx, &detypes.QueryListDelegateAuthorizationsRequest{CorporationId: co.ID})
+	c.Check("authorizations listed by corporation", err == nil && len(listed.DelegateAuthorizations) == 1 && listed.DelegateAuthorizations[0].Delegate == co.DelegateAddr, err, listed)
+
+	// Revoke Delegate Authorization is delegable: the delegate revokes its own authorization.
+	evs, err = co.Send(client, ctx, &detypes.MsgRevokeDelegateAuthorization{Corporation: co.Policy, Signer: co.DelegateAddr, Grantee: co.DelegateAddr})
+	c.Check("delegate revokes its authorization", err == nil && len(evs.Of(detypes.EventTypeRevokeDelegateAuthorization)) == 1, err)
+	_, err = authorization()
+	c.Check("authorization deleted", c.Absent(err), err)
+	_, err = register()
+	c.Check("revoked delegate refused", lib.ErrHas(err, "delegate authorization not found"), err)
+	_, err = co.Propose(client, ctx, &detypes.MsgRevokeDelegateAuthorization{Corporation: co.Policy, Signer: co.Policy, Grantee: co.DelegateAddr})
+	c.Check("revoking a missing authorization refused", lib.ErrHas(err, "delegate authorization not found for this corporation/grantee pair"), err)
+	return c.Err()
+}
