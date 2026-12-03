@@ -4,8 +4,6 @@ import (
 	"context"
 	"fmt"
 
-	permtypes "github.com/verana-labs/verana-node/x/pp/types"
-
 	"github.com/ignite/cli/v28/ignite/pkg/cosmosclient"
 
 	cotypes "github.com/verana-labs/verana-node/x/co/types"
@@ -89,24 +87,6 @@ func QueryCredentialSchema(client cosmosclient.Client, ctx context.Context, csID
 	})
 }
 
-// QueryPermission queries for a permission by ID
-func QueryPermission(client cosmosclient.Client, ctx context.Context, permID uint64) (*permtypes.QueryGetParticipantResponse, error) {
-	permQueryClient := permtypes.NewQueryClient(client.Context())
-	return permQueryClient.GetParticipant(ctx, &permtypes.QueryGetParticipantRequest{Id: permID})
-}
-
-// ListPermissions lists all permissions
-func ListParticipants(client cosmosclient.Client, ctx context.Context) ([]permtypes.Participant, error) {
-	permQueryClient := permtypes.NewQueryClient(client.Context())
-	resp, err := permQueryClient.ListParticipants(ctx, &permtypes.QueryListParticipantsRequest{
-		ResponseMaxSize: 1024,
-	})
-	if err != nil {
-		return nil, err
-	}
-	return resp.Participants, nil
-}
-
 // VerifyEcosystem verifies an ecosystem exists with expected properties
 func VerifyEcosystem(client cosmosclient.Client, ctx context.Context, trID uint64, expectedVid string) bool {
 	vid, err := EcosystemVid(client, ctx, trID)
@@ -152,32 +132,5 @@ func VerifyCredentialSchema(client cosmosclient.Client, ctx context.Context, csI
 
 	fmt.Printf("✅ Verified Credential Schema ID %d exists with expected Ecosystem ID %d\n",
 		csID, resp.Schema.EcosystemId)
-	return true
-}
-
-// VerifyPermission verifies a permission exists with expected properties
-func VerifyPermission(client cosmosclient.Client, ctx context.Context, permID uint64, expectedSchemaID uint64, expectedType string) bool {
-	resp, err := QueryPermission(client, ctx, permID)
-	if err != nil {
-		fmt.Printf("❌ Permission verification failed: %v\n", err)
-		return false
-	}
-
-	// Verify Schema ID and permission type match what we expect
-	if resp.Participant.SchemaId != expectedSchemaID {
-		fmt.Printf("❌ Permission verification failed: Expected Schema ID %d, got %d\n",
-			expectedSchemaID, resp.Participant.SchemaId)
-		return false
-	}
-
-	permType := permtypes.ParticipantRole_name[int32(resp.Participant.Role)]
-	if permType != expectedType {
-		fmt.Printf("❌ Permission verification failed: Expected type %s, got %s\n",
-			expectedType, permType)
-		return false
-	}
-
-	fmt.Printf("✅ Verified Permission ID %d exists with expected Schema ID %d and type %s\n",
-		permID, resp.Participant.SchemaId, permType)
 	return true
 }

@@ -19,12 +19,10 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	Query_ListDelegateAuthorizations_FullMethodName   = "/verana.de.v1.Query/ListDelegateAuthorizations"
-	Query_ListVSOperatorAuthorizations_FullMethodName = "/verana.de.v1.Query/ListVSOperatorAuthorizations"
-	Query_GetDelegateAuthorization_FullMethodName     = "/verana.de.v1.Query/GetDelegateAuthorization"
-	Query_GetVSOperatorAuthorization_FullMethodName   = "/verana.de.v1.Query/GetVSOperatorAuthorization"
-	Query_GetSponsorship_FullMethodName               = "/verana.de.v1.Query/GetSponsorship"
-	Query_ListSponsorships_FullMethodName             = "/verana.de.v1.Query/ListSponsorships"
+	Query_ListDelegateAuthorizations_FullMethodName = "/verana.de.v1.Query/ListDelegateAuthorizations"
+	Query_GetDelegateAuthorization_FullMethodName   = "/verana.de.v1.Query/GetDelegateAuthorization"
+	Query_GetSponsorship_FullMethodName             = "/verana.de.v1.Query/GetSponsorship"
+	Query_ListSponsorships_FullMethodName           = "/verana.de.v1.Query/ListSponsorships"
 )
 
 // QueryClient is the client API for Query service.
@@ -35,12 +33,8 @@ const (
 type QueryClient interface {
 	// [MOD-DE-QRY-1] ListDelegateAuthorizations returns the delegate authorizations of a corporation.
 	ListDelegateAuthorizations(ctx context.Context, in *QueryListDelegateAuthorizationsRequest, opts ...grpc.CallOption) (*QueryListDelegateAuthorizationsResponse, error)
-	// ListVSOperatorAuthorizations returns VS operator authorizations matching optional filters.
-	ListVSOperatorAuthorizations(ctx context.Context, in *QueryListVSOperatorAuthorizationsRequest, opts ...grpc.CallOption) (*QueryListVSOperatorAuthorizationsResponse, error)
 	// [MOD-DE-QRY-3] GetDelegateAuthorization returns the DelegateAuthorization of (corporation_id, delegate).
 	GetDelegateAuthorization(ctx context.Context, in *QueryGetDelegateAuthorizationRequest, opts ...grpc.CallOption) (*QueryGetDelegateAuthorizationResponse, error)
-	// [MOD-DE-QRY-4] GetVSOperatorAuthorization returns a single VSOperatorAuthorization by id.
-	GetVSOperatorAuthorization(ctx context.Context, in *QueryGetVSOperatorAuthorizationRequest, opts ...grpc.CallOption) (*QueryGetVSOperatorAuthorizationResponse, error)
 	// [MOD-DE-QRY-5] GetSponsorship returns the Sponsorship of a sponsor and a
 	// sponsored corporation.
 	GetSponsorship(ctx context.Context, in *QueryGetSponsorshipRequest, opts ...grpc.CallOption) (*QueryGetSponsorshipResponse, error)
@@ -67,30 +61,10 @@ func (c *queryClient) ListDelegateAuthorizations(ctx context.Context, in *QueryL
 	return out, nil
 }
 
-func (c *queryClient) ListVSOperatorAuthorizations(ctx context.Context, in *QueryListVSOperatorAuthorizationsRequest, opts ...grpc.CallOption) (*QueryListVSOperatorAuthorizationsResponse, error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(QueryListVSOperatorAuthorizationsResponse)
-	err := c.cc.Invoke(ctx, Query_ListVSOperatorAuthorizations_FullMethodName, in, out, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
 func (c *queryClient) GetDelegateAuthorization(ctx context.Context, in *QueryGetDelegateAuthorizationRequest, opts ...grpc.CallOption) (*QueryGetDelegateAuthorizationResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(QueryGetDelegateAuthorizationResponse)
 	err := c.cc.Invoke(ctx, Query_GetDelegateAuthorization_FullMethodName, in, out, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
-func (c *queryClient) GetVSOperatorAuthorization(ctx context.Context, in *QueryGetVSOperatorAuthorizationRequest, opts ...grpc.CallOption) (*QueryGetVSOperatorAuthorizationResponse, error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(QueryGetVSOperatorAuthorizationResponse)
-	err := c.cc.Invoke(ctx, Query_GetVSOperatorAuthorization_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -125,12 +99,8 @@ func (c *queryClient) ListSponsorships(ctx context.Context, in *QueryListSponsor
 type QueryServer interface {
 	// [MOD-DE-QRY-1] ListDelegateAuthorizations returns the delegate authorizations of a corporation.
 	ListDelegateAuthorizations(context.Context, *QueryListDelegateAuthorizationsRequest) (*QueryListDelegateAuthorizationsResponse, error)
-	// ListVSOperatorAuthorizations returns VS operator authorizations matching optional filters.
-	ListVSOperatorAuthorizations(context.Context, *QueryListVSOperatorAuthorizationsRequest) (*QueryListVSOperatorAuthorizationsResponse, error)
 	// [MOD-DE-QRY-3] GetDelegateAuthorization returns the DelegateAuthorization of (corporation_id, delegate).
 	GetDelegateAuthorization(context.Context, *QueryGetDelegateAuthorizationRequest) (*QueryGetDelegateAuthorizationResponse, error)
-	// [MOD-DE-QRY-4] GetVSOperatorAuthorization returns a single VSOperatorAuthorization by id.
-	GetVSOperatorAuthorization(context.Context, *QueryGetVSOperatorAuthorizationRequest) (*QueryGetVSOperatorAuthorizationResponse, error)
 	// [MOD-DE-QRY-5] GetSponsorship returns the Sponsorship of a sponsor and a
 	// sponsored corporation.
 	GetSponsorship(context.Context, *QueryGetSponsorshipRequest) (*QueryGetSponsorshipResponse, error)
@@ -150,14 +120,8 @@ type UnimplementedQueryServer struct{}
 func (UnimplementedQueryServer) ListDelegateAuthorizations(context.Context, *QueryListDelegateAuthorizationsRequest) (*QueryListDelegateAuthorizationsResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method ListDelegateAuthorizations not implemented")
 }
-func (UnimplementedQueryServer) ListVSOperatorAuthorizations(context.Context, *QueryListVSOperatorAuthorizationsRequest) (*QueryListVSOperatorAuthorizationsResponse, error) {
-	return nil, status.Errorf(codes.Unimplemented, "method ListVSOperatorAuthorizations not implemented")
-}
 func (UnimplementedQueryServer) GetDelegateAuthorization(context.Context, *QueryGetDelegateAuthorizationRequest) (*QueryGetDelegateAuthorizationResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method GetDelegateAuthorization not implemented")
-}
-func (UnimplementedQueryServer) GetVSOperatorAuthorization(context.Context, *QueryGetVSOperatorAuthorizationRequest) (*QueryGetVSOperatorAuthorizationResponse, error) {
-	return nil, status.Errorf(codes.Unimplemented, "method GetVSOperatorAuthorization not implemented")
 }
 func (UnimplementedQueryServer) GetSponsorship(context.Context, *QueryGetSponsorshipRequest) (*QueryGetSponsorshipResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method GetSponsorship not implemented")
@@ -204,24 +168,6 @@ func _Query_ListDelegateAuthorizations_Handler(srv interface{}, ctx context.Cont
 	return interceptor(ctx, in, info, handler)
 }
 
-func _Query_ListVSOperatorAuthorizations_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(QueryListVSOperatorAuthorizationsRequest)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(QueryServer).ListVSOperatorAuthorizations(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: Query_ListVSOperatorAuthorizations_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(QueryServer).ListVSOperatorAuthorizations(ctx, req.(*QueryListVSOperatorAuthorizationsRequest))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
 func _Query_GetDelegateAuthorization_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(QueryGetDelegateAuthorizationRequest)
 	if err := dec(in); err != nil {
@@ -236,24 +182,6 @@ func _Query_GetDelegateAuthorization_Handler(srv interface{}, ctx context.Contex
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(QueryServer).GetDelegateAuthorization(ctx, req.(*QueryGetDelegateAuthorizationRequest))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
-func _Query_GetVSOperatorAuthorization_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(QueryGetVSOperatorAuthorizationRequest)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(QueryServer).GetVSOperatorAuthorization(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: Query_GetVSOperatorAuthorization_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(QueryServer).GetVSOperatorAuthorization(ctx, req.(*QueryGetVSOperatorAuthorizationRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -306,16 +234,8 @@ var Query_ServiceDesc = grpc.ServiceDesc{
 			Handler:    _Query_ListDelegateAuthorizations_Handler,
 		},
 		{
-			MethodName: "ListVSOperatorAuthorizations",
-			Handler:    _Query_ListVSOperatorAuthorizations_Handler,
-		},
-		{
 			MethodName: "GetDelegateAuthorization",
 			Handler:    _Query_GetDelegateAuthorization_Handler,
-		},
-		{
-			MethodName: "GetVSOperatorAuthorization",
-			Handler:    _Query_GetVSOperatorAuthorization_Handler,
 		},
 		{
 			MethodName: "GetSponsorship",

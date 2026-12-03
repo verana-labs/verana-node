@@ -116,18 +116,3 @@ func (k Keeper) GetAuthority() string {
 func (k Keeper) Logger() log.Logger {
 	return k.logger.With("module", fmt.Sprintf("x/%s", types.ModuleName))
 }
-
-func (k Keeper) GetTrustDepositRate(ctx sdk.Context) math.LegacyDec {
-	params := k.GetParams(ctx)
-	return params.TrustDepositRate
-}
-
-// GetUserAgentRewardRate serves the v4 session fees, which v5 prices with vua_reward_rate.
-func (k Keeper) GetUserAgentRewardRate(ctx sdk.Context) math.LegacyDec {
-	return k.GetParams(ctx).VuaRewardRate
-}
-
-// GetWalletUserAgentRewardRate serves the v4 session fees, which v5 prices with vua_reward_rate.
-func (k Keeper) GetWalletUserAgentRewardRate(ctx sdk.Context) math.LegacyDec {
-	return k.GetParams(ctx).VuaRewardRate
-}

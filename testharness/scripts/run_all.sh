@@ -85,23 +85,7 @@ echo "************************ Running test-harness journey 301 ****************
 echo "*****************************************************************************************"
 go run cmd/main.go 301
 
-# Journeys 302-310 rewritten for spec v4-rc2 AUTHZ-CHECK-5: the delegate acts on
-# behalf of journey301's registered Corporation (policy_address) via group-granted
-# delegate authorization + the *WithAuthority helpers. All validated live in natural
-# order; journey307 exercises the full VSOA record lifecycle + CSPS (AUTHZ-CHECK-3).
-for J in 302 303 304 305 306 307 308 309 310; do
-  echo "*****************************************************************************************"
-  echo "************************ Running test-harness journey $J *********************************"
-  echo "*****************************************************************************************"
-  go run cmd/main.go "$J"
-done
-
-# Journey 311 (PP Trigger Resolver, MOD-PP-MSG-15) reuses journey302's VALIDATED
-# child participant and authorizes via the ancestor-validator path.
-echo "************************ Running test-harness journey 311 *******************************"
-go run cmd/main.go 311
-
-# Journey 312 (PP delegate spend_limit enforcement, AUTHZ-CHECK-1) is self-contained:
-# it builds its own ecosystem -> schema -> fee-bearing root off journey301's corp.
-echo "************************ Running test-harness journey 312 *******************************"
-go run cmd/main.go 312
+echo "*****************************************************************************************"
+echo "************************ Running test-harness journey 313 *******************************"
+echo "*****************************************************************************************"
+go run cmd/main.go 313

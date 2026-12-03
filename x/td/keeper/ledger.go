@@ -2,6 +2,7 @@ package keeper
 
 import (
 	"context"
+	"encoding/binary"
 	"errors"
 	"math/big"
 	"slices"
@@ -308,6 +309,25 @@ func (k Keeper) maintainEcosystemBar(ctx sdk.Context, d types.ParticipationTrust
 		return change, k.EcosystemBar.Set(ctx, key, bar)
 	}
 	return nil, nil
+}
+
+// WalkServiceParticipations calls fn with every deposit of the service entry
+// vsID, or only those of schemaID when it is not 0, a key-prefix scan in key
+// order; for x/ac's List Accreditations.
+func (k Keeper) WalkServiceParticipations(ctx context.Context, vsID, schemaID uint64, fn func(types.ParticipationTrustDeposit) (bool, error)) error {
+	prefix := binary.BigEndian.AppendUint64(nil, vsID)
+	if schemaID != 0 {
+		prefix = binary.BigEndian.AppendUint64(prefix, schemaID)
+	}
+	rng := new(collections.Range[[]byte]).Prefix(prefix)
+	return k.ParticipationTrustDeposit.Walk(ctx, rng, func(key []byte, d types.ParticipationTrustDeposit) (bool, error) {
+		p, err := types.ParseParticipationKey(key)
+		if err != nil {
+			return true, err
+		}
+		d.VsId, d.SchemaId, d.Role = p.VsId, p.SchemaId, p.Role
+		return fn(d)
+	})
 }
 
 // AddParticipationAccreditation records a new Accreditation entry of the

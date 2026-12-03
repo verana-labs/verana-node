@@ -417,6 +417,38 @@ func TestMintRoundingToZeroKeepsTheCostBasis(t *testing.T) {
 	require.Equal(t, fiat, d.FiatCost, "the deposit keeps its cost basis")
 }
 
+func TestWalkServiceParticipations(t *testing.T) {
+	k, ctx, _ := setupLedger(t)
+	verifier := types.Participation{VsId: testVsID, SchemaId: testSchemaID, Role: types.AccreditationRole_VERIFIER}
+	otherSchema := types.Participation{VsId: testVsID, SchemaId: testSchemaID + 1, Role: types.AccreditationRole_ISSUER}
+	before := types.Participation{VsId: testVsID - 1, SchemaId: testSchemaID, Role: types.AccreditationRole_ISSUER}
+	after := types.Participation{VsId: testVsID + 1, SchemaId: testSchemaID, Role: types.AccreditationRole_ISSUER}
+	for i, p := range []types.Participation{otherSchema, after, verifier, before, testParticipation} {
+		require.NoError(t, k.AddParticipationAccreditation(ctx, p, uint64(i+1)))
+	}
+
+	walk := func(schemaID uint64) []types.Participation {
+		var got []types.Participation
+		require.NoError(t, k.WalkServiceParticipations(ctx, testVsID, schemaID, func(d types.ParticipationTrustDeposit) (bool, error) {
+			if d.VsId == testParticipation.VsId && d.SchemaId == testParticipation.SchemaId && d.Role == testParticipation.Role {
+				require.Equal(t, []uint64{5}, d.AccreditationIds)
+			}
+			got = append(got, types.Participation{VsId: d.VsId, SchemaId: d.SchemaId, Role: d.Role})
+			return false, nil
+		}))
+		return got
+	}
+	require.Equal(t, []types.Participation{testParticipation, verifier, otherSchema}, walk(0), "key order, keys filled in")
+	require.Equal(t, []types.Participation{testParticipation, verifier}, walk(testSchemaID), "the schema's deposits only")
+
+	n := 0
+	require.NoError(t, k.WalkServiceParticipations(ctx, testVsID, 0, func(types.ParticipationTrustDeposit) (bool, error) {
+		n++
+		return true, nil
+	}))
+	require.Equal(t, 1, n, "the walk stops when asked")
+}
+
 func TestParticipationKeyRefusesAnInvalidParticipation(t *testing.T) {
 	k, ctx, _ := setupLedger(t)
 	require.NoError(t, k.AddParticipationAccreditation(ctx, testParticipation, 5))

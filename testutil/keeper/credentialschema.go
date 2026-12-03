@@ -5,7 +5,6 @@ import (
 	"testing"
 
 	"cosmossdk.io/log/v2"
-	"cosmossdk.io/math"
 	cmtproto "github.com/cometbft/cometbft/proto/tendermint/types"
 	dbm "github.com/cosmos/cosmos-db"
 	"github.com/cosmos/cosmos-sdk/codec"
@@ -23,82 +22,6 @@ import (
 	"github.com/verana-labs/verana-node/x/cs/types"
 	ectypes "github.com/verana-labs/verana-node/x/ec/types"
 )
-
-// MockBankKeeper is a mock implementation of types.BankKeeper
-type MockBankKeeper struct {
-	bankBalances map[string]sdk.Coins
-
-	// ModuleSends records the transfers to module accounts, ModuleOutflows the transfers from them.
-	ModuleSends    []ModuleSend
-	ModuleOutflows []ModuleOutflow
-
-	// HasBalanceCap, when set, makes HasBalance succeed only for amounts up to
-	// the cap. Nil keeps the default always-true behavior.
-	HasBalanceCap *sdk.Coin
-}
-
-func (k *MockBankKeeper) SendCoins(ctx context.Context, from, to sdk.AccAddress, amt sdk.Coins) error {
-	return nil
-}
-
-func (k *MockBankKeeper) HasBalance(ctx context.Context, addr sdk.AccAddress, amt sdk.Coin) bool {
-	if k.HasBalanceCap != nil && amt.Denom == k.HasBalanceCap.Denom {
-		return amt.Amount.LTE(k.HasBalanceCap.Amount)
-	}
-	return true
-}
-
-func (k *MockBankKeeper) BurnCoins(ctx context.Context, name string, amt sdk.Coins) error {
-	return nil
-}
-
-func (k *MockBankKeeper) SendCoinsFromModuleToAccount(ctx context.Context, senderModule string, recipientAddr sdk.AccAddress, amt sdk.Coins) error {
-	k.ModuleOutflows = append(k.ModuleOutflows, ModuleOutflow{Module: senderModule, To: recipientAddr, Coins: amt})
-	return nil
-}
-
-func (k *MockBankKeeper) SendCoinsFromModuleToModule(ctx context.Context, senderModule, recipientModule string, amt sdk.Coins) error {
-	k.ModuleOutflows = append(k.ModuleOutflows, ModuleOutflow{Module: senderModule, ToModule: recipientModule, Coins: amt})
-	return nil
-}
-
-func (k *MockBankKeeper) SpendableCoins(ctx context.Context, address sdk.AccAddress) sdk.Coins {
-	return sdk.Coins{}
-}
-
-func (k *MockBankKeeper) GetBalance(ctx context.Context, addr sdk.AccAddress, denom string) sdk.Coin {
-	return sdk.NewCoin(denom, math.ZeroInt())
-}
-
-func (k *MockBankKeeper) GetAllBalances(ctx context.Context, addr sdk.AccAddress) sdk.Coins {
-	return sdk.Coins{}
-}
-
-func NewMockBankKeeper() *MockBankKeeper {
-	return &MockBankKeeper{
-		bankBalances: make(map[string]sdk.Coins),
-	}
-}
-
-func (k *MockBankKeeper) SendCoinsFromAccountToModule(ctx context.Context, senderAddr sdk.AccAddress, recipientAddr string, amt sdk.Coins) error {
-	k.ModuleSends = append(k.ModuleSends, ModuleSend{From: senderAddr, Module: recipientAddr, Coins: amt})
-	return nil
-}
-
-// ModuleOutflow is one transfer from a module account, to an account or to ToModule.
-type ModuleOutflow struct {
-	Module   string
-	To       sdk.AccAddress
-	ToModule string
-	Coins    sdk.Coins
-}
-
-// ModuleSend is one transfer to a module account recorded by MockBankKeeper.
-type ModuleSend struct {
-	From   sdk.AccAddress
-	Module string
-	Coins  sdk.Coins
-}
 
 // MockEcosystemKeeper is a mock implementation of types.EcosystemKeeper.
 // Replaces the legacy MockTrustRegistryKeeper post-MOD-EC rename: stores

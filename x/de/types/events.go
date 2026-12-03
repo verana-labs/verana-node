@@ -1,16 +1,10 @@
 package types
 
 const (
-	EventTypeGrantDelegateAuthorization    = "grant_delegate_authorization"
-	EventTypeRevokeDelegateAuthorization   = "revoke_delegate_authorization"
-	EventTypeGrantFeeAllowance             = "grant_fee_allowance"
-	EventTypeRevokeFeeAllowance            = "revoke_fee_allowance"
-	EventTypeGrantVSOperatorAuthorization  = "grant_vs_operator_authorization"
-	EventTypeRevokeVSOperatorAuthorization = "revoke_vs_operator_authorization"
-	EventTypeUpdateVSOperatorAuthorization = "update_vs_operator_authorization"
-
-	// Emitted when AUTHZ-CHECK-3 debits or resets a VS operator authorization record.
-	EventTypeVSOperatorAuthorizationUpdated = "vs_operator_authorization_updated"
+	EventTypeGrantDelegateAuthorization  = "grant_delegate_authorization"
+	EventTypeRevokeDelegateAuthorization = "revoke_delegate_authorization"
+	EventTypeGrantFeeAllowance           = "grant_fee_allowance"
+	EventTypeRevokeFeeAllowance          = "revoke_fee_allowance"
 
 	EventTypeGrantSponsorship  = "grant_sponsorship"
 	EventTypeRevokeSponsorship = "revoke_sponsorship"
@@ -22,10 +16,6 @@ const (
 	AttributeKeyDelegate      = "delegate"
 	AttributeKeyGrantee       = "grantee"
 	AttributeKeyTimestamp     = "timestamp"
-	AttributeKeyVsOperator    = "vs_operator"
-	AttributeKeyPermissionID  = "permission_id"
-	AttributeKeyVsoaID        = "vsoa_id"
-	AttributeKeyParticipantID = "participant_id"
 
 	AttributeKeyGrantorCorporationID = "grantor_corporation_id"
 	AttributeKeyMsgTypes             = "msg_types"
