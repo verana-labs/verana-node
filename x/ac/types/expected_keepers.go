@@ -88,11 +88,6 @@ type ExchangeRateKeeper interface {
 	GetPrice(ctx context.Context, baseAssetType cstypes.PricingAssetType, baseAsset string, quoteAssetType cstypes.PricingAssetType, quoteAsset string, amount math.Int) (math.Int, error)
 }
 
-// AccountKeeper creates the escrow module account at genesis.
-type AccountKeeper interface {
-	GetModuleAccount(ctx context.Context, moduleName string) sdk.ModuleAccountI
-}
-
 // BankKeeper moves the escrowed amounts and the exchange fees.
 type BankKeeper interface {
 	SendCoins(ctx context.Context, fromAddr, toAddr sdk.AccAddress, amt sdk.Coins) error

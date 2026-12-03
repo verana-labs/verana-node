@@ -14,7 +14,6 @@ func (k Keeper) InitGenesis(ctx context.Context, genState types.GenesisState) er
 	if err := genState.Validate(); err != nil {
 		return err
 	}
-	k.auth.GetModuleAccount(ctx, types.ModuleName)
 	if err := k.Params.Set(ctx, genState.Params); err != nil {
 		return err
 	}

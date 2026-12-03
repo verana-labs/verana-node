@@ -43,7 +43,9 @@ import {
 } from "./codec/verana/cs/v1/tx";
 import {
   MsgGrantDelegateAuthorization,
+  MsgGrantSponsorship,
   MsgRevokeDelegateAuthorization,
+  MsgRevokeSponsorship,
 } from "./codec/verana/de/v1/tx";
 import { MsgRevokeDigest, MsgStoreDigest } from "./codec/verana/di/v1/tx";
 import {
@@ -69,7 +71,21 @@ import {
   MsgSetExchangeRateState,
   MsgUpdateExchangeRate,
 } from "./codec/verana/xr/v1/tx";
-import { MsgRegisterVerifiableService } from "./codec/verana/vs/v1/tx";
+import {
+  MsgRegisterVerifiableService,
+  MsgRotateVerifiableIdentifier,
+  MsgUpdateVerifiableService,
+} from "./codec/verana/vs/v1/tx";
+import { MsgAddValidator, MsgRemoveValidator, MsgSelfRemoveValidator } from "./codec/verana/poa/v1/tx";
+import { MsgUpdateParams as AcMsgUpdateParams } from "./codec/verana/ac/v1/tx";
+import { MsgUpdateParams as CoMsgUpdateParams } from "./codec/verana/co/v1/tx";
+import { MsgUpdateParams as CsMsgUpdateParams } from "./codec/verana/cs/v1/tx";
+import { MsgUpdateParams as DsMsgUpdateParams } from "./codec/verana/ds/v1/tx";
+import { MsgUpdateParams as EcMsgUpdateParams } from "./codec/verana/ec/v1/tx";
+import { MsgUpdateParams as GfMsgUpdateParams } from "./codec/verana/gf/v1/tx";
+import { MsgUpdateParams as TdMsgUpdateParams } from "./codec/verana/td/v1/tx";
+import { MsgUpdateParams as VsMsgUpdateParams } from "./codec/verana/vs/v1/tx";
+import { MsgUpdateParams as XrMsgUpdateParams } from "./codec/verana/xr/v1/tx";
 import {
   MsgCreateCorporationAminoConverter,
   MsgUpdateCorporationAminoConverter,
@@ -82,7 +98,9 @@ import {
 } from "./amino-converter/cs";
 import {
   MsgGrantDelegateAuthorizationAminoConverter,
+  MsgGrantSponsorshipAminoConverter,
   MsgRevokeDelegateAuthorizationAminoConverter,
+  MsgRevokeSponsorshipAminoConverter,
 } from "./amino-converter/de";
 import { MsgRevokeDigestAminoConverter, MsgStoreDigestAminoConverter } from "./amino-converter/di";
 import {
@@ -108,7 +126,27 @@ import {
   MsgSetExchangeRateStateAminoConverter,
   MsgUpdateExchangeRateAminoConverter,
 } from "./amino-converter/xr";
-import { MsgRegisterVerifiableServiceAminoConverter } from "./amino-converter/vs";
+import {
+  MsgRegisterVerifiableServiceAminoConverter,
+  MsgRotateVerifiableIdentifierAminoConverter,
+  MsgUpdateVerifiableServiceAminoConverter,
+} from "./amino-converter/vs";
+import {
+  MsgAddValidatorAminoConverter,
+  MsgRemoveValidatorAminoConverter,
+  MsgSelfRemoveValidatorAminoConverter,
+} from "./amino-converter/poa";
+import {
+  AcMsgUpdateParamsAminoConverter,
+  CoMsgUpdateParamsAminoConverter,
+  CsMsgUpdateParamsAminoConverter,
+  DsMsgUpdateParamsAminoConverter,
+  EcMsgUpdateParamsAminoConverter,
+  GfMsgUpdateParamsAminoConverter,
+  TdMsgUpdateParamsAminoConverter,
+  VsMsgUpdateParamsAminoConverter,
+  XrMsgUpdateParamsAminoConverter,
+} from "./amino-converter/params";
 
 export const veranaTypeUrls = {
   MsgCreateCorporation: "/verana.co.v1.MsgCreateCorporation",
@@ -150,6 +188,22 @@ export const veranaTypeUrls = {
   MsgSelfCreateAccreditation: "/verana.ac.v1.MsgSelfCreateAccreditation",
   MsgRecordCredentialIssuance: "/verana.ac.v1.MsgRecordCredentialIssuance",
   MsgRecordCredentialPresentation: "/verana.ac.v1.MsgRecordCredentialPresentation",
+  MsgGrantSponsorship: "/verana.de.v1.MsgGrantSponsorship",
+  MsgRevokeSponsorship: "/verana.de.v1.MsgRevokeSponsorship",
+  MsgUpdateVerifiableService: "/verana.vs.v1.MsgUpdateVerifiableService",
+  MsgRotateVerifiableIdentifier: "/verana.vs.v1.MsgRotateVerifiableIdentifier",
+  MsgAddValidator: "/verana.poa.v1.MsgAddValidator",
+  MsgRemoveValidator: "/verana.poa.v1.MsgRemoveValidator",
+  MsgSelfRemoveValidator: "/verana.poa.v1.MsgSelfRemoveValidator",
+  AcMsgUpdateParams: "/verana.ac.v1.MsgUpdateParams",
+  CoMsgUpdateParams: "/verana.co.v1.MsgUpdateParams",
+  CsMsgUpdateParams: "/verana.cs.v1.MsgUpdateParams",
+  DsMsgUpdateParams: "/verana.ds.v1.MsgUpdateParams",
+  EcMsgUpdateParams: "/verana.ec.v1.MsgUpdateParams",
+  GfMsgUpdateParams: "/verana.gf.v1.MsgUpdateParams",
+  TdMsgUpdateParams: "/verana.td.v1.MsgUpdateParams",
+  VsMsgUpdateParams: "/verana.vs.v1.MsgUpdateParams",
+  XrMsgUpdateParams: "/verana.xr.v1.MsgUpdateParams",
 } as const;
 
 export const typeUrls = veranaTypeUrls;
@@ -194,6 +248,22 @@ export const veranaRegistryTypes: ReadonlyArray<[string, GeneratedType]> = [
   [veranaTypeUrls.MsgSelfCreateAccreditation, MsgSelfCreateAccreditation as GeneratedType],
   [veranaTypeUrls.MsgRecordCredentialIssuance, MsgRecordCredentialIssuance as GeneratedType],
   [veranaTypeUrls.MsgRecordCredentialPresentation, MsgRecordCredentialPresentation as GeneratedType],
+  [veranaTypeUrls.MsgGrantSponsorship, MsgGrantSponsorship as GeneratedType],
+  [veranaTypeUrls.MsgRevokeSponsorship, MsgRevokeSponsorship as GeneratedType],
+  [veranaTypeUrls.MsgUpdateVerifiableService, MsgUpdateVerifiableService as GeneratedType],
+  [veranaTypeUrls.MsgRotateVerifiableIdentifier, MsgRotateVerifiableIdentifier as GeneratedType],
+  [veranaTypeUrls.MsgAddValidator, MsgAddValidator as GeneratedType],
+  [veranaTypeUrls.MsgRemoveValidator, MsgRemoveValidator as GeneratedType],
+  [veranaTypeUrls.MsgSelfRemoveValidator, MsgSelfRemoveValidator as GeneratedType],
+  [veranaTypeUrls.AcMsgUpdateParams, AcMsgUpdateParams as GeneratedType],
+  [veranaTypeUrls.CoMsgUpdateParams, CoMsgUpdateParams as GeneratedType],
+  [veranaTypeUrls.CsMsgUpdateParams, CsMsgUpdateParams as GeneratedType],
+  [veranaTypeUrls.DsMsgUpdateParams, DsMsgUpdateParams as GeneratedType],
+  [veranaTypeUrls.EcMsgUpdateParams, EcMsgUpdateParams as GeneratedType],
+  [veranaTypeUrls.GfMsgUpdateParams, GfMsgUpdateParams as GeneratedType],
+  [veranaTypeUrls.TdMsgUpdateParams, TdMsgUpdateParams as GeneratedType],
+  [veranaTypeUrls.VsMsgUpdateParams, VsMsgUpdateParams as GeneratedType],
+  [veranaTypeUrls.XrMsgUpdateParams, XrMsgUpdateParams as GeneratedType],
 ];
 
 export function createVeranaRegistry(): Registry {
@@ -250,6 +320,22 @@ export function createVeranaAminoTypes(): AminoTypes {
     [veranaTypeUrls.MsgSelfCreateAccreditation]: MsgSelfCreateAccreditationAminoConverter,
     [veranaTypeUrls.MsgRecordCredentialIssuance]: MsgRecordCredentialIssuanceAminoConverter,
     [veranaTypeUrls.MsgRecordCredentialPresentation]: MsgRecordCredentialPresentationAminoConverter,
+    [veranaTypeUrls.MsgGrantSponsorship]: MsgGrantSponsorshipAminoConverter,
+    [veranaTypeUrls.MsgRevokeSponsorship]: MsgRevokeSponsorshipAminoConverter,
+    [veranaTypeUrls.MsgUpdateVerifiableService]: MsgUpdateVerifiableServiceAminoConverter,
+    [veranaTypeUrls.MsgRotateVerifiableIdentifier]: MsgRotateVerifiableIdentifierAminoConverter,
+    [veranaTypeUrls.MsgAddValidator]: MsgAddValidatorAminoConverter,
+    [veranaTypeUrls.MsgRemoveValidator]: MsgRemoveValidatorAminoConverter,
+    [veranaTypeUrls.MsgSelfRemoveValidator]: MsgSelfRemoveValidatorAminoConverter,
+    [veranaTypeUrls.AcMsgUpdateParams]: AcMsgUpdateParamsAminoConverter,
+    [veranaTypeUrls.CoMsgUpdateParams]: CoMsgUpdateParamsAminoConverter,
+    [veranaTypeUrls.CsMsgUpdateParams]: CsMsgUpdateParamsAminoConverter,
+    [veranaTypeUrls.DsMsgUpdateParams]: DsMsgUpdateParamsAminoConverter,
+    [veranaTypeUrls.EcMsgUpdateParams]: EcMsgUpdateParamsAminoConverter,
+    [veranaTypeUrls.GfMsgUpdateParams]: GfMsgUpdateParamsAminoConverter,
+    [veranaTypeUrls.TdMsgUpdateParams]: TdMsgUpdateParamsAminoConverter,
+    [veranaTypeUrls.VsMsgUpdateParams]: VsMsgUpdateParamsAminoConverter,
+    [veranaTypeUrls.XrMsgUpdateParams]: XrMsgUpdateParamsAminoConverter,
   });
   return aminoTypesRef;
 }

@@ -85,13 +85,6 @@ func (b *mockBank) fail(ctx context.Context) {
 	}
 }
 
-type mockAuth struct{ created []string }
-
-func (a *mockAuth) GetModuleAccount(_ context.Context, name string) sdk.ModuleAccountI {
-	a.created = append(a.created, name)
-	return authtypes.NewEmptyModuleAccount(name, authtypes.Burner)
-}
-
 type mockStaking struct{ validators []stakingtypes.Validator }
 
 func (s *mockStaking) GetAllValidators(context.Context) ([]stakingtypes.Validator, error) {
@@ -136,7 +129,6 @@ type fixture struct {
 	storeKey     *storetypes.KVStoreKey
 	keeper       keeper.Keeper
 	addressCodec address.Codec
-	auth         *mockAuth
 	bank         *mockBank
 	staking      *mockStaking
 	xr           *mockXr
@@ -156,13 +148,12 @@ func initFixture(t *testing.T) *fixture {
 		ctx:          ctx,
 		storeKey:     storeKey,
 		addressCodec: addressCodec,
-		auth:         &mockAuth{},
 		bank:         &mockBank{balances: map[string]math.Int{}, burned: math.ZeroInt(), blocked: map[string]bool{}},
 		staking:      &mockStaking{},
 		xr:           &mockXr{rate: &rate},
 		cdc:          encCfg.Codec,
 	}
-	f.keeper = keeper.NewKeeper(runtime.NewKVStoreService(storeKey), encCfg.Codec, addressCodec, authtypes.NewModuleAddress("council"), f.auth, f.bank, f.staking, f.xr)
+	f.keeper = keeper.NewKeeper(runtime.NewKVStoreService(storeKey), encCfg.Codec, addressCodec, authtypes.NewModuleAddress("council"), f.bank, f.staking, f.xr)
 	f.keeper.SetTrustDepositKeeper(mockTd{})
 	if err := f.keeper.Params.Set(ctx, types.DefaultParams()); err != nil {
 		t.Fatalf("failed to set params: %v", err)

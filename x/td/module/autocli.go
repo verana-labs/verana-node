@@ -16,12 +16,13 @@ func (am AppModule) AutoCLIOptions() *autocliv1.ModuleOptions {
 					RpcMethod: "Params",
 					Use:       "params",
 					Short:     "Shows the parameters of the module",
+					Long:      "Shows the parameters of the module. Decimals print in their 18-decimal integer form (1000000000000000000 is 1); REST returns them as decimals.",
 				},
 				{
 					RpcMethod: "GetTrustDeposit",
 					Use:       "get-trust-deposit [corporation-id]",
 					Short:     "Query trust deposit for a corporation",
-					Long:      "Get the trust deposit information for a given corporation id",
+					Long:      "Get the trust deposit information for a given corporation id. Decimals print in their 18-decimal integer form (1000000000000000000 is 1); REST returns them as decimals.",
 					PositionalArgs: []*autocliv1.PositionalArgDescriptor{
 						{
 							ProtoField: "corporation_id",
@@ -32,6 +33,7 @@ func (am AppModule) AutoCLIOptions() *autocliv1.ModuleOptions {
 					RpcMethod: "GetParticipationTrustDeposit",
 					Use:       "get-participation-trust-deposit [vs-id] [schema-id] [role]",
 					Short:     "Query the trust deposit of a participation",
+					Long:      "Query the trust deposit of a participation; role is issuer, verifier, issuer-grantor, verifier-grantor, holder or ecosystem. Decimals print in their 18-decimal integer form (1000000000000000000 is 1); REST returns them as decimals.",
 					PositionalArgs: []*autocliv1.PositionalArgDescriptor{
 						{ProtoField: "vs_id"},
 						{ProtoField: "schema_id"},
@@ -51,7 +53,7 @@ func (am AppModule) AutoCLIOptions() *autocliv1.ModuleOptions {
 					RpcMethod: "GetNetworkGasPrice",
 					Use:       "gas-price",
 					Short:     "Query the network gas price and the gas caps of fee-granted transactions",
-					Long:      "Returns network_gas_price, network_gas_price_native of the current epoch, the epoch and its end, and max_gas_per_msg_type. The fee of a transaction is its gas limit times network_gas_price_native, rounded up, in uvna. A fee-granted transaction must keep its gas limit within the sum of max_gas_per_msg_type over its messages; estimate it by simulating the transaction with its fee granter set.",
+					Long:      "Returns network_gas_price, network_gas_price_native of the current epoch, the epoch and its end, and max_gas_per_msg_type. The fee of a transaction is its gas limit times network_gas_price_native, rounded up, in uvna. A fee-granted transaction must keep its gas limit within the sum of max_gas_per_msg_type over its messages; estimate it by simulating the transaction with its fee granter set. Decimals print in their 18-decimal integer form (1000000000000000000 is 1); REST returns them as decimals.",
 				},
 				// this line is used by ignite scaffolding # autocli/query
 			},

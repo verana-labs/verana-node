@@ -5,14 +5,14 @@ import {
   MsgAddGovernanceFrameworkDocument,
   MsgIncreaseActiveGovernanceFrameworkVersion,
 } from "../codec/verana/gf/v1/tx";
-import { aminoToDuration, clean, durationToAmino, u64ToStrIfNonZero } from "./util/helpers";
+import { aminoToDuration, aminoToU64, clean, durationToAmino, u64ToStrIfNonZero } from "./util/helpers";
 
 // MOD-GF Msgs extracted from x/tr in v4-rc2. ecosystem_id is the optional
 // polymorphic subject discriminator: when zero/absent, the target is the
 // the corporation's own CGF; when set, the target is that Ecosystem.
 
 export const MsgAddGovernanceFrameworkDocumentAminoConverter: AminoConverter = {
-  aminoType: "verana/x/gf/MsgAddGovernanceFrameworkDocument",
+  aminoType: "verana/x/gf/MsgAddGFDocument",
   toAmino: ({
     corporation,
     signer,
@@ -36,7 +36,7 @@ export const MsgAddGovernanceFrameworkDocumentAminoConverter: AminoConverter = {
     MsgAddGovernanceFrameworkDocument.fromPartial({
       corporation: value.corporation ?? "",
       signer: value.signer ?? "",
-      ecosystemId: value.ecosystem_id != null ? Number(value.ecosystem_id) : 0,
+      ecosystemId: aminoToU64(value.ecosystem_id),
       docLanguage: value.doc_language ?? "",
       docUrl: value.doc_url ?? "",
       docDigestSri: value.doc_digest_sri ?? "",
@@ -46,19 +46,19 @@ export const MsgAddGovernanceFrameworkDocumentAminoConverter: AminoConverter = {
 };
 
 export const MsgIncreaseActiveGovernanceFrameworkVersionAminoConverter: AminoConverter = {
-  aminoType: "verana/x/gf/MsgIncreaseActiveGovernanceFrameworkVersion",
+  aminoType: "verana/x/gf/MsgIncreaseActiveGFVersion",
   toAmino: ({ corporation, signer, ecosystemId, network, acceptanceGrace }: MsgIncreaseActiveGovernanceFrameworkVersion) => clean({
     corporation: corporation || undefined,
     signer: signer || undefined,
     ecosystem_id: u64ToStrIfNonZero(ecosystemId as any),
     network: network || undefined,
-    acceptance_grace: durationToAmino(acceptanceGrace),
+    acceptance_grace: durationToAmino(acceptanceGrace) ?? "0",
   }),
   fromAmino: (value: any) =>
     MsgIncreaseActiveGovernanceFrameworkVersion.fromPartial({
       corporation: value.corporation ?? "",
       signer: value.signer ?? "",
-      ecosystemId: value.ecosystem_id != null ? Number(value.ecosystem_id) : 0,
+      ecosystemId: aminoToU64(value.ecosystem_id),
       network: value.network ?? false,
       acceptanceGrace: aminoToDuration(value.acceptance_grace),
     }),
@@ -77,7 +77,7 @@ export const MsgAcceptGovernanceFrameworkVersionAminoConverter: AminoConverter =
     MsgAcceptGovernanceFrameworkVersion.fromPartial({
       corporation: value.corporation ?? "",
       signer: value.signer ?? "",
-      ecosystemId: value.ecosystem_id != null ? Number(value.ecosystem_id) : 0,
+      ecosystemId: aminoToU64(value.ecosystem_id),
       network: value.network ?? false,
       version: value.version ?? 0,
     }),
@@ -93,7 +93,7 @@ export const MsgAcceptCorporationGovernanceFrameworkAminoConverter: AminoConvert
   fromAmino: (value: any) =>
     MsgAcceptCorporationGovernanceFramework.fromPartial({
       signer: value.signer ?? "",
-      corporationId: value.corporation_id != null ? Number(value.corporation_id) : 0,
+      corporationId: aminoToU64(value.corporation_id),
       version: value.version ?? 0,
     }),
 };

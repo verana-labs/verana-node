@@ -5,9 +5,9 @@
 // source: verana/di/v1/tx.proto
 
 /* eslint-disable */
-import * as _m0 from "protobufjs/minimal";
+import Long from "long";
+import _m0 from "protobufjs/minimal";
 import { Timestamp } from "../../../google/protobuf/timestamp";
-import Long = require("long");
 
 export const protobufPackage = "verana.di.v1";
 
@@ -29,9 +29,9 @@ export interface MsgStoreDigest {
   /** digest is the raw digest, 48 (sha384) or 64 (sha512) bytes. */
   digest: Uint8Array;
   /** vs_id is the corporation's verifiable service entry under which the digest is anchored. */
-  vsId: number;
+  vsId: Long;
   /** expires is the block time after which the entry is deleted; absent keeps it. */
-  expires: Date | undefined;
+  expires?: Date | undefined;
 }
 
 /** MsgStoreDigestResponse defines the response for MsgStoreDigest. */
@@ -53,7 +53,7 @@ export interface MsgRevokeDigest {
   /** digest is the raw digest to revoke. */
   digest: Uint8Array;
   /** accreditation_id is the entry in whose context a VS account acts; 0 when none. */
-  accreditationId: number;
+  accreditationId: Long;
 }
 
 /** MsgRevokeDigestResponse defines the response for MsgRevokeDigest. */
@@ -61,7 +61,7 @@ export interface MsgRevokeDigestResponse {
 }
 
 function createBaseMsgStoreDigest(): MsgStoreDigest {
-  return { corporation: "", signer: "", digest: new Uint8Array(0), vsId: 0, expires: undefined };
+  return { corporation: "", signer: "", digest: new Uint8Array(0), vsId: Long.UZERO, expires: undefined };
 }
 
 export const MsgStoreDigest = {
@@ -75,7 +75,7 @@ export const MsgStoreDigest = {
     if (message.digest.length !== 0) {
       writer.uint32(26).bytes(message.digest);
     }
-    if (message.vsId !== 0) {
+    if (!message.vsId.equals(Long.UZERO)) {
       writer.uint32(32).uint64(message.vsId);
     }
     if (message.expires !== undefined) {
@@ -117,7 +117,7 @@ export const MsgStoreDigest = {
             break;
           }
 
-          message.vsId = longToNumber(reader.uint64() as Long);
+          message.vsId = reader.uint64() as Long;
           continue;
         case 5:
           if (tag !== 42) {
@@ -140,7 +140,7 @@ export const MsgStoreDigest = {
       corporation: isSet(object.corporation) ? globalThis.String(object.corporation) : "",
       signer: isSet(object.signer) ? globalThis.String(object.signer) : "",
       digest: isSet(object.digest) ? bytesFromBase64(object.digest) : new Uint8Array(0),
-      vsId: isSet(object.vsId) ? globalThis.Number(object.vsId) : 0,
+      vsId: isSet(object.vsId) ? Long.fromValue(object.vsId) : Long.UZERO,
       expires: isSet(object.expires) ? fromJsonTimestamp(object.expires) : undefined,
     };
   },
@@ -156,8 +156,8 @@ export const MsgStoreDigest = {
     if (message.digest.length !== 0) {
       obj.digest = base64FromBytes(message.digest);
     }
-    if (message.vsId !== 0) {
-      obj.vsId = Math.round(message.vsId);
+    if (!message.vsId.equals(Long.UZERO)) {
+      obj.vsId = (message.vsId || Long.UZERO).toString();
     }
     if (message.expires !== undefined) {
       obj.expires = message.expires.toISOString();
@@ -173,7 +173,7 @@ export const MsgStoreDigest = {
     message.corporation = object.corporation ?? "";
     message.signer = object.signer ?? "";
     message.digest = object.digest ?? new Uint8Array(0);
-    message.vsId = object.vsId ?? 0;
+    message.vsId = (object.vsId !== undefined && object.vsId !== null) ? Long.fromValue(object.vsId) : Long.UZERO;
     message.expires = object.expires ?? undefined;
     return message;
   },
@@ -223,7 +223,7 @@ export const MsgStoreDigestResponse = {
 };
 
 function createBaseMsgRevokeDigest(): MsgRevokeDigest {
-  return { corporation: "", signer: "", digest: new Uint8Array(0), accreditationId: 0 };
+  return { corporation: "", signer: "", digest: new Uint8Array(0), accreditationId: Long.UZERO };
 }
 
 export const MsgRevokeDigest = {
@@ -237,7 +237,7 @@ export const MsgRevokeDigest = {
     if (message.digest.length !== 0) {
       writer.uint32(26).bytes(message.digest);
     }
-    if (message.accreditationId !== 0) {
+    if (!message.accreditationId.equals(Long.UZERO)) {
       writer.uint32(32).uint64(message.accreditationId);
     }
     return writer;
@@ -276,7 +276,7 @@ export const MsgRevokeDigest = {
             break;
           }
 
-          message.accreditationId = longToNumber(reader.uint64() as Long);
+          message.accreditationId = reader.uint64() as Long;
           continue;
       }
       if ((tag & 7) === 4 || tag === 0) {
@@ -292,7 +292,7 @@ export const MsgRevokeDigest = {
       corporation: isSet(object.corporation) ? globalThis.String(object.corporation) : "",
       signer: isSet(object.signer) ? globalThis.String(object.signer) : "",
       digest: isSet(object.digest) ? bytesFromBase64(object.digest) : new Uint8Array(0),
-      accreditationId: isSet(object.accreditationId) ? globalThis.Number(object.accreditationId) : 0,
+      accreditationId: isSet(object.accreditationId) ? Long.fromValue(object.accreditationId) : Long.UZERO,
     };
   },
 
@@ -307,8 +307,8 @@ export const MsgRevokeDigest = {
     if (message.digest.length !== 0) {
       obj.digest = base64FromBytes(message.digest);
     }
-    if (message.accreditationId !== 0) {
-      obj.accreditationId = Math.round(message.accreditationId);
+    if (!message.accreditationId.equals(Long.UZERO)) {
+      obj.accreditationId = (message.accreditationId || Long.UZERO).toString();
     }
     return obj;
   },
@@ -321,7 +321,9 @@ export const MsgRevokeDigest = {
     message.corporation = object.corporation ?? "";
     message.signer = object.signer ?? "";
     message.digest = object.digest ?? new Uint8Array(0);
-    message.accreditationId = object.accreditationId ?? 0;
+    message.accreditationId = (object.accreditationId !== undefined && object.accreditationId !== null)
+      ? Long.fromValue(object.accreditationId)
+      : Long.UZERO;
     return message;
   },
 };
@@ -432,7 +434,7 @@ function base64FromBytes(arr: Uint8Array): string {
 type Builtin = Date | Function | Uint8Array | string | number | boolean | undefined;
 
 export type DeepPartial<T> = T extends Builtin ? T
-  : T extends globalThis.Array<infer U> ? globalThis.Array<DeepPartial<U>>
+  : T extends Long ? string | number | Long : T extends globalThis.Array<infer U> ? globalThis.Array<DeepPartial<U>>
   : T extends ReadonlyArray<infer U> ? ReadonlyArray<DeepPartial<U>>
   : T extends {} ? { [K in keyof T]?: DeepPartial<T[K]> }
   : Partial<T>;
@@ -442,13 +444,13 @@ export type Exact<P, I extends P> = P extends Builtin ? P
   : P & { [K in keyof P]: Exact<P[K], I[K]> } & { [K in Exclude<keyof I, KeysOfUnion<P>>]: never };
 
 function toTimestamp(date: Date): Timestamp {
-  const seconds = Math.trunc(date.getTime() / 1_000);
+  const seconds = numberToLong(Math.trunc(date.getTime() / 1_000));
   const nanos = (date.getTime() % 1_000) * 1_000_000;
   return { seconds, nanos };
 }
 
 function fromTimestamp(t: Timestamp): Date {
-  let millis = (t.seconds || 0) * 1_000;
+  let millis = (t.seconds.toNumber() || 0) * 1_000;
   millis += (t.nanos || 0) / 1_000_000;
   return new globalThis.Date(millis);
 }
@@ -463,14 +465,8 @@ function fromJsonTimestamp(o: any): Date {
   }
 }
 
-function longToNumber(long: Long): number {
-  if (long.gt(globalThis.Number.MAX_SAFE_INTEGER)) {
-    throw new globalThis.Error("Value is larger than Number.MAX_SAFE_INTEGER");
-  }
-  if (long.lt(globalThis.Number.MIN_SAFE_INTEGER)) {
-    throw new globalThis.Error("Value is smaller than Number.MIN_SAFE_INTEGER");
-  }
-  return long.toNumber();
+function numberToLong(number: number) {
+  return Long.fromNumber(number);
 }
 
 if (_m0.util.Long !== Long) {

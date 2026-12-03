@@ -25,7 +25,7 @@ type debit struct {
 }
 
 // onboardingMocks stands for the corporation, delegation, governance framework,
-// ecosystem, exchange rate, bank and auth keepers.
+// ecosystem, exchange rate and bank keepers.
 type onboardingMocks struct {
 	corps       map[string]uint64
 	delegates   map[string]bool
@@ -142,10 +142,6 @@ func (m *onboardingMocks) SendCoinsFromAccountToModule(_ context.Context, from s
 
 func (m *onboardingMocks) SendCoinsFromModuleToAccount(_ context.Context, module string, to sdk.AccAddress, amt sdk.Coins) error {
 	return m.move(authtypes.NewModuleAddress(module), to, amt)
-}
-
-func (m *onboardingMocks) GetModuleAccount(_ context.Context, name string) sdk.ModuleAccountI {
-	return authtypes.NewEmptyModuleAccount(name)
 }
 
 func (m *onboardingMocks) balance(addr sdk.AccAddress) sdk.Coins { return m.balances[addr.String()] }

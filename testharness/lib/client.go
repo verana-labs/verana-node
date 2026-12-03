@@ -5,6 +5,8 @@ import (
 	"os"
 
 	"github.com/ignite/cli/v28/ignite/pkg/cosmosclient"
+
+	tdtypes "github.com/verana-labs/verana-node/x/td/types"
 )
 
 const addressPrefix = "verana"
@@ -15,7 +17,6 @@ type ClientConfig struct {
 	HomeDir       string
 	NodeAddress   string
 	Gas           string
-	Fees          string
 }
 
 // DefaultConfig returns the default client configuration
@@ -26,16 +27,14 @@ func DefaultConfig() ClientConfig {
 		HomeDir:       getEnvOrDefault("HOME_DIR", "~/.verana"),
 		NodeAddress:   getEnvOrDefault("NODE_RPC", ""),
 		Gas:           getEnvOrDefault("GAS", "auto"),
-		Fees:          getEnvOrDefault("FEES", "750000uvna"),
 	}
 }
 
-// NewClient creates a new Cosmos client with the given configuration
+// NewClient creates a Cosmos client that pays the network gas price, the exact required fee.
 func NewClient(ctx context.Context, config ClientConfig) (cosmosclient.Client, error) {
 	clientOpts := []cosmosclient.Option{
 		cosmosclient.WithAddressPrefix(config.AddressPrefix),
 		cosmosclient.WithHome(config.HomeDir),
-		cosmosclient.WithFees(config.Fees),
 	}
 
 	// Use gas auto estimation with adjustment for reliable gas handling
@@ -52,7 +51,15 @@ func NewClient(ctx context.Context, config ClientConfig) (cosmosclient.Client, e
 		clientOpts = append(clientOpts, cosmosclient.WithNodeAddress(config.NodeAddress))
 	}
 
-	return cosmosclient.New(ctx, clientOpts...)
+	client, err := cosmosclient.New(ctx, clientOpts...)
+	if err != nil {
+		return client, err
+	}
+	gp, err := NetworkGasPrice(client, ctx)
+	if err != nil {
+		return client, err
+	}
+	return cosmosclient.New(ctx, append(clientOpts, cosmosclient.WithGasPrices(gp.NetworkGasPriceNative.String()+tdtypes.BondDenom))...)
 }
 
 // getEnvOrDefault gets an environment variable or returns the default

@@ -5,10 +5,10 @@
 // source: verana/co/v1/query.proto
 
 /* eslint-disable */
-import * as _m0 from "protobufjs/minimal";
+import Long from "long";
+import _m0 from "protobufjs/minimal";
 import { Params } from "./params";
 import { CorporationWithGF } from "./types";
-import Long = require("long");
 
 export const protobufPackage = "verana.co.v1";
 
@@ -16,17 +16,17 @@ export interface QueryParamsRequest {
 }
 
 export interface QueryParamsResponse {
-  params: Params | undefined;
+  params?: Params | undefined;
 }
 
 export interface QueryGetCorporationRequest {
-  corporationId: number;
+  corporationId: Long;
   activeGfOnly: boolean;
   preferredLanguage: string;
 }
 
 export interface QueryGetCorporationResponse {
-  corporation: CorporationWithGF | undefined;
+  corporation?: CorporationWithGF | undefined;
 }
 
 function createBaseQueryParamsRequest(): QueryParamsRequest {
@@ -132,12 +132,12 @@ export const QueryParamsResponse = {
 };
 
 function createBaseQueryGetCorporationRequest(): QueryGetCorporationRequest {
-  return { corporationId: 0, activeGfOnly: false, preferredLanguage: "" };
+  return { corporationId: Long.UZERO, activeGfOnly: false, preferredLanguage: "" };
 }
 
 export const QueryGetCorporationRequest = {
   encode(message: QueryGetCorporationRequest, writer: _m0.Writer = _m0.Writer.create()): _m0.Writer {
-    if (message.corporationId !== 0) {
+    if (!message.corporationId.equals(Long.UZERO)) {
       writer.uint32(8).uint64(message.corporationId);
     }
     if (message.activeGfOnly !== false) {
@@ -161,7 +161,7 @@ export const QueryGetCorporationRequest = {
             break;
           }
 
-          message.corporationId = longToNumber(reader.uint64() as Long);
+          message.corporationId = reader.uint64() as Long;
           continue;
         case 2:
           if (tag !== 16) {
@@ -188,7 +188,7 @@ export const QueryGetCorporationRequest = {
 
   fromJSON(object: any): QueryGetCorporationRequest {
     return {
-      corporationId: isSet(object.corporationId) ? globalThis.Number(object.corporationId) : 0,
+      corporationId: isSet(object.corporationId) ? Long.fromValue(object.corporationId) : Long.UZERO,
       activeGfOnly: isSet(object.activeGfOnly) ? globalThis.Boolean(object.activeGfOnly) : false,
       preferredLanguage: isSet(object.preferredLanguage) ? globalThis.String(object.preferredLanguage) : "",
     };
@@ -196,8 +196,8 @@ export const QueryGetCorporationRequest = {
 
   toJSON(message: QueryGetCorporationRequest): unknown {
     const obj: any = {};
-    if (message.corporationId !== 0) {
-      obj.corporationId = Math.round(message.corporationId);
+    if (!message.corporationId.equals(Long.UZERO)) {
+      obj.corporationId = (message.corporationId || Long.UZERO).toString();
     }
     if (message.activeGfOnly !== false) {
       obj.activeGfOnly = message.activeGfOnly;
@@ -213,7 +213,9 @@ export const QueryGetCorporationRequest = {
   },
   fromPartial<I extends Exact<DeepPartial<QueryGetCorporationRequest>, I>>(object: I): QueryGetCorporationRequest {
     const message = createBaseQueryGetCorporationRequest();
-    message.corporationId = object.corporationId ?? 0;
+    message.corporationId = (object.corporationId !== undefined && object.corporationId !== null)
+      ? Long.fromValue(object.corporationId)
+      : Long.UZERO;
     message.activeGfOnly = object.activeGfOnly ?? false;
     message.preferredLanguage = object.preferredLanguage ?? "";
     return message;
@@ -317,7 +319,7 @@ interface Rpc {
 type Builtin = Date | Function | Uint8Array | string | number | boolean | undefined;
 
 export type DeepPartial<T> = T extends Builtin ? T
-  : T extends globalThis.Array<infer U> ? globalThis.Array<DeepPartial<U>>
+  : T extends Long ? string | number | Long : T extends globalThis.Array<infer U> ? globalThis.Array<DeepPartial<U>>
   : T extends ReadonlyArray<infer U> ? ReadonlyArray<DeepPartial<U>>
   : T extends {} ? { [K in keyof T]?: DeepPartial<T[K]> }
   : Partial<T>;
@@ -325,16 +327,6 @@ export type DeepPartial<T> = T extends Builtin ? T
 type KeysOfUnion<T> = T extends T ? keyof T : never;
 export type Exact<P, I extends P> = P extends Builtin ? P
   : P & { [K in keyof P]: Exact<P[K], I[K]> } & { [K in Exclude<keyof I, KeysOfUnion<P>>]: never };
-
-function longToNumber(long: Long): number {
-  if (long.gt(globalThis.Number.MAX_SAFE_INTEGER)) {
-    throw new globalThis.Error("Value is larger than Number.MAX_SAFE_INTEGER");
-  }
-  if (long.lt(globalThis.Number.MIN_SAFE_INTEGER)) {
-    throw new globalThis.Error("Value is smaller than Number.MIN_SAFE_INTEGER");
-  }
-  return long.toNumber();
-}
 
 if (_m0.util.Long !== Long) {
   _m0.util.Long = Long as any;

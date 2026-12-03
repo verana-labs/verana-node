@@ -374,3 +374,20 @@ func onboardingAttributes(ev *events.Event, cs *cstypes.CredentialSchema, fees, 
 func nativeCoins(v math.Int) sdk.Coins {
 	return sdk.NewCoins(sdk.NewCoin(tdtypes.BondDenom, v))
 }
+
+// PendingEscrow is the escrow the escrow account holds for the PENDING entries.
+func (k Keeper) PendingEscrow(ctx context.Context) (sdk.Coins, error) {
+	total := sdk.NewCoins()
+	err := k.Accreditations.Walk(ctx, nil, func(_ uint64, r types.AccreditationRecord) (bool, error) {
+		if r.OnboardingState != types.OnboardingState_PENDING || r.OnboardingFees == 0 && r.OnboardingDeposit == 0 {
+			return false, nil
+		}
+		cs, err := k.cs.GetCredentialSchemaById(sdk.UnwrapSDKContext(ctx), r.SchemaId)
+		if err != nil {
+			return true, err
+		}
+		total = total.Add(escrowCoins(&cs, r.OnboardingFees, r.OnboardingDeposit)...)
+		return false, nil
+	})
+	return total, err
+}

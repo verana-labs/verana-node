@@ -10,8 +10,6 @@ import (
 
 // InitGenesis initializes the module's state from a provided genesis state.
 func (k Keeper) InitGenesis(ctx context.Context, genState types.GenesisState) error {
-	// created up front so a plain send cannot leave a base account at the pool address
-	k.auth.GetModuleAccount(ctx, types.ModuleName)
 	if err := genState.Validate(); err != nil {
 		return err
 	}

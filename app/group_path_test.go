@@ -255,7 +255,7 @@ func TestGroupPath_CouncilProposalCarriesMsg(t *testing.T) {
 
 	carried := map[string]bool{}
 	for _, ev := range res.Events {
-		if ev.Type == "update_params" || ev.Type == gftypes.EventTypeUpdateModuleParameters || ev.Type == actypes.EventTypeUpdateModuleParameters {
+		if ev.Type == gftypes.EventTypeUpdateModuleParameters || ev.Type == actypes.EventTypeUpdateModuleParameters {
 			carried[attr(ev, "msg")] = true
 		}
 	}

@@ -52,7 +52,7 @@ message MsgUpdateParamsResponse {}
 // version of an Ecosystem, a Corporation or the network.
 message MsgAddGovernanceFrameworkDocument {
   option (cosmos.msg.v1.signer) = "signer";
-  option (amino.name) = "verana/x/gf/MsgAddGovernanceFrameworkDocument";
+  option (amino.name) = "verana/x/gf/MsgAddGFDocument";
 
   // corporation is the policy_address of the corporation; absent on the
   // network path.
@@ -81,7 +81,7 @@ message MsgAddGovernanceFrameworkDocumentResponse {}
 // Ecosystem controlled by `corporation`, of `corporation`, or of the network.
 message MsgIncreaseActiveGovernanceFrameworkVersion {
   option (cosmos.msg.v1.signer) = "signer";
-  option (amino.name) = "verana/x/gf/MsgIncreaseActiveGovernanceFrameworkVersion";
+  option (amino.name) = "verana/x/gf/MsgIncreaseActiveGFVersion";
 
   // corporation is the policy_address of the corporation; absent on the
   // network path.

@@ -1,6 +1,6 @@
 import type { AminoConverter } from "@cosmjs/stargate";
 import { MsgRevokeDigest, MsgStoreDigest } from "../codec/verana/di/v1/tx";
-import { aminoToBytes, bytesToAmino, clean, dateToIsoAmino, isoToDate, u64ToStrIfNonZero } from "./util/helpers";
+import { aminoToBytes, aminoToU64, bytesToAmino, clean, dateToIsoAmino, isoToDate, u64ToStrIfNonZero } from "./util/helpers";
 
 export const MsgStoreDigestAminoConverter: AminoConverter = {
   aminoType: "verana/x/di/MsgStoreDigest",
@@ -16,7 +16,7 @@ export const MsgStoreDigestAminoConverter: AminoConverter = {
       corporation: a.corporation ?? "",
       signer: a.signer ?? "",
       digest: aminoToBytes(a.digest),
-      vsId: a.vs_id != null ? Number(a.vs_id) : 0,
+      vsId: aminoToU64(a.vs_id),
       expires: isoToDate(a.expires),
     }),
 };
@@ -34,6 +34,6 @@ export const MsgRevokeDigestAminoConverter: AminoConverter = {
       corporation: a.corporation ?? "",
       signer: a.signer ?? "",
       digest: aminoToBytes(a.digest),
-      accreditationId: a.accreditation_id != null ? Number(a.accreditation_id) : 0,
+      accreditationId: aminoToU64(a.accreditation_id),
     }),
 };

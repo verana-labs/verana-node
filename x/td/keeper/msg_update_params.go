@@ -49,17 +49,16 @@ func (ms msgServer) UpdateParams(goCtx context.Context, req *types.MsgUpdatePara
 		}
 	}
 
-	pending := ""
+	ev := events.New(types.ModuleName, types.EventTypeUpdateModuleParameters)
+	if err := ev.Msg(ctx, false, ms.cdc, req); err != nil {
+		return nil, err
+	}
 	if rate, found, err := ms.GetPendingTuDecayRate(ctx); err != nil {
 		return nil, err
 	} else if found {
-		pending = rate.String()
+		ev.Dec(types.AttributeKeyPendingTuDecayRate, rate)
 	}
-	attrs := append([]sdk.Attribute{sdk.NewAttribute(types.AttributeKeySigner, req.Signer)}, req.Params.EventAttributes()...)
-	attrs = append(attrs, sdk.NewAttribute(types.AttributeKeyPendingTuDecayRate, pending))
-	if err := events.EmitWithMsg(ctx, sdk.NewEvent(types.EventTypeUpdateModuleParameters, attrs...), false, ms.cdc, req); err != nil {
-		return nil, err
-	}
+	ev.Emit(ctx)
 
 	return &types.MsgUpdateParamsResponse{}, nil
 }

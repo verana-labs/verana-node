@@ -5,9 +5,9 @@
 // source: verana/de/v1/query.proto
 
 /* eslint-disable */
-import * as _m0 from "protobufjs/minimal";
+import Long from "long";
+import _m0 from "protobufjs/minimal";
 import { DelegateAuthorization, Sponsorship } from "./types";
-import Long = require("long");
 
 export const protobufPackage = "verana.de.v1";
 
@@ -17,7 +17,7 @@ export const protobufPackage = "verana.de.v1";
  */
 export interface QueryListDelegateAuthorizationsRequest {
   /** corporation_id is the corporation whose authorizations are listed. Mandatory. */
-  corporationId: number;
+  corporationId: Long;
   /** response_max_size limits the number of results. Must be 1-1024, defaults to 64. */
   responseMaxSize: number;
 }
@@ -36,7 +36,7 @@ export interface QueryListDelegateAuthorizationsResponse {
  */
 export interface QueryGetDelegateAuthorizationRequest {
   /** corporation_id is the corporation that granted the authorization. */
-  corporationId: number;
+  corporationId: Long;
   /** delegate is the account that received the authorization. */
   delegate: string;
 }
@@ -46,7 +46,7 @@ export interface QueryGetDelegateAuthorizationRequest {
  * Query/GetDelegateAuthorization RPC method.
  */
 export interface QueryGetDelegateAuthorizationResponse {
-  delegateAuthorization: DelegateAuthorization | undefined;
+  delegateAuthorization?: DelegateAuthorization | undefined;
 }
 
 /**
@@ -54,8 +54,8 @@ export interface QueryGetDelegateAuthorizationResponse {
  * RPC method.
  */
 export interface QueryGetSponsorshipRequest {
-  sponsorCorporationId: number;
-  sponsoredCorporationId: number;
+  sponsorCorporationId: Long;
+  sponsoredCorporationId: Long;
 }
 
 /**
@@ -63,7 +63,7 @@ export interface QueryGetSponsorshipRequest {
  * Query/GetSponsorship RPC method.
  */
 export interface QueryGetSponsorshipResponse {
-  sponsorship: Sponsorship | undefined;
+  sponsorship?: Sponsorship | undefined;
 }
 
 /**
@@ -72,14 +72,14 @@ export interface QueryGetSponsorshipResponse {
  */
 export interface QueryListSponsorshipsRequest {
   /** sponsor_corporation_id is the sponsor whose sponsorships are listed. */
-  sponsorCorporationId: number;
+  sponsorCorporationId: Long;
   /** response_max_size limits the number of results. Must be 1-1024, defaults to 64. */
   responseMaxSize: number;
 }
 
 /** ListedSponsorship is a Sponsorship with its derived active flag. */
 export interface ListedSponsorship {
-  sponsorship:
+  sponsorship?:
     | Sponsorship
     | undefined;
   /**
@@ -98,12 +98,12 @@ export interface QueryListSponsorshipsResponse {
 }
 
 function createBaseQueryListDelegateAuthorizationsRequest(): QueryListDelegateAuthorizationsRequest {
-  return { corporationId: 0, responseMaxSize: 0 };
+  return { corporationId: Long.UZERO, responseMaxSize: 0 };
 }
 
 export const QueryListDelegateAuthorizationsRequest = {
   encode(message: QueryListDelegateAuthorizationsRequest, writer: _m0.Writer = _m0.Writer.create()): _m0.Writer {
-    if (message.corporationId !== 0) {
+    if (!message.corporationId.equals(Long.UZERO)) {
       writer.uint32(8).uint64(message.corporationId);
     }
     if (message.responseMaxSize !== 0) {
@@ -124,7 +124,7 @@ export const QueryListDelegateAuthorizationsRequest = {
             break;
           }
 
-          message.corporationId = longToNumber(reader.uint64() as Long);
+          message.corporationId = reader.uint64() as Long;
           continue;
         case 3:
           if (tag !== 24) {
@@ -144,15 +144,15 @@ export const QueryListDelegateAuthorizationsRequest = {
 
   fromJSON(object: any): QueryListDelegateAuthorizationsRequest {
     return {
-      corporationId: isSet(object.corporationId) ? globalThis.Number(object.corporationId) : 0,
+      corporationId: isSet(object.corporationId) ? Long.fromValue(object.corporationId) : Long.UZERO,
       responseMaxSize: isSet(object.responseMaxSize) ? globalThis.Number(object.responseMaxSize) : 0,
     };
   },
 
   toJSON(message: QueryListDelegateAuthorizationsRequest): unknown {
     const obj: any = {};
-    if (message.corporationId !== 0) {
-      obj.corporationId = Math.round(message.corporationId);
+    if (!message.corporationId.equals(Long.UZERO)) {
+      obj.corporationId = (message.corporationId || Long.UZERO).toString();
     }
     if (message.responseMaxSize !== 0) {
       obj.responseMaxSize = Math.round(message.responseMaxSize);
@@ -169,7 +169,9 @@ export const QueryListDelegateAuthorizationsRequest = {
     object: I,
   ): QueryListDelegateAuthorizationsRequest {
     const message = createBaseQueryListDelegateAuthorizationsRequest();
-    message.corporationId = object.corporationId ?? 0;
+    message.corporationId = (object.corporationId !== undefined && object.corporationId !== null)
+      ? Long.fromValue(object.corporationId)
+      : Long.UZERO;
     message.responseMaxSize = object.responseMaxSize ?? 0;
     return message;
   },
@@ -242,12 +244,12 @@ export const QueryListDelegateAuthorizationsResponse = {
 };
 
 function createBaseQueryGetDelegateAuthorizationRequest(): QueryGetDelegateAuthorizationRequest {
-  return { corporationId: 0, delegate: "" };
+  return { corporationId: Long.UZERO, delegate: "" };
 }
 
 export const QueryGetDelegateAuthorizationRequest = {
   encode(message: QueryGetDelegateAuthorizationRequest, writer: _m0.Writer = _m0.Writer.create()): _m0.Writer {
-    if (message.corporationId !== 0) {
+    if (!message.corporationId.equals(Long.UZERO)) {
       writer.uint32(8).uint64(message.corporationId);
     }
     if (message.delegate !== "") {
@@ -268,7 +270,7 @@ export const QueryGetDelegateAuthorizationRequest = {
             break;
           }
 
-          message.corporationId = longToNumber(reader.uint64() as Long);
+          message.corporationId = reader.uint64() as Long;
           continue;
         case 2:
           if (tag !== 18) {
@@ -288,15 +290,15 @@ export const QueryGetDelegateAuthorizationRequest = {
 
   fromJSON(object: any): QueryGetDelegateAuthorizationRequest {
     return {
-      corporationId: isSet(object.corporationId) ? globalThis.Number(object.corporationId) : 0,
+      corporationId: isSet(object.corporationId) ? Long.fromValue(object.corporationId) : Long.UZERO,
       delegate: isSet(object.delegate) ? globalThis.String(object.delegate) : "",
     };
   },
 
   toJSON(message: QueryGetDelegateAuthorizationRequest): unknown {
     const obj: any = {};
-    if (message.corporationId !== 0) {
-      obj.corporationId = Math.round(message.corporationId);
+    if (!message.corporationId.equals(Long.UZERO)) {
+      obj.corporationId = (message.corporationId || Long.UZERO).toString();
     }
     if (message.delegate !== "") {
       obj.delegate = message.delegate;
@@ -313,7 +315,9 @@ export const QueryGetDelegateAuthorizationRequest = {
     object: I,
   ): QueryGetDelegateAuthorizationRequest {
     const message = createBaseQueryGetDelegateAuthorizationRequest();
-    message.corporationId = object.corporationId ?? 0;
+    message.corporationId = (object.corporationId !== undefined && object.corporationId !== null)
+      ? Long.fromValue(object.corporationId)
+      : Long.UZERO;
     message.delegate = object.delegate ?? "";
     return message;
   },
@@ -388,15 +392,15 @@ export const QueryGetDelegateAuthorizationResponse = {
 };
 
 function createBaseQueryGetSponsorshipRequest(): QueryGetSponsorshipRequest {
-  return { sponsorCorporationId: 0, sponsoredCorporationId: 0 };
+  return { sponsorCorporationId: Long.UZERO, sponsoredCorporationId: Long.UZERO };
 }
 
 export const QueryGetSponsorshipRequest = {
   encode(message: QueryGetSponsorshipRequest, writer: _m0.Writer = _m0.Writer.create()): _m0.Writer {
-    if (message.sponsorCorporationId !== 0) {
+    if (!message.sponsorCorporationId.equals(Long.UZERO)) {
       writer.uint32(8).uint64(message.sponsorCorporationId);
     }
-    if (message.sponsoredCorporationId !== 0) {
+    if (!message.sponsoredCorporationId.equals(Long.UZERO)) {
       writer.uint32(16).uint64(message.sponsoredCorporationId);
     }
     return writer;
@@ -414,14 +418,14 @@ export const QueryGetSponsorshipRequest = {
             break;
           }
 
-          message.sponsorCorporationId = longToNumber(reader.uint64() as Long);
+          message.sponsorCorporationId = reader.uint64() as Long;
           continue;
         case 2:
           if (tag !== 16) {
             break;
           }
 
-          message.sponsoredCorporationId = longToNumber(reader.uint64() as Long);
+          message.sponsoredCorporationId = reader.uint64() as Long;
           continue;
       }
       if ((tag & 7) === 4 || tag === 0) {
@@ -434,20 +438,22 @@ export const QueryGetSponsorshipRequest = {
 
   fromJSON(object: any): QueryGetSponsorshipRequest {
     return {
-      sponsorCorporationId: isSet(object.sponsorCorporationId) ? globalThis.Number(object.sponsorCorporationId) : 0,
+      sponsorCorporationId: isSet(object.sponsorCorporationId)
+        ? Long.fromValue(object.sponsorCorporationId)
+        : Long.UZERO,
       sponsoredCorporationId: isSet(object.sponsoredCorporationId)
-        ? globalThis.Number(object.sponsoredCorporationId)
-        : 0,
+        ? Long.fromValue(object.sponsoredCorporationId)
+        : Long.UZERO,
     };
   },
 
   toJSON(message: QueryGetSponsorshipRequest): unknown {
     const obj: any = {};
-    if (message.sponsorCorporationId !== 0) {
-      obj.sponsorCorporationId = Math.round(message.sponsorCorporationId);
+    if (!message.sponsorCorporationId.equals(Long.UZERO)) {
+      obj.sponsorCorporationId = (message.sponsorCorporationId || Long.UZERO).toString();
     }
-    if (message.sponsoredCorporationId !== 0) {
-      obj.sponsoredCorporationId = Math.round(message.sponsoredCorporationId);
+    if (!message.sponsoredCorporationId.equals(Long.UZERO)) {
+      obj.sponsoredCorporationId = (message.sponsoredCorporationId || Long.UZERO).toString();
     }
     return obj;
   },
@@ -457,8 +463,13 @@ export const QueryGetSponsorshipRequest = {
   },
   fromPartial<I extends Exact<DeepPartial<QueryGetSponsorshipRequest>, I>>(object: I): QueryGetSponsorshipRequest {
     const message = createBaseQueryGetSponsorshipRequest();
-    message.sponsorCorporationId = object.sponsorCorporationId ?? 0;
-    message.sponsoredCorporationId = object.sponsoredCorporationId ?? 0;
+    message.sponsorCorporationId = (object.sponsorCorporationId !== undefined && object.sponsorCorporationId !== null)
+      ? Long.fromValue(object.sponsorCorporationId)
+      : Long.UZERO;
+    message.sponsoredCorporationId =
+      (object.sponsoredCorporationId !== undefined && object.sponsoredCorporationId !== null)
+        ? Long.fromValue(object.sponsoredCorporationId)
+        : Long.UZERO;
     return message;
   },
 };
@@ -523,12 +534,12 @@ export const QueryGetSponsorshipResponse = {
 };
 
 function createBaseQueryListSponsorshipsRequest(): QueryListSponsorshipsRequest {
-  return { sponsorCorporationId: 0, responseMaxSize: 0 };
+  return { sponsorCorporationId: Long.UZERO, responseMaxSize: 0 };
 }
 
 export const QueryListSponsorshipsRequest = {
   encode(message: QueryListSponsorshipsRequest, writer: _m0.Writer = _m0.Writer.create()): _m0.Writer {
-    if (message.sponsorCorporationId !== 0) {
+    if (!message.sponsorCorporationId.equals(Long.UZERO)) {
       writer.uint32(8).uint64(message.sponsorCorporationId);
     }
     if (message.responseMaxSize !== 0) {
@@ -549,7 +560,7 @@ export const QueryListSponsorshipsRequest = {
             break;
           }
 
-          message.sponsorCorporationId = longToNumber(reader.uint64() as Long);
+          message.sponsorCorporationId = reader.uint64() as Long;
           continue;
         case 2:
           if (tag !== 16) {
@@ -569,15 +580,17 @@ export const QueryListSponsorshipsRequest = {
 
   fromJSON(object: any): QueryListSponsorshipsRequest {
     return {
-      sponsorCorporationId: isSet(object.sponsorCorporationId) ? globalThis.Number(object.sponsorCorporationId) : 0,
+      sponsorCorporationId: isSet(object.sponsorCorporationId)
+        ? Long.fromValue(object.sponsorCorporationId)
+        : Long.UZERO,
       responseMaxSize: isSet(object.responseMaxSize) ? globalThis.Number(object.responseMaxSize) : 0,
     };
   },
 
   toJSON(message: QueryListSponsorshipsRequest): unknown {
     const obj: any = {};
-    if (message.sponsorCorporationId !== 0) {
-      obj.sponsorCorporationId = Math.round(message.sponsorCorporationId);
+    if (!message.sponsorCorporationId.equals(Long.UZERO)) {
+      obj.sponsorCorporationId = (message.sponsorCorporationId || Long.UZERO).toString();
     }
     if (message.responseMaxSize !== 0) {
       obj.responseMaxSize = Math.round(message.responseMaxSize);
@@ -590,7 +603,9 @@ export const QueryListSponsorshipsRequest = {
   },
   fromPartial<I extends Exact<DeepPartial<QueryListSponsorshipsRequest>, I>>(object: I): QueryListSponsorshipsRequest {
     const message = createBaseQueryListSponsorshipsRequest();
-    message.sponsorCorporationId = object.sponsorCorporationId ?? 0;
+    message.sponsorCorporationId = (object.sponsorCorporationId !== undefined && object.sponsorCorporationId !== null)
+      ? Long.fromValue(object.sponsorCorporationId)
+      : Long.UZERO;
     message.responseMaxSize = object.responseMaxSize ?? 0;
     return message;
   },
@@ -805,7 +820,7 @@ interface Rpc {
 type Builtin = Date | Function | Uint8Array | string | number | boolean | undefined;
 
 export type DeepPartial<T> = T extends Builtin ? T
-  : T extends globalThis.Array<infer U> ? globalThis.Array<DeepPartial<U>>
+  : T extends Long ? string | number | Long : T extends globalThis.Array<infer U> ? globalThis.Array<DeepPartial<U>>
   : T extends ReadonlyArray<infer U> ? ReadonlyArray<DeepPartial<U>>
   : T extends {} ? { [K in keyof T]?: DeepPartial<T[K]> }
   : Partial<T>;
@@ -813,16 +828,6 @@ export type DeepPartial<T> = T extends Builtin ? T
 type KeysOfUnion<T> = T extends T ? keyof T : never;
 export type Exact<P, I extends P> = P extends Builtin ? P
   : P & { [K in keyof P]: Exact<P[K], I[K]> } & { [K in Exclude<keyof I, KeysOfUnion<P>>]: never };
-
-function longToNumber(long: Long): number {
-  if (long.gt(globalThis.Number.MAX_SAFE_INTEGER)) {
-    throw new globalThis.Error("Value is larger than Number.MAX_SAFE_INTEGER");
-  }
-  if (long.lt(globalThis.Number.MIN_SAFE_INTEGER)) {
-    throw new globalThis.Error("Value is smaller than Number.MIN_SAFE_INTEGER");
-  }
-  return long.toNumber();
-}
 
 if (_m0.util.Long !== Long) {
   _m0.util.Long = Long as any;

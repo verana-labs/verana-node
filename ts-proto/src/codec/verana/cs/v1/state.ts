@@ -5,7 +5,8 @@
 // source: verana/cs/v1/state.proto
 
 /* eslint-disable */
-import * as _m0 from "protobufjs/minimal";
+import Long from "long";
+import _m0 from "protobufjs/minimal";
 import {
   CredentialAnchoring,
   credentialAnchoringFromJSON,
@@ -32,7 +33,6 @@ import {
   verifierOnboardingModeFromJSON,
   verifierOnboardingModeToJSON,
 } from "./types";
-import Long = require("long");
 
 export const protobufPackage = "verana.cs.v1";
 
@@ -81,8 +81,8 @@ export function digestAlgorithmToJSON(object: DigestAlgorithm): string {
  * in Unix seconds, presentation_validity_period in seconds.
  */
 export interface CredentialSchemaRecord {
-  ecosystemId: number;
-  created: number;
+  ecosystemId: Long;
+  created: Long;
   archived: boolean;
   jsonSchema: string;
   issuerGrantorAccreditationValidityPeriod: number;
@@ -98,17 +98,17 @@ export interface CredentialSchemaRecord {
   credentialFormat: CredentialFormat;
   credentialAnchoring: CredentialAnchoring;
   pricingAssetType: PricingAssetType;
-  verifierCredentialSchemaIds: number[];
+  verifierCredentialSchemaIds: Long[];
   presentationValidityPeriod: number;
   pricingAsset: string;
   digestAlgorithm: DigestAlgorithm;
-  rootAccreditationIds: number[];
+  rootAccreditationIds: Long[];
 }
 
 function createBaseCredentialSchemaRecord(): CredentialSchemaRecord {
   return {
-    ecosystemId: 0,
-    created: 0,
+    ecosystemId: Long.UZERO,
+    created: Long.ZERO,
     archived: false,
     jsonSchema: "",
     issuerGrantorAccreditationValidityPeriod: 0,
@@ -134,10 +134,10 @@ function createBaseCredentialSchemaRecord(): CredentialSchemaRecord {
 
 export const CredentialSchemaRecord = {
   encode(message: CredentialSchemaRecord, writer: _m0.Writer = _m0.Writer.create()): _m0.Writer {
-    if (message.ecosystemId !== 0) {
+    if (!message.ecosystemId.equals(Long.UZERO)) {
       writer.uint32(8).uint64(message.ecosystemId);
     }
-    if (message.created !== 0) {
+    if (!message.created.equals(Long.ZERO)) {
       writer.uint32(16).int64(message.created);
     }
     if (message.archived !== false) {
@@ -219,14 +219,14 @@ export const CredentialSchemaRecord = {
             break;
           }
 
-          message.ecosystemId = longToNumber(reader.uint64() as Long);
+          message.ecosystemId = reader.uint64() as Long;
           continue;
         case 2:
           if (tag !== 16) {
             break;
           }
 
-          message.created = longToNumber(reader.int64() as Long);
+          message.created = reader.int64() as Long;
           continue;
         case 3:
           if (tag !== 24) {
@@ -335,7 +335,7 @@ export const CredentialSchemaRecord = {
           continue;
         case 18:
           if (tag === 144) {
-            message.verifierCredentialSchemaIds.push(longToNumber(reader.uint64() as Long));
+            message.verifierCredentialSchemaIds.push(reader.uint64() as Long);
 
             continue;
           }
@@ -343,7 +343,7 @@ export const CredentialSchemaRecord = {
           if (tag === 146) {
             const end2 = reader.uint32() + reader.pos;
             while (reader.pos < end2) {
-              message.verifierCredentialSchemaIds.push(longToNumber(reader.uint64() as Long));
+              message.verifierCredentialSchemaIds.push(reader.uint64() as Long);
             }
 
             continue;
@@ -373,7 +373,7 @@ export const CredentialSchemaRecord = {
           continue;
         case 22:
           if (tag === 176) {
-            message.rootAccreditationIds.push(longToNumber(reader.uint64() as Long));
+            message.rootAccreditationIds.push(reader.uint64() as Long);
 
             continue;
           }
@@ -381,7 +381,7 @@ export const CredentialSchemaRecord = {
           if (tag === 178) {
             const end2 = reader.uint32() + reader.pos;
             while (reader.pos < end2) {
-              message.rootAccreditationIds.push(longToNumber(reader.uint64() as Long));
+              message.rootAccreditationIds.push(reader.uint64() as Long);
             }
 
             continue;
@@ -399,8 +399,8 @@ export const CredentialSchemaRecord = {
 
   fromJSON(object: any): CredentialSchemaRecord {
     return {
-      ecosystemId: isSet(object.ecosystemId) ? globalThis.Number(object.ecosystemId) : 0,
-      created: isSet(object.created) ? globalThis.Number(object.created) : 0,
+      ecosystemId: isSet(object.ecosystemId) ? Long.fromValue(object.ecosystemId) : Long.UZERO,
+      created: isSet(object.created) ? Long.fromValue(object.created) : Long.ZERO,
       archived: isSet(object.archived) ? globalThis.Boolean(object.archived) : false,
       jsonSchema: isSet(object.jsonSchema) ? globalThis.String(object.jsonSchema) : "",
       issuerGrantorAccreditationValidityPeriod: isSet(object.issuerGrantorAccreditationValidityPeriod)
@@ -435,7 +435,7 @@ export const CredentialSchemaRecord = {
         : 0,
       pricingAssetType: isSet(object.pricingAssetType) ? pricingAssetTypeFromJSON(object.pricingAssetType) : 0,
       verifierCredentialSchemaIds: globalThis.Array.isArray(object?.verifierCredentialSchemaIds)
-        ? object.verifierCredentialSchemaIds.map((e: any) => globalThis.Number(e))
+        ? object.verifierCredentialSchemaIds.map((e: any) => Long.fromValue(e))
         : [],
       presentationValidityPeriod: isSet(object.presentationValidityPeriod)
         ? globalThis.Number(object.presentationValidityPeriod)
@@ -443,18 +443,18 @@ export const CredentialSchemaRecord = {
       pricingAsset: isSet(object.pricingAsset) ? globalThis.String(object.pricingAsset) : "",
       digestAlgorithm: isSet(object.digestAlgorithm) ? digestAlgorithmFromJSON(object.digestAlgorithm) : 0,
       rootAccreditationIds: globalThis.Array.isArray(object?.rootAccreditationIds)
-        ? object.rootAccreditationIds.map((e: any) => globalThis.Number(e))
+        ? object.rootAccreditationIds.map((e: any) => Long.fromValue(e))
         : [],
     };
   },
 
   toJSON(message: CredentialSchemaRecord): unknown {
     const obj: any = {};
-    if (message.ecosystemId !== 0) {
-      obj.ecosystemId = Math.round(message.ecosystemId);
+    if (!message.ecosystemId.equals(Long.UZERO)) {
+      obj.ecosystemId = (message.ecosystemId || Long.UZERO).toString();
     }
-    if (message.created !== 0) {
-      obj.created = Math.round(message.created);
+    if (!message.created.equals(Long.ZERO)) {
+      obj.created = (message.created || Long.ZERO).toString();
     }
     if (message.archived !== false) {
       obj.archived = message.archived;
@@ -502,7 +502,7 @@ export const CredentialSchemaRecord = {
       obj.pricingAssetType = pricingAssetTypeToJSON(message.pricingAssetType);
     }
     if (message.verifierCredentialSchemaIds?.length) {
-      obj.verifierCredentialSchemaIds = message.verifierCredentialSchemaIds.map((e) => Math.round(e));
+      obj.verifierCredentialSchemaIds = message.verifierCredentialSchemaIds.map((e) => (e || Long.UZERO).toString());
     }
     if (message.presentationValidityPeriod !== 0) {
       obj.presentationValidityPeriod = Math.round(message.presentationValidityPeriod);
@@ -514,7 +514,7 @@ export const CredentialSchemaRecord = {
       obj.digestAlgorithm = digestAlgorithmToJSON(message.digestAlgorithm);
     }
     if (message.rootAccreditationIds?.length) {
-      obj.rootAccreditationIds = message.rootAccreditationIds.map((e) => Math.round(e));
+      obj.rootAccreditationIds = message.rootAccreditationIds.map((e) => (e || Long.UZERO).toString());
     }
     return obj;
   },
@@ -524,8 +524,12 @@ export const CredentialSchemaRecord = {
   },
   fromPartial<I extends Exact<DeepPartial<CredentialSchemaRecord>, I>>(object: I): CredentialSchemaRecord {
     const message = createBaseCredentialSchemaRecord();
-    message.ecosystemId = object.ecosystemId ?? 0;
-    message.created = object.created ?? 0;
+    message.ecosystemId = (object.ecosystemId !== undefined && object.ecosystemId !== null)
+      ? Long.fromValue(object.ecosystemId)
+      : Long.UZERO;
+    message.created = (object.created !== undefined && object.created !== null)
+      ? Long.fromValue(object.created)
+      : Long.ZERO;
     message.archived = object.archived ?? false;
     message.jsonSchema = object.jsonSchema ?? "";
     message.issuerGrantorAccreditationValidityPeriod = object.issuerGrantorAccreditationValidityPeriod ?? 0;
@@ -541,11 +545,11 @@ export const CredentialSchemaRecord = {
     message.credentialFormat = object.credentialFormat ?? 0;
     message.credentialAnchoring = object.credentialAnchoring ?? 0;
     message.pricingAssetType = object.pricingAssetType ?? 0;
-    message.verifierCredentialSchemaIds = object.verifierCredentialSchemaIds?.map((e) => e) || [];
+    message.verifierCredentialSchemaIds = object.verifierCredentialSchemaIds?.map((e) => Long.fromValue(e)) || [];
     message.presentationValidityPeriod = object.presentationValidityPeriod ?? 0;
     message.pricingAsset = object.pricingAsset ?? "";
     message.digestAlgorithm = object.digestAlgorithm ?? 0;
-    message.rootAccreditationIds = object.rootAccreditationIds?.map((e) => e) || [];
+    message.rootAccreditationIds = object.rootAccreditationIds?.map((e) => Long.fromValue(e)) || [];
     return message;
   },
 };
@@ -553,7 +557,7 @@ export const CredentialSchemaRecord = {
 type Builtin = Date | Function | Uint8Array | string | number | boolean | undefined;
 
 export type DeepPartial<T> = T extends Builtin ? T
-  : T extends globalThis.Array<infer U> ? globalThis.Array<DeepPartial<U>>
+  : T extends Long ? string | number | Long : T extends globalThis.Array<infer U> ? globalThis.Array<DeepPartial<U>>
   : T extends ReadonlyArray<infer U> ? ReadonlyArray<DeepPartial<U>>
   : T extends {} ? { [K in keyof T]?: DeepPartial<T[K]> }
   : Partial<T>;
@@ -561,16 +565,6 @@ export type DeepPartial<T> = T extends Builtin ? T
 type KeysOfUnion<T> = T extends T ? keyof T : never;
 export type Exact<P, I extends P> = P extends Builtin ? P
   : P & { [K in keyof P]: Exact<P[K], I[K]> } & { [K in Exclude<keyof I, KeysOfUnion<P>>]: never };
-
-function longToNumber(long: Long): number {
-  if (long.gt(globalThis.Number.MAX_SAFE_INTEGER)) {
-    throw new globalThis.Error("Value is larger than Number.MAX_SAFE_INTEGER");
-  }
-  if (long.lt(globalThis.Number.MIN_SAFE_INTEGER)) {
-    throw new globalThis.Error("Value is smaller than Number.MIN_SAFE_INTEGER");
-  }
-  return long.toNumber();
-}
 
 if (_m0.util.Long !== Long) {
   _m0.util.Long = Long as any;

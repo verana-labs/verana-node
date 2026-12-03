@@ -369,13 +369,7 @@ func New(
 		if err != nil {
 			return nil, err
 		}
-		if err := app.TrustdepositKeeper.InitNetworkGasPriceNative(ctx); err != nil {
-			return nil, err
-		}
-		if err := app.assertGenesisCouncil(ctx); err != nil {
-			return nil, err
-		}
-		if err := app.assertGenesisVerifiableServices(ctx); err != nil {
+		if err := app.finishGenesis(ctx); err != nil {
 			return nil, err
 		}
 		return res, nil

@@ -85,13 +85,21 @@ func RunEcosystemAuthzSetupJourney(ctx context.Context, client cosmosclient.Clie
 
 	// Fund all accounts from cooluser (sequential sends from same account need waits)
 	fundAmount := math.NewInt(50000000) // 50 VNA each
-	lib.SendFunds(client, ctx, lib.COOLUSER_ADDRESS, adminAddr, fundAmount)
+	if err := lib.SendFunds(client, ctx, lib.COOLUSER_ADDRESS, adminAddr, lib.Uvna(fundAmount)); err != nil {
+		return err
+	}
 	waitForTx("admin funding")
-	lib.SendFunds(client, ctx, lib.COOLUSER_ADDRESS, member1Addr, fundAmount)
+	if err := lib.SendFunds(client, ctx, lib.COOLUSER_ADDRESS, member1Addr, lib.Uvna(fundAmount)); err != nil {
+		return err
+	}
 	waitForTx("member1 funding")
-	lib.SendFunds(client, ctx, lib.COOLUSER_ADDRESS, member2Addr, fundAmount)
+	if err := lib.SendFunds(client, ctx, lib.COOLUSER_ADDRESS, member2Addr, lib.Uvna(fundAmount)); err != nil {
+		return err
+	}
 	waitForTx("member2 funding")
-	lib.SendFunds(client, ctx, lib.COOLUSER_ADDRESS, delegateAddr, fundAmount)
+	if err := lib.SendFunds(client, ctx, lib.COOLUSER_ADDRESS, delegateAddr, lib.Uvna(fundAmount)); err != nil {
+		return err
+	}
 	waitForTx("delegate funding")
 	fmt.Println("✅ Step 1: Funded all accounts with 50 VNA each")
 
@@ -126,7 +134,9 @@ func RunEcosystemAuthzSetupJourney(ctx context.Context, client cosmosclient.Clie
 	// =========================================================================
 	fmt.Println("\n--- Step 3: Fund group policy address ---")
 
-	lib.SendFunds(client, ctx, lib.COOLUSER_ADDRESS, policyAddr, math.NewInt(50000000)) // 50 VNA
+	if err := lib.SendFunds(client, ctx, lib.COOLUSER_ADDRESS, policyAddr, lib.Uvna(math.NewInt(50000000))); err != nil { // 50 VNA
+		return err
+	}
 	fmt.Printf("✅ Step 3: Funded group policy address %s with 50 VNA\n", policyAddr)
 	waitForTx("policy funding")
 

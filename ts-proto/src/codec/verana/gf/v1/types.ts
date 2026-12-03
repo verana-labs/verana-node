@@ -5,9 +5,9 @@
 // source: verana/gf/v1/types.proto
 
 /* eslint-disable */
-import * as _m0 from "protobufjs/minimal";
+import Long from "long";
+import _m0 from "protobufjs/minimal";
 import { Timestamp } from "../../../google/protobuf/timestamp";
-import Long = require("long");
 
 export const protobufPackage = "verana.gf.v1";
 
@@ -17,12 +17,12 @@ export const protobufPackage = "verana.gf.v1";
  * network when neither is set.
  */
 export interface GovernanceFrameworkVersion {
-  id: number;
-  ecosystemId: number;
-  corporationId: number;
-  created: Date | undefined;
+  id: Long;
+  ecosystemId: Long;
+  corporationId: Long;
+  created?: Date | undefined;
   version: number;
-  activeSince: Date | undefined;
+  activeSince?: Date | undefined;
 }
 
 /**
@@ -30,9 +30,9 @@ export interface GovernanceFrameworkVersion {
  * attached to a GovernanceFrameworkVersion.
  */
 export interface GovernanceFrameworkDocument {
-  id: number;
-  gfvId: number;
-  created: Date | undefined;
+  id: Long;
+  gfvId: Long;
+  created?: Date | undefined;
   language: string;
   url: string;
   digestSri: string;
@@ -43,12 +43,12 @@ export interface GovernanceFrameworkDocument {
  * returning a version with its nested documents.
  */
 export interface GovernanceFrameworkVersionWithDocs {
-  id: number;
-  ecosystemId: number;
-  corporationId: number;
-  created: Date | undefined;
+  id: Long;
+  ecosystemId: Long;
+  corporationId: Long;
+  created?: Date | undefined;
   version: number;
-  activeSince: Date | undefined;
+  activeSince?: Date | undefined;
   documents: GovernanceFrameworkDocument[];
 }
 
@@ -57,10 +57,10 @@ export interface GovernanceFrameworkVersionWithDocs {
  * framework a corporation accepted, keyed by (ecosystem_id, corporation_id).
  */
 export interface EcosystemAcceptance {
-  ecosystemId: number;
-  corporationId: number;
+  ecosystemId: Long;
+  corporationId: Long;
   version: number;
-  accepted: Date | undefined;
+  accepted?: Date | undefined;
 }
 
 /**
@@ -72,24 +72,31 @@ export interface NetworkGovernance {
    * network_governance_framework_versions lists the network framework versions
    * in version order.
    */
-  networkGovernanceFrameworkVersions: number[];
+  networkGovernanceFrameworkVersions: Long[];
   /** ngf_acceptance_deadline ends the grace period of the last activation. */
-  ngfAcceptanceDeadline: Date | undefined;
+  ngfAcceptanceDeadline?: Date | undefined;
 }
 
 function createBaseGovernanceFrameworkVersion(): GovernanceFrameworkVersion {
-  return { id: 0, ecosystemId: 0, corporationId: 0, created: undefined, version: 0, activeSince: undefined };
+  return {
+    id: Long.UZERO,
+    ecosystemId: Long.UZERO,
+    corporationId: Long.UZERO,
+    created: undefined,
+    version: 0,
+    activeSince: undefined,
+  };
 }
 
 export const GovernanceFrameworkVersion = {
   encode(message: GovernanceFrameworkVersion, writer: _m0.Writer = _m0.Writer.create()): _m0.Writer {
-    if (message.id !== 0) {
+    if (!message.id.equals(Long.UZERO)) {
       writer.uint32(8).uint64(message.id);
     }
-    if (message.ecosystemId !== 0) {
+    if (!message.ecosystemId.equals(Long.UZERO)) {
       writer.uint32(16).uint64(message.ecosystemId);
     }
-    if (message.corporationId !== 0) {
+    if (!message.corporationId.equals(Long.UZERO)) {
       writer.uint32(24).uint64(message.corporationId);
     }
     if (message.created !== undefined) {
@@ -116,21 +123,21 @@ export const GovernanceFrameworkVersion = {
             break;
           }
 
-          message.id = longToNumber(reader.uint64() as Long);
+          message.id = reader.uint64() as Long;
           continue;
         case 2:
           if (tag !== 16) {
             break;
           }
 
-          message.ecosystemId = longToNumber(reader.uint64() as Long);
+          message.ecosystemId = reader.uint64() as Long;
           continue;
         case 3:
           if (tag !== 24) {
             break;
           }
 
-          message.corporationId = longToNumber(reader.uint64() as Long);
+          message.corporationId = reader.uint64() as Long;
           continue;
         case 4:
           if (tag !== 34) {
@@ -164,9 +171,9 @@ export const GovernanceFrameworkVersion = {
 
   fromJSON(object: any): GovernanceFrameworkVersion {
     return {
-      id: isSet(object.id) ? globalThis.Number(object.id) : 0,
-      ecosystemId: isSet(object.ecosystemId) ? globalThis.Number(object.ecosystemId) : 0,
-      corporationId: isSet(object.corporationId) ? globalThis.Number(object.corporationId) : 0,
+      id: isSet(object.id) ? Long.fromValue(object.id) : Long.UZERO,
+      ecosystemId: isSet(object.ecosystemId) ? Long.fromValue(object.ecosystemId) : Long.UZERO,
+      corporationId: isSet(object.corporationId) ? Long.fromValue(object.corporationId) : Long.UZERO,
       created: isSet(object.created) ? fromJsonTimestamp(object.created) : undefined,
       version: isSet(object.version) ? globalThis.Number(object.version) : 0,
       activeSince: isSet(object.activeSince) ? fromJsonTimestamp(object.activeSince) : undefined,
@@ -175,14 +182,14 @@ export const GovernanceFrameworkVersion = {
 
   toJSON(message: GovernanceFrameworkVersion): unknown {
     const obj: any = {};
-    if (message.id !== 0) {
-      obj.id = Math.round(message.id);
+    if (!message.id.equals(Long.UZERO)) {
+      obj.id = (message.id || Long.UZERO).toString();
     }
-    if (message.ecosystemId !== 0) {
-      obj.ecosystemId = Math.round(message.ecosystemId);
+    if (!message.ecosystemId.equals(Long.UZERO)) {
+      obj.ecosystemId = (message.ecosystemId || Long.UZERO).toString();
     }
-    if (message.corporationId !== 0) {
-      obj.corporationId = Math.round(message.corporationId);
+    if (!message.corporationId.equals(Long.UZERO)) {
+      obj.corporationId = (message.corporationId || Long.UZERO).toString();
     }
     if (message.created !== undefined) {
       obj.created = message.created.toISOString();
@@ -201,9 +208,13 @@ export const GovernanceFrameworkVersion = {
   },
   fromPartial<I extends Exact<DeepPartial<GovernanceFrameworkVersion>, I>>(object: I): GovernanceFrameworkVersion {
     const message = createBaseGovernanceFrameworkVersion();
-    message.id = object.id ?? 0;
-    message.ecosystemId = object.ecosystemId ?? 0;
-    message.corporationId = object.corporationId ?? 0;
+    message.id = (object.id !== undefined && object.id !== null) ? Long.fromValue(object.id) : Long.UZERO;
+    message.ecosystemId = (object.ecosystemId !== undefined && object.ecosystemId !== null)
+      ? Long.fromValue(object.ecosystemId)
+      : Long.UZERO;
+    message.corporationId = (object.corporationId !== undefined && object.corporationId !== null)
+      ? Long.fromValue(object.corporationId)
+      : Long.UZERO;
     message.created = object.created ?? undefined;
     message.version = object.version ?? 0;
     message.activeSince = object.activeSince ?? undefined;
@@ -212,15 +223,15 @@ export const GovernanceFrameworkVersion = {
 };
 
 function createBaseGovernanceFrameworkDocument(): GovernanceFrameworkDocument {
-  return { id: 0, gfvId: 0, created: undefined, language: "", url: "", digestSri: "" };
+  return { id: Long.UZERO, gfvId: Long.UZERO, created: undefined, language: "", url: "", digestSri: "" };
 }
 
 export const GovernanceFrameworkDocument = {
   encode(message: GovernanceFrameworkDocument, writer: _m0.Writer = _m0.Writer.create()): _m0.Writer {
-    if (message.id !== 0) {
+    if (!message.id.equals(Long.UZERO)) {
       writer.uint32(8).uint64(message.id);
     }
-    if (message.gfvId !== 0) {
+    if (!message.gfvId.equals(Long.UZERO)) {
       writer.uint32(16).uint64(message.gfvId);
     }
     if (message.created !== undefined) {
@@ -250,14 +261,14 @@ export const GovernanceFrameworkDocument = {
             break;
           }
 
-          message.id = longToNumber(reader.uint64() as Long);
+          message.id = reader.uint64() as Long;
           continue;
         case 2:
           if (tag !== 16) {
             break;
           }
 
-          message.gfvId = longToNumber(reader.uint64() as Long);
+          message.gfvId = reader.uint64() as Long;
           continue;
         case 3:
           if (tag !== 26) {
@@ -298,8 +309,8 @@ export const GovernanceFrameworkDocument = {
 
   fromJSON(object: any): GovernanceFrameworkDocument {
     return {
-      id: isSet(object.id) ? globalThis.Number(object.id) : 0,
-      gfvId: isSet(object.gfvId) ? globalThis.Number(object.gfvId) : 0,
+      id: isSet(object.id) ? Long.fromValue(object.id) : Long.UZERO,
+      gfvId: isSet(object.gfvId) ? Long.fromValue(object.gfvId) : Long.UZERO,
       created: isSet(object.created) ? fromJsonTimestamp(object.created) : undefined,
       language: isSet(object.language) ? globalThis.String(object.language) : "",
       url: isSet(object.url) ? globalThis.String(object.url) : "",
@@ -309,11 +320,11 @@ export const GovernanceFrameworkDocument = {
 
   toJSON(message: GovernanceFrameworkDocument): unknown {
     const obj: any = {};
-    if (message.id !== 0) {
-      obj.id = Math.round(message.id);
+    if (!message.id.equals(Long.UZERO)) {
+      obj.id = (message.id || Long.UZERO).toString();
     }
-    if (message.gfvId !== 0) {
-      obj.gfvId = Math.round(message.gfvId);
+    if (!message.gfvId.equals(Long.UZERO)) {
+      obj.gfvId = (message.gfvId || Long.UZERO).toString();
     }
     if (message.created !== undefined) {
       obj.created = message.created.toISOString();
@@ -335,8 +346,8 @@ export const GovernanceFrameworkDocument = {
   },
   fromPartial<I extends Exact<DeepPartial<GovernanceFrameworkDocument>, I>>(object: I): GovernanceFrameworkDocument {
     const message = createBaseGovernanceFrameworkDocument();
-    message.id = object.id ?? 0;
-    message.gfvId = object.gfvId ?? 0;
+    message.id = (object.id !== undefined && object.id !== null) ? Long.fromValue(object.id) : Long.UZERO;
+    message.gfvId = (object.gfvId !== undefined && object.gfvId !== null) ? Long.fromValue(object.gfvId) : Long.UZERO;
     message.created = object.created ?? undefined;
     message.language = object.language ?? "";
     message.url = object.url ?? "";
@@ -347,9 +358,9 @@ export const GovernanceFrameworkDocument = {
 
 function createBaseGovernanceFrameworkVersionWithDocs(): GovernanceFrameworkVersionWithDocs {
   return {
-    id: 0,
-    ecosystemId: 0,
-    corporationId: 0,
+    id: Long.UZERO,
+    ecosystemId: Long.UZERO,
+    corporationId: Long.UZERO,
     created: undefined,
     version: 0,
     activeSince: undefined,
@@ -359,13 +370,13 @@ function createBaseGovernanceFrameworkVersionWithDocs(): GovernanceFrameworkVers
 
 export const GovernanceFrameworkVersionWithDocs = {
   encode(message: GovernanceFrameworkVersionWithDocs, writer: _m0.Writer = _m0.Writer.create()): _m0.Writer {
-    if (message.id !== 0) {
+    if (!message.id.equals(Long.UZERO)) {
       writer.uint32(8).uint64(message.id);
     }
-    if (message.ecosystemId !== 0) {
+    if (!message.ecosystemId.equals(Long.UZERO)) {
       writer.uint32(16).uint64(message.ecosystemId);
     }
-    if (message.corporationId !== 0) {
+    if (!message.corporationId.equals(Long.UZERO)) {
       writer.uint32(24).uint64(message.corporationId);
     }
     if (message.created !== undefined) {
@@ -395,21 +406,21 @@ export const GovernanceFrameworkVersionWithDocs = {
             break;
           }
 
-          message.id = longToNumber(reader.uint64() as Long);
+          message.id = reader.uint64() as Long;
           continue;
         case 2:
           if (tag !== 16) {
             break;
           }
 
-          message.ecosystemId = longToNumber(reader.uint64() as Long);
+          message.ecosystemId = reader.uint64() as Long;
           continue;
         case 3:
           if (tag !== 24) {
             break;
           }
 
-          message.corporationId = longToNumber(reader.uint64() as Long);
+          message.corporationId = reader.uint64() as Long;
           continue;
         case 4:
           if (tag !== 34) {
@@ -450,9 +461,9 @@ export const GovernanceFrameworkVersionWithDocs = {
 
   fromJSON(object: any): GovernanceFrameworkVersionWithDocs {
     return {
-      id: isSet(object.id) ? globalThis.Number(object.id) : 0,
-      ecosystemId: isSet(object.ecosystemId) ? globalThis.Number(object.ecosystemId) : 0,
-      corporationId: isSet(object.corporationId) ? globalThis.Number(object.corporationId) : 0,
+      id: isSet(object.id) ? Long.fromValue(object.id) : Long.UZERO,
+      ecosystemId: isSet(object.ecosystemId) ? Long.fromValue(object.ecosystemId) : Long.UZERO,
+      corporationId: isSet(object.corporationId) ? Long.fromValue(object.corporationId) : Long.UZERO,
       created: isSet(object.created) ? fromJsonTimestamp(object.created) : undefined,
       version: isSet(object.version) ? globalThis.Number(object.version) : 0,
       activeSince: isSet(object.activeSince) ? fromJsonTimestamp(object.activeSince) : undefined,
@@ -464,14 +475,14 @@ export const GovernanceFrameworkVersionWithDocs = {
 
   toJSON(message: GovernanceFrameworkVersionWithDocs): unknown {
     const obj: any = {};
-    if (message.id !== 0) {
-      obj.id = Math.round(message.id);
+    if (!message.id.equals(Long.UZERO)) {
+      obj.id = (message.id || Long.UZERO).toString();
     }
-    if (message.ecosystemId !== 0) {
-      obj.ecosystemId = Math.round(message.ecosystemId);
+    if (!message.ecosystemId.equals(Long.UZERO)) {
+      obj.ecosystemId = (message.ecosystemId || Long.UZERO).toString();
     }
-    if (message.corporationId !== 0) {
-      obj.corporationId = Math.round(message.corporationId);
+    if (!message.corporationId.equals(Long.UZERO)) {
+      obj.corporationId = (message.corporationId || Long.UZERO).toString();
     }
     if (message.created !== undefined) {
       obj.created = message.created.toISOString();
@@ -497,9 +508,13 @@ export const GovernanceFrameworkVersionWithDocs = {
     object: I,
   ): GovernanceFrameworkVersionWithDocs {
     const message = createBaseGovernanceFrameworkVersionWithDocs();
-    message.id = object.id ?? 0;
-    message.ecosystemId = object.ecosystemId ?? 0;
-    message.corporationId = object.corporationId ?? 0;
+    message.id = (object.id !== undefined && object.id !== null) ? Long.fromValue(object.id) : Long.UZERO;
+    message.ecosystemId = (object.ecosystemId !== undefined && object.ecosystemId !== null)
+      ? Long.fromValue(object.ecosystemId)
+      : Long.UZERO;
+    message.corporationId = (object.corporationId !== undefined && object.corporationId !== null)
+      ? Long.fromValue(object.corporationId)
+      : Long.UZERO;
     message.created = object.created ?? undefined;
     message.version = object.version ?? 0;
     message.activeSince = object.activeSince ?? undefined;
@@ -509,15 +524,15 @@ export const GovernanceFrameworkVersionWithDocs = {
 };
 
 function createBaseEcosystemAcceptance(): EcosystemAcceptance {
-  return { ecosystemId: 0, corporationId: 0, version: 0, accepted: undefined };
+  return { ecosystemId: Long.UZERO, corporationId: Long.UZERO, version: 0, accepted: undefined };
 }
 
 export const EcosystemAcceptance = {
   encode(message: EcosystemAcceptance, writer: _m0.Writer = _m0.Writer.create()): _m0.Writer {
-    if (message.ecosystemId !== 0) {
+    if (!message.ecosystemId.equals(Long.UZERO)) {
       writer.uint32(8).uint64(message.ecosystemId);
     }
-    if (message.corporationId !== 0) {
+    if (!message.corporationId.equals(Long.UZERO)) {
       writer.uint32(16).uint64(message.corporationId);
     }
     if (message.version !== 0) {
@@ -541,14 +556,14 @@ export const EcosystemAcceptance = {
             break;
           }
 
-          message.ecosystemId = longToNumber(reader.uint64() as Long);
+          message.ecosystemId = reader.uint64() as Long;
           continue;
         case 2:
           if (tag !== 16) {
             break;
           }
 
-          message.corporationId = longToNumber(reader.uint64() as Long);
+          message.corporationId = reader.uint64() as Long;
           continue;
         case 3:
           if (tag !== 24) {
@@ -575,8 +590,8 @@ export const EcosystemAcceptance = {
 
   fromJSON(object: any): EcosystemAcceptance {
     return {
-      ecosystemId: isSet(object.ecosystemId) ? globalThis.Number(object.ecosystemId) : 0,
-      corporationId: isSet(object.corporationId) ? globalThis.Number(object.corporationId) : 0,
+      ecosystemId: isSet(object.ecosystemId) ? Long.fromValue(object.ecosystemId) : Long.UZERO,
+      corporationId: isSet(object.corporationId) ? Long.fromValue(object.corporationId) : Long.UZERO,
       version: isSet(object.version) ? globalThis.Number(object.version) : 0,
       accepted: isSet(object.accepted) ? fromJsonTimestamp(object.accepted) : undefined,
     };
@@ -584,11 +599,11 @@ export const EcosystemAcceptance = {
 
   toJSON(message: EcosystemAcceptance): unknown {
     const obj: any = {};
-    if (message.ecosystemId !== 0) {
-      obj.ecosystemId = Math.round(message.ecosystemId);
+    if (!message.ecosystemId.equals(Long.UZERO)) {
+      obj.ecosystemId = (message.ecosystemId || Long.UZERO).toString();
     }
-    if (message.corporationId !== 0) {
-      obj.corporationId = Math.round(message.corporationId);
+    if (!message.corporationId.equals(Long.UZERO)) {
+      obj.corporationId = (message.corporationId || Long.UZERO).toString();
     }
     if (message.version !== 0) {
       obj.version = Math.round(message.version);
@@ -604,8 +619,12 @@ export const EcosystemAcceptance = {
   },
   fromPartial<I extends Exact<DeepPartial<EcosystemAcceptance>, I>>(object: I): EcosystemAcceptance {
     const message = createBaseEcosystemAcceptance();
-    message.ecosystemId = object.ecosystemId ?? 0;
-    message.corporationId = object.corporationId ?? 0;
+    message.ecosystemId = (object.ecosystemId !== undefined && object.ecosystemId !== null)
+      ? Long.fromValue(object.ecosystemId)
+      : Long.UZERO;
+    message.corporationId = (object.corporationId !== undefined && object.corporationId !== null)
+      ? Long.fromValue(object.corporationId)
+      : Long.UZERO;
     message.version = object.version ?? 0;
     message.accepted = object.accepted ?? undefined;
     return message;
@@ -638,7 +657,7 @@ export const NetworkGovernance = {
       switch (tag >>> 3) {
         case 1:
           if (tag === 8) {
-            message.networkGovernanceFrameworkVersions.push(longToNumber(reader.uint64() as Long));
+            message.networkGovernanceFrameworkVersions.push(reader.uint64() as Long);
 
             continue;
           }
@@ -646,7 +665,7 @@ export const NetworkGovernance = {
           if (tag === 10) {
             const end2 = reader.uint32() + reader.pos;
             while (reader.pos < end2) {
-              message.networkGovernanceFrameworkVersions.push(longToNumber(reader.uint64() as Long));
+              message.networkGovernanceFrameworkVersions.push(reader.uint64() as Long);
             }
 
             continue;
@@ -672,7 +691,7 @@ export const NetworkGovernance = {
   fromJSON(object: any): NetworkGovernance {
     return {
       networkGovernanceFrameworkVersions: globalThis.Array.isArray(object?.networkGovernanceFrameworkVersions)
-        ? object.networkGovernanceFrameworkVersions.map((e: any) => globalThis.Number(e))
+        ? object.networkGovernanceFrameworkVersions.map((e: any) => Long.fromValue(e))
         : [],
       ngfAcceptanceDeadline: isSet(object.ngfAcceptanceDeadline)
         ? fromJsonTimestamp(object.ngfAcceptanceDeadline)
@@ -683,7 +702,9 @@ export const NetworkGovernance = {
   toJSON(message: NetworkGovernance): unknown {
     const obj: any = {};
     if (message.networkGovernanceFrameworkVersions?.length) {
-      obj.networkGovernanceFrameworkVersions = message.networkGovernanceFrameworkVersions.map((e) => Math.round(e));
+      obj.networkGovernanceFrameworkVersions = message.networkGovernanceFrameworkVersions.map((e) =>
+        (e || Long.UZERO).toString()
+      );
     }
     if (message.ngfAcceptanceDeadline !== undefined) {
       obj.ngfAcceptanceDeadline = message.ngfAcceptanceDeadline.toISOString();
@@ -696,7 +717,8 @@ export const NetworkGovernance = {
   },
   fromPartial<I extends Exact<DeepPartial<NetworkGovernance>, I>>(object: I): NetworkGovernance {
     const message = createBaseNetworkGovernance();
-    message.networkGovernanceFrameworkVersions = object.networkGovernanceFrameworkVersions?.map((e) => e) || [];
+    message.networkGovernanceFrameworkVersions =
+      object.networkGovernanceFrameworkVersions?.map((e) => Long.fromValue(e)) || [];
     message.ngfAcceptanceDeadline = object.ngfAcceptanceDeadline ?? undefined;
     return message;
   },
@@ -705,7 +727,7 @@ export const NetworkGovernance = {
 type Builtin = Date | Function | Uint8Array | string | number | boolean | undefined;
 
 export type DeepPartial<T> = T extends Builtin ? T
-  : T extends globalThis.Array<infer U> ? globalThis.Array<DeepPartial<U>>
+  : T extends Long ? string | number | Long : T extends globalThis.Array<infer U> ? globalThis.Array<DeepPartial<U>>
   : T extends ReadonlyArray<infer U> ? ReadonlyArray<DeepPartial<U>>
   : T extends {} ? { [K in keyof T]?: DeepPartial<T[K]> }
   : Partial<T>;
@@ -715,13 +737,13 @@ export type Exact<P, I extends P> = P extends Builtin ? P
   : P & { [K in keyof P]: Exact<P[K], I[K]> } & { [K in Exclude<keyof I, KeysOfUnion<P>>]: never };
 
 function toTimestamp(date: Date): Timestamp {
-  const seconds = Math.trunc(date.getTime() / 1_000);
+  const seconds = numberToLong(Math.trunc(date.getTime() / 1_000));
   const nanos = (date.getTime() % 1_000) * 1_000_000;
   return { seconds, nanos };
 }
 
 function fromTimestamp(t: Timestamp): Date {
-  let millis = (t.seconds || 0) * 1_000;
+  let millis = (t.seconds.toNumber() || 0) * 1_000;
   millis += (t.nanos || 0) / 1_000_000;
   return new globalThis.Date(millis);
 }
@@ -736,14 +758,8 @@ function fromJsonTimestamp(o: any): Date {
   }
 }
 
-function longToNumber(long: Long): number {
-  if (long.gt(globalThis.Number.MAX_SAFE_INTEGER)) {
-    throw new globalThis.Error("Value is larger than Number.MAX_SAFE_INTEGER");
-  }
-  if (long.lt(globalThis.Number.MIN_SAFE_INTEGER)) {
-    throw new globalThis.Error("Value is smaller than Number.MIN_SAFE_INTEGER");
-  }
-  return long.toNumber();
+function numberToLong(number: number) {
+  return Long.fromNumber(number);
 }
 
 if (_m0.util.Long !== Long) {

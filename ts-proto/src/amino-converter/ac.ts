@@ -16,23 +16,21 @@ import {
 } from "../codec/verana/ac/v1/tx";
 import {
   aminoToBytes,
+  aminoToU64,
   bytesToAmino,
   clean,
   dateToIsoAmino,
   isoToDate,
-  strToU64,
   u32ToAmino,
-  u64ToStr,
   u64ToStrIfNonZero,
 } from "./util/helpers";
 
-const u64 = (s: any) => (strToU64(s) != null ? Number(strToU64(s)!.toString()) : 0);
 
 export const MsgCreateRootAccreditationAminoConverter: AminoConverter = {
   aminoType: "verana/x/ac/MsgCreateRootAccreditation",
   toAmino: (m: MsgCreateRootAccreditation) => clean({
-    corporation: m.corporation ?? "",
-    signer: m.signer ?? "",
+    corporation: m.corporation || undefined,
+    signer: m.signer || undefined,
     schema_id: u64ToStrIfNonZero(m.schemaId),
     vs_id: u64ToStrIfNonZero(m.vsId),
     effective_from: dateToIsoAmino(m.effectiveFrom),
@@ -45,29 +43,29 @@ export const MsgCreateRootAccreditationAminoConverter: AminoConverter = {
     MsgCreateRootAccreditation.fromPartial({
       corporation: a.corporation,
       signer: a.signer,
-      schemaId: u64(a.schema_id),
-      vsId: u64(a.vs_id),
+      schemaId: aminoToU64(a.schema_id),
+      vsId: aminoToU64(a.vs_id),
       effectiveFrom: isoToDate(a.effective_from),
       effectiveUntil: isoToDate(a.effective_until),
-      validationFees: u64(a.validation_fees),
-      issuanceFees: u64(a.issuance_fees),
-      verificationFees: u64(a.verification_fees),
+      validationFees: aminoToU64(a.validation_fees),
+      issuanceFees: aminoToU64(a.issuance_fees),
+      verificationFees: aminoToU64(a.verification_fees),
     }),
 };
 
 export const MsgSetAccreditationEffectiveUntilAminoConverter: AminoConverter = {
   aminoType: "verana/x/ac/MsgSetEffectiveUntil",
   toAmino: (m: MsgSetAccreditationEffectiveUntil) => clean({
-    corporation: m.corporation ?? "",
-    signer: m.signer ?? "",
-    id: u64ToStr(m.id),
+    corporation: m.corporation || undefined,
+    signer: m.signer || undefined,
+    id: u64ToStrIfNonZero(m.id),
     effective_until: dateToIsoAmino(m.effectiveUntil),
   }),
   fromAmino: (a: any): MsgSetAccreditationEffectiveUntil =>
     MsgSetAccreditationEffectiveUntil.fromPartial({
       corporation: a.corporation,
       signer: a.signer,
-      id: u64(a.id),
+      id: aminoToU64(a.id),
       effectiveUntil: isoToDate(a.effective_until),
     }),
 };
@@ -75,19 +73,19 @@ export const MsgSetAccreditationEffectiveUntilAminoConverter: AminoConverter = {
 export const MsgRevokeAccreditationAminoConverter: AminoConverter = {
   aminoType: "verana/x/ac/MsgRevokeAccreditation",
   toAmino: (m: MsgRevokeAccreditation) => clean({
-    corporation: m.corporation ?? "",
-    signer: m.signer ?? "",
-    id: u64ToStr(m.id),
+    corporation: m.corporation || undefined,
+    signer: m.signer || undefined,
+    id: u64ToStrIfNonZero(m.id),
   }),
   fromAmino: (a: any): MsgRevokeAccreditation =>
-    MsgRevokeAccreditation.fromPartial({ corporation: a.corporation, signer: a.signer, id: u64(a.id) }),
+    MsgRevokeAccreditation.fromPartial({ corporation: a.corporation, signer: a.signer, id: aminoToU64(a.id) }),
 };
 
 export const MsgSelfCreateAccreditationAminoConverter: AminoConverter = {
   aminoType: "verana/x/ac/MsgSelfCreateAccreditation",
   toAmino: (m: MsgSelfCreateAccreditation) => clean({
-    corporation: m.corporation ?? "",
-    signer: m.signer ?? "",
+    corporation: m.corporation || undefined,
+    signer: m.signer || undefined,
     role: m.role || undefined,
     validator_accreditation_id: u64ToStrIfNonZero(m.validatorAccreditationId),
     vs_id: u64ToStrIfNonZero(m.vsId),
@@ -101,32 +99,32 @@ export const MsgSelfCreateAccreditationAminoConverter: AminoConverter = {
       corporation: a.corporation,
       signer: a.signer,
       role: a.role ?? 0,
-      validatorAccreditationId: u64(a.validator_accreditation_id),
-      vsId: u64(a.vs_id),
+      validatorAccreditationId: aminoToU64(a.validator_accreditation_id),
+      vsId: aminoToU64(a.vs_id),
       effectiveFrom: isoToDate(a.effective_from),
       effectiveUntil: isoToDate(a.effective_until),
-      verificationFees: u64(a.verification_fees),
-      validationFees: u64(a.validation_fees),
+      verificationFees: aminoToU64(a.verification_fees),
+      validationFees: aminoToU64(a.validation_fees),
     }),
 };
 
 export const MsgSlashParticipationTrustDepositAminoConverter: AminoConverter = {
   aminoType: "verana/x/ac/MsgSlashParticipation",
   toAmino: ({ corporation, signer, vsId, schemaId, role, percent, exclude }: MsgSlashParticipationTrustDeposit) => clean({
-    corporation,
-    signer,
+    corporation: corporation || undefined,
+    signer: signer || undefined,
     vs_id: u64ToStrIfNonZero(vsId),
     schema_id: u64ToStrIfNonZero(schemaId),
     role: role || undefined,
-    percent,
+    percent: percent || "0",
     exclude: exclude || undefined,
   }),
   fromAmino: (value: any) =>
     MsgSlashParticipationTrustDeposit.fromPartial({
       corporation: value.corporation,
       signer: value.signer,
-      vsId: u64(value.vs_id),
-      schemaId: u64(value.schema_id),
+      vsId: aminoToU64(value.vs_id),
+      schemaId: aminoToU64(value.schema_id),
       role: value.role ?? 0,
       percent: value.percent,
       exclude: value.exclude ?? false,
@@ -136,8 +134,8 @@ export const MsgSlashParticipationTrustDepositAminoConverter: AminoConverter = {
 export const MsgSetParticipationExclusionAminoConverter: AminoConverter = {
   aminoType: "verana/x/ac/MsgSetExclusion",
   toAmino: ({ corporation, signer, vsId, schemaId, role, excluded }: MsgSetParticipationExclusion) => clean({
-    corporation,
-    signer,
+    corporation: corporation || undefined,
+    signer: signer || undefined,
     vs_id: u64ToStrIfNonZero(vsId),
     schema_id: u64ToStrIfNonZero(schemaId),
     role: role || undefined,
@@ -147,8 +145,8 @@ export const MsgSetParticipationExclusionAminoConverter: AminoConverter = {
     MsgSetParticipationExclusion.fromPartial({
       corporation: value.corporation,
       signer: value.signer,
-      vsId: u64(value.vs_id),
-      schemaId: u64(value.schema_id),
+      vsId: aminoToU64(value.vs_id),
+      schemaId: aminoToU64(value.schema_id),
       role: value.role ?? 0,
       excluded: value.excluded ?? false,
     }),
@@ -157,8 +155,8 @@ export const MsgSetParticipationExclusionAminoConverter: AminoConverter = {
 export const MsgTriggerResolverAminoConverter: AminoConverter = {
   aminoType: "verana/x/ac/MsgTriggerResolver",
   toAmino: ({ corporation, signer, vsId, id }: MsgTriggerResolver) => clean({
-    corporation,
-    signer,
+    corporation: corporation || undefined,
+    signer: signer || undefined,
     vs_id: u64ToStrIfNonZero(vsId),
     id: u64ToStrIfNonZero(id),
   }),
@@ -166,8 +164,8 @@ export const MsgTriggerResolverAminoConverter: AminoConverter = {
     MsgTriggerResolver.fromPartial({
       corporation: value.corporation,
       signer: value.signer,
-      vsId: u64(value.vs_id),
-      id: u64(value.id),
+      vsId: aminoToU64(value.vs_id),
+      id: aminoToU64(value.id),
     }),
 };
 
@@ -189,12 +187,12 @@ export const MsgStartOnboardingAminoConverter: AminoConverter = {
       corporation: a.corporation ?? "",
       signer: a.signer ?? "",
       role: a.role ?? 0,
-      validatorAccreditationId: u64(a.validator_accreditation_id),
-      validationFees: u64(a.validation_fees),
-      issuanceFees: u64(a.issuance_fees),
-      verificationFees: u64(a.verification_fees),
+      validatorAccreditationId: aminoToU64(a.validator_accreditation_id),
+      validationFees: aminoToU64(a.validation_fees),
+      issuanceFees: aminoToU64(a.issuance_fees),
+      verificationFees: aminoToU64(a.verification_fees),
       vuaRewardRate: a.vua_reward_rate ?? "",
-      vsId: u64(a.vs_id),
+      vsId: aminoToU64(a.vs_id),
     }),
 };
 
@@ -206,7 +204,7 @@ export const MsgRenewOnboardingAminoConverter: AminoConverter = {
     id: u64ToStrIfNonZero(m.id),
   }),
   fromAmino: (a: any) =>
-    MsgRenewOnboarding.fromPartial({ corporation: a.corporation ?? "", signer: a.signer ?? "", id: u64(a.id) }),
+    MsgRenewOnboarding.fromPartial({ corporation: a.corporation ?? "", signer: a.signer ?? "", id: aminoToU64(a.id) }),
 };
 
 export const MsgValidateOnboardingAminoConverter: AminoConverter = {
@@ -220,18 +218,18 @@ export const MsgValidateOnboardingAminoConverter: AminoConverter = {
     issuance_fees: u64ToStrIfNonZero(m.issuanceFees),
     verification_fees: u64ToStrIfNonZero(m.verificationFees),
     onboarding_summary_digest: m.onboardingSummaryDigest || undefined,
-    issuance_fee_discount: m.issuanceFeeDiscount,
-    verification_fee_discount: m.verificationFeeDiscount,
+    issuance_fee_discount: m.issuanceFeeDiscount || "0",
+    verification_fee_discount: m.verificationFeeDiscount || "0",
   }),
   fromAmino: (a: any) =>
     MsgValidateOnboarding.fromPartial({
       corporation: a.corporation ?? "",
       signer: a.signer ?? "",
-      id: u64(a.id),
+      id: aminoToU64(a.id),
       effectiveUntil: isoToDate(a.effective_until),
-      validationFees: u64(a.validation_fees),
-      issuanceFees: u64(a.issuance_fees),
-      verificationFees: u64(a.verification_fees),
+      validationFees: aminoToU64(a.validation_fees),
+      issuanceFees: aminoToU64(a.issuance_fees),
+      verificationFees: aminoToU64(a.verification_fees),
       onboardingSummaryDigest: a.onboarding_summary_digest ?? "",
       issuanceFeeDiscount: a.issuance_fee_discount ?? "",
       verificationFeeDiscount: a.verification_fee_discount ?? "",
@@ -246,7 +244,7 @@ export const MsgWithdrawOnboardingRequestAminoConverter: AminoConverter = {
     id: u64ToStrIfNonZero(m.id),
   }),
   fromAmino: (a: any) =>
-    MsgWithdrawOnboardingRequest.fromPartial({ corporation: a.corporation ?? "", signer: a.signer ?? "", id: u64(a.id) }),
+    MsgWithdrawOnboardingRequest.fromPartial({ corporation: a.corporation ?? "", signer: a.signer ?? "", id: aminoToU64(a.id) }),
 };
 
 export const MsgRecordCredentialIssuanceAminoConverter: AminoConverter = {
@@ -267,10 +265,10 @@ export const MsgRecordCredentialIssuanceAminoConverter: AminoConverter = {
       corporation: a.corporation,
       signer: a.signer,
       exchangeId: a.exchange_id,
-      schemaId: u64(a.schema_id),
-      issuerAccreditationId: u64(a.issuer_accreditation_id),
-      issuerVsId: u64(a.issuer_vs_id),
-      vuaIssuerAccreditationId: u64(a.vua_issuer_accreditation_id),
+      schemaId: aminoToU64(a.schema_id),
+      issuerAccreditationId: aminoToU64(a.issuer_accreditation_id),
+      issuerVsId: aminoToU64(a.issuer_vs_id),
+      vuaIssuerAccreditationId: aminoToU64(a.vua_issuer_accreditation_id),
       credentialDigest: aminoToBytes(a.credential_digest),
       credentialValidUntil: isoToDate(a.credential_valid_until),
     }),
@@ -295,12 +293,12 @@ export const MsgRecordCredentialPresentationAminoConverter: AminoConverter = {
       corporation: a.corporation,
       signer: a.signer,
       exchangeId: a.exchange_id,
-      schemaId: u64(a.schema_id),
-      verifierAccreditationId: u64(a.verifier_accreditation_id),
-      verifierVsId: u64(a.verifier_vs_id),
-      issuerAccreditationId: u64(a.issuer_accreditation_id),
-      issuerVsId: u64(a.issuer_vs_id),
-      vuaIssuerAccreditationId: u64(a.vua_issuer_accreditation_id),
+      schemaId: aminoToU64(a.schema_id),
+      verifierAccreditationId: aminoToU64(a.verifier_accreditation_id),
+      verifierVsId: aminoToU64(a.verifier_vs_id),
+      issuerAccreditationId: aminoToU64(a.issuer_accreditation_id),
+      issuerVsId: aminoToU64(a.issuer_vs_id),
+      vuaIssuerAccreditationId: aminoToU64(a.vua_issuer_accreditation_id),
       presentationDigest: aminoToBytes(a.presentation_digest),
     }),
 };

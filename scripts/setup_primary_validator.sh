@@ -14,10 +14,15 @@ GENESIS_JSON_PATH="$HOME_DIR/config/genesis.json"
 APP_TOML_PATH="$HOME_DIR/config/app.toml"
 CONFIG_TOML_PATH="$HOME_DIR/config/config.toml"
 VALIDATOR_NAME="cooluser"
-VALIDATOR_AMOUNT="1000000000000000000000uvna"
+# The second coin lets the harness price schemas in a coin other than the native denom.
+VALIDATOR_AMOUNT="1000000000000000000uvna,1000000000000000uusdc"
 SEED_PHRASE_COOLUSER="pink glory help gown abstract eight nice crazy forward ketchup skill cheese"
 SEED_PHRASE_COUNCIL_MEMBER1="answer effort virtual mother muffin stadium buddy air enact luggage burger slim couch brass sight merge legend aspect clown boss august wish unknown wasp"
 SEED_PHRASE_COUNCIL_MEMBER2="kitchen enough rough enforce bamboo easily exchange bullet error phone please razor claim quarter bounce stereo execute path pool series invite lucky warfare next"
+# Local document of version 1 of each genesis corporation's governance framework
+CGF_DOC='"doc_url":"https://example.com/corporation-governance-framework.pdf","doc_digest_sri":"sha384-iXPlds1m5yD2uOxs8evnG1sBsKGE5piPHLFzYML8oOcrffrOHPK4XEvYugu/Qxzz"'
+# Local document of version 1 of the network governance framework; a first genesis refuses the default placeholder
+NGF_DOC='{"language":"en","doc_url":"https://example.com/local-network-governance-framework.pdf","doc_digest_sri":"sha384-C0cSNAEpjLIwSGDvgzOPYZe5sHk8xzdYYOt8qFiZnw7GITb5Pr3hclfqq4YVTkLm"}'
 
 # Default ports for primary validator
 P2P_PORT="26656"
@@ -71,6 +76,11 @@ with open(genesis_path, "w") as f:
     f.write(content)
 PYEOF
 
+# A short epoch lets the harness reach an epoch boundary.
+if [ -n "${EPOCH_LENGTH:-}" ]; then
+    python3 -c 'import json,sys; p=sys.argv[1]; g=json.load(open(p)); g["app_state"]["td"]["params"]["epoch_length"]=sys.argv[2]; json.dump(g, open(p, "w"), indent=2)' "$GENESIS_JSON_PATH" "$EPOCH_LENGTH"
+fi
+
 # Genesis exchange rate (XRG), fed by the validator key: without it no fee can be computed.
 python3 "$(dirname "$0")/add_genesis_exchange_rate.py" "$HOME_DIR/config/genesis.json" "$($BINARY keys show $VALIDATOR_NAME -a --keyring-backend test)"
 
@@ -88,15 +98,15 @@ COUNCIL_FILE="$HOME_DIR/config/council.json"
 SEATS="$VALIDATOR_NAME council_member1 council_member2${COUNCIL_MEMBERS:+ ${COUNCIL_MEMBERS//,/ }}"
 PUBKEY=$($BINARY comet show-validator)
 {
-    echo '{"corporations":['
+    echo '{"network_framework":'"$NGF_DOC"',"corporations":['
     i=0
     for key in $SEATS; do
         i=$((i + 1))
         [ $i -gt 1 ] && echo ','
         if [ $i -eq 1 ]; then
-            echo "{\"vid\":\"did:example:council-$i\",\"language\":\"en\",\"members\":[\"$key\"],\"funds\":\"10000000uvna\",\"validator\":{\"moniker\":\"$MONIKER\",\"pubkey\":$PUBKEY}}"
+            echo "{\"vid\":\"did:example:council-$i\",\"language\":\"en\",$CGF_DOC,\"members\":[\"$key\"],\"funds\":\"10000000uvna\",\"validator\":{\"moniker\":\"$MONIKER\",\"pubkey\":$PUBKEY}}"
         else
-            echo "{\"vid\":\"did:example:council-$i\",\"language\":\"en\",\"members\":[\"$key\"],\"funds\":\"10000000uvna\"}"
+            echo "{\"vid\":\"did:example:council-$i\",\"language\":\"en\",$CGF_DOC,\"members\":[\"$key\"],\"funds\":\"10000000uvna\"}"
         fi
     done
     echo ']}'
@@ -111,6 +121,9 @@ if [ $? -ne 0 ]; then
     exit 1
 fi
 cat "$HOME_DIR/config/council.txt"
+# At the first genesis vna_total_supply is the uvna supply.
+python3 "$(dirname "$0")/set_genesis_total_supply.py" "$GENESIS_JSON_PATH"
+$BINARY genesis validate
 
 # Configure app.toml and config.toml using Python for reliable cross-platform editing
 log "Updating app.toml and config.toml..."
@@ -142,6 +155,8 @@ c = c.replace(':26657', ':${RPC_PORT}')
 c = c.replace('laddr = "tcp://127.0.0.1:', 'laddr = "tcp://0.0.0.0:')
 # 1s blocks instead of the default 5s (safe for a single-node dev chain).
 c = c.replace('timeout_commit = "5s"', 'timeout_commit = "1s"')
+# Validators seated by setup_secondary_validator.sh peer from the same host.
+c = c.replace('allow_duplicate_ip = false', 'allow_duplicate_ip = true')
 with open(config_toml, 'w') as f:
     f.write(c)
 PYEOF

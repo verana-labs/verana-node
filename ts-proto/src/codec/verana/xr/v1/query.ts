@@ -5,12 +5,12 @@
 // source: verana/xr/v1/query.proto
 
 /* eslint-disable */
-import * as _m0 from "protobufjs/minimal";
+import Long from "long";
+import _m0 from "protobufjs/minimal";
 import { Timestamp } from "../../../google/protobuf/timestamp";
 import { PricingAssetType, pricingAssetTypeFromJSON, pricingAssetTypeToJSON } from "../../cs/v1/types";
 import { Params } from "./params";
 import { ExchangeRate, ExchangeRateAuthorization } from "./tx";
-import Long = require("long");
 
 export const protobufPackage = "verana.xr.v1";
 
@@ -61,24 +61,24 @@ export interface QueryParamsRequest {
 /** QueryParamsResponse is response type for the Query/Params RPC method. */
 export interface QueryParamsResponse {
   /** params holds all the parameters of this module. */
-  params: Params | undefined;
+  params?: Params | undefined;
 }
 
 /** QueryGetExchangeRateRequest is the request type for Query/GetExchangeRate. */
 export interface QueryGetExchangeRateRequest {
-  id: number;
+  id: Long;
   baseAssetType: PricingAssetType;
   baseAsset: string;
   quoteAssetType: PricingAssetType;
   quoteAsset: string;
   state: StateFilter;
   /** expires, if set, keeps only an entry whose expires is strictly later. */
-  expires: Date | undefined;
+  expires?: Date | undefined;
 }
 
 /** QueryGetExchangeRateResponse is the response type for Query/GetExchangeRate. */
 export interface QueryGetExchangeRateResponse {
-  exchangeRate:
+  exchangeRate?:
     | ExchangeRate
     | undefined;
   /** authorizations lists the feeders authorized to update this exchange rate. */
@@ -202,12 +202,20 @@ export const QueryParamsResponse = {
 };
 
 function createBaseQueryGetExchangeRateRequest(): QueryGetExchangeRateRequest {
-  return { id: 0, baseAssetType: 0, baseAsset: "", quoteAssetType: 0, quoteAsset: "", state: 0, expires: undefined };
+  return {
+    id: Long.UZERO,
+    baseAssetType: 0,
+    baseAsset: "",
+    quoteAssetType: 0,
+    quoteAsset: "",
+    state: 0,
+    expires: undefined,
+  };
 }
 
 export const QueryGetExchangeRateRequest = {
   encode(message: QueryGetExchangeRateRequest, writer: _m0.Writer = _m0.Writer.create()): _m0.Writer {
-    if (message.id !== 0) {
+    if (!message.id.equals(Long.UZERO)) {
       writer.uint32(8).uint64(message.id);
     }
     if (message.baseAssetType !== 0) {
@@ -243,7 +251,7 @@ export const QueryGetExchangeRateRequest = {
             break;
           }
 
-          message.id = longToNumber(reader.uint64() as Long);
+          message.id = reader.uint64() as Long;
           continue;
         case 2:
           if (tag !== 16) {
@@ -298,7 +306,7 @@ export const QueryGetExchangeRateRequest = {
 
   fromJSON(object: any): QueryGetExchangeRateRequest {
     return {
-      id: isSet(object.id) ? globalThis.Number(object.id) : 0,
+      id: isSet(object.id) ? Long.fromValue(object.id) : Long.UZERO,
       baseAssetType: isSet(object.baseAssetType) ? pricingAssetTypeFromJSON(object.baseAssetType) : 0,
       baseAsset: isSet(object.baseAsset) ? globalThis.String(object.baseAsset) : "",
       quoteAssetType: isSet(object.quoteAssetType) ? pricingAssetTypeFromJSON(object.quoteAssetType) : 0,
@@ -310,8 +318,8 @@ export const QueryGetExchangeRateRequest = {
 
   toJSON(message: QueryGetExchangeRateRequest): unknown {
     const obj: any = {};
-    if (message.id !== 0) {
-      obj.id = Math.round(message.id);
+    if (!message.id.equals(Long.UZERO)) {
+      obj.id = (message.id || Long.UZERO).toString();
     }
     if (message.baseAssetType !== 0) {
       obj.baseAssetType = pricingAssetTypeToJSON(message.baseAssetType);
@@ -339,7 +347,7 @@ export const QueryGetExchangeRateRequest = {
   },
   fromPartial<I extends Exact<DeepPartial<QueryGetExchangeRateRequest>, I>>(object: I): QueryGetExchangeRateRequest {
     const message = createBaseQueryGetExchangeRateRequest();
-    message.id = object.id ?? 0;
+    message.id = (object.id !== undefined && object.id !== null) ? Long.fromValue(object.id) : Long.UZERO;
     message.baseAssetType = object.baseAssetType ?? 0;
     message.baseAsset = object.baseAsset ?? "";
     message.quoteAssetType = object.quoteAssetType ?? 0;
@@ -651,7 +659,7 @@ interface Rpc {
 type Builtin = Date | Function | Uint8Array | string | number | boolean | undefined;
 
 export type DeepPartial<T> = T extends Builtin ? T
-  : T extends globalThis.Array<infer U> ? globalThis.Array<DeepPartial<U>>
+  : T extends Long ? string | number | Long : T extends globalThis.Array<infer U> ? globalThis.Array<DeepPartial<U>>
   : T extends ReadonlyArray<infer U> ? ReadonlyArray<DeepPartial<U>>
   : T extends {} ? { [K in keyof T]?: DeepPartial<T[K]> }
   : Partial<T>;
@@ -661,13 +669,13 @@ export type Exact<P, I extends P> = P extends Builtin ? P
   : P & { [K in keyof P]: Exact<P[K], I[K]> } & { [K in Exclude<keyof I, KeysOfUnion<P>>]: never };
 
 function toTimestamp(date: Date): Timestamp {
-  const seconds = Math.trunc(date.getTime() / 1_000);
+  const seconds = numberToLong(Math.trunc(date.getTime() / 1_000));
   const nanos = (date.getTime() % 1_000) * 1_000_000;
   return { seconds, nanos };
 }
 
 function fromTimestamp(t: Timestamp): Date {
-  let millis = (t.seconds || 0) * 1_000;
+  let millis = (t.seconds.toNumber() || 0) * 1_000;
   millis += (t.nanos || 0) / 1_000_000;
   return new globalThis.Date(millis);
 }
@@ -682,14 +690,8 @@ function fromJsonTimestamp(o: any): Date {
   }
 }
 
-function longToNumber(long: Long): number {
-  if (long.gt(globalThis.Number.MAX_SAFE_INTEGER)) {
-    throw new globalThis.Error("Value is larger than Number.MAX_SAFE_INTEGER");
-  }
-  if (long.lt(globalThis.Number.MIN_SAFE_INTEGER)) {
-    throw new globalThis.Error("Value is smaller than Number.MIN_SAFE_INTEGER");
-  }
-  return long.toNumber();
+function numberToLong(number: number) {
+  return Long.fromNumber(number);
 }
 
 if (_m0.util.Long !== Long) {

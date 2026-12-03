@@ -83,7 +83,7 @@ func (am AppModule) AutoCLIOptions() *autocliv1.ModuleOptions {
 					RpcMethod: "ValidateOnboarding",
 					Use:       "validate-onboarding [corporation] [id] [issuance-fee-discount] [verification-fee-discount]",
 					Short:     "Validate a pending onboarding process",
-					Long:      "[MOD-AC-MSG-3] corporation is the validator's. The signer (--from) is a delegate, the VS account of the validator entry, or the policy_address on the group-proposal path. The discounts are decimals in [0, 1], such as 0.5; 0 for none. A renewal repeats the fees and discounts of the entry.",
+					Long:      "[MOD-AC-MSG-3] corporation is the validator's. The signer (--from) is a delegate, the VS account of the validator entry, or the policy_address on the group-proposal path. The discounts are decimals in [0, 1], such as 0.5; 0 for none. A renewal repeats the fees and discounts of the entry. --onboarding-summary-digest is an SRI string in the schema's digest algorithm (sha384-<base64>).",
 					PositionalArgs: []*autocliv1.PositionalArgDescriptor{
 						{ProtoField: "corporation"},
 						{ProtoField: "id"},
@@ -147,7 +147,7 @@ func (am AppModule) AutoCLIOptions() *autocliv1.ModuleOptions {
 					RpcMethod: "SlashParticipationTrustDeposit",
 					Use:       "slash-participation-trust-deposit [corporation] [vs-id] [schema-id] [role] [percent]",
 					Short:     "Slash a participation's trust units",
-					Long:      "Slash the given fraction, a decimal in (0, 1] such as 0.5, of the trust units of participation (vs-id, schema-id, role); with --exclude the ecosystem controller also excludes it.",
+					Long:      "Slash the given fraction, a decimal in (0, 1] such as 0.5, of the trust units of participation (vs-id, schema-id, role); with --exclude the ecosystem controller also excludes it. role is issuer, verifier, issuer-grantor, verifier-grantor, holder or ecosystem.",
 					PositionalArgs: []*autocliv1.PositionalArgDescriptor{
 						{ProtoField: "corporation"}, {ProtoField: "vs_id"}, {ProtoField: "schema_id"}, {ProtoField: "role"}, {ProtoField: "percent"},
 					},
@@ -167,7 +167,7 @@ func (am AppModule) AutoCLIOptions() *autocliv1.ModuleOptions {
 					RpcMethod: "RecordCredentialIssuance",
 					Use:       "record-issuance [corporation] [exchange-id] [schema-id]",
 					Short:     "Record the issuance of a credential and pay its issuance fees",
-					Long:      "[MOD-AC-MSG-10] Signed by the VS account of the issuer's service entry. Exactly one of --issuer-accreditation-id and --issuer-vs-id; --credential-digest (base64 or hex) unless the schema anchors no digest; --credential-valid-until under REVOCABLE_DIGEST only.",
+					Long:      "[MOD-AC-MSG-10] Signed by the VS account of the issuer's service entry. Exactly one of --issuer-accreditation-id and --issuer-vs-id; --credential-digest (base64 or hex) unless the schema anchors no digest; --credential-valid-until, in whole seconds, under REVOCABLE_DIGEST only.",
 					PositionalArgs: []*autocliv1.PositionalArgDescriptor{
 						{ProtoField: "corporation"},
 						{ProtoField: "exchange_id"},

@@ -8,6 +8,8 @@ export * from "./amino-converter/de";
 export * from "./amino-converter/di";
 export * from "./amino-converter/ec";
 export * from "./amino-converter/gf";
+export * from "./amino-converter/params";
+export * from "./amino-converter/poa";
 export * from "./amino-converter/td";
 export * from "./amino-converter/util/helpers";
 export * from "./amino-converter/vs";

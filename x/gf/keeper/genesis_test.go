@@ -22,7 +22,7 @@ func TestKeeperGenesis_InitExportRoundTrip(t *testing.T) {
 		Versions: []types.GovernanceFrameworkVersion{
 			{Id: 1, EcosystemId: 7, Version: 1, Created: t0},
 			{Id: 2, EcosystemId: 7, Version: 2, Created: t0.Add(time.Hour)},
-			{Id: 3, CorporationId: 9, Version: 1, Created: t0},
+			{Id: 3, CorporationId: 9, Version: 1, Created: t0, ActiveSince: &t0},
 			{Id: 4, Version: 1, Created: t0, ActiveSince: &t0},
 		},
 		Documents: []types.GovernanceFrameworkDocument{
@@ -107,6 +107,32 @@ func TestKeeperGenesis_NetworkDraftStaysDraft(t *testing.T) {
 	draft, err := k.GFVersion.Get(ctx, 2)
 	require.NoError(t, err)
 	require.Nil(t, draft.ActiveSince)
+}
+
+// [GCO] version 1 of a corporation's framework takes the genesis time; its later versions keep theirs.
+func TestKeeperGenesis_CorporationVersion1TakesGenesisTime(t *testing.T) {
+	k, ctx := keepertest.GfKeeperWithDelegation(t, mockDelegation{}, &mockEcosystem{}, &mockCorporation{})
+	genesis := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
+	ctx = ctx.WithBlockTime(genesis)
+	gs := types.DefaultGenesis()
+	gs.Versions = append(gs.Versions,
+		types.GovernanceFrameworkVersion{Id: 2, CorporationId: 7, Version: 1},
+		types.GovernanceFrameworkVersion{Id: 3, CorporationId: 7, Version: 2})
+	gs.Documents = append(gs.Documents, types.GovernanceFrameworkDocument{Id: 2, GfvId: 2, Language: "en", Url: "https://example.org/cgf.pdf", DigestSri: types.DefaultNGFDocDigestSRI})
+	gs.GfvCounter, gs.GfdCounter = 3, 2
+	require.NoError(t, gs.Validate())
+
+	require.NoError(t, k.InitGenesis(ctx, *gs))
+	v1, err := k.GFVersion.Get(ctx, 2)
+	require.NoError(t, err)
+	require.Equal(t, genesis, v1.Created)
+	require.Equal(t, &genesis, v1.ActiveSince)
+	doc, err := k.GFDocument.Get(ctx, 2)
+	require.NoError(t, err)
+	require.Equal(t, genesis, doc.Created)
+	v2, err := k.GFVersion.Get(ctx, 3)
+	require.NoError(t, err)
+	require.Nil(t, v2.ActiveSince)
 }
 
 func TestKeeperGenesis_NetworkAndAcceptancesRoundTrip(t *testing.T) {

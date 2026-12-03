@@ -108,7 +108,8 @@ func TestNetworkFee_GasCapOfGrantedTx(t *testing.T) {
 	require.Equal(t, uvnaCoins(9*envFee), allowance().(*feegrant.BasicAllowance).SpendLimit)
 }
 
-// The default max_gas_per_msg_type lists every VPR message and the group messages a corporation runs.
+// The default max_gas_per_msg_type lists every VPR message and the group messages a corporation runs, and
+// nothing else that is registered.
 func TestDefaultMaxGasPerMsgTypeListsEveryVPRMessage(t *testing.T) {
 	e := newFeeGranterEnv(t)
 	listed := make(map[string]bool)
@@ -203,8 +204,8 @@ func TestNetworkFee_ZeroBalanceSignerSimulates(t *testing.T) {
 	}
 }
 
-// The default caps cover the costliest fee path: a sponsored Update Exchange Rate, whose sponsor allowance has the
-// MOD-DE-MSG-10 shape (a filter of every max_gas_per_msg_type key), runs at its default cap.
+// A sponsored Update Exchange Rate, whose sponsor allowance has the MOD-DE-MSG-10 shape (a filter of every
+// max_gas_per_msg_type key), runs at its default cap.
 func TestNetworkFee_SponsoredTxFitsDefaultCap(t *testing.T) {
 	e := newFeeGranterEnv(t)
 	a := e.app

@@ -25,10 +25,14 @@ GENESIS_JSON_PATH="$HOME_DIR/config/genesis.json"
 APP_TOML_PATH="$HOME_DIR/config/app.toml"
 CONFIG_TOML_PATH="$HOME_DIR/config/config.toml"
 VALIDATOR_NAME="cooluser"
-VALIDATOR_AMOUNT="1000000000000000000000uvna"
+VALIDATOR_AMOUNT="1000000000000000000uvna"
 SEED_PHRASE_COOLUSER="pink glory help gown abstract eight nice crazy forward ketchup skill cheese"
 SEED_PHRASE_COUNCIL_MEMBER1="answer effort virtual mother muffin stadium buddy air enact luggage burger slim couch brass sight merge legend aspect clown boss august wish unknown wasp"
 SEED_PHRASE_COUNCIL_MEMBER2="kitchen enough rough enforce bamboo easily exchange bullet error phone please razor claim quarter bounce stereo execute path pool series invite lucky warfare next"
+# Local document of version 1 of each genesis corporation's governance framework
+CGF_DOC='"doc_url":"https://example.com/corporation-governance-framework.pdf","doc_digest_sri":"sha384-iXPlds1m5yD2uOxs8evnG1sBsKGE5piPHLFzYML8oOcrffrOHPK4XEvYugu/Qxzz"'
+# Local document of version 1 of the network governance framework; a first genesis refuses the default placeholder
+NGF_DOC='{"language":"en","doc_url":"https://example.com/local-network-governance-framework.pdf","doc_digest_sri":"sha384-C0cSNAEpjLIwSGDvgzOPYZe5sHk8xzdYYOt8qFiZnw7GITb5Pr3hclfqq4YVTkLm"}'
 
 # Default ports for primary validator
 P2P_PORT="26656"
@@ -82,10 +86,10 @@ log "Seating the council of corporations in genesis..."
 COUNCIL_FILE="$HOME_DIR/config/council.json"
 PUBKEY=$($BINARY comet show-validator)
 cat > "$COUNCIL_FILE" <<EOF
-{"corporations":[
- {"vid":"did:example:council-1","language":"en","members":["$VALIDATOR_NAME"],"funds":"10000000uvna","validator":{"moniker":"$MONIKER","pubkey":$PUBKEY}},
- {"vid":"did:example:council-2","language":"en","members":["council_member1"],"funds":"10000000uvna"},
- {"vid":"did:example:council-3","language":"en","members":["council_member2"],"funds":"10000000uvna"}]}
+{"network_framework":$NGF_DOC,"corporations":[
+ {"vid":"did:example:council-1","language":"en",$CGF_DOC,"members":["$VALIDATOR_NAME"],"funds":"10000000uvna","validator":{"moniker":"$MONIKER","pubkey":$PUBKEY}},
+ {"vid":"did:example:council-2","language":"en",$CGF_DOC,"members":["council_member1"],"funds":"10000000uvna"},
+ {"vid":"did:example:council-3","language":"en",$CGF_DOC,"members":["council_member2"],"funds":"10000000uvna"}]}
 EOF
 # Genesis exchange rate (XRG), fed by the validator key: without it no fee can be computed.
 python3 "$(dirname "$0")/../../scripts/add_genesis_exchange_rate.py" "$GENESIS_JSON_PATH" "$($BINARY keys show $VALIDATOR_NAME -a --keyring-backend test)"
@@ -100,6 +104,9 @@ if [ $? -ne 0 ]; then
     log "Error: Failed to seat the council."
     exit 1
 fi
+# At the first genesis vna_total_supply is the uvna supply.
+python3 "$(dirname "$0")/../../scripts/set_genesis_total_supply.py" "$GENESIS_JSON_PATH"
+$BINARY genesis validate
 
 # Configure ports in app.toml
 sedi "s/:1317/:$API_PORT/" "$APP_TOML_PATH"

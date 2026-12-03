@@ -5,9 +5,9 @@
 // source: verana/di/v1/types.proto
 
 /* eslint-disable */
-import * as _m0 from "protobufjs/minimal";
+import Long from "long";
+import _m0 from "protobufjs/minimal";
 import { Timestamp } from "../../../google/protobuf/timestamp";
-import Long = require("long");
 
 export const protobufPackage = "verana.di.v1";
 
@@ -19,26 +19,26 @@ export interface Digest {
   /** digest is the raw digest, 48 (sha384) or 64 (sha512) bytes. */
   digest: Uint8Array;
   /** vs_id is the verifiable service entry under which the digest was anchored. */
-  vsId: number;
+  vsId: Long;
   /** schema_id is the credential schema of an issuance; 0 for a direct notarization. */
-  schemaId: number;
+  schemaId: Long;
   /** created is the block time the digest was first stored. */
-  created:
+  created?:
     | Date
     | undefined;
   /** revoked is the block time of the revocation; absent when not revoked. */
-  revoked:
+  revoked?:
     | Date
     | undefined;
   /** expires is the block time after which the entry is deleted; absent keeps it. */
-  expires: Date | undefined;
+  expires?: Date | undefined;
 }
 
 function createBaseDigest(): Digest {
   return {
     digest: new Uint8Array(0),
-    vsId: 0,
-    schemaId: 0,
+    vsId: Long.UZERO,
+    schemaId: Long.UZERO,
     created: undefined,
     revoked: undefined,
     expires: undefined,
@@ -50,10 +50,10 @@ export const Digest = {
     if (message.digest.length !== 0) {
       writer.uint32(10).bytes(message.digest);
     }
-    if (message.vsId !== 0) {
+    if (!message.vsId.equals(Long.UZERO)) {
       writer.uint32(16).uint64(message.vsId);
     }
-    if (message.schemaId !== 0) {
+    if (!message.schemaId.equals(Long.UZERO)) {
       writer.uint32(24).uint64(message.schemaId);
     }
     if (message.created !== undefined) {
@@ -87,14 +87,14 @@ export const Digest = {
             break;
           }
 
-          message.vsId = longToNumber(reader.uint64() as Long);
+          message.vsId = reader.uint64() as Long;
           continue;
         case 3:
           if (tag !== 24) {
             break;
           }
 
-          message.schemaId = longToNumber(reader.uint64() as Long);
+          message.schemaId = reader.uint64() as Long;
           continue;
         case 4:
           if (tag !== 34) {
@@ -129,8 +129,8 @@ export const Digest = {
   fromJSON(object: any): Digest {
     return {
       digest: isSet(object.digest) ? bytesFromBase64(object.digest) : new Uint8Array(0),
-      vsId: isSet(object.vsId) ? globalThis.Number(object.vsId) : 0,
-      schemaId: isSet(object.schemaId) ? globalThis.Number(object.schemaId) : 0,
+      vsId: isSet(object.vsId) ? Long.fromValue(object.vsId) : Long.UZERO,
+      schemaId: isSet(object.schemaId) ? Long.fromValue(object.schemaId) : Long.UZERO,
       created: isSet(object.created) ? fromJsonTimestamp(object.created) : undefined,
       revoked: isSet(object.revoked) ? fromJsonTimestamp(object.revoked) : undefined,
       expires: isSet(object.expires) ? fromJsonTimestamp(object.expires) : undefined,
@@ -142,11 +142,11 @@ export const Digest = {
     if (message.digest.length !== 0) {
       obj.digest = base64FromBytes(message.digest);
     }
-    if (message.vsId !== 0) {
-      obj.vsId = Math.round(message.vsId);
+    if (!message.vsId.equals(Long.UZERO)) {
+      obj.vsId = (message.vsId || Long.UZERO).toString();
     }
-    if (message.schemaId !== 0) {
-      obj.schemaId = Math.round(message.schemaId);
+    if (!message.schemaId.equals(Long.UZERO)) {
+      obj.schemaId = (message.schemaId || Long.UZERO).toString();
     }
     if (message.created !== undefined) {
       obj.created = message.created.toISOString();
@@ -166,8 +166,10 @@ export const Digest = {
   fromPartial<I extends Exact<DeepPartial<Digest>, I>>(object: I): Digest {
     const message = createBaseDigest();
     message.digest = object.digest ?? new Uint8Array(0);
-    message.vsId = object.vsId ?? 0;
-    message.schemaId = object.schemaId ?? 0;
+    message.vsId = (object.vsId !== undefined && object.vsId !== null) ? Long.fromValue(object.vsId) : Long.UZERO;
+    message.schemaId = (object.schemaId !== undefined && object.schemaId !== null)
+      ? Long.fromValue(object.schemaId)
+      : Long.UZERO;
     message.created = object.created ?? undefined;
     message.revoked = object.revoked ?? undefined;
     message.expires = object.expires ?? undefined;
@@ -203,7 +205,7 @@ function base64FromBytes(arr: Uint8Array): string {
 type Builtin = Date | Function | Uint8Array | string | number | boolean | undefined;
 
 export type DeepPartial<T> = T extends Builtin ? T
-  : T extends globalThis.Array<infer U> ? globalThis.Array<DeepPartial<U>>
+  : T extends Long ? string | number | Long : T extends globalThis.Array<infer U> ? globalThis.Array<DeepPartial<U>>
   : T extends ReadonlyArray<infer U> ? ReadonlyArray<DeepPartial<U>>
   : T extends {} ? { [K in keyof T]?: DeepPartial<T[K]> }
   : Partial<T>;
@@ -213,13 +215,13 @@ export type Exact<P, I extends P> = P extends Builtin ? P
   : P & { [K in keyof P]: Exact<P[K], I[K]> } & { [K in Exclude<keyof I, KeysOfUnion<P>>]: never };
 
 function toTimestamp(date: Date): Timestamp {
-  const seconds = Math.trunc(date.getTime() / 1_000);
+  const seconds = numberToLong(Math.trunc(date.getTime() / 1_000));
   const nanos = (date.getTime() % 1_000) * 1_000_000;
   return { seconds, nanos };
 }
 
 function fromTimestamp(t: Timestamp): Date {
-  let millis = (t.seconds || 0) * 1_000;
+  let millis = (t.seconds.toNumber() || 0) * 1_000;
   millis += (t.nanos || 0) / 1_000_000;
   return new globalThis.Date(millis);
 }
@@ -234,14 +236,8 @@ function fromJsonTimestamp(o: any): Date {
   }
 }
 
-function longToNumber(long: Long): number {
-  if (long.gt(globalThis.Number.MAX_SAFE_INTEGER)) {
-    throw new globalThis.Error("Value is larger than Number.MAX_SAFE_INTEGER");
-  }
-  if (long.lt(globalThis.Number.MIN_SAFE_INTEGER)) {
-    throw new globalThis.Error("Value is smaller than Number.MIN_SAFE_INTEGER");
-  }
-  return long.toNumber();
+function numberToLong(number: number) {
+  return Long.fromNumber(number);
 }
 
 if (_m0.util.Long !== Long) {

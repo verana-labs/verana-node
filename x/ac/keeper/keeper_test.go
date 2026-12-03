@@ -50,7 +50,6 @@ type fixture struct {
 	di           *mockDigests
 	storeService corestore.KVStoreService
 	cdc          codec.Codec
-	auth         *mockAccounts
 }
 
 func initFixture(t *testing.T) *fixture {
@@ -80,14 +79,13 @@ func initFixture(t *testing.T) *fixture {
 		de:           &mockDelegation{delegates: map[uint64]map[string]bool{}},
 		ec:           mockEcosystems{},
 		bank:         &mockBank{},
-		auth:         &mockAccounts{},
 		ob:           newOnboardingMocks(),
 		di:           &mockDigests{anchors: map[string][2]uint64{}},
 		storeService: runtime.NewKVStoreService(storeKey),
 		cdc:          encCfg.Codec,
 	}
 	f.keeper = keeper.NewKeeper(f.storeService, f.cdc, addressCodec,
-		authtypes.NewModuleAddress("council"), f.td, f.cs, f.vs, f.co, f.de, f.ec, f.bank, f.auth, mockGF{}, f.ob, f.di)
+		authtypes.NewModuleAddress("council"), f.td, f.cs, f.vs, f.co, f.de, f.ec, f.bank, mockGF{}, f.ob, f.di)
 	require.NoError(t, f.keeper.InitGenesis(ctx, *types.DefaultGenesis()))
 	f.ctx = ctx
 	return f
@@ -98,7 +96,7 @@ func initFixture(t *testing.T) *fixture {
 func (f *fixture) useOnboardingMocks() {
 	o := f.ob
 	f.keeper = keeper.NewKeeper(f.storeService, f.cdc, f.addressCodec, authtypes.NewModuleAddress("council"),
-		f.td, f.cs, &mockVS{mockServices: f.vs, accounts: o.vsAccounts}, o, o, o, o, o, o, o, f.di)
+		f.td, f.cs, &mockVS{mockServices: f.vs, accounts: o.vsAccounts}, o, o, o, o, o, o, f.di)
 }
 
 func (f *fixture) authority(t *testing.T) string {
@@ -412,11 +410,4 @@ func (m *mockBank) SendCoinsFromModuleToAccount(_ context.Context, module string
 	}
 	m.sent = append(m.sent, sendCall{to: to, amt: amt})
 	return nil
-}
-
-type mockAccounts struct{ created []string }
-
-func (m *mockAccounts) GetModuleAccount(_ context.Context, name string) sdk.ModuleAccountI {
-	m.created = append(m.created, name)
-	return authtypes.NewEmptyModuleAccount(name)
 }

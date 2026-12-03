@@ -5,10 +5,10 @@
 // source: verana/ec/v1/types.proto
 
 /* eslint-disable */
-import * as _m0 from "protobufjs/minimal";
+import Long from "long";
+import _m0 from "protobufjs/minimal";
 import { Timestamp } from "../../../google/protobuf/timestamp";
 import { GovernanceFrameworkVersionWithDocs } from "../../gf/v1/types";
-import Long = require("long");
 
 export const protobufPackage = "verana.ec.v1";
 
@@ -20,10 +20,10 @@ export const protobufPackage = "verana.ec.v1";
  * always >= 1 and this matches the MOD-GF version type.
  */
 export interface Ecosystem {
-  id: number;
+  id: Long;
   /** vs_id is the VerifiableService entry of the ecosystem's identifier. */
-  vsId: number;
-  created: Date | undefined;
+  vsId: Long;
+  created?: Date | undefined;
   archived: boolean;
   language: string;
   activeVersion: number;
@@ -31,7 +31,7 @@ export interface Ecosystem {
    * acceptance_deadline ends the grace period of the last activation of the
    * ecosystem's governance framework.
    */
-  acceptanceDeadline: Date | undefined;
+  acceptanceDeadline?: Date | undefined;
 }
 
 /**
@@ -39,20 +39,20 @@ export interface Ecosystem {
  * governance framework versions and documents of x/gf.
  */
 export interface EcosystemWithVersions {
-  id: number;
-  vsId: number;
-  created: Date | undefined;
+  id: Long;
+  vsId: Long;
+  created?: Date | undefined;
   archived: boolean;
   language: string;
   activeVersion: number;
   versions: GovernanceFrameworkVersionWithDocs[];
-  acceptanceDeadline: Date | undefined;
+  acceptanceDeadline?: Date | undefined;
 }
 
 function createBaseEcosystem(): Ecosystem {
   return {
-    id: 0,
-    vsId: 0,
+    id: Long.UZERO,
+    vsId: Long.UZERO,
     created: undefined,
     archived: false,
     language: "",
@@ -63,10 +63,10 @@ function createBaseEcosystem(): Ecosystem {
 
 export const Ecosystem = {
   encode(message: Ecosystem, writer: _m0.Writer = _m0.Writer.create()): _m0.Writer {
-    if (message.id !== 0) {
+    if (!message.id.equals(Long.UZERO)) {
       writer.uint32(8).uint64(message.id);
     }
-    if (message.vsId !== 0) {
+    if (!message.vsId.equals(Long.UZERO)) {
       writer.uint32(80).uint64(message.vsId);
     }
     if (message.created !== undefined) {
@@ -99,14 +99,14 @@ export const Ecosystem = {
             break;
           }
 
-          message.id = longToNumber(reader.uint64() as Long);
+          message.id = reader.uint64() as Long;
           continue;
         case 10:
           if (tag !== 80) {
             break;
           }
 
-          message.vsId = longToNumber(reader.uint64() as Long);
+          message.vsId = reader.uint64() as Long;
           continue;
         case 4:
           if (tag !== 34) {
@@ -154,8 +154,8 @@ export const Ecosystem = {
 
   fromJSON(object: any): Ecosystem {
     return {
-      id: isSet(object.id) ? globalThis.Number(object.id) : 0,
-      vsId: isSet(object.vsId) ? globalThis.Number(object.vsId) : 0,
+      id: isSet(object.id) ? Long.fromValue(object.id) : Long.UZERO,
+      vsId: isSet(object.vsId) ? Long.fromValue(object.vsId) : Long.UZERO,
       created: isSet(object.created) ? fromJsonTimestamp(object.created) : undefined,
       archived: isSet(object.archived) ? globalThis.Boolean(object.archived) : false,
       language: isSet(object.language) ? globalThis.String(object.language) : "",
@@ -166,11 +166,11 @@ export const Ecosystem = {
 
   toJSON(message: Ecosystem): unknown {
     const obj: any = {};
-    if (message.id !== 0) {
-      obj.id = Math.round(message.id);
+    if (!message.id.equals(Long.UZERO)) {
+      obj.id = (message.id || Long.UZERO).toString();
     }
-    if (message.vsId !== 0) {
-      obj.vsId = Math.round(message.vsId);
+    if (!message.vsId.equals(Long.UZERO)) {
+      obj.vsId = (message.vsId || Long.UZERO).toString();
     }
     if (message.created !== undefined) {
       obj.created = message.created.toISOString();
@@ -195,8 +195,8 @@ export const Ecosystem = {
   },
   fromPartial<I extends Exact<DeepPartial<Ecosystem>, I>>(object: I): Ecosystem {
     const message = createBaseEcosystem();
-    message.id = object.id ?? 0;
-    message.vsId = object.vsId ?? 0;
+    message.id = (object.id !== undefined && object.id !== null) ? Long.fromValue(object.id) : Long.UZERO;
+    message.vsId = (object.vsId !== undefined && object.vsId !== null) ? Long.fromValue(object.vsId) : Long.UZERO;
     message.created = object.created ?? undefined;
     message.archived = object.archived ?? false;
     message.language = object.language ?? "";
@@ -208,8 +208,8 @@ export const Ecosystem = {
 
 function createBaseEcosystemWithVersions(): EcosystemWithVersions {
   return {
-    id: 0,
-    vsId: 0,
+    id: Long.UZERO,
+    vsId: Long.UZERO,
     created: undefined,
     archived: false,
     language: "",
@@ -221,10 +221,10 @@ function createBaseEcosystemWithVersions(): EcosystemWithVersions {
 
 export const EcosystemWithVersions = {
   encode(message: EcosystemWithVersions, writer: _m0.Writer = _m0.Writer.create()): _m0.Writer {
-    if (message.id !== 0) {
+    if (!message.id.equals(Long.UZERO)) {
       writer.uint32(8).uint64(message.id);
     }
-    if (message.vsId !== 0) {
+    if (!message.vsId.equals(Long.UZERO)) {
       writer.uint32(88).uint64(message.vsId);
     }
     if (message.created !== undefined) {
@@ -260,14 +260,14 @@ export const EcosystemWithVersions = {
             break;
           }
 
-          message.id = longToNumber(reader.uint64() as Long);
+          message.id = reader.uint64() as Long;
           continue;
         case 11:
           if (tag !== 88) {
             break;
           }
 
-          message.vsId = longToNumber(reader.uint64() as Long);
+          message.vsId = reader.uint64() as Long;
           continue;
         case 4:
           if (tag !== 34) {
@@ -322,8 +322,8 @@ export const EcosystemWithVersions = {
 
   fromJSON(object: any): EcosystemWithVersions {
     return {
-      id: isSet(object.id) ? globalThis.Number(object.id) : 0,
-      vsId: isSet(object.vsId) ? globalThis.Number(object.vsId) : 0,
+      id: isSet(object.id) ? Long.fromValue(object.id) : Long.UZERO,
+      vsId: isSet(object.vsId) ? Long.fromValue(object.vsId) : Long.UZERO,
       created: isSet(object.created) ? fromJsonTimestamp(object.created) : undefined,
       archived: isSet(object.archived) ? globalThis.Boolean(object.archived) : false,
       language: isSet(object.language) ? globalThis.String(object.language) : "",
@@ -337,11 +337,11 @@ export const EcosystemWithVersions = {
 
   toJSON(message: EcosystemWithVersions): unknown {
     const obj: any = {};
-    if (message.id !== 0) {
-      obj.id = Math.round(message.id);
+    if (!message.id.equals(Long.UZERO)) {
+      obj.id = (message.id || Long.UZERO).toString();
     }
-    if (message.vsId !== 0) {
-      obj.vsId = Math.round(message.vsId);
+    if (!message.vsId.equals(Long.UZERO)) {
+      obj.vsId = (message.vsId || Long.UZERO).toString();
     }
     if (message.created !== undefined) {
       obj.created = message.created.toISOString();
@@ -369,8 +369,8 @@ export const EcosystemWithVersions = {
   },
   fromPartial<I extends Exact<DeepPartial<EcosystemWithVersions>, I>>(object: I): EcosystemWithVersions {
     const message = createBaseEcosystemWithVersions();
-    message.id = object.id ?? 0;
-    message.vsId = object.vsId ?? 0;
+    message.id = (object.id !== undefined && object.id !== null) ? Long.fromValue(object.id) : Long.UZERO;
+    message.vsId = (object.vsId !== undefined && object.vsId !== null) ? Long.fromValue(object.vsId) : Long.UZERO;
     message.created = object.created ?? undefined;
     message.archived = object.archived ?? false;
     message.language = object.language ?? "";
@@ -384,7 +384,7 @@ export const EcosystemWithVersions = {
 type Builtin = Date | Function | Uint8Array | string | number | boolean | undefined;
 
 export type DeepPartial<T> = T extends Builtin ? T
-  : T extends globalThis.Array<infer U> ? globalThis.Array<DeepPartial<U>>
+  : T extends Long ? string | number | Long : T extends globalThis.Array<infer U> ? globalThis.Array<DeepPartial<U>>
   : T extends ReadonlyArray<infer U> ? ReadonlyArray<DeepPartial<U>>
   : T extends {} ? { [K in keyof T]?: DeepPartial<T[K]> }
   : Partial<T>;
@@ -394,13 +394,13 @@ export type Exact<P, I extends P> = P extends Builtin ? P
   : P & { [K in keyof P]: Exact<P[K], I[K]> } & { [K in Exclude<keyof I, KeysOfUnion<P>>]: never };
 
 function toTimestamp(date: Date): Timestamp {
-  const seconds = Math.trunc(date.getTime() / 1_000);
+  const seconds = numberToLong(Math.trunc(date.getTime() / 1_000));
   const nanos = (date.getTime() % 1_000) * 1_000_000;
   return { seconds, nanos };
 }
 
 function fromTimestamp(t: Timestamp): Date {
-  let millis = (t.seconds || 0) * 1_000;
+  let millis = (t.seconds.toNumber() || 0) * 1_000;
   millis += (t.nanos || 0) / 1_000_000;
   return new globalThis.Date(millis);
 }
@@ -415,14 +415,8 @@ function fromJsonTimestamp(o: any): Date {
   }
 }
 
-function longToNumber(long: Long): number {
-  if (long.gt(globalThis.Number.MAX_SAFE_INTEGER)) {
-    throw new globalThis.Error("Value is larger than Number.MAX_SAFE_INTEGER");
-  }
-  if (long.lt(globalThis.Number.MIN_SAFE_INTEGER)) {
-    throw new globalThis.Error("Value is smaller than Number.MIN_SAFE_INTEGER");
-  }
-  return long.toNumber();
+function numberToLong(number: number) {
+  return Long.fromNumber(number);
 }
 
 if (_m0.util.Long !== Long) {

@@ -9,6 +9,7 @@ import (
 	authtypes "github.com/cosmos/cosmos-sdk/x/auth/types"
 	"github.com/stretchr/testify/require"
 
+	"github.com/verana-labs/verana-node/util/events"
 	"github.com/verana-labs/verana-node/x/ds/keeper"
 	"github.com/verana-labs/verana-node/x/ds/types"
 )
@@ -91,27 +92,27 @@ func TestMsgUpdateParams(t *testing.T) {
 	}
 }
 
-func TestMsgUpdateParams_EmitsParamValues(t *testing.T) {
+func TestMsgUpdateParams_Event(t *testing.T) {
 	f := initFixture(t)
 	ms := keeper.NewMsgServerImpl(f.keeper)
 	authority := f.authority(t)
+	ctx := events.WithProposal(sdk.UnwrapSDKContext(f.ctx))
 
 	p := types.DefaultParams()
 	p.BondingEnabled = true
-	_, err := ms.UpdateParams(f.ctx, &types.MsgUpdateParams{Signer: authority, Params: p})
+	_, err := ms.UpdateParams(ctx, &types.MsgUpdateParams{Signer: authority, Params: p})
 	require.NoError(t, err)
 
 	attrs := map[string]string{}
-	for _, ev := range sdk.UnwrapSDKContext(f.ctx).EventManager().Events() {
-		if ev.Type == types.EventTypeUpdateParams {
+	for _, ev := range ctx.EventManager().Events() {
+		if ev.Type == types.EventTypeUpdateModuleParameters {
 			for _, a := range ev.Attributes {
 				attrs[a.Key] = a.Value
 			}
 		}
 	}
-	require.Equal(t, authority, attrs[types.AttributeKeySigner])
-	require.Equal(t, "true", attrs["bonding_enabled"])
-	require.Equal(t, p.FoundationAccount, attrs["foundation_account"])
-	require.Equal(t, "0.990000000000000000", attrs["validator_target_uptime"])
-	require.Len(t, attrs, 10)
+	require.Equal(t, types.ModuleName, attrs["module"])
+	require.Contains(t, attrs["msg"], `"signer":"`+authority+`"`)
+	require.Contains(t, attrs["msg"], `"bonding_enabled":true`)
+	require.Len(t, attrs, 2)
 }

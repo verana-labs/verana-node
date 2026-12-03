@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"time"
 
 	"cosmossdk.io/collections"
 	"cosmossdk.io/core/address"
@@ -193,7 +194,7 @@ func checkUsable(ctx context.Context, r *types.ExchangeRateRecord) error {
 
 // GenesisRate returns rate and rate_scale of the genesis exchange rate; it fails while disabled or expired.
 func (k Keeper) GenesisRate(ctx context.Context) (uint64, uint32, error) {
-	r, err := k.genesisEntry(ctx)
+	_, r, err := k.genesisEntry(ctx)
 	if err != nil {
 		return 0, 0, err
 	}
@@ -205,13 +206,34 @@ func (k Keeper) GenesisRate(ctx context.Context) (uint64, uint32, error) {
 
 // LastGenesisRate returns rate and rate_scale of the genesis exchange rate, even if disabled or expired.
 func (k Keeper) LastGenesisRate(ctx context.Context) (uint64, uint32, error) {
-	r, err := k.genesisEntry(ctx)
+	_, r, err := k.genesisEntry(ctx)
 	return r.Rate, r.RateScale, err
 }
 
-func (k Keeper) genesisEntry(ctx context.Context) (types.ExchangeRateRecord, error) {
-	_, r, err := k.findExchangeRate(ctx, cstypes.PricingAssetType_FIAT, k.td.k.MainFiatCurrency(ctx), cstypes.PricingAssetType_COIN, tdtypes.BondDenom)
-	return r, err
+// HasGenesisFeeder reports whether a feeder is authorized on the genesis exchange rate entry at the block time.
+func (k Keeper) HasGenesisFeeder(ctx context.Context) (bool, error) {
+	id, _, err := k.genesisEntry(ctx)
+	if err != nil {
+		return false, err
+	}
+	now := sdk.UnwrapSDKContext(ctx).BlockTime().Unix()
+	found := false
+	err = k.ExchangeRateAuthorizations.Walk(ctx, collections.NewPrefixedPairRange[uint64, sdk.AccAddress](id),
+		func(_ collections.Pair[uint64, sdk.AccAddress], a types.ExchangeRateAuthorizationRecord) (bool, error) {
+			found = now < a.Expiration
+			return found, nil
+		})
+	return found, err
+}
+
+// GenesisRateUpdated returns the time the genesis exchange rate was last updated.
+func (k Keeper) GenesisRateUpdated(ctx context.Context) (time.Time, error) {
+	_, r, err := k.genesisEntry(ctx)
+	return time.Unix(r.Updated, 0).UTC(), err
+}
+
+func (k Keeper) genesisEntry(ctx context.Context) (uint64, types.ExchangeRateRecord, error) {
+	return k.findExchangeRate(ctx, cstypes.PricingAssetType_FIAT, k.td.k.MainFiatCurrency(ctx), cstypes.PricingAssetType_COIN, tdtypes.BondDenom)
 }
 
 func isNotFound(err error) bool {

@@ -1,4 +1,5 @@
 import type { AminoConverter } from "@cosmjs/stargate";
+import type Long from "long";
 import {
   MsgArchiveCredentialSchema,
   MsgCreateCredentialSchema,
@@ -6,25 +7,26 @@ import {
 } from "../codec/verana/cs/v1/tx";
 import {
   aminoToDuration,
+  aminoToU64,
   clean,
   durationToAmino,
   fromOptU32Amino,
-  strToU64,
   toOptU32Amino,
   u32ToAmino,
   u64ToStr,
+  u64ToStrIfNonZero,
 } from "./util/helpers";
 
-const idsToAmino = (ids?: number[]) => (ids?.length ? ids.map((id) => u64ToStr(id)!) : undefined);
-const idsFromAmino = (ids?: string[]) => (ids ?? []).map((id) => Number(id));
+const idsToAmino = (ids?: Long[]) => (ids?.length ? ids.map((id) => u64ToStr(id)!) : undefined);
+const idsFromAmino = (ids?: string[]) => (ids ?? []).map((id) => aminoToU64(id));
 
 export const MsgCreateCredentialSchemaAminoConverter: AminoConverter = {
   aminoType: "verana/x/cs/MsgCreateCredentialSchema",
   toAmino: (m: MsgCreateCredentialSchema) => clean({
-    corporation: m.corporation ?? "",
-    signer: m.signer ?? "",
-    ecosystem_id: u64ToStr(m.ecosystemId),
-    json_schema: m.jsonSchema ?? "",
+    corporation: m.corporation || undefined,
+    signer: m.signer || undefined,
+    ecosystem_id: u64ToStrIfNonZero(m.ecosystemId),
+    json_schema: m.jsonSchema || undefined,
     issuer_grantor_accreditation_validity_period: toOptU32Amino(m.issuerGrantorAccreditationValidityPeriod),
     verifier_grantor_accreditation_validity_period: toOptU32Amino(m.verifierGrantorAccreditationValidityPeriod),
     issuer_accreditation_validity_period: toOptU32Amino(m.issuerAccreditationValidityPeriod),
@@ -33,9 +35,9 @@ export const MsgCreateCredentialSchemaAminoConverter: AminoConverter = {
     issuer_onboarding_mode: u32ToAmino(m.issuerOnboardingMode),
     verifier_onboarding_mode: u32ToAmino(m.verifierOnboardingMode),
     holder_onboarding_mode: u32ToAmino(m.holderOnboardingMode),
-    pricing_asset_type: m.pricingAssetType ?? 0,
-    pricing_asset: m.pricingAsset ?? "",
-    digest_algorithm: m.digestAlgorithm ?? "",
+    pricing_asset_type: m.pricingAssetType || undefined,
+    pricing_asset: m.pricingAsset || undefined,
+    digest_algorithm: m.digestAlgorithm || undefined,
     verifier_credential_schema_ids: idsToAmino(m.verifierCredentialSchemaIds),
     subject_kind: u32ToAmino(m.subjectKind),
     presentation_mode: u32ToAmino(m.presentationMode),
@@ -47,7 +49,7 @@ export const MsgCreateCredentialSchemaAminoConverter: AminoConverter = {
     MsgCreateCredentialSchema.fromPartial({
       corporation: a.corporation ?? "",
       signer: a.signer ?? "",
-      ecosystemId: strToU64(a.ecosystem_id) != null ? Number(strToU64(a.ecosystem_id)!.toString()) : 0,
+      ecosystemId: aminoToU64(a.ecosystem_id),
       jsonSchema: a.json_schema ?? "",
       issuerGrantorAccreditationValidityPeriod: fromOptU32Amino(a.issuer_grantor_accreditation_validity_period),
       verifierGrantorAccreditationValidityPeriod: fromOptU32Amino(a.verifier_grantor_accreditation_validity_period),
@@ -72,9 +74,9 @@ export const MsgCreateCredentialSchemaAminoConverter: AminoConverter = {
 export const MsgUpdateCredentialSchemaAminoConverter: AminoConverter = {
   aminoType: "verana/x/cs/MsgUpdateCredentialSchema",
   toAmino: (m: MsgUpdateCredentialSchema) => clean({
-    corporation: m.corporation ?? "",
-    signer: m.signer ?? "",
-    id: u64ToStr(m.id),
+    corporation: m.corporation || undefined,
+    signer: m.signer || undefined,
+    id: u64ToStrIfNonZero(m.id),
     issuer_grantor_accreditation_validity_period: toOptU32Amino(m.issuerGrantorAccreditationValidityPeriod),
     verifier_grantor_accreditation_validity_period: toOptU32Amino(m.verifierGrantorAccreditationValidityPeriod),
     issuer_accreditation_validity_period: toOptU32Amino(m.issuerAccreditationValidityPeriod),
@@ -87,7 +89,7 @@ export const MsgUpdateCredentialSchemaAminoConverter: AminoConverter = {
     MsgUpdateCredentialSchema.fromPartial({
       corporation: a.corporation ?? "",
       signer: a.signer ?? "",
-      id: strToU64(a.id) != null ? Number(strToU64(a.id)!.toString()) : 0,
+      id: aminoToU64(a.id),
       issuerGrantorAccreditationValidityPeriod: fromOptU32Amino(a.issuer_grantor_accreditation_validity_period),
       verifierGrantorAccreditationValidityPeriod: fromOptU32Amino(a.verifier_grantor_accreditation_validity_period),
       issuerAccreditationValidityPeriod: fromOptU32Amino(a.issuer_accreditation_validity_period),
@@ -101,16 +103,16 @@ export const MsgUpdateCredentialSchemaAminoConverter: AminoConverter = {
 export const MsgArchiveCredentialSchemaAminoConverter: AminoConverter = {
   aminoType: "verana/x/cs/MsgArchiveCredentialSchema",
   toAmino: (m: MsgArchiveCredentialSchema) => ({
-    corporation: m.corporation ?? "",
-    signer: m.signer ?? "",
-    id: u64ToStr(m.id),
-    archive: m.archive ?? false,
+    corporation: m.corporation || undefined,
+    signer: m.signer || undefined,
+    id: u64ToStrIfNonZero(m.id),
+    archive: m.archive || undefined,
   }),
   fromAmino: (a: any): MsgArchiveCredentialSchema =>
     MsgArchiveCredentialSchema.fromPartial({
       corporation: a.corporation,
       signer: a.signer,
-      id: strToU64(a.id) != null ? Number(strToU64(a.id)!.toString()) : 0,
+      id: aminoToU64(a.id),
       archive: a.archive ?? false,
     }),
 };

@@ -5,10 +5,10 @@
 // source: verana/ec/v1/tx.proto
 
 /* eslint-disable */
-import * as _m0 from "protobufjs/minimal";
+import Long from "long";
+import _m0 from "protobufjs/minimal";
 import { Duration } from "../../../google/protobuf/duration";
 import { Params } from "./params";
-import Long = require("long");
 
 export const protobufPackage = "verana.ec.v1";
 
@@ -16,7 +16,7 @@ export const protobufPackage = "verana.ec.v1";
 export interface MsgUpdateParams {
   /** signer is the council account. */
   signer: string;
-  params: Params | undefined;
+  params?: Params | undefined;
 }
 
 export interface MsgUpdateParamsResponse {
@@ -36,14 +36,14 @@ export interface MsgCreateEcosystem {
    */
   signer: string;
   /** vs_id is the VerifiableService entry of the ecosystem's identifier, owned by corporation. */
-  vsId: number;
+  vsId: Long;
   language: string;
   docUrl: string;
   docDigestSri: string;
 }
 
 export interface MsgCreateEcosystemResponse {
-  ecosystemId: number;
+  ecosystemId: Long;
 }
 
 /** MsgUpdateEcosystem implements MOD-ES-MSG-2: it moves the ecosystem to another identifier entry. */
@@ -54,14 +54,14 @@ export interface MsgUpdateEcosystem {
    * on the group-proposal path.
    */
   signer: string;
-  id: number;
+  id: Long;
   /** vs_id is the VerifiableService entry that becomes the ecosystem's identifier. */
-  vsId: number;
+  vsId: Long;
   /**
    * transition is the window during which the former identifier stays acceptable;
    * defaults to vid_rotation_max_transition, 0 ends it at once.
    */
-  transition: Duration | undefined;
+  transition?: Duration | undefined;
 }
 
 export interface MsgUpdateEcosystemResponse {
@@ -78,7 +78,7 @@ export interface MsgArchiveEcosystem {
    * on the group-proposal path.
    */
   signer: string;
-  id: number;
+  id: Long;
   archive: boolean;
 }
 
@@ -205,7 +205,7 @@ export const MsgUpdateParamsResponse = {
 };
 
 function createBaseMsgCreateEcosystem(): MsgCreateEcosystem {
-  return { corporation: "", signer: "", vsId: 0, language: "", docUrl: "", docDigestSri: "" };
+  return { corporation: "", signer: "", vsId: Long.UZERO, language: "", docUrl: "", docDigestSri: "" };
 }
 
 export const MsgCreateEcosystem = {
@@ -216,7 +216,7 @@ export const MsgCreateEcosystem = {
     if (message.signer !== "") {
       writer.uint32(18).string(message.signer);
     }
-    if (message.vsId !== 0) {
+    if (!message.vsId.equals(Long.UZERO)) {
       writer.uint32(24).uint64(message.vsId);
     }
     if (message.language !== "") {
@@ -257,7 +257,7 @@ export const MsgCreateEcosystem = {
             break;
           }
 
-          message.vsId = longToNumber(reader.uint64() as Long);
+          message.vsId = reader.uint64() as Long;
           continue;
         case 4:
           if (tag !== 34) {
@@ -293,7 +293,7 @@ export const MsgCreateEcosystem = {
     return {
       corporation: isSet(object.corporation) ? globalThis.String(object.corporation) : "",
       signer: isSet(object.signer) ? globalThis.String(object.signer) : "",
-      vsId: isSet(object.vsId) ? globalThis.Number(object.vsId) : 0,
+      vsId: isSet(object.vsId) ? Long.fromValue(object.vsId) : Long.UZERO,
       language: isSet(object.language) ? globalThis.String(object.language) : "",
       docUrl: isSet(object.docUrl) ? globalThis.String(object.docUrl) : "",
       docDigestSri: isSet(object.docDigestSri) ? globalThis.String(object.docDigestSri) : "",
@@ -308,8 +308,8 @@ export const MsgCreateEcosystem = {
     if (message.signer !== "") {
       obj.signer = message.signer;
     }
-    if (message.vsId !== 0) {
-      obj.vsId = Math.round(message.vsId);
+    if (!message.vsId.equals(Long.UZERO)) {
+      obj.vsId = (message.vsId || Long.UZERO).toString();
     }
     if (message.language !== "") {
       obj.language = message.language;
@@ -330,7 +330,7 @@ export const MsgCreateEcosystem = {
     const message = createBaseMsgCreateEcosystem();
     message.corporation = object.corporation ?? "";
     message.signer = object.signer ?? "";
-    message.vsId = object.vsId ?? 0;
+    message.vsId = (object.vsId !== undefined && object.vsId !== null) ? Long.fromValue(object.vsId) : Long.UZERO;
     message.language = object.language ?? "";
     message.docUrl = object.docUrl ?? "";
     message.docDigestSri = object.docDigestSri ?? "";
@@ -339,12 +339,12 @@ export const MsgCreateEcosystem = {
 };
 
 function createBaseMsgCreateEcosystemResponse(): MsgCreateEcosystemResponse {
-  return { ecosystemId: 0 };
+  return { ecosystemId: Long.UZERO };
 }
 
 export const MsgCreateEcosystemResponse = {
   encode(message: MsgCreateEcosystemResponse, writer: _m0.Writer = _m0.Writer.create()): _m0.Writer {
-    if (message.ecosystemId !== 0) {
+    if (!message.ecosystemId.equals(Long.UZERO)) {
       writer.uint32(8).uint64(message.ecosystemId);
     }
     return writer;
@@ -362,7 +362,7 @@ export const MsgCreateEcosystemResponse = {
             break;
           }
 
-          message.ecosystemId = longToNumber(reader.uint64() as Long);
+          message.ecosystemId = reader.uint64() as Long;
           continue;
       }
       if ((tag & 7) === 4 || tag === 0) {
@@ -374,13 +374,13 @@ export const MsgCreateEcosystemResponse = {
   },
 
   fromJSON(object: any): MsgCreateEcosystemResponse {
-    return { ecosystemId: isSet(object.ecosystemId) ? globalThis.Number(object.ecosystemId) : 0 };
+    return { ecosystemId: isSet(object.ecosystemId) ? Long.fromValue(object.ecosystemId) : Long.UZERO };
   },
 
   toJSON(message: MsgCreateEcosystemResponse): unknown {
     const obj: any = {};
-    if (message.ecosystemId !== 0) {
-      obj.ecosystemId = Math.round(message.ecosystemId);
+    if (!message.ecosystemId.equals(Long.UZERO)) {
+      obj.ecosystemId = (message.ecosystemId || Long.UZERO).toString();
     }
     return obj;
   },
@@ -390,13 +390,15 @@ export const MsgCreateEcosystemResponse = {
   },
   fromPartial<I extends Exact<DeepPartial<MsgCreateEcosystemResponse>, I>>(object: I): MsgCreateEcosystemResponse {
     const message = createBaseMsgCreateEcosystemResponse();
-    message.ecosystemId = object.ecosystemId ?? 0;
+    message.ecosystemId = (object.ecosystemId !== undefined && object.ecosystemId !== null)
+      ? Long.fromValue(object.ecosystemId)
+      : Long.UZERO;
     return message;
   },
 };
 
 function createBaseMsgUpdateEcosystem(): MsgUpdateEcosystem {
-  return { corporation: "", signer: "", id: 0, vsId: 0, transition: undefined };
+  return { corporation: "", signer: "", id: Long.UZERO, vsId: Long.UZERO, transition: undefined };
 }
 
 export const MsgUpdateEcosystem = {
@@ -407,10 +409,10 @@ export const MsgUpdateEcosystem = {
     if (message.signer !== "") {
       writer.uint32(18).string(message.signer);
     }
-    if (message.id !== 0) {
+    if (!message.id.equals(Long.UZERO)) {
       writer.uint32(24).uint64(message.id);
     }
-    if (message.vsId !== 0) {
+    if (!message.vsId.equals(Long.UZERO)) {
       writer.uint32(32).uint64(message.vsId);
     }
     if (message.transition !== undefined) {
@@ -445,14 +447,14 @@ export const MsgUpdateEcosystem = {
             break;
           }
 
-          message.id = longToNumber(reader.uint64() as Long);
+          message.id = reader.uint64() as Long;
           continue;
         case 4:
           if (tag !== 32) {
             break;
           }
 
-          message.vsId = longToNumber(reader.uint64() as Long);
+          message.vsId = reader.uint64() as Long;
           continue;
         case 5:
           if (tag !== 42) {
@@ -474,8 +476,8 @@ export const MsgUpdateEcosystem = {
     return {
       corporation: isSet(object.corporation) ? globalThis.String(object.corporation) : "",
       signer: isSet(object.signer) ? globalThis.String(object.signer) : "",
-      id: isSet(object.id) ? globalThis.Number(object.id) : 0,
-      vsId: isSet(object.vsId) ? globalThis.Number(object.vsId) : 0,
+      id: isSet(object.id) ? Long.fromValue(object.id) : Long.UZERO,
+      vsId: isSet(object.vsId) ? Long.fromValue(object.vsId) : Long.UZERO,
       transition: isSet(object.transition) ? Duration.fromJSON(object.transition) : undefined,
     };
   },
@@ -488,11 +490,11 @@ export const MsgUpdateEcosystem = {
     if (message.signer !== "") {
       obj.signer = message.signer;
     }
-    if (message.id !== 0) {
-      obj.id = Math.round(message.id);
+    if (!message.id.equals(Long.UZERO)) {
+      obj.id = (message.id || Long.UZERO).toString();
     }
-    if (message.vsId !== 0) {
-      obj.vsId = Math.round(message.vsId);
+    if (!message.vsId.equals(Long.UZERO)) {
+      obj.vsId = (message.vsId || Long.UZERO).toString();
     }
     if (message.transition !== undefined) {
       obj.transition = Duration.toJSON(message.transition);
@@ -507,8 +509,8 @@ export const MsgUpdateEcosystem = {
     const message = createBaseMsgUpdateEcosystem();
     message.corporation = object.corporation ?? "";
     message.signer = object.signer ?? "";
-    message.id = object.id ?? 0;
-    message.vsId = object.vsId ?? 0;
+    message.id = (object.id !== undefined && object.id !== null) ? Long.fromValue(object.id) : Long.UZERO;
+    message.vsId = (object.vsId !== undefined && object.vsId !== null) ? Long.fromValue(object.vsId) : Long.UZERO;
     message.transition = (object.transition !== undefined && object.transition !== null)
       ? Duration.fromPartial(object.transition)
       : undefined;
@@ -560,7 +562,7 @@ export const MsgUpdateEcosystemResponse = {
 };
 
 function createBaseMsgArchiveEcosystem(): MsgArchiveEcosystem {
-  return { corporation: "", signer: "", id: 0, archive: false };
+  return { corporation: "", signer: "", id: Long.UZERO, archive: false };
 }
 
 export const MsgArchiveEcosystem = {
@@ -571,7 +573,7 @@ export const MsgArchiveEcosystem = {
     if (message.signer !== "") {
       writer.uint32(18).string(message.signer);
     }
-    if (message.id !== 0) {
+    if (!message.id.equals(Long.UZERO)) {
       writer.uint32(24).uint64(message.id);
     }
     if (message.archive !== false) {
@@ -606,7 +608,7 @@ export const MsgArchiveEcosystem = {
             break;
           }
 
-          message.id = longToNumber(reader.uint64() as Long);
+          message.id = reader.uint64() as Long;
           continue;
         case 4:
           if (tag !== 32) {
@@ -628,7 +630,7 @@ export const MsgArchiveEcosystem = {
     return {
       corporation: isSet(object.corporation) ? globalThis.String(object.corporation) : "",
       signer: isSet(object.signer) ? globalThis.String(object.signer) : "",
-      id: isSet(object.id) ? globalThis.Number(object.id) : 0,
+      id: isSet(object.id) ? Long.fromValue(object.id) : Long.UZERO,
       archive: isSet(object.archive) ? globalThis.Boolean(object.archive) : false,
     };
   },
@@ -641,8 +643,8 @@ export const MsgArchiveEcosystem = {
     if (message.signer !== "") {
       obj.signer = message.signer;
     }
-    if (message.id !== 0) {
-      obj.id = Math.round(message.id);
+    if (!message.id.equals(Long.UZERO)) {
+      obj.id = (message.id || Long.UZERO).toString();
     }
     if (message.archive !== false) {
       obj.archive = message.archive;
@@ -657,7 +659,7 @@ export const MsgArchiveEcosystem = {
     const message = createBaseMsgArchiveEcosystem();
     message.corporation = object.corporation ?? "";
     message.signer = object.signer ?? "";
-    message.id = object.id ?? 0;
+    message.id = (object.id !== undefined && object.id !== null) ? Long.fromValue(object.id) : Long.UZERO;
     message.archive = object.archive ?? false;
     return message;
   },
@@ -762,7 +764,7 @@ interface Rpc {
 type Builtin = Date | Function | Uint8Array | string | number | boolean | undefined;
 
 export type DeepPartial<T> = T extends Builtin ? T
-  : T extends globalThis.Array<infer U> ? globalThis.Array<DeepPartial<U>>
+  : T extends Long ? string | number | Long : T extends globalThis.Array<infer U> ? globalThis.Array<DeepPartial<U>>
   : T extends ReadonlyArray<infer U> ? ReadonlyArray<DeepPartial<U>>
   : T extends {} ? { [K in keyof T]?: DeepPartial<T[K]> }
   : Partial<T>;
@@ -770,16 +772,6 @@ export type DeepPartial<T> = T extends Builtin ? T
 type KeysOfUnion<T> = T extends T ? keyof T : never;
 export type Exact<P, I extends P> = P extends Builtin ? P
   : P & { [K in keyof P]: Exact<P[K], I[K]> } & { [K in Exclude<keyof I, KeysOfUnion<P>>]: never };
-
-function longToNumber(long: Long): number {
-  if (long.gt(globalThis.Number.MAX_SAFE_INTEGER)) {
-    throw new globalThis.Error("Value is larger than Number.MAX_SAFE_INTEGER");
-  }
-  if (long.lt(globalThis.Number.MIN_SAFE_INTEGER)) {
-    throw new globalThis.Error("Value is smaller than Number.MIN_SAFE_INTEGER");
-  }
-  return long.toNumber();
-}
 
 if (_m0.util.Long !== Long) {
   _m0.util.Long = Long as any;

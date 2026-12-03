@@ -22,7 +22,6 @@ const (
 	AttributeKeyRepayAmount           = "repay_amount"
 	AttributeKeyFundingAccount        = "funding_account"
 	AttributeKeyBarChange             = "bar_change"
-	AttributeKeySigner                = "signer"
 	AttributeKeyPendingTuDecayRate    = "pending_tu_decay_rate"
 	AttributeKeyNetworkGasPriceNative = "network_gas_price_native"
 	AttributeKeyGasPriceTarget        = "network_gas_price_native_target"
