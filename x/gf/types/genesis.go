@@ -2,6 +2,8 @@ package types
 
 import (
 	"fmt"
+	"math"
+	"time"
 
 	"github.com/verana-labs/verana-node/util/validation"
 )
@@ -44,6 +46,9 @@ func (gs GenesisState) Validate() error {
 		if gfv.Version < 1 {
 			return ErrInvalidVersion
 		}
+		if !wholeSecond(gfv.Created) || gfv.ActiveSince != nil && !wholeSecond(*gfv.ActiveSince) {
+			return ErrInvalidVersion.Wrapf("gfv %d: created and active_since must be whole seconds", gfv.Id)
+		}
 		if _, dup := versions[gfv.Id]; dup {
 			return ErrInvalidVersion.Wrapf("duplicate gfv id %d", gfv.Id)
 		}
@@ -65,6 +70,9 @@ func (gs GenesisState) Validate() error {
 		if _, ok := versions[gfd.GfvId]; !ok {
 			return ErrInvalidVersion
 		}
+		if len(gfd.Language) > validation.MaxLanguageTagLength {
+			return ErrInvalidLanguage.Wrapf("gfd %d: language exceeds %d characters", gfd.Id, validation.MaxLanguageTagLength)
+		}
 		if !IsValidBCP47(gfd.Language) {
 			return ErrInvalidLanguage
 		}
@@ -74,11 +82,14 @@ func (gs GenesisState) Validate() error {
 		if !validation.IsValidDigestSRI(gfd.DigestSri) {
 			return ErrInvalidDigestSRI.Wrap(gfd.DigestSri)
 		}
+		if !wholeSecond(gfd.Created) {
+			return ErrInvalidVersion.Wrapf("gfd %d: created must be a whole second", gfd.Id)
+		}
 		if _, dup := docIDs[gfd.Id]; dup {
 			return ErrInvalidVersion.Wrapf("duplicate gfd id %d", gfd.Id)
 		}
 		docIDs[gfd.Id] = struct{}{}
-		langKey := fmt.Sprintf("%d:%s", gfd.GfvId, gfd.Language)
+		langKey := fmt.Sprintf("%d:%s", gfd.GfvId, LanguageKey(gfd.Language))
 		if _, dup := gfvLang[langKey]; dup {
 			return ErrInvalidLanguage.Wrapf("duplicate (gfv_id, language) %s", langKey)
 		}
@@ -87,6 +98,9 @@ func (gs GenesisState) Validate() error {
 		if gfd.Id > maxGFD {
 			maxGFD = gfd.Id
 		}
+	}
+	if gs.GfvCounter == math.MaxUint64 || gs.GfdCounter == math.MaxUint64 {
+		return ErrInvalidVersion.Wrap("gfv_counter and gfd_counter must be below the maximum uint64")
 	}
 	if gs.GfvCounter < maxGFV {
 		return ErrInvalidVersion.Wrapf("gfv_counter %d < highest gfv id %d", gs.GfvCounter, maxGFV)
@@ -136,6 +150,8 @@ func (ng NetworkGovernance) validate(versions map[uint64]GovernanceFrameworkVers
 	}
 	return nil
 }
+
+func wholeSecond(t time.Time) bool { return t.Nanosecond() == 0 }
 
 func validateEcosystemAcceptances(accs []EcosystemAcceptance) error {
 	seen := make(map[[2]uint64]struct{}, len(accs))

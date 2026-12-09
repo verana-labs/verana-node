@@ -50,7 +50,7 @@ func validCreateMsg(t *testing.T) *types.MsgCreateCorporation {
 		Vid:            "did:example:1",
 		Language:       "en",
 		DocUrl:         "https://example.com/cgf.pdf",
-		DocDigestSri:   "sha256-aGVsbG8=",
+		DocDigestSri:   "sha256-LPJNul+wow4m6DsqxbninhsWHlwfp0JecwQzYpOLmCQ=",
 		NgfVersion:     1,
 	}
 }

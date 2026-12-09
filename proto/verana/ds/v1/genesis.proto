@@ -19,6 +19,8 @@ message GenesisState {
   uint64 epoch_blocks = 3;
   // a block of the open epoch had no last commit to measure; the epoch is still paid
   bool unmeasured_block = 4;
+  // the first block of each council seat
+  repeated GenesisSeatHeight seat_heights = 5 [(gogoproto.nullable) = false];
 }
 
 // GenesisValidatorBlocks is a ValidatorBlocks entry with its key.
@@ -26,4 +28,11 @@ message GenesisValidatorBlocks {
   string validator_address = 1 [(cosmos_proto.scalar) = "cosmos.ValidatorAddressString"];
   uint64 signed_blocks = 2;
   uint64 member_blocks = 3;
+  uint64 seat_delay_blocks = 4;
+}
+
+// GenesisSeatHeight is the height of the first block of a validator's council seat.
+message GenesisSeatHeight {
+  string validator_address = 1 [(cosmos_proto.scalar) = "cosmos.ValidatorAddressString"];
+  uint64 height = 2;
 }

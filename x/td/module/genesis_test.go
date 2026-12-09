@@ -305,3 +305,13 @@ func TestInitGenesis_RefusesInvalidParams(t *testing.T) {
 	gs.PendingTuDecayRate = &pending
 	require.Panics(t, func() { trustdeposit.InitGenesis(ctx, k, gs) })
 }
+
+func TestGenesisExportsLastBlockTime(t *testing.T) {
+	k, ctx := keepertest.TrustdepositKeeper(t)
+	genesisTime := time.Unix(1_700_000_000, 0).UTC()
+	trustdeposit.InitGenesis(ctx.WithBlockTime(genesisTime), k, *types.DefaultGenesis())
+
+	last := genesisTime.Add(90*time.Second + 5)
+	require.Equal(t, last, *trustdeposit.ExportGenesis(ctx.WithBlockTime(last), k).LastBlockTime)
+	require.Nil(t, trustdeposit.ExportGenesis(ctx.WithBlockTime(time.Time{}), k).LastBlockTime)
+}

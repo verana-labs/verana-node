@@ -21,6 +21,8 @@ export interface GenesisState {
   epochBlocks: Long;
   /** a block of the open epoch had no last commit to measure; the epoch is still paid */
   unmeasuredBlock: boolean;
+  /** the first block of each council seat */
+  seatHeights: GenesisSeatHeight[];
 }
 
 /** GenesisValidatorBlocks is a ValidatorBlocks entry with its key. */
@@ -28,10 +30,17 @@ export interface GenesisValidatorBlocks {
   validatorAddress: string;
   signedBlocks: Long;
   memberBlocks: Long;
+  seatDelayBlocks: Long;
+}
+
+/** GenesisSeatHeight is the height of the first block of a validator's council seat. */
+export interface GenesisSeatHeight {
+  validatorAddress: string;
+  height: Long;
 }
 
 function createBaseGenesisState(): GenesisState {
-  return { params: undefined, validatorBlocks: [], epochBlocks: Long.UZERO, unmeasuredBlock: false };
+  return { params: undefined, validatorBlocks: [], epochBlocks: Long.UZERO, unmeasuredBlock: false, seatHeights: [] };
 }
 
 export const GenesisState = {
@@ -47,6 +56,9 @@ export const GenesisState = {
     }
     if (message.unmeasuredBlock !== false) {
       writer.uint32(32).bool(message.unmeasuredBlock);
+    }
+    for (const v of message.seatHeights) {
+      GenesisSeatHeight.encode(v!, writer.uint32(42).fork()).ldelim();
     }
     return writer;
   },
@@ -86,6 +98,13 @@ export const GenesisState = {
 
           message.unmeasuredBlock = reader.bool();
           continue;
+        case 5:
+          if (tag !== 42) {
+            break;
+          }
+
+          message.seatHeights.push(GenesisSeatHeight.decode(reader, reader.uint32()));
+          continue;
       }
       if ((tag & 7) === 4 || tag === 0) {
         break;
@@ -103,6 +122,9 @@ export const GenesisState = {
         : [],
       epochBlocks: isSet(object.epochBlocks) ? Long.fromValue(object.epochBlocks) : Long.UZERO,
       unmeasuredBlock: isSet(object.unmeasuredBlock) ? globalThis.Boolean(object.unmeasuredBlock) : false,
+      seatHeights: globalThis.Array.isArray(object?.seatHeights)
+        ? object.seatHeights.map((e: any) => GenesisSeatHeight.fromJSON(e))
+        : [],
     };
   },
 
@@ -120,6 +142,9 @@ export const GenesisState = {
     if (message.unmeasuredBlock !== false) {
       obj.unmeasuredBlock = message.unmeasuredBlock;
     }
+    if (message.seatHeights?.length) {
+      obj.seatHeights = message.seatHeights.map((e) => GenesisSeatHeight.toJSON(e));
+    }
     return obj;
   },
 
@@ -136,12 +161,13 @@ export const GenesisState = {
       ? Long.fromValue(object.epochBlocks)
       : Long.UZERO;
     message.unmeasuredBlock = object.unmeasuredBlock ?? false;
+    message.seatHeights = object.seatHeights?.map((e) => GenesisSeatHeight.fromPartial(e)) || [];
     return message;
   },
 };
 
 function createBaseGenesisValidatorBlocks(): GenesisValidatorBlocks {
-  return { validatorAddress: "", signedBlocks: Long.UZERO, memberBlocks: Long.UZERO };
+  return { validatorAddress: "", signedBlocks: Long.UZERO, memberBlocks: Long.UZERO, seatDelayBlocks: Long.UZERO };
 }
 
 export const GenesisValidatorBlocks = {
@@ -154,6 +180,9 @@ export const GenesisValidatorBlocks = {
     }
     if (!message.memberBlocks.equals(Long.UZERO)) {
       writer.uint32(24).uint64(message.memberBlocks);
+    }
+    if (!message.seatDelayBlocks.equals(Long.UZERO)) {
+      writer.uint32(32).uint64(message.seatDelayBlocks);
     }
     return writer;
   },
@@ -186,6 +215,13 @@ export const GenesisValidatorBlocks = {
 
           message.memberBlocks = reader.uint64() as Long;
           continue;
+        case 4:
+          if (tag !== 32) {
+            break;
+          }
+
+          message.seatDelayBlocks = reader.uint64() as Long;
+          continue;
       }
       if ((tag & 7) === 4 || tag === 0) {
         break;
@@ -200,6 +236,7 @@ export const GenesisValidatorBlocks = {
       validatorAddress: isSet(object.validatorAddress) ? globalThis.String(object.validatorAddress) : "",
       signedBlocks: isSet(object.signedBlocks) ? Long.fromValue(object.signedBlocks) : Long.UZERO,
       memberBlocks: isSet(object.memberBlocks) ? Long.fromValue(object.memberBlocks) : Long.UZERO,
+      seatDelayBlocks: isSet(object.seatDelayBlocks) ? Long.fromValue(object.seatDelayBlocks) : Long.UZERO,
     };
   },
 
@@ -213,6 +250,9 @@ export const GenesisValidatorBlocks = {
     }
     if (!message.memberBlocks.equals(Long.UZERO)) {
       obj.memberBlocks = (message.memberBlocks || Long.UZERO).toString();
+    }
+    if (!message.seatDelayBlocks.equals(Long.UZERO)) {
+      obj.seatDelayBlocks = (message.seatDelayBlocks || Long.UZERO).toString();
     }
     return obj;
   },
@@ -228,6 +268,85 @@ export const GenesisValidatorBlocks = {
       : Long.UZERO;
     message.memberBlocks = (object.memberBlocks !== undefined && object.memberBlocks !== null)
       ? Long.fromValue(object.memberBlocks)
+      : Long.UZERO;
+    message.seatDelayBlocks = (object.seatDelayBlocks !== undefined && object.seatDelayBlocks !== null)
+      ? Long.fromValue(object.seatDelayBlocks)
+      : Long.UZERO;
+    return message;
+  },
+};
+
+function createBaseGenesisSeatHeight(): GenesisSeatHeight {
+  return { validatorAddress: "", height: Long.UZERO };
+}
+
+export const GenesisSeatHeight = {
+  encode(message: GenesisSeatHeight, writer: _m0.Writer = _m0.Writer.create()): _m0.Writer {
+    if (message.validatorAddress !== "") {
+      writer.uint32(10).string(message.validatorAddress);
+    }
+    if (!message.height.equals(Long.UZERO)) {
+      writer.uint32(16).uint64(message.height);
+    }
+    return writer;
+  },
+
+  decode(input: _m0.Reader | Uint8Array, length?: number): GenesisSeatHeight {
+    const reader = input instanceof _m0.Reader ? input : _m0.Reader.create(input);
+    let end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseGenesisSeatHeight();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1:
+          if (tag !== 10) {
+            break;
+          }
+
+          message.validatorAddress = reader.string();
+          continue;
+        case 2:
+          if (tag !== 16) {
+            break;
+          }
+
+          message.height = reader.uint64() as Long;
+          continue;
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skipType(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): GenesisSeatHeight {
+    return {
+      validatorAddress: isSet(object.validatorAddress) ? globalThis.String(object.validatorAddress) : "",
+      height: isSet(object.height) ? Long.fromValue(object.height) : Long.UZERO,
+    };
+  },
+
+  toJSON(message: GenesisSeatHeight): unknown {
+    const obj: any = {};
+    if (message.validatorAddress !== "") {
+      obj.validatorAddress = message.validatorAddress;
+    }
+    if (!message.height.equals(Long.UZERO)) {
+      obj.height = (message.height || Long.UZERO).toString();
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<GenesisSeatHeight>, I>>(base?: I): GenesisSeatHeight {
+    return GenesisSeatHeight.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<GenesisSeatHeight>, I>>(object: I): GenesisSeatHeight {
+    const message = createBaseGenesisSeatHeight();
+    message.validatorAddress = object.validatorAddress ?? "";
+    message.height = (object.height !== undefined && object.height !== null)
+      ? Long.fromValue(object.height)
       : Long.UZERO;
     return message;
   },

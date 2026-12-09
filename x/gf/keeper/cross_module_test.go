@@ -22,7 +22,7 @@ func TestCreateInitialGFVersionForCorporation_SetsActiveSince(t *testing.T) {
 	blockTime := time.Date(2026, 6, 1, 12, 0, 0, 0, time.UTC)
 	ctx = ctx.WithBlockTime(blockTime)
 
-	gfvID, gfdID, err := k.CreateInitialGFVersionForCorporation(ctx, 42, "en", "https://x.example/c.pdf", "sha256-aGVsbG8=")
+	gfvID, gfdID, err := k.CreateInitialGFVersionForCorporation(ctx, 42, "en", "https://x.example/c.pdf", "sha256-LPJNul+wow4m6DsqxbninhsWHlwfp0JecwQzYpOLmCQ=")
 	require.NoError(t, err)
 	gfd, err := k.GFDocument.Get(ctx, gfdID)
 	require.NoError(t, err)
@@ -51,15 +51,41 @@ func TestCreateInitialGFVersionForCorporation_SetsActiveSince(t *testing.T) {
 	require.Equal(t, blockTime, *versions[0].ActiveSince, "ActiveSince must propagate through the query layer")
 }
 
+func TestCreateInitialGFVersionForCorporation_WholeSeconds(t *testing.T) {
+	k, ctx := keepertest.GfKeeperWithDelegation(t, mockDelegation{}, &mockEcosystem{}, &mockCorporation{})
+	ctx = ctx.WithBlockTime(time.Date(2026, 6, 1, 12, 0, 0, 604667968, time.UTC))
+	want := time.Date(2026, 6, 1, 12, 0, 0, 0, time.UTC)
+
+	gfvID, gfdID, err := k.CreateInitialGFVersionForCorporation(ctx, 42, "en", "https://x.example/c.pdf", "sha256-LPJNul+wow4m6DsqxbninhsWHlwfp0JecwQzYpOLmCQ=")
+	require.NoError(t, err)
+	gfv, err := k.GFVersion.Get(ctx, gfvID)
+	require.NoError(t, err)
+	require.Equal(t, want, gfv.Created)
+	require.Equal(t, &want, gfv.ActiveSince)
+	gfd, err := k.GFDocument.Get(ctx, gfdID)
+	require.NoError(t, err)
+	require.Equal(t, want, gfd.Created)
+
+	gfvID, gfdID, err = k.CreateInitialGFVersionForEcosystem(ctx, 7, "en", "https://x.example/e.pdf", "sha256-LPJNul+wow4m6DsqxbninhsWHlwfp0JecwQzYpOLmCQ=")
+	require.NoError(t, err)
+	gfv, err = k.GFVersion.Get(ctx, gfvID)
+	require.NoError(t, err)
+	require.Equal(t, want, gfv.Created)
+	require.Equal(t, &want, gfv.ActiveSince)
+	gfd, err = k.GFDocument.Get(ctx, gfdID)
+	require.NoError(t, err)
+	require.Equal(t, want, gfd.Created)
+}
+
 // TestCreateInitialGFVersionForCorporation_RejectsDoubleSeed pins the
 // idempotency contract: calling the seeder twice for the same corp_id must
 // abort cleanly. Spec mandates this is a single seed at Corporation creation;
 // any second call is a bug in the caller.
 func TestCreateInitialGFVersionForCorporation_RejectsDoubleSeed(t *testing.T) {
 	k, ctx := keepertest.GfKeeperWithDelegation(t, mockDelegation{}, &mockEcosystem{}, &mockCorporation{})
-	_, _, err := k.CreateInitialGFVersionForCorporation(ctx, 1, "en", "https://x", "sha256-aGVsbG8=")
+	_, _, err := k.CreateInitialGFVersionForCorporation(ctx, 1, "en", "https://x", "sha256-LPJNul+wow4m6DsqxbninhsWHlwfp0JecwQzYpOLmCQ=")
 	require.NoError(t, err)
-	_, _, err = k.CreateInitialGFVersionForCorporation(ctx, 1, "en", "https://x", "sha256-aGVsbG8=")
+	_, _, err = k.CreateInitialGFVersionForCorporation(ctx, 1, "en", "https://x", "sha256-LPJNul+wow4m6DsqxbninhsWHlwfp0JecwQzYpOLmCQ=")
 	require.ErrorIs(t, err, types.ErrInvalidVersion)
 }
 
@@ -68,7 +94,7 @@ func TestCreateInitialGFVersionForCorporation_RejectsDoubleSeed(t *testing.T) {
 // but spec mandates Corporation.id >= 1 so zero indicates a caller bug).
 func TestCreateInitialGFVersionForCorporation_RejectsZeroCorpID(t *testing.T) {
 	k, ctx := keepertest.GfKeeperWithDelegation(t, mockDelegation{}, &mockEcosystem{}, &mockCorporation{})
-	_, _, err := k.CreateInitialGFVersionForCorporation(ctx, 0, "en", "https://x", "sha256-aGVsbG8=")
+	_, _, err := k.CreateInitialGFVersionForCorporation(ctx, 0, "en", "https://x", "sha256-LPJNul+wow4m6DsqxbninhsWHlwfp0JecwQzYpOLmCQ=")
 	require.ErrorIs(t, err, types.ErrInvalidSubject)
 }
 
@@ -83,7 +109,7 @@ func TestCreateInitialGFVersionForEcosystem_SetsActiveSince(t *testing.T) {
 	blockTime := time.Date(2026, 6, 1, 12, 0, 0, 0, time.UTC)
 	ctx = ctx.WithBlockTime(blockTime).WithEventManager(sdk.NewEventManager())
 
-	gfvID, gfdID, err := k.CreateInitialGFVersionForEcosystem(ctx, 7, "en", "https://x.example/e.pdf", "sha256-aGVsbG8=")
+	gfvID, gfdID, err := k.CreateInitialGFVersionForEcosystem(ctx, 7, "en", "https://x.example/e.pdf", "sha256-LPJNul+wow4m6DsqxbninhsWHlwfp0JecwQzYpOLmCQ=")
 	require.NoError(t, err)
 	require.Empty(t, ctx.EventManager().Events(), "the create_ecosystem event carries the seeded ids")
 	gfd, err := k.GFDocument.Get(ctx, gfdID)
@@ -117,9 +143,9 @@ func TestCreateInitialGFVersionForEcosystem_SetsActiveSince(t *testing.T) {
 // a second seed for the same ec_id must abort cleanly.
 func TestCreateInitialGFVersionForEcosystem_RejectsDoubleSeed(t *testing.T) {
 	k, ctx := keepertest.GfKeeperWithDelegation(t, mockDelegation{}, &mockEcosystem{}, &mockCorporation{})
-	_, _, err := k.CreateInitialGFVersionForEcosystem(ctx, 1, "en", "https://x", "sha256-aGVsbG8=")
+	_, _, err := k.CreateInitialGFVersionForEcosystem(ctx, 1, "en", "https://x", "sha256-LPJNul+wow4m6DsqxbninhsWHlwfp0JecwQzYpOLmCQ=")
 	require.NoError(t, err)
-	_, _, err = k.CreateInitialGFVersionForEcosystem(ctx, 1, "en", "https://x", "sha256-aGVsbG8=")
+	_, _, err = k.CreateInitialGFVersionForEcosystem(ctx, 1, "en", "https://x", "sha256-LPJNul+wow4m6DsqxbninhsWHlwfp0JecwQzYpOLmCQ=")
 	require.ErrorIs(t, err, types.ErrInvalidVersion)
 }
 
@@ -127,7 +153,7 @@ func TestCreateInitialGFVersionForEcosystem_RejectsDoubleSeed(t *testing.T) {
 // defensive check on ec_id = 0.
 func TestCreateInitialGFVersionForEcosystem_RejectsZeroEcosystemID(t *testing.T) {
 	k, ctx := keepertest.GfKeeperWithDelegation(t, mockDelegation{}, &mockEcosystem{}, &mockCorporation{})
-	_, _, err := k.CreateInitialGFVersionForEcosystem(ctx, 0, "en", "https://x", "sha256-aGVsbG8=")
+	_, _, err := k.CreateInitialGFVersionForEcosystem(ctx, 0, "en", "https://x", "sha256-LPJNul+wow4m6DsqxbninhsWHlwfp0JecwQzYpOLmCQ=")
 	require.ErrorIs(t, err, types.ErrInvalidSubject)
 }
 

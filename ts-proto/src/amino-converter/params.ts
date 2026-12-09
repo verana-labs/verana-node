@@ -11,12 +11,13 @@ import { MsgUpdateParams as XrMsgUpdateParams } from "../codec/verana/xr/v1/tx";
 import { aminoToDuration, aminoToU64, clean, durationToAmino, u32ToAmino, u64ToStrIfNonZero } from "./util/helpers";
 
 // "dec" and "dur" are non-nullable on the chain: it signs "0" when they are unset.
-type Kind = "str" | "dec" | "u32" | "u64" | "bool" | "dur" | "maxGas";
+type Kind = "str" | "strs" | "dec" | "u32" | "u64" | "bool" | "dur" | "maxGas";
 type Field = [amino: string, ts: string, kind: Kind];
 
 const toAminoValue = (kind: Kind, v: any): any => {
   switch (kind) {
     case "str": return v || undefined;
+    case "strs": return v?.length ? v : undefined;
     case "dec": return v || "0";
     case "u32": return u32ToAmino(v);
     case "u64": return u64ToStrIfNonZero(v);
@@ -32,6 +33,7 @@ const toAminoValue = (kind: Kind, v: any): any => {
 const fromAminoValue = (kind: Kind, v: any): any => {
   switch (kind) {
     case "str": return v ?? "";
+    case "strs": return v ?? [];
     case "dec": return v ?? "";
     case "u32": return v != null ? Number(v) : 0;
     case "u64": return aminoToU64(v);
@@ -43,7 +45,7 @@ const fromAminoValue = (kind: Kind, v: any): any => {
 };
 
 // top lists the message's own fields next to signer and params.
-const updateParams = (mod: string, Msg: any, fields: Field[], top: Field[] = []): AminoConverter => ({
+const updateParams = (mod: string, Msg: any, fields: Field[], top: Field[] = [["keys", "keys", "strs"]]): AminoConverter => ({
   aminoType: `verana/x/${mod}/MsgUpdateParams`,
   toAmino: (m: any) => {
     const params: Record<string, any> = {};
@@ -105,7 +107,7 @@ export const TdMsgUpdateParamsAminoConverter = updateParams("td", TdMsgUpdatePar
   ["vna_total_supply", "vnaTotalSupply", "u64"],
   ["network_gas_price", "networkGasPrice", "dec"],
   ["max_gas_per_msg_type", "maxGasPerMsgType", "maxGas"],
-], [["pending_tu_decay_rate", "pendingTuDecayRate", "str"]]);
+]);
 
 export const VsMsgUpdateParamsAminoConverter = updateParams("vs", VsMsgUpdateParams, [
   ["vs_registration_deposit", "vsRegistrationDeposit", "u64"],

@@ -2,10 +2,13 @@
   {
     "name": "ac/MsgUpdateParams",
     "type_url": "/verana.ac.v1.MsgUpdateParams",
-    "proto": "Cg52ZXJhbmExY291bmNpbBICCDI=",
+    "proto": "Cg52ZXJhbmExY291bmNpbBICCDIaK2FjY3JlZGl0YXRpb25fbWF4X2VudHJpZXNfcGVyX3BhcnRpY2lwYXRpb24=",
     "amino": {
       "type": "verana/x/ac/MsgUpdateParams",
       "value": {
+        "keys": [
+          "accreditation_max_entries_per_participation"
+        ],
         "params": {
           "accreditation_max_entries_per_participation": 50
         },
@@ -249,10 +252,13 @@
   {
     "name": "co/MsgUpdateParams",
     "type_url": "/verana.co.v1.MsgUpdateParams",
-    "proto": "Cg52ZXJhbmExY291bmNpbBIA",
+    "proto": "Cg52ZXJhbmExY291bmNpbBIAGhd2c19yZWdpc3RyYXRpb25fZGVwb3NpdA==",
     "amino": {
       "type": "verana/x/co/MsgUpdateParams",
       "value": {
+        "keys": [
+          "vs_registration_deposit"
+        ],
         "params": {},
         "signer": "verana1council"
       }
@@ -350,10 +356,14 @@
   {
     "name": "cs/MsgUpdateParams",
     "type_url": "/verana.cs.v1.MsgUpdateParams",
-    "proto": "Cg52ZXJhbmExY291bmNpbBIVCIBAEMIcGMIcIMIcKMIcMMIcOO0C",
+    "proto": "Cg52ZXJhbmExY291bmNpbBIVCIBAEMIcGMIcIMIcKMIcMMIcOO0CGiFjcmVkZW50aWFsX3NjaGVtYV9zY2hlbWFfbWF4X3NpemUaN2NyZWRlbnRpYWxfc2NoZW1hX3ByZXNlbnRhdGlvbl92YWxpZGl0eV9wZXJpb2RfbWF4X2RheXM=",
     "amino": {
       "type": "verana/x/cs/MsgUpdateParams",
       "value": {
+        "keys": [
+          "credential_schema_schema_max_size",
+          "credential_schema_presentation_validity_period_max_days"
+        ],
         "params": {
           "credential_schema_holder_accreditation_validity_period_max_days": 3650,
           "credential_schema_issuer_accreditation_validity_period_max_days": 3650,
@@ -620,10 +630,15 @@
   {
     "name": "ds/MsgUpdateParams",
     "type_url": "/verana.ds.v1.MsgUpdateParams",
-    "proto": "Cg52ZXJhbmExY291bmNpbBKSAQoSMzAwMDAwMDAwMDAwMDAwMDAwEhI5NTAwMDAwMDAwMDAwMDAwMDAaEjUwMDAwMDAwMDAwMDAwMDAwMCISMTAwMDAwMDAwMDAwMDAwMDAwKhIxMDAwMDAwMDAwMDAwMDAwMDAyEXZlcmFuYTFmb3VuZGF0aW9uOhE4MDAwMDAwMDAwMDAwMDAwMEIECIDfbkgB",
+    "proto": "Cg52ZXJhbmExY291bmNpbBKSAQoSMzAwMDAwMDAwMDAwMDAwMDAwEhI5NTAwMDAwMDAwMDAwMDAwMDAaEjUwMDAwMDAwMDAwMDAwMDAwMCISMTAwMDAwMDAwMDAwMDAwMDAwKhIxMDAwMDAwMDAwMDAwMDAwMDAyEXZlcmFuYTFmb3VuZGF0aW9uOhE4MDAwMDAwMDAwMDAwMDAwMEIECIDfbkgBGhV2YWxpZGF0b3Jfbm9kZV9idWRnZXQaEmZvdW5kYXRpb25fYWNjb3VudBoPYm9uZGluZ19lbmFibGVk",
     "amino": {
       "type": "verana/x/ds/MsgUpdateParams",
       "value": {
+        "keys": [
+          "validator_node_budget",
+          "foundation_account",
+          "bonding_enabled"
+        ],
         "params": {
           "bonding_enabled": true,
           "council_budget": "100000000000000000",
@@ -642,10 +657,13 @@
   {
     "name": "ec/MsgUpdateParams",
     "type_url": "/verana.ec.v1.MsgUpdateParams",
-    "proto": "Cg52ZXJhbmExY291bmNpbBIA",
+    "proto": "Cg52ZXJhbmExY291bmNpbBIAGhplY29zeXN0ZW1fY3JlYXRpb25fZGVwb3NpdA==",
     "amino": {
       "type": "verana/x/ec/MsgUpdateParams",
       "value": {
+        "keys": [
+          "ecosystem_creation_deposit"
+        ],
         "params": {},
         "signer": "verana1council"
       }
@@ -699,10 +717,13 @@
   {
     "name": "gf/MsgUpdateParams",
     "type_url": "/verana.gf.v1.MsgUpdateParams",
-    "proto": "Cg52ZXJhbmExY291bmNpbBIHCgUIgJqeAQ==",
+    "proto": "Cg52ZXJhbmExY291bmNpbBIHCgUIgJqeARoXZ2ZfYWNjZXB0YW5jZV9ncmFjZV9taW4=",
     "amino": {
       "type": "verana/x/gf/MsgUpdateParams",
       "value": {
+        "keys": [
+          "gf_acceptance_grace_min"
+        ],
         "params": {
           "gf_acceptance_grace_min": "2592000000000000"
         },
@@ -873,10 +894,15 @@
   {
     "name": "td/MsgUpdateParams",
     "type_url": "/verana.td.v1.MsgUpdateParams",
-    "proto": "Cg52ZXJhbmExY291bmNpbBLBAQoSMjAwMDAwMDAwMDAwMDAwMDAwEgNVU0QaEzEwMDAwMDAwMDAwMDAwMDAwMDAiETEwMDAwMDAwMDAwMDAwMDAwKgQIgKMFMhE1MDAwMDAwMDAwMDAwMDAwMDiAgJqm6q/jAUIQMzAwMDAwMDAwMDAwMDAwMEoiChwvdmVyYW5hLmRpLnYxLk1zZ1N0b3JlRGlnZXN0EMCaDEomCiAvdmVyYW5hLmVjLnYxLk1zZ0NyZWF0ZUVjb3N5c3RlbRCAtRg=",
+    "proto": "Cg52ZXJhbmExY291bmNpbBLBAQoSMjAwMDAwMDAwMDAwMDAwMDAwEgNVU0QaEzEwMDAwMDAwMDAwMDAwMDAwMDAiETEwMDAwMDAwMDAwMDAwMDAwKgQIgKMFMhE1MDAwMDAwMDAwMDAwMDAwMDiAgJqm6q/jAUIQMzAwMDAwMDAwMDAwMDAwMEoiChwvdmVyYW5hLmRpLnYxLk1zZ1N0b3JlRGlnZXN0EMCaDEomCiAvdmVyYW5hLmVjLnYxLk1zZ0NyZWF0ZUVjb3N5c3RlbRCAtRgiEnRydXN0X2RlcG9zaXRfcmF0ZSIRbmV0d29ya19nYXNfcHJpY2UiFG1heF9nYXNfcGVyX21zZ190eXBl",
     "amino": {
       "type": "verana/x/td/MsgUpdateParams",
       "value": {
+        "keys": [
+          "trust_deposit_rate",
+          "network_gas_price",
+          "max_gas_per_msg_type"
+        ],
         "params": {
           "epoch_length": "86400000000000",
           "main_fiat_currency": "USD",
@@ -902,33 +928,23 @@
     }
   },
   {
-    "name": "td/MsgUpdateParams/pending",
+    "name": "td/MsgUpdateParams/tu-decay-rate",
     "type_url": "/verana.td.v1.MsgUpdateParams",
-    "proto": "Cg52ZXJhbmExY291bmNpbBLBAQoSMjAwMDAwMDAwMDAwMDAwMDAwEgNVU0QaEzEwMDAwMDAwMDAwMDAwMDAwMDAiETEwMDAwMDAwMDAwMDAwMDAwKgQIgKMFMhE1MDAwMDAwMDAwMDAwMDAwMDiAgJqm6q/jAUIQMzAwMDAwMDAwMDAwMDAwMEoiChwvdmVyYW5hLmRpLnYxLk1zZ1N0b3JlRGlnZXN0EMCaDEomCiAvdmVyYW5hLmVjLnYxLk1zZ0NyZWF0ZUVjb3N5c3RlbRCAtRgaEDIwMDAwMDAwMDAwMDAwMDA=",
+    "proto": "Cg52ZXJhbmExY291bmNpbBISIhAyMDAwMDAwMDAwMDAwMDAwIg10dV9kZWNheV9yYXRl",
     "amino": {
       "type": "verana/x/td/MsgUpdateParams",
       "value": {
+        "keys": [
+          "tu_decay_rate"
+        ],
         "params": {
-          "epoch_length": "86400000000000",
-          "main_fiat_currency": "USD",
-          "max_gas_per_msg_type": [
-            {
-              "max_gas": "200000",
-              "msg_type_url": "/verana.di.v1.MsgStoreDigest"
-            },
-            {
-              "max_gas": "400000",
-              "msg_type_url": "/verana.ec.v1.MsgCreateEcosystem"
-            }
-          ],
-          "network_gas_price": "3000000000000000",
-          "trust_deposit_rate": "200000000000000000",
-          "tu_decay_rate": "10000000000000000",
-          "tu_peg_value_genesis": "1000000000000000000",
-          "vna_total_supply": "1000000000000000",
-          "vua_reward_rate": "50000000000000000"
+          "epoch_length": "0",
+          "network_gas_price": "0",
+          "trust_deposit_rate": "0",
+          "tu_decay_rate": "2000000000000000",
+          "tu_peg_value_genesis": "0",
+          "vua_reward_rate": "0"
         },
-        "pending_tu_decay_rate": "2000000000000000",
         "signer": "verana1council"
       }
     }
@@ -978,10 +994,14 @@
   {
     "name": "vs/MsgUpdateParams",
     "type_url": "/verana.vs.v1.MsgUpdateParams",
-    "proto": "Cg52ZXJhbmExY291bmNpbBITCOgHENAPGgQIgPUkIgUIgJqeAQ==",
+    "proto": "Cg52ZXJhbmExY291bmNpbBITCOgHENAPGgQIgPUkIgUIgJqeARoXdnNfcmVnaXN0cmF0aW9uX2RlcG9zaXQaFXZzX2FjY291bnRfZmVlX3BlcmlvZA==",
     "amino": {
       "type": "verana/x/vs/MsgUpdateParams",
       "value": {
+        "keys": [
+          "vs_registration_deposit",
+          "vs_account_fee_period"
+        ],
         "params": {
           "ecosystem_creation_deposit": "2000",
           "vid_rotation_max_transition": "604800000000000",
@@ -1084,10 +1104,13 @@
   {
     "name": "xr/MsgUpdateParams",
     "type_url": "/verana.xr.v1.MsgUpdateParams",
-    "proto": "Cg52ZXJhbmExY291bmNpbBIFCgMI2AQ=",
+    "proto": "Cg52ZXJhbmExY291bmNpbBIFCgMI2AQaC3R3YXBfd2luZG93",
     "amino": {
       "type": "verana/x/xr/MsgUpdateParams",
       "value": {
+        "keys": [
+          "twap_window"
+        ],
         "params": {
           "twap_window": "600000000000"
         },
@@ -1311,10 +1334,14 @@
   {
     "name": "ds/MsgUpdateParams/partial",
     "type_url": "/verana.ds.v1.MsgUpdateParams",
-    "proto": "Cg52ZXJhbmExY291bmNpbBIbChMxMDAwMDAwMDAwMDAwMDAwMDAwQgQIgN9u",
+    "proto": "Cg52ZXJhbmExY291bmNpbBIbChMxMDAwMDAwMDAwMDAwMDAwMDAwQgQIgN9uGhV2YWxpZGF0b3Jfbm9kZV9idWRnZXQaEHVuYm9uZGluZ19wZXJpb2Q=",
     "amino": {
       "type": "verana/x/ds/MsgUpdateParams",
       "value": {
+        "keys": [
+          "validator_node_budget",
+          "unbonding_period"
+        ],
         "params": {
           "council_budget": "0",
           "foundation_budget": "0",
@@ -1331,7 +1358,7 @@
   {
     "name": "group/MsgSubmitProposal/no-exec",
     "type_url": "/cosmos.group.v1.MsgSubmitProposal",
-    "proto": "Cg52ZXJhbmExY291bmNpbBINdmVyYW5hMW1lbWJlciIzCh0vdmVyYW5hLmNvLnYxLk1zZ1VwZGF0ZVBhcmFtcxISCg52ZXJhbmExY291bmNpbBIAIk4KHS92ZXJhbmEuZHMudjEuTXNnVXBkYXRlUGFyYW1zEi0KDnZlcmFuYTFjb3VuY2lsEhsKEzEwMDAwMDAwMDAwMDAwMDAwMDBCBAiA324yAXQ6AXM=",
+    "proto": "Cg52ZXJhbmExY291bmNpbBINdmVyYW5hMW1lbWJlciIzCh0vdmVyYW5hLmNvLnYxLk1zZ1VwZGF0ZVBhcmFtcxISCg52ZXJhbmExY291bmNpbBIAIncKHS92ZXJhbmEuZHMudjEuTXNnVXBkYXRlUGFyYW1zElYKDnZlcmFuYTFjb3VuY2lsEhsKEzEwMDAwMDAwMDAwMDAwMDAwMDBCBAiA324aFXZhbGlkYXRvcl9ub2RlX2J1ZGdldBoQdW5ib25kaW5nX3BlcmlvZDIBdDoBcw==",
     "amino": {
       "type": "cosmos-sdk/group/MsgSubmitProposal",
       "value": {
@@ -1347,6 +1374,10 @@
           {
             "type": "verana/x/ds/MsgUpdateParams",
             "value": {
+              "keys": [
+                "validator_node_budget",
+                "unbonding_period"
+              ],
               "params": {
                 "council_budget": "0",
                 "foundation_budget": "0",
@@ -1371,7 +1402,7 @@
   {
     "name": "group/MsgSubmitProposal/td-params",
     "type_url": "/cosmos.group.v1.MsgSubmitProposal",
-    "proto": "Cg52ZXJhbmExY291bmNpbBINdmVyYW5hMW1lbWJlchoPaXBmczovL3Byb3Bvc2FsIogCCh0vdmVyYW5hLnRkLnYxLk1zZ1VwZGF0ZVBhcmFtcxLmAQoOdmVyYW5hMWNvdW5jaWwSwQEKEjIwMDAwMDAwMDAwMDAwMDAwMBIDVVNEGhMxMDAwMDAwMDAwMDAwMDAwMDAwIhExMDAwMDAwMDAwMDAwMDAwMCoECICjBTIRNTAwMDAwMDAwMDAwMDAwMDA4gICapuqv4wFCEDMwMDAwMDAwMDAwMDAwMDBKIgocL3ZlcmFuYS5kaS52MS5Nc2dTdG9yZURpZ2VzdBDAmgxKJgogL3ZlcmFuYS5lYy52MS5Nc2dDcmVhdGVFY29zeXN0ZW0QgLUYGhAyMDAwMDAwMDAwMDAwMDAwKAEyEFVwZGF0ZSB0ZCBwYXJhbXM6CGdhcyBjYXBz",
+    "proto": "Cg52ZXJhbmExY291bmNpbBINdmVyYW5hMW1lbWJlchoPaXBmczovL3Byb3Bvc2FsIowCCh0vdmVyYW5hLnRkLnYxLk1zZ1VwZGF0ZVBhcmFtcxLqAQoOdmVyYW5hMWNvdW5jaWwSwQEKEjIwMDAwMDAwMDAwMDAwMDAwMBIDVVNEGhMxMDAwMDAwMDAwMDAwMDAwMDAwIhExMDAwMDAwMDAwMDAwMDAwMCoECICjBTIRNTAwMDAwMDAwMDAwMDAwMDA4gICapuqv4wFCEDMwMDAwMDAwMDAwMDAwMDBKIgocL3ZlcmFuYS5kaS52MS5Nc2dTdG9yZURpZ2VzdBDAmgxKJgogL3ZlcmFuYS5lYy52MS5Nc2dDcmVhdGVFY29zeXN0ZW0QgLUYIhRtYXhfZ2FzX3Blcl9tc2dfdHlwZSgBMhBVcGRhdGUgdGQgcGFyYW1zOghnYXMgY2Fwcw==",
     "amino": {
       "type": "cosmos-sdk/group/MsgSubmitProposal",
       "value": {
@@ -1381,6 +1412,9 @@
           {
             "type": "verana/x/td/MsgUpdateParams",
             "value": {
+              "keys": [
+                "max_gas_per_msg_type"
+              ],
               "params": {
                 "epoch_length": "86400000000000",
                 "main_fiat_currency": "USD",
@@ -1401,7 +1435,6 @@
                 "vna_total_supply": "1000000000000000",
                 "vua_reward_rate": "50000000000000000"
               },
-              "pending_tu_decay_rate": "2000000000000000",
               "signer": "verana1council"
             }
           }

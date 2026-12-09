@@ -17,7 +17,7 @@ import (
 
 // setGraceMin has the council set gf_acceptance_grace_min.
 func setGraceMin(ctx context.Context, client cosmosclient.Client, grace time.Duration) error {
-	return lib.CouncilAct(client, ctx, "set gf_acceptance_grace_min", &gftypes.MsgUpdateParams{Signer: lib.CouncilAuthority(), Params: gftypes.NewParams(grace)})
+	return lib.CouncilAct(client, ctx, "set gf_acceptance_grace_min", &gftypes.MsgUpdateParams{Signer: lib.CouncilAuthority(), Params: gftypes.NewParams(grace), Keys: []string{"gf_acceptance_grace_min"}})
 }
 
 // RunGFAcceptanceJourney covers the acceptance of governance frameworks: a corporation acting in an

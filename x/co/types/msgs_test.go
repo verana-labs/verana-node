@@ -58,7 +58,7 @@ func TestMsgCreateCorporation_ValidateBasic(t *testing.T) {
 			Vid:            "did:example:1",
 			Language:       "en",
 			DocUrl:         "https://example.com/cgf.pdf",
-			DocDigestSri:   "sha256-aGVsbG8=",
+			DocDigestSri:   "sha256-LPJNul+wow4m6DsqxbninhsWHlwfp0JecwQzYpOLmCQ=",
 			NgfVersion:     1,
 		}
 	}
@@ -98,6 +98,7 @@ func TestMsgCreateCorporation_ValidateBasic(t *testing.T) {
 		}, nil},
 		{"empty lang", func(m *types.MsgCreateCorporation) { m.Language = "" }, types.ErrInvalidLanguage},
 		{"bad lang", func(m *types.MsgCreateCorporation) { m.Language = "x!!" }, types.ErrInvalidLanguage},
+		{"underscore lang", func(m *types.MsgCreateCorporation) { m.Language = "sr_Latn_RS" }, types.ErrInvalidLanguage},
 		{"empty url", func(m *types.MsgCreateCorporation) { m.DocUrl = "" }, types.ErrInvalidURL},
 		{"bad url", func(m *types.MsgCreateCorporation) { m.DocUrl = "not a url" }, types.ErrInvalidURL},
 		{"empty digest", func(m *types.MsgCreateCorporation) { m.DocDigestSri = "" }, types.ErrInvalidDigestSRI},
@@ -121,7 +122,7 @@ func TestMsgCreateCorporation_VsAccountConfigSortsLimits(t *testing.T) {
 	inFlagOrder := func() sdk.Coins { return sdk.Coins{sdk.NewInt64Coin("uvna", 10), sdk.NewInt64Coin("uatom", 3)} }
 	m := &types.MsgCreateCorporation{
 		Signer: tSigner, Members: []types.Member{{Address: tMember, Weight: "1"}}, DecisionPolicy: validDecisionPolicy(t),
-		Vid: "did:example:1", Language: "en", DocUrl: "https://example.com/cgf.pdf", DocDigestSri: "sha256-aGVsbG8=", NgfVersion: 1,
+		Vid: "did:example:1", Language: "en", DocUrl: "https://example.com/cgf.pdf", DocDigestSri: "sha256-LPJNul+wow4m6DsqxbninhsWHlwfp0JecwQzYpOLmCQ=", NgfVersion: 1,
 		VsAccount: tDelegate, VsAccountMsgTypes: []detypes.MsgType{detypes.MsgType_MSG_TYPE_TRIGGER_RESOLVER},
 		VsAccountSpendLimit: inFlagOrder(), VsAccountFeeSpendLimit: inFlagOrder(),
 	}

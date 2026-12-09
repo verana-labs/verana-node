@@ -4,6 +4,8 @@ import (
 	"time"
 
 	errorsmod "cosmossdk.io/errors"
+
+	"github.com/verana-labs/verana-node/util/paramkeys"
 )
 
 // DefaultTwapWindow is a placeholder; the governance framework defines twap_window.
@@ -25,4 +27,13 @@ func (p Params) Validate() error {
 		return errorsmod.Wrap(ErrInvalidParams, "twap_window must be positive")
 	}
 	return nil
+}
+
+var updatable = map[string]paramkeys.Setter[Params]{
+	"twap_window": func(d *Params, s Params) { d.TwapWindow = s.TwapWindow },
+}
+
+// Update returns p with the parameters of u named in keys [MOD-XR-MSG-6-3].
+func (p Params) Update(u Params, keys []string) (Params, error) {
+	return paramkeys.Apply(p, u, keys, updatable, ErrInvalidParams)
 }

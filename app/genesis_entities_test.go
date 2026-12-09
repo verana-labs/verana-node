@@ -352,7 +352,7 @@ func TestExportImport_ModuleEntities(t *testing.T) {
 	b := newTestApp(t)
 	_, err = b.InitChain(&abci.RequestInitChain{
 		ChainId: "council-test", AppStateBytes: exported.AppState, InitialHeight: exported.Height,
-		ConsensusParams: &exported.ConsensusParams, Time: genesisTime,
+		ConsensusParams: &exported.ConsensusParams, Time: c.now,
 	})
 	require.NoError(t, err)
 	(&liveChain{app: b, height: exported.Height - 1, now: c.now.Add(time.Second)}).block(t)

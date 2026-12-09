@@ -1,7 +1,9 @@
 package types_test
 
 import (
+	"strings"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/require"
 
@@ -13,7 +15,7 @@ const (
 	tOp     = "cosmos1fvz0kp4jfseea3zyduu78dd5yqcwrarwtxthjn"
 	tAuth   = "cosmos1lyfknrsmxhlr7rflvuz6x7jjjpnx4s5uywj78f"
 	tURL    = "https://example.com/gf.html"
-	tDigest = "sha384-MzNNbQTWCSUSi0bbz7dbua+RcENv7C6FvlmYJ1Y+I727HsPOHdzwELMYO9Mz68M26"
+	tDigest = "sha384-MzNNbQTWCSUSi0bbz7dbua+RcENv7C6FvlmYJ1Y+I727HsPOHdzwELMYO9Mz68M2"
 )
 
 func TestMsgUpdateParams_ValidateBasic(t *testing.T) {
@@ -70,6 +72,20 @@ func TestMsgAddGovernanceFrameworkDocument_ValidateBasic(t *testing.T) {
 		m.DocLanguage = "1bad"
 		require.ErrorIs(t, m.ValidateBasic(), types.ErrInvalidLanguage)
 	})
+	t.Run("doc_language longer than 17 characters is refused before parsing", func(t *testing.T) {
+		m := valid
+		m.DocLanguage = "en" + strings.Repeat("-abcdefgh", 80_000)
+		start := time.Now()
+		err := m.ValidateBasic()
+		require.Less(t, time.Since(start), 10*time.Millisecond)
+		require.ErrorIs(t, err, types.ErrInvalidLanguage)
+		require.Less(t, len(err.Error()), 200)
+	})
+	t.Run("doc_language with underscores", func(t *testing.T) {
+		m := valid
+		m.DocLanguage = "en_US"
+		require.ErrorIs(t, m.ValidateBasic(), types.ErrInvalidLanguage)
+	})
 	t.Run("missing doc_url", func(t *testing.T) {
 		m := valid
 		m.DocUrl = ""
@@ -84,6 +100,21 @@ func TestMsgAddGovernanceFrameworkDocument_ValidateBasic(t *testing.T) {
 		m := valid
 		m.DocDigestSri = ""
 		require.ErrorIs(t, m.ValidateBasic(), types.ErrInvalidDigestSRI)
+	})
+	t.Run("doc_url with a space", func(t *testing.T) {
+		m := valid
+		m.DocUrl = "https://example.com/a b"
+		require.ErrorIs(t, m.ValidateBasic(), types.ErrInvalidURL)
+	})
+	t.Run("doc_digest_sri shorter than its algorithm", func(t *testing.T) {
+		m := valid
+		m.DocDigestSri = "sha384-Zm9vYg=="
+		require.ErrorIs(t, m.ValidateBasic(), types.ErrInvalidDigestSRI)
+	})
+	t.Run("several doc_digest_sri digests", func(t *testing.T) {
+		m := valid
+		m.DocDigestSri = "sha256-47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU= " + tDigest
+		require.NoError(t, m.ValidateBasic())
 	})
 	t.Run("invalid doc_digest_sri", func(t *testing.T) {
 		m := valid

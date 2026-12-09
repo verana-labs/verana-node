@@ -68,7 +68,7 @@ func RunEcosystemAuthzOperationsJourney(ctx context.Context, client cosmosclient
 		client, ctx, delegateAccount, policyAddr,
 		did,
 		"https://example.com/governance-framework.pdf",
-		"sha384-MzNNbQTWCSUSi0bbz7dbua+RcENv7C6FvlmYJ1Y+I727HsPOHdzwELMYO9Mz68M26",
+		"sha384-MzNNbQTWCSUSi0bbz7dbua+RcENv7C6FvlmYJ1Y+I727HsPOHdzwELMYO9Mz68M2",
 		"en",
 	)
 	if err := expectAuthorizationError("Step 1a", err); err != nil {
@@ -99,7 +99,7 @@ func RunEcosystemAuthzOperationsJourney(ctx context.Context, client cosmosclient
 		client, ctx, delegateAccount, policyAddr,
 		did,
 		"https://example.com/governance-framework.pdf",
-		"sha384-MzNNbQTWCSUSi0bbz7dbua+RcENv7C6FvlmYJ1Y+I727HsPOHdzwELMYO9Mz68M26",
+		"sha384-MzNNbQTWCSUSi0bbz7dbua+RcENv7C6FvlmYJ1Y+I727HsPOHdzwELMYO9Mz68M2",
 		"en",
 	)
 	if err != nil {
@@ -126,7 +126,7 @@ func RunEcosystemAuthzOperationsJourney(ctx context.Context, client cosmosclient
 		client, ctx, delegateAccount, policyAddr,
 		trID, "en",
 		"https://example.com/gf-v2-en.pdf",
-		"sha384-MzNNbQTWCSUSi0bbz7dbua+RcENv7C6FvlmYJ1Y+I727HsPOHdzwELMYO9Mz68M26",
+		"sha384-MzNNbQTWCSUSi0bbz7dbua+RcENv7C6FvlmYJ1Y+I727HsPOHdzwELMYO9Mz68M2",
 		2,
 	)
 	if err := expectAuthorizationError("Step 2a", err); err != nil {
@@ -153,7 +153,7 @@ func RunEcosystemAuthzOperationsJourney(ctx context.Context, client cosmosclient
 		client, ctx, delegateAccount, policyAddr,
 		trID, "en",
 		"https://example.com/gf-v2-en.pdf",
-		"sha384-MzNNbQTWCSUSi0bbz7dbua+RcENv7C6FvlmYJ1Y+I727HsPOHdzwELMYO9Mz68M26",
+		"sha384-MzNNbQTWCSUSi0bbz7dbua+RcENv7C6FvlmYJ1Y+I727HsPOHdzwELMYO9Mz68M2",
 		2,
 	)
 	if err != nil {
@@ -353,7 +353,7 @@ func RunEcosystemAuthzOperationsJourney(ctx context.Context, client cosmosclient
 		client, ctx, cooluser, policyAddr,
 		unauthorizedDID,
 		"https://example.com/governance-framework.pdf",
-		"sha384-MzNNbQTWCSUSi0bbz7dbua+RcENv7C6FvlmYJ1Y+I727HsPOHdzwELMYO9Mz68M26",
+		"sha384-MzNNbQTWCSUSi0bbz7dbua+RcENv7C6FvlmYJ1Y+I727HsPOHdzwELMYO9Mz68M2",
 		"en",
 	)
 	if err := expectAuthorizationError("Step 6", err); err != nil {

@@ -24,8 +24,7 @@ message Params {
     (gogoproto.customtype) = "cosmossdk.io/math.LegacyDec",
     (gogoproto.nullable) = false
   ];
-  // the rate in force; an update sends it unchanged and stores a new rate
-  // through pending_tu_decay_rate
+  // the rate in force; an update stores a new rate as the pending rate
   string tu_decay_rate = 4 [
     (gogoproto.customtype) = "cosmossdk.io/math.LegacyDec",
     (gogoproto.nullable) = false

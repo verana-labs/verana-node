@@ -1,6 +1,9 @@
 package types
 
-import "fmt"
+import (
+	"fmt"
+	"math"
+)
 
 // this line is used by starport scaffolding # genesis/types/import
 
@@ -43,6 +46,9 @@ func (gs GenesisState) Validate() error {
 				return fmt.Errorf("credential schema %d: verifier credential schema %d must be a SERVICE and PUBLIC schema of the genesis", cs.Id, id)
 			}
 		}
+	}
+	if gs.SchemaCounter == math.MaxUint64 {
+		return fmt.Errorf("schema_counter must be below the maximum uint64")
 	}
 	if gs.SchemaCounter < maxSchemaID {
 		return fmt.Errorf("schema_counter %d is less than the highest schema id %d", gs.SchemaCounter, maxSchemaID)

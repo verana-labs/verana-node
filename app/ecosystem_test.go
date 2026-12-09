@@ -51,7 +51,7 @@ func TestCreateEcosystem_App(t *testing.T) {
 	// The corporation as signer, as its group proposal executes it.
 	create := &ectypes.MsgCreateEcosystem{
 		Corporation: corp, Signer: corp, VsId: first.Id, Language: "en",
-		DocUrl: "https://eco.example/gf.pdf", DocDigestSri: "sha256-aGVsbG8=",
+		DocUrl: "https://eco.example/gf.pdf", DocDigestSri: "sha256-LPJNul+wow4m6DsqxbninhsWHlwfp0JecwQzYpOLmCQ=",
 	}
 	resp, err := ms.CreateEcosystem(ctx, create)
 	require.NoError(t, err)

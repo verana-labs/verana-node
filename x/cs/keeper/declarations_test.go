@@ -2,6 +2,7 @@ package keeper_test
 
 import (
 	"fmt"
+	"math"
 	"runtime"
 	"strings"
 	"testing"
@@ -83,6 +84,29 @@ func TestCreateCredentialSchema_StoresDeclarations(t *testing.T) {
 	require.Equal(t, cs.JsonSchema, attrs["json_schema"])
 	require.NotContains(t, attrs, types.AttributeKeyCredentialAnchoring)
 	require.NotContains(t, attrs, "msg")
+}
+
+func TestCreateCredentialSchema_RefusesNonIJSON(t *testing.T) {
+	f, _ := newDeclFixture(t)
+	_, err := f.create(t, func(m *types.MsgCreateCredentialSchema) {
+		m.JsonSchema = `{"$schema":"https://json-schema.org/draft/2020-12/schema","title":"T","description":"d","type":"object","properties":{"name":{"type":"string","pattern":"^\ud800$"}}}`
+	})
+	require.ErrorIs(t, err, types.ErrInvalidJSONSchema)
+	require.ErrorContains(t, err, "unpaired surrogate")
+}
+
+func TestCreateCredentialSchema_RefusesExhaustedCounter(t *testing.T) {
+	k, ms, eco, ctx := setupMsgServer(t)
+	corp := sdk.AccAddress([]byte("test_authority______")).String()
+	delegate := sdk.AccAddress([]byte("test_delegate_______")).String()
+	ecoID := eco.CreateMockEcosystem(corp)
+	require.NoError(t, k.Counter.Set(ctx, "cs", math.MaxUint64))
+
+	_, err := ms.CreateCredentialSchema(ctx, createMsg(corp, delegate, ecoID, declJSONSchema, 365, 365, 180, 180, 180))
+	require.ErrorIs(t, err, types.ErrIDCounterExhausted)
+	c, err := k.Counter.Get(ctx, "cs")
+	require.NoError(t, err)
+	require.Equal(t, uint64(math.MaxUint64), c)
 }
 
 func TestCreateCredentialSchema_AnonCredsDefaultsToNoDigest(t *testing.T) {

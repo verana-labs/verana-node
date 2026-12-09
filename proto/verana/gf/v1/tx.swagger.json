@@ -352,7 +352,14 @@
         },
         "params": {
           "$ref": "#/definitions/verana.gf.v1.Params",
-          "description": "params defines the module parameters to update.\nNOTE: All parameters must be supplied."
+          "description": "params carries the values of the parameters named in keys; its other\nfields are ignored."
+        },
+        "keys": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "keys names the parameters to update, by their field name in params."
         }
       },
       "description": "MsgUpdateParams is the Msg/UpdateParams request type."

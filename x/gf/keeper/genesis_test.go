@@ -8,6 +8,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	keepertest "github.com/verana-labs/verana-node/testutil/keeper"
+	"github.com/verana-labs/verana-node/x/gf/keeper"
 	"github.com/verana-labs/verana-node/x/gf/types"
 )
 
@@ -133,6 +134,52 @@ func TestKeeperGenesis_CorporationVersion1TakesGenesisTime(t *testing.T) {
 	v2, err := k.GFVersion.Get(ctx, 3)
 	require.NoError(t, err)
 	require.Nil(t, v2.ActiveSince)
+}
+
+func TestKeeperGenesis_TimestampsAreWholeSeconds(t *testing.T) {
+	k, ctx := keepertest.GfKeeperWithDelegation(t, mockDelegation{}, &mockEcosystem{}, &mockCorporation{})
+	ctx = ctx.WithBlockTime(time.Date(2026, 1, 1, 0, 0, 0, 604667968, time.UTC))
+	want := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
+	gs := types.DefaultGenesis()
+	gs.Versions = append(gs.Versions, types.GovernanceFrameworkVersion{Id: 2, CorporationId: 7, Version: 1})
+	gs.Documents = append(gs.Documents, types.GovernanceFrameworkDocument{Id: 2, GfvId: 2, Language: "en", Url: "https://example.org/cgf.pdf", DigestSri: types.DefaultNGFDocDigestSRI})
+	gs.GfvCounter, gs.GfdCounter = 2, 2
+
+	require.NoError(t, k.InitGenesis(ctx, *gs))
+	for _, id := range []uint64{1, 2} {
+		v, err := k.GFVersion.Get(ctx, id)
+		require.NoError(t, err)
+		require.Equal(t, want, v.Created)
+		require.Equal(t, &want, v.ActiveSince)
+		d, err := k.GFDocument.Get(ctx, id)
+		require.NoError(t, err)
+		require.Equal(t, want, d.Created)
+	}
+	require.NoError(t, k.ExportGenesis(ctx).Validate())
+}
+
+func TestKeeperGenesis_DocumentLanguageInAnotherCase(t *testing.T) {
+	corp := &mockCorporation{
+		view:  types.CorporationView{Id: 7, PolicyAddress: testCorp, Language: "en", ActiveVersion: 1},
+		found: true,
+	}
+	k, ctx := keepertest.GfKeeperWithDelegation(t, mockDelegation{}, &mockEcosystem{}, corp)
+	gs := types.DefaultGenesis()
+	gs.Versions = append(gs.Versions,
+		types.GovernanceFrameworkVersion{Id: 2, CorporationId: 7, Version: 1},
+		types.GovernanceFrameworkVersion{Id: 3, CorporationId: 7, Version: 2})
+	gs.Documents = append(gs.Documents,
+		types.GovernanceFrameworkDocument{Id: 2, GfvId: 2, Language: "en", Url: "https://example.org/cgf.pdf", DigestSri: types.DefaultNGFDocDigestSRI},
+		types.GovernanceFrameworkDocument{Id: 3, GfvId: 3, Language: "EN", Url: "https://example.org/cgf2.pdf", DigestSri: types.DefaultNGFDocDigestSRI})
+	gs.GfvCounter, gs.GfdCounter = 3, 3
+	require.NoError(t, k.InitGenesis(ctx, *gs))
+
+	_, err := keeper.NewMsgServerImpl(k).IncreaseActiveGovernanceFrameworkVersion(ctx, &types.MsgIncreaseActiveGovernanceFrameworkVersion{
+		AcceptanceGrace: types.DefaultGfAcceptanceGraceMin,
+		Corporation:     testCorp,
+		Signer:          testDelegate,
+	})
+	require.NoError(t, err)
 }
 
 func TestKeeperGenesis_NetworkAndAcceptancesRoundTrip(t *testing.T) {

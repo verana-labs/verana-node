@@ -3,9 +3,11 @@ package keeper
 import (
 	"errors"
 	"fmt"
+	"math"
 
 	"cosmossdk.io/collections"
 	"cosmossdk.io/core/store"
+	cerrors "cosmossdk.io/errors"
 	"cosmossdk.io/log/v2"
 	"github.com/cosmos/cosmos-sdk/codec"
 	sdk "github.com/cosmos/cosmos-sdk/types"
@@ -133,6 +135,9 @@ func (k Keeper) GetNextID(ctx sdk.Context, entityType string) (uint64, error) {
 			return 0, fmt.Errorf("failed to read counter: %w", err)
 		}
 		current = 0
+	}
+	if current == math.MaxUint64 {
+		return 0, cerrors.Wrapf(types.ErrInvalidVersion, "%s id counter is exhausted", entityType)
 	}
 	next := current + 1
 	if err := k.Counter.Set(ctx, entityType, next); err != nil {

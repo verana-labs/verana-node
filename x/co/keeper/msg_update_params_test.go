@@ -21,6 +21,12 @@ func TestMsgUpdateParams_AuthorityGating(t *testing.T) {
 			Params: types.DefaultParams(),
 		})
 		require.ErrorIs(t, err, types.ErrNoParams)
+		_, err = ms.UpdateParams(ctx, &types.MsgUpdateParams{
+			Signer: authtypes.NewModuleAddress(govtypes.ModuleName).String(),
+			Params: types.DefaultParams(),
+			Keys:   []string{"vs_registration_deposit"},
+		})
+		require.ErrorIs(t, err, types.ErrNoParams)
 	})
 
 	t.Run("rejects non-gov authority", func(t *testing.T) {

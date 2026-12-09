@@ -481,11 +481,15 @@ func TestRecordCredentialPresentation(t *testing.T) {
 	require.Equal(t, coins("68uvna"), f.ob.balance(validatorCorp).Sub(root...))
 	require.Equal(t, coins("32uvna"), f.ob.balance(applicantCorp).Sub(issuer...))
 	require.Equal(t, coins("100uvna"), payer.Sub(f.ob.balance(thirdCorp)...))
+	// the payer's deposit is minted share by share
+	verifier := part(3, obSchema, tdtypes.AccreditationRole_VERIFIER)
 	require.Equal(t, []string{
 		mintOf(part(1, obSchema, tdtypes.AccreditationRole_ECOSYSTEM), 10, thirdCorp),
+		mintOf(verifier, 10, thirdCorp),
 		mintOf(part(2, obSchema, tdtypes.AccreditationRole_ISSUER), 8, thirdCorp),
+		mintOf(verifier, 8, thirdCorp),
 		mintOf(part(1, obSchema, tdtypes.AccreditationRole_VERIFIER_GRANTOR), 6, thirdCorp),
-		mintOf(part(3, obSchema, tdtypes.AccreditationRole_VERIFIER), 24, thirdCorp),
+		mintOf(verifier, 6, thirdCorp),
 		mintOf(part(1, obSchema+1, tdtypes.AccreditationRole_ISSUER), 1, thirdCorp),
 	}, f.minted())
 	require.Equal(t, coins("149uvna"), f.ob.vsSpent[3])
@@ -514,10 +518,10 @@ func TestRecordCredentialPresentation_OddAmounts(t *testing.T) {
 		mints                    []int64
 	}{
 		// 53, 28 and 23 after the 0.3 discount; 5 reward, 1 of it deposit-bound.
-		{"native", cstypes.PricingAssetType_COIN, "uvna", "128uvna", "66uvna", "23uvna", []int64{10, 5, 4, 19, 1}},
+		{"native", cstypes.PricingAssetType_COIN, "uvna", "128uvna", "66uvna", "23uvna", []int64{10, 5, 4, 1}},
 		// The discounted shares priced at 159, 84 and 69uvna; 43, 23 and 19uatom paid.
-		{"another coin", cstypes.PricingAssetType_COIN, "uatom", "85uatom,140uvna", "62uatom,16uvna", "23uatom", []int64{31, 16, 13, 60, 4}},
-		{"fiat", cstypes.PricingAssetType_FIAT, "USD", "243uvna", "28uvna", "", []int64{53, 28, 23, 104, 7}},
+		{"another coin", cstypes.PricingAssetType_COIN, "uatom", "85uatom,140uvna", "62uatom,16uvna", "23uatom", []int64{31, 16, 13, 4}},
+		{"fiat", cstypes.PricingAssetType_FIAT, "USD", "243uvna", "28uvna", "", []int64{53, 28, 23, 7}},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -538,12 +542,15 @@ func TestRecordCredentialPresentation_OddAmounts(t *testing.T) {
 			require.Equal(t, coins(tc.toRoot), f.ob.balance(validatorCorp).Sub(root...))
 			toIssuer := f.ob.balance(applicantCorp).Sub(issuer...)
 			require.True(t, coins(tc.toIssuer).Equal(toIssuer), toIssuer.String())
+			verifier := part(3, obSchema, tdtypes.AccreditationRole_VERIFIER)
 			require.Equal(t, []string{
 				mintOf(part(1, obSchema, tdtypes.AccreditationRole_ECOSYSTEM), tc.mints[0], thirdCorp),
+				mintOf(verifier, tc.mints[0], thirdCorp),
 				mintOf(part(2, obSchema, tdtypes.AccreditationRole_ISSUER), tc.mints[1], thirdCorp),
+				mintOf(verifier, tc.mints[1], thirdCorp),
 				mintOf(part(1, obSchema, tdtypes.AccreditationRole_VERIFIER_GRANTOR), tc.mints[2], thirdCorp),
-				mintOf(part(3, obSchema, tdtypes.AccreditationRole_VERIFIER), tc.mints[3], thirdCorp),
-				mintOf(part(1, obSchema+1, tdtypes.AccreditationRole_ISSUER), tc.mints[4], thirdCorp),
+				mintOf(verifier, tc.mints[2], thirdCorp),
+				mintOf(part(1, obSchema+1, tdtypes.AccreditationRole_ISSUER), tc.mints[3], thirdCorp),
 			}, f.minted())
 		})
 	}

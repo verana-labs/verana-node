@@ -3,6 +3,7 @@ package keeper
 import (
 	"context"
 	"fmt"
+	"time"
 
 	"cosmossdk.io/collections"
 	cerrors "cosmossdk.io/errors"
@@ -37,7 +38,7 @@ func (k Keeper) CreateInitialGFVersionForCorporation(
 	}
 
 	sdkCtx := sdk.UnwrapSDKContext(ctx)
-	now := sdkCtx.BlockTime()
+	now := sdkCtx.BlockTime().Truncate(time.Second)
 
 	gfvID, err = k.GetNextID(sdkCtx, "gfv")
 	if err != nil {
@@ -72,7 +73,7 @@ func (k Keeper) CreateInitialGFVersionForCorporation(
 	if err := k.GFDocument.Set(ctx, gfd.Id, gfd); err != nil {
 		return 0, 0, fmt.Errorf("persist gfd: %w", err)
 	}
-	if err := k.GFDocumentByGFVLang.Set(ctx, collections.Join(gfv.Id, language), gfd.Id); err != nil {
+	if err := k.GFDocumentByGFVLang.Set(ctx, collections.Join(gfv.Id, types.LanguageKey(language)), gfd.Id); err != nil {
 		return 0, 0, fmt.Errorf("persist gfd index: %w", err)
 	}
 	return gfvID, gfdID, nil
@@ -105,7 +106,7 @@ func (k Keeper) CreateInitialGFVersionForEcosystem(
 	}
 
 	sdkCtx := sdk.UnwrapSDKContext(ctx)
-	now := sdkCtx.BlockTime()
+	now := sdkCtx.BlockTime().Truncate(time.Second)
 
 	gfvID, err = k.GetNextID(sdkCtx, "gfv")
 	if err != nil {
@@ -140,7 +141,7 @@ func (k Keeper) CreateInitialGFVersionForEcosystem(
 	if err := k.GFDocument.Set(ctx, gfd.Id, gfd); err != nil {
 		return 0, 0, fmt.Errorf("persist gfd: %w", err)
 	}
-	if err := k.GFDocumentByGFVLang.Set(ctx, collections.Join(gfv.Id, language), gfd.Id); err != nil {
+	if err := k.GFDocumentByGFVLang.Set(ctx, collections.Join(gfv.Id, types.LanguageKey(language)), gfd.Id); err != nil {
 		return 0, 0, fmt.Errorf("persist gfd index: %w", err)
 	}
 

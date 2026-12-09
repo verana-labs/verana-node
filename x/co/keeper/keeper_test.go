@@ -1,6 +1,7 @@
 package keeper_test
 
 import (
+	"math"
 	"testing"
 
 	"cosmossdk.io/log/v2"
@@ -62,4 +63,15 @@ func TestGetNextID_SequentialAndPerEntity(t *testing.T) {
 	other, err := k.GetNextID(ctx, "other")
 	require.NoError(t, err)
 	require.Equal(t, uint64(1), other)
+}
+
+func TestGetNextID_RefusesExhaustedCounter(t *testing.T) {
+	k, ctx := keepertest.CoKeeper(t, &mockDelegation{}, &mockGroup{}, &mockGF{})
+	require.NoError(t, k.Counter.Set(ctx, "co", math.MaxUint64))
+
+	_, err := k.GetNextID(ctx, "co")
+	require.ErrorIs(t, err, types.ErrInvalidCounter)
+	c, err := k.Counter.Get(ctx, "co")
+	require.NoError(t, err)
+	require.Equal(t, uint64(math.MaxUint64), c)
 }

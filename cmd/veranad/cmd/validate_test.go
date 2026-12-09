@@ -136,6 +136,21 @@ func TestValidateGenesis_RunsInitChain(t *testing.T) {
 	out, err = execute(t, "genesis", "validate", "--home", home)
 	require.NoError(t, err)
 	require.Contains(t, out, "Validated as an exported genesis: it carries network_gas_price_native")
+
+	// InitChain drops an allowance that expired by the genesis time, and refuses a genesis time before the last block
+	setJSON(t, genFile, []any{map[string]any{
+		"granter": feeder, "grantee": sdk.AccAddress(secp256k1.GenPrivKey().PubKey().Address()).String(),
+		"allowance": map[string]any{"@type": "/cosmos.feegrant.v1beta1.BasicAllowance", "spend_limit": []any{}, "expiration": now.Add(-time.Second).Format(time.RFC3339)},
+	}}, "feegrant", "allowances")
+	_, err = execute(t, "genesis", "validate", "--home", home)
+	require.NoError(t, err)
+	genesisTime := genesis.GenesisTime.UTC()
+	setJSON(t, genFile, genesisTime.Add(time.Nanosecond).Format(time.RFC3339Nano), "td", "last_block_time")
+	_, err = execute(t, "genesis", "validate", "--home", home)
+	require.ErrorContains(t, err, "is before last_block_time")
+	setJSON(t, genFile, genesisTime.Format(time.RFC3339Nano), "td", "last_block_time")
+	_, err = execute(t, "genesis", "validate", "--home", home)
+	require.NoError(t, err)
 }
 
 func TestGenesisCommands_WithoutGentx(t *testing.T) {

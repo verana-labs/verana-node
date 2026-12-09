@@ -37,6 +37,8 @@ All REST routes are `/<module>/v1/...` with the spec's paths. `docs/static/opena
 |---|---|
 | `/di/v1/get?digest=` | `digest` is the raw digest bytes in base64 (URL-encoded), no longer an SRI string. |
 | `/de/v1/authz/list` | `corporation_id` is mandatory, and the `operator` filter is gone. |
+| `/cs/v1/get?id=` | The spec path. `/cs/v1/get/{id}` still works. |
+| `/xr/v1/get` | `state` is a boolean: `true` keeps an enabled entry, `false` a disabled one; absent, no filter. |
 
 ## New REST routes
 
@@ -75,11 +77,12 @@ New: `ac.MsgSetParticipationExclusion`, `co.MsgSetSponsor`, `de.MsgGrantSponsors
 ### Field changes in messages that keep their name
 
 - The signing account is `signer` in every VPR module. It replaces `authority` (every `MsgUpdateParams`, the council messages of `xr`) and `operator` (the delegable messages of `co`, `ec`, `cs`, `gf`, `td`, `pp`, `di` and `de` in v0.10). In `xr`, the v0.10 `operator` was the feeder, never delegable: it signed Update Exchange Rate and was the grantee of the authorization messages. It is now `signer` and `feeder`. A delegable message also names the `corporation` it acts for. On the group-proposal path, `signer` is the corporation's policy address. The `poa` messages `MsgAddValidator` and `MsgRemoveValidator` keep `authority`.
+- Every `MsgUpdateParams` takes `keys`, the names of the parameters to update (their field names in `params`). Only those are written; the other fields of `params` are ignored. An empty list, an unknown or repeated name, and the immutable `td` parameters are refused.
 - DIDs are gone from the entities and messages: `Corporation.did` and `Ecosystem.did` are replaced by `vs_id`, a `VerifiableService` entry whose `vid` is the identifier. `MsgUpdateCorporation` and `MsgUpdateEcosystem` take `vs_id`.
 - `Ecosystem.corporation_id` and every `modified` field are removed.
 - `cs`: `*_validation_validity_period` becomes `*_accreditation_validity_period`, in the schema, `MsgUpdateCredentialSchema` and the parameters. The list query drops the onboarding-mode and `modified_after` filters.
-- `xr`: `ExchangeRateAuthorization.operator` becomes `feeder`; `MsgCreateExchangeRate` drops `state`; the get query takes `expires` instead of `expire_ts`; the `max_validity_duration` parameter is replaced by `twap_window`.
-- `td`: `TrustDeposit` holds `tu`, `fiat_cost`, `unrepaid_slash`, `unrepaid_fiat` and `excluded` instead of shares and deposit amounts. The share and yield parameters are replaced by the trust unit, epoch and network fee parameters. `MsgUpdateParams` gains `pending_tu_decay_rate`, the only way to change `tu_decay_rate`: `params.tu_decay_rate` must be the rate in force. `/td/v1/params` returns `pending_tu_decay_rate`, unset when none is pending.
+- `xr`: `ExchangeRateAuthorization.operator` becomes `feeder`; `MsgCreateExchangeRate` drops `state`; the get query takes `expires` instead of `expire_ts`, and a boolean `state` instead of the `StateFilter` enum; the `max_validity_duration` parameter is replaced by `twap_window`.
+- `td`: `TrustDeposit` holds `tu`, `fiat_cost`, `unrepaid_slash`, `unrepaid_fiat` and `excluded` instead of shares and deposit amounts. The share and yield parameters are replaced by the trust unit, epoch and network fee parameters. A `tu_decay_rate` named in `MsgUpdateParams` is stored as the pending rate and applied at the next epoch boundary; the rate in force clears it. `/td/v1/params` returns `pending_tu_decay_rate`, unset when none is pending.
 - `gf`: the params query also returns `council_account`, `network_governance_framework_versions`, `ngf_version` and `ngf_acceptance_deadline`.
 
 ## Signing (amino JSON)

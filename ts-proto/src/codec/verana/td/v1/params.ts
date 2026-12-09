@@ -21,10 +21,7 @@ export interface Params {
   mainFiatCurrency: string;
   /** immutable */
   tuPegValueGenesis: string;
-  /**
-   * the rate in force; an update sends it unchanged and stores a new rate
-   * through pending_tu_decay_rate
-   */
+  /** the rate in force; an update stores a new rate as the pending rate */
   tuDecayRate: string;
   /** immutable */
   epochLength?: Duration | undefined;

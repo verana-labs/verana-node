@@ -15,12 +15,15 @@ func (ms msgServer) UpdateParams(goCtx context.Context, req *types.MsgUpdatePara
 	if err := council.CheckSigner(ms.GetAuthority(), req.Signer, types.ErrInvalidSigner); err != nil {
 		return nil, err
 	}
-	if err := req.Params.Validate(); err != nil {
+	ctx := sdk.UnwrapSDKContext(goCtx)
+	params, err := ms.GetParams(ctx).Update(req.Params, req.Keys)
+	if err != nil {
 		return nil, err
 	}
-
-	ctx := sdk.UnwrapSDKContext(goCtx)
-	if err := ms.SetParams(ctx, req.Params); err != nil {
+	if err := params.Validate(); err != nil {
+		return nil, err
+	}
+	if err := ms.SetParams(ctx, params); err != nil {
 		return nil, err
 	}
 	ev := events.New(types.ModuleName, types.EventTypeUpdateModuleParameters)

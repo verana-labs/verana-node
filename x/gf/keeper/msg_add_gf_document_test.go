@@ -3,6 +3,7 @@ package keeper_test
 import (
 	"context"
 	"errors"
+	"fmt"
 	"testing"
 	"time"
 
@@ -21,7 +22,7 @@ import (
 const (
 	testCorp     = "cosmos14wcc52lpsxwuxxhqjxrhvuumhm0xr6z247un93"
 	testDelegate = "cosmos1fvz0kp4jfseea3zyduu78dd5yqcwrarwtxthjn"
-	testDigest   = "sha384-MzNNbQTWCSUSi0bbz7dbua+RcENv7C6FvlmYJ1Y+I727HsPOHdzwELMYO9Mz68M26"
+	testDigest   = "sha384-MzNNbQTWCSUSi0bbz7dbua+RcENv7C6FvlmYJ1Y+I727HsPOHdzwELMYO9Mz68M2"
 	testURL      = "https://example.com/gf-v1.html"
 )
 
@@ -268,6 +269,53 @@ func TestAddGovernanceFrameworkDocument(t *testing.T) {
 			return false, nil
 		})
 		require.Equal(t, 1, gfdCount, "GFD count must be 1 — same-language doc must be replaced, not appended")
+	})
+
+	t.Run("MOD-GF-MSG-1-3: replaces existing GFD for same language in another case", func(t *testing.T) {
+		corp := &mockCorporation{
+			view:  types.CorporationView{Id: 1, PolicyAddress: testCorp, Language: "en", ActiveVersion: 0},
+			found: true,
+		}
+		k, ctx := keepertest.GfKeeperWithDelegation(t, mockDelegation{}, &mockEcosystem{}, corp)
+		ms := keeper.NewMsgServerImpl(k)
+
+		for i, lang := range []string{"en-US", "EN-us", "en-us"} {
+			msg := validMsg(testCorp, testDelegate, 0, 1)
+			msg.DocLanguage = lang
+			msg.DocUrl = fmt.Sprintf("https://example.com/gf-v1-%d.html", i)
+			_, err := ms.AddGovernanceFrameworkDocument(ctx, msg)
+			require.NoError(t, err)
+		}
+
+		var docs []types.GovernanceFrameworkDocument
+		_ = k.GFDocument.Walk(ctx, nil, func(_ uint64, d types.GovernanceFrameworkDocument) (bool, error) {
+			docs = append(docs, d)
+			return false, nil
+		})
+		require.Len(t, docs, 1)
+		require.Equal(t, "en-US", docs[0].Language)
+		require.Equal(t, "https://example.com/gf-v1-2.html", docs[0].Url)
+	})
+
+	t.Run("MOD-GF-MSG-1-3: created timestamps are whole seconds", func(t *testing.T) {
+		corp := &mockCorporation{
+			view:  types.CorporationView{Id: 1, PolicyAddress: testCorp, Language: "en", ActiveVersion: 0},
+			found: true,
+		}
+		k, ctx := keepertest.GfKeeperWithDelegation(t, mockDelegation{}, &mockEcosystem{}, corp)
+		ms := keeper.NewMsgServerImpl(k)
+		ctx = ctx.WithBlockTime(time.Date(2026, 5, 20, 12, 0, 0, 604667968, time.UTC))
+		want := time.Date(2026, 5, 20, 12, 0, 0, 0, time.UTC)
+
+		_, err := ms.AddGovernanceFrameworkDocument(ctx, validMsg(testCorp, testDelegate, 0, 1))
+		require.NoError(t, err)
+
+		gfv, err := k.GFVersion.Get(ctx, 1)
+		require.NoError(t, err)
+		require.Equal(t, want, gfv.Created.UTC())
+		gfd, err := k.GFDocument.Get(ctx, 1)
+		require.NoError(t, err)
+		require.Equal(t, want, gfd.Created.UTC())
 	})
 
 	t.Run("MOD-GF-MSG-1-2-1: ecosystem not found aborts", func(t *testing.T) {

@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"time"
 
 	"cosmossdk.io/collections"
 	cerrors "cosmossdk.io/errors"
@@ -145,6 +146,7 @@ func (ms msgServer) AddGovernanceFrameworkDocument(goCtx context.Context, msg *t
 		return nil, err
 	}
 	ctx := sdk.UnwrapSDKContext(goCtx)
+	now := ctx.BlockTime().Truncate(time.Second)
 
 	var (
 		gfv    types.GovernanceFrameworkVersion
@@ -199,7 +201,7 @@ func (ms msgServer) AddGovernanceFrameworkDocument(goCtx context.Context, msg *t
 		}
 		gfv = types.GovernanceFrameworkVersion{
 			Id:      nextID,
-			Created: ctx.BlockTime(),
+			Created: now,
 			Version: msg.Version,
 		}
 		switch sub.kind {
@@ -227,7 +229,7 @@ func (ms msgServer) AddGovernanceFrameworkDocument(goCtx context.Context, msg *t
 	}
 
 	// Upsert the document for (gfv, language) via the (gfv_id, language) index.
-	idxKey := collections.Join(gfv.Id, msg.DocLanguage)
+	idxKey := collections.Join(gfv.Id, types.LanguageKey(msg.DocLanguage))
 	var gfd types.GovernanceFrameworkDocument
 	existingID, err := ms.GFDocumentByGFVLang.Get(ctx, idxKey)
 	switch {
@@ -246,7 +248,7 @@ func (ms msgServer) AddGovernanceFrameworkDocument(goCtx context.Context, msg *t
 		gfd = types.GovernanceFrameworkDocument{
 			Id:        nextID,
 			GfvId:     gfv.Id,
-			Created:   ctx.BlockTime(),
+			Created:   now,
 			Language:  msg.DocLanguage,
 			Url:       msg.DocUrl,
 			DigestSri: msg.DocDigestSri,

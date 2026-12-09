@@ -54,7 +54,7 @@ func TestCorporationLifecycle_App(t *testing.T) {
 	require.NoError(t, err)
 	create := &cotypes.MsgCreateCorporation{
 		Signer: e.other.String(), Members: []cotypes.Member{{Address: e.opAddr().String(), Weight: "1"}}, DecisionPolicy: policy,
-		Vid: "did:web:new.example", Language: "en", DocUrl: "https://example.com/cgf.pdf", DocDigestSri: "sha256-aGVsbG8=", NgfVersion: ngf + 1,
+		Vid: "did:web:new.example", Language: "en", DocUrl: "https://example.com/cgf.pdf", DocDigestSri: "sha256-LPJNul+wow4m6DsqxbninhsWHlwfp0JecwQzYpOLmCQ=", NgfVersion: ngf + 1,
 	}
 	cms := cokeeper.NewMsgServerImpl(a.CoKeeper)
 
@@ -172,7 +172,7 @@ func TestCreateCorporation_VsAccountConfig_App(t *testing.T) {
 	account := sdk.AccAddress([]byte("vs_account_new______"))
 	resp, err := cokeeper.NewMsgServerImpl(a.CoKeeper).CreateCorporation(ctx, &cotypes.MsgCreateCorporation{
 		Signer: e.other.String(), Members: []cotypes.Member{{Address: e.opAddr().String(), Weight: "1"}}, DecisionPolicy: policy,
-		Vid: "did:web:configured.example", Language: "en", DocUrl: "https://example.com/cgf.pdf", DocDigestSri: "sha256-aGVsbG8=", NgfVersion: ngf,
+		Vid: "did:web:configured.example", Language: "en", DocUrl: "https://example.com/cgf.pdf", DocDigestSri: "sha256-LPJNul+wow4m6DsqxbninhsWHlwfp0JecwQzYpOLmCQ=", NgfVersion: ngf,
 		VsAccount: account.String(), VsAccountMsgTypes: []detypes.MsgType{detypes.MsgType_MSG_TYPE_TRIGGER_RESOLVER},
 		VsAccountSpendLimit: sdk.NewCoins(sdk.NewInt64Coin("uvna", 70)), VsAccountFeeSpendLimit: sdk.NewCoins(sdk.NewInt64Coin("uvna", 40)),
 	})
@@ -209,7 +209,7 @@ func TestCreateCorporation_VsAccountIsNewPolicy_App(t *testing.T) {
 	require.NoError(t, err)
 	create := &cotypes.MsgCreateCorporation{
 		Signer: e.other.String(), Members: []cotypes.Member{{Address: e.opAddr().String(), Weight: "1"}}, DecisionPolicy: policy,
-		Vid: "did:web:new.example", Language: "en", DocUrl: "https://example.com/cgf.pdf", DocDigestSri: "sha256-aGVsbG8=", NgfVersion: ngf,
+		Vid: "did:web:new.example", Language: "en", DocUrl: "https://example.com/cgf.pdf", DocDigestSri: "sha256-LPJNul+wow4m6DsqxbninhsWHlwfp0JecwQzYpOLmCQ=", NgfVersion: ngf,
 	}
 	cms := cokeeper.NewMsgServerImpl(a.CoKeeper)
 	// the council's policy is the first, then one per genesis corporation
@@ -288,7 +288,7 @@ func TestCorporationGenesis_EvolvedExportImports_App(t *testing.T) {
 	create := func(vid string) *cotypes.MsgCreateCorporationResponse {
 		resp, err := cms.CreateCorporation(ctx, &cotypes.MsgCreateCorporation{
 			Signer: e.other.String(), Members: []cotypes.Member{{Address: e.opAddr().String(), Weight: "1"}}, DecisionPolicy: policy,
-			Vid: vid, Language: "en", DocUrl: "https://example.com/cgf.pdf", DocDigestSri: "sha256-aGVsbG8=", NgfVersion: ngf,
+			Vid: vid, Language: "en", DocUrl: "https://example.com/cgf.pdf", DocDigestSri: "sha256-LPJNul+wow4m6DsqxbninhsWHlwfp0JecwQzYpOLmCQ=", NgfVersion: ngf,
 		})
 		require.NoError(t, err)
 		return resp
@@ -319,13 +319,13 @@ func TestCorporationGenesis_EvolvedExportImports_App(t *testing.T) {
 	// M accepts the next NGF version; N activates its CGF version 2 with a sub-second grace.
 	gms := gfkeeper.NewMsgServerImpl(a.GfKeeper)
 	council := a.GfKeeper.GetAuthority()
-	_, err = gms.AddGovernanceFrameworkDocument(ctx, &gftypes.MsgAddGovernanceFrameworkDocument{Signer: council, Network: true, DocLanguage: "en", DocUrl: "https://example.com/ngf2.pdf", DocDigestSri: "sha256-aGVsbG8=", Version: ngf + 1})
+	_, err = gms.AddGovernanceFrameworkDocument(ctx, &gftypes.MsgAddGovernanceFrameworkDocument{Signer: council, Network: true, DocLanguage: "en", DocUrl: "https://example.com/ngf2.pdf", DocDigestSri: "sha256-LPJNul+wow4m6DsqxbninhsWHlwfp0JecwQzYpOLmCQ=", Version: ngf + 1})
 	require.NoError(t, err)
 	_, err = gms.IncreaseActiveGovernanceFrameworkVersion(ctx, &gftypes.MsgIncreaseActiveGovernanceFrameworkVersion{Signer: council, Network: true, AcceptanceGrace: gftypes.DefaultGfAcceptanceGraceMin})
 	require.NoError(t, err)
 	_, err = gms.AcceptGovernanceFrameworkVersion(ctx, &gftypes.MsgAcceptGovernanceFrameworkVersion{Corporation: m.PolicyAddress, Signer: m.PolicyAddress, Network: true, Version: ngf + 1})
 	require.NoError(t, err)
-	_, err = gms.AddGovernanceFrameworkDocument(ctx, &gftypes.MsgAddGovernanceFrameworkDocument{Corporation: n.PolicyAddress, Signer: n.PolicyAddress, DocLanguage: "en", DocUrl: "https://example.com/cgf2.pdf", DocDigestSri: "sha256-aGVsbG8=", Version: 2})
+	_, err = gms.AddGovernanceFrameworkDocument(ctx, &gftypes.MsgAddGovernanceFrameworkDocument{Corporation: n.PolicyAddress, Signer: n.PolicyAddress, DocLanguage: "en", DocUrl: "https://example.com/cgf2.pdf", DocDigestSri: "sha256-LPJNul+wow4m6DsqxbninhsWHlwfp0JecwQzYpOLmCQ=", Version: 2})
 	require.NoError(t, err)
 	_, err = gms.IncreaseActiveGovernanceFrameworkVersion(ctx, &gftypes.MsgIncreaseActiveGovernanceFrameworkVersion{Corporation: n.PolicyAddress, Signer: n.PolicyAddress, AcceptanceGrace: gftypes.DefaultGfAcceptanceGraceMin + 300*time.Millisecond})
 	require.NoError(t, err)

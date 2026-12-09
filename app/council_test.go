@@ -22,10 +22,12 @@ import (
 	servertypes "github.com/cosmos/cosmos-sdk/server/types"
 	simtestutil "github.com/cosmos/cosmos-sdk/testutil/sims"
 	sdk "github.com/cosmos/cosmos-sdk/types"
+	sdkerrors "github.com/cosmos/cosmos-sdk/types/errors"
 	authtypes "github.com/cosmos/cosmos-sdk/x/auth/types"
 	"github.com/cosmos/cosmos-sdk/x/authz"
 	banktypes "github.com/cosmos/cosmos-sdk/x/bank/types"
 	consensustypes "github.com/cosmos/cosmos-sdk/x/consensus/types"
+	slashingtypes "github.com/cosmos/cosmos-sdk/x/slashing/types"
 	stakingtypes "github.com/cosmos/cosmos-sdk/x/staking/types"
 	upgradetypes "github.com/cosmos/cosmos-sdk/x/upgrade/types"
 	gogoproto "github.com/cosmos/gogoproto/proto"
@@ -146,8 +148,9 @@ func importExport(t *testing.T, exported servertypes.ExportedApp) error {
 	t.Helper()
 	params := *simtestutil.DefaultConsensusParams
 	params.Authority = nil
-	_, err := newTestApp(t).InitChain(&abci.RequestInitChain{
-		ChainId: "council-test", AppStateBytes: exported.AppState, InitialHeight: exported.Height, ConsensusParams: &params, Time: time.Unix(0, 0).UTC(),
+	a := newTestApp(t)
+	_, err := a.InitChain(&abci.RequestInitChain{
+		ChainId: "council-test", AppStateBytes: exported.AppState, InitialHeight: exported.Height, ConsensusParams: &params, Time: exportTime(t, a, exported),
 	})
 	return err
 }
@@ -353,6 +356,56 @@ func TestInitChain_RejectsForeignPolicyAdmin(t *testing.T) {
 	require.ErrorContains(t, initChain(t, a, gs), "policy admin must be the policy")
 }
 
+func TestInitChain_RejectsUnbondingBelowEvidenceAge(t *testing.T) {
+	a := newTestApp(t)
+	gs, _ := councilGenesis(t, a, 3)
+	mutate(t, a, gs, stakingtypes.ModuleName, func(s *stakingtypes.GenesisState) { s.Params.UnbondingTime = time.Minute })
+	require.ErrorContains(t, initChain(t, a, gs), "below the evidence max_age_duration")
+
+	params := *simtestutil.DefaultConsensusParams
+	params.Authority = nil
+	params.Evidence = &cmtproto.EvidenceParams{MaxAgeDuration: time.Minute, MaxAgeNumBlocks: poatypes.MinEvidenceMaxAgeNumBlocks - 1, MaxBytes: 10000}
+	require.ErrorContains(t, initChainRequest(t, newTestApp(t), gs, abci.RequestInitChain{ConsensusParams: &params}), "max_age_num_blocks")
+	params.Evidence.MaxAgeNumBlocks = poatypes.MinEvidenceMaxAgeNumBlocks
+	require.NoError(t, initChainRequest(t, newTestApp(t), gs, abci.RequestInitChain{ConsensusParams: &params}))
+}
+
+func TestInitChain_RejectsSlashFraction(t *testing.T) {
+	for _, set := range []func(*slashingtypes.Params){
+		func(p *slashingtypes.Params) { p.SlashFractionDowntime = math.LegacyMustNewDecFromStr("0.0001") },
+		func(p *slashingtypes.Params) { p.SlashFractionDoubleSign = math.LegacyMustNewDecFromStr("0.05") },
+	} {
+		a := newTestApp(t)
+		gs, _ := councilGenesis(t, a, 3)
+		mutate(t, a, gs, slashingtypes.ModuleName, func(s *slashingtypes.GenesisState) { set(&s.Params) })
+		require.ErrorIs(t, initChain(t, a, gs), poatypes.ErrValidatorParams)
+	}
+}
+
+// x/group stores a member address as written; the seat of the genesis validator is upper case here.
+func TestInitChain_AcceptsSeatStoredInUppercase(t *testing.T) {
+	a := newTestApp(t)
+	gs, corps := councilGenesis(t, a, 3)
+	mutateCouncil(t, a, gs, func(cg *group.GenesisState) {
+		for _, m := range cg.GroupMembers {
+			if m.GroupId == 1 && m.Member.Address == corps[0].policy.String() {
+				m.Member.Address = strings.ToUpper(m.Member.Address)
+			}
+		}
+	})
+	require.NoError(t, initChain(t, a, gs))
+	c := &liveChain{app: a, now: time.Unix(0, 0).UTC()}
+	c.block(t)
+	ctx := a.NewContext(true)
+	member, err := a.PoaKeeper.IsCouncilMember(ctx, corps[0].policy.String())
+	require.NoError(t, err)
+	require.True(t, member)
+	res, err := poakeeper.NewQueryServerImpl(a.PoaKeeper).Council(ctx, &poatypes.QueryCouncilRequest{})
+	require.NoError(t, err)
+	require.Contains(t, res.Members, corps[0].policy.String())
+	require.Empty(t, res.ValidatorsWithoutSeat)
+}
+
 func TestInitChain_RejectsWeightedMember(t *testing.T) {
 	a := newTestApp(t)
 	gs, _ := councilGenesis(t, a, 3)
@@ -525,7 +578,7 @@ func TestSeatAndUnseat_ThroughStaking(t *testing.T) {
 	require.True(t, ubd.Entries[0].Balance.Equal(sdk.DefaultPowerReduction))
 }
 
-func TestReseatAfterUnbonding_ReturnsBondAndKeepsRecordUntilMature(t *testing.T) {
+func TestReseatAfterUnbonding_ReturnsBondAndRebondsKeptRecord(t *testing.T) {
 	a := newTestApp(t)
 	gs, corps := councilGenesis(t, a, 3)
 	require.NoError(t, initChain(t, a, gs))
@@ -559,10 +612,11 @@ func TestReseatAfterUnbonding_ReturnsBondAndKeepsRecordUntilMature(t *testing.T)
 
 	block(2, t0, seat)
 	block(3, t0.Add(time.Second), unseat)
-	block(4, t0.Add(unbonding+2*time.Second), nil) // matures: record deleted, bond back with the corporation
+	block(4, t0.Add(unbonding+2*time.Second), nil) // matures: bond back with the corporation, record kept for evidence
 	ctx := a.NewUncachedContext(false, cmtproto.Header{Height: 5})
-	_, err = a.StakingKeeper.GetValidator(ctx, valAddr)
-	require.Error(t, err)
+	v, err := a.StakingKeeper.GetValidator(ctx, valAddr)
+	require.NoError(t, err)
+	require.True(t, v.IsUnbonding())
 	require.True(t, a.BankKeeper.GetBalance(ctx, member, sdk.DefaultBondDenom).Amount.Equal(sdk.DefaultPowerReduction))
 
 	updates := block(5, t0.Add(unbonding+3*time.Second), seat)
@@ -570,7 +624,7 @@ func TestReseatAfterUnbonding_ReturnsBondAndKeepsRecordUntilMature(t *testing.T)
 	updates = block(6, t0.Add(unbonding+4*time.Second), unseat)
 	require.Len(t, updates, 1)
 	require.EqualValues(t, 0, updates[0].Power)
-	v, err := a.StakingKeeper.GetValidator(a.NewUncachedContext(false, cmtproto.Header{Height: 7}), valAddr)
+	v, err = a.StakingKeeper.GetValidator(a.NewUncachedContext(false, cmtproto.Header{Height: 7}), valAddr)
 	require.NoError(t, err, "record deleted while CometBFT still holds the validator")
 	require.True(t, v.IsUnbonding())
 }
@@ -1117,22 +1171,133 @@ func TestProposal_FencedRouterKeepsOrdinaryExecutions(t *testing.T) {
 	requireExportImports(t, c)
 }
 
-// GCO binds the genesis corporations; a corporation may later change its own group and policy admins.
-func TestExport_ImportsAfterCorporationChangesItsAdmins(t *testing.T) {
+// A corporation's group and policy stay administered by its policy, and it delegates no group admin act.
+func TestProposal_CorporationKeepsItsAdmins(t *testing.T) {
 	c, corps := seatedChain(t)
 	info, err := c.app.GroupKeeper.GroupPolicyInfo(c.app.NewContext(true), &group.QueryGroupPolicyInfoRequest{Address: corps[1].policy.String()})
 	require.NoError(t, err)
-	key := corps[1].member().String()
-	res := c.block(t, c.asCorp(t, corps[1],
-		&group.MsgUpdateGroupAdmin{Admin: corps[1].policy.String(), GroupId: info.Info.GroupId, NewAdmin: key},
-		&group.MsgUpdateGroupPolicyAdmin{Admin: corps[1].policy.String(), GroupPolicyAddress: corps[1].policy.String(), NewAdmin: key},
-	))
+	key := corps[1].member()
+	exp := c.now.Add(time.Hour)
+	grant, err := authz.NewMsgGrant(corps[1].policy, key, authz.NewGenericAuthorization(sdk.MsgTypeURL(&group.MsgUpdateGroupMembers{})), &exp)
+	require.NoError(t, err)
+	for _, m := range []sdk.Msg{
+		&group.MsgUpdateGroupAdmin{Admin: corps[1].policy.String(), GroupId: info.Info.GroupId, NewAdmin: key.String()},
+		&group.MsgUpdateGroupPolicyAdmin{Admin: corps[1].policy.String(), GroupPolicyAddress: corps[1].policy.String(), NewAdmin: key.String()},
+		grant,
+	} {
+		res := c.block(t, c.asCorp(t, corps[1], m))
+		require.Equal(t, poatypes.ErrCorporationIntegrity.ABCICode(), res.TxResults[0].Code, res.TxResults[0].Log)
+		require.Equal(t, poatypes.ModuleName, res.TxResults[0].Codespace)
+	}
+	ctx := c.app.NewContext(true)
+	group1, err := c.app.GroupKeeper.GroupInfo(ctx, &group.QueryGroupInfoRequest{GroupId: info.Info.GroupId})
+	require.NoError(t, err)
+	require.Equal(t, corps[1].policy.String(), group1.Info.Admin)
+	requireExportImports(t, c)
+}
+
+// A seat votes and proposes on the council only through its own proposals, not through x/authz.
+func TestProposal_SeatActsOnTheCouncilOnlyThroughItsOwnProposal(t *testing.T) {
+	c, corps := seatedChain(t)
+	key := corps[1].member()
+	exp := c.now.Add(time.Hour)
+	var grants []sdk.Msg
+	for _, m := range []sdk.Msg{&group.MsgVote{}, &group.MsgSubmitProposal{}} {
+		g, err := authz.NewMsgGrant(corps[1].policy, key, authz.NewGenericAuthorization(sdk.MsgTypeURL(m)), &exp)
+		require.NoError(t, err)
+		grants = append(grants, g)
+	}
+	res := c.block(t, c.asCorp(t, corps[1], grants...))
+	require.Zero(t, res.TxResults[0].Code, res.TxResults[0].Log)
+
+	send := banktypes.NewMsgSend(sdk.MustAccAddressFromBech32(app.CouncilAuthority), corps[0].policy, sdk.NewCoins(sdk.NewInt64Coin(sdk.DefaultBondDenom, 1)))
+	res = c.block(t, c.asCorp(t, corps[0], councilProposal(t, corps[0], send)))
+	require.Zero(t, res.TxResults[0].Code, res.TxResults[0].Log)
+	id, _ := lastProposal(t, res.TxResults[0])
+
+	vote := &group.MsgVote{ProposalId: id, Voter: corps[1].policy.String(), Option: group.VOTE_OPTION_YES}
+	for _, m := range []sdk.Msg{vote, councilProposal(t, corps[1], send)} {
+		exec := authz.NewMsgExec(key, []sdk.Msg{m})
+		res = c.block(t, c.signed(t, corps[1].key, &exec))
+		require.Equal(t, sdkerrors.ErrUnauthorized.ABCICode(), res.TxResults[0].Code, res.TxResults[0].Log)
+		require.Contains(t, res.TxResults[0].Log, "must be executed through a proposal of "+corps[1].policy.String())
+	}
+
+	res = c.block(t, c.asCorp(t, corps[1], vote))
 	require.Zero(t, res.TxResults[0].Code, res.TxResults[0].Log)
 	_, ok := lastProposal(t, res.TxResults[0])
 	require.True(t, ok)
+}
+
+// The council moves its windows both ways within fixed bounds.
+func TestProposal_CouncilWindowsMoveBothWays(t *testing.T) {
+	c, corps := seatedChain(t)
+	windows := func(voting, minExec time.Duration) *group.MsgUpdateGroupPolicyDecisionPolicy {
+		m := &group.MsgUpdateGroupPolicyDecisionPolicy{Admin: app.CouncilAuthority, GroupPolicyAddress: app.CouncilAuthority}
+		require.NoError(t, m.SetDecisionPolicy(group.NewPercentageDecisionPolicy(poatypes.CouncilPercentage, voting, minExec)))
+		return m
+	}
+	// blocks are 1 s apart
+	pass := func(m sdk.Msg, wait time.Duration) bool {
+		res := c.block(t, c.asCorp(t, corps[0], councilProposal(t, corps[0], m)))
+		require.Zero(t, res.TxResults[0].Code, res.TxResults[0].Log)
+		id, _ := lastProposal(t, res.TxResults[0])
+		for i := 0; i < int(wait/time.Second); i++ {
+			c.block(t)
+		}
+		return c.voteAndExec(t, corps, []int{0, 1}, id)
+	}
+	require.True(t, pass(windows(2*time.Hour, time.Minute), 0))
+	require.True(t, pass(windows(time.Hour, poatypes.MinCouncilMinExecutionPeriod), time.Minute))
+	policy, err := c.app.GroupKeeper.GroupPolicyInfo(c.app.NewContext(true), &group.QueryGroupPolicyInfoRequest{Address: app.CouncilAuthority})
+	require.NoError(t, err)
+	dp, err := policy.Info.GetDecisionPolicy()
+	require.NoError(t, err)
+	require.Equal(t, time.Hour, dp.GetVotingPeriod())
+	require.Equal(t, poatypes.MinCouncilMinExecutionPeriod, dp.GetMinExecutionPeriod())
+
+	for _, m := range []sdk.Msg{windows(time.Second, poatypes.MinCouncilMinExecutionPeriod), windows(time.Hour, 0), windows(365*24*time.Hour, time.Minute)} {
+		res := c.block(t, c.asCorp(t, corps[0], councilProposal(t, corps[0], m)))
+		require.Equal(t, poatypes.ErrCouncilIntegrity.ABCICode(), res.TxResults[0].Code, res.TxResults[0].Log)
+	}
+}
+
+// The council keeps evidence admissible only while a removed validator's record exists, and slashes nothing.
+func TestProposal_CouncilKeepsValidatorParams(t *testing.T) {
+	c, corps := seatedChain(t)
+	ctx := c.app.NewContext(true)
+	staking, err := c.app.StakingKeeper.GetParams(ctx)
+	require.NoError(t, err)
+	staking.UnbondingTime = time.Hour
+	slashing, err := c.app.SlashingKeeper.GetParams(ctx)
+	require.NoError(t, err)
+	slashing.SlashFractionDowntime = math.LegacyMustNewDecFromStr("0.0001")
+	cp := simtestutil.DefaultConsensusParams
+	for _, m := range []sdk.Msg{
+		&stakingtypes.MsgUpdateParams{Authority: app.CouncilAuthority, Params: staking},
+		&slashingtypes.MsgUpdateParams{Authority: app.CouncilAuthority, Params: slashing},
+		&consensustypes.MsgUpdateParams{Authority: app.CouncilAuthority, Block: cp.Block, Validator: cp.Validator,
+			Evidence: &cmtproto.EvidenceParams{MaxAgeNumBlocks: cp.Evidence.MaxAgeNumBlocks, MaxAgeDuration: 30 * 24 * time.Hour, MaxBytes: cp.Evidence.MaxBytes}},
+	} {
+		res := c.block(t, c.asCorp(t, corps[0], councilProposal(t, corps[0], m)))
+		require.Equal(t, poatypes.ErrValidatorParams.ABCICode(), res.TxResults[0].Code, res.TxResults[0].Log)
+	}
+
+	evidence := &consensustypes.MsgUpdateParams{Authority: app.CouncilAuthority, Block: cp.Block, Validator: cp.Validator,
+		Evidence: &cmtproto.EvidenceParams{MaxAgeNumBlocks: poatypes.MinEvidenceMaxAgeNumBlocks, MaxAgeDuration: time.Hour, MaxBytes: cp.Evidence.MaxBytes}}
+	_, ok := lastProposal(t, c.councilVote(t, corps, []int{0, 1}, evidence, &stakingtypes.MsgUpdateParams{Authority: app.CouncilAuthority, Params: staking}))
+	require.True(t, ok)
+	c.block(t)
+	unbonding, err := c.app.StakingKeeper.UnbondingTime(c.app.NewContext(true))
+	require.NoError(t, err)
+	require.Equal(t, time.Hour, unbonding)
 	exported, err := c.app.ExportAppStateAndValidators(false, nil, nil)
 	require.NoError(t, err)
-	require.NoError(t, importExport(t, exported))
+	require.Equal(t, time.Hour, exported.ConsensusParams.Evidence.MaxAgeDuration)
+	_, err = newTestApp(t).InitChain(&abci.RequestInitChain{
+		ChainId: "council-test", AppStateBytes: exported.AppState, InitialHeight: exported.Height, ConsensusParams: &exported.ConsensusParams, Time: c.now,
+	})
+	require.NoError(t, err)
 }
 
 func TestExport_ImportsAfterCircuitRevocation(t *testing.T) {
@@ -1237,6 +1402,28 @@ func TestSetGenesisCouncil_ChecksValidatorSet(t *testing.T) {
 	require.NoError(t, seat(spec(pk, ed25519.GenPrivKey().PubKey())))
 }
 
+func TestCheckGenesisEvidence_UnbondingCoversEvidence(t *testing.T) {
+	a := newTestApp(t)
+	gs := a.DefaultGenesis()
+	c := app.GenesisCouncil{Percentage: poatypes.CouncilPercentage, VotingPeriod: time.Hour, MaxValidators: 25, UnbondingTime: time.Minute}
+	for i := 0; i < 3; i++ {
+		gc := app.GenesisCorporation{Vid: fmt.Sprintf("did:example:corp%d", i), Language: "en", Members: []string{sdk.AccAddress(secp256k1.GenPrivKey().PubKey().Address()).String()},
+			DocURL: gftypes.DefaultNGFDocURL, DocDigestSRI: gftypes.DefaultNGFDocDigestSRI}
+		if i == 0 {
+			gc.Validator = &app.GenesisValidator{Moniker: "v", PubKey: ed25519.GenPrivKey().PubKey()}
+		}
+		c.Corporations = append(c.Corporations, gc)
+	}
+	require.NoError(t, app.SetGenesisCouncil(a.AppCodec(), gs, c, time.Unix(0, 0).UTC()))
+	check := func(age time.Duration, blocks int64) error {
+		return app.CheckGenesisEvidence(a.AppCodec(), gs, &cmtproto.EvidenceParams{MaxAgeDuration: age, MaxAgeNumBlocks: blocks})
+	}
+	require.ErrorIs(t, check(48*time.Hour, 100000), poatypes.ErrValidatorParams)
+	require.ErrorIs(t, check(time.Minute, poatypes.MinEvidenceMaxAgeNumBlocks-1), poatypes.ErrValidatorParams)
+	require.NoError(t, check(time.Minute, poatypes.MinEvidenceMaxAgeNumBlocks))
+	require.NoError(t, check(time.Second, 100000))
+}
+
 func TestSetGenesisCouncil_FundsCorporationsWithSupply(t *testing.T) {
 	a := newTestApp(t)
 	gs, corps := councilGenesis(t, a, 3)
@@ -1331,7 +1518,7 @@ func TestInitChain_CreatesDistributionPoolAccount(t *testing.T) {
 	require.True(t, ok)
 	require.True(t, acc.HasPermission(authtypes.Burner))
 
-	coins := sdk.NewCoins(sdk.NewInt64Coin(sdk.DefaultBondDenom, 1))
+	coins := sdk.NewCoins(sdk.NewInt64Coin(tdtypes.BondDenom, 1))
 	require.NoError(t, a.BankKeeper.SendCoins(ctx, corps[0].member(), pool, coins))
 	require.NoError(t, a.BankKeeper.BurnCoins(ctx, dstypes.ModuleName, coins))
 }

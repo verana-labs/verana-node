@@ -43,7 +43,7 @@ func RunCorpCGFJourney(ctx context.Context, client cosmosclient.Client) error {
 		0, // ecosystemID=0 → corporation subject
 		"en",
 		"https://example.com/corp-a-cgf-v2-en.pdf",
-		"sha384-MzNNbQTWCSUSi0bbz7dbua+RcENv7C6FvlmYJ1Y+I727HsPOHdzwELMYO9Mz68M26",
+		"sha384-MzNNbQTWCSUSi0bbz7dbua+RcENv7C6FvlmYJ1Y+I727HsPOHdzwELMYO9Mz68M2",
 		2,
 	)
 	if err != nil {
@@ -58,7 +58,7 @@ func RunCorpCGFJourney(ctx context.Context, client cosmosclient.Client) error {
 		client, ctx, delegateAccount, policyAddr,
 		0, "en",
 		"https://example.com/corp-a-cgf-v4-en.pdf",
-		"sha384-MzNNbQTWCSUSi0bbz7dbua+RcENv7C6FvlmYJ1Y+I727HsPOHdzwELMYO9Mz68M26",
+		"sha384-MzNNbQTWCSUSi0bbz7dbua+RcENv7C6FvlmYJ1Y+I727HsPOHdzwELMYO9Mz68M2",
 		4,
 	)
 	if err == nil {
@@ -72,7 +72,7 @@ func RunCorpCGFJourney(ctx context.Context, client cosmosclient.Client) error {
 		client, ctx, delegateAccount, policyAddr,
 		0, "fr",
 		"https://example.com/corp-a-cgf-v2-fr.pdf",
-		"sha384-MzNNbQTWCSUSi0bbz7dbua+RcENv7C6FvlmYJ1Y+I727HsPOHdzwELMYO9Mz68M26",
+		"sha384-MzNNbQTWCSUSi0bbz7dbua+RcENv7C6FvlmYJ1Y+I727HsPOHdzwELMYO9Mz68M2",
 		2,
 	)
 	if err != nil {
@@ -113,7 +113,7 @@ func RunCorpCGFJourney(ctx context.Context, client cosmosclient.Client) error {
 		client, ctx, delegateAccount, policyAddr,
 		0, "en",
 		"https://example.com/corp-a-cgf-v3-en.pdf",
-		"sha384-MzNNbQTWCSUSi0bbz7dbua+RcENv7C6FvlmYJ1Y+I727HsPOHdzwELMYO9Mz68M26",
+		"sha384-MzNNbQTWCSUSi0bbz7dbua+RcENv7C6FvlmYJ1Y+I727HsPOHdzwELMYO9Mz68M2",
 		3,
 	)
 	if err != nil {

@@ -8,51 +8,12 @@
 import Long from "long";
 import _m0 from "protobufjs/minimal";
 import { Timestamp } from "../../../google/protobuf/timestamp";
+import { BoolValue } from "../../../google/protobuf/wrappers";
 import { PricingAssetType, pricingAssetTypeFromJSON, pricingAssetTypeToJSON } from "../../cs/v1/types";
 import { Params } from "./params";
 import { ExchangeRate, ExchangeRateAuthorization } from "./tx";
 
 export const protobufPackage = "verana.xr.v1";
-
-/** StateFilter is an optional state: 0=unset, 1=enabled, 2=disabled. */
-export enum StateFilter {
-  STATE_FILTER_UNSPECIFIED = 0,
-  STATE_FILTER_ACTIVE = 1,
-  STATE_FILTER_INACTIVE = 2,
-  UNRECOGNIZED = -1,
-}
-
-export function stateFilterFromJSON(object: any): StateFilter {
-  switch (object) {
-    case 0:
-    case "STATE_FILTER_UNSPECIFIED":
-      return StateFilter.STATE_FILTER_UNSPECIFIED;
-    case 1:
-    case "STATE_FILTER_ACTIVE":
-      return StateFilter.STATE_FILTER_ACTIVE;
-    case 2:
-    case "STATE_FILTER_INACTIVE":
-      return StateFilter.STATE_FILTER_INACTIVE;
-    case -1:
-    case "UNRECOGNIZED":
-    default:
-      return StateFilter.UNRECOGNIZED;
-  }
-}
-
-export function stateFilterToJSON(object: StateFilter): string {
-  switch (object) {
-    case StateFilter.STATE_FILTER_UNSPECIFIED:
-      return "STATE_FILTER_UNSPECIFIED";
-    case StateFilter.STATE_FILTER_ACTIVE:
-      return "STATE_FILTER_ACTIVE";
-    case StateFilter.STATE_FILTER_INACTIVE:
-      return "STATE_FILTER_INACTIVE";
-    case StateFilter.UNRECOGNIZED:
-    default:
-      return "UNRECOGNIZED";
-  }
-}
 
 /** QueryParamsRequest is request type for the Query/Params RPC method. */
 export interface QueryParamsRequest {
@@ -71,7 +32,10 @@ export interface QueryGetExchangeRateRequest {
   baseAsset: string;
   quoteAssetType: PricingAssetType;
   quoteAsset: string;
-  state: StateFilter;
+  /** state, if set, keeps only an entry in that state. */
+  state?:
+    | boolean
+    | undefined;
   /** expires, if set, keeps only an entry whose expires is strictly later. */
   expires?: Date | undefined;
 }
@@ -208,7 +172,7 @@ function createBaseQueryGetExchangeRateRequest(): QueryGetExchangeRateRequest {
     baseAsset: "",
     quoteAssetType: 0,
     quoteAsset: "",
-    state: 0,
+    state: undefined,
     expires: undefined,
   };
 }
@@ -230,8 +194,8 @@ export const QueryGetExchangeRateRequest = {
     if (message.quoteAsset !== "") {
       writer.uint32(42).string(message.quoteAsset);
     }
-    if (message.state !== 0) {
-      writer.uint32(48).int32(message.state);
+    if (message.state !== undefined) {
+      BoolValue.encode({ value: message.state! }, writer.uint32(66).fork()).ldelim();
     }
     if (message.expires !== undefined) {
       Timestamp.encode(toTimestamp(message.expires), writer.uint32(58).fork()).ldelim();
@@ -281,12 +245,12 @@ export const QueryGetExchangeRateRequest = {
 
           message.quoteAsset = reader.string();
           continue;
-        case 6:
-          if (tag !== 48) {
+        case 8:
+          if (tag !== 66) {
             break;
           }
 
-          message.state = reader.int32() as any;
+          message.state = BoolValue.decode(reader, reader.uint32()).value;
           continue;
         case 7:
           if (tag !== 58) {
@@ -311,7 +275,7 @@ export const QueryGetExchangeRateRequest = {
       baseAsset: isSet(object.baseAsset) ? globalThis.String(object.baseAsset) : "",
       quoteAssetType: isSet(object.quoteAssetType) ? pricingAssetTypeFromJSON(object.quoteAssetType) : 0,
       quoteAsset: isSet(object.quoteAsset) ? globalThis.String(object.quoteAsset) : "",
-      state: isSet(object.state) ? stateFilterFromJSON(object.state) : 0,
+      state: isSet(object.state) ? Boolean(object.state) : undefined,
       expires: isSet(object.expires) ? fromJsonTimestamp(object.expires) : undefined,
     };
   },
@@ -333,8 +297,8 @@ export const QueryGetExchangeRateRequest = {
     if (message.quoteAsset !== "") {
       obj.quoteAsset = message.quoteAsset;
     }
-    if (message.state !== 0) {
-      obj.state = stateFilterToJSON(message.state);
+    if (message.state !== undefined) {
+      obj.state = message.state;
     }
     if (message.expires !== undefined) {
       obj.expires = message.expires.toISOString();
@@ -352,7 +316,7 @@ export const QueryGetExchangeRateRequest = {
     message.baseAsset = object.baseAsset ?? "";
     message.quoteAssetType = object.quoteAssetType ?? 0;
     message.quoteAsset = object.quoteAsset ?? "";
-    message.state = object.state ?? 0;
+    message.state = object.state ?? undefined;
     message.expires = object.expires ?? undefined;
     return message;
   },

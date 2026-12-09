@@ -92,7 +92,7 @@ func RunCorpCreateJourney(ctx context.Context, client cosmosclient.Client) error
 		"not-a-valid-vid",
 		"en",
 		"https://example.com/corp-a-cgf-v1.pdf",
-		"sha384-MzNNbQTWCSUSi0bbz7dbua+RcENv7C6FvlmYJ1Y+I727HsPOHdzwELMYO9Mz68M26",
+		"sha384-MzNNbQTWCSUSi0bbz7dbua+RcENv7C6FvlmYJ1Y+I727HsPOHdzwELMYO9Mz68M2",
 	)
 	if err == nil || !strings.Contains(err.Error(), "is not an RFC 3986 URI") {
 		return fmt.Errorf("step 2: expected the malformed VID to be refused, got %v", err)
@@ -112,7 +112,7 @@ func RunCorpCreateJourney(ctx context.Context, client cosmosclient.Client) error
 		corpVid,
 		"en",
 		"https://example.com/corp-a-cgf-v1.pdf",
-		"sha384-MzNNbQTWCSUSi0bbz7dbua+RcENv7C6FvlmYJ1Y+I727HsPOHdzwELMYO9Mz68M26",
+		"sha384-MzNNbQTWCSUSi0bbz7dbua+RcENv7C6FvlmYJ1Y+I727HsPOHdzwELMYO9Mz68M2",
 	)
 	if err != nil {
 		return fmt.Errorf("step 3 failed: %w", err)

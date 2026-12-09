@@ -36,6 +36,9 @@ message MsgUpdateParams {
     (gogoproto.nullable) = false,
     (amino.dont_omitempty) = true
   ];
+
+  // keys names the parameters to update; the module owns none, so any key aborts.
+  repeated string keys = 3;
 }
 
 message MsgUpdateParamsResponse {}

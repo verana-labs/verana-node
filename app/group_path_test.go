@@ -115,7 +115,7 @@ func TestGroupPath_DelegableMessages(t *testing.T) {
 		{vstypes.EventTypeRegisterVerifiableService, &vstypes.MsgRegisterVerifiableService{Corporation: policy, Signer: policy, Vid: "did:web:eco-group.example"}},
 		{ectypes.EventTypeCreateEcosystem, &ectypes.MsgCreateEcosystem{
 			Corporation: policy, Signer: policy, VsId: moved + 1, Language: "en",
-			DocUrl: "https://example.com/egf.pdf", DocDigestSri: "sha384-MzNNbQTWCSUSi0bbz7dbua+RcENv7C6FvlmYJ1Y+I727HsPOHdzwELMYO9Mz68M26",
+			DocUrl: "https://example.com/egf.pdf", DocDigestSri: "sha384-MzNNbQTWCSUSi0bbz7dbua+RcENv7C6FvlmYJ1Y+I727HsPOHdzwELMYO9Mz68M2",
 		}},
 		{detypes.EventTypeGrantDelegateAuthorization, &detypes.MsgGrantDelegateAuthorization{
 			Corporation: policy, Signer: policy, Grantee: delegate, MsgTypes: []detypes.MsgType{detypes.MsgType_MSG_TYPE_STORE_DIGEST},
@@ -124,7 +124,7 @@ func TestGroupPath_DelegableMessages(t *testing.T) {
 		{cotypes.EventTypeUpdateCorporation, &cotypes.MsgUpdateCorporation{Corporation: policy, Signer: policy, VsId: moved}},
 		{gftypes.EventTypeAddGovernanceFrameworkDocument, &gftypes.MsgAddGovernanceFrameworkDocument{
 			Corporation: policy, Signer: policy, EcosystemId: 1, DocLanguage: "en", DocUrl: "https://example.com/egf-v2.pdf",
-			DocDigestSri: "sha384-MzNNbQTWCSUSi0bbz7dbua+RcENv7C6FvlmYJ1Y+I727HsPOHdzwELMYO9Mz68M26", Version: 2,
+			DocDigestSri: "sha384-MzNNbQTWCSUSi0bbz7dbua+RcENv7C6FvlmYJ1Y+I727HsPOHdzwELMYO9Mz68M2", Version: 2,
 		}},
 	}
 	for _, tc := range cases {
@@ -242,13 +242,13 @@ func TestGroupPath_CouncilProposalCarriesMsg(t *testing.T) {
 	acParams, err := c.app.AcKeeper.Params.Get(ctx)
 	require.NoError(t, err)
 	msgs := []sdk.Msg{
-		&actypes.MsgUpdateParams{Signer: app.CouncilAuthority, Params: acParams},
-		&cstypes.MsgUpdateParams{Signer: app.CouncilAuthority, Params: c.app.CredentialschemaKeeper.GetParams(ctx)},
-		&dstypes.MsgUpdateParams{Signer: app.CouncilAuthority, Params: dsParams},
-		&gftypes.MsgUpdateParams{Signer: app.CouncilAuthority, Params: c.app.GfKeeper.GetParams(ctx)},
-		&tdtypes.MsgUpdateParams{Signer: app.CouncilAuthority, Params: c.app.TrustdepositKeeper.GetParams(ctx)},
-		&vstypes.MsgUpdateParams{Signer: app.CouncilAuthority, Params: vsParams},
-		&xrtypes.MsgUpdateParams{Signer: app.CouncilAuthority, Params: xrParams},
+		&actypes.MsgUpdateParams{Signer: app.CouncilAuthority, Params: acParams, Keys: []string{"accreditation_max_entries_per_participation"}},
+		&cstypes.MsgUpdateParams{Signer: app.CouncilAuthority, Params: c.app.CredentialschemaKeeper.GetParams(ctx), Keys: []string{"credential_schema_schema_max_size"}},
+		&dstypes.MsgUpdateParams{Signer: app.CouncilAuthority, Params: dsParams, Keys: []string{"council_budget"}},
+		&gftypes.MsgUpdateParams{Signer: app.CouncilAuthority, Params: c.app.GfKeeper.GetParams(ctx), Keys: []string{"gf_acceptance_grace_min"}},
+		&tdtypes.MsgUpdateParams{Signer: app.CouncilAuthority, Params: c.app.TrustdepositKeeper.GetParams(ctx), Keys: []string{"network_gas_price"}},
+		&vstypes.MsgUpdateParams{Signer: app.CouncilAuthority, Params: vsParams, Keys: []string{"vs_registration_deposit"}},
+		&xrtypes.MsgUpdateParams{Signer: app.CouncilAuthority, Params: xrParams, Keys: []string{"twap_window"}},
 	}
 	res := c.councilVote(t, corps, []int{0, 1}, msgs...)
 	requireExecuted(t, res)
@@ -276,7 +276,7 @@ func TestGroupPath_CreateCorporationThroughAProposal(t *testing.T) {
 	msg := &cotypes.MsgCreateCorporation{
 		Signer: corps[1].policy.String(), Members: []cotypes.Member{{Address: corps[1].member().String(), Weight: "1"}},
 		DecisionPolicy: policy, Vid: "did:web:created-by-proposal.example", Language: "en", NgfVersion: ngf,
-		DocUrl: "https://example.com/cgf.pdf", DocDigestSri: "sha384-MzNNbQTWCSUSi0bbz7dbua+RcENv7C6FvlmYJ1Y+I727HsPOHdzwELMYO9Mz68M26",
+		DocUrl: "https://example.com/cgf.pdf", DocDigestSri: "sha384-MzNNbQTWCSUSi0bbz7dbua+RcENv7C6FvlmYJ1Y+I727HsPOHdzwELMYO9Mz68M2",
 	}
 	res := c.block(t, c.asCorp(t, corps[1], msg))
 	requireExecuted(t, res.TxResults[0])
@@ -490,7 +490,7 @@ func TestGroupPath_GrantSponsorshipNestedAndThroughOwnAuthz(t *testing.T) {
 	create := &cotypes.MsgCreateCorporation{
 		Signer: a.policy.String(), Members: []cotypes.Member{{Address: a.policy.String(), Weight: "1"}},
 		DecisionPolicy: policy, Vid: "did:web:nested-sponsor.example", Language: "en", NgfVersion: ngf,
-		DocUrl: "https://example.com/cgf.pdf", DocDigestSri: "sha384-MzNNbQTWCSUSi0bbz7dbua+RcENv7C6FvlmYJ1Y+I727HsPOHdzwELMYO9Mz68M26",
+		DocUrl: "https://example.com/cgf.pdf", DocDigestSri: "sha384-MzNNbQTWCSUSi0bbz7dbua+RcENv7C6FvlmYJ1Y+I727HsPOHdzwELMYO9Mz68M2",
 	}
 	res := c.block(t, c.asCorp(t, a, create)).TxResults[0]
 	requireExecuted(t, res)

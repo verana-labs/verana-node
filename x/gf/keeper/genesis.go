@@ -1,6 +1,8 @@
 package keeper
 
 import (
+	"time"
+
 	"cosmossdk.io/collections"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 
@@ -28,7 +30,7 @@ func (k Keeper) InitGenesis(ctx sdk.Context, gs types.GenesisState) error {
 			atGenesis[gfv.Id] = true
 		}
 	}
-	now := ctx.BlockTime()
+	now := ctx.BlockTime().Truncate(time.Second)
 	var maxGFV, maxGFD uint64
 	for _, gfv := range gs.Versions {
 		if atGenesis[gfv.Id] {
@@ -65,7 +67,7 @@ func (k Keeper) InitGenesis(ctx sdk.Context, gs types.GenesisState) error {
 		if err := k.GFDocument.Set(ctx, gfd.Id, gfd); err != nil {
 			return err
 		}
-		if err := k.GFDocumentByGFVLang.Set(ctx, collections.Join(gfd.GfvId, gfd.Language), gfd.Id); err != nil {
+		if err := k.GFDocumentByGFVLang.Set(ctx, collections.Join(gfd.GfvId, types.LanguageKey(gfd.Language)), gfd.Id); err != nil {
 			return err
 		}
 		if gfd.Id > maxGFD {

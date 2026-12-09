@@ -78,7 +78,7 @@ func validCreateMsg() *types.MsgCreateEcosystem {
 		VsId:         1,
 		Language:     "en",
 		DocUrl:       "https://example.com/ec.pdf",
-		DocDigestSri: "sha256-aGVsbG8=",
+		DocDigestSri: "sha256-LPJNul+wow4m6DsqxbninhsWHlwfp0JecwQzYpOLmCQ=",
 	}
 }
 

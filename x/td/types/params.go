@@ -1,6 +1,7 @@
 package types
 
 import (
+	"slices"
 	"strings"
 	"time"
 
@@ -8,6 +9,7 @@ import (
 	"cosmossdk.io/math"
 
 	"github.com/verana-labs/verana-node/util/iso4217"
+	"github.com/verana-labs/verana-node/util/paramkeys"
 )
 
 const (
@@ -119,19 +121,28 @@ func (p Params) Validate() error {
 	return nil
 }
 
-// CheckImmutable refuses a change of the immutable parameters.
-func (p Params) CheckImmutable(current Params) error {
-	switch {
-	case p.MainFiatCurrency != current.MainFiatCurrency:
-		return errorsmod.Wrap(ErrImmutableParam, "main_fiat_currency")
-	case p.TuPegValueGenesis.IsNil() || !p.TuPegValueGenesis.Equal(current.TuPegValueGenesis):
-		return errorsmod.Wrap(ErrImmutableParam, "tu_peg_value_genesis")
-	case p.EpochLength != current.EpochLength:
-		return errorsmod.Wrap(ErrImmutableParam, "epoch_length")
-	case p.VnaTotalSupply != current.VnaTotalSupply:
-		return errorsmod.Wrap(ErrImmutableParam, "vna_total_supply")
+// ParamTuDecayRate is the key of tu_decay_rate, which an update stores as the pending rate.
+const ParamTuDecayRate = "tu_decay_rate"
+
+var immutableParams = []string{"main_fiat_currency", "tu_peg_value_genesis", "epoch_length", "vna_total_supply"}
+
+var updatable = map[string]paramkeys.Setter[Params]{
+	"trust_deposit_rate":   func(d *Params, s Params) { d.TrustDepositRate = s.TrustDepositRate },
+	ParamTuDecayRate:       func(*Params, Params) {},
+	"vua_reward_rate":      func(d *Params, s Params) { d.VuaRewardRate = s.VuaRewardRate },
+	"network_gas_price":    func(d *Params, s Params) { d.NetworkGasPrice = s.NetworkGasPrice },
+	"max_gas_per_msg_type": func(d *Params, s Params) { d.MaxGasPerMsgType = s.MaxGasPerMsgType },
+}
+
+// Update returns p with the parameters of u named in keys [MOD-TD-MSG-4-3],
+// keeping the tu_decay_rate in force; the immutable parameters are refused.
+func (p Params) Update(u Params, keys []string) (Params, error) {
+	for _, key := range keys {
+		if slices.Contains(immutableParams, key) {
+			return Params{}, errorsmod.Wrap(ErrImmutableParam, key)
+		}
 	}
-	return nil
+	return paramkeys.Apply(p, u, keys, updatable, ErrInvalidParams)
 }
 
 // ValidateTuDecayRate checks the tu_decay_rate range, also used for the pending rate.

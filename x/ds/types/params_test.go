@@ -47,6 +47,9 @@ func TestParams_Validate(t *testing.T) {
 		{"min negative", func(p *types.Params) { p.ValidatorMinUptime = dec("-0.1") }, false},
 		{"foundation_account invalid", func(p *types.Params) { p.FoundationAccount = "not-an-account" }, false},
 		{"foundation_account empty", func(p *types.Params) { p.FoundationAccount = "" }, false},
+		{"foundation_account the distribution pool", func(p *types.Params) {
+			p.FoundationAccount = authtypes.NewModuleAddress(types.ModuleName).String()
+		}, false},
 		{"vna_holder_max_yield_rate negative", func(p *types.Params) { p.VnaHolderMaxYieldRate = dec("-0.01") }, false},
 		{"vna_holder_max_yield_rate above 1", func(p *types.Params) { p.VnaHolderMaxYieldRate = dec("1.5") }, true},
 		{"unbonding_period zero", func(p *types.Params) { p.UnbondingPeriod = 0 }, false},

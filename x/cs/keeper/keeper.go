@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"math"
 	"slices"
 
 	errorsmod "cosmossdk.io/errors"
@@ -153,6 +154,9 @@ func (k Keeper) GetNextID(ctx sdk.Context, entityType string) (uint64, error) {
 			return 0, errorsmod.Wrap(err, "failed to read counter")
 		}
 		currentID = 0
+	}
+	if currentID == math.MaxUint64 {
+		return 0, errorsmod.Wrapf(types.ErrIDCounterExhausted, "%s id counter", entityType)
 	}
 
 	nextID := currentID + 1

@@ -86,23 +86,20 @@ func TestGetExchangeRate_StateFilter(t *testing.T) {
 	disabled := createRate(t, f, createMsg(t, f), false)
 	enabled := createRate(t, f, genesisPairMsg(t, f), true)
 
-	for id, state := range map[uint64]types.StateFilter{
-		disabled: types.StateFilter_STATE_FILTER_ACTIVE,
-		enabled:  types.StateFilter_STATE_FILTER_INACTIVE,
-	} {
-		_, err := qs.GetExchangeRate(f.ctx, &types.QueryGetExchangeRateRequest{Id: id, State: state})
+	for id, state := range map[uint64]bool{disabled: true, enabled: false} {
+		_, err := qs.GetExchangeRate(f.ctx, &types.QueryGetExchangeRateRequest{Id: id, State: &state})
 		requireNotFound(t, err)
 	}
-	for id, state := range map[uint64]types.StateFilter{
-		disabled: types.StateFilter_STATE_FILTER_INACTIVE,
-		enabled:  types.StateFilter_STATE_FILTER_ACTIVE,
-	} {
-		resp, err := qs.GetExchangeRate(f.ctx, &types.QueryGetExchangeRateRequest{Id: id, State: state})
+	for id, state := range map[uint64]bool{disabled: false, enabled: true} {
+		resp, err := qs.GetExchangeRate(f.ctx, &types.QueryGetExchangeRateRequest{Id: id, State: &state})
 		require.NoError(t, err)
 		require.Equal(t, id, resp.ExchangeRate.Id)
 	}
-	_, err := qs.GetExchangeRate(f.ctx, &types.QueryGetExchangeRateRequest{Id: enabled, State: types.StateFilter(3)})
-	require.Equal(t, codes.InvalidArgument, status.Code(err))
+	for _, id := range []uint64{disabled, enabled} {
+		resp, err := qs.GetExchangeRate(f.ctx, &types.QueryGetExchangeRateRequest{Id: id})
+		require.NoError(t, err)
+		require.Equal(t, id, resp.ExchangeRate.Id)
+	}
 }
 
 func TestGetExchangeRate_ExpiresFilter(t *testing.T) {

@@ -10,8 +10,13 @@ import (
 	codectypes "github.com/cosmos/cosmos-sdk/codec/types"
 	"github.com/cosmos/cosmos-sdk/crypto/keys/ed25519"
 	sdk "github.com/cosmos/cosmos-sdk/types"
+	sdkerrors "github.com/cosmos/cosmos-sdk/types/errors"
 	authtypes "github.com/cosmos/cosmos-sdk/x/auth/types"
+	bankkeeper "github.com/cosmos/cosmos-sdk/x/bank/keeper"
 	banktypes "github.com/cosmos/cosmos-sdk/x/bank/types"
+	protocolpooltypes "github.com/cosmos/cosmos-sdk/x/protocolpool/types"
+	icatypes "github.com/cosmos/ibc-go/v11/modules/apps/27-interchain-accounts/types"
+	ibctransfertypes "github.com/cosmos/ibc-go/v11/modules/apps/transfer/types"
 	"github.com/stretchr/testify/require"
 
 	"github.com/verana-labs/verana-node/app"
@@ -24,7 +29,7 @@ import (
 )
 
 // DIST-1 with the real keepers: the genesis validator signs every block of epoch 0, a validator seated in block 10
-// misses two of the blocks it is measured over, then council, foundation and the burn of the rest.
+// misses two of the blocks its uptime is measured over, then council, foundation and the burn of the rest.
 func TestEpochBoundary_PaysOutThePool(t *testing.T) {
 	a := newTestApp(t)
 	gs, corps := councilGenesis(t, a, 3)
@@ -96,28 +101,93 @@ func TestEpochBoundary_PaysOutThePool(t *testing.T) {
 	balance := func(addr sdk.AccAddress) math.Int {
 		return a.BankKeeper.GetBalance(ctx, addr, tdtypes.BondDenom).Amount
 	}
-	// 100 × 10^6 in full; 47 of 58 blocks at 45/47 = (0.957446... − 0.90) / 0.09 of it
+	// 100 × 10^6 in full; 50 of 58 blocks at 45/47 = (0.957446... − 0.90) / 0.09 of it, its first 3 blocks out of the uptime
 	require.Equal(t, math.NewInt(100_000_000), balance(corps[0].policy))
-	require.Equal(t, math.NewInt(51_724_137), balance(corps[1].policy))
+	require.Equal(t, math.NewInt(55_025_678), balance(corps[1].policy))
 	require.Equal(t, math.NewInt(30_000_000), balance(sdk.MustAccAddressFromBech32(app.CouncilAuthority)))
 	require.Equal(t, math.NewInt(20_000_000), balance(foundation))
 	require.True(t, balance(pool).IsZero())
-	burned := math.NewInt(500_000_000 - 100_000_000 - 51_724_137 - 30_000_000 - 20_000_000)
+	burned := math.NewInt(500_000_000 - 100_000_000 - 55_025_678 - 30_000_000 - 20_000_000)
 	require.Equal(t, supply.Sub(burned), a.BankKeeper.GetSupply(ctx, tdtypes.BondDenom).Amount)
 
-	pays := map[string][3]string{}
+	pays := map[string][4]string{}
 	var closed []string
 	for _, ev := range res.Events {
 		switch {
 		case ev.Type == dstypes.EventTypePayValidator:
-			pays[attr(ev, dstypes.AttributeKeyValidator)] = [3]string{attr(ev, dstypes.AttributeKeySignedBlocks), attr(ev, dstypes.AttributeKeyMemberBlocks), attr(ev, dstypes.AttributeKeyValidatorPayout)}
+			pays[attr(ev, dstypes.AttributeKeyValidator)] = [4]string{attr(ev, dstypes.AttributeKeySignedBlocks), attr(ev, dstypes.AttributeKeyMemberBlocks),
+				attr(ev, dstypes.AttributeKeySeatDelayBlocks), attr(ev, dstypes.AttributeKeyValidatorPayout)}
 		case ev.Type == dstypes.EventTypeCloseEpoch && attr(ev, sdk.AttributeKeyModule) == dstypes.ModuleName:
 			closed = append(closed, attr(ev, dstypes.AttributeKeyEpochBlocks), attr(ev, dstypes.AttributeKeyBurned))
 		}
 	}
-	require.Equal(t, map[string][3]string{
-		corps[0].policy.String(): {"58", "58", "100000000"},
-		corps[1].policy.String(): {"45", "47", "51724137"},
+	require.Equal(t, map[string][4]string{
+		corps[0].policy.String(): {"58", "58", "0", "100000000"},
+		corps[1].policy.String(): {"45", "50", "3", "55025678"},
 	}, pays)
 	require.Equal(t, []string{"58", burned.String()}, closed)
+}
+
+// The pool pays out and burns the native denom only: any other denom sent to it is refused, the native denom is not.
+func TestDistributionPool_AcceptsTheNativeDenomOnly(t *testing.T) {
+	a := newTestApp(t)
+	gs, corps := councilGenesis(t, a, 3)
+	require.NoError(t, initChain(t, a, gs))
+	ctx := a.NewContext(false)
+	pool := authtypes.NewModuleAddress(dstypes.ModuleName)
+	sender := corps[0].member()
+	bank := bankkeeper.NewMsgServerImpl(a.BankKeeper)
+	native := sdk.NewCoins(sdk.NewInt64Coin(tdtypes.BondDenom, 5))
+	usdc := sdk.NewCoins(sdk.NewInt64Coin("uusdc", 4321))
+	require.NoError(t, a.BankKeeper.MintCoins(ctx, ibctransfertypes.ModuleName, usdc.Add(usdc...)))
+	require.NoError(t, a.BankKeeper.SendCoinsFromModuleToAccount(ctx, ibctransfertypes.ModuleName, sender, usdc))
+	before := a.BankKeeper.GetBalance(ctx, pool, tdtypes.BondDenom).Amount
+
+	// an IBC transfer to the pool
+	require.ErrorIs(t, a.BankKeeper.SendCoinsFromModuleToAccount(ctx, ibctransfertypes.ModuleName, pool, usdc), sdkerrors.ErrInvalidCoins)
+	_, err := bank.Send(ctx, banktypes.NewMsgSend(sender, pool, usdc))
+	require.ErrorIs(t, err, sdkerrors.ErrInvalidCoins)
+	_, err = bank.Send(ctx, banktypes.NewMsgSend(sender, pool, native.Add(usdc...)))
+	require.ErrorIs(t, err, sdkerrors.ErrInvalidCoins)
+	_, err = bank.MultiSend(ctx, &banktypes.MsgMultiSend{
+		Inputs:  []banktypes.Input{banktypes.NewInput(sender, usdc)},
+		Outputs: []banktypes.Output{banktypes.NewOutput(pool, usdc)},
+	})
+	require.ErrorIs(t, err, sdkerrors.ErrInvalidCoins)
+	require.ErrorIs(t, a.BankKeeper.SendCoinsFromAccountToModule(ctx, sender, dstypes.ModuleName, usdc), sdkerrors.ErrInvalidCoins)
+
+	_, err = bank.Send(ctx, banktypes.NewMsgSend(sender, pool, native))
+	require.NoError(t, err)
+	require.NoError(t, a.BankKeeper.SendCoinsFromAccountToModule(ctx, sender, dstypes.ModuleName, native))
+	require.True(t, a.BankKeeper.GetBalance(ctx, pool, "uusdc").IsZero())
+	require.Equal(t, before.AddRaw(10), a.BankKeeper.GetBalance(ctx, pool, tdtypes.BondDenom).Amount)
+	// other recipients still take any denom
+	_, err = bank.Send(ctx, banktypes.NewMsgSend(sender, corps[0].policy, usdc))
+	require.NoError(t, err)
+}
+
+// foundation_account may be the community pool, which the council spends, but no other module account.
+func TestInitChain_FoundationAccountModuleAccount(t *testing.T) {
+	for _, tc := range []struct {
+		name, err string
+	}{
+		{dstypes.ModuleName, "must not be the distribution pool"},
+		{ibctransfertypes.ModuleName, "cannot receive funds"},
+		{icatypes.ModuleName, "cannot receive funds"},
+		{protocolpooltypes.ProtocolPoolEscrowAccount, "is the protocolpool_escrow module account"},
+		{protocolpooltypes.ModuleName, ""},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			a := newTestApp(t)
+			gs, _ := councilGenesis(t, a, 3)
+			mutate(t, a, gs, dstypes.ModuleName, func(g *dstypes.GenesisState) {
+				g.Params.FoundationAccount = authtypes.NewModuleAddress(tc.name).String()
+			})
+			if tc.err == "" {
+				require.NoError(t, initChain(t, a, gs))
+				return
+			}
+			require.Contains(t, initChainPanic(t, a, gs), tc.err)
+		})
+	}
 }
