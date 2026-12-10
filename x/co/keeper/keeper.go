@@ -86,8 +86,9 @@ func (k Keeper) GetNextID(ctx sdk.Context, entityType string) (uint64, error) {
 		}
 		current = 0
 	}
-	if current == math.MaxUint64 {
-		return 0, types.ErrInvalidCounter.Wrapf("%s id counter is exhausted", entityType)
+	// the counter stays below MaxUint64, which genesis refuses
+	if current >= math.MaxUint64-1 {
+		return 0, types.ErrIDCounterExhausted.Wrapf("%s id counter", entityType)
 	}
 	next := current + 1
 	if err := k.Counter.Set(ctx, entityType, next); err != nil {

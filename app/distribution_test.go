@@ -144,17 +144,17 @@ func TestDistributionPool_AcceptsTheNativeDenomOnly(t *testing.T) {
 	before := a.BankKeeper.GetBalance(ctx, pool, tdtypes.BondDenom).Amount
 
 	// an IBC transfer to the pool
-	require.ErrorIs(t, a.BankKeeper.SendCoinsFromModuleToAccount(ctx, ibctransfertypes.ModuleName, pool, usdc), sdkerrors.ErrInvalidCoins)
+	require.ErrorIs(t, a.BankKeeper.SendCoinsFromModuleToAccount(ctx, ibctransfertypes.ModuleName, pool, usdc), sdkerrors.ErrUnauthorized)
 	_, err := bank.Send(ctx, banktypes.NewMsgSend(sender, pool, usdc))
-	require.ErrorIs(t, err, sdkerrors.ErrInvalidCoins)
+	require.ErrorIs(t, err, sdkerrors.ErrUnauthorized)
 	_, err = bank.Send(ctx, banktypes.NewMsgSend(sender, pool, native.Add(usdc...)))
-	require.ErrorIs(t, err, sdkerrors.ErrInvalidCoins)
+	require.ErrorIs(t, err, sdkerrors.ErrUnauthorized)
 	_, err = bank.MultiSend(ctx, &banktypes.MsgMultiSend{
 		Inputs:  []banktypes.Input{banktypes.NewInput(sender, usdc)},
 		Outputs: []banktypes.Output{banktypes.NewOutput(pool, usdc)},
 	})
-	require.ErrorIs(t, err, sdkerrors.ErrInvalidCoins)
-	require.ErrorIs(t, a.BankKeeper.SendCoinsFromAccountToModule(ctx, sender, dstypes.ModuleName, usdc), sdkerrors.ErrInvalidCoins)
+	require.ErrorIs(t, err, sdkerrors.ErrUnauthorized)
+	require.ErrorIs(t, a.BankKeeper.SendCoinsFromAccountToModule(ctx, sender, dstypes.ModuleName, usdc), sdkerrors.ErrUnauthorized)
 
 	_, err = bank.Send(ctx, banktypes.NewMsgSend(sender, pool, native))
 	require.NoError(t, err)
@@ -164,6 +164,34 @@ func TestDistributionPool_AcceptsTheNativeDenomOnly(t *testing.T) {
 	// other recipients still take any denom
 	_, err = bank.Send(ctx, banktypes.NewMsgSend(sender, corps[0].policy, usdc))
 	require.NoError(t, err)
+}
+
+// A continuous fund to the pool that would stream another denom is dropped, and its share goes to the community pool.
+func TestDistributionPool_DropsAContinuousFundOfAnotherDenom(t *testing.T) {
+	c, _ := seatedChain(t)
+	ctx := c.app.NewUncachedContext(false, cmtproto.Header{Height: c.height + 1, Time: c.now})
+	pp := c.app.ProtocolPoolKeeper
+	params, err := pp.Params.Get(ctx)
+	require.NoError(t, err)
+	params.EnabledDistributionDenoms = []string{tdtypes.BondDenom, "uusdc"}
+	params.DistributionFrequency = 1
+	require.NoError(t, pp.Params.Set(ctx, params))
+	pool := authtypes.NewModuleAddress(dstypes.ModuleName)
+	require.NoError(t, pp.ContinuousFunds.Set(ctx, pool, protocolpooltypes.ContinuousFund{Recipient: pool.String(), Percentage: math.LegacyNewDecWithPrec(5, 1)}))
+	coins := sdk.NewCoins(sdk.NewInt64Coin("uusdc", 10), sdk.NewInt64Coin(tdtypes.BondDenom, 10))
+	require.NoError(t, c.app.BankKeeper.MintCoins(ctx, ibctransfertypes.ModuleName, coins))
+	require.NoError(t, c.app.BankKeeper.SendCoinsFromModuleToModule(ctx, ibctransfertypes.ModuleName, protocolpooltypes.ProtocolPoolEscrowAccount, coins))
+	community := authtypes.NewModuleAddress(protocolpooltypes.ModuleName)
+	pool0, community0 := c.app.BankKeeper.GetAllBalances(ctx, pool), c.app.BankKeeper.GetAllBalances(ctx, community)
+
+	c.block(t)
+
+	ctx = c.app.NewContext(true)
+	funded, err := pp.ContinuousFunds.Has(ctx, pool)
+	require.NoError(t, err)
+	require.False(t, funded)
+	require.Equal(t, pool0, c.app.BankKeeper.GetAllBalances(ctx, pool))
+	require.Equal(t, community0.Add(coins...), c.app.BankKeeper.GetAllBalances(ctx, community))
 }
 
 // foundation_account may be the community pool, which the council spends, but no other module account.

@@ -67,11 +67,15 @@ func TestGetNextID_SequentialAndPerEntity(t *testing.T) {
 
 func TestGetNextID_RefusesExhaustedCounter(t *testing.T) {
 	k, ctx := keepertest.CoKeeper(t, &mockDelegation{}, &mockGroup{}, &mockGF{})
-	require.NoError(t, k.Counter.Set(ctx, "co", math.MaxUint64))
+	require.NoError(t, k.Counter.Set(ctx, "co", math.MaxUint64-2))
 
-	_, err := k.GetNextID(ctx, "co")
-	require.ErrorIs(t, err, types.ErrInvalidCounter)
+	id, err := k.GetNextID(ctx, "co")
+	require.NoError(t, err)
+	require.Equal(t, uint64(math.MaxUint64-1), id)
+	_, err = k.GetNextID(ctx, "co")
+	require.ErrorIs(t, err, types.ErrIDCounterExhausted)
 	c, err := k.Counter.Get(ctx, "co")
 	require.NoError(t, err)
-	require.Equal(t, uint64(math.MaxUint64), c)
+	require.Equal(t, uint64(math.MaxUint64-1), c)
+	require.NoError(t, k.ExportGenesis(ctx).Validate())
 }

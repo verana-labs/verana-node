@@ -238,6 +238,28 @@ func TestInitChain_RequiresNetworkFrameworkVersion1(t *testing.T) {
 	}
 }
 
+// [NGG] Version 1 of every framework may be active since a genesis time with fractions of a second; it is stored in whole seconds.
+func TestInitChain_FrameworksActiveSinceASubSecondGenesisTime(t *testing.T) {
+	at := genesisTime.Add(604667968 * time.Nanosecond)
+	a := newTestApp(t)
+	gs, _ := councilGenesis(t, a, 3)
+	mutate(t, a, gs, gftypes.ModuleName, func(g *gftypes.GenesisState) {
+		for i := range g.Versions {
+			g.Versions[i].ActiveSince = &at
+		}
+	})
+	require.NoError(t, initChainRequest(t, a, gs, abci.RequestInitChain{Time: at}))
+
+	ctx := a.NewContext(false)
+	n := 0
+	require.NoError(t, a.GfKeeper.GFVersion.Walk(ctx, nil, func(_ uint64, v gftypes.GovernanceFrameworkVersion) (bool, error) {
+		require.Equal(t, genesisTime, v.ActiveSince.UTC())
+		n++
+		return false, nil
+	}))
+	require.Equal(t, 4, n)
+}
+
 // initChainPanic runs InitChain on gs, which a module's InitGenesis refuses by panicking, and returns the panic.
 func initChainPanic(t *testing.T, a *app.App, gs map[string]json.RawMessage) (msg string) {
 	t.Helper()

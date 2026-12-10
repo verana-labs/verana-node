@@ -48,7 +48,7 @@ func (gs GenesisState) Validate() error {
 		}
 	}
 	if gs.SchemaCounter == math.MaxUint64 {
-		return fmt.Errorf("schema_counter must be below the maximum uint64")
+		return ErrIDCounterExhausted.Wrap("schema_counter must be below the maximum uint64")
 	}
 	if gs.SchemaCounter < maxSchemaID {
 		return fmt.Errorf("schema_counter %d is less than the highest schema id %d", gs.SchemaCounter, maxSchemaID)

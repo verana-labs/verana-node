@@ -18,6 +18,9 @@ import (
 // proposalReplayBudget bounds the time a proposer spends replaying candidates; the rest wait.
 const proposalReplayBudget = time.Second
 
+// proposalClock reads the time the budget is measured in.
+var proposalClock = time.Now
+
 // newPrepareProposalHandler executes the candidate transactions in order on a branch of the block
 // state, as FinalizeBlock would, and leaves out those whose ante handler fails, which FinalizeBlock
 // would include with no fee deducted. It keeps the default limits and falls back to the default
@@ -54,14 +57,14 @@ func (app *App) selectPayingTxs(ctx sdk.Context, req *abci.RequestPrepareProposa
 	}
 	blockCtx, _ := ctx.CacheContext()
 	blockCtx = blockCtx.WithExecMode(sdk.ExecModeFinalize).WithLogger(log.NewNopLogger())
-	start := time.Now()
+	start := proposalClock()
 
 	var (
 		selected             [][]byte
 		totalBytes, totalGas uint64
 	)
 	visit := func(tx sdk.Tx, bz []byte) bool {
-		if time.Since(start) > proposalReplayBudget {
+		if proposalClock().Sub(start) > proposalReplayBudget {
 			return false
 		}
 		size := uint64(cmttypes.ComputeProtoSizeForTxs([]cmttypes.Tx{bz}))

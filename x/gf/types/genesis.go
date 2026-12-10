@@ -38,6 +38,8 @@ func (gs GenesisState) Validate() error {
 	}
 	versions := map[uint64]GovernanceFrameworkVersion{}
 	ownerVersion := map[string]struct{}{}
+	// InitGenesis checks the times of the versions created at genesis, which may be the genesis time
+	atGenesis := gs.AtGenesis()
 	var maxGFV uint64
 	for _, gfv := range gs.Versions {
 		if gfv.EcosystemId > 0 && gfv.CorporationId > 0 {
@@ -46,7 +48,7 @@ func (gs GenesisState) Validate() error {
 		if gfv.Version < 1 {
 			return ErrInvalidVersion
 		}
-		if !wholeSecond(gfv.Created) || gfv.ActiveSince != nil && !wholeSecond(*gfv.ActiveSince) {
+		if !atGenesis[gfv.Id] && (!wholeSecond(gfv.Created) || gfv.ActiveSince != nil && !wholeSecond(*gfv.ActiveSince)) {
 			return ErrInvalidVersion.Wrapf("gfv %d: created and active_since must be whole seconds", gfv.Id)
 		}
 		if _, dup := versions[gfv.Id]; dup {
@@ -82,7 +84,7 @@ func (gs GenesisState) Validate() error {
 		if !validation.IsValidDigestSRI(gfd.DigestSri) {
 			return ErrInvalidDigestSRI.Wrap(gfd.DigestSri)
 		}
-		if !wholeSecond(gfd.Created) {
+		if !atGenesis[gfd.GfvId] && !wholeSecond(gfd.Created) {
 			return ErrInvalidVersion.Wrapf("gfd %d: created must be a whole second", gfd.Id)
 		}
 		if _, dup := docIDs[gfd.Id]; dup {
@@ -100,7 +102,7 @@ func (gs GenesisState) Validate() error {
 		}
 	}
 	if gs.GfvCounter == math.MaxUint64 || gs.GfdCounter == math.MaxUint64 {
-		return ErrInvalidVersion.Wrap("gfv_counter and gfd_counter must be below the maximum uint64")
+		return ErrIDCounterExhausted.Wrap("gfv_counter and gfd_counter must be below the maximum uint64")
 	}
 	if gs.GfvCounter < maxGFV {
 		return ErrInvalidVersion.Wrapf("gfv_counter %d < highest gfv id %d", gs.GfvCounter, maxGFV)
@@ -151,6 +153,21 @@ func (ng NetworkGovernance) validate(versions map[uint64]GovernanceFrameworkVers
 	return nil
 }
 
+// AtGenesis returns the ids of the versions created at genesis: version 1 of the network governance framework
+// [NGG] and of each corporation's framework [GCO].
+func (gs GenesisState) AtGenesis() map[uint64]bool {
+	atGenesis := map[uint64]bool{}
+	if ids := gs.NetworkGovernance.NetworkGovernanceFrameworkVersions; len(ids) > 0 {
+		atGenesis[ids[0]] = true
+	}
+	for _, gfv := range gs.Versions {
+		if gfv.CorporationId > 0 && gfv.Version == 1 {
+			atGenesis[gfv.Id] = true
+		}
+	}
+	return atGenesis
+}
+
 func wholeSecond(t time.Time) bool { return t.Nanosecond() == 0 }
 
 func validateEcosystemAcceptances(accs []EcosystemAcceptance) error {
@@ -162,8 +179,8 @@ func validateEcosystemAcceptances(accs []EcosystemAcceptance) error {
 		if acc.Version < 1 {
 			return ErrInvalidVersion.Wrapf("ecosystem_acceptances[%d]: version must be >= 1", i)
 		}
-		if acc.Accepted.IsZero() {
-			return ErrInvalidVersion.Wrapf("ecosystem_acceptances[%d]: accepted is required", i)
+		if acc.Accepted.IsZero() || !wholeSecond(acc.Accepted) {
+			return ErrInvalidVersion.Wrapf("ecosystem_acceptances[%d]: accepted is required, in whole seconds", i)
 		}
 		key := [2]uint64{acc.EcosystemId, acc.CorporationId}
 		if _, dup := seen[key]; dup {

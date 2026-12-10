@@ -8,6 +8,7 @@ import (
 	authtypes "github.com/cosmos/cosmos-sdk/x/auth/types"
 	"github.com/stretchr/testify/require"
 
+	"github.com/verana-labs/verana-node/testutil/paramcheck"
 	"github.com/verana-labs/verana-node/x/ds/types"
 )
 
@@ -76,4 +77,12 @@ func TestParams_ValidateNamesFirstInvalidField(t *testing.T) {
 	for i := 0; i < 50; i++ {
 		require.ErrorContains(t, p.Validate(), "validator_node_budget must be >= 0")
 	}
+}
+
+func TestParams_UpdateSetsEveryField(t *testing.T) {
+	cur := types.DefaultParams()
+	changed := types.NewParams(math.LegacyNewDec(1), math.LegacyMustNewDecFromStr("0.98"), math.LegacyMustNewDecFromStr("0.8"),
+		math.LegacyNewDec(2), math.LegacyNewDec(3), authtypes.NewModuleAddress("other").String(), math.LegacyMustNewDecFromStr("0.1"),
+		time.Hour, true)
+	paramcheck.RequireSetters(t, cur, changed, cur.Update)
 }

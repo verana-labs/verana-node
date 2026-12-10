@@ -8,6 +8,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/verana-labs/verana-node/testutil/paramcheck"
 	"github.com/verana-labs/verana-node/x/td/types"
 )
 
@@ -118,4 +119,21 @@ func TestParams_Update(t *testing.T) {
 		_, err := cur.Update(next, keys)
 		require.ErrorIs(t, err, types.ErrInvalidParams, name)
 	}
+}
+
+func TestParams_UpdateSetsEveryField(t *testing.T) {
+	cur := types.DefaultParams()
+	changed := types.NewParams(math.LegacyMustNewDecFromStr("0.1"), "EUR", math.LegacyNewDec(50), math.LegacyMustNewDecFromStr("0.005"),
+		2*time.Hour, math.LegacyMustNewDecFromStr("0.1"), 1, math.LegacyMustNewDecFromStr("0.5"), []types.MaxGasEntry{{MsgTypeUrl: "/a.B", MaxGas: 1}})
+	immutable := []string{"main_fiat_currency", "tu_peg_value_genesis", "epoch_length", "vna_total_supply"}
+	paramcheck.RequireSetters(t, cur, changed, cur.Update, append(immutable, types.ParamTuDecayRate)...)
+
+	for _, key := range immutable {
+		_, err := cur.Update(changed, []string{key})
+		require.ErrorIs(t, err, types.ErrImmutableParam, key)
+	}
+	// the rate in force stays; the keeper stores the named rate as the pending rate
+	got, err := cur.Update(changed, []string{types.ParamTuDecayRate})
+	require.NoError(t, err)
+	require.Equal(t, cur, got)
 }

@@ -74,7 +74,7 @@ func TestGenesis_Validate(t *testing.T) {
 		"sponsor of itself":            {one(func(c *types.Corporation) { c.SponsorCorporationId = 1 }), 1, types.ErrInvalidSponsor},
 		"unknown sponsor":              {one(func(c *types.Corporation) { c.SponsorCorporationId = 2 }), 1, types.ErrInvalidSponsor},
 		"counter below the highest id": {[]types.Corporation{validCorp(1, addrA), validCorp(2, addrB)}, 1, types.ErrInvalidCounter},
-		"exhausted counter":            {nil, math.MaxUint64, types.ErrInvalidCounter},
+		"exhausted counter":            {nil, math.MaxUint64, types.ErrIDCounterExhausted},
 	}
 	for name, tc := range cases {
 		t.Run(name, func(t *testing.T) {

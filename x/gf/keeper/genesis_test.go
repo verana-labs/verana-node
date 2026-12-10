@@ -158,6 +158,37 @@ func TestKeeperGenesis_TimestampsAreWholeSeconds(t *testing.T) {
 	require.NoError(t, k.ExportGenesis(ctx).Validate())
 }
 
+func TestKeeperGenesis_TimestampsMayBeTheGenesisTime(t *testing.T) {
+	genesis := time.Date(2026, 1, 1, 0, 0, 0, 604667968, time.UTC)
+	want := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
+	withTimes := func(at time.Time) *types.GenesisState {
+		gs := types.DefaultGenesis()
+		gs.Versions[0].Created, gs.Versions[0].ActiveSince, gs.Documents[0].Created = at, &at, at
+		gs.Versions = append(gs.Versions, types.GovernanceFrameworkVersion{Id: 2, CorporationId: 7, Version: 1, Created: at, ActiveSince: &at})
+		gs.Documents = append(gs.Documents, types.GovernanceFrameworkDocument{Id: 2, GfvId: 2, Created: at, Language: "en", Url: "https://example.org/cgf.pdf", DigestSri: types.DefaultNGFDocDigestSRI})
+		gs.GfvCounter, gs.GfdCounter = 2, 2
+		return gs
+	}
+
+	k, ctx := keepertest.GfKeeperWithDelegation(t, mockDelegation{}, &mockEcosystem{}, &mockCorporation{})
+	ctx = ctx.WithBlockTime(genesis)
+	require.NoError(t, k.InitGenesis(ctx, *withTimes(genesis)))
+	for _, id := range []uint64{1, 2} {
+		v, err := k.GFVersion.Get(ctx, id)
+		require.NoError(t, err)
+		require.Equal(t, want, v.Created)
+		require.Equal(t, &want, v.ActiveSince)
+		d, err := k.GFDocument.Get(ctx, id)
+		require.NoError(t, err)
+		require.Equal(t, want, d.Created)
+	}
+	require.NoError(t, k.ExportGenesis(ctx).Validate())
+
+	k, ctx = keepertest.GfKeeperWithDelegation(t, mockDelegation{}, &mockEcosystem{}, &mockCorporation{})
+	ctx = ctx.WithBlockTime(genesis)
+	require.ErrorIs(t, k.InitGenesis(ctx, *withTimes(genesis.Add(-time.Millisecond))), types.ErrInvalidVersion)
+}
+
 func TestKeeperGenesis_DocumentLanguageInAnotherCase(t *testing.T) {
 	corp := &mockCorporation{
 		view:  types.CorporationView{Id: 7, PolicyAddress: testCorp, Language: "en", ActiveVersion: 1},

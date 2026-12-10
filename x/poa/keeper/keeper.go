@@ -104,7 +104,7 @@ func (k Keeper) ValidatorBond(ctx context.Context) (sdk.Coin, error) {
 	return types.ValidatorBond(params.BondDenom), nil
 }
 
-// seatedValidators counts records that still hold the bond; removed ones linger at zero until unbonding_time.
+// seatedValidators counts records that still hold the bond; removed ones linger at zero until both their unbonding and their hold end.
 func (k Keeper) seatedValidators(ctx context.Context) (int, error) {
 	validators, err := k.staking.GetAllValidators(ctx)
 	if err != nil {

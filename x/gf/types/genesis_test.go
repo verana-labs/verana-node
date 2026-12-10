@@ -79,22 +79,30 @@ func TestGenesisValidate(t *testing.T) {
 
 	t.Run("rejects timestamps that are not whole seconds", func(t *testing.T) {
 		at := time.Date(2026, 1, 1, 0, 0, 0, 1, time.UTC)
-		gs := withVersions([]types.GovernanceFrameworkVersion{{Id: 2, CorporationId: 1, Version: 1, Created: at}}, nil)
+		gs := withVersions([]types.GovernanceFrameworkVersion{{Id: 2, CorporationId: 1, Version: 2, Created: at}}, nil)
 		require.ErrorIs(t, gs.Validate(), types.ErrInvalidVersion)
-		gs = withVersions([]types.GovernanceFrameworkVersion{{Id: 2, CorporationId: 1, Version: 1, ActiveSince: &at}}, nil)
+		gs = withVersions([]types.GovernanceFrameworkVersion{{Id: 2, CorporationId: 1, Version: 2, ActiveSince: &at}}, nil)
 		require.ErrorIs(t, gs.Validate(), types.ErrInvalidVersion)
-		gs = withVersions([]types.GovernanceFrameworkVersion{{Id: 2, CorporationId: 1, Version: 1}},
+		gs = withVersions([]types.GovernanceFrameworkVersion{{Id: 2, CorporationId: 1, Version: 2}},
 			[]types.GovernanceFrameworkDocument{{Id: 2, GfvId: 2, Created: at, Language: "en", Url: "https://example.com/1", DigestSri: types.DefaultNGFDocDigestSRI}})
 		require.ErrorIs(t, gs.Validate(), types.ErrInvalidVersion)
+	})
+
+	t.Run("leaves the times of the versions created at genesis to InitGenesis", func(t *testing.T) {
+		at := time.Date(2026, 1, 1, 0, 0, 0, 1, time.UTC)
+		gs := withVersions([]types.GovernanceFrameworkVersion{{Id: 2, CorporationId: 1, Version: 1, Created: at, ActiveSince: &at}},
+			[]types.GovernanceFrameworkDocument{{Id: 2, GfvId: 2, Created: at, Language: "en", Url: "https://example.com/1", DigestSri: types.DefaultNGFDocDigestSRI}})
+		gs.Versions[0].Created, gs.Versions[0].ActiveSince, gs.Documents[0].Created = at, &at, at
+		require.NoError(t, gs.Validate())
 	})
 
 	t.Run("rejects exhausted id counters", func(t *testing.T) {
 		gs := *types.DefaultGenesis()
 		gs.GfvCounter = math.MaxUint64
-		require.ErrorIs(t, gs.Validate(), types.ErrInvalidVersion)
+		require.ErrorIs(t, gs.Validate(), types.ErrIDCounterExhausted)
 		gs = *types.DefaultGenesis()
 		gs.GfdCounter = math.MaxUint64
-		require.ErrorIs(t, gs.Validate(), types.ErrInvalidVersion)
+		require.ErrorIs(t, gs.Validate(), types.ErrIDCounterExhausted)
 	})
 
 	t.Run("rejects GFV with version below 1", func(t *testing.T) {
@@ -198,6 +206,7 @@ func TestGenesisValidateEcosystemAcceptances(t *testing.T) {
 		{"requires the corporation", []types.EcosystemAcceptance{{EcosystemId: 7, Version: 1, Accepted: accepted}}, types.ErrInvalidSubject},
 		{"requires a version", []types.EcosystemAcceptance{{EcosystemId: 7, CorporationId: 1, Accepted: accepted}}, types.ErrInvalidVersion},
 		{"requires the acceptance time", []types.EcosystemAcceptance{{EcosystemId: 7, CorporationId: 1, Version: 1}}, types.ErrInvalidVersion},
+		{"requires the acceptance time in whole seconds", []types.EcosystemAcceptance{{EcosystemId: 7, CorporationId: 1, Version: 1, Accepted: accepted.Add(time.Millisecond)}}, types.ErrInvalidVersion},
 		{"rejects a duplicate pair", []types.EcosystemAcceptance{valid, valid}, types.ErrInvalidSubject},
 	}
 	for _, tc := range tests {

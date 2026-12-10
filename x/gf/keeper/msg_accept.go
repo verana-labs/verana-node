@@ -2,6 +2,7 @@ package keeper
 
 import (
 	"context"
+	"time"
 
 	cerrors "cosmossdk.io/errors"
 	sdk "github.com/cosmos/cosmos-sdk/types"
@@ -72,7 +73,7 @@ func (ms msgServer) AcceptGovernanceFrameworkVersion(goCtx context.Context, msg 
 			EcosystemId:   e.Id,
 			CorporationId: coView.Id,
 			Version:       msg.Version,
-			Accepted:      now,
+			Accepted:      now.Truncate(time.Second),
 		}); err != nil {
 			return nil, err
 		}

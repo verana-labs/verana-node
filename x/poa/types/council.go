@@ -74,7 +74,8 @@ func CheckCouncilWindows(w *group.DecisionPolicyWindows) error {
 	if w.MinExecutionPeriod < MinCouncilMinExecutionPeriod {
 		return errorsmod.Wrapf(ErrCouncilIntegrity, "council min execution period %s below %s", w.MinExecutionPeriod, MinCouncilMinExecutionPeriod)
 	}
-	if w.MinExecutionPeriod+MinCouncilExecutionWindow > w.VotingPeriod+GroupMaxExecutionPeriod {
+	// min_execution_period has no upper bound: kept alone, it cannot overflow
+	if w.MinExecutionPeriod > w.VotingPeriod+GroupMaxExecutionPeriod-MinCouncilExecutionWindow {
 		return errorsmod.Wrapf(ErrCouncilIntegrity, "council min execution period %s leaves less than %s to execute", w.MinExecutionPeriod, MinCouncilExecutionWindow)
 	}
 	return nil

@@ -33,7 +33,7 @@ func TestPoolSendRestriction(t *testing.T) {
 				require.NoError(t, err)
 				return
 			}
-			require.ErrorIs(t, err, sdkerrors.ErrInvalidCoins)
+			require.ErrorIs(t, err, sdkerrors.ErrUnauthorized)
 		})
 	}
 }

@@ -38,6 +38,29 @@
           "Query"
         ]
       }
+    },
+    "/poa/v1/holds": {
+      "get": {
+        "summary": "Holds returns the removed validators whose staking record is kept while evidence against them is admissible.",
+        "operationId": "Query_Holds",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/verana.poa.v1.QueryHoldsResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/google.rpc.Status"
+            }
+          }
+        },
+        "tags": [
+          "Query"
+        ]
+      }
     }
   },
   "definitions": {
@@ -71,6 +94,23 @@
         }
       }
     },
+    "verana.poa.v1.GenesisValidatorHold": {
+      "type": "object",
+      "properties": {
+        "validator_address": {
+          "type": "string"
+        },
+        "last_height": {
+          "type": "string",
+          "format": "int64"
+        },
+        "last_time": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "description": "GenesisValidatorHold is a ValidatorHold entry with its key."
+    },
     "verana.poa.v1.QueryCouncilResponse": {
       "type": "object",
       "properties": {
@@ -97,6 +137,18 @@
           "type": "array",
           "items": {
             "type": "string"
+          }
+        }
+      }
+    },
+    "verana.poa.v1.QueryHoldsResponse": {
+      "type": "object",
+      "properties": {
+        "holds": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "$ref": "#/definitions/verana.poa.v1.GenesisValidatorHold"
           }
         }
       }

@@ -15,14 +15,15 @@ import (
 var poolAddress = authtypes.NewModuleAddress(types.ModuleName)
 
 // PoolSendRestriction refuses any other denom than the native denom sent to the
-// distribution pool, which pays out and burns the native denom only.
+// distribution pool, which pays out and burns the native denom only. ErrUnauthorized
+// makes x/protocolpool drop a continuous fund to the pool rather than fail the block.
 func PoolSendRestriction(_ context.Context, _, to sdk.AccAddress, amt sdk.Coins) (sdk.AccAddress, error) {
 	if !to.Equals(poolAddress) {
 		return to, nil
 	}
 	for _, c := range amt {
 		if c.Denom != tdtypes.BondDenom {
-			return to, errorsmod.Wrapf(sdkerrors.ErrInvalidCoins, "the distribution pool accepts %s only: %s", tdtypes.BondDenom, amt)
+			return to, errorsmod.Wrapf(sdkerrors.ErrUnauthorized, "the distribution pool accepts %s only: %s", tdtypes.BondDenom, amt)
 		}
 	}
 	return to, nil

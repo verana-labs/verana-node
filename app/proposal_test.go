@@ -2,6 +2,7 @@ package app
 
 import (
 	"testing"
+	"time"
 
 	abci "github.com/cometbft/cometbft/abci/types"
 	sdk "github.com/cosmos/cosmos-sdk/types"
@@ -86,6 +87,28 @@ func TestPrepareProposal_KeepsBlockLimits(t *testing.T) {
 	require.Equal(t, [][]byte{bigA, small}, e.prepareProposal(t, proposalMaxTxBytes, bigA, bigB, small), "block gas")
 	require.Equal(t, [][]byte{bigA}, e.prepareProposal(t, int64(len(bigA)+len(small)), bigA, bigB, small), "block bytes")
 	require.Equal(t, [][]byte{bigA, small}, e.prepareProposal(t, proposalMaxTxBytes, bigA, []byte("not a tx"), bigB, small), "undecodable")
+}
+
+// Past the time budget the proposal stops selecting and holds the transactions selected so far.
+func TestPrepareProposal_StopsAtTheTimeBudget(t *testing.T) {
+	e := newFeeGranterEnv(t)
+	send := func(from sdk.AccAddress) sdk.Msg {
+		return &banktypes.MsgSend{FromAddress: from.String(), ToAddress: e.other.String(), Amount: uvnaCoins(1)}
+	}
+	first := e.signedTxWith(t, e.op, nil, envGas, uvnaCoins(envFee), send(e.opAddr()))
+	e.checkTx(t, first)
+	second := e.signedTxWith(t, e.exec, nil, envGas, uvnaCoins(envFee), send(e.execAddr()))
+	e.checkTx(t, second)
+	require.Equal(t, [][]byte{first, second}, e.prepareProposal(t, proposalMaxTxBytes, first, second))
+
+	// each reading is 3/5 of the budget after the last: the budget runs out once the first transaction is replayed
+	now := time.Now()
+	proposalClock = func() time.Time {
+		now = now.Add(proposalReplayBudget * 3 / 5)
+		return now
+	}
+	t.Cleanup(func() { proposalClock = time.Now })
+	require.Equal(t, [][]byte{first}, e.prepareProposal(t, proposalMaxTxBytes, first, second))
 }
 
 // At an upgrade height the replay would run before the migrations: the default selection applies.

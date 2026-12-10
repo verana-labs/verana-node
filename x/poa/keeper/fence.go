@@ -1,6 +1,7 @@
 package keeper
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"time"
@@ -16,7 +17,6 @@ import (
 	icahosttypes "github.com/cosmos/ibc-go/v11/modules/apps/27-interchain-accounts/host/types"
 	"github.com/verana-labs/cosmos-group"
 
-	"github.com/verana-labs/verana-node/util/council"
 	"github.com/verana-labs/verana-node/util/events"
 	cotypes "github.com/verana-labs/verana-node/x/co/types"
 	"github.com/verana-labs/verana-node/x/poa/types"
@@ -34,6 +34,11 @@ type pending struct {
 func (k Keeper) CheckMessages(ctx context.Context, msgs []sdk.Msg) error {
 	p := &pending{unseated: map[string]bool{}}
 	for _, msg := range msgs {
+		if admin, ok := groupAdmin(msg); ok {
+			if err := k.checkCorporationAdminAct(ctx, admin); err != nil {
+				return err
+			}
+		}
 		switch m := msg.(type) {
 		case *types.MsgRemoveValidator:
 			k.markUnseated(p.unseated, m.ValidatorAddress)
@@ -72,7 +77,11 @@ func (k Keeper) CheckMessages(ctx context.Context, msgs []sdk.Msg) error {
 				return err
 			}
 		case *group.MsgVote:
-			if err := k.checkCouncilVote(ctx, m); err != nil {
+			if err := k.checkCouncilProposalAct(ctx, m.ProposalId, m.Voter); err != nil {
+				return err
+			}
+		case *group.MsgWithdrawProposal:
+			if err := k.checkCouncilProposalAct(ctx, m.ProposalId, m.Address); err != nil {
 				return err
 			}
 		case *authz.MsgGrant:
@@ -361,25 +370,64 @@ func (k Keeper) checkCouncilProposers(ctx context.Context, m *group.MsgSubmitPro
 		return err
 	}
 	for _, proposer := range m.Proposers {
-		if err := council.CheckProposal(sdk.UnwrapSDKContext(ctx), proposer); err != nil {
+		if err := k.checkOwnProposal(ctx, proposer); err != nil {
 			return err
 		}
 	}
 	return nil
 }
 
-// A seat votes on a council proposal through its own proposal only.
-func (k Keeper) checkCouncilVote(ctx context.Context, m *group.MsgVote) error {
-	res, err := k.groups.Proposal(ctx, &group.QueryProposalRequest{ProposalId: m.ProposalId})
+// A seat votes on or withdraws a council proposal through its own proposal only.
+func (k Keeper) checkCouncilProposalAct(ctx context.Context, proposalID uint64, signer string) error {
+	res, err := k.groups.Proposal(ctx, &group.QueryProposalRequest{ProposalId: proposalID})
 	if err != nil {
-		// x/group refuses a vote on an unknown proposal
+		// x/group refuses an unknown proposal
 		return nil
 	}
 	isCouncil, err := k.isCouncil(ctx, 0, res.Proposal.GroupPolicyAddress)
 	if err != nil || !isCouncil {
 		return err
 	}
-	return council.CheckProposal(sdk.UnwrapSDKContext(ctx), m.Voter)
+	return k.checkOwnProposal(ctx, signer)
+}
+
+// A corporation signs group admin messages only from its own proposals.
+func (k Keeper) checkCorporationAdminAct(ctx context.Context, admin string) error {
+	corp, err := k.corporation(ctx, admin)
+	if err != nil || corp == "" {
+		return err
+	}
+	return k.checkOwnProposal(ctx, corp)
+}
+
+// checkOwnProposal refuses unless ctx executes a proposal of the group policy account policy.
+func (k Keeper) checkOwnProposal(ctx context.Context, policy string) error {
+	want, err := k.addressCodec.StringToBytes(policy)
+	if err == nil && bytes.Equal(want, events.ProposalPolicy(sdk.UnwrapSDKContext(ctx))) {
+		return nil
+	}
+	return errorsmod.Wrapf(types.ErrCorporationIntegrity, "must be executed through a proposal of %s", policy)
+}
+
+// groupAdmin returns the admin that signs a group admin message.
+func groupAdmin(msg sdk.Msg) (string, bool) {
+	switch m := msg.(type) {
+	case *group.MsgUpdateGroupMembers:
+		return m.Admin, true
+	case *group.MsgUpdateGroupAdmin:
+		return m.Admin, true
+	case *group.MsgUpdateGroupMetadata:
+		return m.Admin, true
+	case *group.MsgCreateGroupPolicy:
+		return m.Admin, true
+	case *group.MsgUpdateGroupPolicyAdmin:
+		return m.Admin, true
+	case *group.MsgUpdateGroupPolicyDecisionPolicy:
+		return m.Admin, true
+	case *group.MsgUpdateGroupPolicyMetadata:
+		return m.Admin, true
+	}
+	return "", false
 }
 
 func (k Keeper) checkUnbondingTime(ctx context.Context, unbonding time.Duration, p *pending) error {

@@ -165,3 +165,32 @@ func TestEndBlocker_KeepsHoldWithoutEvidenceParams(t *testing.T) {
 	require.NoError(t, err)
 	require.True(t, held)
 }
+
+func holdEvents(f *fixture, eventType string) []map[string]string {
+	var out []map[string]string
+	for _, e := range f.ctx.EventManager().Events() {
+		if e.Type != eventType {
+			continue
+		}
+		attrs := map[string]string{}
+		for _, a := range e.Attributes {
+			attrs[a.Key] = a.Value
+		}
+		out = append(out, attrs)
+	}
+	return out
+}
+
+func TestEndBlocker_EmitsHoldAndReleaseEvents(t *testing.T) {
+	f := newFixture(t)
+	f.consensus.params.Evidence = &cmtproto.EvidenceParams{MaxAgeNumBlocks: 5, MaxAgeDuration: 30 * time.Minute, MaxBytes: 1000}
+	t0 := time.Unix(1000, 0).UTC()
+	holdAt(t, f, t0)
+	require.Equal(t, []map[string]string{{"module": types.ModuleName, "validator": f.member.String(), "last_height": "11"}},
+		holdEvents(f, types.EventTypeHoldValidatorRecord))
+	require.Empty(t, holdEvents(f, types.EventTypeReleaseValidatorRecord))
+
+	require.NoError(t, f.k.EndBlocker(f.at(17, t0.Add(30*time.Minute+1))))
+	require.Equal(t, []map[string]string{{"module": types.ModuleName, "validator": f.member.String(), "last_height": "11", "last_time": t0.Format(time.RFC3339)}},
+		holdEvents(f, types.EventTypeReleaseValidatorRecord))
+}

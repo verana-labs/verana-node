@@ -181,7 +181,7 @@ The staking unbonding_time must be at least the consensus evidence max_age_durat
 			if err := app.CheckGenesisEvidence(cdc, appState, &cmtproto.EvidenceParams{
 				MaxAgeNumBlocks: evidence.MaxAgeNumBlocks, MaxAgeDuration: evidence.MaxAgeDuration, MaxBytes: evidence.MaxBytes,
 			}); err != nil {
-				return err
+				return fmt.Errorf("%w: set --%s to at most the unbonding_time and --%s to at least %d", err, flagEvidenceAge, flagEvidenceAgeN, poatypes.MinEvidenceMaxAgeNumBlocks)
 			}
 			appStateJSON, err := json.Marshal(appState)
 			if err != nil {

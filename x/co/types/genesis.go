@@ -75,7 +75,7 @@ func (gs GenesisState) Validate() error {
 	}
 
 	if gs.CorporationCounter == math.MaxUint64 {
-		return ErrInvalidCounter.Wrap("corporation_counter must be below the maximum uint64")
+		return ErrIDCounterExhausted.Wrap("corporation_counter must be below the maximum uint64")
 	}
 	if gs.CorporationCounter < maxID {
 		return ErrInvalidCounter.Wrapf("corporation_counter %d is less than the highest corporation id %d", gs.CorporationCounter, maxID)

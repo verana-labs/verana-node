@@ -449,3 +449,17 @@ func TestCouncilQuery_MatchesSeatStoredInUppercase(t *testing.T) {
 	require.NotContains(t, res.ValidatorsWithoutSeat, f.member.String())
 	require.Empty(t, res.MembersWithoutValidator)
 }
+
+func TestHoldsQuery_ListsHolds(t *testing.T) {
+	f := newFixture(t)
+	q := keeper.NewQueryServerImpl(f.k)
+	res, err := q.Holds(f.ctx, &types.QueryHoldsRequest{})
+	require.NoError(t, err)
+	require.Empty(t, res.Holds)
+
+	t0 := time.Unix(1000, 0).UTC()
+	valAddr := holdAt(t, f, t0)
+	res, err = q.Holds(f.ctx, &types.QueryHoldsRequest{})
+	require.NoError(t, err)
+	require.Equal(t, []types.GenesisValidatorHold{{ValidatorAddress: valAddr.String(), LastHeight: 11, LastTime: &t0}}, res.Holds)
+}

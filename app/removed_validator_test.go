@@ -176,6 +176,38 @@ func TestAddValidator_RefusesNewKeyWhileRecordKept(t *testing.T) {
 	require.ErrorContains(t, err, "record is still kept")
 }
 
+// The hold ends with the evidence window; a new key still waits for the end of the record's unbonding.
+func TestAddValidator_NewKeyWaitsUntilRecordDeleted(t *testing.T) {
+	c, corps, _ := removalChain(t)
+	c.selfRemove(t, corps[1])
+	_, err := c.finalize(t, time.Second, nil, nil)
+	require.NoError(t, err)
+	_, err = c.finalize(t, evidenceMaxAge+time.Second, nil, nil)
+	require.NoError(t, err)
+	for i := 0; i <= evidenceMaxAgeBlocks; i++ {
+		_, err = c.finalize(t, time.Second, nil, nil)
+		require.NoError(t, err)
+	}
+	held, err := c.app.PoaKeeper.Holds.Has(c.app.NewContext(true), sdk.ValAddress(corps[1].policy))
+	require.NoError(t, err)
+	require.False(t, held)
+	v, err := c.validator(t, corps[1])
+	require.NoError(t, err)
+	require.True(t, v.UnbondingTime.After(c.now))
+
+	ctx := c.app.NewUncachedContext(false, cmtproto.Header{Height: c.height + 1, Time: c.now.Add(time.Second)})
+	_, err = poakeeper.NewMsgServerImpl(c.app.PoaKeeper).AddValidator(ctx, seatWithKey(t, corps[1], ed25519.GenPrivKey()))
+	require.ErrorIs(t, err, poatypes.ErrValidatorRecordKept)
+	require.ErrorContains(t, err, "after both its unbonding completes at "+v.UnbondingTime.UTC().Format(time.RFC3339)+" and its evidence hold is released")
+
+	_, err = c.finalize(t, v.UnbondingTime.Sub(c.now), nil, nil)
+	require.NoError(t, err)
+	_, err = c.validator(t, corps[1])
+	require.ErrorIs(t, err, stakingtypes.ErrNoValidatorFound)
+	_, ok := lastProposal(t, c.councilVote(t, corps, []int{0, 1}, seatWithKey(t, corps[1], ed25519.GenPrivKey())))
+	require.True(t, ok)
+}
+
 // Evidence against a removed validator is handled while its record is kept, and the record goes only once
 // CometBFT can no longer admit evidence from the validator's last height.
 func TestRemovedValidator_RecordKeptWhileEvidenceIsAdmissible(t *testing.T) {

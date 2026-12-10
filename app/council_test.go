@@ -22,7 +22,6 @@ import (
 	servertypes "github.com/cosmos/cosmos-sdk/server/types"
 	simtestutil "github.com/cosmos/cosmos-sdk/testutil/sims"
 	sdk "github.com/cosmos/cosmos-sdk/types"
-	sdkerrors "github.com/cosmos/cosmos-sdk/types/errors"
 	authtypes "github.com/cosmos/cosmos-sdk/x/auth/types"
 	"github.com/cosmos/cosmos-sdk/x/authz"
 	banktypes "github.com/cosmos/cosmos-sdk/x/bank/types"
@@ -1219,7 +1218,8 @@ func TestProposal_SeatActsOnTheCouncilOnlyThroughItsOwnProposal(t *testing.T) {
 	for _, m := range []sdk.Msg{vote, councilProposal(t, corps[1], send)} {
 		exec := authz.NewMsgExec(key, []sdk.Msg{m})
 		res = c.block(t, c.signed(t, corps[1].key, &exec))
-		require.Equal(t, sdkerrors.ErrUnauthorized.ABCICode(), res.TxResults[0].Code, res.TxResults[0].Log)
+		require.Equal(t, poatypes.ErrCorporationIntegrity.ABCICode(), res.TxResults[0].Code, res.TxResults[0].Log)
+		require.Equal(t, poatypes.ModuleName, res.TxResults[0].Codespace)
 		require.Contains(t, res.TxResults[0].Log, "must be executed through a proposal of "+corps[1].policy.String())
 	}
 
@@ -1227,6 +1227,83 @@ func TestProposal_SeatActsOnTheCouncilOnlyThroughItsOwnProposal(t *testing.T) {
 	require.Zero(t, res.TxResults[0].Code, res.TxResults[0].Log)
 	_, ok := lastProposal(t, res.TxResults[0])
 	require.True(t, ok)
+}
+
+// A seat withdraws its council proposal only through its own proposal, not through x/authz.
+func TestProposal_SeatWithdrawsOnlyThroughItsOwnProposal(t *testing.T) {
+	c, corps := seatedChain(t)
+	key := corps[1].member()
+	exp := c.now.Add(time.Hour)
+	g, err := authz.NewMsgGrant(corps[1].policy, key, authz.NewGenericAuthorization(sdk.MsgTypeURL(&group.MsgWithdrawProposal{})), &exp)
+	require.NoError(t, err)
+	res := c.block(t, c.asCorp(t, corps[1], g))
+	require.Zero(t, res.TxResults[0].Code, res.TxResults[0].Log)
+
+	send := banktypes.NewMsgSend(sdk.MustAccAddressFromBech32(app.CouncilAuthority), corps[0].policy, sdk.NewCoins(sdk.NewInt64Coin(sdk.DefaultBondDenom, 1)))
+	res = c.block(t, c.asCorp(t, corps[1], councilProposal(t, corps[1], send)))
+	require.Zero(t, res.TxResults[0].Code, res.TxResults[0].Log)
+	id, _ := lastProposal(t, res.TxResults[0])
+	status := func() group.ProposalStatus {
+		p, err := c.app.GroupKeeper.Proposal(c.app.NewContext(true), &group.QueryProposalRequest{ProposalId: id})
+		require.NoError(t, err)
+		return p.Proposal.Status
+	}
+
+	withdraw := &group.MsgWithdrawProposal{ProposalId: id, Address: corps[1].policy.String()}
+	exec := authz.NewMsgExec(key, []sdk.Msg{withdraw})
+	res = c.block(t, c.signed(t, corps[1].key, &exec))
+	require.Equal(t, poatypes.ErrCorporationIntegrity.ABCICode(), res.TxResults[0].Code, res.TxResults[0].Log)
+	require.Equal(t, poatypes.ModuleName, res.TxResults[0].Codespace)
+	require.Equal(t, group.PROPOSAL_STATUS_SUBMITTED, status())
+
+	res = c.block(t, c.asCorp(t, corps[1], withdraw))
+	require.Zero(t, res.TxResults[0].Code, res.TxResults[0].Log)
+	require.Equal(t, group.PROPOSAL_STATUS_WITHDRAWN, status())
+}
+
+// A key holding a corporation's grant of MsgExec cannot run the corporation's group admin messages.
+func TestProposal_CorporationGroupAdminOnlyThroughItsOwnProposal(t *testing.T) {
+	c, corps := seatedChain(t)
+	co := corps[1]
+	info, err := c.app.GroupKeeper.GroupPolicyInfo(c.app.NewContext(true), &group.QueryGroupPolicyInfoRequest{Address: co.policy.String()})
+	require.NoError(t, err)
+	members := func() []string {
+		res, err := c.app.GroupKeeper.GroupMembers(c.app.NewContext(true), &group.QueryGroupMembersRequest{GroupId: info.Info.GroupId})
+		require.NoError(t, err)
+		var out []string
+		for _, m := range res.Members {
+			out = append(out, m.Member.Address)
+		}
+		return out
+	}
+
+	k := secp256k1.GenPrivKey()
+	kAddr := sdk.AccAddress(k.PubKey().Address())
+	res := c.block(t, c.signed(t, co.key, banktypes.NewMsgSend(co.member(), kAddr, sdk.NewCoins(sdk.NewInt64Coin(tdtypes.BondDenom, 2_000_000)))))
+	require.Zero(t, res.TxResults[0].Code, res.TxResults[0].Log)
+	exp := c.now.Add(time.Hour)
+	grant, err := authz.NewMsgGrant(co.policy, kAddr, authz.NewGenericAuthorization(sdk.MsgTypeURL(&authz.MsgExec{})), &exp)
+	require.NoError(t, err)
+	res = c.block(t, c.asCorp(t, co, grant))
+	require.Zero(t, res.TxResults[0].Code, res.TxResults[0].Log)
+	_, ok := lastProposal(t, res.TxResults[0])
+	require.True(t, ok)
+
+	upd := &group.MsgUpdateGroupMembers{Admin: co.policy.String(), GroupId: info.Info.GroupId, MemberUpdates: []group.MemberRequest{
+		{Address: kAddr.String(), Weight: "1"}, {Address: co.member().String(), Weight: "0"},
+	}}
+	inner := authz.NewMsgExec(co.policy, []sdk.Msg{upd})
+	outer := authz.NewMsgExec(kAddr, []sdk.Msg{&inner})
+	res = c.block(t, c.signed(t, k, &outer))
+	require.Equal(t, poatypes.ErrCorporationIntegrity.ABCICode(), res.TxResults[0].Code, res.TxResults[0].Log)
+	require.Equal(t, poatypes.ModuleName, res.TxResults[0].Codespace)
+	require.Equal(t, []string{co.member().String()}, members())
+
+	res = c.block(t, c.asCorp(t, co, upd))
+	require.Zero(t, res.TxResults[0].Code, res.TxResults[0].Log)
+	_, ok = lastProposal(t, res.TxResults[0])
+	require.True(t, ok)
+	require.Equal(t, []string{kAddr.String()}, members())
 }
 
 // The council moves its windows both ways within fixed bounds.

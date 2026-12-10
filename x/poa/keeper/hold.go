@@ -11,6 +11,7 @@ import (
 	consensustypes "github.com/cosmos/cosmos-sdk/x/consensus/types"
 	stakingtypes "github.com/cosmos/cosmos-sdk/x/staking/types"
 
+	"github.com/verana-labs/verana-node/util/events"
 	"github.com/verana-labs/verana-node/x/poa/types"
 )
 
@@ -31,13 +32,21 @@ func (k Keeper) hold(ctx context.Context, v stakingtypes.Validator, lastHeight i
 			return err
 		}
 	}
-	return k.Holds.Set(ctx, valAddr, types.ValidatorHold{LastHeight: lastHeight})
+	h := types.ValidatorHold{LastHeight: lastHeight}
+	if err := k.Holds.Set(ctx, valAddr, h); err != nil {
+		return err
+	}
+	emitHold(ctx, types.EventTypeHoldValidatorRecord, valAddr, h)
+	return nil
 }
 
 // release lets staking complete the record's unbonding and delete it once mature.
 func (k Keeper) release(ctx context.Context, valAddr sdk.ValAddress) error {
-	held, err := k.Holds.Has(ctx, valAddr)
-	if err != nil || !held {
+	h, err := k.Holds.Get(ctx, valAddr)
+	if errors.Is(err, collections.ErrNotFound) {
+		return nil
+	}
+	if err != nil {
 		return err
 	}
 	v, err := k.staking.GetValidator(ctx, valAddr)
@@ -51,7 +60,19 @@ func (k Keeper) release(ctx context.Context, valAddr sdk.ValAddress) error {
 			return err
 		}
 	}
-	return k.Holds.Remove(ctx, valAddr)
+	if err := k.Holds.Remove(ctx, valAddr); err != nil {
+		return err
+	}
+	emitHold(ctx, types.EventTypeReleaseValidatorRecord, valAddr, h)
+	return nil
+}
+
+func emitHold(ctx context.Context, eventType string, valAddr sdk.ValAddress, h types.ValidatorHold) {
+	events.New(types.ModuleName, eventType).
+		Addr(types.AttributeKeyValidator, sdk.AccAddress(valAddr)).
+		Uint(types.AttributeKeyLastHeight, uint64(h.LastHeight)).
+		OptTime(types.AttributeKeyLastTime, h.LastTime).
+		Emit(sdk.UnwrapSDKContext(ctx))
 }
 
 // holdIfEmpty holds an unbonding record that has no shares left, which staking deletes at maturity.

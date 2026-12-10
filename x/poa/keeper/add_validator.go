@@ -2,6 +2,7 @@ package keeper
 
 import (
 	"errors"
+	"time"
 
 	errorsmod "cosmossdk.io/errors"
 	sdkmath "cosmossdk.io/math"
@@ -119,7 +120,11 @@ func (k Keeper) rebond(ctx sdk.Context, kept stakingtypes.Validator, pubKey cryp
 		return err
 	}
 	if !keptKey.Equals(pubKey) {
-		return errorsmod.Wrapf(types.ErrValidatorRecordKept, "%s: re-seat it with its own consensus key, or with a new key once its record is released at the end of the evidence window", kept.OperatorAddress)
+		unbonding := "its unbonding completes"
+		if kept.IsUnbonding() {
+			unbonding += " at " + kept.UnbondingTime.UTC().Format(time.RFC3339)
+		}
+		return errorsmod.Wrapf(types.ErrValidatorRecordKept, "%s: re-seat it with its own consensus key, or with a new key once its record is deleted, after both %s and its evidence hold is released", kept.OperatorAddress, unbonding)
 	}
 	accStr, err := k.addressCodec.BytesToString(accAddr)
 	if err != nil {

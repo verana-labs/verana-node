@@ -11,7 +11,6 @@ import (
 	circuittypes "github.com/cosmos/cosmos-sdk/contrib/x/circuit/types"
 	"github.com/cosmos/cosmos-sdk/crypto/keys/ed25519"
 	sdk "github.com/cosmos/cosmos-sdk/types"
-	sdkerrors "github.com/cosmos/cosmos-sdk/types/errors"
 	"github.com/cosmos/cosmos-sdk/x/authz"
 	banktypes "github.com/cosmos/cosmos-sdk/x/bank/types"
 	consensustypes "github.com/cosmos/cosmos-sdk/x/consensus/types"
@@ -351,13 +350,43 @@ func TestCheckMessages_CorporationAdminMustStayItsPolicy(t *testing.T) {
 		require.ErrorIs(t, check(f, &group.MsgSubmitProposal{GroupPolicyAddress: corp, Messages: []*codectypes.Any{anyOf(t, msg)}}), types.ErrCorporationIntegrity)
 		require.ErrorIs(t, check(f, &authz.MsgExec{Grantee: key, Msgs: []*codectypes.Any{anyOf(t, msg)}}), types.ErrCorporationIntegrity)
 	}
-	require.NoError(t, check(f, groupAdmin(corp, 2, strings.ToUpper(corp))))
-	require.NoError(t, check(f, policyAdmin(corp, corp)))
+	inCorp := events.WithProposalPolicy(f.ctx, f.member)
+	require.NoError(t, f.k.CheckMessages(inCorp, []sdk.Msg{groupAdmin(corp, 2, strings.ToUpper(corp))}))
+	require.NoError(t, f.k.CheckMessages(inCorp, []sdk.Msg{policyAdmin(corp, corp)}))
 	// another group the corporation administers
-	require.NoError(t, check(f, groupAdmin(corp, 5, key)))
+	require.NoError(t, f.k.CheckMessages(inCorp, []sdk.Msg{groupAdmin(corp, 5, key)}))
 	// a group or policy of no corporation
 	require.NoError(t, check(f, groupAdmin(key, 6, corp)))
 	require.NoError(t, check(f, policyAdmin(types.GroupPolicyAddress(9).String(), key)))
+}
+
+func TestCheckMessages_CorporationGroupAdminOnlyThroughItsOwnProposal(t *testing.T) {
+	f := newFixture(t)
+	corp := f.member.String()
+	other := types.GroupPolicyAddress(3).String()
+	key := sdk.AccAddress(ed25519.GenPrivKey().PubKey().Address()).String()
+	for _, msg := range []sdk.Msg{
+		&group.MsgUpdateGroupMembers{Admin: corp, GroupId: 2, MemberUpdates: []group.MemberRequest{{Address: key, Weight: "1"}}},
+		&group.MsgUpdateGroupAdmin{Admin: corp, GroupId: 2, NewAdmin: corp},
+		&group.MsgUpdateGroupMetadata{Admin: corp, GroupId: 2},
+		&group.MsgCreateGroupPolicy{Admin: corp, GroupId: 2},
+		&group.MsgUpdateGroupPolicyAdmin{Admin: corp, GroupPolicyAddress: corp, NewAdmin: corp},
+		&group.MsgUpdateGroupPolicyDecisionPolicy{Admin: strings.ToUpper(corp), GroupPolicyAddress: corp},
+		&group.MsgUpdateGroupPolicyMetadata{Admin: corp, GroupPolicyAddress: corp},
+	} {
+		name := sdk.MsgTypeURL(msg)
+		exec := &authz.MsgExec{Grantee: corp, Msgs: []*codectypes.Any{anyOf(t, msg)}}
+		require.ErrorIs(t, check(f, msg), types.ErrCorporationIntegrity, name)
+		require.ErrorIs(t, check(f, &authz.MsgExec{Grantee: key, Msgs: []*codectypes.Any{anyOf(t, exec)}}), types.ErrCorporationIntegrity, name)
+		require.ErrorIs(t, check(f, &group.MsgSubmitProposal{GroupPolicyAddress: other, Messages: []*codectypes.Any{anyOf(t, exec)}}), types.ErrCorporationIntegrity, name)
+		require.ErrorIs(t, f.k.CheckMessages(events.WithProposalPolicy(f.ctx, types.GroupPolicyAddress(3)), []sdk.Msg{msg}), types.ErrCorporationIntegrity, name)
+
+		require.NoError(t, check(f, &group.MsgSubmitProposal{GroupPolicyAddress: corp, Messages: []*codectypes.Any{anyOf(t, msg)}}), name)
+		require.NoError(t, check(f, &group.MsgSubmitProposal{GroupPolicyAddress: corp, Messages: []*codectypes.Any{anyOf(t, exec)}}), name)
+		require.NoError(t, f.k.CheckMessages(events.WithProposalPolicy(f.ctx, f.member), []sdk.Msg{msg}), name)
+	}
+	// groups of no corporation stay x/group's
+	require.NoError(t, check(f, &group.MsgUpdateGroupMembers{Admin: key, GroupId: 6, MemberUpdates: []group.MemberRequest{{Address: corp, Weight: "1"}}}))
 }
 
 func TestCheckMessages_CorporationGrantsNoGroupAdminMsgs(t *testing.T) {
@@ -387,17 +416,17 @@ func TestCheckMessages_CouncilSeatVotesOnlyThroughItsOwnProposal(t *testing.T) {
 	f.groups.propOf[8] = seat
 	vote := &group.MsgVote{ProposalId: 7, Voter: seat, Option: group.VOTE_OPTION_YES}
 
-	require.ErrorIs(t, check(f, vote), sdkerrors.ErrUnauthorized)
-	require.ErrorIs(t, check(f, &authz.MsgExec{Grantee: key, Msgs: []*codectypes.Any{anyOf(t, vote)}}), sdkerrors.ErrUnauthorized)
-	require.ErrorIs(t, check(f, &group.MsgSubmitProposal{GroupPolicyAddress: other, Messages: []*codectypes.Any{anyOf(t, vote)}}), sdkerrors.ErrUnauthorized)
-	require.ErrorIs(t, check(f, &group.MsgSubmitProposal{GroupPolicyAddress: other, Messages: []*codectypes.Any{anyOf(t, &authz.MsgExec{Grantee: other, Msgs: []*codectypes.Any{anyOf(t, vote)}})}}), sdkerrors.ErrUnauthorized)
+	require.ErrorIs(t, check(f, vote), types.ErrCorporationIntegrity)
+	require.ErrorIs(t, check(f, &authz.MsgExec{Grantee: key, Msgs: []*codectypes.Any{anyOf(t, vote)}}), types.ErrCorporationIntegrity)
+	require.ErrorIs(t, check(f, &group.MsgSubmitProposal{GroupPolicyAddress: other, Messages: []*codectypes.Any{anyOf(t, vote)}}), types.ErrCorporationIntegrity)
+	require.ErrorIs(t, check(f, &group.MsgSubmitProposal{GroupPolicyAddress: other, Messages: []*codectypes.Any{anyOf(t, &authz.MsgExec{Grantee: other, Msgs: []*codectypes.Any{anyOf(t, vote)}})}}), types.ErrCorporationIntegrity)
 	require.NoError(t, check(f, &group.MsgSubmitProposal{GroupPolicyAddress: seat, Messages: []*codectypes.Any{anyOf(t, vote)}}))
 	require.NoError(t, check(f, &group.MsgSubmitProposal{GroupPolicyAddress: strings.ToUpper(seat), Messages: []*codectypes.Any{anyOf(t, vote)}}))
 
 	// the group router marks the execution of the seat's own proposal
 	inSeat := events.WithProposalPolicy(f.ctx, f.member)
 	require.NoError(t, f.k.CheckMessages(inSeat, []sdk.Msg{vote}))
-	require.ErrorIs(t, f.k.CheckMessages(events.WithProposalPolicy(f.ctx, types.GroupPolicyAddress(3)), []sdk.Msg{vote}), sdkerrors.ErrUnauthorized)
+	require.ErrorIs(t, f.k.CheckMessages(events.WithProposalPolicy(f.ctx, types.GroupPolicyAddress(3)), []sdk.Msg{vote}), types.ErrCorporationIntegrity)
 
 	// votes outside the council, and on unknown proposals, are x/group's
 	require.NoError(t, check(f, &group.MsgVote{ProposalId: 8, Voter: key, Option: group.VOTE_OPTION_YES}))
@@ -411,13 +440,33 @@ func TestCheckMessages_CouncilSeatProposesOnlyThroughItsOwnProposal(t *testing.T
 	key := sdk.AccAddress(ed25519.GenPrivKey().PubKey().Address()).String()
 	submit := &group.MsgSubmitProposal{GroupPolicyAddress: authority, Proposers: []string{seat}, Messages: []*codectypes.Any{anyOf(t, &banktypes.MsgSend{})}}
 
-	require.ErrorIs(t, check(f, submit), sdkerrors.ErrUnauthorized)
-	require.ErrorIs(t, check(f, &authz.MsgExec{Grantee: key, Msgs: []*codectypes.Any{anyOf(t, submit)}}), sdkerrors.ErrUnauthorized)
-	require.ErrorIs(t, check(f, &group.MsgSubmitProposal{GroupPolicyAddress: other, Messages: []*codectypes.Any{anyOf(t, submit)}}), sdkerrors.ErrUnauthorized)
+	require.ErrorIs(t, check(f, submit), types.ErrCorporationIntegrity)
+	require.ErrorIs(t, check(f, &authz.MsgExec{Grantee: key, Msgs: []*codectypes.Any{anyOf(t, submit)}}), types.ErrCorporationIntegrity)
+	require.ErrorIs(t, check(f, &group.MsgSubmitProposal{GroupPolicyAddress: other, Messages: []*codectypes.Any{anyOf(t, submit)}}), types.ErrCorporationIntegrity)
 	require.NoError(t, check(f, &group.MsgSubmitProposal{GroupPolicyAddress: seat, Messages: []*codectypes.Any{anyOf(t, submit)}}))
 	require.NoError(t, f.k.CheckMessages(events.WithProposalPolicy(f.ctx, f.member), []sdk.Msg{submit}))
 
 	both := &group.MsgSubmitProposal{GroupPolicyAddress: authority, Proposers: []string{seat, other}}
-	require.ErrorIs(t, f.k.CheckMessages(events.WithProposalPolicy(f.ctx, f.member), []sdk.Msg{both}), sdkerrors.ErrUnauthorized)
+	require.ErrorIs(t, f.k.CheckMessages(events.WithProposalPolicy(f.ctx, f.member), []sdk.Msg{both}), types.ErrCorporationIntegrity)
 	require.NoError(t, check(f, &group.MsgSubmitProposal{GroupPolicyAddress: seat, Proposers: []string{key}}))
+}
+
+func TestCheckMessages_CouncilSeatWithdrawsOnlyThroughItsOwnProposal(t *testing.T) {
+	f := newFixture(t)
+	seat := f.member.String()
+	other := types.GroupPolicyAddress(3).String()
+	key := sdk.AccAddress(ed25519.GenPrivKey().PubKey().Address()).String()
+	f.groups.propOf[7] = authority
+	f.groups.propOf[8] = seat
+	withdraw := &group.MsgWithdrawProposal{ProposalId: 7, Address: seat}
+
+	require.ErrorIs(t, check(f, withdraw), types.ErrCorporationIntegrity)
+	require.ErrorIs(t, check(f, &authz.MsgExec{Grantee: key, Msgs: []*codectypes.Any{anyOf(t, withdraw)}}), types.ErrCorporationIntegrity)
+	require.ErrorIs(t, check(f, &group.MsgSubmitProposal{GroupPolicyAddress: other, Messages: []*codectypes.Any{anyOf(t, withdraw)}}), types.ErrCorporationIntegrity)
+	require.NoError(t, check(f, &group.MsgSubmitProposal{GroupPolicyAddress: seat, Messages: []*codectypes.Any{anyOf(t, withdraw)}}))
+	require.NoError(t, f.k.CheckMessages(events.WithProposalPolicy(f.ctx, f.member), []sdk.Msg{withdraw}))
+
+	// withdrawals outside the council, and of unknown proposals, are x/group's
+	require.NoError(t, check(f, &group.MsgWithdrawProposal{ProposalId: 8, Address: key}))
+	require.NoError(t, check(f, &group.MsgWithdrawProposal{ProposalId: 9, Address: key}))
 }

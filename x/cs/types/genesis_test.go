@@ -116,7 +116,7 @@ func TestGenesisState_Validate(t *testing.T) {
 		}), valid: true},
 		{name: "duplicate schema ID", genState: genesis(valid(1), valid(1)), valid: false, err: "duplicate"},
 		{name: "counter below the highest id", genState: &types.GenesisState{Params: types.DefaultParams(), CredentialSchemas: []types.CredentialSchema{valid(4)}, SchemaCounter: 3}, valid: false, err: "schema_counter"},
-		{name: "exhausted counter", genState: &types.GenesisState{Params: types.DefaultParams(), SchemaCounter: math.MaxUint64}, valid: false, err: "schema_counter"},
+		{name: "exhausted counter", genState: &types.GenesisState{Params: types.DefaultParams(), SchemaCounter: math.MaxUint64}, valid: false, err: "id counter is exhausted"},
 		{name: "invalid params", genState: &types.GenesisState{Params: types.Params{}}, valid: false, err: "invalid params"},
 		{name: "ecosystem 0", genState: with(func(cs *types.CredentialSchema) { cs.EcosystemId = 0 }), valid: false, err: "ecosystem_id"},
 		{name: "created not a whole second", genState: with(func(cs *types.CredentialSchema) { cs.Created = now.Add(time.Millisecond) }), valid: false, err: "whole second"},
