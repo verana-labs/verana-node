@@ -1,5 +1,42 @@
 # Changelog
 
+## [0.11.0](https://github.com/verana-labs/verana-node/compare/v0.10.8...v0.11.0) (2026-12-10)
+
+
+### ⚠ BREAKING CHANGES
+
+* **poa,app:** council of corporations as the sole authority, fixed native supply ([#93](https://github.com/verana-labs/verana-node/issues/93)) (#123)
+* **poa,app:** council governance via x/group and proof-of-authority validator set ([#57](https://github.com/verana-labs/verana-node/issues/57)) (#60)
+
+### Features
+
+* **ac,td:** slash participation trust deposit, set participation exclusion and trigger resolver ([#116](https://github.com/verana-labs/verana-node/issues/116)) ([#151](https://github.com/verana-labs/verana-node/issues/151)) ([5aa7851](https://github.com/verana-labs/verana-node/commit/5aa78516a2282847735908039ca683579fc1e52d))
+* **ac:** accreditation module on the service entry with deletion on end, the expiry sweep and the queries ([#112](https://github.com/verana-labs/verana-node/issues/112)) ([#150](https://github.com/verana-labs/verana-node/issues/150)) ([817820d](https://github.com/verana-labs/verana-node/commit/817820d2e9fc2bd7f6f800a9c0fb3e0c90afad08))
+* **ac:** create root accreditation, self create accreditation, set accreditation effective until and revoke accreditation ([#114](https://github.com/verana-labs/verana-node/issues/114)) ([#153](https://github.com/verana-labs/verana-node/issues/153)) ([3e92ac1](https://github.com/verana-labs/verana-node/commit/3e92ac1ce9a3f8adc5d68597d7e0ba7dbd33bb57))
+* **ac:** start, renew, validate and withdraw onboarding with escrow and mint at validation ([#113](https://github.com/verana-labs/verana-node/issues/113)) ([#154](https://github.com/verana-labs/verana-node/issues/154)) ([53cf5e1](https://github.com/verana-labs/verana-node/commit/53cf5e1bbeb51cd04f65cd468306e39d3b28f634))
+* **co,de,gf:** one AUTHZ-CHECK-5 resolver with GF-CHECK-1, GF-CHECK-2 step and v5 VS account checks ([#126](https://github.com/verana-labs/verana-node/issues/126)) ([603db29](https://github.com/verana-labs/verana-node/commit/603db29c03f13b554a92d9f817e480fde5ad41f0))
+* **cs:** credential schema declarations, presentation validity period, verifier schemas and root accreditations ([#103](https://github.com/verana-labs/verana-node/issues/103)) ([#149](https://github.com/verana-labs/verana-node/issues/149)) ([5dc7ffa](https://github.com/verana-labs/verana-node/commit/5dc7ffa861981bc573b0a0003e8547f608265080))
+* **de,co:** corporation sponsorship, FUND-CHECK resolver and sponsored fee deduction ([#107](https://github.com/verana-labs/verana-node/issues/107)) ([#135](https://github.com/verana-labs/verana-node/issues/135)) ([71d5ef8](https://github.com/verana-labs/verana-node/commit/71d5ef82ef678e52f277e96789c665769cb3d905))
+* **de,pp:** carry msg_types as the v5 MsgType enum instead of type URLs ([#124](https://github.com/verana-labs/verana-node/issues/124)) ([35a2b7a](https://github.com/verana-labs/verana-node/commit/35a2b7a7aecc01f6ae01a83c2139df9681c8617b))
+* **de:** delegate authorizations keyed by corporation and delegate, v5 grant and revoke rules ([#104](https://github.com/verana-labs/verana-node/issues/104)) ([#136](https://github.com/verana-labs/verana-node/issues/136)) ([0b62274](https://github.com/verana-labs/verana-node/commit/0b62274439350b1764326bde8388d92fd5d0fd41))
+* **de:** grant and revoke fee allowances only in an x/feegrant slot the module owns ([#105](https://github.com/verana-labs/verana-node/issues/105)) ([#132](https://github.com/verana-labs/verana-node/issues/132)) ([97d635e](https://github.com/verana-labs/verana-node/commit/97d635e30db76d9f0d876c1674ac5ba29ec5fa1d))
+* **di:** digests keyed by raw bytes under a service entry, with expiry, Store Digest paths and Revoke Digest ([#117](https://github.com/verana-labs/verana-node/issues/117)) ([#152](https://github.com/verana-labs/verana-node/issues/152)) ([0e4f320](https://github.com/verana-labs/verana-node/commit/0e4f3205295cbdf5a34ebfb2b22731f82a13b111))
+* **ec:** ecosystems on a verifiable service entry with the creation deposit and identifier change ([#101](https://github.com/verana-labs/verana-node/issues/101)) ([#146](https://github.com/verana-labs/verana-node/issues/146)) ([7dd3db8](https://github.com/verana-labs/verana-node/commit/7dd3db8d3bc329bb5a6bc40b6201547502f9fc3b))
+* one signer field on every message and the group-proposal path on every delegable message ([#141](https://github.com/verana-labs/verana-node/issues/141)) ([#142](https://github.com/verana-labs/verana-node/issues/142)) ([9ce1d9f](https://github.com/verana-labs/verana-node/commit/9ce1d9fce86600cfba4d1d0cb7562cfee47b5e41))
+* **params:** v5 parameter groups in their owning modules, immutable values and ranges ([#97](https://github.com/verana-labs/verana-node/issues/97)) ([#127](https://github.com/verana-labs/verana-node/issues/127)) ([c3334ee](https://github.com/verana-labs/verana-node/commit/c3334eec155e9d8b32dd6b0343f666e488835915))
+* **poa,app:** council governance via x/group and proof-of-authority validator set ([#57](https://github.com/verana-labs/verana-node/issues/57)) ([#60](https://github.com/verana-labs/verana-node/issues/60)) ([b8edf2f](https://github.com/verana-labs/verana-node/commit/b8edf2fce1b948df03b6b924cb9d1cc05155bdeb))
+* **poa,app:** council of corporations as the sole authority, fixed native supply ([#93](https://github.com/verana-labs/verana-node/issues/93)) ([#123](https://github.com/verana-labs/verana-node/issues/123)) ([f104e33](https://github.com/verana-labs/verana-node/commit/f104e33686a6707fad4636588f8b8fa112edc32c))
+* rename operator to delegate and settle the group-path and council signer conventions ([#125](https://github.com/verana-labs/verana-node/issues/125)) ([ef5bb91](https://github.com/verana-labs/verana-node/commit/ef5bb91515a48fa93b8ca8e259ffb4efff44de11))
+* **util:** shared event builder for the v5 events convention ([#128](https://github.com/verana-labs/verana-node/issues/128)) ([1d5bd0a](https://github.com/verana-labs/verana-node/commit/1d5bd0a1282d96a2c84f5f75ba6d695f8f42a636))
+* **v5:** merge the reviewed join lane into main ([#163](https://github.com/verana-labs/verana-node/issues/163)) ([c0a4fa5](https://github.com/verana-labs/verana-node/commit/c0a4fa5b5e5856ab0a987fdd5824aca4db1bafa9))
+* **vs,de:** VS account authorization on the service entry with Set and Revoke VS Account Authorization ([#106](https://github.com/verana-labs/verana-node/issues/106)) ([#147](https://github.com/verana-labs/verana-node/issues/147)) ([7f38c1e](https://github.com/verana-labs/verana-node/commit/7f38c1efc929eb6d4398710d9651ba5da3e6bfb6))
+* **vs:** verifiable service entries with register, update and rotate identifier ([#99](https://github.com/verana-labs/verana-node/issues/99)) ([#145](https://github.com/verana-labs/verana-node/issues/145)) ([8e62363](https://github.com/verana-labs/verana-node/commit/8e623633e884fa6d5801b5b7b90e778d33029522))
+
+
+### Reverts
+
+* publish a source bundle image alongside each release ([#83](https://github.com/verana-labs/verana-node/issues/83)) ([#165](https://github.com/verana-labs/verana-node/issues/165)) ([20ca03b](https://github.com/verana-labs/verana-node/commit/20ca03bce85cea679e6083ad270e3bc0328f540a))
+
 ## [0.10.8](https://github.com/verana-labs/verana-node/compare/v0.10.7...v0.10.8) (2026-11-20)
 
 
