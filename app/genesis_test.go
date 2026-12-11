@@ -7,20 +7,25 @@ import (
 	"testing"
 	"time"
 
+	"cosmossdk.io/collections"
 	"cosmossdk.io/math"
 	abci "github.com/cometbft/cometbft/abci/types"
 	cmtproto "github.com/cometbft/cometbft/proto/tendermint/types"
+	"github.com/cosmos/cosmos-sdk/crypto/keys/secp256k1"
+	servertypes "github.com/cosmos/cosmos-sdk/server/types"
 	simtestutil "github.com/cosmos/cosmos-sdk/testutil/sims"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	sdkerrors "github.com/cosmos/cosmos-sdk/types/errors"
 	authtypes "github.com/cosmos/cosmos-sdk/x/auth/types"
 	banktypes "github.com/cosmos/cosmos-sdk/x/bank/types"
+	"github.com/cosmos/cosmos-sdk/x/feegrant"
 	protocolpooltypes "github.com/cosmos/cosmos-sdk/x/protocolpool/types"
 	"github.com/stretchr/testify/require"
 	"github.com/verana-labs/cosmos-group"
 
 	"github.com/verana-labs/verana-node/app"
 	cotypes "github.com/verana-labs/verana-node/x/co/types"
+	detypes "github.com/verana-labs/verana-node/x/de/types"
 	dstypes "github.com/verana-labs/verana-node/x/ds/types"
 	ectypes "github.com/verana-labs/verana-node/x/ec/types"
 	gftypes "github.com/verana-labs/verana-node/x/gf/types"
@@ -231,6 +236,28 @@ func TestInitChain_RequiresNetworkFrameworkVersion1(t *testing.T) {
 			}
 		})
 	}
+}
+
+// [NGG] Version 1 of every framework may be active since a genesis time with fractions of a second; it is stored in whole seconds.
+func TestInitChain_FrameworksActiveSinceASubSecondGenesisTime(t *testing.T) {
+	at := genesisTime.Add(604667968 * time.Nanosecond)
+	a := newTestApp(t)
+	gs, _ := councilGenesis(t, a, 3)
+	mutate(t, a, gs, gftypes.ModuleName, func(g *gftypes.GenesisState) {
+		for i := range g.Versions {
+			g.Versions[i].ActiveSince = &at
+		}
+	})
+	require.NoError(t, initChainRequest(t, a, gs, abci.RequestInitChain{Time: at}))
+
+	ctx := a.NewContext(false)
+	n := 0
+	require.NoError(t, a.GfKeeper.GFVersion.Walk(ctx, nil, func(_ uint64, v gftypes.GovernanceFrameworkVersion) (bool, error) {
+		require.Equal(t, genesisTime, v.ActiveSince.UTC())
+		n++
+		return false, nil
+	}))
+	require.Equal(t, 4, n)
 }
 
 // initChainPanic runs InitChain on gs, which a module's InitGenesis refuses by panicking, and returns the panic.
@@ -475,7 +502,7 @@ func TestExportImport_RoundTrip(t *testing.T) {
 	b := newTestApp(t)
 	_, err = b.InitChain(&abci.RequestInitChain{
 		ChainId: "council-test", AppStateBytes: exported.AppState, InitialHeight: exported.Height,
-		ConsensusParams: &exported.ConsensusParams, Time: genesisTime,
+		ConsensusParams: &exported.ConsensusParams, Time: c.now,
 	})
 	require.NoError(t, err)
 	d := &liveChain{app: b, height: exported.Height - 1, now: c.now.Add(time.Second)}
@@ -502,6 +529,142 @@ func TestExportImport_RoundTrip(t *testing.T) {
 
 	res = d.block(t, d.signed(t, corps[1].key, banktypes.NewMsgSend(corps[1].member(), corps[2].member(), uvna(5))))
 	require.Zero(t, res.TxResults[0].Code, res.TxResults[0].Log)
+}
+
+// [TUG] An export carries the time of its last block, the earliest genesis time it imports at.
+func TestExportImport_GenesisTimeFromLastBlock(t *testing.T) {
+	c, _ := seatedChain(t)
+	c.block(t)
+	exported, err := c.app.ExportAppStateAndValidators(false, nil, nil)
+	require.NoError(t, err)
+	require.Equal(t, c.now, exportTime(t, c.app, exported))
+
+	for _, tc := range []struct {
+		name  string
+		start time.Time
+		err   string
+	}{
+		{"the original genesis time", genesisTime, "genesis_time 1970-01-01T00:00:00Z is before last_block_time 1970-01-01T00:00:02Z"},
+		{"just before the last block", c.now.Add(-time.Nanosecond), "is before last_block_time"},
+		{"the last block time", c.now, ""},
+		{"later", c.now.Add(time.Hour), ""},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			b := newTestApp(t)
+			_, err := b.InitChain(&abci.RequestInitChain{
+				ChainId: "council-test", AppStateBytes: exported.AppState, InitialHeight: exported.Height,
+				ConsensusParams: &exported.ConsensusParams, Time: tc.start,
+			})
+			if tc.err == "" {
+				require.NoError(t, err)
+				(&liveChain{app: b, height: exported.Height - 1, now: tc.start}).block(t)
+			} else {
+				require.ErrorIs(t, err, sdkerrors.ErrInvalidRequest)
+				require.ErrorContains(t, err, tc.err)
+			}
+		})
+	}
+}
+
+// An export restarted at or after the expiration of absolute-expiry fee allowances drops them, with their FeeGrant
+// entries; periodic and later allowances and the sponsorship entry are kept.
+func TestExportImport_DropsExpiredFeeAllowances(t *testing.T) {
+	for _, tc := range []struct {
+		name  string
+		delay time.Duration
+	}{{"at the expiration", 0}, {"after the expiration", time.Hour}} {
+		t.Run(tc.name, func(t *testing.T) {
+			c, corps := seatedChain(t)
+			co, sponsor, sponsored := corps[1], corps[0], corps[2]
+			exp, far, period := c.now.Add(time.Minute), c.now.Add(48*time.Hour), time.Hour
+			newAddr := func() sdk.AccAddress { return sdk.AccAddress(secp256k1.GenPrivKey().PubKey().Address()) }
+			basic, periodic, later, plain := newAddr(), newAddr(), newAddr(), newAddr()
+			grant := func(grantee sdk.AccAddress, expiration time.Time, period *time.Duration) sdk.Msg {
+				m := &detypes.MsgGrantDelegateAuthorization{
+					Corporation: co.policy.String(), Signer: co.policy.String(), Grantee: grantee.String(),
+					MsgTypes: []detypes.MsgType{detypes.MsgType_MSG_TYPE_STORE_DIGEST}, Expiration: &expiration, FeegrantSpendLimit: uvna(1000),
+				}
+				if period != nil {
+					m.AuthzSpendLimit, m.AuthzSpendLimitPeriod, m.FeegrantSpendLimitPeriod = uvna(1000), period, period
+				}
+				return m
+			}
+			ctx := c.app.NewContext(true)
+			coID, err := c.app.CoKeeper.CorporationByPolicyAddr.Get(ctx, co.policy)
+			require.NoError(t, err)
+			sponsorID, err := c.app.CoKeeper.CorporationByPolicyAddr.Get(ctx, sponsor.policy)
+			require.NoError(t, err)
+			sponsoredID, err := c.app.CoKeeper.CorporationByPolicyAddr.Get(ctx, sponsored.policy)
+			require.NoError(t, err)
+
+			requireExecuted(t, c.block(t, c.asCorp(t, co, grant(basic, exp, nil), grant(periodic, exp, &period), grant(later, far, nil))).TxResults[0])
+			requireExecuted(t, c.block(t, c.asCorp(t, sponsor, &detypes.MsgGrantSponsorship{
+				Signer: sponsor.policy.String(), SponsoredCorporationId: sponsoredID, CoversFees: true, Expiration: &exp,
+			})).TxResults[0])
+			plainGrant, err := feegrant.NewMsgGrantAllowance(&feegrant.BasicAllowance{Expiration: &exp}, co.member(), plain)
+			require.NoError(t, err)
+			res := c.block(t, c.signed(t, co.key, plainGrant))
+			require.Zero(t, res.TxResults[0].Code, res.TxResults[0].Log)
+
+			slots := []struct {
+				granter, grantee sdk.AccAddress
+				kept             bool
+			}{
+				{co.policy, basic, false}, {co.policy, periodic, true}, {co.policy, later, true},
+				{sponsor.policy, sponsored.policy, false}, {co.member(), plain, false},
+			}
+			ctx = c.app.NewContext(true)
+			for _, s := range slots {
+				_, err := c.app.FeeGrantKeeper.GetAllowance(ctx, s.granter, s.grantee)
+				require.NoError(t, err, s.grantee.String())
+			}
+			has, err := c.app.DeKeeper.FeeGrants.Has(ctx, collections.Join(coID, basic.String()))
+			require.NoError(t, err)
+			require.True(t, has)
+
+			exported, err := c.app.ExportAppStateAndValidators(false, nil, nil)
+			require.NoError(t, err)
+			start := exp.Add(tc.delay)
+			b := newTestApp(t)
+			_, err = b.InitChain(&abci.RequestInitChain{
+				ChainId: "council-test", AppStateBytes: exported.AppState, InitialHeight: exported.Height,
+				ConsensusParams: &exported.ConsensusParams, Time: start,
+			})
+			require.NoError(t, err)
+			(&liveChain{app: b, height: exported.Height - 1, now: start}).block(t)
+
+			ctx = b.NewContext(true)
+			for _, s := range slots {
+				_, err := b.FeeGrantKeeper.GetAllowance(ctx, s.granter, s.grantee)
+				if s.kept {
+					require.NoError(t, err, s.grantee.String())
+				} else {
+					require.ErrorIs(t, err, collections.ErrNotFound, s.grantee.String())
+				}
+			}
+			for grantee, kept := range map[string]bool{basic.String(): false, periodic.String(): true, later.String(): true} {
+				has, err := b.DeKeeper.FeeGrants.Has(ctx, collections.Join(coID, grantee))
+				require.NoError(t, err)
+				require.Equal(t, kept, has, grantee)
+			}
+			has, err = b.DeKeeper.Sponsorships.Has(ctx, collections.Join(sponsorID, sponsoredID))
+			require.NoError(t, err)
+			require.True(t, has)
+		})
+	}
+}
+
+// exportTime is the last block time an export carries, zero when it carries none.
+func exportTime(t *testing.T, a *app.App, exported servertypes.ExportedApp) time.Time {
+	t.Helper()
+	var state map[string]json.RawMessage
+	require.NoError(t, json.Unmarshal(exported.AppState, &state))
+	var td tdtypes.GenesisState
+	require.NoError(t, a.AppCodec().UnmarshalJSON(state[tdtypes.ModuleName], &td))
+	if td.LastBlockTime == nil {
+		return time.Time{}
+	}
+	return *td.LastBlockTime
 }
 
 // A zero-height export would carry network_gas_price_native at initial height 0, which no node imports.

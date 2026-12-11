@@ -31,7 +31,7 @@ func TestMsgCreateEcosystem_ValidateBasic(t *testing.T) {
 			VsId:         1,
 			Language:     "en",
 			DocUrl:       "https://example.com/ec.pdf",
-			DocDigestSri: "sha256-aGVsbG8=",
+			DocDigestSri: "sha256-LPJNul+wow4m6DsqxbninhsWHlwfp0JecwQzYpOLmCQ=",
 		}
 	}
 	require.NoError(t, base().ValidateBasic())
@@ -48,6 +48,7 @@ func TestMsgCreateEcosystem_ValidateBasic(t *testing.T) {
 		{"missing vs_id", func(m *types.MsgCreateEcosystem) { m.VsId = 0 }, types.ErrInvalidSubject},
 		{"empty lang", func(m *types.MsgCreateEcosystem) { m.Language = "" }, types.ErrInvalidLanguage},
 		{"bad lang", func(m *types.MsgCreateEcosystem) { m.Language = "x!!" }, types.ErrInvalidLanguage},
+		{"underscore lang", func(m *types.MsgCreateEcosystem) { m.Language = "en_US" }, types.ErrInvalidLanguage},
 		{"empty url", func(m *types.MsgCreateEcosystem) { m.DocUrl = "" }, types.ErrInvalidURL},
 		{"bad url", func(m *types.MsgCreateEcosystem) { m.DocUrl = "not a url" }, types.ErrInvalidURL},
 		{"empty digest", func(m *types.MsgCreateEcosystem) { m.DocDigestSri = "" }, types.ErrInvalidDigestSRI},

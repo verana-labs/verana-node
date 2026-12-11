@@ -54,7 +54,8 @@ for key in council_member1 council_member2; do
     $BINARY add-genesis-account $key 1000000000000uvna --keyring-backend test
 done
 
-# Seat the council: one corporation per key, the validator key's runs this node; short windows (overridable)
+# Seat the council: one corporation per key, the validator key's runs this node; short windows (overridable).
+# A 60 s unbonding time suits throwaway local chains only, and the evidence window must not outlast it.
 log "Seating the council of corporations in genesis..."
 COUNCIL_FILE="$HOME_DIR/config/council.json"
 PUBKEY=$($BINARY comet show-validator)
@@ -71,6 +72,8 @@ $BINARY genesis add-council "$COUNCIL_FILE" \
     --voting-period "${COUNCIL_VOTING_PERIOD:-30s}" \
     --min-execution-period "${COUNCIL_MIN_EXECUTION_PERIOD:-10s}" \
     --unbonding-time "${COUNCIL_UNBONDING_TIME:-60s}" \
+    --evidence-max-age-duration "${COUNCIL_UNBONDING_TIME:-60s}" \
+    --evidence-max-age-num-blocks 10 \
     --keyring-backend test
 if [ $? -ne 0 ]; then
     log "Error: Failed to seat the council."

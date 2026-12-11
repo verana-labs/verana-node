@@ -27,7 +27,7 @@ import (
 
 const (
 	FixtureDocURL = "https://example.com/governance-framework.pdf"
-	FixtureDocSRI = "sha384-MzNNbQTWCSUSi0bbz7dbua+RcENv7C6FvlmYJ1Y+I727HsPOHdzwELMYO9Mz68M26"
+	FixtureDocSRI = "sha384-MzNNbQTWCSUSi0bbz7dbua+RcENv7C6FvlmYJ1Y+I727HsPOHdzwELMYO9Mz68M2"
 )
 
 // funds is the uvna the harness gives an account or a policy address: deposits registration deposits

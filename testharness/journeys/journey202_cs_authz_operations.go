@@ -56,7 +56,7 @@ func RunCredentialSchemaAuthzOperationsJourney(ctx context.Context, client cosmo
 		client, ctx, delegateAccount, policyAddr,
 		did,
 		"https://cs-test.com/governance-framework.pdf",
-		"sha384-MzNNbQTWCSUSi0bbz7dbua+RcENv7C6FvlmYJ1Y+I727HsPOHdzwELMYO9Mz68M26",
+		"sha384-MzNNbQTWCSUSi0bbz7dbua+RcENv7C6FvlmYJ1Y+I727HsPOHdzwELMYO9Mz68M2",
 		"en",
 	)
 	if err != nil {

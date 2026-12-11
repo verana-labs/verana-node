@@ -75,6 +75,21 @@ func (app *App) assertGenesisCouncil(ctx sdk.Context) error {
 		}
 	}
 
+	staking, err := app.StakingKeeper.GetParams(ctx)
+	if err != nil {
+		return err
+	}
+	if err := poatypes.CheckEvidenceWindow(staking.UnbondingTime, app.GetConsensusParams(ctx).Evidence); err != nil {
+		return err
+	}
+	slashing, err := app.SlashingKeeper.GetParams(ctx)
+	if err != nil {
+		return err
+	}
+	if err := poatypes.CheckSlashFractions(slashing); err != nil {
+		return err
+	}
+
 	bond, err := app.PoaKeeper.ValidatorBond(ctx)
 	if err != nil {
 		return err

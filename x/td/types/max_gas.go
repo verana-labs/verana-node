@@ -11,8 +11,7 @@ func twice(gas uint64) uint64 { return (2*gas+9_999)/10_000*10_000 + 10_000 }
 const jsonSchemaGas = 750 * 8_192
 
 // policyOnly is the cap of a message the spec reserves to a council or corporation policy, which runs only inside
-// a group execution: that of executing a small proposal. A corporation group whose admin was handed to a key can
-// send MsgUpdateGroupMembers directly; this cap does not size that path, which the spec forbids.
+// a group execution: that of executing a small proposal.
 var policyOnly = twice(231_704)
 
 // defaultMaxGas lists every VPR message and the group messages a corporation runs, by type URL: twice the gas
@@ -33,8 +32,8 @@ var defaultMaxGas = map[string]uint64{
 	"/cosmos.group.v1.MsgVote":                                  twice(576_396 + jsonSchemaGas), // EXEC_TRY
 	"/cosmos.group.v1.MsgWithdrawProposal":                      twice(518_314),
 	"/verana.ac.v1.MsgCreateRootAccreditation":                  twice(274_971),
-	"/verana.ac.v1.MsgRecordCredentialIssuance":                 twice(571_241),
-	"/verana.ac.v1.MsgRecordCredentialPresentation":             twice(675_389),
+	"/verana.ac.v1.MsgRecordCredentialIssuance":                 twice(600_269),
+	"/verana.ac.v1.MsgRecordCredentialPresentation":             twice(781_540),
 	"/verana.ac.v1.MsgRenewOnboarding":                          twice(351_118),
 	"/verana.ac.v1.MsgRevokeAccreditation":                      twice(302_384),
 	"/verana.ac.v1.MsgSelfCreateAccreditation":                  twice(285_142),

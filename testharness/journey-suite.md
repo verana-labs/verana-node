@@ -11,7 +11,7 @@ No journey sends these messages; app and keeper tests cover them:
 - `poa` `MsgAddValidator`, `MsgRemoveValidator` and `MsgSelfRemoveValidator`: they need more than one node,
   and CI runs one (`app/council_test.go`, `app/group_path_test.go`, `x/poa/keeper`).
 - The council's `MsgUpdateParams` of `ac`, `cs`, `td` and `xr` (`app/group_path_test.go` and each module's
-  `msg_update_params_test.go`), including `pending_tu_decay_rate`, which only the td message sets
+  `msg_update_params_test.go`), including a new `tu_decay_rate`, which td stores as the pending rate
   (`app/params_proposal_test.go`). Journeys send only those of `gf`, `vs` and `ds`.
 - `MsgUpdateParams` of `co` and `ec`, which is always refused (`x/co/keeper`, `x/ec/keeper`).
 - The group messages `MsgUpdateGroupMembers` and `MsgWithdrawProposal` (`app/council_test.go`,
@@ -196,7 +196,7 @@ journeys of section 7 build their own corporations and depend on no other journe
 | vid | "did:verana:co:corp-a" |
 | language | "en" |
 | doc_url | "https://corp-a.example.com/cgf-v1.pdf" |
-| doc_digest_sri | "sha256-aGVsbG8=" |
+| doc_digest_sri | "sha256-LPJNul+wow4m6DsqxbninhsWHlwfp0JecwQzYpOLmCQ=" |
 | ngf_version | network GF version in force |
 
 #### Expected chain state
@@ -303,7 +303,7 @@ Expected: abort with authorization error (AUTHZ-CHECK-1 fails).
 | ecosystem_id | (not set) |
 | doc_language | "en" |
 | doc_url | "https://corp-a.example.com/cgf-v2.pdf" |
-| doc_digest_sri | "sha256-dmVyYW5h" |
+| doc_digest_sri | "sha256-UlgrE0Ul7Dd8Fz1MgZ22dCHBH7kIEM7bfHPhFHh57VY=" |
 | version | 2 |
 
 Expected: GFV(v2, corp_id=corp_a_id, ecosystem_id=null) created; GFD created for it; `add_governance_framework_document` event emitted.
@@ -469,7 +469,7 @@ Expected: the ecosystem resolves to the VID of its service entry.
 | ecosystem_id | ec_alpha_id (from J020) |
 | doc_language | "en" |
 | doc_url | "https://corp-a.example.com/ec-gf-v2.pdf" |
-| doc_digest_sri | "sha256-ZWNnZnYy" |
+| doc_digest_sri | "sha256-8ZozfJXsQbHtRN1X/vC1eQvaZHA5cU373YHej26UV1Y=" |
 | version | 2 |
 
 Expected: GFV(v2, ecosystem_id=ec_alpha_id, corporation_id=null) created; GFD created.

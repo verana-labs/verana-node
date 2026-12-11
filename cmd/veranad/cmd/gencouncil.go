@@ -8,6 +8,7 @@ import (
 	"os"
 	"time"
 
+	cmtproto "github.com/cometbft/cometbft/proto/tendermint/types"
 	"github.com/cosmos/cosmos-sdk/client"
 	"github.com/cosmos/cosmos-sdk/client/flags"
 	"github.com/cosmos/cosmos-sdk/crypto/keyring"
@@ -29,6 +30,8 @@ const (
 	flagCouncilMeta   = "metadata"
 	flagMaxValidators = "max-validators"
 	flagUnbondingTime = "unbonding-time"
+	flagEvidenceAge   = "evidence-max-age-duration"
+	flagEvidenceAgeN  = "evidence-max-age-num-blocks"
 )
 
 type councilFile struct {
@@ -79,7 +82,9 @@ a Corporation entry, the VerifiableService entry of its vid, and version 1 of it
 the genesis time, with the document doc_url in its language. Threshold defaults to 1, voting_period to the council's, min_execution_period to 0.
 A corporation with a validator operates it from its policy address, bonded from the genesis supply; no gentx is used.
 The council is a self-administered 2/3 group of the corporations' policy addresses; slashing fractions are set to 0.
-A genesis without a block gas limit gets consensus block max_gas 100000000.`,
+A genesis without a block gas limit gets consensus block max_gas 100000000.
+The staking unbonding_time must be at least the consensus evidence max_age_duration, and max_age_num_blocks at least
+` + fmt.Sprint(poatypes.MinEvidenceMaxAgeNumBlocks) + `: evidence against a removed validator must expire before its record does.`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			clientCtx := client.GetClientContextFromCmd(cmd)
@@ -166,6 +171,18 @@ A genesis without a block gas limit gets consensus block max_gas 100000000.`,
 				return err
 			}
 			setBlockMaxGas(genDoc)
+			evidence := &genDoc.Consensus.Params.Evidence
+			if d, _ := cmd.Flags().GetDuration(flagEvidenceAge); d > 0 {
+				evidence.MaxAgeDuration = d
+			}
+			if n, _ := cmd.Flags().GetInt64(flagEvidenceAgeN); n > 0 {
+				evidence.MaxAgeNumBlocks = n
+			}
+			if err := app.CheckGenesisEvidence(cdc, appState, &cmtproto.EvidenceParams{
+				MaxAgeNumBlocks: evidence.MaxAgeNumBlocks, MaxAgeDuration: evidence.MaxAgeDuration, MaxBytes: evidence.MaxBytes,
+			}); err != nil {
+				return fmt.Errorf("%w: set --%s to at most the unbonding_time and --%s to at least %d", err, flagEvidenceAge, flagEvidenceAgeN, poatypes.MinEvidenceMaxAgeNumBlocks)
+			}
 			appStateJSON, err := json.Marshal(appState)
 			if err != nil {
 				return err
@@ -191,6 +208,8 @@ A genesis without a block gas limit gets consensus block max_gas 100000000.`,
 	cmd.Flags().String(flagCouncilMeta, "Verana Council", "council group and policy metadata")
 	cmd.Flags().Uint32(flagMaxValidators, 25, "staking max_validators")
 	cmd.Flags().Duration(flagUnbondingTime, 0, "staking unbonding_time; 0 keeps the default")
+	cmd.Flags().Duration(flagEvidenceAge, 0, "consensus evidence max_age_duration, at most unbonding_time; 0 keeps the genesis value")
+	cmd.Flags().Int64(flagEvidenceAgeN, 0, "consensus evidence max_age_num_blocks; 0 keeps the genesis value")
 	return cmd
 }
 

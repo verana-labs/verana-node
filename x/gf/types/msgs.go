@@ -50,6 +50,9 @@ func (m *MsgAddGovernanceFrameworkDocument) ValidateBasic() error {
 	if m.DocLanguage == "" {
 		return errors.Wrap(ErrInvalidLanguage, "doc_language is required")
 	}
+	if len(m.DocLanguage) > validation.MaxLanguageTagLength {
+		return errors.Wrapf(ErrInvalidLanguage, "doc_language exceeds %d characters", validation.MaxLanguageTagLength)
+	}
 	if !IsValidBCP47(m.DocLanguage) {
 		return errors.Wrap(ErrInvalidLanguage, m.DocLanguage)
 	}

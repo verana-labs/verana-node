@@ -24,11 +24,11 @@ func TestUpdateParams_CouncilSpelledByTheAddressCodec(t *testing.T) {
 	ctx := testutil.DefaultContextWithDB(t, storeKey, storetypes.NewTransientStoreKey("transient_test")).Ctx
 	codec := addresscodec.NewBech32Codec("verana")
 	authority := authtypes.NewModuleAddress("council")
-	k := keeper.NewKeeper(runtime.NewKVStoreService(storeKey), encCfg.Codec, codec, authority, &mockBank{blocked: map[string]bool{}}, &mockStaking{}, &mockXr{})
+	k := keeper.NewKeeper(runtime.NewKVStoreService(storeKey), encCfg.Codec, codec, authority, newMockAccount(), &mockBank{blocked: map[string]bool{}}, &mockStaking{}, &mockXr{})
 	require.NoError(t, k.Params.Set(ctx, types.DefaultParams()))
 
 	signer, err := codec.BytesToString(authority)
 	require.NoError(t, err)
-	_, err = keeper.NewMsgServerImpl(k).UpdateParams(ctx, &types.MsgUpdateParams{Signer: signer, Params: types.DefaultParams()})
+	_, err = keeper.NewMsgServerImpl(k).UpdateParams(ctx, &types.MsgUpdateParams{Signer: signer, Params: types.DefaultParams(), Keys: []string{"bonding_enabled"}})
 	require.NoError(t, err)
 }

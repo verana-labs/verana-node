@@ -29,6 +29,6 @@ func TestUpdateParams_CouncilSpelledByTheAddressCodec(t *testing.T) {
 
 	signer, err := codec.BytesToString(authority)
 	require.NoError(t, err)
-	_, err = keeper.NewMsgServerImpl(k).UpdateParams(ctx, &types.MsgUpdateParams{Signer: signer, Params: types.DefaultParams()})
+	_, err = keeper.NewMsgServerImpl(k).UpdateParams(ctx, &types.MsgUpdateParams{Signer: signer, Params: types.DefaultParams(), Keys: []string{"vs_account_fee_period"}})
 	require.NoError(t, err)
 }

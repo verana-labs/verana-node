@@ -8,6 +8,7 @@ import (
 	authtypes "github.com/cosmos/cosmos-sdk/x/auth/types"
 	"github.com/stretchr/testify/require"
 
+	"github.com/verana-labs/verana-node/testutil/paramcheck"
 	"github.com/verana-labs/verana-node/x/ds/types"
 )
 
@@ -47,6 +48,9 @@ func TestParams_Validate(t *testing.T) {
 		{"min negative", func(p *types.Params) { p.ValidatorMinUptime = dec("-0.1") }, false},
 		{"foundation_account invalid", func(p *types.Params) { p.FoundationAccount = "not-an-account" }, false},
 		{"foundation_account empty", func(p *types.Params) { p.FoundationAccount = "" }, false},
+		{"foundation_account the distribution pool", func(p *types.Params) {
+			p.FoundationAccount = authtypes.NewModuleAddress(types.ModuleName).String()
+		}, false},
 		{"vna_holder_max_yield_rate negative", func(p *types.Params) { p.VnaHolderMaxYieldRate = dec("-0.01") }, false},
 		{"vna_holder_max_yield_rate above 1", func(p *types.Params) { p.VnaHolderMaxYieldRate = dec("1.5") }, true},
 		{"unbonding_period zero", func(p *types.Params) { p.UnbondingPeriod = 0 }, false},
@@ -73,4 +77,12 @@ func TestParams_ValidateNamesFirstInvalidField(t *testing.T) {
 	for i := 0; i < 50; i++ {
 		require.ErrorContains(t, p.Validate(), "validator_node_budget must be >= 0")
 	}
+}
+
+func TestParams_UpdateSetsEveryField(t *testing.T) {
+	cur := types.DefaultParams()
+	changed := types.NewParams(math.LegacyNewDec(1), math.LegacyMustNewDecFromStr("0.98"), math.LegacyMustNewDecFromStr("0.8"),
+		math.LegacyNewDec(2), math.LegacyNewDec(3), authtypes.NewModuleAddress("other").String(), math.LegacyMustNewDecFromStr("0.1"),
+		time.Hour, true)
+	paramcheck.RequireSetters(t, cur, changed, cur.Update)
 }

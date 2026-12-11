@@ -8,6 +8,7 @@ import (
 	"cosmossdk.io/math"
 	"github.com/cosmos/cosmos-sdk/baseapp"
 	sdk "github.com/cosmos/cosmos-sdk/types"
+	consensustypes "github.com/cosmos/cosmos-sdk/x/consensus/types"
 	stakingtypes "github.com/cosmos/cosmos-sdk/x/staking/types"
 	"github.com/verana-labs/cosmos-group"
 
@@ -22,6 +23,14 @@ type StakingKeeper interface {
 	GetDelegation(ctx context.Context, delAddr sdk.AccAddress, valAddr sdk.ValAddress) (stakingtypes.Delegation, error)
 	Undelegate(ctx context.Context, delAddr sdk.AccAddress, valAddr sdk.ValAddress, shares math.LegacyDec) (time.Time, math.Int, error)
 	ValidatorAddressCodec() address.Codec
+	SetValidator(ctx context.Context, validator stakingtypes.Validator) error
+	GetUnbondingType(ctx context.Context, id uint64) (stakingtypes.UnbondingType, error)
+	GetValidatorByUnbondingID(ctx context.Context, id uint64) (stakingtypes.Validator, error)
+}
+
+// ConsensusKeeper reads the stored consensus params, which CometBFT applies from the next block.
+type ConsensusKeeper interface {
+	Params(ctx context.Context, req *consensustypes.QueryParamsRequest) (*consensustypes.QueryParamsResponse, error)
 }
 
 // CorporationKeeper resolves a policy address through the AUTHZ-CHECK-5 index.
@@ -32,6 +41,7 @@ type CorporationKeeper interface {
 type GroupKeeper interface {
 	GroupPolicyInfo(ctx context.Context, req *group.QueryGroupPolicyInfoRequest) (*group.QueryGroupPolicyInfoResponse, error)
 	GroupMembers(ctx context.Context, req *group.QueryGroupMembersRequest) (*group.QueryGroupMembersResponse, error)
+	Proposal(ctx context.Context, req *group.QueryProposalRequest) (*group.QueryProposalResponse, error)
 }
 
 // MessageRouter is satisfied by *baseapp.MsgServiceRouter.

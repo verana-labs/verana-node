@@ -239,7 +239,7 @@ func EnsureRegistrationDeposit(client cosmosclient.Client, ctx context.Context) 
 		return err
 	}
 	p.Params.VsRegistrationDeposit = RegistrationDeposit
-	return CouncilAct(client, ctx, "set the service registration deposit", &vstypes.MsgUpdateParams{Signer: CouncilAuthority(), Params: p.Params})
+	return CouncilAct(client, ctx, "set the service registration deposit", &vstypes.MsgUpdateParams{Signer: CouncilAuthority(), Params: p.Params, Keys: []string{"vs_registration_deposit"}})
 }
 
 // NativeRegistrationDeposit is vs_registration_deposit priced in the native denom at the block rate.

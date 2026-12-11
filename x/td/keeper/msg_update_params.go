@@ -2,8 +2,8 @@ package keeper
 
 import (
 	"context"
+	"slices"
 
-	errorsmod "cosmossdk.io/errors"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 
 	"github.com/verana-labs/verana-node/util/council"
@@ -18,31 +18,30 @@ func (ms msgServer) UpdateParams(goCtx context.Context, req *types.MsgUpdatePara
 	}
 	ctx := sdk.UnwrapSDKContext(goCtx)
 	current := ms.GetParams(ctx)
-	if err := req.Params.CheckImmutable(current); err != nil {
+	params, err := current.Update(req.Params, req.Keys)
+	if err != nil {
 		return nil, err
 	}
-	// [MOD-TD-MSG-4-3] tu_decay_rate changes only through the pending rate
-	if req.Params.TuDecayRate.IsNil() || !req.Params.TuDecayRate.Equal(current.TuDecayRate) {
-		return nil, errorsmod.Wrapf(types.ErrInvalidParams, "tu_decay_rate must be the rate in force %s; send a new rate as pending_tu_decay_rate", current.TuDecayRate)
-	}
-	if err := req.Params.Validate(); err != nil {
+	if err := params.Validate(); err != nil {
 		return nil, err
 	}
-	if req.PendingTuDecayRate != nil {
-		if err := types.ValidateTuDecayRate(*req.PendingTuDecayRate); err != nil {
+	// [MOD-TD-MSG-4-3] a new tu_decay_rate waits for the next epoch boundary
+	newRate := slices.Contains(req.Keys, types.ParamTuDecayRate)
+	if newRate {
+		if err := types.ValidateTuDecayRate(req.Params.TuDecayRate); err != nil {
 			return nil, err
 		}
 	}
 
-	if err := ms.SetParams(ctx, req.Params); err != nil {
+	if err := ms.SetParams(ctx, params); err != nil {
 		return nil, err
 	}
-	if rate := req.PendingTuDecayRate; rate != nil {
-		var err error
-		if rate.Equal(current.TuDecayRate) {
+	if newRate {
+		// the rate in force clears a pending rate
+		if rate := req.Params.TuDecayRate; rate.Equal(current.TuDecayRate) {
 			err = ms.PendingTuDecayRate.Remove(ctx)
 		} else {
-			err = ms.PendingTuDecayRate.Set(ctx, *rate)
+			err = ms.PendingTuDecayRate.Set(ctx, rate)
 		}
 		if err != nil {
 			return nil, err

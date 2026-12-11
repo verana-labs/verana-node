@@ -81,7 +81,8 @@ echo "$SEED_PHRASE_COUNCIL_MEMBER2" | $BINARY keys add council_member2 --recover
 $BINARY add-genesis-account council_member1 1000000000000uvna --keyring-backend test
 $BINARY add-genesis-account council_member2 1000000000000uvna --keyring-backend test
 
-# Seat the council: one corporation per key, cooluser's runs this node; short windows for simulations
+# Seat the council: one corporation per key, cooluser's runs this node; short windows for simulations.
+# A 60 s unbonding time suits throwaway local chains only, and the evidence window must not outlast it.
 log "Seating the council of corporations in genesis..."
 COUNCIL_FILE="$HOME_DIR/config/council.json"
 PUBKEY=$($BINARY comet show-validator)
@@ -98,6 +99,8 @@ $BINARY genesis add-council "$COUNCIL_FILE" \
     --voting-period 30s \
     --min-execution-period 0s \
     --unbonding-time 60s \
+    --evidence-max-age-duration 60s \
+    --evidence-max-age-num-blocks 10 \
     --keyring-backend test
 
 if [ $? -ne 0 ]; then

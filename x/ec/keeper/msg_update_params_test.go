@@ -40,6 +40,16 @@ func TestMsgUpdateParams(t *testing.T) {
 			expErr:    true,
 			expErrMsg: types.ErrNoParams.Error(),
 		},
+		{
+			name: "any key aborts",
+			input: &types.MsgUpdateParams{
+				Signer: k.GetAuthority(),
+				Params: params,
+				Keys:   []string{"ecosystem_creation_deposit"},
+			},
+			expErr:    true,
+			expErrMsg: types.ErrNoParams.Error(),
+		},
 	}
 
 	for _, tc := range testCases {

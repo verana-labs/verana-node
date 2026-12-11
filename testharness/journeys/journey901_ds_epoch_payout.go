@@ -32,8 +32,8 @@ type boundary struct {
 }
 
 type validatorPayout struct {
-	operator               string
-	signed, member, payout math.Int
+	operator                      string
+	signed, member, delay, payout math.Int
 }
 
 // findBoundary scans the blocks after from for the boundary block of epoch.
@@ -90,12 +90,17 @@ func validatorPayoutOf(attrs map[string]string) validatorPayout {
 		return n
 	}
 	return validatorPayout{operator: attrs[dstypes.AttributeKeyValidator], signed: num(dstypes.AttributeKeySignedBlocks),
-		member: num(dstypes.AttributeKeyMemberBlocks), payout: num(dstypes.AttributeKeyValidatorPayout)}
+		member: num(dstypes.AttributeKeyMemberBlocks), delay: num(dstypes.AttributeKeySeatDelayBlocks), payout: num(dstypes.AttributeKeyValidatorPayout)}
 }
 
-// expectedValidatorPayout is the node budget pro-rated to the blocks of membership and docked by uptime (DIST-1).
+// expectedValidatorPayout is the node budget pro-rated to the blocks of membership and docked by uptime (DIST-1),
+// measured over the member blocks a last commit could carry.
 func expectedValidatorPayout(budget math.Int, v validatorPayout, epochBlocks int64, p dstypes.Params) math.Int {
-	ratio := math.LegacyNewDecFromInt(v.signed).QuoTruncate(math.LegacyNewDecFromInt(v.member))
+	measured := v.member.Sub(v.delay)
+	if !measured.IsPositive() {
+		return math.ZeroInt()
+	}
+	ratio := math.LegacyNewDecFromInt(v.signed).QuoTruncate(math.LegacyNewDecFromInt(measured))
 	factor := math.LegacyOneDec()
 	switch {
 	case ratio.LT(p.ValidatorMinUptime):
@@ -134,7 +139,7 @@ func RunDsEpochPayoutJourney(ctx context.Context, client cosmosclient.Client) er
 	params.ValidatorNodeBudget, params.CouncilBudget, params.FoundationBudget = math.LegacyNewDec(1), math.LegacyNewDec(2), math.LegacyNewDec(3)
 	params.FoundationAccount = foundation
 	council := lib.CouncilAuthority()
-	if err := lib.CouncilAct(client, ctx, "set the distribution budgets", &dstypes.MsgUpdateParams{Signer: council, Params: params}); err != nil {
+	if err := lib.CouncilAct(client, ctx, "set the distribution budgets", &dstypes.MsgUpdateParams{Signer: council, Params: params, Keys: []string{"validator_node_budget", "council_budget", "foundation_budget", "foundation_account"}}); err != nil {
 		return err
 	}
 	currency, err := lib.MainFiatCurrency(client, ctx)

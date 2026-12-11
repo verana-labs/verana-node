@@ -1,6 +1,10 @@
 package types
 
-import errorsmod "cosmossdk.io/errors"
+import (
+	errorsmod "cosmossdk.io/errors"
+
+	"github.com/verana-labs/verana-node/util/paramkeys"
+)
 
 const (
 	DefaultAccreditationMaxEntriesPerParticipation = uint32(8)
@@ -26,4 +30,15 @@ func (p Params) Validate() error {
 			minAccreditationMaxEntriesPerParticipation, maxAccreditationMaxEntriesPerParticipation, n)
 	}
 	return nil
+}
+
+var updatable = map[string]paramkeys.Setter[Params]{
+	"accreditation_max_entries_per_participation": func(d *Params, s Params) {
+		d.AccreditationMaxEntriesPerParticipation = s.AccreditationMaxEntriesPerParticipation
+	},
+}
+
+// Update returns p with the parameters of u named in keys [MOD-AC-MSG-11-3].
+func (p Params) Update(u Params, keys []string) (Params, error) {
+	return paramkeys.Apply(p, u, keys, updatable, ErrInvalidParams)
 }

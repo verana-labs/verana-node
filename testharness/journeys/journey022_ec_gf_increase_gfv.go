@@ -85,7 +85,7 @@ func RunEcGFIncreaseGFVJourney(ctx context.Context, client cosmosclient.Client) 
 		client, ctx, delegateAccount, policyAddr,
 		ecID, "en",
 		"https://example.com/ec-alpha-gf-v4-en.pdf",
-		"sha384-MzNNbQTWCSUSi0bbz7dbua+RcENv7C6FvlmYJ1Y+I727HsPOHdzwELMYO9Mz68M26",
+		"sha384-MzNNbQTWCSUSi0bbz7dbua+RcENv7C6FvlmYJ1Y+I727HsPOHdzwELMYO9Mz68M2",
 		4,
 	)
 	if err != nil {
@@ -99,7 +99,7 @@ func RunEcGFIncreaseGFVJourney(ctx context.Context, client cosmosclient.Client) 
 		client, ctx, delegateAccount, policyAddr,
 		ecID, "fr",
 		"https://example.com/ec-alpha-gf-v4-fr.pdf",
-		"sha384-MzNNbQTWCSUSi0bbz7dbua+RcENv7C6FvlmYJ1Y+I727HsPOHdzwELMYO9Mz68M26",
+		"sha384-MzNNbQTWCSUSi0bbz7dbua+RcENv7C6FvlmYJ1Y+I727HsPOHdzwELMYO9Mz68M2",
 		4,
 	)
 	if err != nil {

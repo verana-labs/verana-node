@@ -6,13 +6,16 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"time"
 
 	"cosmossdk.io/collections"
 	errorsmod "cosmossdk.io/errors"
 	"cosmossdk.io/math"
+	abci "github.com/cometbft/cometbft/abci/types"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	sdkerrors "github.com/cosmos/cosmos-sdk/types/errors"
 	authtypes "github.com/cosmos/cosmos-sdk/x/auth/types"
+	"github.com/cosmos/cosmos-sdk/x/feegrant"
 	"github.com/verana-labs/cosmos-group"
 
 	cotypes "github.com/verana-labs/verana-node/x/co/types"
@@ -34,6 +37,59 @@ type GenesisState map[string]json.RawMessage
 
 // BlockMaxGas is the consensus block gas limit of a first genesis, the limit v0.10.7 set on the v4 networks.
 const BlockMaxGas int64 = 100_000_000
+
+// prepareGenesis runs before every module's genesis: it refuses a genesis time before the last block of an export, and
+// drops the x/feegrant allowances that expire by the genesis time, which x/feegrant cannot import.
+func (app *App) prepareGenesis(ctx sdk.Context, req *abci.RequestInitChain) error {
+	var state GenesisState
+	if err := json.Unmarshal(req.AppStateBytes, &state); err != nil {
+		return err
+	}
+	now := ctx.BlockTime()
+	if bz, ok := state[tdtypes.ModuleName]; ok {
+		var td tdtypes.GenesisState
+		if err := app.appCodec.UnmarshalJSON(bz, &td); err != nil {
+			return err
+		}
+		if td.LastBlockTime != nil && now.Before(*td.LastBlockTime) {
+			return errorsmod.Wrapf(sdkerrors.ErrInvalidRequest, "genesis_time %s is before last_block_time %s, the time of the last block of the exported state",
+				now.Format(time.RFC3339Nano), td.LastBlockTime.Format(time.RFC3339Nano))
+		}
+	}
+	bz, ok := state[feegrant.ModuleName]
+	if !ok {
+		return nil
+	}
+	var fg feegrant.GenesisState
+	if err := app.appCodec.UnmarshalJSON(bz, &fg); err != nil {
+		return err
+	}
+	kept := make([]feegrant.Grant, 0, len(fg.Allowances))
+	for _, g := range fg.Allowances {
+		allowance, err := g.GetGrant()
+		if err != nil {
+			return err
+		}
+		exp, err := allowance.ExpiresAt()
+		if err != nil {
+			return err
+		}
+		if exp == nil || exp.After(now) {
+			kept = append(kept, g)
+		}
+	}
+	if len(kept) == len(fg.Allowances) {
+		return nil
+	}
+	app.Logger().Info("dropped fee allowances that expire at or before the genesis time", "count", len(fg.Allowances)-len(kept))
+	fg.Allowances = kept
+	var err error
+	if state[feegrant.ModuleName], err = app.appCodec.MarshalJSON(&fg); err != nil {
+		return err
+	}
+	req.AppStateBytes, err = json.Marshal(state)
+	return err
+}
 
 // finishGenesis runs after every module's genesis. A genesis that carries network_gas_price_native is an export [TUG],
 // which starts above height 1.
@@ -240,9 +296,9 @@ func (app *App) assertGenesisCorporation(ctx sdk.Context, co cotypes.Corporation
 	return nil
 }
 
-// assertGenesisVersion checks that gfv is a version 1, active since the genesis time, with a document.
+// assertGenesisVersion checks that gfv is a version 1, active since the genesis time in whole seconds, with a document.
 func (app *App) assertGenesisVersion(ctx sdk.Context, gfv gftypes.GovernanceFrameworkVersion) error {
-	if gfv.Version != 1 || gfv.ActiveSince == nil || !gfv.ActiveSince.Equal(ctx.BlockTime()) {
+	if gfv.Version != 1 || gfv.ActiveSince == nil || !gfv.ActiveSince.Equal(ctx.BlockTime().Truncate(time.Second)) {
 		return errors.New("must be version 1, active since the genesis time")
 	}
 	documented := false

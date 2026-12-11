@@ -12,12 +12,19 @@ import (
 	"cosmossdk.io/log/v2"
 	"cosmossdk.io/math"
 	cmtproto "github.com/cometbft/cometbft/proto/tendermint/types"
+	cmttypes "github.com/cometbft/cometbft/types"
+	dbm "github.com/cosmos/cosmos-db"
 	"github.com/cosmos/cosmos-sdk/baseapp"
 	"github.com/cosmos/cosmos-sdk/codec"
 	addresscodec "github.com/cosmos/cosmos-sdk/codec/address"
 	codectypes "github.com/cosmos/cosmos-sdk/codec/types"
 	"github.com/cosmos/cosmos-sdk/crypto/keys/ed25519"
+	"github.com/cosmos/cosmos-sdk/runtime"
+	"github.com/cosmos/cosmos-sdk/store/v2"
+	storetypes "github.com/cosmos/cosmos-sdk/store/v2/types"
 	sdk "github.com/cosmos/cosmos-sdk/types"
+	consensustypes "github.com/cosmos/cosmos-sdk/x/consensus/types"
+	slashingtypes "github.com/cosmos/cosmos-sdk/x/slashing/types"
 	stakingtypes "github.com/cosmos/cosmos-sdk/x/staking/types"
 	"github.com/stretchr/testify/require"
 	"github.com/verana-labs/cosmos-group"
@@ -43,13 +50,19 @@ type mockStaking struct {
 	validators  map[string]stakingtypes.Validator
 	delegs      []stakingtypes.Delegation
 	undelegated math.LegacyDec
+	unbondings  map[uint64]mockUnbonding
+}
+
+type mockUnbonding struct {
+	kind      stakingtypes.UnbondingType
+	validator string
 }
 
 func newMockStaking() *mockStaking {
 	p := stakingtypes.DefaultParams()
 	p.BondDenom = denom
 	p.MaxValidators = 25
-	return &mockStaking{params: p, validators: map[string]stakingtypes.Validator{}}
+	return &mockStaking{params: p, validators: map[string]stakingtypes.Validator{}, unbondings: map[uint64]mockUnbonding{}}
 }
 
 func (m *mockStaking) GetParams(context.Context) (stakingtypes.Params, error) { return m.params, nil }
@@ -77,12 +90,40 @@ func (m *mockStaking) GetDelegation(_ context.Context, del sdk.AccAddress, val s
 	}
 	return stakingtypes.Delegation{DelegatorAddress: del.String(), ValidatorAddress: val.String(), Shares: v.DelegatorShares}, nil
 }
-func (m *mockStaking) Undelegate(_ context.Context, _ sdk.AccAddress, _ sdk.ValAddress, shares math.LegacyDec) (time.Time, math.Int, error) {
+func (m *mockStaking) Undelegate(_ context.Context, _ sdk.AccAddress, val sdk.ValAddress, shares math.LegacyDec) (time.Time, math.Int, error) {
 	m.undelegated = shares
+	if v, ok := m.validators[val.String()]; ok {
+		v.Tokens, v.DelegatorShares, v.Jailed = math.ZeroInt(), math.LegacyZeroDec(), true
+		m.validators[val.String()] = v
+	}
 	return time.Time{}, shares.TruncateInt(), nil
 }
 func (m *mockStaking) ValidatorAddressCodec() address.Codec {
 	return addresscodec.NewBech32Codec("veranavaloper")
+}
+func (m *mockStaking) SetValidator(_ context.Context, v stakingtypes.Validator) error {
+	m.validators[v.OperatorAddress] = v
+	return nil
+}
+func (m *mockStaking) GetUnbondingType(_ context.Context, id uint64) (stakingtypes.UnbondingType, error) {
+	u, ok := m.unbondings[id]
+	if !ok {
+		return 0, stakingtypes.ErrNoUnbondingType
+	}
+	return u.kind, nil
+}
+func (m *mockStaking) GetValidatorByUnbondingID(_ context.Context, id uint64) (stakingtypes.Validator, error) {
+	v, ok := m.validators[m.unbondings[id].validator]
+	if !ok {
+		return stakingtypes.Validator{}, stakingtypes.ErrNoValidatorFound
+	}
+	return v, nil
+}
+
+type mockConsensus struct{ params cmtproto.ConsensusParams }
+
+func (c *mockConsensus) Params(context.Context, *consensustypes.QueryParamsRequest) (*consensustypes.QueryParamsResponse, error) {
+	return &consensustypes.QueryParamsResponse{Params: &c.params}, nil
 }
 
 type mockCorporations struct{ policies map[string]bool }
@@ -98,9 +139,14 @@ type mockGroups struct {
 	groupID uint64
 	members []string
 	windows group.DecisionPolicyWindows
+	groupOf map[string]uint64
+	propOf  map[uint64]string
 }
 
 func (g *mockGroups) GroupPolicyInfo(_ context.Context, req *group.QueryGroupPolicyInfoRequest) (*group.QueryGroupPolicyInfoResponse, error) {
+	if id, ok := g.groupOf[req.Address]; ok {
+		return &group.QueryGroupPolicyInfoResponse{Info: &group.GroupPolicyInfo{Address: req.Address, GroupId: id, Admin: req.Address}}, nil
+	}
 	if req.Address != authority {
 		return nil, errors.New("not found")
 	}
@@ -119,6 +165,14 @@ func (g *mockGroups) GroupMembers(context.Context, *group.QueryGroupMembersReque
 	return res, nil
 }
 
+func (g *mockGroups) Proposal(_ context.Context, req *group.QueryProposalRequest) (*group.QueryProposalResponse, error) {
+	policy, ok := g.propOf[req.ProposalId]
+	if !ok {
+		return nil, errors.New("not found")
+	}
+	return &group.QueryProposalResponse{Proposal: &group.Proposal{Id: req.ProposalId, GroupPolicyAddress: policy}}, nil
+}
+
 type mockRouter struct{ msgs []sdk.Msg }
 
 func (r *mockRouter) Handler(sdk.Msg) baseapp.MsgServiceHandler {
@@ -129,15 +183,16 @@ func (r *mockRouter) Handler(sdk.Msg) baseapp.MsgServiceHandler {
 }
 
 type fixture struct {
-	ctx     sdk.Context
-	k       keeper.Keeper
-	msg     types.MsgServer
-	staking *mockStaking
-	corps   *mockCorporations
-	groups  *mockGroups
-	router  *mockRouter
-	member  sdk.AccAddress
-	pubkey  *codectypes.Any
+	ctx       sdk.Context
+	k         keeper.Keeper
+	msg       types.MsgServer
+	staking   *mockStaking
+	consensus *mockConsensus
+	corps     *mockCorporations
+	groups    *mockGroups
+	router    *mockRouter
+	member    sdk.AccAddress
+	pubkey    *codectypes.Any
 }
 
 func newFixture(t *testing.T) *fixture {
@@ -145,16 +200,22 @@ func newFixture(t *testing.T) *fixture {
 	anyPk, err := codectypes.NewAnyWithValue(ed25519.GenPrivKey().PubKey())
 	require.NoError(t, err)
 	member := types.GroupPolicyAddress(2)
+	key := storetypes.NewKVStoreKey(types.ModuleName)
+	db := dbm.NewMemDB()
+	cms := store.NewCommitMultiStore(db, log.NewNopLogger())
+	cms.MountStoreWithDB(key, storetypes.StoreTypeIAVL, db)
+	require.NoError(t, cms.LoadLatestVersion())
 	f := &fixture{
-		ctx:     sdk.NewContext(nil, cmtproto.Header{}, false, log.NewNopLogger()),
-		staking: newMockStaking(),
-		corps:   &mockCorporations{policies: map[string]bool{member.String(): true}},
-		groups:  &mockGroups{groupID: 1, members: []string{member.String()}, windows: group.DecisionPolicyWindows{VotingPeriod: 30 * time.Second, MinExecutionPeriod: 10 * time.Second}},
-		router:  &mockRouter{},
-		member:  member,
-		pubkey:  anyPk,
+		ctx:       sdk.NewContext(cms, cmtproto.Header{}, false, log.NewNopLogger()),
+		staking:   newMockStaking(),
+		consensus: &mockConsensus{params: cmttypes.DefaultConsensusParams().ToProto()},
+		corps:     &mockCorporations{policies: map[string]bool{member.String(): true}},
+		groups:    &mockGroups{groupID: 1, members: []string{member.String()}, windows: group.DecisionPolicyWindows{VotingPeriod: 30 * time.Second, MinExecutionPeriod: 10 * time.Second}, groupOf: map[string]uint64{member.String(): 2}, propOf: map[uint64]string{}},
+		router:    &mockRouter{},
+		member:    member,
+		pubkey:    anyPk,
 	}
-	f.k = keeper.NewKeeper(authority, codec.NewProtoCodec(codectypes.NewInterfaceRegistry()), addresscodec.NewBech32Codec("verana"), f.staking, f.corps, f.groups, f.router)
+	f.k = keeper.NewKeeper(runtime.NewKVStoreService(key), authority, codec.NewProtoCodec(codectypes.NewInterfaceRegistry()), addresscodec.NewBech32Codec("verana"), f.staking, f.consensus, f.corps, f.groups, f.router)
 	f.msg = keeper.NewMsgServerImpl(f.k)
 	return f
 }
@@ -196,6 +257,17 @@ func TestAddValidator_AcceptsUppercaseMember(t *testing.T) {
 	_, err := f.msg.AddValidator(f.ctx, msg)
 	require.NoError(t, err)
 	require.Len(t, f.router.msgs, 1)
+}
+
+func TestAddValidator_AcceptsSeatStoredInUppercase(t *testing.T) {
+	f := newFixture(t)
+	f.groups.members = []string{strings.ToUpper(f.member.String())}
+	_, err := f.msg.AddValidator(f.ctx, addMsg(f))
+	require.NoError(t, err)
+	require.Len(t, f.router.msgs, 1)
+	member, err := f.k.IsCouncilMember(f.ctx, f.member.String())
+	require.NoError(t, err)
+	require.True(t, member)
 }
 
 func TestAddValidator_RejectsWhenFull(t *testing.T) {
@@ -264,6 +336,48 @@ func TestAddValidator_StakesFixedBondFromOperator(t *testing.T) {
 	require.True(t, create.Commission.MaxRate.IsZero())
 }
 
+func TestAddValidator_RebondsKeptRecordWithItsKey(t *testing.T) {
+	f := newFixture(t)
+	t0 := time.Unix(1000, 0).UTC()
+	valAddr := holdAt(t, f, t0)
+	msg := addMsg(f)
+	msg.Description.Moniker = "back"
+	_, err := f.msg.AddValidator(f.at(12, t0.Add(time.Second)), msg)
+	require.NoError(t, err)
+
+	require.Len(t, f.router.msgs, 3)
+	edit, ok := f.router.msgs[0].(*stakingtypes.MsgEditValidator)
+	require.True(t, ok)
+	require.Equal(t, valAddr.String(), edit.ValidatorAddress)
+	require.Equal(t, "back", edit.Description.Moniker)
+	del, ok := f.router.msgs[1].(*stakingtypes.MsgDelegate)
+	require.True(t, ok)
+	require.Equal(t, f.member.String(), del.DelegatorAddress)
+	require.Equal(t, valAddr.String(), del.ValidatorAddress)
+	require.Equal(t, types.ValidatorBond(denom), del.Amount)
+	unjail, ok := f.router.msgs[2].(*slashingtypes.MsgUnjail)
+	require.True(t, ok)
+	require.Equal(t, valAddr.String(), unjail.ValidatorAddr)
+
+	require.Zero(t, f.record(t, valAddr).UnbondingOnHoldRefCount)
+	held, err := f.k.Holds.Has(f.ctx, valAddr)
+	require.NoError(t, err)
+	require.False(t, held)
+}
+
+func TestAddValidator_RefusesNewKeyWhileRecordKept(t *testing.T) {
+	f := newFixture(t)
+	valAddr := holdAt(t, f, time.Unix(1000, 0).UTC())
+	msg := addMsg(f)
+	pk, err := codectypes.NewAnyWithValue(ed25519.GenPrivKey().PubKey())
+	require.NoError(t, err)
+	msg.Pubkey = pk
+	_, err = f.msg.AddValidator(f.ctx, msg)
+	require.ErrorIs(t, err, types.ErrValidatorRecordKept)
+	require.Empty(t, f.router.msgs)
+	require.EqualValues(t, 1, f.record(t, valAddr).UnbondingOnHoldRefCount)
+}
+
 func TestRemoveValidator_RejectsUnknown(t *testing.T) {
 	f := newFixture(t)
 	_, err := f.msg.RemoveValidator(f.ctx, &types.MsgRemoveValidator{Authority: authority, ValidatorAddress: f.member.String()})
@@ -323,4 +437,29 @@ func TestCouncilQuery_ListsMembersWithoutBondedValidator(t *testing.T) {
 	require.EqualValues(t, 1, res.GroupId)
 	require.Equal(t, []string{f.member.String(), other}, res.Members)
 	require.Equal(t, []string{other}, res.MembersWithoutValidator)
+}
+
+func TestCouncilQuery_MatchesSeatStoredInUppercase(t *testing.T) {
+	f := newFixture(t)
+	f.seat(t, stakingtypes.Bonded)
+	f.groups.members = []string{strings.ToUpper(f.member.String())}
+	res, err := keeper.NewQueryServerImpl(f.k).Council(f.ctx, &types.QueryCouncilRequest{})
+	require.NoError(t, err)
+	require.Equal(t, []string{f.member.String()}, res.Members)
+	require.NotContains(t, res.ValidatorsWithoutSeat, f.member.String())
+	require.Empty(t, res.MembersWithoutValidator)
+}
+
+func TestHoldsQuery_ListsHolds(t *testing.T) {
+	f := newFixture(t)
+	q := keeper.NewQueryServerImpl(f.k)
+	res, err := q.Holds(f.ctx, &types.QueryHoldsRequest{})
+	require.NoError(t, err)
+	require.Empty(t, res.Holds)
+
+	t0 := time.Unix(1000, 0).UTC()
+	valAddr := holdAt(t, f, t0)
+	res, err = q.Holds(f.ctx, &types.QueryHoldsRequest{})
+	require.NoError(t, err)
+	require.Equal(t, []types.GenesisValidatorHold{{ValidatorAddress: valAddr.String(), LastHeight: 11, LastTime: &t0}}, res.Holds)
 }

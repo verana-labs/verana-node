@@ -55,7 +55,7 @@ func TestCredentialSchema_App(t *testing.T) {
 
 	require.True(t, execOK(group(owner, &vstypes.MsgRegisterVerifiableService{Corporation: policy, Signer: policy, Vid: "did:web:cs.example"})))
 	require.True(t, execOK(group(owner, &ectypes.MsgCreateEcosystem{
-		Corporation: policy, Signer: policy, VsId: 1, Language: "en", DocUrl: "https://cs.example/gf.pdf", DocDigestSri: "sha256-aGVsbG8=",
+		Corporation: policy, Signer: policy, VsId: 1, Language: "en", DocUrl: "https://cs.example/gf.pdf", DocDigestSri: "sha256-LPJNul+wow4m6DsqxbninhsWHlwfp0JecwQzYpOLmCQ=",
 	})))
 	ctx := c.app.NewContext(true)
 	co, err := c.app.CoKeeper.ResolveCorporationByPolicyAddress(ctx, policy)

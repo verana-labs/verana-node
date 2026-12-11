@@ -6,10 +6,16 @@ import (
 	"cosmossdk.io/core/address"
 	"cosmossdk.io/math"
 	sdk "github.com/cosmos/cosmos-sdk/types"
+	authtypes "github.com/cosmos/cosmos-sdk/x/auth/types"
 	stakingtypes "github.com/cosmos/cosmos-sdk/x/staking/types"
 
 	cstypes "github.com/verana-labs/verana-node/x/cs/types"
 )
+
+// AccountKeeper lists the module accounts.
+type AccountKeeper interface {
+	GetModulePermissions() map[string]authtypes.PermissionsForAddress
+}
 
 type BankKeeper interface {
 	GetBalance(ctx context.Context, addr sdk.AccAddress, denom string) sdk.Coin

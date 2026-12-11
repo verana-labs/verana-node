@@ -107,7 +107,7 @@ func aminoParitySamples() []struct {
 		name string
 		msg  proto.Message
 	}{
-		{"ac/MsgUpdateParams", &acv1.MsgUpdateParams{Signer: apCouncil, Params: &acv1.Params{AccreditationMaxEntriesPerParticipation: 50}}},
+		{"ac/MsgUpdateParams", &acv1.MsgUpdateParams{Signer: apCouncil, Params: &acv1.Params{AccreditationMaxEntriesPerParticipation: 50}, Keys: []string{"accreditation_max_entries_per_participation"}}},
 		{"ac/MsgStartOnboarding", &acv1.MsgStartOnboarding{Corporation: apCorp, Signer: apSigner, Role: tdv1.AccreditationRole_ISSUER, ValidatorAccreditationId: 3, ValidationFees: 5, IssuanceFees: 6, VerificationFees: 7, VuaRewardRate: "50000000000000000", VsId: 2}},
 		{"ac/MsgRenewOnboarding", &acv1.MsgRenewOnboarding{Corporation: apCorp, Signer: apSigner, Id: 4}},
 		{"ac/MsgValidateOnboarding", &acv1.MsgValidateOnboarding{Corporation: apCorp, Signer: apSigner, Id: 4, EffectiveUntil: apTime("2027-01-01T00:00:00Z"), ValidationFees: 1, IssuanceFees: 3, VerificationFees: 2, OnboardingSummaryDigest: "sha384-OLBgp1GsljhM2TJ+sbHjaiH9txEUvgdDTAzHv2P24donTt6/529l+9Ua0vFImLlb", IssuanceFeeDiscount: "500000000000000000", VerificationFeeDiscount: "250000000000000000"}},
@@ -123,7 +123,7 @@ func aminoParitySamples() []struct {
 		{"ac/MsgRecordCredentialIssuance", &acv1.MsgRecordCredentialIssuance{Corporation: apCorp, Signer: apSigner, ExchangeId: "ex-1", SchemaId: 3, IssuerAccreditationId: 5, IssuerVsId: 2, VuaIssuerAccreditationId: 6, CredentialDigest: apDigest(), CredentialValidUntil: apTime("2027-06-01T12:00:00Z")}},
 		{"ac/MsgRecordCredentialPresentation", &acv1.MsgRecordCredentialPresentation{Corporation: apCorp, Signer: apSigner, ExchangeId: "ex-2", SchemaId: 3, VerifierAccreditationId: 7, VerifierVsId: 4, IssuerAccreditationId: 5, IssuerVsId: 2, VuaIssuerAccreditationId: 6, PresentationDigest: apDigest()}},
 
-		{"co/MsgUpdateParams", &cov1.MsgUpdateParams{Signer: apCouncil, Params: &cov1.Params{}}},
+		{"co/MsgUpdateParams", &cov1.MsgUpdateParams{Signer: apCouncil, Params: &cov1.Params{}, Keys: []string{"vs_registration_deposit"}}},
 		{"co/MsgCreateCorporation", &cov1.MsgCreateCorporation{
 			Signer: apSigner, Members: []*cov1.Member{{Address: "verana1member", Weight: "1", Metadata: "m"}},
 			GroupMetadata: "g", GroupPolicyMetadata: "p",
@@ -141,7 +141,7 @@ func aminoParitySamples() []struct {
 			CredentialSchemaVerifierGrantorAccreditationValidityPeriodMaxDays: 3650, CredentialSchemaIssuerAccreditationValidityPeriodMaxDays: 3650,
 			CredentialSchemaVerifierAccreditationValidityPeriodMaxDays: 3650, CredentialSchemaHolderAccreditationValidityPeriodMaxDays: 3650,
 			CredentialSchemaPresentationValidityPeriodMaxDays: 365,
-		}}},
+		}, Keys: []string{"credential_schema_schema_max_size", "credential_schema_presentation_validity_period_max_days"}}},
 		{"cs/MsgCreateCredentialSchema", &csv1.MsgCreateCredentialSchema{
 			Corporation: apCorp, Signer: apSigner, JsonSchema: `{"$id":"vpr:verana:mainnet/cs/v1/js/1","title":"A & B <c>"}`,
 			IssuerOnboardingMode: 1, VerifierOnboardingMode: 2, PricingAssetType: 1, PricingAsset: "uvna", DigestAlgorithm: "sha384",
@@ -181,14 +181,14 @@ func aminoParitySamples() []struct {
 			ValidatorNodeBudget: "300000000000000000", ValidatorTargetUptime: "950000000000000000", ValidatorMinUptime: "500000000000000000",
 			CouncilBudget: "100000000000000000", FoundationBudget: "100000000000000000", FoundationAccount: "verana1foundation",
 			VnaHolderMaxYieldRate: "80000000000000000", UnbondingPeriod: apDur(21 * day), BondingEnabled: true,
-		}}},
+		}, Keys: []string{"validator_node_budget", "foundation_account", "bonding_enabled"}}},
 
-		{"ec/MsgUpdateParams", &ecv1.MsgUpdateParams{Signer: apCouncil, Params: &ecv1.Params{}}},
+		{"ec/MsgUpdateParams", &ecv1.MsgUpdateParams{Signer: apCouncil, Params: &ecv1.Params{}, Keys: []string{"ecosystem_creation_deposit"}}},
 		{"ec/MsgCreateEcosystem", &ecv1.MsgCreateEcosystem{Corporation: apCorp, Signer: apSigner, VsId: 2, Language: "en", DocUrl: "https://eco.example/egf.pdf", DocDigestSri: "sha384-abc"}},
 		{"ec/MsgUpdateEcosystem", &ecv1.MsgUpdateEcosystem{Corporation: apCorp, Signer: apSigner, Id: 7, VsId: 3, Transition: apDur(time.Hour)}},
 		{"ec/MsgArchiveEcosystem", &ecv1.MsgArchiveEcosystem{Corporation: apCorp, Signer: apSigner, Id: 7, Archive: true}},
 
-		{"gf/MsgUpdateParams", &gfv1.MsgUpdateParams{Signer: apCouncil, Params: &gfv1.Params{GfAcceptanceGraceMin: apDur(30 * day)}}},
+		{"gf/MsgUpdateParams", &gfv1.MsgUpdateParams{Signer: apCouncil, Params: &gfv1.Params{GfAcceptanceGraceMin: apDur(30 * day)}, Keys: []string{"gf_acceptance_grace_min"}}},
 		{"gf/MsgAddGovernanceFrameworkDocument", &gfv1.MsgAddGovernanceFrameworkDocument{Corporation: apCorp, Signer: apSigner, EcosystemId: 7, DocLanguage: "en", DocUrl: "https://eco.example/egf-v2.pdf", DocDigestSri: "sha384-abc", Version: 2}},
 		{"gf/MsgAddGovernanceFrameworkDocument/network", &gfv1.MsgAddGovernanceFrameworkDocument{Signer: apCouncil, Network: true, DocLanguage: "en", DocUrl: "https://verana.example/ngf.pdf", DocDigestSri: "sha384-abc", Version: 2}},
 		{"gf/MsgIncreaseActiveGovernanceFrameworkVersion", &gfv1.MsgIncreaseActiveGovernanceFrameworkVersion{Corporation: apCorp, Signer: apSigner, EcosystemId: 7, AcceptanceGrace: apDur(30 * day)}},
@@ -206,13 +206,13 @@ func aminoParitySamples() []struct {
 		{"poa/MsgRemoveValidator", &poav1.MsgRemoveValidator{Authority: apCouncil, ValidatorAddress: "veranavaloper1validator"}},
 		{"poa/MsgSelfRemoveValidator", &poav1.MsgSelfRemoveValidator{ValidatorAddress: "veranavaloper1validator"}},
 
-		{"td/MsgUpdateParams", &tdv1.MsgUpdateParams{Signer: apCouncil, Params: tdParams}},
-		{"td/MsgUpdateParams/pending", &tdv1.MsgUpdateParams{Signer: apCouncil, Params: tdParams, PendingTuDecayRate: "2000000000000000"}},
+		{"td/MsgUpdateParams", &tdv1.MsgUpdateParams{Signer: apCouncil, Params: tdParams, Keys: []string{"trust_deposit_rate", "network_gas_price", "max_gas_per_msg_type"}}},
+		{"td/MsgUpdateParams/tu-decay-rate", &tdv1.MsgUpdateParams{Signer: apCouncil, Params: &tdv1.Params{TuDecayRate: "2000000000000000"}, Keys: []string{"tu_decay_rate"}}},
 		{"td/MsgSlashTrustDeposit", &tdv1.MsgSlashTrustDeposit{Signer: apCouncil, CorporationId: 4, Percent: "250000000000000000", Exclude: true}},
 		{"td/MsgRepaySlash", &tdv1.MsgRepaySlash{Corporation: apCorp, Signer: apSigner, VsId: 2, SchemaId: 3, Role: tdv1.AccreditationRole_ISSUER}},
 		{"td/MsgSetCorporationExclusion", &tdv1.MsgSetCorporationExclusion{Signer: apCouncil, CorporationId: 4, Excluded: true}},
 
-		{"vs/MsgUpdateParams", &vsv1.MsgUpdateParams{Signer: apCouncil, Params: &vsv1.Params{VsRegistrationDeposit: 1000, EcosystemCreationDeposit: 2000, VidRotationMaxTransition: apDur(7 * day), VsAccountFeePeriod: apDur(30 * day)}}},
+		{"vs/MsgUpdateParams", &vsv1.MsgUpdateParams{Signer: apCouncil, Params: &vsv1.Params{VsRegistrationDeposit: 1000, EcosystemCreationDeposit: 2000, VidRotationMaxTransition: apDur(7 * day), VsAccountFeePeriod: apDur(30 * day)}, Keys: []string{"vs_registration_deposit", "vs_account_fee_period"}}},
 		{"vs/MsgRegisterVerifiableService", &vsv1.MsgRegisterVerifiableService{
 			Corporation: apCorp, Signer: apSigner, Vid: "did:web:vs.example", VsAccount: "verana1vsaccount", VsAccountMsgTypes: sponsored,
 			VsAccountSpendLimit: apCoins("uvna", "70"), VsAccountFeeSpendLimit: apCoins("uvna", "40"), VsAccountPeriod: apDur(time.Hour),
@@ -224,7 +224,7 @@ func aminoParitySamples() []struct {
 		{"vs/MsgUpdateVerifiableService/clear-account", &vsv1.MsgUpdateVerifiableService{Corporation: apCorp, Signer: apSigner, VsId: 2}},
 		{"vs/MsgRotateVerifiableIdentifier", &vsv1.MsgRotateVerifiableIdentifier{Signer: apCorp, VsId: 2, Vid: "did:web:new.example", Transition: apDur(time.Hour)}},
 
-		{"xr/MsgUpdateParams", &xrv1.MsgUpdateParams{Signer: apCouncil, Params: &xrv1.Params{TwapWindow: apDur(10 * time.Minute)}}},
+		{"xr/MsgUpdateParams", &xrv1.MsgUpdateParams{Signer: apCouncil, Params: &xrv1.Params{TwapWindow: apDur(10 * time.Minute)}, Keys: []string{"twap_window"}}},
 		{"xr/MsgCreateExchangeRate", &xrv1.MsgCreateExchangeRate{Signer: apCouncil, BaseAssetType: csv1.PricingAssetType_COIN, BaseAsset: "uvna", QuoteAssetType: csv1.PricingAssetType_FIAT, QuoteAsset: "USD", Rate: 1500, RateScale: 6, ValidityDuration: apDur(time.Hour)}},
 		{"xr/MsgUpdateExchangeRate", &xrv1.MsgUpdateExchangeRate{Signer: "verana1feeder", Id: 1, Rate: 1600}},
 		{"xr/MsgUpdateExchangeRate/above-2^53", &xrv1.MsgUpdateExchangeRate{Signer: "verana1feeder", Id: 1, Rate: 9_007_199_254_740_993}},
@@ -240,17 +240,17 @@ func aminoParitySamples() []struct {
 		{"vs/MsgUpdateParams/empty", &vsv1.MsgUpdateParams{Signer: apCouncil, Params: &vsv1.Params{}}},
 		{"xr/MsgUpdateParams/empty", &xrv1.MsgUpdateParams{Signer: apCouncil, Params: &xrv1.Params{}}},
 		{"xr/MsgCreateExchangeRate/no-validity", &xrv1.MsgCreateExchangeRate{Signer: apCouncil, BaseAssetType: csv1.PricingAssetType_COIN, BaseAsset: "uvna", QuoteAssetType: csv1.PricingAssetType_FIAT, QuoteAsset: "USD", Rate: 1500, RateScale: 6}},
-		{"ds/MsgUpdateParams/partial", &dsv1.MsgUpdateParams{Signer: apCouncil, Params: &dsv1.Params{ValidatorNodeBudget: "1000000000000000000", UnbondingPeriod: apDur(21 * day)}}},
+		{"ds/MsgUpdateParams/partial", &dsv1.MsgUpdateParams{Signer: apCouncil, Params: &dsv1.Params{ValidatorNodeBudget: "1000000000000000000", UnbondingPeriod: apDur(21 * day)}, Keys: []string{"validator_node_budget", "unbonding_period"}}},
 		{"group/MsgSubmitProposal/no-exec", &groupv1.MsgSubmitProposal{
 			GroupPolicyAddress: apCouncil, Proposers: []string{"verana1member"}, Title: "t", Summary: "s",
 			Messages: []*anypb.Any{
 				apAny("/verana.co.v1.MsgUpdateParams", &cov1.MsgUpdateParams{Signer: apCouncil, Params: &cov1.Params{}}),
-				apAny("/verana.ds.v1.MsgUpdateParams", &dsv1.MsgUpdateParams{Signer: apCouncil, Params: &dsv1.Params{ValidatorNodeBudget: "1000000000000000000", UnbondingPeriod: apDur(21 * day)}}),
+				apAny("/verana.ds.v1.MsgUpdateParams", &dsv1.MsgUpdateParams{Signer: apCouncil, Params: &dsv1.Params{ValidatorNodeBudget: "1000000000000000000", UnbondingPeriod: apDur(21 * day)}, Keys: []string{"validator_node_budget", "unbonding_period"}}),
 			},
 		}},
 		{"group/MsgSubmitProposal/td-params", &groupv1.MsgSubmitProposal{
 			GroupPolicyAddress: apCouncil, Proposers: []string{"verana1member"}, Metadata: "ipfs://proposal", Title: "Update td params", Summary: "gas caps",
-			Messages: []*anypb.Any{apAny("/verana.td.v1.MsgUpdateParams", &tdv1.MsgUpdateParams{Signer: apCouncil, Params: tdParams, PendingTuDecayRate: "2000000000000000"})},
+			Messages: []*anypb.Any{apAny("/verana.td.v1.MsgUpdateParams", &tdv1.MsgUpdateParams{Signer: apCouncil, Params: tdParams, Keys: []string{"max_gas_per_msg_type"}})},
 			Exec:     groupv1.Exec_EXEC_TRY,
 		}},
 		{"group/MsgSubmitProposal/members", &groupv1.MsgSubmitProposal{

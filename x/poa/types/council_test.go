@@ -2,9 +2,11 @@ package types_test
 
 import (
 	"encoding/binary"
+	"math"
 	"os"
 	"strconv"
 	"testing"
+	"time"
 
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	authtypes "github.com/cosmos/cosmos-sdk/x/auth/types"
@@ -41,6 +43,13 @@ func TestCouncilPercentage_MatchesCeilTwoThirds(t *testing.T) {
 			require.NoError(t, err)
 			require.Equalf(t, yes >= need, res.Allow, "seats=%d yes=%d need=%d", n, yes, need)
 		}
+	}
+}
+
+func TestCheckCouncilWindows_RefusesHugeMinExecutionPeriod(t *testing.T) {
+	for _, minExec := range []time.Duration{math.MaxInt64, math.MaxInt64 - time.Hour, math.MaxInt64 - types.MinCouncilExecutionWindow + 1} {
+		w := &group.DecisionPolicyWindows{VotingPeriod: time.Hour, MinExecutionPeriod: minExec}
+		require.ErrorIs(t, types.CheckCouncilWindows(w), types.ErrCouncilIntegrity, minExec)
 	}
 }
 

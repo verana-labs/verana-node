@@ -1,7 +1,9 @@
 package validation_test
 
 import (
+	"strings"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/require"
 
@@ -42,21 +44,46 @@ func TestIsValidBCP47(t *testing.T) {
 	}{
 		{"en", true},
 		{"en-US", true},
+		{"EN-us", true},
 		{"zh-Hant", true},
-		{"hy-Latn-IT-arevela", true}, // 18 chars: old 17-cap regexes wrongly rejected this
-		{"en-x-foo", true},   // private-use subtag
-		{"zz-1234", true},    // well-formed: "1234" is a valid variant subtag
+		{"zh-Hans-CN", true},
+		{"zh-min-nan", true}, // extlang subtags
+		{"sl-rozaj-biske", true},
+		{"de-CH-1901", true},
+		{"es-419", true},
+		{"en-x-foo", true}, // private-use subtag
+		{"x-whatever", true},
+		{"zz-1234", true}, // well-formed: "1234" is a valid variant subtag
+		{"en-a-bbb-x-a", true},
+		{"i-klingon", true},           // irregular grandfathered tag
+		{"hy-Latn-IT-arevela", false}, // 18 chars: above MaxLanguageTagLength
 		{"", false},
 		{"e", false},         // primary subtag too short
 		{"abcdefghi", false}, // primary subtag too long (>8)
 		{"123", false},       // primary subtag must start with a letter
 		{"en-", false},       // trailing separator
+		{"en_US", false},
+		{"en-US_POSIX", false},
+		{"i_klingon", false},
+		{"sr_Latn_RS", false},
+		{"en-a", false},      // extension without subtags
+		{"en-x", false},      // private use without subtags
+		{"abcd-efg", false},  // extlang only follows a 2-3 letter language
+		{"en-US-001", false}, // second region
+		{"en US", false},
 	}
 	for _, c := range cases {
 		t.Run(c.in, func(t *testing.T) {
 			require.Equal(t, c.want, validation.IsValidBCP47(c.in), "input: %q", c.in)
 		})
 	}
+}
+
+func TestIsValidBCP47_LongTagRefusedFast(t *testing.T) {
+	long := "en" + strings.Repeat("-abcdefgh", 80_000)
+	start := time.Now()
+	require.False(t, validation.IsValidBCP47(long))
+	require.Less(t, time.Since(start), 10*time.Millisecond)
 }
 
 func TestIsValidURL(t *testing.T) {
@@ -66,11 +93,20 @@ func TestIsValidURL(t *testing.T) {
 	}{
 		{"http://example.com", true},
 		{"https://example.com/path?q=1", true},
+		{"https://example.com/a%20b#frag", true},
+		{"https://[::1]:8080/x", true},
 		{"", false},
 		{"http://", false},  // host-less: the old scheme-only check passed this
 		{"https://", false}, // host-less
+		{"https://:443/x", false},
 		{"ftp://example.com", false},
 		{"example.com", false},
+		{"https://example.com/a b", false},
+		{"https://example.com/\tx", false},
+		{"https://example.com/\x7f", false},
+		{"https://example.com/%zz", false},
+		{"https://example.com/%2", false},
+		{"https://example.com/caf\u00e9", false},
 	}
 	for _, c := range cases {
 		t.Run(c.in, func(t *testing.T) {
@@ -80,21 +116,39 @@ func TestIsValidURL(t *testing.T) {
 }
 
 func TestIsValidDigestSRI(t *testing.T) {
+	const (
+		sha256 = "sha256-47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU="
+		sha384 = "sha384-OLBgp1GsljhM2TJ+sbHjaiH9txEUvgdDTAzHv2P24donTt6/529l+9Ua0vFImLlb"
+		sha512 = "sha512-z4PhNX7vuL3xVChQ1m2AB9Yg5AULVxXcg/SpIdNs6c5H0NE8XYXysP+DGNKHfuwvY7kxvUdBeoGlODJ6+SfaPg=="
+	)
 	cases := []struct {
 		name string
 		in   string
 		want bool
 	}{
-		{"sha256 with padding", "sha256-abc+/=", true},
-		{"sha384 double padding", "sha384-Zm9vYg==", true},
-		{"sha512 single padding", "sha512-aGVsbG8=", true},
-		{"sha256 no padding", "sha256-MzNNbQTWCSUSi0bbz7dbua+RcENv7C6FvlmYJ1Y", true},
+		{"sha256", sha256, true},
+		{"sha384", sha384, true},
+		{"sha512", sha512, true},
+		{"several digests", sha256 + " " + sha384 + "\t \t" + sha512, true},
 		{"empty", "", false},
 		{"no algo prefix", "abcdef==", false},
 		{"unsupported algo", "md5-deadbeef", false},
+		{"upper-case algo", "SHA384-OLBgp1GsljhM2TJ+sbHjaiH9txEUvgdDTAzHv2P24donTt6/529l+9Ua0vFImLlb", false},
 		{"wrong separator", "sha256:abc", false},
 		{"bad chars", "sha256-!@#", false},
 		{"empty body", "sha384-", false},
+		{"short sha384", "sha384-Zm9vYg==", false},
+		{"one character", "sha384-A", false},
+		{"sha384 of a sha256 length", "sha384-47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU=", false},
+		{"sha256 without padding", "sha256-47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU", false},
+		{"non-zero padding bits", "sha256-47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFV=", false},
+		{"base64url alphabet", "sha256-47DEQpj8HBSa-_TImW-5JCeuQeRkm5NMpJWZG3hSuFU=", false},
+		{"line break in value", "sha384-OLBgp1GsljhM2TJ+sbHjaiH9txEUvgdDTAzHv2P2\n4donTt6/529l+9Ua0vFImLlb", false},
+		{"one bad digest of several", sha256 + " sha384-A", false},
+		{"option", sha384 + "?foo", false},
+		{"leading space", " " + sha384, false},
+		{"trailing space", sha384 + " ", false},
+		{"newline separator", sha256 + "\n" + sha384, false},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {

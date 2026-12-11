@@ -36,7 +36,7 @@ func TestCreateEcosystem_Happy(t *testing.T) {
 	require.Equal(t, 1, f.gf.createCalls)
 	require.Equal(t, uint64(1), f.gf.createArgs.ecID)
 	require.Equal(t, "https://example.com/ec.pdf", f.gf.createArgs.docURL)
-	require.Equal(t, "sha256-aGVsbG8=", f.gf.createArgs.docDigestSRI)
+	require.Equal(t, "sha256-LPJNul+wow4m6DsqxbninhsWHlwfp0JecwQzYpOLmCQ=", f.gf.createArgs.docDigestSRI)
 
 	// a zero deposit debits nothing and names no funding account
 	require.Zero(t, f.del.debitCalls)

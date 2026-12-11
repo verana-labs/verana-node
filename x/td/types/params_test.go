@@ -8,6 +8,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/verana-labs/verana-node/testutil/paramcheck"
 	"github.com/verana-labs/verana-node/x/td/types"
 )
 
@@ -97,30 +98,42 @@ func TestParams_Validate(t *testing.T) {
 	}
 }
 
-func TestParams_CheckImmutable(t *testing.T) {
+func TestParams_Update(t *testing.T) {
 	cur := types.DefaultParams()
-	tests := []struct {
-		name  string
-		edit  func(p *types.Params)
-		valid bool
-	}{
-		{"unchanged", func(p *types.Params) {}, true},
-		{"mutable change", func(p *types.Params) { p.TrustDepositRate = math.LegacyMustNewDecFromStr("0.1") }, true},
-		{"main_fiat_currency", func(p *types.Params) { p.MainFiatCurrency = "EUR" }, false},
-		{"tu_peg_value_genesis", func(p *types.Params) { p.TuPegValueGenesis = math.LegacyNewDec(1000) }, false},
-		{"epoch_length", func(p *types.Params) { p.EpochLength = time.Hour }, false},
-		{"vna_total_supply", func(p *types.Params) { p.VnaTotalSupply = 1 }, false},
+	next := types.DefaultParams()
+	next.TrustDepositRate = math.LegacyMustNewDecFromStr("0.1")
+	next.TuDecayRate = math.LegacyMustNewDecFromStr("0.005")
+	next.NetworkGasPrice = math.LegacyMustNewDecFromStr("0.5")
+
+	got, err := cur.Update(next, []string{"trust_deposit_rate", "tu_decay_rate"})
+	require.NoError(t, err)
+	want := types.DefaultParams()
+	want.TrustDepositRate = next.TrustDepositRate
+	require.Equal(t, want, got, "tu_decay_rate waits as the pending rate, network_gas_price is not named")
+
+	for _, key := range []string{"main_fiat_currency", "tu_peg_value_genesis", "epoch_length", "vna_total_supply"} {
+		_, err := cur.Update(cur, []string{key})
+		require.ErrorIs(t, err, types.ErrImmutableParam, key)
 	}
-	for _, tc := range tests {
-		t.Run(tc.name, func(t *testing.T) {
-			next := types.DefaultParams()
-			tc.edit(&next)
-			err := next.CheckImmutable(cur)
-			if tc.valid {
-				require.NoError(t, err)
-			} else {
-				require.ErrorIs(t, err, types.ErrImmutableParam)
-			}
-		})
+	for name, keys := range map[string][]string{"none": nil, "unknown": {"share_value"}, "twice": {"vua_reward_rate", "vua_reward_rate"}} {
+		_, err := cur.Update(next, keys)
+		require.ErrorIs(t, err, types.ErrInvalidParams, name)
 	}
+}
+
+func TestParams_UpdateSetsEveryField(t *testing.T) {
+	cur := types.DefaultParams()
+	changed := types.NewParams(math.LegacyMustNewDecFromStr("0.1"), "EUR", math.LegacyNewDec(50), math.LegacyMustNewDecFromStr("0.005"),
+		2*time.Hour, math.LegacyMustNewDecFromStr("0.1"), 1, math.LegacyMustNewDecFromStr("0.5"), []types.MaxGasEntry{{MsgTypeUrl: "/a.B", MaxGas: 1}})
+	immutable := []string{"main_fiat_currency", "tu_peg_value_genesis", "epoch_length", "vna_total_supply"}
+	paramcheck.RequireSetters(t, cur, changed, cur.Update, append(immutable, types.ParamTuDecayRate)...)
+
+	for _, key := range immutable {
+		_, err := cur.Update(changed, []string{key})
+		require.ErrorIs(t, err, types.ErrImmutableParam, key)
+	}
+	// the rate in force stays; the keeper stores the named rate as the pending rate
+	got, err := cur.Update(changed, []string{types.ParamTuDecayRate})
+	require.NoError(t, err)
+	require.Equal(t, cur, got)
 }

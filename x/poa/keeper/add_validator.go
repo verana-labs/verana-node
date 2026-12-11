@@ -2,12 +2,14 @@ package keeper
 
 import (
 	"errors"
+	"time"
 
 	errorsmod "cosmossdk.io/errors"
 	sdkmath "cosmossdk.io/math"
 	cryptotypes "github.com/cosmos/cosmos-sdk/crypto/types"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	sdkerrors "github.com/cosmos/cosmos-sdk/types/errors"
+	slashingtypes "github.com/cosmos/cosmos-sdk/x/slashing/types"
 	stakingtypes "github.com/cosmos/cosmos-sdk/x/staking/types"
 
 	"github.com/verana-labs/verana-node/util/events"
@@ -48,6 +50,7 @@ func (k Keeper) addValidator(ctx sdk.Context, msg *types.MsgAddValidator) error 
 	case err != nil && !errors.Is(err, stakingtypes.ErrNoValidatorFound):
 		return err
 	}
+	kept := err == nil
 
 	delegations, err := k.staking.GetAllDelegatorDelegations(ctx, accAddr)
 	if err != nil {
@@ -71,6 +74,12 @@ func (k Keeper) addValidator(ctx sdk.Context, msg *types.MsgAddValidator) error 
 		return err
 	}
 	description := stakingtypes.NewDescription(msg.Description.Moniker, msg.Description.Identity, msg.Description.Website, msg.Description.SecurityContact, msg.Description.Details)
+	if kept {
+		if err := k.rebond(ctx, validator, pubKey, description, accAddr, bond); err != nil {
+			return err
+		}
+		return k.emitAddValidator(ctx, msg, bond)
+	}
 	createMsg, err := stakingtypes.NewMsgCreateValidator(
 		valStr, pubKey, bond, description,
 		stakingtypes.NewCommissionRates(sdkmath.LegacyZeroDec(), sdkmath.LegacyZeroDec(), sdkmath.LegacyZeroDec()),
@@ -94,8 +103,51 @@ func (k Keeper) addValidator(ctx sdk.Context, msg *types.MsgAddValidator) error 
 	}
 	ctx.EventManager().EmitEvents(res.GetEvents())
 
+	return k.emitAddValidator(ctx, msg, bond)
+}
+
+func (k Keeper) emitAddValidator(ctx sdk.Context, msg *types.MsgAddValidator, bond sdk.Coin) error {
 	return events.EmitWithMsg(ctx, sdk.NewEvent(types.EventTypeAddValidator,
 		sdk.NewAttribute(types.AttributeKeyValidator, msg.ValidatorAddress),
 		sdk.NewAttribute(types.AttributeKeyTokens, bond.Amount.String()),
 	), false, k.cdc, msg)
+}
+
+// rebond bonds a removed validator's kept record again; only its own consensus key can come back.
+func (k Keeper) rebond(ctx sdk.Context, kept stakingtypes.Validator, pubKey cryptotypes.PubKey, description stakingtypes.Description, accAddr sdk.AccAddress, bond sdk.Coin) error {
+	keptKey, err := kept.ConsPubKey()
+	if err != nil {
+		return err
+	}
+	if !keptKey.Equals(pubKey) {
+		unbonding := "its unbonding completes"
+		if kept.IsUnbonding() {
+			unbonding += " at " + kept.UnbondingTime.UTC().Format(time.RFC3339)
+		}
+		return errorsmod.Wrapf(types.ErrValidatorRecordKept, "%s: re-seat it with its own consensus key, or with a new key once its record is deleted, after both %s and its evidence hold is released", kept.OperatorAddress, unbonding)
+	}
+	accStr, err := k.addressCodec.BytesToString(accAddr)
+	if err != nil {
+		return err
+	}
+	msgs := []sdk.Msg{
+		stakingtypes.NewMsgEditValidator(kept.OperatorAddress, description, nil, nil),
+		stakingtypes.NewMsgDelegate(accStr, kept.OperatorAddress, bond),
+	}
+	if kept.Jailed {
+		msgs = append(msgs, &slashingtypes.MsgUnjail{ValidatorAddr: kept.OperatorAddress})
+	}
+	for _, m := range msgs {
+		handler := k.router.Handler(m)
+		if handler == nil {
+			return errorsmod.Wrapf(sdkerrors.ErrUnknownRequest, "no handler for %s", sdk.MsgTypeURL(m))
+		}
+		res, err := handler(ctx, m)
+		if err != nil {
+			return err
+		}
+		ctx.EventManager().EmitEvents(res.GetEvents())
+	}
+	// the record holds shares again, so staking no longer deletes it
+	return k.release(ctx, sdk.ValAddress(accAddr))
 }

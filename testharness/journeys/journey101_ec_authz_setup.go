@@ -120,7 +120,7 @@ func RunEcosystemAuthzSetupJourney(ctx context.Context, client cosmosclient.Clie
 		corporationDID,
 		"en",
 		"https://example.com/corporation-cgf.pdf",
-		"sha384-MzNNbQTWCSUSi0bbz7dbua+RcENv7C6FvlmYJ1Y+I727HsPOHdzwELMYO9Mz68M26",
+		"sha384-MzNNbQTWCSUSi0bbz7dbua+RcENv7C6FvlmYJ1Y+I727HsPOHdzwELMYO9Mz68M2",
 	)
 	if err != nil {
 		return fmt.Errorf("step 2 failed: %w", err)

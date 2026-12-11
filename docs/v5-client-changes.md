@@ -37,6 +37,8 @@ All REST routes are `/<module>/v1/...` with the spec's paths. `docs/static/opena
 |---|---|
 | `/di/v1/get?digest=` | `digest` is the raw digest bytes in base64 (URL-encoded), no longer an SRI string. |
 | `/de/v1/authz/list` | `corporation_id` is mandatory, and the `operator` filter is gone. |
+| `/cs/v1/get?id=` | The spec path. `/cs/v1/get/{id}` still works. |
+| `/xr/v1/get` | `state` is a boolean: `true` keeps an enabled entry, `false` a disabled one; absent, no filter. |
 
 ## New REST routes
 
@@ -50,6 +52,7 @@ All REST routes are `/<module>/v1/...` with the spec's paths. `docs/static/opena
 | `/td/v1/gas-price` | Network gas price, native price, epoch, gas caps per message type |
 | `/de/v1/sponsorship/get`, `/de/v1/sponsorship/list` | Sponsorships of a sponsor |
 | `/poa/v1/council` | The council: policy address, group id, members, seats without a validator and validators without a seat |
+| `/poa/v1/holds` | Removed validators whose staking record is kept while evidence against them is admissible: operator, last height in a validator set and its block time |
 
 ## Messages
 
@@ -72,14 +75,17 @@ All REST routes are `/<module>/v1/...` with the spec's paths. `docs/static/opena
 
 New: `ac.MsgSetParticipationExclusion`, `co.MsgSetSponsor`, `de.MsgGrantSponsorship`, `de.MsgRevokeSponsorship`, `di.MsgRevokeDigest`, `gf.MsgAcceptGovernanceFrameworkVersion`, `gf.MsgAcceptCorporationGovernanceFramework`, `td.MsgSetCorporationExclusion`, `vs.MsgRegisterVerifiableService`, `vs.MsgUpdateVerifiableService`, `vs.MsgRotateVerifiableIdentifier`, `ds.MsgUpdateParams`, `vs.MsgUpdateParams`, `poa.MsgAddValidator`, `poa.MsgRemoveValidator`, `poa.MsgSelfRemoveValidator`.
 
+A corporation's group admin messages, and a seat's council votes, proposals and withdrawals, run only inside the corporation's own proposal. Sent through x/authz, they are refused with `poa` code 16.
+
 ### Field changes in messages that keep their name
 
 - The signing account is `signer` in every VPR module. It replaces `authority` (every `MsgUpdateParams`, the council messages of `xr`) and `operator` (the delegable messages of `co`, `ec`, `cs`, `gf`, `td`, `pp`, `di` and `de` in v0.10). In `xr`, the v0.10 `operator` was the feeder, never delegable: it signed Update Exchange Rate and was the grantee of the authorization messages. It is now `signer` and `feeder`. A delegable message also names the `corporation` it acts for. On the group-proposal path, `signer` is the corporation's policy address. The `poa` messages `MsgAddValidator` and `MsgRemoveValidator` keep `authority`.
+- Every `MsgUpdateParams` takes `keys`, the names of the parameters to update (their field names in `params`). Only those are written; the other fields of `params` are ignored. An empty list, an unknown or repeated name, and the immutable `td` parameters are refused.
 - DIDs are gone from the entities and messages: `Corporation.did` and `Ecosystem.did` are replaced by `vs_id`, a `VerifiableService` entry whose `vid` is the identifier. `MsgUpdateCorporation` and `MsgUpdateEcosystem` take `vs_id`.
 - `Ecosystem.corporation_id` and every `modified` field are removed.
 - `cs`: `*_validation_validity_period` becomes `*_accreditation_validity_period`, in the schema, `MsgUpdateCredentialSchema` and the parameters. The list query drops the onboarding-mode and `modified_after` filters.
-- `xr`: `ExchangeRateAuthorization.operator` becomes `feeder`; `MsgCreateExchangeRate` drops `state`; the get query takes `expires` instead of `expire_ts`; the `max_validity_duration` parameter is replaced by `twap_window`.
-- `td`: `TrustDeposit` holds `tu`, `fiat_cost`, `unrepaid_slash`, `unrepaid_fiat` and `excluded` instead of shares and deposit amounts. The share and yield parameters are replaced by the trust unit, epoch and network fee parameters. `MsgUpdateParams` gains `pending_tu_decay_rate`, the only way to change `tu_decay_rate`: `params.tu_decay_rate` must be the rate in force. `/td/v1/params` returns `pending_tu_decay_rate`, unset when none is pending.
+- `xr`: `ExchangeRateAuthorization.operator` becomes `feeder`; `MsgCreateExchangeRate` drops `state`; the get query takes `expires` instead of `expire_ts`, and a boolean `state` instead of the `StateFilter` enum; the `max_validity_duration` parameter is replaced by `twap_window`.
+- `td`: `TrustDeposit` holds `tu`, `fiat_cost`, `unrepaid_slash`, `unrepaid_fiat` and `excluded` instead of shares and deposit amounts. The share and yield parameters are replaced by the trust unit, epoch and network fee parameters. A `tu_decay_rate` named in `MsgUpdateParams` is stored as the pending rate and applied at the next epoch boundary; the rate in force clears it. `/td/v1/params` returns `pending_tu_decay_rate`, unset when none is pending.
 - `gf`: the params query also returns `council_account`, `network_governance_framework_versions`, `ngf_version` and `ngf_acceptance_deadline`.
 
 ## Signing (amino JSON)
@@ -117,7 +123,8 @@ Import converters, the registry and `createVeranaAminoTypes` from the package in
 | `uint64` | decimal string | decimal string | number | decimal string |
 | Accreditation times (`effective_from`, `effective_until`, `credential_valid_until`), digest `expires` | RFC 3339 UTC | RFC 3339 | RFC 3339 | RFC 3339 |
 | Digest bytes (`di`, `credential_digest`, `presentation_digest`) | base64 | base64 | hex or base64 | base64 |
-| SRI digests (`doc_digest_sri`, `onboarding_summary_digest`) | `sha384-<base64>` string | same | same | same |
+| `doc_digest_sri` | one or more `<alg>-<base64>` separated by spaces, `alg` being `sha256`, `sha384` or `sha512` | same | same | same |
+| `onboarding_summary_digest` | `<alg>-<base64>`, `alg` being the schema's `digest_algorithm` | same | same | same |
 | Durations | nanosecond integer string | `"3600s"` | Go duration (`1h`) | `"3600s"` |
 | Enums | number | name | kebab-case name without the type prefix (`issuer-grantor`, `create-ecosystem`) | name |
 
@@ -136,6 +143,13 @@ These times and durations take whole seconds, and a fraction of a second is refu
 
 Grant Exchange Rate Authorization's `expiration` is not refused: it is truncated to the second.
 
+These inputs must have the following form, and any other value is refused:
+
+- Language tags (`language` of Create Corporation and Create Ecosystem, `doc_language`): a well-formed BCP 47 tag (RFC 5646) of at most 17 characters, with `-` between subtags. `en_US` is refused: write `en-US`.
+- `doc_url`: an absolute `http` or `https` URL with a host, written with RFC 3986 characters only: no spaces, control characters or raw non-ASCII characters, and every `%` starts a percent-encoded octet. Other schemes, such as `ipfs://`, are refused.
+- `doc_digest_sri`: each hash expression is `sha256-`, `sha384-` or `sha512-` followed by the padded standard base64 of a digest of exactly that algorithm's length (44, 64 or 88 characters). Several expressions are separated by spaces or tabs, with none before the first or after the last. Options (`?...`), unpadded base64 and the URL-safe alphabet are refused.
+- `json_schema` (Create Credential Schema): invalid UTF-8, a `\u` escape of an unpaired surrogate (`\ud800`) and a Unicode noncharacter (`U+FDD0` to `U+FDEF`, and the last two code points of every plane, such as `U+FFFE` and `U+FFFF`), raw or escaped, are refused.
+
 ## Fees
 
 - A transaction pays `ceil(gas_limit × network_gas_price_native)` in `uvna`; `/td/v1/gas-price` returns the price. A fee in another denom is refused (code 10), and so is a lower fee (code 13). The chain deducts exactly that amount, never the excess of a higher declared fee. Validators apply no local minimum gas price.
@@ -144,7 +158,7 @@ Grant Exchange Rate Authorization's `expiration` is not refused: it is truncated
 
 ## Events
 
-The events of the VPR modules follow the convention of the per-method catalogue in [verana-node#98](https://github.com/verana-labs/verana-node/issues/98#issuecomment-7114150755). The `poa` validator events are outside it and carry no `module`.
+The events of the VPR modules follow the convention of the per-method catalogue in [verana-node#98](https://github.com/verana-labs/verana-node/issues/98#issuecomment-7114150755). The `poa` events `add_validator` and `remove_validator` are outside it and carry no `module`.
 
 - The event type is the spec method name in snake_case, and every event carries `module`.
 - Attribute names are the spec's field names, and block time is `now`.
@@ -166,7 +180,9 @@ Event types by module:
 | td | `mint_trust_units`, `slash_trust_deposit`, `repay_slash`, `set_corporation_exclusion`, `close_epoch`, `update_module_parameters` |
 | vs | `register_verifiable_service`, `update_verifiable_service`, `rotate_verifiable_identifier`, `update_module_parameters` |
 | xr | `create_exchange_rate`, `update_exchange_rate`, `set_exchange_rate_state`, `grant_exchange_rate_authorization`, `revoke_exchange_rate_authorization`, `update_module_parameters` |
-| poa | `add_validator`, `remove_validator` |
+| poa | `add_validator`, `remove_validator`, `hold_validator_record`, `release_validator_record` |
+
+`hold_validator_record` (`validator`, `last_height`) and `release_validator_record` (also `last_time`) mark the kept staking record of a removed validator. The validator can be re-seated at once with its own consensus key. A new key is accepted only once the record is deleted, after both its unbonding completes and its hold is released.
 
 `co` and `ec` own no parameters: their `MsgUpdateParams` is always refused, so it emits no event.
 

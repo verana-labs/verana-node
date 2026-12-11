@@ -34,7 +34,7 @@ func RunEcosystemCreateJourney(ctx context.Context, client cosmosclient.Client) 
 		client, ctx, cooluser, policyAddr,
 		unauthorizedDID,
 		"https://example.com/ec-alpha-v1.pdf",
-		"sha384-MzNNbQTWCSUSi0bbz7dbua+RcENv7C6FvlmYJ1Y+I727HsPOHdzwELMYO9Mz68M26",
+		"sha384-MzNNbQTWCSUSi0bbz7dbua+RcENv7C6FvlmYJ1Y+I727HsPOHdzwELMYO9Mz68M2",
 		"en",
 	)
 	if err == nil {
@@ -51,7 +51,7 @@ func RunEcosystemCreateJourney(ctx context.Context, client cosmosclient.Client) 
 		client, ctx, delegateAccount, policyAddr,
 		ecAlphaDID,
 		"https://example.com/ec-alpha-v1.pdf",
-		"sha384-MzNNbQTWCSUSi0bbz7dbua+RcENv7C6FvlmYJ1Y+I727HsPOHdzwELMYO9Mz68M26",
+		"sha384-MzNNbQTWCSUSi0bbz7dbua+RcENv7C6FvlmYJ1Y+I727HsPOHdzwELMYO9Mz68M2",
 		"en",
 	)
 	if err != nil {

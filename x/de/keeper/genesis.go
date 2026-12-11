@@ -19,8 +19,13 @@ func (k Keeper) InitGenesis(ctx context.Context, genState types.GenesisState) er
 		}
 	}
 
+	now := sdk.UnwrapSDKContext(ctx).BlockTime()
 	// Accounts are keyed in their canonical spelling, as the runtime writes them.
 	for _, fg := range genState.FeeGrants {
+		// Its allowance ends at expiration and is not imported past it.
+		if fg.Period == nil && fg.Expiration != nil && !fg.Expiration.After(now) {
+			continue
+		}
 		grantee, err := sdk.AccAddressFromBech32(fg.Grantee)
 		if err != nil {
 			return fmt.Errorf("invalid fee grant grantee: %w", err)

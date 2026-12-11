@@ -97,7 +97,8 @@ with open(genesis_path, "w") as f:
     f.write(content.replace('"stake"', '"uvna"'))
 PYEOF
 
-# Seat the council: one corporation per key, cooluser's runs this node; short windows for local testing
+# Seat the council: one corporation per key, cooluser's runs this node; short windows for local testing.
+# A 60 s unbonding time suits throwaway local chains only, and the evidence window must not outlast it.
 log "Seating the council of corporations in genesis..."
 COUNCIL_FILE="$HOME_DIR/config/council.json"
 PUBKEY=$($BINARY comet show-validator)
@@ -114,6 +115,8 @@ $BINARY genesis add-council "$COUNCIL_FILE" \
     --voting-period 30s \
     --min-execution-period 10s \
     --unbonding-time 60s \
+    --evidence-max-age-duration 60s \
+    --evidence-max-age-num-blocks 10 \
     --keyring-backend test
 # At the first genesis vna_total_supply is the uvna supply.
 python3 "$(dirname "$0")/set_genesis_total_supply.py" "$GENESIS_JSON_PATH"

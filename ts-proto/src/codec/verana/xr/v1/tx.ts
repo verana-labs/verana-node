@@ -75,11 +75,14 @@ export interface MsgUpdateParams {
   /** signer is the council account. */
   signer: string;
   /**
-   * params defines the module parameters to update.
-   *
-   * NOTE: All parameters must be supplied.
+   * params carries the values of the parameters named in keys; its other
+   * fields are ignored.
    */
-  params?: Params | undefined;
+  params?:
+    | Params
+    | undefined;
+  /** keys names the parameters to update, by their field name in params. */
+  keys: string[];
 }
 
 /** MsgSetExchangeRateState is the Msg/SetExchangeRateState request type. */
@@ -852,7 +855,7 @@ export const MsgUpdateExchangeRateResponse = {
 };
 
 function createBaseMsgUpdateParams(): MsgUpdateParams {
-  return { signer: "", params: undefined };
+  return { signer: "", params: undefined, keys: [] };
 }
 
 export const MsgUpdateParams = {
@@ -862,6 +865,9 @@ export const MsgUpdateParams = {
     }
     if (message.params !== undefined) {
       Params.encode(message.params, writer.uint32(18).fork()).ldelim();
+    }
+    for (const v of message.keys) {
+      writer.uint32(26).string(v!);
     }
     return writer;
   },
@@ -887,6 +893,13 @@ export const MsgUpdateParams = {
 
           message.params = Params.decode(reader, reader.uint32());
           continue;
+        case 3:
+          if (tag !== 26) {
+            break;
+          }
+
+          message.keys.push(reader.string());
+          continue;
       }
       if ((tag & 7) === 4 || tag === 0) {
         break;
@@ -900,6 +913,7 @@ export const MsgUpdateParams = {
     return {
       signer: isSet(object.signer) ? globalThis.String(object.signer) : "",
       params: isSet(object.params) ? Params.fromJSON(object.params) : undefined,
+      keys: globalThis.Array.isArray(object?.keys) ? object.keys.map((e: any) => globalThis.String(e)) : [],
     };
   },
 
@@ -910,6 +924,9 @@ export const MsgUpdateParams = {
     }
     if (message.params !== undefined) {
       obj.params = Params.toJSON(message.params);
+    }
+    if (message.keys?.length) {
+      obj.keys = message.keys;
     }
     return obj;
   },
@@ -923,6 +940,7 @@ export const MsgUpdateParams = {
     message.params = (object.params !== undefined && object.params !== null)
       ? Params.fromPartial(object.params)
       : undefined;
+    message.keys = object.keys?.map((e) => e) || [];
     return message;
   },
 };

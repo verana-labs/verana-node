@@ -6,6 +6,10 @@ import (
 	"strconv"
 
 	"github.com/gorilla/mux"
+	gwruntime "github.com/grpc-ecosystem/grpc-gateway/runtime"
+	"google.golang.org/grpc"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 
 	ackeeper "github.com/verana-labs/verana-node/x/ac/keeper"
 	cstypes "github.com/verana-labs/verana-node/x/cs/types"
@@ -66,6 +70,7 @@ import (
 	consensuskeeper "github.com/cosmos/cosmos-sdk/x/consensus/keeper"
 	_ "github.com/cosmos/cosmos-sdk/x/evidence" // import for side-effects
 	evidencekeeper "github.com/cosmos/cosmos-sdk/x/evidence/keeper"
+	evidencetypes "github.com/cosmos/cosmos-sdk/x/evidence/types"
 	feegrantkeeper "github.com/cosmos/cosmos-sdk/x/feegrant/keeper"
 	_ "github.com/cosmos/cosmos-sdk/x/feegrant/module" // import for side-effects
 	"github.com/cosmos/cosmos-sdk/x/genutil"
@@ -75,6 +80,7 @@ import (
 	paramstypes "github.com/cosmos/cosmos-sdk/x/params/types"
 	_ "github.com/cosmos/cosmos-sdk/x/slashing" // import for side-effects
 	slashingkeeper "github.com/cosmos/cosmos-sdk/x/slashing/keeper"
+	slashingtypes "github.com/cosmos/cosmos-sdk/x/slashing/types"
 	_ "github.com/cosmos/cosmos-sdk/x/staking" // import for side-effects
 	stakingkeeper "github.com/cosmos/cosmos-sdk/x/staking/keeper"
 	_ "github.com/cosmos/cosmos-sdk/x/upgrade" // import for side-effects
@@ -257,6 +263,9 @@ func New(
 			depinject.BindInterface(messageRouterType, "github.com/cosmos/cosmos-sdk/baseapp/*baseapp.MsgServiceRouter"),
 			depinject.BindInterfaceInModule(group.ModuleName, messageRouterType, proposalRouterType),
 			depinject.BindInterfaceInModule(authz.ModuleName, messageRouterType, groupRouterType),
+			depinject.Provide(ProvideSlashingStakingKeeper, ProvideEvidenceStakingKeeper),
+			depinject.BindInterfaceInModule(slashingtypes.ModuleName, slashingStakingKeeperType, slashingStakingType),
+			depinject.BindInterfaceInModule(evidencetypes.ModuleName, evidenceStakingKeeperType, evidenceStakingType),
 		)
 	)
 
@@ -341,6 +350,13 @@ func New(
 		return nil, err
 	}
 
+	// Proposers leave out the transactions that would be included without paying their fee.
+	app.SetPrepareProposal(app.newPrepareProposalHandler())
+
+	if err := app.capAuthzPruning(); err != nil {
+		return nil, err
+	}
+
 	// register streaming services
 	if err := app.RegisterStreamingServices(appOpts, app.kvStoreKeys()); err != nil {
 		return nil, err
@@ -363,6 +379,9 @@ func New(
 	// The upgrade module will automatically handle de-duplication of the module version map.
 	app.SetInitChainer(func(ctx sdk.Context, req *abci.RequestInitChain) (*abci.ResponseInitChain, error) {
 		if err := app.UpgradeKeeper.SetModuleVersionMap(ctx, app.ModuleManager.GetVersionMap()); err != nil {
+			return nil, err
+		}
+		if err := app.prepareGenesis(ctx, req); err != nil {
 			return nil, err
 		}
 		res, err := app.App.InitChainer(ctx, req)
@@ -506,16 +525,33 @@ func (app *App) RegisterAPIRoutes(apiSvr *api.Server, apiConfig config.APIConfig
 	// [MOD-CS-QRY-3] Render Json Schema over REST at /cs/v1/js/{id}, returning
 	// the raw canonical schema with content type application/schema+json (the
 	// grpc-gateway route wraps it in JSON as application/json instead).
+	// Headers in and errors out go through the gateway like every other route.
+	gw := apiSvr.GRPCGatewayRouter
 	apiSvr.Router.HandleFunc("/cs/v1/js/{id}", func(w http.ResponseWriter, r *http.Request) {
-		id, err := strconv.ParseUint(mux.Vars(r)["id"], 10, 64)
+		_, marshaler := gwruntime.MarshalerForRequest(gw, r)
+		ctx, err := gwruntime.AnnotateContext(r.Context(), gw, r)
 		if err != nil {
-			http.Error(w, "invalid credential schema id", http.StatusBadRequest)
+			gwruntime.HTTPError(r.Context(), gw, marshaler, w, r, err)
 			return
 		}
-		resp, err := cstypes.NewQueryClient(apiSvr.ClientCtx).RenderJsonSchema(r.Context(), &cstypes.QueryRenderJsonSchemaRequest{Id: id})
+		id, err := strconv.ParseUint(mux.Vars(r)["id"], 10, 64)
 		if err != nil {
-			http.Error(w, err.Error(), http.StatusNotFound)
+			gwruntime.HTTPError(ctx, gw, marshaler, w, r, status.Errorf(codes.InvalidArgument, "type mismatch, parameter: id, error: %v", err))
 			return
+		}
+		var md gwruntime.ServerMetadata
+		resp, err := cstypes.NewQueryClient(apiSvr.ClientCtx).RenderJsonSchema(ctx, &cstypes.QueryRenderJsonSchemaRequest{Id: id},
+			grpc.Header(&md.HeaderMD), grpc.Trailer(&md.TrailerMD))
+		ctx = gwruntime.NewServerMetadataContext(r.Context(), md)
+		if err != nil {
+			gwruntime.HTTPError(ctx, gw, marshaler, w, r, err)
+			return
+		}
+		for _, opt := range gw.GetForwardResponseOptions() {
+			if err := opt(ctx, w, resp); err != nil {
+				gwruntime.HTTPError(ctx, gw, marshaler, w, r, err)
+				return
+			}
 		}
 		w.Header().Set("Content-Type", "application/schema+json")
 		_, _ = w.Write([]byte(resp.Schema))

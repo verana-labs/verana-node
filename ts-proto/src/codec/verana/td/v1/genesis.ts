@@ -39,6 +39,11 @@ export interface GenesisState {
    * null at the first genesis, where it is computed from network_gas_price and the genesis exchange rate.
    */
   networkGasPriceNative: string;
+  /**
+   * last_block_time is the time of the last block of an exported state, null at the first genesis;
+   * the genesis time must not be earlier.
+   */
+  lastBlockTime?: Date | undefined;
 }
 
 function createBaseGenesisState(): GenesisState {
@@ -52,6 +57,7 @@ function createBaseGenesisState(): GenesisState {
     lastClosedEpoch: undefined,
     ecosystemBars: [],
     networkGasPriceNative: "",
+    lastBlockTime: undefined,
   };
 }
 
@@ -83,6 +89,9 @@ export const GenesisState = {
     }
     if (message.networkGasPriceNative !== "") {
       writer.uint32(74).string(message.networkGasPriceNative);
+    }
+    if (message.lastBlockTime !== undefined) {
+      Timestamp.encode(toTimestamp(message.lastBlockTime), writer.uint32(82).fork()).ldelim();
     }
     return writer;
   },
@@ -157,6 +166,13 @@ export const GenesisState = {
 
           message.networkGasPriceNative = reader.string();
           continue;
+        case 10:
+          if (tag !== 82) {
+            break;
+          }
+
+          message.lastBlockTime = fromTimestamp(Timestamp.decode(reader, reader.uint32()));
+          continue;
       }
       if ((tag & 7) === 4 || tag === 0) {
         break;
@@ -183,6 +199,7 @@ export const GenesisState = {
         ? object.ecosystemBars.map((e: any) => EcosystemBar.fromJSON(e))
         : [],
       networkGasPriceNative: isSet(object.networkGasPriceNative) ? globalThis.String(object.networkGasPriceNative) : "",
+      lastBlockTime: isSet(object.lastBlockTime) ? fromJsonTimestamp(object.lastBlockTime) : undefined,
     };
   },
 
@@ -217,6 +234,9 @@ export const GenesisState = {
     if (message.networkGasPriceNative !== "") {
       obj.networkGasPriceNative = message.networkGasPriceNative;
     }
+    if (message.lastBlockTime !== undefined) {
+      obj.lastBlockTime = message.lastBlockTime.toISOString();
+    }
     return obj;
   },
 
@@ -239,6 +259,7 @@ export const GenesisState = {
       : undefined;
     message.ecosystemBars = object.ecosystemBars?.map((e) => EcosystemBar.fromPartial(e)) || [];
     message.networkGasPriceNative = object.networkGasPriceNative ?? "";
+    message.lastBlockTime = object.lastBlockTime ?? undefined;
     return message;
   },
 };

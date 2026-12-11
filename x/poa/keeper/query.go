@@ -61,3 +61,11 @@ func (q queryServer) Council(ctx context.Context, _ *types.QueryCouncilRequest) 
 	}
 	return &types.QueryCouncilResponse{Authority: q.authority, GroupId: groupID, Members: members, MembersWithoutValidator: missing, ValidatorsWithoutSeat: unseated}, nil
 }
+
+func (q queryServer) Holds(ctx context.Context, _ *types.QueryHoldsRequest) (*types.QueryHoldsResponse, error) {
+	gs, err := q.ExportGenesis(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return &types.QueryHoldsResponse{Holds: gs.Holds}, nil
+}

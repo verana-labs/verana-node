@@ -22,4 +22,5 @@ var (
 	ErrInvalidSponsor            = errors.Register(ModuleName, 1120, "invalid sponsor")
 	ErrInvalidVsID               = errors.Register(ModuleName, 1121, "invalid vs_id")
 	ErrInvalidCorporationID      = errors.Register(ModuleName, 1122, "invalid corporation id")
+	ErrIDCounterExhausted        = errors.Register(ModuleName, 1123, "id counter is exhausted")
 )

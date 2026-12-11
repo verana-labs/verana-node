@@ -88,7 +88,7 @@ func TestGFKeeperAdapter_PassThrough(t *testing.T) {
 	a := keeper.NewGFKeeperAdapter(gfk)
 
 	// Seed an initial GF version for corporation_id=42.
-	gfvID, _, err := a.CreateInitialGFVersionForCorporation(ctx, 42, "en", "https://x.example/c.pdf", "sha256-aGVsbG8=")
+	gfvID, _, err := a.CreateInitialGFVersionForCorporation(ctx, 42, "en", "https://x.example/c.pdf", "sha256-LPJNul+wow4m6DsqxbninhsWHlwfp0JecwQzYpOLmCQ=")
 	require.NoError(t, err)
 
 	versions, err := a.ListVersionsByCorporation(ctx, 42, "en", 1, false, "")

@@ -36,7 +36,7 @@ func RunEcGFAddGFDJourney(ctx context.Context, client cosmosclient.Client) error
 		client, ctx, delegateAccount, policyAddr,
 		ecID, "en",
 		"https://example.com/ec-alpha-gf-v2-en.pdf",
-		"sha384-MzNNbQTWCSUSi0bbz7dbua+RcENv7C6FvlmYJ1Y+I727HsPOHdzwELMYO9Mz68M26",
+		"sha384-MzNNbQTWCSUSi0bbz7dbua+RcENv7C6FvlmYJ1Y+I727HsPOHdzwELMYO9Mz68M2",
 		2,
 	)
 	if err != nil {
@@ -51,7 +51,7 @@ func RunEcGFAddGFDJourney(ctx context.Context, client cosmosclient.Client) error
 		client, ctx, delegateAccount, policyAddr,
 		ecID, "en",
 		"https://example.com/ec-alpha-gf-v4-en.pdf",
-		"sha384-MzNNbQTWCSUSi0bbz7dbua+RcENv7C6FvlmYJ1Y+I727HsPOHdzwELMYO9Mz68M26",
+		"sha384-MzNNbQTWCSUSi0bbz7dbua+RcENv7C6FvlmYJ1Y+I727HsPOHdzwELMYO9Mz68M2",
 		4,
 	)
 	if err == nil {
@@ -68,7 +68,7 @@ func RunEcGFAddGFDJourney(ctx context.Context, client cosmosclient.Client) error
 			client, ctx, delegateAccount, policyAddr,
 			ecID, lang,
 			fmt.Sprintf("https://example.com/ec-alpha-gf-v2-%s.pdf", lang),
-			"sha384-MzNNbQTWCSUSi0bbz7dbua+RcENv7C6FvlmYJ1Y+I727HsPOHdzwELMYO9Mz68M26",
+			"sha384-MzNNbQTWCSUSi0bbz7dbua+RcENv7C6FvlmYJ1Y+I727HsPOHdzwELMYO9Mz68M2",
 			2,
 		)
 		if err != nil {
@@ -86,7 +86,7 @@ func RunEcGFAddGFDJourney(ctx context.Context, client cosmosclient.Client) error
 		client, ctx, delegateAccount, policyAddr,
 		ecID, "en",
 		"https://example.com/ec-alpha-gf-v3-en.pdf",
-		"sha384-MzNNbQTWCSUSi0bbz7dbua+RcENv7C6FvlmYJ1Y+I727HsPOHdzwELMYO9Mz68M26",
+		"sha384-MzNNbQTWCSUSi0bbz7dbua+RcENv7C6FvlmYJ1Y+I727HsPOHdzwELMYO9Mz68M2",
 		3,
 	)
 	if err != nil {

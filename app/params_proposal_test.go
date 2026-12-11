@@ -19,7 +19,9 @@ func TestProposal_TdUpdateParamsAtExecution(t *testing.T) {
 	params := td.GetParams(c.app.NewContext(true))
 
 	pending := math.LegacyMustNewDecFromStr("0.005")
-	res := c.councilVote(t, corps, []int{0, 1}, &tdtypes.MsgUpdateParams{Signer: app.CouncilAuthority, Params: params, PendingTuDecayRate: &pending})
+	next := params
+	next.TuDecayRate = pending
+	res := c.councilVote(t, corps, []int{0, 1}, &tdtypes.MsgUpdateParams{Signer: app.CouncilAuthority, Params: next, Keys: []string{"tu_decay_rate"}})
 	_, ok := lastProposal(t, res)
 	require.True(t, ok)
 	ctx := c.app.NewContext(true)
@@ -31,18 +33,41 @@ func TestProposal_TdUpdateParamsAtExecution(t *testing.T) {
 
 	immutable := params
 	immutable.EpochLength = 0
-	res = c.councilVote(t, corps, []int{0, 1}, &tdtypes.MsgUpdateParams{Signer: app.CouncilAuthority, Params: immutable})
+	res = c.councilVote(t, corps, []int{0, 1}, &tdtypes.MsgUpdateParams{Signer: app.CouncilAuthority, Params: immutable, Keys: []string{"epoch_length"}})
 	_, ok = lastProposal(t, res)
 	require.False(t, ok)
 	require.Contains(t, execLogs(res), tdtypes.ErrImmutableParam.Error())
 	require.Equal(t, params, td.GetParams(c.app.NewContext(true)))
 }
 
+func TestProposal_TdUpdateParamsFromOneSnapshot(t *testing.T) {
+	c, corps := seatedChain(t)
+	td := c.app.TrustdepositKeeper
+	snapshot := td.GetParams(c.app.NewContext(true))
+
+	gas := snapshot
+	gas.NetworkGasPrice = snapshot.NetworkGasPrice.MulInt64(2)
+	rate := snapshot
+	rate.TrustDepositRate = math.LegacyMustNewDecFromStr("0.1")
+	for _, m := range []*tdtypes.MsgUpdateParams{
+		{Signer: app.CouncilAuthority, Params: gas, Keys: []string{"network_gas_price"}},
+		{Signer: app.CouncilAuthority, Params: rate, Keys: []string{"trust_deposit_rate"}},
+	} {
+		_, ok := lastProposal(t, c.councilVote(t, corps, []int{0, 1}, m))
+		require.True(t, ok)
+	}
+
+	want := snapshot
+	want.NetworkGasPrice = gas.NetworkGasPrice
+	want.TrustDepositRate = rate.TrustDepositRate
+	require.Equal(t, want, td.GetParams(c.app.NewContext(true)))
+}
+
 func TestUpdateParams_SignerRefusedBeforeRanges(t *testing.T) {
 	c, corps := seatedChain(t)
 	p := cstypes.DefaultParams()
 	p.CredentialSchemaSchemaMaxSize = 0
-	res := c.block(t, c.signed(t, corps[0].key, &cstypes.MsgUpdateParams{Signer: corps[0].member().String(), Params: p}))
+	res := c.block(t, c.signed(t, corps[0].key, &cstypes.MsgUpdateParams{Signer: corps[0].member().String(), Params: p, Keys: []string{"credential_schema_schema_max_size"}}))
 	require.Equal(t, cstypes.ErrInvalidSigner.ABCICode(), res.TxResults[0].Code, res.TxResults[0].Log)
 	require.Equal(t, cstypes.ModuleName, res.TxResults[0].Codespace)
 }
