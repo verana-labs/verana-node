@@ -3,6 +3,7 @@ package journeys
 import (
 	"bytes"
 	"context"
+	"encoding/base64"
 	"time"
 
 	"cosmossdk.io/math"
@@ -44,7 +45,7 @@ func RunDigestsJourney(ctx context.Context, client cosmosclient.Client) error {
 	}
 
 	d1 := lib.Digest(lib.Unique("di-1"))
-	expires := time.Now().Add(time.Hour).UTC().Truncate(time.Second)
+	expires := lib.ChainNow(client, ctx).Add(time.Hour).Truncate(time.Second)
 	evs, err := store(owner, d1, owner.VsID, &expires)
 	c.Check("delegate stores a digest under its service", err == nil && evs.First(ditypes.EventTypeStoreDigest).Uint("vs_id") == owner.VsID, err)
 	d, err := get(d1)
@@ -54,7 +55,7 @@ func RunDigestsJourney(ctx context.Context, client cosmosclient.Client) error {
 	c.Check("storing it again is a no-op", err == nil && len(evs.Of(ditypes.EventTypeStoreDigest)) == 0, err)
 	_, err = store(other, lib.Digest(lib.Unique("di-x")), owner.VsID, nil)
 	c.Check("storing under another corporation's service refused", lib.ErrHas(err, "not owned by the corporation"), err)
-	past := time.Now().Add(-time.Hour).Truncate(time.Second)
+	past := lib.ChainNow(client, ctx).Add(-time.Hour).Truncate(time.Second)
 	_, err = store(owner, lib.Digest(lib.Unique("di-past")), owner.VsID, &past)
 	c.Check("an expiry in the past refused", lib.ErrHas(err, "later than now"), err)
 	_, err = store(owner, []byte("short"), owner.VsID, nil)
@@ -71,9 +72,13 @@ func RunDigestsJourney(ctx context.Context, client cosmosclient.Client) error {
 	c.Check("a second revocation is a no-op", err == nil && len(evs.Of(ditypes.EventTypeRevokeDigest)) == 0 && again != nil && d != nil &&
 		again.Revoked != nil && d.Revoked != nil && again.Revoked.Equal(*d.Revoked), err, again)
 
-	// A digest is swept once it expires.
+	// A digest is swept once it expires, with an expire_digest block event; it can then be anchored anew.
 	d2 := lib.Digest(lib.Unique("di-2"))
-	soon := time.Now().Add(15 * time.Second).Truncate(time.Second)
+	soon := lib.BlockTimeIn(client, ctx, 15*time.Second).Truncate(time.Second)
+	h0, err := client.LatestBlockHeight(ctx)
+	if err != nil {
+		return err
+	}
 	_, err = store(owner, d2, owner.VsID, &soon)
 	c.Check("store a digest expiring in 15s", err == nil, err)
 	if err := lib.WaitForBlockTime(client, ctx, soon.Add(2*time.Second)); err != nil {
@@ -81,8 +86,15 @@ func RunDigestsJourney(ctx context.Context, client cosmosclient.Client) error {
 	}
 	_, err = get(d2)
 	c.Check("expired digest swept", c.Absent(err), err)
+	ev := exDigestExpiry(ctx, client, h0, d2)
+	c.Check("the sweep emits expire_digest with the service and the expiry, no schema", ev != nil && ev.Uint("vs_id") == owner.VsID && ev["schema_id"] == "" &&
+		ev["expires"] == soon.UTC().Format(time.RFC3339), ev)
 	_, err = revoke(owner, d2)
 	c.Check("revoking a swept digest refused", lib.ErrHas(err, "digest not found"), err)
+	evs, err = store(other, d2, other.VsID, nil)
+	d, _ = get(d2)
+	c.Check("another corporation anchors the swept digest anew", err == nil && len(evs.Of(ditypes.EventTypeStoreDigest)) == 1 && d != nil && d.VsId == other.VsID &&
+		d.Expires == nil, err, d)
 
 	// An ancestor of the issuer that does not control the ecosystem revokes a digest the issuer anchored.
 	e, err := lib.NewEcosystem(client, ctx, "di_e", func(m *cstypes.MsgCreateCredentialSchema) {
@@ -128,7 +140,7 @@ func RunDigestsJourney(ctx context.Context, client cosmosclient.Client) error {
 		return err
 	}
 	issued := lib.Digest(lib.Unique("di-issued"))
-	until := time.Now().UTC().Add(48 * time.Hour).Truncate(time.Second)
+	until := lib.ChainNow(client, ctx).Add(48 * time.Hour).Truncate(time.Second)
 	_, err = lib.Send(client, ctx, acct, &actypes.MsgRecordCredentialIssuance{Corporation: issuer.Policy, Signer: acctAddr, ExchangeId: lib.ExchangeID(),
 		SchemaId: e.SchemaID, IssuerAccreditationId: issuerEntry, CredentialDigest: issued, CredentialValidUntil: &until})
 	c.Check("the issuer's VS account records an issuance", err == nil, err)
@@ -139,5 +151,53 @@ func RunDigestsJourney(ctx context.Context, client cosmosclient.Client) error {
 	_, err = revoke(grantor, issued)
 	d, _ = get(issued)
 	c.Check("the issuer's grantor, not the controller, revokes it", err == nil && d != nil && d.Revoked != nil, err, d)
+
+	// An issued digest lives until the credential's expiry, then the same issuance anchors it anew.
+	short := lib.Digest(lib.Unique("di-short"))
+	soon = lib.BlockTimeIn(client, ctx, 15*time.Second).Truncate(time.Second)
+	if h0, err = client.LatestBlockHeight(ctx); err != nil {
+		return err
+	}
+	issue := func(until time.Time) (lib.Events, error) {
+		return lib.Send(client, ctx, acct, &actypes.MsgRecordCredentialIssuance{Corporation: issuer.Policy, Signer: acctAddr, ExchangeId: lib.ExchangeID(),
+			SchemaId: e.SchemaID, IssuerAccreditationId: issuerEntry, CredentialDigest: short, CredentialValidUntil: &until})
+	}
+	evs, err = issue(soon)
+	first, _ := get(short)
+	c.Check("an issuance anchors its digest until the credential's expiry, with no store_digest event", err == nil && first != nil && first.Expires != nil &&
+		first.Expires.Equal(soon) && len(evs.Of(ditypes.EventTypeStoreDigest)) == 0, err, first)
+	if err := lib.WaitForBlockTime(client, ctx, soon.Add(2*time.Second)); err != nil {
+		return err
+	}
+	_, err = get(short)
+	c.Check("the credential's digest swept at its expiry", c.Absent(err), err)
+	ev = exDigestExpiry(ctx, client, h0, short)
+	c.Check("its expire_digest event names the schema", ev != nil && ev.Uint("vs_id") == vsID && ev.Uint("schema_id") == e.SchemaID, ev)
+	_, err = issue(lib.ChainNow(client, ctx).Add(-time.Minute).Truncate(time.Second))
+	c.Check("a credential_valid_until already past refused", lib.ErrIs(err, actypes.ErrInvalidExchange, "credential_valid_until"), err)
+	_, err = issue(lib.ChainNow(client, ctx).Add(time.Hour).Truncate(time.Second))
+	again, _ = get(short)
+	c.Check("the same issuance anchors it anew, created later", err == nil && first != nil && again != nil && again.Created.After(first.Created) && again.Revoked == nil, err, again)
 	return c.Err()
+}
+
+// exDigestExpiry returns the expire_digest event of digest d emitted from height from on, nil when none.
+func exDigestExpiry(ctx context.Context, client cosmosclient.Client, from int64, d []byte) lib.Event {
+	to, err := client.LatestBlockHeight(ctx)
+	if err != nil {
+		return nil
+	}
+	want := base64.StdEncoding.EncodeToString(d)
+	for h := from; h <= to; h++ {
+		evs, err := lib.BlockEvents(client, ctx, h)
+		if err != nil {
+			continue
+		}
+		for _, ev := range evs.Of(ditypes.EventTypeExpireDigest) {
+			if ev["digest"] == want {
+				return ev
+			}
+		}
+	}
+	return nil
 }

@@ -139,7 +139,7 @@ func RunDsEpochPayoutJourney(ctx context.Context, client cosmosclient.Client) er
 	params.ValidatorNodeBudget, params.CouncilBudget, params.FoundationBudget = math.LegacyNewDec(1), math.LegacyNewDec(2), math.LegacyNewDec(3)
 	params.FoundationAccount = foundation
 	council := lib.CouncilAuthority()
-	if err := lib.CouncilAct(client, ctx, "set the distribution budgets", &dstypes.MsgUpdateParams{Signer: council, Params: params, Keys: []string{"validator_node_budget", "council_budget", "foundation_budget", "foundation_account"}}); err != nil {
+	if err := lib.CouncilAct(client, ctx, "set the distribution budgets", &dstypes.MsgUpdateParams{Signer: council, Params: params, Keys: lib.DsParamKeys}); err != nil {
 		return err
 	}
 	currency, err := lib.MainFiatCurrency(client, ctx)
@@ -243,6 +243,8 @@ func RunDsEpochPayoutJourney(ctx context.Context, client cosmosclient.Client) er
 	c.Check("council account credited", delta(council).Equal(councilPaid), delta(council))
 	c.Check("foundation account credited", delta(foundation).Equal(foundationPaid), delta(foundation))
 	c.Check("residual burned, pool emptied", burned.IsPositive() && after.IsZero(), burned, " pool ", after)
+	c.Check("no payment nor the burn failed", b.ds[dstypes.AttributeKeyCouncilPayoutError] == "" && b.ds[dstypes.AttributeKeyFoundationPayoutError] == "" &&
+		b.ds[dstypes.AttributeKeyBurnError] == "" && b.td[tdtypes.AttributeKeyPayoutError] == "", b.ds, b.td)
 	block, err := client.RPC.Block(ctx, &height)
 	if err != nil {
 		return err

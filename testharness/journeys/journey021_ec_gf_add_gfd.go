@@ -7,112 +7,85 @@ import (
 	"github.com/ignite/cli/v28/ignite/pkg/cosmosclient"
 
 	"github.com/verana-labs/verana-node/testharness/lib"
+	gftypes "github.com/verana-labs/verana-node/x/gf/types"
 )
 
 // RunEcGFAddGFDJourney implements Journey 021: AddGovernanceFrameworkDocument for ec-alpha.
-// [MOD-GF-MSG-1] — ecosystemID=ec-alpha, various language + version combos.
+// [MOD-GF-MSG-1] — ecosystemID=ec-alpha, various language + version combos, relative to its active version.
 // Depends on Journey 020.
 func RunEcGFAddGFDJourney(ctx context.Context, client cosmosclient.Client) error {
 	fmt.Println("Starting Journey 021: AddGFD for ec-alpha")
+	var c lib.Checks
 
 	setup001 := lib.LoadJourneyResult("journey001")
 	setup020 := lib.LoadJourneyResult("journey020")
-
-	policyAddr := setup001.GroupPolicyAddr
-	delegateAccount := lib.GetAccount(client, corpADelegate)
-
-	var ecID uint64
+	var corpID, ecID uint64
+	fmt.Sscanf(setup001.EcosystemID, "%d", &corpID)
 	fmt.Sscanf(setup020.EcosystemID, "%d", &ecID)
+	corpA := &lib.Corporation{ID: corpID, Policy: setup001.GroupPolicyAddr, Delegate: lib.GetAccount(client, corpADelegate), DelegateAddr: setup001.DelegateAddr}
 	fmt.Printf("  ec-alpha ID: %d\n", ecID)
-	fmt.Printf("  Policy:      %s\n", policyAddr)
+	fmt.Printf("  Policy:      %s\n", corpA.Policy)
 
-	// ec-alpha was created with v1 active. We add v2 docs and v3 doc here.
+	eco, err := lib.QueryEcosystem(client, ctx, ecID)
+	if err != nil {
+		return err
+	}
+	active := eco.Ecosystem.ActiveVersion
+	v2, v3 := active+1, active+2
+	sri := "sha384-MzNNbQTWCSUSi0bbz7dbua+RcENv7C6FvlmYJ1Y+I727HsPOHdzwELMYO9Mz68M2"
+	add := func(lang string, v uint32) (uint64, error) {
+		evs, _, err := gfAddDoc(client, ctx, corpA, ecID, lang, fmt.Sprintf("https://example.com/ec-alpha-gf-v%d-%s.pdf", v, lang), sri, v)
+		return evs.First(gftypes.EventTypeAddGovernanceFrameworkDocument).Uint(gftypes.AttributeKeyGFVersionID), err
+	}
 
-	// =========================================================================
-	// Step 1: AddGFD v2 (English) for ec-alpha [MOD-GF-MSG-1]
-	// =========================================================================
-	fmt.Println("\n--- Step 1: AddGFD v2 English for ec-alpha ---")
-	err := lib.AddGFDWithAuthority(
-		client, ctx, delegateAccount, policyAddr,
-		ecID, "en",
-		"https://example.com/ec-alpha-gf-v2-en.pdf",
-		"sha384-MzNNbQTWCSUSi0bbz7dbua+RcENv7C6FvlmYJ1Y+I727HsPOHdzwELMYO9Mz68M2",
-		2,
-	)
+	// Step 1: AddGFD of the next version (English) for ec-alpha [MOD-GF-MSG-1]
+	fmt.Printf("\n--- Step 1: AddGFD v%d English for ec-alpha ---\n", v2)
+	gfv2, err := add("en", v2)
 	if err != nil {
 		return fmt.Errorf("step 1 failed: %w", err)
 	}
-	fmt.Println("✅ Step 1: Added ec-alpha GFD v2 (language=en)")
-	waitForTx("AddGFD v2 en ec-alpha")
+	v, err := gfGetVersion(client, ctx, gfv2, "")
+	c.Check(fmt.Sprintf("Step 1: ec-alpha draft v%d, not active, with its English document", v2), err == nil && v.EcosystemId == ecID && v.CorporationId == 0 &&
+		v.Version == v2 && v.ActiveSince == nil && gfDoc(v, "en") != nil, err, v)
 
-	// Step 1b: AddGFD for version that skips ahead (v4 when max=2) — must abort
-	fmt.Println("\n--- Step 1b: AddGFD v4 (skip v3, expect failure) ---")
-	err = lib.AddGFDWithAuthority(
-		client, ctx, delegateAccount, policyAddr,
-		ecID, "en",
-		"https://example.com/ec-alpha-gf-v4-en.pdf",
-		"sha384-MzNNbQTWCSUSi0bbz7dbua+RcENv7C6FvlmYJ1Y+I727HsPOHdzwELMYO9Mz68M2",
-		4,
-	)
-	if err == nil {
-		return fmt.Errorf("step 1b failed: expected rejection for version skip")
-	}
-	fmt.Printf("✅ Step 1b: Correctly rejected version skip to v4: %v\n", err)
+	// Step 1b: a version that skips ahead must abort
+	fmt.Println("\n--- Step 1b: AddGFD skipping a version (expect failure) ---")
+	_, err = add("en", v2+2)
+	c.Check("Step 1b: version skip rejected", lib.ErrIs(err, gftypes.ErrInvalidVersion, fmt.Sprintf("version must be %d", v2+1)), err)
 
-	// =========================================================================
-	// Step 2: AddGFD v2 additional languages
-	// =========================================================================
-	fmt.Println("\n--- Step 2: AddGFD v2 French + Spanish translations ---")
+	// Step 2: additional languages of the draft
+	fmt.Printf("\n--- Step 2: AddGFD v%d French + Spanish translations ---\n", v2)
 	for _, lang := range []string{"fr", "es"} {
-		err = lib.AddGFDWithAuthority(
-			client, ctx, delegateAccount, policyAddr,
-			ecID, lang,
-			fmt.Sprintf("https://example.com/ec-alpha-gf-v2-%s.pdf", lang),
-			"sha384-MzNNbQTWCSUSi0bbz7dbua+RcENv7C6FvlmYJ1Y+I727HsPOHdzwELMYO9Mz68M2",
-			2,
-		)
-		if err != nil {
-			return fmt.Errorf("step 2 AddGFD v2 %s failed: %w", lang, err)
-		}
-		fmt.Printf("✅ Step 2: Added ec-alpha GFD v2 (language=%s)\n", lang)
-		waitForTx(fmt.Sprintf("AddGFD v2 %s ec-alpha", lang))
+		_, err = add(lang, v2)
+		c.Check(fmt.Sprintf("Step 2: added ec-alpha GFD v%d (language=%s)", v2, lang), err == nil, err)
 	}
+	v, _ = gfGetVersion(client, ctx, gfv2, "")
+	c.Check(fmt.Sprintf("Step 2: ec-alpha v%d has its three documents", v2), v != nil && len(v.Documents) == 3 && gfDoc(v, "fr") != nil && gfDoc(v, "es") != nil, v)
 
-	// =========================================================================
-	// Step 3: AddGFD v3 (prepare for IncreaseGFV in Journey 022)
-	// =========================================================================
-	fmt.Println("\n--- Step 3: AddGFD v3 English (for use in Journey 022) ---")
-	err = lib.AddGFDWithAuthority(
-		client, ctx, delegateAccount, policyAddr,
-		ecID, "en",
-		"https://example.com/ec-alpha-gf-v3-en.pdf",
-		"sha384-MzNNbQTWCSUSi0bbz7dbua+RcENv7C6FvlmYJ1Y+I727HsPOHdzwELMYO9Mz68M2",
-		3,
-	)
+	// Step 3: the following version (for Journey 022)
+	fmt.Printf("\n--- Step 3: AddGFD v%d English (for use in Journey 022) ---\n", v3)
+	gfv3, err := add("en", v3)
 	if err != nil {
-		return fmt.Errorf("step 3 AddGFD v3 failed: %w", err)
+		return fmt.Errorf("step 3 AddGFD failed: %w", err)
 	}
-	fmt.Println("✅ Step 3: Added ec-alpha GFD v3 (language=en) — ready for IncreaseGFV")
-	waitForTx("AddGFD v3 en ec-alpha")
+	c.Check(fmt.Sprintf("Step 3: ec-alpha draft v%d ready for IncreaseGFV", v3), gfv3 > 0 && gfv3 != gfv2)
 
-	// =========================================================================
-	// Step 4: ListGFVs for ec-alpha to verify
-	// =========================================================================
+	// Step 4: ec-alpha's versions
 	fmt.Println("\n--- Step 4: ListGFVs for ec-alpha ---")
-	listResp, err := lib.ListGFVs(client, ctx, 0, ecID, false)
-	if err != nil {
-		return fmt.Errorf("step 4 ListGFVs failed: %w", err)
+	versions, err := lib.ListGFVs(client, ctx, 0, ecID, false)
+	for _, gfv := range versions {
+		fmt.Printf("  GFV ID=%d version=%d active=%v\n", gfv.Id, gfv.Version, gfv.ActiveSince != nil)
 	}
-	fmt.Printf("✅ Step 4: ListGFVs returned %d GFV(s) for ec-alpha\n", len(listResp))
-	for _, gfv := range listResp {
-		isActive := gfv.ActiveSince != nil
-		fmt.Printf("  GFV ID=%d version=%d active=%v\n", gfv.Id, gfv.Version, isActive)
-	}
+	eco, _ = lib.QueryEcosystem(client, ctx, ecID)
+	c.Check(fmt.Sprintf("Step 4: ec-alpha lists versions 1 to %d, active version unchanged", v3), err == nil && uint32(len(versions)) == v3 &&
+		gfTopVersion(versions) == v3 && eco != nil && eco.Ecosystem.ActiveVersion == active, err, versions)
 
+	if err := c.Err(); err != nil {
+		return err
+	}
 	fmt.Println("\n========================================")
 	fmt.Println("Journey 021 completed successfully!")
-	fmt.Println("ec-alpha GFD v2/v3 added, version-skip rejection verified.")
+	fmt.Println("ec-alpha GFDs of the next two versions added, version-skip rejection verified.")
 	fmt.Println("========================================")
-
 	return nil
 }

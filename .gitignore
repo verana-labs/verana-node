@@ -32,6 +32,7 @@ vendor/
 
 # Test harness
 testharness/journey_results/*
+testharness/bin/
 
 # TypeScript test harness runtime artifacts
 ts-proto/test/journey_results/*.json

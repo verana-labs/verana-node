@@ -7,6 +7,7 @@ import (
 	"github.com/ignite/cli/v28/ignite/pkg/cosmosclient"
 
 	"github.com/verana-labs/verana-node/testharness/lib"
+	detypes "github.com/verana-labs/verana-node/x/de/types"
 )
 
 // RunEcosystemUpdateJourney implements Journey 023: UpdateEcosystem for ec-alpha.
@@ -39,11 +40,10 @@ func RunEcosystemUpdateJourney(ctx context.Context, client cosmosclient.Client) 
 		client, ctx, cooluser, policyAddr,
 		ecID, "did:example:intruder-should-not-land",
 	)
-	if err == nil {
-		return fmt.Errorf("step 1 failed: expected rejection for unauthorized UpdateEcosystem")
+	if err := expectAuthorizationError("step 1", err, detypes.ErrAuthzNotFound); err != nil {
+		return err
 	}
 	fmt.Printf("✅ Step 1: Correctly rejected unauthorized UpdateEcosystem: %v\n", err)
-	waitForTx("UpdateEcosystem rejection")
 
 	// =========================================================================
 	// Step 2: Authorized delegate updates DID [MOD-EC-MSG-2]
@@ -58,7 +58,6 @@ func RunEcosystemUpdateJourney(ctx context.Context, client cosmosclient.Client) 
 		return fmt.Errorf("step 2 failed: %w", err)
 	}
 	fmt.Printf("✅ Step 2: UpdateEcosystem succeeded — new DID=%s\n", updatedDID)
-	waitForTx("UpdateEcosystem success")
 
 	// =========================================================================
 	// Step 3: Verify update via GetEcosystem [MOD-EC-QUERY-1]
