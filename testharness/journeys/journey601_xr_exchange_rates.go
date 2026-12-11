@@ -108,7 +108,7 @@ func RunExchangeRatesJourney(ctx context.Context, client cosmosclient.Client) er
 	current := rate(id)
 	within, beyond := current.Rate*105/100, current.Rate*2
 	c.Check("update refused to an account without authorization", lib.ErrHas(update(within), "is not authorized to update exchange rate"))
-	expiration := time.Now().Add(24 * time.Hour)
+	expiration := lib.ChainNow(client, ctx).Add(24 * time.Hour)
 	err = lib.CouncilAct(client, ctx, "authorize feeder", &xrtypes.MsgGrantExchangeRateAuthorization{Signer: council, XrId: id, Feeder: feederAddr, Expiration: &expiration, MaxDeviationBps: 1000})
 	got, gerr := xrQ.GetExchangeRate(ctx, &xrtypes.QueryGetExchangeRateRequest{Id: id})
 	authorized := false

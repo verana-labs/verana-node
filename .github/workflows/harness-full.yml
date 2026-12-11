@@ -1,0 +1,67 @@
+name: Test harness full suite
+
+on:
+  schedule:
+    # nightly, against main
+    - cron: "0 2 * * *"
+  workflow_dispatch:
+    inputs:
+      areas:
+        description: areas to run, comma separated (empty runs every journey)
+        required: false
+        default: ""
+      epoch_length:
+        description: epoch length of the local chain
+        required: false
+        default: 120s
+  # pull requests labelled full-harness, when the label is added and on every new commit
+  pull_request:
+    types: [opened, reopened, synchronize, labeled]
+
+# a new commit replaces the running suite; another label added to the pull request does not cancel it
+concurrency:
+  group: harness-full-${{ github.head_ref || github.ref }}-${{ (github.event.action == 'labeled' && github.event.label.name != 'full-harness') && github.run_id || 'suite' }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build-veranad:
+    if: >-
+      github.event_name != 'pull_request' ||
+      (github.event.pull_request.head.repo.full_name == github.repository &&
+       contains(github.event.pull_request.labels.*.name, 'full-harness') &&
+       (github.event.action != 'labeled' || github.event.label.name == 'full-harness'))
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout this repository
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+
+      - name: Set up Go environment
+        uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6.5.0
+        with:
+          go-version-file: go.mod
+
+      - name: Build veranad binary
+        run: |
+          mkdir -p binaries
+          GOOS=linux GOARCH=amd64 go build -o binaries/veranad-linux-amd64 ./cmd/veranad
+
+      - name: Upload veranad binary artifact
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: veranad-linux-amd64
+          path: binaries/veranad-linux-amd64
+          if-no-files-found: error
+
+  test-harness:
+    needs: build-veranad
+    uses: ./.github/workflows/harness-run.yml
+    with:
+      areas: ${{ inputs.areas || '' }}
+      epoch_length: ${{ inputs.epoch_length || '120s' }}
+      # a full run takes about 2 h 25 min on a local chain
+      run_timeout_minutes: 210
+      job_timeout_minutes: 240
+      report_name: harness-report-full

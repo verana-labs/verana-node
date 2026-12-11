@@ -358,25 +358,20 @@ make test-coverage
 
 ### Test Harness
 
-The Verana test harness is a comprehensive end-to-end testing framework that validates all Verana blockchain modules and their interactions through realistic user journeys. It includes:
+The test harness (`testharness/`) runs end-to-end journeys against a running v5 chain: 118 journeys, one or
+more per area of the VPR v5 specification, each checking the refusals, events, state and amounts the spec
+requires. It is part of this Go module, so it always tests the node code next to it. CI runs a smoke set of 36
+journeys on every pull request and push to `main`, and the full suite nightly, on demand and on pull requests
+labelled `full-harness`.
 
-- **19 Journey Tests**: Complete end-to-end workflows covering trust registry creation, credential issuance, permission management, DID operations, and more
-- **Automated Test Execution**: Scripts to run individual journeys or execute the full test suite sequentially
+See the **[test harness guide](testharness/README.md)** for configuration, networks, the journeys and CI.
 
-The test harness simulates real-world usage patterns, ensuring that all Verana features work correctly together. Each journey represents a complete user workflow, from account setup through complex multi-step operations.
-
-For detailed information on running journeys, configuring the test environment, and understanding simulation results, see the **[Test Harness & Simulations Guide](testharness/README.md)**.
-
-**Quick Start:**
+**Quick start** (a local Docker chain):
 
 ```bash
-# Run a specific journey
-cd testharness
-./scripts/setup_accounts.sh
-go run cmd/main.go 1
-
-# Run all journeys (1-19)
-./scripts/run_all.sh
+docker build -f docker/veranad.Dockerfile -t verana-node:local .
+testharness/scripts/local-chain.sh test          # every journey on a fresh chain
+testharness/scripts/local-chain.sh test 1 20 401 # some journeys
 ```
 
 ## Joining the Mainnet

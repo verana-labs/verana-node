@@ -129,7 +129,7 @@ func RunCorpSponsorshipJourney(ctx context.Context, client cosmosclient.Client) 
 	if err != nil {
 		return err
 	}
-	expiry := time.Now().Add(time.Hour)
+	expiry := lib.ChainNow(client, ctx).Add(time.Hour)
 	_, err = a.Propose(client, ctx,
 		&authz.MsgGrant{Granter: a.Policy, Grantee: a.DelegateAddr, Grant: authz.Grant{Authorization: setSponsor, Expiration: &expiry}},
 		&authz.MsgGrant{Granter: a.Policy, Grantee: b.Policy, Grant: authz.Grant{Authorization: setSponsor, Expiration: &expiry}})

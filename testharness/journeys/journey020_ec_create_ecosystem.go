@@ -8,6 +8,7 @@ import (
 	"github.com/ignite/cli/v28/ignite/pkg/cosmosclient"
 
 	"github.com/verana-labs/verana-node/testharness/lib"
+	detypes "github.com/verana-labs/verana-node/x/de/types"
 )
 
 // RunEcosystemCreateJourney implements Journey 020: CreateEcosystem (ec-alpha) for Corp A.
@@ -37,8 +38,8 @@ func RunEcosystemCreateJourney(ctx context.Context, client cosmosclient.Client) 
 		"sha384-MzNNbQTWCSUSi0bbz7dbua+RcENv7C6FvlmYJ1Y+I727HsPOHdzwELMYO9Mz68M2",
 		"en",
 	)
-	if err == nil {
-		return fmt.Errorf("step 1 failed: expected rejection for unauthorized CreateEcosystem")
+	if err := expectAuthorizationError("step 1", err, detypes.ErrAuthzNotFound); err != nil {
+		return err
 	}
 	fmt.Printf("✅ Step 1: Correctly rejected unauthorized CreateEcosystem: %v\n", err)
 
@@ -59,7 +60,6 @@ func RunEcosystemCreateJourney(ctx context.Context, client cosmosclient.Client) 
 	}
 	ecID, _ := strconv.ParseUint(ecIDStr, 10, 64)
 	fmt.Printf("✅ Step 2: ec-alpha created — ID=%d DID=%s\n", ecID, ecAlphaDID)
-	waitForTx("CreateEcosystem ec-alpha")
 
 	// =========================================================================
 	// Step 3: GetEcosystem [MOD-EC-QUERY-1]
@@ -74,12 +74,18 @@ func RunEcosystemCreateJourney(ctx context.Context, client cosmosclient.Client) 
 	}
 	fmt.Printf("✅ Step 3: GetEcosystem ID=%d vs_id=%d language=%s active_version=%d\n",
 		ecID, ecResp.Ecosystem.VsId, ecResp.Ecosystem.Language, ecResp.Ecosystem.ActiveVersion)
+	e := ecResp.Ecosystem
+	if e.Archived || e.Language != "en" || e.ActiveVersion != 1 || e.AcceptanceDeadline != nil || len(e.Versions) != 1 ||
+		e.Versions[0].Version != 1 || e.Versions[0].ActiveSince == nil || len(e.Versions[0].Documents) != 1 {
+		return fmt.Errorf("step 3 failed: [MOD-ES-MSG-1-3] new ecosystem state: %v", e)
+	}
+	fmt.Println("✅ Step 3: not archived, active_version 1 active since creation, one document in its language")
 
 	// Step 3b: GetEcosystem with non-existent ID (expect error)
 	fmt.Println("\n--- Step 3b: GetEcosystem with non-existent ID (expect error) ---")
 	_, err = lib.QueryEcosystem(client, ctx, 999999)
-	if err == nil {
-		return fmt.Errorf("step 3b failed: expected error for non-existent ecosystem")
+	if err := expectNotFound("step 3b", err); err != nil {
+		return err
 	}
 	fmt.Printf("✅ Step 3b: Correctly returned error for non-existent ecosystem: %v\n", err)
 

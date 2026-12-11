@@ -47,7 +47,6 @@ func RunCredentialSchemaAuthzOperationsJourney(ctx context.Context, client cosmo
 		return fmt.Errorf("prerequisite 1 failed: %w", err)
 	}
 	fmt.Println("✅ Prerequisite 1: Granted CreateEcosystem authorization")
-	waitForTx("grant TR create auth")
 
 	// Create TR with controller = policyAddr
 	fmt.Println("\n--- Prerequisite 2: Create Trust Registry with controller = group policy ---")
@@ -64,7 +63,6 @@ func RunCredentialSchemaAuthzOperationsJourney(ctx context.Context, client cosmo
 	}
 	trID, _ := strconv.ParseUint(trIDStr, 10, 64)
 	fmt.Printf("✅ Prerequisite 2: Trust Registry created with ID: %d, DID: %s\n", trID, did)
-	waitForTx("TR creation")
 
 	// Verify TR creation
 	verified := lib.VerifyEcosystem(client, ctx, trID, did)
@@ -87,10 +85,9 @@ func RunCredentialSchemaAuthzOperationsJourney(ctx context.Context, client cosmo
 		cschema.IssuerOnboardingMode_ISSUER_ONBOARDING_MODE_GRANTOR_ONBOARDING_PROCESS,
 		cschema.VerifierOnboardingMode_VERIFIER_ONBOARDING_MODE_OPEN,
 	)
-	if err := expectAuthorizationError("Step 1a", err); err != nil {
+	if err := expectAuthorizationError("Step 1a", err, detypes.ErrAuthzMsgTypeNotFound); err != nil {
 		return err
 	}
-	waitForTx("CreateCS rejection")
 
 	// 1b: Grant authorization for CreateCredentialSchema
 	fmt.Println("\n--- Step 1b: Grant delegate auth for CreateCredentialSchema ---")
@@ -103,7 +100,6 @@ func RunCredentialSchemaAuthzOperationsJourney(ctx context.Context, client cosmo
 		return fmt.Errorf("step 1b failed: %w", err)
 	}
 	fmt.Println("✅ Step 1b: Granted CreateCredentialSchema authorization")
-	waitForTx("grant CreateCS auth")
 
 	// 1c: Try WITH authorization (expect success)
 	fmt.Println("\n--- Step 1c: Delegate creates credential schema with auth (expect success) ---")
@@ -118,7 +114,6 @@ func RunCredentialSchemaAuthzOperationsJourney(ctx context.Context, client cosmo
 	}
 	csID, _ := strconv.ParseUint(csIDStr, 10, 64)
 	fmt.Printf("✅ Step 1c: Credential Schema created with ID: %d\n", csID)
-	waitForTx("CS creation")
 
 	// Verify CS creation
 	verified = lib.VerifyCredentialSchema(client, ctx, csID, trID)
@@ -137,10 +132,9 @@ func RunCredentialSchemaAuthzOperationsJourney(ctx context.Context, client cosmo
 		client, ctx, delegateAccount, policyAddr,
 		csID, 365, 365, 180, 180, 90,
 	)
-	if err := expectAuthorizationError("Step 2a", err); err != nil {
+	if err := expectAuthorizationError("Step 2a", err, detypes.ErrAuthzMsgTypeNotFound); err != nil {
 		return err
 	}
-	waitForTx("UpdateCS rejection")
 
 	// 2b: Grant authorization for UpdateCredentialSchema
 	fmt.Println("\n--- Step 2b: Grant delegate auth for UpdateCredentialSchema ---")
@@ -153,7 +147,6 @@ func RunCredentialSchemaAuthzOperationsJourney(ctx context.Context, client cosmo
 		return fmt.Errorf("step 2b failed: %w", err)
 	}
 	fmt.Println("✅ Step 2b: Granted UpdateCredentialSchema authorization")
-	waitForTx("grant UpdateCS auth")
 
 	// 2c: Try WITH authorization (expect success)
 	fmt.Println("\n--- Step 2c: Delegate updates credential schema with auth (expect success) ---")
@@ -165,7 +158,6 @@ func RunCredentialSchemaAuthzOperationsJourney(ctx context.Context, client cosmo
 		return fmt.Errorf("step 2c failed: %w", err)
 	}
 	fmt.Println("✅ Step 2c: Successfully updated credential schema")
-	waitForTx("UpdateCS success")
 
 	// Verify update
 	updatedSchema, err := lib.QueryCredentialSchema(client, ctx, csID)
@@ -190,10 +182,9 @@ func RunCredentialSchemaAuthzOperationsJourney(ctx context.Context, client cosmo
 		client, ctx, delegateAccount, policyAddr,
 		csID, true,
 	)
-	if err := expectAuthorizationError("Step 3a", err); err != nil {
+	if err := expectAuthorizationError("Step 3a", err, detypes.ErrAuthzMsgTypeNotFound); err != nil {
 		return err
 	}
-	waitForTx("ArchiveCS rejection")
 
 	// 3b: Grant authorization for ArchiveCredentialSchema
 	fmt.Println("\n--- Step 3b: Grant delegate auth for ArchiveCredentialSchema ---")
@@ -206,7 +197,6 @@ func RunCredentialSchemaAuthzOperationsJourney(ctx context.Context, client cosmo
 		return fmt.Errorf("step 3b failed: %w", err)
 	}
 	fmt.Println("✅ Step 3b: Granted ArchiveCredentialSchema authorization")
-	waitForTx("grant ArchiveCS auth")
 
 	// 3c: Try WITH authorization — archive (expect success)
 	fmt.Println("\n--- Step 3c: Delegate archives credential schema with auth (expect success) ---")
@@ -218,7 +208,6 @@ func RunCredentialSchemaAuthzOperationsJourney(ctx context.Context, client cosmo
 		return fmt.Errorf("step 3c failed: %w", err)
 	}
 	fmt.Println("✅ Step 3c: Credential schema archived")
-	waitForTx("ArchiveCS success")
 
 	// Verify archived state
 	archivedSchema, err := lib.QueryCredentialSchema(client, ctx, csID)
@@ -254,8 +243,8 @@ func RunCredentialSchemaAuthzOperationsJourney(ctx context.Context, client cosmo
 		client, ctx, delegateAccount, policyAddr,
 		csID, false,
 	)
-	if err == nil {
-		return fmt.Errorf("step 3e failed: expected rejection for unarchiving a non-archived CS")
+	if !lib.ErrIs(err, cschema.ErrArchiveState, "is not archived") {
+		return fmt.Errorf("step 3e failed: expected rejection for unarchiving a non-archived CS: %v", err)
 	}
 	fmt.Printf("✅ Step 3e: Correctly rejected unarchive on non-archived CS: %v\n", err)
 
@@ -274,7 +263,7 @@ func RunCredentialSchemaAuthzOperationsJourney(ctx context.Context, client cosmo
 		cschema.IssuerOnboardingMode_ISSUER_ONBOARDING_MODE_OPEN,
 		cschema.VerifierOnboardingMode_VERIFIER_ONBOARDING_MODE_OPEN,
 	)
-	if err := expectAuthorizationError("Step 4", err); err != nil {
+	if err := expectAuthorizationError("Step 4", err, detypes.ErrAuthzNotFound); err != nil {
 		return err
 	}
 

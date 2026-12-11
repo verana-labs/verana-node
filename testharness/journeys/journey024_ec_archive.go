@@ -7,6 +7,8 @@ import (
 	"github.com/ignite/cli/v28/ignite/pkg/cosmosclient"
 
 	"github.com/verana-labs/verana-node/testharness/lib"
+	detypes "github.com/verana-labs/verana-node/x/de/types"
+	ectypes "github.com/verana-labs/verana-node/x/ec/types"
 )
 
 // RunEcosystemArchiveJourney implements Journey 024: ArchiveEcosystem (archive + unarchive) for ec-alpha.
@@ -36,8 +38,8 @@ func RunEcosystemArchiveJourney(ctx context.Context, client cosmosclient.Client)
 		client, ctx, cooluser, policyAddr,
 		ecID, true,
 	)
-	if err == nil {
-		return fmt.Errorf("step 1 failed: expected rejection for unauthorized ArchiveEcosystem")
+	if err := expectAuthorizationError("step 1", err, detypes.ErrAuthzNotFound); err != nil {
+		return err
 	}
 	fmt.Printf("✅ Step 1: Correctly rejected unauthorized ArchiveEcosystem: %v\n", err)
 
@@ -49,8 +51,8 @@ func RunEcosystemArchiveJourney(ctx context.Context, client cosmosclient.Client)
 		client, ctx, delegateAccount, policyAddr,
 		ecID, false,
 	)
-	if err == nil {
-		return fmt.Errorf("step 2 failed: expected rejection for unarchiving a non-archived ecosystem")
+	if !lib.ErrIs(err, ectypes.ErrAlreadyInTargetArchiveState) {
+		return fmt.Errorf("step 2 failed: expected rejection for unarchiving a non-archived ecosystem: %v", err)
 	}
 	fmt.Printf("✅ Step 2: Correctly rejected unarchive on non-archived ecosystem: %v\n", err)
 
@@ -66,7 +68,6 @@ func RunEcosystemArchiveJourney(ctx context.Context, client cosmosclient.Client)
 		return fmt.Errorf("step 3 failed: %w", err)
 	}
 	fmt.Println("✅ Step 3: Ecosystem archived")
-	waitForTx("ArchiveEcosystem archive")
 
 	// Verify archived state
 	ecResp, err := lib.QueryEcosystem(client, ctx, ecID)
@@ -86,8 +87,8 @@ func RunEcosystemArchiveJourney(ctx context.Context, client cosmosclient.Client)
 		client, ctx, delegateAccount, policyAddr,
 		ecID, true,
 	)
-	if err == nil {
-		return fmt.Errorf("step 4 failed: expected rejection for archiving an already-archived ecosystem")
+	if !lib.ErrIs(err, ectypes.ErrAlreadyInTargetArchiveState) {
+		return fmt.Errorf("step 4 failed: expected rejection for archiving an already-archived ecosystem: %v", err)
 	}
 	fmt.Printf("✅ Step 4: Correctly rejected double-archive: %v\n", err)
 
@@ -103,7 +104,6 @@ func RunEcosystemArchiveJourney(ctx context.Context, client cosmosclient.Client)
 		return fmt.Errorf("step 5 failed: %w", err)
 	}
 	fmt.Println("✅ Step 5: Ecosystem unarchived")
-	waitForTx("ArchiveEcosystem unarchive")
 
 	// Verify unarchived state
 	ecResp, err = lib.QueryEcosystem(client, ctx, ecID)
@@ -123,8 +123,8 @@ func RunEcosystemArchiveJourney(ctx context.Context, client cosmosclient.Client)
 		client, ctx, delegateAccount, policyAddr,
 		ecID, false,
 	)
-	if err == nil {
-		return fmt.Errorf("step 6 failed: expected rejection for double-unarchive")
+	if !lib.ErrIs(err, ectypes.ErrAlreadyInTargetArchiveState) {
+		return fmt.Errorf("step 6 failed: expected rejection for double-unarchive: %v", err)
 	}
 	fmt.Printf("✅ Step 6: Correctly rejected double-unarchive: %v\n", err)
 
