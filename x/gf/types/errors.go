@@ -20,4 +20,5 @@ var (
 	ErrControllerAcceptance    = errors.Register(ModuleName, 1114, "the controller of an ecosystem accepts nothing")
 	ErrMissingDocument         = errors.Register(ModuleName, 1115, "governance framework version has no document")
 	ErrIDCounterExhausted      = errors.Register(ModuleName, 1116, "id counter is exhausted")
+	ErrInvalidAcceptanceGrace  = errors.Register(ModuleName, 1117, "invalid acceptance_grace")
 )

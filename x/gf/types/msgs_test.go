@@ -184,6 +184,11 @@ func TestMsgIncreaseActiveGovernanceFrameworkVersion_ValidateBasic(t *testing.T)
 		m.AcceptanceGrace = 0
 		require.ErrorIs(t, m.ValidateBasic(), types.ErrAcceptanceGraceTooShort)
 	})
+	t.Run("acceptance_grace sub-second", func(t *testing.T) {
+		m := valid
+		m.AcceptanceGrace = types.DefaultGfAcceptanceGraceMin + 500*time.Millisecond
+		require.ErrorIs(t, m.ValidateBasic(), types.ErrInvalidAcceptanceGrace)
+	})
 
 	// [MOD-GF-MSG-2-1] network path.
 	network := types.MsgIncreaseActiveGovernanceFrameworkVersion{Signer: tAuth, Network: true, AcceptanceGrace: types.DefaultGfAcceptanceGraceMin}

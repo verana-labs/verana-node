@@ -23,8 +23,8 @@ func DefaultParams() Params {
 
 // Validate checks [MOD-XR-MSG-6-2-1].
 func (p Params) Validate() error {
-	if p.TwapWindow <= 0 {
-		return errorsmod.Wrap(ErrInvalidParams, "twap_window must be positive")
+	if p.TwapWindow <= 0 || p.TwapWindow%time.Second != 0 {
+		return errorsmod.Wrap(ErrInvalidParams, "twap_window must be a positive whole number of seconds")
 	}
 	return nil
 }

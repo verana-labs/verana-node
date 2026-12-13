@@ -54,6 +54,7 @@ func TestParams_Validate(t *testing.T) {
 		{"vna_holder_max_yield_rate negative", func(p *types.Params) { p.VnaHolderMaxYieldRate = dec("-0.01") }, false},
 		{"vna_holder_max_yield_rate above 1", func(p *types.Params) { p.VnaHolderMaxYieldRate = dec("1.5") }, true},
 		{"unbonding_period zero", func(p *types.Params) { p.UnbondingPeriod = 0 }, false},
+		{"unbonding_period sub-second", func(p *types.Params) { p.UnbondingPeriod = 1500 * time.Millisecond }, false},
 		{"bonding_enabled", func(p *types.Params) { p.BondingEnabled = true }, true},
 	}
 	for _, tc := range tests {

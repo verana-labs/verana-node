@@ -139,6 +139,10 @@ func TestGenesisValidateNetworkGovernance(t *testing.T) {
 		{"accepts an exported deadline", func(gs *types.GenesisState) {
 			gs.NetworkGovernance.NgfAcceptanceDeadline = &active
 		}, nil},
+		{"rejects a sub-second deadline", func(gs *types.GenesisState) {
+			d := active.Add(500 * time.Millisecond)
+			gs.NetworkGovernance.NgfAcceptanceDeadline = &d
+		}, types.ErrInvalidVersion},
 		{"requires version 1 of the network framework", func(gs *types.GenesisState) {
 			gs.NetworkGovernance.NetworkGovernanceFrameworkVersions = nil
 		}, types.ErrInvalidSubject},

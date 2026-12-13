@@ -316,7 +316,7 @@ func TestCorporationGenesis_EvolvedExportImports_App(t *testing.T) {
 	_, err = cms.UpdateCorporation(ctx, &cotypes.MsgUpdateCorporation{Corporation: n.PolicyAddress, Signer: n.PolicyAddress, VsId: reg.Id})
 	require.NoError(t, err)
 
-	// M accepts the next NGF version; N activates its CGF version 2 with a sub-second grace.
+	// M accepts the next NGF version; N activates its CGF version 2.
 	gms := gfkeeper.NewMsgServerImpl(a.GfKeeper)
 	council := a.GfKeeper.GetAuthority()
 	_, err = gms.AddGovernanceFrameworkDocument(ctx, &gftypes.MsgAddGovernanceFrameworkDocument{Signer: council, Network: true, DocLanguage: "en", DocUrl: "https://example.com/ngf2.pdf", DocDigestSri: "sha256-LPJNul+wow4m6DsqxbninhsWHlwfp0JecwQzYpOLmCQ=", Version: ngf + 1})
@@ -327,7 +327,7 @@ func TestCorporationGenesis_EvolvedExportImports_App(t *testing.T) {
 	require.NoError(t, err)
 	_, err = gms.AddGovernanceFrameworkDocument(ctx, &gftypes.MsgAddGovernanceFrameworkDocument{Corporation: n.PolicyAddress, Signer: n.PolicyAddress, DocLanguage: "en", DocUrl: "https://example.com/cgf2.pdf", DocDigestSri: "sha256-LPJNul+wow4m6DsqxbninhsWHlwfp0JecwQzYpOLmCQ=", Version: 2})
 	require.NoError(t, err)
-	_, err = gms.IncreaseActiveGovernanceFrameworkVersion(ctx, &gftypes.MsgIncreaseActiveGovernanceFrameworkVersion{Corporation: n.PolicyAddress, Signer: n.PolicyAddress, AcceptanceGrace: gftypes.DefaultGfAcceptanceGraceMin + 300*time.Millisecond})
+	_, err = gms.IncreaseActiveGovernanceFrameworkVersion(ctx, &gftypes.MsgIncreaseActiveGovernanceFrameworkVersion{Corporation: n.PolicyAddress, Signer: n.PolicyAddress, AcceptanceGrace: gftypes.DefaultGfAcceptanceGraceMin})
 	require.NoError(t, err)
 
 	gs := a.CoKeeper.ExportGenesis(ctx)

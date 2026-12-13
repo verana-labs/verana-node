@@ -2,6 +2,7 @@ package types
 
 import (
 	"context"
+	"time"
 
 	errorsmod "cosmossdk.io/errors"
 	sdk "github.com/cosmos/cosmos-sdk/types"
@@ -52,11 +53,11 @@ func (msg *MsgGrantDelegateAuthorization) ValidateBasic() error {
 	if len(msg.FeegrantSpendLimit) > 0 && !msg.FeegrantSpendLimit.IsValid() {
 		return errorsmod.Wrap(ErrInvalidSpendLimit, "feegrant_spend_limit")
 	}
-	if msg.AuthzSpendLimitPeriod != nil && *msg.AuthzSpendLimitPeriod <= 0 {
-		return errorsmod.Wrap(sdkerrors.ErrInvalidRequest, "authz_spend_limit_period must be a positive duration")
+	if p := msg.AuthzSpendLimitPeriod; p != nil && (*p <= 0 || *p%time.Second != 0) {
+		return errorsmod.Wrap(sdkerrors.ErrInvalidRequest, "authz_spend_limit_period must be a positive whole number of seconds")
 	}
-	if msg.FeegrantSpendLimitPeriod != nil && *msg.FeegrantSpendLimitPeriod <= 0 {
-		return errorsmod.Wrap(sdkerrors.ErrInvalidRequest, "feegrant_spend_limit_period must be a positive duration")
+	if p := msg.FeegrantSpendLimitPeriod; p != nil && (*p <= 0 || *p%time.Second != 0) {
+		return errorsmod.Wrap(sdkerrors.ErrInvalidRequest, "feegrant_spend_limit_period must be a positive whole number of seconds")
 	}
 	if (msg.AuthzSpendLimitPeriod != nil || msg.FeegrantSpendLimitPeriod != nil) && msg.Expiration == nil {
 		return errorsmod.Wrap(sdkerrors.ErrInvalidRequest, "expiration must be set with a spend limit period")
@@ -106,8 +107,8 @@ func (msg *MsgGrantSponsorship) ValidateBasic() error {
 		return errorsmod.Wrap(ErrInvalidSpendLimit, "spend_limit")
 	}
 	if msg.Period != nil {
-		if *msg.Period <= 0 {
-			return errorsmod.Wrap(ErrInvalidSponsorship, "period must be a positive duration")
+		if *msg.Period <= 0 || *msg.Period%time.Second != 0 {
+			return errorsmod.Wrap(ErrInvalidSponsorship, "period must be a positive whole number of seconds")
 		}
 		if len(msg.SpendLimit) == 0 || msg.Expiration == nil {
 			return errorsmod.Wrap(ErrInvalidSponsorship, "period requires spend_limit and expiration")

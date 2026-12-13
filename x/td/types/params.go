@@ -90,6 +90,9 @@ func (p Params) Validate() error {
 	if p.EpochLength < MinEpochLength {
 		return errorsmod.Wrapf(ErrInvalidParams, "epoch_length must be at least %s: %s", MinEpochLength, p.EpochLength)
 	}
+	if p.EpochLength%time.Second != 0 {
+		return errorsmod.Wrapf(ErrInvalidParams, "epoch_length must be a whole number of seconds: %s", p.EpochLength)
+	}
 	if err := validateRate("vua_reward_rate", p.VuaRewardRate, math.LegacyOneDec()); err != nil {
 		return err
 	}

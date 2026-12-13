@@ -21,8 +21,8 @@ func DefaultParams() Params {
 
 // Validate checks [MOD-GF-MSG-5-2-1].
 func (p Params) Validate() error {
-	if p.GfAcceptanceGraceMin <= 0 {
-		return errorsmod.Wrap(ErrInvalidParams, "gf_acceptance_grace_min must be positive")
+	if p.GfAcceptanceGraceMin <= 0 || p.GfAcceptanceGraceMin%time.Second != 0 {
+		return errorsmod.Wrap(ErrInvalidParams, "gf_acceptance_grace_min must be a positive whole number of seconds")
 	}
 	return nil
 }

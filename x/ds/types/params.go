@@ -92,8 +92,8 @@ func (p Params) Validate() error {
 	if p.FoundationBudget.IsPositive() && foundation.Equals(authtypes.NewModuleAddress(FoundationPlaceholder)) {
 		return errorsmod.Wrap(ErrInvalidParams, "foundation_account must be set before foundation_budget is above 0")
 	}
-	if p.UnbondingPeriod <= 0 {
-		return errorsmod.Wrap(ErrInvalidParams, "unbonding_period must be positive")
+	if p.UnbondingPeriod <= 0 || p.UnbondingPeriod%time.Second != 0 {
+		return errorsmod.Wrap(ErrInvalidParams, "unbonding_period must be a positive whole number of seconds")
 	}
 	return nil
 }
