@@ -236,7 +236,7 @@ func TestNetworkFee_SponsoredTxFitsDefaultCap(t *testing.T) {
 	require.NoError(t, a.XrKeeper.ExchangeRateAuthorizations.Set(ctx, collections.Join(uint64(1), e.execAddr()),
 		xrtypes.ExchangeRateAuthorizationRecord{Expiration: e.now.Add(time.Hour).Unix(), MaxDeviationBps: 500}))
 	e.finalize(t)
-	update := &xrtypes.MsgUpdateExchangeRate{Signer: e.execAddr().String(), Id: 1, Rate: 1_000_000}
+	update := &xrtypes.MsgUpdateExchangeRate{Signer: e.execAddr().String(), Id: 1, Rate: 1_000_000, RateScale: 0, RateScaleSet: true}
 	limit := a.TrustdepositKeeper.GasCap(e.app.NewContext(true), []sdk.Msg{update})
 	sponsor0, corp0 := e.uvna(sponsor), e.uvna(e.corp)
 	over := e.finalize(t, e.signedTxWith(t, e.exec, e.corp, limit+1, uvnaCoins(int64(limit/4+1)), update))[0]

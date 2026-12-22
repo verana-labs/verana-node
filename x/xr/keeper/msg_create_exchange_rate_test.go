@@ -29,8 +29,10 @@ func TestCreateExchangeRate_HappyPath(t *testing.T) {
 		BaseAsset:        "uverana",
 		QuoteAssetType:   cstypes.PricingAssetType_FIAT,
 		QuoteAsset:       "USD",
-		Rate:             100,
-		RateScale:        2,
+		Rate:             10_000,
+		RateScale:        4,
+		AnchorRate:       10_000,
+		AnchorEpoch:      0,
 		ValidityDuration: 600,
 		Updated:          testNow.Unix(),
 		Expires:          testNow.Unix() + 600,
@@ -39,6 +41,7 @@ func TestCreateExchangeRate_HappyPath(t *testing.T) {
 
 	attrs := eventAttrs(t, f, types.EventTypeCreateExchangeRate)
 	require.Equal(t, "1", attrs[types.AttributeKeyXrID])
+	require.Equal(t, "0", attrs[types.AttributeKeyAnchorEpoch])
 	require.Equal(t, "2023-11-14T22:13:20Z", attrs[types.AttributeKeyUpdated])
 	require.Equal(t, "2023-11-14T22:23:20Z", attrs[types.AttributeKeyExpires])
 }
@@ -105,7 +108,7 @@ func TestCreateExchangeRate_DuplicatePair(t *testing.T) {
 	require.NoError(t, err)
 
 	msg := createMsg(t, f)
-	msg.Rate = 200
+	msg.Rate = 20_000
 	_, err = ms.CreateExchangeRate(f.ctx, msg)
 	require.ErrorIs(t, err, types.ErrDuplicatePair)
 
@@ -121,6 +124,33 @@ func TestCreateExchangeRate_InvalidRate(t *testing.T) {
 	msg.Rate = 0
 	_, err := keeper.NewMsgServerImpl(f.keeper).CreateExchangeRate(f.ctx, msg)
 	require.ErrorIs(t, err, types.ErrInvalidRate)
+}
+
+func TestCreateExchangeRate_RateAtLeast10000(t *testing.T) {
+	f := initFixture(t)
+	ms := keeper.NewMsgServerImpl(f.keeper)
+	msg := createMsg(t, f)
+	msg.Rate = 9_999
+	_, err := ms.CreateExchangeRate(f.ctx, msg)
+	require.ErrorIs(t, err, types.ErrInvalidRate)
+	_, err = f.keeper.ExchangeRates.Get(f.ctx, 1)
+	require.Error(t, err)
+
+	msg.Rate = 10_000
+	_, err = ms.CreateExchangeRate(f.ctx, msg)
+	require.NoError(t, err)
+}
+
+func TestCreateExchangeRate_AnchorEpochIsTheEpochOfTheBlock(t *testing.T) {
+	f := initFixture(t)
+	f.at(testNow.Add(3*epochLength + time.Hour))
+	id := createRate(t, f, createMsg(t, f), true)
+
+	xr, err := f.keeper.ExchangeRates.Get(f.ctx, id)
+	require.NoError(t, err)
+	require.Equal(t, uint64(10_000), xr.AnchorRate)
+	require.Equal(t, uint64(3), xr.AnchorEpoch)
+	require.Equal(t, "3", eventAttrs(t, f, types.EventTypeCreateExchangeRate)[types.AttributeKeyAnchorEpoch])
 }
 
 func TestCreateExchangeRate_InvalidRateScale(t *testing.T) {

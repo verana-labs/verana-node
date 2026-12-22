@@ -25,11 +25,11 @@ func priceReq(amount string) *types.QueryGetPriceRequest {
 	}
 }
 
-// seedPrice creates uverana priced in USD at 500 / 10^2.
+// seedPrice creates uverana priced in USD at 50000 / 10^4.
 func seedPrice(t *testing.T, f *fixture, state bool) {
 	t.Helper()
 	msg := createMsg(t, f)
-	msg.Rate = 500
+	msg.Rate = 50_000
 	createRate(t, f, msg, state)
 }
 
@@ -118,7 +118,7 @@ func TestGetPrice_ValidConversion(t *testing.T) {
 func TestGetPrice_RoundsDown(t *testing.T) {
 	f := initFixture(t)
 	msg := createMsg(t, f)
-	msg.Rate = 199
+	msg.Rate = 19_900
 	createRate(t, f, msg, true)
 
 	for amount, want := range map[int64]int64{1: 1, 3: 5, 100: 199} {

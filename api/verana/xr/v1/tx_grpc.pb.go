@@ -25,6 +25,7 @@ const (
 	Msg_SetExchangeRateState_FullMethodName            = "/verana.xr.v1.Msg/SetExchangeRateState"
 	Msg_GrantExchangeRateAuthorization_FullMethodName  = "/verana.xr.v1.Msg/GrantExchangeRateAuthorization"
 	Msg_RevokeExchangeRateAuthorization_FullMethodName = "/verana.xr.v1.Msg/RevokeExchangeRateAuthorization"
+	Msg_RescaleExchangeRate_FullMethodName             = "/verana.xr.v1.Msg/RescaleExchangeRate"
 )
 
 // MsgClient is the client API for Msg service.
@@ -45,6 +46,8 @@ type MsgClient interface {
 	GrantExchangeRateAuthorization(ctx context.Context, in *MsgGrantExchangeRateAuthorization, opts ...grpc.CallOption) (*MsgGrantExchangeRateAuthorizationResponse, error)
 	// [MOD-XR-MSG-5] Revoke Exchange Rate Authorization, executed through a council proposal.
 	RevokeExchangeRateAuthorization(ctx context.Context, in *MsgRevokeExchangeRateAuthorization, opts ...grpc.CallOption) (*MsgRevokeExchangeRateAuthorizationResponse, error)
+	// [MOD-XR-MSG-7] Rescale Exchange Rate, executed through a council proposal.
+	RescaleExchangeRate(ctx context.Context, in *MsgRescaleExchangeRate, opts ...grpc.CallOption) (*MsgRescaleExchangeRateResponse, error)
 }
 
 type msgClient struct {
@@ -115,6 +118,16 @@ func (c *msgClient) RevokeExchangeRateAuthorization(ctx context.Context, in *Msg
 	return out, nil
 }
 
+func (c *msgClient) RescaleExchangeRate(ctx context.Context, in *MsgRescaleExchangeRate, opts ...grpc.CallOption) (*MsgRescaleExchangeRateResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(MsgRescaleExchangeRateResponse)
+	err := c.cc.Invoke(ctx, Msg_RescaleExchangeRate_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // MsgServer is the server API for Msg service.
 // All implementations must embed UnimplementedMsgServer
 // for forward compatibility.
@@ -133,6 +146,8 @@ type MsgServer interface {
 	GrantExchangeRateAuthorization(context.Context, *MsgGrantExchangeRateAuthorization) (*MsgGrantExchangeRateAuthorizationResponse, error)
 	// [MOD-XR-MSG-5] Revoke Exchange Rate Authorization, executed through a council proposal.
 	RevokeExchangeRateAuthorization(context.Context, *MsgRevokeExchangeRateAuthorization) (*MsgRevokeExchangeRateAuthorizationResponse, error)
+	// [MOD-XR-MSG-7] Rescale Exchange Rate, executed through a council proposal.
+	RescaleExchangeRate(context.Context, *MsgRescaleExchangeRate) (*MsgRescaleExchangeRateResponse, error)
 	mustEmbedUnimplementedMsgServer()
 }
 
@@ -160,6 +175,9 @@ func (UnimplementedMsgServer) GrantExchangeRateAuthorization(context.Context, *M
 }
 func (UnimplementedMsgServer) RevokeExchangeRateAuthorization(context.Context, *MsgRevokeExchangeRateAuthorization) (*MsgRevokeExchangeRateAuthorizationResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method RevokeExchangeRateAuthorization not implemented")
+}
+func (UnimplementedMsgServer) RescaleExchangeRate(context.Context, *MsgRescaleExchangeRate) (*MsgRescaleExchangeRateResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method RescaleExchangeRate not implemented")
 }
 func (UnimplementedMsgServer) mustEmbedUnimplementedMsgServer() {}
 func (UnimplementedMsgServer) testEmbeddedByValue()             {}
@@ -290,6 +308,24 @@ func _Msg_RevokeExchangeRateAuthorization_Handler(srv interface{}, ctx context.C
 	return interceptor(ctx, in, info, handler)
 }
 
+func _Msg_RescaleExchangeRate_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(MsgRescaleExchangeRate)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MsgServer).RescaleExchangeRate(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Msg_RescaleExchangeRate_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MsgServer).RescaleExchangeRate(ctx, req.(*MsgRescaleExchangeRate))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // Msg_ServiceDesc is the grpc.ServiceDesc for Msg service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -320,6 +356,10 @@ var Msg_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "RevokeExchangeRateAuthorization",
 			Handler:    _Msg_RevokeExchangeRateAuthorization_Handler,
+		},
+		{
+			MethodName: "RescaleExchangeRate",
+			Handler:    _Msg_RescaleExchangeRate_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

@@ -14,6 +14,7 @@ import {
   ExchangeRate,
   MsgCreateExchangeRate,
   MsgGrantExchangeRateAuthorization,
+  MsgRescaleExchangeRate,
   MsgRevokeExchangeRateAuthorization,
   MsgSetExchangeRateState,
   MsgUpdateExchangeRate,
@@ -273,6 +274,28 @@ assert.equal(String(xrUpdateConverter.fromAmino(xrUpdateConverter.toAmino(update
 // a uint64 that is not a canonical decimal is refused, not wrapped
 assert.throws(() => xrUpdateConverter.fromAmino({ signer: "s", id: "1", rate: "18446744073709551617" }));
 assert.throws(() => xrUpdateConverter.fromAmino({ signer: "s", id: "1", rate: "-2048" }));
+
+// rate_scale 0 is a value: the flag carries it, and an unset message signs without either field
+const xrScaleZero = xrUpdateConverter.toAmino(MsgUpdateExchangeRate.fromPartial({ id: 1, rate: 10000, rateScaleSet: true }));
+assert.equal(xrScaleZero.rate_scale_set, true);
+assert.equal(xrScaleZero.rate_scale, undefined);
+assert.equal(xrUpdateConverter.fromAmino(xrScaleZero).rateScaleSet, true);
+const xrScaleSix = xrUpdateConverter.fromAmino(xrUpdateConverter.toAmino(MsgUpdateExchangeRate.fromPartial({ id: 1, rate: 10000, rateScale: 6, rateScaleSet: true })));
+assert.equal(xrScaleSix.rateScale, 6);
+assert.equal(xrScaleSix.rateScaleSet, true);
+assert.equal(xrUpdateConverter.toAmino(MsgUpdateExchangeRate.fromPartial({ id: 1, rate: 10000 })).rate_scale_set, undefined);
+
+const xrRescaleConverter = amino.register[veranaTypeUrls.MsgRescaleExchangeRate];
+const xrRescaleRoundTrip = xrRescaleConverter.fromAmino(xrRescaleConverter.toAmino(MsgRescaleExchangeRate.fromPartial({
+  signer: "verana1authority0000000000000000000000000000000",
+  id: 12,
+  rateScale: 9,
+  rateScaleSet: true,
+})));
+assert.equal(String(xrRescaleRoundTrip.id), "12");
+assert.equal(xrRescaleRoundTrip.rateScale, 9);
+assert.equal(xrRescaleRoundTrip.rateScaleSet, true);
+assert.equal(xrRescaleConverter.fromAmino(xrRescaleConverter.toAmino(MsgRescaleExchangeRate.fromPartial({ id: 12, rateScaleSet: true }))).rateScaleSet, true);
 
 const xrSetStateConverter = amino.register[veranaTypeUrls.MsgSetExchangeRateState];
 const xrSetStateMsg = MsgSetExchangeRateState.fromPartial({

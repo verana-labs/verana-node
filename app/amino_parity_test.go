@@ -230,8 +230,11 @@ func aminoParitySamples() []struct {
 
 		{"xr/MsgUpdateParams", &xrv1.MsgUpdateParams{Signer: apCouncil, Params: &xrv1.Params{TwapWindow: apDur(10 * time.Minute)}, Keys: []string{"twap_window"}}},
 		{"xr/MsgCreateExchangeRate", &xrv1.MsgCreateExchangeRate{Signer: apCouncil, BaseAssetType: csv1.PricingAssetType_COIN, BaseAsset: "uvna", QuoteAssetType: csv1.PricingAssetType_FIAT, QuoteAsset: "USD", Rate: 1500, RateScale: 6, ValidityDuration: apDur(time.Hour)}},
-		{"xr/MsgUpdateExchangeRate", &xrv1.MsgUpdateExchangeRate{Signer: "verana1feeder", Id: 1, Rate: 1600}},
-		{"xr/MsgUpdateExchangeRate/above-2^53", &xrv1.MsgUpdateExchangeRate{Signer: "verana1feeder", Id: 1, Rate: 9_007_199_254_740_993}},
+		{"xr/MsgUpdateExchangeRate", &xrv1.MsgUpdateExchangeRate{Signer: "verana1feeder", Id: 1, Rate: 1600, RateScale: 6, RateScaleSet: true}},
+		{"xr/MsgUpdateExchangeRate/scale-0", &xrv1.MsgUpdateExchangeRate{Signer: "verana1feeder", Id: 1, Rate: 1600, RateScaleSet: true}},
+		{"xr/MsgUpdateExchangeRate/above-2^53", &xrv1.MsgUpdateExchangeRate{Signer: "verana1feeder", Id: 1, Rate: 9_007_199_254_740_993, RateScale: 6, RateScaleSet: true}},
+		{"xr/MsgRescaleExchangeRate", &xrv1.MsgRescaleExchangeRate{Signer: apCouncil, Id: 1, RateScale: 9, RateScaleSet: true}},
+		{"xr/MsgRescaleExchangeRate/scale-0", &xrv1.MsgRescaleExchangeRate{Signer: apCouncil, Id: 1, RateScaleSet: true}},
 		{"xr/MsgSetExchangeRateState", &xrv1.MsgSetExchangeRateState{Signer: apCouncil, Id: 1, State: true}},
 		{"xr/MsgGrantExchangeRateAuthorization", &xrv1.MsgGrantExchangeRateAuthorization{Signer: apCouncil, XrId: 1, Feeder: "verana1feeder", Expiration: apTime("2027-01-01T00:00:00Z"), MinInterval: apDur(time.Minute), MaxDeviationBps: 500}},
 		{"xr/MsgRevokeExchangeRateAuthorization", &xrv1.MsgRevokeExchangeRateAuthorization{Signer: apCouncil, XrId: 1, Feeder: "verana1feeder"}},

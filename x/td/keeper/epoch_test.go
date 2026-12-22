@@ -54,6 +54,26 @@ func closeEpochEvents(ctx sdk.Context) []sdk.Event {
 	return out
 }
 
+func TestEpochAt(t *testing.T) {
+	k, ctx, _, _ := setupIndex(t)
+	for name, tc := range map[string]struct {
+		at   time.Duration
+		want uint64
+	}{
+		"before the origin":        {-time.Hour, 0},
+		"the origin":               {0, 0},
+		"last instant of epoch 0":  {day - time.Nanosecond, 0},
+		"first instant of epoch 1": {day, 1},
+		"inside epoch 7":           {7*day + time.Hour, 7},
+	} {
+		t.Run(name, func(t *testing.T) {
+			got, err := k.EpochAt(ctx, epochOrigin.Add(tc.at))
+			require.NoError(t, err)
+			require.Equal(t, tc.want, got)
+		})
+	}
+}
+
 func TestEpochBoundary_NotReached(t *testing.T) {
 	k, ctx, _, ds := setupIndex(t)
 	ctx = blockAt(ctx, day-time.Nanosecond)

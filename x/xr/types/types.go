@@ -2,6 +2,7 @@ package types
 
 import (
 	"math"
+	"math/bits"
 	"time"
 
 	errorsmod "cosmossdk.io/errors"
@@ -15,6 +16,10 @@ import (
 const (
 	minValidityDuration = time.Minute
 	maxDeviationBps     = 10000
+	// minRate is the least rate a creation or a rescale leaves: a step of one unit must stay inside a circuit breaker.
+	minRate = 10000
+	// maxRateScale is the ledger precision.
+	maxRateScale = 18
 	// maxDuration is the longest duration a record holds, in uint32 seconds.
 	maxDuration = time.Duration(math.MaxUint32) * time.Second
 )
@@ -26,6 +31,9 @@ func (msg *MsgCreateExchangeRate) ValidateBasic() error {
 	}
 	if err := validatePair(msg.BaseAssetType, msg.BaseAsset, msg.QuoteAssetType, msg.QuoteAsset); err != nil {
 		return err
+	}
+	if msg.Rate < minRate {
+		return errorsmod.Wrapf(ErrInvalidRate, "rate must be at least %d, got %d", minRate, msg.Rate)
 	}
 	return validateRate(msg.Rate, msg.RateScale, msg.ValidityDuration)
 }
@@ -40,6 +48,34 @@ func (msg *MsgUpdateExchangeRate) ValidateBasic() error {
 	}
 	if msg.Rate == 0 {
 		return errorsmod.Wrap(ErrInvalidRate, "rate must be greater than 0")
+	}
+	return requireRateScale(msg.RateScaleSet, msg.RateScale)
+}
+
+// ValidateBasic performs stateless validation on MsgRescaleExchangeRate.
+func (msg *MsgRescaleExchangeRate) ValidateBasic() error {
+	if _, err := sdk.AccAddressFromBech32(msg.Signer); err != nil {
+		return errorsmod.Wrapf(sdkerrors.ErrInvalidAddress, "invalid signer address: %s", err)
+	}
+	if msg.Id == 0 {
+		return errorsmod.Wrap(ErrInvalidRequest, "id must be greater than 0")
+	}
+	if err := requireRateScale(msg.RateScaleSet, msg.RateScale); err != nil {
+		return err
+	}
+	if msg.RateScale > maxRateScale {
+		return ErrInvalidRateScale
+	}
+	return nil
+}
+
+// requireRateScale refuses a message that does not give rate_scale: 0 is a value, so the flag tells it is given.
+func requireRateScale(set bool, rateScale uint32) error {
+	if !set {
+		if rateScale != 0 {
+			return errorsmod.Wrap(ErrMissingRateScale, "rate_scale must be 0 when rate_scale_set is false")
+		}
+		return ErrMissingRateScale
 	}
 	return nil
 }
@@ -127,7 +163,7 @@ func validateRate(rate uint64, rateScale uint32, validity time.Duration) error {
 	if rate == 0 {
 		return errorsmod.Wrap(ErrInvalidRate, "rate must be greater than 0")
 	}
-	if rateScale > 18 {
+	if rateScale > maxRateScale {
 		return ErrInvalidRateScale
 	}
 	if validity < minValidityDuration || !storable(validity) {
@@ -145,6 +181,12 @@ func validateBounds(minInterval time.Duration, bps uint32) error {
 		return errorsmod.Wrapf(ErrInvalidMaxDeviation, "max_deviation_bps must be in range (0, 10000], got %d", bps)
 	}
 	return nil
+}
+
+// RateMovesByOneUnit reports rate x bps >= 10000, computed exactly: under it a step of one unit leaves the band.
+func RateMovesByOneUnit(rate uint64, bps uint32) bool {
+	hi, lo := bits.Mul64(rate, uint64(bps))
+	return hi > 0 || lo >= minRate
 }
 
 // storable reports whether d is a whole number of seconds that fits uint32.

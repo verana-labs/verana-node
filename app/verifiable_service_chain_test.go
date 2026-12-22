@@ -77,7 +77,7 @@ func vsChain(t *testing.T) (*liveChain, []corp) {
 		s.ExchangeRates = []xrtypes.ExchangeRate{{
 			Id: 1, BaseAssetType: cstypes.PricingAssetType_FIAT, BaseAsset: "USD",
 			QuoteAssetType: cstypes.PricingAssetType_COIN, QuoteAsset: "uvna",
-			Rate: 1, ValidityDuration: time.Hour, Expires: genesis.Add(time.Hour), State: true, Updated: genesis,
+			Rate: 10_000, RateScale: 4, AnchorRate: 10_000, ValidityDuration: time.Hour, Expires: genesis.Add(time.Hour), State: true, Updated: genesis,
 		}}
 		s.NextExchangeRateId = 1
 	})

@@ -26,7 +26,13 @@ export interface ExchangeRate {
   validityDuration?: Duration | undefined;
   expires?: Date | undefined;
   state: boolean;
-  updated?: Date | undefined;
+  updated?:
+    | Date
+    | undefined;
+  /** anchor_rate is the rate at the start of the epoch anchor_epoch, at the same rate_scale; the circuit breaker bounds the updates of that epoch against it. */
+  anchorRate: Long;
+  /** anchor_epoch is the epoch at whose start the rate was anchor_rate. */
+  anchorEpoch: Long;
 }
 
 /** ExchangeRateAuthorization designates a feeder; a zero min_interval or max_deviation_bps is unset. */
@@ -64,6 +70,10 @@ export interface MsgUpdateExchangeRate {
   id: Long;
   /** rate is the new exchange rate value. */
   rate: Long;
+  /** rate_scale is the scale the feeder expresses rate in, equal to the scale of the entry. */
+  rateScale: number;
+  /** rate_scale_set tells rate_scale is given: 0 is a value, so the flag is mandatory (true); rate_scale is 0 when it is false. */
+  rateScaleSet: boolean;
 }
 
 /** MsgUpdateExchangeRateResponse defines the response for MsgUpdateExchangeRate. */
@@ -137,6 +147,22 @@ export interface MsgRevokeExchangeRateAuthorization {
 export interface MsgRevokeExchangeRateAuthorizationResponse {
 }
 
+/** MsgRescaleExchangeRate is the Msg/RescaleExchangeRate request type. [MOD-XR-MSG-7] */
+export interface MsgRescaleExchangeRate {
+  /** signer is the council account. */
+  signer: string;
+  /** id is the exchange rate to rescale. */
+  id: Long;
+  /** rate_scale is the new number of decimal digits. */
+  rateScale: number;
+  /** rate_scale_set tells rate_scale is given: 0 is a value, so the flag is mandatory (true); rate_scale is 0 when it is false. */
+  rateScaleSet: boolean;
+}
+
+/** MsgRescaleExchangeRateResponse defines the response for MsgRescaleExchangeRate. */
+export interface MsgRescaleExchangeRateResponse {
+}
+
 /**
  * MsgUpdateParamsResponse defines the response structure for executing a
  * MsgUpdateParams message.
@@ -157,6 +183,8 @@ function createBaseExchangeRate(): ExchangeRate {
     expires: undefined,
     state: false,
     updated: undefined,
+    anchorRate: Long.UZERO,
+    anchorEpoch: Long.UZERO,
   };
 }
 
@@ -194,6 +222,12 @@ export const ExchangeRate = {
     }
     if (message.updated !== undefined) {
       Timestamp.encode(toTimestamp(message.updated), writer.uint32(90).fork()).ldelim();
+    }
+    if (!message.anchorRate.equals(Long.UZERO)) {
+      writer.uint32(96).uint64(message.anchorRate);
+    }
+    if (!message.anchorEpoch.equals(Long.UZERO)) {
+      writer.uint32(104).uint64(message.anchorEpoch);
     }
     return writer;
   },
@@ -282,6 +316,20 @@ export const ExchangeRate = {
 
           message.updated = fromTimestamp(Timestamp.decode(reader, reader.uint32()));
           continue;
+        case 12:
+          if (tag !== 96) {
+            break;
+          }
+
+          message.anchorRate = reader.uint64() as Long;
+          continue;
+        case 13:
+          if (tag !== 104) {
+            break;
+          }
+
+          message.anchorEpoch = reader.uint64() as Long;
+          continue;
       }
       if ((tag & 7) === 4 || tag === 0) {
         break;
@@ -304,6 +352,8 @@ export const ExchangeRate = {
       expires: isSet(object.expires) ? fromJsonTimestamp(object.expires) : undefined,
       state: isSet(object.state) ? globalThis.Boolean(object.state) : false,
       updated: isSet(object.updated) ? fromJsonTimestamp(object.updated) : undefined,
+      anchorRate: isSet(object.anchorRate) ? Long.fromValue(object.anchorRate) : Long.UZERO,
+      anchorEpoch: isSet(object.anchorEpoch) ? Long.fromValue(object.anchorEpoch) : Long.UZERO,
     };
   },
 
@@ -342,6 +392,12 @@ export const ExchangeRate = {
     if (message.updated !== undefined) {
       obj.updated = message.updated.toISOString();
     }
+    if (!message.anchorRate.equals(Long.UZERO)) {
+      obj.anchorRate = (message.anchorRate || Long.UZERO).toString();
+    }
+    if (!message.anchorEpoch.equals(Long.UZERO)) {
+      obj.anchorEpoch = (message.anchorEpoch || Long.UZERO).toString();
+    }
     return obj;
   },
 
@@ -363,6 +419,12 @@ export const ExchangeRate = {
     message.expires = object.expires ?? undefined;
     message.state = object.state ?? false;
     message.updated = object.updated ?? undefined;
+    message.anchorRate = (object.anchorRate !== undefined && object.anchorRate !== null)
+      ? Long.fromValue(object.anchorRate)
+      : Long.UZERO;
+    message.anchorEpoch = (object.anchorEpoch !== undefined && object.anchorEpoch !== null)
+      ? Long.fromValue(object.anchorEpoch)
+      : Long.UZERO;
     return message;
   },
 };
@@ -723,7 +785,7 @@ export const MsgCreateExchangeRateResponse = {
 };
 
 function createBaseMsgUpdateExchangeRate(): MsgUpdateExchangeRate {
-  return { signer: "", id: Long.UZERO, rate: Long.UZERO };
+  return { signer: "", id: Long.UZERO, rate: Long.UZERO, rateScale: 0, rateScaleSet: false };
 }
 
 export const MsgUpdateExchangeRate = {
@@ -736,6 +798,12 @@ export const MsgUpdateExchangeRate = {
     }
     if (!message.rate.equals(Long.UZERO)) {
       writer.uint32(24).uint64(message.rate);
+    }
+    if (message.rateScale !== 0) {
+      writer.uint32(32).uint32(message.rateScale);
+    }
+    if (message.rateScaleSet !== false) {
+      writer.uint32(40).bool(message.rateScaleSet);
     }
     return writer;
   },
@@ -768,6 +836,20 @@ export const MsgUpdateExchangeRate = {
 
           message.rate = reader.uint64() as Long;
           continue;
+        case 4:
+          if (tag !== 32) {
+            break;
+          }
+
+          message.rateScale = reader.uint32();
+          continue;
+        case 5:
+          if (tag !== 40) {
+            break;
+          }
+
+          message.rateScaleSet = reader.bool();
+          continue;
       }
       if ((tag & 7) === 4 || tag === 0) {
         break;
@@ -782,6 +864,8 @@ export const MsgUpdateExchangeRate = {
       signer: isSet(object.signer) ? globalThis.String(object.signer) : "",
       id: isSet(object.id) ? Long.fromValue(object.id) : Long.UZERO,
       rate: isSet(object.rate) ? Long.fromValue(object.rate) : Long.UZERO,
+      rateScale: isSet(object.rateScale) ? globalThis.Number(object.rateScale) : 0,
+      rateScaleSet: isSet(object.rateScaleSet) ? globalThis.Boolean(object.rateScaleSet) : false,
     };
   },
 
@@ -796,6 +880,12 @@ export const MsgUpdateExchangeRate = {
     if (!message.rate.equals(Long.UZERO)) {
       obj.rate = (message.rate || Long.UZERO).toString();
     }
+    if (message.rateScale !== 0) {
+      obj.rateScale = Math.round(message.rateScale);
+    }
+    if (message.rateScaleSet !== false) {
+      obj.rateScaleSet = message.rateScaleSet;
+    }
     return obj;
   },
 
@@ -807,6 +897,8 @@ export const MsgUpdateExchangeRate = {
     message.signer = object.signer ?? "";
     message.id = (object.id !== undefined && object.id !== null) ? Long.fromValue(object.id) : Long.UZERO;
     message.rate = (object.rate !== undefined && object.rate !== null) ? Long.fromValue(object.rate) : Long.UZERO;
+    message.rateScale = object.rateScale ?? 0;
+    message.rateScaleSet = object.rateScaleSet ?? false;
     return message;
   },
 };
@@ -1411,6 +1503,153 @@ export const MsgRevokeExchangeRateAuthorizationResponse = {
   },
 };
 
+function createBaseMsgRescaleExchangeRate(): MsgRescaleExchangeRate {
+  return { signer: "", id: Long.UZERO, rateScale: 0, rateScaleSet: false };
+}
+
+export const MsgRescaleExchangeRate = {
+  encode(message: MsgRescaleExchangeRate, writer: _m0.Writer = _m0.Writer.create()): _m0.Writer {
+    if (message.signer !== "") {
+      writer.uint32(10).string(message.signer);
+    }
+    if (!message.id.equals(Long.UZERO)) {
+      writer.uint32(16).uint64(message.id);
+    }
+    if (message.rateScale !== 0) {
+      writer.uint32(24).uint32(message.rateScale);
+    }
+    if (message.rateScaleSet !== false) {
+      writer.uint32(32).bool(message.rateScaleSet);
+    }
+    return writer;
+  },
+
+  decode(input: _m0.Reader | Uint8Array, length?: number): MsgRescaleExchangeRate {
+    const reader = input instanceof _m0.Reader ? input : _m0.Reader.create(input);
+    let end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseMsgRescaleExchangeRate();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1:
+          if (tag !== 10) {
+            break;
+          }
+
+          message.signer = reader.string();
+          continue;
+        case 2:
+          if (tag !== 16) {
+            break;
+          }
+
+          message.id = reader.uint64() as Long;
+          continue;
+        case 3:
+          if (tag !== 24) {
+            break;
+          }
+
+          message.rateScale = reader.uint32();
+          continue;
+        case 4:
+          if (tag !== 32) {
+            break;
+          }
+
+          message.rateScaleSet = reader.bool();
+          continue;
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skipType(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): MsgRescaleExchangeRate {
+    return {
+      signer: isSet(object.signer) ? globalThis.String(object.signer) : "",
+      id: isSet(object.id) ? Long.fromValue(object.id) : Long.UZERO,
+      rateScale: isSet(object.rateScale) ? globalThis.Number(object.rateScale) : 0,
+      rateScaleSet: isSet(object.rateScaleSet) ? globalThis.Boolean(object.rateScaleSet) : false,
+    };
+  },
+
+  toJSON(message: MsgRescaleExchangeRate): unknown {
+    const obj: any = {};
+    if (message.signer !== "") {
+      obj.signer = message.signer;
+    }
+    if (!message.id.equals(Long.UZERO)) {
+      obj.id = (message.id || Long.UZERO).toString();
+    }
+    if (message.rateScale !== 0) {
+      obj.rateScale = Math.round(message.rateScale);
+    }
+    if (message.rateScaleSet !== false) {
+      obj.rateScaleSet = message.rateScaleSet;
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<MsgRescaleExchangeRate>, I>>(base?: I): MsgRescaleExchangeRate {
+    return MsgRescaleExchangeRate.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<MsgRescaleExchangeRate>, I>>(object: I): MsgRescaleExchangeRate {
+    const message = createBaseMsgRescaleExchangeRate();
+    message.signer = object.signer ?? "";
+    message.id = (object.id !== undefined && object.id !== null) ? Long.fromValue(object.id) : Long.UZERO;
+    message.rateScale = object.rateScale ?? 0;
+    message.rateScaleSet = object.rateScaleSet ?? false;
+    return message;
+  },
+};
+
+function createBaseMsgRescaleExchangeRateResponse(): MsgRescaleExchangeRateResponse {
+  return {};
+}
+
+export const MsgRescaleExchangeRateResponse = {
+  encode(_: MsgRescaleExchangeRateResponse, writer: _m0.Writer = _m0.Writer.create()): _m0.Writer {
+    return writer;
+  },
+
+  decode(input: _m0.Reader | Uint8Array, length?: number): MsgRescaleExchangeRateResponse {
+    const reader = input instanceof _m0.Reader ? input : _m0.Reader.create(input);
+    let end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseMsgRescaleExchangeRateResponse();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skipType(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(_: any): MsgRescaleExchangeRateResponse {
+    return {};
+  },
+
+  toJSON(_: MsgRescaleExchangeRateResponse): unknown {
+    const obj: any = {};
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<MsgRescaleExchangeRateResponse>, I>>(base?: I): MsgRescaleExchangeRateResponse {
+    return MsgRescaleExchangeRateResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<MsgRescaleExchangeRateResponse>, I>>(_: I): MsgRescaleExchangeRateResponse {
+    const message = createBaseMsgRescaleExchangeRateResponse();
+    return message;
+  },
+};
+
 function createBaseMsgUpdateParamsResponse(): MsgUpdateParamsResponse {
   return {};
 }
@@ -1472,6 +1711,8 @@ export interface Msg {
   RevokeExchangeRateAuthorization(
     request: MsgRevokeExchangeRateAuthorization,
   ): Promise<MsgRevokeExchangeRateAuthorizationResponse>;
+  /** [MOD-XR-MSG-7] Rescale Exchange Rate, executed through a council proposal. */
+  RescaleExchangeRate(request: MsgRescaleExchangeRate): Promise<MsgRescaleExchangeRateResponse>;
 }
 
 export const MsgServiceName = "verana.xr.v1.Msg";
@@ -1487,6 +1728,7 @@ export class MsgClientImpl implements Msg {
     this.SetExchangeRateState = this.SetExchangeRateState.bind(this);
     this.GrantExchangeRateAuthorization = this.GrantExchangeRateAuthorization.bind(this);
     this.RevokeExchangeRateAuthorization = this.RevokeExchangeRateAuthorization.bind(this);
+    this.RescaleExchangeRate = this.RescaleExchangeRate.bind(this);
   }
   UpdateParams(request: MsgUpdateParams): Promise<MsgUpdateParamsResponse> {
     const data = MsgUpdateParams.encode(request).finish();
@@ -1526,6 +1768,12 @@ export class MsgClientImpl implements Msg {
     const data = MsgRevokeExchangeRateAuthorization.encode(request).finish();
     const promise = this.rpc.request(this.service, "RevokeExchangeRateAuthorization", data);
     return promise.then((data) => MsgRevokeExchangeRateAuthorizationResponse.decode(_m0.Reader.create(data)));
+  }
+
+  RescaleExchangeRate(request: MsgRescaleExchangeRate): Promise<MsgRescaleExchangeRateResponse> {
+    const data = MsgRescaleExchangeRate.encode(request).finish();
+    const promise = this.rpc.request(this.service, "RescaleExchangeRate", data);
+    return promise.then((data) => MsgRescaleExchangeRateResponse.decode(_m0.Reader.create(data)));
   }
 }
 

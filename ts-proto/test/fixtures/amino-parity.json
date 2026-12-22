@@ -1194,12 +1194,28 @@
   {
     "name": "xr/MsgUpdateExchangeRate",
     "type_url": "/verana.xr.v1.MsgUpdateExchangeRate",
-    "proto": "Cg12ZXJhbmExZmVlZGVyEAEYwAw=",
+    "proto": "Cg12ZXJhbmExZmVlZGVyEAEYwAwgBigB",
     "amino": {
       "type": "verana/x/xr/MsgUpdateExchangeRate",
       "value": {
         "id": "1",
         "rate": "1600",
+        "rate_scale": 6,
+        "rate_scale_set": true,
+        "signer": "verana1feeder"
+      }
+    }
+  },
+  {
+    "name": "xr/MsgUpdateExchangeRate/scale-0",
+    "type_url": "/verana.xr.v1.MsgUpdateExchangeRate",
+    "proto": "Cg12ZXJhbmExZmVlZGVyEAEYwAwoAQ==",
+    "amino": {
+      "type": "verana/x/xr/MsgUpdateExchangeRate",
+      "value": {
+        "id": "1",
+        "rate": "1600",
+        "rate_scale_set": true,
         "signer": "verana1feeder"
       }
     }
@@ -1207,13 +1223,42 @@
   {
     "name": "xr/MsgUpdateExchangeRate/above-2^53",
     "type_url": "/verana.xr.v1.MsgUpdateExchangeRate",
-    "proto": "Cg12ZXJhbmExZmVlZGVyEAEYgYCAgICAgBA=",
+    "proto": "Cg12ZXJhbmExZmVlZGVyEAEYgYCAgICAgBAgBigB",
     "amino": {
       "type": "verana/x/xr/MsgUpdateExchangeRate",
       "value": {
         "id": "1",
         "rate": "9007199254740993",
+        "rate_scale": 6,
+        "rate_scale_set": true,
         "signer": "verana1feeder"
+      }
+    }
+  },
+  {
+    "name": "xr/MsgRescaleExchangeRate",
+    "type_url": "/verana.xr.v1.MsgRescaleExchangeRate",
+    "proto": "Cg52ZXJhbmExY291bmNpbBABGAkgAQ==",
+    "amino": {
+      "type": "verana/x/xr/MsgRescaleExchangeRate",
+      "value": {
+        "id": "1",
+        "rate_scale": 9,
+        "rate_scale_set": true,
+        "signer": "verana1council"
+      }
+    }
+  },
+  {
+    "name": "xr/MsgRescaleExchangeRate/scale-0",
+    "type_url": "/verana.xr.v1.MsgRescaleExchangeRate",
+    "proto": "Cg52ZXJhbmExY291bmNpbBABIAE=",
+    "amino": {
+      "type": "verana/x/xr/MsgRescaleExchangeRate",
+      "value": {
+        "id": "1",
+        "rate_scale_set": true,
+        "signer": "verana1council"
       }
     }
   },
@@ -2283,6 +2328,15 @@
     "proto": "",
     "amino": {
       "type": "verana/x/xr/MsgGrantXrAuthz",
+      "value": {}
+    }
+  },
+  {
+    "name": "empty /verana.xr.v1.MsgRescaleExchangeRate",
+    "type_url": "/verana.xr.v1.MsgRescaleExchangeRate",
+    "proto": "",
+    "amino": {
+      "type": "verana/x/xr/MsgRescaleExchangeRate",
       "value": {}
     }
   },

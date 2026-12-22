@@ -739,7 +739,7 @@ func TestNetworkFee_WorstCaseShapesFitDefaultCaps(t *testing.T) {
 			sponsorFees(t, w.e, ctx, 78, w.rootCorp, detypes.Sponsorship{})
 			require.NoError(t, w.a.XrKeeper.ExchangeRateAuthorizations.Set(ctx, collections.Join(uint64(1), sdk.AccAddress(feeder.PubKey().Address())),
 				xrtypes.ExchangeRateAuthorizationRecord{Expiration: w.e.now.Add(time.Hour).Unix(), MaxDeviationBps: 500}))
-			w.atCap(feeder, w.rootCorp, &xrtypes.MsgUpdateExchangeRate{Signer: keyAddr(feeder), Id: 1, Rate: 1_000_000})
+			w.atCap(feeder, w.rootCorp, &xrtypes.MsgUpdateExchangeRate{Signer: keyAddr(feeder), Id: 1, Rate: 1_000_000, RateScale: 0, RateScaleSet: true})
 		},
 		"create corporation of 3 members by a key": func(t *testing.T) {
 			w, ctx := newCapWorld(t, 0)

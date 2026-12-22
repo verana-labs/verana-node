@@ -42,7 +42,7 @@ func TestEpochBoundary_PaysOutThePool(t *testing.T) {
 		g.ExchangeRates = []xrtypes.ExchangeRate{{
 			Id: 1, BaseAssetType: cstypes.PricingAssetType_FIAT, BaseAsset: tdtypes.DefaultMainFiatCurrency,
 			QuoteAssetType: cstypes.PricingAssetType_COIN, QuoteAsset: tdtypes.BondDenom,
-			Rate: 1_000_000, ValidityDuration: 365 * 24 * time.Hour, Expires: at.AddDate(10, 0, 0), State: true, Updated: at,
+			Rate: 1_000_000, AnchorRate: 1_000_000, ValidityDuration: 365 * 24 * time.Hour, Expires: at.AddDate(10, 0, 0), State: true, Updated: at,
 		}}
 		g.NextExchangeRateId = 1
 	})
