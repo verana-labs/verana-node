@@ -75,7 +75,7 @@ All REST routes are `/<module>/v1/...` with the spec's paths. `docs/static/opena
 
 New: `xr.MsgRescaleExchangeRate`, `ac.MsgSetParticipationExclusion`, `co.MsgSetSponsor`, `de.MsgGrantSponsorship`, `de.MsgRevokeSponsorship`, `di.MsgRevokeDigest`, `gf.MsgAcceptGovernanceFrameworkVersion`, `gf.MsgAcceptCorporationGovernanceFramework`, `td.MsgSetCorporationExclusion`, `vs.MsgRegisterVerifiableService`, `vs.MsgUpdateVerifiableService`, `vs.MsgRotateVerifiableIdentifier`, `ds.MsgUpdateParams`, `vs.MsgUpdateParams`, `poa.MsgAddValidator`, `poa.MsgRemoveValidator`, `poa.MsgSelfRemoveValidator`.
 
-A corporation's group admin messages, and a seat's council votes, proposals and withdrawals, run only inside the corporation's own proposal. Sent through x/authz, they are refused with `poa` code 16.
+A corporation's group admin messages, and a seat's council votes, proposals and withdrawals, run only inside the corporation's own proposal. Sent through x/authz, they are refused with `poa` code 16. See Signers below.
 
 ### Field changes in messages that keep their name
 

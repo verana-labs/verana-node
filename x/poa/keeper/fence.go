@@ -117,6 +117,11 @@ func (k Keeper) CheckMessages(ctx context.Context, msgs []sdk.Msg) error {
 			if err != nil {
 				return err
 			}
+			for _, msg := range inner {
+				if types.IsVPRMsg(sdk.MsgTypeURL(msg)) {
+					return errorsmod.Wrap(types.ErrVPRMsgThroughAuthz, sdk.MsgTypeURL(msg))
+				}
+			}
 			if err := k.CheckMessages(ctx, inner); err != nil {
 				return err
 			}
@@ -347,20 +352,13 @@ func (k Keeper) corporation(ctx context.Context, addr string) (string, error) {
 	return policy, nil
 }
 
-// A corporation's group admin acts go through its own proposals only.
+// A corporation grants no authorization: its policy acts through its own proposals only.
 func (k Keeper) checkCorporationGrant(ctx context.Context, m *authz.MsgGrant) error {
-	auth, err := m.GetAuthorization()
-	if err != nil {
-		return err
-	}
-	if !types.IsGroupAdminMsg(auth.MsgTypeURL()) {
-		return nil
-	}
 	corp, err := k.corporation(ctx, m.Granter)
 	if err != nil || corp == "" {
 		return err
 	}
-	return errorsmod.Wrapf(types.ErrCorporationIntegrity, "corporation %s grants no %s", corp, auth.MsgTypeURL())
+	return errorsmod.Wrapf(types.ErrCorporationIntegrity, "corporation %s grants no authorization", corp)
 }
 
 // A seat proposes to the council through its own proposal only.

@@ -1,6 +1,7 @@
 package app
 
 import (
+	"errors"
 	"fmt"
 
 	"github.com/cosmos/cosmos-sdk/baseapp"
@@ -12,6 +13,7 @@ import (
 	"github.com/verana-labs/cosmos-group"
 
 	"github.com/verana-labs/verana-node/util/events"
+	cotypes "github.com/verana-labs/verana-node/x/co/types"
 	poaante "github.com/verana-labs/verana-node/x/poa/ante"
 	poatypes "github.com/verana-labs/verana-node/x/poa/types"
 )
@@ -54,6 +56,9 @@ func (app *App) assertGenesisCouncil(ctx sdk.Context) error {
 		return err
 	}
 	if err := app.assertCouncilNotDelegated(ctx); err != nil {
+		return err
+	}
+	if err := app.assertCorporationsNotDelegated(ctx); err != nil {
 		return err
 	}
 	members, err := app.GroupKeeper.GroupMembers(ctx, &group.QueryGroupMembersRequest{GroupId: policy.Info.GroupId, Pagination: &query.PageRequest{Limit: 1000}})
@@ -146,6 +151,23 @@ func (app *App) assertCouncilNotDelegated(ctx sdk.Context) error {
 		}
 		return false, nil
 	})
+}
+
+// assertCorporationsNotDelegated refuses a genesis in which a corporation's policy account grants an x/authz authorization.
+func (app *App) assertCorporationsNotDelegated(ctx sdk.Context) error {
+	var err error
+	app.AuthzKeeper.IterateGrants(ctx, func(granter, _ sdk.AccAddress, _ authz.Grant) bool {
+		_, err = app.CoKeeper.GetCorporationByPolicyAddress(ctx, granter.String())
+		if errors.Is(err, cotypes.ErrCorporationNotRegistered) {
+			err = nil
+			return false
+		}
+		if err == nil {
+			err = fmt.Errorf("corporation %s grants an authz authorization", granter)
+		}
+		return true
+	})
+	return err
 }
 
 const (
