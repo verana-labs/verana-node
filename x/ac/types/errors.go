@@ -30,4 +30,5 @@ var (
 	ErrInvalidExchange = errors.Register(ModuleName, 1200, "invalid credential exchange")
 	ErrDigestAnchored  = errors.Register(ModuleName, 1201, "digest anchored under another service entry or schema")
 	ErrNotEffective    = errors.Register(ModuleName, 1202, "accreditation entry has not become effective")
+	ErrMaxTrustFees    = errors.Register(ModuleName, 1203, "trust fees exceed max_trust_fees")
 )

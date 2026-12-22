@@ -5,6 +5,7 @@ import (
 	"time"
 
 	errorsmod "cosmossdk.io/errors"
+	"cosmossdk.io/math"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 
 	"github.com/verana-labs/verana-node/util/events"
@@ -36,7 +37,7 @@ func (ms msgServer) RecordCredentialIssuance(goCtx context.Context, msg *types.M
 
 	// [MOD-AC-MSG-10-3], [MOD-AC-MSG-10-4]
 	if err := ms.settleExchange(ctx, &exchange{
-		corporationID: p.co.Id, cs: &p.cs, issuer: p.entry, vua: vua, msgType: msgType, depositRate: params.TrustDepositRate,
+		corporationID: p.co.Id, cs: &p.cs, issuer: p.entry, vua: vua, msgType: msgType, depositRate: params.TrustDepositRate, maxTrustFees: maxTrustFees(msg.MaxTrustFeesSet, msg.MaxTrustFees),
 		payer: tdtypes.Participation{VsId: p.vs.Id, SchemaId: p.cs.Id, Role: tdtypes.AccreditationRole_ISSUER},
 	}); err != nil {
 		return nil, err
@@ -118,7 +119,7 @@ func (ms msgServer) RecordCredentialPresentation(goCtx context.Context, msg *typ
 
 	// [MOD-AC-MSG-16-3], [MOD-AC-MSG-16-4]
 	if err := ms.settleExchange(ctx, &exchange{
-		corporationID: p.co.Id, cs: &p.cs, verification: true, issuer: issuer, verifier: p.entry, vua: vua, msgType: msgType, depositRate: params.TrustDepositRate,
+		corporationID: p.co.Id, cs: &p.cs, verification: true, issuer: issuer, verifier: p.entry, vua: vua, msgType: msgType, depositRate: params.TrustDepositRate, maxTrustFees: maxTrustFees(msg.MaxTrustFeesSet, msg.MaxTrustFees),
 		payer: tdtypes.Participation{VsId: p.vs.Id, SchemaId: p.cs.Id, Role: tdtypes.AccreditationRole_VERIFIER},
 	}); err != nil {
 		return nil, err
@@ -159,6 +160,14 @@ func checkDigestSize(field string, cs *cstypes.CredentialSchema, digest []byte) 
 		return errorsmod.Wrapf(types.ErrInvalidExchange, "%s: %s", field, err)
 	}
 	return nil
+}
+
+func maxTrustFees(set bool, value uint64) *math.Int {
+	if !set {
+		return nil
+	}
+	limit := math.NewIntFromUint64(value)
+	return &limit
 }
 
 func optID(id uint64) *uint64 {

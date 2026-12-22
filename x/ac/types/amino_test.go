@@ -51,6 +51,20 @@ func TestOnboardingAminoJSON(t *testing.T) {
 			},
 			`{"type":"verana/x/ac/MsgRecordPresentation","value":{"corporation":"verana1corporation","exchange_id":"0b4e2a3c-5d6f-4a1b-9c8d-7e6f5a4b3c2d","issuer_accreditation_id":"2","presentation_digest":"AQID","schema_id":"5","signer":"verana1signer","verifier_vs_id":"3"}}`,
 		},
+		{
+			&acv1.MsgRecordCredentialIssuance{
+				Corporation: "verana1corporation", Signer: "verana1signer", ExchangeId: "0b4e2a3c-5d6f-4a1b-9c8d-7e6f5a4b3c2d",
+				SchemaId: 5, IssuerVsId: 2, MaxTrustFeesSet: true, MaxTrustFees: 7,
+			},
+			`{"type":"verana/x/ac/MsgRecordIssuance","value":{"corporation":"verana1corporation","exchange_id":"0b4e2a3c-5d6f-4a1b-9c8d-7e6f5a4b3c2d","issuer_vs_id":"2","max_trust_fees":"7","max_trust_fees_set":true,"schema_id":"5","signer":"verana1signer"}}`,
+		},
+		{
+			&acv1.MsgRecordCredentialPresentation{
+				Corporation: "verana1corporation", Signer: "verana1signer", ExchangeId: "0b4e2a3c-5d6f-4a1b-9c8d-7e6f5a4b3c2d",
+				SchemaId: 5, VerifierVsId: 3, IssuerVsId: 2, MaxTrustFeesSet: true,
+			},
+			`{"type":"verana/x/ac/MsgRecordPresentation","value":{"corporation":"verana1corporation","exchange_id":"0b4e2a3c-5d6f-4a1b-9c8d-7e6f5a4b3c2d","issuer_vs_id":"2","max_trust_fees_set":true,"schema_id":"5","signer":"verana1signer","verifier_vs_id":"3"}}`,
+		},
 	} {
 		bz, err := enc.Marshal(tc.msg)
 		require.NoError(t, err)

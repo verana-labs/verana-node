@@ -190,6 +190,13 @@ These inputs must have the following form, and any other value is refused:
 - The list query `/cs/v1/list` and `veranad q cs list-schemas` are gone.
 - Indexers: read the `$id` from the stored or event `json_schema`, or build it from `vpr_id` and the schema id; never from the chain id.
 
+## Accreditation rules
+
+- Validate Onboarding of a renewal aborts (code 1142) when the entry's `effective_until` is set and not later than the block time: the window has ended. The applicant withdraws the request, which refunds the escrow and deletes the entry, and starts a new onboarding.
+- Set Accreditation Effective Until aborts (code 1142) when the new `effective_until` is not later than the block time, and when the entry's own `effective_until` is set and not later than the block time (a pending renewal whose window ended); an end in the past is made by revoking the entry.
+- `MsgRecordCredentialIssuance` and `MsgRecordCredentialPresentation` take `max_trust_fees_set` and `max_trust_fees`. When the flag is false, `max_trust_fees` must be 0 and no limit applies; when true, 0 is a real limit. The sum of the discounted fees of the beneficiaries, each rounded down as in the settlement, in the pricing asset of the schema and before any conversion, must not exceed it, else the message aborts (code 1203, nothing is charged). The deposit-bound amounts, the reward of the verifiable user agent and the network fee come on top. Amino JSON signs `max_trust_fees_set` only when true and `max_trust_fees` only when not 0; CLI flags `--max-trust-fees-set` and `--max-trust-fees`.
+- Slash Participation Trust Deposit revokes by the authority that slashed. The controller of the ecosystem revokes every validated entry of the participation. A validator ancestor revokes only the entries from which its own active entry is reached through the validators; the entries validated under other validators stay, suspended while the participation is barred and valid again when the debt is repaid. An entry under its initial onboarding stays in both cases. The `revoke_accreditation` events are one per entry revoked, so an ancestor slash emits fewer than before.
+
 ## Events
 
 The events of the VPR modules follow the convention of the per-method catalogue in [verana-node#98](https://github.com/verana-labs/verana-node/issues/98#issuecomment-7114150755). The `poa` events `add_validator` and `remove_validator` are outside it and carry no `module`.

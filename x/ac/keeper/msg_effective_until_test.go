@@ -231,9 +231,20 @@ func TestSetAccreditationEffectiveUntil_DelegatePath(t *testing.T) {
 	require.NotContains(t, lastEvent(f.ctx, types.EventTypeSetAccreditationEffectiveUntil), "msg")
 }
 
-// A pending renewal is never swept, so its later sibling can become due first;
-// a due sibling is no reason to refuse.
-func TestSetAccreditationEffectiveUntil_DueSiblingOfAPendingRenewal(t *testing.T) {
+// An end already past closes the window before acts made under it; the window of
+// a pending renewal that has ended is not reopened, the applicant withdraws it.
+func TestSetAccreditationEffectiveUntil_NotInThePast(t *testing.T) {
+	f := initMsgFixture(t)
+	root := f.root(t, nil, nil)
+	f.ctx = f.ctx.WithBlockTime(testNow.Add(3 * time.Hour))
+
+	err := f.setUntil(controller, root, at(2*time.Hour))
+	require.ErrorIs(t, err, types.ErrInvalidWindow)
+	require.ErrorContains(t, err, "later than now")
+	require.NoError(t, f.setUntil(controller, root, at(4*time.Hour)))
+}
+
+func TestSetAccreditationEffectiveUntil_PendingRenewalWhoseWindowEnded(t *testing.T) {
 	f := initMsgFixture(t)
 	f.cs.full[schemaID] = withIssuerMode(f.cs.full[schemaID], cstypes.IssuerOnboardingMode_ISSUER_ONBOARDING_MODE_GRANTOR_ONBOARDING_PROCESS)
 	grantor, err := f.k.AddAccreditation(f.ctx, validated(2, schemaID, tdtypes.AccreditationRole_ISSUER_GRANTOR, 0))
@@ -242,13 +253,13 @@ func TestSetAccreditationEffectiveUntil_DueSiblingOfAPendingRenewal(t *testing.T
 	renewal.ValidatorAccreditationId, renewal.OnboardingState = grantor, types.OnboardingState_PENDING
 	id, err := f.k.AddAccreditation(f.ctx, renewal)
 	require.NoError(t, err)
-	next := validated(3, schemaID, tdtypes.AccreditationRole_ISSUER, at(2*time.Hour).Unix())
-	next.ValidatorAccreditationId, next.EffectiveFrom = grantor, at(time.Hour).Unix()
-	_, err = f.k.AddAccreditation(f.ctx, next)
-	require.NoError(t, err)
 
-	f.ctx = f.ctx.WithBlockTime(testNow.Add(2 * time.Hour))
-	require.NoError(t, f.setUntil(member, id, at(3*time.Hour)))
+	// while its window is open it can still be adjusted
+	require.NoError(t, f.setUntil(member, id, at(2*time.Hour)))
+	f.ctx = f.ctx.WithBlockTime(testNow.Add(3 * time.Hour))
+	err = f.setUntil(member, id, at(4*time.Hour))
+	require.ErrorIs(t, err, types.ErrInvalidWindow)
+	require.ErrorContains(t, err, "not reopened")
 }
 
 func TestHandlersRunValidateBasic(t *testing.T) {

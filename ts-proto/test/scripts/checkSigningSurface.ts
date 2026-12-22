@@ -395,6 +395,16 @@ assert.equal(
 );
 const issuanceConverter = amino.register[veranaTypeUrls.MsgRecordCredentialIssuance];
 sameMessage(veranaTypeUrls.MsgRecordCredentialIssuance, issuanceConverter.fromAmino(issuanceConverter.toAmino(issuanceMsg)), issuanceMsg);
+const limitedIssuanceMsg = {
+  corporation: "verana1corporation", signer: "verana1signer", exchangeId: "0b4e2a3c-5d6f-4a1b-9c8d-7e6f5a4b3c2d",
+  schemaId: 5, issuerAccreditationId: 0, issuerVsId: 2, vuaIssuerAccreditationId: 0,
+  credentialDigest: new Uint8Array(), maxTrustFeesSet: true, maxTrustFees: 7,
+};
+assert.equal(
+  aminoJSON(veranaTypeUrls.MsgRecordCredentialIssuance, limitedIssuanceMsg),
+  '{"type":"verana/x/ac/MsgRecordIssuance","value":{"corporation":"verana1corporation","exchange_id":"0b4e2a3c-5d6f-4a1b-9c8d-7e6f5a4b3c2d","issuer_vs_id":"2","max_trust_fees":"7","max_trust_fees_set":true,"schema_id":"5","signer":"verana1signer"}}',
+);
+sameMessage(veranaTypeUrls.MsgRecordCredentialIssuance, issuanceConverter.fromAmino(issuanceConverter.toAmino(limitedIssuanceMsg)), limitedIssuanceMsg);
 const presentationMsg = {
   corporation: "verana1corporation", signer: "verana1signer", exchangeId: "0b4e2a3c-5d6f-4a1b-9c8d-7e6f5a4b3c2d",
   schemaId: 5, verifierAccreditationId: 0, verifierVsId: 3, issuerAccreditationId: 2, issuerVsId: 0,
@@ -406,5 +416,17 @@ assert.equal(
 );
 const presentationConverter = amino.register[veranaTypeUrls.MsgRecordCredentialPresentation];
 sameMessage(veranaTypeUrls.MsgRecordCredentialPresentation, presentationConverter.fromAmino(presentationConverter.toAmino(presentationMsg)), presentationMsg);
+
+// A limit of 0 is signed as the flag alone.
+const zeroLimitMsg = {
+  corporation: "verana1corporation", signer: "verana1signer", exchangeId: "0b4e2a3c-5d6f-4a1b-9c8d-7e6f5a4b3c2d",
+  schemaId: 5, verifierAccreditationId: 0, verifierVsId: 3, issuerAccreditationId: 0, issuerVsId: 2,
+  vuaIssuerAccreditationId: 0, presentationDigest: new Uint8Array(), maxTrustFeesSet: true, maxTrustFees: 0,
+};
+assert.equal(
+  aminoJSON(veranaTypeUrls.MsgRecordCredentialPresentation, zeroLimitMsg),
+  '{"type":"verana/x/ac/MsgRecordPresentation","value":{"corporation":"verana1corporation","exchange_id":"0b4e2a3c-5d6f-4a1b-9c8d-7e6f5a4b3c2d","issuer_vs_id":"2","max_trust_fees_set":true,"schema_id":"5","signer":"verana1signer","verifier_vs_id":"3"}}',
+);
+sameMessage(veranaTypeUrls.MsgRecordCredentialPresentation, presentationConverter.fromAmino(presentationConverter.toAmino(zeroLimitMsg)), zeroLimitMsg);
 
 console.log("signing surface check passed");

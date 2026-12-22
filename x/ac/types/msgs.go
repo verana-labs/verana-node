@@ -234,6 +234,9 @@ func (m *MsgRecordCredentialIssuance) ValidateBasic() error {
 	if err := validateExchange(m.Corporation, m.Signer, m.ExchangeId, m.SchemaId, m.IssuerAccreditationId, m.IssuerVsId); err != nil {
 		return err
 	}
+	if err := validateMaxTrustFees(m.MaxTrustFeesSet, m.MaxTrustFees); err != nil {
+		return err
+	}
 	return validateTime("credential_valid_until", m.CredentialValidUntil)
 }
 
@@ -244,6 +247,14 @@ func (m *MsgRecordCredentialPresentation) ValidateBasic() error {
 	}
 	if (m.VerifierAccreditationId == 0) == (m.VerifierVsId == 0) {
 		return errorsmod.Wrap(sdkerrors.ErrInvalidRequest, "exactly one of verifier_accreditation_id and verifier_vs_id must be set")
+	}
+	return validateMaxTrustFees(m.MaxTrustFeesSet, m.MaxTrustFees)
+}
+
+// validateMaxTrustFees requires the value to be 0 when it is not given.
+func validateMaxTrustFees(set bool, value uint64) error {
+	if !set && value != 0 {
+		return errorsmod.Wrap(sdkerrors.ErrInvalidRequest, "max_trust_fees must be 0 unless max_trust_fees_set is true")
 	}
 	return nil
 }

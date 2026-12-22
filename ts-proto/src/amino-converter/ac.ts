@@ -259,6 +259,8 @@ export const MsgRecordCredentialIssuanceAminoConverter: AminoConverter = {
     vua_issuer_accreditation_id: u64ToStrIfNonZero(m.vuaIssuerAccreditationId),
     credential_digest: bytesToAmino(m.credentialDigest),
     credential_valid_until: dateToIsoAmino(m.credentialValidUntil),
+    max_trust_fees_set: m.maxTrustFeesSet || undefined,
+    max_trust_fees: u64ToStrIfNonZero(m.maxTrustFees),
   }),
   fromAmino: (a: any): MsgRecordCredentialIssuance =>
     MsgRecordCredentialIssuance.fromPartial({
@@ -271,6 +273,8 @@ export const MsgRecordCredentialIssuanceAminoConverter: AminoConverter = {
       vuaIssuerAccreditationId: aminoToU64(a.vua_issuer_accreditation_id),
       credentialDigest: aminoToBytes(a.credential_digest),
       credentialValidUntil: isoToDate(a.credential_valid_until),
+      maxTrustFeesSet: a.max_trust_fees_set ?? false,
+      maxTrustFees: aminoToU64(a.max_trust_fees),
     }),
 };
 
@@ -287,6 +291,8 @@ export const MsgRecordCredentialPresentationAminoConverter: AminoConverter = {
     issuer_vs_id: u64ToStrIfNonZero(m.issuerVsId),
     vua_issuer_accreditation_id: u64ToStrIfNonZero(m.vuaIssuerAccreditationId),
     presentation_digest: bytesToAmino(m.presentationDigest),
+    max_trust_fees_set: m.maxTrustFeesSet || undefined,
+    max_trust_fees: u64ToStrIfNonZero(m.maxTrustFees),
   }),
   fromAmino: (a: any): MsgRecordCredentialPresentation =>
     MsgRecordCredentialPresentation.fromPartial({
@@ -300,5 +306,7 @@ export const MsgRecordCredentialPresentationAminoConverter: AminoConverter = {
       issuerVsId: aminoToU64(a.issuer_vs_id),
       vuaIssuerAccreditationId: aminoToU64(a.vua_issuer_accreditation_id),
       presentationDigest: aminoToBytes(a.presentation_digest),
+      maxTrustFeesSet: a.max_trust_fees_set ?? false,
+      maxTrustFees: aminoToU64(a.max_trust_fees),
     }),
 };
