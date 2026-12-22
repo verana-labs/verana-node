@@ -21,6 +21,7 @@ import (
 	"github.com/verana-labs/cosmos-group"
 
 	"github.com/verana-labs/verana-node/util/events"
+	cotypes "github.com/verana-labs/verana-node/x/co/types"
 	"github.com/verana-labs/verana-node/x/poa/keeper"
 	"github.com/verana-labs/verana-node/x/poa/types"
 )
@@ -217,7 +218,7 @@ func TestCheckMessages_CouncilAuthorityIsNotDelegable(t *testing.T) {
 	require.ErrorIs(t, check(f, grant(authority)), types.ErrCouncilIntegrity)
 	require.ErrorIs(t, check(f, grant(strings.ToUpper(authority))), types.ErrCouncilIntegrity)
 	require.ErrorIs(t, check(f, &group.MsgSubmitProposal{Messages: []*codectypes.Any{anyOf(t, grant(authority))}}), types.ErrCouncilIntegrity)
-	require.NoError(t, check(f, grant(other)))
+	require.NoError(t, check(f, grant(types.GroupPolicyAddress(9).String())))
 
 	consensus := func(auth *cmtproto.AuthorityParams) *consensustypes.MsgUpdateParams {
 		return &consensustypes.MsgUpdateParams{Authority: authority, Auth: auth}
@@ -253,7 +254,8 @@ func TestCheckMessages_ICAHostStaysFenced(t *testing.T) {
 		return &icahosttypes.MsgUpdateParams{Signer: authority, Params: icahosttypes.Params{HostEnabled: enabled, AllowMessages: allow}}
 	}
 	send := sdk.MsgTypeURL(&banktypes.MsgSend{})
-	for _, fenced := range []string{"*", sdk.MsgTypeURL(&stakingtypes.MsgCreateValidator{}), sdk.MsgTypeURL(&stakingtypes.MsgDelegate{}), sdk.MsgTypeURL(&authz.MsgExec{}), sdk.MsgTypeURL(&group.MsgSubmitProposal{})} {
+	vpr := []string{sdk.MsgTypeURL(&types.MsgAddValidator{}), sdk.MsgTypeURL(&cotypes.MsgCreateCorporation{}), "/verana.future.v1.MsgAnything"}
+	for _, fenced := range append(vpr, "*", sdk.MsgTypeURL(&stakingtypes.MsgCreateValidator{}), sdk.MsgTypeURL(&stakingtypes.MsgDelegate{}), sdk.MsgTypeURL(&authz.MsgExec{}), sdk.MsgTypeURL(&group.MsgSubmitProposal{})) {
 		require.ErrorIs(t, check(f, host(true, send, fenced)), types.ErrICAHostAllowList, fenced)
 	}
 	require.ErrorIs(t, check(f, &group.MsgSubmitProposal{Messages: []*codectypes.Any{anyOf(t, host(true, "*"))}}), types.ErrICAHostAllowList)
@@ -389,22 +391,55 @@ func TestCheckMessages_CorporationGroupAdminOnlyThroughItsOwnProposal(t *testing
 	require.NoError(t, check(f, &group.MsgUpdateGroupMembers{Admin: key, GroupId: 6, MemberUpdates: []group.MemberRequest{{Address: corp, Weight: "1"}}}))
 }
 
-func TestCheckMessages_CorporationGrantsNoGroupAdminMsgs(t *testing.T) {
+func TestCheckMessages_CorporationGrantsNothing(t *testing.T) {
 	f := newFixture(t)
 	corp := f.member.String()
 	key := sdk.AccAddress(ed25519.GenPrivKey().PubKey().Address()).String()
-	grant := func(granter string, msg sdk.Msg) *authz.MsgGrant {
-		return &authz.MsgGrant{Granter: granter, Grantee: key, Grant: authz.Grant{Authorization: anyOf(t, authz.NewGenericAuthorization(sdk.MsgTypeURL(msg)))}}
+	grantOf := func(granter string, a authz.Authorization) *authz.MsgGrant {
+		return &authz.MsgGrant{Granter: granter, Grantee: key, Grant: authz.Grant{Authorization: anyOf(t, a)}}
 	}
-	for _, msg := range []sdk.Msg{&group.MsgUpdateGroupMembers{}, &group.MsgUpdateGroupAdmin{}, &group.MsgUpdateGroupMetadata{}, &group.MsgCreateGroupPolicy{},
-		&group.MsgUpdateGroupPolicyAdmin{}, &group.MsgUpdateGroupPolicyDecisionPolicy{}, &group.MsgUpdateGroupPolicyMetadata{}} {
-		require.ErrorIs(t, check(f, grant(corp, msg)), types.ErrCorporationIntegrity, sdk.MsgTypeURL(msg))
-		require.ErrorIs(t, check(f, grant(strings.ToUpper(corp), msg)), types.ErrCorporationIntegrity, sdk.MsgTypeURL(msg))
-		require.ErrorIs(t, check(f, &group.MsgSubmitProposal{GroupPolicyAddress: corp, Messages: []*codectypes.Any{anyOf(t, grant(corp, msg))}}), types.ErrCorporationIntegrity)
-		require.NoError(t, check(f, grant(key, msg)))
+	generic := func(msg sdk.Msg) authz.Authorization { return authz.NewGenericAuthorization(sdk.MsgTypeURL(msg)) }
+	coins := sdk.NewCoins(sdk.NewInt64Coin(denom, 1))
+	for name, a := range map[string]authz.Authorization{
+		"group admin": generic(&group.MsgUpdateGroupMembers{}),
+		"group vote":  generic(&group.MsgVote{}),
+		"bank send":   generic(&banktypes.MsgSend{}),
+		"vpr message": generic(&types.MsgAddValidator{}),
+		"send":        banktypes.NewSendAuthorization(coins, nil),
+		"stake":       &stakingtypes.StakeAuthorization{AuthorizationType: stakingtypes.AuthorizationType_AUTHORIZATION_TYPE_DELEGATE},
+	} {
+		grant := grantOf(corp, a)
+		require.ErrorIs(t, check(f, grant), types.ErrCorporationIntegrity, name)
+		require.ErrorIs(t, check(f, grantOf(strings.ToUpper(corp), a)), types.ErrCorporationIntegrity, name)
+		require.ErrorIs(t, check(f, &group.MsgSubmitProposal{GroupPolicyAddress: corp, Messages: []*codectypes.Any{anyOf(t, grant)}}), types.ErrCorporationIntegrity, name)
+		require.ErrorIs(t, f.k.CheckMessages(events.WithProposalPolicy(f.ctx, f.member), []sdk.Msg{grant}), types.ErrCorporationIntegrity, name)
+		require.ErrorIs(t, check(f, &authz.MsgExec{Grantee: key, Msgs: []*codectypes.Any{anyOf(t, grant)}}), types.ErrCorporationIntegrity, name)
+		require.NoError(t, check(f, grantOf(key, a)), name)
 	}
-	require.NoError(t, check(f, grant(corp, &group.MsgVote{})))
-	require.NoError(t, check(f, grant(corp, &banktypes.MsgSend{})))
+}
+
+func TestCheckMessages_AuthzExecCarriesNoVPRMessage(t *testing.T) {
+	f := newFixture(t)
+	key := sdk.AccAddress(ed25519.GenPrivKey().PubKey().Address()).String()
+	execOf := func(msgs ...sdk.Msg) *authz.MsgExec {
+		e := &authz.MsgExec{Grantee: key}
+		for _, m := range msgs {
+			e.Msgs = append(e.Msgs, anyOf(t, m))
+		}
+		return e
+	}
+	vpr := addMsg(f)
+	send := &banktypes.MsgSend{}
+	require.ErrorIs(t, check(f, execOf(vpr)), types.ErrVPRMsgThroughAuthz)
+	require.ErrorIs(t, check(f, execOf(send, vpr)), types.ErrVPRMsgThroughAuthz)
+	require.ErrorIs(t, check(f, execOf(execOf(vpr))), types.ErrVPRMsgThroughAuthz)
+	require.ErrorIs(t, check(f, execOf(execOf(send), execOf(execOf(vpr)))), types.ErrVPRMsgThroughAuthz)
+	require.ErrorIs(t, check(f, &group.MsgSubmitProposal{GroupPolicyAddress: f.member.String(), Messages: []*codectypes.Any{anyOf(t, execOf(vpr))}}), types.ErrVPRMsgThroughAuthz)
+	require.ErrorIs(t, f.k.CheckMessages(events.WithProposalPolicy(f.ctx, f.member), []sdk.Msg{execOf(vpr)}), types.ErrVPRMsgThroughAuthz)
+	require.NoError(t, check(f, execOf(send)))
+	require.NoError(t, check(f, execOf(execOf(send))))
+	require.NoError(t, check(f, vpr))
+	require.NoError(t, check(f, &group.MsgSubmitProposal{GroupPolicyAddress: f.member.String(), Messages: []*codectypes.Any{anyOf(t, vpr)}}))
 }
 
 func TestCheckMessages_CouncilSeatVotesOnlyThroughItsOwnProposal(t *testing.T) {

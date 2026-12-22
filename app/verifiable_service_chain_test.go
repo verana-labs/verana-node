@@ -6,13 +6,13 @@ import (
 	"time"
 
 	sdk "github.com/cosmos/cosmos-sdk/types"
-	sdkerrors "github.com/cosmos/cosmos-sdk/types/errors"
 	"github.com/cosmos/cosmos-sdk/x/authz"
 	"github.com/stretchr/testify/require"
 
 	"github.com/verana-labs/verana-node/app"
 	cstypes "github.com/verana-labs/verana-node/x/cs/types"
 	detypes "github.com/verana-labs/verana-node/x/de/types"
+	poatypes "github.com/verana-labs/verana-node/x/poa/types"
 	vstypes "github.com/verana-labs/verana-node/x/vs/types"
 	xrtypes "github.com/verana-labs/verana-node/x/xr/types"
 )
@@ -123,7 +123,7 @@ func TestGroupPath_VerifiableServiceMessages(t *testing.T) {
 	require.Equal(t, account, vs.VsAccount)
 }
 
-// Rotate is not delegable: a key holding the corporation's x/authz grant cannot run it.
+// Rotate runs only through a proposal of the corporation: a key cannot carry it through x/authz.
 func TestGroupPath_RotateOnlyThroughOwnProposal(t *testing.T) {
 	c, corps := vsChain(t)
 	co, key := corps[1], corps[0]
@@ -135,12 +135,9 @@ func TestGroupPath_RotateOnlyThroughOwnProposal(t *testing.T) {
 
 	grant, err := authz.NewMsgGrant(co.policy, key.member(), authz.NewGenericAuthorization(sdk.MsgTypeURL(rotate)), nil)
 	require.NoError(t, err)
-	requireExecuted(t, c.block(t, c.asCorp(t, co, grant)).TxResults[0])
+	requireRefused(t, c.block(t, c.asCorp(t, co, grant)).TxResults[0], poatypes.ErrCorporationIntegrity)
 	exec := authz.NewMsgExec(key.member(), []sdk.Msg{rotate})
-	res := c.block(t, c.signed(t, key.key, &exec)).TxResults[0]
-	require.Equal(t, sdkerrors.ErrUnauthorized.Codespace(), res.Codespace, res.Log)
-	require.Equal(t, sdkerrors.ErrUnauthorized.ABCICode(), res.Code, res.Log)
-	require.Contains(t, res.Log, "must be executed through a proposal of "+policy)
+	requireRefused(t, c.block(t, c.signed(t, key.key, &exec)).TxResults[0], poatypes.ErrVPRMsgThroughAuthz)
 	vs, err := c.app.VsKeeper.GetVerifiableService(c.app.NewContext(true), rotate.VsId)
 	require.NoError(t, err)
 	require.Equal(t, "did:web:own.example", vs.Vid)

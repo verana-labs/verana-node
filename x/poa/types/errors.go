@@ -17,4 +17,5 @@ var (
 	ErrValidatorParams        = errorsmod.Register(ModuleName, 15, "parameters would break the validator set")
 	ErrCorporationIntegrity   = errorsmod.Register(ModuleName, 16, "message would break a corporation's self-administration")
 	ErrValidatorRecordKept    = errorsmod.Register(ModuleName, 17, "the removed validator's record is still kept")
+	ErrVPRMsgThroughAuthz     = errorsmod.Register(ModuleName, 18, "a VPR message cannot be carried by an x/authz exec")
 )
