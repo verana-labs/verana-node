@@ -17,8 +17,8 @@ import (
 )
 
 // CreateCorporation implements [MOD-CO-MSG-1]: the group and its policy, the
-// Corporation, its first governance framework version and its own
-// VerifiableService entry, in one transaction.
+// Corporation, its first governance framework version and, when a vid is
+// given, its own VerifiableService entry, in one transaction.
 func (ms msgServer) CreateCorporation(goCtx context.Context, msg *types.MsgCreateCorporation) (*types.MsgCreateCorporationResponse, error) {
 	if err := msg.ValidateBasic(); err != nil {
 		return nil, err
@@ -27,8 +27,10 @@ func (ms msgServer) CreateCorporation(goCtx context.Context, msg *types.MsgCreat
 	now := ctx.BlockTime()
 
 	// [MOD-CO-MSG-1-2-1] the identifier's checks, before the group exists.
-	if err := ms.vsKeeper.CheckCorporationRegistration(ctx, msg.Vid, msg.VsAccount); err != nil {
-		return nil, err
+	if msg.Vid != "" {
+		if err := ms.vsKeeper.CheckCorporationRegistration(ctx, msg.Vid, msg.VsAccount); err != nil {
+			return nil, err
+		}
 	}
 	// [MOD-CO-MSG-1-2-1] the corporation accepts the network framework in force.
 	ngfVersion, err := ms.gfKeeper.NetworkGFVersionInForce(ctx)
@@ -40,7 +42,7 @@ func (ms msgServer) CreateCorporation(goCtx context.Context, msg *types.MsgCreat
 	}
 	// [MOD-CO-MSG-1-2-2] the signer can pay the creation fees.
 	signer := sdk.MustAccAddressFromBech32(msg.Signer)
-	poolFee, vsFee, err := ms.creationFees(ctx, signer)
+	poolFee, vsFee, err := ms.creationFees(ctx, signer, msg.Vid != "")
 	if err != nil {
 		return nil, err
 	}
@@ -88,9 +90,12 @@ func (ms msgServer) CreateCorporation(goCtx context.Context, msg *types.MsgCreat
 		return nil, err
 	}
 	// The signer pays vs_creation_fee; the new policy account cannot be the VS account.
-	vsID, err := ms.vsKeeper.RegisterForCorporation(ctx, vstypes.CorporationView{Id: coID, PolicyAddress: policy}, signer, msg.Vid, msg.VsAccount, vsFee)
-	if err != nil {
-		return nil, err
+	var vsID uint64
+	if msg.Vid != "" {
+		vsID, err = ms.vsKeeper.RegisterForCorporation(ctx, vstypes.CorporationView{Id: coID, PolicyAddress: policy}, signer, msg.Vid, msg.VsAccount, vsFee)
+		if err != nil {
+			return nil, err
+		}
 	}
 	co := types.Corporation{
 		Id:                 coID,
@@ -130,7 +135,7 @@ func (ms msgServer) CreateCorporation(goCtx context.Context, msg *types.MsgCreat
 		Uint(events.AttrCorporationID, coID).
 		Addr(types.AttributeKeyPolicyAddress, policyAddr).
 		Uint(types.AttributeKeyAcceptedNgfVersion, uint64(ngfVersion)).
-		Uint(events.AttrVsID, vsID).
+		OptID(events.AttrVsID, vsID).
 		Str(types.AttributeKeyVid, msg.Vid).
 		Addr(types.AttributeKeyVsAccount, vsAccount).
 		Uint(types.AttributeKeyGFVersionID, gfvID).
@@ -147,9 +152,9 @@ func (ms msgServer) CreateCorporation(goCtx context.Context, msg *types.MsgCreat
 }
 
 // creationFees prices what a new corporation costs [MOD-CO-MSG-1-2-2]: the
-// corporation and its first document, paid to the pool at once, and its
-// identifier; signer must be able to spend their sum.
-func (ms msgServer) creationFees(ctx sdk.Context, signer sdk.AccAddress) (poolFee, vsFee math.Int, err error) {
+// corporation and its first document, paid to the pool at once, and, with a
+// vid, its identifier; signer must be able to spend their sum.
+func (ms msgServer) creationFees(ctx sdk.Context, signer sdk.AccAddress, withVid bool) (poolFee, vsFee math.Int, err error) {
 	coFee, err := ms.xrKeeper.CreationFee(ctx, ms.GetParams(ctx).CorporationCreationFee)
 	if err != nil {
 		return math.Int{}, math.Int{}, err
@@ -158,9 +163,11 @@ func (ms msgServer) creationFees(ctx sdk.Context, signer sdk.AccAddress) (poolFe
 	if err != nil {
 		return math.Int{}, math.Int{}, err
 	}
-	vsFee, err = ms.vsKeeper.RegistrationFee(ctx)
-	if err != nil {
-		return math.Int{}, math.Int{}, err
+	vsFee = math.ZeroInt()
+	if withVid {
+		if vsFee, err = ms.vsKeeper.RegistrationFee(ctx); err != nil {
+			return math.Int{}, math.Int{}, err
+		}
 	}
 	poolFee = coFee.Add(docFee)
 	if total, spendable := poolFee.Add(vsFee), ms.bankKeeper.SpendableCoin(ctx, signer, tdtypes.BondDenom); spendable.Amount.LT(total) {

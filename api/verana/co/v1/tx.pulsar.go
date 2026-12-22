@@ -5617,7 +5617,9 @@ type MsgCreateCorporation struct {
 	DocUrl string `protobuf:"bytes,8,opt,name=doc_url,json=docUrl,proto3" json:"doc_url,omitempty"`
 	// doc_digest_sri is the digest_sri of the v1 CGF document.
 	DocDigestSri string `protobuf:"bytes,9,opt,name=doc_digest_sri,json=docDigestSri,proto3" json:"doc_digest_sri,omitempty"`
-	// vid is the identifier registered as the Corporation's VerifiableService entry.
+	// vid is the identifier registered as the Corporation's VerifiableService
+	// entry; empty registers none, and then vs_account and every vs_account_*
+	// field must be empty.
 	Vid string `protobuf:"bytes,10,opt,name=vid,proto3" json:"vid,omitempty"`
 	// vs_account is the account the service signs with; empty for none.
 	VsAccount string `protobuf:"bytes,11,opt,name=vs_account,json=vsAccount,proto3" json:"vs_account,omitempty"`
@@ -5768,7 +5770,8 @@ type MsgCreateCorporationResponse struct {
 
 	CorporationId uint64 `protobuf:"varint,1,opt,name=corporation_id,json=corporationId,proto3" json:"corporation_id,omitempty"`
 	PolicyAddress string `protobuf:"bytes,2,opt,name=policy_address,json=policyAddress,proto3" json:"policy_address,omitempty"`
-	VsId          uint64 `protobuf:"varint,3,opt,name=vs_id,json=vsId,proto3" json:"vs_id,omitempty"`
+	// vs_id is the registered entry; 0 when no vid was given.
+	VsId uint64 `protobuf:"varint,3,opt,name=vs_id,json=vsId,proto3" json:"vs_id,omitempty"`
 }
 
 func (x *MsgCreateCorporationResponse) Reset() {

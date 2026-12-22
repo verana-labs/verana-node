@@ -76,7 +76,6 @@ func TestMsgCreateCorporation_ValidateBasic(t *testing.T) {
 		{"member malformed bech32", func(m *types.MsgCreateCorporation) { m.Members = []types.Member{{Address: "cosmos1m", Weight: "1"}} }, sdkerrors.ErrInvalidAddress},
 		{"member no weight", func(m *types.MsgCreateCorporation) { m.Members = []types.Member{{Address: tMember}} }, types.ErrInvalidMembers},
 		{"nil decision_policy", func(m *types.MsgCreateCorporation) { m.DecisionPolicy = nil }, types.ErrInvalidDecisionPolicy},
-		{"empty vid", func(m *types.MsgCreateCorporation) { m.Vid = "" }, vstypes.ErrInvalidVid},
 		{"vid not a URI", func(m *types.MsgCreateCorporation) { m.Vid = "not a uri" }, vstypes.ErrInvalidVid},
 		{"vid too long", func(m *types.MsgCreateCorporation) {
 			m.Vid = "did:example:" + strings.Repeat("a", vstypes.MaxVidLength)
@@ -115,6 +114,46 @@ func TestMsgCreateCorporation_ValidateBasic(t *testing.T) {
 			}
 		})
 	}
+}
+
+// A vid is optional; without one there is no entry to configure.
+func TestMsgCreateCorporation_WithoutVid(t *testing.T) {
+	base := func() *types.MsgCreateCorporation {
+		return &types.MsgCreateCorporation{
+			Signer: tSigner, Members: []types.Member{{Address: tMember, Weight: "1"}}, DecisionPolicy: validDecisionPolicy(t),
+			Language: "en", DocUrl: "https://example.com/cgf.pdf", DocDigestSri: "sha384-OLBgp1GsljhM2TJ+sbHjaiH9txEUvgdDTAzHv2P24donTt6/529l+9Ua0vFImLlb", NgfVersion: 1,
+		}
+	}
+	require.NoError(t, base().ValidateBasic())
+
+	period := time.Hour
+	coins := sdk.NewCoins(sdk.NewInt64Coin("uvna", 1))
+	for name, mutate := range map[string]func(*types.MsgCreateCorporation){
+		"vs_account": func(m *types.MsgCreateCorporation) { m.VsAccount = tDelegate },
+		"vs_account_msg_types": func(m *types.MsgCreateCorporation) {
+			m.VsAccountMsgTypes = []detypes.MsgType{detypes.MsgType_MSG_TYPE_TRIGGER_RESOLVER}
+		},
+		"vs_account_spend_limit":     func(m *types.MsgCreateCorporation) { m.VsAccountSpendLimit = coins },
+		"vs_account_fee_spend_limit": func(m *types.MsgCreateCorporation) { m.VsAccountFeeSpendLimit = coins },
+		"vs_account_period":          func(m *types.MsgCreateCorporation) { m.VsAccountPeriod = &period },
+		"the whole group": func(m *types.MsgCreateCorporation) {
+			m.VsAccount, m.VsAccountMsgTypes, m.VsAccountSpendLimit, m.VsAccountPeriod = tDelegate, []detypes.MsgType{detypes.MsgType_MSG_TYPE_TRIGGER_RESOLVER}, coins, &period
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			m := base()
+			mutate(m)
+			require.ErrorIs(t, m.ValidateBasic(), vstypes.ErrInvalidRequest)
+		})
+	}
+
+	// With a vid the same account and configuration pass.
+	m := base()
+	m.Vid, m.VsAccount, m.VsAccountMsgTypes = "did:example:1", tDelegate, []detypes.MsgType{detypes.MsgType_MSG_TYPE_TRIGGER_RESOLVER}
+	require.NoError(t, m.ValidateBasic())
+
+	m.Vid = "not a did"
+	require.ErrorIs(t, m.ValidateBasic(), vstypes.ErrInvalidVid)
 }
 
 // Limits arrive in the order of repeated CLI flags; the configuration sorts copies.

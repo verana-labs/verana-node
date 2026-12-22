@@ -72,8 +72,13 @@ func (m *MsgCreateCorporation) ValidateBasic() error {
 	if _, ok := allowedDecisionPolicyTypes[m.DecisionPolicy.TypeUrl]; !ok {
 		return errors.Wrapf(ErrInvalidDecisionPolicy, "unsupported decision_policy type %q", m.DecisionPolicy.TypeUrl)
 	}
-	if err := vstypes.ValidateVid(m.Vid); err != nil {
-		return err
+	if m.Vid != "" {
+		if err := vstypes.ValidateVid(m.Vid); err != nil {
+			return err
+		}
+	} else if m.VsAccount != "" || len(m.VsAccountMsgTypes) > 0 || len(m.VsAccountSpendLimit) > 0 ||
+		len(m.VsAccountFeeSpendLimit) > 0 || m.VsAccountPeriod != nil {
+		return errors.Wrap(vstypes.ErrInvalidRequest, "vs_account and the vs_account_* parameters require vid")
 	}
 	if m.VsAccount != "" {
 		if _, err := sdk.AccAddressFromBech32(m.VsAccount); err != nil {
