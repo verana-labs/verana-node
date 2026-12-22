@@ -350,29 +350,40 @@ func (w *capWorld) vsOf(ctx sdk.Context, id uint64, name string) uint64 {
 }
 
 // The participation slash with the most entries the parameters allow runs at its default cap: 8 effective entries
-// under 8 grantors, each with a pending renewal escrow, slashed by the last grantor through a sponsored delegate,
-// its corporation already barred on barSize participations in the ecosystem.
+// under 8 grantors, each with a pending renewal escrow, slashed through a sponsored delegate by the last grantor,
+// which walks every entry and revokes its own, or by the ecosystem controller, which revokes all 8, the
+// corporation already barred on barSize participations in the ecosystem.
 func TestNetworkFee_WorstCaseSlashFitsDefaultCap(t *testing.T) {
-	w, ctx := newCapWorld(t, 8)
-	a, e := w.a, w.e
-	issAddr, issVS := newServiceCorporation(t, e, ctx, 30, "iss")
-	require.NoError(t, a.GfKeeper.EcosystemAcceptances.Set(ctx, collections.Join(uint64(5), uint64(30)),
-		gftypes.EcosystemAcceptance{EcosystemId: 5, CorporationId: 30, Version: 1, Accepted: e.now}))
-	w.entries(ctx, 11, issVS, w.igs, actypes.AccreditationRecord{Role: tdtypes.AccreditationRole_ISSUER, EffectiveFrom: w.past,
-		OnboardingState: actypes.OnboardingState_PENDING, OnboardingFees: 100_000, OnboardingDeposit: 50_000, OnboardingFundingAccount: issAddr,
-		OnboardingExp: e.now.Add(24 * time.Hour).Unix()})
-	_, _, err := a.TrustdepositKeeper.MintTrustUnits(ctx, tdtypes.Participation{VsId: issVS, SchemaId: 11, Role: tdtypes.AccreditationRole_ISSUER}, e.corp, math.NewInt(1_000_000))
-	require.NoError(t, err)
-	w.bar(ctx, 30, issVS)
-	last := w.grantors[7]
-	d := w.delegate(ctx, last)
-	sponsor := sponsorFees(t, e, ctx, 77, last, detypes.Sponsorship{})
-	e.finalize(t)
+	for _, tc := range []struct {
+		name       string
+		controller bool
+	}{{"last grantor", false}, {"controller", true}} {
+		t.Run(tc.name, func(t *testing.T) {
+			w, ctx := newCapWorld(t, 8)
+			a, e := w.a, w.e
+			issAddr, issVS := newServiceCorporation(t, e, ctx, 30, "iss")
+			require.NoError(t, a.GfKeeper.EcosystemAcceptances.Set(ctx, collections.Join(uint64(5), uint64(30)),
+				gftypes.EcosystemAcceptance{EcosystemId: 5, CorporationId: 30, Version: 1, Accepted: e.now}))
+			w.entries(ctx, 11, issVS, w.igs, actypes.AccreditationRecord{Role: tdtypes.AccreditationRole_ISSUER, EffectiveFrom: w.past,
+				OnboardingState: actypes.OnboardingState_PENDING, OnboardingFees: 100_000, OnboardingDeposit: 50_000, OnboardingFundingAccount: issAddr,
+				OnboardingExp: e.now.Add(24 * time.Hour).Unix()})
+			_, _, err := a.TrustdepositKeeper.MintTrustUnits(ctx, tdtypes.Participation{VsId: issVS, SchemaId: 11, Role: tdtypes.AccreditationRole_ISSUER}, e.corp, math.NewInt(1_000_000))
+			require.NoError(t, err)
+			w.bar(ctx, 30, issVS)
+			slasher := w.grantors[7]
+			if tc.controller {
+				slasher = w.rootCorp
+			}
+			d := w.delegate(ctx, slasher)
+			sponsor := sponsorFees(t, e, ctx, 77, slasher, detypes.Sponsorship{})
+			e.finalize(t)
 
-	sponsor0 := e.uvna(sponsor)
-	w.atCap(d, last, &actypes.MsgSlashParticipationTrustDeposit{Corporation: last.String(), Signer: keyAddr(d),
-		VsId: issVS, SchemaId: 11, Role: tdtypes.AccreditationRole_ISSUER, Percent: math.LegacyMustNewDecFromStr("0.5")})
-	require.Less(t, e.uvna(sponsor), sponsor0, "the sponsor pays the fee")
+			sponsor0 := e.uvna(sponsor)
+			w.atCap(d, slasher, &actypes.MsgSlashParticipationTrustDeposit{Corporation: slasher.String(), Signer: keyAddr(d),
+				VsId: issVS, SchemaId: 11, Role: tdtypes.AccreditationRole_ISSUER, Percent: math.LegacyMustNewDecFromStr("0.5")})
+			require.Less(t, e.uvna(sponsor), sponsor0, "the sponsor pays the fee")
+		})
+	}
 }
 
 // The messages whose gas grows with the entries of a participation run at their default caps over the most entries

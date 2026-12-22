@@ -213,7 +213,7 @@
   {
     "name": "ac/MsgRecordCredentialIssuance",
     "type_url": "/verana.ac.v1.MsgRecordCredentialIssuance",
-    "proto": "ChJ2ZXJhbmExY29ycG9yYXRpb24SDXZlcmFuYTFzaWduZXIaBGV4LTEgAygFMAI4BkIwAAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8gISIjJCUmJygpKissLS4vSgYIwM/63wY=",
+    "proto": "ChJ2ZXJhbmExY29ycG9yYXRpb24SDXZlcmFuYTFzaWduZXIaBGV4LTEgAygFMAI4BkIwAAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8gISIjJCUmJygpKissLS4vSgYIwM/63wZQAVgJ",
     "amino": {
       "type": "verana/x/ac/MsgRecordIssuance",
       "value": {
@@ -223,6 +223,8 @@
         "exchange_id": "ex-1",
         "issuer_accreditation_id": "5",
         "issuer_vs_id": "2",
+        "max_trust_fees": "9",
+        "max_trust_fees_set": true,
         "schema_id": "3",
         "signer": "verana1signer",
         "vua_issuer_accreditation_id": "6"
@@ -232,7 +234,7 @@
   {
     "name": "ac/MsgRecordCredentialPresentation",
     "type_url": "/verana.ac.v1.MsgRecordCredentialPresentation",
-    "proto": "ChJ2ZXJhbmExY29ycG9yYXRpb24SDXZlcmFuYTFzaWduZXIaBGV4LTIgAygHMAQ4BUACSAZSMAABAgMEBQYHCAkKCwwNDg8QERITFBUWFxgZGhscHR4fICEiIyQlJicoKSorLC0uLw==",
+    "proto": "ChJ2ZXJhbmExY29ycG9yYXRpb24SDXZlcmFuYTFzaWduZXIaBGV4LTIgAygHMAQ4BUACSAZSMAABAgMEBQYHCAkKCwwNDg8QERITFBUWFxgZGhscHR4fICEiIyQlJicoKSorLC0uL1gBYAQ=",
     "amino": {
       "type": "verana/x/ac/MsgRecordPresentation",
       "value": {
@@ -240,6 +242,29 @@
         "exchange_id": "ex-2",
         "issuer_accreditation_id": "5",
         "issuer_vs_id": "2",
+        "max_trust_fees": "4",
+        "max_trust_fees_set": true,
+        "presentation_digest": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8gISIjJCUmJygpKissLS4v",
+        "schema_id": "3",
+        "signer": "verana1signer",
+        "verifier_accreditation_id": "7",
+        "verifier_vs_id": "4",
+        "vua_issuer_accreditation_id": "6"
+      }
+    }
+  },
+  {
+    "name": "ac/MsgRecordCredentialPresentation/limit-zero",
+    "type_url": "/verana.ac.v1.MsgRecordCredentialPresentation",
+    "proto": "ChJ2ZXJhbmExY29ycG9yYXRpb24SDXZlcmFuYTFzaWduZXIaBGV4LTIgAygHMAQ4BUACSAZSMAABAgMEBQYHCAkKCwwNDg8QERITFBUWFxgZGhscHR4fICEiIyQlJicoKSorLC0uL1gB",
+    "amino": {
+      "type": "verana/x/ac/MsgRecordPresentation",
+      "value": {
+        "corporation": "verana1corporation",
+        "exchange_id": "ex-2",
+        "issuer_accreditation_id": "5",
+        "issuer_vs_id": "2",
+        "max_trust_fees_set": true,
         "presentation_digest": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8gISIjJCUmJygpKissLS4v",
         "schema_id": "3",
         "signer": "verana1signer",
