@@ -23,6 +23,15 @@ func (k Keeper) getDigest(ctx context.Context, digest []byte) (types.DigestRecor
 	return r, err
 }
 
+// hasCurrentDigest reports whether an entry of digest exists that is not due.
+func (k Keeper) hasCurrentDigest(ctx sdk.Context, digest []byte) (bool, error) {
+	r, err := k.getDigest(ctx, digest)
+	if errors.Is(err, types.ErrDigestNotFound) {
+		return false, nil
+	}
+	return err == nil && !r.Due(ctx.BlockTime()), err
+}
+
 // storeDigest creates the entry of digest unless one exists, and reports
 // whether it did ([MOD-DI-MSG-1-3]). A due entry counts as absent: it is
 // deleted first, with its expiry event.

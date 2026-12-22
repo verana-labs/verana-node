@@ -4,18 +4,32 @@ import (
 	"context"
 	"time"
 
+	"cosmossdk.io/math"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 
 	detypes "github.com/verana-labs/verana-node/x/de/types"
 )
 
-// DelegationKeeper is the minimum surface MOD-GF needs from x/de: AUTHZ-CHECK-1
-// and the delegate's acceptance of the corporation's framework (MOD-GF-MSG-4).
+// DelegationKeeper is the minimum surface MOD-GF needs from x/de: AUTHZ-CHECK-1,
+// FUND-CHECK-1 and the delegate's acceptance of the corporation's framework (MOD-GF-MSG-4).
 // The DE keeper concrete type satisfies it so depinject can auto-wire it.
 type DelegationKeeper interface {
 	CheckDelegateAuthorization(ctx context.Context, corporationID uint64, delegate string, msgType detypes.MsgType, now time.Time) error
+	ConsumeDelegateSpend(ctx context.Context, corporationID uint64, delegate string, msgType detypes.MsgType, now time.Time, amount sdk.Coins) error
+	ResolveDebitAccount(ctx context.Context, corporationID uint64, msgType detypes.MsgType, totals sdk.Coins) (sdk.AccAddress, error)
 	HasDelegateAuthorization(ctx context.Context, corporationID uint64, delegate sdk.AccAddress) (bool, error)
 	SetDelegateAcceptedCGFVersion(ctx context.Context, corporationID uint64, delegate string, version uint32) error
+}
+
+// ExchangeRateKeeper prices a creation fee [MOD-XR-QRY-3].
+type ExchangeRateKeeper interface {
+	CreationFee(ctx context.Context, fiat uint64) (math.Int, error)
+}
+
+// BankKeeper moves the creation fee to the distribution pool.
+type BankKeeper interface {
+	SendCoinsFromAccountToModule(ctx context.Context, senderAddr sdk.AccAddress, recipientModule string, amt sdk.Coins) error
+	SpendableCoin(ctx context.Context, addr sdk.AccAddress, denom string) sdk.Coin
 }
 
 // EcosystemView is the read shape MOD-GF needs to validate ecosystem subjects.

@@ -17,6 +17,7 @@ import (
 	moduletestutil "github.com/cosmos/cosmos-sdk/types/module/testutil"
 	authtypes "github.com/cosmos/cosmos-sdk/x/auth/types"
 
+	keepertest "github.com/verana-labs/verana-node/testutil/keeper"
 	cotypes "github.com/verana-labs/verana-node/x/co/types"
 	cstypes "github.com/verana-labs/verana-node/x/cs/types"
 	detypes "github.com/verana-labs/verana-node/x/de/types"
@@ -66,10 +67,39 @@ type vsCall struct {
 	msg    detypes.MsgType
 }
 
+type debit struct {
+	corp    uint64
+	msgType detypes.MsgType
+	totals  sdk.Coins
+}
+
 type mockDE struct {
 	authz   map[daKey]bool
 	vsCalls []vsCall
 	feeErr  error
+
+	// payer is the funding account ResolveDebitAccount returns, debitErr its error.
+	payer    sdk.AccAddress
+	debitErr error
+	debits   []debit
+	// delegateSpent and vsSpent are the amounts counted in the spend of a delegate and of an entry's budget.
+	delegateSpent []sdk.Coins
+	vsSpent       map[uint64]sdk.Coins
+}
+
+func (m *mockDE) ConsumeDelegateSpend(_ context.Context, _ uint64, _ string, _ detypes.MsgType, _ time.Time, amount sdk.Coins) error {
+	m.delegateSpent = append(m.delegateSpent, amount)
+	return nil
+}
+
+func (m *mockDE) ConsumeVSAccountSpend(_ context.Context, vsID uint64, amount sdk.Coins) error {
+	m.vsSpent[vsID] = m.vsSpent[vsID].Add(amount...)
+	return nil
+}
+
+func (m *mockDE) ResolveDebitAccount(_ context.Context, corp uint64, mt detypes.MsgType, totals sdk.Coins) (sdk.AccAddress, error) {
+	m.debits = append(m.debits, debit{corp, mt, totals})
+	return m.payer, m.debitErr
 }
 
 func (m *mockDE) CheckDelegateAuthorization(_ context.Context, corp uint64, d string, mt detypes.MsgType, _ time.Time) error {
@@ -142,6 +172,8 @@ type fixture struct {
 	cs           mockCS
 	ec           mockEC
 	ac           mockAC
+	xr           *keepertest.RateFake
+	bank         *keepertest.BankFake
 	now          time.Time
 }
 
@@ -156,7 +188,7 @@ func initFixture(t *testing.T) *fixture {
 
 	f := &fixture{
 		ctx: ctx, storeKey: storeKey, addressCodec: addressCodec, now: now,
-		de: &mockDE{authz: map[daKey]bool{}},
+		de: &mockDE{authz: map[daKey]bool{}, vsSpent: map[uint64]sdk.Coins{}, payer: sdk.AccAddress(fmt.Sprintf("%-20s", "funding"))},
 		// Entry 10 of corporation A has a VS account allowed to store and revoke.
 		vs: mockVS{
 			10: {Id: 10, CorporationId: 1, VsAccount: vsAccount, MsgTypes: []detypes.MsgType{detypes.MsgType_MSG_TYPE_STORE_DIGEST, detypes.MsgType_MSG_TYPE_REVOKE_DIGEST}},
@@ -164,13 +196,15 @@ func initFixture(t *testing.T) *fixture {
 			30: {Id: 30, CorporationId: 3},
 			40: {Id: 40, CorporationId: 5},
 		},
-		td: mockTD{},
-		cs: mockCS{7: 5},
-		ec: mockEC{5: 4},
-		ac: mockAC{},
+		td:   mockTD{},
+		cs:   mockCS{7: 5},
+		ec:   mockEC{5: 4},
+		ac:   mockAC{},
+		xr:   keepertest.NewRateFake(),
+		bank: keepertest.NewBankFake(),
 	}
 	f.keeper = keeper.NewKeeper(runtime.NewKVStoreService(storeKey), encCfg.Codec, addressCodec,
-		authtypes.NewModuleAddress("council"), f.de, mockCorp{}, f.vs, f.td, f.cs, f.ec)
+		authtypes.NewModuleAddress("council"), f.de, mockCorp{}, f.vs, f.td, f.cs, f.ec, f.xr, f.bank)
 	f.keeper.SetAccreditationKeeper(f.ac)
 	f.ms = keeper.NewMsgServerImpl(f.keeper)
 	return f

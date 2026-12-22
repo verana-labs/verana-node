@@ -14,5 +14,6 @@ const (
 	AttributeKeyFormerVsID         = "former_vs_id"
 	AttributeKeyGFVersionID        = "gfv_id"
 	AttributeKeyGFDocID            = "gfd_id"
-	AttributeKeyDeposit            = "deposit"
+	AttributeKeyCreationFee        = "creation_fee"
+	AttributeKeyFundingAccount     = "funding_account"
 )

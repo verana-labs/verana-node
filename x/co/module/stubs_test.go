@@ -4,6 +4,7 @@ import (
 	"context"
 	"time"
 
+	"cosmossdk.io/math"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	"github.com/verana-labs/cosmos-group"
 
@@ -36,6 +37,9 @@ func (stubGF) CreateInitialGFVersionForCorporation(_ context.Context, _ uint64, 
 func (stubGF) ListVersionsByCorporation(_ context.Context, _ uint64, _ string, _ uint32, _ bool, _ string) ([]gftypes.GovernanceFrameworkVersionWithDocs, error) {
 	return nil, nil
 }
+func (stubGF) DocumentCreationFee(context.Context) (math.Int, error) {
+	return math.ZeroInt(), nil
+}
 func (stubGF) NetworkGFVersionInForce(context.Context) (uint32, error) {
 	return 1, nil
 }
@@ -50,6 +54,14 @@ type stubGFDelegation struct{}
 func (stubGFDelegation) CheckDelegateAuthorization(_ context.Context, _ uint64, _ string, _ detypes.MsgType, _ time.Time) error {
 	return nil
 }
+func (stubGFDelegation) ConsumeDelegateSpend(_ context.Context, _ uint64, _ string, _ detypes.MsgType, _ time.Time, _ sdk.Coins) error {
+	return nil
+}
+
+func (stubGFDelegation) ResolveDebitAccount(_ context.Context, _ uint64, _ detypes.MsgType, _ sdk.Coins) (sdk.AccAddress, error) {
+	return nil, nil
+}
+
 func (stubGFDelegation) HasDelegateAuthorization(_ context.Context, _ uint64, _ sdk.AccAddress) (bool, error) {
 	return true, nil
 }

@@ -7,7 +7,6 @@ import (
 	"cosmossdk.io/math"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 
-	cstypes "github.com/verana-labs/verana-node/x/cs/types"
 	detypes "github.com/verana-labs/verana-node/x/de/types"
 )
 
@@ -38,10 +37,9 @@ type DelegationKeeper interface {
 	VSAccountFeeAllowance(ctx context.Context, corporationID uint64, account string) (sdk.Coins, error)
 }
 
-// ExchangeRateKeeper prices the registration deposit [MOD-XR-QRY-3].
+// ExchangeRateKeeper prices a creation fee [MOD-XR-QRY-3].
 type ExchangeRateKeeper interface {
-	GenesisRate(ctx context.Context) (uint64, uint32, error)
-	GetPrice(ctx context.Context, baseAssetType cstypes.PricingAssetType, baseAsset string, quoteAssetType cstypes.PricingAssetType, quoteAsset string, amount math.Int) (math.Int, error)
+	CreationFee(ctx context.Context, fiat uint64) (math.Int, error)
 }
 
 // TrustDepositKeeper serves main_fiat_currency and the barred predicate; wired after construction.
@@ -50,7 +48,7 @@ type TrustDepositKeeper interface {
 	CorporationBarred(ctx context.Context, corporationID uint64) (bool, error)
 }
 
-// BankKeeper moves the registration deposit to the distribution pool.
+// BankKeeper moves the creation fee to the distribution pool.
 type BankKeeper interface {
 	SendCoinsFromAccountToModule(ctx context.Context, senderAddr sdk.AccAddress, recipientModule string, amt sdk.Coins) error
 	SpendableCoin(ctx context.Context, addr sdk.AccAddress, denom string) sdk.Coin

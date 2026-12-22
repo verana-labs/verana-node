@@ -141,7 +141,7 @@ func TestMsgGrantSponsorship_ValidateBasic(t *testing.T) {
 		{"invalid signer", func(m *types.MsgGrantSponsorship) { m.Signer = "not-an-address" }, sdkerrors.ErrInvalidAddress},
 		{"no sponsored corporation", func(m *types.MsgGrantSponsorship) { m.SponsoredCorporationId = 0 }, types.ErrInvalidSponsorship},
 		{"msg type outside the sponsorship list", func(m *types.MsgGrantSponsorship) {
-			m.MsgTypes = []types.MsgType{types.MsgType_MSG_TYPE_CREATE_CREDENTIAL_SCHEMA}
+			m.MsgTypes = []types.MsgType{types.MsgType_MSG_TYPE_ARCHIVE_CREDENTIAL_SCHEMA}
 		}, types.ErrInvalidMsgType},
 		{"invalid spend limit", func(m *types.MsgGrantSponsorship) { m.SpendLimit = invalid }, types.ErrInvalidSpendLimit},
 		{"invalid fee spend limit", func(m *types.MsgGrantSponsorship) { m.FeeSpendLimit = invalid }, types.ErrInvalidSpendLimit},

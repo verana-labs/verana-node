@@ -11,4 +11,7 @@ const (
 	AttributeKeyDigest  = "digest"
 	AttributeKeyExpires = "expires"
 	AttributeKeyError   = "error"
+
+	AttributeKeyCreationFee    = "creation_fee"
+	AttributeKeyFundingAccount = "funding_account"
 )

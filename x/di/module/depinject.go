@@ -50,6 +50,8 @@ type ModuleInputs struct {
 	TrustDepositKeeper      types.TrustDepositKeeper
 	CredentialSchemaKeeper  types.CredentialSchemaKeeper
 	EcosystemKeeper         types.EcosystemKeeper
+	ExchangeRateKeeper      types.ExchangeRateKeeper
+	BankKeeper              types.BankKeeper
 }
 
 type ModuleOutputs struct {
@@ -75,6 +77,8 @@ func ProvideModule(in ModuleInputs) ModuleOutputs {
 		in.TrustDepositKeeper,
 		in.CredentialSchemaKeeper,
 		in.EcosystemKeeper,
+		in.ExchangeRateKeeper,
+		in.BankKeeper,
 	)
 	m := NewAppModule(in.Cdc, k, in.AuthKeeper)
 

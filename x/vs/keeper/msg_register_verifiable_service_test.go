@@ -47,7 +47,7 @@ func TestRegisterVerifiableService_GroupPath(t *testing.T) {
 	require.Equal(t, vid1, attrs["vid"])
 	require.Equal(t, "7", attrs["corporation_id"])
 	require.Equal(t, account, attrs["vs_account"])
-	require.Equal(t, "100", attrs["deposit"])
+	require.Equal(t, "100", attrs["creation_fee"])
 	require.Equal(t, addr(9, true).String(), attrs["funding_account"])
 	require.Equal(t, "2026-11-29T10:00:00Z", attrs["now"])
 	require.Contains(t, attrs["msg"], vid1)
@@ -88,7 +88,7 @@ func TestRegisterVerifiableService_DelegatePath(t *testing.T) {
 	require.NotContains(t, attrs, "vs_account")
 }
 
-func TestRegisterVerifiableService_ZeroDeposit(t *testing.T) {
+func TestRegisterVerifiableService_ZeroFee(t *testing.T) {
 	f := initFixture(t)
 	ms := keeper.NewMsgServerImpl(f.keeper)
 	corp := f.corporation(7, 1)
@@ -102,13 +102,13 @@ func TestRegisterVerifiableService_ZeroDeposit(t *testing.T) {
 	require.Empty(t, f.de.debits)
 	require.Empty(t, f.bank.sends)
 	attrs, _ := f.event(types.EventTypeRegisterVerifiableService)
-	require.Equal(t, "0", attrs["deposit"])
+	require.Equal(t, "0", attrs["creation_fee"])
 	require.NotContains(t, attrs, "funding_account")
 
-	// A zero deposit still needs a usable genesis exchange rate.
+	// A fee of 0 needs no usable exchange rate.
 	f.xr.rateErr = errors.New("exchange rate expired")
 	_, err = ms.RegisterVerifiableService(f.ctx, &types.MsgRegisterVerifiableService{Corporation: corp, Signer: corp, Vid: "did:web:b.example"})
-	require.ErrorContains(t, err, "exchange rate expired")
+	require.NoError(t, err)
 }
 
 func TestRegisterVerifiableService_Refused(t *testing.T) {

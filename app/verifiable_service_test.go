@@ -140,9 +140,9 @@ func TestTrustDepositThroughVerifiableService_App(t *testing.T) {
 
 	// An entry of another corporation is not repaid for it.
 	require.NoError(t, a.VsKeeper.CheckCorporationRegistration(ctx, "did:web:other.example", ""))
-	deposit, err := a.VsKeeper.CheckCorporationRegistrationDeposit(ctx, e.other)
+	fee, err := a.VsKeeper.RegistrationFee(ctx)
 	require.NoError(t, err)
-	other, err := a.VsKeeper.RegisterForCorporation(ctx, vstypes.CorporationView{Id: 9, PolicyAddress: e.other.String()}, e.other, "did:web:other.example", "", deposit)
+	other, err := a.VsKeeper.RegisterForCorporation(ctx, vstypes.CorporationView{Id: 9, PolicyAddress: e.other.String()}, e.other, "did:web:other.example", "", fee)
 	require.NoError(t, err)
 	holder := tdtypes.Participation{VsId: other, SchemaId: 11, Role: tdtypes.AccreditationRole_HOLDER}
 	require.NoError(t, a.TrustdepositKeeper.ParticipationTrustDeposit.Set(ctx, holder.Key(), tdtypes.ParticipationTrustDeposit{

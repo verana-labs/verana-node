@@ -156,6 +156,13 @@ These inputs must have the following form, and any other value is refused:
 
 - A transaction pays `ceil(gas_limit × network_gas_price_native)` in `uvna`; `/td/v1/gas-price` returns the price. A fee in another denom is refused (code 10), and so is a lower fee (code 13). The chain deducts exactly that amount, never the excess of a higher declared fee. Validators apply no local minimum gas price.
 - A fee-granted transaction names a fee granter other than its signer: a delegate or VS account paid by its corporation, or an account paid by a sponsor. It is refused (code 41) when its `gas_limit` exceeds the gas cap, the sum of `max_gas_per_msg_type` (also in `/td/v1/gas-price`) over its messages. A message type without an entry counts 0.
+- A message that creates an entry pays its creation fee in `uvna`, at the rate of the block, to the distribution pool. A fee of 0 costs nothing and needs no exchange rate; a fee above 0 aborts the message while the genesis exchange rate is disabled or expired.
+  - Create Corporation: `signer` pays `corporation_creation_fee`, `gf_document_creation_fee` and `vs_creation_fee`, and must be able to spend their sum before the group is created.
+  - Create Ecosystem pays `ecosystem_creation_fee` and `gf_document_creation_fee`, Create Credential Schema `credential_schema_creation_fee`, Register Verifiable Service `vs_creation_fee`, and Store Digest `digest_creation_fee`. The corporation's funding account pays: its sponsor when the sponsorship lists the message type, else its policy address. A delegate's spend limit and a VS account's budget count the fee.
+  - Add Governance Framework Document pays `gf_document_creation_fee` when it creates a document, from the corporation's funding account or, when `network` is true, from the council account. A document that replaces an existing one is free.
+  - Store Digest pays only when it creates the entry. A digest already stored, and a digest anchored by an issuance, are free.
+- Sponsorship `msg_types` also lists Create Credential Schema, Add Governance Framework Document, Store Digest and Update Verifiable Service. A sponsorship without `msg_types` covers them.
+- The gas caps of Create Corporation, Create Ecosystem, Create Credential Schema, Add Governance Framework Document, Store Digest, Register Verifiable Service and the group messages that carry a schema rise with the fee path (`/td/v1/gas-price` returns them).
 - Simulate a fee-granted transaction with its fee granter set. Drawing on the allowance costs gas, so an estimate made without the granter is too low and the transaction can run out of gas (code 11) after the granter was charged. CosmJS `simulate()` sends no granter: build the transaction with `fee.granter` and call `cosmos.tx.v1beta1.Service/Simulate`. Then apply the gas adjustment and keep `gas_limit` at or under the cap. Simulation applies neither the fee check nor the cap.
 
 ## Events
@@ -166,6 +173,13 @@ The events of the VPR modules follow the convention of the per-method catalogue 
 - Attribute names are the spec's field names, and block time is `now`.
 - A message run through a proposal (corporation group or council) also carries `msg`, the proto JSON of the message.
 - Values use their API form, an absent value is omitted, and a no-op emits nothing.
+
+Creation fees in events:
+
+- The `deposit` attribute of `create_corporation`, `create_ecosystem` and `register_verifiable_service` is renamed `creation_fee`. For `create_corporation` it is the sum of the three fees the signer paid, for `create_ecosystem` the sum of the ecosystem and document fees.
+- `funding_account` is the account that paid. It is absent when the fee is 0. `create_corporation` now carries it (the signer).
+- `create_credential_schema` and `store_digest` carry `creation_fee` and `funding_account`.
+- `add_governance_framework_document` carries them only when it created a document; a replaced document has neither.
 
 Event types by module:
 

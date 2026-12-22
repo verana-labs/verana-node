@@ -13,9 +13,7 @@ import (
 	errorsmod "cosmossdk.io/errors"
 	"cosmossdk.io/math"
 	sdk "github.com/cosmos/cosmos-sdk/types"
-	sdkerrors "github.com/cosmos/cosmos-sdk/types/errors"
 
-	cstypes "github.com/verana-labs/verana-node/x/cs/types"
 	detypes "github.com/verana-labs/verana-node/x/de/types"
 	dstypes "github.com/verana-labs/verana-node/x/ds/types"
 	tdtypes "github.com/verana-labs/verana-node/x/td/types"
@@ -121,14 +119,14 @@ func (k Keeper) VsAccountCorporation(ctx context.Context, account sdk.AccAddress
 	return r.CorporationId, true, nil
 }
 
-// registrationDeposit is the native value of vs_creation_fee at the rate
-// of the block; the genesis exchange rate must be enabled and not expired.
-func (k Keeper) registrationDeposit(ctx context.Context) (math.Int, error) {
+// RegistrationFee is the native value of vs_creation_fee at the rate of the
+// block; the rate is read only when the fee is greater than 0.
+func (k Keeper) RegistrationFee(ctx context.Context) (math.Int, error) {
 	params, err := k.Params.Get(ctx)
 	if err != nil {
 		return math.Int{}, err
 	}
-	return k.NativeDeposit(ctx, params.VsCreationFee)
+	return k.xrKeeper.CreationFee(ctx, params.VsCreationFee)
 }
 
 // VidRotationMaxTransition is the longest transition an identifier change may grant.
@@ -138,15 +136,6 @@ func (k Keeper) VidRotationMaxTransition(ctx context.Context) (time.Duration, er
 		return 0, err
 	}
 	return params.VidRotationMaxTransition, nil
-}
-
-// NativeDeposit prices a deposit in main fiat minor units, refusing a stale or disabled genesis rate.
-func (k Keeper) NativeDeposit(ctx context.Context, fiat uint64) (math.Int, error) {
-	if _, _, err := k.xrKeeper.GenesisRate(ctx); err != nil {
-		return math.Int{}, errorsmod.Wrap(err, "genesis exchange rate")
-	}
-	return k.xrKeeper.GetPrice(ctx, cstypes.PricingAssetType_FIAT, k.tdRef.K.MainFiatCurrency(ctx),
-		cstypes.PricingAssetType_COIN, tdtypes.BondDenom, math.NewIntFromUint64(fiat))
 }
 
 // configure applies cfg to entry id through [MOD-DE-MSG-5] and writes it on r,
@@ -179,9 +168,9 @@ func (k Keeper) sameConfig(ctx context.Context, id uint64, r *types.VerifiableSe
 	return b.SpendLimit.Equal(cfg.SpendLimit), nil
 }
 
-// register pays deposit from payer to the distribution pool and creates the
+// register pays fee from payer to the distribution pool and creates the
 // entry, with the VS account configuration cfg when it is not nil.
-func (k Keeper) register(ctx context.Context, corporationID uint64, payer sdk.AccAddress, deposit math.Int, vid string, account sdk.AccAddress, cfg *detypes.VSAccountConfig) (uint64, error) {
+func (k Keeper) register(ctx context.Context, corporationID uint64, payer sdk.AccAddress, fee math.Int, vid string, account sdk.AccAddress, cfg *detypes.VSAccountConfig) (uint64, error) {
 	last, err := k.NextID.Peek(ctx)
 	if err != nil {
 		return 0, err
@@ -194,9 +183,9 @@ func (k Keeper) register(ctx context.Context, corporationID uint64, payer sdk.Ac
 	if err := k.NextID.Set(ctx, id); err != nil {
 		return 0, err
 	}
-	if deposit.IsPositive() {
+	if fee.IsPositive() {
 		if err := k.bankKeeper.SendCoinsFromAccountToModule(ctx, payer, dstypes.ModuleName,
-			sdk.NewCoins(sdk.NewCoin(tdtypes.BondDenom, deposit))); err != nil {
+			sdk.NewCoins(sdk.NewCoin(tdtypes.BondDenom, fee))); err != nil {
 			return 0, err
 		}
 	}
@@ -265,24 +254,11 @@ func (k Keeper) CheckCorporationRegistration(ctx context.Context, vid, vsAccount
 	return nil
 }
 
-// CheckCorporationRegistrationDeposit runs the fee check of [MOD-CO-MSG-1-2-2]:
-// payer can pay the registration deposit, whose native value it returns.
-func (k Keeper) CheckCorporationRegistrationDeposit(ctx context.Context, payer sdk.AccAddress) (math.Int, error) {
-	deposit, err := k.registrationDeposit(ctx)
-	if err != nil {
-		return math.Int{}, err
-	}
-	if spendable := k.bankKeeper.SpendableCoin(ctx, payer, tdtypes.BondDenom); spendable.Amount.LT(deposit) {
-		return math.Int{}, errorsmod.Wrapf(sdkerrors.ErrInsufficientFunds, "the registration deposit is %s%s, %s can spend %s", deposit, tdtypes.BondDenom, payer, spendable)
-	}
-	return deposit, nil
-}
-
 // RegisterForCorporation registers the identifier of corporation co once its
-// group exists [MOD-CO-MSG-1-3], after the checks above: deposit
-// is paid by payer, a group policy account cannot be the VS account, and the
-// caller's event carries the entry.
-func (k Keeper) RegisterForCorporation(ctx context.Context, co types.CorporationView, payer sdk.AccAddress, vid, vsAccount string, deposit math.Int) (uint64, error) {
+// group exists [MOD-CO-MSG-1-3], after the checks above: fee is paid by
+// payer, a group policy account cannot be the VS account, and the caller's
+// event carries the entry.
+func (k Keeper) RegisterForCorporation(ctx context.Context, co types.CorporationView, payer sdk.AccAddress, vid, vsAccount string, fee math.Int) (uint64, error) {
 	account, err := k.optionalAccount(vsAccount)
 	if err != nil {
 		return 0, err
@@ -294,7 +270,7 @@ func (k Keeper) RegisterForCorporation(ctx context.Context, co types.Corporation
 	if len(account) > 0 && bytes.Equal(policy, account) {
 		return 0, errorsmod.Wrap(types.ErrInvalidVsAccount, "vs_account must not be the corporation's policy_address")
 	}
-	return k.register(ctx, co.Id, payer, deposit, vid, account, nil)
+	return k.register(ctx, co.Id, payer, fee, vid, account, nil)
 }
 
 func (k Keeper) optionalAccount(s string) (sdk.AccAddress, error) {

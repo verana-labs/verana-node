@@ -15,6 +15,9 @@ import (
 	keepertest "github.com/verana-labs/verana-node/testutil/keeper"
 	"github.com/verana-labs/verana-node/x/cs/keeper"
 	"github.com/verana-labs/verana-node/x/cs/types"
+	detypes "github.com/verana-labs/verana-node/x/de/types"
+	dstypes "github.com/verana-labs/verana-node/x/ds/types"
+	xrtypes "github.com/verana-labs/verana-node/x/xr/types"
 )
 
 func setupMsgServer(t testing.TB) (*keeper.Keeper, types.MsgServer, *keepertest.MockEcosystemKeeper, context.Context) {
@@ -739,6 +742,83 @@ func TestArchiveCredentialSchema(t *testing.T) {
 				}
 				require.Nil(t, resp)
 			}
+		})
+	}
+}
+
+// feeSetup is a keeper whose credential_schema_creation_fee is 30 minor fiat units, priced at 2 native units each.
+func feeSetup(t *testing.T) (keeper.Keeper, types.MsgServer, *keepertest.MockDelegationKeeper, *keepertest.RateFake, *keepertest.BankFake, uint64, sdk.Context) {
+	k, eco, _, del, rate, bank, ctx := keepertest.CredentialschemaKeeperWithFees(t)
+	rate.Rate = 2
+	del.DebitAccount = sdk.AccAddress([]byte("sponsor_policy______"))
+	bank.Fund(del.DebitAccount, 1000)
+	params := types.DefaultParams()
+	params.CredentialSchemaCreationFee = 30
+	require.NoError(t, k.SetParams(ctx, params))
+	return k, keeper.NewMsgServerImpl(k), del, rate, bank, eco.CreateMockEcosystem(sdk.AccAddress([]byte("test_authority______")).String()), ctx
+}
+
+func TestCreateCredentialSchema_CreationFee(t *testing.T) {
+	corporation := sdk.AccAddress([]byte("test_authority______")).String()
+	delegate := sdk.AccAddress([]byte("test_delegate_______")).String()
+	fee := sdk.NewCoins(sdk.NewInt64Coin("uvna", 60))
+
+	t.Run("delegate path debits the funding account and counts the delegate spend", func(t *testing.T) {
+		_, ms, del, rate, bank, ecoID, ctx := feeSetup(t)
+		_, err := ms.CreateCredentialSchema(ctx, createMsg(corporation, delegate, ecoID, declJSONSchema, 365, 365, 180, 180, 180))
+		require.NoError(t, err)
+		require.Equal(t, []uint64{30}, rate.Priced)
+		require.Equal(t, []sdk.Coins{fee}, del.DebitCalls)
+		require.Equal(t, []detypes.MsgType{detypes.MsgType_MSG_TYPE_CREATE_CREDENTIAL_SCHEMA}, del.DebitMsgTypes)
+		require.Equal(t, []sdk.Coins{fee}, del.DelegateSpendCalls)
+		require.Equal(t, []keepertest.BankSend{{From: del.DebitAccount, Module: dstypes.ModuleName, Amount: fee}}, bank.Sends)
+		attrs := eventAttrs(ctx, types.EventTypeCreateCredentialSchema)
+		require.Equal(t, "60", attrs["creation_fee"])
+		require.Equal(t, del.DebitAccount.String(), attrs["funding_account"])
+	})
+
+	t.Run("group path counts no delegate spend", func(t *testing.T) {
+		_, ms, del, _, bank, ecoID, ctx := feeSetup(t)
+		_, err := ms.CreateCredentialSchema(ctx, createMsg(corporation, corporation, ecoID, declJSONSchema, 365, 365, 180, 180, 180))
+		require.NoError(t, err)
+		require.Len(t, del.DebitCalls, 1)
+		require.Empty(t, del.DelegateSpendCalls)
+		require.Equal(t, fee, bank.Sent(dstypes.ModuleName))
+	})
+
+	t.Run("a fee of 0 reads no rate and debits nothing", func(t *testing.T) {
+		k, ms, del, rate, bank, ecoID, ctx := feeSetup(t)
+		require.NoError(t, k.SetParams(ctx, types.DefaultParams()))
+		rate.Err = xrtypes.ErrExchangeRateExpired
+		_, err := ms.CreateCredentialSchema(ctx, createMsg(corporation, delegate, ecoID, declJSONSchema, 365, 365, 180, 180, 180))
+		require.NoError(t, err)
+		require.Empty(t, del.DebitCalls)
+		require.Empty(t, bank.Sends)
+		attrs := eventAttrs(ctx, types.EventTypeCreateCredentialSchema)
+		require.Equal(t, "0", attrs["creation_fee"])
+		require.NotContains(t, attrs, "funding_account")
+	})
+
+	refused := map[string]struct {
+		setup func(*keepertest.MockDelegationKeeper, *keepertest.RateFake)
+		err   error
+	}{
+		"a fee greater than 0 needs a usable rate": {func(_ *keepertest.MockDelegationKeeper, r *keepertest.RateFake) {
+			r.Err = xrtypes.ErrExchangeRateExpired
+		}, xrtypes.ErrExchangeRateExpired},
+		"no funding account can pay": {func(d *keepertest.MockDelegationKeeper, _ *keepertest.RateFake) {
+			d.DebitErr = detypes.ErrNoFundingAccount
+		}, detypes.ErrNoFundingAccount},
+	}
+	for name, tc := range refused {
+		t.Run(name, func(t *testing.T) {
+			k, ms, del, rate, bank, ecoID, ctx := feeSetup(t)
+			tc.setup(del, rate)
+			_, err := ms.CreateCredentialSchema(ctx, createMsg(corporation, delegate, ecoID, declJSONSchema, 365, 365, 180, 180, 180))
+			require.ErrorIs(t, err, tc.err)
+			require.Empty(t, bank.Sends)
+			_, err = k.GetCredentialSchemaById(ctx, 1)
+			require.Error(t, err, "a refused creation stores no schema")
 		})
 	}
 }

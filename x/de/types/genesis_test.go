@@ -109,7 +109,7 @@ func TestGenesisState_Validate(t *testing.T) {
 			types.Sponsorship{SponsorCorporationId: 1, SponsoredCorporationId: 2},
 		), valid: false},
 		{desc: "sponsorship value outside its list", genState: withSp(types.Sponsorship{
-			SponsorCorporationId: 1, SponsoredCorporationId: 2, MsgTypes: []types.MsgType{types.MsgType_MSG_TYPE_STORE_DIGEST},
+			SponsorCorporationId: 1, SponsoredCorporationId: 2, MsgTypes: []types.MsgType{types.MsgType_MSG_TYPE_REVOKE_DIGEST},
 		}), valid: false},
 		{desc: "sponsorship value without a message", genState: withSp(types.Sponsorship{
 			SponsorCorporationId: 1, SponsoredCorporationId: 2, MsgTypes: []types.MsgType{types.MsgType_MSG_TYPE_REGISTER_VERIFIABLE_SERVICE},

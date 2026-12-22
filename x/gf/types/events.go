@@ -14,4 +14,6 @@ const (
 	AttributeKeySigner             = "signer"
 	AttributeKeyActiveSince        = "active_since"
 	AttributeKeyAcceptanceDeadline = "acceptance_deadline"
+	AttributeKeyCreationFee        = "creation_fee"
+	AttributeKeyFundingAccount     = "funding_account"
 )

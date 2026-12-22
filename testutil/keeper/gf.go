@@ -29,6 +29,20 @@ func GfKeeperWithDelegation(
 	eco types.EcosystemKeeper,
 	corp types.CorporationKeeper,
 ) (keeper.Keeper, sdk.Context) {
+	bank := NewBankFake()
+	bank.Unlimited = true
+	return GfKeeperWithFees(t, del, eco, corp, NewRateFake(), bank)
+}
+
+// GfKeeperWithFees is GfKeeperWithDelegation with caller-supplied pricing and bank keepers.
+func GfKeeperWithFees(
+	t testing.TB,
+	del types.DelegationKeeper,
+	eco types.EcosystemKeeper,
+	corp types.CorporationKeeper,
+	xr types.ExchangeRateKeeper,
+	bank types.BankKeeper,
+) (keeper.Keeper, sdk.Context) {
 	storeKey := storetypes.NewKVStoreKey(types.StoreKey)
 	db := dbm.NewMemDB()
 	stateStore := store.NewCommitMultiStore(db, log.NewNopLogger())
@@ -45,6 +59,8 @@ func GfKeeperWithDelegation(
 		log.NewNopLogger(),
 		authority.String(),
 		del,
+		xr,
+		bank,
 	)
 	k.SetEcosystemKeeper(eco)
 	k.SetCorporationKeeper(corp)

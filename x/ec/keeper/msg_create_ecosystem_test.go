@@ -38,7 +38,7 @@ func TestCreateEcosystem_Happy(t *testing.T) {
 	require.Equal(t, "https://example.com/ec.pdf", f.gf.createArgs.docURL)
 	require.Equal(t, "sha384-OLBgp1GsljhM2TJ+sbHjaiH9txEUvgdDTAzHv2P24donTt6/529l+9Ua0vFImLlb", f.gf.createArgs.docDigestSRI)
 
-	// a zero deposit debits nothing and names no funding account
+	// a zero fee debits nothing and names no funding account
 	require.Zero(t, f.del.debitCalls)
 	require.Nil(t, f.bank.sent)
 	require.Equal(t, 1, f.del.spendCalls)
@@ -46,36 +46,57 @@ func TestCreateEcosystem_Happy(t *testing.T) {
 
 	require.Equal(t, map[string]string{
 		"module": types.ModuleName, "ecosystem_id": "1", "gfv_id": "11", "gfd_id": "21",
-		"deposit": "0", "now": "2026-06-01T12:00:00Z",
+		"creation_fee": "0", "now": "2026-06-01T12:00:00Z",
 	}, eventAttrs(f.ctx, types.EventTypeCreateEcosystem))
 }
 
-func TestCreateEcosystem_DepositToPool(t *testing.T) {
+func TestCreateEcosystem_FeesToPool(t *testing.T) {
 	f := newFixture(t)
-	f.vs.deposit = math.NewInt(500)
+	f.xr.Rate = 2
+	f.gf.docFee = math.NewInt(100)
 	f.del.payer = sdk.AccAddress("sponsor_policy______")
 	require.NoError(t, f.k.SetParams(f.ctx, types.NewParams(250)))
 
 	_, err := f.ms.CreateEcosystem(f.ctx, validCreateMsg())
 	require.NoError(t, err)
-	require.Equal(t, []uint64{250}, f.vs.pricedFiat)
+	require.Equal(t, []uint64{250}, f.xr.Priced)
 
-	deposit := sdk.NewCoins(sdk.NewInt64Coin(tdtypes.BondDenom, 500))
+	// ecosystem_creation_fee (250 x 2) and gf_document_creation_fee (100) in one debit
+	fee := sdk.NewCoins(sdk.NewInt64Coin(tdtypes.BondDenom, 600))
 	require.Equal(t, detypes.MsgType_MSG_TYPE_CREATE_ECOSYSTEM, f.del.debitMsgType)
-	require.Equal(t, deposit, f.del.debitTotals)
+	require.Equal(t, fee, f.del.debitTotals)
 	require.Equal(t, f.del.payer, f.bank.from)
 	require.Equal(t, dstypes.ModuleName, f.bank.module)
-	require.Equal(t, deposit, f.bank.sent)
+	require.Equal(t, fee, f.bank.sent)
 	require.Equal(t, detypes.MsgType_MSG_TYPE_CREATE_ECOSYSTEM, f.del.spendMsgType)
-	require.Equal(t, deposit, f.del.spent)
+	require.Equal(t, fee, f.del.spent)
 	attrs := eventAttrs(f.ctx, types.EventTypeCreateEcosystem)
-	require.Equal(t, "500", attrs["deposit"])
+	require.Equal(t, "600", attrs["creation_fee"])
 	require.Equal(t, f.del.payer.String(), attrs["funding_account"])
+}
+
+// A fee of 0 reads no rate, even while the rate is unusable.
+func TestCreateEcosystem_ZeroFeeNeedsNoRate(t *testing.T) {
+	f := newFixture(t)
+	f.xr.Err = xrtypes.ErrExchangeRateExpired
+	_, err := f.ms.CreateEcosystem(f.ctx, validCreateMsg())
+	require.NoError(t, err)
+	require.Zero(t, f.del.debitCalls)
+	require.Nil(t, f.bank.sent)
+}
+
+// Only the document fee is greater than 0: the stale rate refuses it.
+func TestCreateEcosystem_DocumentFeeNeedsRate(t *testing.T) {
+	f := newFixture(t)
+	f.gf.docFeeErr = xrtypes.ErrExchangeRateExpired
+	_, err := f.ms.CreateEcosystem(f.ctx, validCreateMsg())
+	requireRegisteredError(t, err, xrtypes.ErrExchangeRateExpired)
+	require.Nil(t, f.bank.sent)
 }
 
 func TestCreateEcosystem_GroupPath(t *testing.T) {
 	f := newFixture(t)
-	f.vs.deposit = math.NewInt(500)
+	f.gf.docFee = math.NewInt(500)
 	msg := validCreateMsg()
 	msg.Signer = tkCorp
 
@@ -133,13 +154,16 @@ func TestCreateEcosystem_Refused(t *testing.T) {
 		{"delegate not authorized", func(f *fixture, _ *types.MsgCreateEcosystem) { f.del.err = detypes.ErrAuthzNotFound }, detypes.ErrAuthzNotFound},
 		{"service entry not found", func(_ *fixture, m *types.MsgCreateEcosystem) { m.VsId = 9 }, vstypes.ErrVerifiableServiceNotFound},
 		{"service entry of another corporation", func(_ *fixture, m *types.MsgCreateEcosystem) { m.VsId = 2 }, types.ErrVerifiableServiceNotOwned},
-		{"no valid exchange rate", func(f *fixture, _ *types.MsgCreateEcosystem) { f.vs.depositErr = xrtypes.ErrInvalidRate }, xrtypes.ErrInvalidRate},
+		{"no valid exchange rate", func(f *fixture, _ *types.MsgCreateEcosystem) {
+			require.NoError(t, f.k.SetParams(f.ctx, types.NewParams(1)))
+			f.xr.Err = xrtypes.ErrExchangeRateExpired
+		}, xrtypes.ErrExchangeRateExpired},
 		{"no funding account can pay", func(f *fixture, _ *types.MsgCreateEcosystem) {
-			f.vs.deposit = math.NewInt(500)
+			f.gf.docFee = math.NewInt(500)
 			f.del.debitErr = detypes.ErrNoFundingAccount
 		}, detypes.ErrNoFundingAccount},
 		{"delegate spend limit", func(f *fixture, _ *types.MsgCreateEcosystem) {
-			f.vs.deposit = math.NewInt(500)
+			f.gf.docFee = math.NewInt(500)
 			f.del.spendErr = detypes.ErrAuthzSpendLimitExceeded
 		}, detypes.ErrAuthzSpendLimitExceeded},
 		{"id counter exhausted", func(f *fixture, _ *types.MsgCreateEcosystem) {
