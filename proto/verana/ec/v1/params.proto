@@ -6,8 +6,11 @@ import "gogoproto/gogo.proto";
 
 option go_package = "github.com/verana-labs/verana-node/x/ec/types";
 
-// Params defines the parameters for the module.
+// Params holds the Ecosystem group of GlobalVariables.
 message Params {
   option (amino.name) = "verana/x/ec/Params";
   option (gogoproto.equal) = true;
+
+  // creation fee of an Ecosystem entry, in minor units of the main fiat currency
+  uint64 ecosystem_creation_fee = 1;
 }

@@ -6,6 +6,8 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"strconv"
+	"strings"
 	"time"
 
 	"cosmossdk.io/collections"
@@ -19,10 +21,13 @@ import (
 	"github.com/verana-labs/cosmos-group"
 
 	cotypes "github.com/verana-labs/verana-node/x/co/types"
+	cstypes "github.com/verana-labs/verana-node/x/cs/types"
+	ditypes "github.com/verana-labs/verana-node/x/di/types"
 	dstypes "github.com/verana-labs/verana-node/x/ds/types"
 	ectypes "github.com/verana-labs/verana-node/x/ec/types"
 	gftypes "github.com/verana-labs/verana-node/x/gf/types"
 	tdtypes "github.com/verana-labs/verana-node/x/td/types"
+	vstypes "github.com/verana-labs/verana-node/x/vs/types"
 	xrtypes "github.com/verana-labs/verana-node/x/xr/types"
 )
 
@@ -38,11 +43,46 @@ type GenesisState map[string]json.RawMessage
 // BlockMaxGas is the consensus block gas limit of a first genesis, the limit v0.10.7 set on the v4 networks.
 const BlockMaxGas int64 = 100_000_000
 
-// prepareGenesis runs before every module's genesis: it refuses a genesis time before the last block of an export, and
-// drops the x/feegrant allowances that expire by the genesis time, which x/feegrant cannot import.
+// creationFees are the parameters every genesis state names [GLO]: the creation fee of each module that charges one.
+var creationFees = []struct{ module, key string }{
+	{cotypes.ModuleName, "corporation_creation_fee"},
+	{ectypes.ModuleName, "ecosystem_creation_fee"},
+	{cstypes.ModuleName, "credential_schema_creation_fee"},
+	{gftypes.ModuleName, "gf_document_creation_fee"},
+	{ditypes.ModuleName, "digest_creation_fee"},
+	{vstypes.ModuleName, "vs_creation_fee"},
+}
+
+// checkCreationFees refuses a genesis state in which a creation fee is absent or is not a number from 0 up. The check
+// reads the raw JSON, because an absent field would otherwise decode as 0.
+func checkCreationFees(state GenesisState) error {
+	for _, f := range creationFees {
+		var gs struct {
+			Params map[string]json.RawMessage `json:"params"`
+		}
+		if err := json.Unmarshal(state[f.module], &gs); err != nil {
+			return errorsmod.Wrapf(sdkerrors.ErrInvalidRequest, "genesis state of %s: %s must be present: %v", f.module, f.key, err)
+		}
+		raw, ok := gs.Params[f.key]
+		if !ok || string(raw) == "null" {
+			return errorsmod.Wrapf(sdkerrors.ErrInvalidRequest, "genesis state of %s: params.%s must be present", f.module, f.key)
+		}
+		if _, err := strconv.ParseUint(strings.Trim(string(raw), `"`), 10, 64); err != nil {
+			return errorsmod.Wrapf(sdkerrors.ErrInvalidRequest, "genesis state of %s: params.%s must be a number greater than or equal to 0, got %s", f.module, f.key, raw)
+		}
+	}
+	return nil
+}
+
+// prepareGenesis runs before every module's genesis: it refuses a genesis state without every creation fee or with a
+// genesis time before the last block of an export, and drops the x/feegrant allowances that expire by the genesis
+// time, which x/feegrant cannot import.
 func (app *App) prepareGenesis(ctx sdk.Context, req *abci.RequestInitChain) error {
 	var state GenesisState
 	if err := json.Unmarshal(req.AppStateBytes, &state); err != nil {
+		return err
+	}
+	if err := checkCreationFees(state); err != nil {
 		return err
 	}
 	now := ctx.BlockTime()

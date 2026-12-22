@@ -25,11 +25,14 @@ import (
 
 	"github.com/verana-labs/verana-node/app"
 	cotypes "github.com/verana-labs/verana-node/x/co/types"
+	cstypes "github.com/verana-labs/verana-node/x/cs/types"
 	detypes "github.com/verana-labs/verana-node/x/de/types"
+	ditypes "github.com/verana-labs/verana-node/x/di/types"
 	dstypes "github.com/verana-labs/verana-node/x/ds/types"
 	ectypes "github.com/verana-labs/verana-node/x/ec/types"
 	gftypes "github.com/verana-labs/verana-node/x/gf/types"
 	tdtypes "github.com/verana-labs/verana-node/x/td/types"
+	vstypes "github.com/verana-labs/verana-node/x/vs/types"
 	xrtypes "github.com/verana-labs/verana-node/x/xr/types"
 )
 
@@ -125,6 +128,63 @@ func TestInitChain_RequiresGenesisExchangeRate(t *testing.T) {
 			require.ErrorContains(t, initChainAsIs(t, a, gs), tc.err)
 		})
 	}
+}
+
+// setGenesisParam sets (or, with an empty value, removes) key of the params of module in the raw genesis state.
+func setGenesisParam(t *testing.T, gs map[string]json.RawMessage, module, key, value string) {
+	t.Helper()
+	var state map[string]json.RawMessage
+	require.NoError(t, json.Unmarshal(gs[module], &state))
+	var params map[string]json.RawMessage
+	require.NoError(t, json.Unmarshal(state["params"], &params))
+	if value == "" {
+		delete(params, key)
+	} else {
+		params[key] = json.RawMessage(value)
+	}
+	var err error
+	state["params"], err = json.Marshal(params)
+	require.NoError(t, err)
+	gs[module], err = json.Marshal(state)
+	require.NoError(t, err)
+}
+
+func TestInitChain_RequiresEveryCreationFee(t *testing.T) {
+	fees := map[string]string{
+		cotypes.ModuleName: "corporation_creation_fee", ectypes.ModuleName: "ecosystem_creation_fee",
+		cstypes.ModuleName: "credential_schema_creation_fee", gftypes.ModuleName: "gf_document_creation_fee",
+		ditypes.ModuleName: "digest_creation_fee", vstypes.ModuleName: "vs_creation_fee",
+	}
+	prepare := func(t *testing.T) (*app.App, map[string]json.RawMessage) {
+		a := newTestApp(t)
+		gs, _ := councilGenesis(t, a, 3)
+		app.SetGenesisExchangeRate(a.AppCodec(), gs, genesisTime)
+		return a, gs
+	}
+	for module, key := range fees {
+		t.Run(key+" absent", func(t *testing.T) {
+			a, gs := prepare(t)
+			setGenesisParam(t, gs, module, key, "")
+			require.ErrorContains(t, initChainAsIs(t, a, gs), "params."+key+" must be present")
+		})
+		t.Run(key+" negative", func(t *testing.T) {
+			a, gs := prepare(t)
+			setGenesisParam(t, gs, module, key, `"-1"`)
+			require.ErrorContains(t, initChainAsIs(t, a, gs), "params."+key+" must be a number greater than or equal to 0")
+		})
+		t.Run(key+" zero and set", func(t *testing.T) {
+			for _, v := range []string{`"0"`, `"250"`} {
+				a, gs := prepare(t)
+				setGenesisParam(t, gs, module, key, v)
+				require.NoError(t, initChainAsIs(t, a, gs), v)
+			}
+		})
+	}
+	t.Run("module absent", func(t *testing.T) {
+		a, gs := prepare(t)
+		delete(gs, ditypes.ModuleName)
+		require.ErrorContains(t, initChainAsIs(t, a, gs), "genesis state of di")
+	})
 }
 
 func TestInitChain_RequiresCompleteCorporations(t *testing.T) {

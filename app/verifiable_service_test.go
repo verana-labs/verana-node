@@ -46,7 +46,7 @@ func TestRegisterVerifiableService_App(t *testing.T) {
 	}))
 	params, err := a.VsKeeper.Params.Get(ctx)
 	require.NoError(t, err)
-	params.VsRegistrationDeposit = 10
+	params.VsCreationFee = 10
 	require.NoError(t, a.VsKeeper.Params.Set(ctx, params))
 	ms := vskeeper.NewMsgServerImpl(a.VsKeeper)
 	pool := authtypes.NewModuleAddress(dstypes.ModuleName)

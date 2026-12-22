@@ -5,6 +5,8 @@ const (
 	EventTypeUpdateEcosystem  = "update_ecosystem"
 	EventTypeArchiveEcosystem = "archive_ecosystem"
 
+	EventTypeUpdateModuleParameters = "update_module_parameters"
+
 	AttributeKeyEcosystemID     = "ecosystem_id"
 	AttributeKeyGfvID           = "gfv_id"
 	AttributeKeyGfdID           = "gfd_id"

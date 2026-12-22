@@ -48,6 +48,29 @@
           "Query"
         ]
       }
+    },
+    "/di/v1/params": {
+      "get": {
+        "summary": "[MOD-DI-QRY-2] Params returns the module parameters.",
+        "operationId": "Query_Params",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/verana.di.v1.QueryParamsResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/google.rpc.Status"
+            }
+          }
+        },
+        "tags": [
+          "Query"
+        ]
+      }
     }
   },
   "definitions": {
@@ -115,6 +138,17 @@
       },
       "description": "Digest is a digest anchored under a verifiable service entry, whose\ncorporation owns it."
     },
+    "verana.di.v1.Params": {
+      "type": "object",
+      "properties": {
+        "digest_creation_fee": {
+          "type": "string",
+          "format": "uint64",
+          "title": "creation fee of a Digest stored directly, in minor units of the main fiat currency"
+        }
+      },
+      "description": "Params holds the Digests group of GlobalVariables."
+    },
     "verana.di.v1.QueryGetDigestResponse": {
       "type": "object",
       "properties": {
@@ -123,6 +157,15 @@
         }
       },
       "description": "QueryGetDigestResponse is the response type for the Query/GetDigest RPC method."
+    },
+    "verana.di.v1.QueryParamsResponse": {
+      "type": "object",
+      "properties": {
+        "params": {
+          "$ref": "#/definitions/verana.di.v1.Params"
+        }
+      },
+      "description": "QueryParamsResponse is the response type for the Query/Params RPC method."
     }
   }
 }

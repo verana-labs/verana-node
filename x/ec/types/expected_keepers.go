@@ -31,10 +31,10 @@ type DelegationKeeper interface {
 	ResolveDebitAccount(ctx context.Context, corporationID uint64, msgType detypes.MsgType, totals sdk.Coins) (sdk.AccAddress, error)
 }
 
-// VerifiableServiceKeeper provides the ecosystem's identifier entry and the deposit parameters of x/vs.
+// VerifiableServiceKeeper provides the ecosystem's identifier entry, the pricing of a deposit and the rotation window of x/vs.
 type VerifiableServiceKeeper interface {
 	GetVerifiableServiceCorporationID(ctx context.Context, vsID uint64) (uint64, error)
-	EcosystemCreationDeposit(ctx context.Context) (math.Int, error)
+	NativeDeposit(ctx context.Context, fiat uint64) (math.Int, error)
 	VidRotationMaxTransition(ctx context.Context) (time.Duration, error)
 }
 

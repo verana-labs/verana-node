@@ -12,8 +12,8 @@ All REST routes are `/<module>/v1/...` with the spec's paths. `docs/static/opena
 | — | `vs` | Verifiable services: identifier, VS account and its authorization terms. |
 | — | `ds` | Distribution. Has a council parameter message and no queries. |
 | — | `poa` | Validator set run by the council. |
-| `de` | `de` | Operator authorizations become delegate authorizations; sponsorships added; no parameters. |
-| `di` | `di` | Revoke added; no parameters. |
+| `de` | `de` | Operator authorizations become delegate authorizations; sponsorships added; parameter `vs_account_fee_period` (moved from `vs`). |
+| `di` | `di` | Revoke added; parameter `digest_creation_fee`. |
 | `td` | `td` | Trust units instead of shares; yield reclaim removed. |
 
 ## Removed and replaced REST routes
@@ -29,7 +29,6 @@ All REST routes are `/<module>/v1/...` with the spec's paths. `docs/static/opena
 | `/td/v1/get/{corporation_id}` | `/td/v1/get?corporation_id=` |
 | `/de/v1/authz/get/{id}` | `/de/v1/authz/get?corporation_id=&delegate=` |
 | `/de/v1/vs-authz/get/{id}`, `/de/v1/vs-authz/list` | Removed. A VS account and its terms are on the service entry: `/vs/v1/get`. |
-| `/de/v1/params`, `/di/v1/params` | Removed (the modules have no parameters). |
 
 ## Changed REST routes
 
@@ -39,6 +38,7 @@ All REST routes are `/<module>/v1/...` with the spec's paths. `docs/static/opena
 | `/de/v1/authz/list` | `corporation_id` is mandatory, and the `operator` filter is gone. |
 | `/cs/v1/get?id=` | The spec path. `/cs/v1/get/{id}` still works. |
 | `/xr/v1/get` | `state` is a boolean: `true` keeps an enabled entry, `false` a disabled one; absent, no filter. |
+| `/de/v1/params`, `/di/v1/params` | Return the module parameters: `vs_account_fee_period`, `digest_creation_fee`. |
 
 ## New REST routes
 
@@ -71,7 +71,7 @@ All REST routes are `/<module>/v1/...` with the spec's paths. `docs/static/opena
 | `pp.MsgCreateOrUpdateParticipantSession` | `ac.MsgRecordCredentialIssuance`, `ac.MsgRecordCredentialPresentation` |
 | `pp.MsgRepayParticipantSlashedTrustDeposit`, `td.MsgRepaySlashedTrustDeposit` | `td.MsgRepaySlash` (participation key optional) |
 | `de.MsgGrantOperatorAuthorization`, `de.MsgRevokeOperatorAuthorization` | `de.MsgGrantDelegateAuthorization`, `de.MsgRevokeDelegateAuthorization` |
-| `td.MsgReclaimTrustDepositYield`, `de.MsgUpdateParams`, `di.MsgUpdateParams` | Removed |
+| `td.MsgReclaimTrustDepositYield` | Removed |
 
 New: `ac.MsgSetParticipationExclusion`, `co.MsgSetSponsor`, `de.MsgGrantSponsorship`, `de.MsgRevokeSponsorship`, `di.MsgRevokeDigest`, `gf.MsgAcceptGovernanceFrameworkVersion`, `gf.MsgAcceptCorporationGovernanceFramework`, `td.MsgSetCorporationExclusion`, `vs.MsgRegisterVerifiableService`, `vs.MsgUpdateVerifiableService`, `vs.MsgRotateVerifiableIdentifier`, `ds.MsgUpdateParams`, `vs.MsgUpdateParams`, `poa.MsgAddValidator`, `poa.MsgRemoveValidator`, `poa.MsgSelfRemoveValidator`.
 
@@ -86,6 +86,8 @@ A corporation's group admin messages, and a seat's council votes, proposals and 
 - `cs`: `*_validation_validity_period` becomes `*_accreditation_validity_period`, in the schema, `MsgUpdateCredentialSchema` and the parameters. The list query drops the onboarding-mode and `modified_after` filters.
 - `xr`: `ExchangeRateAuthorization.operator` becomes `feeder`; `MsgCreateExchangeRate` drops `state`; the get query takes `expires` instead of `expire_ts`, and a boolean `state` instead of the `StateFilter` enum; the `max_validity_duration` parameter is replaced by `twap_window`.
 - `td`: `TrustDeposit` holds `tu`, `fiat_cost`, `unrepaid_slash`, `unrepaid_fiat` and `excluded` instead of shares and deposit amounts. The share and yield parameters are replaced by the trust unit, epoch and network fee parameters. A `tu_decay_rate` named in `MsgUpdateParams` is stored as the pending rate and applied at the next epoch boundary; the rate in force clears it. `/td/v1/params` returns `pending_tu_decay_rate`, unset when none is pending.
+- Creation fees: every module that charges one has a parameter for it, in minor units of the main fiat currency: `co` `corporation_creation_fee`, `ec` `ecosystem_creation_fee`, `cs` `credential_schema_creation_fee`, `gf` `gf_document_creation_fee`, `di` `digest_creation_fee`, `vs` `vs_creation_fee`. Each module's `MsgUpdateParams` takes only its own keys; a key of another module is refused. `co` and `ec` had no parameters, and their `MsgUpdateParams` aborted on every key. `de` and `di` keep `MsgUpdateParams` and their params route, with the new parameters.
+- `vs` parameters: `vs_registration_deposit` is renamed `vs_creation_fee`; `ecosystem_creation_deposit` is `ec` `ecosystem_creation_fee`; `vs_account_fee_period` is a `de` parameter. Each module's genesis state holds its `params`, and every creation fee must be present in it: a genesis state without one is refused at InitChain.
 - `gf`: the params query also returns `council_account`, `network_governance_framework_versions`, `ngf_version` and `ngf_acceptance_deadline`.
 
 ## Signing (amino JSON)
@@ -139,7 +141,7 @@ These times and durations take whole seconds, and a fraction of a second is refu
 - `transition` (Rotate Verifiable Identifier, Update Ecosystem);
 - cs `presentation_validity_period`;
 - xr `validity_duration` and `min_interval`;
-- vs `vid_rotation_max_transition` (a parameter proposal).
+- vs `vid_rotation_max_transition` and de `vs_account_fee_period` (parameter proposals).
 
 Grant Exchange Rate Authorization's `expiration` is not refused: it is truncated to the second.
 
@@ -170,12 +172,12 @@ Event types by module:
 | Module | Types |
 |---|---|
 | ac | `start_onboarding`, `renew_onboarding`, `validate_onboarding`, `withdraw_onboarding_request`, `create_root_accreditation`, `self_create_accreditation`, `set_accreditation_effective_until`, `revoke_accreditation`, `slash_participation_trust_deposit`, `set_participation_exclusion`, `trigger_resolver`, `credential_issuance`, `credential_presentation`, `expire_accreditation`, `expire_accreditation_skipped`, `update_accreditation_module_parameters` |
-| co | `create_corporation`, `update_corporation`, `set_sponsor` |
+| co | `create_corporation`, `update_corporation`, `set_sponsor`, `update_module_parameters` |
 | cs | `create_credential_schema`, `update_credential_schema`, `archive_credential_schema`, `update_module_parameters` |
-| de | `grant_delegate_authorization`, `revoke_delegate_authorization`, `grant_fee_allowance`, `revoke_fee_allowance`, `set_vs_account_authorization`, `revoke_vs_account_authorization`, `grant_sponsorship`, `revoke_sponsorship`, `sponsor_could_not_pay` |
-| di | `store_digest`, `revoke_digest`, `expire_digest`, `expire_digest_skipped` |
+| de | `grant_delegate_authorization`, `revoke_delegate_authorization`, `grant_fee_allowance`, `revoke_fee_allowance`, `set_vs_account_authorization`, `revoke_vs_account_authorization`, `grant_sponsorship`, `revoke_sponsorship`, `sponsor_could_not_pay`, `update_module_parameters` |
+| di | `store_digest`, `revoke_digest`, `expire_digest`, `expire_digest_skipped`, `update_module_parameters` |
 | ds | `close_epoch`, `pay_validator`, `update_module_parameters` |
-| ec | `create_ecosystem`, `update_ecosystem`, `archive_ecosystem` |
+| ec | `create_ecosystem`, `update_ecosystem`, `archive_ecosystem`, `update_module_parameters` |
 | gf | `add_governance_framework_document`, `increase_active_governance_framework_version`, `accept_governance_framework_version`, `accept_corporation_governance_framework`, `update_module_parameters` |
 | td | `mint_trust_units`, `slash_trust_deposit`, `repay_slash`, `set_corporation_exclusion`, `close_epoch`, `update_module_parameters` |
 | vs | `register_verifiable_service`, `update_verifiable_service`, `rotate_verifiable_identifier`, `update_module_parameters` |
@@ -183,8 +185,6 @@ Event types by module:
 | poa | `add_validator`, `remove_validator`, `hold_validator_record`, `release_validator_record` |
 
 `hold_validator_record` (`validator`, `last_height`) and `release_validator_record` (also `last_time`) mark the kept staking record of a removed validator. The validator can be re-seated at once with its own consensus key. A new key is accepted only once the record is deleted, after both its unbonding completes and its hold is released.
-
-`co` and `ec` own no parameters: their `MsgUpdateParams` is always refused, so it emits no event.
 
 An `expire_*_skipped` event (the entry's id or digest, and `error`) means the expiry sweep could not delete the entry: it stays stored past its expiry, and the sweep does not retry it.
 

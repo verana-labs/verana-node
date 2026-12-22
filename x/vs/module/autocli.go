@@ -51,7 +51,7 @@ func (am AppModule) AutoCLIOptions() *autocliv1.ModuleOptions {
 					RpcMethod: "RegisterVerifiableService",
 					Use:       "register-verifiable-service [corporation] [vid]",
 					Short:     "Register a VID owned by the corporation",
-					Long:      "[MOD-VS-MSG-1] The signer (--from) is a delegate of the corporation, or its policy_address on the group-proposal path. The vs_registration_deposit is paid from the corporation's funding account.",
+					Long:      "[MOD-VS-MSG-1] The signer (--from) is a delegate of the corporation, or its policy_address on the group-proposal path. The vs_creation_fee is paid from the corporation's funding account.",
 					PositionalArgs: []*autocliv1.PositionalArgDescriptor{
 						{ProtoField: "corporation"},
 						{ProtoField: "vid"},

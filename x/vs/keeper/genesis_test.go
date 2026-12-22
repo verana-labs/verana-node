@@ -19,7 +19,7 @@ func TestGenesis(t *testing.T) {
 	cycleEnd := time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC)
 	account := addr(3, false).String()
 	gs := types.GenesisState{
-		Params: types.NewParams(1, 2, time.Hour, time.Minute),
+		Params: types.NewParams(1, time.Hour),
 		VerifiableServices: []types.VerifiableService{
 			{Id: 2, CorporationId: 7, Vid: vid1, VsAccount: account, Created: created,
 				MsgTypes:      []detypes.MsgType{detypes.MsgType_MSG_TYPE_STORE_DIGEST},
@@ -150,6 +150,6 @@ func TestInitGenesis_RefusesWhatValidateRefuses(t *testing.T) {
 func TestInitGenesis_RefusesInvalidParams(t *testing.T) {
 	f := initFixture(t)
 	gs := *types.DefaultGenesis()
-	gs.Params.VsAccountFeePeriod = 0
+	gs.Params.VidRotationMaxTransition = 0
 	require.ErrorIs(t, f.keeper.InitGenesis(f.ctx, gs), types.ErrInvalidParams)
 }

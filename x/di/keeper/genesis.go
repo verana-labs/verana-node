@@ -13,6 +13,9 @@ func (k Keeper) InitGenesis(ctx context.Context, genState types.GenesisState) er
 	if err := genState.Validate(); err != nil {
 		return err
 	}
+	if err := k.SetParams(ctx, genState.Params); err != nil {
+		return err
+	}
 	for i := range genState.Digests {
 		d := &genState.Digests[i]
 		r := d.Record()
@@ -31,6 +34,7 @@ func (k Keeper) InitGenesis(ctx context.Context, genState types.GenesisState) er
 // ExportGenesis returns the module's exported genesis.
 func (k Keeper) ExportGenesis(ctx context.Context) (*types.GenesisState, error) {
 	gs := types.DefaultGenesis()
+	gs.Params = k.GetParams(ctx)
 	err := k.Digests.Walk(ctx, nil, func(digest []byte, r types.DigestRecord) (bool, error) {
 		gs.Digests = append(gs.Digests, r.Digest(digest))
 		return false, nil

@@ -16,6 +16,7 @@ import (
 func TestGenesis_Sponsorships(t *testing.T) {
 	exp := time.Date(2030, 1, 1, 0, 0, 0, 0, time.UTC)
 	genesisState := types.GenesisState{
+		Params: types.DefaultParams(),
 		Sponsorships: []types.Sponsorship{
 			{SponsorCorporationId: 1, SponsoredCorporationId: 2, CoversFees: true, Expiration: &exp, Created: exp.AddDate(-1, 0, 0)},
 			{SponsorCorporationId: 3, SponsoredCorporationId: 1, SpendLimit: uvna(10), RemainingSpend: uvna(4), Created: exp.AddDate(-2, 0, 0)},
@@ -33,7 +34,7 @@ func TestGenesis_Sponsorships(t *testing.T) {
 func TestGenesis_InvalidSponsorship(t *testing.T) {
 	zero, exp := time.Duration(0), time.Date(2030, 1, 1, 0, 0, 0, 0, time.UTC)
 	f := initFixture(t)
-	err := f.keeper.InitGenesis(f.ctx, types.GenesisState{Sponsorships: []types.Sponsorship{
+	err := f.keeper.InitGenesis(f.ctx, types.GenesisState{Params: types.DefaultParams(), Sponsorships: []types.Sponsorship{
 		{SponsorCorporationId: 1, SponsoredCorporationId: 2, SpendLimit: uvna(10), RemainingSpend: uvna(10), Period: &zero, Expiration: &exp},
 	}})
 	require.ErrorContains(t, err, "period")
@@ -44,6 +45,7 @@ func TestGenesis_CanonicalAccounts(t *testing.T) {
 	grantee := acc("grantee_genesis_____")
 	f := initFixture(t)
 	require.NoError(t, f.keeper.InitGenesis(f.ctx, types.GenesisState{
+		Params:    types.DefaultParams(),
 		FeeGrants: []types.FeeGrant{{GrantorCorporationId: 1, Grantee: strings.ToUpper(grantee), MsgTypes: []types.MsgType{mtEcosystem}}},
 	}))
 
@@ -66,7 +68,7 @@ func TestGenesis_DelegateAuthorizations(t *testing.T) {
 	}
 
 	f := initFixture(t)
-	require.NoError(t, f.keeper.InitGenesis(f.ctx, types.GenesisState{DelegateAuthorizations: das}))
+	require.NoError(t, f.keeper.InitGenesis(f.ctx, types.GenesisState{Params: types.DefaultParams(), DelegateAuthorizations: das}))
 	got, err := f.keeper.ExportGenesis(f.ctx)
 	require.NoError(t, err)
 	require.Equal(t, das, got.DelegateAuthorizations)
@@ -88,7 +90,7 @@ func TestGenesis_KeepsEndedFeeGrants(t *testing.T) {
 
 	f := initFixture(t)
 	ctx := sdk.UnwrapSDKContext(f.ctx).WithBlockTime(now)
-	require.NoError(t, f.keeper.InitGenesis(ctx, types.GenesisState{FeeGrants: []types.FeeGrant{ended, atGenesis, periodic, live, open}}))
+	require.NoError(t, f.keeper.InitGenesis(ctx, types.GenesisState{Params: types.DefaultParams(), FeeGrants: []types.FeeGrant{ended, atGenesis, periodic, live, open}}))
 	for fg, kept := range map[string]bool{ended.Grantee: true, atGenesis.Grantee: true, periodic.Grantee: true, live.Grantee: true, open.Grantee: true} {
 		has, err := f.keeper.FeeGrants.Has(ctx, collections.Join(uint64(1), fg))
 		require.NoError(t, err)

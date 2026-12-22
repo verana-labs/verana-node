@@ -6,12 +6,18 @@ import "cosmos/base/query/v1beta1/pagination.proto";
 import "cosmos_proto/cosmos.proto";
 import "gogoproto/gogo.proto";
 import "google/api/annotations.proto";
+import "verana/de/v1/params.proto";
 import "verana/de/v1/types.proto";
 
 option go_package = "github.com/verana-labs/verana-node/x/de/types";
 
 // Query defines the gRPC querier service.
 service Query {
+  // [MOD-DE-QRY-7] Params returns the module parameters.
+  rpc Params(QueryParamsRequest) returns (QueryParamsResponse) {
+    option (google.api.http).get = "/de/v1/params";
+  }
+
   // [MOD-DE-QRY-1] ListDelegateAuthorizations returns the delegate authorizations of a corporation.
   rpc ListDelegateAuthorizations(QueryListDelegateAuthorizationsRequest) returns (QueryListDelegateAuthorizationsResponse) {
     option (google.api.http).get = "/de/v1/authz/list";
@@ -33,6 +39,14 @@ service Query {
   rpc ListSponsorships(QueryListSponsorshipsRequest) returns (QueryListSponsorshipsResponse) {
     option (google.api.http).get = "/de/v1/sponsorship/list";
   }
+}
+
+// QueryParamsRequest is the request type for the Query/Params RPC method.
+message QueryParamsRequest {}
+
+// QueryParamsResponse is the response type for the Query/Params RPC method.
+message QueryParamsResponse {
+  Params params = 1 [(gogoproto.nullable) = false, (amino.dont_omitempty) = true];
 }
 
 // QueryListDelegateAuthorizationsRequest is the request type for the

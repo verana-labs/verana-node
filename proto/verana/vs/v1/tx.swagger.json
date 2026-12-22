@@ -400,24 +400,16 @@
     "verana.vs.v1.Params": {
       "type": "object",
       "properties": {
-        "vs_registration_deposit": {
+        "vs_creation_fee": {
           "type": "string",
           "format": "uint64",
-          "title": "in minor units of the main fiat currency"
-        },
-        "ecosystem_creation_deposit": {
-          "type": "string",
-          "format": "uint64",
-          "title": "in minor units of the main fiat currency"
+          "title": "creation fee of a VerifiableService entry, in minor units of the main fiat currency"
         },
         "vid_rotation_max_transition": {
           "type": "string"
-        },
-        "vs_account_fee_period": {
-          "type": "string"
         }
       },
-      "description": "Params holds the Verifiable Service and Delegation groups of GlobalVariables."
+      "description": "Params holds the Verifiable Service group of GlobalVariables."
     }
   }
 }

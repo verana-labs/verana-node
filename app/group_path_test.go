@@ -247,11 +247,21 @@ func TestGroupPath_CouncilProposalCarriesMsg(t *testing.T) {
 		&dstypes.MsgUpdateParams{Signer: app.CouncilAuthority, Params: dsParams, Keys: []string{"council_budget"}},
 		&gftypes.MsgUpdateParams{Signer: app.CouncilAuthority, Params: c.app.GfKeeper.GetParams(ctx), Keys: []string{"gf_acceptance_grace_min"}},
 		&tdtypes.MsgUpdateParams{Signer: app.CouncilAuthority, Params: c.app.TrustdepositKeeper.GetParams(ctx), Keys: []string{"network_gas_price"}},
-		&vstypes.MsgUpdateParams{Signer: app.CouncilAuthority, Params: vsParams, Keys: []string{"vs_registration_deposit"}},
+		&vstypes.MsgUpdateParams{Signer: app.CouncilAuthority, Params: vsParams, Keys: []string{"vs_creation_fee"}},
+		&cotypes.MsgUpdateParams{Signer: app.CouncilAuthority, Params: cotypes.NewParams(11), Keys: []string{"corporation_creation_fee"}},
+		&ectypes.MsgUpdateParams{Signer: app.CouncilAuthority, Params: ectypes.NewParams(12), Keys: []string{"ecosystem_creation_fee"}},
+		&detypes.MsgUpdateParams{Signer: app.CouncilAuthority, Params: detypes.NewParams(12 * time.Hour), Keys: []string{"vs_account_fee_period"}},
+		&ditypes.MsgUpdateParams{Signer: app.CouncilAuthority, Params: ditypes.NewParams(13), Keys: []string{"digest_creation_fee"}},
 		&xrtypes.MsgUpdateParams{Signer: app.CouncilAuthority, Params: xrParams, Keys: []string{"twap_window"}},
 	}
 	res := c.councilVote(t, corps, []int{0, 1}, msgs...)
 	requireExecuted(t, res)
+
+	after := c.app.NewContext(true)
+	require.Equal(t, uint64(11), c.app.CoKeeper.GetParams(after).CorporationCreationFee)
+	require.Equal(t, uint64(12), c.app.EcosystemKeeper.GetParams(after).EcosystemCreationFee)
+	require.Equal(t, 12*time.Hour, c.app.DeKeeper.GetParams(after).VsAccountFeePeriod)
+	require.Equal(t, uint64(13), c.app.DiKeeper.GetParams(after).DigestCreationFee)
 
 	carried := map[string]bool{}
 	for _, ev := range res.Events {

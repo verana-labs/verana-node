@@ -16,6 +16,7 @@ func TestRegisterLegacyAminoCodec(t *testing.T) {
 	for name, msg := range map[string]sdk.Msg{
 		"verana/x/di/MsgStoreDigest":  &types.MsgStoreDigest{},
 		"verana/x/di/MsgRevokeDigest": &types.MsgRevokeDigest{},
+		"verana/x/di/MsgUpdateParams": &types.MsgUpdateParams{},
 	} {
 		bz, err := cdc.MarshalJSON(msg)
 		require.NoError(t, err)

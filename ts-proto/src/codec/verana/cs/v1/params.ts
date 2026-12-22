@@ -19,6 +19,8 @@ export interface Params {
   credentialSchemaVerifierAccreditationValidityPeriodMaxDays: number;
   credentialSchemaHolderAccreditationValidityPeriodMaxDays: number;
   credentialSchemaPresentationValidityPeriodMaxDays: number;
+  /** creation fee of a CredentialSchema entry, in minor units of the main fiat currency */
+  credentialSchemaCreationFee: Long;
 }
 
 function createBaseParams(): Params {
@@ -30,6 +32,7 @@ function createBaseParams(): Params {
     credentialSchemaVerifierAccreditationValidityPeriodMaxDays: 0,
     credentialSchemaHolderAccreditationValidityPeriodMaxDays: 0,
     credentialSchemaPresentationValidityPeriodMaxDays: 0,
+    credentialSchemaCreationFee: Long.UZERO,
   };
 }
 
@@ -55,6 +58,9 @@ export const Params = {
     }
     if (message.credentialSchemaPresentationValidityPeriodMaxDays !== 0) {
       writer.uint32(56).uint32(message.credentialSchemaPresentationValidityPeriodMaxDays);
+    }
+    if (!message.credentialSchemaCreationFee.equals(Long.UZERO)) {
+      writer.uint32(64).uint64(message.credentialSchemaCreationFee);
     }
     return writer;
   },
@@ -115,6 +121,13 @@ export const Params = {
 
           message.credentialSchemaPresentationValidityPeriodMaxDays = reader.uint32();
           continue;
+        case 8:
+          if (tag !== 64) {
+            break;
+          }
+
+          message.credentialSchemaCreationFee = reader.uint64() as Long;
+          continue;
       }
       if ((tag & 7) === 4 || tag === 0) {
         break;
@@ -152,6 +165,9 @@ export const Params = {
       credentialSchemaPresentationValidityPeriodMaxDays: isSet(object.credentialSchemaPresentationValidityPeriodMaxDays)
         ? globalThis.Number(object.credentialSchemaPresentationValidityPeriodMaxDays)
         : 0,
+      credentialSchemaCreationFee: isSet(object.credentialSchemaCreationFee)
+        ? Long.fromValue(object.credentialSchemaCreationFee)
+        : Long.UZERO,
     };
   },
 
@@ -190,6 +206,9 @@ export const Params = {
         message.credentialSchemaPresentationValidityPeriodMaxDays,
       );
     }
+    if (!message.credentialSchemaCreationFee.equals(Long.UZERO)) {
+      obj.credentialSchemaCreationFee = (message.credentialSchemaCreationFee || Long.UZERO).toString();
+    }
     return obj;
   },
 
@@ -214,6 +233,10 @@ export const Params = {
       object.credentialSchemaHolderAccreditationValidityPeriodMaxDays ?? 0;
     message.credentialSchemaPresentationValidityPeriodMaxDays =
       object.credentialSchemaPresentationValidityPeriodMaxDays ?? 0;
+    message.credentialSchemaCreationFee =
+      (object.credentialSchemaCreationFee !== undefined && object.credentialSchemaCreationFee !== null)
+        ? Long.fromValue(object.credentialSchemaCreationFee)
+        : Long.UZERO;
     return message;
   },
 };

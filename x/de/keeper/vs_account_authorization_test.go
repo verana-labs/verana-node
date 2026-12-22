@@ -71,7 +71,7 @@ func TestSetVSAccountAuthorization_FeeAllowance(t *testing.T) {
 	attrs := lastEvent(ctx, types.EventTypeSetVSAccountAuthorization)
 	require.Equal(t, first, attrs[types.AttributeKeyVsAccount])
 	require.Equal(t, uvna(5).String(), attrs[types.AttributeKeyFeeAllowanceTotal])
-	require.Equal(t, strconv.FormatInt(int64(f.vs.period/time.Second), 10), attrs[types.AttributeKeyFeeAllowancePeriod])
+	require.Equal(t, strconv.FormatInt(int64(types.DefaultVsAccountFeePeriod/time.Second), 10), attrs[types.AttributeKeyFeeAllowancePeriod])
 	cfgB := vsConfig(first, uvna(3).Add(atom(4)...))
 	require.NoError(t, f.setVSAccount(f.ctx, configuredEntry(2, types.VSAccountConfig{VsAccount: first}), cfgB))
 	require.Equal(t, uvna(8).Add(atom(4)...), f.feeAllowanceTotal(t, first))
@@ -85,7 +85,7 @@ func TestSetVSAccountAuthorization_FeeAllowance(t *testing.T) {
 	require.Equal(t, urls, allowed.AllowedMessages)
 	inner, err := allowed.GetAllowance()
 	require.NoError(t, err)
-	require.Equal(t, f.vs.period, inner.(*feegrant.PeriodicAllowance).Period)
+	require.Equal(t, types.DefaultVsAccountFeePeriod, inner.(*feegrant.PeriodicAllowance).Period)
 	require.Equal(t, uvna(8).Add(atom(4)...), inner.(*feegrant.PeriodicAllowance).PeriodSpendLimit)
 
 	// A changed contribution adjusts the total by the per-denom difference.
@@ -275,4 +275,19 @@ func TestVSAccountExclusivity(t *testing.T) {
 		Corporation: corporation, Signer: corporation, Grantee: account, MsgTypes: []types.MsgType{mtEcosystem},
 	})
 	require.NoError(t, err)
+}
+
+func TestSetVSAccountAuthorization_FeeAllowancePeriodIsTheParameter(t *testing.T) {
+	f := initFixture(t)
+	ctx := sdk.UnwrapSDKContext(f.ctx)
+	account := acc("first_vs_account____")
+	require.NoError(t, f.keeper.SetParams(f.ctx, types.NewParams(12*time.Hour)))
+
+	require.NoError(t, f.setVSAccount(f.ctx, configuredEntry(1, types.VSAccountConfig{VsAccount: account}), vsConfig(account, uvna(5))))
+	require.Equal(t, "43200", lastEvent(ctx, types.EventTypeSetVSAccountAuthorization)[types.AttributeKeyFeeAllowancePeriod])
+	a, err := f.feegrants.GetAllowance(f.ctx, sdk.MustAccAddressFromBech32(corpPolicyAddr(testCorpID)), sdk.MustAccAddressFromBech32(account))
+	require.NoError(t, err)
+	inner, err := a.(*feegrant.AllowedMsgAllowance).GetAllowance()
+	require.NoError(t, err)
+	require.Equal(t, 12*time.Hour, inner.(*feegrant.PeriodicAllowance).Period)
 }

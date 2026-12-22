@@ -13,20 +13,27 @@ import (
 )
 
 func TestMsgUpdateParams_AuthorityGating(t *testing.T) {
-	t.Run("aborts for the authority: the module owns no parameter", func(t *testing.T) {
+	t.Run("the authority updates the creation fee", func(t *testing.T) {
 		k, ctx := keepertest.CoKeeper(t, &mockDelegation{}, &mockGroup{}, &mockGF{})
 		ms := keeper.NewMsgServerImpl(k)
 		_, err := ms.UpdateParams(ctx, &types.MsgUpdateParams{
 			Signer: authtypes.NewModuleAddress(govtypes.ModuleName).String(),
-			Params: types.DefaultParams(),
+			Params: types.NewParams(70),
+			Keys:   []string{"corporation_creation_fee"},
 		})
-		require.ErrorIs(t, err, types.ErrNoParams)
-		_, err = ms.UpdateParams(ctx, &types.MsgUpdateParams{
-			Signer: authtypes.NewModuleAddress(govtypes.ModuleName).String(),
-			Params: types.DefaultParams(),
-			Keys:   []string{"vs_registration_deposit"},
-		})
-		require.ErrorIs(t, err, types.ErrNoParams)
+		require.NoError(t, err)
+		require.Equal(t, types.NewParams(70), k.GetParams(ctx))
+	})
+
+	t.Run("refuses no key, an unknown key, a repeated key and a key of another module", func(t *testing.T) {
+		k, ctx := keepertest.CoKeeper(t, &mockDelegation{}, &mockGroup{}, &mockGF{})
+		ms := keeper.NewMsgServerImpl(k)
+		signer := authtypes.NewModuleAddress(govtypes.ModuleName).String()
+		for _, keys := range [][]string{nil, {"epoch_length"}, {"corporation_creation_fee", "corporation_creation_fee"}, {"vs_creation_fee"}, {"ecosystem_creation_fee"}} {
+			_, err := ms.UpdateParams(ctx, &types.MsgUpdateParams{Signer: signer, Params: types.NewParams(70), Keys: keys})
+			require.ErrorIs(t, err, types.ErrInvalidParams, keys)
+		}
+		require.Equal(t, types.DefaultParams(), k.GetParams(ctx))
 	})
 
 	t.Run("rejects non-gov authority", func(t *testing.T) {

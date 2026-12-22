@@ -363,7 +363,7 @@
           "items": {
             "type": "string"
           },
-          "description": "keys names the parameters to update; the module owns none, so any key aborts."
+          "description": "keys names the parameters to update, by their field name in params."
         }
       },
       "description": "MsgUpdateParams is the Msg/UpdateParams request type."
@@ -373,7 +373,14 @@
     },
     "verana.co.v1.Params": {
       "type": "object",
-      "description": "Params defines the parameters for the x/co module.\nThe module has no parameters at this time; the message is kept for forward\ncompatibility so that parameters the council adds later can land without proto\nmigrations."
+      "properties": {
+        "corporation_creation_fee": {
+          "type": "string",
+          "format": "uint64",
+          "title": "creation fee of a Corporation entry, in minor units of the main fiat currency"
+        }
+      },
+      "description": "Params holds the Corporation group of GlobalVariables."
     },
     "verana.de.v1.MsgType": {
       "type": "string",

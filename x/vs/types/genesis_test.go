@@ -17,7 +17,7 @@ func TestGenesisState_Validate(t *testing.T) {
 	require.NoError(t, types.DefaultGenesis().Validate())
 
 	gs := types.DefaultGenesis()
-	gs.Params.VsAccountFeePeriod = 0
+	gs.Params.VidRotationMaxTransition = 0
 	require.Error(t, gs.Validate())
 
 	created := time.Unix(1, 0).UTC()
