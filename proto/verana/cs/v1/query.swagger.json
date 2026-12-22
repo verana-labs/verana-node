@@ -112,52 +112,6 @@
         ]
       }
     },
-    "/cs/v1/list": {
-      "get": {
-        "summary": "ListCredentialSchemas queries a list of CredentialSchema items.",
-        "operationId": "Query_ListCredentialSchemas",
-        "responses": {
-          "200": {
-            "description": "A successful response.",
-            "schema": {
-              "$ref": "#/definitions/verana.cs.v1.QueryListCredentialSchemasResponse"
-            }
-          },
-          "default": {
-            "description": "An unexpected error response.",
-            "schema": {
-              "$ref": "#/definitions/google.rpc.Status"
-            }
-          }
-        },
-        "parameters": [
-          {
-            "name": "response_max_size",
-            "in": "query",
-            "required": false,
-            "type": "integer",
-            "format": "int64"
-          },
-          {
-            "name": "only_active",
-            "in": "query",
-            "required": false,
-            "type": "boolean"
-          },
-          {
-            "name": "ecosystem_id",
-            "description": "ecosystem_id filters by ecosystem when set.",
-            "in": "query",
-            "required": false,
-            "type": "string",
-            "format": "uint64"
-          }
-        ],
-        "tags": [
-          "Query"
-        ]
-      }
-    },
     "/cs/v1/params": {
       "get": {
         "summary": "Parameters queries the parameters of the module.",
@@ -413,18 +367,6 @@
       "properties": {
         "schema": {
           "$ref": "#/definitions/verana.cs.v1.CredentialSchema"
-        }
-      }
-    },
-    "verana.cs.v1.QueryListCredentialSchemasResponse": {
-      "type": "object",
-      "properties": {
-        "schemas": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "$ref": "#/definitions/verana.cs.v1.CredentialSchema"
-          }
         }
       }
     },

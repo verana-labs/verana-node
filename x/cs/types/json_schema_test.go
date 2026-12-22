@@ -50,26 +50,16 @@ func TestValidateJSONSchema_Verdicts(t *testing.T) {
 		{"2020-12 multipleOf 1e-300", schemaDoc(draft2020, `{"type":"number","multipleOf":1e-300}`, ""), true},
 		{"2020-12 multipleOf that rounds to 0", schemaDoc(draft2020, `{"type":"number","multipleOf":1e-330}`, ""), false},
 		{"2020-12 number beyond float64", schemaDoc(draft2020, `{"type":"number","maximum":1e999}`, ""), false},
-		{"2019-09 $recursiveRef", schemaDoc(draft2019, `{"$recursiveRef":"#"}`, ""), true},
-		{"draft-07 if and then", schemaDoc(draft07, `{"if":{"type":"string"},"then":{"minLength":1}}`, ""), true},
-		{"draft-07 lookahead pattern", schemaDoc(draft07, `{"type":"string","pattern":"^(?=.*[A-Z]).+$"}`, ""), false},
-		{"draft-07 unparseable pattern", schemaDoc(draft07, `{"type":"string","pattern":"(["}`, ""), false},
-		{"draft-06 numeric exclusiveMinimum", schemaDoc(draft06, `{"type":"number","exclusiveMinimum":5}`, ""), true},
-		{"draft-04 numeric exclusiveMinimum", schemaDoc(draft04, `{"type":"number","exclusiveMinimum":5}`, ""), false},
-		{"draft-04 boolean exclusiveMinimum", schemaDoc(draft04, `{"type":"number","minimum":5,"exclusiveMinimum":true}`, ""), true},
-		{"draft-04 enum of a string and a number with the same text", schemaDoc(draft04, `{"enum":["1",1]}`, ""), true},
-		{"draft-07 enum of a string and a number with the same text", schemaDoc(draft07, `{"enum":["1",1]}`, ""), true},
-		{"draft-04 enum of a string and a number with the same text in an anyOf branch of the meta-schema", schemaDoc(draft04, `{"items":{"enum":["1",1.0]}}`, ""), true},
-		{"draft-04 enum of a string and a number with the same text, over 20 items", schemaDoc(draft04, `{"enum":["1",1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20]}`, ""), true},
-		{"draft-04 enum equal in float64", schemaDoc(draft04, `{"enum":[1,1.00000000000000000001]}`, ""), false},
-		{"draft-04 enum of exponents that round to 0", schemaDoc(draft04, `{"enum":[1e-999999,2e-999999]}`, ""), false},
+		{"2019-09 refused", schemaDoc(draft2019, str, ""), false},
+		{"draft-07 refused", schemaDoc(draft07, str, ""), false},
+		{"draft-06 refused", schemaDoc(draft06, str, ""), false},
+		{"draft-04 refused", schemaDoc(draft04, str, ""), false},
 		{"2020-12 integer beyond float64 precision", schemaDoc(draft2020, `{"type":"integer","maximum":9007199254740993}`, ""), false},
 		{"2020-12 const of 23 digits", schemaDoc(draft2020, `{"const":12345678901234567890123}`, ""), false},
 		{"2020-12 numbers spelled another way than JCS", schemaDoc(draft2020, `{"type":"number","minimum":-0,"multipleOf":1.50,"maximum":1E2}`, ""), true},
 		{"duplicate key", schemaDoc(draft2020, str, `,"title":"U"`), false},
 		{"duplicate key spelled with an escape", schemaDoc(draft2020, str, `,"\u0074itle":"T"`), false},
 		{"nested duplicate key", schemaDoc(draft2020, `{"type":"string","type":"string"}`, ""), false},
-		{"draft-07 enum of an exponent string and a number", schemaDoc(draft07, `{"enum":["1e-999999",0]}`, ""), true},
 		{"2020-12 required of an exponent string and a number", schemaDoc(draft2020, str, `,"required":["1e-999999",0]`), false},
 		{"nested 64 levels deep", schemaDoc(draft2020, nested(`{"items":`, `}`, 61), ""), true},
 		{"nested 65 levels deep", schemaDoc(draft2020, nested(`{"items":`, `}`, 62), ""), false},
@@ -93,26 +83,81 @@ func TestValidateJSONSchema_Verdicts(t *testing.T) {
 	}
 }
 
-// $schema names a draft with or without its trailing "#", over http or https.
+// $schema is the URI of draft 2020-12, written exactly.
 func TestValidateJSONSchema_SchemaURL(t *testing.T) {
-	for _, draft := range []string{"draft-04/schema", "draft-06/schema", "draft-07/schema", "draft/2019-09/schema", "draft/2020-12/schema"} {
-		for _, scheme := range []string{"http://", "https://"} {
-			for _, suffix := range []string{"", "#"} {
-				url := scheme + "json-schema.org/" + draft + suffix
-				require.NoError(t, types.ValidateJSONSchema(schemaDoc(url, `{"type":"string"}`, "")), url)
-			}
-		}
-	}
+	require.NoError(t, types.ValidateJSONSchema(schemaDoc(draft2020, `{"type":"string"}`, "")))
 	for _, url := range []string{
+		draft2020 + "#",
+		"http://json-schema.org/draft/2020-12/schema",
 		"https://json-schema.org/draft/2020-12/schema/",
-		"https://json-schema.org/draft/2020-12/schema##",
 		"HTTPS://json-schema.org/draft/2020-12/schema",
+		draft2019, draft07, draft06, draft04,
 		"https://json-schema.org/draft-08/schema",
 		"not-a-uri",
 		"file:///etc/hosts",
 		"",
 	} {
-		require.ErrorContains(t, types.ValidateJSONSchema(schemaDoc(url, `{"type":"string"}`, "")), "is not a supported JSON Schema draft", url)
+		require.ErrorContains(t, types.ValidateJSONSchema(schemaDoc(url, `{"type":"string"}`, "")), "$schema must be", url)
+	}
+	for _, schema := range []string{
+		`{"title":"T","description":"d","type":"object","properties":{"a":{"type":"string"}}}`,
+		`{"$schema":42,"title":"T","description":"d","type":"object","properties":{"a":{"type":"string"}}}`,
+		`{"$schema":null,"title":"T","description":"d","type":"object","properties":{"a":{"type":"string"}}}`,
+	} {
+		require.Error(t, types.ValidateJSONSchema(schema), schema)
+	}
+}
+
+// The schema is one resource: no nested $id or $schema string, no reference outside it, whatever member the
+// object sits under and including the data of const, enum, default and examples.
+func TestValidateJSONSchema_SelfContained(t *testing.T) {
+	str := `{"type":"string"}`
+	tests := []struct {
+		name   string
+		schema string
+		want   string
+	}{
+		{"nested $id under properties' schema", schemaDoc(draft2020, `{"type":"object","$id":"https://x.example/a"}`, ""), "/properties/a/$id"},
+		{"nested $id with the form of another schema", schemaDoc(draft2020, `{"type":"object","$id":"vpr:verana:vna:cs:2"}`, ""), "/properties/a/$id"},
+		{"nested $schema", schemaDoc(draft2020, `{"type":"object","$schema":"`+draft2020+`"}`, ""), "/properties/a/$schema"},
+		{"$id under $defs", schemaDoc(draft2020, str, `,"$defs":{"d":{"$id":"d.json"}}`), "/$defs/d/$id"},
+		{"$id under definitions", schemaDoc(draft2020, str, `,"definitions":{"d":{"$id":"d.json"}}`), "/definitions/d/$id"},
+		{"$id under dependencies", schemaDoc(draft2020, str, `,"dependencies":{"a":{"$id":"d.json"}}`), "/dependencies/a/$id"},
+		{"$id under an extension keyword", schemaDoc(draft2020, str, `,"x-ext":{"deep":[{"$id":"d.json"}]}`), "/x-ext/deep/0/$id"},
+		{"$id in const", schemaDoc(draft2020, `{"const":{"$id":"d.json"}}`, ""), "/properties/a/const/$id"},
+		{"$schema in enum", schemaDoc(draft2020, `{"enum":[{"$schema":"x"}]}`, ""), "/properties/a/enum/0/$schema"},
+		{"$id in default", schemaDoc(draft2020, `{"default":{"$id":"d.json"}}`, ""), "/properties/a/default/$id"},
+		{"$id in examples", schemaDoc(draft2020, `{"examples":[[{"$id":"d.json"}]]}`, ""), "/properties/a/examples/0/0/$id"},
+		{"external $ref", schemaDoc(draft2020, `{"$ref":"https://x.example/s.json"}`, ""), "/properties/a/$ref"},
+		{"relative $ref", schemaDoc(draft2020, `{"$ref":"other.json#/a"}`, ""), "/properties/a/$ref"},
+		{"empty $ref", schemaDoc(draft2020, `{"$ref":""}`, ""), "/properties/a/$ref"},
+		{"external $dynamicRef", schemaDoc(draft2020, `{"$dynamicRef":"s.json#x"}`, ""), "/properties/a/$dynamicRef"},
+		{"external $recursiveRef", schemaDoc(draft2020, `{"$recursiveRef":"s.json"}`, ""), "/properties/a/$recursiveRef"},
+		{"external $ref in an extension keyword", schemaDoc(draft2020, str, `,"x-ext":{"$ref":"s.json"}`), "/x-ext/$ref"},
+		{"external $ref in const", schemaDoc(draft2020, `{"const":{"$ref":"s.json"}}`, ""), "/properties/a/const/$ref"},
+		{"external $ref at the root", schemaDoc(draft2020, str, `,"$ref":"s.json"`), "/$ref"},
+		{"the first in key order", schemaDoc(draft2020, str, `,"$defs":{"z":{"$ref":"z.json"},"b":{"$id":"b.json"}}`), "/$defs/b/$id"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			require.ErrorContains(t, types.ValidateJSONSchema(tc.schema), tc.want)
+		})
+	}
+
+	for name, schema := range map[string]string{
+		"root $id of any value, replaced at execution": schemaDoc(draft2020, str, `,"$id":"https://x.example/s"`),
+		"root $ref to the document":                    schemaDoc(draft2020, str, `,"$ref":"#/$defs/d","$defs":{"d":{"type":"string"}}`),
+		"internal references":                          schemaDoc(draft2020, `{"$ref":"#/$defs/d"}`, `,"$defs":{"d":{"type":"string"}}`),
+		"$dynamicRef to a fragment":                    schemaDoc(draft2020, `{"$dynamicRef":"#node"}`, ""),
+		"$recursiveRef to a fragment":                  schemaDoc(draft2020, `{"$recursiveRef":"#"}`, ""),
+		"properties named $id, $schema and $ref":       schemaDoc(draft2020, `{"type":"object","properties":{"$id":{"type":"string"},"$schema":{"type":"string"},"$ref":{"type":"string"}}}`, ""),
+		"a property named $id under $defs":             schemaDoc(draft2020, str, `,"$defs":{"d":{"properties":{"$id":{"type":"string"}}}}`),
+		"$id and $ref that are not strings":            schemaDoc(draft2020, `{"const":{"$id":1,"$schema":null,"$ref":{"a":1}}}`, ""),
+		"data without such a member":                   schemaDoc(draft2020, `{"const":{"a":"$id","b":"s.json"},"enum":["$ref"]}`, ""),
+	} {
+		t.Run(name, func(t *testing.T) {
+			require.NoError(t, types.ValidateJSONSchema(schema))
+		})
 	}
 }
 

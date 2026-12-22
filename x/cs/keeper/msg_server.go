@@ -124,7 +124,11 @@ func (ms msgServer) CreateCredentialSchema(goCtx context.Context, msg *types.Msg
 	if err != nil {
 		return nil, errorsmod.Wrap(err, "failed to generate schema ID")
 	}
-	jsonSchema, err := types.CanonicalizeWithID(msg.JsonSchema, ctx.ChainID(), id)
+	vprID, err := ms.vprKeeper.VprID(ctx)
+	if err != nil {
+		return nil, err
+	}
+	jsonSchema, err := types.CanonicalizeWithID(msg.JsonSchema, vprID, id)
 	if err != nil {
 		return nil, errorsmod.Wrap(err, "failed to canonicalize JSON schema")
 	}

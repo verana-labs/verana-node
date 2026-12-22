@@ -85,4 +85,7 @@ message NetworkGovernance {
   repeated uint64 network_governance_framework_versions = 1;
   // ngf_acceptance_deadline ends the grace period of the last activation.
   google.protobuf.Timestamp ngf_acceptance_deadline = 2 [(gogoproto.stdtime) = true];
+  // vpr_id is the identifier of this VPR, set at the first genesis and never
+  // changed; credential schema identifiers are built from it.
+  string vpr_id = 3;
 }

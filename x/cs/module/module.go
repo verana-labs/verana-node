@@ -198,6 +198,7 @@ type ModuleInputs struct {
 	DelegationKeeper  types.DelegationKeeper
 	XrKeeper          types.ExchangeRateKeeper
 	BankKeeper        types.BankKeeper
+	VprKeeper         types.VprKeeper
 }
 
 type ModuleOutputs struct {
@@ -222,6 +223,7 @@ func ProvideModule(in ModuleInputs) ModuleOutputs {
 		in.DelegationKeeper,
 		in.XrKeeper,
 		in.BankKeeper,
+		in.VprKeeper,
 	)
 	m := NewAppModule(
 		in.Cdc,

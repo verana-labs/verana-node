@@ -49,3 +49,8 @@ type ExchangeRateKeeper interface {
 type BankKeeper interface {
 	SendCoinsFromAccountToModule(ctx context.Context, senderAddr sdk.AccAddress, recipientModule string, amt sdk.Coins) error
 }
+
+// VprKeeper reads the identifier of this VPR from MOD-GF.
+type VprKeeper interface {
+	VprID(ctx context.Context) (string, error)
+}

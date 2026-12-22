@@ -33,6 +33,7 @@ type (
 		delegationKeeper types.DelegationKeeper
 		xrKeeper         types.ExchangeRateKeeper
 		bankKeeper       types.BankKeeper
+		vprKeeper        types.VprKeeper
 
 		Schema           collections.Schema
 		CredentialSchema collections.Map[uint64, types.CredentialSchemaRecord]
@@ -50,6 +51,7 @@ func NewKeeper(
 	delegationKeeper types.DelegationKeeper,
 	xrKeeper types.ExchangeRateKeeper,
 	bankKeeper types.BankKeeper,
+	vprKeeper types.VprKeeper,
 ) Keeper {
 	if _, err := sdk.AccAddressFromBech32(authority); err != nil {
 		panic(fmt.Sprintf("invalid authority address: %s", authority))
@@ -67,6 +69,7 @@ func NewKeeper(
 		delegationKeeper: delegationKeeper,
 		xrKeeper:         xrKeeper,
 		bankKeeper:       bankKeeper,
+		vprKeeper:        vprKeeper,
 
 		// Initialize collections
 		CredentialSchema: collections.NewMap(
@@ -123,6 +126,19 @@ func (k Keeper) SetCredentialSchema(ctx context.Context, cs types.CredentialSche
 		return err
 	}
 	return k.CredentialSchema.Set(ctx, cs.Id, r)
+}
+
+// ImportCredentialSchema stores cs as exported: its json_schema is kept byte for byte and must carry the $id of its id
+// in this VPR.
+func (k Keeper) ImportCredentialSchema(ctx context.Context, cs types.CredentialSchema) error {
+	vprID, err := k.vprKeeper.VprID(ctx)
+	if err != nil {
+		return err
+	}
+	if err := types.CheckSchemaID(cs.JsonSchema, vprID, cs.Id); err != nil {
+		return errorsmod.Wrap(types.ErrInvalidJSONSchema, err.Error())
+	}
+	return k.SetCredentialSchema(ctx, cs)
 }
 
 // AddRootAccreditation appends accreditationID to the root_accreditation_ids of

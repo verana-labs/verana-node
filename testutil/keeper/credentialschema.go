@@ -138,6 +138,7 @@ func CredentialschemaKeeperWithFees(t testing.TB) (keeper.Keeper, *MockEcosystem
 		mockDelegationKeeper,
 		rate,
 		bank,
+		VprFake{},
 	)
 
 	ctx := sdk.NewContext(stateStore, cmtproto.Header{}, false, log.NewNopLogger())
@@ -149,3 +150,11 @@ func CredentialschemaKeeperWithFees(t testing.TB) (keeper.Keeper, *MockEcosystem
 
 	return k, ecosystemKeeper, coKeeper, mockDelegationKeeper, rate, bank, ctx
 }
+
+// TestVprID is the vpr_id the VprFake returns.
+const TestVprID = "vna-test"
+
+// VprFake returns TestVprID.
+type VprFake struct{}
+
+func (VprFake) VprID(context.Context) (string, error) { return TestVprID, nil }
