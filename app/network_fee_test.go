@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"strings"
 	"testing"
-	"time"
 
 	"cosmossdk.io/collections"
 
@@ -172,8 +171,8 @@ func TestInitChain_GenesisExchangeRate(t *testing.T) {
 // Simulating the signed bytes of a funded payer's transaction charges what its delivery charges, the fee checker's
 // reads and the fee debit included, on the own and the fee-granted paths alike.
 func TestNetworkFee_SimulationMatchesDelivery(t *testing.T) {
-	e := newFeeGranterEnv(t)
-	send := &banktypes.MsgSend{FromAddress: e.execAddr().String(), ToAddress: e.other.String(), Amount: uvnaCoins(1)}
+	e := newCorpMsgEnv(t)
+	send := e.send()
 	for _, granter := range []sdk.AccAddress{nil, e.corp} {
 		bz := e.signedTxWith(t, e.exec, granter, envGas, uvnaCoins(envFee), send)
 		gi, _, err := e.app.Simulate(bz)
@@ -187,27 +186,26 @@ func TestNetworkFee_SimulationMatchesDelivery(t *testing.T) {
 // NET-FEE-2 "simulation is unaffected": a signer holding no uvna, whose fees a corporation pays, still simulates
 // the way cosmjs does (gas 0, no fee, no granter).
 func TestNetworkFee_ZeroBalanceSignerSimulates(t *testing.T) {
-	e := newFeeGranterEnv(t)
+	e := newCorpMsgEnv(t)
 	key := secp256k1.GenPrivKey()
 	addr := sdk.AccAddress(key.PubKey().Address())
 	ctx := e.nextBlockCtx()
 	require.NoError(t, e.app.FeeGrantKeeper.GrantAllowance(ctx, e.corp, addr, &feegrant.BasicAllowance{}))
+	e.makeDelegate(t, ctx, addr)
 	e.finalize(t)
 	require.Zero(t, e.uvna(addr))
 
-	grant, err := feegrant.NewMsgGrantAllowance(&feegrant.BasicAllowance{}, addr, e.other)
-	require.NoError(t, err)
 	for _, granter := range []sdk.AccAddress{nil, e.corp} {
-		gi, _, err := e.app.Simulate(e.signedTxWith(t, key, granter, 0, nil, grant))
+		gi, _, err := e.app.Simulate(e.signedTxWith(t, key, granter, 0, nil, e.corpMsg(addr)))
 		require.NoError(t, err, "granter %v", granter)
 		require.NotZero(t, gi.GasUsed)
 	}
 }
 
-// A sponsored Update Exchange Rate, whose sponsor allowance has the MOD-DE-MSG-10 shape (a filter of every
+// A sponsored message of a corporation, whose sponsor allowance has the MOD-DE-MSG-10 shape (a filter of every
 // max_gas_per_msg_type key), runs at its default cap.
 func TestNetworkFee_SponsoredTxFitsDefaultCap(t *testing.T) {
-	e := newFeeGranterEnv(t)
+	e := newCorpMsgEnv(t)
 	a := e.app
 	ctx := e.nextBlockCtx()
 	p := a.TrustdepositKeeper.GetParams(ctx)
@@ -233,10 +231,8 @@ func TestNetworkFee_SponsoredTxFitsDefaultCap(t *testing.T) {
 	e.finalize(t)
 
 	ctx = e.nextBlockCtx()
-	require.NoError(t, a.XrKeeper.ExchangeRateAuthorizations.Set(ctx, collections.Join(uint64(1), e.execAddr()),
-		xrtypes.ExchangeRateAuthorizationRecord{Expiration: e.now.Add(time.Hour).Unix(), MaxDeviationBps: 500}))
 	e.finalize(t)
-	update := &xrtypes.MsgUpdateExchangeRate{Signer: e.execAddr().String(), Id: 1, Rate: 1_000_000, RateScale: 0, RateScaleSet: true}
+	update := e.send()
 	limit := a.TrustdepositKeeper.GasCap(e.app.NewContext(true), []sdk.Msg{update})
 	sponsor0, corp0 := e.uvna(sponsor), e.uvna(e.corp)
 	over := e.finalize(t, e.signedTxWith(t, e.exec, e.corp, limit+1, uvnaCoins(int64(limit/4+1)), update))[0]
@@ -250,5 +246,5 @@ func TestNetworkFee_SponsoredTxFitsDefaultCap(t *testing.T) {
 	res := e.finalize(t, e.signedTxWith(t, e.exec, e.corp, limit, uvnaCoins(int64(limit/4)), update))[0]
 	require.Zero(t, res.Code, res.Log)
 	require.Equal(t, sponsor0-int64(limit/4), e.uvna(sponsor), "the sponsor paid")
-	t.Logf("sponsored Update Exchange Rate: %d gas used of its %d cap", res.GasUsed, limit)
+	t.Logf("sponsored message of a corporation: %d gas used of its %d cap", res.GasUsed, limit)
 }

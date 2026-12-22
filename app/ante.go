@@ -19,7 +19,7 @@ func (app *App) newAnteHandler() sdk.AnteHandler {
 		txTimeoutDecorator{lastHeight: app.LastBlockHeight},
 		ante.NewValidateMemoDecorator(app.AccountKeeper),
 		ante.NewConsumeGasForTxSizeDecorator(app.AccountKeeper),
-		deante.NewDeductFeeDecorator(app.AccountKeeper, app.BankKeeper, app.FeeGrantKeeper, app.DeKeeper, app.TrustdepositKeeper.CheckTxFee),
+		deante.NewDeductFeeDecorator(app.AccountKeeper, app.BankKeeper, app.FeeGrantKeeper, app.DeKeeper, app.GroupKeeper, app.TrustdepositKeeper.CheckTxFee),
 		ante.NewSetPubKeyDecorator(app.AccountKeeper),
 		ante.NewValidateSigCountDecorator(app.AccountKeeper),
 		ante.NewSigGasConsumeDecorator(app.AccountKeeper, ante.DefaultSigVerificationGasConsumer),

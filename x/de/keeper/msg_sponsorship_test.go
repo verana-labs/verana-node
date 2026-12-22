@@ -539,3 +539,43 @@ func TestRevokeSponsorship_Delegate(t *testing.T) {
 		})
 	}
 }
+
+// A fee grant that ended by expiry does not hold the slot; a live one, or one that renews, does.
+func TestGrantSponsorship_FeeGrantEnded(t *testing.T) {
+	sponsored := corpPolicyAddr(sponsoredID)
+	now := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
+	past, future, period := now.Add(-time.Hour), now.Add(time.Hour), 24*time.Hour
+	cases := []struct {
+		name      string
+		fg        types.FeeGrant
+		allowance feegrant.FeeAllowanceI
+		blocked   bool
+	}{
+		{name: "ended", fg: types.FeeGrant{Expiration: &past}},
+		{name: "ended at the block time", fg: types.FeeGrant{Expiration: &now}},
+		{name: "ended with its expired allowance", fg: types.FeeGrant{Expiration: &past}, allowance: &feegrant.BasicAllowance{Expiration: &past}},
+		{name: "ended while the allowance lives", fg: types.FeeGrant{Expiration: &past}, allowance: &feegrant.BasicAllowance{}, blocked: true},
+		{name: "not ended", fg: types.FeeGrant{Expiration: &future}, blocked: true},
+		{name: "no expiration", fg: types.FeeGrant{}, blocked: true},
+		{name: "renewing past its expiration", fg: types.FeeGrant{Expiration: &past, Period: &period}, blocked: true},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			f, ms, ctx := setupMsgServer(t)
+			ctx = ctx.WithBlockTime(now)
+			require.NoError(t, f.keeper.FeeGrants.Set(ctx, collections.Join(testCorpID, sponsored), tc.fg))
+			if tc.allowance != nil {
+				putSlot(f, testCorpID, sponsored, tc.allowance)
+			}
+			_, err := ms.GrantSponsorship(asSponsor(ctx), grantMsg(func(m *types.MsgGrantSponsorship) { m.CoversFees = true }))
+			if tc.blocked {
+				require.ErrorIs(t, err, types.ErrSponsorshipSlotTaken)
+				return
+			}
+			require.NoError(t, err)
+			a, err := sponsorAllowance(t, f, ctx)
+			require.NoError(t, err)
+			require.IsType(t, &feegrant.AllowedMsgAllowance{}, a, "the sponsorship's allowance holds the slot")
+		})
+	}
+}

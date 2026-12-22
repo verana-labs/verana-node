@@ -32,5 +32,6 @@ func (q queryServer) GetDelegateAuthorization(ctx context.Context, req *types.Qu
 		return nil, status.Errorf(codes.NotFound, "delegate authorization (%d, %s) not found", req.CorporationId, req.Delegate)
 	}
 
+	resetDelegateCycle(&da, sdk.UnwrapSDKContext(ctx).BlockTime())
 	return &types.QueryGetDelegateAuthorizationResponse{DelegateAuthorization: da}, nil
 }
