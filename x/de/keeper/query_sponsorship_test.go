@@ -65,3 +65,37 @@ func TestListSponsorships(t *testing.T) {
 	_, err = qs.ListSponsorships(ctx, &types.QueryListSponsorshipsRequest{SponsorCorporationId: sponsorID, ResponseMaxSize: 1025})
 	require.Equal(t, codes.InvalidArgument, status.Code(err))
 }
+
+// The queries return a sponsorship as the first check after its cycle would leave it, and write nothing.
+func TestSponsorshipQueriesRenewedBalance(t *testing.T) {
+	f, _, ctx := setupMsgServer(t)
+	now := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
+	ctx = ctx.WithBlockTime(now)
+	qs := keeper.NewQueryServerImpl(f.keeper)
+	ended, period := now.Add(-time.Hour), 24*time.Hour
+	s := types.Sponsorship{
+		SponsorCorporationId: sponsorID, SponsoredCorporationId: sponsoredID, Period: &period, Expiration: &ended,
+		SpendLimit: uvna(100), RemainingSpend: uvna(10), CoversFees: true,
+	}
+	setSponsorship(t, f, ctx, s)
+
+	res, err := qs.GetSponsorship(ctx, &types.QueryGetSponsorshipRequest{SponsorCorporationId: sponsorID, SponsoredCorporationId: sponsoredID})
+	require.NoError(t, err)
+	require.Equal(t, uvna(100), res.Sponsorship.RemainingSpend)
+	require.Equal(t, now.Add(period), *res.Sponsorship.Expiration)
+
+	list, err := qs.ListSponsorships(ctx, &types.QueryListSponsorshipsRequest{SponsorCorporationId: sponsorID})
+	require.NoError(t, err)
+	require.Len(t, list.Sponsorships, 1)
+	require.Equal(t, res.Sponsorship, list.Sponsorships[0].Sponsorship)
+
+	require.Equal(t, s, getSponsorship(t, f, ctx), "nothing was written")
+
+	// inside the cycle: as stored
+	future := now.Add(time.Hour)
+	s.Expiration = &future
+	setSponsorship(t, f, ctx, s)
+	res, err = qs.GetSponsorship(ctx, &types.QueryGetSponsorshipRequest{SponsorCorporationId: sponsorID, SponsoredCorporationId: sponsoredID})
+	require.NoError(t, err)
+	require.Equal(t, s, res.Sponsorship)
+}

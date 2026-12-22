@@ -167,10 +167,21 @@ func (ms msgServer) RevokeSponsorship(goCtx context.Context, msg *types.MsgRevok
 // a fee-covering sponsorship already holds it.
 func (k Keeper) checkSponsorshipSlot(ctx context.Context, co, sponsored types.CorporationView, ownsSlot bool) error {
 	// The index keeps the account as spelled; bech32 has one lower and one upper form.
+	now := sdk.UnwrapSDKContext(ctx).BlockTime()
+	// An entry that ended by expiry blocks nothing.
+	var ended *types.FeeGrant
 	for _, spelling := range []string{strings.ToLower(sponsored.PolicyAddress), strings.ToUpper(sponsored.PolicyAddress)} {
-		if has, err := k.FeeGrants.Has(ctx, collections.Join(co.Id, spelling)); err != nil || has {
-			return slotErr(err, "is the grantee of a fee grant of the sponsor")
+		fg, err := k.getFeeGrant(ctx, collections.Join(co.Id, spelling))
+		if err != nil {
+			return err
 		}
+		if fg == nil {
+			continue
+		}
+		if !fg.EndedByExpiry(now) {
+			return slotErr(nil, "is the grantee of a fee grant of the sponsor")
+		}
+		ended = fg
 	}
 	sponsoredAddr, err := sdk.AccAddressFromBech32(sponsored.PolicyAddress)
 	if err != nil {
@@ -189,6 +200,12 @@ func (k Keeper) checkSponsorshipSlot(ctx context.Context, co, sponsored types.Co
 	current, err := allowanceInSlot(ctx, k.feegrantKeeper(), granter, grantee)
 	if err != nil || current == nil {
 		return err
+	}
+	// The allowance of an ended entry is replaced by the sponsorship's.
+	if ended != nil {
+		if owned, err := ownsAllowance(ended, current, now); err != nil || owned {
+			return err
+		}
 	}
 	return slotErr(nil, "holds an allowance of the sponsor")
 }

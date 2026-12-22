@@ -217,7 +217,7 @@ func ownsAllowance(fg *types.FeeGrant, allowance feegrant.FeeAllowanceI, now tim
 		return false, nil
 	}
 	// A live entry owns the slot, even an allowance the corporation put there itself.
-	if fg.Period != nil || fg.Expiration == nil || fg.Expiration.After(now) {
+	if !fg.EndedByExpiry(now) {
 		return true, nil
 	}
 	exp, err := allowance.ExpiresAt()

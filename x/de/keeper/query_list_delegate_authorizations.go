@@ -30,10 +30,12 @@ func (q queryServer) ListDelegateAuthorizations(ctx context.Context, req *types.
 	}
 
 	// [MOD-DE-QRY-1-3]
+	now := sdk.UnwrapSDKContext(ctx).BlockTime()
 	var results []types.DelegateAuthorization
 	rng := collections.NewPrefixedPairRange[uint64, sdk.AccAddress](req.CorporationId)
 	err := q.k.DelegateAuthorizations.Walk(ctx, rng, func(key collections.Pair[uint64, sdk.AccAddress], da types.DelegateAuthorization) (bool, error) {
 		withKey(&da, key.K1(), key.K2())
+		resetDelegateCycle(&da, now)
 		results = append(results, da)
 		return len(results) >= int(req.ResponseMaxSize), nil
 	})

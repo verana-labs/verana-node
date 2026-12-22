@@ -221,6 +221,24 @@ func TestInitChain_ChecksEntitiesAcrossModules(t *testing.T) {
 		{"fee grant on the slot of a sponsorship, upper case", func(t *testing.T, a *app.App, gs map[string]json.RawMessage, c []corp) {
 			mutate(t, a, gs, detypes.ModuleName, func(g *detypes.GenesisState) { g.FeeGrants[0].Grantee = strings.ToUpper(c[1].policy.String()) })
 		}, "the policy_address of sponsored corporation 2"},
+		{"ended fee grant on the slot of a sponsorship", func(t *testing.T, a *app.App, gs map[string]json.RawMessage, c []corp) {
+			ended := genesisTime.Add(-time.Hour)
+			mutate(t, a, gs, detypes.ModuleName, func(g *detypes.GenesisState) {
+				g.FeeGrants[0].Grantee, g.FeeGrants[0].Expiration = c[1].policy.String(), &ended
+			})
+		}, ""},
+		{"live fee grant on the slot of a sponsorship", func(t *testing.T, a *app.App, gs map[string]json.RawMessage, c []corp) {
+			live := genesisTime.Add(time.Hour)
+			mutate(t, a, gs, detypes.ModuleName, func(g *detypes.GenesisState) {
+				g.FeeGrants[0].Grantee, g.FeeGrants[0].Expiration = c[1].policy.String(), &live
+			})
+		}, "the policy_address of sponsored corporation 2"},
+		{"renewing fee grant on the slot of a sponsorship", func(t *testing.T, a *app.App, gs map[string]json.RawMessage, c []corp) {
+			ended, period := genesisTime.Add(-time.Hour), 24*time.Hour
+			mutate(t, a, gs, detypes.ModuleName, func(g *detypes.GenesisState) {
+				g.FeeGrants[0].Grantee, g.FeeGrants[0].Expiration, g.FeeGrants[0].Period = c[1].policy.String(), &ended, &period
+			})
+		}, "the policy_address of sponsored corporation 2"},
 		{"digest of a missing service entry", func(t *testing.T, a *app.App, gs map[string]json.RawMessage, _ []corp) {
 			mutate(t, a, gs, ditypes.ModuleName, func(g *ditypes.GenesisState) { g.Digests[0].VsId = 99 })
 		}, "id 99: verifiable service not found"},

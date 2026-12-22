@@ -72,12 +72,13 @@ func (k Keeper) ResolveCreditAccount(ctx context.Context, corporationID uint64) 
 	return sdk.AccAddressFromBech32(co.PolicyAddress)
 }
 
-// FeeSponsor returns the fee-paying active sponsor of the granter, or nil.
-func (k Keeper) FeeSponsor(ctx context.Context, granter sdk.AccAddress) (sdk.AccAddress, error) {
-	co, found, err := k.corporationKeeper().GetCorporationByPolicyAddress(ctx, granter.String())
-	if err != nil || !found {
-		return nil, err
-	}
+// FeeCorporation returns the corporation whose policy_address is granter.
+func (k Keeper) FeeCorporation(ctx context.Context, granter sdk.AccAddress) (types.CorporationView, bool, error) {
+	return k.corporationKeeper().GetCorporationByPolicyAddress(ctx, granter.String())
+}
+
+// FeeSponsor returns the fee-paying active sponsor of co, or nil.
+func (k Keeper) FeeSponsor(ctx context.Context, co types.CorporationView) (sdk.AccAddress, error) {
 	sp, s, active, err := k.activeSponsor(ctx, co)
 	if err != nil || !active || !s.CoversFees {
 		return nil, err

@@ -746,18 +746,18 @@ func TestNetworkFee_WorstCaseShapesFitDefaultCaps(t *testing.T) {
 		"update exchange rate by a feeder": func(t *testing.T) {
 			w, ctx := newCapWorld(t, 0)
 			feeder := secp256k1.GenPrivKey()
-			w.plainAllowance(ctx, w.rootCorp, feeder, sdk.MsgTypeURL(&xrtypes.MsgUpdateExchangeRate{}))
-			sponsorFees(t, w.e, ctx, 78, w.rootCorp, detypes.Sponsorship{})
+			granter := w.plainGranter(ctx)
+			w.plainAllowance(ctx, granter, feeder, sdk.MsgTypeURL(&xrtypes.MsgUpdateExchangeRate{}))
 			require.NoError(t, w.a.XrKeeper.ExchangeRateAuthorizations.Set(ctx, collections.Join(uint64(1), sdk.AccAddress(feeder.PubKey().Address())),
 				xrtypes.ExchangeRateAuthorizationRecord{Expiration: w.e.now.Add(time.Hour).Unix(), MaxDeviationBps: 500}))
-			w.atCap(feeder, w.rootCorp, &xrtypes.MsgUpdateExchangeRate{Signer: keyAddr(feeder), Id: 1, Rate: 1_000_000, RateScale: 0, RateScaleSet: true})
+			w.atCap(feeder, granter, &xrtypes.MsgUpdateExchangeRate{Signer: keyAddr(feeder), Id: 1, Rate: 1_000_000, RateScale: 0, RateScaleSet: true})
 		},
 		"create corporation of 3 members by a key": func(t *testing.T) {
 			w, ctx := newCapWorld(t, 0)
 			founder := secp256k1.GenPrivKey()
 			require.NoError(t, w.a.BankKeeper.SendCoins(ctx, w.e.corp, sdk.AccAddress(founder.PubKey().Address()), uvnaCoins(1e10)))
-			w.plainAllowance(ctx, w.rootCorp, founder, sdk.MsgTypeURL(&cotypes.MsgCreateCorporation{}))
-			sponsorFees(t, w.e, ctx, 78, w.rootCorp, detypes.Sponsorship{})
+			granter := w.plainGranter(ctx)
+			w.plainAllowance(ctx, granter, founder, sdk.MsgTypeURL(&cotypes.MsgCreateCorporation{}))
 			require.NoError(t, w.a.CoKeeper.Counter.Set(ctx, "co", 200))
 			ngf, err := w.a.GfKeeper.NetworkGFVersionInForce(ctx)
 			require.NoError(t, err)
@@ -767,7 +767,7 @@ func TestNetworkFee_WorstCaseShapesFitDefaultCaps(t *testing.T) {
 			for i := 0; i < 3; i++ {
 				members = append(members, cotypes.Member{Address: keyAddr(secp256k1.GenPrivKey()), Weight: "1"})
 			}
-			w.atCap(founder, w.rootCorp, &cotypes.MsgCreateCorporation{Signer: keyAddr(founder), Members: members, DecisionPolicy: policy,
+			w.atCap(founder, granter, &cotypes.MsgCreateCorporation{Signer: keyAddr(founder), Members: members, DecisionPolicy: policy,
 				Vid: "did:web:" + strings.Repeat("c", 60) + ".example", Language: "en", DocUrl: docURL, DocDigestSri: sri, NgfVersion: ngf,
 				VsAccount: keyAddr(secp256k1.GenPrivKey()), VsAccountMsgTypes: vsTypes(), VsAccountPeriod: &period,
 				VsAccountSpendLimit: sdk.NewCoins(sdk.NewInt64Coin("uusdc", 1e11), sdk.NewInt64Coin("uvna", 1e11)), VsAccountFeeSpendLimit: uvnaCoins(1e11)})
@@ -814,6 +814,13 @@ func TestNetworkFee_WorstCaseShapesFitDefaultCaps(t *testing.T) {
 }
 
 // plainAllowance grants key, from corp, a periodic allowance under the VS account filter plus extra.
+// plainGranter is a funded account that is no corporation's policy_address: it may pay for any message.
+func (w *capWorld) plainGranter(ctx sdk.Context) sdk.AccAddress {
+	granter := sdk.AccAddress([]byte("plain_granter_______"))
+	require.NoError(w.t, w.a.BankKeeper.SendCoins(ctx, w.e.corp, granter, uvnaCoins(1e10)))
+	return granter
+}
+
 func (w *capWorld) plainAllowance(ctx sdk.Context, corp sdk.AccAddress, key cryptotypes.PrivKey, extra ...string) {
 	urls, err := detypes.MsgTypeURLs(detypes.FeeAllowanceMsgTypes())
 	require.NoError(w.t, err)

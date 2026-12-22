@@ -20,6 +20,7 @@ import (
 
 	detypes "github.com/verana-labs/verana-node/x/de/types"
 	dstypes "github.com/verana-labs/verana-node/x/ds/types"
+	gftypes "github.com/verana-labs/verana-node/x/gf/types"
 )
 
 const proposalMaxTxBytes = 22020096
@@ -192,8 +193,8 @@ func TestProcessProposal_RejectsBlockGasOverflow(t *testing.T) {
 
 // NET-FEE-3: a fee-granted transaction over the gas cap does not pay, so its block is rejected.
 func TestProcessProposal_RejectsGasCapOverrun(t *testing.T) {
-	e := newFeeGranterEnv(t)
-	send := &banktypes.MsgSend{FromAddress: e.execAddr().String(), ToAddress: e.other.String(), Amount: uvnaCoins(1)}
+	e := newCorpMsgEnv(t)
+	send := e.send()
 	require.True(t, e.processProposal(t, e.signedTxWith(t, e.exec, e.corp, envGas, uvnaCoins(envFee), send)))
 	require.False(t, e.processProposal(t, e.signedTxWith(t, e.exec, e.corp, envGas+4, uvnaCoins(envFee+1), send)))
 }
@@ -201,14 +202,14 @@ func TestProcessProposal_RejectsGasCapOverrun(t *testing.T) {
 // An earlier transaction that uses up the sponsor allowance leaves a later one to the corporation, which pays:
 // the block holds two paying transactions.
 func TestProcessProposal_SponsorFallbackAfterEarlierDraw(t *testing.T) {
-	e := newFeeGranterEnv(t)
+	e := newCorpMsgEnv(t)
 	sponsor := e.withSponsor(t, detypes.Sponsorship{CoversFees: true}, &feegrant.BasicAllowance{SpendLimit: vna(envFee + 100)}, vna(1_000_000))
 	ctx := e.nextBlockCtx()
 	require.NoError(t, e.app.FeeGrantKeeper.GrantAllowance(ctx, e.corp, e.opAddr(), &feegrant.BasicAllowance{}))
 	e.finalize(t)
 
 	first := e.signedTx(t, e.exec, e.corp, e.send())
-	second := e.signedTx(t, e.op, e.corp, &banktypes.MsgSend{FromAddress: e.opAddr().String(), ToAddress: e.other.String(), Amount: uvnaCoins(1)})
+	second := e.signedTx(t, e.op, e.corp, e.corpMsg(e.opAddr()))
 	require.True(t, e.processProposal(t, first, second))
 
 	res := e.finalize(t, first, second)
@@ -219,16 +220,50 @@ func TestProcessProposal_SponsorFallbackAfterEarlierDraw(t *testing.T) {
 	}
 
 	// with the corporation unable to pay, the second transaction is unpaid
-	e = newFeeGranterEnv(t)
+	e = newCorpMsgEnv(t)
 	e.withSponsor(t, detypes.Sponsorship{CoversFees: true}, &feegrant.BasicAllowance{SpendLimit: vna(envFee + 100)}, vna(1_000_000))
 	ctx = e.nextBlockCtx()
 	require.NoError(t, e.app.FeeGrantKeeper.GrantAllowance(ctx, e.corp, e.opAddr(), &feegrant.BasicAllowance{}))
 	require.NoError(t, e.app.BankKeeper.SendCoins(ctx, e.corp, e.other, vna(e.uvna(e.corp)-envFee/2)))
 	e.finalize(t)
 	first = e.signedTx(t, e.exec, e.corp, e.send())
-	second = e.signedTx(t, e.op, e.corp, &banktypes.MsgSend{FromAddress: e.opAddr().String(), ToAddress: e.other.String(), Amount: uvnaCoins(1)})
+	second = e.signedTx(t, e.op, e.corp, e.corpMsg(e.opAddr()))
 	require.False(t, e.processProposal(t, first, second))
 	require.True(t, e.processProposal(t, first))
+}
+
+// A corporation pays only for its own messages: a fee-granted transaction that holds a message of another
+// corporation is refused at admission, left out of a proposal, and rejects a block that holds it.
+func TestProposal_MixedCorporationFeeGrantedTx(t *testing.T) {
+	e := newCorpMsgEnv(t)
+	ctx := e.nextBlockCtx()
+	require.NoError(t, e.app.FeeGrantKeeper.GrantAllowance(ctx, e.corp, e.opAddr(), &feegrant.BasicAllowance{}))
+	e.finalize(t)
+
+	foreign := &gftypes.MsgAcceptCorporationGovernanceFramework{Signer: e.opAddr().String(), CorporationId: 5, Version: 1}
+	own := e.signedTx(t, e.exec, e.corp, e.send())
+	mixed := e.signedTx(t, e.op, e.corp, e.corpMsg(e.opAddr()), foreign)
+	foreignOnly := e.signedTx(t, e.op, e.corp, foreign)
+	bank := e.signedTx(t, e.op, e.corp, &banktypes.MsgSend{FromAddress: e.opAddr().String(), ToAddress: e.other.String(), Amount: uvnaCoins(1)})
+	e.checkTx(t, own)
+	for _, bz := range [][]byte{mixed, foreignOnly, bank} {
+		res, err := e.app.CheckTx(&abci.RequestCheckTx{Tx: bz, Type: abci.CheckTxType_New})
+		require.NoError(t, err)
+		require.Equal(t, detypes.ErrFeeMsgNotForCorporation.ABCICode(), res.Code, res.Log)
+	}
+
+	require.Equal(t, [][]byte{own}, e.prepareProposal(t, proposalMaxTxBytes, mixed, own, foreignOnly, bank))
+	require.True(t, e.processProposal(t, own))
+	for _, bz := range [][]byte{mixed, foreignOnly, bank} {
+		require.False(t, e.processProposal(t, bz))
+		require.False(t, e.processProposal(t, own, bz))
+	}
+
+	// a block that holds it anyway charges nobody
+	corp0 := e.committedUvna(e.corp)
+	res := e.finalize(t, mixed)[0]
+	require.Equal(t, detypes.ErrFeeMsgNotForCorporation.ABCICode(), res.Code, res.Log)
+	require.Equal(t, corp0, e.committedUvna(e.corp))
 }
 
 // At an upgrade height the replay would run before the migrations: the block is accepted as it stands, as the

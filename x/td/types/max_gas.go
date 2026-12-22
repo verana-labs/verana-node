@@ -29,11 +29,11 @@ var policyOnly = twice(231_704)
 // Participation Exclusion, Repay Slash), 3 members of Create Corporation, a VS account serving 4 entries, a reserved
 // identifier of 512 characters replaced by another.
 var defaultMaxGas = map[string]uint64{
-	"/cosmos.group.v1.MsgExec":                                  twice(569_793 + jsonSchemaGas),
+	"/cosmos.group.v1.MsgExec":                                  twice(596_617 + jsonSchemaGas),
 	"/cosmos.group.v1.MsgSubmitProposal":                        twice(976_713 + jsonSchemaGas), // EXEC_TRY
 	"/cosmos.group.v1.MsgUpdateGroupMembers":                    policyOnly,
-	"/cosmos.group.v1.MsgVote":                                  twice(614_338 + jsonSchemaGas), // EXEC_TRY
-	"/cosmos.group.v1.MsgWithdrawProposal":                      twice(518_314),
+	"/cosmos.group.v1.MsgVote":                                  twice(641_162 + jsonSchemaGas), // EXEC_TRY
+	"/cosmos.group.v1.MsgWithdrawProposal":                      twice(547_606),
 	"/verana.ac.v1.MsgCreateRootAccreditation":                  twice(274_971),
 	"/verana.ac.v1.MsgRecordCredentialIssuance":                 twice(571_241),
 	"/verana.ac.v1.MsgRecordCredentialPresentation":             twice(692_511),
