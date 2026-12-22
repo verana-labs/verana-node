@@ -20,41 +20,19 @@ const (
 	ecDelegateName   = "ec_delegate"
 )
 
-// Mnemonics for reproducible key generation (same as scripts/setup_group.sh)
-var accountMnemonics = map[string]string{
-	groupAdminName:   "nature noble gospel breeze flight salt clerk shuffle match secret cheese alarm artwork unit luxury can other vehicle wall wagon view tiger blue strong",
-	groupMember1Name: "wagon crater tent spawn year north beach menu item unhappy damage spin flush south tackle van hat rabbit virtual holiday quote antique lock cereal",
-	groupMember2Name: "camera nice autumn border illegal drill robot final elevator usage device unhappy blast enough weather ordinary clean document acoustic pistol behind equal what local",
-}
-
-// getOrCreateAccount gets an account from keyring, recovers from mnemonic, or creates a new one.
+// getOrCreateAccount returns the keyring account name, created with a new key when absent: a key of this
+// keyring only, so that nobody else holds the coins the journey sends it.
 func getOrCreateAccount(client cosmosclient.Client, name string) cosmosaccount.Account {
 	account, err := client.Account(name)
 	if err == nil {
 		return account
 	}
-	// Account doesn't exist — try to recover from mnemonic if available
-	if mnemonic, ok := accountMnemonics[name]; ok {
-		account, err = client.AccountRegistry.Import(name, mnemonic, "")
-		if err != nil {
-			panic(fmt.Sprintf("Failed to import account %s: %v", name, err))
-		}
-		fmt.Printf("  Recovered account %s from mnemonic\n", name)
-		return account
-	}
-	// No mnemonic — create a new account
 	account, _, err = client.AccountRegistry.Create(name)
 	if err != nil {
 		panic(fmt.Sprintf("Failed to create account %s: %v", name, err))
 	}
 	fmt.Printf("  Created new account %s\n", name)
 	return account
-}
-
-// waitForTx waits for a transaction to be fully processed before the next step.
-func waitForTx(description string) {
-	fmt.Printf("    - Waiting for %s to be processed...\n", description)
-	time.Sleep(1 * time.Second)
 }
 
 // RunEcosystemAuthzSetupJourney implements Journey 101: Setup group and fund accounts
@@ -88,19 +66,15 @@ func RunEcosystemAuthzSetupJourney(ctx context.Context, client cosmosclient.Clie
 	if err := lib.SendFunds(client, ctx, lib.COOLUSER_ADDRESS, adminAddr, lib.Uvna(fundAmount)); err != nil {
 		return err
 	}
-	waitForTx("admin funding")
 	if err := lib.SendFunds(client, ctx, lib.COOLUSER_ADDRESS, member1Addr, lib.Uvna(fundAmount)); err != nil {
 		return err
 	}
-	waitForTx("member1 funding")
 	if err := lib.SendFunds(client, ctx, lib.COOLUSER_ADDRESS, member2Addr, lib.Uvna(fundAmount)); err != nil {
 		return err
 	}
-	waitForTx("member2 funding")
 	if err := lib.SendFunds(client, ctx, lib.COOLUSER_ADDRESS, delegateAddr, lib.Uvna(fundAmount)); err != nil {
 		return err
 	}
-	waitForTx("delegate funding")
 	fmt.Println("✅ Step 1: Funded all accounts with 50 VNA each")
 
 	// =========================================================================
@@ -127,7 +101,6 @@ func RunEcosystemAuthzSetupJourney(ctx context.Context, client cosmosclient.Clie
 	}
 	groupID := uint64(0)
 	fmt.Printf("✅ Step 2: Registered Corporation with policy address %s\n", policyAddr)
-	waitForTx("corporation creation")
 
 	// =========================================================================
 	// Step 3: Fund the group policy address (for trust deposits)
@@ -138,7 +111,6 @@ func RunEcosystemAuthzSetupJourney(ctx context.Context, client cosmosclient.Clie
 		return err
 	}
 	fmt.Printf("✅ Step 3: Funded group policy address %s with 50 VNA\n", policyAddr)
-	waitForTx("policy funding")
 
 	// =========================================================================
 	// Save results for Journey 102

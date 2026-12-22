@@ -111,17 +111,22 @@ func RunAccreditationsJourney(ctx context.Context, client cosmosclient.Client) e
 	if err != nil {
 		return err
 	}
-	expired := map[uint64]bool{}
+	expired := map[uint64]lib.Event{}
 	for h := start + 1; h <= now; h++ {
 		evs, err := lib.BlockEvents(client, ctx, h)
 		if err != nil {
 			return err
 		}
 		for _, x := range evs.Of(actypes.EventTypeExpireAccreditation) {
-			expired[x.Uint("accreditation_id")] = true
+			expired[x.Uint("accreditation_id")] = x
 		}
 	}
-	c.Check("expire_accreditation events for both", expired[r1] && expired[issuer], expired)
+	xr, xi := expired[r1], expired[issuer]
+	c.Check("expire_accreditation events for both", xr != nil && xi != nil && xr["effective_until"] == end.UTC().Format(time.RFC3339) &&
+		xr.Uint("vs_id") == e.VsID && xr["role"] == "ECOSYSTEM" && xi["effective_until"] == t0.Add(110*time.Second).UTC().Format(time.RFC3339) &&
+		xi.Uint("vs_id") == p.VsID && xi.Uint("schema_id") == e.SchemaID && xi["role"] == "ISSUER", expired)
+	d, err := lib.AcDeposit(client, ctx, p.VsID, e.SchemaID, tdtypes.AccreditationRole_ISSUER)
+	c.Check("the deposit the swept entry left empty is deleted", err == nil && d == nil, err, d)
 	c.Check("schema lists R2", roots() == fmt.Sprint([]uint64{r2}), roots())
 
 	evs, err = root(at(t0.Add(240*time.Second)), at(t0.Add(360*time.Second)))

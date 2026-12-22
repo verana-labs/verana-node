@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 	"strconv"
-	"strings"
 	"time"
 
 	"cosmossdk.io/math"
@@ -13,6 +12,7 @@ import (
 
 	"github.com/verana-labs/verana-node/testharness/lib"
 	detypes "github.com/verana-labs/verana-node/x/de/types"
+	vstypes "github.com/verana-labs/verana-node/x/vs/types"
 )
 
 const (
@@ -64,19 +64,15 @@ func RunCorpCreateJourney(ctx context.Context, client cosmosclient.Client) error
 	if err := lib.SendFunds(client, ctx, lib.COOLUSER_ADDRESS, adminAddr, lib.Uvna(fundAmount)); err != nil {
 		return err
 	}
-	waitForTx("admin funding")
 	if err := lib.SendFunds(client, ctx, lib.COOLUSER_ADDRESS, member1Addr, lib.Uvna(fundAmount)); err != nil {
 		return err
 	}
-	waitForTx("member1 funding")
 	if err := lib.SendFunds(client, ctx, lib.COOLUSER_ADDRESS, member2Addr, lib.Uvna(fundAmount)); err != nil {
 		return err
 	}
-	waitForTx("member2 funding")
 	if err := lib.SendFunds(client, ctx, lib.COOLUSER_ADDRESS, delegateAddr, lib.Uvna(fundAmount)); err != nil {
 		return err
 	}
-	waitForTx("delegate funding")
 	fmt.Println("✅ Step 1: All accounts funded with 50 VNA")
 
 	// =========================================================================
@@ -94,7 +90,7 @@ func RunCorpCreateJourney(ctx context.Context, client cosmosclient.Client) error
 		"https://example.com/corp-a-cgf-v1.pdf",
 		"sha384-MzNNbQTWCSUSi0bbz7dbua+RcENv7C6FvlmYJ1Y+I727HsPOHdzwELMYO9Mz68M2",
 	)
-	if err == nil || !strings.Contains(err.Error(), "is not an RFC 3986 URI") {
+	if !lib.ErrIs(err, vstypes.ErrInvalidVid, "is not an RFC 3986 URI") {
 		return fmt.Errorf("step 2: expected the malformed VID to be refused, got %v", err)
 	}
 	fmt.Printf("✅ Step 2: Correctly rejected malformed VID: %v\n", err)
@@ -118,13 +114,11 @@ func RunCorpCreateJourney(ctx context.Context, client cosmosclient.Client) error
 		return fmt.Errorf("step 3 failed: %w", err)
 	}
 	fmt.Printf("✅ Step 3: Corp A created — ID=%d policy=%s VID=%s\n", corpID, policyAddr, corpVid)
-	waitForTx("corporation creation")
 
 	// Fund the group policy address so it can pay for future transactions.
 	if err := lib.SendFunds(client, ctx, lib.COOLUSER_ADDRESS, policyAddr, lib.Uvna(math.NewInt(50000000))); err != nil {
 		return err
 	}
-	waitForTx("policy funding")
 	fmt.Printf("✅ Step 3: Funded policy address %s with 50 VNA\n", policyAddr)
 
 	// =========================================================================
@@ -145,6 +139,22 @@ func RunCorpCreateJourney(ctx context.Context, client cosmosclient.Client) error
 	}
 	fmt.Printf("✅ Step 4: Verified Corp A ID=%d vs_id=%d vid=%s language=%s\n",
 		corpID, corpResp.Corporation.VsId, vsResp.VerifiableService.Vid, corpResp.Corporation.Language)
+
+	// Step 4b: the entry, its acceptance of the network framework in force and its first framework version.
+	ngf, err := coNgfVersion(client, ctx)
+	if err != nil {
+		return err
+	}
+	co := corpResp.Corporation
+	if co.PolicyAddress != policyAddr || co.Language != "en" || co.ActiveVersion != 1 || co.AcceptedNgfVersion != ngf ||
+		co.SponsorCorporationId != 0 || co.AcceptanceDeadline != nil {
+		return fmt.Errorf("step 4b failed: unexpected corporation entry %+v", co)
+	}
+	if len(co.Versions) != 1 || co.Versions[0].Version != 1 || co.Versions[0].ActiveSince == nil || len(co.Versions[0].Documents) != 1 ||
+		co.Versions[0].Documents[0].Url != "https://example.com/corp-a-cgf-v1.pdf" || co.Versions[0].Documents[0].Language != "en" {
+		return fmt.Errorf("step 4b failed: unexpected governance framework %+v", co.Versions)
+	}
+	fmt.Printf("✅ Step 4b: Corp A accepted NGF version %d, active CGF version 1 with its document\n", ngf)
 
 	// =========================================================================
 	// Step 5: Bootstrap delegate authorization [MOD-DE-MSG-1] — Delegate="" path
@@ -167,7 +177,6 @@ func RunCorpCreateJourney(ctx context.Context, client cosmosclient.Client) error
 		return fmt.Errorf("step 5 failed: %w", err)
 	}
 	fmt.Printf("✅ Step 5: Bootstrapped delegate authz for %s\n", delegateAddr)
-	waitForTx("bootstrap authz")
 
 	// =========================================================================
 	// Save results for downstream journeys (002, 003, 020-025)

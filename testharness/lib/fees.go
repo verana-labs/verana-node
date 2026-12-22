@@ -48,6 +48,19 @@ type TxFee struct {
 
 // BroadcastWithFee signs msgs with an explicit fee; a transaction refused at admission returns its check response.
 func BroadcastWithFee(client cosmosclient.Client, ctx context.Context, account cosmosaccount.Account, fee TxFee, msgs ...sdk.Msg) (*sdk.TxResponse, error) {
+	res, err := broadcastWithFee(client, ctx, account, fee, msgs...)
+	if err != nil || res.Code != 0 {
+		return res, err
+	}
+	result, err := client.WaitForTx(ctx, res.TxHash)
+	if err != nil {
+		return nil, fmt.Errorf("wait for %s: %w", res.TxHash, err)
+	}
+	return sdk.NewResponseResultTx(result, nil, ""), nil
+}
+
+// broadcastWithFee signs msgs with an explicit fee and returns the check response, without waiting for the block.
+func broadcastWithFee(client cosmosclient.Client, ctx context.Context, account cosmosaccount.Account, fee TxFee, msgs ...sdk.Msg) (*sdk.TxResponse, error) {
 	sdk.GetConfig().SetBech32PrefixForAccount(addressPrefix, addressPrefix+"pub")
 	from, err := account.Record.GetAddress()
 	if err != nil {
@@ -77,15 +90,7 @@ func BroadcastWithFee(client cosmosclient.Client, ctx context.Context, account c
 	if err != nil {
 		return nil, err
 	}
-	res, err := cctx.BroadcastTx(bz)
-	if err != nil || res.Code != 0 {
-		return res, err
-	}
-	result, err := client.WaitForTx(ctx, res.TxHash)
-	if err != nil {
-		return nil, fmt.Errorf("wait for %s: %w", res.TxHash, err)
-	}
-	return sdk.NewResponseResultTx(result, nil, ""), nil
+	return cctx.BroadcastTx(bz)
 }
 
 // MainFiatCurrency returns main_fiat_currency.

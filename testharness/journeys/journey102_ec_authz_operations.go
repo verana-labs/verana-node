@@ -6,26 +6,32 @@ import (
 	"strconv"
 	"strings"
 
+	errorsmod "cosmossdk.io/errors"
 	"github.com/ignite/cli/v28/ignite/pkg/cosmosclient"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 
 	"github.com/verana-labs/verana-node/testharness/lib"
 	detypes "github.com/verana-labs/verana-node/x/de/types"
+	ectypes "github.com/verana-labs/verana-node/x/ec/types"
 )
 
-// expectAuthorizationError checks that an error contains an authorization-related message.
-func expectAuthorizationError(stepName string, err error) error {
-	if err == nil {
-		return fmt.Errorf("%s: expected authorization error but operation succeeded", stepName)
+// expectAuthorizationError checks that err is the refusal want.
+func expectAuthorizationError(stepName string, err error, want *errorsmod.Error) error {
+	if !lib.ErrIs(err, want) {
+		return fmt.Errorf("%s: expected %q, got %v", stepName, want.Error(), err)
 	}
-	errMsg := err.Error()
-	if strings.Contains(errMsg, "authorization") ||
-		strings.Contains(errMsg, "unauthorized") ||
-		strings.Contains(errMsg, "not authorized") ||
-		strings.Contains(errMsg, "failed") {
-		fmt.Printf("✅ %s: Correctly rejected: %v\n", stepName, err)
-		return nil
+	fmt.Printf("✅ %s: Correctly rejected: %v\n", stepName, err)
+	return nil
+}
+
+// expectNotFound checks that a query failed with NotFound.
+func expectNotFound(stepName string, err error) error {
+	if status.Code(err) != codes.NotFound {
+		return fmt.Errorf("%s: expected NotFound, got %v", stepName, err)
 	}
-	return fmt.Errorf("%s: unexpected error: %w", stepName, err)
+	fmt.Printf("✅ %s: NotFound: %v\n", stepName, err)
+	return nil
 }
 
 // RunEcosystemAuthzOperationsJourney implements Journey 102: Test all ecosystem operations with delegate authorization.
@@ -59,7 +65,6 @@ func RunEcosystemAuthzOperationsJourney(ctx context.Context, client cosmosclient
 	if err != nil {
 		return fmt.Errorf("granting RegisterVerifiableService failed: %w", err)
 	}
-	waitForTx("grant RegisterVerifiableService auth")
 
 	// 1a: Try WITHOUT authorization (expect failure)
 	fmt.Println("\n--- Step 1a: Delegate tries CreateEcosystem without auth (expect failure) ---")
@@ -71,13 +76,12 @@ func RunEcosystemAuthzOperationsJourney(ctx context.Context, client cosmosclient
 		"sha384-MzNNbQTWCSUSi0bbz7dbua+RcENv7C6FvlmYJ1Y+I727HsPOHdzwELMYO9Mz68M2",
 		"en",
 	)
-	if err := expectAuthorizationError("Step 1a", err); err != nil {
+	if err := expectAuthorizationError("Step 1a", err, detypes.ErrAuthzMsgTypeNotFound); err != nil {
 		return err
 	}
 	if !strings.Contains(err.Error(), "CreateEcosystem") {
 		return fmt.Errorf("step 1a failed before CreateEcosystem: %w", err)
 	}
-	waitForTx("CreateEcosystem rejection")
 
 	// 1b: Grant authorization for CreateEcosystem
 	fmt.Println("\n--- Step 1b: Grant delegate auth for CreateEcosystem ---")
@@ -90,7 +94,6 @@ func RunEcosystemAuthzOperationsJourney(ctx context.Context, client cosmosclient
 		return fmt.Errorf("step 1b failed: %w", err)
 	}
 	fmt.Println("✅ Step 1b: Granted CreateEcosystem authorization")
-	waitForTx("grant CreateEcosystem auth")
 
 	// 1c: Try WITH authorization (expect success)
 	fmt.Println("\n--- Step 1c: Delegate creates ecosystem with auth (expect success) ---")
@@ -107,7 +110,6 @@ func RunEcosystemAuthzOperationsJourney(ctx context.Context, client cosmosclient
 	}
 	trID, _ := strconv.ParseUint(trIDStr, 10, 64)
 	fmt.Printf("✅ Step 1c: Ecosystem created with ID: %d, DID: %s\n", trID, did)
-	waitForTx("ecosystem creation")
 
 	// Verify ecosystem creation
 	verified := lib.VerifyEcosystem(client, ctx, trID, did)
@@ -129,10 +131,9 @@ func RunEcosystemAuthzOperationsJourney(ctx context.Context, client cosmosclient
 		"sha384-MzNNbQTWCSUSi0bbz7dbua+RcENv7C6FvlmYJ1Y+I727HsPOHdzwELMYO9Mz68M2",
 		2,
 	)
-	if err := expectAuthorizationError("Step 2a", err); err != nil {
+	if err := expectAuthorizationError("Step 2a", err, detypes.ErrAuthzMsgTypeNotFound); err != nil {
 		return err
 	}
-	waitForTx("AddGFD rejection")
 
 	// 2b: Grant authorization for AddGFD
 	fmt.Println("\n--- Step 2b: Grant delegate auth for AddGFD ---")
@@ -145,7 +146,6 @@ func RunEcosystemAuthzOperationsJourney(ctx context.Context, client cosmosclient
 		return fmt.Errorf("step 2b failed: %w", err)
 	}
 	fmt.Println("✅ Step 2b: Granted AddGFD authorization")
-	waitForTx("grant AddGFD auth")
 
 	// 2c: Try WITH authorization (expect success)
 	fmt.Println("\n--- Step 2c: Delegate adds GFD with auth (expect success) ---")
@@ -160,7 +160,6 @@ func RunEcosystemAuthzOperationsJourney(ctx context.Context, client cosmosclient
 		return fmt.Errorf("step 2c failed: %w", err)
 	}
 	fmt.Println("✅ Step 2c: Successfully added GFD for version 2")
-	waitForTx("AddGFD success")
 
 	// =========================================================================
 	// TEST 3: IncreaseActiveGovernanceFrameworkVersion
@@ -172,10 +171,9 @@ func RunEcosystemAuthzOperationsJourney(ctx context.Context, client cosmosclient
 	err = lib.IncreaseActiveGFVersionWithAuthority(
 		client, ctx, delegateAccount, policyAddr, trID,
 	)
-	if err := expectAuthorizationError("Step 3a", err); err != nil {
+	if err := expectAuthorizationError("Step 3a", err, detypes.ErrAuthzMsgTypeNotFound); err != nil {
 		return err
 	}
-	waitForTx("IncreaseGFV rejection")
 
 	// 3b: Grant authorization for IncreaseActiveGFVersion
 	fmt.Println("\n--- Step 3b: Grant delegate auth for IncreaseActiveGFVersion ---")
@@ -188,7 +186,6 @@ func RunEcosystemAuthzOperationsJourney(ctx context.Context, client cosmosclient
 		return fmt.Errorf("step 3b failed: %w", err)
 	}
 	fmt.Println("✅ Step 3b: Granted IncreaseActiveGFVersion authorization")
-	waitForTx("grant IncreaseGFV auth")
 
 	// 3c: Try WITH authorization (expect success)
 	fmt.Println("\n--- Step 3c: Delegate increases active GF version with auth (expect success) ---")
@@ -199,7 +196,6 @@ func RunEcosystemAuthzOperationsJourney(ctx context.Context, client cosmosclient
 		return fmt.Errorf("step 3c failed: %w", err)
 	}
 	fmt.Println("✅ Step 3c: Successfully increased active GF version to 2")
-	waitForTx("IncreaseGFV success")
 
 	// Verify active version is now 2
 	verified = lib.VerifyGovernanceFrameworkUpdate(client, ctx, trID, 2)
@@ -220,13 +216,12 @@ func RunEcosystemAuthzOperationsJourney(ctx context.Context, client cosmosclient
 		client, ctx, delegateAccount, policyAddr,
 		trID, updatedDid,
 	)
-	if err := expectAuthorizationError("Step 4a", err); err != nil {
+	if err := expectAuthorizationError("Step 4a", err, detypes.ErrAuthzMsgTypeNotFound); err != nil {
 		return err
 	}
 	if !strings.Contains(err.Error(), "UpdateEcosystem") {
 		return fmt.Errorf("step 4a failed before UpdateEcosystem: %w", err)
 	}
-	waitForTx("UpdateEcosystem rejection")
 
 	// 4b: Grant authorization for UpdateEcosystem
 	fmt.Println("\n--- Step 4b: Grant delegate auth for UpdateEcosystem ---")
@@ -239,7 +234,6 @@ func RunEcosystemAuthzOperationsJourney(ctx context.Context, client cosmosclient
 		return fmt.Errorf("step 4b failed: %w", err)
 	}
 	fmt.Println("✅ Step 4b: Granted UpdateEcosystem authorization")
-	waitForTx("grant UpdateEcosystem auth")
 
 	// 4c: Try WITH authorization (expect success)
 	fmt.Println("\n--- Step 4c: Delegate updates ecosystem with auth (expect success) ---")
@@ -251,7 +245,6 @@ func RunEcosystemAuthzOperationsJourney(ctx context.Context, client cosmosclient
 		return fmt.Errorf("step 4c failed: %w", err)
 	}
 	fmt.Printf("✅ Step 4c: Updated ecosystem did=%s\n", updatedDid)
-	waitForTx("UpdateEcosystem success")
 
 	// Verify update: DID is now the updated value.
 	verified = lib.VerifyEcosystem(client, ctx, trID, updatedDid)
@@ -270,10 +263,9 @@ func RunEcosystemAuthzOperationsJourney(ctx context.Context, client cosmosclient
 		client, ctx, delegateAccount, policyAddr,
 		trID, true,
 	)
-	if err := expectAuthorizationError("Step 5a", err); err != nil {
+	if err := expectAuthorizationError("Step 5a", err, detypes.ErrAuthzMsgTypeNotFound); err != nil {
 		return err
 	}
-	waitForTx("ArchiveEcosystem rejection")
 
 	// 5b: Grant authorization for ArchiveEcosystem
 	fmt.Println("\n--- Step 5b: Grant delegate auth for ArchiveEcosystem ---")
@@ -286,7 +278,6 @@ func RunEcosystemAuthzOperationsJourney(ctx context.Context, client cosmosclient
 		return fmt.Errorf("step 5b failed: %w", err)
 	}
 	fmt.Println("✅ Step 5b: Granted ArchiveEcosystem authorization")
-	waitForTx("grant ArchiveEcosystem auth")
 
 	// 5c: Try WITH authorization — archive (expect success)
 	fmt.Println("\n--- Step 5c: Delegate archives ecosystem with auth (expect success) ---")
@@ -298,7 +289,6 @@ func RunEcosystemAuthzOperationsJourney(ctx context.Context, client cosmosclient
 		return fmt.Errorf("step 5c failed: %w", err)
 	}
 	fmt.Println("✅ Step 5c: Ecosystem archived")
-	waitForTx("ArchiveEcosystem success")
 
 	// Verify archived state
 	trResp, err := lib.QueryEcosystem(client, ctx, trID)
@@ -334,8 +324,8 @@ func RunEcosystemAuthzOperationsJourney(ctx context.Context, client cosmosclient
 		client, ctx, delegateAccount, policyAddr,
 		trID, false,
 	)
-	if err == nil {
-		return fmt.Errorf("step 5e failed: expected rejection for unarchiving a non-archived ecosystem")
+	if !lib.ErrIs(err, ectypes.ErrAlreadyInTargetArchiveState) {
+		return fmt.Errorf("step 5e failed: expected rejection for unarchiving a non-archived ecosystem: %v", err)
 	}
 	fmt.Printf("✅ Step 5e: Correctly rejected unarchive on non-archived ecosystem: %v\n", err)
 
@@ -356,7 +346,7 @@ func RunEcosystemAuthzOperationsJourney(ctx context.Context, client cosmosclient
 		"sha384-MzNNbQTWCSUSi0bbz7dbua+RcENv7C6FvlmYJ1Y+I727HsPOHdzwELMYO9Mz68M2",
 		"en",
 	)
-	if err := expectAuthorizationError("Step 6", err); err != nil {
+	if err := expectAuthorizationError("Step 6", err, detypes.ErrAuthzNotFound); err != nil {
 		return err
 	}
 

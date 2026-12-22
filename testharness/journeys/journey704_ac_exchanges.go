@@ -93,7 +93,7 @@ func RunExchangesJourney(ctx context.Context, client cosmosclient.Client) error 
 		return &actypes.MsgRecordCredentialIssuance{Corporation: i.Policy, Signer: acctAddr, ExchangeId: lib.ExchangeID(), SchemaId: schema,
 			IssuerAccreditationId: issuerEntry, IssuerVsId: issuerVS, CredentialDigest: digest, CredentialValidUntil: until}
 	}
-	until := time.Now().UTC().Add(48 * time.Hour).Truncate(time.Second)
+	until := lib.ChainNow(client, ctx).Add(48 * time.Hour).Truncate(time.Second)
 
 	// Native issuance by the service entry: the root is paid, the digest anchored.
 	d1 := lib.Digest(lib.Unique("xc-1"))
@@ -229,10 +229,19 @@ func RunExchangesJourney(ctx context.Context, client cosmosclient.Client) error 
 	if err := s.Sponsor(client, ctx, i, &detypes.MsgGrantSponsorship{SpendLimit: lib.Uvna(math.NewInt(50_000_000))}); err != nil {
 		return err
 	}
-	sponsorBefore, payerBefore := balance(s.Policy), balance(i.Policy)
+	remaining := func() sdk.Coins {
+		r, err := detypes.NewQueryClient(client.Context()).GetSponsorship(ctx, &detypes.QueryGetSponsorshipRequest{SponsorCorporationId: s.ID, SponsoredCorporationId: i.ID})
+		if err != nil {
+			return nil
+		}
+		return r.Sponsorship.RemainingSpend
+	}
+	sponsorBefore, payerBefore, remainingBefore := balance(s.Policy), balance(i.Policy), remaining()
 	_, err = record(issuance(native, issuer, 0, lib.Digest(lib.Unique("xc-sponsored")), &until))
 	c.Check("sponsored issuance", err == nil, err)
 	c.Check("sponsor paid the fee and the deposit", sponsorBefore.Sub(balance(s.Policy)).Equal(debit), sponsorBefore.Sub(balance(s.Policy)))
+	used, neg := remainingBefore.SafeSub(remaining()...)
+	c.Check("the sponsorship's remaining spend decremented once by what was paid", !neg && used.Equal(lib.Uvna(debit)), used)
 	c.Check("sponsored corporation paid nothing", payerBefore.Equal(balance(i.Policy)), payerBefore.Sub(balance(i.Policy)))
 
 	// A fee due to the sponsored corporation's entry is credited to its sponsor.

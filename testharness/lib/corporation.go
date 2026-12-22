@@ -54,8 +54,11 @@ func Uvna(amount math.Int) sdk.Coins {
 	return sdk.NewCoins(sdk.NewCoin("uvna", amount))
 }
 
-// SendFunds sends amount from the keyring account at from to to.
+// SendFunds sends amount from the keyring account at from to to; from COOLUSER_ADDRESS, the faucet pays.
 func SendFunds(client cosmosclient.Client, ctx context.Context, from, to string, amount sdk.Coins) error {
+	if from == COOLUSER_ADDRESS {
+		return PlatformFund(client, ctx, to, amount)
+	}
 	sender, err := client.Account(from)
 	if err != nil {
 		return err
@@ -64,11 +67,11 @@ func SendFunds(client cosmosclient.Client, ctx context.Context, from, to string,
 	return err
 }
 
-// Account returns the keyring account name, created and funded when new.
+// Account returns the keyring account name, created when new and funded from the faucet.
 func Account(client cosmosclient.Client, ctx context.Context, name string) (cosmosaccount.Account, string, error) {
 	acc, err := client.Account(name)
 	if err != nil {
-		if acc, _, err = client.AccountRegistry.Create(name); err != nil {
+		if acc, _, err = NewKey(client, name); err != nil {
 			return acc, "", err
 		}
 	}
@@ -85,7 +88,7 @@ func Account(client cosmosclient.Client, ctx context.Context, name string) (cosm
 		return acc, addr, err
 	}
 	if balance.LT(amount) {
-		err = SendFunds(client, ctx, COOLUSER_ADDRESS, addr, Uvna(amount))
+		err = PlatformFund(client, ctx, addr, Uvna(amount))
 	}
 	return acc, addr, err
 }
@@ -263,7 +266,7 @@ func NewCorporation(client cosmosclient.Client, ctx context.Context, name string
 	if err != nil {
 		return nil, err
 	}
-	if err := SendFunds(client, ctx, COOLUSER_ADDRESS, policy, Uvna(amount)); err != nil {
+	if err := PlatformFund(client, ctx, policy, Uvna(amount)); err != nil {
 		return nil, err
 	}
 	co, err := QueryCorporation(client, ctx, id)

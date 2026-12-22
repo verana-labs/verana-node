@@ -15,6 +15,10 @@ import (
 	vstypes "github.com/verana-labs/verana-node/x/vs/types"
 )
 
+func init() {
+	Register(Journey{ID: 26, Area: "gf", Name: "Governance framework acceptance by corporations and delegates", Run: RunGFAcceptanceJourney, Needs: []string{"council", "local"}})
+}
+
 // setGraceMin has the council set gf_acceptance_grace_min.
 func setGraceMin(ctx context.Context, client cosmosclient.Client, grace time.Duration) error {
 	return lib.CouncilAct(client, ctx, "set gf_acceptance_grace_min", &gftypes.MsgUpdateParams{Signer: lib.CouncilAuthority(), Params: gftypes.NewParams(grace), Keys: []string{"gf_acceptance_grace_min"}})
@@ -23,7 +27,7 @@ func setGraceMin(ctx context.Context, client cosmosclient.Client, grace time.Dur
 // RunGFAcceptanceJourney covers the acceptance of governance frameworks: a corporation acting in an
 // ecosystem accepts its active version, and a delegate the active version of its corporation, each
 // within the acceptance grace of a new version; and every corporation the version in force of the
-// network framework.
+// network framework. It leaves a long network grace open, so that the corporations of other journeys keep acting.
 func RunGFAcceptanceJourney(ctx context.Context, client cosmosclient.Client) (err error) {
 	var c lib.Checks
 	gfMsgs := []detypes.MsgType{detypes.MsgType_MSG_TYPE_ADD_GOVERNANCE_FRAMEWORK_DOCUMENT, detypes.MsgType_MSG_TYPE_INCREASE_ACTIVE_GOVERNANCE_FRAMEWORK_VERSION}
@@ -78,7 +82,16 @@ func RunGFAcceptanceJourney(ctx context.Context, client cosmosclient.Client) (er
 	if err := setGraceMin(ctx, client, 5*time.Second); err != nil {
 		return err
 	}
+	networkChanged, reopened := false, false
 	defer func() {
+		var cancel context.CancelFunc
+		ctx, cancel = lib.CleanupContext(ctx)
+		defer cancel()
+		if networkChanged && !reopened {
+			if reopen := lib.GfReopenNetworkGrace(client, ctx, gfReopenGrace); reopen != nil && err == nil {
+				err = reopen
+			}
+		}
 		if restore := setGraceMin(ctx, client, min); restore != nil && err == nil {
 			err = restore
 		}
@@ -127,6 +140,7 @@ func RunGFAcceptanceJourney(ctx context.Context, client cosmosclient.Client) (er
 	next := ng.NgfVersion + 1
 	_, err = x.Propose(client, ctx, &gftypes.MsgIncreaseActiveGovernanceFrameworkVersion{Signer: x.Policy, Network: true, AcceptanceGrace: time.Minute})
 	c.Check("network framework activation refused to a corporation", lib.ErrHas(err, "expected "+council), err)
+	networkChanged = true
 	err = lib.CouncilAct(client, ctx, "activate a network framework version",
 		&gftypes.MsgAddGovernanceFrameworkDocument{Signer: council, Network: true, DocLanguage: "en", DocUrl: fmt.Sprintf("%s?ngf=%d", lib.FixtureDocURL, next),
 			DocDigestSri: lib.FixtureDocSRI, Version: next},
@@ -152,6 +166,17 @@ func RunGFAcceptanceJourney(ctx context.Context, client cosmosclient.Client) (er
 	c.Check("corporation accepts the network version in force", err == nil && co != nil && co.Corporation.AcceptedNgfVersion == next, err)
 	_, err = x.RegisterService(client, ctx, &vstypes.MsgRegisterVerifiableService{})
 	c.Check("corporation acts again", err == nil, err)
+
+	// Leave the chain usable: a long grace for every corporation, whatever network version it accepted.
+	_, err = e.Send(client, ctx, &gftypes.MsgAddGovernanceFrameworkDocument{Corporation: e.Policy, Signer: e.DelegateAddr, EcosystemId: e.ID, DocLanguage: "en",
+		DocUrl: fmt.Sprintf("%s?v=%d", lib.FixtureDocURL, 3), DocDigestSri: lib.FixtureDocSRI, Version: 3})
+	c.Check("a corporation that did not accept the network version is refused", lib.ErrHas(err, fmt.Sprintf("must accept version %d of the network governance framework", next)), err)
+	err = lib.GfReopenNetworkGrace(client, ctx, gfReopenGrace)
+	reopened = err == nil
+	c.Check("council reopens a long network grace", err == nil, err)
+	_, err = e.Send(client, ctx, &gftypes.MsgAddGovernanceFrameworkDocument{Corporation: e.Policy, Signer: e.DelegateAddr, EcosystemId: e.ID, DocLanguage: "en",
+		DocUrl: fmt.Sprintf("%s?v=%d", lib.FixtureDocURL, 3), DocDigestSri: lib.FixtureDocSRI, Version: 3})
+	c.Check("and acts again within it", err == nil, err)
 
 	return c.Err()
 }
