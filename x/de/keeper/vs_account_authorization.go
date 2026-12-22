@@ -146,10 +146,7 @@ func (k Keeper) adjustVSAccountFeeAllowance(ctx context.Context, corporationID u
 	if total.Empty() {
 		return change, k.RevokeFeeAllowance(ctx, corporationID, account)
 	}
-	period, err := k.vsRef.K.VsAccountFeePeriod(ctx)
-	if err != nil {
-		return nil, err
-	}
+	period := k.GetParams(ctx).VsAccountFeePeriod
 	change.period = &period
 	reset := sdk.UnwrapSDKContext(ctx).BlockTime().Add(period)
 	return change, k.GrantFeeAllowance(ctx, corporationID, account, types.FeeAllowanceMsgTypes(), &reset, total, &period)

@@ -11,12 +11,14 @@ import (
 // [MOD-DI-*] Register messages in the legacy amino codec so Ledger / amino-based
 // governance flows can sign them.
 func RegisterLegacyAminoCodec(cdc *codec.LegacyAmino) {
+	legacy.RegisterAminoMsg(cdc, &MsgUpdateParams{}, "verana/x/di/MsgUpdateParams")
 	legacy.RegisterAminoMsg(cdc, &MsgStoreDigest{}, "verana/x/di/MsgStoreDigest")
 	legacy.RegisterAminoMsg(cdc, &MsgRevokeDigest{}, "verana/x/di/MsgRevokeDigest")
 }
 
 func RegisterInterfaces(registrar codectypes.InterfaceRegistry) {
 	registrar.RegisterImplementations((*sdk.Msg)(nil),
+		&MsgUpdateParams{},
 		&MsgStoreDigest{},
 		&MsgRevokeDigest{},
 	)

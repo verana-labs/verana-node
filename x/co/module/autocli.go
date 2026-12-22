@@ -34,7 +34,7 @@ func (am AppModule) AutoCLIOptions() *autocliv1.ModuleOptions {
 					RpcMethod: "CreateCorporation",
 					Use:       "create-corporation",
 					Short:     "Create a corporation with its group, its first governance framework version and its own verifiable service entry",
-					Long:      "[MOD-CO-MSG-1] Any account (--from) creates the group and its policy, which becomes the corporation's policy_address and the admin of both, and pays the vs_registration_deposit of the corporation's vid. --members takes one JSON member per flag ({\"address\":...,\"weight\":\"1\"}), --decision-policy a JSON ThresholdDecisionPolicy or PercentageDecisionPolicy with its @type, and --ngf-version the network governance framework version in force (ngf_version of `query gf params`). The --vs-account-* flags configure the VS account and require --vs-account-msg-types.",
+					Long:      "[MOD-CO-MSG-1] Any account (--from) creates the group and its policy, which becomes the corporation's policy_address and the admin of both, and pays the vs_creation_fee of the corporation's vid. --members takes one JSON member per flag ({\"address\":...,\"weight\":\"1\"}), --decision-policy a JSON ThresholdDecisionPolicy or PercentageDecisionPolicy with its @type, and --ngf-version the network governance framework version in force (ngf_version of `query gf params`). The --vs-account-* flags configure the VS account and require --vs-account-msg-types.",
 				},
 				{
 					RpcMethod:      "UpdateCorporation",

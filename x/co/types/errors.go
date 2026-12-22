@@ -15,7 +15,7 @@ var (
 	ErrInvalidTimestamp          = errors.Register(ModuleName, 1111, "invalid corporation timestamp")
 	ErrInvalidActiveVersion      = errors.Register(ModuleName, 1112, "invalid active_version")
 	ErrInvalidCounter            = errors.Register(ModuleName, 1113, "invalid corporation_counter")
-	ErrNoParams                  = errors.Register(ModuleName, 1115, "the module owns no parameter")
+	ErrInvalidParams             = errors.Register(ModuleName, 1115, "invalid parameters")
 	ErrInvalidAcceptedNgfVersion = errors.Register(ModuleName, 1116, "invalid accepted_ngf_version")
 	ErrNgfVersionNotInForce      = errors.Register(ModuleName, 1117, "ngf_version is not the network governance framework version in force")
 	ErrVerifiableServiceNotOwned = errors.Register(ModuleName, 1119, "verifiable service entry is not owned by the corporation")

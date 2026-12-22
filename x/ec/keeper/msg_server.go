@@ -51,7 +51,7 @@ func (ms msgServer) CreateEcosystem(goCtx context.Context, msg *types.MsgCreateE
 	}
 
 	// [MOD-ES-MSG-1-2-2] FUND-CHECK-1 for the native value of the creation deposit.
-	deposit, err := ms.vsKeeper.EcosystemCreationDeposit(ctx)
+	deposit, err := ms.vsKeeper.NativeDeposit(ctx, ms.GetParams(ctx).EcosystemCreationFee)
 	if err != nil {
 		return nil, err
 	}

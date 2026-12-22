@@ -13,7 +13,7 @@ import (
 func TestParams_DefaultsMatchGLO(t *testing.T) {
 	p := types.DefaultParams()
 	require.Equal(t, 180*24*time.Hour, p.VidRotationMaxTransition)
-	require.Equal(t, 24*time.Hour, p.VsAccountFeePeriod)
+	require.Equal(t, uint64(0), p.VsCreationFee)
 	require.NoError(t, p.Validate())
 }
 
@@ -24,14 +24,11 @@ func TestParams_Validate(t *testing.T) {
 		valid bool
 	}{
 		{"default", func(p *types.Params) {}, true},
-		{"deposits zero", func(p *types.Params) { p.VsRegistrationDeposit, p.EcosystemCreationDeposit = 0, 0 }, true},
-		{"deposits set", func(p *types.Params) { p.VsRegistrationDeposit, p.EcosystemCreationDeposit = 500, 10000 }, true},
+		{"vs_creation_fee zero", func(p *types.Params) { p.VsCreationFee = 0 }, true},
+		{"vs_creation_fee set", func(p *types.Params) { p.VsCreationFee = 500 }, true},
 		{"vid_rotation_max_transition zero", func(p *types.Params) { p.VidRotationMaxTransition = 0 }, false},
 		{"vid_rotation_max_transition negative", func(p *types.Params) { p.VidRotationMaxTransition = -time.Second }, false},
 		{"vid_rotation_max_transition sub-second", func(p *types.Params) { p.VidRotationMaxTransition = 1500 * time.Millisecond }, false},
-		{"vs_account_fee_period zero", func(p *types.Params) { p.VsAccountFeePeriod = 0 }, false},
-		{"vs_account_fee_period negative", func(p *types.Params) { p.VsAccountFeePeriod = -time.Hour }, false},
-		{"vs_account_fee_period sub-second", func(p *types.Params) { p.VsAccountFeePeriod = 1500 * time.Millisecond }, false},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -48,5 +45,13 @@ func TestParams_Validate(t *testing.T) {
 
 func TestParams_UpdateSetsEveryField(t *testing.T) {
 	cur := types.DefaultParams()
-	paramcheck.RequireSetters(t, cur, types.NewParams(1, 2, time.Hour, 2*time.Hour), cur.Update)
+	paramcheck.RequireSetters(t, cur, types.NewParams(1, time.Hour), cur.Update)
+}
+
+func TestParams_RefusesForeignKeys(t *testing.T) {
+	cur := types.DefaultParams()
+	for _, key := range []string{"vs_account_fee_period", "digest_creation_fee", "ecosystem_creation_fee", "vs_registration_deposit", "ecosystem_creation_deposit"} {
+		_, err := cur.Update(types.NewParams(1, time.Hour), []string{key})
+		require.ErrorIs(t, err, types.ErrInvalidParams, key)
+	}
 }

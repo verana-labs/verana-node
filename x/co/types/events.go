@@ -5,6 +5,8 @@ const (
 	EventTypeUpdateCorporation = "update_corporation"
 	EventTypeSetSponsor        = "set_sponsor"
 
+	EventTypeUpdateModuleParameters = "update_module_parameters"
+
 	AttributeKeyPolicyAddress      = "policy_address"
 	AttributeKeyAcceptedNgfVersion = "accepted_ngf_version"
 	AttributeKeyVid                = "vid"

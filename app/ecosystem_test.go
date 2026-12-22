@@ -33,10 +33,9 @@ func TestCreateEcosystem_App(t *testing.T) {
 		Rate: 3, ValidityDuration: 3600, Updated: e.now.Unix(), Expires: e.now.Add(time.Hour).Unix(), State: true,
 	}
 	require.NoError(t, a.XrKeeper.ExchangeRates.Set(ctx, 1, rate))
-	params, err := a.VsKeeper.Params.Get(ctx)
-	require.NoError(t, err)
-	params.EcosystemCreationDeposit = 10
-	require.NoError(t, a.VsKeeper.Params.Set(ctx, params))
+	params := a.EcosystemKeeper.GetParams(ctx)
+	params.EcosystemCreationFee = 10
+	require.NoError(t, a.EcosystemKeeper.SetParams(ctx, params))
 	corp := e.corp.String()
 	vsMs := vskeeper.NewMsgServerImpl(a.VsKeeper)
 	first, err := vsMs.RegisterVerifiableService(ctx, &vstypes.MsgRegisterVerifiableService{Corporation: corp, Signer: corp, Vid: "did:web:eco.example"})
@@ -110,8 +109,8 @@ func TestCreateEcosystem_App(t *testing.T) {
 	require.Equal(t, poolBefore+60, balance(pool))
 
 	// So does a zero deposit, the default.
-	params.EcosystemCreationDeposit = 0
-	require.NoError(t, a.VsKeeper.Params.Set(ctx, params))
+	params.EcosystemCreationFee = 0
+	require.NoError(t, a.EcosystemKeeper.SetParams(ctx, params))
 	_, err = ms.CreateEcosystem(ctx, create)
 	require.ErrorIs(t, err, xrtypes.ErrExchangeRateExpired)
 }

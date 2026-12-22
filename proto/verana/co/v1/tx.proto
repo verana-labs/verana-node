@@ -59,7 +59,7 @@ message MsgUpdateParams {
     (amino.dont_omitempty) = true
   ];
 
-  // keys names the parameters to update; the module owns none, so any key aborts.
+  // keys names the parameters to update, by their field name in params.
   repeated string keys = 3;
 }
 

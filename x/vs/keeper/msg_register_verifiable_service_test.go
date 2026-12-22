@@ -94,7 +94,7 @@ func TestRegisterVerifiableService_ZeroDeposit(t *testing.T) {
 	corp := f.corporation(7, 1)
 	params, err := f.keeper.Params.Get(f.ctx)
 	require.NoError(t, err)
-	params.VsRegistrationDeposit = 0
+	params.VsCreationFee = 0
 	require.NoError(t, f.keeper.Params.Set(f.ctx, params))
 
 	_, err = ms.RegisterVerifiableService(f.ctx, &types.MsgRegisterVerifiableService{Corporation: corp, Signer: corp, Vid: vid1})

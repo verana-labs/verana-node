@@ -444,6 +444,7 @@ func TestRevokeDelegateAuthorization_ImportedFeeGrant(t *testing.T) {
 	corporation := acc("corp________________")
 	delegate := acc("delegate____________")
 	require.NoError(t, f.keeper.InitGenesis(ctx, types.GenesisState{
+		Params:                 types.DefaultParams(),
 		DelegateAuthorizations: []types.DelegateAuthorization{{CorporationId: testCorpID, Delegate: delegate, MsgTypes: []types.MsgType{mtEcosystem}}},
 		FeeGrants: []types.FeeGrant{{GrantorCorporationId: testCorpID, Grantee: strings.ToUpper(delegate), MsgTypes: []types.MsgType{mtEcosystem},
 			SpendLimit: uvna(10), RemainingSpend: uvna(10)}},

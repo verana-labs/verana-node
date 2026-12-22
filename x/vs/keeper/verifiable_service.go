@@ -121,23 +121,14 @@ func (k Keeper) VsAccountCorporation(ctx context.Context, account sdk.AccAddress
 	return r.CorporationId, true, nil
 }
 
-// registrationDeposit is the native value of vs_registration_deposit at the rate
+// registrationDeposit is the native value of vs_creation_fee at the rate
 // of the block; the genesis exchange rate must be enabled and not expired.
 func (k Keeper) registrationDeposit(ctx context.Context) (math.Int, error) {
 	params, err := k.Params.Get(ctx)
 	if err != nil {
 		return math.Int{}, err
 	}
-	return k.nativeDeposit(ctx, params.VsRegistrationDeposit)
-}
-
-// EcosystemCreationDeposit is the native value of ecosystem_creation_deposit at the block rate.
-func (k Keeper) EcosystemCreationDeposit(ctx context.Context) (math.Int, error) {
-	params, err := k.Params.Get(ctx)
-	if err != nil {
-		return math.Int{}, err
-	}
-	return k.nativeDeposit(ctx, params.EcosystemCreationDeposit)
+	return k.NativeDeposit(ctx, params.VsCreationFee)
 }
 
 // VidRotationMaxTransition is the longest transition an identifier change may grant.
@@ -149,8 +140,8 @@ func (k Keeper) VidRotationMaxTransition(ctx context.Context) (time.Duration, er
 	return params.VidRotationMaxTransition, nil
 }
 
-// nativeDeposit prices a deposit in main fiat minor units, refusing a stale or disabled genesis rate.
-func (k Keeper) nativeDeposit(ctx context.Context, fiat uint64) (math.Int, error) {
+// NativeDeposit prices a deposit in main fiat minor units, refusing a stale or disabled genesis rate.
+func (k Keeper) NativeDeposit(ctx context.Context, fiat uint64) (math.Int, error) {
 	if _, _, err := k.xrKeeper.GenesisRate(ctx); err != nil {
 		return math.Int{}, errorsmod.Wrap(err, "genesis exchange rate")
 	}

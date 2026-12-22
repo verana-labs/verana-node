@@ -29,6 +29,7 @@ type Keeper struct {
 	ac *accreditationKeeperRef
 
 	Schema      collections.Schema
+	Params      collections.Item[types.Params]
 	Digests     collections.Map[[]byte, types.DigestRecord]
 	ExpiryQueue collections.KeySet[collections.Pair[uint64, []byte]]
 }
@@ -63,6 +64,7 @@ func NewKeeper(
 		ec:           ec,
 		ac:           &accreditationKeeperRef{K: notWiredAccreditationKeeper{}},
 
+		Params: collections.NewItem(sb, types.ParamsKey, "params", codec.CollValue[types.Params](cdc)),
 		Digests: collections.NewMap(sb, types.DigestKey, "digests",
 			collections.BytesKey, codec.CollValue[types.DigestRecord](cdc)),
 		ExpiryQueue: collections.NewKeySet(sb, types.ExpiryQueueKey, "expiry_queue",
@@ -81,6 +83,13 @@ func NewKeeper(
 // GetAuthority returns the module's authority.
 func (k Keeper) GetAuthority() []byte {
 	return k.authority
+}
+
+// councilAccount is the council account as the address codec spells it;
+// NewKeeper checked that it encodes.
+func (k Keeper) councilAccount() string {
+	s, _ := k.addressCodec.BytesToString(k.authority)
+	return s
 }
 
 type accreditationKeeperRef struct{ K types.AccreditationKeeper }

@@ -119,6 +119,7 @@ type mockVS struct {
 	owners        map[uint64]uint64
 	deposit       math.Int
 	depositErr    error
+	pricedFiat    []uint64
 	maxTransition time.Duration
 }
 
@@ -134,7 +135,8 @@ func (m *mockVS) GetVerifiableServiceCorporationID(_ context.Context, vsID uint6
 	return owner, nil
 }
 
-func (m *mockVS) EcosystemCreationDeposit(context.Context) (math.Int, error) {
+func (m *mockVS) NativeDeposit(_ context.Context, fiat uint64) (math.Int, error) {
+	m.pricedFiat = append(m.pricedFiat, fiat)
 	return m.deposit, m.depositErr
 }
 

@@ -80,6 +80,8 @@ import { MsgAddValidator, MsgRemoveValidator, MsgSelfRemoveValidator } from "./c
 import { MsgUpdateParams as AcMsgUpdateParams } from "./codec/verana/ac/v1/tx";
 import { MsgUpdateParams as CoMsgUpdateParams } from "./codec/verana/co/v1/tx";
 import { MsgUpdateParams as CsMsgUpdateParams } from "./codec/verana/cs/v1/tx";
+import { MsgUpdateParams as DeMsgUpdateParams } from "./codec/verana/de/v1/tx";
+import { MsgUpdateParams as DiMsgUpdateParams } from "./codec/verana/di/v1/tx";
 import { MsgUpdateParams as DsMsgUpdateParams } from "./codec/verana/ds/v1/tx";
 import { MsgUpdateParams as EcMsgUpdateParams } from "./codec/verana/ec/v1/tx";
 import { MsgUpdateParams as GfMsgUpdateParams } from "./codec/verana/gf/v1/tx";
@@ -140,6 +142,8 @@ import {
   AcMsgUpdateParamsAminoConverter,
   CoMsgUpdateParamsAminoConverter,
   CsMsgUpdateParamsAminoConverter,
+  DeMsgUpdateParamsAminoConverter,
+  DiMsgUpdateParamsAminoConverter,
   DsMsgUpdateParamsAminoConverter,
   EcMsgUpdateParamsAminoConverter,
   GfMsgUpdateParamsAminoConverter,
@@ -198,6 +202,8 @@ export const veranaTypeUrls = {
   AcMsgUpdateParams: "/verana.ac.v1.MsgUpdateParams",
   CoMsgUpdateParams: "/verana.co.v1.MsgUpdateParams",
   CsMsgUpdateParams: "/verana.cs.v1.MsgUpdateParams",
+  DeMsgUpdateParams: "/verana.de.v1.MsgUpdateParams",
+  DiMsgUpdateParams: "/verana.di.v1.MsgUpdateParams",
   DsMsgUpdateParams: "/verana.ds.v1.MsgUpdateParams",
   EcMsgUpdateParams: "/verana.ec.v1.MsgUpdateParams",
   GfMsgUpdateParams: "/verana.gf.v1.MsgUpdateParams",
@@ -258,6 +264,8 @@ export const veranaRegistryTypes: ReadonlyArray<[string, GeneratedType]> = [
   [veranaTypeUrls.AcMsgUpdateParams, AcMsgUpdateParams as GeneratedType],
   [veranaTypeUrls.CoMsgUpdateParams, CoMsgUpdateParams as GeneratedType],
   [veranaTypeUrls.CsMsgUpdateParams, CsMsgUpdateParams as GeneratedType],
+  [veranaTypeUrls.DeMsgUpdateParams, DeMsgUpdateParams as GeneratedType],
+  [veranaTypeUrls.DiMsgUpdateParams, DiMsgUpdateParams as GeneratedType],
   [veranaTypeUrls.DsMsgUpdateParams, DsMsgUpdateParams as GeneratedType],
   [veranaTypeUrls.EcMsgUpdateParams, EcMsgUpdateParams as GeneratedType],
   [veranaTypeUrls.GfMsgUpdateParams, GfMsgUpdateParams as GeneratedType],
@@ -330,6 +338,8 @@ export function createVeranaAminoTypes(): AminoTypes {
     [veranaTypeUrls.AcMsgUpdateParams]: AcMsgUpdateParamsAminoConverter,
     [veranaTypeUrls.CoMsgUpdateParams]: CoMsgUpdateParamsAminoConverter,
     [veranaTypeUrls.CsMsgUpdateParams]: CsMsgUpdateParamsAminoConverter,
+    [veranaTypeUrls.DeMsgUpdateParams]: DeMsgUpdateParamsAminoConverter,
+    [veranaTypeUrls.DiMsgUpdateParams]: DiMsgUpdateParamsAminoConverter,
     [veranaTypeUrls.DsMsgUpdateParams]: DsMsgUpdateParamsAminoConverter,
     [veranaTypeUrls.EcMsgUpdateParams]: EcMsgUpdateParamsAminoConverter,
     [veranaTypeUrls.GfMsgUpdateParams]: GfMsgUpdateParamsAminoConverter,

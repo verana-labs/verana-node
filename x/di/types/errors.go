@@ -17,4 +17,6 @@ var (
 	ErrNotInAuthoritySet           = errors.Register(ModuleName, 1107, "accreditation is not in the digest's authority set")
 	ErrAccreditationKeeperNotWired = errors.Register(ModuleName, 1108, "accreditation keeper not wired")
 	ErrInvalidRequest              = errors.Register(ModuleName, 1109, "invalid request")
+	ErrInvalidSigner               = errors.Register(ModuleName, 1110, "expected council account as only signer for proposal message")
+	ErrInvalidParams               = errors.Register(ModuleName, 1111, "invalid parameters")
 )

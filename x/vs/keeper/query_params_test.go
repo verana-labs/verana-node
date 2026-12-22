@@ -14,7 +14,7 @@ func TestParamsQuery(t *testing.T) {
 	f := initFixture(t)
 	qs := keeper.NewQueryServerImpl(f.keeper)
 
-	want := types.NewParams(7, 9, time.Hour, time.Minute)
+	want := types.NewParams(7, time.Hour)
 	require.NoError(t, f.keeper.Params.Set(f.ctx, want))
 	resp, err := qs.Params(f.ctx, &types.QueryParamsRequest{})
 	require.NoError(t, err)

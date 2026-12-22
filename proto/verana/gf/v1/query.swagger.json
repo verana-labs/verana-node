@@ -237,6 +237,11 @@
       "properties": {
         "gf_acceptance_grace_min": {
           "type": "string"
+        },
+        "gf_document_creation_fee": {
+          "type": "string",
+          "format": "uint64",
+          "title": "creation fee of a GovernanceFrameworkDocument entry, in minor units of the main fiat currency"
         }
       },
       "description": "Params defines the parameters for the x/gf module."

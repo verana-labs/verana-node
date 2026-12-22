@@ -54,9 +54,11 @@ func TestCreateEcosystem_DepositToPool(t *testing.T) {
 	f := newFixture(t)
 	f.vs.deposit = math.NewInt(500)
 	f.del.payer = sdk.AccAddress("sponsor_policy______")
+	require.NoError(t, f.k.SetParams(f.ctx, types.NewParams(250)))
 
 	_, err := f.ms.CreateEcosystem(f.ctx, validCreateMsg())
 	require.NoError(t, err)
+	require.Equal(t, []uint64{250}, f.vs.pricedFiat)
 
 	deposit := sdk.NewCoins(sdk.NewInt64Coin(tdtypes.BondDenom, 500))
 	require.Equal(t, detypes.MsgType_MSG_TYPE_CREATE_ECOSYSTEM, f.del.debitMsgType)

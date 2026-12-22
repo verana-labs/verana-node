@@ -56,7 +56,7 @@ func initFixture(t *testing.T) *fixture {
 	f.keeper.SetCorporationKeeper(f.co)
 	f.keeper.SetTrustDepositKeeper(f.td)
 	gs := types.DefaultGenesis()
-	gs.Params.VsRegistrationDeposit = 50
+	gs.Params.VsCreationFee = 50
 	if err := f.keeper.InitGenesis(ctx, *gs); err != nil {
 		t.Fatalf("init genesis: %v", err)
 	}

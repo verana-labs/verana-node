@@ -10,6 +10,9 @@ import (
 )
 
 const (
+	// placeholder; the governance framework defines the fee
+	DefaultCredentialSchemaCreationFee = uint64(0)
+
 	DefaultCredentialSchemaSchemaMaxSize                                     = uint64(8192)
 	DefaultCredentialSchemaIssuerGrantorAccreditationValidityPeriodMaxDays   = uint32(3650)
 	DefaultCredentialSchemaVerifierGrantorAccreditationValidityPeriodMaxDays = uint32(3650)
@@ -24,6 +27,7 @@ const (
 
 // NewParams creates a new Params instance.
 func NewParams(
+	creationFee uint64,
 	schemaMaxSize uint64,
 	issuerGrantorMaxDays uint32,
 	verifierGrantorMaxDays uint32,
@@ -33,6 +37,7 @@ func NewParams(
 	presentationMaxDays uint32,
 ) Params {
 	return Params{
+		CredentialSchemaCreationFee:                                       creationFee,
 		CredentialSchemaSchemaMaxSize:                                     schemaMaxSize,
 		CredentialSchemaIssuerGrantorAccreditationValidityPeriodMaxDays:   issuerGrantorMaxDays,
 		CredentialSchemaVerifierGrantorAccreditationValidityPeriodMaxDays: verifierGrantorMaxDays,
@@ -46,6 +51,7 @@ func NewParams(
 // DefaultParams returns the GLO defaults.
 func DefaultParams() Params {
 	return NewParams(
+		DefaultCredentialSchemaCreationFee,
 		DefaultCredentialSchemaSchemaMaxSize,
 		DefaultCredentialSchemaIssuerGrantorAccreditationValidityPeriodMaxDays,
 		DefaultCredentialSchemaVerifierGrantorAccreditationValidityPeriodMaxDays,
@@ -56,7 +62,7 @@ func DefaultParams() Params {
 	)
 }
 
-// Validate checks [MOD-CS-MSG-4-2-1] (every value > 0) and that the presentation maximum fits the record.
+// Validate checks [MOD-CS-MSG-4-2-1] (every maximum > 0; the creation fee is unsigned, so never below 0) and that the presentation maximum fits the record.
 func (p Params) Validate() error {
 	if p.CredentialSchemaSchemaMaxSize == 0 {
 		return errorsmod.Wrap(ErrInvalidParams, "credential_schema_schema_max_size must be positive")
@@ -110,6 +116,7 @@ func (p Params) ValidatePresentationValidityPeriodMax(d time.Duration) error {
 }
 
 var updatable = map[string]paramkeys.Setter[Params]{
+	"credential_schema_creation_fee": func(d *Params, s Params) { d.CredentialSchemaCreationFee = s.CredentialSchemaCreationFee },
 	"credential_schema_schema_max_size": func(d *Params, s Params) {
 		d.CredentialSchemaSchemaMaxSize = s.CredentialSchemaSchemaMaxSize
 	},

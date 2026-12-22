@@ -123,7 +123,7 @@ func aminoParitySamples() []struct {
 		{"ac/MsgRecordCredentialIssuance", &acv1.MsgRecordCredentialIssuance{Corporation: apCorp, Signer: apSigner, ExchangeId: "ex-1", SchemaId: 3, IssuerAccreditationId: 5, IssuerVsId: 2, VuaIssuerAccreditationId: 6, CredentialDigest: apDigest(), CredentialValidUntil: apTime("2027-06-01T12:00:00Z")}},
 		{"ac/MsgRecordCredentialPresentation", &acv1.MsgRecordCredentialPresentation{Corporation: apCorp, Signer: apSigner, ExchangeId: "ex-2", SchemaId: 3, VerifierAccreditationId: 7, VerifierVsId: 4, IssuerAccreditationId: 5, IssuerVsId: 2, VuaIssuerAccreditationId: 6, PresentationDigest: apDigest()}},
 
-		{"co/MsgUpdateParams", &cov1.MsgUpdateParams{Signer: apCouncil, Params: &cov1.Params{}, Keys: []string{"vs_registration_deposit"}}},
+		{"co/MsgUpdateParams", &cov1.MsgUpdateParams{Signer: apCouncil, Params: &cov1.Params{CorporationCreationFee: 5000}, Keys: []string{"corporation_creation_fee"}}},
 		{"co/MsgCreateCorporation", &cov1.MsgCreateCorporation{
 			Signer: apSigner, Members: []*cov1.Member{{Address: "verana1member", Weight: "1", Metadata: "m"}},
 			GroupMetadata: "g", GroupPolicyMetadata: "p",
@@ -140,8 +140,8 @@ func aminoParitySamples() []struct {
 			CredentialSchemaSchemaMaxSize: 8192, CredentialSchemaIssuerGrantorAccreditationValidityPeriodMaxDays: 3650,
 			CredentialSchemaVerifierGrantorAccreditationValidityPeriodMaxDays: 3650, CredentialSchemaIssuerAccreditationValidityPeriodMaxDays: 3650,
 			CredentialSchemaVerifierAccreditationValidityPeriodMaxDays: 3650, CredentialSchemaHolderAccreditationValidityPeriodMaxDays: 3650,
-			CredentialSchemaPresentationValidityPeriodMaxDays: 365,
-		}, Keys: []string{"credential_schema_schema_max_size", "credential_schema_presentation_validity_period_max_days"}}},
+			CredentialSchemaPresentationValidityPeriodMaxDays: 365, CredentialSchemaCreationFee: 3000,
+		}, Keys: []string{"credential_schema_schema_max_size", "credential_schema_presentation_validity_period_max_days", "credential_schema_creation_fee"}}},
 		{"cs/MsgCreateCredentialSchema", &csv1.MsgCreateCredentialSchema{
 			Corporation: apCorp, Signer: apSigner, JsonSchema: `{"$id":"vpr:verana:mainnet/cs/v1/js/1","title":"A & B <c>"}`,
 			IssuerOnboardingMode: 1, VerifierOnboardingMode: 2, PricingAssetType: 1, PricingAsset: "uvna", DigestAlgorithm: "sha384",
@@ -161,6 +161,7 @@ func aminoParitySamples() []struct {
 			VerifierAccreditationValidityPeriod: &csv1.OptionalUInt32{Value: 50}}},
 		{"cs/MsgArchiveCredentialSchema", &csv1.MsgArchiveCredentialSchema{Corporation: apCorp, Signer: apSigner, Id: 3, Archive: true}},
 
+		{"de/MsgUpdateParams", &dev1.MsgUpdateParams{Signer: apCouncil, Params: &dev1.Params{VsAccountFeePeriod: apDur(30 * day)}, Keys: []string{"vs_account_fee_period"}}},
 		{"de/MsgGrantDelegateAuthorization", &dev1.MsgGrantDelegateAuthorization{
 			Corporation: apCorp, Signer: apSigner, Grantee: "verana1grantee", MsgTypes: []dev1.MsgType{dev1.MsgType_MSG_TYPE_CREATE_ECOSYSTEM, dev1.MsgType_MSG_TYPE_STORE_DIGEST},
 			Expiration: apTime("2027-01-01T00:00:00Z"), AuthzSpendLimit: apCoins("uvna", "100"), AuthzSpendLimitPeriod: apDur(time.Hour),
@@ -174,6 +175,7 @@ func aminoParitySamples() []struct {
 		{"de/MsgGrantSponsorship/minimal", &dev1.MsgGrantSponsorship{Signer: apCorp, SponsoredCorporationId: 4}},
 		{"de/MsgRevokeSponsorship", &dev1.MsgRevokeSponsorship{Corporation: apCorp, Signer: apSigner, SponsoredCorporationId: 4}},
 
+		{"di/MsgUpdateParams", &div1.MsgUpdateParams{Signer: apCouncil, Params: &div1.Params{DigestCreationFee: 300}, Keys: []string{"digest_creation_fee"}}},
 		{"di/MsgStoreDigest", &div1.MsgStoreDigest{Corporation: apCorp, Signer: apSigner, Digest: apDigest(), VsId: 7, Expires: apTime("2026-01-02T03:04:05Z")}},
 		{"di/MsgRevokeDigest", &div1.MsgRevokeDigest{Corporation: apCorp, Signer: apSigner, Digest: apDigest(), AccreditationId: 3}},
 
@@ -183,12 +185,12 @@ func aminoParitySamples() []struct {
 			VnaHolderMaxYieldRate: "80000000000000000", UnbondingPeriod: apDur(21 * day), BondingEnabled: true,
 		}, Keys: []string{"validator_node_budget", "foundation_account", "bonding_enabled"}}},
 
-		{"ec/MsgUpdateParams", &ecv1.MsgUpdateParams{Signer: apCouncil, Params: &ecv1.Params{}, Keys: []string{"ecosystem_creation_deposit"}}},
+		{"ec/MsgUpdateParams", &ecv1.MsgUpdateParams{Signer: apCouncil, Params: &ecv1.Params{EcosystemCreationFee: 2000}, Keys: []string{"ecosystem_creation_fee"}}},
 		{"ec/MsgCreateEcosystem", &ecv1.MsgCreateEcosystem{Corporation: apCorp, Signer: apSigner, VsId: 2, Language: "en", DocUrl: "https://eco.example/egf.pdf", DocDigestSri: "sha384-abc"}},
 		{"ec/MsgUpdateEcosystem", &ecv1.MsgUpdateEcosystem{Corporation: apCorp, Signer: apSigner, Id: 7, VsId: 3, Transition: apDur(time.Hour)}},
 		{"ec/MsgArchiveEcosystem", &ecv1.MsgArchiveEcosystem{Corporation: apCorp, Signer: apSigner, Id: 7, Archive: true}},
 
-		{"gf/MsgUpdateParams", &gfv1.MsgUpdateParams{Signer: apCouncil, Params: &gfv1.Params{GfAcceptanceGraceMin: apDur(30 * day)}, Keys: []string{"gf_acceptance_grace_min"}}},
+		{"gf/MsgUpdateParams", &gfv1.MsgUpdateParams{Signer: apCouncil, Params: &gfv1.Params{GfAcceptanceGraceMin: apDur(30 * day), GfDocumentCreationFee: 400}, Keys: []string{"gf_acceptance_grace_min", "gf_document_creation_fee"}}},
 		{"gf/MsgAddGovernanceFrameworkDocument", &gfv1.MsgAddGovernanceFrameworkDocument{Corporation: apCorp, Signer: apSigner, EcosystemId: 7, DocLanguage: "en", DocUrl: "https://eco.example/egf-v2.pdf", DocDigestSri: "sha384-abc", Version: 2}},
 		{"gf/MsgAddGovernanceFrameworkDocument/network", &gfv1.MsgAddGovernanceFrameworkDocument{Signer: apCouncil, Network: true, DocLanguage: "en", DocUrl: "https://verana.example/ngf.pdf", DocDigestSri: "sha384-abc", Version: 2}},
 		{"gf/MsgIncreaseActiveGovernanceFrameworkVersion", &gfv1.MsgIncreaseActiveGovernanceFrameworkVersion{Corporation: apCorp, Signer: apSigner, EcosystemId: 7, AcceptanceGrace: apDur(30 * day)}},
@@ -212,7 +214,7 @@ func aminoParitySamples() []struct {
 		{"td/MsgRepaySlash", &tdv1.MsgRepaySlash{Corporation: apCorp, Signer: apSigner, VsId: 2, SchemaId: 3, Role: tdv1.AccreditationRole_ISSUER}},
 		{"td/MsgSetCorporationExclusion", &tdv1.MsgSetCorporationExclusion{Signer: apCouncil, CorporationId: 4, Excluded: true}},
 
-		{"vs/MsgUpdateParams", &vsv1.MsgUpdateParams{Signer: apCouncil, Params: &vsv1.Params{VsRegistrationDeposit: 1000, EcosystemCreationDeposit: 2000, VidRotationMaxTransition: apDur(7 * day), VsAccountFeePeriod: apDur(30 * day)}, Keys: []string{"vs_registration_deposit", "vs_account_fee_period"}}},
+		{"vs/MsgUpdateParams", &vsv1.MsgUpdateParams{Signer: apCouncil, Params: &vsv1.Params{VsCreationFee: 1000, VidRotationMaxTransition: apDur(7 * day)}, Keys: []string{"vs_creation_fee", "vid_rotation_max_transition"}}},
 		{"vs/MsgRegisterVerifiableService", &vsv1.MsgRegisterVerifiableService{
 			Corporation: apCorp, Signer: apSigner, Vid: "did:web:vs.example", VsAccount: "verana1vsaccount", VsAccountMsgTypes: sponsored,
 			VsAccountSpendLimit: apCoins("uvna", "70"), VsAccountFeeSpendLimit: apCoins("uvna", "40"), VsAccountPeriod: apDur(time.Hour),
@@ -234,6 +236,10 @@ func aminoParitySamples() []struct {
 
 		{"ac/MsgValidateOnboarding/minimal", &acv1.MsgValidateOnboarding{Corporation: apCorp, Signer: apSigner, Id: 4}},
 		{"cs/MsgUpdateParams/empty", &csv1.MsgUpdateParams{Signer: apCouncil, Params: &csv1.Params{}}},
+		{"co/MsgUpdateParams/empty", &cov1.MsgUpdateParams{Signer: apCouncil, Params: &cov1.Params{}}},
+		{"de/MsgUpdateParams/empty", &dev1.MsgUpdateParams{Signer: apCouncil, Params: &dev1.Params{}}},
+		{"di/MsgUpdateParams/empty", &div1.MsgUpdateParams{Signer: apCouncil, Params: &div1.Params{}}},
+		{"ec/MsgUpdateParams/empty", &ecv1.MsgUpdateParams{Signer: apCouncil, Params: &ecv1.Params{}}},
 		{"ds/MsgUpdateParams/empty", &dsv1.MsgUpdateParams{Signer: apCouncil, Params: &dsv1.Params{}}},
 		{"gf/MsgUpdateParams/empty", &gfv1.MsgUpdateParams{Signer: apCouncil, Params: &gfv1.Params{}}},
 		{"td/MsgUpdateParams/empty", &tdv1.MsgUpdateParams{Signer: apCouncil, Params: &tdv1.Params{}}},
