@@ -40,6 +40,9 @@ func (q queryServer) GetVerifiableService(ctx context.Context, req *types.QueryG
 	if err != nil {
 		return nil, status.Error(codes.Internal, err.Error())
 	}
+	if req.Vid != "" && vs.Vid != req.Vid {
+		return nil, status.Errorf(codes.NotFound, "no verifiable service has vid %q", req.Vid)
+	}
 	resp := &types.QueryGetVerifiableServiceResponse{VerifiableService: vs}
 	b, found, err := q.k.GetVsAccountBudget(ctx, id)
 	if err != nil {

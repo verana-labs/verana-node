@@ -1086,11 +1086,12 @@
   {
     "name": "vs/MsgUpdateVerifiableService",
     "type_url": "/verana.vs.v1.MsgUpdateVerifiableService",
-    "proto": "ChJ2ZXJhbmExY29ycG9yYXRpb24SDXZlcmFuYTFzaWduZXIYAiIRdmVyYW5hMXZzYWNjb3VudDIqAhgRMgoKBHV2bmESAjgwOgoKBHV2bmESAjMwQgMIoDg=",
+    "proto": "ChJ2ZXJhbmExY29ycG9yYXRpb24SDXZlcmFuYTFzaWduZXIYAiIRdmVyYW5hMXZzYWNjb3VudDIqAhgRMgoKBHV2bmESAjgwOgoKBHV2bmESAjMwQgMIoDhKGGRpZDp3ZWI6cmVzZXJ2ZWQuZXhhbXBsZQ==",
     "amino": {
       "type": "verana/x/vs/MsgUpdateVerifiableService",
       "value": {
         "corporation": "verana1corporation",
+        "reserved_vid": "did:web:reserved.example",
         "signer": "verana1signer",
         "vs_account": "verana1vsaccount2",
         "vs_account_fee_spend_limit": [
@@ -1110,6 +1111,20 @@
             "denom": "uvna"
           }
         ],
+        "vs_id": "2"
+      }
+    }
+  },
+  {
+    "name": "vs/MsgUpdateVerifiableService/release-reserved",
+    "type_url": "/verana.vs.v1.MsgUpdateVerifiableService",
+    "proto": "ChJ2ZXJhbmExY29ycG9yYXRpb24SDXZlcmFuYTFzaWduZXIYAlAB",
+    "amino": {
+      "type": "verana/x/vs/MsgUpdateVerifiableService",
+      "value": {
+        "corporation": "verana1corporation",
+        "release_reserved_vid": true,
+        "signer": "verana1signer",
         "vs_id": "2"
       }
     }

@@ -7,6 +7,8 @@ import (
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	sdkerrors "github.com/cosmos/cosmos-sdk/types/errors"
 	"github.com/stretchr/testify/require"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 
 	"github.com/verana-labs/verana-node/util/events"
 	"github.com/verana-labs/verana-node/x/vs/keeper"
@@ -20,12 +22,17 @@ func TestRotateVerifiableIdentifier(t *testing.T) {
 	f.ctx = events.WithProposalPolicy(f.ctx, sdk.MustAccAddressFromBech32(corp))
 	id := f.register(t, 7, vid1, "")
 	const vid2 = "did:web:rotated.example"
+	f.reserve(t, corp, id, vid2)
+	sends := len(f.bank.sends)
+	f.resetEvents()
 
 	_, err := ms.RotateVerifiableIdentifier(f.ctx, &types.MsgRotateVerifiableIdentifier{Signer: corp, VsId: id, Vid: vid2})
 	require.NoError(t, err)
 	vs, err := f.keeper.GetVerifiableService(f.ctx, id)
 	require.NoError(t, err)
 	require.Equal(t, vid2, vs.Vid)
+	require.Equal(t, vid1, vs.ReservedVid)
+	require.Len(t, f.bank.sends, sends, "a rotation costs nothing")
 	attrs, ok := f.event(types.EventTypeRotateVerifiableIdentifier)
 	require.True(t, ok)
 	require.Equal(t, "1", attrs["vs_id"])
@@ -35,15 +42,34 @@ func TestRotateVerifiableIdentifier(t *testing.T) {
 	require.Equal(t, f.ctx.BlockTime().Add(types.DefaultVidRotationMaxTransition).Format(time.RFC3339), attrs["transition_until"])
 	require.Contains(t, attrs, "msg")
 
-	// The former string is free at once, for any entry.
-	f.register(t, 8, vid1, "")
+	// The former string stays with the entry, as its reserved identifier.
+	f.requireHeldBy(t, vid1, id)
+	f.requireHeldBy(t, vid2, id)
+	require.ErrorIs(t, f.registerErr(8, vid1), types.ErrVidTaken)
+	qs := keeper.NewQueryServerImpl(f.keeper)
+	got, err := qs.GetVerifiableService(f.ctx, &types.QueryGetVerifiableServiceRequest{Vid: vid2})
+	require.NoError(t, err)
+	require.Equal(t, id, got.VerifiableService.Id)
+	_, err = qs.GetVerifiableService(f.ctx, &types.QueryGetVerifiableServiceRequest{Vid: vid1})
+	require.Equal(t, codes.NotFound, status.Code(err), "a reserved identifier matches nothing")
 
+	// Rotating back needs no new reservation and no fee.
 	zero := time.Duration(0)
 	f.resetEvents()
-	_, err = ms.RotateVerifiableIdentifier(f.ctx, &types.MsgRotateVerifiableIdentifier{Signer: corp, VsId: id, Vid: "did:web:third.example", Transition: &zero})
+	_, err = ms.RotateVerifiableIdentifier(f.ctx, &types.MsgRotateVerifiableIdentifier{Signer: corp, VsId: id, Vid: vid1, Transition: &zero})
 	require.NoError(t, err)
+	vs, err = f.keeper.GetVerifiableService(f.ctx, id)
+	require.NoError(t, err)
+	require.Equal(t, vid1, vs.Vid)
+	require.Equal(t, vid2, vs.ReservedVid)
+	require.Len(t, f.bank.sends, sends)
 	attrs, _ = f.event(types.EventTypeRotateVerifiableIdentifier)
+	require.Equal(t, vid2, attrs["former"])
 	require.Equal(t, "2026-11-29T10:00:00Z", attrs["transition_until"])
+
+	// Once the corporation releases the string, another entry can register it.
+	f.release(t, corp, id)
+	f.register(t, 8, vid2, "")
 }
 
 func TestRotateVerifiableIdentifier_Refused(t *testing.T) {
@@ -53,6 +79,9 @@ func TestRotateVerifiableIdentifier_Refused(t *testing.T) {
 	f.ctx = events.WithProposalPolicy(f.ctx, sdk.MustAccAddressFromBech32(corp))
 	id := f.register(t, 7, vid1, "")
 	theirs := f.register(t, 8, "did:web:other.example", "")
+	unreserved := f.register(t, 7, "did:web:unreserved.example", "")
+	const reserved = "did:web:x.example"
+	f.reserve(t, corp, id, reserved)
 	tooLong := types.DefaultVidRotationMaxTransition + time.Second
 	negative := -time.Second
 	subSecond := 1500 * time.Millisecond
@@ -61,31 +90,34 @@ func TestRotateVerifiableIdentifier_Refused(t *testing.T) {
 		name string
 		msg  *types.MsgRotateVerifiableIdentifier
 		err  error
-		text string
 	}{
-		{"delegate signer", &types.MsgRotateVerifiableIdentifier{Signer: addr(6, false).String(), VsId: id, Vid: "did:web:x.example"}, sdkerrors.ErrUnauthorized, ""},
-		{"not owner", &types.MsgRotateVerifiableIdentifier{Signer: corp, VsId: theirs, Vid: "did:web:x.example"}, types.ErrNotOwner, ""},
-		{"not found", &types.MsgRotateVerifiableIdentifier{Signer: corp, VsId: 99, Vid: "did:web:x.example"}, types.ErrVerifiableServiceNotFound, ""},
-		{"same vid", &types.MsgRotateVerifiableIdentifier{Signer: corp, VsId: id, Vid: vid1}, types.ErrInvalidVid, ""},
-		{"vid taken", &types.MsgRotateVerifiableIdentifier{Signer: corp, VsId: id, Vid: "did:web:other.example"}, types.ErrVidTaken, ""},
-		{"invalid vid", &types.MsgRotateVerifiableIdentifier{Signer: corp, VsId: id, Vid: "has space:x y"}, types.ErrInvalidVid, ""},
-		{"transition above max", &types.MsgRotateVerifiableIdentifier{Signer: corp, VsId: id, Vid: "did:web:x.example", Transition: &tooLong}, types.ErrInvalidTransition, ""},
-		{"negative transition", &types.MsgRotateVerifiableIdentifier{Signer: corp, VsId: id, Vid: "did:web:x.example", Transition: &negative}, types.ErrInvalidTransition, ""},
-		{"sub-second transition", &types.MsgRotateVerifiableIdentifier{Signer: corp, VsId: id, Vid: "did:web:x.example", Transition: &subSecond}, types.ErrInvalidTransition, ""},
+		{"delegate signer", &types.MsgRotateVerifiableIdentifier{Signer: addr(6, false).String(), VsId: id, Vid: reserved}, sdkerrors.ErrUnauthorized},
+		{"not owner", &types.MsgRotateVerifiableIdentifier{Signer: corp, VsId: theirs, Vid: reserved}, types.ErrNotOwner},
+		{"not found", &types.MsgRotateVerifiableIdentifier{Signer: corp, VsId: 99, Vid: reserved}, types.ErrVerifiableServiceNotFound},
+		{"nothing reserved", &types.MsgRotateVerifiableIdentifier{Signer: corp, VsId: unreserved, Vid: reserved}, types.ErrInvalidVid},
+		{"not the reserved identifier", &types.MsgRotateVerifiableIdentifier{Signer: corp, VsId: id, Vid: "did:web:another.example"}, types.ErrInvalidVid},
+		{"the current vid", &types.MsgRotateVerifiableIdentifier{Signer: corp, VsId: id, Vid: vid1}, types.ErrInvalidVid},
+		{"a string of another entry", &types.MsgRotateVerifiableIdentifier{Signer: corp, VsId: id, Vid: "did:web:other.example"}, types.ErrInvalidVid},
+		{"invalid vid", &types.MsgRotateVerifiableIdentifier{Signer: corp, VsId: id, Vid: "has space:x y"}, types.ErrInvalidVid},
+		{"transition above max", &types.MsgRotateVerifiableIdentifier{Signer: corp, VsId: id, Vid: reserved, Transition: &tooLong}, types.ErrInvalidTransition},
+		{"negative transition", &types.MsgRotateVerifiableIdentifier{Signer: corp, VsId: id, Vid: reserved, Transition: &negative}, types.ErrInvalidTransition},
+		{"sub-second transition", &types.MsgRotateVerifiableIdentifier{Signer: corp, VsId: id, Vid: reserved, Transition: &subSecond}, types.ErrInvalidTransition},
 	}
 	for _, tc := range testCases {
 		t.Run(tc.name, func(t *testing.T) {
 			_, err := ms.RotateVerifiableIdentifier(f.ctx, tc.msg)
-			if tc.err != nil {
-				require.ErrorIs(t, err, tc.err)
-			} else {
-				require.ErrorContains(t, err, tc.text)
-			}
+			require.ErrorIs(t, err, tc.err)
 			vs, err := f.keeper.GetVerifiableService(f.ctx, id)
 			require.NoError(t, err)
 			require.Equal(t, vid1, vs.Vid)
+			require.Equal(t, reserved, vs.ReservedVid)
 		})
 	}
+
+	// A reserved identifier replaced after the vote makes the rotation fail.
+	f.reserve(t, corp, id, "did:web:replaced.example")
+	_, err := ms.RotateVerifiableIdentifier(f.ctx, &types.MsgRotateVerifiableIdentifier{Signer: corp, VsId: id, Vid: reserved})
+	require.ErrorIs(t, err, types.ErrInvalidVid)
 }
 
 func TestRotateVerifiableIdentifier_OnlyThroughOwnProposal(t *testing.T) {
@@ -94,6 +126,7 @@ func TestRotateVerifiableIdentifier_OnlyThroughOwnProposal(t *testing.T) {
 	corp := f.corporation(7, 1)
 	other := f.corporation(8, 2)
 	id := f.register(t, 7, vid1, "")
+	f.reserve(t, corp, id, "did:web:rotated.example")
 	msg := &types.MsgRotateVerifiableIdentifier{Signer: corp, VsId: id, Vid: "did:web:rotated.example"}
 
 	for name, ctx := range map[string]sdk.Context{

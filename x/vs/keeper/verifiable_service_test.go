@@ -22,6 +22,8 @@ func TestCheckCorporationRegistration(t *testing.T) {
 
 	f.register(t, 4, vid1, account)
 	require.ErrorIs(t, f.keeper.CheckCorporationRegistration(f.ctx, vid1, ""), types.ErrVidTaken)
+	f.reserve(t, f.corporation(5, 5), f.register(t, 5, "did:web:r.example", ""), "did:web:held.example")
+	require.ErrorIs(t, f.keeper.CheckCorporationRegistration(f.ctx, "did:web:held.example", ""), types.ErrVidTaken)
 	require.ErrorIs(t, f.keeper.CheckCorporationRegistration(f.ctx, "no-scheme", ""), types.ErrInvalidVid)
 	require.ErrorIs(t, f.keeper.CheckCorporationRegistration(f.ctx, "did:web:c.example", account), types.ErrInvalidVsAccount)
 }

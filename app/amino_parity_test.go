@@ -222,7 +222,9 @@ func aminoParitySamples() []struct {
 		{"vs/MsgUpdateVerifiableService", &vsv1.MsgUpdateVerifiableService{
 			Corporation: apCorp, Signer: apSigner, VsId: 2, VsAccount: "verana1vsaccount2", VsAccountMsgTypes: sponsored,
 			VsAccountSpendLimit: apCoins("uvna", "80"), VsAccountFeeSpendLimit: apCoins("uvna", "30"), VsAccountPeriod: apDur(2 * time.Hour),
+			ReservedVid: "did:web:reserved.example",
 		}},
+		{"vs/MsgUpdateVerifiableService/release-reserved", &vsv1.MsgUpdateVerifiableService{Corporation: apCorp, Signer: apSigner, VsId: 2, ReleaseReservedVid: true}},
 		{"vs/MsgUpdateVerifiableService/clear-account", &vsv1.MsgUpdateVerifiableService{Corporation: apCorp, Signer: apSigner, VsId: 2}},
 		{"vs/MsgRotateVerifiableIdentifier", &vsv1.MsgRotateVerifiableIdentifier{Signer: apCorp, VsId: 2, Vid: "did:web:new.example", Transition: apDur(time.Hour)}},
 

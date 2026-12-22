@@ -665,15 +665,20 @@ func TestNetworkFee_WorstCaseShapesFitDefaultCaps(t *testing.T) {
 				VsAccount: keyAddr(secp256k1.GenPrivKey()), VsAccountMsgTypes: vsTypes(), VsAccountPeriod: &period,
 				VsAccountSpendLimit: sdk.NewCoins(sdk.NewInt64Coin("uusdc", 1e11), sdk.NewInt64Coin("uvna", 1e11)), VsAccountFeeSpendLimit: uvnaCoins(1e11)}
 		}),
-		"update verifiable service to a VS account of 3 other entries": byRoot(func(w *capWorld, ctx sdk.Context, signer string) sdk.Msg {
+		"update verifiable service to a VS account of 3 other entries, replacing a reserved identifier": byRoot(func(w *capWorld, ctx sdk.Context, signer string) sdk.Msg {
 			acct := keyAddr(secp256k1.GenPrivKey())
 			for i := 0; i < 3; i++ {
 				_, err := vskeeper.NewMsgServerImpl(w.a.VsKeeper).UpdateVerifiableService(ctx, &vstypes.MsgUpdateVerifiableService{Corporation: w.rootCorp.String(), Signer: w.rootCorp.String(),
 					VsId: w.vsOf(ctx, 19, fmt.Sprintf("r%d", i)), VsAccount: acct, VsAccountMsgTypes: vsTypes(), VsAccountSpendLimit: uvnaCoins(1e10), VsAccountFeeSpendLimit: uvnaCoins(1e10), VsAccountPeriod: &period})
 				require.NoError(w.t, err)
 			}
+			// The entry already reserves a string, which the message replaces by one of 512 characters.
+			_, err := vskeeper.NewMsgServerImpl(w.a.VsKeeper).UpdateVerifiableService(ctx, &vstypes.MsgUpdateVerifiableService{Corporation: w.rootCorp.String(), Signer: w.rootCorp.String(),
+				VsId: w.rootVS, ReservedVid: "did:web:reserved.example"})
+			require.NoError(w.t, err)
 			return &vstypes.MsgUpdateVerifiableService{Corporation: w.rootCorp.String(), Signer: signer, VsId: w.rootVS, VsAccount: acct, VsAccountMsgTypes: vsTypes(), VsAccountPeriod: &period,
-				VsAccountSpendLimit: sdk.NewCoins(sdk.NewInt64Coin("uusdc", 1e11), sdk.NewInt64Coin("uvna", 1e11)), VsAccountFeeSpendLimit: uvnaCoins(1e11)}
+				VsAccountSpendLimit: sdk.NewCoins(sdk.NewInt64Coin("uusdc", 1e11), sdk.NewInt64Coin("uvna", 1e11)), VsAccountFeeSpendLimit: uvnaCoins(1e11),
+				ReservedVid: "did:web:" + strings.Repeat("r", 504)}
 		}),
 		"update corporation": byRoot(func(w *capWorld, ctx sdk.Context, signer string) sdk.Msg {
 			return &cotypes.MsgUpdateCorporation{Corporation: w.rootCorp.String(), Signer: signer, VsId: rootVS2(w, ctx)}
