@@ -182,10 +182,13 @@ func (app *App) createModuleAccounts(ctx sdk.Context) error {
 	return nil
 }
 
-// assertGenesisReferences checks what any genesis resolves: corporations' own vs_id, ecosystems' vs_id, the NGF in force
+// assertGenesisReferences checks what any genesis resolves: corporations' own vs_id (when set), ecosystems' vs_id, the NGF in force
 // and no acceptance of a later version.
 func (app *App) assertGenesisReferences(ctx sdk.Context) error {
 	if err := app.CoKeeper.WalkCorporations(ctx, func(co cotypes.Corporation) (bool, error) {
+		if co.VsId == 0 {
+			return false, nil
+		}
 		owner, err := app.VsKeeper.GetVerifiableServiceCorporationID(ctx, co.VsId)
 		if err != nil {
 			return true, fmt.Errorf("corporation %d: vs_id %d: %w", co.Id, co.VsId, err)

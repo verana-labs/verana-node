@@ -82,6 +82,7 @@ A corporation's group admin messages, and a seat's council votes, proposals and 
 - The signing account is `signer` in every VPR module. It replaces `authority` (every `MsgUpdateParams`, the council messages of `xr`) and `operator` (the delegable messages of `co`, `ec`, `cs`, `gf`, `td`, `pp`, `di` and `de` in v0.10). In `xr`, the v0.10 `operator` was the feeder, never delegable: it signed Update Exchange Rate and was the grantee of the authorization messages. It is now `signer` and `feeder`. A delegable message also names the `corporation` it acts for. On the group-proposal path, `signer` is the corporation's policy address. The `poa` messages `MsgAddValidator` and `MsgRemoveValidator` keep `authority`.
 - Every `MsgUpdateParams` takes `keys`, the names of the parameters to update (their field names in `params`). Only those are written; the other fields of `params` are ignored. An empty list, an unknown or repeated name, and the immutable `td` parameters are refused.
 - DIDs are gone from the entities and messages: `Corporation.did` and `Ecosystem.did` are replaced by `vs_id`, a `VerifiableService` entry whose `vid` is the identifier. `MsgUpdateCorporation` and `MsgUpdateEcosystem` take `vs_id`.
+- A corporation may have no identifier: `Corporation.vs_id` is 0 until Update Corporation names an entry. `MsgCreateCorporation.vid` is optional; without it no entry is registered, and `vs_account` and every `vs_account_*` field must be empty (else the message aborts). `MsgCreateCorporationResponse.vs_id` is 0 then. A genesis corporation may carry `vs_id` 0.
 - Identifiers: a `vid` is a DID and nothing else (`vs`, `co` and genesis). A new field `reserved_vid` on `VerifiableService` holds a second string for the entry, and `MsgUpdateVerifiableService` takes `reserved_vid` (9) and `release_reserved_vid` (10). `MsgRotateVerifiableIdentifier` no longer introduces a string: its `vid` must be the entry's `reserved_vid`, and the two strings swap. See "Identifiers" below.
 - `Ecosystem.corporation_id` and every `modified` field are removed.
 - `cs`: `*_validation_validity_period` becomes `*_accreditation_validity_period`, in the schema, `MsgUpdateCredentialSchema` and the parameters. The list query drops the onboarding-mode and `modified_after` filters.
@@ -159,7 +160,7 @@ These inputs must have the following form, and any other value is refused:
 - A transaction pays `ceil(gas_limit × network_gas_price_native)` in `uvna`; `/td/v1/gas-price` returns the price. A fee in another denom is refused (code 10), and so is a lower fee (code 13). The chain deducts exactly that amount, never the excess of a higher declared fee. Validators apply no local minimum gas price.
 - A fee-granted transaction names a fee granter other than its signer: a delegate or VS account paid by its corporation, or an account paid by a sponsor. It is refused (code 41) when its `gas_limit` exceeds the gas cap, the sum of `max_gas_per_msg_type` (also in `/td/v1/gas-price`) over its messages. A message type without an entry counts 0.
 - A message that creates an entry pays its creation fee in `uvna`, at the rate of the block, to the distribution pool. A fee of 0 costs nothing and needs no exchange rate; a fee above 0 aborts the message while the genesis exchange rate is disabled or expired.
-  - Create Corporation: `signer` pays `corporation_creation_fee`, `gf_document_creation_fee` and `vs_creation_fee`, and must be able to spend their sum before the group is created.
+  - Create Corporation: `signer` pays `corporation_creation_fee`, `gf_document_creation_fee` and, when a `vid` is given, `vs_creation_fee`, and must be able to spend their sum before the group is created.
   - Create Ecosystem pays `ecosystem_creation_fee` and `gf_document_creation_fee`, Create Credential Schema `credential_schema_creation_fee`, Register Verifiable Service `vs_creation_fee`, and Store Digest `digest_creation_fee`. The corporation's funding account pays: its sponsor when the sponsorship lists the message type, else its policy address. A delegate's spend limit and a VS account's budget count the fee.
   - Add Governance Framework Document pays `gf_document_creation_fee` when it creates a document, from the corporation's funding account or, when `network` is true, from the council account. A document that replaces an existing one is free.
   - Store Digest pays only when it creates the entry. A digest already stored, and a digest anchored by an issuance, are free.
@@ -188,10 +189,11 @@ The events of the VPR modules follow the convention of the per-method catalogue 
 
 Creation fees in events:
 
-- The `deposit` attribute of `create_corporation`, `create_ecosystem` and `register_verifiable_service` is renamed `creation_fee`. For `create_corporation` it is the sum of the three fees the signer paid, for `create_ecosystem` the sum of the ecosystem and document fees.
+- The `deposit` attribute of `create_corporation`, `create_ecosystem` and `register_verifiable_service` is renamed `creation_fee`. For `create_corporation` it is the sum of the fees the signer paid (the identifier fee only with a `vid`), for `create_ecosystem` the sum of the ecosystem and document fees.
 - `funding_account` is the account that paid. It is absent when the fee is 0. `create_corporation` now carries it (the signer).
 - `create_credential_schema` and `store_digest` carry `creation_fee` and `funding_account`.
 - `add_governance_framework_document` carries them only when it created a document; a replaced document has neither.
+- `create_corporation` carries `vs_id` and `vid` only when an entry was registered, and `vs_account` only with it. `update_corporation` carries `former_vs_id` only when the corporation had an entry.
 
 Event types by module:
 

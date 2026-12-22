@@ -252,7 +252,7 @@
         },
         "vid": {
           "type": "string",
-          "description": "vid is the identifier registered as the Corporation's VerifiableService entry."
+          "description": "vid is the identifier registered as the Corporation's VerifiableService\nentry; empty registers none, and then vs_account and every vs_account_*\nfield must be empty."
         },
         "vs_account": {
           "type": "string",
@@ -305,7 +305,8 @@
         },
         "vs_id": {
           "type": "string",
-          "format": "uint64"
+          "format": "uint64",
+          "description": "vs_id is the registered entry; 0 when no vid was given."
         }
       }
     },

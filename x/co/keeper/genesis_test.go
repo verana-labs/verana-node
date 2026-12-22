@@ -19,7 +19,7 @@ func TestGenesis_InitExport_RoundTrip(t *testing.T) {
 	gs := types.GenesisState{
 		Params: types.DefaultParams(),
 		Corporations: []types.Corporation{
-			{Id: 1, PolicyAddress: tkPolicy, VsId: 3, Created: time.Unix(1, 0).UTC(), Language: "en", ActiveVersion: 1, AcceptedNgfVersion: 1},
+			{Id: 1, PolicyAddress: tkPolicy, VsId: 0, Created: time.Unix(1, 0).UTC(), Language: "en", ActiveVersion: 1, AcceptedNgfVersion: 1},
 			{Id: 2, PolicyAddress: tkPolicy2, VsId: 4, Created: time.Unix(2, 0).UTC(), Language: "fr", ActiveVersion: 2, AcceptedNgfVersion: 1,
 				AcceptanceDeadline: &deadline, SponsorCorporationId: 1},
 		},
@@ -43,7 +43,6 @@ func TestInitGenesis_RefusesWhatValidateRefuses(t *testing.T) {
 		wantErr error
 	}{
 		"one policy in two spellings": {[]types.Corporation{corp(1, tkPolicy), corp(2, strings.ToUpper(tkPolicy))}, types.ErrPolicyAddressAlreadyBound},
-		"vs_id 0":                     {[]types.Corporation{func() types.Corporation { c := corp(1, tkPolicy); c.VsId = 0; return c }()}, types.ErrInvalidVsID},
 		"accepted_ngf_version 0":      {[]types.Corporation{func() types.Corporation { c := corp(1, tkPolicy); c.AcceptedNgfVersion = 0; return c }()}, types.ErrInvalidAcceptedNgfVersion},
 		"sub-second created":          {[]types.Corporation{func() types.Corporation { c := corp(1, tkPolicy); c.Created = time.Unix(100, 5e8); return c }()}, types.ErrInvalidTimestamp},
 		"counter below highest id":    {[]types.Corporation{corp(3, tkPolicy)}, types.ErrInvalidCounter},

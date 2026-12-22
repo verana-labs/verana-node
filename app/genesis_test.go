@@ -231,6 +231,17 @@ func TestInitChain_RequiresCompleteCorporations(t *testing.T) {
 	}
 }
 
+// A corporation may name no entry of its own (vs_id 0), at genesis as in a message.
+func TestInitChain_CorporationWithoutVsID(t *testing.T) {
+	a := newTestApp(t)
+	gs, _ := councilGenesis(t, a, 3)
+	mutate(t, a, gs, cotypes.ModuleName, func(g *cotypes.GenesisState) { g.Corporations[1].VsId = 0 })
+	require.NoError(t, initChain(t, a, gs))
+	co, err := a.CoKeeper.GetCorporation(a.NewContext(false), 2)
+	require.NoError(t, err)
+	require.Zero(t, co.VsId)
+}
+
 // A corporation administers its group in either spelling of its policy address.
 func TestInitChain_GroupAdministeredInUpperCase(t *testing.T) {
 	a := newTestApp(t)

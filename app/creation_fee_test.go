@@ -1,6 +1,7 @@
 package app
 
 import (
+	"fmt"
 	"testing"
 	"time"
 
@@ -119,6 +120,83 @@ func TestCreateCorporation_CreationFees_App(t *testing.T) {
 	_, err = ms.CreateCorporation(ctx, create)
 	require.NoError(t, err)
 	require.Equal(t, signerBefore, uvnaOf(ctx, a, signer))
+}
+
+// Create Corporation without a vid: no entry and no vs_creation_fee, even with
+// the rate stale and the fee set; the entry is registered and named afterwards,
+// and the state exports and imports with and without it.
+func TestCreateCorporation_WithoutVid_App(t *testing.T) {
+	e, ctx, _ := creationFeeEnv(t)
+	a := e.app
+	co := a.CoKeeper.GetParams(ctx)
+	co.CorporationCreationFee = 5
+	require.NoError(t, a.CoKeeper.SetParams(ctx, co))
+	vs, err := a.VsKeeper.Params.Get(ctx)
+	require.NoError(t, err)
+	vs.VsCreationFee = 10
+	require.NoError(t, a.VsKeeper.Params.Set(ctx, vs))
+	e.completeCorporation(t, ctx)
+
+	ngf, err := a.GfKeeper.NetworkGFVersionInForce(ctx)
+	require.NoError(t, err)
+	policy, err := cdctypes.NewAnyWithValue(&group.ThresholdDecisionPolicy{Threshold: "1", Windows: &group.DecisionPolicyWindows{VotingPeriod: time.Hour}})
+	require.NoError(t, err)
+	create := &cotypes.MsgCreateCorporation{
+		Signer: e.other.String(), Members: []cotypes.Member{{Address: e.opAddr().String(), Weight: "1"}}, DecisionPolicy: policy,
+		Language: "en", DocUrl: "https://example.com/cgf.pdf", DocDigestSri: feeTestDigestSRI, NgfVersion: ngf,
+	}
+	ms := cokeeper.NewMsgServerImpl(a.CoKeeper)
+	pool := authtypes.NewModuleAddress(dstypes.ModuleName)
+	signer := sdk.MustAccAddressFromBech32(create.Signer)
+
+	// A vs account without a vid is refused before anything is charged.
+	signerBefore, poolBefore := uvnaOf(ctx, a, signer), uvnaOf(ctx, a, pool)
+	create.VsAccount = e.opAddr().String()
+	_, err = ms.CreateCorporation(ctx, create)
+	require.ErrorIs(t, err, vstypes.ErrInvalidRequest)
+	create.VsAccount = ""
+	require.Equal(t, signerBefore, uvnaOf(ctx, a, signer))
+
+	// 5 x 3 native units: the identifier fee of 30 is not part of the sum.
+	resp, err := ms.CreateCorporation(ctx, create)
+	require.NoError(t, err)
+	require.Zero(t, resp.VsId)
+	require.Equal(t, signerBefore-15, uvnaOf(ctx, a, signer))
+	require.Equal(t, poolBefore+15, uvnaOf(ctx, a, pool))
+	attrs := coEventAttrs(ctx, cotypes.EventTypeCreateCorporation)
+	require.Equal(t, "15", attrs["creation_fee"])
+	for _, key := range []string{"vs_id", "vid", "vs_account"} {
+		require.NotContains(t, attrs, key)
+	}
+	got, err := a.CoKeeper.GetCorporation(ctx, resp.CorporationId)
+	require.NoError(t, err)
+	require.Zero(t, got.VsId)
+
+	// The state exports and imports with the corporation unnamed.
+	gs := a.CoKeeper.ExportGenesis(ctx)
+	bz := a.AppCodec().MustMarshalJSON(gs)
+	var back cotypes.GenesisState
+	require.NoError(t, a.AppCodec().UnmarshalJSON(bz, &back))
+	require.NoError(t, back.Validate())
+	cctx, _ := ctx.CacheContext()
+	require.NoError(t, a.CoKeeper.InitGenesis(cctx, back))
+	require.Equal(t, gs, a.CoKeeper.ExportGenesis(cctx))
+
+	// Register Verifiable Service (the corporation pays 30), then Update Corporation names the entry.
+	require.NoError(t, a.BankKeeper.SendCoins(ctx, e.other, sdk.MustAccAddressFromBech32(resp.PolicyAddress), uvnaCoins(30)))
+	reg, err := vskeeper.NewMsgServerImpl(a.VsKeeper).RegisterVerifiableService(ctx, &vstypes.MsgRegisterVerifiableService{
+		Corporation: resp.PolicyAddress, Signer: resp.PolicyAddress, Vid: "did:web:later.example",
+	})
+	require.NoError(t, err)
+	ctx = ctx.WithEventManager(sdk.NewEventManager())
+	_, err = ms.UpdateCorporation(ctx, &cotypes.MsgUpdateCorporation{Corporation: resp.PolicyAddress, Signer: resp.PolicyAddress, VsId: reg.Id})
+	require.NoError(t, err)
+	attrs = coEventAttrs(ctx, cotypes.EventTypeUpdateCorporation)
+	require.Equal(t, fmt.Sprint(reg.Id), attrs["vs_id"])
+	require.NotContains(t, attrs, "former_vs_id")
+	got, err = a.CoKeeper.GetCorporation(ctx, resp.CorporationId)
+	require.NoError(t, err)
+	require.Equal(t, reg.Id, got.VsId)
 }
 
 // Create Credential Schema, Add Governance Framework Document and Store Digest

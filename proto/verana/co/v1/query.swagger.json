@@ -158,7 +158,8 @@
         },
         "vs_id": {
           "type": "string",
-          "format": "uint64"
+          "format": "uint64",
+          "description": "vs_id is the entry of the corporation's own identifier; 0 while it has none."
         }
       },
       "description": "CorporationWithGF is the query response shape including nested governance\nframework versions (each with its documents), returned by MOD-CO-QRY-1."
