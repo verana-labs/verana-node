@@ -463,7 +463,7 @@ export const QueryListVerifiableServicesResponse = {
 export interface Query {
   /** [MOD-VS-QRY-3] List Module Parameters. */
   Params(request: QueryParamsRequest): Promise<QueryParamsResponse>;
-  /** GetVerifiableService returns the entry with the given id or current vid [MOD-VS-QRY-1]. */
+  /** GetVerifiableService returns the entry with the given id or current vid, not a reserved one [MOD-VS-QRY-1]. */
   GetVerifiableService(request: QueryGetVerifiableServiceRequest): Promise<QueryGetVerifiableServiceResponse>;
   /** ListVerifiableServices lists the entries of a VS account, ordered by id [MOD-VS-QRY-2]. */
   ListVerifiableServices(request: QueryListVerifiableServicesRequest): Promise<QueryListVerifiableServicesResponse>;

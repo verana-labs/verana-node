@@ -21,16 +21,6 @@ import (
 	"golang.org/x/text/language"
 )
 
-// didRe enforces W3C DID Core syntax: `did:` <method-name> `:` <method-specific-id>,
-// followed by an optional DID-URL fragment (`#...`) and/or query (`?...`).
-//   - method-name is lowercase letters/digits only (per the spec).
-//   - method-specific-id allows alphanumerics, `.` `_` `-` `:` `/` and `%`
-//     (percent-encoding, e.g. did:webvh).
-var didRe = regexp.MustCompile(`^did:[a-z0-9]+:[A-Za-z0-9._:/%\-]+(#[^\s]*)?(\?[^\s]*)?$`)
-
-// IsValidDID reports whether s is a syntactically valid DID (or DID URL).
-func IsValidDID(s string) bool { return didRe.MatchString(s) }
-
 // sriDigestLength is the digest length of each accepted SRI hash algorithm.
 var sriDigestLength = map[string]int{"sha384": 48, "sha512": 64}
 

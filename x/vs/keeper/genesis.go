@@ -30,8 +30,13 @@ func (k Keeper) InitGenesis(ctx context.Context, genState types.GenesisState) er
 		if err := k.VerifiableServices.Set(ctx, vs.Id, r); err != nil {
 			return err
 		}
-		if err := k.ByVid.Set(ctx, vidKey(vs.Vid), vs.Id); err != nil {
-			return err
+		for _, vid := range []string{vs.Vid, vs.ReservedVid} {
+			if vid == "" {
+				continue
+			}
+			if err := k.ByVid.Set(ctx, vidKey(vid), vs.Id); err != nil {
+				return err
+			}
 		}
 		if len(r.VsAccount) > 0 {
 			if err := k.ByVsAccount.Set(ctx, collections.Join(sdk.AccAddress(r.VsAccount), vs.Id)); err != nil {

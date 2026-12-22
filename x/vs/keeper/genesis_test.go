@@ -7,6 +7,9 @@ import (
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	"github.com/stretchr/testify/require"
 
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
+
 	detypes "github.com/verana-labs/verana-node/x/de/types"
 	"github.com/verana-labs/verana-node/x/vs/keeper"
 	"github.com/verana-labs/verana-node/x/vs/types"
@@ -25,7 +28,7 @@ func TestGenesis(t *testing.T) {
 				MsgTypes:      []detypes.MsgType{detypes.MsgType_MSG_TYPE_STORE_DIGEST},
 				Period:        &period,
 				FeeSpendLimit: sdk.NewCoins(sdk.NewInt64Coin("uvna", 3))},
-			{Id: 5, CorporationId: 8, Vid: "did:web:b.example", Created: created},
+			{Id: 5, CorporationId: 8, Vid: "did:web:b.example", ReservedVid: "did:web:b-next.example", Created: created},
 		},
 		NextVerifiableServiceId: 6,
 		VsAccountBudgets: []types.VsAccountBudget{
@@ -45,7 +48,12 @@ func TestGenesis(t *testing.T) {
 	resp, err := qs.GetVerifiableService(f.ctx, &types.QueryGetVerifiableServiceRequest{Vid: "did:web:b.example"})
 	require.NoError(t, err)
 	require.Equal(t, uint64(5), resp.VerifiableService.Id)
+	require.Equal(t, "did:web:b-next.example", resp.VerifiableService.ReservedVid)
 	require.Nil(t, resp.Budget)
+	f.requireHeldBy(t, "did:web:b-next.example", 5)
+	_, err = qs.GetVerifiableService(f.ctx, &types.QueryGetVerifiableServiceRequest{Vid: "did:web:b-next.example"})
+	require.Equal(t, codes.NotFound, status.Code(err))
+	require.ErrorIs(t, f.registerErr(9, "did:web:b-next.example"), types.ErrVidTaken)
 	resp, err = qs.GetVerifiableService(f.ctx, &types.QueryGetVerifiableServiceRequest{Id: 2})
 	require.NoError(t, err)
 	require.Equal(t, &gs.VsAccountBudgets[0], resp.Budget)

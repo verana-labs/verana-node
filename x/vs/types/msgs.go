@@ -58,6 +58,14 @@ func (m *MsgUpdateVerifiableService) ValidateBasic() error {
 	if err := validateAddress("vs_account", m.VsAccount, true); err != nil {
 		return err
 	}
+	if m.ReleaseReservedVid && m.ReservedVid != "" {
+		return errorsmod.Wrap(ErrInvalidRequest, "release_reserved_vid is not given with reserved_vid")
+	}
+	if m.ReservedVid != "" {
+		if err := ValidateVid(m.ReservedVid); err != nil {
+			return err
+		}
+	}
 	return ValidateVsAccountGroup(m.VsAccountConfig())
 }
 

@@ -60,7 +60,7 @@ func (k Keeper) ownedRecord(ctx context.Context, id, corporationID uint64) (type
 	return r, nil
 }
 
-// checkVidFree fails when vid is the current vid of an entry.
+// checkVidFree fails when vid is the vid or the reserved_vid of an entry.
 func (k Keeper) checkVidFree(ctx context.Context, vid string) error {
 	taken, err := k.ByVid.Has(ctx, vidKey(vid))
 	if err != nil {
@@ -168,6 +168,15 @@ func (k Keeper) sameConfig(ctx context.Context, id uint64, r *types.VerifiableSe
 	return b.SpendLimit.Equal(cfg.SpendLimit), nil
 }
 
+// payFee sends fee from payer to the distribution pool.
+func (k Keeper) payFee(ctx context.Context, payer sdk.AccAddress, fee math.Int) error {
+	if !fee.IsPositive() {
+		return nil
+	}
+	return k.bankKeeper.SendCoinsFromAccountToModule(ctx, payer, dstypes.ModuleName,
+		sdk.NewCoins(sdk.NewCoin(tdtypes.BondDenom, fee)))
+}
+
 // register pays fee from payer to the distribution pool and creates the
 // entry, with the VS account configuration cfg when it is not nil.
 func (k Keeper) register(ctx context.Context, corporationID uint64, payer sdk.AccAddress, fee math.Int, vid string, account sdk.AccAddress, cfg *detypes.VSAccountConfig) (uint64, error) {
@@ -183,11 +192,8 @@ func (k Keeper) register(ctx context.Context, corporationID uint64, payer sdk.Ac
 	if err := k.NextID.Set(ctx, id); err != nil {
 		return 0, err
 	}
-	if fee.IsPositive() {
-		if err := k.bankKeeper.SendCoinsFromAccountToModule(ctx, payer, dstypes.ModuleName,
-			sdk.NewCoins(sdk.NewCoin(tdtypes.BondDenom, fee))); err != nil {
-			return 0, err
-		}
+	if err := k.payFee(ctx, payer, fee); err != nil {
+		return 0, err
 	}
 	r := types.VerifiableServiceRecord{
 		CorporationId: corporationID,

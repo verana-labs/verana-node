@@ -26,7 +26,8 @@ var policyOnly = twice(231_704)
 // entries under 8 grantors for the participation slash, Revoke Digest and the accreditation and onboarding messages; and the
 // most beneficiaries for the exchanges. Raising either parameter needs a review of those caps. Payloads no parameter
 // bounds are sized at a stated count: an ecosystem bar of 10 barred participations (the participation slash, Set
-// Participation Exclusion, Repay Slash), 3 members of Create Corporation, a VS account serving 4 entries.
+// Participation Exclusion, Repay Slash), 3 members of Create Corporation, a VS account serving 4 entries, a reserved
+// identifier of 512 characters replaced by another.
 var defaultMaxGas = map[string]uint64{
 	"/cosmos.group.v1.MsgExec":                                  twice(568_763 + jsonSchemaGas),
 	"/cosmos.group.v1.MsgSubmitProposal":                        twice(975_683 + jsonSchemaGas), // EXEC_TRY
@@ -83,7 +84,7 @@ var defaultMaxGas = map[string]uint64{
 	"/verana.vs.v1.MsgRegisterVerifiableService":                twice(410_993),
 	"/verana.vs.v1.MsgRotateVerifiableIdentifier":               policyOnly,
 	"/verana.vs.v1.MsgUpdateParams":                             policyOnly,
-	"/verana.vs.v1.MsgUpdateVerifiableService":                  twice(349_507), // VS account of 4 entries
+	"/verana.vs.v1.MsgUpdateVerifiableService":                  twice(430_487), // VS account of 4 entries, a reserved identifier replaced
 	"/verana.xr.v1.MsgCreateExchangeRate":                       policyOnly,
 	"/verana.xr.v1.MsgGrantExchangeRateAuthorization":           policyOnly,
 	"/verana.xr.v1.MsgRevokeExchangeRateAuthorization":          policyOnly,

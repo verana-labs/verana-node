@@ -18,7 +18,7 @@
   "paths": {
     "/vs/v1/get": {
       "get": {
-        "summary": "GetVerifiableService returns the entry with the given id or current vid [MOD-VS-QRY-1].",
+        "summary": "GetVerifiableService returns the entry with the given id or current vid, not a reserved one [MOD-VS-QRY-1].",
         "operationId": "Query_GetVerifiableService",
         "responses": {
           "200": {
@@ -261,7 +261,7 @@
         },
         "vid": {
           "type": "string",
-          "description": "vid is the current identifier string, unique among current values."
+          "description": "vid is the current identifier string, a DID, unique among the vid and\nreserved_vid of every entry."
         },
         "vs_account": {
           "type": "string",
@@ -289,6 +289,10 @@
         "created": {
           "type": "string",
           "format": "date-time"
+        },
+        "reserved_vid": {
+          "type": "string",
+          "description": "reserved_vid is the identifier the entry holds in reserve, held but not\nused; empty when the entry reserves none."
         }
       },
       "description": "VerifiableService registers a VID: its owner corporation, the account its\nservice signs with and that account's configuration."

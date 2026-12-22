@@ -42,6 +42,8 @@ export const MsgUpdateVerifiableServiceAminoConverter: AminoConverter = {
     vs_account_spend_limit: m.vsAccountSpendLimit?.length ? m.vsAccountSpendLimit : undefined,
     vs_account_fee_spend_limit: m.vsAccountFeeSpendLimit?.length ? m.vsAccountFeeSpendLimit : undefined,
     vs_account_period: durationToAmino(m.vsAccountPeriod),
+    reserved_vid: m.reservedVid || undefined,
+    release_reserved_vid: m.releaseReservedVid || undefined,
   }),
   fromAmino: (a: any) =>
     MsgUpdateVerifiableService.fromPartial({
@@ -53,6 +55,8 @@ export const MsgUpdateVerifiableServiceAminoConverter: AminoConverter = {
       vsAccountSpendLimit: a.vs_account_spend_limit ?? [],
       vsAccountFeeSpendLimit: a.vs_account_fee_spend_limit ?? [],
       vsAccountPeriod: aminoToDuration(a.vs_account_period),
+      reservedVid: a.reserved_vid ?? "",
+      releaseReservedVid: a.release_reserved_vid ?? false,
     }),
 };
 
