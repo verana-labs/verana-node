@@ -134,10 +134,13 @@ var proposalHashes atomic.Uint64
 // own hash, so that no accepted one is taken for another by optimistic execution.
 func (e *feeGranterEnv) processProposal(t *testing.T, txs ...[]byte) bool {
 	t.Helper()
+	height := e.height + 1
 	res, err := e.app.ProcessProposal(&abci.RequestProcessProposal{
-		Height: e.height + 1, Time: e.now, Txs: txs, Hash: []byte(fmt.Sprintf("proposal-%d", proposalHashes.Add(1))),
+		Height: height, Time: e.now, Txs: txs, Hash: []byte(fmt.Sprintf("proposal-%d", proposalHashes.Add(1))),
 	})
 	require.NoError(t, err)
+	// PrepareProposal waits for the optimistic execution an accepted proposal starts, before the home is removed.
+	t.Cleanup(func() { _, _ = e.app.PrepareProposal(&abci.RequestPrepareProposal{Height: height, Time: e.now}) })
 	return res.Status == abci.ResponseProcessProposal_ACCEPT
 }
 
