@@ -1,6 +1,7 @@
 package keeper_test
 
 import (
+	"strings"
 	"testing"
 	"time"
 
@@ -72,4 +73,12 @@ func TestEcosystemCorporationID(t *testing.T) {
 	require.Equal(t, uint64(1), owner)
 	_, err = f.k.EcosystemCorporationID(f.ctx, 9)
 	require.ErrorIs(t, err, types.ErrEcosystemNotFound)
+}
+
+func TestGetEcosystem_PreferredLanguageBoundedBy17(t *testing.T) {
+	f := withEcosystem(t)
+	_, err := f.qs.GetEcosystem(f.ctx, &types.QueryGetEcosystemRequest{Id: 1, PreferredLanguage: strings.Repeat("a", 18)})
+	require.Equal(t, codes.InvalidArgument, status.Code(err))
+	_, err = f.qs.GetEcosystem(f.ctx, &types.QueryGetEcosystemRequest{Id: 1, PreferredLanguage: strings.Repeat("a", 17)})
+	require.NoError(t, err)
 }
