@@ -58,7 +58,7 @@ func TestMsgCreateCorporation_ValidateBasic(t *testing.T) {
 			Vid:            "did:example:1",
 			Language:       "en",
 			DocUrl:         "https://example.com/cgf.pdf",
-			DocDigestSri:   "sha256-LPJNul+wow4m6DsqxbninhsWHlwfp0JecwQzYpOLmCQ=",
+			DocDigestSri:   "sha384-OLBgp1GsljhM2TJ+sbHjaiH9txEUvgdDTAzHv2P24donTt6/529l+9Ua0vFImLlb",
 			NgfVersion:     1,
 		}
 	}
@@ -122,7 +122,7 @@ func TestMsgCreateCorporation_VsAccountConfigSortsLimits(t *testing.T) {
 	inFlagOrder := func() sdk.Coins { return sdk.Coins{sdk.NewInt64Coin("uvna", 10), sdk.NewInt64Coin("uatom", 3)} }
 	m := &types.MsgCreateCorporation{
 		Signer: tSigner, Members: []types.Member{{Address: tMember, Weight: "1"}}, DecisionPolicy: validDecisionPolicy(t),
-		Vid: "did:example:1", Language: "en", DocUrl: "https://example.com/cgf.pdf", DocDigestSri: "sha256-LPJNul+wow4m6DsqxbninhsWHlwfp0JecwQzYpOLmCQ=", NgfVersion: 1,
+		Vid: "did:example:1", Language: "en", DocUrl: "https://example.com/cgf.pdf", DocDigestSri: "sha384-OLBgp1GsljhM2TJ+sbHjaiH9txEUvgdDTAzHv2P24donTt6/529l+9Ua0vFImLlb", NgfVersion: 1,
 		VsAccount: tDelegate, VsAccountMsgTypes: []detypes.MsgType{detypes.MsgType_MSG_TYPE_TRIGGER_RESOLVER},
 		VsAccountSpendLimit: inFlagOrder(), VsAccountFeeSpendLimit: inFlagOrder(),
 	}

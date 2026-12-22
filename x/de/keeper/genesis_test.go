@@ -72,8 +72,8 @@ func TestGenesis_DelegateAuthorizations(t *testing.T) {
 	require.Equal(t, das, got.DelegateAuthorizations)
 }
 
-// A FeeGrant without a period ends at its expiration, as its x/feegrant allowance: the import drops it from then on.
-func TestGenesis_DropsEndedFeeGrants(t *testing.T) {
+// A FeeGrant entry that ended by expiry is carried: only its x/feegrant allowance is dropped.
+func TestGenesis_KeepsEndedFeeGrants(t *testing.T) {
 	now := time.Date(2030, 1, 1, 0, 0, 0, 0, time.UTC)
 	before, after, period := now.Add(-time.Second), now.Add(time.Second), time.Hour
 	grant := func(grantee string, exp *time.Time, period *time.Duration) types.FeeGrant {
@@ -89,7 +89,7 @@ func TestGenesis_DropsEndedFeeGrants(t *testing.T) {
 	f := initFixture(t)
 	ctx := sdk.UnwrapSDKContext(f.ctx).WithBlockTime(now)
 	require.NoError(t, f.keeper.InitGenesis(ctx, types.GenesisState{FeeGrants: []types.FeeGrant{ended, atGenesis, periodic, live, open}}))
-	for fg, kept := range map[string]bool{ended.Grantee: false, atGenesis.Grantee: false, periodic.Grantee: true, live.Grantee: true, open.Grantee: true} {
+	for fg, kept := range map[string]bool{ended.Grantee: true, atGenesis.Grantee: true, periodic.Grantee: true, live.Grantee: true, open.Grantee: true} {
 		has, err := f.keeper.FeeGrants.Has(ctx, collections.Join(uint64(1), fg))
 		require.NoError(t, err)
 		require.Equal(t, kept, has, fg)

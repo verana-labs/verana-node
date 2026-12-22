@@ -566,8 +566,8 @@ func TestExportImport_GenesisTimeFromLastBlock(t *testing.T) {
 	}
 }
 
-// An export restarted at or after the expiration of absolute-expiry fee allowances drops them, with their FeeGrant
-// entries; periodic and later allowances and the sponsorship entry are kept.
+// An export restarted at or after the expiration of absolute-expiry fee allowances drops the allowances and keeps
+// their FeeGrant and Sponsorship entries; periodic and later allowances are kept too.
 func TestExportImport_DropsExpiredFeeAllowances(t *testing.T) {
 	for _, tc := range []struct {
 		name  string
@@ -642,7 +642,7 @@ func TestExportImport_DropsExpiredFeeAllowances(t *testing.T) {
 					require.ErrorIs(t, err, collections.ErrNotFound, s.grantee.String())
 				}
 			}
-			for grantee, kept := range map[string]bool{basic.String(): false, periodic.String(): true, later.String(): true} {
+			for grantee, kept := range map[string]bool{basic.String(): true, periodic.String(): true, later.String(): true} {
 				has, err := b.DeKeeper.FeeGrants.Has(ctx, collections.Join(coID, grantee))
 				require.NoError(t, err)
 				require.Equal(t, kept, has, grantee)

@@ -350,8 +350,9 @@ func New(
 		return nil, err
 	}
 
-	// Proposers leave out the transactions that would be included without paying their fee.
+	// Proposers leave out the transactions that would be included without paying their fee; validators reject a block that holds one.
 	app.SetPrepareProposal(app.newPrepareProposalHandler())
+	app.SetProcessProposal(app.newProcessProposalHandler())
 
 	if err := app.capAuthzPruning(); err != nil {
 		return nil, err

@@ -61,7 +61,7 @@ func (m *MsgAddGovernanceFrameworkDocument) ValidateBasic() error {
 	if m.DocUrl == "" {
 		return errors.Wrap(ErrInvalidURL, "doc_url is required")
 	}
-	if !IsValidURL(m.DocUrl) {
+	if !IsValidDocURL(m.DocUrl) {
 		return errors.Wrap(ErrInvalidURL, m.DocUrl)
 	}
 	if m.DocDigestSri == "" {

@@ -78,7 +78,7 @@ func (gs GenesisState) Validate() error {
 		if !IsValidBCP47(gfd.Language) {
 			return ErrInvalidLanguage
 		}
-		if !IsValidURL(gfd.Url) {
+		if !IsValidDocURL(gfd.Url) {
 			return ErrInvalidURL.Wrap(gfd.Url)
 		}
 		if !validation.IsValidDigestSRI(gfd.DigestSri) {

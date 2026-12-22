@@ -196,7 +196,7 @@ journeys of section 7 build their own corporations and depend on no other journe
 | vid | "did:verana:co:corp-a" |
 | language | "en" |
 | doc_url | "https://corp-a.example.com/cgf-v1.pdf" |
-| doc_digest_sri | "sha256-LPJNul+wow4m6DsqxbninhsWHlwfp0JecwQzYpOLmCQ=" |
+| doc_digest_sri | "sha384-OLBgp1GsljhM2TJ+sbHjaiH9txEUvgdDTAzHv2P24donTt6/529l+9Ua0vFImLlb" |
 | ngf_version | network GF version in force |
 
 #### Expected chain state
@@ -303,7 +303,7 @@ Expected: abort with authorization error (AUTHZ-CHECK-1 fails).
 | ecosystem_id | (not set) |
 | doc_language | "en" |
 | doc_url | "https://corp-a.example.com/cgf-v2.pdf" |
-| doc_digest_sri | "sha256-UlgrE0Ul7Dd8Fz1MgZ22dCHBH7kIEM7bfHPhFHh57VY=" |
+| doc_digest_sri | "sha384-OLBgp1GsljhM2TJ+sbHjaiH9txEUvgdDTAzHv2P24donTt6/529l+9Ua0vFImLlb" |
 | version | 2 |
 
 Expected: GFV(v2, corp_id=corp_a_id, ecosystem_id=null) created; GFD created for it; `add_governance_framework_document` event emitted.
@@ -469,7 +469,7 @@ Expected: the ecosystem resolves to the VID of its service entry.
 | ecosystem_id | ec_alpha_id (from J020) |
 | doc_language | "en" |
 | doc_url | "https://corp-a.example.com/ec-gf-v2.pdf" |
-| doc_digest_sri | "sha256-8ZozfJXsQbHtRN1X/vC1eQvaZHA5cU373YHej26UV1Y=" |
+| doc_digest_sri | "sha384-OLBgp1GsljhM2TJ+sbHjaiH9txEUvgdDTAzHv2P24donTt6/529l+9Ua0vFImLlb" |
 | version | 2 |
 
 Expected: GFV(v2, ecosystem_id=ec_alpha_id, corporation_id=null) created; GFD created.

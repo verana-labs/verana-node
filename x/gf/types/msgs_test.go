@@ -113,7 +113,22 @@ func TestMsgAddGovernanceFrameworkDocument_ValidateBasic(t *testing.T) {
 	})
 	t.Run("several doc_digest_sri digests", func(t *testing.T) {
 		m := valid
-		m.DocDigestSri = "sha256-47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU= " + tDigest
+		m.DocDigestSri = "sha512-z4PhNX7vuL3xVChQ1m2AB9Yg5AULVxXcg/SpIdNs6c5H0NE8XYXysP+DGNKHfuwvY7kxvUdBeoGlODJ6+SfaPg== " + tDigest
+		require.ErrorIs(t, m.ValidateBasic(), types.ErrInvalidDigestSRI)
+	})
+	t.Run("sha256 doc_digest_sri", func(t *testing.T) {
+		m := valid
+		m.DocDigestSri = "sha256-47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU="
+		require.ErrorIs(t, m.ValidateBasic(), types.ErrInvalidDigestSRI)
+	})
+	t.Run("http doc_url", func(t *testing.T) {
+		m := valid
+		m.DocUrl = "http://example.com/a.pdf"
+		require.ErrorIs(t, m.ValidateBasic(), types.ErrInvalidURL)
+	})
+	t.Run("ipfs doc_url", func(t *testing.T) {
+		m := valid
+		m.DocUrl = "ipfs://bafybeigdyrzt5sfp7udm7hu76uh7y26nf3efuylqabf3oclgtqy55fbzdi"
 		require.NoError(t, m.ValidateBasic())
 	})
 	t.Run("invalid doc_digest_sri", func(t *testing.T) {

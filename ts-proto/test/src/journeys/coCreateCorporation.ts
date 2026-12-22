@@ -148,7 +148,7 @@ async function main() {
       vsAccountFeeSpendLimit: [{ denom: "uvna", amount: "40" }],
       vsAccountPeriod: { seconds: 3600, nanos: 0 },
       language: "en",
-      docUrl: "http://ts-proto-test-corporation.com/cgf-v1",
+      docUrl: "https://ts-proto-test-corporation.com/cgf-v1",
       docDigestSri: "sha384-MzNNbQTWCSUSi0bbz7dbua+RcENv7C6FvlmYJ1Y+I727HsPOHdzwELMYO9Mz68M2",
     }),
   };

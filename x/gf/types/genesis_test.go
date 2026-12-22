@@ -114,8 +114,8 @@ func TestGenesisValidate(t *testing.T) {
 		gs := withVersions(
 			[]types.GovernanceFrameworkVersion{{Id: 2, EcosystemId: 7, Version: 1}, {Id: 3, CorporationId: 9, Version: 1}},
 			[]types.GovernanceFrameworkDocument{
-				{Id: 2, GfvId: 2, Language: "en", Url: "https://example.com/1", DigestSri: "sha256-47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU="},
-				{Id: 3, GfvId: 3, Language: "fr", Url: "https://example.com/2", DigestSri: "sha256-LPJNul+wow4m6DsqxbninhsWHlwfp0JecwQzYpOLmCQ="},
+				{Id: 2, GfvId: 2, Language: "en", Url: "https://example.com/1", DigestSri: "sha512-z4PhNX7vuL3xVChQ1m2AB9Yg5AULVxXcg/SpIdNs6c5H0NE8XYXysP+DGNKHfuwvY7kxvUdBeoGlODJ6+SfaPg=="},
+				{Id: 3, GfvId: 3, Language: "fr", Url: "https://example.com/2", DigestSri: "sha384-OLBgp1GsljhM2TJ+sbHjaiH9txEUvgdDTAzHv2P24donTt6/529l+9Ua0vFImLlb"},
 			})
 		require.NoError(t, gs.Validate())
 	})

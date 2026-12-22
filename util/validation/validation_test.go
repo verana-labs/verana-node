@@ -86,19 +86,32 @@ func TestIsValidBCP47_LongTagRefusedFast(t *testing.T) {
 	require.Less(t, time.Since(start), 10*time.Millisecond)
 }
 
-func TestIsValidURL(t *testing.T) {
+func TestIsValidDocURL(t *testing.T) {
 	cases := []struct {
 		in   string
 		want bool
 	}{
-		{"http://example.com", true},
+		{"https://example.com", true},
 		{"https://example.com/path?q=1", true},
-		{"https://example.com/a%20b#frag", true},
+		{"https://example.com/a%20b", true},
 		{"https://[::1]:8080/x", true},
+		{"ipfs://bafybeigdyrzt5sfp7udm7hu76uh7y26nf3efuylqabf3oclgtqy55fbzdi/doc.pdf", true},
+		{"ipfs:bafybeigdyrzt5sfp7udm7hu76uh7y26nf3efuylqabf3oclgtqy55fbzdi", true},
+		{"https://example.com/" + strings.Repeat("a", 512-len("https://example.com/")), true},
 		{"", false},
-		{"http://", false},  // host-less: the old scheme-only check passed this
-		{"https://", false}, // host-less
+		{"http://example.com", false},
+		{"HTTPS://example.com", false},
+		{"Https://example.com", false},
+		{"IPFS://bafy", false},
+		{"https://example.com/a#f", false},
+		{"https://example.com/#", false},
+		{"ipfs://bafy#f", false},
+		{"https:///x", false},
+		{"https://", false},
 		{"https://:443/x", false},
+		{"https://@/x", false},
+		{"https:example.com", false},
+		{"https://example.com/" + strings.Repeat("a", 513-len("https://example.com/")), false},
 		{"ftp://example.com", false},
 		{"example.com", false},
 		{"https://example.com/a b", false},
@@ -107,10 +120,14 @@ func TestIsValidURL(t *testing.T) {
 		{"https://example.com/%zz", false},
 		{"https://example.com/%2", false},
 		{"https://example.com/caf\u00e9", false},
+		{"https://example.com/a[b]", false},
+		{"https://example.com/a|b", false},
+		{"https://example.com/a\\b", false},
+		{"https://example.com/<x>", false},
 	}
 	for _, c := range cases {
 		t.Run(c.in, func(t *testing.T) {
-			require.Equal(t, c.want, validation.IsValidURL(c.in), "input: %q", c.in)
+			require.Equal(t, c.want, validation.IsValidDocURL(c.in), "input: %q", c.in)
 		})
 	}
 }
@@ -126,10 +143,11 @@ func TestIsValidDigestSRI(t *testing.T) {
 		in   string
 		want bool
 	}{
-		{"sha256", sha256, true},
+		{"sha256", sha256, false},
 		{"sha384", sha384, true},
 		{"sha512", sha512, true},
-		{"several digests", sha256 + " " + sha384 + "\t \t" + sha512, true},
+		{"two digests", sha384 + " " + sha512, false},
+		{"two digests with tabs", sha384 + "\t \t" + sha512, false},
 		{"empty", "", false},
 		{"no algo prefix", "abcdef==", false},
 		{"unsupported algo", "md5-deadbeef", false},
@@ -139,12 +157,13 @@ func TestIsValidDigestSRI(t *testing.T) {
 		{"empty body", "sha384-", false},
 		{"short sha384", "sha384-Zm9vYg==", false},
 		{"one character", "sha384-A", false},
+		{"sha512 of a sha384 length", "sha512-OLBgp1GsljhM2TJ+sbHjaiH9txEUvgdDTAzHv2P24donTt6/529l+9Ua0vFImLlb", false},
 		{"sha384 of a sha256 length", "sha384-47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU=", false},
 		{"sha256 without padding", "sha256-47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFU", false},
 		{"non-zero padding bits", "sha256-47DEQpj8HBSa+/TImW+5JCeuQeRkm5NMpJWZG3hSuFV=", false},
 		{"base64url alphabet", "sha256-47DEQpj8HBSa-_TImW-5JCeuQeRkm5NMpJWZG3hSuFU=", false},
 		{"line break in value", "sha384-OLBgp1GsljhM2TJ+sbHjaiH9txEUvgdDTAzHv2P2\n4donTt6/529l+9Ua0vFImLlb", false},
-		{"one bad digest of several", sha256 + " sha384-A", false},
+		{"one bad digest of two", sha384 + " sha384-A", false},
 		{"option", sha384 + "?foo", false},
 		{"leading space", " " + sha384, false},
 		{"trailing space", sha384 + " ", false},

@@ -37,6 +37,76 @@ func (app *App) newPrepareProposalHandler() sdk.PrepareProposalHandler {
 	}
 }
 
+// newProcessProposalHandler runs the transactions of a proposal in order on a branch of the block
+// state, as FinalizeBlock would, and rejects the proposal when one does not pay its fee, does not
+// decode, or when the gas limits of the block add up past the block gas. At an upgrade height it
+// accepts, as the proposer's default selection does there.
+func (app *App) newProcessProposalHandler() sdk.ProcessProposalHandler {
+	accept := &abci.ResponseProcessProposal{Status: abci.ResponseProcessProposal_ACCEPT}
+	reject := &abci.ResponseProcessProposal{Status: abci.ResponseProcessProposal_REJECT}
+	return func(ctx sdk.Context, req *abci.RequestProcessProposal) (res *abci.ResponseProcessProposal, _ error) {
+		defer func() {
+			if r := recover(); r != nil {
+				ctx.Logger().Error("process proposal: panic", "height", req.Height, "err", r)
+				res = reject
+			}
+		}()
+		if app.upgradeDue(ctx, req.Height) {
+			return accept, nil
+		}
+
+		maxGas := blockMaxGas(ctx)
+		blockCtx := proposalBlockCtx(ctx)
+		var totalGas uint64
+		for i, bz := range req.Txs {
+			tx, err := app.TxDecode(bz)
+			if err != nil {
+				ctx.Logger().Info("process proposal: rejected", "height", req.Height, "tx", i, "err", err)
+				return reject, nil
+			}
+			if gas := txGas(tx); maxGas > 0 {
+				if gas > maxGas-totalGas {
+					ctx.Logger().Info("process proposal: rejected", "height", req.Height, "tx", i, "err", "block gas")
+					return reject, nil
+				}
+				totalGas += gas
+			}
+			if !app.runProposalTx(blockCtx, tx, bz, i) {
+				ctx.Logger().Info("process proposal: rejected", "height", req.Height, "tx", i, "err", "fee not paid")
+				return reject, nil
+			}
+		}
+		return accept, nil
+	}
+}
+
+// upgradeDue reports whether an upgrade runs in the block at height; a replay would run before its migrations.
+func (app *App) upgradeDue(ctx sdk.Context, height int64) bool {
+	plan, err := app.UpgradeKeeper.GetUpgradePlan(ctx)
+	return err == nil && plan.ShouldExecute(height)
+}
+
+// blockMaxGas is the gas limit of a block, zero when it has none.
+func blockMaxGas(ctx sdk.Context) uint64 {
+	if b := ctx.ConsensusParams().Block; b != nil && b.MaxGas > 0 {
+		return uint64(b.MaxGas)
+	}
+	return 0
+}
+
+// proposalBlockCtx is the branch of the block state that the transactions of a proposal run on.
+func proposalBlockCtx(ctx sdk.Context) sdk.Context {
+	blockCtx, _ := ctx.CacheContext()
+	return blockCtx.WithExecMode(sdk.ExecModeFinalize).WithLogger(log.NewNopLogger())
+}
+
+func txGas(tx sdk.Tx) uint64 {
+	if gasTx, ok := tx.(baseapp.GasTx); ok {
+		return gasTx.GetGas()
+	}
+	return 0
+}
+
 // selectPayingTxs walks the candidates as the default handler does and keeps each one that fits
 // the block and pays its fee after the transactions kept before it.
 func (app *App) selectPayingTxs(ctx sdk.Context, req *abci.RequestPrepareProposal) (_ [][]byte, err error) {
@@ -45,18 +115,13 @@ func (app *App) selectPayingTxs(ctx sdk.Context, req *abci.RequestPrepareProposa
 			err = fmt.Errorf("panic: %v", r)
 		}
 	}()
-	// the replay would run before the upgrade's migrations
-	if plan, err := app.UpgradeKeeper.GetUpgradePlan(ctx); err == nil && plan.ShouldExecute(req.Height) {
-		return nil, fmt.Errorf("upgrade %q due", plan.Name)
+	if app.upgradeDue(ctx, req.Height) {
+		return nil, fmt.Errorf("upgrade due at height %d", req.Height)
 	}
 
 	maxBytes := uint64(req.MaxTxBytes)
-	var maxGas uint64
-	if b := ctx.ConsensusParams().Block; b != nil && b.MaxGas > 0 {
-		maxGas = uint64(b.MaxGas)
-	}
-	blockCtx, _ := ctx.CacheContext()
-	blockCtx = blockCtx.WithExecMode(sdk.ExecModeFinalize).WithLogger(log.NewNopLogger())
+	maxGas := blockMaxGas(ctx)
+	blockCtx := proposalBlockCtx(ctx)
 	start := proposalClock()
 
 	var (
@@ -68,10 +133,7 @@ func (app *App) selectPayingTxs(ctx sdk.Context, req *abci.RequestPrepareProposa
 			return false
 		}
 		size := uint64(cmttypes.ComputeProtoSizeForTxs([]cmttypes.Tx{bz}))
-		var gas uint64
-		if gasTx, ok := tx.(baseapp.GasTx); ok {
-			gas = gasTx.GetGas()
-		}
+		gas := txGas(tx)
 		if totalBytes+size <= maxBytes && (maxGas == 0 || totalGas+gas <= maxGas) &&
 			app.runProposalTx(blockCtx, tx, bz, len(selected)) {
 			selected = append(selected, bz)

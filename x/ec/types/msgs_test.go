@@ -31,7 +31,7 @@ func TestMsgCreateEcosystem_ValidateBasic(t *testing.T) {
 			VsId:         1,
 			Language:     "en",
 			DocUrl:       "https://example.com/ec.pdf",
-			DocDigestSri: "sha256-LPJNul+wow4m6DsqxbninhsWHlwfp0JecwQzYpOLmCQ=",
+			DocDigestSri: "sha384-OLBgp1GsljhM2TJ+sbHjaiH9txEUvgdDTAzHv2P24donTt6/529l+9Ua0vFImLlb",
 		}
 	}
 	require.NoError(t, base().ValidateBasic())

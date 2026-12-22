@@ -29,8 +29,8 @@ func (m *MsgCreateEcosystem) ValidateBasic() error {
 	if m.DocUrl == "" {
 		return errors.Wrap(ErrInvalidURL, "doc_url is required")
 	}
-	if !isValidHTTPURL(m.DocUrl) {
-		return errors.Wrap(ErrInvalidURL, "doc_url must be http/https URL")
+	if !validation.IsValidDocURL(m.DocUrl) {
+		return errors.Wrap(ErrInvalidURL, "doc_url must be an https or ipfs URL")
 	}
 	if m.DocDigestSri == "" {
 		return errors.Wrap(ErrInvalidDigestSRI, "doc_digest_sri is required")
@@ -78,7 +78,3 @@ func (m *MsgArchiveEcosystem) ValidateBasic() error {
 	}
 	return nil
 }
-
-// --- shared validators -----------------------------------------------------
-
-func isValidHTTPURL(s string) bool { return validation.IsValidURL(s) }
