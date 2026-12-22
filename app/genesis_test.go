@@ -511,6 +511,54 @@ func TestInitChain_FirstGenesisRules(t *testing.T) {
 	}
 }
 
+// [XRG] A first genesis anchors the genesis exchange rate at its rate in epoch 0 and gives the launch feeder a pace and a bound.
+func TestInitChain_FirstGenesisExchangeRateAnchorAndFeeder(t *testing.T) {
+	for _, tc := range []struct {
+		name   string
+		mutate func(*xrtypes.GenesisState)
+		err    string
+	}{
+		{"anchored at the rate", func(*xrtypes.GenesisState) {}, ""},
+		{"anchor_rate differs", func(g *xrtypes.GenesisState) { g.ExchangeRates[0].AnchorRate = 999_999 }, "not its rate"},
+		{"anchor_epoch above the current epoch", func(g *xrtypes.GenesisState) { g.ExchangeRates[0].AnchorEpoch = 1 }, "anchor_epoch 1 is above the current epoch 0"},
+		{"no anchor_rate", func(g *xrtypes.GenesisState) { g.ExchangeRates[0].AnchorRate = 0 }, "anchor_rate must be greater than 0"},
+		{"feeder without min_interval", func(g *xrtypes.GenesisState) { g.ExchangeRateAuthorizations[0].MinInterval = 0 }, "needs min_interval"},
+		{"feeder without max_deviation_bps", func(g *xrtypes.GenesisState) { g.ExchangeRateAuthorizations[0].MaxDeviationBps = 0 }, "needs max_deviation_bps"},
+		{"rate x max_deviation_bps below 10000", func(g *xrtypes.GenesisState) {
+			g.ExchangeRates[0].Rate, g.ExchangeRates[0].AnchorRate, g.ExchangeRateAuthorizations[0].MaxDeviationBps = 9, 9, 1000
+		}, "lets its rate move by one unit"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			a := newTestApp(t)
+			gs, _ := councilGenesis(t, a, 3)
+			app.SetGenesisExchangeRate(a.AppCodec(), gs, genesisTime)
+			mutate(t, a, gs, xrtypes.ModuleName, tc.mutate)
+			// a module refusing its genesis state panics in InitChain
+			err := func() (err error) {
+				defer func() {
+					if r := recover(); r != nil {
+						err = fmt.Errorf("%v", r)
+					}
+				}()
+				return initChainRequest(t, a, gs, abci.RequestInitChain{ConsensusParams: firstGenesisParams()})
+			}()
+			if tc.err == "" {
+				require.NoError(t, err)
+			} else {
+				require.ErrorContains(t, err, tc.err)
+			}
+		})
+	}
+}
+
+func firstGenesisParams() *cmtproto.ConsensusParams {
+	params := *simtestutil.DefaultConsensusParams
+	block := *params.Block
+	params.Block = &block
+	params.Authority = nil
+	return &params
+}
+
 // An exported genesis keeps the genesis exchange rate entry, which may be disabled, expired and without a feeder.
 func TestInitChain_ExportKeepsTheGenesisRateEntry(t *testing.T) {
 	price := math.LegacyMustNewDecFromStr("0.25")
@@ -522,6 +570,9 @@ func TestInitChain_ExportKeepsTheGenesisRateEntry(t *testing.T) {
 		{"missing", func(g *xrtypes.GenesisState) { g.ExchangeRates, g.ExchangeRateAuthorizations = nil, nil }, "the genesis exchange rate entry is required"},
 		{"disabled, expired, no feeder", func(g *xrtypes.GenesisState) {
 			g.ExchangeRates[0].State, g.ExchangeRates[0].Expires, g.ExchangeRateAuthorizations = false, genesisTime, nil
+		}, ""},
+		{"moved anchor and a rate that drifted below 10000", func(g *xrtypes.GenesisState) {
+			g.ExchangeRates[0].Rate, g.ExchangeRates[0].AnchorRate, g.ExchangeRates[0].AnchorEpoch = 9_000, 11_000, 0
 		}, ""},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -551,8 +602,10 @@ func TestExportImport_RoundTrip(t *testing.T) {
 	ctx := c.app.NewNextBlockContext(cmtproto.Header{ChainID: "council-test", Height: c.height + 1, Time: c.now})
 	xr, err := c.app.XrKeeper.ExchangeRates.Get(ctx, 1)
 	require.NoError(t, err)
+	xr.AnchorRate, xr.AnchorEpoch = xr.Rate, 1
 	xr.Rate *= 3
 	require.NoError(t, c.app.XrKeeper.ExchangeRates.Set(ctx, 1, xr))
+	wantXr := xr
 	c.block(t)
 
 	ctx = c.app.NewContext(true)
@@ -594,6 +647,13 @@ func TestExportImport_RoundTrip(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, closed, gotClosed)
 	require.True(t, supply.Equal(b.BankKeeper.GetSupply(ctx, tdtypes.BondDenom)))
+	// the anchor survives, and the pair is found through the rebuilt index
+	gotXr, err := b.XrKeeper.ExchangeRates.Get(ctx, 1)
+	require.NoError(t, err)
+	require.Equal(t, wantXr.AnchorRate, gotXr.AnchorRate)
+	require.Equal(t, wantXr.AnchorEpoch, gotXr.AnchorEpoch)
+	_, _, err = b.XrKeeper.LastGenesisRate(ctx)
+	require.NoError(t, err)
 	members, err := b.PoaKeeper.CouncilMembers(ctx)
 	require.NoError(t, err)
 	require.Len(t, members, 3)

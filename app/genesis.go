@@ -258,12 +258,8 @@ func (app *App) assertFirstGenesis(ctx sdk.Context) error {
 	if supply, total := app.nativeSupply(ctx); !supply.Equal(total) {
 		return fmt.Errorf("%s supply %s is not vna_total_supply %s", tdtypes.BondDenom, supply, total)
 	}
-	fed, err := app.XrKeeper.HasGenesisFeeder(ctx)
-	if err != nil {
+	if err := app.XrKeeper.CheckFirstGenesis(ctx); err != nil {
 		return err
-	}
-	if !fed {
-		return errors.New("the genesis exchange rate entry has no feeder authorized beyond the genesis time")
 	}
 	updated, err := app.XrKeeper.GenesisRateUpdated(ctx)
 	if err != nil {

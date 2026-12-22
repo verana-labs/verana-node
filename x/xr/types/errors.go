@@ -30,4 +30,7 @@ var (
 	ErrInvalidMaxDeviation   = errors.Register(ModuleName, 1118, "invalid max_deviation_bps")
 	ErrInvalidMinInterval    = errors.Register(ModuleName, 1119, "invalid min_interval")
 	ErrInvalidParams         = errors.Register(ModuleName, 1120, "invalid parameters")
+	ErrMissingRateScale      = errors.Register(ModuleName, 1121, "rate_scale is mandatory")
+	ErrRateScaleMismatch     = errors.Register(ModuleName, 1122, "rate_scale differs from the exchange rate's")
+	ErrInvalidRescale        = errors.Register(ModuleName, 1123, "invalid rescale")
 )

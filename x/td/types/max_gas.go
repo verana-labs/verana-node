@@ -36,14 +36,14 @@ var defaultMaxGas = map[string]uint64{
 	"/cosmos.group.v1.MsgWithdrawProposal":                      twice(518_314),
 	"/verana.ac.v1.MsgCreateRootAccreditation":                  twice(274_971),
 	"/verana.ac.v1.MsgRecordCredentialIssuance":                 twice(571_241),
-	"/verana.ac.v1.MsgRecordCredentialPresentation":             twice(675_389),
+	"/verana.ac.v1.MsgRecordCredentialPresentation":             twice(692_511),
 	"/verana.ac.v1.MsgRenewOnboarding":                          twice(351_118),
 	"/verana.ac.v1.MsgRevokeAccreditation":                      twice(302_384),
 	"/verana.ac.v1.MsgSelfCreateAccreditation":                  twice(285_142),
 	"/verana.ac.v1.MsgSetAccreditationEffectiveUntil":           twice(280_887),
 	"/verana.ac.v1.MsgSetParticipationExclusion":                twice(272_241),
 	"/verana.ac.v1.MsgSlashParticipationTrustDeposit":           twice(715_097),
-	"/verana.ac.v1.MsgStartOnboarding":                          twice(364_650),
+	"/verana.ac.v1.MsgStartOnboarding":                          twice(371_342),
 	"/verana.ac.v1.MsgTriggerResolver":                          twice(270_355),
 	"/verana.ac.v1.MsgUpdateParams":                             policyOnly,
 	"/verana.ac.v1.MsgValidateOnboarding":                       twice(390_378),
@@ -87,9 +87,10 @@ var defaultMaxGas = map[string]uint64{
 	"/verana.vs.v1.MsgUpdateVerifiableService":                  twice(430_487), // VS account of 4 entries, a reserved identifier replaced
 	"/verana.xr.v1.MsgCreateExchangeRate":                       policyOnly,
 	"/verana.xr.v1.MsgGrantExchangeRateAuthorization":           policyOnly,
+	"/verana.xr.v1.MsgRescaleExchangeRate":                      policyOnly,
 	"/verana.xr.v1.MsgRevokeExchangeRateAuthorization":          policyOnly,
 	"/verana.xr.v1.MsgSetExchangeRateState":                     policyOnly,
-	"/verana.xr.v1.MsgUpdateExchangeRate":                       twice(251_976),
+	"/verana.xr.v1.MsgUpdateExchangeRate":                       twice(272_955),
 	"/verana.xr.v1.MsgUpdateParams":                             policyOnly,
 }
 

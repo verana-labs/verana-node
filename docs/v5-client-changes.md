@@ -73,7 +73,7 @@ All REST routes are `/<module>/v1/...` with the spec's paths. `docs/static/opena
 | `de.MsgGrantOperatorAuthorization`, `de.MsgRevokeOperatorAuthorization` | `de.MsgGrantDelegateAuthorization`, `de.MsgRevokeDelegateAuthorization` |
 | `td.MsgReclaimTrustDepositYield` | Removed |
 
-New: `ac.MsgSetParticipationExclusion`, `co.MsgSetSponsor`, `de.MsgGrantSponsorship`, `de.MsgRevokeSponsorship`, `di.MsgRevokeDigest`, `gf.MsgAcceptGovernanceFrameworkVersion`, `gf.MsgAcceptCorporationGovernanceFramework`, `td.MsgSetCorporationExclusion`, `vs.MsgRegisterVerifiableService`, `vs.MsgUpdateVerifiableService`, `vs.MsgRotateVerifiableIdentifier`, `ds.MsgUpdateParams`, `vs.MsgUpdateParams`, `poa.MsgAddValidator`, `poa.MsgRemoveValidator`, `poa.MsgSelfRemoveValidator`.
+New: `xr.MsgRescaleExchangeRate`, `ac.MsgSetParticipationExclusion`, `co.MsgSetSponsor`, `de.MsgGrantSponsorship`, `de.MsgRevokeSponsorship`, `di.MsgRevokeDigest`, `gf.MsgAcceptGovernanceFrameworkVersion`, `gf.MsgAcceptCorporationGovernanceFramework`, `td.MsgSetCorporationExclusion`, `vs.MsgRegisterVerifiableService`, `vs.MsgUpdateVerifiableService`, `vs.MsgRotateVerifiableIdentifier`, `ds.MsgUpdateParams`, `vs.MsgUpdateParams`, `poa.MsgAddValidator`, `poa.MsgRemoveValidator`, `poa.MsgSelfRemoveValidator`.
 
 A corporation's group admin messages, and a seat's council votes, proposals and withdrawals, run only inside the corporation's own proposal. Sent through x/authz, they are refused with `poa` code 16.
 
@@ -87,6 +87,7 @@ A corporation's group admin messages, and a seat's council votes, proposals and 
 - `Ecosystem.corporation_id` and every `modified` field are removed.
 - `cs`: `*_validation_validity_period` becomes `*_accreditation_validity_period`, in the schema, `MsgUpdateCredentialSchema` and the parameters. The list query drops the onboarding-mode and `modified_after` filters.
 - `xr`: `ExchangeRateAuthorization.operator` becomes `feeder`; `MsgCreateExchangeRate` drops `state`; the get query takes `expires` instead of `expire_ts`, and a boolean `state` instead of the `StateFilter` enum; the `max_validity_duration` parameter is replaced by `twap_window`.
+- `xr` exchange rates: `ExchangeRate` and the genesis entry carry `anchor_rate` and `anchor_epoch` (the rate at the start of the epoch the circuit breaker bounds the updates against; `anchor_rate` equals `rate` and `anchor_epoch` is the epoch of the block at creation). `MsgUpdateExchangeRate` takes `rate_scale` (4) and `rate_scale_set` (5): `rate_scale` is mandatory and 0 is a value, so set `rate_scale_set` to `true` and send the scale of the entry; a message with `rate_scale_set` false, or with a `rate_scale` other than the entry's, aborts. New `MsgRescaleExchangeRate{signer, id, rate_scale, rate_scale_set}`, signed by the council account only, in a council proposal, with the same presence flag. A creation needs `rate` of at least 10000. A grant needs `min_interval` on the genesis exchange rate, and `rate` × `max_deviation_bps` of at least 10000 when `max_deviation_bps` is set. An exported genesis carries the anchor fields as exported; a first genesis has `anchor_rate` = `rate`, `anchor_epoch` 0, and a feeder with `min_interval` and `max_deviation_bps` (every authorization of the genesis entry needs both).
 - `td`: `TrustDeposit` holds `tu`, `fiat_cost`, `unrepaid_slash`, `unrepaid_fiat` and `excluded` instead of shares and deposit amounts. The share and yield parameters are replaced by the trust unit, epoch and network fee parameters. A `tu_decay_rate` named in `MsgUpdateParams` is stored as the pending rate and applied at the next epoch boundary; the rate in force clears it. `/td/v1/params` returns `pending_tu_decay_rate`, unset when none is pending.
 - Creation fees: every module that charges one has a parameter for it, in minor units of the main fiat currency: `co` `corporation_creation_fee`, `ec` `ecosystem_creation_fee`, `cs` `credential_schema_creation_fee`, `gf` `gf_document_creation_fee`, `di` `digest_creation_fee`, `vs` `vs_creation_fee`. Each module's `MsgUpdateParams` takes only its own keys; a key of another module is refused. `co` and `ec` had no parameters, and their `MsgUpdateParams` aborted on every key. `de` and `di` keep `MsgUpdateParams` and their params route, with the new parameters.
 - `vs` parameters: `vs_registration_deposit` is renamed `vs_creation_fee`; `ecosystem_creation_deposit` is `ec` `ecosystem_creation_fee`; `vs_account_fee_period` is a `de` parameter. Each module's genesis state holds its `params`, and every creation fee must be present in it: a genesis state without one is refused at InitChain.
@@ -105,6 +106,7 @@ The amino rules the converters follow:
   - `members` of `MsgCreateCorporation` is `null` when empty.
   - Non-nullable decimals and durations are signed as `"0"` when unset. These are `percent`, the fee discounts of `MsgValidateOnboarding`, the decimal and duration parameters, `acceptance_grace` and `validity_duration`. The chain re-encodes each message through its Go type before building the sign doc, so it signs these fields even when the client left them out.
 - `uint64` is a decimal string. `uint32` and enums are numbers.
+- `rate_scale` of `MsgUpdateExchangeRate` and `MsgRescaleExchangeRate` is signed with `rate_scale_set: true`; a scale of 0 signs as `rate_scale_set` alone, because the chain omits a zero `rate_scale`.
 - Durations are nanosecond strings. Timestamps are RFC 3339 UTC without trailing zero fractions.
 - Bytes are base64. Coins are `{"amount","denom"}`.
 - Decimal fields (fee discounts, rates, percents, decimal parameters) are their 18-digit integer form: `500000000000000000` is 0.5.
@@ -193,6 +195,7 @@ Creation fees in events:
 - `funding_account` is the account that paid. It is absent when the fee is 0. `create_corporation` now carries it (the signer).
 - `create_credential_schema` and `store_digest` carry `creation_fee` and `funding_account`.
 - `add_governance_framework_document` carries them only when it created a document; a replaced document has neither.
+- `create_exchange_rate` carries `anchor_epoch`; `update_exchange_rate` carries `anchor_rate` and `anchor_epoch` (moved by the first update of an epoch); `rescale_exchange_rate` carries `xr_id`, `former_rate_scale`, `rate_scale`, `rate` and `anchor_rate`.
 - `create_corporation` carries `vs_id` and `vid` only when an entry was registered, and `vs_account` only with it. `update_corporation` carries `former_vs_id` only when the corporation had an entry.
 
 Event types by module:
@@ -209,7 +212,7 @@ Event types by module:
 | gf | `add_governance_framework_document`, `increase_active_governance_framework_version`, `accept_governance_framework_version`, `accept_corporation_governance_framework`, `update_module_parameters` |
 | td | `mint_trust_units`, `slash_trust_deposit`, `repay_slash`, `set_corporation_exclusion`, `close_epoch`, `update_module_parameters` |
 | vs | `register_verifiable_service`, `update_verifiable_service`, `rotate_verifiable_identifier`, `update_module_parameters` |
-| xr | `create_exchange_rate`, `update_exchange_rate`, `set_exchange_rate_state`, `grant_exchange_rate_authorization`, `revoke_exchange_rate_authorization`, `update_module_parameters` |
+| xr | `create_exchange_rate`, `update_exchange_rate`, `rescale_exchange_rate`, `set_exchange_rate_state`, `grant_exchange_rate_authorization`, `revoke_exchange_rate_authorization`, `update_module_parameters` |
 | poa | `add_validator`, `remove_validator`, `hold_validator_record`, `release_validator_record` |
 
 `hold_validator_record` (`validator`, `last_height`) and `release_validator_record` (also `last_time`) mark the kept staking record of a removed validator. The validator can be re-seated at once with its own consensus key. A new key is accepted only once the record is deleted, after both its unbonding completes and its hold is released.

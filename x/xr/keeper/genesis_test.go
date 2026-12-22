@@ -20,6 +20,7 @@ func genesisWithFeeEntry() types.GenesisState {
 			QuoteAssetType:   cstypes.PricingAssetType_COIN,
 			QuoteAsset:       "uvna",
 			Rate:             1_000_000,
+			AnchorRate:       1_000_000,
 			ValidityDuration: 24 * time.Hour,
 			Updated:          testNow,
 			Expires:          testNow.Add(24 * time.Hour),
@@ -31,6 +32,7 @@ func genesisWithFeeEntry() types.GenesisState {
 			QuoteAssetType:   cstypes.PricingAssetType_COIN,
 			QuoteAsset:       "uvna",
 			Rate:             1_100_000,
+			AnchorRate:       1_100_000,
 			ValidityDuration: time.Hour,
 			Updated:          testNow,
 			Expires:          testNow.Add(time.Hour),
@@ -91,12 +93,55 @@ func TestGenesis_FeeEntryAuthorizationNeedsMaxDeviation(t *testing.T) {
 	require.ErrorContains(t, err, "of the genesis exchange rate needs max_deviation_bps")
 }
 
+func TestGenesis_FeeEntryAuthorizationNeedsMinInterval(t *testing.T) {
+	gs := genesisWithFeeEntry()
+	gs.ExchangeRateAuthorizations[0].MinInterval = 0
+	f := initFixture(t)
+	err := f.keeper.InitGenesis(f.ctx, gs)
+	require.ErrorIs(t, err, types.ErrInvalidMinInterval)
+	require.ErrorContains(t, err, "of the genesis exchange rate needs min_interval")
+
+	// another entry may leave it unset
+	gs = genesisWithFeeEntry()
+	gs.ExchangeRateAuthorizations[1].MinInterval = 0
+	f = initFixture(t)
+	require.NoError(t, f.keeper.InitGenesis(f.ctx, gs))
+}
+
+func TestGenesis_CarriesTheAnchor(t *testing.T) {
+	gs := genesisWithFeeEntry()
+	f := initFixture(t)
+	f.at(testNow.Add(5 * epochLength))
+	gs.ExchangeRates[1].Rate, gs.ExchangeRates[1].AnchorRate, gs.ExchangeRates[1].AnchorEpoch = 1_000_000, 900_000, 4
+	require.NoError(t, f.keeper.InitGenesis(f.ctx, gs))
+
+	xr, err := f.keeper.ExchangeRates.Get(f.ctx, 2)
+	require.NoError(t, err)
+	require.Equal(t, uint64(900_000), xr.AnchorRate)
+	require.Equal(t, uint64(4), xr.AnchorEpoch)
+
+	got, err := f.keeper.ExportGenesis(f.ctx)
+	require.NoError(t, err)
+	require.Equal(t, gs.ExchangeRates, got.ExchangeRates)
+}
+
+func TestInitGenesis_RefusesAnAnchorEpochInTheFuture(t *testing.T) {
+	gs := genesisWithFeeEntry()
+	gs.ExchangeRates[0].AnchorEpoch = 1
+	f := initFixture(t)
+	require.ErrorContains(t, f.keeper.InitGenesis(f.ctx, gs), "anchor_epoch 1 is above the current epoch 0")
+
+	f.at(testNow.Add(epochLength))
+	require.NoError(t, f.keeper.InitGenesis(f.ctx, gs))
+}
+
 func TestInitGenesis_Validates(t *testing.T) {
 	for name, tc := range map[string]struct {
 		mutate func(*types.GenesisState)
 		want   string
 	}{
 		"zero rate":           {func(gs *types.GenesisState) { gs.ExchangeRates[0].Rate = 0 }, "rate must be greater than 0"},
+		"zero anchor_rate":    {func(gs *types.GenesisState) { gs.ExchangeRates[0].AnchorRate = 0 }, "anchor_rate must be greater than 0"},
 		"rate_scale above 18": {func(gs *types.GenesisState) { gs.ExchangeRates[0].RateScale = 20 }, "rate_scale must be <= 18"},
 		"validity beyond uint32 seconds": {func(gs *types.GenesisState) {
 			gs.ExchangeRates[1].ValidityDuration = time.Duration(1<<32)*time.Second + time.Minute

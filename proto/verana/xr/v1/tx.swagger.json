@@ -83,6 +83,39 @@
         ]
       }
     },
+    "/verana.xr.v1.Msg/RescaleExchangeRate": {
+      "post": {
+        "summary": "[MOD-XR-MSG-7] Rescale Exchange Rate, executed through a council proposal.",
+        "operationId": "Msg_RescaleExchangeRate",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/verana.xr.v1.MsgRescaleExchangeRateResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/google.rpc.Status"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/verana.xr.v1.MsgRescaleExchangeRate"
+            }
+          }
+        ],
+        "tags": [
+          "Msg"
+        ]
+      }
+    },
     "/verana.xr.v1.Msg/RevokeExchangeRateAuthorization": {
       "post": {
         "summary": "[MOD-XR-MSG-5] Revoke Exchange Rate Authorization, executed through a council proposal.",
@@ -338,6 +371,34 @@
       "type": "object",
       "description": "MsgGrantExchangeRateAuthorizationResponse defines the response for MsgGrantExchangeRateAuthorization."
     },
+    "verana.xr.v1.MsgRescaleExchangeRate": {
+      "type": "object",
+      "properties": {
+        "signer": {
+          "type": "string",
+          "description": "signer is the council account."
+        },
+        "id": {
+          "type": "string",
+          "format": "uint64",
+          "description": "id is the exchange rate to rescale."
+        },
+        "rate_scale": {
+          "type": "integer",
+          "format": "int64",
+          "description": "rate_scale is the new number of decimal digits."
+        },
+        "rate_scale_set": {
+          "type": "boolean",
+          "description": "rate_scale_set tells rate_scale is given: 0 is a value, so the flag is mandatory (true); rate_scale is 0 when it is false."
+        }
+      },
+      "title": "MsgRescaleExchangeRate is the Msg/RescaleExchangeRate request type. [MOD-XR-MSG-7]"
+    },
+    "verana.xr.v1.MsgRescaleExchangeRateResponse": {
+      "type": "object",
+      "description": "MsgRescaleExchangeRateResponse defines the response for MsgRescaleExchangeRate."
+    },
     "verana.xr.v1.MsgRevokeExchangeRateAuthorization": {
       "type": "object",
       "properties": {
@@ -400,6 +461,15 @@
           "type": "string",
           "format": "uint64",
           "description": "rate is the new exchange rate value."
+        },
+        "rate_scale": {
+          "type": "integer",
+          "format": "int64",
+          "description": "rate_scale is the scale the feeder expresses rate in, equal to the scale of the entry."
+        },
+        "rate_scale_set": {
+          "type": "boolean",
+          "description": "rate_scale_set tells rate_scale is given: 0 is a value, so the flag is mandatory (true); rate_scale is 0 when it is false."
         }
       },
       "title": "MsgUpdateExchangeRate is the Msg/UpdateExchangeRate request type. [MOD-XR-MSG-2]"

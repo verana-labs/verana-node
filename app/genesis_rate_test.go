@@ -24,11 +24,11 @@ func setGenesisExchangeRate(cdc codec.JSONCodec, gen map[string]json.RawMessage,
 	xr.ExchangeRates = []xrtypes.ExchangeRate{{
 		Id: 1, BaseAssetType: cstypes.PricingAssetType_FIAT, BaseAsset: tdtypes.DefaultMainFiatCurrency,
 		QuoteAssetType: cstypes.PricingAssetType_COIN, QuoteAsset: tdtypes.BondDenom,
-		Rate: 1_000_000, ValidityDuration: 365 * 24 * time.Hour, Expires: now.AddDate(10, 0, 0), State: true, Updated: now,
+		Rate: 1_000_000, AnchorRate: 1_000_000, ValidityDuration: 365 * 24 * time.Hour, Expires: now.AddDate(10, 0, 0), State: true, Updated: now,
 	}}
 	xr.NextExchangeRateId = 1
 	xr.ExchangeRateAuthorizations = []xrtypes.ExchangeRateAuthorization{{
-		XrId: 1, Feeder: genesisFeeder.String(), Expiration: now.AddDate(10, 0, 0), MaxDeviationBps: 1000,
+		XrId: 1, Feeder: genesisFeeder.String(), Expiration: now.AddDate(10, 0, 0), MinInterval: time.Minute, MaxDeviationBps: 1000,
 	}}
 	gen[xrtypes.ModuleName] = cdc.MustMarshalJSON(xr)
 }

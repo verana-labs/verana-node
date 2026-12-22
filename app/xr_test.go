@@ -28,7 +28,8 @@ func TestCreateExchangeRate_IBCAssetNeedsDenomTrace(t *testing.T) {
 		BaseAsset:        denom.IBCDenom(),
 		QuoteAssetType:   cstypes.PricingAssetType_FIAT,
 		QuoteAsset:       "USD",
-		Rate:             1,
+		Rate:             10_000,
+		RateScale:        4,
 		ValidityDuration: time.Hour,
 	}
 	ms := xrkeeper.NewMsgServerImpl(a.XrKeeper)

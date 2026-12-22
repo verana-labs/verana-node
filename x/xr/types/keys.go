@@ -25,3 +25,6 @@ var CounterKey = collections.NewPrefix("xr_ctr")
 // ExchangeRateAuthorizationKey is the prefix for exchange rate authorizations,
 // keyed by (xr_id, feeder).
 var ExchangeRateAuthorizationKey = collections.NewPrefix("xr_authz")
+
+// ExchangeRatePairKey is the prefix of the index from an asset pair to the exchange rate id.
+var ExchangeRatePairKey = collections.NewPrefix("xr_pair")

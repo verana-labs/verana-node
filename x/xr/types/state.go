@@ -15,6 +15,8 @@ func (xr *ExchangeRate) Record() ExchangeRateRecord {
 		Updated:          xr.Updated.Unix(),
 		Expires:          xr.Expires.Unix(),
 		State:            xr.State,
+		AnchorRate:       xr.AnchorRate,
+		AnchorEpoch:      xr.AnchorEpoch,
 	}
 }
 
@@ -32,6 +34,8 @@ func (r *ExchangeRateRecord) ExchangeRate(id uint64) ExchangeRate {
 		Updated:          time.Unix(r.Updated, 0).UTC(),
 		Expires:          time.Unix(r.Expires, 0).UTC(),
 		State:            r.State,
+		AnchorRate:       r.AnchorRate,
+		AnchorEpoch:      r.AnchorEpoch,
 	}
 }
 

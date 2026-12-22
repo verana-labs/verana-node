@@ -41,6 +41,9 @@ func (gs GenesisState) Validate() error {
 		if err := validateRate(xr.Rate, xr.RateScale, xr.ValidityDuration); err != nil {
 			return fmt.Errorf("exchange rate %d: %w", xr.Id, err)
 		}
+		if xr.AnchorRate == 0 {
+			return fmt.Errorf("exchange rate %d: anchor_rate must be greater than 0", xr.Id)
+		}
 		if xr.Updated.IsZero() || xr.Expires.IsZero() {
 			return fmt.Errorf("exchange rate %d must set updated and expires", xr.Id)
 		}

@@ -252,7 +252,7 @@ func TestVSAccountGenesisRoundTrip_App(t *testing.T) {
 	require.NoError(t, a.XrKeeper.ExchangeRates.Set(ctx, 1, xrtypes.ExchangeRateRecord{
 		BaseAssetType: cstypes.PricingAssetType_FIAT, BaseAsset: "USD",
 		QuoteAssetType: cstypes.PricingAssetType_COIN, QuoteAsset: "uvna",
-		Rate: 3, ValidityDuration: 3600, Updated: e.now.Unix(), Expires: e.now.Add(time.Hour).Unix(), State: true,
+		Rate: 3, AnchorRate: 3, ValidityDuration: 3600, Updated: e.now.Unix(), Expires: e.now.Add(time.Hour).Unix(), State: true,
 	}))
 	e.completeCorporation(t, ctx)
 	ms := vskeeper.NewMsgServerImpl(a.VsKeeper)
