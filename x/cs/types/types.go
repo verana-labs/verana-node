@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"maps"
 	"regexp"
 	"regexp/syntax"
 	"slices"
@@ -109,6 +110,9 @@ func (msg *MsgCreateCredentialSchema) ValidateBasic() error {
 	return nil
 }
 
+// SchemaDraft is the only draft json_schema may be written for.
+const SchemaDraft = "https://json-schema.org/draft/2020-12/schema"
+
 const (
 	// MaxJSONSchemaDepth bounds the nesting of json_schema, so that its validation work grows linearly with its size.
 	MaxJSONSchemaDepth = 64
@@ -159,12 +163,48 @@ func ValidateJSONSchema(schemaJSON string) error {
 		return fmt.Errorf("schema must define non-empty properties")
 	}
 
+	if schemaDoc["$schema"] != SchemaDraft {
+		return fmt.Errorf("$schema must be %q", SchemaDraft)
+	}
+	if err := checkSelfContained(schemaDoc, nil); err != nil {
+		return err
+	}
+
 	delete(schemaDoc, "$id")
 	canonical, err := canonicalJSON(schemaDoc)
 	if err != nil {
 		return err
 	}
-	return validateAgainstMetaSchema(canonical, schemaDoc["$schema"])
+	return validateAgainstMetaSchema(canonical)
+}
+
+// checkSelfContained walks the document, whatever the keyword a member is under: below the root no object has a
+// string $id or $schema, and no string $ref, $dynamicRef or $recursiveRef leaves the document.
+func checkSelfContained(v any, path []string) error {
+	switch t := v.(type) {
+	case []any:
+		for i, e := range t {
+			if err := checkSelfContained(e, append(path, strconv.Itoa(i))); err != nil {
+				return err
+			}
+		}
+	case map[string]any:
+		for _, k := range slices.Sorted(maps.Keys(t)) {
+			if s, ok := t[k].(string); ok {
+				at := "/" + strings.Join(append(path, k), "/")
+				switch {
+				case (k == "$id" || k == "$schema") && len(path) > 0:
+					return fmt.Errorf("%s: only the root of the schema may have a string %s", at, k)
+				case (k == "$ref" || k == "$dynamicRef" || k == "$recursiveRef") && !strings.HasPrefix(s, "#"):
+					return fmt.Errorf("%s: %s must start with #, a schema resolves no reference outside itself", at, k)
+				}
+			}
+			if err := checkSelfContained(t[k], append(path, k)); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
 }
 
 // checkIJSON refuses what I-JSON (RFC 7493), the input of JCS, excludes and
@@ -320,23 +360,12 @@ func decimal(n string) string {
 	return sign + significant + "e" + strconv.Itoa(exp-len(frac)+len(digits)-len(significant))
 }
 
-// metaSchemas maps each supported $schema, without its "#" and with https, to its
-// compiled meta-schema; they are embedded in the library, so nothing is fetched.
-var metaSchemas = sync.OnceValue(func() map[string]*jsonschema.Schema {
+// metaSchema is the compiled meta-schema of draft 2020-12, embedded in the library, so nothing is fetched.
+var metaSchema = sync.OnceValue(func() *jsonschema.Schema {
 	c := jsonschema.NewCompiler()
 	c.UseLoader(nil)
 	c.UseRegexpEngine(parseOnly)
-	m := map[string]*jsonschema.Schema{}
-	for _, url := range []string{
-		"http://json-schema.org/draft-04/schema#",
-		"http://json-schema.org/draft-06/schema#",
-		"http://json-schema.org/draft-07/schema#",
-		"https://json-schema.org/draft/2019-09/schema",
-		"https://json-schema.org/draft/2020-12/schema",
-	} {
-		m[metaSchemaKey(url)] = c.MustCompile(url)
-	}
-	return m
+	return c.MustCompile(SchemaDraft)
 })
 
 // parseOnly decides a pattern as regexp.Compile does, by parsing it, and compiles
@@ -358,23 +387,14 @@ func (r *parsedRegexp) String() string { return r.pattern }
 
 func (r *parsedRegexp) MatchString(s string) bool { return r.compiled().MatchString(s) }
 
-func metaSchemaKey(url string) string {
-	return strings.Replace(strings.TrimSuffix(url, "#"), "http://", "https://", 1)
-}
-
-// validateAgainstMetaSchema checks that schemaJSON validates against the meta-schema
-// of the draft its $schema names; $ref targets are not resolved.
-func validateAgainstMetaSchema(schemaJSON string, schemaURL any) error {
-	url, _ := schemaURL.(string)
-	meta, ok := metaSchemas()[metaSchemaKey(url)]
-	if !ok {
-		return fmt.Errorf("$schema %q is not a supported JSON Schema draft (draft-04, -06, -07, 2019-09, 2020-12)", url)
-	}
+// validateAgainstMetaSchema checks that schemaJSON validates against the meta-schema of draft 2020-12; $ref targets are
+// not resolved.
+func validateAgainstMetaSchema(schemaJSON string) error {
 	doc, err := jsonschema.UnmarshalJSON(strings.NewReader(schemaJSON))
 	if err != nil {
 		return fmt.Errorf("invalid JSON format: %w", err)
 	}
-	if err := meta.Validate(doc); err != nil {
+	if err := metaSchema().Validate(doc); err != nil {
 		return fmt.Errorf("not a valid JSON Schema: %s", firstFailure(err))
 	}
 	return nil
@@ -405,296 +425,6 @@ func firstFailure(err error) string {
 	return fmt.Sprintf("%s (first of %d failures)", failures[0], len(failures))
 }
 
-// EnsureCanonicalID ensures the JSON schema has the canonical $id, updating it if needed.
-// Short-circuits if the $id is already correct. Preserves original property ordering.
-func EnsureCanonicalID(schemaJSON string, chainID string, schemaID uint64) (string, error) {
-	canonicalID := fmt.Sprintf("vpr:verana:%s:cs:%d", chainID, schemaID)
-
-	// Short-circuit: if the $id is already correct, return as-is to avoid unnecessary work
-	// and prevent any formatting changes on the hot query path.
-	var doc map[string]interface{}
-	if err := json.Unmarshal([]byte(schemaJSON), &doc); err == nil {
-		if existingID, ok := doc["$id"].(string); ok && existingID == canonicalID {
-			return schemaJSON, nil
-		}
-	}
-
-	return injectOrReplaceID(schemaJSON, canonicalID)
-}
-
-// injectOrReplaceID performs in-place string manipulation to inject or replace the "$id" field
-// in a JSON schema string without unmarshaling/remarshaling, preserving original property ordering.
-// The canonical $id is always placed as the first property in the JSON object.
-func injectOrReplaceID(schemaJSON string, canonicalID string) (string, error) {
-	// Validate it's valid JSON first
-	if !json.Valid([]byte(schemaJSON)) {
-		return "", fmt.Errorf("invalid JSON schema")
-	}
-
-	// JSON-escape the canonical ID value to prevent injection
-	escapedID, err := json.Marshal(canonicalID)
-	if err != nil {
-		return "", fmt.Errorf("failed to JSON-escape canonical ID: %w", err)
-	}
-
-	// Remove existing "$id" field if present
-	cleaned, err := removeJSONField(schemaJSON, "$id")
-	if err != nil {
-		return "", fmt.Errorf("failed to remove existing $id: %w", err)
-	}
-
-	// Find the opening brace of the JSON object
-	openBrace := -1
-	for i, c := range cleaned {
-		if c == '{' {
-			openBrace = i
-			break
-		}
-	}
-	if openBrace == -1 {
-		return "", fmt.Errorf("JSON schema is not an object")
-	}
-
-	// Build the $id entry to inject (using JSON-escaped value)
-	idEntry := fmt.Sprintf(`"$id": %s`, string(escapedID))
-
-	// Examine content after opening brace to determine formatting
-	rest := cleaned[openBrace+1:]
-	hasOtherProps := false
-	for _, c := range rest {
-		if c == '"' {
-			hasOtherProps = true
-			break
-		}
-		if c == '}' {
-			break
-		}
-	}
-
-	// Detect indentation style from existing content
-	indent := detectIndent(cleaned)
-
-	var result string
-	if hasOtherProps {
-		if indent != "" {
-			// Pretty-printed: inject with matching indentation.
-			// Ensure rest starts on its own line with proper indent.
-			restTrimmed := trimLeadingWhitespace(rest)
-			result = cleaned[:openBrace+1] + "\n" + indent + idEntry + ",\n" + indent + restTrimmed
-		} else {
-			// Compact: inject inline
-			result = cleaned[:openBrace+1] + idEntry + "," + rest
-		}
-	} else {
-		if indent != "" {
-			result = cleaned[:openBrace+1] + "\n" + indent + idEntry + rest
-		} else {
-			result = cleaned[:openBrace+1] + idEntry + rest
-		}
-	}
-
-	// Validate output is still valid JSON as a safety net
-	if !json.Valid([]byte(result)) {
-		return "", fmt.Errorf("internal error: produced invalid JSON after $id injection")
-	}
-
-	return result, nil
-}
-
-// removeJSONField removes a top-level field from a JSON object string by performing
-// character-level scanning, preserving all other content exactly as-is.
-func removeJSONField(jsonStr string, field string) (string, error) {
-	target := fmt.Sprintf(`"%s"`, field)
-	bytes := []byte(jsonStr)
-	n := len(bytes)
-
-	// Find the target key at the top level (depth == 1, i.e. inside the root object)
-	depth := 0
-	i := 0
-	for i < n {
-		c := bytes[i]
-
-		if c == '"' {
-			// Read the entire string (skip escaped chars)
-			start := i
-			i++
-			for i < n && bytes[i] != '"' {
-				if bytes[i] == '\\' {
-					i++ // skip escaped character
-				}
-				i++
-			}
-			i++ // skip closing quote
-
-			// Check if this is our target key at depth 1
-			if depth == 1 {
-				keyStr := string(bytes[start:i])
-				if keyStr == target {
-					// Found the key. Now find the colon and the value that follows.
-					keyStart := start
-
-					// Scan backwards to include any leading whitespace/newline
-					ws := keyStart
-					for ws > 0 && (bytes[ws-1] == ' ' || bytes[ws-1] == '\t' || bytes[ws-1] == '\n' || bytes[ws-1] == '\r') {
-						ws--
-					}
-
-					// Find colon after key
-					ci := i
-					for ci < n && bytes[ci] != ':' {
-						ci++
-					}
-					ci++ // skip colon
-
-					// Skip whitespace after colon
-					for ci < n && (bytes[ci] == ' ' || bytes[ci] == '\t' || bytes[ci] == '\n' || bytes[ci] == '\r') {
-						ci++
-					}
-
-					// Skip the value
-					valEnd, err := skipJSONValue(bytes, ci)
-					if err != nil {
-						return "", err
-					}
-
-					// Handle trailing comma: either remove a comma after the value, or before the key
-					end := valEnd
-					// Check for trailing comma
-					ti := end
-					for ti < n && (bytes[ti] == ' ' || bytes[ti] == '\t' || bytes[ti] == '\n' || bytes[ti] == '\r') {
-						ti++
-					}
-					if ti < n && bytes[ti] == ',' {
-						end = ti + 1
-						result := string(bytes[:ws]) + string(bytes[end:])
-						return result, nil
-					}
-
-					// No trailing comma — check for leading comma
-					lc := ws
-					for lc > 0 && (bytes[lc-1] == ' ' || bytes[lc-1] == '\t' || bytes[lc-1] == '\n' || bytes[lc-1] == '\r') {
-						lc--
-					}
-					if lc > 0 && bytes[lc-1] == ',' {
-						result := string(bytes[:lc-1]) + string(bytes[end:])
-						return result, nil
-					}
-
-					// No commas at all — just remove the field
-					result := string(bytes[:ws]) + string(bytes[end:])
-					return result, nil
-				}
-			}
-			continue
-		}
-
-		if c == '{' || c == '[' {
-			depth++
-		} else if c == '}' || c == ']' {
-			depth--
-		}
-		i++
-	}
-
-	// Field not found, return original
-	return jsonStr, nil
-}
-
-// skipJSONValue advances past a single JSON value starting at bytes[i] and returns the index after it.
-func skipJSONValue(bytes []byte, i int) (int, error) {
-	n := len(bytes)
-	if i >= n {
-		return 0, fmt.Errorf("unexpected end of JSON")
-	}
-
-	c := bytes[i]
-
-	switch c {
-	case '"':
-		// String
-		i++
-		for i < n && bytes[i] != '"' {
-			if bytes[i] == '\\' {
-				i++
-			}
-			i++
-		}
-		i++ // closing quote
-		return i, nil
-
-	case '{', '[':
-		// Object or array — track matching braces/brackets
-		closer := byte('}')
-		if c == '[' {
-			closer = ']'
-		}
-		depth := 1
-		i++
-		for i < n && depth > 0 {
-			if bytes[i] == '"' {
-				i++
-				for i < n && bytes[i] != '"' {
-					if bytes[i] == '\\' {
-						i++
-					}
-					i++
-				}
-			} else if bytes[i] == c {
-				depth++
-			} else if bytes[i] == closer {
-				depth--
-			}
-			i++
-		}
-		return i, nil
-
-	default:
-		// Number, bool, null — advance until delimiter
-		for i < n && bytes[i] != ',' && bytes[i] != '}' && bytes[i] != ']' && bytes[i] != ' ' && bytes[i] != '\t' && bytes[i] != '\n' && bytes[i] != '\r' {
-			i++
-		}
-		return i, nil
-	}
-}
-
-// detectIndent detects the indentation string used in a JSON document by looking
-// at the first indented line after the opening brace.
-func detectIndent(jsonStr string) string {
-	inObject := false
-	i := 0
-	for i < len(jsonStr) {
-		if jsonStr[i] == '{' {
-			inObject = true
-			i++
-			continue
-		}
-		if inObject && jsonStr[i] == '\n' {
-			i++
-			// Collect whitespace
-			start := i
-			for i < len(jsonStr) && (jsonStr[i] == ' ' || jsonStr[i] == '\t') {
-				i++
-			}
-			if i > start && i < len(jsonStr) && jsonStr[i] != '}' {
-				return jsonStr[start:i]
-			}
-			continue
-		}
-		i++
-	}
-	return ""
-}
-
-// trimLeadingWhitespace removes leading whitespace characters (spaces, tabs, newlines)
-// from a string.
-func trimLeadingWhitespace(s string) string {
-	i := 0
-	for i < len(s) && (s[i] == ' ' || s[i] == '\t' || s[i] == '\n' || s[i] == '\r') {
-		i++
-	}
-	return s[i:]
-}
-
 // CanonicalizeJCS serializes a JSON string using the JSON Canonicalization Scheme (JCS)
 // as defined in RFC 8785: keys sorted alphabetically, no insignificant whitespace.
 // json.Marshal on interface{} sorts map keys in Unicode code point order, satisfying JCS.
@@ -706,14 +436,31 @@ func CanonicalizeJCS(schemaJSON string) (string, error) {
 	return string(canonical), nil
 }
 
-// CanonicalizeWithID sets the canonical $id and JCS-canonicalizes in a single parse.
-func CanonicalizeWithID(schemaJSON string, chainID string, schemaID uint64) (string, error) {
+// SchemaID is the $id of credential schema id in the VPR vprID.
+func SchemaID(vprID string, id uint64) string {
+	return fmt.Sprintf("vpr:verana:%s:cs:%d", vprID, id)
+}
+
+// CanonicalizeWithID sets the $id of the schema and JCS-canonicalizes in a single parse.
+func CanonicalizeWithID(schemaJSON string, vprID string, schemaID uint64) (string, error) {
 	doc, err := decodeSchema(schemaJSON)
 	if err != nil {
 		return "", err
 	}
-	doc["$id"] = fmt.Sprintf("vpr:verana:%s:cs:%d", chainID, schemaID)
+	doc["$id"] = SchemaID(vprID, schemaID)
 	return canonicalJSON(doc)
+}
+
+// CheckSchemaID refuses a stored schema whose root $id is not the one of credential schema id in the VPR vprID.
+func CheckSchemaID(schemaJSON string, vprID string, id uint64) error {
+	doc, err := decodeSchema(schemaJSON)
+	if err != nil {
+		return err
+	}
+	if got, want := doc["$id"], SchemaID(vprID, id); got != want {
+		return fmt.Errorf("$id is %v, want %q", got, want)
+	}
+	return nil
 }
 
 // canonicalJSON returns the JCS form of doc, its numbers as float64.

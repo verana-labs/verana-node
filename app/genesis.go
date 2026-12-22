@@ -74,6 +74,20 @@ func checkCreationFees(state GenesisState) error {
 	return nil
 }
 
+// namesVprID reports whether the genesis state names vpr_id: the first genesis may leave it to be derived from its chain
+// id, an export carries it whatever chain id it takes.
+func namesVprID(appState []byte) (bool, error) {
+	var state map[string]struct {
+		NetworkGovernance struct {
+			VprID string `json:"vpr_id"`
+		} `json:"network_governance"`
+	}
+	if err := json.Unmarshal(appState, &state); err != nil {
+		return false, err
+	}
+	return state[gftypes.ModuleName].NetworkGovernance.VprID != "", nil
+}
+
 // prepareGenesis runs before every module's genesis: it refuses a genesis state without every creation fee or with a
 // genesis time before the last block of an export, and drops the x/feegrant allowances that expire by the genesis
 // time, which x/feegrant cannot import.
@@ -133,7 +147,7 @@ func (app *App) prepareGenesis(ctx sdk.Context, req *abci.RequestInitChain) erro
 
 // finishGenesis runs after every module's genesis. A genesis that carries network_gas_price_native is an export [TUG],
 // which starts above height 1.
-func (app *App) finishGenesis(ctx sdk.Context) error {
+func (app *App) finishGenesis(ctx sdk.Context, namedVprID bool) error {
 	if err := app.createModuleAccounts(ctx); err != nil {
 		return err
 	}
@@ -160,6 +174,9 @@ func (app *App) finishGenesis(ctx sdk.Context) error {
 		return err
 	}
 	if exported {
+		if !namedVprID {
+			return errorsmod.Wrap(gftypes.ErrInvalidVprID, "an exported genesis carries vpr_id")
+		}
 		return app.assertExportedGenesis(ctx)
 	}
 	return app.assertFirstGenesis(ctx)
@@ -251,6 +268,13 @@ func (app *App) assertFirstGenesis(ctx sdk.Context) error {
 	peg, err := td.TuPegValue.Get(ctx)
 	if err != nil {
 		return err
+	}
+	vprID, err := app.GfKeeper.VprID(ctx)
+	if err != nil {
+		return err
+	}
+	if want, err := gftypes.VprIDFromChainID(ctx.ChainID()); err != nil || vprID != want {
+		return errorsmod.Wrapf(gftypes.ErrInvalidVprID, "the vpr_id of a first genesis is its chain id without the -<n> ending, %q, got %q", want, vprID)
 	}
 	if pending || closed || origin != ctx.BlockTime().Unix() || !peg.Equal(td.GetParams(ctx).TuPegValueGenesis) {
 		return errors.New("a first genesis starts the index: tu_peg_value is tu_peg_value_genesis, no tu_decay_rate is pending, no epoch is closed and epoch_origin is the genesis time")

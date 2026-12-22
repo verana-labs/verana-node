@@ -382,6 +382,10 @@ func New(
 		if err := app.UpgradeKeeper.SetModuleVersionMap(ctx, app.ModuleManager.GetVersionMap()); err != nil {
 			return nil, err
 		}
+		namedVprID, err := namesVprID(req.AppStateBytes)
+		if err != nil {
+			return nil, err
+		}
 		if err := app.prepareGenesis(ctx, req); err != nil {
 			return nil, err
 		}
@@ -389,7 +393,7 @@ func New(
 		if err != nil {
 			return nil, err
 		}
-		if err := app.finishGenesis(ctx); err != nil {
+		if err := app.finishGenesis(ctx, namedVprID); err != nil {
 			return nil, err
 		}
 		return res, nil

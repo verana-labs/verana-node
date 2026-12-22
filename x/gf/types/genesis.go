@@ -121,6 +121,11 @@ func (gs GenesisState) Validate() error {
 // (active from genesis time when unset) and the last (a draft) may lack
 // active_since.
 func (ng NetworkGovernance) validate(versions map[uint64]GovernanceFrameworkVersion, docCount map[uint64]int) error {
+	if ng.VprId != "" {
+		if err := ValidateVprID(ng.VprId); err != nil {
+			return err
+		}
+	}
 	if d := ng.NgfAcceptanceDeadline; d != nil && !wholeSecond(*d) {
 		return ErrInvalidVersion.Wrap("ngf_acceptance_deadline must be in whole seconds")
 	}

@@ -64,7 +64,7 @@ func GfKeeperWithFees(
 	)
 	k.SetEcosystemKeeper(eco)
 	k.SetCorporationKeeper(corp)
-	ctx := sdk.NewContext(stateStore, cmtproto.Header{}, false, log.NewNopLogger())
+	ctx := sdk.NewContext(stateStore, cmtproto.Header{ChainID: "vna-test-1"}, false, log.NewNopLogger())
 	if err := k.SetParams(ctx, types.DefaultParams()); err != nil {
 		panic(err)
 	}

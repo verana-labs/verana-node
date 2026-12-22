@@ -2,14 +2,19 @@ package app_test
 
 import (
 	"encoding/json"
+	"fmt"
 	"strings"
 	"testing"
 	"time"
 
 	"cosmossdk.io/collections"
+	"cosmossdk.io/log/v2"
 	"cosmossdk.io/math"
 	abci "github.com/cometbft/cometbft/abci/types"
 	cmtproto "github.com/cometbft/cometbft/proto/tendermint/types"
+	dbm "github.com/cosmos/cosmos-db"
+	"github.com/cosmos/cosmos-sdk/baseapp"
+	simtestutil "github.com/cosmos/cosmos-sdk/testutil/sims"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	authtypes "github.com/cosmos/cosmos-sdk/x/auth/types"
 	banktypes "github.com/cosmos/cosmos-sdk/x/bank/types"
@@ -33,7 +38,7 @@ import (
 )
 
 const genesisJSONSchema = `{
-  "$id": "vpr:verana:VPR_CHAIN_ID:cs:VPR_CREDENTIAL_SCHEMA_ID",
+  "$id": "vpr:verana:council-test:cs:ID",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "ExampleCredential",
   "description": "ExampleCredential using JsonSchema",
@@ -50,7 +55,7 @@ const genesisJSONSchema = `{
 func genesisSchema(id uint64, roots ...uint64) cstypes.CredentialSchema {
 	created := genesisTime.Add(time.Second)
 	return cstypes.CredentialSchema{
-		Id: id, EcosystemId: 1, Created: created, JsonSchema: genesisJSONSchema,
+		Id: id, EcosystemId: 1, Created: created, JsonSchema: strings.Replace(genesisJSONSchema, "cs:ID", fmt.Sprintf("cs:%d", id), 1),
 		IssuerGrantorAccreditationValidityPeriod: 365, VerifierGrantorAccreditationValidityPeriod: 365,
 		IssuerAccreditationValidityPeriod: 180, VerifierAccreditationValidityPeriod: 180, HolderAccreditationValidityPeriod: 180,
 		IssuerOnboardingMode:       cstypes.IssuerOnboardingMode_ISSUER_ONBOARDING_MODE_GRANTOR_ONBOARDING_PROCESS,
@@ -377,4 +382,25 @@ func TestExportImport_ModuleEntities(t *testing.T) {
 	escrowAfter, err := b.AcKeeper.PendingEscrow(ctx)
 	require.NoError(t, err)
 	require.Equal(t, escrow, escrowAfter)
+
+	// another chain id: vpr_id and the stored $id stay
+	stored, err := b.CredentialschemaKeeper.CredentialSchema.Get(ctx, 1)
+	require.NoError(t, err)
+	renamed, err := app.New(log.NewNopLogger(), dbm.NewMemDB(), true, simtestutil.NewAppOptionsWithFlagHome(t.TempDir()), baseapp.SetChainID("renamed-chain-9"))
+	require.NoError(t, err)
+	params := *simtestutil.DefaultConsensusParams
+	params.Authority = nil
+	_, err = renamed.InitChain(&abci.RequestInitChain{
+		ChainId: "renamed-chain-9", AppStateBytes: exported.AppState, InitialHeight: exported.Height,
+		ConsensusParams: &params, Time: c.now,
+	})
+	require.NoError(t, err)
+	rctx := renamed.NewContext(false)
+	vprID, err := renamed.GfKeeper.VprID(rctx)
+	require.NoError(t, err)
+	require.Equal(t, "council-test", vprID)
+	got, err := renamed.CredentialschemaKeeper.CredentialSchema.Get(rctx, 1)
+	require.NoError(t, err)
+	require.Equal(t, stored.JsonSchema, got.JsonSchema)
+	require.Contains(t, got.JsonSchema, `"$id": "vpr:verana:council-test:cs:1"`)
 }

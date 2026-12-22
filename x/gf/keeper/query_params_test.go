@@ -32,6 +32,7 @@ func TestQueryParamsNetworkGovernance(t *testing.T) {
 	require.Equal(t, []uint64{1}, resp.NetworkGovernanceFrameworkVersions)
 	require.Nil(t, resp.NgfAcceptanceDeadline)
 	require.Equal(t, uint32(1), resp.NgfVersion)
+	require.Equal(t, "vna-test", resp.VprId)
 
 	addNetworkVersion(t, k, ctx, 2, 0)
 	resp, err = qs.Params(ctx, &types.QueryParamsRequest{})

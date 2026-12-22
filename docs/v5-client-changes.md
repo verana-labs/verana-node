@@ -25,7 +25,7 @@ All REST routes are `/<module>/v1/...` with the spec's paths. `docs/static/opena
 | `/pp/v1/beneficiaries` | `/ac/v1/beneficiaries` |
 | `/pp/v1/params` | `/ac/v1/params` |
 | `/pp/v1/session/get/{id}`, `/pp/v1/list_session` | Removed. Exchanges are recorded as events (`credential_issuance`, `credential_presentation`) and are not stored. |
-| `/co/v1/list`, `/ec/v1/list`, `/gf/v1/list`, `/xr/v1/list` | Removed. Listing is an indexer function. Read by id with `/co/v1/get`, `/ec/v1/get`, `/gf/v1/get` and `/xr/v1/get`. |
+| `/co/v1/list`, `/ec/v1/list`, `/cs/v1/list`, `/gf/v1/list`, `/xr/v1/list` | Removed. Listing is an indexer function. Read by id with `/co/v1/get`, `/ec/v1/get`, `/cs/v1/get`, `/gf/v1/get` and `/xr/v1/get`. |
 | `/td/v1/get/{corporation_id}` | `/td/v1/get?corporation_id=` |
 | `/de/v1/authz/get/{id}` | `/de/v1/authz/get?corporation_id=&delegate=` |
 | `/de/v1/vs-authz/get/{id}`, `/de/v1/vs-authz/list` | Removed. A VS account and its terms are on the service entry: `/vs/v1/get`. |
@@ -39,6 +39,7 @@ All REST routes are `/<module>/v1/...` with the spec's paths. `docs/static/opena
 | `/cs/v1/get?id=` | The spec path. `/cs/v1/get/{id}` still works. |
 | `/xr/v1/get` | `state` is a boolean: `true` keeps an enabled entry, `false` a disabled one; absent, no filter. |
 | `/de/v1/params`, `/di/v1/params` | Return the module parameters: `vs_account_fee_period`, `digest_creation_fee`. |
+| `/gf/v1/params` | Also returns `vpr_id`. |
 
 ## New REST routes
 
@@ -155,7 +156,7 @@ These inputs must have the following form, and any other value is refused:
 - `vid`, `reserved_vid`: a DID of at most 512 characters, `did:` + a method name of lower-case letters and digits + `:` + a method-specific identifier of letters, digits, `.`, `-`, `_`, percent-encodings and `:` that does not end with `:`. No path, query or fragment (a DID URL is refused), `did` in lower case, percent-encodings in upper-case hexadecimal that do not encode a letter, a digit, `.`, `-` or `_`. `DID:web:x`, `did:web:a%2fb`, `did:web:example%2Ecom` and `https://example.com` are refused, at message check and in genesis.
 - `doc_url`: an RFC 3986 URI of at most 512 characters, with no fragment, whose scheme is `https` or `ipfs` in lower case; an `https` URI has a non-empty host. Spaces, control characters, raw non-ASCII characters and any other character RFC 3986 requires to be percent-encoded are refused, and every `%` starts a percent-encoded octet. `http` URLs are refused.
 - `doc_digest_sri`: exactly one hash expression, `sha384-` or `sha512-` followed by the padded standard base64 of a digest of exactly that algorithm's length (64 or 88 characters). `sha256`, several expressions, options (`?...`), unpadded base64 and the URL-safe alphabet are refused.
-- `json_schema` (Create Credential Schema): invalid UTF-8, a `\u` escape of an unpaired surrogate (`\ud800`) and a Unicode noncharacter (`U+FDD0` to `U+FDEF`, and the last two code points of every plane, such as `U+FFFE` and `U+FFFF`), raw or escaped, are refused.
+- `json_schema` (Create Credential Schema): see Credential schemas below. Invalid UTF-8, a `\u` escape of an unpaired surrogate (`\ud800`) and a Unicode noncharacter (`U+FDD0` to `U+FDEF`, and the last two code points of every plane, such as `U+FFFE` and `U+FFFF`), raw or escaped, are refused.
 
 ## Fees
 
@@ -179,6 +180,15 @@ These inputs must have the following form, and any other value is refused:
 - Events: `update_verifiable_service` also carries `former_reserved_vid` and `reserved_vid` when the reservation changed or was released (each absent when null), and `creation_fee` and `funding_account` when a new string was reserved. An update that changes nothing emits nothing, as before. `rotate_verifiable_identifier` is unchanged (`former`, `vid`, `transition_until`).
 - Error code 1103 reads "vid is held by an entry as its vid or reserved_vid"; the code is the same.
 - Gas: the cap of Update Verifiable Service is measured with a reserved identifier of 512 characters replaced by another and a fee above 0.
+
+## Credential schemas
+
+- The `$id` of a stored schema is `vpr:verana:<vpr_id>:cs:<id>`, whatever `$id` was submitted. `vpr_id` is the chain id of the first genesis without its trailing `-<n>` (`vna-mainnet` for `vna-mainnet-1`, a chain id without such an ending as it is), at most 32 characters of lower-case letters, digits and hyphens starting with a letter; the first genesis of a chain id that gives no such string is invalid. It never changes: a chain restarted under another chain id keeps `vpr_id`, and every stored `$id` is returned unchanged by Get, Render and the events. `/gf/v1/params` and `veranad q gf params` return `vpr_id`.
+- A genesis built by hand names `vpr_id` or leaves it empty and takes the chain id. An exported genesis carries `vpr_id` and every `json_schema` as stored; a first genesis that lists schemas writes each root `$id` as `vpr:verana:<vpr_id>:cs:<id>`, else it is invalid.
+- `json_schema` must be a draft 2020-12 schema: the root `$schema` is exactly `https://json-schema.org/draft/2020-12/schema` (not `http`, not a trailing `#`, no older draft).
+- No object below the root has a string `$id` or `$schema` member, and every string `$ref`, `$dynamicRef` or `$recursiveRef` starts with `#`. The rules read the JSON document, whatever the keyword the member sits under (`$defs`, `definitions`, extension keywords) and in the data of `const`, `enum`, `default` and `examples`. A property of the credential named `$id`, `$schema` or `$ref` has a schema as its value, and stays allowed.
+- The list query `/cs/v1/list` and `veranad q cs list-schemas` are gone.
+- Indexers: read the `$id` from the stored or event `json_schema`, or build it from `vpr_id` and the schema id; never from the chain id.
 
 ## Events
 

@@ -32,7 +32,7 @@ func feegrantTestApp(t *testing.T) (*App, sdk.Context) {
 	appOptions[server.FlagInvCheckPeriod] = uint(0)
 	a, err := New(log.NewNopLogger(), dbm.NewMemDB(), true, appOptions)
 	require.NoError(t, err)
-	ctx := a.NewContextLegacy(true, cmtproto.Header{Height: 10, Time: time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)}).WithIsCheckTx(false)
+	ctx := a.NewContextLegacy(true, cmtproto.Header{ChainID: "vna-test-1", Height: 10, Time: time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)}).WithIsCheckTx(false)
 	require.NoError(t, a.VsKeeper.Params.Set(ctx, vstypes.DefaultParams()))
 	require.NoError(t, a.GfKeeper.InitGenesis(ctx, *gftypes.DefaultGenesis()))
 	return a, ctx

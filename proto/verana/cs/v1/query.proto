@@ -16,10 +16,6 @@ service Query {
   rpc Params(QueryParamsRequest) returns (QueryParamsResponse) {
     option (google.api.http).get = "/cs/v1/params";
   }
-  // ListCredentialSchemas queries a list of CredentialSchema items.
-  rpc ListCredentialSchemas(QueryListCredentialSchemasRequest) returns (QueryListCredentialSchemasResponse) {
-    option (google.api.http).get = "/cs/v1/list";
-  }
   // GetCredentialSchema returns a credential schema by ID
   rpc GetCredentialSchema(QueryGetCredentialSchemaRequest) returns (QueryGetCredentialSchemaResponse) {
     option (google.api.http) = {
@@ -43,18 +39,6 @@ message QueryParamsResponse {
     (gogoproto.nullable) = false,
     (amino.dont_omitempty) = true
   ];
-}
-
-message QueryListCredentialSchemasRequest {
-  reserved 1, 2, 5, 6, 7;
-  uint32 response_max_size = 3;
-  bool only_active = 4;
-  // ecosystem_id filters by ecosystem when set.
-  uint64 ecosystem_id = 8;
-}
-
-message QueryListCredentialSchemasResponse {
-  repeated CredentialSchema schemas = 1 [(gogoproto.nullable) = false];
 }
 
 message QueryGetCredentialSchemaRequest {

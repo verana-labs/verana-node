@@ -372,6 +372,49 @@ func TestInitChain_FirstGenesisStartsTheIndex(t *testing.T) {
 	require.ErrorContains(t, initChainRequest(t, a, gs, abci.RequestInitChain{Time: genesisTime.Add(time.Hour)}), "a first genesis starts the index")
 }
 
+// [GLO] The first genesis takes vpr_id from its chain id; an export carries it.
+func TestInitChain_VprID(t *testing.T) {
+	setVprID := func(id string) func(*gftypes.GenesisState) {
+		return func(g *gftypes.GenesisState) { g.NetworkGovernance.VprId = id }
+	}
+	price := math.LegacyMustNewDecFromStr("0.25")
+	for _, tc := range []struct {
+		name   string
+		export bool
+		vprID  string
+		err    string
+		want   string
+	}{
+		{name: "first genesis derives it", want: "council-test"},
+		{name: "first genesis names it", vprID: "council-test", want: "council-test"},
+		{name: "first genesis names another", vprID: "other", err: `the vpr_id of a first genesis is its chain id without the -<n> ending, "council-test", got "other"`},
+		{name: "export carries it", export: true, vprID: "vna-mainnet", want: "vna-mainnet"},
+		{name: "export without it", export: true, err: "an exported genesis carries vpr_id"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			a := newTestApp(t)
+			gs, _ := councilGenesis(t, a, 3)
+			mutate(t, a, gs, gftypes.ModuleName, setVprID(tc.vprID))
+			var err error
+			if tc.export {
+				mutate(t, a, gs, tdtypes.ModuleName, func(g *tdtypes.GenesisState) { g.NetworkGasPriceNative = &price })
+				err = initExport(t, a, gs)
+			} else {
+				err = initChain(t, a, gs)
+			}
+			if tc.err != "" {
+				require.ErrorIs(t, err, gftypes.ErrInvalidVprID)
+				require.ErrorContains(t, err, tc.err)
+				return
+			}
+			require.NoError(t, err)
+			got, err := a.GfKeeper.VprID(a.NewContext(false))
+			require.NoError(t, err)
+			require.Equal(t, tc.want, got)
+		})
+	}
+}
+
 func TestInitChain_SupplyIsTheTotalSupply(t *testing.T) {
 	price := math.LegacyMustNewDecFromStr("0.25")
 	for _, tc := range []struct {

@@ -105,6 +105,8 @@ func councilGenesis(t *testing.T, a *app.App, n int) (map[string]json.RawMessage
 	require.NoError(t, app.SetGenesisCouncil(a.AppCodec(), gs, spec, time.Unix(0, 0).UTC()))
 	app.SetGenesisTotalSupply(a.AppCodec(), gs)
 	app.SetGenesisExchangeRate(a.AppCodec(), gs, time.Unix(0, 0).UTC())
+	// named, as an export carries it
+	mutate(t, a, gs, gftypes.ModuleName, func(g *gftypes.GenesisState) { g.NetworkGovernance.VprId = "council-test" })
 	return gs, corps
 }
 
@@ -497,7 +499,7 @@ func TestInitChain_SeatIgnoresNetworkFrameworkAcceptance(t *testing.T) {
 			Id: gfdID, GfvId: gfvID, Created: at, Language: "en", Url: gftypes.DefaultNGFDocURL, DigestSri: gftypes.DefaultNGFDocDigestSRI,
 		})
 		g.GfvCounter, g.GfdCounter = gfvID, gfdID
-		g.NetworkGovernance = gftypes.NetworkGovernance{NetworkGovernanceFrameworkVersions: []uint64{1, gfvID}, NgfAcceptanceDeadline: &at}
+		g.NetworkGovernance = gftypes.NetworkGovernance{NetworkGovernanceFrameworkVersions: []uint64{1, gfvID}, NgfAcceptanceDeadline: &at, VprId: "council-test"}
 	})
 	mutateCouncil(t, a, gs, func(cg *group.GenesisState) {
 		prebake(t, cg, group.PROPOSAL_STATUS_SUBMITTED, &group.MsgUpdateGroupMembers{

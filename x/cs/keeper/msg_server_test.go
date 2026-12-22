@@ -247,7 +247,7 @@ func TestMsgServerCreateCredentialSchema(t *testing.T) {
 
 					canonicalId, ok := schemaDoc["$id"].(string)
 					require.True(t, ok, "$id field should be present")
-					expectedId := fmt.Sprintf("vpr:verana:%s:cs:%d", sdkCtx.ChainID(), resp.Id)
+					expectedId := fmt.Sprintf("vpr:verana:%s:cs:%d", keepertest.TestVprID, resp.Id)
 					require.Equal(t, expectedId, canonicalId, "Schema should have canonical $id")
 
 					// Verify new fields
@@ -353,8 +353,6 @@ func TestCanonicalIdInjection(t *testing.T) {
 			require.NoError(t, err)
 			require.NotNil(t, resp)
 
-			sdkCtx := sdk.UnwrapSDKContext(ctx)
-
 			storedSchema, err := k.CredentialSchema.Get(ctx, resp.Id)
 			require.NoError(t, err)
 
@@ -364,7 +362,7 @@ func TestCanonicalIdInjection(t *testing.T) {
 
 			storedId, ok := schemaDoc["$id"].(string)
 			require.True(t, ok, "$id field should be present in stored schema")
-			expectedId := fmt.Sprintf("vpr:verana:%s:cs:%d", sdkCtx.ChainID(), resp.Id)
+			expectedId := fmt.Sprintf("vpr:verana:%s:cs:%d", keepertest.TestVprID, resp.Id)
 			require.Equal(t, expectedId, storedId, "Stored schema should have canonical $id")
 
 			require.Equal(t, "https://json-schema.org/draft/2020-12/schema", schemaDoc["$schema"], "$schema should be preserved")
@@ -411,8 +409,6 @@ func TestQueryCanonicalId(t *testing.T) {
 	require.NoError(t, err)
 	require.NotNil(t, resp)
 
-	sdkCtx := sdk.UnwrapSDKContext(ctx)
-
 	t.Run("GetCredentialSchema returns canonical $id", func(t *testing.T) {
 		queryResp, err := k.GetCredentialSchema(ctx, &types.QueryGetCredentialSchemaRequest{Id: resp.Id})
 		require.NoError(t, err)
@@ -424,7 +420,7 @@ func TestQueryCanonicalId(t *testing.T) {
 
 		storedId, ok := schemaDoc["$id"].(string)
 		require.True(t, ok, "Query should return schema with $id")
-		expectedId := fmt.Sprintf("vpr:verana:%s:cs:%d", sdkCtx.ChainID(), resp.Id)
+		expectedId := fmt.Sprintf("vpr:verana:%s:cs:%d", keepertest.TestVprID, resp.Id)
 		require.Equal(t, expectedId, storedId, "Query response should have canonical $id")
 	})
 
@@ -439,32 +435,34 @@ func TestQueryCanonicalId(t *testing.T) {
 
 		storedId, ok := schemaDoc["$id"].(string)
 		require.True(t, ok, "Render query should return schema with $id")
-		expectedId := fmt.Sprintf("vpr:verana:%s:cs:%d", sdkCtx.ChainID(), resp.Id)
+		expectedId := fmt.Sprintf("vpr:verana:%s:cs:%d", keepertest.TestVprID, resp.Id)
 		require.Equal(t, expectedId, storedId, "Render response should have canonical $id")
 	})
+}
 
-	t.Run("ListCredentialSchemas returns canonical $id", func(t *testing.T) {
-		listResp, err := k.ListCredentialSchemas(ctx, &types.QueryListCredentialSchemasRequest{ResponseMaxSize: 64})
-		require.NoError(t, err)
-		require.NotNil(t, listResp)
-		require.GreaterOrEqual(t, len(listResp.Schemas), 1, "Should have at least one schema")
+// The $id is built from vpr_id and never from the chain id: a chain restarted under another chain id returns the stored
+// string.
+func TestCreateCredentialSchema_IDDoesNotFollowTheChainID(t *testing.T) {
+	k, ms, mockTrk, ctx := setupMsgServer(t)
+	authority := sdk.AccAddress([]byte("test_authority______")).String()
+	trID := mockTrk.CreateMockEcosystem(authority)
+	schema := `{"$schema":"https://json-schema.org/draft/2020-12/schema","title":"T","description":"d","type":"object","properties":{"name":{"type":"string"}},"$id":"vpr:verana:forged:cs:99"}`
 
-		var found bool
-		for _, schema := range listResp.Schemas {
-			if schema.Id == resp.Id {
-				found = true
-				var schemaDoc map[string]interface{}
-				err = json.Unmarshal([]byte(schema.JsonSchema), &schemaDoc)
-				require.NoError(t, err)
+	ctx = sdk.WrapSDKContext(sdk.UnwrapSDKContext(ctx).WithChainID("vna-test-1"))
+	resp, err := ms.CreateCredentialSchema(ctx, createMsg(authority, authority, trID, schema, 365, 365, 180, 180, 180))
+	require.NoError(t, err)
+	wantID := fmt.Sprintf(`"$id":"vpr:verana:%s:cs:%d"`, keepertest.TestVprID, resp.Id)
+	stored, err := k.CredentialSchema.Get(ctx, resp.Id)
+	require.NoError(t, err)
+	require.Contains(t, stored.JsonSchema, wantID)
 
-				storedId, ok := schemaDoc["$id"].(string)
-				require.True(t, ok, "List query should return schema with $id")
-				expectedId := fmt.Sprintf("vpr:verana:%s:cs:%d", sdkCtx.ChainID(), resp.Id)
-				require.Equal(t, expectedId, storedId, "List response should have canonical $id")
-			}
-		}
-		require.True(t, found, "Should find our created schema in list")
-	})
+	other := sdk.WrapSDKContext(sdk.UnwrapSDKContext(ctx).WithChainID("renamed-chain-7"))
+	got, err := k.GetCredentialSchema(other, &types.QueryGetCredentialSchemaRequest{Id: resp.Id})
+	require.NoError(t, err)
+	require.Equal(t, stored.JsonSchema, got.Schema.JsonSchema)
+	rendered, err := k.RenderJsonSchema(other, &types.QueryRenderJsonSchemaRequest{Id: resp.Id})
+	require.NoError(t, err)
+	require.Contains(t, rendered.Schema, wantID)
 }
 
 // On the group-proposal path the events carry the message; a delegate's

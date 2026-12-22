@@ -2,14 +2,10 @@ package keeper_test
 
 import (
 	"encoding/json"
-	"fmt"
 	"testing"
 
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	"github.com/stretchr/testify/require"
-
-	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/status"
 
 	keepertest "github.com/verana-labs/verana-node/testutil/keeper"
 	"github.com/verana-labs/verana-node/x/cs/types"
@@ -20,7 +16,7 @@ func TestQueries(t *testing.T) {
 
 	validJsonSchema := `{
         "$schema": "https://json-schema.org/draft/2020-12/schema",
-        "$id": "/dtr/v1/cs/js/1",
+        "$id": "vpr:verana:vna-test:cs:1",
         "type": "object",
         "$defs": {},
         "properties": {
@@ -39,37 +35,6 @@ func TestQueries(t *testing.T) {
 	} {
 		require.NoError(t, k.CredentialSchema.Set(ctx, id, r))
 	}
-
-	t.Run("ListCredentialSchemas", func(t *testing.T) {
-		testCases := []struct {
-			name      string
-			request   *types.QueryListCredentialSchemasRequest
-			ids       []uint64
-			expectErr bool
-		}{
-			{name: "all, ordered by id", request: &types.QueryListCredentialSchemasRequest{}, ids: []uint64{1, 2, 3}},
-			{name: "by ecosystem", request: &types.QueryListCredentialSchemasRequest{EcosystemId: 1}, ids: []uint64{1, 3}},
-			{name: "only active", request: &types.QueryListCredentialSchemasRequest{OnlyActive: true}, ids: []uint64{1, 3}},
-			{name: "response max size", request: &types.QueryListCredentialSchemasRequest{ResponseMaxSize: 2}, ids: []uint64{1, 2}},
-			{name: "max size over 1024", request: &types.QueryListCredentialSchemasRequest{ResponseMaxSize: 2000}, expectErr: true},
-		}
-
-		for _, tc := range testCases {
-			t.Run(tc.name, func(t *testing.T) {
-				resp, err := k.ListCredentialSchemas(ctx, tc.request)
-				if tc.expectErr {
-					require.Equal(t, codes.InvalidArgument, status.Code(err))
-					return
-				}
-				require.NoError(t, err)
-				var ids []uint64
-				for _, cs := range resp.Schemas {
-					ids = append(ids, cs.Id)
-				}
-				require.Equal(t, tc.ids, ids)
-			})
-		}
-	})
 
 	t.Run("GetCredentialSchema", func(t *testing.T) {
 		testCases := []struct {
@@ -139,17 +104,10 @@ func TestQueries(t *testing.T) {
 				require.NoError(t, err)
 				require.NotNil(t, resp)
 
-				// Verify the schema has canonical $id
-				// Parse the JSON to extract and verify $id
+				// the stored $id, whatever the chain id of the context
 				var schemaDoc map[string]interface{}
-				err = json.Unmarshal([]byte(resp.Schema), &schemaDoc)
-				require.NoError(t, err)
-
-				// Verify canonical $id is present
-				canonicalId, ok := schemaDoc["$id"].(string)
-				require.True(t, ok, "$id field should be present")
-				expectedId := fmt.Sprintf("vpr:verana:%s:cs:%d", ctx.ChainID(), tc.request.Id)
-				require.Equal(t, expectedId, canonicalId, "Schema should have canonical $id")
+				require.NoError(t, json.Unmarshal([]byte(resp.Schema), &schemaDoc))
+				require.Equal(t, "vpr:verana:vna-test:cs:1", schemaDoc["$id"])
 			})
 		}
 	})

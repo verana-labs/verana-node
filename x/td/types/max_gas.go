@@ -29,10 +29,10 @@ var policyOnly = twice(231_704)
 // Participation Exclusion, Repay Slash), 3 members of Create Corporation, a VS account serving 4 entries, a reserved
 // identifier of 512 characters replaced by another.
 var defaultMaxGas = map[string]uint64{
-	"/cosmos.group.v1.MsgExec":                                  twice(568_763 + jsonSchemaGas),
-	"/cosmos.group.v1.MsgSubmitProposal":                        twice(975_683 + jsonSchemaGas), // EXEC_TRY
+	"/cosmos.group.v1.MsgExec":                                  twice(569_793 + jsonSchemaGas),
+	"/cosmos.group.v1.MsgSubmitProposal":                        twice(976_713 + jsonSchemaGas), // EXEC_TRY
 	"/cosmos.group.v1.MsgUpdateGroupMembers":                    policyOnly,
-	"/cosmos.group.v1.MsgVote":                                  twice(613_308 + jsonSchemaGas), // EXEC_TRY
+	"/cosmos.group.v1.MsgVote":                                  twice(614_338 + jsonSchemaGas), // EXEC_TRY
 	"/cosmos.group.v1.MsgWithdrawProposal":                      twice(518_314),
 	"/verana.ac.v1.MsgCreateRootAccreditation":                  twice(274_971),
 	"/verana.ac.v1.MsgRecordCredentialIssuance":                 twice(571_241),
@@ -53,7 +53,7 @@ var defaultMaxGas = map[string]uint64{
 	"/verana.co.v1.MsgUpdateCorporation":                        twice(254_400),
 	"/verana.co.v1.MsgUpdateParams":                             policyOnly,
 	"/verana.cs.v1.MsgArchiveCredentialSchema":                  twice(256_390),
-	"/verana.cs.v1.MsgCreateCredentialSchema":                   twice(635_803 + jsonSchemaGas),
+	"/verana.cs.v1.MsgCreateCredentialSchema":                   twice(636_833 + jsonSchemaGas),
 	"/verana.cs.v1.MsgUpdateCredentialSchema":                   twice(257_937),
 	"/verana.cs.v1.MsgUpdateParams":                             policyOnly,
 	"/verana.de.v1.MsgGrantDelegateAuthorization":               twice(333_356),
