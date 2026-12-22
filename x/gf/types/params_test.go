@@ -19,6 +19,7 @@ func TestParams_DefaultsMatchGLO(t *testing.T) {
 func TestParams_Validate(t *testing.T) {
 	require.ErrorIs(t, types.NewParams(0).Validate(), types.ErrInvalidParams)
 	require.ErrorIs(t, types.NewParams(-time.Second).Validate(), types.ErrInvalidParams)
+	require.ErrorIs(t, types.NewParams(1500*time.Millisecond).Validate(), types.ErrInvalidParams)
 	require.NoError(t, types.NewParams(time.Second).Validate())
 }
 

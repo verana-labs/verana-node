@@ -272,8 +272,9 @@ func (k Keeper) findBeneficiaries(ctx context.Context, cs *cstypes.CredentialSch
 }
 
 // settleExchange is [MOD-AC-MSG-17-3] and [MOD-AC-MSG-17-4], rounded per
-// share. The amounts debited from the payer's funding account are deducted
-// from the budget of its VS account ([AUTHZ-CHECK-3] step 6).
+// share, the payer's deposit once on their sum. The amounts debited from the
+// payer's funding account are deducted from the budget of its VS account
+// ([AUTHZ-CHECK-3] step 6).
 func (k Keeper) settleExchange(ctx sdk.Context, x *exchange) error {
 	set, err := k.findBeneficiaries(ctx, x.cs, x.verification, x.issuer, x.verifier, ctx.BlockTime())
 	if err != nil {
@@ -290,7 +291,7 @@ func (k Keeper) settleExchange(ctx sdk.Context, x *exchange) error {
 	floor := func(v math.Int, r math.LegacyDec) math.Int { return math.LegacyNewDecFromInt(v).Mul(r).TruncateInt() }
 
 	shares := make([]share, 0, len(set))
-	vuaReward := math.ZeroInt()
+	payerDeposit, vuaReward := math.ZeroInt(), math.ZeroInt()
 	var totals sdk.Coins
 	for i := range set {
 		fee := set[i].r.IssuanceFees
@@ -317,6 +318,7 @@ func (k Keeper) settleExchange(ctx sdk.Context, x *exchange) error {
 		if x.vua != nil {
 			vuaReward = vuaReward.Add(floor(native, x.vua.rate))
 		}
+		payerDeposit = payerDeposit.Add(s.deposit)
 		totals = totals.Add(s.toAccount...).Add(nativeCoins(s.deposit.MulRaw(2))...)
 		shares = append(shares, s)
 	}
@@ -339,10 +341,6 @@ func (k Keeper) settleExchange(ctx sdk.Context, x *exchange) error {
 		if err := k.mintFrom(ctx, s.e.r.Participation(), funder, s.deposit); err != nil {
 			return err
 		}
-		// one mint per share, each rounded down by Mint Trust Units
-		if err := k.mintFrom(ctx, x.payer, funder, s.deposit); err != nil {
-			return err
-		}
 	}
 	if payVua {
 		vuaDeposit := floor(vuaReward, rate)
@@ -352,6 +350,9 @@ func (k Keeper) settleExchange(ctx sdk.Context, x *exchange) error {
 		if err := k.mintFrom(ctx, x.vua.r.Participation(), funder, vuaDeposit); err != nil {
 			return err
 		}
+	}
+	if err := k.mintFrom(ctx, x.payer, funder, payerDeposit); err != nil {
+		return err
 	}
 	return k.de.ConsumeVSAccountSpend(ctx, x.payer.VsId, totals)
 }

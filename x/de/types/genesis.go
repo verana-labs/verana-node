@@ -2,6 +2,7 @@ package types
 
 import (
 	"fmt"
+	"time"
 
 	sdk "github.com/cosmos/cosmos-sdk/types"
 )
@@ -34,8 +35,8 @@ func (gs GenesisState) Validate() error {
 		if !da.SpendLimit.IsValid() || !da.RemainingSpend.IsValid() || !da.SpendLimit.IsAllGTE(da.RemainingSpend) {
 			return fmt.Errorf("delegate_authorizations[%d]: spend_limit and remaining_spend must be valid, remaining within the limit", i)
 		}
-		if da.Period != nil && (*da.Period <= 0 || len(da.SpendLimit) == 0 || da.Expiration == nil) {
-			return fmt.Errorf("delegate_authorizations[%d]: period must be positive and requires spend_limit and expiration", i)
+		if da.Period != nil && (*da.Period <= 0 || *da.Period%time.Second != 0 || len(da.SpendLimit) == 0 || da.Expiration == nil) {
+			return fmt.Errorf("delegate_authorizations[%d]: period must be a positive whole number of seconds and requires spend_limit and expiration", i)
 		}
 		key := fmt.Sprintf("%d/%s", da.CorporationId, delegate)
 		if daKeys[key] {
@@ -56,6 +57,9 @@ func (gs GenesisState) Validate() error {
 		}
 		if err := ValidateMsgTypes(fg.MsgTypes, FeeGrantMsgTypes); err != nil {
 			return fmt.Errorf("fee_grants[%d]: %w", i, err)
+		}
+		if fg.Period != nil && (*fg.Period <= 0 || *fg.Period%time.Second != 0) {
+			return fmt.Errorf("fee_grants[%d]: period must be a positive whole number of seconds", i)
 		}
 		key := fmt.Sprintf("%d/%s", fg.GrantorCorporationId, grantee)
 		if fgKeys[key] {
@@ -100,8 +104,8 @@ func (s *Sponsorship) Validate() error {
 	if !s.SpendLimit.IsAllGTE(s.RemainingSpend) {
 		return fmt.Errorf("remaining_spend %s must be within spend_limit %s", s.RemainingSpend, s.SpendLimit)
 	}
-	if s.Period != nil && (*s.Period <= 0 || len(s.SpendLimit) == 0 || s.Expiration == nil) {
-		return fmt.Errorf("period must be positive, with spend_limit and expiration")
+	if s.Period != nil && (*s.Period <= 0 || *s.Period%time.Second != 0 || len(s.SpendLimit) == 0 || s.Expiration == nil) {
+		return fmt.Errorf("period must be a positive whole number of seconds, with spend_limit and expiration")
 	}
 	if !s.CoversFees && len(s.FeeSpendLimit) > 0 {
 		return fmt.Errorf("fee_spend_limit requires covers_fees")

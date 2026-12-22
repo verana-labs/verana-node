@@ -1,6 +1,6 @@
 // Package validation provides shared, compile-once validators for the data
 // formats used across Verana modules (DID, Subresource Integrity digests,
-// BCP-47 language tags, and URLs).
+// BCP-47 language tags, and URIs).
 //
 // Each module previously carried its own copy of these validators with subtly
 // different regexes, so the same string could be accepted by one module and
@@ -31,31 +31,22 @@ var didRe = regexp.MustCompile(`^did:[a-z0-9]+:[A-Za-z0-9._:/%\-]+(#[^\s]*)?(\?[
 // IsValidDID reports whether s is a syntactically valid DID (or DID URL).
 func IsValidDID(s string) bool { return didRe.MatchString(s) }
 
-// sriDigestLength is the digest length of each SRI hash algorithm.
-var sriDigestLength = map[string]int{"sha256": 32, "sha384": 48, "sha512": 64}
+// sriDigestLength is the digest length of each accepted SRI hash algorithm.
+var sriDigestLength = map[string]int{"sha384": 48, "sha512": 64}
 
 var base64Re = regexp.MustCompile(`^[A-Za-z0-9+/]+={0,2}$`)
 
-// IsValidDigestSRI reports whether s is one or more SRI hash-expressions
-// (VC Data Model 2.0 digestSRI) separated by spaces or tabs: sha256, sha384 or
-// sha512, "-", then the padded standard base64 of a digest of that length.
+// IsValidDigestSRI reports whether s is exactly one SRI hash-expression with no
+// option: sha384 or sha512, "-", then the padded standard base64 of a digest of
+// that length.
 func IsValidDigestSRI(s string) bool {
-	isWSP := func(r rune) bool { return r == ' ' || r == '\t' }
-	if s == "" || isWSP(rune(s[0])) || isWSP(rune(s[len(s)-1])) {
+	alg, value, ok := strings.Cut(s, "-")
+	n, known := sriDigestLength[alg]
+	if !ok || !known || !base64Re.MatchString(value) {
 		return false
 	}
-	for _, expr := range strings.FieldsFunc(s, isWSP) {
-		alg, value, ok := strings.Cut(expr, "-")
-		n, known := sriDigestLength[alg]
-		if !ok || !known || !base64Re.MatchString(value) {
-			return false
-		}
-		digest, err := base64.StdEncoding.Strict().DecodeString(value)
-		if err != nil || len(digest) != n {
-			return false
-		}
-	}
-	return true
+	digest, err := base64.StdEncoding.Strict().DecodeString(value)
+	return err == nil && len(digest) == n
 }
 
 // MaxLanguageTagLength bounds a language tag, as the spec's string(17) language fields.
@@ -150,41 +141,28 @@ func allOf(s string, f func(byte) bool) bool {
 	return true
 }
 
-// IsValidURL reports whether s is an absolute http(s) URL with a non-empty
-// host, written with RFC 3986 characters only: no spaces, control characters or
-// raw non-ASCII, and every "%" starts a percent-encoded octet.
-func IsValidURL(s string) bool {
-	if s == "" || !uriCharacters(s) {
-		return false
-	}
-	u, err := url.Parse(s)
-	if err != nil {
-		return false
-	}
-	if u.Scheme != "http" && u.Scheme != "https" {
-		return false
-	}
-	return u.Hostname() != ""
-}
+// MaxDocURLLength bounds a document URL, as the spec's string(512) url fields.
+const MaxDocURLLength = 512
 
-func uriCharacters(s string) bool {
-	for i := 0; i < len(s); i++ {
-		c := s[i]
-		switch {
-		case isAlnum(c) || strings.IndexByte("-._~:/?#[]@!$&'()*+,;=", c) >= 0:
-		case c == '%' && i+2 < len(s) && isHex(s[i+1]) && isHex(s[i+2]):
-			i += 2
-		default:
-			return false
-		}
+// IsValidDocURL reports whether s is an RFC 3986 URI of at most MaxDocURLLength
+// characters, without fragment, whose scheme is written "https" or "ipfs" in
+// lower case; an https URI has a non-empty host.
+func IsValidDocURL(s string) bool {
+	if len(s) > MaxDocURLLength || strings.Contains(s, "#") || !IsURI(s) {
+		return false
 	}
-	return true
+	switch {
+	case strings.HasPrefix(s, "ipfs:"):
+		return true
+	case strings.HasPrefix(s, "https:"):
+		u, err := url.Parse(s)
+		return err == nil && u.Hostname() != ""
+	}
+	return false
 }
-
-func isHex(c byte) bool { return isDigit(c) || 'a' <= c && c <= 'f' || 'A' <= c && c <= 'F' }
 
 // IsValidURI reports whether s is a non-empty absolute URI (any scheme), broader
-// than IsValidURL. Used where the spec asks for a "valid URI" (MOD-CS-MSG-5).
+// than IsValidDocURL. Used where the spec asks for a "valid URI" (MOD-CS-MSG-5).
 func IsValidURI(s string) bool {
 	if s == "" {
 		return false

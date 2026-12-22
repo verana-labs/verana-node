@@ -29,13 +29,14 @@ func TestIsValidBCP47(t *testing.T) {
 	}
 }
 
-func TestIsValidURL(t *testing.T) {
-	require.True(t, types.IsValidURL("https://example.com/path"))
-	require.True(t, types.IsValidURL("http://x.y"))
-	require.False(t, types.IsValidURL(""))
-	require.False(t, types.IsValidURL("not a url"))
-	require.False(t, types.IsValidURL("/relative/only"))
-	require.False(t, types.IsValidURL("https://"))
+func TestIsValidDocURL(t *testing.T) {
+	require.True(t, types.IsValidDocURL("https://example.com/path"))
+	require.True(t, types.IsValidDocURL("ipfs://bafy"))
+	require.False(t, types.IsValidDocURL("http://x.y"))
+	require.False(t, types.IsValidDocURL(""))
+	require.False(t, types.IsValidDocURL("not a url"))
+	require.False(t, types.IsValidDocURL("/relative/only"))
+	require.False(t, types.IsValidDocURL("https://"))
 }
 
 // DID and DigestSRI validation now live in util/validation; see

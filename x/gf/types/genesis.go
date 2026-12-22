@@ -78,7 +78,7 @@ func (gs GenesisState) Validate() error {
 		if !IsValidBCP47(gfd.Language) {
 			return ErrInvalidLanguage
 		}
-		if !IsValidURL(gfd.Url) {
+		if !IsValidDocURL(gfd.Url) {
 			return ErrInvalidURL.Wrap(gfd.Url)
 		}
 		if !validation.IsValidDigestSRI(gfd.DigestSri) {
@@ -121,6 +121,9 @@ func (gs GenesisState) Validate() error {
 // (active from genesis time when unset) and the last (a draft) may lack
 // active_since.
 func (ng NetworkGovernance) validate(versions map[uint64]GovernanceFrameworkVersion, docCount map[uint64]int) error {
+	if d := ng.NgfAcceptanceDeadline; d != nil && !wholeSecond(*d) {
+		return ErrInvalidVersion.Wrap("ngf_acceptance_deadline must be in whole seconds")
+	}
 	ids := ng.NetworkGovernanceFrameworkVersions
 	if len(ids) == 0 {
 		return ErrInvalidSubject.Wrap("network_governance_framework_versions must list version 1 of the network governance framework")

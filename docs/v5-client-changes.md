@@ -146,8 +146,8 @@ Grant Exchange Rate Authorization's `expiration` is not refused: it is truncated
 These inputs must have the following form, and any other value is refused:
 
 - Language tags (`language` of Create Corporation and Create Ecosystem, `doc_language`): a well-formed BCP 47 tag (RFC 5646) of at most 17 characters, with `-` between subtags. `en_US` is refused: write `en-US`.
-- `doc_url`: an absolute `http` or `https` URL with a host, written with RFC 3986 characters only: no spaces, control characters or raw non-ASCII characters, and every `%` starts a percent-encoded octet. Other schemes, such as `ipfs://`, are refused.
-- `doc_digest_sri`: each hash expression is `sha256-`, `sha384-` or `sha512-` followed by the padded standard base64 of a digest of exactly that algorithm's length (44, 64 or 88 characters). Several expressions are separated by spaces or tabs, with none before the first or after the last. Options (`?...`), unpadded base64 and the URL-safe alphabet are refused.
+- `doc_url`: an RFC 3986 URI of at most 512 characters, with no fragment, whose scheme is `https` or `ipfs` in lower case; an `https` URI has a non-empty host. Spaces, control characters, raw non-ASCII characters and any other character RFC 3986 requires to be percent-encoded are refused, and every `%` starts a percent-encoded octet. `http` URLs are refused.
+- `doc_digest_sri`: exactly one hash expression, `sha384-` or `sha512-` followed by the padded standard base64 of a digest of exactly that algorithm's length (64 or 88 characters). `sha256`, several expressions, options (`?...`), unpadded base64 and the URL-safe alphabet are refused.
 - `json_schema` (Create Credential Schema): invalid UTF-8, a `\u` escape of an unpaired surrogate (`\ud800`) and a Unicode noncharacter (`U+FDD0` to `U+FDEF`, and the last two code points of every plane, such as `U+FFFE` and `U+FFFF`), raw or escaped, are refused.
 
 ## Fees

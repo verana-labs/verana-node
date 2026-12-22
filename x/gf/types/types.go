@@ -9,8 +9,8 @@ import (
 // IsValidBCP47 reports whether s is a well-formed BCP 47 language tag.
 func IsValidBCP47(s string) bool { return validation.IsValidBCP47(s) }
 
-// IsValidURL reports whether s is a valid absolute http(s) URL with a host.
-func IsValidURL(s string) bool { return validation.IsValidURL(s) }
+// IsValidDocURL reports whether s is a valid document URL.
+func IsValidDocURL(s string) bool { return validation.IsValidDocURL(s) }
 
 // LanguageKey is the key of a language tag in comparisons: BCP 47 tags are
 // case-insensitive, and only ASCII case is folded.

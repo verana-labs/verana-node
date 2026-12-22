@@ -41,8 +41,8 @@ func (p Params) Validate() error {
 	if p.VidRotationMaxTransition <= 0 || p.VidRotationMaxTransition%time.Second != 0 {
 		return errorsmod.Wrap(ErrInvalidParams, "vid_rotation_max_transition must be a positive whole number of seconds")
 	}
-	if p.VsAccountFeePeriod <= 0 {
-		return errorsmod.Wrap(ErrInvalidParams, "vs_account_fee_period must be positive")
+	if p.VsAccountFeePeriod <= 0 || p.VsAccountFeePeriod%time.Second != 0 {
+		return errorsmod.Wrap(ErrInvalidParams, "vs_account_fee_period must be a positive whole number of seconds")
 	}
 	return nil
 }
