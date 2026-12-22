@@ -6,6 +6,7 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
+	"github.com/verana-labs/verana-node/util/validation"
 	"github.com/verana-labs/verana-node/x/co/types"
 )
 
@@ -16,6 +17,9 @@ func (q querier) GetCorporation(goCtx context.Context, req *types.QueryGetCorpor
 	}
 	if req.CorporationId == 0 {
 		return nil, status.Error(codes.InvalidArgument, "corporation_id must be > 0")
+	}
+	if len(req.PreferredLanguage) > validation.MaxLanguageTagLength {
+		return nil, status.Errorf(codes.InvalidArgument, "preferred_language must be at most %d characters", validation.MaxLanguageTagLength)
 	}
 	co, err := q.Keeper.GetCorporation(goCtx, req.CorporationId)
 	if err != nil {

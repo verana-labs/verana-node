@@ -7,12 +7,16 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
+	"github.com/verana-labs/verana-node/util/validation"
 	"github.com/verana-labs/verana-node/x/gf/types"
 )
 
 func (q querier) GetGovernanceFrameworkVersion(goCtx context.Context, req *types.QueryGetGovernanceFrameworkVersionRequest) (*types.QueryGetGovernanceFrameworkVersionResponse, error) {
 	if req == nil {
 		return nil, status.Error(codes.InvalidArgument, "empty request")
+	}
+	if len(req.PreferredLanguage) > validation.MaxLanguageTagLength {
+		return nil, status.Errorf(codes.InvalidArgument, "preferred_language must be at most %d characters", validation.MaxLanguageTagLength)
 	}
 	gfv, err := q.GFVersion.Get(goCtx, req.Id)
 	if err != nil {
