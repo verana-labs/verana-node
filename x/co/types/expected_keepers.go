@@ -27,10 +27,22 @@ type DelegationKeeper interface {
 // resolves the owner of a service entry.
 type VerifiableServiceKeeper interface {
 	CheckCorporationRegistration(ctx context.Context, vid, vsAccount string) error
-	CheckCorporationRegistrationDeposit(ctx context.Context, payer sdk.AccAddress) (math.Int, error)
-	RegisterForCorporation(ctx context.Context, co vstypes.CorporationView, payer sdk.AccAddress, vid, vsAccount string, deposit math.Int) (uint64, error)
+	// RegistrationFee is the native value of vs_creation_fee at the rate of the block.
+	RegistrationFee(ctx context.Context) (math.Int, error)
+	RegisterForCorporation(ctx context.Context, co vstypes.CorporationView, payer sdk.AccAddress, vid, vsAccount string, fee math.Int) (uint64, error)
 	GetVerifiableServiceCorporationID(ctx context.Context, vsID uint64) (uint64, error)
 	ConfigureForCorporation(ctx context.Context, corporationID, vsID uint64, cfg detypes.VSAccountConfig) error
+}
+
+// ExchangeRateKeeper prices a creation fee [MOD-XR-QRY-3].
+type ExchangeRateKeeper interface {
+	CreationFee(ctx context.Context, fiat uint64) (math.Int, error)
+}
+
+// BankKeeper moves the creation fees of a corporation to the distribution pool.
+type BankKeeper interface {
+	SendCoinsFromAccountToModule(ctx context.Context, senderAddr sdk.AccAddress, recipientModule string, amt sdk.Coins) error
+	SpendableCoin(ctx context.Context, addr sdk.AccAddress, denom string) sdk.Coin
 }
 
 // GroupKeeper is the minimum surface MOD-CO needs from x/group for MSG-1.
@@ -60,4 +72,6 @@ type GFKeeper interface {
 	// NetworkGFVersionInForce returns the network governance framework version
 	// a new corporation accepts.
 	NetworkGFVersionInForce(ctx context.Context) (uint32, error)
+	// DocumentCreationFee is the native value of gf_document_creation_fee at the rate of the block.
+	DocumentCreationFee(ctx context.Context) (math.Int, error)
 }

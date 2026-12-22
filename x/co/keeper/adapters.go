@@ -4,6 +4,7 @@ import (
 	"context"
 	"time"
 
+	"cosmossdk.io/math"
 	"github.com/verana-labs/cosmos-group"
 	groupkeeper "github.com/verana-labs/cosmos-group/keeper"
 
@@ -46,6 +47,10 @@ func (a GFKeeperAdapter) ListVersionsByCorporation(ctx context.Context, corpID u
 
 func (a GFKeeperAdapter) CheckNetworkGFAcceptance(ctx context.Context, co gftypes.CorporationView, now time.Time) error {
 	return a.k.CheckNetworkGFAcceptance(ctx, co, now)
+}
+
+func (a GFKeeperAdapter) DocumentCreationFee(ctx context.Context) (math.Int, error) {
+	return a.k.DocumentCreationFee(ctx)
 }
 
 func (a GFKeeperAdapter) NetworkGFVersionInForce(ctx context.Context) (uint32, error) {

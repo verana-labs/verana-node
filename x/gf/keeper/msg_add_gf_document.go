@@ -8,6 +8,7 @@ import (
 
 	"cosmossdk.io/collections"
 	cerrors "cosmossdk.io/errors"
+	"cosmossdk.io/math"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 
 	"github.com/verana-labs/verana-node/util/events"
@@ -228,7 +229,13 @@ func (ms msgServer) AddGovernanceFrameworkDocument(goCtx context.Context, msg *t
 		}
 	}
 
-	// Upsert the document for (gfv, language) via the (gfv_id, language) index.
+	// Upsert the document for (gfv, language) via the (gfv_id, language) index;
+	// only a new document pays its creation fee.
+	var (
+		created bool
+		fee     math.Int
+		payer   sdk.AccAddress
+	)
 	idxKey := collections.Join(gfv.Id, types.LanguageKey(msg.DocLanguage))
 	var gfd types.GovernanceFrameworkDocument
 	existingID, err := ms.GFDocumentByGFVLang.Get(ctx, idxKey)
@@ -241,6 +248,10 @@ func (ms msgServer) AddGovernanceFrameworkDocument(goCtx context.Context, msg *t
 		gfd.Url = msg.DocUrl
 		gfd.DigestSri = msg.DocDigestSri
 	case errors.Is(err, collections.ErrNotFound):
+		if fee, payer, err = ms.payDocumentFee(ctx, sub.kind == subjectNetwork, coView.Id, group, msg.Signer); err != nil {
+			return nil, err
+		}
+		created = true
 		nextID, err := ms.GetNextID(ctx, "gfd")
 		if err != nil {
 			return nil, err
@@ -268,6 +279,9 @@ func (ms msgServer) AddGovernanceFrameworkDocument(goCtx context.Context, msg *t
 		Uint(types.AttributeKeyGFDocID, gfd.Id)
 	if sub.kind != subjectNetwork {
 		ev.Uint(events.AttrCorporationID, coView.Id)
+	}
+	if created {
+		ev.Int(types.AttributeKeyCreationFee, fee).Addr(types.AttributeKeyFundingAccount, payer)
 	}
 	if err := ev.Msg(ctx, sub.kind == subjectNetwork || group, ms.cdc, msg); err != nil {
 		return nil, err

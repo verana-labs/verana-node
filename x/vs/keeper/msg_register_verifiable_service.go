@@ -45,19 +45,19 @@ func (ms msgServer) RegisterVerifiableService(goCtx context.Context, msg *types.
 		}
 	}
 
-	// [MOD-VS-MSG-1-2-2] FUND-CHECK-1 for the native value of the deposit.
-	deposit, err := ms.registrationDeposit(ctx)
+	// [MOD-VS-MSG-1-2-2] FUND-CHECK-1 for the native value of vs_creation_fee.
+	fee, err := ms.RegistrationFee(ctx)
 	if err != nil {
 		return nil, err
 	}
-	totals := sdk.NewCoins(sdk.NewCoin(tdtypes.BondDenom, deposit))
+	totals := sdk.NewCoins(sdk.NewCoin(tdtypes.BondDenom, fee))
 	var payer sdk.AccAddress
 	if !totals.IsZero() {
 		if payer, err = ms.deKeeper.ResolveDebitAccount(ctx, co.Id, msgType, totals); err != nil {
 			return nil, err
 		}
 	}
-	// AUTHZ-CHECK-1 step 3: the deposit is the consumed amount of a delegate.
+	// AUTHZ-CHECK-1 step 3: the fee is the consumed amount of a delegate.
 	if !group {
 		if err := ms.deKeeper.ConsumeDelegateSpend(ctx, co.Id, msg.Signer, msgType, now, totals); err != nil {
 			return nil, err
@@ -69,7 +69,7 @@ func (ms msgServer) RegisterVerifiableService(goCtx context.Context, msg *types.
 		c := msg.VsAccountConfig()
 		cfg = &c
 	}
-	id, err := ms.register(ctx, co.Id, payer, deposit, msg.Vid, account, cfg)
+	id, err := ms.register(ctx, co.Id, payer, fee, msg.Vid, account, cfg)
 	if err != nil {
 		return nil, err
 	}
@@ -79,7 +79,7 @@ func (ms msgServer) RegisterVerifiableService(goCtx context.Context, msg *types.
 		Str(types.AttributeKeyVid, msg.Vid).
 		Uint(types.AttributeKeyCorporationID, co.Id).
 		Addr(types.AttributeKeyVsAccount, account).
-		Int(types.AttributeKeyDeposit, deposit).
+		Int(types.AttributeKeyCreationFee, fee).
 		Addr(types.AttributeKeyFundingAccount, payer).
 		Time(types.AttributeKeyNow, now)
 	if err := ev.Msg(ctx, group, ms.cdc, msg); err != nil {

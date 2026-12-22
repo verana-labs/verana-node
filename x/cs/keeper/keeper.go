@@ -31,6 +31,8 @@ type (
 		ecosystemKeeper  types.EcosystemKeeper
 		coKeeper         types.CorporationKeeper
 		delegationKeeper types.DelegationKeeper
+		xrKeeper         types.ExchangeRateKeeper
+		bankKeeper       types.BankKeeper
 
 		Schema           collections.Schema
 		CredentialSchema collections.Map[uint64, types.CredentialSchemaRecord]
@@ -46,6 +48,8 @@ func NewKeeper(
 	ecosystemKeeper types.EcosystemKeeper,
 	coKeeper types.CorporationKeeper,
 	delegationKeeper types.DelegationKeeper,
+	xrKeeper types.ExchangeRateKeeper,
+	bankKeeper types.BankKeeper,
 ) Keeper {
 	if _, err := sdk.AccAddressFromBech32(authority); err != nil {
 		panic(fmt.Sprintf("invalid authority address: %s", authority))
@@ -61,6 +65,8 @@ func NewKeeper(
 		ecosystemKeeper:  ecosystemKeeper,
 		coKeeper:         coKeeper,
 		delegationKeeper: delegationKeeper,
+		xrKeeper:         xrKeeper,
+		bankKeeper:       bankKeeper,
 
 		// Initialize collections
 		CredentialSchema: collections.NewMap(

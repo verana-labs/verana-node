@@ -150,6 +150,8 @@ type ModuleInputs struct {
 	GFKeeper         gfkeeper.Keeper
 	DeKeeper         dekeeper.Keeper
 	VsKeeper         vskeeper.Keeper
+	XrKeeper         types.ExchangeRateKeeper
+	BankKeeper       types.BankKeeper
 }
 
 type ModuleOutputs struct {
@@ -173,6 +175,8 @@ func ProvideModule(in ModuleInputs) ModuleOutputs {
 		cokeeper.NewGroupKeeperAdapter(in.GroupKeeper),
 		cokeeper.NewGFKeeperAdapter(in.GFKeeper),
 		in.VsKeeper,
+		in.XrKeeper,
+		in.BankKeeper,
 	)
 
 	// Cycle break: now that the MOD-CO keeper exists, wire it into MOD-GF.

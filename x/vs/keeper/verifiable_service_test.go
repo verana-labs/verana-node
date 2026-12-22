@@ -7,7 +7,6 @@ import (
 
 	"cosmossdk.io/math"
 	sdk "github.com/cosmos/cosmos-sdk/types"
-	sdkerrors "github.com/cosmos/cosmos-sdk/types/errors"
 	"github.com/stretchr/testify/require"
 
 	dstypes "github.com/verana-labs/verana-node/x/ds/types"
@@ -16,24 +15,15 @@ import (
 
 func TestCheckCorporationRegistration(t *testing.T) {
 	f := initFixture(t)
-	payer := addr(8, false)
 	account := addr(3, false).String()
 
 	require.NoError(t, f.keeper.CheckCorporationRegistration(f.ctx, vid1, account))
-	deposit, err := f.keeper.CheckCorporationRegistrationDeposit(f.ctx, payer)
-	require.NoError(t, err)
-	require.Equal(t, int64(100), deposit.Int64())
 	require.Empty(t, f.bank.sends)
 
 	f.register(t, 4, vid1, account)
 	require.ErrorIs(t, f.keeper.CheckCorporationRegistration(f.ctx, vid1, ""), types.ErrVidTaken)
 	require.ErrorIs(t, f.keeper.CheckCorporationRegistration(f.ctx, "no-scheme", ""), types.ErrInvalidVid)
 	require.ErrorIs(t, f.keeper.CheckCorporationRegistration(f.ctx, "did:web:c.example", account), types.ErrInvalidVsAccount)
-
-	short := math.NewInt(99)
-	f.bank.spendable = &short
-	_, err = f.keeper.CheckCorporationRegistrationDeposit(f.ctx, payer)
-	require.ErrorIs(t, err, sdkerrors.ErrInsufficientFunds)
 }
 
 func TestRegisterForCorporation(t *testing.T) {

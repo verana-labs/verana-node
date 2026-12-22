@@ -80,6 +80,10 @@ type mockGF struct {
 		language, docURL, docDigestSRI string
 	}
 
+	// docFee is the native value of gf_document_creation_fee.
+	docFee    math.Int
+	docFeeErr error
+
 	listResp  []gftypes.GovernanceFrameworkVersionWithDocs
 	listErr   error
 	listCalls int
@@ -104,6 +108,13 @@ func (m *mockGF) CreateInitialGFVersionForEcosystem(_ context.Context, ecID uint
 	return 10 + ecID, 20 + ecID, nil
 }
 
+func (m *mockGF) DocumentCreationFee(context.Context) (math.Int, error) {
+	if m.docFee.IsNil() {
+		return math.ZeroInt(), m.docFeeErr
+	}
+	return m.docFee, m.docFeeErr
+}
+
 func (m *mockGF) ListVersionsByEcosystem(_ context.Context, ecID uint64, language string, activeVersion uint32, activeOnly bool, preferredLang string) ([]gftypes.GovernanceFrameworkVersionWithDocs, error) {
 	m.listCalls++
 	m.listArgs.ecID = ecID
@@ -114,17 +125,14 @@ func (m *mockGF) ListVersionsByEcosystem(_ context.Context, ecID uint64, languag
 	return m.listResp, m.listErr
 }
 
-// mockVS holds the owner of each service entry and the x/vs deposit parameters.
+// mockVS holds the owner of each service entry and the rotation window.
 type mockVS struct {
 	owners        map[uint64]uint64
-	deposit       math.Int
-	depositErr    error
-	pricedFiat    []uint64
 	maxTransition time.Duration
 }
 
 func newMockVS() *mockVS {
-	return &mockVS{owners: map[uint64]uint64{}, deposit: math.ZeroInt(), maxTransition: 180 * 24 * time.Hour}
+	return &mockVS{owners: map[uint64]uint64{}, maxTransition: 180 * 24 * time.Hour}
 }
 
 func (m *mockVS) GetVerifiableServiceCorporationID(_ context.Context, vsID uint64) (uint64, error) {
@@ -133,11 +141,6 @@ func (m *mockVS) GetVerifiableServiceCorporationID(_ context.Context, vsID uint6
 		return 0, vstypes.ErrVerifiableServiceNotFound
 	}
 	return owner, nil
-}
-
-func (m *mockVS) NativeDeposit(_ context.Context, fiat uint64) (math.Int, error) {
-	m.pricedFiat = append(m.pricedFiat, fiat)
-	return m.deposit, m.depositErr
 }
 
 func (m *mockVS) VidRotationMaxTransition(context.Context) (time.Duration, error) {

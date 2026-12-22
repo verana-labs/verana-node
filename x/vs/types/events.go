@@ -10,7 +10,7 @@ const (
 	AttributeKeyVid             = "vid"
 	AttributeKeyCorporationID   = "corporation_id"
 	AttributeKeyVsAccount       = "vs_account"
-	AttributeKeyDeposit         = "deposit"
+	AttributeKeyCreationFee     = "creation_fee"
 	AttributeKeyFundingAccount  = "funding_account"
 	AttributeKeyFormer          = "former"
 	AttributeKeyTransitionUntil = "transition_until"

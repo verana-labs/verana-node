@@ -19,6 +19,12 @@ type stubDelegationKeeper struct{}
 func (stubDelegationKeeper) CheckDelegateAuthorization(_ context.Context, _ uint64, _ string, _ detypes.MsgType, _ time.Time) error {
 	return nil
 }
+func (stubDelegationKeeper) ConsumeDelegateSpend(_ context.Context, _ uint64, _ string, _ detypes.MsgType, _ time.Time, _ sdk.Coins) error {
+	return nil
+}
+func (stubDelegationKeeper) ResolveDebitAccount(_ context.Context, _ uint64, _ detypes.MsgType, _ sdk.Coins) (sdk.AccAddress, error) {
+	return nil, nil
+}
 func (stubDelegationKeeper) HasDelegateAuthorization(_ context.Context, _ uint64, _ sdk.AccAddress) (bool, error) {
 	return true, nil
 }

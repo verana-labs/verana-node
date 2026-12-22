@@ -130,6 +130,7 @@ func newCapWorld(t *testing.T, grantors int) (*capWorld, sdk.Context) {
 	w.appVS, err = a.VsKeeper.RegisterForCorporation(ctx, vstypes.CorporationView{Id: 9, PolicyAddress: e.other.String()}, e.other, "did:web:app.example", "", math.ZeroInt())
 	require.NoError(t, err)
 	w.rootCorp, w.rootVS = newServiceCorporation(t, e, ctx, 19, "root")
+	require.NoError(t, a.BankKeeper.SendCoins(ctx, e.corp, w.rootCorp, uvnaCoins(1e10)))
 	require.NoError(t, a.EcosystemKeeper.Ecosystem.Set(ctx, 5, ectypes.EcosystemRecord{VsId: w.rootVS, Created: w.past, Language: "en", ActiveVersion: 1}))
 	for id, open := range map[uint64]bool{11: false, 12: true} {
 		cs := cstypes.CredentialSchemaRecord{
@@ -170,7 +171,31 @@ func newCapWorld(t *testing.T, grantors int) (*capWorld, sdk.Context) {
 	require.NoError(t, a.BankKeeper.MintCoins(ctx, ibctransfertypes.ModuleName, escrow))
 	require.NoError(t, a.BankKeeper.SendCoinsFromModuleToModule(ctx, ibctransfertypes.ModuleName, actypes.ModuleName, escrow))
 	require.NoError(t, a.BankKeeper.SendCoins(ctx, e.corp, authtypes.NewModuleAddress(actypes.ModuleName), uvnaCoins(1e10)))
+	setCreationFees(t, a, ctx, 1)
 	return w, ctx
+}
+
+// setCreationFees gives every creation fee the value fee, so that the messages that create an entry run their
+// costliest path: the rate priced, the funding account resolved and the fee transferred to the pool.
+func setCreationFees(t *testing.T, a *App, ctx sdk.Context, fee uint64) {
+	t.Helper()
+	co := a.CoKeeper.GetParams(ctx)
+	co.CorporationCreationFee = fee
+	require.NoError(t, a.CoKeeper.SetParams(ctx, co))
+	ec := a.EcosystemKeeper.GetParams(ctx)
+	ec.EcosystemCreationFee = fee
+	require.NoError(t, a.EcosystemKeeper.SetParams(ctx, ec))
+	cs := a.CredentialschemaKeeper.GetParams(ctx)
+	cs.CredentialSchemaCreationFee = fee
+	require.NoError(t, a.CredentialschemaKeeper.SetParams(ctx, cs))
+	gf := a.GfKeeper.GetParams(ctx)
+	gf.GfDocumentCreationFee = fee
+	require.NoError(t, a.GfKeeper.SetParams(ctx, gf))
+	require.NoError(t, a.DiKeeper.SetParams(ctx, ditypes.Params{DigestCreationFee: fee}))
+	vs, err := a.VsKeeper.Params.Get(ctx)
+	require.NoError(t, err)
+	vs.VsCreationFee = fee
+	require.NoError(t, a.VsKeeper.Params.Set(ctx, vs))
 }
 
 // add stores r, validated and effective unless r says otherwise.

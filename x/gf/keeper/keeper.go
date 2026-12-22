@@ -54,6 +54,8 @@ type Keeper struct {
 	EcosystemAcceptances collections.Map[collections.Pair[uint64, uint64], types.EcosystemAcceptance]
 
 	delegationKeeper types.DelegationKeeper
+	xrKeeper         types.ExchangeRateKeeper
+	bankKeeper       types.BankKeeper
 	ecoRef           *ecoKeeperRef
 	corpRef          *corpKeeperRef
 }
@@ -64,6 +66,8 @@ func NewKeeper(
 	logger log.Logger,
 	authority string,
 	delegationKeeper types.DelegationKeeper,
+	xrKeeper types.ExchangeRateKeeper,
+	bankKeeper types.BankKeeper,
 ) Keeper {
 	if _, err := sdk.AccAddressFromBech32(authority); err != nil {
 		panic(fmt.Sprintf("invalid authority address: %s", authority))
@@ -86,6 +90,8 @@ func NewKeeper(
 		EcosystemAcceptances:   collections.NewMap(sb, types.EcosystemAcceptanceKey, "ecosystem_acceptance", collections.PairKeyCodec(collections.Uint64Key, collections.Uint64Key), codec.CollValue[types.EcosystemAcceptance](cdc)),
 
 		delegationKeeper: delegationKeeper,
+		xrKeeper:         xrKeeper,
+		bankKeeper:       bankKeeper,
 		ecoRef:           &ecoKeeperRef{K: StubEcosystemKeeper{}},
 		corpRef:          &corpKeeperRef{K: StubCorporationKeeper{}},
 	}

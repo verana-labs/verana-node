@@ -50,19 +50,25 @@ func (ms msgServer) CreateEcosystem(goCtx context.Context, msg *types.MsgCreateE
 		return nil, err
 	}
 
-	// [MOD-ES-MSG-1-2-2] FUND-CHECK-1 for the native value of the creation deposit.
-	deposit, err := ms.vsKeeper.NativeDeposit(ctx, ms.GetParams(ctx).EcosystemCreationFee)
+	// [MOD-ES-MSG-1-2-2] FUND-CHECK-1 for the native value of ecosystem_creation_fee
+	// and gf_document_creation_fee.
+	ecFee, err := ms.xrKeeper.CreationFee(ctx, ms.GetParams(ctx).EcosystemCreationFee)
 	if err != nil {
 		return nil, err
 	}
-	totals := sdk.NewCoins(sdk.NewCoin(tdtypes.BondDenom, deposit))
+	docFee, err := ms.gfKeeper.DocumentCreationFee(ctx)
+	if err != nil {
+		return nil, err
+	}
+	fee := ecFee.Add(docFee)
+	totals := sdk.NewCoins(sdk.NewCoin(tdtypes.BondDenom, fee))
 	var payer sdk.AccAddress
 	if !totals.IsZero() {
 		if payer, err = ms.delegationKeeper.ResolveDebitAccount(ctx, co.Id, msgType, totals); err != nil {
 			return nil, err
 		}
 	}
-	// AUTHZ-CHECK-1 step 3: the deposit is the consumed amount of a delegate.
+	// AUTHZ-CHECK-1 step 3: the fee is the consumed amount of a delegate.
 	if !group {
 		if err := ms.delegationKeeper.ConsumeDelegateSpend(ctx, co.Id, msg.Signer, msgType, now, totals); err != nil {
 			return nil, err
@@ -97,7 +103,7 @@ func (ms msgServer) CreateEcosystem(goCtx context.Context, msg *types.MsgCreateE
 		Uint(types.AttributeKeyEcosystemID, id).
 		Uint(types.AttributeKeyGfvID, gfvID).
 		Uint(types.AttributeKeyGfdID, gfdID).
-		Int(types.AttributeKeyDeposit, deposit).
+		Int(types.AttributeKeyCreationFee, fee).
 		Addr(types.AttributeKeyFundingAccount, payer).
 		Time(types.AttributeKeyNow, now)
 	if err := ev.Msg(ctx, group, ms.cdc, msg); err != nil {
