@@ -16,6 +16,13 @@ import (
 func RunEcGFAddGFDJourney(ctx context.Context, client cosmosclient.Client) error {
 	fmt.Println("Starting Journey 021: AddGFD for ec-alpha")
 	var c lib.Checks
+	if err := lib.EnsureCreationFees(client, ctx); err != nil {
+		return err
+	}
+	fees, err := lib.QueryNativeFees(client, ctx)
+	if err != nil {
+		return err
+	}
 
 	setup001 := lib.LoadJourneyResult("journey001")
 	setup020 := lib.LoadJourneyResult("journey020")
@@ -40,13 +47,22 @@ func RunEcGFAddGFDJourney(ctx context.Context, client cosmosclient.Client) error
 
 	// Step 1: AddGFD of the next version (English) for ec-alpha [MOD-GF-MSG-1]
 	fmt.Printf("\n--- Step 1: AddGFD v%d English for ec-alpha ---\n", v2)
+	policyBefore := c.Balance(client, ctx, corpA.Policy)
 	gfv2, err := add("en", v2)
 	if err != nil {
 		return fmt.Errorf("step 1 failed: %w", err)
 	}
+	// A new document pays gf_document_creation_fee; the delegate pays the transaction fee.
+	policyAfter := c.Balance(client, ctx, corpA.Policy)
+	c.Check("Step 1: the corporation paid gf_document_creation_fee", policyBefore.Sub(policyAfter).Equal(fees.GfDocument), policyBefore, " -> ", policyAfter)
 	v, err := gfGetVersion(client, ctx, gfv2, "")
 	c.Check(fmt.Sprintf("Step 1: ec-alpha draft v%d, not active, with its English document", v2), err == nil && v.EcosystemId == ecID && v.CorporationId == 0 &&
 		v.Version == v2 && v.ActiveSince == nil && gfDoc(v, "en") != nil, err, v)
+
+	// Step 1a: a document that replaces the existing one pays no creation fee
+	fmt.Println("\n--- Step 1a: replace the English document (no creation fee) ---")
+	_, _, err = gfAddDoc(client, ctx, corpA, ecID, "en", fmt.Sprintf("https://example.com/ec-alpha-gf-v%d-en-bis.pdf", v2), sri, v2)
+	c.Check("Step 1a: the replaced document cost the corporation nothing", err == nil && c.Balance(client, ctx, corpA.Policy).Equal(policyAfter), err)
 
 	// Step 1b: a version that skips ahead must abort
 	fmt.Println("\n--- Step 1b: AddGFD skipping a version (expect failure) ---")

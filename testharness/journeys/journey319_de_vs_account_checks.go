@@ -37,7 +37,16 @@ func RunDeVSAccountChecksJourney(ctx context.Context, client cosmosclient.Client
 	}
 	vsQ := vstypes.NewQueryClient(client.Context())
 	fee := lib.Uvna(math.NewInt(5_000_000))
-	budget := lib.Uvna(math.OneInt())
+	// The budget holds two digest creation fees, one unit when the fee is 0.
+	nf, err := lib.QueryNativeFees(client, ctx)
+	if err != nil {
+		return err
+	}
+	unit, total := nf.Digest, nf.Digest.MulRaw(2)
+	if total.IsZero() {
+		total = math.OneInt()
+	}
+	budget, afterOne := lib.Uvna(total), lib.Uvna(total.Sub(unit))
 	period := lib.DeSpan(client, ctx, 20*time.Second)
 	types := []detypes.MsgType{detypes.MsgType_MSG_TYPE_STORE_DIGEST, detypes.MsgType_MSG_TYPE_TRIGGER_RESOLVER}
 	withFee, err := co.RegisterService(client, ctx, &vstypes.MsgRegisterVerifiableService{VsAccount: vAddr, VsAccountMsgTypes: types,
@@ -59,7 +68,7 @@ func RunDeVSAccountChecksJourney(ctx context.Context, client cosmosclient.Client
 
 	// The VS account's fee allowance: every message type, cycling over vs_account_fee_period, the sum of the
 	// non-empty fee_spend_limit of its entries.
-	params, err := vsQ.Params(ctx, &vstypes.QueryParamsRequest{})
+	params, err := detypes.NewQueryClient(client.Context()).Params(ctx, &detypes.QueryParamsRequest{})
 	if err != nil {
 		return err
 	}
@@ -90,12 +99,12 @@ func RunDeVSAccountChecksJourney(ctx context.Context, client cosmosclient.Client
 	_, err = lib.DeAuthorization(client, ctx, co.ID, vAddr)
 	c.Check("the VS account holds no delegate authorization and accepted no framework (no GF-CHECK-2)", c.Absent(err), err)
 
-	// AUTHZ-CHECK-3 steps 5 and 6: a message that consumes nothing passes; the budget cycle resets at use.
+	// AUTHZ-CHECK-3 steps 5 and 6: a Store Digest consumes its creation fee only; the budget cycle resets at use.
 	got, err := vsQ.GetVerifiableService(ctx, &vstypes.QueryGetVerifiableServiceRequest{Id: withFee})
 	if err != nil || got.Budget == nil || got.Budget.Expiration == nil {
 		return c.Err()
 	}
-	c.Check("a zero-consumption message leaves the budget untouched", got.Budget.RemainingSpend.Equal(budget), got.Budget)
+	c.Check("a Store Digest consumed its digest creation fee and nothing else", got.Budget.RemainingSpend.Equal(afterOne), got.Budget)
 	if err := lib.WaitForBlockTime(client, ctx, got.Budget.Expiration.Add(3*time.Second)); err != nil {
 		return err
 	}
@@ -103,15 +112,15 @@ func RunDeVSAccountChecksJourney(ctx context.Context, client cosmosclient.Client
 	now, perr := time.Parse(time.RFC3339, evs.First(ditypes.EventTypeStoreDigest)["now"])
 	got, gerr := vsQ.GetVerifiableService(ctx, &vstypes.QueryGetVerifiableServiceRequest{Id: withFee})
 	c.Check("the first use after the cycle end resets the budget to now + period", err == nil && perr == nil && gerr == nil && got.Budget != nil &&
-		got.Budget.Expiration != nil && got.Budget.Expiration.Truncate(time.Second).Equal(now.Add(period)) && got.Budget.RemainingSpend.Equal(budget), err, perr, gerr, got)
+		got.Budget.Expiration != nil && got.Budget.Expiration.Truncate(time.Second).Equal(now.Add(period)) && got.Budget.RemainingSpend.Equal(afterOne), err, perr, gerr, got)
 
 	// AUTHZ-CHECK-4: the corporation pays only for entries with a fee_spend_limit; the fee is drawn before the method runs.
 	c0, v0 := c.Balance(client, ctx, co.Policy), c.Balance(client, ctx, vAddr)
 	resp, paid, err := lib.DeSendGranted(client, ctx, v, co.Policy, store(co.Policy, withFee))
 	_, payer := lib.DeFeePaid(lib.TxEvents(resp))
 	c1, v1 := c.Balance(client, ctx, co.Policy), c.Balance(client, ctx, vAddr)
-	c.Check("the corporation pays the VS account's fee on an entry with a fee_spend_limit", lib.DeTxErr(resp, err) == nil && payer == co.Policy &&
-		c0.Sub(c1).Equal(paid) && v0.Equal(v1), err, resp, c0.Sub(c1), " ", paid)
+	c.Check("the corporation pays the VS account's fee on an entry with a fee_spend_limit, and the digest creation fee", lib.DeTxErr(resp, err) == nil && payer == co.Policy &&
+		c0.Sub(c1).Equal(paid.Add(unit)) && v0.Equal(v1), err, resp, c0.Sub(c1), " ", paid)
 	resp, paid, err = lib.DeSendGranted(client, ctx, v, co.Policy, store(co.Policy, noFee))
 	c2, v2 := c.Balance(client, ctx, co.Policy), c.Balance(client, ctx, vAddr)
 	c.Check("an entry without fee_spend_limit refused, the fee already drawn from the corporation", err == nil && lib.CodeIs(resp, detypes.ErrVSAccountFeeGrantNotEnabled) &&

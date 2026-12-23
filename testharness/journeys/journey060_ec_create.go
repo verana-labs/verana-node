@@ -72,14 +72,14 @@ func RunEcCreateJourney(ctx context.Context, client cosmosclient.Client) error {
 	refused("doc_digest_sri that is not base64 refused", func(m *ectypes.MsgCreateEcosystem) { m.DocDigestSri = "sha384-not base64!" },
 		ectypes.ErrInvalidDigestSRI.Error())
 
-	// A URL of another scheme is a valid URL.
+	// An ipfs URL is a valid doc_url.
 	_, err = own.Send(client, ctx, msg(func(m *ectypes.MsgCreateEcosystem) {
 		m.DocUrl = "ipfs://bafybeigdyrzt5sfp7udm7hu76uh7y26nf3efuylqabf3oclgtqy55fbzdi"
 	}))
-	c.Known("doc_url of a non-http scheme accepted as a valid URL", err == nil, "node accepts only http(s) URLs (util/validation.IsValidURL)")
+	c.Check("doc_url of an ipfs scheme accepted", err == nil, err)
 
 	// Happy path: the delegate creates an ecosystem on its corporation's service entry.
-	deposit, err := lib.EcCreationDeposit(client, ctx)
+	deposit, err := lib.EcCreationFee(client, ctx)
 	if err != nil {
 		return err
 	}
@@ -91,9 +91,9 @@ func RunEcCreateJourney(ctx context.Context, client cosmosclient.Client) error {
 	ev := evs.First(ectypes.EventTypeCreateEcosystem)
 	ecoID, gfvID, gfdID := ev.Uint("ecosystem_id"), ev.Uint("gfv_id"), ev.Uint("gfd_id")
 	c.Check("create_ecosystem carries module, ecosystem, version, document, deposit and now", ev["module"] == ectypes.ModuleName && ecoID > 0 &&
-		gfvID > 0 && gfdID > 0 && ev["deposit"] == deposit.String() && ev["now"] != "" && ev["msg"] == "", ev)
+		gfvID > 0 && gfdID > 0 && ev[ectypes.AttributeKeyCreationFee] == deposit.String() && ev["now"] != "" && ev["msg"] == "", ev)
 	after := c.Balance(client, ctx, own.Policy)
-	c.Check("the policy address pays exactly the creation deposit", before.Sub(after).Equal(deposit), before, " -> ", after, " deposit ", deposit)
+	c.Check("the policy address pays exactly the creation fees", before.Sub(after).Equal(deposit), before, " -> ", after, " deposit ", deposit)
 	if deposit.IsPositive() {
 		c.Check("the deposit goes to the distribution pool", ev["funding_account"] == own.Policy &&
 			lib.EcTransferred(evs, own.Policy, lib.EcModuleAddress("ds"), lib.Uvna(deposit)), ev)

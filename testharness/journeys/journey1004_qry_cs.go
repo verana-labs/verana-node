@@ -18,11 +18,11 @@ import (
 )
 
 func init() {
-	Register(Journey{ID: 1004, Area: "qry", Name: "Queries: List and Get Credential Schemas, Render JSON Schema", Run: RunQryCredentialSchemasJourney})
+	Register(Journey{ID: 1004, Area: "qry", Name: "Queries: Get Credential Schema, Render JSON Schema, no List", Run: RunQryCredentialSchemasJourney})
 }
 
-// RunQryCredentialSchemasJourney covers List Credential Schemas [MOD-CS-QRY-1] with its filters and response_max_size
-// bounds (65 schemas in one ecosystem), Get Credential Schema [MOD-CS-QRY-2] and Render JSON Schema [MOD-CS-QRY-3].
+// RunQryCredentialSchemasJourney covers Get Credential Schema [MOD-CS-QRY-2] and Render JSON Schema [MOD-CS-QRY-3]
+// over REST and gRPC, and that List Credential Schemas [MOD-CS-QRY-1] no longer exists.
 func RunQryCredentialSchemasJourney(ctx context.Context, client cosmosclient.Client) error {
 	var c lib.Checks
 	csQ := cstypes.NewQueryClient(client.Context())
@@ -39,11 +39,11 @@ func RunQryCredentialSchemasJourney(ctx context.Context, client cosmosclient.Cli
 	if err != nil {
 		return err
 	}
-	// 65 schemas, one more than the default page, 13 per transaction.
+	// Three schemas in one transaction.
 	var ids []uint64
 	var first string
-	for batch := range 5 {
-		msgs := make([]sdk.Msg, 13)
+	for batch := range 1 {
+		msgs := make([]sdk.Msg, 3)
 		for i := range msgs {
 			m := lib.QrySchemaMsg(co, ecoID, fmt.Sprintf("QryCredential%d_%d_%d", time.Now().UnixNano(), batch, i))
 			if first == "" {
@@ -59,76 +59,27 @@ func RunQryCredentialSchemasJourney(ctx context.Context, client cosmosclient.Cli
 			ids = append(ids, e.Uint("schema_id"))
 		}
 	}
-	if len(ids) != 65 {
-		return fmt.Errorf("created %d schemas, not 65", len(ids))
+	if len(ids) != 3 {
+		return fmt.Errorf("created %d schemas, not 3", len(ids))
 	}
-	st, err := client.RPC.Status(ctx)
+	vprID, err := lib.QueryVprID(client, ctx)
 	if err != nil {
 		return err
 	}
-	chainID := st.NodeInfo.Network
 
-	list := func(kv ...string) *lib.QryResponse {
-		r, err := lib.QryGet(ctx, "/cs/v1/list", lib.QryParams(kv...))
-		if err != nil {
-			c.Check("REST query answered", false, err)
-		}
-		return r
-	}
+	// MOD-CS-QRY-1 is void: the List route is gone.
+	r, err := lib.QryGet(ctx, "/cs/v1/list", lib.QryParams("ecosystem_id", fmt.Sprint(ecoID)))
+	c.Check("List Credential Schemas is not served", err == nil && r.Status >= 400, err, r)
 	eco := fmt.Sprint(ecoID)
-	listIDs := func(r *lib.QryResponse) []uint64 {
-		var out []uint64
-		for _, s := range r.List("schemas") {
-			out = append(out, lib.QryU64(lib.QryAt(s, "id")))
-		}
-		return out
-	}
 
-	// response_max_size: default 64, between 1 and 1,024 [MOD-CS-QRY-1-2].
-	r := list("ecosystem_id", eco)
-	c.Check("List: default page of 64, by id", r.OK() && qryEqualIDs(listIDs(r), ids[:64]), listIDs(r))
-	err = lib.QrySameAsGRPC(client, ctx, r, func(ctx context.Context) (gogoproto.Message, error) {
-		return csQ.ListCredentialSchemas(ctx, &cstypes.QueryListCredentialSchemasRequest{EcosystemId: ecoID})
-	})
-	c.Check("List: REST equals gRPC", err == nil, err)
-	c.Check("List: snake_case keys", len(lib.QryNonSnake(r.JSON)) == 0, lib.QryNonSnake(r.JSON))
-	r = list("ecosystem_id", eco, "response_max_size", "1024")
-	c.Check("List: response_max_size 1024 returns all 65", r.OK() && qryEqualIDs(listIDs(r), ids), listIDs(r))
-	r = list("ecosystem_id", eco, "response_max_size", "1")
-	c.Check("List: response_max_size 1 returns the lowest id", r.OK() && qryEqualIDs(listIDs(r), ids[:1]), listIDs(r))
-	r = list("ecosystem_id", eco, "response_max_size", "65")
-	c.Check("List: response_max_size 65", r.OK() && qryEqualIDs(listIDs(r), ids), listIDs(r))
-	r = list("ecosystem_id", eco, "response_max_size", "1025")
-	c.Check("List: response_max_size 1025 refused, 400 InvalidArgument", r.Refused(400, int(codes.InvalidArgument)), r)
-	_, err = csQ.ListCredentialSchemas(ctx, &cstypes.QueryListCredentialSchemasRequest{EcosystemId: ecoID, ResponseMaxSize: 1025})
-	c.Check("List: response_max_size 1025 refused over gRPC", qryCode(err) == codes.InvalidArgument, err)
-	r = list("ecosystem_id", eco, "response_max_size", "-1")
-	c.Check("List: negative response_max_size: 400", r.Refused(400, int(codes.InvalidArgument)), r)
-	for _, s := range r.List("schemas") {
-		c.Check("List: entries of the ecosystem only", lib.QryU64(lib.QryAt(s, "ecosystem_id")) == ecoID, s)
-	}
-	r = list("ecosystem_id", lib.QryMaxU64)
-	c.Check("List: an ecosystem without schemas returns an empty list", r.OK() && r.Len("schemas") == 0, r)
-	r = list("response_max_size", "1024")
-	all := listIDs(r)
-	increasing := r.OK() && len(all) > 0
-	for i := 1; i < len(all); i++ {
-		increasing = increasing && all[i] > all[i-1]
-	}
-	c.Check("List without a filter: ordered by id", increasing, all)
-
-	// only_active hides archived entries.
+	// An archived schema is still returned by Get and Render.
 	archived := ids[1]
 	_, err = co.Send(client, ctx, &cstypes.MsgArchiveCredentialSchema{Corporation: co.Policy, Signer: co.DelegateAddr, Id: archived, Archive: true})
 	if err != nil {
 		return err
 	}
-	r = list("ecosystem_id", eco, "only_active", "true", "response_max_size", "1024")
-	active := append([]uint64{ids[0]}, ids[2:]...)
-	c.Check("List only_active: the archived schema left out", r.OK() && qryEqualIDs(listIDs(r), active), listIDs(r))
-	r = list("ecosystem_id", eco, "only_active", "false", "response_max_size", "2")
-	c.Check("List only_active false: the archived schema listed, archived true", r.OK() && qryEqualIDs(listIDs(r), ids[:2]) &&
-		r.At("schemas.1.archived") == true && r.At("schemas.0.archived") == false, r)
+	r, _ = lib.QryGet(ctx, fmt.Sprintf("/cs/v1/get/%d", archived), nil)
+	c.Check("Get: an archived schema is returned with archived true", r.OK() && r.At("schema.archived") == true, r)
 
 	// Get Credential Schema [MOD-CS-QRY-2].
 	id := ids[0]
@@ -158,13 +109,11 @@ func RunQryCredentialSchemasJourney(ctx context.Context, client cosmosclient.Cli
 		c.Check("Get: "+strings.TrimPrefix(path, "schema.")+" as created", get.At(path) == v, get.At(path), " != ", v)
 	}
 	c.Check("Get: no root accreditation yet", get.Len("schema.root_accreditation_ids") == 0, get.At("schema.root_accreditation_ids"))
-	listed := list("ecosystem_id", eco, "response_max_size", "1")
-	c.Check("Get: the same entry List returns", listed.OK() && lib.QryDiff(listed.At("schemas.0"), get.At("schema"), "") == "", lib.QryDiff(listed.At("schemas.0"), get.At("schema"), ""))
 	js := get.Str("schema.json_schema")
 	doc, err := lib.QryDecode([]byte(js))
 	canonical, jerr := lib.QryJCS(doc)
 	c.Check("Get: json_schema stored canonical (JCS) [MOD-CS-MSG-1-3]", err == nil && jerr == nil && canonical == js, js)
-	c.Check("Get: $id set to vpr:verana:<chain id>:cs:<id>", lib.QryAt(doc, "$id") == fmt.Sprintf("vpr:verana:%s:cs:%d", chainID, id), lib.QryAt(doc, "$id"))
+	c.Check("Get: $id set to vpr:verana:<vpr id>:cs:<id>", lib.QryAt(doc, "$id") == fmt.Sprintf("vpr:verana:%s:cs:%d", vprID, id), lib.QryAt(doc, "$id"))
 	r, _ = lib.QryGet(ctx, "/cs/v1/get", lib.QryParams("id", fmt.Sprint(id)))
 	c.Check("Get at the spec path /cs/v1/get?id=", r.OK() && r.U64("schema.id") == id, r)
 	r, _ = lib.QryGet(ctx, "/cs/v1/get/"+lib.QryMaxU64, nil)

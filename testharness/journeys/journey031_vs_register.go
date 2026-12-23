@@ -19,14 +19,14 @@ import (
 )
 
 func init() {
-	Register(Journey{ID: 31, Area: "vs", Name: "Register Verifiable Service: paths, deposit, funding and refusals", Run: RunVsRegisterJourney, Needs: []string{"registration-deposit"}})
+	Register(Journey{ID: 31, Area: "vs", Name: "Register Verifiable Service: paths, creation fee, funding and refusals", Run: RunVsRegisterJourney, Needs: []string{lib.PlatformNeedFees}})
 }
 
 // RunVsRegisterJourney covers Register Verifiable Service on the delegate and group-proposal paths: the
 // deposit and who pays it, the spend limit of a delegate, and every refusal the message can trigger.
 func RunVsRegisterJourney(ctx context.Context, client cosmosclient.Client) error {
 	var c lib.Checks
-	if err := lib.EnsureRegistrationDeposit(client, ctx); err != nil {
+	if err := lib.EnsureCreationFees(client, ctx); err != nil {
 		return err
 	}
 	deposit, err := lib.NativeRegistrationDeposit(client, ctx)
@@ -59,7 +59,7 @@ func RunVsRegisterJourney(ctx context.Context, client cosmosclient.Client) error
 	id1, now := reg.Uint(vstypes.AttributeKeyVsID), lib.VsEventTime(reg, vstypes.AttributeKeyNow)
 	c.Check("register a service through a delegate", err == nil && id1 > 0, err)
 	c.Check("event carries the entry, VID, owner, deposit, funding account and time, not the signed message",
-		reg[vstypes.AttributeKeyVid] == vid && reg.Uint(vstypes.AttributeKeyCorporationID) == co.ID && reg[vstypes.AttributeKeyDeposit] == deposit.String() &&
+		reg[vstypes.AttributeKeyVid] == vid && reg.Uint(vstypes.AttributeKeyCorporationID) == co.ID && reg[vstypes.AttributeKeyCreationFee] == deposit.String() &&
 			reg[vstypes.AttributeKeyFundingAccount] == co.Policy && !now.IsZero() && reg[vstypes.AttributeKeyVsAccount] == "" && reg["msg"] == "", reg)
 	c.Check("deposit transferred to the distribution pool", lib.VsTransferred(evs, co.Policy, pool).Equal(lib.Uvna(deposit)), lib.VsTransferred(evs, co.Policy, pool), " != ", deposit)
 	c.Check("corporation paid exactly the deposit", before.Sub(balance(co.Policy)).Equal(deposit), before.Sub(balance(co.Policy)))
@@ -99,7 +99,8 @@ func RunVsRegisterJourney(ctx context.Context, client cosmosclient.Client) error
 		parts []string
 	}{
 		{"missing VID refused", &vstypes.MsgRegisterVerifiableService{Corporation: co.Policy, Signer: co.DelegateAddr}, vstypes.ErrInvalidVid, []string{"vid is required"}},
-		{"VID that is not an RFC 3986 URI refused", msg(co, &vstypes.MsgRegisterVerifiableService{Vid: "not a uri"}), vstypes.ErrInvalidVid, []string{"RFC 3986"}},
+		{"VID that is not a DID refused", msg(co, &vstypes.MsgRegisterVerifiableService{Vid: "not a uri"}), vstypes.ErrInvalidVid, []string{"is not a DID"}},
+		{"VID that is a DID URL refused", msg(co, &vstypes.MsgRegisterVerifiableService{Vid: "did:web:example.com#key-1"}), vstypes.ErrInvalidVid, []string{"is not a DID"}},
 		{"vs_account that is no account refused", msg(co, &vstypes.MsgRegisterVerifiableService{VsAccount: "verana1notanaddress"}), vstypes.ErrInvalidRequest, []string{"invalid vs_account"}},
 		{"spend limit without message types refused", msg(co, &vstypes.MsgRegisterVerifiableService{VsAccount: acctAddr, VsAccountSpendLimit: lib.Uvna(deposit)}),
 			vstypes.ErrInvalidRequest, []string{"require vs_account_msg_types"}},

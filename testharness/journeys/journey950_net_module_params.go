@@ -10,15 +10,19 @@ import (
 	"cosmossdk.io/math"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	authtypes "github.com/cosmos/cosmos-sdk/x/auth/types"
+	icahosttypes "github.com/cosmos/ibc-go/v11/modules/apps/27-interchain-accounts/host/types"
 	"github.com/ignite/cli/v28/ignite/pkg/cosmosclient"
 
 	"github.com/verana-labs/verana-node/testharness/lib"
 	actypes "github.com/verana-labs/verana-node/x/ac/types"
 	cotypes "github.com/verana-labs/verana-node/x/co/types"
 	cstypes "github.com/verana-labs/verana-node/x/cs/types"
+	detypes "github.com/verana-labs/verana-node/x/de/types"
+	ditypes "github.com/verana-labs/verana-node/x/di/types"
 	dstypes "github.com/verana-labs/verana-node/x/ds/types"
 	ectypes "github.com/verana-labs/verana-node/x/ec/types"
 	gftypes "github.com/verana-labs/verana-node/x/gf/types"
+	poatypes "github.com/verana-labs/verana-node/x/poa/types"
 	tdtypes "github.com/verana-labs/verana-node/x/td/types"
 	vstypes "github.com/verana-labs/verana-node/x/vs/types"
 	xrtypes "github.com/verana-labs/verana-node/x/xr/types"
@@ -30,6 +34,10 @@ func init() {
 
 // moduleParams holds the parameters of the modules that own some, td aside.
 type moduleParams struct {
+	co cotypes.Params
+	de detypes.Params
+	di ditypes.Params
+	ec ectypes.Params
 	gf gftypes.Params
 	cs cstypes.Params
 	ac actypes.Params
@@ -41,6 +49,22 @@ type moduleParams struct {
 func queryModuleParams(ctx context.Context, client cosmosclient.Client) (moduleParams, error) {
 	var p moduleParams
 	cctx := client.Context()
+	co, err := cotypes.NewQueryClient(cctx).Params(ctx, &cotypes.QueryParamsRequest{})
+	if err != nil {
+		return p, err
+	}
+	de, err := detypes.NewQueryClient(cctx).Params(ctx, &detypes.QueryParamsRequest{})
+	if err != nil {
+		return p, err
+	}
+	di, err := ditypes.NewQueryClient(cctx).Params(ctx, &ditypes.QueryParamsRequest{})
+	if err != nil {
+		return p, err
+	}
+	ec, err := ectypes.NewQueryClient(cctx).Params(ctx, &ectypes.QueryParamsRequest{})
+	if err != nil {
+		return p, err
+	}
 	gf, err := gftypes.NewQueryClient(cctx).Params(ctx, &gftypes.QueryParamsRequest{})
 	if err != nil {
 		return p, err
@@ -65,16 +89,20 @@ func queryModuleParams(ctx context.Context, client cosmosclient.Client) (moduleP
 	if err != nil {
 		return p, err
 	}
-	return moduleParams{gf: gf.Params, cs: cs.Params, ac: ac.Params, vs: vs.Params, xr: xr.Params, ds: ds}, nil
+	return moduleParams{co: co.Params, de: de.Params, di: di.Params, ec: ec.Params, gf: gf.Params, cs: cs.Params, ac: ac.Params, vs: vs.Params, xr: xr.Params, ds: ds}, nil
 }
 
 func (p moduleParams) equal(q moduleParams) bool {
-	return p.gf.Equal(&q.gf) && p.cs.Equal(&q.cs) && p.ac.Equal(&q.ac) && p.vs.Equal(&q.vs) && p.xr.Equal(&q.xr) && p.ds.Equal(&q.ds)
+	return p.co.Equal(&q.co) && p.de.Equal(&q.de) && p.di.Equal(&q.di) && p.ec.Equal(&q.ec) && p.gf.Equal(&q.gf) && p.cs.Equal(&q.cs) && p.ac.Equal(&q.ac) && p.vs.Equal(&q.vs) && p.xr.Equal(&q.xr) && p.ds.Equal(&q.ds)
 }
 
 // updates returns the Update Module Parameters messages setting p.
 func (p moduleParams) updates(council string) []sdk.Msg {
 	return []sdk.Msg{
+		&cotypes.MsgUpdateParams{Signer: council, Params: p.co, Keys: lib.CoParamKeys},
+		&detypes.MsgUpdateParams{Signer: council, Params: p.de, Keys: lib.DeParamKeys},
+		&ditypes.MsgUpdateParams{Signer: council, Params: p.di, Keys: lib.DiParamKeys},
+		&ectypes.MsgUpdateParams{Signer: council, Params: p.ec, Keys: lib.EcParamKeys},
 		&gftypes.MsgUpdateParams{Signer: council, Params: p.gf, Keys: lib.GfParamKeys},
 		&cstypes.MsgUpdateParams{Signer: council, Params: p.cs, Keys: lib.CsParamKeys},
 		&actypes.MsgUpdateParams{Signer: council, Params: p.ac, Keys: lib.AcParamKeys},
@@ -84,23 +112,18 @@ func (p moduleParams) updates(council string) []sdk.Msg {
 	}
 }
 
-// RunNetModuleParamsJourney covers Update Module Parameters and the parameters query of co, ec, gf, cs, ac, vs, xr
-// and ds (td in journey 402): refused to a signer other than the council, a valid change applied then restored, an
-// invalid value refused; co and ec own no parameter and refuse every update.
+// RunNetModuleParamsJourney covers Update Module Parameters and the parameters query of co, de, di, ec, gf, cs, ac, vs,
+// xr and ds (td in journey 402): refused to a signer other than the council, a valid change applied then restored,
+// an invalid value refused.
 func RunNetModuleParamsJourney(ctx context.Context, client cosmosclient.Client) error {
 	var c lib.Checks
 	council := lib.CouncilAuthority()
-	cctx := client.Context()
 
-	co, err := cotypes.NewQueryClient(cctx).Params(ctx, &cotypes.QueryParamsRequest{})
-	c.Check("co lists no parameter", err == nil && co.Params.Equal(&cotypes.Params{}), err, co)
-	ec, err := ectypes.NewQueryClient(cctx).Params(ctx, &ectypes.QueryParamsRequest{})
-	c.Check("ec lists no parameter", err == nil && ec.Params.Equal(&ectypes.Params{}), err, ec)
 	orig, err := queryModuleParams(ctx, client)
 	if err != nil {
 		return err
 	}
-	c.Check("gf, cs, ac, vs, xr and ds parameters are valid", orig.gf.Validate() == nil && orig.cs.Validate() == nil && orig.ac.Validate() == nil &&
+	c.Check("co, de, di, ec, gf, cs, ac, vs, xr and ds parameters are valid", orig.co.Validate() == nil && orig.de.Validate() == nil && orig.di.Validate() == nil && orig.ec.Validate() == nil && orig.gf.Validate() == nil && orig.cs.Validate() == nil && orig.ac.Validate() == nil &&
 		orig.vs.Validate() == nil && orig.xr.Validate() == nil && orig.ds.Validate() == nil, orig)
 	td, err := lib.GetTrustDepositParams(client, ctx)
 	if err != nil {
@@ -117,8 +140,10 @@ func RunNetModuleParamsJourney(ctx context.Context, client cosmosclient.Client) 
 		msg    sdk.Msg
 		want   interface{ Error() string }
 	}{
-		{"co", &cotypes.MsgUpdateParams{Signer: outsiderAddr}, cotypes.ErrInvalidSigner},
-		{"ec", &ectypes.MsgUpdateParams{Signer: outsiderAddr}, ectypes.ErrInvalidSigner},
+		{"co", &cotypes.MsgUpdateParams{Signer: outsiderAddr, Params: orig.co, Keys: lib.CoParamKeys}, cotypes.ErrInvalidSigner},
+		{"de", &detypes.MsgUpdateParams{Signer: outsiderAddr, Params: orig.de, Keys: lib.DeParamKeys}, detypes.ErrInvalidSigner},
+		{"di", &ditypes.MsgUpdateParams{Signer: outsiderAddr, Params: orig.di, Keys: lib.DiParamKeys}, ditypes.ErrInvalidSigner},
+		{"ec", &ectypes.MsgUpdateParams{Signer: outsiderAddr, Params: orig.ec, Keys: lib.EcParamKeys}, ectypes.ErrInvalidSigner},
 		{"gf", &gftypes.MsgUpdateParams{Signer: outsiderAddr, Params: orig.gf, Keys: lib.GfParamKeys}, gftypes.ErrInvalidSigner},
 		{"cs", &cstypes.MsgUpdateParams{Signer: outsiderAddr, Params: orig.cs, Keys: lib.CsParamKeys}, cstypes.ErrInvalidSigner},
 		{"ac", &actypes.MsgUpdateParams{Signer: outsiderAddr, Params: orig.ac, Keys: lib.AcParamKeys}, actypes.ErrInvalidSigner},
@@ -134,7 +159,14 @@ func RunNetModuleParamsJourney(ctx context.Context, client cosmosclient.Client) 
 	// One proposal changes a parameter of each module, each message carrying only the values it names; the next
 	// restores them.
 	changed := orig
+	changed.co.CorporationCreationFee++
+	changed.de.VsAccountFeePeriod += time.Hour
+	changed.di.DigestCreationFee++
+	changed.ec.EcosystemCreationFee++
 	changed.gf.GfAcceptanceGraceMin += time.Hour
+	changed.gf.GfDocumentCreationFee++
+	changed.cs.CredentialSchemaCreationFee++
+	changed.vs.VsCreationFee++
 	changed.cs.CredentialSchemaSchemaMaxSize++
 	changed.ac.AccreditationMaxEntriesPerParticipation = 9
 	if orig.ac.AccreditationMaxEntriesPerParticipation == 9 {
@@ -146,12 +178,16 @@ func RunNetModuleParamsJourney(ctx context.Context, client cosmosclient.Client) 
 	changed.ds.UnbondingPeriod += time.Hour
 	zero := math.LegacyZeroDec()
 	res, err := lib.NetCouncil(client, ctx, "change a parameter of each module",
-		&gftypes.MsgUpdateParams{Signer: council, Params: gftypes.Params{GfAcceptanceGraceMin: changed.gf.GfAcceptanceGraceMin}, Keys: lib.GfParamKeys},
-		&cstypes.MsgUpdateParams{Signer: council, Params: cstypes.Params{CredentialSchemaSchemaMaxSize: changed.cs.CredentialSchemaSchemaMaxSize},
-			Keys: []string{"credential_schema_schema_max_size"}},
+		&cotypes.MsgUpdateParams{Signer: council, Params: changed.co, Keys: lib.CoParamKeys},
+		&detypes.MsgUpdateParams{Signer: council, Params: changed.de, Keys: lib.DeParamKeys},
+		&ditypes.MsgUpdateParams{Signer: council, Params: changed.di, Keys: lib.DiParamKeys},
+		&ectypes.MsgUpdateParams{Signer: council, Params: changed.ec, Keys: lib.EcParamKeys},
+		&gftypes.MsgUpdateParams{Signer: council, Params: gftypes.Params{GfAcceptanceGraceMin: changed.gf.GfAcceptanceGraceMin, GfDocumentCreationFee: changed.gf.GfDocumentCreationFee}, Keys: lib.GfParamKeys},
+		&cstypes.MsgUpdateParams{Signer: council, Params: cstypes.Params{CredentialSchemaCreationFee: changed.cs.CredentialSchemaCreationFee, CredentialSchemaSchemaMaxSize: changed.cs.CredentialSchemaSchemaMaxSize},
+			Keys: []string{"credential_schema_creation_fee", "credential_schema_schema_max_size"}},
 		&actypes.MsgUpdateParams{Signer: council, Params: changed.ac, Keys: lib.AcParamKeys},
-		&vstypes.MsgUpdateParams{Signer: council, Params: vstypes.Params{VidRotationMaxTransition: changed.vs.VidRotationMaxTransition},
-			Keys: []string{"vid_rotation_max_transition"}},
+		&vstypes.MsgUpdateParams{Signer: council, Params: vstypes.Params{VsCreationFee: changed.vs.VsCreationFee, VidRotationMaxTransition: changed.vs.VidRotationMaxTransition},
+			Keys: lib.VsParamKeys},
 		&xrtypes.MsgUpdateParams{Signer: council, Params: changed.xr, Keys: lib.XrParamKeys},
 		&dstypes.MsgUpdateParams{Signer: council, Params: dstypes.Params{ValidatorNodeBudget: zero, ValidatorTargetUptime: zero, ValidatorMinUptime: zero,
 			CouncilBudget: zero, FoundationBudget: zero, VnaHolderMaxYieldRate: changed.ds.VnaHolderMaxYieldRate, UnbondingPeriod: changed.ds.UnbondingPeriod},
@@ -166,8 +202,8 @@ func RunNetModuleParamsJourney(ctx context.Context, client cosmosclient.Client) 
 		}
 	}
 	sort.Strings(modules)
-	c.Check("the council changes gf, cs, ac, vs, xr and ds at once", res.OK(), res.Logs)
-	c.Check("each module reports its update with the message", strings.Join(modules, ",") == "ac,cs,ds,gf,vs,xr", modules)
+	c.Check("the council changes co, de, di, ec, gf, cs, ac, vs, xr and ds at once", res.OK(), res.Logs)
+	c.Check("each module reports its update with the message", strings.Join(modules, ",") == "ac,co,cs,de,di,ds,ec,gf,vs,xr", modules)
 	now, err := queryModuleParams(ctx, client)
 	c.Check("parameters queries return the new values, the parameters not named unchanged", err == nil && now.equal(changed), err, now)
 
@@ -185,15 +221,21 @@ func RunNetModuleParamsJourney(ctx context.Context, client cosmosclient.Client) 
 		msg  sdk.Msg
 		want []string
 	}{
-		{"co refuses any update: it owns no parameter", &cotypes.MsgUpdateParams{Signer: council}, []string{cotypes.ErrNoParams.Error()}},
-		{"ec refuses any update: it owns no parameter", &ectypes.MsgUpdateParams{Signer: council}, []string{ectypes.ErrNoParams.Error()}},
+		{"co refuses an update naming no key", &cotypes.MsgUpdateParams{Signer: council, Params: orig.co},
+			[]string{cotypes.ErrInvalidParams.Error(), "keys must name at least one parameter"}},
+		{"ec refuses a key of another module", &ectypes.MsgUpdateParams{Signer: council, Params: orig.ec, Keys: []string{"corporation_creation_fee"}},
+			[]string{ectypes.ErrInvalidParams.Error(), "unknown parameter"}},
+		{"de refuses a key of another module", &detypes.MsgUpdateParams{Signer: council, Params: orig.de, Keys: []string{"vs_creation_fee"}},
+			[]string{detypes.ErrInvalidParams.Error(), "unknown parameter"}},
+		{"di refuses a key named twice", &ditypes.MsgUpdateParams{Signer: council, Params: orig.di, Keys: []string{"digest_creation_fee", "digest_creation_fee"}},
+			[]string{ditypes.ErrInvalidParams.Error(), "named twice"}},
 		{"gf_acceptance_grace_min 0 refused", &gftypes.MsgUpdateParams{Signer: council, Params: gftypes.Params{}, Keys: lib.GfParamKeys},
 			[]string{gftypes.ErrInvalidParams.Error(), "gf_acceptance_grace_min"}},
 		{"an update naming no key refused", &gftypes.MsgUpdateParams{Signer: council, Params: orig.gf},
 			[]string{gftypes.ErrInvalidParams.Error(), "keys must name at least one parameter"}},
 		{"an update naming an unknown key refused", &cstypes.MsgUpdateParams{Signer: council, Params: orig.cs, Keys: []string{"credential_schema_max_size"}},
 			[]string{cstypes.ErrInvalidParams.Error(), "unknown parameter"}},
-		{"an update naming a key twice refused", &vstypes.MsgUpdateParams{Signer: council, Params: orig.vs, Keys: []string{"vs_account_fee_period", "vs_account_fee_period"}},
+		{"an update naming a key twice refused", &vstypes.MsgUpdateParams{Signer: council, Params: orig.vs, Keys: []string{"vs_creation_fee", "vs_creation_fee"}},
 			[]string{vstypes.ErrInvalidParams.Error(), "named twice"}},
 		{"credential_schema_schema_max_size 0 refused", func() sdk.Msg {
 			p := orig.cs
@@ -215,10 +257,10 @@ func RunNetModuleParamsJourney(ctx context.Context, client cosmosclient.Client) 
 			return &vstypes.MsgUpdateParams{Signer: council, Params: p, Keys: []string{"vid_rotation_max_transition"}}
 		}(), []string{vstypes.ErrInvalidParams.Error(), "vid_rotation_max_transition"}},
 		{"vs_account_fee_period 0 refused", func() sdk.Msg {
-			p := orig.vs
+			p := orig.de
 			p.VsAccountFeePeriod = 0
-			return &vstypes.MsgUpdateParams{Signer: council, Params: p, Keys: []string{"vs_account_fee_period"}}
-		}(), []string{vstypes.ErrInvalidParams.Error(), "vs_account_fee_period"}},
+			return &detypes.MsgUpdateParams{Signer: council, Params: p, Keys: lib.DeParamKeys}
+		}(), []string{detypes.ErrInvalidParams.Error(), "vs_account_fee_period"}},
 		{"twap_window 0 refused", &xrtypes.MsgUpdateParams{Signer: council, Params: xrtypes.Params{}, Keys: lib.XrParamKeys}, []string{xrtypes.ErrInvalidParams.Error(), "twap_window"}},
 		{"validator_min_uptime above validator_target_uptime refused", func() sdk.Msg {
 			p := orig.ds
@@ -250,6 +292,16 @@ func RunNetModuleParamsJourney(ctx context.Context, client cosmosclient.Client) 
 	}
 	for i, v := range invalid {
 		c.Check(v.name, results[i].Refused(v.want...), results[i].Logs)
+	}
+	// The interchain accounts host may allow no VPR message and not every message: the council's proposal is refused at submission.
+	voters, err := lib.CouncilVoters(client, ctx)
+	if err != nil {
+		return err
+	}
+	for name, allow := range map[string]string{"a VPR message": "/verana.co.v1.MsgCreateCorporation", "every message": icahosttypes.AllowAllHostMsgs} {
+		_, err := lib.SubmitCouncilProposal(client, ctx, voters[0], "ica host", "ica host", &icahosttypes.MsgUpdateParams{Signer: council,
+			Params: icahosttypes.Params{HostEnabled: true, AllowMessages: []string{allow}}})
+		c.Check("an interchain accounts host allowing "+name+" refused", lib.ErrHas(err, poatypes.ErrICAHostAllowList.Error(), allow), err)
 	}
 	now, err = queryModuleParams(ctx, client)
 	if !c.Check("refused updates leave the parameters unchanged", err == nil && now.equal(orig), err, fmt.Sprint(now)) && err == nil {

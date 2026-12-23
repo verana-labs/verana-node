@@ -12,10 +12,10 @@ are in `journey-suite.md`.
 
 | ID | Area | Name | Needs | Reuses |
 |---|---|---|---|---|
-| 1 | co | Create Corporation (Corp A) and bootstrap delegate authorization | | |
+| 1 | co | Create Corporation (Corp A) and bootstrap delegate authorization | creation-fees | |
 | 2 | co | Update Corporation and corporation queries | | 1 |
-| 3 | gf | Corporation governance framework: add documents, increase version, queries | | 1 |
-| 4 | co | Create Corporation with a VS account, sponsorship and Set Sponsor | registration-deposit | |
+| 3 | gf | Corporation governance framework: add documents, increase version, queries | creation-fees | 1 |
+| 4 | co | Create Corporation with a VS account, sponsorship and Set Sponsor | creation-fees | |
 | 20 | ec | Create Ecosystem (ec-alpha) and ecosystem queries | | 1 |
 | 21 | ec | Ecosystem governance framework: add documents | | 1, 20 |
 | 22 | ec | Ecosystem governance framework: increase the active version | | 1, 20 |
@@ -23,15 +23,15 @@ are in `journey-suite.md`.
 | 24 | ec | Archive and unarchive an ecosystem | | 1, 20 |
 | 25 | ec | Ecosystem and governance framework queries | | 1, 20 |
 | 26 | gf | Governance framework acceptance by corporations and delegates | council, local | runs after 2, 3, 21–25, 102, 202 |
-| 30 | vs | Verifiable services and VS account authorization | registration-deposit | |
+| 30 | vs | Verifiable services and VS account authorization | creation-fees | |
 | 101 | ec | Ecosystem delegate authorization setup: corporation and funds | | |
 | 102 | ec | Ecosystem operations with delegate authorization (refused, then allowed) | | 101 |
 | 110 | de | AUTHZ-CHECK-5: delegable message from an unregistered corporation | | |
 | 201 | cs | Credential schema delegate authorization setup: corporation and funds | | |
-| 202 | cs | Credential schema operations with delegate authorization (refused, then allowed) | | 201 |
-| 313 | de | Delegate authorizations: spend limit, fee allowance, revoke | registration-deposit | |
+| 202 | cs | Credential schema operations with delegate authorization (refused, then allowed) | creation-fees | 201 |
+| 313 | de | Delegate authorizations: spend limit, fee allowance, revoke | creation-fees | |
 | 401 | td | Network slash, repayment and exclusion of a trust deposit | council | |
-| 501 | di | Store and Revoke Digest, digest expiry | | |
+| 501 | di | Store and Revoke Digest, digest expiry | creation-fees | |
 | 601 | xr | Exchange rates: council, feeder, Get Price | council | |
 | 701 | ac | Root accreditations, self-created entries, expiry and revocation | | |
 | 702 | ac | Onboarding: start, withdraw, validate, renew | council, local | |
@@ -43,9 +43,9 @@ are in `journey-suite.md`.
 Why these needs:
 
 - `council`: 26, 401, 601, 702 and 901 pass council proposals (`lib.CouncilAct`).
-- `registration-deposit`: 4, 30 and 313 call `lib.EnsureRegistrationDeposit`, a council proposal only
-  while `vs_registration_deposit` is 0 (its default); the runner restores 0 at the end of the run. The co
-  and vs journeys 5, 6, 11, 14, 15, 17 and 31 declare the same need.
+- `creation-fees`: 1, 3, 4, 30, 202, 313 and 501 call `lib.EnsureCreationFees`, a council proposal that gives
+  every creation fee that is 0 a value (all are 0 by default); the runner restores the former values at the
+  end of the run. The co and vs journeys 5, 6, 11, 14, 15, 16, 17 and 31 declare the same need.
 - `local`: 26 activates a network governance framework version with a 30 s grace, after which every
   corporation of the network that did not accept it is refused; 901 sets the distribution parameters,
   foundation account included, and does not restore them; 702 needs the genesis coin `uusdc` of the
@@ -58,7 +58,7 @@ Why these needs:
 
 No VPR message of its own: it funds accounts with `bank` `MsgSend` from the faucet, and reads
 `poa` Council, `group` GroupPolicyInfo and GroupMembers (council keys), `td` Params and Get Network Gas
-Price (fees, epoch length), `vs` Params (registration deposit) and `bank` Balance.
+Price (fees, epoch length), the Params of `co`, `ec`, `cs`, `gf`, `di` and `vs` (creation fees) and `bank` Balance.
 
 ## Verification
 

@@ -16,6 +16,13 @@ import (
 // Depends on Journey 001 (Corp A + delegate authz).
 func RunEcosystemCreateJourney(ctx context.Context, client cosmosclient.Client) error {
 	fmt.Println("Starting Journey 020: CreateEcosystem (ec-alpha for Corp A)")
+	if err := lib.EnsureCreationFees(client, ctx); err != nil {
+		return err
+	}
+	fees, err := lib.QueryNativeFees(client, ctx)
+	if err != nil {
+		return err
+	}
 
 	setup := lib.LoadJourneyResult("journey001")
 	policyAddr := setup.GroupPolicyAddr
@@ -31,7 +38,7 @@ func RunEcosystemCreateJourney(ctx context.Context, client cosmosclient.Client) 
 	fmt.Println("\n--- Step 1: Unauthorized caller tries CreateEcosystem (expect failure) ---")
 	cooluser := lib.GetAccount(client, lib.COOLUSER_NAME)
 	unauthorizedDID := lib.GenerateUniqueDID(client, ctx)
-	_, err := lib.CreateEcosystemWithAuthority(
+	_, err = lib.CreateEcosystemWithAuthority(
 		client, ctx, cooluser, policyAddr,
 		unauthorizedDID,
 		"https://example.com/ec-alpha-v1.pdf",
@@ -48,6 +55,10 @@ func RunEcosystemCreateJourney(ctx context.Context, client cosmosclient.Client) 
 	// =========================================================================
 	fmt.Println("\n--- Step 2: Authorized delegate creates ec-alpha ---")
 	ecAlphaDID := lib.GenerateUniqueDID(client, ctx)
+	policyBefore, err := lib.BalanceOf(client, ctx, policyAddr, "uvna")
+	if err != nil {
+		return err
+	}
 	ecIDStr, err := lib.CreateEcosystemWithAuthority(
 		client, ctx, delegateAccount, policyAddr,
 		ecAlphaDID,
@@ -60,6 +71,18 @@ func RunEcosystemCreateJourney(ctx context.Context, client cosmosclient.Client) 
 	}
 	ecID, _ := strconv.ParseUint(ecIDStr, 10, 64)
 	fmt.Printf("✅ Step 2: ec-alpha created — ID=%d DID=%s\n", ecID, ecAlphaDID)
+
+	// The helper registers the ecosystem's service entry first: the corporation pays vs_creation_fee, ecosystem_creation_fee
+	// and gf_document_creation_fee, and its delegate the transaction fees.
+	policyAfter, err := lib.BalanceOf(client, ctx, policyAddr, "uvna")
+	if err != nil {
+		return err
+	}
+	fee := fees.Service.Add(fees.Ecosystem).Add(fees.GfDocument)
+	if !policyBefore.Sub(policyAfter).Equal(fee) {
+		return fmt.Errorf("step 2: expected the corporation to pay %s, paid %s", fee, policyBefore.Sub(policyAfter))
+	}
+	fmt.Printf("✅ Step 2: the corporation paid the creation fees %s uvna\n", fee)
 
 	// =========================================================================
 	// Step 3: GetEcosystem [MOD-EC-QUERY-1]

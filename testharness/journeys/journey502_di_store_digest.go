@@ -52,7 +52,12 @@ func RunExStoreDigestJourney(ctx context.Context, client cosmosclient.Client) er
 		return err
 	}
 	hour := time.Hour
-	budget := lib.Uvna(math.NewInt(1_000_000))
+	nf, err := lib.QueryNativeFees(client, ctx)
+	if err != nil {
+		return err
+	}
+	// the budget holds the digest creation fee of every digest the VS account stores
+	budget := lib.Uvna(math.NewInt(1_000_000).Add(nf.Digest.MulRaw(10)))
 	register := func(account string, msgTypes []detypes.MsgType, feeLimit sdk.Coins) (uint64, error) {
 		return o.RegisterService(client, ctx, &vstypes.MsgRegisterVerifiableService{VsAccount: account, VsAccountMsgTypes: msgTypes, VsAccountPeriod: &hour,
 			VsAccountSpendLimit: budget, VsAccountFeeSpendLimit: feeLimit})
@@ -100,7 +105,7 @@ func RunExStoreDigestJourney(ctx context.Context, client cosmosclient.Client) er
 	d2 := lib.Digest(lib.Unique("x502-2"))
 	before := c.Balance(client, ctx, o.Policy)
 	resp, err := lib.BroadcastWithFee(client, ctx, acct, lib.TxFee{Gas: limit, Fee: lib.Uvna(fee), Granter: o.Policy}, store(o.Policy, addr, vs1, d2, nil))
-	c.Check("the VS account stores with its fee paid by the corporation", err == nil && resp != nil && resp.Code == 0 && before.Sub(c.Balance(client, ctx, o.Policy)).Equal(fee), err, resp)
+	c.Check("the VS account stores with its fee paid by the corporation", err == nil && resp != nil && resp.Code == 0 && before.Sub(c.Balance(client, ctx, o.Policy)).Equal(fee.Add(nf.Digest)), err, resp)
 	d3 := lib.Digest(lib.Unique("x502-3"))
 	before = c.Balance(client, ctx, o.Policy)
 	resp, err = lib.BroadcastWithFee(client, ctx, acct, lib.TxFee{Gas: limit, Fee: lib.Uvna(fee), Granter: o.Policy}, store(o.Policy, addr, vs2, d3, nil))

@@ -18,7 +18,7 @@ import (
 // operation spend limit, the corporation fee allowance and the queries.
 func RunDelegateGrantsJourney(ctx context.Context, client cosmosclient.Client) error {
 	var c lib.Checks
-	if err := lib.EnsureRegistrationDeposit(client, ctx); err != nil {
+	if err := lib.EnsureCreationFees(client, ctx); err != nil {
 		return err
 	}
 	deQ := detypes.NewQueryClient(client.Context())
@@ -60,8 +60,8 @@ func RunDelegateGrantsJourney(ctx context.Context, client cosmosclient.Client) e
 	a, err := authorization()
 	c.Check("authorization records the accepted version", err == nil && a.AcceptedCgfVersion > 0, err, a)
 	evs, err = register()
-	deposit := evs.First(vstypes.EventTypeRegisterVerifiableService)[vstypes.AttributeKeyDeposit]
-	c.Check("authorized delegate registers a service for vs_registration_deposit at the block rate", err == nil && deposit == expected.String(), err, deposit)
+	deposit := evs.First(vstypes.EventTypeRegisterVerifiableService)[vstypes.AttributeKeyCreationFee]
+	c.Check("authorized delegate registers a service for vs_creation_fee at the block rate", err == nil && deposit == expected.String(), err, deposit)
 
 	limit := lib.Uvna(expected)
 	period := time.Hour
@@ -79,6 +79,25 @@ func RunDelegateGrantsJourney(ctx context.Context, client cosmosclient.Client) e
 	c.Check("two deposits within the spend limit", err1 == nil && err2 == nil, err1, err2)
 	c.Check("a third deposit exceeds the spend limit", lib.ErrHas(err3, "spend limit exceeded"), err3)
 	c.Check("remaining spend consumed", a != nil && a.RemainingSpend.IsZero(), a)
+
+	// The queries show a cycle that has ended as the next check would leave it, and write nothing.
+	cycle := lib.DeSpan(client, ctx, 45*time.Second)
+	end := lib.ChainNow(client, ctx).Add(cycle)
+	_, err = co.Propose(client, ctx, &detypes.MsgGrantDelegateAuthorization{Corporation: co.Policy, Signer: co.Policy, Grantee: co.DelegateAddr,
+		MsgTypes: []detypes.MsgType{detypes.MsgType_MSG_TYPE_REGISTER_VERIFIABLE_SERVICE}, AuthzSpendLimit: limit, AuthzSpendLimitPeriod: &cycle, Expiration: &end})
+	c.Check("re-grant with a spend limit of one deposit per cycle", err == nil, err)
+	_, err = register()
+	a, _ = authorization()
+	c.Check("the deposit spends the limit", err == nil && a != nil && a.RemainingSpend.IsZero(), err, a)
+	if err := lib.WaitForBlockTime(client, ctx, end.Add(2*time.Second)); err != nil {
+		return err
+	}
+	a, err = authorization()
+	c.Check("a query after the cycle ended shows the full limit and the next end", err == nil && a.RemainingSpend.Equal(limit) && a.Expiration != nil && a.Expiration.After(end), err, a)
+	listed, err := deQ.ListDelegateAuthorizations(ctx, &detypes.QueryListDelegateAuthorizationsRequest{CorporationId: co.ID})
+	c.Check("the list shows it too", err == nil && len(listed.DelegateAuthorizations) == 1 && listed.DelegateAuthorizations[0].RemainingSpend.Equal(limit), err, listed)
+	_, err = register()
+	c.Check("the check agrees: the new cycle spends in full", err == nil, err)
 
 	// A fee spend limit realizes a fee allowance from the corporation; a re-grant without it revokes it.
 	expiration := lib.ChainNow(client, ctx).Add(24 * time.Hour)
@@ -102,7 +121,7 @@ func RunDelegateGrantsJourney(ctx context.Context, client cosmosclient.Client) e
 		MsgTypes: []detypes.MsgType{detypes.MsgType_MSG_TYPE_UNSPECIFIED}})
 	c.Check("an unspecified message type refused", lib.ErrHas(err, "invalid or non-delegable message type"), err)
 
-	listed, err := deQ.ListDelegateAuthorizations(ctx, &detypes.QueryListDelegateAuthorizationsRequest{CorporationId: co.ID})
+	listed, err = deQ.ListDelegateAuthorizations(ctx, &detypes.QueryListDelegateAuthorizationsRequest{CorporationId: co.ID})
 	c.Check("authorizations listed by corporation", err == nil && len(listed.DelegateAuthorizations) == 1 && listed.DelegateAuthorizations[0].Delegate == co.DelegateAddr, err, listed)
 
 	// Revoke Delegate Authorization is delegable: the delegate revokes its own authorization.

@@ -121,10 +121,10 @@ func RunEcGetEcosystemJourney(ctx context.Context, client cosmosclient.Client) e
 	_, err = q.GetEcosystem(ctx, &ectypes.QueryGetEcosystemRequest{Id: 1 << 50})
 	c.Check("Get Ecosystem of an unknown id is NotFound", status.Code(err) == codes.NotFound, err)
 
-	// MOD-ES-QRY-3: the module owns no parameter, so the list is empty.
+	// MOD-ES-QRY-3: the module owns one parameter, ecosystem_creation_fee.
 	p, err := q.Params(ctx, &ectypes.QueryParamsRequest{})
-	c.Check("ec Params returns an empty set", err == nil && p.Params.Equal(ectypes.Params{}), err, p)
+	c.Check("ec Params returns the valid parameter set", err == nil && p.Params.Validate() == nil, err, p)
 	code, _, body, err := lib.EcRestGet(ctx, "/ec/v1/params")
-	c.Check("ec Params over REST", err == nil && code == 200 && strings.Contains(string(body), `"params"`), err, code, string(body))
+	c.Check("ec Params over REST list ecosystem_creation_fee", err == nil && code == 200 && strings.Contains(string(body), `"ecosystem_creation_fee"`), err, code, string(body))
 	return c.Err()
 }

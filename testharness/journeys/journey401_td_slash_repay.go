@@ -107,7 +107,7 @@ func tdAfterBoundary(ctx context.Context, client cosmosclient.Client, margin tim
 // trust deposit by the council, its repayment, and the network exclusion.
 func RunTrustDepositSlashJourney(ctx context.Context, client cosmosclient.Client) error {
 	var c lib.Checks
-	if err := lib.EnsureRegistrationDeposit(client, ctx); err != nil {
+	if err := lib.EnsureCreationFees(client, ctx); err != nil {
 		return err
 	}
 	tdQ := tdtypes.NewQueryClient(client.Context())

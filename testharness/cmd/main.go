@@ -24,10 +24,10 @@ import (
 
 // builtins are the journeys of the scaffold; a journey file that registers the same id replaces its entry.
 var builtins = []journeys.Journey{
-	{ID: 1, Area: "co", Name: "Create Corporation (Corp A) and bootstrap delegate authorization", Run: journeys.RunCorpCreateJourney},
+	{ID: 1, Area: "co", Name: "Create Corporation (Corp A) and bootstrap delegate authorization", Run: journeys.RunCorpCreateJourney, Needs: []string{lib.PlatformNeedFees}},
 	{ID: 2, Area: "co", Name: "Update Corporation and corporation queries", Run: journeys.RunCorpQueriesJourney},
-	{ID: 3, Area: "gf", Name: "Corporation governance framework: add documents, increase version, queries", Run: journeys.RunCorpCGFJourney},
-	{ID: 4, Area: "co", Name: "Create Corporation with a VS account, sponsorship and Set Sponsor", Run: journeys.RunCorpSponsorshipJourney, Needs: []string{lib.PlatformNeedDeposit}},
+	{ID: 3, Area: "gf", Name: "Corporation governance framework: add documents, increase version, queries", Run: journeys.RunCorpCGFJourney, Needs: []string{lib.PlatformNeedFees}},
+	{ID: 4, Area: "co", Name: "Create Corporation with a VS account, sponsorship and Set Sponsor", Run: journeys.RunCorpSponsorshipJourney, Needs: []string{lib.PlatformNeedFees}},
 	{ID: 20, Area: "ec", Name: "Create Ecosystem (ec-alpha) and ecosystem queries", Run: journeys.RunEcosystemCreateJourney},
 	{ID: 21, Area: "ec", Name: "Ecosystem governance framework: add documents", Run: journeys.RunEcGFAddGFDJourney},
 	{ID: 22, Area: "ec", Name: "Ecosystem governance framework: increase the active version", Run: journeys.RunEcGFIncreaseGFVJourney},
@@ -35,15 +35,15 @@ var builtins = []journeys.Journey{
 	{ID: 24, Area: "ec", Name: "Archive and unarchive an ecosystem", Run: journeys.RunEcosystemArchiveJourney},
 	{ID: 25, Area: "ec", Name: "Ecosystem and governance framework queries", Run: journeys.RunEcosystemQueriesJourney},
 	{ID: 26, Area: "gf", Name: "Governance framework acceptance by corporations and delegates", Run: journeys.RunGFAcceptanceJourney, Needs: []string{lib.PlatformNeedCouncil, lib.PlatformNeedLocal}},
-	{ID: 30, Area: "vs", Name: "Verifiable services and VS account authorization", Run: journeys.RunVerifiableServicesJourney, Needs: []string{lib.PlatformNeedDeposit}},
+	{ID: 30, Area: "vs", Name: "Verifiable services and VS account authorization", Run: journeys.RunVerifiableServicesJourney, Needs: []string{lib.PlatformNeedFees}},
 	{ID: 101, Area: "ec", Name: "Ecosystem delegate authorization setup: corporation and funds", Run: journeys.RunEcosystemAuthzSetupJourney},
 	{ID: 102, Area: "ec", Name: "Ecosystem operations with delegate authorization (refused, then allowed)", Run: journeys.RunEcosystemAuthzOperationsJourney},
 	{ID: 110, Area: "de", Name: "AUTHZ-CHECK-5: delegable message from an unregistered corporation", Run: journeys.RunAuthzCheck5UnregisteredJourney},
 	{ID: 201, Area: "cs", Name: "Credential schema delegate authorization setup: corporation and funds", Run: journeys.RunCredentialSchemaAuthzSetupJourney},
-	{ID: 202, Area: "cs", Name: "Credential schema operations with delegate authorization (refused, then allowed)", Run: journeys.RunCredentialSchemaAuthzOperationsJourney},
-	{ID: 313, Area: "de", Name: "Delegate authorizations: spend limit, fee allowance, revoke", Run: journeys.RunDelegateGrantsJourney, Needs: []string{lib.PlatformNeedDeposit}},
+	{ID: 202, Area: "cs", Name: "Credential schema operations with delegate authorization (refused, then allowed)", Run: journeys.RunCredentialSchemaAuthzOperationsJourney, Needs: []string{lib.PlatformNeedFees}},
+	{ID: 313, Area: "de", Name: "Delegate authorizations: spend limit, fee allowance, revoke", Run: journeys.RunDelegateGrantsJourney, Needs: []string{lib.PlatformNeedFees}},
 	{ID: 401, Area: "td", Name: "Network slash, repayment and exclusion of a trust deposit", Run: journeys.RunTrustDepositSlashJourney, Needs: []string{lib.PlatformNeedCouncil}},
-	{ID: 501, Area: "di", Name: "Store and Revoke Digest, digest expiry", Run: journeys.RunDigestsJourney},
+	{ID: 501, Area: "di", Name: "Store and Revoke Digest, digest expiry", Run: journeys.RunDigestsJourney, Needs: []string{lib.PlatformNeedFees}},
 	{ID: 601, Area: "xr", Name: "Exchange rates: council, feeder, Get Price", Run: journeys.RunExchangeRatesJourney, Needs: []string{lib.PlatformNeedCouncil}},
 	{ID: 701, Area: "ac", Name: "Root accreditations, self-created entries, expiry and revocation", Run: journeys.RunAccreditationsJourney},
 	{ID: 702, Area: "ac", Name: "Onboarding: start, withdraw, validate, renew", Run: journeys.RunOnboardingJourney, Needs: []string{lib.PlatformNeedCouncil, lib.PlatformNeedLocal}},
@@ -429,8 +429,8 @@ func runJourneys(args []string, all bool) int {
 	}
 	if !opts.dryRun {
 		rctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
-		if err := lib.RestoreRegistrationDeposit(client, rctx); err != nil {
-			fmt.Fprintf(os.Stderr, "harness: restore vs_registration_deposit: %v\n", err)
+		if err := lib.RestoreCreationFees(client, rctx); err != nil {
+			fmt.Fprintf(os.Stderr, "harness: restore the creation fees: %v\n", err)
 		}
 		cancel()
 		pruneKeys(ctx, client)

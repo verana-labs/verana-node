@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"time"
 
+	"cosmossdk.io/math"
 	"github.com/ignite/cli/v28/ignite/pkg/cosmosclient"
 
 	"github.com/verana-labs/verana-node/testharness/lib"
@@ -21,7 +22,7 @@ func init() {
 
 // setGraceMin has the council set gf_acceptance_grace_min.
 func setGraceMin(ctx context.Context, client cosmosclient.Client, grace time.Duration) error {
-	return lib.CouncilAct(client, ctx, "set gf_acceptance_grace_min", &gftypes.MsgUpdateParams{Signer: lib.CouncilAuthority(), Params: gftypes.NewParams(grace), Keys: []string{"gf_acceptance_grace_min"}})
+	return lib.CouncilAct(client, ctx, "set gf_acceptance_grace_min", &gftypes.MsgUpdateParams{Signer: lib.CouncilAuthority(), Params: gftypes.Params{GfAcceptanceGraceMin: grace}, Keys: []string{"gf_acceptance_grace_min"}})
 }
 
 // RunGFAcceptanceJourney covers the acceptance of governance frameworks: a corporation acting in an
@@ -140,6 +141,10 @@ func RunGFAcceptanceJourney(ctx context.Context, client cosmosclient.Client) (er
 	next := ng.NgfVersion + 1
 	_, err = x.Propose(client, ctx, &gftypes.MsgIncreaseActiveGovernanceFrameworkVersion{Signer: x.Policy, Network: true, AcceptanceGrace: time.Minute})
 	c.Check("network framework activation refused to a corporation", lib.ErrHas(err, "expected "+council), err)
+	// The council account pays the creation fee of a network document.
+	if err := lib.SendFunds(client, ctx, lib.COOLUSER_ADDRESS, council, lib.Uvna(math.NewInt(10_000_000))); err != nil {
+		return err
+	}
 	networkChanged = true
 	err = lib.CouncilAct(client, ctx, "activate a network framework version",
 		&gftypes.MsgAddGovernanceFrameworkDocument{Signer: council, Network: true, DocLanguage: "en", DocUrl: fmt.Sprintf("%s?ngf=%d", lib.FixtureDocURL, next),

@@ -21,7 +21,7 @@ import (
 )
 
 func init() {
-	Register(Journey{ID: 5, Area: "co", Name: "Create Corporation: entry, group, framework, identifier, deposit and event", Run: RunCoCreateCorporationJourney, Needs: []string{"registration-deposit"}})
+	Register(Journey{ID: 5, Area: "co", Name: "Create Corporation: entry, group, framework, identifier, creation fees and event", Run: RunCoCreateCorporationJourney, Needs: []string{lib.PlatformNeedFees}})
 }
 
 // coAny wraps m in an Any.
@@ -51,16 +51,18 @@ func coNgfVersion(client cosmosclient.Client, ctx context.Context) (uint32, erro
 }
 
 // RunCoCreateCorporationJourney covers Create Corporation [MOD-CO-MSG-1]: the group and its policy, the
-// corporation entry, its first framework version, its identifier entry, the deposit paid by the signer and the event.
+// corporation entry, its first framework version, its identifier entry, the creation fees paid by the signer and the event.
 func RunCoCreateCorporationJourney(ctx context.Context, client cosmosclient.Client) error {
 	var c lib.Checks
-	if err := lib.EnsureRegistrationDeposit(client, ctx); err != nil {
+	if err := lib.EnsureCreationFees(client, ctx); err != nil {
 		return err
 	}
-	deposit, err := lib.NativeRegistrationDeposit(client, ctx)
+	fees, err := lib.QueryNativeFees(client, ctx)
 	if err != nil {
 		return err
 	}
+	poolFee := fees.Corporation.Add(fees.GfDocument)
+	total := poolFee.Add(fees.Service)
 	ngf, err := coNgfVersion(client, ctx)
 	if err != nil {
 		return err
@@ -90,9 +92,10 @@ func RunCoCreateCorporationJourney(ctx context.Context, client cosmosclient.Clie
 	}
 	after := c.Balance(client, ctx, creatorAddr)
 	fee, payer := lib.CoFeePaid(evs)
-	c.Check("signer pays the fee and the registration deposit at the block rate, nothing else",
-		payer == creatorAddr && before.Sub(after).Equal(fee.AmountOf("uvna").Add(deposit)), before, " -> ", after, " fee ", fee, " deposit ", deposit)
-	c.Check("deposit transferred from the signer to the distribution pool", lib.CoTransferred(evs, creatorAddr, pool, lib.Uvna(deposit)), evs.Of("transfer"))
+	c.Check("signer pays the fee and the three creation fees at the block rate, nothing else",
+		payer == creatorAddr && before.Sub(after).Equal(fee.AmountOf("uvna").Add(total)), before, " -> ", after, " fee ", fee, " creation fees ", total)
+	c.Check("corporation and document fees transferred from the signer to the distribution pool", poolFee.IsZero() || lib.CoTransferred(evs, creatorAddr, pool, lib.Uvna(poolFee)), evs.Of("transfer"))
+	c.Check("identifier fee transferred from the signer to the distribution pool", fees.Service.IsZero() || lib.CoTransferred(evs, creatorAddr, pool, lib.Uvna(fees.Service)), evs.Of("transfer"))
 	bt, err := lib.CoBlockTime(client, ctx, resp.Height)
 	if err != nil {
 		return err
@@ -100,7 +103,7 @@ func RunCoCreateCorporationJourney(ctx context.Context, client cosmosclient.Clie
 	ev := evs.First(cotypes.EventTypeCreateCorporation)
 	id, policy, vsID := ev.Uint("corporation_id"), ev["policy_address"], ev.Uint("vs_id")
 	c.Check("event carries the corporation, its policy account, its NGF acceptance, its entry and VID", id > 0 && policy != "" && vsID > 0 &&
-		ev["accepted_ngf_version"] == fmt.Sprint(ngf) && ev["vid"] == vid && ev["deposit"] == deposit.String() && ev["module"] == "co" &&
+		ev["accepted_ngf_version"] == fmt.Sprint(ngf) && ev["vid"] == vid && ev[cotypes.AttributeKeyCreationFee] == total.String() && (total.IsZero() || ev[cotypes.AttributeKeyFundingAccount] == creatorAddr) && ev["module"] == "co" &&
 		ev["now"] == bt.UTC().Format(time.RFC3339) && ev["vs_account"] == "" && ev["msg"] == "", ev)
 	var out cotypes.MsgCreateCorporationResponse
 	err = lib.CoMsgResponse(resp, &out)
@@ -167,7 +170,7 @@ func RunCoCreateCorporationJourney(ctx context.Context, client cosmosclient.Clie
 	c.Check("no fee allowance without a fee_spend_limit", err == nil && none, err)
 
 	// The full VS account configuration: types, budget with a period, and a fee contribution.
-	vsParams, err := vq.Params(ctx, &vstypes.QueryParamsRequest{})
+	deParams, err := detypes.NewQueryClient(client.Context()).Params(ctx, &detypes.QueryParamsRequest{})
 	if err != nil {
 		return err
 	}
@@ -195,7 +198,7 @@ func RunCoCreateCorporationJourney(ctx context.Context, client cosmosclient.Clie
 		allowed, inner, err := lib.CoFeeAllowance(client, ctx, ev["policy_address"], operator)
 		p, ok := inner.(*feegrant.PeriodicAllowance)
 		c.Check("fee allowance of the corporation to its VS account per vs_account_fee_period", err == nil && ok && len(allowed) > 0 &&
-			p.Period == vsParams.Params.VsAccountFeePeriod && p.PeriodSpendLimit.Equal(feeLimit), err, inner)
+			p.Period == deParams.Params.VsAccountFeePeriod && p.PeriodSpendLimit.Equal(feeLimit), err, inner)
 	}
 
 	// The 512-character bound of a VID is inclusive.
