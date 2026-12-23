@@ -18,6 +18,8 @@ import (
 	actypes "github.com/verana-labs/verana-node/x/ac/types"
 	cotypes "github.com/verana-labs/verana-node/x/co/types"
 	cstypes "github.com/verana-labs/verana-node/x/cs/types"
+	detypes "github.com/verana-labs/verana-node/x/de/types"
+	ditypes "github.com/verana-labs/verana-node/x/di/types"
 	ectypes "github.com/verana-labs/verana-node/x/ec/types"
 	gftypes "github.com/verana-labs/verana-node/x/gf/types"
 	poatypes "github.com/verana-labs/verana-node/x/poa/types"
@@ -46,25 +48,35 @@ func RunQryParamsJourney(ctx context.Context, client cosmosclient.Client) error 
 			func(ctx context.Context) (gogoproto.Message, error) {
 				return actypes.NewQueryClient(cctx).Params(ctx, &actypes.QueryParamsRequest{})
 			}},
-		{"co", nil, nil, func(ctx context.Context) (gogoproto.Message, error) {
-			return cotypes.NewQueryClient(cctx).Params(ctx, &cotypes.QueryParamsRequest{})
-		}},
-		{"cs", []string{"credential_schema_holder_accreditation_validity_period_max_days", "credential_schema_issuer_accreditation_validity_period_max_days",
+		{"co", []string{"corporation_creation_fee"}, map[string]string{"params.corporation_creation_fee": "u64"},
+			func(ctx context.Context) (gogoproto.Message, error) {
+				return cotypes.NewQueryClient(cctx).Params(ctx, &cotypes.QueryParamsRequest{})
+			}},
+		{"cs", []string{"credential_schema_creation_fee", "credential_schema_holder_accreditation_validity_period_max_days", "credential_schema_issuer_accreditation_validity_period_max_days",
 			"credential_schema_issuer_grantor_accreditation_validity_period_max_days", "credential_schema_presentation_validity_period_max_days",
 			"credential_schema_schema_max_size", "credential_schema_verifier_accreditation_validity_period_max_days",
 			"credential_schema_verifier_grantor_accreditation_validity_period_max_days"},
-			map[string]string{"params.credential_schema_schema_max_size": "u64", "params.credential_schema_issuer_grantor_accreditation_validity_period_max_days": "u32",
+			map[string]string{"params.credential_schema_creation_fee": "u64", "params.credential_schema_schema_max_size": "u64", "params.credential_schema_issuer_grantor_accreditation_validity_period_max_days": "u32",
 				"params.credential_schema_verifier_grantor_accreditation_validity_period_max_days": "u32", "params.credential_schema_issuer_accreditation_validity_period_max_days": "u32",
 				"params.credential_schema_verifier_accreditation_validity_period_max_days": "u32", "params.credential_schema_holder_accreditation_validity_period_max_days": "u32",
 				"params.credential_schema_presentation_validity_period_max_days": "u32"},
 			func(ctx context.Context) (gogoproto.Message, error) {
 				return cstypes.NewQueryClient(cctx).Params(ctx, &cstypes.QueryParamsRequest{})
 			}},
-		{"ec", nil, nil, func(ctx context.Context) (gogoproto.Message, error) {
-			return ectypes.NewQueryClient(cctx).Params(ctx, &ectypes.QueryParamsRequest{})
-		}},
-		{"gf", []string{"gf_acceptance_grace_min"}, map[string]string{"params.gf_acceptance_grace_min": "dur", "council_account": "addr",
-			"network_governance_framework_versions": "u64s", "ngf_acceptance_deadline": "time?", "ngf_version": "u32"},
+		{"de", []string{"vs_account_fee_period"}, map[string]string{"params.vs_account_fee_period": "dur"},
+			func(ctx context.Context) (gogoproto.Message, error) {
+				return detypes.NewQueryClient(cctx).Params(ctx, &detypes.QueryParamsRequest{})
+			}},
+		{"di", []string{"digest_creation_fee"}, map[string]string{"params.digest_creation_fee": "u64"},
+			func(ctx context.Context) (gogoproto.Message, error) {
+				return ditypes.NewQueryClient(cctx).Params(ctx, &ditypes.QueryParamsRequest{})
+			}},
+		{"ec", []string{"ecosystem_creation_fee"}, map[string]string{"params.ecosystem_creation_fee": "u64"},
+			func(ctx context.Context) (gogoproto.Message, error) {
+				return ectypes.NewQueryClient(cctx).Params(ctx, &ectypes.QueryParamsRequest{})
+			}},
+		{"gf", []string{"gf_acceptance_grace_min", "gf_document_creation_fee"}, map[string]string{"params.gf_acceptance_grace_min": "dur", "params.gf_document_creation_fee": "u64",
+			"council_account": "addr", "network_governance_framework_versions": "u64s", "ngf_acceptance_deadline": "time?", "ngf_version": "u32", "vpr_id": "str"},
 			func(ctx context.Context) (gogoproto.Message, error) {
 				return gftypes.NewQueryClient(cctx).Params(ctx, &gftypes.QueryParamsRequest{})
 			}},
@@ -76,9 +88,8 @@ func RunQryParamsJourney(ctx context.Context, client cosmosclient.Client) error 
 			func(ctx context.Context) (gogoproto.Message, error) {
 				return tdtypes.NewQueryClient(cctx).Params(ctx, &tdtypes.QueryParamsRequest{})
 			}},
-		{"vs", []string{"ecosystem_creation_deposit", "vid_rotation_max_transition", "vs_account_fee_period", "vs_registration_deposit"},
-			map[string]string{"params.vs_registration_deposit": "u64", "params.ecosystem_creation_deposit": "u64", "params.vid_rotation_max_transition": "dur",
-				"params.vs_account_fee_period": "dur"},
+		{"vs", []string{"vid_rotation_max_transition", "vs_creation_fee"},
+			map[string]string{"params.vs_creation_fee": "u64", "params.vid_rotation_max_transition": "dur"},
 			func(ctx context.Context) (gogoproto.Message, error) {
 				return vstypes.NewQueryClient(cctx).Params(ctx, &vstypes.QueryParamsRequest{})
 			}},
@@ -122,6 +133,10 @@ func RunQryParamsJourney(ctx context.Context, client cosmosclient.Client) error 
 	c.Check("twap_window is strictly positive", err == nil && twap > 0, twap)
 	grace, err := time.ParseDuration(answers["gf"].Str("params.gf_acceptance_grace_min"))
 	c.Check("gf_acceptance_grace_min is positive", err == nil && grace > 0, grace)
+	feePeriod, err := time.ParseDuration(answers["de"].Str("params.vs_account_fee_period"))
+	c.Check("vs_account_fee_period is positive", err == nil && feePeriod > 0, feePeriod)
+	vprID := answers["gf"].Str("vpr_id")
+	c.Check("vpr_id is the identifier of the chain", vprID != "", vprID)
 
 	// Network governance group [MOD-GF-QRY-3-1]: ngf_version is the last listed version whose active_since is set.
 	gf := answers["gf"]

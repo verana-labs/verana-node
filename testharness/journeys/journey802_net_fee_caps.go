@@ -44,7 +44,7 @@ func createCorporationMsg(ctx context.Context, client cosmosclient.Client, signe
 // transactions admitted after it.
 func RunNetFeeCapsJourney(ctx context.Context, client cosmosclient.Client) error {
 	var c lib.Checks
-	if err := lib.EnsureRegistrationDeposit(client, ctx); err != nil {
+	if err := lib.EnsureCreationFees(client, ctx); err != nil {
 		return err
 	}
 	council := lib.CouncilAuthority()
@@ -92,10 +92,11 @@ func RunNetFeeCapsJourney(ctx context.Context, client cosmosclient.Client) error
 		return err
 	}
 	limit := lib.GasCap(gp, msg)
-	deposit, err := lib.NativeRegistrationDeposit(client, ctx)
+	nf, err := lib.QueryNativeFees(client, ctx)
 	if err != nil {
 		return err
 	}
+	creation := nf.Corporation.Add(nf.GfDocument).Add(nf.Service)
 	g0, e0 = balances()
 	resp, err = granted(limit, msg)
 	g1, e1 = balances()
@@ -103,7 +104,7 @@ func RunNetFeeCapsJourney(ctx context.Context, client cosmosclient.Client) error
 	c.Check("a fee-granted Create Corporation at its gas cap executes", err == nil && resp.Code == 0, err, resp)
 	c.Check("the granter pays exactly gas_limit × network_gas_price_native", g0.Sub(g1).Equal(lib.RequiredFee(price, limit)) && payer == granterAddr &&
 		fee == lib.Uvna(lib.RequiredFee(price, limit)).String(), g0.Sub(g1), " payer ", payer, " fee ", fee)
-	c.Check("the grantee pays only its registration deposit", e0.Sub(e1).Equal(deposit), e0.Sub(e1), " deposit ", deposit)
+	c.Check("the grantee pays only the creation fees of the corporation", e0.Sub(e1).Equal(creation), e0.Sub(e1), " creation fees ", creation)
 	c.Check("the whole fee goes to the distribution pool", transferred(lib.TxEvents(resp), granterAddr, distributionPool()).Equal(lib.RequiredFee(price, limit)),
 		transferred(lib.TxEvents(resp), granterAddr, distributionPool()))
 	msg, err = createCorporationMsg(ctx, client, granteeAddr)

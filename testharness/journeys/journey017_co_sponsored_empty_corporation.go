@@ -15,7 +15,7 @@ import (
 )
 
 func init() {
-	Register(Journey{ID: 17, Area: "co", Name: "Sponsored corporation holding nothing: fee and deposit paid by its sponsor", Run: RunCoSponsoredEmptyCorporationJourney, Needs: []string{"registration-deposit"}})
+	Register(Journey{ID: 17, Area: "co", Name: "Sponsored corporation holding nothing: fee and registration fee paid by its sponsor", Run: RunCoSponsoredEmptyCorporationJourney, Needs: []string{lib.PlatformNeedFees}})
 }
 
 // RunCoSponsoredEmptyCorporationJourney covers Sponsored Corporations (L2055): while the sponsorship is active
@@ -23,7 +23,7 @@ func init() {
 // registration is paid by the sponsor, network fee and deposit alike, and stops when the sponsor revokes.
 func RunCoSponsoredEmptyCorporationJourney(ctx context.Context, client cosmosclient.Client) error {
 	var c lib.Checks
-	if err := lib.EnsureRegistrationDeposit(client, ctx); err != nil {
+	if err := lib.EnsureCreationFees(client, ctx); err != nil {
 		return err
 	}
 	deposit, err := lib.NativeRegistrationDeposit(client, ctx)

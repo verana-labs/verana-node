@@ -166,7 +166,7 @@ func RunXrValidationJourney(ctx context.Context, client cosmosclient.Client) err
 	c.Check("the council disables the rate: Get Price refused again", res.OK() && lib.ErrIs(err, xrtypes.ErrExchangeRateNotActive), res.Logs, err)
 	c.Check("state filter: a disabled entry is found as inactive only", filter(&inactive, nil) == nil &&
 		status.Code(filter(&active, nil)) == codes.NotFound)
-	_, err = lib.Send(client, ctx, outsider, &xrtypes.MsgUpdateExchangeRate{Signer: outsiderAddr, Id: id, Rate: 1_234_567})
+	_, err = lib.Send(client, ctx, outsider, &xrtypes.MsgUpdateExchangeRate{Signer: outsiderAddr, Id: id, Rate: 1_234_567, RateScale: 6, RateScaleSet: true})
 	c.Check("update refused on a disabled rate", lib.ErrIs(err, xrtypes.ErrExchangeRateNotActive), err)
 	return c.Err()
 }

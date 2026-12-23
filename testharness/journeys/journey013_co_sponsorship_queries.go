@@ -105,7 +105,14 @@ func RunCoSponsorshipQueriesJourney(ctx context.Context, client cosmosclient.Cli
 	f = flags(all)
 	c.Check("expired sponsorship inactive though elected; periodic one active past its cycle", err == nil && f[a.ID] && !f[b.ID] && f[d.ID], err, all)
 	got, err = lib.CoSponsorship(client, ctx, s.ID, d.ID)
-	c.Check("reading does not reset the ended cycle", err == nil && got.Expiration != nil && got.Expiration.Equal(cycle) && got.RemainingSpend.Equal(limit), err, got)
+	c.Check("a read after the cycle ended shows the cycle the next check would open: the full limit, a later end", err == nil && got.Expiration != nil &&
+		got.Expiration.After(cycle) && got.RemainingSpend.Equal(limit), err, got)
+	if err := lib.WaitForBlockTime(client, ctx, lib.ChainNow(client, ctx).Add(2*time.Second)); err != nil {
+		return err
+	}
+	again, err := lib.CoSponsorship(client, ctx, s.ID, d.ID)
+	c.Check("the read wrote nothing: a later block gives a later end", err == nil && got != nil && again.Expiration != nil && got.Expiration != nil &&
+		again.Expiration.After(*got.Expiration) && again.RemainingSpend.Equal(limit), err, again)
 	if _, err := a.Propose(client, ctx, &cotypes.MsgSetSponsor{Signer: a.Policy}); err != nil {
 		return err
 	}

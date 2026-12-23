@@ -15,7 +15,11 @@ import (
 	"github.com/ignite/cli/v28/ignite/pkg/cosmosclient"
 	group "github.com/verana-labs/cosmos-group"
 
+	cotypes "github.com/verana-labs/verana-node/x/co/types"
 	cstypes "github.com/verana-labs/verana-node/x/cs/types"
+	ditypes "github.com/verana-labs/verana-node/x/di/types"
+	ectypes "github.com/verana-labs/verana-node/x/ec/types"
+	gftypes "github.com/verana-labs/verana-node/x/gf/types"
 	poatypes "github.com/verana-labs/verana-node/x/poa/types"
 	vstypes "github.com/verana-labs/verana-node/x/vs/types"
 )
@@ -197,7 +201,7 @@ func CouncilExecReady(client cosmosclient.Client, ctx context.Context, executor 
 	for attempt := 0; attempt < 60; attempt++ {
 		resp, err := client.BroadcastTx(ctx, executor, &group.MsgExec{ProposalId: id, Executor: addr})
 		switch {
-		case err != nil && attempt >= 2:
+		case err != nil && attempt >= 2 && !strings.Contains(err.Error(), "must wait until"):
 			return TxEvents(resp.TxResponse), 0, fmt.Errorf("execute council proposal %d: %w", id, err)
 		case err == nil:
 			evs := TxEvents(resp.TxResponse)
@@ -208,7 +212,7 @@ func CouncilExecReady(client cosmosclient.Client, ctx context.Context, executor 
 		select {
 		case <-ctx.Done():
 			return nil, 0, ctx.Err()
-		case <-time.After(2 * time.Second):
+		case <-time.After(3 * time.Second):
 		}
 	}
 	return nil, 0, fmt.Errorf("council proposal %d never reached its execution period", id)
@@ -272,69 +276,186 @@ func CouncilAct(client cosmosclient.Client, ctx context.Context, title string, m
 	return councilExecuted(id, evs)
 }
 
-// RegistrationDeposit is the service registration deposit the harness runs with, in main fiat minor units.
+// RegistrationDeposit is vs_creation_fee the harness runs with, in main fiat minor units.
 const RegistrationDeposit = 5
 
-// registrationDeposit is the vs_registration_deposit EnsureRegistrationDeposit replaced in this run.
-var registrationDeposit struct {
+// CreationFees are the creation fees the harness runs with, in main fiat minor units.
+var CreationFees = struct{ Corporation, Ecosystem, CredentialSchema, GfDocument, Digest, Service uint64 }{3, 4, 2, 1, 1, RegistrationDeposit}
+
+// creationFees holds the value of each creation fee EnsureCreationFees replaced in this run.
+var creationFees struct {
 	sync.Mutex
-	changed bool
-	was     uint64
+	was map[string]uint64
 }
 
-// EnsureRegistrationDeposit has the council set a positive service registration deposit;
-// RestoreRegistrationDeposit puts the former value back at the end of the run.
-func EnsureRegistrationDeposit(client cosmosclient.Client, ctx context.Context) error {
-	p, err := vstypes.NewQueryClient(client.Context()).Params(ctx, &vstypes.QueryParamsRequest{})
-	if err != nil || p.Params.VsRegistrationDeposit > 0 {
+// creationFeeMsgs returns one parameter update per creation fee for which change gives a new value.
+func creationFeeMsgs(client cosmosclient.Client, ctx context.Context, change func(key string, now, harness uint64) (uint64, bool)) ([]sdk.Msg, error) {
+	cc := client.Context()
+	var msgs []sdk.Msg
+	signer := CouncilAuthority()
+	co, err := cotypes.NewQueryClient(cc).Params(ctx, &cotypes.QueryParamsRequest{})
+	if err != nil {
+		return nil, err
+	}
+	if v, ok := change("corporation_creation_fee", co.Params.CorporationCreationFee, CreationFees.Corporation); ok {
+		co.Params.CorporationCreationFee = v
+		msgs = append(msgs, &cotypes.MsgUpdateParams{Signer: signer, Params: co.Params, Keys: []string{"corporation_creation_fee"}})
+	}
+	ec, err := ectypes.NewQueryClient(cc).Params(ctx, &ectypes.QueryParamsRequest{})
+	if err != nil {
+		return nil, err
+	}
+	if v, ok := change("ecosystem_creation_fee", ec.Params.EcosystemCreationFee, CreationFees.Ecosystem); ok {
+		ec.Params.EcosystemCreationFee = v
+		msgs = append(msgs, &ectypes.MsgUpdateParams{Signer: signer, Params: ec.Params, Keys: []string{"ecosystem_creation_fee"}})
+	}
+	cs, err := cstypes.NewQueryClient(cc).Params(ctx, &cstypes.QueryParamsRequest{})
+	if err != nil {
+		return nil, err
+	}
+	if v, ok := change("credential_schema_creation_fee", cs.Params.CredentialSchemaCreationFee, CreationFees.CredentialSchema); ok {
+		cs.Params.CredentialSchemaCreationFee = v
+		msgs = append(msgs, &cstypes.MsgUpdateParams{Signer: signer, Params: cs.Params, Keys: []string{"credential_schema_creation_fee"}})
+	}
+	gf, err := gftypes.NewQueryClient(cc).Params(ctx, &gftypes.QueryParamsRequest{})
+	if err != nil {
+		return nil, err
+	}
+	if v, ok := change("gf_document_creation_fee", gf.Params.GfDocumentCreationFee, CreationFees.GfDocument); ok {
+		gf.Params.GfDocumentCreationFee = v
+		msgs = append(msgs, &gftypes.MsgUpdateParams{Signer: signer, Params: gf.Params, Keys: []string{"gf_document_creation_fee"}})
+	}
+	di, err := ditypes.NewQueryClient(cc).Params(ctx, &ditypes.QueryParamsRequest{})
+	if err != nil {
+		return nil, err
+	}
+	if v, ok := change("digest_creation_fee", di.Params.DigestCreationFee, CreationFees.Digest); ok {
+		di.Params.DigestCreationFee = v
+		msgs = append(msgs, &ditypes.MsgUpdateParams{Signer: signer, Params: di.Params, Keys: []string{"digest_creation_fee"}})
+	}
+	vs, err := vstypes.NewQueryClient(cc).Params(ctx, &vstypes.QueryParamsRequest{})
+	if err != nil {
+		return nil, err
+	}
+	if v, ok := change("vs_creation_fee", vs.Params.VsCreationFee, CreationFees.Service); ok {
+		vs.Params.VsCreationFee = v
+		msgs = append(msgs, &vstypes.MsgUpdateParams{Signer: signer, Params: vs.Params, Keys: []string{"vs_creation_fee"}})
+	}
+	return msgs, nil
+}
+
+// EnsureCreationFees has the council give every creation fee that is 0 the value the harness runs with, in one
+// proposal; RestoreCreationFees puts the former values back at the end of the run.
+func EnsureCreationFees(client cosmosclient.Client, ctx context.Context) error {
+	was := map[string]uint64{}
+	msgs, err := creationFeeMsgs(client, ctx, func(key string, now, harness uint64) (uint64, bool) {
+		if now > 0 {
+			return 0, false
+		}
+		was[key] = now
+		return harness, true
+	})
+	if err != nil || len(msgs) == 0 {
 		return err
 	}
-	was := p.Params.VsRegistrationDeposit
-	p.Params.VsRegistrationDeposit = RegistrationDeposit
-	if err := CouncilAct(client, ctx, "set the service registration deposit", &vstypes.MsgUpdateParams{Signer: CouncilAuthority(), Params: p.Params, Keys: []string{"vs_registration_deposit"}}); err != nil {
+	if err := CouncilAct(client, ctx, "set the creation fees", msgs...); err != nil {
 		return err
 	}
-	registrationDeposit.Lock()
-	defer registrationDeposit.Unlock()
-	if !registrationDeposit.changed {
-		registrationDeposit.changed, registrationDeposit.was = true, was
+	creationFees.Lock()
+	defer creationFees.Unlock()
+	if creationFees.was == nil {
+		creationFees.was = map[string]uint64{}
+	}
+	for k, v := range was {
+		if _, ok := creationFees.was[k]; !ok {
+			creationFees.was[k] = v
+		}
 	}
 	return nil
 }
 
-// RestoreRegistrationDeposit has the council restore the vs_registration_deposit EnsureRegistrationDeposit
-// replaced, unless something else changed it since.
-func RestoreRegistrationDeposit(client cosmosclient.Client, ctx context.Context) error {
-	registrationDeposit.Lock()
-	changed, was := registrationDeposit.changed, registrationDeposit.was
-	registrationDeposit.Unlock()
-	if !changed {
+// RestoreCreationFees has the council restore the creation fees EnsureCreationFees replaced, unless something else
+// changed them since.
+func RestoreCreationFees(client cosmosclient.Client, ctx context.Context) error {
+	creationFees.Lock()
+	was := creationFees.was
+	creationFees.Unlock()
+	if len(was) == 0 {
 		return nil
 	}
-	p, err := vstypes.NewQueryClient(client.Context()).Params(ctx, &vstypes.QueryParamsRequest{})
-	if err != nil || p.Params.VsRegistrationDeposit != RegistrationDeposit {
+	msgs, err := creationFeeMsgs(client, ctx, func(key string, now, harness uint64) (uint64, bool) {
+		w, ok := was[key]
+		return w, ok && now == harness
+	})
+	if err != nil {
 		return err
 	}
-	p.Params.VsRegistrationDeposit = was
-	if err := CouncilAct(client, ctx, "restore the service registration deposit", &vstypes.MsgUpdateParams{Signer: CouncilAuthority(), Params: p.Params, Keys: []string{"vs_registration_deposit"}}); err != nil {
-		return err
+	if len(msgs) > 0 {
+		if err := CouncilAct(client, ctx, "restore the creation fees", msgs...); err != nil {
+			return err
+		}
 	}
-	registrationDeposit.Lock()
-	registrationDeposit.changed = false
-	registrationDeposit.Unlock()
-	fmt.Printf("restored vs_registration_deposit to %d\n", was)
+	creationFees.Lock()
+	creationFees.was = nil
+	creationFees.Unlock()
+	fmt.Println("restored the creation fees")
 	return nil
 }
 
-// NativeRegistrationDeposit is vs_registration_deposit priced in the native denom at the block rate.
+// NativeCreationFee prices a creation fee, in main fiat minor units, in the native denom at the block rate.
+func NativeCreationFee(client cosmosclient.Client, ctx context.Context, fiat uint64) (math.Int, error) {
+	if fiat == 0 {
+		return math.ZeroInt(), nil
+	}
+	main, err := MainFiatCurrency(client, ctx)
+	if err != nil {
+		return math.Int{}, err
+	}
+	return NativePrice(client, ctx, cstypes.PricingAssetType_FIAT, main, math.NewIntFromUint64(fiat))
+}
+
+// NativeRegistrationDeposit is vs_creation_fee priced in the native denom at the block rate.
 func NativeRegistrationDeposit(client cosmosclient.Client, ctx context.Context) (math.Int, error) {
 	p, err := vstypes.NewQueryClient(client.Context()).Params(ctx, &vstypes.QueryParamsRequest{})
 	if err != nil {
 		return math.Int{}, err
 	}
-	fiat, err := MainFiatCurrency(client, ctx)
-	if err != nil {
-		return math.Int{}, err
+	return NativeCreationFee(client, ctx, p.Params.VsCreationFee)
+}
+
+// NativeFees are the creation fees priced in the native denom at the block rate.
+type NativeFees struct{ Corporation, Ecosystem, CredentialSchema, GfDocument, Digest, Service math.Int }
+
+// QueryNativeFees prices the creation fees now in force.
+func QueryNativeFees(client cosmosclient.Client, ctx context.Context) (NativeFees, error) {
+	cc := client.Context()
+	var f NativeFees
+	price := func(fiat uint64, err error) (math.Int, error) {
+		if err != nil {
+			return math.Int{}, err
+		}
+		return NativeCreationFee(client, ctx, fiat)
 	}
-	return NativePrice(client, ctx, cstypes.PricingAssetType_FIAT, fiat, math.NewIntFromUint64(p.Params.VsRegistrationDeposit))
+	co, err := cotypes.NewQueryClient(cc).Params(ctx, &cotypes.QueryParamsRequest{})
+	if f.Corporation, err = price(co.GetParams().CorporationCreationFee, err); err != nil {
+		return f, err
+	}
+	ec, err := ectypes.NewQueryClient(cc).Params(ctx, &ectypes.QueryParamsRequest{})
+	if f.Ecosystem, err = price(ec.GetParams().EcosystemCreationFee, err); err != nil {
+		return f, err
+	}
+	cs, err := cstypes.NewQueryClient(cc).Params(ctx, &cstypes.QueryParamsRequest{})
+	if f.CredentialSchema, err = price(cs.GetParams().CredentialSchemaCreationFee, err); err != nil {
+		return f, err
+	}
+	gf, err := gftypes.NewQueryClient(cc).Params(ctx, &gftypes.QueryParamsRequest{})
+	if f.GfDocument, err = price(gf.GetParams().GfDocumentCreationFee, err); err != nil {
+		return f, err
+	}
+	di, err := ditypes.NewQueryClient(cc).Params(ctx, &ditypes.QueryParamsRequest{})
+	if f.Digest, err = price(di.GetParams().DigestCreationFee, err); err != nil {
+		return f, err
+	}
+	f.Service, err = NativeRegistrationDeposit(client, ctx)
+	return f, err
 }

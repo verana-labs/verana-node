@@ -37,6 +37,10 @@ func RunDeFeeGrantsJourney(ctx context.Context, client cosmosclient.Client) erro
 		return err
 	}
 	price := gp.NetworkGasPriceNative
+	nf, err := lib.QueryNativeFees(client, ctx)
+	if err != nil {
+		return err
+	}
 	storeTypes := []detypes.MsgType{detypes.MsgType_MSG_TYPE_STORE_DIGEST}
 	store := func(signer string) sdk.Msg {
 		return &ditypes.MsgStoreDigest{Corporation: co.Policy, Signer: signer, Digest: lib.Digest(lib.Unique("de317")), VsId: co.VsID}
@@ -57,6 +61,12 @@ func RunDeFeeGrantsJourney(ctx context.Context, client cosmosclient.Client) erro
 		resp, fee, err := lib.DeSendGranted(client, ctx, acc, co.Policy, msgs...)
 		d := draw{err: lib.DeTxErr(resp, err), fee: fee}
 		d.corp, d.self = c0.Sub(c.Balance(client, ctx, co.Policy)), s0.Sub(c.Balance(client, ctx, addr))
+		for _, m := range msgs {
+			if _, ok := m.(*ditypes.MsgStoreDigest); ok && d.err == nil {
+				// the digest creation fee is the corporation's own, apart from the fee its allowance pays
+				d.corp = d.corp.Sub(nf.Digest)
+			}
+		}
 		if resp != nil {
 			_, d.payer = lib.DeFeePaid(lib.TxEvents(resp))
 		}
@@ -157,7 +167,7 @@ func RunDeFeeGrantsJourney(ctx context.Context, client cosmosclient.Client) erro
 	}
 	reset := t0.Add(period).UTC().Truncate(time.Second)
 	evs, err = lib.DeGrant(client, ctx, co, &detypes.MsgGrantDelegateAuthorization{Grantee: d3Addr, MsgTypes: storeTypes,
-		AuthzSpendLimit: lib.Uvna(math.OneInt()), AuthzSpendLimitPeriod: &period, FeegrantSpendLimit: lib.Uvna(storeFee), FeegrantSpendLimitPeriod: &period, Expiration: &reset})
+		AuthzSpendLimit: lib.Uvna(nf.Digest.MulRaw(10).AddRaw(1)), AuthzSpendLimitPeriod: &period, FeegrantSpendLimit: lib.Uvna(storeFee), FeegrantSpendLimitPeriod: &period, Expiration: &reset})
 	c.Check("grant a fee allowance of one store per period", err == nil && evs.First(detypes.EventTypeGrantFeeAllowance)[detypes.AttributeKeyPeriod] == fmt.Sprint(int64(period.Seconds())), err,
 		evs.First(detypes.EventTypeGrantFeeAllowance))
 	a, err := lib.DeAllowance(client, ctx, co.Policy, d3Addr)
@@ -251,11 +261,10 @@ func RunDeFeeGrantsJourney(ctx context.Context, client cosmosclient.Client) erro
 		return err
 	}
 	c0 := c.Balance(client, ctx, co.Policy)
-	resp, fee, err := lib.DeSendGranted(client, ctx, b2.Delegate, co.Policy, &ditypes.MsgStoreDigest{Corporation: b2.Policy, Signer: b2.DelegateAddr,
+	resp, _, err := lib.DeSendGranted(client, ctx, b2.Delegate, co.Policy, &ditypes.MsgStoreDigest{Corporation: b2.Policy, Signer: b2.DelegateAddr,
 		Digest: lib.Digest(lib.Unique("de317-b")), VsId: b2.VsID})
 	err = lib.DeTxErr(resp, err)
 	drawn := c0.Sub(c.Balance(client, ctx, co.Policy))
-	c.Known("a corporation's fee grant does not pay for a message of another corporation", err != nil || !drawn.Equal(fee),
-		fmt.Sprintf("x/feegrant binds granter, grantee and type URLs only: corporation %d paid %suvna for a message of corporation %d (%s)", co.ID, drawn, b2.ID, lib.DeShortErr(err)))
+	c.Check("a corporation's fee grant does not pay for a message of another corporation", lib.ErrIs(err, detypes.ErrFeeMsgNotForCorporation) && drawn.IsZero(), err, drawn)
 	return c.Err()
 }

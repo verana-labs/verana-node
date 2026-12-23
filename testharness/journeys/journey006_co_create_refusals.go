@@ -20,20 +20,21 @@ import (
 )
 
 func init() {
-	Register(Journey{ID: 6, Area: "co", Name: "Create Corporation: every basic and fee check refuses", Run: RunCoCreateRefusalsJourney, Needs: []string{"registration-deposit"}})
+	Register(Journey{ID: 6, Area: "co", Name: "Create Corporation: every basic and fee check refuses", Run: RunCoCreateRefusalsJourney, Needs: []string{lib.PlatformNeedFees}})
 }
 
-// RunCoCreateRefusalsJourney covers the basic checks [MOD-CO-MSG-1-2-1], the deposit check [MOD-CO-MSG-1-2-2]
+// RunCoCreateRefusalsJourney covers the basic checks [MOD-CO-MSG-1-2-1], the fee check [MOD-CO-MSG-1-2-2]
 // and the policy-account check of the execution [MOD-CO-MSG-1-3] of Create Corporation.
 func RunCoCreateRefusalsJourney(ctx context.Context, client cosmosclient.Client) error {
 	var c lib.Checks
-	if err := lib.EnsureRegistrationDeposit(client, ctx); err != nil {
+	if err := lib.EnsureCreationFees(client, ctx); err != nil {
 		return err
 	}
-	deposit, err := lib.NativeRegistrationDeposit(client, ctx)
+	fees, err := lib.QueryNativeFees(client, ctx)
 	if err != nil {
 		return err
 	}
+	creation := fees.Corporation.Add(fees.GfDocument).Add(fees.Service)
 	ngf, err := coNgfVersion(client, ctx)
 	if err != nil {
 		return err
@@ -82,8 +83,13 @@ func RunCoCreateRefusalsJourney(ctx context.Context, client cosmosclient.Client)
 	}, has("no concrete type registered", "group.DecisionPolicy"))
 
 	// vid
-	refused("missing VID refused", func(m *cotypes.MsgCreateCorporation) { m.Vid = "" }, is(vstypes.ErrInvalidVid, "vid is required"))
-	refused("VID that is no RFC 3986 URI refused", func(m *cotypes.MsgCreateCorporation) { m.Vid = "not a uri" }, is(vstypes.ErrInvalidVid, "RFC 3986"))
+	refused("VS account without a VID refused", func(m *cotypes.MsgCreateCorporation) { m.Vid, m.VsAccount = "", lib.CoRandomAddress() },
+		is(vstypes.ErrInvalidRequest, "require vid"))
+	refused("VS account parameters without a VID refused", func(m *cotypes.MsgCreateCorporation) {
+		m.Vid, m.VsAccountMsgTypes = "", []detypes.MsgType{detypes.MsgType_MSG_TYPE_STORE_DIGEST}
+	}, is(vstypes.ErrInvalidRequest, "require vid"))
+	refused("VID that is no DID refused", func(m *cotypes.MsgCreateCorporation) { m.Vid = "not a did" }, is(vstypes.ErrInvalidVid, "is not a DID"))
+	refused("VID that is a DID URL refused", func(m *cotypes.MsgCreateCorporation) { m.Vid = "did:web:example.com#key-1" }, is(vstypes.ErrInvalidVid, "is not a DID"))
 	refused("VID of 513 characters refused", func(m *cotypes.MsgCreateCorporation) { m.Vid = "did:example:" + strings.Repeat("a", 501) },
 		is(vstypes.ErrInvalidVid, "exceeds 512"))
 
@@ -147,7 +153,7 @@ func RunCoCreateRefusalsJourney(ctx context.Context, client cosmosclient.Client)
 	_, err = lib.Send(client, ctx, creator, m)
 	c.Check("language tag of 17 characters accepted", err == nil, err)
 
-	// The signer must hold the deposit once the fee is paid.
+	// The signer must hold the sum of the creation fees once the fee is paid.
 	poor, poorAddr, err := lib.NewKey(client, lib.Unique("co6_poor"))
 	if err != nil {
 		return err
@@ -158,22 +164,22 @@ func RunCoCreateRefusalsJourney(ctx context.Context, client cosmosclient.Client)
 	}
 	gas := uint64(2_000_000)
 	fee := lib.RequiredFee(gp.NetworkGasPriceNative, gas)
-	if err := lib.SendFunds(client, ctx, lib.COOLUSER_ADDRESS, poorAddr, lib.Uvna(fee.Add(deposit).SubRaw(1))); err != nil {
+	if err := lib.SendFunds(client, ctx, lib.COOLUSER_ADDRESS, poorAddr, lib.Uvna(fee.Add(creation).SubRaw(1))); err != nil {
 		return err
 	}
 	m = base()
 	m.Signer, m.Members = poorAddr, []cotypes.Member{{Address: poorAddr, Weight: "1"}}
 	resp, err := lib.BroadcastWithFee(client, ctx, poor, lib.TxFee{Gas: gas, Fee: lib.Uvna(fee)}, m)
-	c.Check("signer short of the deposit by 1 refused in execution", err == nil && lib.CodeIs(resp, sdkerrors.ErrInsufficientFunds) &&
-		strings.Contains(resp.RawLog, "the registration deposit is "+deposit.String()), err, resp)
-	c.Check("refused creation charged the fee only", c.Balance(client, ctx, poorAddr).Equal(deposit.SubRaw(1)), c.Balance(client, ctx, poorAddr))
+	c.Check("signer short of the creation fees by 1 refused in execution", err == nil && lib.CodeIs(resp, sdkerrors.ErrInsufficientFunds) &&
+		strings.Contains(resp.RawLog, "the creation fees are "+creation.String()), err, resp)
+	c.Check("refused creation charged the fee only", c.Balance(client, ctx, poorAddr).Equal(creation.SubRaw(1)), c.Balance(client, ctx, poorAddr))
 	_, err = vstypes.NewQueryClient(client.Context()).GetVerifiableService(ctx, &vstypes.QueryGetVerifiableServiceRequest{Vid: m.Vid})
 	c.Check("nothing registered under the VID", c.Absent(err), err)
 	if err := lib.SendFunds(client, ctx, lib.COOLUSER_ADDRESS, poorAddr, lib.Uvna(fee.AddRaw(1))); err != nil {
 		return err
 	}
 	resp, err = lib.BroadcastWithFee(client, ctx, poor, lib.TxFee{Gas: gas, Fee: lib.Uvna(fee)}, m)
-	c.Check("signer holding exactly the deposit after the fee creates the corporation", err == nil && resp.Code == 0, err, resp)
+	c.Check("signer holding exactly the creation fees after the fee creates the corporation", err == nil && resp.Code == 0, err, resp)
 	c.Check("signer left with nothing", c.Balance(client, ctx, poorAddr).IsZero(), c.Balance(client, ctx, poorAddr))
 	return c.Err()
 }

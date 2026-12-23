@@ -87,7 +87,7 @@ func RunEcosystemAuthzSetupJourney(ctx context.Context, client cosmosclient.Clie
 
 	memberAddresses := []string{adminAddr, member1Addr, member2Addr}
 	corporationDID := fmt.Sprintf("did:example:corp-%d", time.Now().UnixNano())
-	_, policyAddr, err := lib.CreateCorporation(
+	_, policyAddr, _, err := lib.CreateCorporation(
 		client, ctx, adminAccount, memberAddresses,
 		"2",             // threshold
 		300*time.Second, // voting period

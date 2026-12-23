@@ -48,7 +48,7 @@ func issuerWithTrustUnits(ctx context.Context, client cosmosclient.Client, name 
 // Slash Trust Deposit, a full slash, Repay Slash by the corporation through its own proposal, and successive slashes.
 func RunTdExclusionJourney(ctx context.Context, client cosmosclient.Client) error {
 	var c lib.Checks
-	if err := lib.EnsureRegistrationDeposit(client, ctx); err != nil {
+	if err := lib.EnsureCreationFees(client, ctx); err != nil {
 		return err
 	}
 	council := lib.CouncilAuthority()

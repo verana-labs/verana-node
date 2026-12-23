@@ -2,6 +2,7 @@ package journeys
 
 import (
 	"context"
+	"fmt"
 
 	"cosmossdk.io/math"
 	"github.com/ignite/cli/v28/ignite/pkg/cosmosclient"
@@ -125,5 +126,63 @@ func RunParticipationSlashJourney(ctx context.Context, client cosmosclient.Clien
 	c.Check("controller excludes the participation", exclude(e.Corporation, true, false) == nil && excluded(true) && barred())
 	c.Check("excluding it again refused", lib.ErrHas(exclude(e.Corporation, true, false), "already has excluded true"))
 	c.Check("controller lifts the exclusion", exclude(e.Corporation, false, false) == nil && excluded(false) && !barred())
+
+	// A validator ancestor revokes only the entries of its own branch: the entry of the same
+	// participation under another grantor stays, and is not revoked again by the repayment.
+	schema, err := e.CreateSchema(client, ctx, e.ID, func(m *cstypes.MsgCreateCredentialSchema) {
+		m.IssuerOnboardingMode = uint32(cstypes.IssuerOnboardingMode_ISSUER_ONBOARDING_MODE_GRANTOR_ONBOARDING_PROCESS)
+		m.IssuerAccreditationValidityPeriod = &cstypes.OptionalUInt32{Value: 365}
+	})
+	if err != nil {
+		return err
+	}
+	root, err := e.CreateRoot(client, ctx, &actypes.MsgCreateRootAccreditation{SchemaId: schema, ValidationFees: 1_000_000})
+	if err != nil {
+		return err
+	}
+	onboard := func(applicant, validator *lib.Corporation, role tdtypes.AccreditationRole, validatorID, vsID, validationFees uint64) (uint64, error) {
+		evs, err := applicant.Send(client, ctx, &actypes.MsgStartOnboarding{Corporation: applicant.Policy, Signer: applicant.DelegateAddr, Role: role,
+			ValidatorAccreditationId: validatorID, VsId: vsID, ValidationFees: validationFees})
+		if err != nil {
+			return 0, err
+		}
+		id, err := evs.First(actypes.EventTypeStartOnboarding).ID("accreditation_id")
+		if err != nil {
+			return 0, err
+		}
+		_, err = validator.Send(client, ctx, &actypes.MsgValidateOnboarding{Corporation: validator.Policy, Signer: validator.DelegateAddr, Id: id,
+			ValidationFees: validationFees, IssuanceFeeDiscount: math.LegacyZeroDec(), VerificationFeeDiscount: math.LegacyZeroDec()})
+		return id, err
+	}
+	var grantors [2]*lib.Corporation
+	var grantorEntries, branch [2]uint64
+	for i := range grantors {
+		if grantors[i], err = lib.NewParticipant(client, ctx, fmt.Sprintf("sl_g%d", i), e.ID, detypes.MsgType_MSG_TYPE_START_ONBOARDING,
+			detypes.MsgType_MSG_TYPE_VALIDATE_ONBOARDING, detypes.MsgType_MSG_TYPE_SLASH_PARTICIPATION_TRUST_DEPOSIT); err != nil {
+			return err
+		}
+		if grantorEntries[i], err = onboard(grantors[i], e.Corporation, tdtypes.AccreditationRole_ISSUER_GRANTOR, root, grantors[i].VsID, 1_000_000); err != nil {
+			return err
+		}
+	}
+	issuer, err := lib.NewParticipant(client, ctx, "sl_i", e.ID, detypes.MsgType_MSG_TYPE_START_ONBOARDING, detypes.MsgType_MSG_TYPE_REPAY_SLASH)
+	if err != nil {
+		return err
+	}
+	for i := range grantors {
+		if branch[i], err = onboard(issuer, grantors[i], tdtypes.AccreditationRole_ISSUER, grantorEntries[i], issuer.VsID, 0); err != nil {
+			return err
+		}
+	}
+	evs, err = grantors[0].Send(client, ctx, &actypes.MsgSlashParticipationTrustDeposit{Corporation: grantors[0].Policy, Signer: grantors[0].DelegateAddr,
+		VsId: issuer.VsID, SchemaId: schema, Role: tdtypes.AccreditationRole_ISSUER, Percent: half})
+	revoked = map[uint64]bool{}
+	for _, r := range evs.Of(actypes.EventTypeRevokeAccreditation) {
+		revoked[r.Uint("accreditation_id")] = true
+	}
+	c.Check("a grantor slashes its issuer", err == nil && len(evs.Of(actypes.EventTypeSlashParticipationTrustDeposit)) == 1, err)
+	c.Check("only the entry under the slashing grantor revoked", revoked[branch[0]] && !revoked[branch[1]] && len(revoked) == 1 && !exists(branch[0]) && exists(branch[1]), revoked)
+	_, err = issuer.Send(client, ctx, &tdtypes.MsgRepaySlash{Corporation: issuer.Policy, Signer: issuer.DelegateAddr, VsId: issuer.VsID, SchemaId: schema, Role: tdtypes.AccreditationRole_ISSUER})
+	c.Check("the debt is repaid and the other entry stays", err == nil && exists(branch[1]), err)
 	return c.Err()
 }

@@ -20,6 +20,13 @@ import (
 func RunCorpCGFJourney(ctx context.Context, client cosmosclient.Client) error {
 	fmt.Println("Starting Journey 003: Corp A CGF — AddGFD + IncreaseGFV + GF Queries")
 	var c lib.Checks
+	if err := lib.EnsureCreationFees(client, ctx); err != nil {
+		return err
+	}
+	fees, err := lib.QueryNativeFees(client, ctx)
+	if err != nil {
+		return err
+	}
 
 	setup := lib.LoadJourneyResult("journey001")
 	var corpID uint64
@@ -52,10 +59,12 @@ func RunCorpCGFJourney(ctx context.Context, client cosmosclient.Client) error {
 
 	// Step 1: AddGFD of the next version for Corp CGF (ecosystemID=0) [MOD-GF-MSG-1]
 	fmt.Printf("\n--- Step 1: AddGFD v%d for Corp CGF (ecosystemID=0) ---\n", v2)
+	policyBefore := c.Balance(client, ctx, corpA.Policy)
 	gfv2, err := add("en", v2)
 	if err != nil {
 		return fmt.Errorf("step 1 failed: %w", err)
 	}
+	c.Check("Step 1: the corporation paid gf_document_creation_fee", policyBefore.Sub(c.Balance(client, ctx, corpA.Policy)).Equal(fees.GfDocument), policyBefore, fees.GfDocument)
 	v, err := gfGetVersion(client, ctx, gfv2, "")
 	c.Check(fmt.Sprintf("Step 1: CGF draft v%d of Corp A, not active, with its document", v2), err == nil && v.CorporationId == corpID && v.EcosystemId == 0 &&
 		v.Version == v2 && v.ActiveSince == nil && gfDoc(v, "en") != nil, err, v)

@@ -78,7 +78,8 @@ func exOtherCoin(ctx context.Context, client cosmosclient.Client) (string, error
 	if err != nil {
 		return "", err
 	}
-	_, err = lib.Send(client, ctx, cool, &xrtypes.MsgUpdateExchangeRate{Signer: lib.COOLUSER_ADDRESS, Id: r.ExchangeRate.Id, Rate: r.ExchangeRate.Rate})
+	_, err = lib.Send(client, ctx, cool, &xrtypes.MsgUpdateExchangeRate{Signer: lib.COOLUSER_ADDRESS, Id: r.ExchangeRate.Id, Rate: r.ExchangeRate.Rate,
+		RateScale: r.ExchangeRate.RateScale, RateScaleSet: true})
 	return denom, err
 }
 

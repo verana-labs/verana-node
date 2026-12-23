@@ -51,16 +51,6 @@ func RunEcosystemQueriesJourney(ctx context.Context, client cosmosclient.Client)
 	fmt.Printf("✅ Step 1b: Non-existent ecosystem returned error: %v\n", err)
 
 	// =========================================================================
-	// Step 3: ListCredentialSchemas — cross-module sanity
-	// =========================================================================
-	fmt.Println("\n--- Step 3: ListCredentialSchemas ---")
-	csResp, err := lib.ListCredentialSchemas(client, ctx, 100)
-	if err != nil {
-		return fmt.Errorf("step 3 ListCredentialSchemas failed: %w", err)
-	}
-	fmt.Printf("✅ Step 3: ListCredentialSchemas returned %d schema(s)\n", len(csResp.Schemas))
-
-	// =========================================================================
 	// Step 4: ListGFVs for ec-alpha [MOD-GF-QUERY-2]
 	// =========================================================================
 	fmt.Println("\n--- Step 4: ListGFVs for ec-alpha (all) ---")

@@ -125,6 +125,39 @@ func RunExchangesJourney(ctx context.Context, client cosmosclient.Client) error 
 	evs, err = record(issuance(native, issuer, 0, lib.Digest(lib.Unique("xc-3")), &until))
 	c.Check("issuance by the entry", err == nil && evs.First(actypes.EventTypeCredentialIssuance).Uint("issuer_accreditation_id") == issuer, err)
 
+	// max_trust_fees caps the discounted trust fees before any charge: 0 is a real limit.
+	limited := func(limit uint64, set bool) (lib.Events, error) {
+		m := issuance(native, issuer, 0, lib.Digest(lib.Unique("xc-limit")), &until)
+		m.MaxTrustFeesSet, m.MaxTrustFees = set, limit
+		return record(m)
+	}
+	payerBefore = balance(i.Policy)
+	_, err = limited(fee.Uint64()-1, true)
+	c.Check("trust fees above max_trust_fees refused", lib.ErrHas(err, "exceed max_trust_fees"), err)
+	_, err = limited(0, true)
+	c.Check("a max_trust_fees of 0 is a limit", lib.ErrHas(err, "exceed max_trust_fees"), err)
+	c.Check("nothing charged by a refused exchange", balance(i.Policy).Equal(payerBefore), balance(i.Policy), payerBefore)
+	_, err = limited(fee.Uint64(), true)
+	c.Check("trust fees equal to max_trust_fees accepted", err == nil, err)
+	_, err = limited(fee.Uint64()+1, true)
+	c.Check("trust fees below max_trust_fees accepted", err == nil, err)
+
+	// The limit is part of the amino-json signed bytes.
+	price, err := lib.NetworkGasPrice(client, ctx)
+	if err != nil {
+		return err
+	}
+	signed := func(limit uint64) (*sdk.TxResponse, error) {
+		m := issuance(native, issuer, 0, lib.Digest(lib.Unique("xc-amino")), &until)
+		m.MaxTrustFeesSet, m.MaxTrustFees = true, limit
+		const gas = 1_200_000
+		return lib.BroadcastWithFee(client, ctx, acct, lib.TxFee{Gas: gas, Fee: lib.Uvna(lib.RequiredFee(price.NetworkGasPriceNative, gas)), Amino: true}, m)
+	}
+	over, err := signed(fee.Uint64() - 1)
+	c.Check("amino-json signed exchange above its max_trust_fees refused", err == nil && lib.CodeIs(over, actypes.ErrMaxTrustFees), err, over)
+	at, err := signed(fee.Uint64())
+	c.Check("amino-json signed exchange at its max_trust_fees accepted", err == nil && at.Code == 0, err, at)
+
 	_, err = i.Send(client, ctx, &actypes.MsgRecordCredentialIssuance{Corporation: i.Policy, Signer: i.DelegateAddr, ExchangeId: lib.ExchangeID(), SchemaId: native,
 		IssuerAccreditationId: issuer, CredentialDigest: lib.Digest(lib.Unique("xc-4")), CredentialValidUntil: &until})
 	c.Check("a delegate cannot record an exchange", lib.ErrHas(err, "not an authorized VS account"), err)

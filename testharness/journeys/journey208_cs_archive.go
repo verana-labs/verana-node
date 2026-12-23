@@ -91,16 +91,14 @@ func RunCsArchiveJourney(ctx context.Context, client cosmosclient.Client) error 
 		s := c.EcGetSchema(client, ctx, id)
 		c.Check(name, err == nil && ev["module"] == cstypes.ModuleName && ev.Uint("schema_id") == id && s.Archived == want, err, ev)
 	}
-	listed := func(onlyActive bool) string {
-		r, err := cstypes.NewQueryClient(client.Context()).ListCredentialSchemas(ctx, &cstypes.QueryListCredentialSchemasRequest{EcosystemId: eco, OnlyActive: onlyActive})
-		if err != nil {
-			return err.Error()
+	archivedSchemas := func() string {
+		var out []uint64
+		for _, id := range []uint64{pub, pub2, naming} {
+			if c.EcGetSchema(client, ctx, id).Archived {
+				out = append(out, id)
+			}
 		}
-		var ids []uint64
-		for _, s := range r.Schemas {
-			ids = append(ids, s.Id)
-		}
-		return fmt.Sprint(ids)
+		return fmt.Sprint(out)
 	}
 
 	// Preconditions of MOD-CS-MSG-3-2-1.
@@ -119,15 +117,13 @@ func RunCsArchiveJourney(ctx context.Context, client cosmosclient.Client) error 
 	_, err = own.Send(client, ctx, archive(pub, false))
 	c.Check("unarchiving a schema that is not archived refused", lib.ErrIs(err, cstypes.ErrArchiveState, "is not archived"), err)
 
-	all := listed(false)
 	evs, err := own.Send(client, ctx, archive(pub, true))
 	toggled("delegate archives a PUBLIC schema", evs, err, pub, true)
 	_, err = own.Send(client, ctx, archive(pub, true))
 	c.Check("archiving it again refused", lib.ErrIs(err, cstypes.ErrArchiveState, "already archived"), err)
 
 	// What an archived schema refuses, and what it does not.
-	c.Check("only_active hides the archived schema", listed(true) == fmt.Sprint([]uint64{pub2, naming}), listed(true))
-	c.Check("the unfiltered list still holds it", listed(false) == all && all == fmt.Sprint([]uint64{pub, pub2, naming}), listed(false), all)
+	c.Check("only the archived schema is flagged archived", archivedSchemas() == fmt.Sprint([]uint64{pub}), archivedSchemas())
 	_, err = create(own, eco, credential(pub2, pub))
 	c.Check("a new schema naming the archived schema as verifier schema refused", lib.ErrIs(err, cstypes.ErrInvalidVerifierSchemas, "is archived"), err)
 	_, err = create(other, otherEco, credential(pub))

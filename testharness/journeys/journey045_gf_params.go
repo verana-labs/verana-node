@@ -51,18 +51,18 @@ func RunGfParamsJourney(ctx context.Context, client cosmosclient.Client) (err er
 	c.Check("Params: ngf_version is the last active network version", p0.NgfVersion == inForce && inForce > 0, p0.NgfVersion, " != ", inForce)
 
 	// [MOD-GF-MSG-5-2-1] the council only.
-	update := &gftypes.MsgUpdateParams{Signer: x.DelegateAddr, Params: gftypes.NewParams(time.Hour), Keys: []string{"gf_acceptance_grace_min"}}
+	update := &gftypes.MsgUpdateParams{Signer: x.DelegateAddr, Params: gftypes.NewParams(time.Hour, 0), Keys: []string{"gf_acceptance_grace_min"}}
 	_, err = x.Send(client, ctx, update)
 	c.Check("Update Module Parameters signed by an account refused", lib.ErrIs(err, gftypes.ErrInvalidSigner, "expected "+lib.CouncilAuthority()), err)
-	_, err = x.Propose(client, ctx, &gftypes.MsgUpdateParams{Signer: x.Policy, Params: gftypes.NewParams(time.Hour), Keys: []string{"gf_acceptance_grace_min"}})
+	_, err = x.Propose(client, ctx, &gftypes.MsgUpdateParams{Signer: x.Policy, Params: gftypes.NewParams(time.Hour, 0), Keys: []string{"gf_acceptance_grace_min"}})
 	c.Check("Update Module Parameters from a corporation's proposal refused", lib.ErrIs(err, gftypes.ErrInvalidSigner, "expected "+lib.CouncilAuthority()), err)
-	_, _, err = lib.GfCouncilExec(client, ctx, "zero gf_acceptance_grace_min", &gftypes.MsgUpdateParams{Signer: lib.CouncilAuthority(), Params: gftypes.NewParams(0), Keys: []string{"gf_acceptance_grace_min"}})
-	c.Check("a gf_acceptance_grace_min of zero refused", lib.ErrIs(err, gftypes.ErrInvalidParams, "gf_acceptance_grace_min must be positive"), err)
-	_, _, err = lib.GfCouncilExec(client, ctx, "negative gf_acceptance_grace_min", &gftypes.MsgUpdateParams{Signer: lib.CouncilAuthority(), Params: gftypes.NewParams(-time.Hour), Keys: []string{"gf_acceptance_grace_min"}})
-	c.Check("a negative gf_acceptance_grace_min refused", lib.ErrIs(err, gftypes.ErrInvalidParams, "gf_acceptance_grace_min must be positive"), err)
+	_, _, err = lib.GfCouncilExec(client, ctx, "zero gf_acceptance_grace_min", &gftypes.MsgUpdateParams{Signer: lib.CouncilAuthority(), Params: gftypes.NewParams(0, 0), Keys: []string{"gf_acceptance_grace_min"}})
+	c.Check("a gf_acceptance_grace_min of zero refused", lib.ErrIs(err, gftypes.ErrInvalidParams, "gf_acceptance_grace_min must be a positive whole number of seconds"), err)
+	_, _, err = lib.GfCouncilExec(client, ctx, "negative gf_acceptance_grace_min", &gftypes.MsgUpdateParams{Signer: lib.CouncilAuthority(), Params: gftypes.NewParams(-time.Hour, 0), Keys: []string{"gf_acceptance_grace_min"}})
+	c.Check("a negative gf_acceptance_grace_min refused", lib.ErrIs(err, gftypes.ErrInvalidParams, "gf_acceptance_grace_min must be a positive whole number of seconds"), err)
 
 	min1 := min0 + time.Hour
-	evs, _, err := lib.GfCouncilExec(client, ctx, "raise gf_acceptance_grace_min", &gftypes.MsgUpdateParams{Signer: lib.CouncilAuthority(), Params: gftypes.NewParams(min1), Keys: []string{"gf_acceptance_grace_min"}})
+	evs, _, err := lib.GfCouncilExec(client, ctx, "raise gf_acceptance_grace_min", &gftypes.MsgUpdateParams{Signer: lib.CouncilAuthority(), Params: gftypes.NewParams(min1, 0), Keys: []string{"gf_acceptance_grace_min"}})
 	restored := false
 	defer func() {
 		var cancel context.CancelFunc
