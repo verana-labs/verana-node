@@ -8,6 +8,8 @@ option go_package = "github.com/verana-labs/verana-node/x/ds/types";
 message ValidatorBlocks {
   // blocks whose last commit carries its signature
   uint64 signed_blocks = 1;
-  // blocks it is measured over: listed in the last commit, or out of the active set
+  // blocks of its council seat, jailed or not; the budget is pro-rated to them
   uint64 member_blocks = 2;
+  // member blocks before a new seat reaches the last commit, left out of its uptime
+  uint64 seat_delay_blocks = 3;
 }

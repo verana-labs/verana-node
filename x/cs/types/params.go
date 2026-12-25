@@ -5,6 +5,8 @@ import (
 	"time"
 
 	errorsmod "cosmossdk.io/errors"
+
+	"github.com/verana-labs/verana-node/util/paramkeys"
 )
 
 const (
@@ -105,4 +107,33 @@ func (p Params) ValidatePresentationValidityPeriodMax(d time.Duration) error {
 		return errorsmod.Wrapf(ErrInvalidValidityPeriod, "presentation_validity_period exceeds %d days", p.CredentialSchemaPresentationValidityPeriodMaxDays)
 	}
 	return nil
+}
+
+var updatable = map[string]paramkeys.Setter[Params]{
+	"credential_schema_schema_max_size": func(d *Params, s Params) {
+		d.CredentialSchemaSchemaMaxSize = s.CredentialSchemaSchemaMaxSize
+	},
+	"credential_schema_issuer_grantor_accreditation_validity_period_max_days": func(d *Params, s Params) {
+		d.CredentialSchemaIssuerGrantorAccreditationValidityPeriodMaxDays = s.CredentialSchemaIssuerGrantorAccreditationValidityPeriodMaxDays
+	},
+	"credential_schema_verifier_grantor_accreditation_validity_period_max_days": func(d *Params, s Params) {
+		d.CredentialSchemaVerifierGrantorAccreditationValidityPeriodMaxDays = s.CredentialSchemaVerifierGrantorAccreditationValidityPeriodMaxDays
+	},
+	"credential_schema_issuer_accreditation_validity_period_max_days": func(d *Params, s Params) {
+		d.CredentialSchemaIssuerAccreditationValidityPeriodMaxDays = s.CredentialSchemaIssuerAccreditationValidityPeriodMaxDays
+	},
+	"credential_schema_verifier_accreditation_validity_period_max_days": func(d *Params, s Params) {
+		d.CredentialSchemaVerifierAccreditationValidityPeriodMaxDays = s.CredentialSchemaVerifierAccreditationValidityPeriodMaxDays
+	},
+	"credential_schema_holder_accreditation_validity_period_max_days": func(d *Params, s Params) {
+		d.CredentialSchemaHolderAccreditationValidityPeriodMaxDays = s.CredentialSchemaHolderAccreditationValidityPeriodMaxDays
+	},
+	"credential_schema_presentation_validity_period_max_days": func(d *Params, s Params) {
+		d.CredentialSchemaPresentationValidityPeriodMaxDays = s.CredentialSchemaPresentationValidityPeriodMaxDays
+	},
+}
+
+// Update returns p with the parameters of u named in keys [MOD-CS-MSG-4-3].
+func (p Params) Update(u Params, keys []string) (Params, error) {
+	return paramkeys.Apply(p, u, keys, updatable, ErrInvalidParams)
 }

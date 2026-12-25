@@ -22,7 +22,10 @@ service Query {
   }
   // GetCredentialSchema returns a credential schema by ID
   rpc GetCredentialSchema(QueryGetCredentialSchemaRequest) returns (QueryGetCredentialSchemaResponse) {
-    option (google.api.http).get = "/cs/v1/get/{id}";
+    option (google.api.http) = {
+      get: "/cs/v1/get"
+      additional_bindings: {get: "/cs/v1/get/{id}"}
+    };
   }
   // RenderJsonSchema returns the JSON schema definition
   rpc RenderJsonSchema(QueryRenderJsonSchemaRequest) returns (QueryRenderJsonSchemaResponse) {

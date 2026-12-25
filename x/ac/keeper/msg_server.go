@@ -28,10 +28,18 @@ func (k msgServer) UpdateParams(ctx context.Context, req *types.MsgUpdateParams)
 	if err := council.CheckSigner(authority, req.Signer, types.ErrInvalidSigner); err != nil {
 		return nil, err
 	}
-	if err := req.Params.Validate(); err != nil {
+	current, err := k.Params.Get(ctx)
+	if err != nil {
 		return nil, err
 	}
-	if err := k.Params.Set(ctx, req.Params); err != nil {
+	params, err := current.Update(req.Params, req.Keys)
+	if err != nil {
+		return nil, err
+	}
+	if err := params.Validate(); err != nil {
+		return nil, err
+	}
+	if err := k.Params.Set(ctx, params); err != nil {
 		return nil, err
 	}
 

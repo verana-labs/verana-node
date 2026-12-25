@@ -7,6 +7,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/verana-labs/verana-node/testutil/paramcheck"
 	"github.com/verana-labs/verana-node/x/cs/types"
 )
 
@@ -78,4 +79,9 @@ func TestValidatePresentationValidityPeriodMax(t *testing.T) {
 	// a maximum past the time.Duration range must not overflow
 	p.CredentialSchemaPresentationValidityPeriodMaxDays = math.MaxUint32
 	require.NoError(t, p.ValidatePresentationValidityPeriodMax(time.Duration(math.MaxUint32)*time.Second))
+}
+
+func TestParams_UpdateSetsEveryField(t *testing.T) {
+	cur := types.DefaultParams()
+	paramcheck.RequireSetters(t, cur, types.NewParams(1, 2, 3, 4, 5, 6, 7), cur.Update)
 }

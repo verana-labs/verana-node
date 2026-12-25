@@ -39,6 +39,12 @@ func (k Keeper) removeValidator(ctx sdk.Context, validatorAddress string, msg pr
 	if err != nil {
 		return err
 	}
+	// a bonded record is held by the hook when its unbonding starts at the end of the block
+	if !validator.IsBonded() {
+		if err := k.holdIfEmpty(ctx, valAddr); err != nil {
+			return err
+		}
+	}
 
 	return events.EmitWithMsg(ctx, sdk.NewEvent(types.EventTypeRemoveValidator,
 		sdk.NewAttribute(types.AttributeKeyValidator, validatorAddress),

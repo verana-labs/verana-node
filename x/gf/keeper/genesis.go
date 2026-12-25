@@ -1,7 +1,10 @@
 package keeper
 
 import (
+	"time"
+
 	"cosmossdk.io/collections"
+	cerrors "cosmossdk.io/errors"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 
 	"github.com/verana-labs/verana-node/x/gf/types"
@@ -18,17 +21,22 @@ func (k Keeper) InitGenesis(ctx sdk.Context, gs types.GenesisState) error {
 	// framework is created and active at genesis time unless the genesis sets
 	// those times; an export keeps them.
 	var genesisNGF uint64
-	atGenesis := map[uint64]bool{}
 	if ids := gs.NetworkGovernance.NetworkGovernanceFrameworkVersions; len(ids) > 0 {
 		genesisNGF = ids[0]
-		atGenesis[genesisNGF] = true
 	}
-	for _, gfv := range gs.Versions {
-		if gfv.CorporationId > 0 && gfv.Version == 1 {
-			atGenesis[gfv.Id] = true
+	atGenesis := gs.AtGenesis()
+	genesisTime := ctx.BlockTime()
+	now := genesisTime.Truncate(time.Second)
+	// the genesis time is stored in whole seconds; any other time must be whole seconds
+	inSeconds := func(t time.Time) (time.Time, error) {
+		if t.Equal(genesisTime) {
+			return now, nil
 		}
+		if t.Nanosecond() != 0 {
+			return t, types.ErrInvalidVersion.Wrapf("%s is neither whole seconds nor the genesis time", t.Format(time.RFC3339Nano))
+		}
+		return t, nil
 	}
-	now := ctx.BlockTime()
 	var maxGFV, maxGFD uint64
 	for _, gfv := range gs.Versions {
 		if atGenesis[gfv.Id] {
@@ -37,9 +45,18 @@ func (k Keeper) InitGenesis(ctx sdk.Context, gs types.GenesisState) error {
 			}
 			if gfv.ActiveSince == nil {
 				gfv.ActiveSince = &now
-			} else if gfv.Id == genesisNGF && gfv.ActiveSince.After(now) {
-				return types.ErrInvalidVersion.Wrapf("version 1 of the network governance framework is active since %s, after the genesis time %s", gfv.ActiveSince, now)
+			} else if gfv.Id == genesisNGF && gfv.ActiveSince.After(genesisTime) {
+				return types.ErrInvalidVersion.Wrapf("version 1 of the network governance framework is active since %s, after the genesis time %s", gfv.ActiveSince, genesisTime)
 			}
+			created, err := inSeconds(gfv.Created)
+			if err != nil {
+				return cerrors.Wrapf(err, "gfv %d", gfv.Id)
+			}
+			activeSince, err := inSeconds(*gfv.ActiveSince)
+			if err != nil {
+				return cerrors.Wrapf(err, "gfv %d", gfv.Id)
+			}
+			gfv.Created, gfv.ActiveSince = created, &activeSince
 		}
 		if err := k.GFVersion.Set(ctx, gfv.Id, gfv); err != nil {
 			return err
@@ -59,13 +76,20 @@ func (k Keeper) InitGenesis(ctx sdk.Context, gs types.GenesisState) error {
 		}
 	}
 	for _, gfd := range gs.Documents {
-		if atGenesis[gfd.GfvId] && gfd.Created.IsZero() {
-			gfd.Created = now
+		if atGenesis[gfd.GfvId] {
+			if gfd.Created.IsZero() {
+				gfd.Created = now
+			}
+			created, err := inSeconds(gfd.Created)
+			if err != nil {
+				return cerrors.Wrapf(err, "gfd %d", gfd.Id)
+			}
+			gfd.Created = created
 		}
 		if err := k.GFDocument.Set(ctx, gfd.Id, gfd); err != nil {
 			return err
 		}
-		if err := k.GFDocumentByGFVLang.Set(ctx, collections.Join(gfd.GfvId, gfd.Language), gfd.Id); err != nil {
+		if err := k.GFDocumentByGFVLang.Set(ctx, collections.Join(gfd.GfvId, types.LanguageKey(gfd.Language)), gfd.Id); err != nil {
 			return err
 		}
 		if gfd.Id > maxGFD {

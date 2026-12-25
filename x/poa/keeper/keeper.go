@@ -5,7 +5,9 @@ import (
 	"errors"
 	"fmt"
 
+	"cosmossdk.io/collections"
 	"cosmossdk.io/core/address"
+	corestore "cosmossdk.io/core/store"
 	"github.com/cosmos/cosmos-sdk/codec"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	"github.com/cosmos/cosmos-sdk/types/query"
@@ -17,19 +19,33 @@ import (
 
 type Keeper struct {
 	authority    string
-	cdc          codec.JSONCodec
+	cdc          codec.Codec
 	addressCodec address.Codec
 	staking      types.StakingKeeper
+	consensus    types.ConsensusKeeper
 	corporations types.CorporationKeeper
 	groups       types.GroupKeeper
 	router       types.MessageRouter
+
+	Schema collections.Schema
+	Holds  collections.Map[sdk.ValAddress, types.ValidatorHold]
 }
 
-func NewKeeper(authority string, cdc codec.JSONCodec, addressCodec address.Codec, sk types.StakingKeeper, ck types.CorporationKeeper, gk types.GroupKeeper, router types.MessageRouter) Keeper {
+func NewKeeper(storeService corestore.KVStoreService, authority string, cdc codec.Codec, addressCodec address.Codec, sk types.StakingKeeper, consensus types.ConsensusKeeper, ck types.CorporationKeeper, gk types.GroupKeeper, router types.MessageRouter) Keeper {
 	if _, err := addressCodec.StringToBytes(authority); err != nil {
 		panic(fmt.Sprintf("invalid poa authority %q: %v", authority, err))
 	}
-	return Keeper{authority: authority, cdc: cdc, addressCodec: addressCodec, staking: sk, corporations: ck, groups: gk, router: router}
+	sb := collections.NewSchemaBuilder(storeService)
+	k := Keeper{
+		authority: authority, cdc: cdc, addressCodec: addressCodec, staking: sk, consensus: consensus, corporations: ck, groups: gk, router: router,
+		Holds: collections.NewMap(sb, types.HoldsKey, "holds", sdk.ValAddressKey, codec.CollValue[types.ValidatorHold](cdc)),
+	}
+	schema, err := sb.Build()
+	if err != nil {
+		panic(err)
+	}
+	k.Schema = schema
+	return k
 }
 
 func (k Keeper) GetAuthority() string { return k.authority }
@@ -68,9 +84,14 @@ func (k Keeper) CouncilMembers(ctx context.Context) ([]string, error) {
 	if err != nil {
 		return nil, err
 	}
+	// x/group stores a member address as sent; bech32 has two letter cases
 	out := make([]string, 0, len(res.Members))
 	for _, m := range res.Members {
-		out = append(out, m.Member.Address)
+		addr, err := k.canonical(m.Member.Address)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, addr)
 	}
 	return out, nil
 }
@@ -83,7 +104,7 @@ func (k Keeper) ValidatorBond(ctx context.Context) (sdk.Coin, error) {
 	return types.ValidatorBond(params.BondDenom), nil
 }
 
-// seatedValidators counts records that still hold the bond; removed ones linger at zero until unbonding_time.
+// seatedValidators counts records that still hold the bond; removed ones linger at zero until both their unbonding and their hold end.
 func (k Keeper) seatedValidators(ctx context.Context) (int, error) {
 	validators, err := k.staking.GetAllValidators(ctx)
 	if err != nil {
@@ -111,12 +132,4 @@ func (k Keeper) hasActiveValidator(ctx context.Context, addr string) (bool, erro
 		return false, err
 	}
 	return v.Tokens.IsPositive(), nil
-}
-
-func (k Keeper) councilPolicy(ctx context.Context) (group.DecisionPolicy, error) {
-	res, err := k.groups.GroupPolicyInfo(ctx, &group.QueryGroupPolicyInfoRequest{Address: k.authority})
-	if err != nil {
-		return nil, fmt.Errorf("no council group policy at %s: %w", k.authority, err)
-	}
-	return res.Info.GetDecisionPolicy()
 }

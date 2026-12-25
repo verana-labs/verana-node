@@ -272,8 +272,9 @@ func (k Keeper) findBeneficiaries(ctx context.Context, cs *cstypes.CredentialSch
 }
 
 // settleExchange is [MOD-AC-MSG-17-3] and [MOD-AC-MSG-17-4], rounded per
-// share. The amounts debited from the payer's funding account are deducted
-// from the budget of its VS account ([AUTHZ-CHECK-3] step 6).
+// share, the payer's deposit once on their sum. The amounts debited from the
+// payer's funding account are deducted from the budget of its VS account
+// ([AUTHZ-CHECK-3] step 6).
 func (k Keeper) settleExchange(ctx sdk.Context, x *exchange) error {
 	set, err := k.findBeneficiaries(ctx, x.cs, x.verification, x.issuer, x.verifier, ctx.BlockTime())
 	if err != nil {
@@ -341,9 +342,6 @@ func (k Keeper) settleExchange(ctx sdk.Context, x *exchange) error {
 			return err
 		}
 	}
-	if err := k.mintFrom(ctx, x.payer, funder, payerDeposit); err != nil {
-		return err
-	}
 	if payVua {
 		vuaDeposit := floor(vuaReward, rate)
 		if err := k.credit(ctx, funder, &x.vua.r, nativeCoins(vuaReward.Sub(vuaDeposit))); err != nil {
@@ -352,6 +350,9 @@ func (k Keeper) settleExchange(ctx sdk.Context, x *exchange) error {
 		if err := k.mintFrom(ctx, x.vua.r.Participation(), funder, vuaDeposit); err != nil {
 			return err
 		}
+	}
+	if err := k.mintFrom(ctx, x.payer, funder, payerDeposit); err != nil {
+		return err
 	}
 	return k.de.ConsumeVSAccountSpend(ctx, x.payer.VsId, totals)
 }

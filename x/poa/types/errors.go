@@ -14,4 +14,7 @@ var (
 	ErrCouncilIntegrity       = errorsmod.Register(ModuleName, 12, "message would break the council's self-administration")
 	ErrNotACorporation        = errorsmod.Register(ModuleName, 13, "council members must be corporation policy addresses")
 	ErrICAHostAllowList       = errorsmod.Register(ModuleName, 14, "ica host allow_messages would let interchain accounts bypass the fence")
+	ErrValidatorParams        = errorsmod.Register(ModuleName, 15, "parameters would break the validator set")
+	ErrCorporationIntegrity   = errorsmod.Register(ModuleName, 16, "message would break a corporation's self-administration")
+	ErrValidatorRecordKept    = errorsmod.Register(ModuleName, 17, "the removed validator's record is still kept")
 )

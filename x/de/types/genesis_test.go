@@ -31,7 +31,7 @@ func TestGenesisState_Validate(t *testing.T) {
 		}}
 	}
 	digest := []types.MsgType{types.MsgType_MSG_TYPE_STORE_DIGEST}
-	period, zero, exp := time.Hour, time.Duration(0), time.Unix(100, 0)
+	period, zero, half, exp := time.Hour, time.Duration(0), 1500*time.Millisecond, time.Unix(100, 0)
 	uvna := func(n int64) sdk.Coins { return sdk.NewCoins(sdk.NewInt64Coin("uvna", n)) }
 	unsorted := sdk.Coins{sdk.NewInt64Coin("uvna", 1), sdk.NewInt64Coin("uatom", 1)}
 	withSp := func(s ...types.Sponsorship) *types.GenesisState {
@@ -89,8 +89,14 @@ func TestGenesisState_Validate(t *testing.T) {
 		{desc: "delegate authorization zero period", genState: withDAs(types.DelegateAuthorization{
 			CorporationId: 1, Delegate: addr, SpendLimit: limit, RemainingSpend: limit, Expiration: &exp, Period: new(time.Duration),
 		}), valid: false},
+		{desc: "delegate authorization sub-second period", genState: withDAs(types.DelegateAuthorization{
+			CorporationId: 1, Delegate: addr, SpendLimit: limit, RemainingSpend: limit, Expiration: &exp, Period: &half,
+		}), valid: false},
 		{desc: "fee grant corporation framework value", genState: withFG(types.MsgType_MSG_TYPE_ACCEPT_CORPORATION_GOVERNANCE_FRAMEWORK), valid: true},
 		{desc: "fee grant unspecified value", genState: withFG(types.MsgType_MSG_TYPE_UNSPECIFIED), valid: false},
+		{desc: "fee grant sub-second period", genState: &types.GenesisState{FeeGrants: []types.FeeGrant{{
+			GrantorCorporationId: 1, Grantee: addr, MsgTypes: digest, SpendLimit: limit, RemainingSpend: limit, Expiration: &exp, Period: &half,
+		}}}, valid: false},
 		{desc: "fee grant duplicate key", genState: &types.GenesisState{FeeGrants: []types.FeeGrant{
 			{GrantorCorporationId: 1, Grantee: addr, MsgTypes: digest},
 			{GrantorCorporationId: 1, Grantee: strings.ToUpper(addr), MsgTypes: digest},
@@ -119,6 +125,9 @@ func TestGenesisState_Validate(t *testing.T) {
 		}), valid: false},
 		{desc: "zero period", genState: withSp(types.Sponsorship{
 			SponsorCorporationId: 1, SponsoredCorporationId: 2, Period: &zero, Expiration: &exp, SpendLimit: uvna(5),
+		}), valid: false},
+		{desc: "sub-second period", genState: withSp(types.Sponsorship{
+			SponsorCorporationId: 1, SponsoredCorporationId: 2, Period: &half, Expiration: &exp, SpendLimit: uvna(5),
 		}), valid: false},
 		{desc: "invalid spend limit", genState: withSp(types.Sponsorship{SponsorCorporationId: 1, SponsoredCorporationId: 2, SpendLimit: unsorted}), valid: false},
 		{desc: "invalid remaining spend", genState: withSp(types.Sponsorship{

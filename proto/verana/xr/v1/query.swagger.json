@@ -82,15 +82,10 @@
           },
           {
             "name": "state",
+            "description": "state, if set, keeps only an entry in that state.",
             "in": "query",
             "required": false,
-            "type": "string",
-            "enum": [
-              "STATE_FILTER_UNSPECIFIED",
-              "STATE_FILTER_ACTIVE",
-              "STATE_FILTER_INACTIVE"
-            ],
-            "default": "STATE_FILTER_UNSPECIFIED"
+            "type": "boolean"
           },
           {
             "name": "expires",
@@ -351,16 +346,6 @@
         }
       },
       "description": "QueryParamsResponse is response type for the Query/Params RPC method."
-    },
-    "verana.xr.v1.StateFilter": {
-      "type": "string",
-      "enum": [
-        "STATE_FILTER_UNSPECIFIED",
-        "STATE_FILTER_ACTIVE",
-        "STATE_FILTER_INACTIVE"
-      ],
-      "default": "STATE_FILTER_UNSPECIFIED",
-      "description": "StateFilter is an optional state: 0=unset, 1=enabled, 2=disabled."
     }
   }
 }

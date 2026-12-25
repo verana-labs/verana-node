@@ -16,6 +16,15 @@ func TestMsgUpdateParams(t *testing.T) {
 	params := types.DefaultParams()
 	require.NoError(t, k.SetParams(ctx, params))
 	wctx := sdk.UnwrapSDKContext(ctx)
+	all := []string{
+		"credential_schema_schema_max_size",
+		"credential_schema_issuer_grantor_accreditation_validity_period_max_days",
+		"credential_schema_verifier_grantor_accreditation_validity_period_max_days",
+		"credential_schema_issuer_accreditation_validity_period_max_days",
+		"credential_schema_verifier_accreditation_validity_period_max_days",
+		"credential_schema_holder_accreditation_validity_period_max_days",
+		"credential_schema_presentation_validity_period_max_days",
+	}
 
 	// default params
 	testCases := []struct {
@@ -29,6 +38,7 @@ func TestMsgUpdateParams(t *testing.T) {
 			input: &types.MsgUpdateParams{
 				Signer: "invalid",
 				Params: params,
+				Keys:   all,
 			},
 			expErr:    true,
 			expErrMsg: "invalid signer",
@@ -38,15 +48,36 @@ func TestMsgUpdateParams(t *testing.T) {
 			input: &types.MsgUpdateParams{
 				Signer: k.GetAuthority(),
 				Params: types.Params{},
+				Keys:   all,
 			},
 			expErr:    true,
 			expErrMsg: "must be positive",
+		},
+		{
+			name: "no keys",
+			input: &types.MsgUpdateParams{
+				Signer: k.GetAuthority(),
+				Params: params,
+			},
+			expErr:    true,
+			expErrMsg: "keys must name at least one parameter",
+		},
+		{
+			name: "unknown key",
+			input: &types.MsgUpdateParams{
+				Signer: k.GetAuthority(),
+				Params: params,
+				Keys:   []string{"credential_schema_schema_max_size", "epoch_length"},
+			},
+			expErr:    true,
+			expErrMsg: "unknown parameter",
 		},
 		{
 			name: "all good",
 			input: &types.MsgUpdateParams{
 				Signer: k.GetAuthority(),
 				Params: params,
+				Keys:   all,
 			},
 			expErr: false,
 		},
@@ -55,6 +86,7 @@ func TestMsgUpdateParams(t *testing.T) {
 			input: &types.MsgUpdateParams{
 				Signer: strings.ToUpper(k.GetAuthority()),
 				Params: params,
+				Keys:   all,
 			},
 			expErr: false,
 		},
@@ -74,13 +106,35 @@ func TestMsgUpdateParams(t *testing.T) {
 	}
 }
 
+func TestMsgUpdateParams_TwoUpdatesFromOneSnapshot(t *testing.T) {
+	k, ms, _, ctx := setupMsgServer(t)
+	wctx := sdk.UnwrapSDKContext(ctx)
+	require.NoError(t, k.SetParams(wctx, types.DefaultParams()))
+
+	snapshot := k.GetParams(wctx)
+	size := snapshot
+	size.CredentialSchemaSchemaMaxSize = 4096
+	days := snapshot
+	days.CredentialSchemaPresentationValidityPeriodMaxDays = 30
+
+	_, err := ms.UpdateParams(wctx, &types.MsgUpdateParams{Signer: k.GetAuthority(), Params: size, Keys: []string{"credential_schema_schema_max_size"}})
+	require.NoError(t, err)
+	_, err = ms.UpdateParams(wctx, &types.MsgUpdateParams{Signer: k.GetAuthority(), Params: days, Keys: []string{"credential_schema_presentation_validity_period_max_days"}})
+	require.NoError(t, err)
+
+	want := snapshot
+	want.CredentialSchemaSchemaMaxSize = 4096
+	want.CredentialSchemaPresentationValidityPeriodMaxDays = 30
+	require.Equal(t, want, k.GetParams(wctx))
+}
+
 func TestMsgUpdateParams_EmitsMsg(t *testing.T) {
 	k, ms, _, ctx := setupMsgServer(t)
 	wctx := events.WithProposal(sdk.UnwrapSDKContext(ctx))
 	params := types.DefaultParams()
 	params.CredentialSchemaPresentationValidityPeriodMaxDays = 30
 
-	_, err := ms.UpdateParams(wctx, &types.MsgUpdateParams{Signer: k.GetAuthority(), Params: params})
+	_, err := ms.UpdateParams(wctx, &types.MsgUpdateParams{Signer: k.GetAuthority(), Params: params, Keys: []string{"credential_schema_presentation_validity_period_max_days"}})
 	require.NoError(t, err)
 	require.Equal(t, params, k.GetParams(wctx))
 

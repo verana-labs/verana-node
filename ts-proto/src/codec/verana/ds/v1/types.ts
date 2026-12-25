@@ -17,12 +17,14 @@ export const protobufPackage = "verana.ds.v1";
 export interface ValidatorBlocks {
   /** blocks whose last commit carries its signature */
   signedBlocks: Long;
-  /** blocks it is measured over: listed in the last commit, or out of the active set */
+  /** blocks of its council seat, jailed or not; the budget is pro-rated to them */
   memberBlocks: Long;
+  /** member blocks before a new seat reaches the last commit, left out of its uptime */
+  seatDelayBlocks: Long;
 }
 
 function createBaseValidatorBlocks(): ValidatorBlocks {
-  return { signedBlocks: Long.UZERO, memberBlocks: Long.UZERO };
+  return { signedBlocks: Long.UZERO, memberBlocks: Long.UZERO, seatDelayBlocks: Long.UZERO };
 }
 
 export const ValidatorBlocks = {
@@ -32,6 +34,9 @@ export const ValidatorBlocks = {
     }
     if (!message.memberBlocks.equals(Long.UZERO)) {
       writer.uint32(16).uint64(message.memberBlocks);
+    }
+    if (!message.seatDelayBlocks.equals(Long.UZERO)) {
+      writer.uint32(24).uint64(message.seatDelayBlocks);
     }
     return writer;
   },
@@ -57,6 +62,13 @@ export const ValidatorBlocks = {
 
           message.memberBlocks = reader.uint64() as Long;
           continue;
+        case 3:
+          if (tag !== 24) {
+            break;
+          }
+
+          message.seatDelayBlocks = reader.uint64() as Long;
+          continue;
       }
       if ((tag & 7) === 4 || tag === 0) {
         break;
@@ -70,6 +82,7 @@ export const ValidatorBlocks = {
     return {
       signedBlocks: isSet(object.signedBlocks) ? Long.fromValue(object.signedBlocks) : Long.UZERO,
       memberBlocks: isSet(object.memberBlocks) ? Long.fromValue(object.memberBlocks) : Long.UZERO,
+      seatDelayBlocks: isSet(object.seatDelayBlocks) ? Long.fromValue(object.seatDelayBlocks) : Long.UZERO,
     };
   },
 
@@ -80,6 +93,9 @@ export const ValidatorBlocks = {
     }
     if (!message.memberBlocks.equals(Long.UZERO)) {
       obj.memberBlocks = (message.memberBlocks || Long.UZERO).toString();
+    }
+    if (!message.seatDelayBlocks.equals(Long.UZERO)) {
+      obj.seatDelayBlocks = (message.seatDelayBlocks || Long.UZERO).toString();
     }
     return obj;
   },
@@ -94,6 +110,9 @@ export const ValidatorBlocks = {
       : Long.UZERO;
     message.memberBlocks = (object.memberBlocks !== undefined && object.memberBlocks !== null)
       ? Long.fromValue(object.memberBlocks)
+      : Long.UZERO;
+    message.seatDelayBlocks = (object.seatDelayBlocks !== undefined && object.seatDelayBlocks !== null)
+      ? Long.fromValue(object.seatDelayBlocks)
       : Long.UZERO;
     return message;
   },

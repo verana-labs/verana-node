@@ -42,6 +42,38 @@ func TestGenesisState_Validate(t *testing.T) {
 		{"member zero", func(gs *types.GenesisState) {
 			gs.ValidatorBlocks, gs.EpochBlocks = []types.GenesisValidatorBlocks{entry(0, 0)}, 5
 		}, types.ErrInvalidGenesis},
+		{"seat delay", func(gs *types.GenesisState) {
+			e := entry(2, 5)
+			e.SeatDelayBlocks = 3
+			gs.ValidatorBlocks, gs.EpochBlocks = []types.GenesisValidatorBlocks{e}, 5
+		}, nil},
+		{"seat delay only", func(gs *types.GenesisState) {
+			e := entry(0, 2)
+			e.SeatDelayBlocks = 2
+			gs.ValidatorBlocks, gs.EpochBlocks = []types.GenesisValidatorBlocks{e}, 5
+		}, nil},
+		{"signed and seat delay above member", func(gs *types.GenesisState) {
+			e := entry(3, 5)
+			e.SeatDelayBlocks = 3
+			gs.ValidatorBlocks, gs.EpochBlocks = []types.GenesisValidatorBlocks{e}, 5
+		}, types.ErrInvalidGenesis},
+		{"seat delay above member", func(gs *types.GenesisState) {
+			e := entry(0, 2)
+			e.SeatDelayBlocks = 3
+			gs.ValidatorBlocks, gs.EpochBlocks = []types.GenesisValidatorBlocks{e}, 5
+		}, types.ErrInvalidGenesis},
+		{"seat heights", func(gs *types.GenesisState) {
+			gs.SeatHeights = []types.GenesisSeatHeight{{ValidatorAddress: val, Height: 7}}
+		}, nil},
+		{"seat height invalid address", func(gs *types.GenesisState) {
+			gs.SeatHeights = []types.GenesisSeatHeight{{ValidatorAddress: "nope", Height: 7}}
+		}, types.ErrInvalidGenesis},
+		{"duplicate seat height", func(gs *types.GenesisState) {
+			gs.SeatHeights = []types.GenesisSeatHeight{{ValidatorAddress: val, Height: 7}, {ValidatorAddress: val, Height: 8}}
+		}, types.ErrInvalidGenesis},
+		{"seat height zero", func(gs *types.GenesisState) {
+			gs.SeatHeights = []types.GenesisSeatHeight{{ValidatorAddress: val}}
+		}, types.ErrInvalidGenesis},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {

@@ -3,6 +3,7 @@ package keeper
 import (
 	"context"
 
+	errorsmod "cosmossdk.io/errors"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 
 	"github.com/verana-labs/verana-node/x/ds/types"
@@ -24,7 +25,21 @@ func (k Keeper) InitGenesis(ctx context.Context, genState types.GenesisState) er
 		if err != nil {
 			return err
 		}
-		if err := k.ValidatorBlocks.Set(ctx, addr, types.ValidatorBlocks{SignedBlocks: vb.SignedBlocks, MemberBlocks: vb.MemberBlocks}); err != nil {
+		if err := k.ValidatorBlocks.Set(ctx, addr, types.ValidatorBlocks{SignedBlocks: vb.SignedBlocks, MemberBlocks: vb.MemberBlocks, SeatDelayBlocks: vb.SeatDelayBlocks}); err != nil {
+			return err
+		}
+	}
+	// a seat began at a block of the exported chain, before the initial height
+	height := uint64(sdk.UnwrapSDKContext(ctx).BlockHeight())
+	for _, s := range genState.SeatHeights {
+		if s.Height >= height {
+			return errorsmod.Wrapf(types.ErrInvalidGenesis, "seat height %d of %s must be below the initial height %d", s.Height, s.ValidatorAddress, height)
+		}
+		addr, err := k.staking.ValidatorAddressCodec().StringToBytes(s.ValidatorAddress)
+		if err != nil {
+			return err
+		}
+		if err := k.SeatHeight.Set(ctx, addr, s.Height); err != nil {
 			return err
 		}
 	}
@@ -51,7 +66,18 @@ func (k Keeper) ExportGenesis(ctx context.Context) (*types.GenesisState, error) 
 		if err != nil {
 			return true, err
 		}
-		gs.ValidatorBlocks = append(gs.ValidatorBlocks, types.GenesisValidatorBlocks{ValidatorAddress: s, SignedBlocks: b.SignedBlocks, MemberBlocks: b.MemberBlocks})
+		gs.ValidatorBlocks = append(gs.ValidatorBlocks, types.GenesisValidatorBlocks{ValidatorAddress: s, SignedBlocks: b.SignedBlocks, MemberBlocks: b.MemberBlocks, SeatDelayBlocks: b.SeatDelayBlocks})
+		return false, nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	err = k.SeatHeight.Walk(ctx, nil, func(addr sdk.ValAddress, height uint64) (bool, error) {
+		s, err := k.staking.ValidatorAddressCodec().BytesToString(addr)
+		if err != nil {
+			return true, err
+		}
+		gs.SeatHeights = append(gs.SeatHeights, types.GenesisSeatHeight{ValidatorAddress: s, Height: height})
 		return false, nil
 	})
 	if err != nil {

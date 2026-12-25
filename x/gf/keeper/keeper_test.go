@@ -1,6 +1,7 @@
 package keeper_test
 
 import (
+	"math"
 	"testing"
 
 	"cosmossdk.io/log/v2"
@@ -68,6 +69,25 @@ func TestGetNextID(t *testing.T) {
 	idA, err := k.GetNextID(ctx, "gfd")
 	require.NoError(t, err)
 	require.Equal(t, uint64(1), idA)
+}
+
+func TestGetNextID_RefusesExhaustedCounter(t *testing.T) {
+	k, ctx := keepertest.GfKeeperWithDelegation(t, mockDelegation{}, &mockEcosystem{}, &mockCorporation{})
+	require.NoError(t, k.InitGenesis(ctx, *types.DefaultGenesis()))
+	for _, entity := range []string{"gfv", "gfd"} {
+		require.NoError(t, k.Counter.Set(ctx, entity, math.MaxUint64-2))
+		id, err := k.GetNextID(ctx, entity)
+		require.NoError(t, err)
+		require.Equal(t, uint64(math.MaxUint64-1), id)
+
+		_, err = k.GetNextID(ctx, entity)
+		require.ErrorIs(t, err, types.ErrIDCounterExhausted)
+		require.NotErrorIs(t, err, types.ErrInvalidVersion)
+		c, err := k.Counter.Get(ctx, entity)
+		require.NoError(t, err)
+		require.Equal(t, uint64(math.MaxUint64-1), c)
+	}
+	require.NoError(t, k.ExportGenesis(ctx).Validate())
 }
 
 // Ensure the constructor doesn't accidentally throw when the same context

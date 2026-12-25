@@ -1,0 +1,30 @@
+syntax = "proto3";
+package verana.poa.v1;
+
+import "cosmos_proto/cosmos.proto";
+import "gogoproto/gogo.proto";
+import "google/protobuf/timestamp.proto";
+
+option go_package = "github.com/verana-labs/verana-node/x/poa/types";
+
+// GenesisState defines the poa module's genesis state.
+message GenesisState {
+  // removed validators whose staking record is kept
+  repeated GenesisValidatorHold holds = 1 [(gogoproto.nullable) = false];
+}
+
+// ValidatorHold keeps a removed validator's staking record while evidence
+// against it is admissible, keyed by its operator address.
+message ValidatorHold {
+  // last block whose validator set can hold the validator
+  int64 last_height = 1;
+  // block time of last_height, set once that block runs
+  google.protobuf.Timestamp last_time = 2 [(gogoproto.stdtime) = true];
+}
+
+// GenesisValidatorHold is a ValidatorHold entry with its key.
+message GenesisValidatorHold {
+  string validator_address = 1 [(cosmos_proto.scalar) = "cosmos.ValidatorAddressString"];
+  int64 last_height = 2;
+  google.protobuf.Timestamp last_time = 3 [(gogoproto.stdtime) = true];
+}

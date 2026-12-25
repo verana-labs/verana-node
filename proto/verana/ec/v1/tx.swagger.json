@@ -279,6 +279,13 @@
         },
         "params": {
           "$ref": "#/definitions/verana.ec.v1.Params"
+        },
+        "keys": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "keys names the parameters to update; the module owns none, so any key aborts."
         }
       },
       "description": "MsgUpdateParams is the Msg/UpdateParams request type."

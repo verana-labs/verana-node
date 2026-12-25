@@ -282,7 +282,7 @@
         },
         "tu_decay_rate": {
           "type": "string",
-          "title": "the rate in force; an update sends it unchanged and stores a new rate\nthrough pending_tu_decay_rate"
+          "title": "the rate in force; an update stores a new rate as the pending rate"
         },
         "epoch_length": {
           "type": "string",

@@ -2,6 +2,7 @@ package journeys
 
 import (
 	"context"
+	"slices"
 	"time"
 
 	sdk "github.com/cosmos/cosmos-sdk/types"
@@ -66,10 +67,11 @@ func RunDelegateGrantsJourney(ctx context.Context, client cosmosclient.Client) e
 	period := time.Hour
 	_, err = co.Propose(client, ctx, &detypes.MsgGrantDelegateAuthorization{Corporation: co.Policy, Signer: co.Policy, Grantee: co.DelegateAddr,
 		MsgTypes: []detypes.MsgType{detypes.MsgType_MSG_TYPE_REGISTER_VERIFIABLE_SERVICE}, AuthzSpendLimit: limit.Add(limit...), AuthzSpendLimitPeriod: &period,
-		Expiration: func() *time.Time { t := time.Now().Add(24 * time.Hour); return &t }()})
+		Expiration: func() *time.Time { t := lib.ChainNow(client, ctx).Add(24 * time.Hour); return &t }()})
 	c.Check("re-grant with a spend limit of two deposits per hour", err == nil, err)
 	a, _ = authorization()
 	c.Check("re-grant keeps the governance framework acceptance", a != nil && a.AcceptedCgfVersion > 0 && a.RemainingSpend.Equal(limit.Add(limit...)), a)
+	c.Check("re-grant stores the period with the spend limit and the expiration", a != nil && a.Period != nil && *a.Period == period && a.Expiration != nil, a)
 	_, err1 := register()
 	_, err2 := register()
 	_, err3 := register()
@@ -79,12 +81,16 @@ func RunDelegateGrantsJourney(ctx context.Context, client cosmosclient.Client) e
 	c.Check("remaining spend consumed", a != nil && a.RemainingSpend.IsZero(), a)
 
 	// A fee spend limit realizes a fee allowance from the corporation; a re-grant without it revokes it.
-	expiration := time.Now().Add(24 * time.Hour)
+	expiration := lib.ChainNow(client, ctx).Add(24 * time.Hour)
 	evs, err = co.Propose(client, ctx, &detypes.MsgGrantDelegateAuthorization{Corporation: co.Policy, Signer: co.Policy, Grantee: co.DelegateAddr,
 		MsgTypes:           []detypes.MsgType{detypes.MsgType_MSG_TYPE_REGISTER_VERIFIABLE_SERVICE, detypes.MsgType_MSG_TYPE_REVOKE_DELEGATE_AUTHORIZATION},
 		FeegrantSpendLimit: sdk.NewCoins(sdk.NewInt64Coin("uvna", 5_000_000)), Expiration: &expiration})
 	c.Check("grant with a fee spend limit", err == nil && len(evs.Of(detypes.EventTypeGrantFeeAllowance)) == 1, err)
 	c.Check("fee allowance from the corporation to its delegate", allowance() == nil)
+	fa, err := lib.DeAllowance(client, ctx, co.Policy, co.DelegateAddr)
+	allowed, _ := fa.(*feegrant.AllowedMsgAllowance)
+	c.Check("the allowance covers the authorized types and the CGF acceptance", err == nil && allowed != nil && slices.Equal(allowed.AllowedMessages,
+		[]string{"/verana.vs.v1.MsgRegisterVerifiableService", "/verana.de.v1.MsgRevokeDelegateAuthorization", "/verana.gf.v1.MsgAcceptCorporationGovernanceFramework"}), err, fa)
 	evs, err = co.Propose(client, ctx, &detypes.MsgGrantDelegateAuthorization{Corporation: co.Policy, Signer: co.Policy, Grantee: co.DelegateAddr,
 		MsgTypes: []detypes.MsgType{detypes.MsgType_MSG_TYPE_REGISTER_VERIFIABLE_SERVICE, detypes.MsgType_MSG_TYPE_REVOKE_DELEGATE_AUTHORIZATION}})
 	c.Check("re-grant without a fee spend limit revokes the allowance", err == nil && len(evs.Of(detypes.EventTypeRevokeFeeAllowance)) == 1 && allowance() != nil, err)

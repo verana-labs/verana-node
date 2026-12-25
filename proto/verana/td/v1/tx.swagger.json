@@ -294,11 +294,14 @@
         },
         "params": {
           "$ref": "#/definitions/verana.td.v1.Params",
-          "description": "params defines the module parameters to update.\n\nNOTE: All parameters must be supplied."
+          "description": "params carries the values of the parameters named in keys; its other\nfields are ignored. A tu_decay_rate is stored as the pending rate, which\nthe first epoch boundary processed after the update applies; the rate in\nforce clears it."
         },
-        "pending_tu_decay_rate": {
-          "type": "string",
-          "description": "pending_tu_decay_rate, when set, replaces the tu_decay_rate waiting for the\nfirst epoch boundary processed after the update, including one in the same\nblock or a catch-up; the rate in force clears it. Unset keeps it."
+        "keys": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "keys names the parameters to update, by their field name in params."
         }
       },
       "description": "MsgUpdateParams is the Msg/UpdateParams request type."
@@ -323,7 +326,7 @@
         },
         "tu_decay_rate": {
           "type": "string",
-          "title": "the rate in force; an update sends it unchanged and stores a new rate\nthrough pending_tu_decay_rate"
+          "title": "the rate in force; an update stores a new rate as the pending rate"
         },
         "epoch_length": {
           "type": "string",

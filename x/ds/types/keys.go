@@ -23,4 +23,6 @@ var (
 	EpochBlocksKey = collections.NewPrefix(2)
 	// UnmeasuredBlockKey marks an open epoch with a block that had no last commit.
 	UnmeasuredBlockKey = collections.NewPrefix(3)
+	// SeatHeightKey holds the first block of each council seat by operator address.
+	SeatHeightKey = collections.NewPrefix(4)
 )

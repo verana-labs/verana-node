@@ -6,6 +6,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/verana-labs/verana-node/testutil/paramcheck"
 	"github.com/verana-labs/verana-node/x/vs/types"
 )
 
@@ -30,6 +31,7 @@ func TestParams_Validate(t *testing.T) {
 		{"vid_rotation_max_transition sub-second", func(p *types.Params) { p.VidRotationMaxTransition = 1500 * time.Millisecond }, false},
 		{"vs_account_fee_period zero", func(p *types.Params) { p.VsAccountFeePeriod = 0 }, false},
 		{"vs_account_fee_period negative", func(p *types.Params) { p.VsAccountFeePeriod = -time.Hour }, false},
+		{"vs_account_fee_period sub-second", func(p *types.Params) { p.VsAccountFeePeriod = 1500 * time.Millisecond }, false},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -42,4 +44,9 @@ func TestParams_Validate(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestParams_UpdateSetsEveryField(t *testing.T) {
+	cur := types.DefaultParams()
+	paramcheck.RequireSetters(t, cur, types.NewParams(1, 2, time.Hour, 2*time.Hour), cur.Update)
 }

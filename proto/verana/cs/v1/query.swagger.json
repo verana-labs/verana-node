@@ -16,10 +16,42 @@
     "application/json"
   ],
   "paths": {
-    "/cs/v1/get/{id}": {
+    "/cs/v1/get": {
       "get": {
         "summary": "GetCredentialSchema returns a credential schema by ID",
         "operationId": "Query_GetCredentialSchema",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/verana.cs.v1.QueryGetCredentialSchemaResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/google.rpc.Status"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "query",
+            "required": false,
+            "type": "string",
+            "format": "uint64"
+          }
+        ],
+        "tags": [
+          "Query"
+        ]
+      }
+    },
+    "/cs/v1/get/{id}": {
+      "get": {
+        "summary": "GetCredentialSchema returns a credential schema by ID",
+        "operationId": "Query_GetCredentialSchema2",
         "responses": {
           "200": {
             "description": "A successful response.",

@@ -35,6 +35,23 @@ var (
 	foundationAddr = sdk.AccAddress([]byte("foundation__________"))
 )
 
+// mockAccount lists the module accounts of the app.
+type mockAccount struct {
+	perms map[string]authtypes.PermissionsForAddress
+}
+
+func newMockAccount() *mockAccount {
+	m := &mockAccount{perms: map[string]authtypes.PermissionsForAddress{}}
+	for _, name := range []string{authtypes.FeeCollectorName, "transfer", "interchainaccounts", "protocolpool", "protocolpool_escrow", types.ModuleName} {
+		m.perms[name] = authtypes.NewPermissionsForAddress(name, nil)
+	}
+	return m
+}
+
+func (m *mockAccount) GetModulePermissions() map[string]authtypes.PermissionsForAddress {
+	return m.perms
+}
+
 type mockBank struct {
 	balances map[string]math.Int
 	burned   math.Int
@@ -153,7 +170,7 @@ func initFixture(t *testing.T) *fixture {
 		xr:           &mockXr{rate: &rate},
 		cdc:          encCfg.Codec,
 	}
-	f.keeper = keeper.NewKeeper(runtime.NewKVStoreService(storeKey), encCfg.Codec, addressCodec, authtypes.NewModuleAddress("council"), f.bank, f.staking, f.xr)
+	f.keeper = keeper.NewKeeper(runtime.NewKVStoreService(storeKey), encCfg.Codec, addressCodec, authtypes.NewModuleAddress("council"), newMockAccount(), f.bank, f.staking, f.xr)
 	f.keeper.SetTrustDepositKeeper(mockTd{})
 	if err := f.keeper.Params.Set(ctx, types.DefaultParams()); err != nil {
 		t.Fatalf("failed to set params: %v", err)

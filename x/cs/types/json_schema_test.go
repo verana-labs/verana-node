@@ -133,6 +133,34 @@ func TestValidateJSONSchema_ErrorText(t *testing.T) {
 	require.Less(t, len(err.Error()), 200, err.Error())
 }
 
+// json_schema is I-JSON, the input of JCS: what encoding/json would replace
+// with U+FFFD is refused, not stored.
+func TestValidateJSONSchema_IJSON(t *testing.T) {
+	for bad, want := range map[string]string{
+		schemaDoc(draft2020, `{"type":"string","pattern":"^\ud800$"}`, ""): "unpaired surrogate",
+		schemaDoc(draft2020, `{"const":"\udc00"}`, ""):                     "unpaired surrogate",
+		schemaDoc(draft2020, `{"const":"\ud800\u0041"}`, ""):               "unpaired surrogate",
+		schemaDoc(draft2020, `{"const":"a\ud83d"}`, ""):                    "unpaired surrogate",
+		schemaDoc(draft2020, `{"type":"string"}`, `,"\ud800":1`):           "unpaired surrogate",
+		schemaDoc(draft2020, `{"const":"\uffff"}`, ""):                     "noncharacter U+FFFF",
+		schemaDoc(draft2020, `{"const":"\uFDD0"}`, ""):                     "noncharacter U+FDD0",
+		schemaDoc(draft2020, `{"const":"\udbff\udfff"}`, ""):               "noncharacter U+10FFFF",
+		schemaDoc(draft2020, "{\"const\":\"\uFFFE\"}", ""):                 "noncharacter U+FFFE",
+		schemaDoc(draft2020, "{\"const\":\"\U0001FFFF\"}", ""):             "noncharacter U+1FFFF",
+		schemaDoc(draft2020, "{\"const\":\"\xff\xfe\"}", ""):               "not valid UTF-8",
+	} {
+		require.ErrorContains(t, types.ValidateJSONSchema(bad), want, bad)
+	}
+	for _, good := range []string{
+		schemaDoc(draft2020, `{"const":"\ud83d\ude00"}`, ""),
+		schemaDoc(draft2020, `{"const":"\\ud800"}`, ""),
+		schemaDoc(draft2020, `{"const":"\u00e9\ufffd\"\\"}`, ""),
+		schemaDoc(draft2020, "{\"const\":\"\u00e9\U0001F600\uFFFD\"}", ""),
+	} {
+		require.NoError(t, types.ValidateJSONSchema(good), good)
+	}
+}
+
 // The stored JCS form keeps every value submitted: a number that float64 changes
 // and a duplicate key are refused, not rewritten.
 func TestValidateJSONSchema_KeepsEveryValue(t *testing.T) {

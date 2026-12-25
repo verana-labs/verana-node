@@ -54,7 +54,7 @@ func TestExchangeRateEvents_CarryMsgThroughAProposal(t *testing.T) {
 	require.NoError(t, err)
 	keepertest.RequireEventMsg(t, proposal, types.EventTypeRevokeExchangeRateAuthorization, revoke)
 
-	params := &types.MsgUpdateParams{Signer: council, Params: types.DefaultParams()}
+	params := &types.MsgUpdateParams{Signer: council, Params: types.DefaultParams(), Keys: []string{"twap_window"}}
 	_, err = ms.UpdateParams(proposal, params)
 	require.NoError(t, err)
 	keepertest.RequireEventMsg(t, proposal, types.EventTypeUpdateModuleParameters, params)

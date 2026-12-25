@@ -134,6 +134,9 @@ func ExportGenesis(ctx sdk.Context, k keeper.Keeper) *types.GenesisState {
 		panic(fmt.Errorf("failed to export network_gas_price_native: %w", err))
 	}
 	genesis.NetworkGasPriceNative = &price
+	if t := ctx.BlockTime(); !t.IsZero() {
+		genesis.LastBlockTime = &t
+	}
 
 	return genesis
 }

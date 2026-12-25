@@ -2,10 +2,12 @@ package app
 
 import (
 	"encoding/json"
+	"time"
 
 	errorsmod "cosmossdk.io/errors"
 	cmtproto "github.com/cometbft/cometbft/proto/tendermint/types"
 	servertypes "github.com/cosmos/cosmos-sdk/server/types"
+	storetypes "github.com/cosmos/cosmos-sdk/store/v2/types"
 	sdkerrors "github.com/cosmos/cosmos-sdk/types/errors"
 	"github.com/cosmos/cosmos-sdk/x/staking"
 )
@@ -17,7 +19,12 @@ func (app *App) ExportAppStateAndValidators(forZeroHeight bool, _, modulesToExpo
 	if forZeroHeight {
 		return servertypes.ExportedApp{}, errorsmod.Wrap(sdkerrors.ErrNotSupported, "a zero-height export cannot be imported: export at the last height")
 	}
-	ctx := app.NewContextLegacy(true, cmtproto.Header{Height: app.LastBlockHeight()})
+	// The context carries the time of the last block, which x/td exports as last_block_time.
+	blockTime, err := app.lastBlockTime()
+	if err != nil {
+		return servertypes.ExportedApp{}, err
+	}
+	ctx := app.NewContextLegacy(true, cmtproto.Header{Height: app.LastBlockHeight(), Time: blockTime})
 
 	// We export at last height + 1, because that's the height at which
 	// CometBFT will start InitChain.
@@ -40,4 +47,23 @@ func (app *App) ExportAppStateAndValidators(forZeroHeight bool, _, modulesToExpo
 		Height:          height,
 		ConsensusParams: app.BaseApp.GetConsensusParams(ctx),
 	}, err
+}
+
+// lastBlockTime returns the time of the last committed block, zero before the first one.
+func (app *App) lastBlockTime() (time.Time, error) {
+	height := app.LastBlockHeight()
+	if height == 0 {
+		return time.Time{}, nil
+	}
+	cms, ok := app.CommitMultiStore().(interface {
+		GetCommitInfo(int64) (*storetypes.CommitInfo, error)
+	})
+	if !ok {
+		return time.Time{}, errorsmod.Wrap(sdkerrors.ErrNotSupported, "the store keeps no commit info to export the last block time from")
+	}
+	info, err := cms.GetCommitInfo(height)
+	if err != nil {
+		return time.Time{}, err
+	}
+	return info.Timestamp, nil
 }

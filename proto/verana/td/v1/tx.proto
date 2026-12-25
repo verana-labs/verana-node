@@ -32,18 +32,20 @@ message MsgUpdateParams {
   // signer is the council account.
   string signer = 1 [(cosmos_proto.scalar) = "cosmos.AddressString"];
 
-  // params defines the module parameters to update.
-  //
-  // NOTE: All parameters must be supplied.
+  // params carries the values of the parameters named in keys; its other
+  // fields are ignored. A tu_decay_rate is stored as the pending rate, which
+  // the first epoch boundary processed after the update applies; the rate in
+  // force clears it.
   Params params = 2 [
     (gogoproto.nullable) = false,
     (amino.dont_omitempty) = true
   ];
 
-  // pending_tu_decay_rate, when set, replaces the tu_decay_rate waiting for the
-  // first epoch boundary processed after the update, including one in the same
-  // block or a catch-up; the rate in force clears it. Unset keeps it.
-  string pending_tu_decay_rate = 3 [(gogoproto.customtype) = "cosmossdk.io/math.LegacyDec"];
+  reserved 3;
+  reserved "pending_tu_decay_rate";
+
+  // keys names the parameters to update, by their field name in params.
+  repeated string keys = 4;
 }
 
 // MsgUpdateParamsResponse defines the response structure for executing a

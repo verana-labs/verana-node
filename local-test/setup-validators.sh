@@ -341,9 +341,11 @@ for i in {1..5}; do
 done
 echo ']}' >> "$COUNCIL_FILE"
 
-# Seat the council: 5 corporations, 2/3 policy (4 of 5), short windows for local testing; no gentx
+# Seat the council: 5 corporations, 2/3 policy (4 of 5), short windows for local testing; no gentx.
+# A 60 s unbonding time suits throwaway local chains only, and the evidence window must not outlast it.
 docker run --rm -v $(pwd)/validator1:/root/.verana $DOCKER_IMAGE genesis add-council /root/.verana/config/council.json \
-    --voting-period 60s --min-execution-period 0s --unbonding-time 60s --keyring-backend test
+    --voting-period 60s --min-execution-period 0s --unbonding-time 60s \
+    --evidence-max-age-duration 60s --evidence-max-age-num-blocks 10 --keyring-backend test
 # Genesis exchange rate (XRG), fed by wallet1: without it no fee can be computed
 python3 "$(dirname "$0")/../scripts/add_genesis_exchange_rate.py" validator1/config/genesis.json \
     "$(docker run --rm -v $(pwd)/validator1:/root/.verana $DOCKER_IMAGE keys show wallet1 -a --keyring-backend test)"

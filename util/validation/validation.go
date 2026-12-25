@@ -1,6 +1,6 @@
 // Package validation provides shared, compile-once validators for the data
 // formats used across Verana modules (DID, Subresource Integrity digests,
-// BCP-47 language tags, and URLs).
+// BCP-47 language tags, and URIs).
 //
 // Each module previously carried its own copy of these validators with subtly
 // different regexes, so the same string could be accepted by one module and
@@ -11,9 +11,12 @@
 package validation
 
 import (
+	"encoding/base64"
 	"errors"
 	"net/url"
 	"regexp"
+	"slices"
+	"strings"
 
 	"golang.org/x/text/language"
 )
@@ -28,31 +31,33 @@ var didRe = regexp.MustCompile(`^did:[a-z0-9]+:[A-Za-z0-9._:/%\-]+(#[^\s]*)?(\?[
 // IsValidDID reports whether s is a syntactically valid DID (or DID URL).
 func IsValidDID(s string) bool { return didRe.MatchString(s) }
 
-// digestSRIRe enforces W3C Subresource Integrity digest syntax: one of the
-// sha256/sha384/sha512 algorithms, a hyphen, then a base64 body with up to two
-// `=` padding characters.
-//
-// NOTE: this validates the SRI shape only, not that the base64 body decodes to
-// the algorithm's exact hash length (32/48/64 bytes). The chain never recomputes
-// or verifies the hash against content — it only stores the digest string — so
-// exact-length enforcement is non-load-bearing hardening, and adding it would
-// reject the short fixtures used throughout the module test suites for marginal
-// benefit.
-var digestSRIRe = regexp.MustCompile(`^(sha256|sha384|sha512)-[A-Za-z0-9+/]+={0,2}$`)
+// sriDigestLength is the digest length of each accepted SRI hash algorithm.
+var sriDigestLength = map[string]int{"sha384": 48, "sha512": 64}
 
-// IsValidDigestSRI reports whether s is a valid SRI digest string,
-// e.g. "sha256-<base64>". An empty string is not valid; callers that treat the
-// digest as optional must guard the empty case themselves.
-func IsValidDigestSRI(s string) bool { return digestSRIRe.MatchString(s) }
+var base64Re = regexp.MustCompile(`^[A-Za-z0-9+/]+={0,2}$`)
 
-// IsValidBCP47 reports whether s is a well-formed BCP-47 language tag. It accepts
-// well-formed tags even when a subtag value is not registered (BCP-47 requires
-// well-formedness, not registration), and rejects syntactically malformed input.
-// It intentionally imposes no arbitrary length cap: valid tags such as
-// "hy-Latn-IT-arevela" exceed the 17-character limits the old per-module regexes
-// used.
+// IsValidDigestSRI reports whether s is exactly one SRI hash-expression with no
+// option: sha384 or sha512, "-", then the padded standard base64 of a digest of
+// that length.
+func IsValidDigestSRI(s string) bool {
+	alg, value, ok := strings.Cut(s, "-")
+	n, known := sriDigestLength[alg]
+	if !ok || !known || !base64Re.MatchString(value) {
+		return false
+	}
+	digest, err := base64.StdEncoding.Strict().DecodeString(value)
+	return err == nil && len(digest) == n
+}
+
+// MaxLanguageTagLength bounds a language tag, as the spec's string(17) language fields.
+const MaxLanguageTagLength = 17
+
+// IsValidBCP47 reports whether s is a well-formed BCP-47 language tag of at
+// most MaxLanguageTagLength characters. It accepts well-formed tags even when a
+// subtag value is not registered (BCP-47 requires well-formedness, not
+// registration).
 func IsValidBCP47(s string) bool {
-	if s == "" {
+	if s == "" || len(s) > MaxLanguageTagLength || !wellFormedLanguageTag(s) {
 		return false
 	}
 	_, err := language.Parse(s)
@@ -66,25 +71,98 @@ func IsValidBCP47(s string) bool {
 	return errors.As(err, &ve)
 }
 
-// IsValidURL reports whether s is a valid absolute http(s) URL with a non-empty
-// host. The old per-module validators checked only the scheme, so host-less
-// strings like "http://" passed; this requires a host.
-func IsValidURL(s string) bool {
-	if s == "" {
+var irregularLanguageTags = []string{
+	"en-gb-oed", "i-ami", "i-bnn", "i-default", "i-enochian", "i-hak", "i-klingon", "i-lux", "i-mingo",
+	"i-navajo", "i-pwn", "i-tao", "i-tay", "i-tsu", "sgn-be-fr", "sgn-be-nl", "sgn-ch-de",
+}
+
+// wellFormedLanguageTag matches the Language-Tag ABNF of RFC 5646 section 2.1.
+func wellFormedLanguageTag(s string) bool {
+	if slices.Contains(irregularLanguageTags, strings.ToLower(s)) {
+		return true
+	}
+	sub := strings.Split(s, "-")
+	for _, t := range sub {
+		if len(t) == 0 || len(t) > 8 || !allOf(t, isAlnum) {
+			return false
+		}
+	}
+	isX := func(t string) bool { return t == "x" || t == "X" }
+	if isX(sub[0]) {
+		return len(sub) > 1
+	}
+	first := sub[0]
+	if !allOf(first, isAlpha) || len(first) < 2 {
 		return false
 	}
-	u, err := url.Parse(s)
-	if err != nil {
+	i := 1
+	if len(first) <= 3 {
+		for n := 0; n < 3 && i < len(sub) && len(sub[i]) == 3 && allOf(sub[i], isAlpha); n++ {
+			i++
+		}
+	}
+	if i < len(sub) && len(sub[i]) == 4 && allOf(sub[i], isAlpha) {
+		i++
+	}
+	if i < len(sub) && (len(sub[i]) == 2 && allOf(sub[i], isAlpha) || len(sub[i]) == 3 && allOf(sub[i], isDigit)) {
+		i++
+	}
+	for i < len(sub) && (len(sub[i]) >= 5 || len(sub[i]) == 4 && isDigit(sub[i][0])) {
+		i++
+	}
+	for i < len(sub) && len(sub[i]) == 1 && !isX(sub[i]) {
+		i++
+		start := i
+		for i < len(sub) && len(sub[i]) >= 2 {
+			i++
+		}
+		if i == start {
+			return false
+		}
+	}
+	if i < len(sub) && isX(sub[i]) {
+		return len(sub)-i > 1
+	}
+	return i == len(sub)
+}
+
+func isAlpha(c byte) bool { return 'a' <= c && c <= 'z' || 'A' <= c && c <= 'Z' }
+
+func isDigit(c byte) bool { return '0' <= c && c <= '9' }
+
+func isAlnum(c byte) bool { return isAlpha(c) || isDigit(c) }
+
+func allOf(s string, f func(byte) bool) bool {
+	for i := 0; i < len(s); i++ {
+		if !f(s[i]) {
+			return false
+		}
+	}
+	return true
+}
+
+// MaxDocURLLength bounds a document URL, as the spec's string(512) url fields.
+const MaxDocURLLength = 512
+
+// IsValidDocURL reports whether s is an RFC 3986 URI of at most MaxDocURLLength
+// characters, without fragment, whose scheme is written "https" or "ipfs" in
+// lower case; an https URI has a non-empty host.
+func IsValidDocURL(s string) bool {
+	if len(s) > MaxDocURLLength || strings.Contains(s, "#") || !IsURI(s) {
 		return false
 	}
-	if u.Scheme != "http" && u.Scheme != "https" {
-		return false
+	switch {
+	case strings.HasPrefix(s, "ipfs:"):
+		return true
+	case strings.HasPrefix(s, "https:"):
+		u, err := url.Parse(s)
+		return err == nil && u.Hostname() != ""
 	}
-	return u.Host != ""
+	return false
 }
 
 // IsValidURI reports whether s is a non-empty absolute URI (any scheme), broader
-// than IsValidURL. Used where the spec asks for a "valid URI" (MOD-CS-MSG-5).
+// than IsValidDocURL. Used where the spec asks for a "valid URI" (MOD-CS-MSG-5).
 func IsValidURI(s string) bool {
 	if s == "" {
 		return false

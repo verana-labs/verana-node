@@ -11,6 +11,7 @@ const (
 	AttributeKeyValidator             = "validator"
 	AttributeKeySignedBlocks          = "signed_blocks"
 	AttributeKeyMemberBlocks          = "member_blocks"
+	AttributeKeySeatDelayBlocks       = "seat_delay_blocks"
 	AttributeKeyValidatorPayout       = "validator_payout"
 	AttributeKeyPayoutError           = "payout_error"
 	AttributeKeyCouncilPayout         = "council_payout"

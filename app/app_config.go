@@ -1,8 +1,6 @@
 package app
 
 import (
-	"time"
-
 	runtimev1alpha1 "cosmossdk.io/api/cosmos/app/runtime/v1alpha1"
 	appv1alpha1 "cosmossdk.io/api/cosmos/app/v1alpha1"
 	authmodulev1 "cosmossdk.io/api/cosmos/auth/module/v1"
@@ -147,6 +145,8 @@ var (
 		// cosmos sdk modules
 		banktypes.ModuleName,
 		crisistypes.ModuleName,
+		// before staking, so that a released record goes in the same block
+		poamoduletypes.ModuleName,
 		stakingtypes.ModuleName,
 		feegrant.ModuleName,
 		group.ModuleName,
@@ -198,6 +198,8 @@ var (
 		stakingtypes.BondedPoolName,
 		stakingtypes.NotBondedPoolName,
 		nft.ModuleName,
+		ibctransfertypes.ModuleName,
+		icatypes.ModuleName,
 		acmoduletypes.ModuleName,
 	}
 
@@ -289,7 +291,7 @@ var (
 			{
 				Name: group.ModuleName,
 				Config: appconfig.WrapAny(&groupmodulev1.Module{
-					MaxExecutionPeriod: durationpb.New(time.Second * 1209600),
+					MaxExecutionPeriod: durationpb.New(poamoduletypes.GroupMaxExecutionPeriod),
 					MaxMetadataLen:     255,
 				}),
 			},

@@ -124,8 +124,8 @@ async function main() {
       signer: account.address,
       vsId: await registerVerifiableService(client, account.address, setup.authorityAddress, ecDid),
       language: "en",
-      docUrl: "http://cs-ts-proto-test-ecosystem.com/doc-v1",
-      docDigestSri: "sha384-MzNNbQTWCSUSi0bbz7dbua+RcENv7C6FvlmYJ1Y+I727HsPOHdzwELMYO9Mz68M26",
+      docUrl: "https://cs-ts-proto-test-ecosystem.com/doc-v1",
+      docDigestSri: "sha384-MzNNbQTWCSUSi0bbz7dbua+RcENv7C6FvlmYJ1Y+I727HsPOHdzwELMYO9Mz68M2",
     }),
   };
 

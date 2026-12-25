@@ -22,6 +22,7 @@ func TestMsgUpdateParams(t *testing.T) {
 	authorityStr, err := f.addressCodec.BytesToString(f.keeper.GetAuthority())
 	require.NoError(t, err)
 
+	key := []string{"twap_window"}
 	testCases := []struct {
 		name   string
 		input  *types.MsgUpdateParams
@@ -29,30 +30,45 @@ func TestMsgUpdateParams(t *testing.T) {
 	}{
 		{
 			name:   "invalid signer",
-			input:  &types.MsgUpdateParams{Signer: "invalid", Params: params},
+			input:  &types.MsgUpdateParams{Signer: "invalid", Params: params, Keys: key},
 			expErr: types.ErrInvalidSigner,
 		},
 		{
+			name:   "no keys",
+			input:  &types.MsgUpdateParams{Signer: authorityStr, Params: types.NewParams(15 * time.Minute)},
+			expErr: types.ErrInvalidParams,
+		},
+		{
+			name:   "unknown key",
+			input:  &types.MsgUpdateParams{Signer: authorityStr, Params: types.NewParams(15 * time.Minute), Keys: []string{"max_validity_duration"}},
+			expErr: types.ErrInvalidParams,
+		},
+		{
 			name:   "zero twap_window is rejected",
-			input:  &types.MsgUpdateParams{Signer: authorityStr, Params: types.Params{}},
+			input:  &types.MsgUpdateParams{Signer: authorityStr, Params: types.Params{}, Keys: key},
 			expErr: types.ErrInvalidParams,
 		},
 		{
 			name:   "negative twap_window is rejected",
-			input:  &types.MsgUpdateParams{Signer: authorityStr, Params: types.NewParams(-time.Minute)},
+			input:  &types.MsgUpdateParams{Signer: authorityStr, Params: types.NewParams(-time.Minute), Keys: key},
 			expErr: types.ErrInvalidParams,
 		},
 		{
 			name:  "all good",
-			input: &types.MsgUpdateParams{Signer: authorityStr, Params: types.NewParams(15 * time.Minute)},
+			input: &types.MsgUpdateParams{Signer: authorityStr, Params: types.NewParams(15 * time.Minute), Keys: key},
 		},
 	}
 
 	for _, tc := range testCases {
 		t.Run(tc.name, func(t *testing.T) {
-			_, err := ms.UpdateParams(f.ctx, tc.input)
+			before, err := f.keeper.Params.Get(f.ctx)
+			require.NoError(t, err)
+			_, err = ms.UpdateParams(f.ctx, tc.input)
 			if tc.expErr != nil {
 				require.ErrorIs(t, err, tc.expErr)
+				after, err := f.keeper.Params.Get(f.ctx)
+				require.NoError(t, err)
+				require.Equal(t, before, after)
 				return
 			}
 			require.NoError(t, err)
@@ -68,7 +84,7 @@ func TestMsgUpdateParams_EmitsMsg(t *testing.T) {
 	ms := keeper.NewMsgServerImpl(f.keeper)
 	f.ctx = events.WithProposal(sdk.UnwrapSDKContext(f.ctx))
 
-	_, err := ms.UpdateParams(f.ctx, &types.MsgUpdateParams{Signer: f.authority(t), Params: types.NewParams(15 * time.Minute)})
+	_, err := ms.UpdateParams(f.ctx, &types.MsgUpdateParams{Signer: f.authority(t), Params: types.NewParams(15 * time.Minute), Keys: []string{"twap_window"}})
 	require.NoError(t, err)
 
 	attrs := eventAttrs(t, f, types.EventTypeUpdateModuleParameters)

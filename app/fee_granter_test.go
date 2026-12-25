@@ -174,6 +174,12 @@ func (e *feeGranterEnv) signedTx(t *testing.T, signer cryptotypes.PrivKey, grant
 
 func (e *feeGranterEnv) signedTxWith(t *testing.T, signer cryptotypes.PrivKey, granter sdk.AccAddress, gas uint64, fee sdk.Coins, msgs ...sdk.Msg) []byte {
 	t.Helper()
+	return e.signedTxAt(t, signer, granter, 0, gas, fee, msgs...)
+}
+
+// signedTxAt is signedTxWith at the sequence of the signer plus ahead, for a transaction that follows others of the signer.
+func (e *feeGranterEnv) signedTxAt(t *testing.T, signer cryptotypes.PrivKey, granter sdk.AccAddress, ahead uint64, gas uint64, fee sdk.Coins, msgs ...sdk.Msg) []byte {
+	t.Helper()
 	txCfg := e.app.TxConfig()
 	acc := e.app.AccountKeeper.GetAccount(e.app.NewContext(true), sdk.AccAddress(signer.PubKey().Address()))
 	signMode, err := authsign.APISignModeToInternal(txCfg.SignModeHandler().DefaultMode())
@@ -189,12 +195,12 @@ func (e *feeGranterEnv) signedTxWith(t *testing.T, signer cryptotypes.PrivKey, g
 	sig := signing.SignatureV2{
 		PubKey:   signer.PubKey(),
 		Data:     &signing.SingleSignatureData{SignMode: signMode},
-		Sequence: acc.GetSequence(),
+		Sequence: acc.GetSequence() + ahead,
 	}
 	require.NoError(t, b.SetSignatures(sig))
 	signBytes, err := authsign.GetSignBytesAdapter(t.Context(), txCfg.SignModeHandler(), signMode, authsign.SignerData{
 		Address: acc.GetAddress().String(), ChainID: feeGranterChainID,
-		AccountNumber: acc.GetAccountNumber(), Sequence: acc.GetSequence(), PubKey: signer.PubKey(),
+		AccountNumber: acc.GetAccountNumber(), Sequence: acc.GetSequence() + ahead, PubKey: signer.PubKey(),
 	}, b.GetTx())
 	require.NoError(t, err)
 	sig.Data.(*signing.SingleSignatureData).Signature, err = signer.Sign(signBytes)

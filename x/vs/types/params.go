@@ -4,6 +4,8 @@ import (
 	"time"
 
 	errorsmod "cosmossdk.io/errors"
+
+	"github.com/verana-labs/verana-node/util/paramkeys"
 )
 
 const (
@@ -39,8 +41,20 @@ func (p Params) Validate() error {
 	if p.VidRotationMaxTransition <= 0 || p.VidRotationMaxTransition%time.Second != 0 {
 		return errorsmod.Wrap(ErrInvalidParams, "vid_rotation_max_transition must be a positive whole number of seconds")
 	}
-	if p.VsAccountFeePeriod <= 0 {
-		return errorsmod.Wrap(ErrInvalidParams, "vs_account_fee_period must be positive")
+	if p.VsAccountFeePeriod <= 0 || p.VsAccountFeePeriod%time.Second != 0 {
+		return errorsmod.Wrap(ErrInvalidParams, "vs_account_fee_period must be a positive whole number of seconds")
 	}
 	return nil
+}
+
+var updatable = map[string]paramkeys.Setter[Params]{
+	"vs_registration_deposit":     func(d *Params, s Params) { d.VsRegistrationDeposit = s.VsRegistrationDeposit },
+	"ecosystem_creation_deposit":  func(d *Params, s Params) { d.EcosystemCreationDeposit = s.EcosystemCreationDeposit },
+	"vid_rotation_max_transition": func(d *Params, s Params) { d.VidRotationMaxTransition = s.VidRotationMaxTransition },
+	"vs_account_fee_period":       func(d *Params, s Params) { d.VsAccountFeePeriod = s.VsAccountFeePeriod },
+}
+
+// Update returns p with the parameters of u named in keys [MOD-VS-MSG-4-3].
+func (p Params) Update(u Params, keys []string) (Params, error) {
+	return paramkeys.Apply(p, u, keys, updatable, ErrInvalidParams)
 }

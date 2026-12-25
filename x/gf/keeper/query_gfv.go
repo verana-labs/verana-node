@@ -2,7 +2,6 @@ package keeper
 
 import (
 	"context"
-	"strings"
 
 	"cosmossdk.io/collections"
 	"google.golang.org/grpc/codes"
@@ -74,6 +73,7 @@ func (k Keeper) subjectLanguage(ctx context.Context, gfv types.GovernanceFramewo
 func (k Keeper) collectDocs(ctx context.Context, gfvID uint64, preferredLang, subjectLang string) ([]types.GovernanceFrameworkDocument, error) {
 	var out []types.GovernanceFrameworkDocument
 	var preferred, subject, earliest *types.GovernanceFrameworkDocument
+	preferredKey, subjectKey := types.LanguageKey(preferredLang), types.LanguageKey(subjectLang)
 	rng := collections.NewPrefixedPairRange[uint64, string](gfvID)
 	if err := k.GFDocumentByGFVLang.Walk(ctx, rng, func(_ collections.Pair[uint64, string], id uint64) (bool, error) {
 		d, err := k.GFDocument.Get(ctx, id)
@@ -85,9 +85,9 @@ func (k Keeper) collectDocs(ctx context.Context, gfvID uint64, preferredLang, su
 			return false, nil
 		}
 		switch {
-		case preferred == nil && strings.EqualFold(d.Language, preferredLang):
+		case preferred == nil && types.LanguageKey(d.Language) == preferredKey:
 			preferred = &d
-		case subject == nil && subjectLang != "" && strings.EqualFold(d.Language, subjectLang):
+		case subject == nil && subjectLang != "" && types.LanguageKey(d.Language) == subjectKey:
 			subject = &d
 		}
 		if earliest == nil || d.Created.Before(earliest.Created) || (d.Created.Equal(earliest.Created) && d.Id < earliest.Id) {

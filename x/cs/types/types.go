@@ -11,6 +11,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+	"unicode/utf16"
+	"unicode/utf8"
 
 	"cosmossdk.io/errors"
 	sdk "github.com/cosmos/cosmos-sdk/types"
@@ -121,6 +123,9 @@ func ValidateJSONSchema(schemaJSON string) error {
 		return fmt.Errorf("json schema cannot be empty")
 	}
 
+	if err := checkIJSON(schemaJSON); err != nil {
+		return err
+	}
 	schemaDoc, err := decodeSchema(schemaJSON)
 	if err != nil {
 		return err
@@ -160,6 +165,53 @@ func ValidateJSONSchema(schemaJSON string) error {
 		return err
 	}
 	return validateAgainstMetaSchema(canonical, schemaDoc["$schema"])
+}
+
+// checkIJSON refuses what I-JSON (RFC 7493), the input of JCS, excludes and
+// encoding/json would replace with U+FFFD: invalid UTF-8, a \u escape of an
+// unpaired surrogate, and a noncharacter, raw or escaped.
+func checkIJSON(s string) error {
+	if !utf8.ValidString(s) {
+		return fmt.Errorf("json schema is not valid UTF-8")
+	}
+	for i := 0; i < len(s); {
+		r, size := utf8.DecodeRuneInString(s[i:])
+		switch {
+		case r != '\\':
+			i += size
+		case i+1 < len(s) && s[i+1] == 'u':
+			hi, ok := hex4(s, i+2)
+			if !ok {
+				return nil // the decoder refuses a malformed escape
+			}
+			r, i = hi, i+6
+			if utf16.IsSurrogate(hi) {
+				lo, ok := hex4(s, i+2)
+				if hi >= 0xDC00 || !ok || !strings.HasPrefix(s[i:], `\u`) || lo < 0xDC00 || lo > 0xDFFF {
+					return fmt.Errorf("json schema has an unpaired surrogate escape at byte %d", i-6)
+				}
+				r, i = utf16.DecodeRune(hi, lo), i+6
+			}
+		default:
+			i += 2
+		}
+		if isNoncharacter(r) {
+			return fmt.Errorf("json schema has the noncharacter U+%04X", r)
+		}
+	}
+	return nil
+}
+
+func hex4(s string, at int) (rune, bool) {
+	if at+4 > len(s) {
+		return 0, false
+	}
+	v, err := strconv.ParseUint(s[at:at+4], 16, 16)
+	return rune(v), err == nil
+}
+
+func isNoncharacter(r rune) bool {
+	return r >= 0xFDD0 && r <= 0xFDEF || r&0xFFFE == 0xFFFE
 }
 
 // decodeSchema parses a json_schema object, refusing a duplicate key, a number

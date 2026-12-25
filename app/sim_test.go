@@ -311,6 +311,7 @@ func TestAppSimulationAfterImport(t *testing.T) {
 		AppStateBytes: exported.AppState,
 		ChainId:       SimAppChainID,
 		InitialHeight: exported.Height,
+		Time:          exportTime(t, newApp, exported),
 	})
 	require.NoError(t, err)
 

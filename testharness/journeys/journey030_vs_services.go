@@ -70,6 +70,8 @@ func RunVerifiableServicesJourney(ctx context.Context, client cosmosclient.Clien
 	c.Check("register a service with a VS account configuration", err == nil && vsID > 0 && reg[vstypes.AttributeKeyVid] == vid && reg[vstypes.AttributeKeyVsAccount] == svc1Addr, err, reg)
 	c.Check("registration deposit is vs_registration_deposit at the block rate", deposit.Equal(expected), deposit, " != ", expected)
 	c.Check("corporation paid the registration deposit", before.Sub(c.Balance(client, ctx, co.Policy)).Equal(expected), before.Sub(c.Balance(client, ctx, co.Policy)))
+	c.Check("deposit transferred to the distribution pool", lib.VsTransferred(evs, co.Policy, lib.VsPoolAddress()).Equal(lib.Uvna(expected)),
+		lib.VsTransferred(evs, co.Policy, lib.VsPoolAddress()))
 	set := evs.First("set_vs_account_authorization")
 	c.Check("VS account authorization event", set.Uint("vs_id") == vsID && set["fee_allowance_total"] == fee.String(), set)
 	got := service(vsID)
