@@ -393,7 +393,7 @@ func TestCreateCredentialSchema_HugeExponents(t *testing.T) {
 }
 
 // Patterns of counted repeats fill 8 KiB at the cost of any other schema:
-// format "regex" parses each pattern without compiling it.
+// each pattern is read in one pass, without compiling it.
 func TestCreateCredentialSchema_CountedRepeats(t *testing.T) {
 	f, _ := newDeclFixture(t)
 	var branches []string
