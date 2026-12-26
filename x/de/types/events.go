@@ -9,6 +9,8 @@ const (
 	EventTypeSetVSAccountAuthorization    = "set_vs_account_authorization"
 	EventTypeRevokeVSAccountAuthorization = "revoke_vs_account_authorization"
 
+	EventTypeUpdateModuleParameters = "update_module_parameters"
+
 	EventTypeGrantSponsorship  = "grant_sponsorship"
 	EventTypeRevokeSponsorship = "revoke_sponsorship"
 	// FUND-CHECK-1 step 1 failed for a corporation with an active sponsor.

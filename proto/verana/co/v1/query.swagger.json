@@ -158,14 +158,22 @@
         },
         "vs_id": {
           "type": "string",
-          "format": "uint64"
+          "format": "uint64",
+          "description": "vs_id is the entry of the corporation's own identifier; 0 while it has none."
         }
       },
       "description": "CorporationWithGF is the query response shape including nested governance\nframework versions (each with its documents), returned by MOD-CO-QRY-1."
     },
     "verana.co.v1.Params": {
       "type": "object",
-      "description": "Params defines the parameters for the x/co module.\nThe module has no parameters at this time; the message is kept for forward\ncompatibility so that parameters the council adds later can land without proto\nmigrations."
+      "properties": {
+        "corporation_creation_fee": {
+          "type": "string",
+          "format": "uint64",
+          "title": "creation fee of a Corporation entry, in minor units of the main fiat currency"
+        }
+      },
+      "description": "Params holds the Corporation group of GlobalVariables."
     },
     "verana.co.v1.QueryGetCorporationResponse": {
       "type": "object",

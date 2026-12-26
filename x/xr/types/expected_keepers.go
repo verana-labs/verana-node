@@ -2,6 +2,7 @@ package types
 
 import (
 	"context"
+	"time"
 
 	"cosmossdk.io/core/address"
 	sdk "github.com/cosmos/cosmos-sdk/types"
@@ -23,9 +24,11 @@ type BankKeeper interface {
 	HasSupply(context.Context, string) bool
 }
 
-// TrustDepositKeeper serves main_fiat_currency, the base asset of the genesis exchange rate.
+// TrustDepositKeeper serves main_fiat_currency, the base asset of the genesis exchange rate, and the epoch grid.
 type TrustDepositKeeper interface {
 	MainFiatCurrency(ctx context.Context) string
+	// EpochAt returns the number of the epoch t falls in.
+	EpochAt(ctx context.Context, t time.Time) (uint64, error)
 }
 
 // TransferKeeper serves the denom trace of an ibc/ denom, for the COIN existence check.

@@ -7,16 +7,14 @@ import (
 
 	"cosmossdk.io/math"
 	"github.com/ignite/cli/v28/ignite/pkg/cosmosclient"
-
-	vstypes "github.com/verana-labs/verana-node/x/vs/types"
 )
 
 // Needs a journey may declare in its registry entry.
 const (
-	PlatformNeedCouncil    = "council"              // the keyring votes for enough council seats to pass a proposal
-	PlatformNeedShortEpoch = "short-epoch"          // epoch_length is at most SHORT_EPOCH_MAX
-	PlatformNeedLocal      = "local"                // NETWORK=local: local genesis keys and coins, or changes a shared network must not see
-	PlatformNeedDeposit    = "registration-deposit" // vs_registration_deposit is positive, or council keys to set it
+	PlatformNeedCouncil    = "council"       // the keyring votes for enough council seats to pass a proposal
+	PlatformNeedShortEpoch = "short-epoch"   // epoch_length is at most SHORT_EPOCH_MAX
+	PlatformNeedLocal      = "local"         // NETWORK=local: local genesis keys and coins, or changes a shared network must not see
+	PlatformNeedFees       = "creation-fees" // every creation fee is positive, or council keys to set them
 )
 
 // PlatformStatus describes the chain and keys of a run.
@@ -106,16 +104,16 @@ func PlatformUnmet(ctx context.Context, client cosmosclient.Client, need string)
 		if !PlatformIsLocal() {
 			return "a local chain: NETWORK is " + PlatformConfig().Network
 		}
-	case PlatformNeedDeposit:
-		p, err := vstypes.NewQueryClient(client.Context()).Params(ctx, &vstypes.QueryParamsRequest{})
+	case PlatformNeedFees:
+		msgs, err := creationFeeMsgs(client, ctx, func(_ string, now, harness uint64) (uint64, bool) { return harness, now == 0 })
 		if err != nil {
-			return "registration deposit: " + err.Error()
+			return "creation fees: " + err.Error()
 		}
-		if p.Params.VsRegistrationDeposit > 0 {
+		if len(msgs) == 0 {
 			return ""
 		}
 		if s, err := PlatformCouncil(ctx, client); err != nil || !s.Passes {
-			return "council keys to set vs_registration_deposit, which is 0"
+			return "council keys to set the creation fees, some of which are 0"
 		}
 	default:
 		return "unknown need " + need

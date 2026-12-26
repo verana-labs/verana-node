@@ -10,51 +10,50 @@ import (
 	"github.com/verana-labs/verana-node/testharness/lib"
 	detypes "github.com/verana-labs/verana-node/x/de/types"
 	ectypes "github.com/verana-labs/verana-node/x/ec/types"
-	vstypes "github.com/verana-labs/verana-node/x/vs/types"
 )
 
 func init() {
-	Register(Journey{ID: 61, Area: "ec", Name: "Create Ecosystem: creation deposit, delegate spend, funding account and sponsor", Run: RunEcCreationDepositJourney,
+	Register(Journey{ID: 61, Area: "ec", Name: "Create Ecosystem: creation fees, delegate spend, funding account and sponsor", Run: RunEcCreationDepositJourney,
 		Needs: []string{"council"}})
 }
 
-// ecSetCreationDeposit has the council set ecosystem_creation_deposit, keeping the other vs parameters.
-func ecSetCreationDeposit(ctx context.Context, client cosmosclient.Client, v uint64) error {
-	p, err := vstypes.NewQueryClient(client.Context()).Params(ctx, &vstypes.QueryParamsRequest{})
+// ecSetCreationFee has the council set ecosystem_creation_fee.
+func ecSetCreationFee(ctx context.Context, client cosmosclient.Client, v uint64) error {
+	p, err := ectypes.NewQueryClient(client.Context()).Params(ctx, &ectypes.QueryParamsRequest{})
 	if err != nil {
 		return err
 	}
-	p.Params.EcosystemCreationDeposit = v
-	return lib.CouncilAct(client, ctx, "set ecosystem_creation_deposit", &vstypes.MsgUpdateParams{Signer: lib.CouncilAuthority(), Params: p.Params, Keys: []string{"ecosystem_creation_deposit"}})
+	p.Params.EcosystemCreationFee = v
+	return lib.CouncilAct(client, ctx, "set ecosystem_creation_fee", &ectypes.MsgUpdateParams{Signer: lib.CouncilAuthority(), Params: p.Params, Keys: []string{"ecosystem_creation_fee"}})
 }
 
-// RunEcCreationDepositJourney covers MOD-ES-MSG-1-2-2 and the deposit of MOD-ES-MSG-1-3: the native value of
-// ecosystem_creation_deposit at the block rate moves to the distribution pool from the account FUND-CHECK-1
-// resolves, and counts as the consumed amount of the delegate (AUTHZ-CHECK-1 step 3).
+// RunEcCreationDepositJourney covers MOD-ES-MSG-1-2-2 and the fees of MOD-ES-MSG-1-3: the native value of
+// ecosystem_creation_fee and gf_document_creation_fee at the block rate moves to the distribution pool from the
+// account FUND-CHECK-1 resolves, and counts as the consumed amount of the delegate (AUTHZ-CHECK-1 step 3).
 func RunEcCreationDepositJourney(ctx context.Context, client cosmosclient.Client) (err error) {
 	var c lib.Checks
-	p, err := vstypes.NewQueryClient(client.Context()).Params(ctx, &vstypes.QueryParamsRequest{})
+	p, err := ectypes.NewQueryClient(client.Context()).Params(ctx, &ectypes.QueryParamsRequest{})
 	if err != nil {
 		return err
 	}
-	if p.Params.EcosystemCreationDeposit == 0 {
-		if err := ecSetCreationDeposit(ctx, client, 3); err != nil {
+	if p.Params.EcosystemCreationFee == 0 {
+		if err := ecSetCreationFee(ctx, client, 3); err != nil {
 			return err
 		}
 		defer func() {
 			var cancel context.CancelFunc
 			ctx, cancel = lib.CleanupContext(ctx)
 			defer cancel()
-			if rerr := ecSetCreationDeposit(ctx, client, 0); rerr != nil && err == nil {
+			if rerr := ecSetCreationFee(ctx, client, 0); rerr != nil && err == nil {
 				err = rerr
 			}
 		}()
 	}
-	deposit, err := lib.EcCreationDeposit(client, ctx)
+	deposit, err := lib.EcCreationFee(client, ctx)
 	if err != nil {
 		return err
 	}
-	c.Check("creation deposit priced in uvna at the block rate", deposit.IsPositive(), deposit)
+	c.Check("creation fees priced in uvna at the block rate", deposit.IsPositive(), deposit)
 	pool := lib.EcModuleAddress("ds")
 
 	types := []detypes.MsgType{detypes.MsgType_MSG_TYPE_CREATE_ECOSYSTEM}
@@ -85,7 +84,7 @@ func RunEcCreationDepositJourney(ctx context.Context, client cosmosclient.Client
 		evs, err := run()
 		after := c.Balance(client, ctx, payer)
 		ev := evs.First(ectypes.EventTypeCreateEcosystem)
-		c.Check(name, err == nil && ev["deposit"] == deposit.String() && ev["funding_account"] == payer && before.Sub(after).Equal(deposit) &&
+		c.Check(name, err == nil && ev[ectypes.AttributeKeyCreationFee] == deposit.String() && ev["funding_account"] == payer && before.Sub(after).Equal(deposit) &&
 			lib.EcTransferred(evs, payer, pool, lib.Uvna(deposit)), err, ev, " paid ", before.Sub(after))
 		return evs
 	}

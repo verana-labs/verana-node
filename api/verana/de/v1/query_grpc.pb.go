@@ -19,6 +19,7 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
+	Query_Params_FullMethodName                     = "/verana.de.v1.Query/Params"
 	Query_ListDelegateAuthorizations_FullMethodName = "/verana.de.v1.Query/ListDelegateAuthorizations"
 	Query_GetDelegateAuthorization_FullMethodName   = "/verana.de.v1.Query/GetDelegateAuthorization"
 	Query_GetSponsorship_FullMethodName             = "/verana.de.v1.Query/GetSponsorship"
@@ -31,6 +32,8 @@ const (
 //
 // Query defines the gRPC querier service.
 type QueryClient interface {
+	// [MOD-DE-QRY-7] Params returns the module parameters.
+	Params(ctx context.Context, in *QueryParamsRequest, opts ...grpc.CallOption) (*QueryParamsResponse, error)
 	// [MOD-DE-QRY-1] ListDelegateAuthorizations returns the delegate authorizations of a corporation.
 	ListDelegateAuthorizations(ctx context.Context, in *QueryListDelegateAuthorizationsRequest, opts ...grpc.CallOption) (*QueryListDelegateAuthorizationsResponse, error)
 	// [MOD-DE-QRY-3] GetDelegateAuthorization returns the DelegateAuthorization of (corporation_id, delegate).
@@ -49,6 +52,16 @@ type queryClient struct {
 
 func NewQueryClient(cc grpc.ClientConnInterface) QueryClient {
 	return &queryClient{cc}
+}
+
+func (c *queryClient) Params(ctx context.Context, in *QueryParamsRequest, opts ...grpc.CallOption) (*QueryParamsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(QueryParamsResponse)
+	err := c.cc.Invoke(ctx, Query_Params_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
 }
 
 func (c *queryClient) ListDelegateAuthorizations(ctx context.Context, in *QueryListDelegateAuthorizationsRequest, opts ...grpc.CallOption) (*QueryListDelegateAuthorizationsResponse, error) {
@@ -97,6 +110,8 @@ func (c *queryClient) ListSponsorships(ctx context.Context, in *QueryListSponsor
 //
 // Query defines the gRPC querier service.
 type QueryServer interface {
+	// [MOD-DE-QRY-7] Params returns the module parameters.
+	Params(context.Context, *QueryParamsRequest) (*QueryParamsResponse, error)
 	// [MOD-DE-QRY-1] ListDelegateAuthorizations returns the delegate authorizations of a corporation.
 	ListDelegateAuthorizations(context.Context, *QueryListDelegateAuthorizationsRequest) (*QueryListDelegateAuthorizationsResponse, error)
 	// [MOD-DE-QRY-3] GetDelegateAuthorization returns the DelegateAuthorization of (corporation_id, delegate).
@@ -117,6 +132,9 @@ type QueryServer interface {
 // pointer dereference when methods are called.
 type UnimplementedQueryServer struct{}
 
+func (UnimplementedQueryServer) Params(context.Context, *QueryParamsRequest) (*QueryParamsResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method Params not implemented")
+}
 func (UnimplementedQueryServer) ListDelegateAuthorizations(context.Context, *QueryListDelegateAuthorizationsRequest) (*QueryListDelegateAuthorizationsResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method ListDelegateAuthorizations not implemented")
 }
@@ -148,6 +166,24 @@ func RegisterQueryServer(s grpc.ServiceRegistrar, srv QueryServer) {
 		t.testEmbeddedByValue()
 	}
 	s.RegisterService(&Query_ServiceDesc, srv)
+}
+
+func _Query_Params_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(QueryParamsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(QueryServer).Params(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Query_Params_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(QueryServer).Params(ctx, req.(*QueryParamsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
 }
 
 func _Query_ListDelegateAuthorizations_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
@@ -229,6 +265,10 @@ var Query_ServiceDesc = grpc.ServiceDesc{
 	ServiceName: "verana.de.v1.Query",
 	HandlerType: (*QueryServer)(nil),
 	Methods: []grpc.MethodDesc{
+		{
+			MethodName: "Params",
+			Handler:    _Query_Params_Handler,
+		},
 		{
 			MethodName: "ListDelegateAuthorizations",
 			Handler:    _Query_ListDelegateAuthorizations_Handler,

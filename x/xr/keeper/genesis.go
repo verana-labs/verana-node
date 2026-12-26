@@ -21,8 +21,15 @@ func (k Keeper) InitGenesis(ctx context.Context, genState types.GenesisState) er
 		return err
 	}
 
+	epoch, err := k.td.k.EpochAt(ctx, sdk.UnwrapSDKContext(ctx).BlockTime())
+	if err != nil {
+		return fmt.Errorf("failed to read the epoch: %w", err)
+	}
 	for i := range genState.ExchangeRates {
 		xr := &genState.ExchangeRates[i]
+		if xr.AnchorEpoch > epoch {
+			return fmt.Errorf("exchange rate %d: anchor_epoch %d is above the current epoch %d", xr.Id, xr.AnchorEpoch, epoch)
+		}
 		if err := k.ExchangeRates.Set(ctx, xr.Id, xr.Record()); err != nil {
 			return fmt.Errorf("failed to set exchange rate %d: %w", xr.Id, err)
 		}
@@ -44,8 +51,13 @@ func (k Keeper) InitGenesis(ctx context.Context, genState types.GenesisState) er
 		if err != nil {
 			return fmt.Errorf("exchange rate authorization references unknown xr_id %d: %w", authz.XrId, err)
 		}
-		if authz.MaxDeviationBps == 0 && k.isGenesisPair(ctx, &xr) {
-			return errorsmod.Wrapf(types.ErrInvalidMaxDeviation, "exchange rate authorization (%d, %s) of the genesis exchange rate needs max_deviation_bps", authz.XrId, authz.Feeder)
+		if k.isGenesisPair(ctx, &xr) {
+			if authz.MaxDeviationBps == 0 {
+				return errorsmod.Wrapf(types.ErrInvalidMaxDeviation, "exchange rate authorization (%d, %s) of the genesis exchange rate needs max_deviation_bps", authz.XrId, authz.Feeder)
+			}
+			if authz.MinInterval <= 0 {
+				return errorsmod.Wrapf(types.ErrInvalidMinInterval, "exchange rate authorization (%d, %s) of the genesis exchange rate needs min_interval", authz.XrId, authz.Feeder)
+			}
 		}
 		if err := k.ExchangeRateAuthorizations.Set(ctx, collections.Join(authz.XrId, sdk.AccAddress(feeder)), authz.Record()); err != nil {
 			return fmt.Errorf("failed to set exchange rate authorization (%d, %s): %w", authz.XrId, authz.Feeder, err)

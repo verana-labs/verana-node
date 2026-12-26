@@ -19,6 +19,7 @@ import (
 	govtypes "github.com/cosmos/cosmos-sdk/x/gov/types"
 	"github.com/stretchr/testify/require"
 
+	keepertest "github.com/verana-labs/verana-node/testutil/keeper"
 	"github.com/verana-labs/verana-node/x/ec/keeper"
 	"github.com/verana-labs/verana-node/x/ec/types"
 )
@@ -42,12 +43,13 @@ type fixture struct {
 	gf   *mockGF
 	vs   *mockVS
 	bank *mockBank
+	xr   *keepertest.RateFake
 }
 
 // newFixture registers corporations 1 (tkCorp) and 2 (tkCorpB); each owns the service entry of its own id.
 func newFixture(t testing.TB) *fixture {
 	t.Helper()
-	f := &fixture{del: &mockDelegation{}, co: newMockCorporation(), gf: &mockGF{}, vs: newMockVS(), bank: &mockBank{}}
+	f := &fixture{del: &mockDelegation{}, co: newMockCorporation(), gf: &mockGF{}, vs: newMockVS(), bank: &mockBank{}, xr: keepertest.NewRateFake()}
 	f.co.register(tkCorp, 1)
 	f.co.register(tkCorpB, 2)
 	f.vs.owners[1] = 1
@@ -62,7 +64,7 @@ func newFixture(t testing.TB) *fixture {
 	cdc := codec.NewProtoCodec(codectypes.NewInterfaceRegistry())
 	authority := authtypes.NewModuleAddress(govtypes.ModuleName).String()
 	f.k = keeper.NewKeeper(cdc, runtime.NewKVStoreService(storeKey), log.NewNopLogger(), authority,
-		f.bank, f.del, f.co, f.gf, f.vs)
+		f.bank, f.del, f.co, f.gf, f.vs, f.xr)
 	f.ctx = sdk.NewContext(stateStore, cmtproto.Header{}, false, log.NewNopLogger()).
 		WithBlockTime(blockTime).WithEventManager(sdk.NewEventManager())
 	require.NoError(t, f.k.SetParams(f.ctx, types.DefaultParams()))

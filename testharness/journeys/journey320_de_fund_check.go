@@ -23,7 +23,7 @@ func init() {
 // step 3: the consumed amount is what the method debits for the corporation, whichever account funds it.
 func RunDeFundCheckJourney(ctx context.Context, client cosmosclient.Client) error {
 	var c lib.Checks
-	if err := lib.EnsureRegistrationDeposit(client, ctx); err != nil {
+	if err := lib.EnsureCreationFees(client, ctx); err != nil {
 		return err
 	}
 	deposit, err := lib.NativeRegistrationDeposit(client, ctx)

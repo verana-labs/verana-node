@@ -25,7 +25,8 @@ func RunOnboardingJourney(ctx context.Context, client cosmosclient.Client) error
 	e, err := lib.NewEcosystem(client, ctx, "onb_e", func(m *cstypes.MsgCreateCredentialSchema) {
 		m.IssuerOnboardingMode = uint32(cstypes.IssuerOnboardingMode_ISSUER_ONBOARDING_MODE_ECOSYSTEM_ONBOARDING_PROCESS)
 		m.IssuerAccreditationValidityPeriod = &cstypes.OptionalUInt32{Value: 365}
-	}, &actypes.MsgCreateRootAccreditation{ValidationFees: 1000}, detypes.MsgType_MSG_TYPE_VALIDATE_ONBOARDING)
+	}, &actypes.MsgCreateRootAccreditation{ValidationFees: 1000},
+		detypes.MsgType_MSG_TYPE_VALIDATE_ONBOARDING, detypes.MsgType_MSG_TYPE_SET_ACCREDITATION_EFFECTIVE_UNTIL)
 	if err != nil {
 		return err
 	}
@@ -127,6 +128,34 @@ func RunOnboardingJourney(ctx context.Context, client cosmosclient.Client) error
 		get(id2).OnboardingState == actypes.OnboardingState_VALIDATED && c.Balance(client, ctx, a.Policy).Equal(before), err)
 	_, err = withdraw(id2)
 	c.Check("withdrawing a validated entry refused", lib.ErrHas(err, "wrong onboarding state"), err)
+
+	// A renewal whose window ended is not validated: its applicant withdraws it, which deletes the entry.
+	now, err := lib.BlockTime(client, ctx)
+	if err != nil {
+		return err
+	}
+	setUntil := func(until time.Time) error {
+		_, err := e.Send(client, ctx, &actypes.MsgSetAccreditationEffectiveUntil{Corporation: e.Policy, Signer: e.DelegateAddr, Id: id2, EffectiveUntil: &until})
+		return err
+	}
+	pastErr := setUntil(now.Truncate(time.Second))
+	c.Check("an end in the past refused", lib.ErrHas(pastErr, "later than now"), pastErr)
+	end := now.Add(20 * time.Second).Truncate(time.Second)
+	c.Check("shorten the window of the entry", setUntil(end) == nil)
+	before = c.Balance(client, ctx, a.Policy)
+	_, err = a.Send(client, ctx, &actypes.MsgRenewOnboarding{Corporation: a.Policy, Signer: a.DelegateAddr, Id: id2})
+	c.Check("renew before the window ends", err == nil && get(id2).OnboardingState == actypes.OnboardingState_PENDING, err)
+	if err := lib.WaitForBlockTime(client, ctx, end.Add(2*time.Second)); err != nil {
+		return err
+	}
+	acc = get(id2)
+	c.Check("the pending renewal is not swept", acc != nil && acc.OnboardingState == actypes.OnboardingState_PENDING, acc)
+	_, err = validate(id2, 10)
+	c.Check("a renewal validated after its window ended refused", lib.ErrHas(err, "withdraw the request"), err)
+	c.Check("the window of the pending renewal is not reopened", lib.ErrHas(setUntil(end.Add(time.Hour)), "not reopened"))
+	evs, err = withdraw(id2)
+	c.Check("withdrawing the renewal deletes the entry", err == nil && evs.First(actypes.EventTypeWithdrawOnboardingRequest)[actypes.AttributeKeyOutcome] == actypes.OutcomeDeleted &&
+		get(id2) == nil && c.Balance(client, ctx, a.Policy).Equal(before), err)
 
 	// Under FIAT or another coin, the applicant escrows twice the deposit-bound value of the fees,
 	// halved at validation between the validator and itself; coin fees go to the validator net of that portion.
@@ -263,7 +292,7 @@ func otherCoin(ctx context.Context, client cosmosclient.Client) (string, error) 
 	xrQ := xrtypes.NewQueryClient(client.Context())
 	if _, err := xrQ.GetExchangeRate(ctx, pair); err != nil {
 		if err := lib.CouncilAct(client, ctx, "price "+denom, &xrtypes.MsgCreateExchangeRate{Signer: council, BaseAssetType: pair.BaseAssetType, BaseAsset: denom,
-			QuoteAssetType: pair.QuoteAssetType, QuoteAsset: pair.QuoteAsset, Rate: 2, ValidityDuration: 24 * time.Hour}); err != nil {
+			QuoteAssetType: pair.QuoteAssetType, QuoteAsset: pair.QuoteAsset, Rate: 20_000, RateScale: 4, ValidityDuration: 24 * time.Hour}); err != nil {
 			return "", err
 		}
 	}

@@ -33,6 +33,8 @@ export interface QueryParamsResponse {
     | undefined;
   /** ngf_version is the version of the network framework in force. */
   ngfVersion: number;
+  /** vpr_id is the identifier of this VPR. */
+  vprId: string;
 }
 
 export interface QueryGetGovernanceFrameworkVersionRequest {
@@ -103,6 +105,7 @@ function createBaseQueryParamsResponse(): QueryParamsResponse {
     networkGovernanceFrameworkVersions: [],
     ngfAcceptanceDeadline: undefined,
     ngfVersion: 0,
+    vprId: "",
   };
 }
 
@@ -124,6 +127,9 @@ export const QueryParamsResponse = {
     }
     if (message.ngfVersion !== 0) {
       writer.uint32(40).uint32(message.ngfVersion);
+    }
+    if (message.vprId !== "") {
+      writer.uint32(50).string(message.vprId);
     }
     return writer;
   },
@@ -180,6 +186,13 @@ export const QueryParamsResponse = {
 
           message.ngfVersion = reader.uint32();
           continue;
+        case 6:
+          if (tag !== 50) {
+            break;
+          }
+
+          message.vprId = reader.string();
+          continue;
       }
       if ((tag & 7) === 4 || tag === 0) {
         break;
@@ -200,6 +213,7 @@ export const QueryParamsResponse = {
         ? fromJsonTimestamp(object.ngfAcceptanceDeadline)
         : undefined,
       ngfVersion: isSet(object.ngfVersion) ? globalThis.Number(object.ngfVersion) : 0,
+      vprId: isSet(object.vprId) ? globalThis.String(object.vprId) : "",
     };
   },
 
@@ -222,6 +236,9 @@ export const QueryParamsResponse = {
     if (message.ngfVersion !== 0) {
       obj.ngfVersion = Math.round(message.ngfVersion);
     }
+    if (message.vprId !== "") {
+      obj.vprId = message.vprId;
+    }
     return obj;
   },
 
@@ -238,6 +255,7 @@ export const QueryParamsResponse = {
       object.networkGovernanceFrameworkVersions?.map((e) => Long.fromValue(e)) || [];
     message.ngfAcceptanceDeadline = object.ngfAcceptanceDeadline ?? undefined;
     message.ngfVersion = object.ngfVersion ?? 0;
+    message.vprId = object.vprId ?? "";
     return message;
   },
 };

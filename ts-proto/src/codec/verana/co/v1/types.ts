@@ -38,7 +38,10 @@ export interface Corporation {
   acceptanceDeadline?:
     | Date
     | undefined;
-  /** vs_id is the VerifiableService entry of the corporation's own identifier. */
+  /**
+   * vs_id is the VerifiableService entry of the corporation's own identifier;
+   * 0 while it has none.
+   */
   vsId: Long;
 }
 
@@ -59,7 +62,10 @@ export interface CorporationWithGF {
    */
   sponsorCorporationId: Long;
   acceptedNgfVersion: number;
-  acceptanceDeadline?: Date | undefined;
+  acceptanceDeadline?:
+    | Date
+    | undefined;
+  /** vs_id is the entry of the corporation's own identifier; 0 while it has none. */
   vsId: Long;
 }
 

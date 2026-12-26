@@ -5,6 +5,7 @@ import (
 	"errors"
 	"time"
 
+	"cosmossdk.io/math"
 	"github.com/verana-labs/cosmos-group"
 
 	cotypes "github.com/verana-labs/verana-node/x/co/types"
@@ -90,6 +91,17 @@ type mockGF struct {
 
 	ngfVersion    uint32
 	ngfVersionErr error
+
+	// docFee is the native value of gf_document_creation_fee.
+	docFee    math.Int
+	docFeeErr error
+}
+
+func (m *mockGF) DocumentCreationFee(context.Context) (math.Int, error) {
+	if m.docFee.IsNil() {
+		return math.ZeroInt(), m.docFeeErr
+	}
+	return m.docFee, m.docFeeErr
 }
 
 func (m *mockGF) NetworkGFVersionInForce(context.Context) (uint32, error) {

@@ -13,17 +13,24 @@ export const protobufPackage = "verana.gf.v1";
 
 /** Params defines the parameters for the x/gf module. */
 export interface Params {
-  gfAcceptanceGraceMin?: Duration | undefined;
+  gfAcceptanceGraceMin?:
+    | Duration
+    | undefined;
+  /** creation fee of a GovernanceFrameworkDocument entry, in minor units of the main fiat currency */
+  gfDocumentCreationFee: Long;
 }
 
 function createBaseParams(): Params {
-  return { gfAcceptanceGraceMin: undefined };
+  return { gfAcceptanceGraceMin: undefined, gfDocumentCreationFee: Long.UZERO };
 }
 
 export const Params = {
   encode(message: Params, writer: _m0.Writer = _m0.Writer.create()): _m0.Writer {
     if (message.gfAcceptanceGraceMin !== undefined) {
       Duration.encode(message.gfAcceptanceGraceMin, writer.uint32(10).fork()).ldelim();
+    }
+    if (!message.gfDocumentCreationFee.equals(Long.UZERO)) {
+      writer.uint32(16).uint64(message.gfDocumentCreationFee);
     }
     return writer;
   },
@@ -42,6 +49,13 @@ export const Params = {
 
           message.gfAcceptanceGraceMin = Duration.decode(reader, reader.uint32());
           continue;
+        case 2:
+          if (tag !== 16) {
+            break;
+          }
+
+          message.gfDocumentCreationFee = reader.uint64() as Long;
+          continue;
       }
       if ((tag & 7) === 4 || tag === 0) {
         break;
@@ -56,6 +70,9 @@ export const Params = {
       gfAcceptanceGraceMin: isSet(object.gfAcceptanceGraceMin)
         ? Duration.fromJSON(object.gfAcceptanceGraceMin)
         : undefined,
+      gfDocumentCreationFee: isSet(object.gfDocumentCreationFee)
+        ? Long.fromValue(object.gfDocumentCreationFee)
+        : Long.UZERO,
     };
   },
 
@@ -63,6 +80,9 @@ export const Params = {
     const obj: any = {};
     if (message.gfAcceptanceGraceMin !== undefined) {
       obj.gfAcceptanceGraceMin = Duration.toJSON(message.gfAcceptanceGraceMin);
+    }
+    if (!message.gfDocumentCreationFee.equals(Long.UZERO)) {
+      obj.gfDocumentCreationFee = (message.gfDocumentCreationFee || Long.UZERO).toString();
     }
     return obj;
   },
@@ -75,6 +95,10 @@ export const Params = {
     message.gfAcceptanceGraceMin = (object.gfAcceptanceGraceMin !== undefined && object.gfAcceptanceGraceMin !== null)
       ? Duration.fromPartial(object.gfAcceptanceGraceMin)
       : undefined;
+    message.gfDocumentCreationFee =
+      (object.gfDocumentCreationFee !== undefined && object.gfDocumentCreationFee !== null)
+        ? Long.fromValue(object.gfDocumentCreationFee)
+        : Long.UZERO;
     return message;
   },
 };

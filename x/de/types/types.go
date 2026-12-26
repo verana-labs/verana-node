@@ -15,6 +15,11 @@ func IsOwnPolicyAddress(policyAddress, account string) bool {
 	return SameAccount(policyAddress, account)
 }
 
+// EndedByExpiry reports whether the entry has no period and its expiration is not later than now.
+func (fg *FeeGrant) EndedByExpiry(now time.Time) bool {
+	return fg.Period == nil && fg.Expiration != nil && !fg.Expiration.After(now)
+}
+
 // SameAccount reports whether a and b are the same account. Decoded addresses
 // are compared: bech32 accepts both cases.
 func SameAccount(a, b string) bool {

@@ -57,12 +57,13 @@ func ListGFVs(client cosmosclient.Client, ctx context.Context, corporationID, ec
 	return resp.Corporation.Versions, nil
 }
 
-// ListCredentialSchemas lists credential schemas
-func ListCredentialSchemas(client cosmosclient.Client, ctx context.Context, responseMaxSize uint32) (*cschema.QueryListCredentialSchemasResponse, error) {
-	csClient := cschema.NewQueryClient(client.Context())
-	return csClient.ListCredentialSchemas(ctx, &cschema.QueryListCredentialSchemasRequest{
-		ResponseMaxSize: responseMaxSize,
-	})
+// QueryVprID returns the vpr_id of the chain.
+func QueryVprID(client cosmosclient.Client, ctx context.Context) (string, error) {
+	resp, err := gftypes.NewQueryClient(client.Context()).Params(ctx, &gftypes.QueryParamsRequest{})
+	if err != nil {
+		return "", err
+	}
+	return resp.VprId, nil
 }
 
 // QueryCredentialSchema queries for a credential schema by ID

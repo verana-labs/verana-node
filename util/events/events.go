@@ -44,6 +44,14 @@ func (e *Event) Uint(key string, v uint64) *Event {
 	return e.add(key, strconv.FormatUint(v, 10))
 }
 
+// OptID adds an id, which starts at 1: 0 is an absent reference.
+func (e *Event) OptID(key string, v uint64) *Event {
+	if v == 0 {
+		return e
+	}
+	return e.Uint(key, v)
+}
+
 func (e *Event) OptUint(key string, v *uint64) *Event {
 	if v == nil {
 		return e

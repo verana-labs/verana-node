@@ -16,7 +16,6 @@ import (
 	moduletestutil "github.com/cosmos/cosmos-sdk/types/module/testutil"
 	authtypes "github.com/cosmos/cosmos-sdk/x/auth/types"
 
-	cstypes "github.com/verana-labs/verana-node/x/cs/types"
 	detypes "github.com/verana-labs/verana-node/x/de/types"
 	"github.com/verana-labs/verana-node/x/vs/keeper"
 	module "github.com/verana-labs/verana-node/x/vs/module"
@@ -56,7 +55,7 @@ func initFixture(t *testing.T) *fixture {
 	f.keeper.SetCorporationKeeper(f.co)
 	f.keeper.SetTrustDepositKeeper(f.td)
 	gs := types.DefaultGenesis()
-	gs.Params.VsRegistrationDeposit = 50
+	gs.Params.VsCreationFee = 50
 	if err := f.keeper.InitGenesis(ctx, *gs); err != nil {
 		t.Fatalf("init genesis: %v", err)
 	}
@@ -227,15 +226,14 @@ type mockExchangeRate struct {
 	rateErr error
 }
 
-func (m *mockExchangeRate) GenesisRate(context.Context) (uint64, uint32, error) {
-	return uint64(m.factor), 0, m.rateErr
-}
-
-func (m *mockExchangeRate) GetPrice(_ context.Context, baseType cstypes.PricingAssetType, base string, quoteType cstypes.PricingAssetType, quote string, amount math.Int) (math.Int, error) {
-	if baseType != cstypes.PricingAssetType_FIAT || base != "USD" || quoteType != cstypes.PricingAssetType_COIN || quote != "uvna" {
-		return math.Int{}, errors.New("unexpected pair")
+func (m *mockExchangeRate) CreationFee(_ context.Context, fiat uint64) (math.Int, error) {
+	if fiat == 0 {
+		return math.ZeroInt(), nil
 	}
-	return amount.MulRaw(m.factor), nil
+	if m.rateErr != nil {
+		return math.Int{}, m.rateErr
+	}
+	return math.NewIntFromUint64(fiat).MulRaw(m.factor), nil
 }
 
 type mockTrustDeposit struct {

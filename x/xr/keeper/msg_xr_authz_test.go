@@ -130,7 +130,7 @@ func TestGrantExchangeRateAuthorization_CanonicalFeeder(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, feeder, eventAttrs(t, f, types.EventTypeGrantExchangeRateAuthorization)[types.AttributeKeyFeeder])
 
-	_, err = ms.UpdateExchangeRate(f.ctx, &types.MsgUpdateExchangeRate{Signer: feeder, Id: id, Rate: 101})
+	_, err = ms.UpdateExchangeRate(f.ctx, updateMsg(feeder, id, 10_100))
 	require.NoError(t, err)
 
 	_, err = ms.RevokeExchangeRateAuthorization(f.ctx, &types.MsgRevokeExchangeRateAuthorization{Signer: f.authority(t), XrId: id, Feeder: msg.Feeder})
@@ -150,12 +150,60 @@ func TestGrantExchangeRateAuthorization_GenesisPairNeedsMaxDeviation(t *testing.
 
 	msg.MaxDeviationBps = 1000
 	_, err = ms.GrantExchangeRateAuthorization(f.ctx, msg)
+	require.ErrorIs(t, err, types.ErrInvalidMinInterval)
+	require.ErrorContains(t, err, "min_interval is mandatory on the genesis exchange rate")
+
+	minInterval := time.Minute
+	msg.MinInterval = &minInterval
+	_, err = ms.GrantExchangeRateAuthorization(f.ctx, msg)
 	require.NoError(t, err)
 
 	// another fiat currency priced in the native denom is not the genesis pair
 	other := genesisPairMsg(t, f)
 	other.BaseAsset = "EUR"
 	_, err = ms.GrantExchangeRateAuthorization(f.ctx, grantMsg(t, f, createRate(t, f, other, true)))
+	require.NoError(t, err)
+}
+
+// A rate that drifted below 10000 cannot take a bound under which one unit already exceeds it.
+func TestGrantExchangeRateAuthorization_RateTimesBpsAtLeast10000(t *testing.T) {
+	f := initFixture(t)
+	ms := keeper.NewMsgServerImpl(f.keeper)
+	id := createRate(t, f, createMsg(t, f), true)
+	feeder := testAccount("feeder")
+	grantAuthz(t, f, id, feeder, 0, 0)
+	_, err := ms.UpdateExchangeRate(f.ctx, updateMsg(feeder, id, 5_000))
+	require.NoError(t, err)
+
+	msg := grantMsg(t, f, id)
+	msg.Feeder = testAccount("bounded")
+	msg.MaxDeviationBps = 1
+	_, err = ms.GrantExchangeRateAuthorization(f.ctx, msg)
+	require.ErrorIs(t, err, types.ErrInvalidMaxDeviation)
+	require.ErrorContains(t, err, "rescale")
+	has, err := f.keeper.ExchangeRateAuthorizations.Has(f.ctx, authzKey(t, id, msg.Feeder))
+	require.NoError(t, err)
+	require.False(t, has)
+
+	msg.MaxDeviationBps = 2
+	_, err = ms.GrantExchangeRateAuthorization(f.ctx, msg)
+	require.NoError(t, err)
+
+	// an unset bound is not checked
+	msg.Feeder, msg.MaxDeviationBps = testAccount("free"), 0
+	_, err = ms.GrantExchangeRateAuthorization(f.ctx, msg)
+	require.NoError(t, err)
+}
+
+func TestGrantExchangeRateAuthorization_RateTimesBpsIsExact(t *testing.T) {
+	f := initFixture(t)
+	msg := createMsg(t, f)
+	msg.Rate, msg.RateScale = math.MaxUint64, 0
+	id := createRate(t, f, msg, true)
+
+	grant := grantMsg(t, f, id)
+	grant.MaxDeviationBps = 10_000
+	_, err := keeper.NewMsgServerImpl(f.keeper).GrantExchangeRateAuthorization(f.ctx, grant)
 	require.NoError(t, err)
 }
 

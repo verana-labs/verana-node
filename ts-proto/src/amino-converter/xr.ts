@@ -2,6 +2,7 @@ import type { AminoConverter } from "@cosmjs/stargate";
 import {
   MsgCreateExchangeRate,
   MsgGrantExchangeRateAuthorization,
+  MsgRescaleExchangeRate,
   MsgRevokeExchangeRateAuthorization,
   MsgSetExchangeRateState,
   MsgUpdateExchangeRate,
@@ -48,12 +49,33 @@ export const MsgUpdateExchangeRateAminoConverter: AminoConverter = {
     signer: m.signer || undefined,
     id: u64ToStrIfNonZero(m.id),
     rate: u64ToStrIfNonZero(m.rate),
+    rate_scale: u32ToAmino(m.rateScale),
+    rate_scale_set: m.rateScaleSet ? true : undefined,
   }),
   fromAmino: (a: any): MsgUpdateExchangeRate =>
     MsgUpdateExchangeRate.fromPartial({
       signer: a.signer ?? "",
       id: aminoToU64(a.id),
       rate: aminoToU64(a.rate),
+      rateScale: a.rate_scale ?? 0,
+      rateScaleSet: a.rate_scale_set ?? false,
+    }),
+};
+
+export const MsgRescaleExchangeRateAminoConverter: AminoConverter = {
+  aminoType: "verana/x/xr/MsgRescaleExchangeRate",
+  toAmino: (m: MsgRescaleExchangeRate) => clean({
+    signer: m.signer || undefined,
+    id: u64ToStrIfNonZero(m.id),
+    rate_scale: u32ToAmino(m.rateScale),
+    rate_scale_set: m.rateScaleSet ? true : undefined,
+  }),
+  fromAmino: (a: any): MsgRescaleExchangeRate =>
+    MsgRescaleExchangeRate.fromPartial({
+      signer: a.signer ?? "",
+      id: aminoToU64(a.id),
+      rateScale: a.rate_scale ?? 0,
+      rateScaleSet: a.rate_scale_set ?? false,
     }),
 };
 

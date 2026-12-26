@@ -107,11 +107,10 @@ type VSAccountConfig struct {
 	FeeSpendLimit sdk.Coins
 }
 
-// VerifiableServiceKeeper is what MOD-DE uses of MOD-VS: the fee period, the
-// VsAccountBudget rows and the index of entries by VS account. Wired
-// post-construction via Keeper.SetVerifiableServiceKeeper.
+// VerifiableServiceKeeper is what MOD-DE uses of MOD-VS: the VsAccountBudget
+// rows and the index of entries by VS account. Wired post-construction via
+// Keeper.SetVerifiableServiceKeeper.
 type VerifiableServiceKeeper interface {
-	VsAccountFeePeriod(ctx context.Context) (time.Duration, error)
 	GetVsAccountBudget(ctx context.Context, vsID uint64) (VsAccountBudget, bool, error)
 	SetVsAccountBudget(ctx context.Context, vsID uint64, budget VsAccountBudget) error
 	// RemoveVsAccountBudget deletes the budget of entry vsID and reports whether it existed.

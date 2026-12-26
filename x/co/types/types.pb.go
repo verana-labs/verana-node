@@ -48,7 +48,8 @@ type Corporation struct {
 	// acceptance_deadline ends the grace period of the last activation of the
 	// corporation's governance framework.
 	AcceptanceDeadline *time.Time `protobuf:"bytes,10,opt,name=acceptance_deadline,json=acceptanceDeadline,proto3,stdtime" json:"acceptance_deadline,omitempty"`
-	// vs_id is the VerifiableService entry of the corporation's own identifier.
+	// vs_id is the VerifiableService entry of the corporation's own identifier;
+	// 0 while it has none.
 	VsId uint64 `protobuf:"varint,11,opt,name=vs_id,json=vsId,proto3" json:"vs_id,omitempty"`
 }
 
@@ -162,7 +163,8 @@ type CorporationWithGF struct {
 	SponsorCorporationId uint64     `protobuf:"varint,9,opt,name=sponsor_corporation_id,json=sponsorCorporationId,proto3" json:"sponsor_corporation_id,omitempty"`
 	AcceptedNgfVersion   uint32     `protobuf:"varint,10,opt,name=accepted_ngf_version,json=acceptedNgfVersion,proto3" json:"accepted_ngf_version,omitempty"`
 	AcceptanceDeadline   *time.Time `protobuf:"bytes,11,opt,name=acceptance_deadline,json=acceptanceDeadline,proto3,stdtime" json:"acceptance_deadline,omitempty"`
-	VsId                 uint64     `protobuf:"varint,12,opt,name=vs_id,json=vsId,proto3" json:"vs_id,omitempty"`
+	// vs_id is the entry of the corporation's own identifier; 0 while it has none.
+	VsId uint64 `protobuf:"varint,12,opt,name=vs_id,json=vsId,proto3" json:"vs_id,omitempty"`
 }
 
 func (m *CorporationWithGF) Reset()         { *m = CorporationWithGF{} }

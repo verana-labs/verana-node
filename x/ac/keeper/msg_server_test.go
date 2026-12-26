@@ -292,6 +292,66 @@ func TestSlashParticipationTrustDeposit_LeavesADueEntryToTheSweep(t *testing.T) 
 	require.Equal(t, fmtUint(tr.validated), expired[0]["accreditation_id"])
 }
 
+// A validator ancestor revokes the entries of its own branch only; the entries
+// validated under another validator stay, suspended while the participation is
+// barred. The controller revokes every validated entry.
+func TestSlashParticipationTrustDeposit_ValidatorAncestorKeepsTheOtherBranches(t *testing.T) {
+	tests := []struct {
+		name string
+		corp uint64
+		gone func(tr tree, sibling uint64) []uint64
+		kept func(tr tree, sibling uint64) []uint64
+	}{
+		{"grantor of the first branch", 20,
+			func(tr tree, _ uint64) []uint64 { return []uint64{tr.validated, tr.renewal} },
+			func(tr tree, sibling uint64) []uint64 { return []uint64{tr.initial, sibling} }},
+		{"grantor of the second branch", 25,
+			func(_ tree, sibling uint64) []uint64 { return []uint64{sibling} },
+			func(tr tree, _ uint64) []uint64 { return []uint64{tr.validated, tr.renewal, tr.initial} }},
+		{"root above both branches", 10,
+			func(tr tree, sibling uint64) []uint64 { return []uint64{tr.validated, tr.renewal, sibling} },
+			func(tr tree, _ uint64) []uint64 { return []uint64{tr.initial} }},
+		{"controller", 30,
+			func(tr tree, sibling uint64) []uint64 { return []uint64{tr.validated, tr.renewal, sibling} },
+			func(tr tree, _ uint64) []uint64 { return []uint64{tr.initial} }},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			f := initFixture(t)
+			tr := seedTree(t, f)
+			f.vs.owners[6] = 25
+			other := validated(6, 5, tdtypes.AccreditationRole_ISSUER_GRANTOR, 0)
+			other.ValidatorAccreditationId = tr.root
+			otherGrantor := f.add(t, other)
+			entry := validated(4, 5, tdtypes.AccreditationRole_ISSUER, 0)
+			entry.ValidatorAccreditationId = otherGrantor
+			sibling := f.add(t, entry)
+
+			_, err := keeper.NewMsgServerImpl(f.keeper).SlashParticipationTrustDeposit(f.ctx, slashMsg(tc.corp, corpAddr(tc.corp), tr.issuer, "0.5", false))
+			require.NoError(t, err)
+
+			for _, id := range tc.gone(tr, sibling) {
+				_, err := f.keeper.GetStoredAccreditation(f.ctx, id)
+				require.ErrorIs(t, err, types.ErrAccreditationNotFound, "entry %d", id)
+			}
+			require.ElementsMatch(t, tc.kept(tr, sibling), f.td.ids[tr.issuer])
+			require.Len(t, eventsOf(f.ctx, types.EventTypeRevokeAccreditation), len(tc.gone(tr, sibling)))
+			if tc.corp == 20 {
+				kept, err := f.keeper.GetStoredAccreditation(f.ctx, sibling)
+				require.NoError(t, err)
+				f.td.barredP[tr.issuer] = true
+				active, err := f.keeper.IsActive(f.ctx, &kept, f.ctx.BlockTime())
+				require.NoError(t, err)
+				require.False(t, active, "suspended while the participation is barred")
+				delete(f.td.barredP, tr.issuer)
+				active, err = f.keeper.IsActive(f.ctx, &kept, f.ctx.BlockTime())
+				require.NoError(t, err)
+				require.True(t, active, "resumes once the debt is repaid")
+			}
+		})
+	}
+}
+
 func TestSlashParticipationTrustDeposit_RefundNeedsAFundingAccount(t *testing.T) {
 	f := initFixture(t)
 	tr := seedTree(t, f)

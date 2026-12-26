@@ -8,6 +8,7 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
+	"github.com/verana-labs/verana-node/util/validation"
 	"github.com/verana-labs/verana-node/x/ec/types"
 )
 
@@ -21,6 +22,9 @@ func NewQueryServerImpl(k Keeper) types.QueryServer { return queryServer{k: k} }
 func (qs queryServer) GetEcosystem(ctx context.Context, req *types.QueryGetEcosystemRequest) (*types.QueryGetEcosystemResponse, error) {
 	if req == nil || req.Id == 0 {
 		return nil, status.Error(codes.InvalidArgument, "id is required")
+	}
+	if len(req.PreferredLanguage) > validation.MaxLanguageTagLength {
+		return nil, status.Errorf(codes.InvalidArgument, "preferred_language must be at most %d characters", validation.MaxLanguageTagLength)
 	}
 	ec, err := qs.k.GetEcosystem(ctx, req.Id)
 	if err != nil {

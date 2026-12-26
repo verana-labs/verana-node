@@ -46,6 +46,21 @@ func CoKeeperWithVS(
 	gf types.GFKeeper,
 	vs types.VerifiableServiceKeeper,
 ) (keeper.Keeper, sdk.Context) {
+	bank := NewBankFake()
+	bank.Unlimited = true
+	return CoKeeperWithFees(t, del, grp, gf, vs, NewRateFake(), bank)
+}
+
+// CoKeeperWithFees is CoKeeperWithVS with caller-supplied pricing and bank keepers.
+func CoKeeperWithFees(
+	t testing.TB,
+	del types.DelegationKeeper,
+	grp types.GroupKeeper,
+	gf types.GFKeeper,
+	vs types.VerifiableServiceKeeper,
+	xr types.ExchangeRateKeeper,
+	bank types.BankKeeper,
+) (keeper.Keeper, sdk.Context) {
 	storeKey := storetypes.NewKVStoreKey(types.StoreKey)
 	db := dbm.NewMemDB()
 	stateStore := store.NewCommitMultiStore(db, log.NewNopLogger())
@@ -66,6 +81,8 @@ func CoKeeperWithVS(
 		grp,
 		gf,
 		vs,
+		xr,
+		bank,
 	)
 	ctx := sdk.NewContext(stateStore, cmtproto.Header{}, false, log.NewNopLogger())
 	require.NoError(t, k.SetParams(ctx, types.DefaultParams()))
@@ -79,17 +96,20 @@ type VerifiableServiceFake struct {
 	Vids    map[uint64]string
 	Payers  map[uint64]sdk.AccAddress
 	Configs map[uint64]detypes.VSAccountConfig
-	Deposit math.Int
-	// CheckErr fails CheckCorporationRegistration, DepositErr its deposit check, Err RegisterForCorporation.
-	CheckErr      error
-	DepositErr    error
-	Err           error
-	Checks        int
-	DepositChecks int
+	// Fee is what the fake prices vs_creation_fee at, FeeErr fails it, Fees counts the pricings.
+	Fee math.Int
+	// Paid is the fee each entry was registered with.
+	Paid map[uint64]math.Int
+	// CheckErr fails CheckCorporationRegistration, Err RegisterForCorporation.
+	CheckErr error
+	FeeErr   error
+	Err      error
+	Checks   int
+	Fees     int
 }
 
 func NewVerifiableServiceFake() *VerifiableServiceFake {
-	return &VerifiableServiceFake{Owners: map[uint64]uint64{}, Vids: map[uint64]string{}, Payers: map[uint64]sdk.AccAddress{}, Configs: map[uint64]detypes.VSAccountConfig{}, Deposit: math.ZeroInt()}
+	return &VerifiableServiceFake{Owners: map[uint64]uint64{}, Vids: map[uint64]string{}, Payers: map[uint64]sdk.AccAddress{}, Configs: map[uint64]detypes.VSAccountConfig{}, Fee: math.ZeroInt(), Paid: map[uint64]math.Int{}}
 }
 
 func (f *VerifiableServiceFake) CheckCorporationRegistration(context.Context, string, string) error {
@@ -97,13 +117,13 @@ func (f *VerifiableServiceFake) CheckCorporationRegistration(context.Context, st
 	return f.CheckErr
 }
 
-func (f *VerifiableServiceFake) CheckCorporationRegistrationDeposit(context.Context, sdk.AccAddress) (math.Int, error) {
-	f.DepositChecks++
-	return f.Deposit, f.DepositErr
+func (f *VerifiableServiceFake) RegistrationFee(context.Context) (math.Int, error) {
+	f.Fees++
+	return f.Fee, f.FeeErr
 }
 
 // RegisterForCorporation refuses the new policy as VS account, in any spelling, as x/vs does.
-func (f *VerifiableServiceFake) RegisterForCorporation(_ context.Context, co vstypes.CorporationView, payer sdk.AccAddress, vid, vsAccount string, _ math.Int) (uint64, error) {
+func (f *VerifiableServiceFake) RegisterForCorporation(_ context.Context, co vstypes.CorporationView, payer sdk.AccAddress, vid, vsAccount string, fee math.Int) (uint64, error) {
 	if f.Err != nil {
 		return 0, f.Err
 	}
@@ -111,7 +131,7 @@ func (f *VerifiableServiceFake) RegisterForCorporation(_ context.Context, co vst
 		return 0, vstypes.ErrInvalidVsAccount
 	}
 	id := uint64(len(f.Owners) + 1)
-	f.Owners[id], f.Vids[id], f.Payers[id] = co.Id, vid, payer
+	f.Owners[id], f.Vids[id], f.Payers[id], f.Paid[id] = co.Id, vid, payer, fee
 	return id, nil
 }
 

@@ -19,7 +19,6 @@ import (
 
 	cstypes "github.com/verana-labs/verana-node/x/cs/types"
 	detypes "github.com/verana-labs/verana-node/x/de/types"
-	vstypes "github.com/verana-labs/verana-node/x/vs/types"
 )
 
 // EcSchemaDoc returns a valid JSON Schema object titled title, as a map to adjust before EcJSON.
@@ -134,20 +133,14 @@ func EcModuleAddress(name string) string {
 	return sdk.MustBech32ifyAddressBytes(addressPrefix, authtypes.NewModuleAddress(name))
 }
 
-// EcCreationDeposit is ecosystem_creation_deposit priced in the native denom at the block rate.
-func EcCreationDeposit(client cosmosclient.Client, ctx context.Context) (math.Int, error) {
-	p, err := vstypes.NewQueryClient(client.Context()).Params(ctx, &vstypes.QueryParamsRequest{})
+// EcCreationFee is what Create Ecosystem costs: ecosystem_creation_fee and gf_document_creation_fee priced in the
+// native denom at the block rate.
+func EcCreationFee(client cosmosclient.Client, ctx context.Context) (math.Int, error) {
+	f, err := QueryNativeFees(client, ctx)
 	if err != nil {
 		return math.Int{}, err
 	}
-	if p.Params.EcosystemCreationDeposit == 0 {
-		return math.ZeroInt(), nil
-	}
-	fiat, err := MainFiatCurrency(client, ctx)
-	if err != nil {
-		return math.Int{}, err
-	}
-	return NativePrice(client, ctx, cstypes.PricingAssetType_FIAT, fiat, math.NewIntFromUint64(p.Params.EcosystemCreationDeposit))
+	return f.Ecosystem.Add(f.GfDocument), nil
 }
 
 // EcTransferred reports whether evs hold a bank transfer of amount from sender to recipient.
@@ -176,23 +169,19 @@ func EcController(client cosmosclient.Client, ctx context.Context, name string, 
 	return c, eco, err
 }
 
-// EcChainID returns the chain id of the node.
-func EcChainID(client cosmosclient.Client, ctx context.Context) (string, error) {
-	s, err := client.RPC.Status(ctx)
-	if err != nil {
-		return "", err
-	}
-	return s.NodeInfo.Network, nil
+// EcVprID returns the vpr_id of the chain.
+func EcVprID(client cosmosclient.Client, ctx context.Context) (string, error) {
+	return QueryVprID(client, ctx)
 }
 
-// EcCanonical returns the JCS form the registry stores for schema doc as schema id of chain: doc with its
+// EcCanonical returns the JCS form the registry stores for schema doc as schema id under vprID: doc with its
 // $id set, keys sorted, no whitespace. doc holds no string that JSON escapes differently from JCS.
-func EcCanonical(doc map[string]any, chain string, id uint64) string {
+func EcCanonical(doc map[string]any, vprID string, id uint64) string {
 	d := make(map[string]any, len(doc)+1)
 	for k, v := range doc {
 		d[k] = v
 	}
-	d["$id"] = fmt.Sprintf("vpr:verana:%s:cs:%d", chain, id)
+	d["$id"] = fmt.Sprintf("vpr:verana:%s:cs:%d", vprID, id)
 	return EcJSON(d)
 }
 

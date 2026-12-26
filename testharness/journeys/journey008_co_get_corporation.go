@@ -106,6 +106,8 @@ func RunCoGetCorporationJourney(ctx context.Context, client cosmosclient.Client)
 	c.Check("corporation id 0 refused", lib.ErrHas(err, "InvalidArgument", "corporation_id"), err)
 
 	p, err := cotypes.NewQueryClient(client.Context()).Params(ctx, &cotypes.QueryParamsRequest{})
-	c.Check("co module parameters: none", err == nil && p.Params.Equal(cotypes.Params{}), err, p)
+	c.Check("co module parameters: the valid set", err == nil && p.Params.Validate() == nil, err, p)
+	code, _, body, err := lib.EcRestGet(ctx, "/co/v1/params")
+	c.Check("co Params over REST list corporation_creation_fee", err == nil && code == 200 && strings.Contains(string(body), `"corporation_creation_fee"`), err, code, string(body))
 	return c.Err()
 }

@@ -48,7 +48,7 @@ func (ms msgServer) UpdateCorporation(goCtx context.Context, msg *types.MsgUpdat
 
 	ev := events.New(types.ModuleName, types.EventTypeUpdateCorporation).
 		Uint(events.AttrCorporationID, co.Id).
-		Uint(types.AttributeKeyFormerVsID, former).
+		OptID(types.AttributeKeyFormerVsID, former).
 		Uint(events.AttrVsID, co.VsId)
 	if err := ev.Msg(ctx, group, ms.cdc, msg); err != nil {
 		return nil, err

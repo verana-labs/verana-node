@@ -130,6 +130,7 @@ func newCapWorld(t *testing.T, grantors int) (*capWorld, sdk.Context) {
 	w.appVS, err = a.VsKeeper.RegisterForCorporation(ctx, vstypes.CorporationView{Id: 9, PolicyAddress: e.other.String()}, e.other, "did:web:app.example", "", math.ZeroInt())
 	require.NoError(t, err)
 	w.rootCorp, w.rootVS = newServiceCorporation(t, e, ctx, 19, "root")
+	require.NoError(t, a.BankKeeper.SendCoins(ctx, e.corp, w.rootCorp, uvnaCoins(1e10)))
 	require.NoError(t, a.EcosystemKeeper.Ecosystem.Set(ctx, 5, ectypes.EcosystemRecord{VsId: w.rootVS, Created: w.past, Language: "en", ActiveVersion: 1}))
 	for id, open := range map[uint64]bool{11: false, 12: true} {
 		cs := cstypes.CredentialSchemaRecord{
@@ -170,7 +171,31 @@ func newCapWorld(t *testing.T, grantors int) (*capWorld, sdk.Context) {
 	require.NoError(t, a.BankKeeper.MintCoins(ctx, ibctransfertypes.ModuleName, escrow))
 	require.NoError(t, a.BankKeeper.SendCoinsFromModuleToModule(ctx, ibctransfertypes.ModuleName, actypes.ModuleName, escrow))
 	require.NoError(t, a.BankKeeper.SendCoins(ctx, e.corp, authtypes.NewModuleAddress(actypes.ModuleName), uvnaCoins(1e10)))
+	setCreationFees(t, a, ctx, 1)
 	return w, ctx
+}
+
+// setCreationFees gives every creation fee the value fee, so that the messages that create an entry run their
+// costliest path: the rate priced, the funding account resolved and the fee transferred to the pool.
+func setCreationFees(t *testing.T, a *App, ctx sdk.Context, fee uint64) {
+	t.Helper()
+	co := a.CoKeeper.GetParams(ctx)
+	co.CorporationCreationFee = fee
+	require.NoError(t, a.CoKeeper.SetParams(ctx, co))
+	ec := a.EcosystemKeeper.GetParams(ctx)
+	ec.EcosystemCreationFee = fee
+	require.NoError(t, a.EcosystemKeeper.SetParams(ctx, ec))
+	cs := a.CredentialschemaKeeper.GetParams(ctx)
+	cs.CredentialSchemaCreationFee = fee
+	require.NoError(t, a.CredentialschemaKeeper.SetParams(ctx, cs))
+	gf := a.GfKeeper.GetParams(ctx)
+	gf.GfDocumentCreationFee = fee
+	require.NoError(t, a.GfKeeper.SetParams(ctx, gf))
+	require.NoError(t, a.DiKeeper.SetParams(ctx, ditypes.Params{DigestCreationFee: fee}))
+	vs, err := a.VsKeeper.Params.Get(ctx)
+	require.NoError(t, err)
+	vs.VsCreationFee = fee
+	require.NoError(t, a.VsKeeper.Params.Set(ctx, vs))
 }
 
 // add stores r, validated and effective unless r says otherwise.
@@ -325,29 +350,40 @@ func (w *capWorld) vsOf(ctx sdk.Context, id uint64, name string) uint64 {
 }
 
 // The participation slash with the most entries the parameters allow runs at its default cap: 8 effective entries
-// under 8 grantors, each with a pending renewal escrow, slashed by the last grantor through a sponsored delegate,
-// its corporation already barred on barSize participations in the ecosystem.
+// under 8 grantors, each with a pending renewal escrow, slashed through a sponsored delegate by the last grantor,
+// which walks every entry and revokes its own, or by the ecosystem controller, which revokes all 8, the
+// corporation already barred on barSize participations in the ecosystem.
 func TestNetworkFee_WorstCaseSlashFitsDefaultCap(t *testing.T) {
-	w, ctx := newCapWorld(t, 8)
-	a, e := w.a, w.e
-	issAddr, issVS := newServiceCorporation(t, e, ctx, 30, "iss")
-	require.NoError(t, a.GfKeeper.EcosystemAcceptances.Set(ctx, collections.Join(uint64(5), uint64(30)),
-		gftypes.EcosystemAcceptance{EcosystemId: 5, CorporationId: 30, Version: 1, Accepted: e.now}))
-	w.entries(ctx, 11, issVS, w.igs, actypes.AccreditationRecord{Role: tdtypes.AccreditationRole_ISSUER, EffectiveFrom: w.past,
-		OnboardingState: actypes.OnboardingState_PENDING, OnboardingFees: 100_000, OnboardingDeposit: 50_000, OnboardingFundingAccount: issAddr,
-		OnboardingExp: e.now.Add(24 * time.Hour).Unix()})
-	_, _, err := a.TrustdepositKeeper.MintTrustUnits(ctx, tdtypes.Participation{VsId: issVS, SchemaId: 11, Role: tdtypes.AccreditationRole_ISSUER}, e.corp, math.NewInt(1_000_000))
-	require.NoError(t, err)
-	w.bar(ctx, 30, issVS)
-	last := w.grantors[7]
-	d := w.delegate(ctx, last)
-	sponsor := sponsorFees(t, e, ctx, 77, last, detypes.Sponsorship{})
-	e.finalize(t)
+	for _, tc := range []struct {
+		name       string
+		controller bool
+	}{{"last grantor", false}, {"controller", true}} {
+		t.Run(tc.name, func(t *testing.T) {
+			w, ctx := newCapWorld(t, 8)
+			a, e := w.a, w.e
+			issAddr, issVS := newServiceCorporation(t, e, ctx, 30, "iss")
+			require.NoError(t, a.GfKeeper.EcosystemAcceptances.Set(ctx, collections.Join(uint64(5), uint64(30)),
+				gftypes.EcosystemAcceptance{EcosystemId: 5, CorporationId: 30, Version: 1, Accepted: e.now}))
+			w.entries(ctx, 11, issVS, w.igs, actypes.AccreditationRecord{Role: tdtypes.AccreditationRole_ISSUER, EffectiveFrom: w.past,
+				OnboardingState: actypes.OnboardingState_PENDING, OnboardingFees: 100_000, OnboardingDeposit: 50_000, OnboardingFundingAccount: issAddr,
+				OnboardingExp: e.now.Add(24 * time.Hour).Unix()})
+			_, _, err := a.TrustdepositKeeper.MintTrustUnits(ctx, tdtypes.Participation{VsId: issVS, SchemaId: 11, Role: tdtypes.AccreditationRole_ISSUER}, e.corp, math.NewInt(1_000_000))
+			require.NoError(t, err)
+			w.bar(ctx, 30, issVS)
+			slasher := w.grantors[7]
+			if tc.controller {
+				slasher = w.rootCorp
+			}
+			d := w.delegate(ctx, slasher)
+			sponsor := sponsorFees(t, e, ctx, 77, slasher, detypes.Sponsorship{})
+			e.finalize(t)
 
-	sponsor0 := e.uvna(sponsor)
-	w.atCap(d, last, &actypes.MsgSlashParticipationTrustDeposit{Corporation: last.String(), Signer: keyAddr(d),
-		VsId: issVS, SchemaId: 11, Role: tdtypes.AccreditationRole_ISSUER, Percent: math.LegacyMustNewDecFromStr("0.5")})
-	require.Less(t, e.uvna(sponsor), sponsor0, "the sponsor pays the fee")
+			sponsor0 := e.uvna(sponsor)
+			w.atCap(d, slasher, &actypes.MsgSlashParticipationTrustDeposit{Corporation: slasher.String(), Signer: keyAddr(d),
+				VsId: issVS, SchemaId: 11, Role: tdtypes.AccreditationRole_ISSUER, Percent: math.LegacyMustNewDecFromStr("0.5")})
+			require.Less(t, e.uvna(sponsor), sponsor0, "the sponsor pays the fee")
+		})
+	}
 }
 
 // The messages whose gas grows with the entries of a participation run at their default caps over the most entries
@@ -640,15 +676,20 @@ func TestNetworkFee_WorstCaseShapesFitDefaultCaps(t *testing.T) {
 				VsAccount: keyAddr(secp256k1.GenPrivKey()), VsAccountMsgTypes: vsTypes(), VsAccountPeriod: &period,
 				VsAccountSpendLimit: sdk.NewCoins(sdk.NewInt64Coin("uusdc", 1e11), sdk.NewInt64Coin("uvna", 1e11)), VsAccountFeeSpendLimit: uvnaCoins(1e11)}
 		}),
-		"update verifiable service to a VS account of 3 other entries": byRoot(func(w *capWorld, ctx sdk.Context, signer string) sdk.Msg {
+		"update verifiable service to a VS account of 3 other entries, replacing a reserved identifier": byRoot(func(w *capWorld, ctx sdk.Context, signer string) sdk.Msg {
 			acct := keyAddr(secp256k1.GenPrivKey())
 			for i := 0; i < 3; i++ {
 				_, err := vskeeper.NewMsgServerImpl(w.a.VsKeeper).UpdateVerifiableService(ctx, &vstypes.MsgUpdateVerifiableService{Corporation: w.rootCorp.String(), Signer: w.rootCorp.String(),
 					VsId: w.vsOf(ctx, 19, fmt.Sprintf("r%d", i)), VsAccount: acct, VsAccountMsgTypes: vsTypes(), VsAccountSpendLimit: uvnaCoins(1e10), VsAccountFeeSpendLimit: uvnaCoins(1e10), VsAccountPeriod: &period})
 				require.NoError(w.t, err)
 			}
+			// The entry already reserves a string, which the message replaces by one of 512 characters.
+			_, err := vskeeper.NewMsgServerImpl(w.a.VsKeeper).UpdateVerifiableService(ctx, &vstypes.MsgUpdateVerifiableService{Corporation: w.rootCorp.String(), Signer: w.rootCorp.String(),
+				VsId: w.rootVS, ReservedVid: "did:web:reserved.example"})
+			require.NoError(w.t, err)
 			return &vstypes.MsgUpdateVerifiableService{Corporation: w.rootCorp.String(), Signer: signer, VsId: w.rootVS, VsAccount: acct, VsAccountMsgTypes: vsTypes(), VsAccountPeriod: &period,
-				VsAccountSpendLimit: sdk.NewCoins(sdk.NewInt64Coin("uusdc", 1e11), sdk.NewInt64Coin("uvna", 1e11)), VsAccountFeeSpendLimit: uvnaCoins(1e11)}
+				VsAccountSpendLimit: sdk.NewCoins(sdk.NewInt64Coin("uusdc", 1e11), sdk.NewInt64Coin("uvna", 1e11)), VsAccountFeeSpendLimit: uvnaCoins(1e11),
+				ReservedVid: "did:web:" + strings.Repeat("r", 504)}
 		}),
 		"update corporation": byRoot(func(w *capWorld, ctx sdk.Context, signer string) sdk.Msg {
 			return &cotypes.MsgUpdateCorporation{Corporation: w.rootCorp.String(), Signer: signer, VsId: rootVS2(w, ctx)}
@@ -705,18 +746,18 @@ func TestNetworkFee_WorstCaseShapesFitDefaultCaps(t *testing.T) {
 		"update exchange rate by a feeder": func(t *testing.T) {
 			w, ctx := newCapWorld(t, 0)
 			feeder := secp256k1.GenPrivKey()
-			w.plainAllowance(ctx, w.rootCorp, feeder, sdk.MsgTypeURL(&xrtypes.MsgUpdateExchangeRate{}))
-			sponsorFees(t, w.e, ctx, 78, w.rootCorp, detypes.Sponsorship{})
+			granter := w.plainGranter(ctx)
+			w.plainAllowance(ctx, granter, feeder, sdk.MsgTypeURL(&xrtypes.MsgUpdateExchangeRate{}))
 			require.NoError(t, w.a.XrKeeper.ExchangeRateAuthorizations.Set(ctx, collections.Join(uint64(1), sdk.AccAddress(feeder.PubKey().Address())),
 				xrtypes.ExchangeRateAuthorizationRecord{Expiration: w.e.now.Add(time.Hour).Unix(), MaxDeviationBps: 500}))
-			w.atCap(feeder, w.rootCorp, &xrtypes.MsgUpdateExchangeRate{Signer: keyAddr(feeder), Id: 1, Rate: 1_000_000})
+			w.atCap(feeder, granter, &xrtypes.MsgUpdateExchangeRate{Signer: keyAddr(feeder), Id: 1, Rate: 1_000_000, RateScale: 0, RateScaleSet: true})
 		},
 		"create corporation of 3 members by a key": func(t *testing.T) {
 			w, ctx := newCapWorld(t, 0)
 			founder := secp256k1.GenPrivKey()
 			require.NoError(t, w.a.BankKeeper.SendCoins(ctx, w.e.corp, sdk.AccAddress(founder.PubKey().Address()), uvnaCoins(1e10)))
-			w.plainAllowance(ctx, w.rootCorp, founder, sdk.MsgTypeURL(&cotypes.MsgCreateCorporation{}))
-			sponsorFees(t, w.e, ctx, 78, w.rootCorp, detypes.Sponsorship{})
+			granter := w.plainGranter(ctx)
+			w.plainAllowance(ctx, granter, founder, sdk.MsgTypeURL(&cotypes.MsgCreateCorporation{}))
 			require.NoError(t, w.a.CoKeeper.Counter.Set(ctx, "co", 200))
 			ngf, err := w.a.GfKeeper.NetworkGFVersionInForce(ctx)
 			require.NoError(t, err)
@@ -726,7 +767,7 @@ func TestNetworkFee_WorstCaseShapesFitDefaultCaps(t *testing.T) {
 			for i := 0; i < 3; i++ {
 				members = append(members, cotypes.Member{Address: keyAddr(secp256k1.GenPrivKey()), Weight: "1"})
 			}
-			w.atCap(founder, w.rootCorp, &cotypes.MsgCreateCorporation{Signer: keyAddr(founder), Members: members, DecisionPolicy: policy,
+			w.atCap(founder, granter, &cotypes.MsgCreateCorporation{Signer: keyAddr(founder), Members: members, DecisionPolicy: policy,
 				Vid: "did:web:" + strings.Repeat("c", 60) + ".example", Language: "en", DocUrl: docURL, DocDigestSri: sri, NgfVersion: ngf,
 				VsAccount: keyAddr(secp256k1.GenPrivKey()), VsAccountMsgTypes: vsTypes(), VsAccountPeriod: &period,
 				VsAccountSpendLimit: sdk.NewCoins(sdk.NewInt64Coin("uusdc", 1e11), sdk.NewInt64Coin("uvna", 1e11)), VsAccountFeeSpendLimit: uvnaCoins(1e11)})
@@ -773,6 +814,13 @@ func TestNetworkFee_WorstCaseShapesFitDefaultCaps(t *testing.T) {
 }
 
 // plainAllowance grants key, from corp, a periodic allowance under the VS account filter plus extra.
+// plainGranter is a funded account that is no corporation's policy_address: it may pay for any message.
+func (w *capWorld) plainGranter(ctx sdk.Context) sdk.AccAddress {
+	granter := sdk.AccAddress([]byte("plain_granter_______"))
+	require.NoError(w.t, w.a.BankKeeper.SendCoins(ctx, w.e.corp, granter, uvnaCoins(1e10)))
+	return granter
+}
+
 func (w *capWorld) plainAllowance(ctx sdk.Context, corp sdk.AccAddress, key cryptotypes.PrivKey, extra ...string) {
 	urls, err := detypes.MsgTypeURLs(detypes.FeeAllowanceMsgTypes())
 	require.NoError(w.t, err)

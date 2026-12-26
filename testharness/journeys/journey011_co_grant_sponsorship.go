@@ -18,11 +18,12 @@ import (
 	"github.com/verana-labs/verana-node/testharness/lib"
 	cotypes "github.com/verana-labs/verana-node/x/co/types"
 	detypes "github.com/verana-labs/verana-node/x/de/types"
+	poatypes "github.com/verana-labs/verana-node/x/poa/types"
 	vstypes "github.com/verana-labs/verana-node/x/vs/types"
 )
 
 func init() {
-	Register(Journey{ID: 11, Area: "co", Name: "Grant Sponsorship: checks, allowance slot, raise-only terms, remaining spend, fee allowance", Run: RunCoGrantSponsorshipJourney, Needs: []string{"registration-deposit"}})
+	Register(Journey{ID: 11, Area: "co", Name: "Grant Sponsorship: checks, allowance slot, raise-only terms, remaining spend, fee allowance", Run: RunCoGrantSponsorshipJourney, Needs: []string{lib.PlatformNeedFees}})
 }
 
 // coSameSet reports whether a and b hold the same strings.
@@ -51,7 +52,7 @@ func coMaxGasURLs(client cosmosclient.Client, ctx context.Context) ([]string, er
 // fee allowance that realizes covers_fees.
 func RunCoGrantSponsorshipJourney(ctx context.Context, client cosmosclient.Client) error {
 	var c lib.Checks
-	if err := lib.EnsureRegistrationDeposit(client, ctx); err != nil {
+	if err := lib.EnsureCreationFees(client, ctx); err != nil {
 		return err
 	}
 	deposit, err := lib.NativeRegistrationDeposit(client, ctx)
@@ -100,9 +101,9 @@ func RunCoGrantSponsorshipJourney(ctx context.Context, client cosmosclient.Clien
 	expiry := now.Add(time.Hour)
 	_, err = s.Propose(client, ctx, &authz.MsgGrant{Granter: s.Policy, Grantee: s.DelegateAddr,
 		Grant: authz.Grant{Authorization: coAny(authz.NewGenericAuthorization(grantURL)), Expiration: &expiry}})
-	c.Check("S grants Grant Sponsorship to its delegate through x/authz", err == nil, err)
+	c.Check("S cannot grant Grant Sponsorship to its delegate through x/authz", lib.ErrIs(err, poatypes.ErrCorporationIntegrity, "grants no authorization"), err)
 	_, err = s.Send(client, ctx, &authz.MsgExec{Grantee: s.DelegateAddr, Msgs: []*codectypes.Any{coAny(&detypes.MsgGrantSponsorship{Signer: s.Policy, SponsoredCorporationId: a.ID})}})
-	c.Check("grant executed through x/authz refused", lib.ErrIs(err, sdkerrors.ErrUnauthorized, "must be executed through a proposal of "+s.Policy), err)
+	c.Check("grant carried by an x/authz exec refused", lib.ErrIs(err, poatypes.ErrVPRMsgThroughAuthz), err)
 	_, err = plain.Propose(client, ctx, &detypes.MsgGrantSponsorship{Signer: plain.Policy, SponsoredCorporationId: a.ID})
 	c.Check("grant by a group that is no corporation refused", lib.ErrIs(err, cotypes.ErrCorporationNotRegistered), err)
 	refused("sponsoring no corporation refused", &detypes.MsgGrantSponsorship{SponsoredCorporationId: 1 << 40}, detypes.ErrInvalidSponsorship, fmt.Sprintf("sponsored corporation %d not found", uint64(1<<40)))
@@ -112,7 +113,7 @@ func RunCoGrantSponsorshipJourney(ctx context.Context, client cosmosclient.Clien
 	refused("period without a spend limit refused", &detypes.MsgGrantSponsorship{Period: &hour, Expiration: &later}, detypes.ErrInvalidSponsorship, "period requires spend_limit and expiration")
 	refused("period without an expiration refused", &detypes.MsgGrantSponsorship{Period: &hour, SpendLimit: lib.Uvna(deposit)}, detypes.ErrInvalidSponsorship, "period requires spend_limit and expiration")
 	none := time.Duration(0)
-	refused("zero period refused", &detypes.MsgGrantSponsorship{Period: &none, SpendLimit: lib.Uvna(deposit), Expiration: &later}, detypes.ErrInvalidSponsorship, "period must be a positive duration")
+	refused("zero period refused", &detypes.MsgGrantSponsorship{Period: &none, SpendLimit: lib.Uvna(deposit), Expiration: &later}, detypes.ErrInvalidSponsorship, "period must be a positive whole number of seconds")
 	past := now.Add(-time.Minute)
 	refused("expiration in the past refused", &detypes.MsgGrantSponsorship{Expiration: &past}, detypes.ErrExpirationInPast)
 	refused("zero spend limit refused", &detypes.MsgGrantSponsorship{SpendLimit: zero}, detypes.ErrInvalidSpendLimit, "spend_limit")

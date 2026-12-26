@@ -6,6 +6,8 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"strconv"
+	"strings"
 	"time"
 
 	"cosmossdk.io/collections"
@@ -19,10 +21,13 @@ import (
 	"github.com/verana-labs/cosmos-group"
 
 	cotypes "github.com/verana-labs/verana-node/x/co/types"
+	cstypes "github.com/verana-labs/verana-node/x/cs/types"
+	ditypes "github.com/verana-labs/verana-node/x/di/types"
 	dstypes "github.com/verana-labs/verana-node/x/ds/types"
 	ectypes "github.com/verana-labs/verana-node/x/ec/types"
 	gftypes "github.com/verana-labs/verana-node/x/gf/types"
 	tdtypes "github.com/verana-labs/verana-node/x/td/types"
+	vstypes "github.com/verana-labs/verana-node/x/vs/types"
 	xrtypes "github.com/verana-labs/verana-node/x/xr/types"
 )
 
@@ -38,11 +43,60 @@ type GenesisState map[string]json.RawMessage
 // BlockMaxGas is the consensus block gas limit of a first genesis, the limit v0.10.7 set on the v4 networks.
 const BlockMaxGas int64 = 100_000_000
 
-// prepareGenesis runs before every module's genesis: it refuses a genesis time before the last block of an export, and
-// drops the x/feegrant allowances that expire by the genesis time, which x/feegrant cannot import.
+// creationFees are the parameters every genesis state names [GLO]: the creation fee of each module that charges one.
+var creationFees = []struct{ module, key string }{
+	{cotypes.ModuleName, "corporation_creation_fee"},
+	{ectypes.ModuleName, "ecosystem_creation_fee"},
+	{cstypes.ModuleName, "credential_schema_creation_fee"},
+	{gftypes.ModuleName, "gf_document_creation_fee"},
+	{ditypes.ModuleName, "digest_creation_fee"},
+	{vstypes.ModuleName, "vs_creation_fee"},
+}
+
+// checkCreationFees refuses a genesis state in which a creation fee is absent or is not a number from 0 up. The check
+// reads the raw JSON, because an absent field would otherwise decode as 0.
+func checkCreationFees(state GenesisState) error {
+	for _, f := range creationFees {
+		var gs struct {
+			Params map[string]json.RawMessage `json:"params"`
+		}
+		if err := json.Unmarshal(state[f.module], &gs); err != nil {
+			return errorsmod.Wrapf(sdkerrors.ErrInvalidRequest, "genesis state of %s: %s must be present: %v", f.module, f.key, err)
+		}
+		raw, ok := gs.Params[f.key]
+		if !ok || string(raw) == "null" {
+			return errorsmod.Wrapf(sdkerrors.ErrInvalidRequest, "genesis state of %s: params.%s must be present", f.module, f.key)
+		}
+		if _, err := strconv.ParseUint(strings.Trim(string(raw), `"`), 10, 64); err != nil {
+			return errorsmod.Wrapf(sdkerrors.ErrInvalidRequest, "genesis state of %s: params.%s must be a number greater than or equal to 0, got %s", f.module, f.key, raw)
+		}
+	}
+	return nil
+}
+
+// namesVprID reports whether the genesis state names vpr_id: the first genesis may leave it to be derived from its chain
+// id, an export carries it whatever chain id it takes.
+func namesVprID(appState []byte) (bool, error) {
+	var state map[string]struct {
+		NetworkGovernance struct {
+			VprID string `json:"vpr_id"`
+		} `json:"network_governance"`
+	}
+	if err := json.Unmarshal(appState, &state); err != nil {
+		return false, err
+	}
+	return state[gftypes.ModuleName].NetworkGovernance.VprID != "", nil
+}
+
+// prepareGenesis runs before every module's genesis: it refuses a genesis state without every creation fee or with a
+// genesis time before the last block of an export, and drops the x/feegrant allowances that expire by the genesis
+// time, which x/feegrant cannot import.
 func (app *App) prepareGenesis(ctx sdk.Context, req *abci.RequestInitChain) error {
 	var state GenesisState
 	if err := json.Unmarshal(req.AppStateBytes, &state); err != nil {
+		return err
+	}
+	if err := checkCreationFees(state); err != nil {
 		return err
 	}
 	now := ctx.BlockTime()
@@ -93,7 +147,7 @@ func (app *App) prepareGenesis(ctx sdk.Context, req *abci.RequestInitChain) erro
 
 // finishGenesis runs after every module's genesis. A genesis that carries network_gas_price_native is an export [TUG],
 // which starts above height 1.
-func (app *App) finishGenesis(ctx sdk.Context) error {
+func (app *App) finishGenesis(ctx sdk.Context, namedVprID bool) error {
 	if err := app.createModuleAccounts(ctx); err != nil {
 		return err
 	}
@@ -120,6 +174,9 @@ func (app *App) finishGenesis(ctx sdk.Context) error {
 		return err
 	}
 	if exported {
+		if !namedVprID {
+			return errorsmod.Wrap(gftypes.ErrInvalidVprID, "an exported genesis carries vpr_id")
+		}
 		return app.assertExportedGenesis(ctx)
 	}
 	return app.assertFirstGenesis(ctx)
@@ -142,10 +199,13 @@ func (app *App) createModuleAccounts(ctx sdk.Context) error {
 	return nil
 }
 
-// assertGenesisReferences checks what any genesis resolves: corporations' own vs_id, ecosystems' vs_id, the NGF in force
+// assertGenesisReferences checks what any genesis resolves: corporations' own vs_id (when set), ecosystems' vs_id, the NGF in force
 // and no acceptance of a later version.
 func (app *App) assertGenesisReferences(ctx sdk.Context) error {
 	if err := app.CoKeeper.WalkCorporations(ctx, func(co cotypes.Corporation) (bool, error) {
+		if co.VsId == 0 {
+			return false, nil
+		}
 		owner, err := app.VsKeeper.GetVerifiableServiceCorporationID(ctx, co.VsId)
 		if err != nil {
 			return true, fmt.Errorf("corporation %d: vs_id %d: %w", co.Id, co.VsId, err)
@@ -209,18 +269,21 @@ func (app *App) assertFirstGenesis(ctx sdk.Context) error {
 	if err != nil {
 		return err
 	}
+	vprID, err := app.GfKeeper.VprID(ctx)
+	if err != nil {
+		return err
+	}
+	if want, err := gftypes.VprIDFromChainID(ctx.ChainID()); err != nil || vprID != want {
+		return errorsmod.Wrapf(gftypes.ErrInvalidVprID, "the vpr_id of a first genesis is its chain id without the -<n> ending, %q, got %q", want, vprID)
+	}
 	if pending || closed || origin != ctx.BlockTime().Unix() || !peg.Equal(td.GetParams(ctx).TuPegValueGenesis) {
 		return errors.New("a first genesis starts the index: tu_peg_value is tu_peg_value_genesis, no tu_decay_rate is pending, no epoch is closed and epoch_origin is the genesis time")
 	}
 	if supply, total := app.nativeSupply(ctx); !supply.Equal(total) {
 		return fmt.Errorf("%s supply %s is not vna_total_supply %s", tdtypes.BondDenom, supply, total)
 	}
-	fed, err := app.XrKeeper.HasGenesisFeeder(ctx)
-	if err != nil {
+	if err := app.XrKeeper.CheckFirstGenesis(ctx); err != nil {
 		return err
-	}
-	if !fed {
-		return errors.New("the genesis exchange rate entry has no feeder authorized beyond the genesis time")
 	}
 	updated, err := app.XrKeeper.GenesisRateUpdated(ctx)
 	if err != nil {

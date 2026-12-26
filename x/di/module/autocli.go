@@ -18,12 +18,14 @@ func (am AppModule) AutoCLIOptions() *autocliv1.ModuleOptions {
 					Short:          "Get a digest entry; the digest is given in base64 or hex",
 					PositionalArgs: []*autocliv1.PositionalArgDescriptor{{ProtoField: "digest"}},
 				},
+				{RpcMethod: "Params", Use: "params", Short: "Get the current module parameters"},
 			},
 		},
 		Tx: &autocliv1.ServiceCommandDescriptor{
 			Service:              types.Msg_serviceDesc.ServiceName,
 			EnhanceCustomCommand: true,
 			RpcCommandOptions: []*autocliv1.RpcCommandOptions{
+				{RpcMethod: "UpdateParams", Skip: true}, // governance-only
 				{
 					RpcMethod: "StoreDigest",
 					Use:       "store-digest [corporation] [vs-id] [digest]",

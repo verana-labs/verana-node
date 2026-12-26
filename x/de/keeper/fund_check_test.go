@@ -267,7 +267,13 @@ func TestFeeSponsor(t *testing.T) {
 				s.SponsorCorporationId, s.SponsoredCorporationId = sponsorID, sponsoredID
 				setSponsorship(t, f, ctx, s)
 			}
-			got, err := f.keeper.FeeSponsor(ctx, sdk.MustAccAddressFromBech32(tc.granter))
+			co, found, err := f.keeper.FeeCorporation(ctx, sdk.MustAccAddressFromBech32(tc.granter))
+			require.NoError(t, err)
+			if !found {
+				require.Equal(t, "granter not a corporation", tc.name)
+				return
+			}
+			got, err := f.keeper.FeeSponsor(ctx, co)
 			require.NoError(t, err)
 			if tc.want == "" {
 				require.Nil(t, got)

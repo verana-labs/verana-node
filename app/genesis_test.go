@@ -25,11 +25,14 @@ import (
 
 	"github.com/verana-labs/verana-node/app"
 	cotypes "github.com/verana-labs/verana-node/x/co/types"
+	cstypes "github.com/verana-labs/verana-node/x/cs/types"
 	detypes "github.com/verana-labs/verana-node/x/de/types"
+	ditypes "github.com/verana-labs/verana-node/x/di/types"
 	dstypes "github.com/verana-labs/verana-node/x/ds/types"
 	ectypes "github.com/verana-labs/verana-node/x/ec/types"
 	gftypes "github.com/verana-labs/verana-node/x/gf/types"
 	tdtypes "github.com/verana-labs/verana-node/x/td/types"
+	vstypes "github.com/verana-labs/verana-node/x/vs/types"
 	xrtypes "github.com/verana-labs/verana-node/x/xr/types"
 )
 
@@ -127,6 +130,63 @@ func TestInitChain_RequiresGenesisExchangeRate(t *testing.T) {
 	}
 }
 
+// setGenesisParam sets (or, with an empty value, removes) key of the params of module in the raw genesis state.
+func setGenesisParam(t *testing.T, gs map[string]json.RawMessage, module, key, value string) {
+	t.Helper()
+	var state map[string]json.RawMessage
+	require.NoError(t, json.Unmarshal(gs[module], &state))
+	var params map[string]json.RawMessage
+	require.NoError(t, json.Unmarshal(state["params"], &params))
+	if value == "" {
+		delete(params, key)
+	} else {
+		params[key] = json.RawMessage(value)
+	}
+	var err error
+	state["params"], err = json.Marshal(params)
+	require.NoError(t, err)
+	gs[module], err = json.Marshal(state)
+	require.NoError(t, err)
+}
+
+func TestInitChain_RequiresEveryCreationFee(t *testing.T) {
+	fees := map[string]string{
+		cotypes.ModuleName: "corporation_creation_fee", ectypes.ModuleName: "ecosystem_creation_fee",
+		cstypes.ModuleName: "credential_schema_creation_fee", gftypes.ModuleName: "gf_document_creation_fee",
+		ditypes.ModuleName: "digest_creation_fee", vstypes.ModuleName: "vs_creation_fee",
+	}
+	prepare := func(t *testing.T) (*app.App, map[string]json.RawMessage) {
+		a := newTestApp(t)
+		gs, _ := councilGenesis(t, a, 3)
+		app.SetGenesisExchangeRate(a.AppCodec(), gs, genesisTime)
+		return a, gs
+	}
+	for module, key := range fees {
+		t.Run(key+" absent", func(t *testing.T) {
+			a, gs := prepare(t)
+			setGenesisParam(t, gs, module, key, "")
+			require.ErrorContains(t, initChainAsIs(t, a, gs), "params."+key+" must be present")
+		})
+		t.Run(key+" negative", func(t *testing.T) {
+			a, gs := prepare(t)
+			setGenesisParam(t, gs, module, key, `"-1"`)
+			require.ErrorContains(t, initChainAsIs(t, a, gs), "params."+key+" must be a number greater than or equal to 0")
+		})
+		t.Run(key+" zero and set", func(t *testing.T) {
+			for _, v := range []string{`"0"`, `"250"`} {
+				a, gs := prepare(t)
+				setGenesisParam(t, gs, module, key, v)
+				require.NoError(t, initChainAsIs(t, a, gs), v)
+			}
+		})
+	}
+	t.Run("module absent", func(t *testing.T) {
+		a, gs := prepare(t)
+		delete(gs, ditypes.ModuleName)
+		require.ErrorContains(t, initChainAsIs(t, a, gs), "genesis state of di")
+	})
+}
+
 func TestInitChain_RequiresCompleteCorporations(t *testing.T) {
 	later := genesisTime.Add(time.Second)
 	for _, tc := range []struct {
@@ -169,6 +229,17 @@ func TestInitChain_RequiresCompleteCorporations(t *testing.T) {
 			require.ErrorContains(t, initChain(t, a, gs), tc.err)
 		})
 	}
+}
+
+// A corporation may name no entry of its own (vs_id 0), at genesis as in a message.
+func TestInitChain_CorporationWithoutVsID(t *testing.T) {
+	a := newTestApp(t)
+	gs, _ := councilGenesis(t, a, 3)
+	mutate(t, a, gs, cotypes.ModuleName, func(g *cotypes.GenesisState) { g.Corporations[1].VsId = 0 })
+	require.NoError(t, initChain(t, a, gs))
+	co, err := a.CoKeeper.GetCorporation(a.NewContext(false), 2)
+	require.NoError(t, err)
+	require.Zero(t, co.VsId)
 }
 
 // A corporation administers its group in either spelling of its policy address.
@@ -299,6 +370,49 @@ func TestInitChain_FirstGenesisStartsTheIndex(t *testing.T) {
 	mutate(t, a, gs, tdtypes.ModuleName, func(g *tdtypes.GenesisState) { g.EpochOrigin = &origin })
 	app.SetGenesisExchangeRate(a.AppCodec(), gs, genesisTime)
 	require.ErrorContains(t, initChainRequest(t, a, gs, abci.RequestInitChain{Time: genesisTime.Add(time.Hour)}), "a first genesis starts the index")
+}
+
+// [GLO] The first genesis takes vpr_id from its chain id; an export carries it.
+func TestInitChain_VprID(t *testing.T) {
+	setVprID := func(id string) func(*gftypes.GenesisState) {
+		return func(g *gftypes.GenesisState) { g.NetworkGovernance.VprId = id }
+	}
+	price := math.LegacyMustNewDecFromStr("0.25")
+	for _, tc := range []struct {
+		name   string
+		export bool
+		vprID  string
+		err    string
+		want   string
+	}{
+		{name: "first genesis derives it", want: "council-test"},
+		{name: "first genesis names it", vprID: "council-test", want: "council-test"},
+		{name: "first genesis names another", vprID: "other", err: `the vpr_id of a first genesis is its chain id without the -<n> ending, "council-test", got "other"`},
+		{name: "export carries it", export: true, vprID: "vna-mainnet", want: "vna-mainnet"},
+		{name: "export without it", export: true, err: "an exported genesis carries vpr_id"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			a := newTestApp(t)
+			gs, _ := councilGenesis(t, a, 3)
+			mutate(t, a, gs, gftypes.ModuleName, setVprID(tc.vprID))
+			var err error
+			if tc.export {
+				mutate(t, a, gs, tdtypes.ModuleName, func(g *tdtypes.GenesisState) { g.NetworkGasPriceNative = &price })
+				err = initExport(t, a, gs)
+			} else {
+				err = initChain(t, a, gs)
+			}
+			if tc.err != "" {
+				require.ErrorIs(t, err, gftypes.ErrInvalidVprID)
+				require.ErrorContains(t, err, tc.err)
+				return
+			}
+			require.NoError(t, err)
+			got, err := a.GfKeeper.VprID(a.NewContext(false))
+			require.NoError(t, err)
+			require.Equal(t, tc.want, got)
+		})
+	}
 }
 
 func TestInitChain_SupplyIsTheTotalSupply(t *testing.T) {
@@ -440,6 +554,54 @@ func TestInitChain_FirstGenesisRules(t *testing.T) {
 	}
 }
 
+// [XRG] A first genesis anchors the genesis exchange rate at its rate in epoch 0 and gives the launch feeder a pace and a bound.
+func TestInitChain_FirstGenesisExchangeRateAnchorAndFeeder(t *testing.T) {
+	for _, tc := range []struct {
+		name   string
+		mutate func(*xrtypes.GenesisState)
+		err    string
+	}{
+		{"anchored at the rate", func(*xrtypes.GenesisState) {}, ""},
+		{"anchor_rate differs", func(g *xrtypes.GenesisState) { g.ExchangeRates[0].AnchorRate = 999_999 }, "not its rate"},
+		{"anchor_epoch above the current epoch", func(g *xrtypes.GenesisState) { g.ExchangeRates[0].AnchorEpoch = 1 }, "anchor_epoch 1 is above the current epoch 0"},
+		{"no anchor_rate", func(g *xrtypes.GenesisState) { g.ExchangeRates[0].AnchorRate = 0 }, "anchor_rate must be greater than 0"},
+		{"feeder without min_interval", func(g *xrtypes.GenesisState) { g.ExchangeRateAuthorizations[0].MinInterval = 0 }, "needs min_interval"},
+		{"feeder without max_deviation_bps", func(g *xrtypes.GenesisState) { g.ExchangeRateAuthorizations[0].MaxDeviationBps = 0 }, "needs max_deviation_bps"},
+		{"rate x max_deviation_bps below 10000", func(g *xrtypes.GenesisState) {
+			g.ExchangeRates[0].Rate, g.ExchangeRates[0].AnchorRate, g.ExchangeRateAuthorizations[0].MaxDeviationBps = 9, 9, 1000
+		}, "lets its rate move by one unit"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			a := newTestApp(t)
+			gs, _ := councilGenesis(t, a, 3)
+			app.SetGenesisExchangeRate(a.AppCodec(), gs, genesisTime)
+			mutate(t, a, gs, xrtypes.ModuleName, tc.mutate)
+			// a module refusing its genesis state panics in InitChain
+			err := func() (err error) {
+				defer func() {
+					if r := recover(); r != nil {
+						err = fmt.Errorf("%v", r)
+					}
+				}()
+				return initChainRequest(t, a, gs, abci.RequestInitChain{ConsensusParams: firstGenesisParams()})
+			}()
+			if tc.err == "" {
+				require.NoError(t, err)
+			} else {
+				require.ErrorContains(t, err, tc.err)
+			}
+		})
+	}
+}
+
+func firstGenesisParams() *cmtproto.ConsensusParams {
+	params := *simtestutil.DefaultConsensusParams
+	block := *params.Block
+	params.Block = &block
+	params.Authority = nil
+	return &params
+}
+
 // An exported genesis keeps the genesis exchange rate entry, which may be disabled, expired and without a feeder.
 func TestInitChain_ExportKeepsTheGenesisRateEntry(t *testing.T) {
 	price := math.LegacyMustNewDecFromStr("0.25")
@@ -451,6 +613,9 @@ func TestInitChain_ExportKeepsTheGenesisRateEntry(t *testing.T) {
 		{"missing", func(g *xrtypes.GenesisState) { g.ExchangeRates, g.ExchangeRateAuthorizations = nil, nil }, "the genesis exchange rate entry is required"},
 		{"disabled, expired, no feeder", func(g *xrtypes.GenesisState) {
 			g.ExchangeRates[0].State, g.ExchangeRates[0].Expires, g.ExchangeRateAuthorizations = false, genesisTime, nil
+		}, ""},
+		{"moved anchor and a rate that drifted below 10000", func(g *xrtypes.GenesisState) {
+			g.ExchangeRates[0].Rate, g.ExchangeRates[0].AnchorRate, g.ExchangeRates[0].AnchorEpoch = 9_000, 11_000, 0
 		}, ""},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -480,8 +645,10 @@ func TestExportImport_RoundTrip(t *testing.T) {
 	ctx := c.app.NewNextBlockContext(cmtproto.Header{ChainID: "council-test", Height: c.height + 1, Time: c.now})
 	xr, err := c.app.XrKeeper.ExchangeRates.Get(ctx, 1)
 	require.NoError(t, err)
+	xr.AnchorRate, xr.AnchorEpoch = xr.Rate, 1
 	xr.Rate *= 3
 	require.NoError(t, c.app.XrKeeper.ExchangeRates.Set(ctx, 1, xr))
+	wantXr := xr
 	c.block(t)
 
 	ctx = c.app.NewContext(true)
@@ -523,6 +690,13 @@ func TestExportImport_RoundTrip(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, closed, gotClosed)
 	require.True(t, supply.Equal(b.BankKeeper.GetSupply(ctx, tdtypes.BondDenom)))
+	// the anchor survives, and the pair is found through the rebuilt index
+	gotXr, err := b.XrKeeper.ExchangeRates.Get(ctx, 1)
+	require.NoError(t, err)
+	require.Equal(t, wantXr.AnchorRate, gotXr.AnchorRate)
+	require.Equal(t, wantXr.AnchorEpoch, gotXr.AnchorEpoch)
+	_, _, err = b.XrKeeper.LastGenesisRate(ctx)
+	require.NoError(t, err)
 	members, err := b.PoaKeeper.CouncilMembers(ctx)
 	require.NoError(t, err)
 	require.Len(t, members, 3)

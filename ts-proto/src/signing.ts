@@ -67,6 +67,7 @@ import {
 import {
   MsgCreateExchangeRate,
   MsgGrantExchangeRateAuthorization,
+  MsgRescaleExchangeRate,
   MsgRevokeExchangeRateAuthorization,
   MsgSetExchangeRateState,
   MsgUpdateExchangeRate,
@@ -80,6 +81,8 @@ import { MsgAddValidator, MsgRemoveValidator, MsgSelfRemoveValidator } from "./c
 import { MsgUpdateParams as AcMsgUpdateParams } from "./codec/verana/ac/v1/tx";
 import { MsgUpdateParams as CoMsgUpdateParams } from "./codec/verana/co/v1/tx";
 import { MsgUpdateParams as CsMsgUpdateParams } from "./codec/verana/cs/v1/tx";
+import { MsgUpdateParams as DeMsgUpdateParams } from "./codec/verana/de/v1/tx";
+import { MsgUpdateParams as DiMsgUpdateParams } from "./codec/verana/di/v1/tx";
 import { MsgUpdateParams as DsMsgUpdateParams } from "./codec/verana/ds/v1/tx";
 import { MsgUpdateParams as EcMsgUpdateParams } from "./codec/verana/ec/v1/tx";
 import { MsgUpdateParams as GfMsgUpdateParams } from "./codec/verana/gf/v1/tx";
@@ -122,6 +125,7 @@ import {
 import {
   MsgCreateExchangeRateAminoConverter,
   MsgGrantExchangeRateAuthorizationAminoConverter,
+  MsgRescaleExchangeRateAminoConverter,
   MsgRevokeExchangeRateAuthorizationAminoConverter,
   MsgSetExchangeRateStateAminoConverter,
   MsgUpdateExchangeRateAminoConverter,
@@ -140,6 +144,8 @@ import {
   AcMsgUpdateParamsAminoConverter,
   CoMsgUpdateParamsAminoConverter,
   CsMsgUpdateParamsAminoConverter,
+  DeMsgUpdateParamsAminoConverter,
+  DiMsgUpdateParamsAminoConverter,
   DsMsgUpdateParamsAminoConverter,
   EcMsgUpdateParamsAminoConverter,
   GfMsgUpdateParamsAminoConverter,
@@ -176,6 +182,7 @@ export const veranaTypeUrls = {
   MsgUpdateExchangeRate: "/verana.xr.v1.MsgUpdateExchangeRate",
   MsgSetExchangeRateState: "/verana.xr.v1.MsgSetExchangeRateState",
   MsgGrantExchangeRateAuthorization: "/verana.xr.v1.MsgGrantExchangeRateAuthorization",
+  MsgRescaleExchangeRate: "/verana.xr.v1.MsgRescaleExchangeRate",
   MsgRevokeExchangeRateAuthorization: "/verana.xr.v1.MsgRevokeExchangeRateAuthorization",
   MsgRegisterVerifiableService: "/verana.vs.v1.MsgRegisterVerifiableService",
   MsgStartOnboarding: "/verana.ac.v1.MsgStartOnboarding",
@@ -198,6 +205,8 @@ export const veranaTypeUrls = {
   AcMsgUpdateParams: "/verana.ac.v1.MsgUpdateParams",
   CoMsgUpdateParams: "/verana.co.v1.MsgUpdateParams",
   CsMsgUpdateParams: "/verana.cs.v1.MsgUpdateParams",
+  DeMsgUpdateParams: "/verana.de.v1.MsgUpdateParams",
+  DiMsgUpdateParams: "/verana.di.v1.MsgUpdateParams",
   DsMsgUpdateParams: "/verana.ds.v1.MsgUpdateParams",
   EcMsgUpdateParams: "/verana.ec.v1.MsgUpdateParams",
   GfMsgUpdateParams: "/verana.gf.v1.MsgUpdateParams",
@@ -236,6 +245,7 @@ export const veranaRegistryTypes: ReadonlyArray<[string, GeneratedType]> = [
   [veranaTypeUrls.MsgUpdateExchangeRate, MsgUpdateExchangeRate as GeneratedType],
   [veranaTypeUrls.MsgSetExchangeRateState, MsgSetExchangeRateState as GeneratedType],
   [veranaTypeUrls.MsgGrantExchangeRateAuthorization, MsgGrantExchangeRateAuthorization as GeneratedType],
+  [veranaTypeUrls.MsgRescaleExchangeRate, MsgRescaleExchangeRate as GeneratedType],
   [veranaTypeUrls.MsgRevokeExchangeRateAuthorization, MsgRevokeExchangeRateAuthorization as GeneratedType],
   [veranaTypeUrls.MsgRegisterVerifiableService, MsgRegisterVerifiableService as GeneratedType],
   [veranaTypeUrls.MsgStartOnboarding, MsgStartOnboarding as GeneratedType],
@@ -258,6 +268,8 @@ export const veranaRegistryTypes: ReadonlyArray<[string, GeneratedType]> = [
   [veranaTypeUrls.AcMsgUpdateParams, AcMsgUpdateParams as GeneratedType],
   [veranaTypeUrls.CoMsgUpdateParams, CoMsgUpdateParams as GeneratedType],
   [veranaTypeUrls.CsMsgUpdateParams, CsMsgUpdateParams as GeneratedType],
+  [veranaTypeUrls.DeMsgUpdateParams, DeMsgUpdateParams as GeneratedType],
+  [veranaTypeUrls.DiMsgUpdateParams, DiMsgUpdateParams as GeneratedType],
   [veranaTypeUrls.DsMsgUpdateParams, DsMsgUpdateParams as GeneratedType],
   [veranaTypeUrls.EcMsgUpdateParams, EcMsgUpdateParams as GeneratedType],
   [veranaTypeUrls.GfMsgUpdateParams, GfMsgUpdateParams as GeneratedType],
@@ -308,6 +320,7 @@ export function createVeranaAminoTypes(): AminoTypes {
     [veranaTypeUrls.MsgUpdateExchangeRate]: MsgUpdateExchangeRateAminoConverter,
     [veranaTypeUrls.MsgSetExchangeRateState]: MsgSetExchangeRateStateAminoConverter,
     [veranaTypeUrls.MsgGrantExchangeRateAuthorization]: MsgGrantExchangeRateAuthorizationAminoConverter,
+    [veranaTypeUrls.MsgRescaleExchangeRate]: MsgRescaleExchangeRateAminoConverter,
     [veranaTypeUrls.MsgRevokeExchangeRateAuthorization]: MsgRevokeExchangeRateAuthorizationAminoConverter,
     [veranaTypeUrls.MsgRegisterVerifiableService]: MsgRegisterVerifiableServiceAminoConverter,
     [veranaTypeUrls.MsgStartOnboarding]: MsgStartOnboardingAminoConverter,
@@ -330,6 +343,8 @@ export function createVeranaAminoTypes(): AminoTypes {
     [veranaTypeUrls.AcMsgUpdateParams]: AcMsgUpdateParamsAminoConverter,
     [veranaTypeUrls.CoMsgUpdateParams]: CoMsgUpdateParamsAminoConverter,
     [veranaTypeUrls.CsMsgUpdateParams]: CsMsgUpdateParamsAminoConverter,
+    [veranaTypeUrls.DeMsgUpdateParams]: DeMsgUpdateParamsAminoConverter,
+    [veranaTypeUrls.DiMsgUpdateParams]: DiMsgUpdateParamsAminoConverter,
     [veranaTypeUrls.DsMsgUpdateParams]: DsMsgUpdateParamsAminoConverter,
     [veranaTypeUrls.EcMsgUpdateParams]: EcMsgUpdateParamsAminoConverter,
     [veranaTypeUrls.GfMsgUpdateParams]: GfMsgUpdateParamsAminoConverter,

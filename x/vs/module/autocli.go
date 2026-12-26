@@ -24,7 +24,7 @@ func (am AppModule) AutoCLIOptions() *autocliv1.ModuleOptions {
 					Long:      "[MOD-VS-QRY-1] Pass exactly one of --id and --vid.",
 					FlagOptions: map[string]*autocliv1.FlagOptions{
 						"id":  {Name: "id", Usage: "id of the entry"},
-						"vid": {Name: "vid", Usage: "current identifier string of the entry"},
+						"vid": {Name: "vid", Usage: "current identifier of the entry, not a reserved one"},
 					},
 				},
 				{
@@ -51,7 +51,7 @@ func (am AppModule) AutoCLIOptions() *autocliv1.ModuleOptions {
 					RpcMethod: "RegisterVerifiableService",
 					Use:       "register-verifiable-service [corporation] [vid]",
 					Short:     "Register a VID owned by the corporation",
-					Long:      "[MOD-VS-MSG-1] The signer (--from) is a delegate of the corporation, or its policy_address on the group-proposal path. The vs_registration_deposit is paid from the corporation's funding account.",
+					Long:      "[MOD-VS-MSG-1] The signer (--from) is a delegate of the corporation, or its policy_address on the group-proposal path. The vs_creation_fee is paid from the corporation's funding account.",
 					PositionalArgs: []*autocliv1.PositionalArgDescriptor{
 						{ProtoField: "corporation"},
 						{ProtoField: "vid"},
@@ -67,8 +67,8 @@ func (am AppModule) AutoCLIOptions() *autocliv1.ModuleOptions {
 				{
 					RpcMethod: "UpdateVerifiableService",
 					Use:       "update-verifiable-service [corporation] [vs-id]",
-					Short:     "Set, replace or clear the VS account of an entry",
-					Long:      "[MOD-VS-MSG-2] Without --vs-account the VS account is cleared, and without --vs-account-msg-types its configuration and budget. The signer (--from) is a delegate of the corporation, or its policy_address on the group-proposal path.",
+					Short:     "Set, replace or clear the VS account and the reserved identifier of an entry",
+					Long:      "[MOD-VS-MSG-2] Without --vs-account the VS account is cleared, and without --vs-account-msg-types its configuration and budget. --reserved-vid holds an identifier for the next rotation and pays vs_creation_fee when it is new to the entry; omitted, the reserved identifier stays; --release-reserved-vid clears it. The signer (--from) is a delegate of the corporation, or its policy_address on the group-proposal path.",
 					PositionalArgs: []*autocliv1.PositionalArgDescriptor{
 						{ProtoField: "corporation"},
 						{ProtoField: "vs_id"},
@@ -79,13 +79,15 @@ func (am AppModule) AutoCLIOptions() *autocliv1.ModuleOptions {
 						"vs_account_spend_limit":     {Name: "vs-account-spend-limit", Usage: "operation budget of the entry (repeat the flag for each denom)"},
 						"vs_account_period":          {Name: "vs-account-period", Usage: "cycle of the operation budget, whole seconds"},
 						"vs_account_fee_spend_limit": {Name: "vs-account-fee-spend-limit", Usage: "the entry's contribution to the VS account's fee allowance (repeat the flag for each denom)"},
+						"reserved_vid":               {Name: "reserved-vid", Usage: "DID to hold in reserve for the next rotation; pays vs_creation_fee when new to the entry"},
+						"release_reserved_vid":       {Name: "release-reserved-vid", Usage: "clear the reserved identifier; not with --reserved-vid"},
 					},
 				},
 				{
 					RpcMethod: "RotateVerifiableIdentifier",
 					Use:       "rotate-verifiable-identifier [vs-id] [vid]",
-					Short:     "Replace the identifier string of an entry",
-					Long:      "[MOD-VS-MSG-3] Not delegable: the signer (--from) is the corporation's policy_address, so the message runs through a group proposal (--generate-only). --transition defaults to vid_rotation_max_transition; 0s ends the former string at once.",
+					Short:     "Swap the identifier of an entry with its reserved identifier",
+					Long:      "[MOD-VS-MSG-3] The vid must be the reserved_vid of the entry (see update-verifiable-service --reserved-vid); the two strings swap and no fee is due. Not delegable: the signer (--from) is the corporation's policy_address, so the message runs through a group proposal (--generate-only). --transition defaults to vid_rotation_max_transition; 0s ends the former string at once.",
 					PositionalArgs: []*autocliv1.PositionalArgDescriptor{
 						{ProtoField: "vs_id"},
 						{ProtoField: "vid"},

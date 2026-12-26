@@ -45,6 +45,12 @@ func (k msgServer) SetAccreditationEffectiveUntil(goCtx context.Context, msg *ty
 	if until <= r.EffectiveFrom {
 		return nil, errorsmod.Wrap(types.ErrInvalidWindow, "effective_until must be after effective_from")
 	}
+	if until <= now.Unix() {
+		return nil, errorsmod.Wrap(types.ErrInvalidWindow, "effective_until must be later than now")
+	}
+	if r.EffectiveUntil != 0 && r.EffectiveUntil <= now.Unix() {
+		return nil, errorsmod.Wrapf(types.ErrInvalidWindow, "the window of accreditation %d has ended and is not reopened", msg.Id)
+	}
 
 	// [MOD-AC-MSG-8-2-2]
 	if err := k.checkEffectiveUntilAuthority(ctx, &cs, &r, coID, until, now); err != nil {

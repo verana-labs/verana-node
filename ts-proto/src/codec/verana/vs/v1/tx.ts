@@ -75,7 +75,8 @@ export interface MsgRegisterVerifiableServiceResponse {
 
 /**
  * MsgUpdateVerifiableService sets, replaces or clears the VS account of an
- * entry of corporation. On the group-proposal path `signer` equals `corporation`.
+ * entry of corporation, and the identifier it reserves. On the group-proposal
+ * path `signer` equals `corporation`.
  */
 export interface MsgUpdateVerifiableService {
   /** corporation is the policy_address of the owner corporation. */
@@ -101,7 +102,17 @@ export interface MsgUpdateVerifiableService {
    */
   vsAccountFeeSpendLimit: Coin[];
   /** vs_account_period is the cycle of the operation budget. */
-  vsAccountPeriod?: Duration | undefined;
+  vsAccountPeriod?:
+    | Duration
+    | undefined;
+  /**
+   * reserved_vid is the identifier to hold in reserve: one that differs from
+   * the current reserved identifier replaces it and pays vs_creation_fee;
+   * empty leaves it as it is.
+   */
+  reservedVid: string;
+  /** release_reserved_vid clears the reserved identifier; not given with reserved_vid. */
+  releaseReservedVid: boolean;
 }
 
 /** MsgUpdateVerifiableServiceResponse defines the response for MsgUpdateVerifiableService. */
@@ -109,7 +120,8 @@ export interface MsgUpdateVerifiableServiceResponse {
 }
 
 /**
- * MsgRotateVerifiableIdentifier replaces the identifier string of an entry.
+ * MsgRotateVerifiableIdentifier swaps the identifier string of an entry with its
+ * reserved identifier.
  * Not delegable: signer is the owner's policy_address, executed through a
  * group proposal.
  */
@@ -117,7 +129,7 @@ export interface MsgRotateVerifiableIdentifier {
   /** signer is the policy_address of the owner corporation. */
   signer: string;
   vsId: Long;
-  /** vid is the new identifier string. */
+  /** vid is the new identifier string: the reserved_vid of the entry. */
   vid: string;
   /**
    * transition is the window during which the former string stays acceptable;
@@ -528,6 +540,8 @@ function createBaseMsgUpdateVerifiableService(): MsgUpdateVerifiableService {
     vsAccountSpendLimit: [],
     vsAccountFeeSpendLimit: [],
     vsAccountPeriod: undefined,
+    reservedVid: "",
+    releaseReservedVid: false,
   };
 }
 
@@ -558,6 +572,12 @@ export const MsgUpdateVerifiableService = {
     }
     if (message.vsAccountPeriod !== undefined) {
       Duration.encode(message.vsAccountPeriod, writer.uint32(66).fork()).ldelim();
+    }
+    if (message.reservedVid !== "") {
+      writer.uint32(74).string(message.reservedVid);
+    }
+    if (message.releaseReservedVid !== false) {
+      writer.uint32(80).bool(message.releaseReservedVid);
     }
     return writer;
   },
@@ -635,6 +655,20 @@ export const MsgUpdateVerifiableService = {
 
           message.vsAccountPeriod = Duration.decode(reader, reader.uint32());
           continue;
+        case 9:
+          if (tag !== 74) {
+            break;
+          }
+
+          message.reservedVid = reader.string();
+          continue;
+        case 10:
+          if (tag !== 80) {
+            break;
+          }
+
+          message.releaseReservedVid = reader.bool();
+          continue;
       }
       if ((tag & 7) === 4 || tag === 0) {
         break;
@@ -660,6 +694,8 @@ export const MsgUpdateVerifiableService = {
         ? object.vsAccountFeeSpendLimit.map((e: any) => Coin.fromJSON(e))
         : [],
       vsAccountPeriod: isSet(object.vsAccountPeriod) ? Duration.fromJSON(object.vsAccountPeriod) : undefined,
+      reservedVid: isSet(object.reservedVid) ? globalThis.String(object.reservedVid) : "",
+      releaseReservedVid: isSet(object.releaseReservedVid) ? globalThis.Boolean(object.releaseReservedVid) : false,
     };
   },
 
@@ -689,6 +725,12 @@ export const MsgUpdateVerifiableService = {
     if (message.vsAccountPeriod !== undefined) {
       obj.vsAccountPeriod = Duration.toJSON(message.vsAccountPeriod);
     }
+    if (message.reservedVid !== "") {
+      obj.reservedVid = message.reservedVid;
+    }
+    if (message.releaseReservedVid !== false) {
+      obj.releaseReservedVid = message.releaseReservedVid;
+    }
     return obj;
   },
 
@@ -707,6 +749,8 @@ export const MsgUpdateVerifiableService = {
     message.vsAccountPeriod = (object.vsAccountPeriod !== undefined && object.vsAccountPeriod !== null)
       ? Duration.fromPartial(object.vsAccountPeriod)
       : undefined;
+    message.reservedVid = object.reservedVid ?? "";
+    message.releaseReservedVid = object.releaseReservedVid ?? false;
     return message;
   },
 };

@@ -31,6 +31,7 @@ func (am AppModule) AutoCLIOptions() *autocliv1.ModuleOptions {
 			Service:              modulev1.Msg_ServiceDesc.ServiceName,
 			EnhanceCustomCommand: true,
 			RpcCommandOptions: []*autocliv1.RpcCommandOptions{
+				{RpcMethod: "UpdateParams", Skip: true}, // governance-only
 				{
 					RpcMethod: "CreateEcosystem",
 					Use:       "create-ecosystem [corporation] [vs-id] [language] [doc-url] [doc-digest-sri]",

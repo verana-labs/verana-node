@@ -46,7 +46,7 @@ func TestRegisterVerifiableService_App(t *testing.T) {
 	}))
 	params, err := a.VsKeeper.Params.Get(ctx)
 	require.NoError(t, err)
-	params.VsRegistrationDeposit = 10
+	params.VsCreationFee = 10
 	require.NoError(t, a.VsKeeper.Params.Set(ctx, params))
 	ms := vskeeper.NewMsgServerImpl(a.VsKeeper)
 	pool := authtypes.NewModuleAddress(dstypes.ModuleName)
@@ -140,9 +140,9 @@ func TestTrustDepositThroughVerifiableService_App(t *testing.T) {
 
 	// An entry of another corporation is not repaid for it.
 	require.NoError(t, a.VsKeeper.CheckCorporationRegistration(ctx, "did:web:other.example", ""))
-	deposit, err := a.VsKeeper.CheckCorporationRegistrationDeposit(ctx, e.other)
+	fee, err := a.VsKeeper.RegistrationFee(ctx)
 	require.NoError(t, err)
-	other, err := a.VsKeeper.RegisterForCorporation(ctx, vstypes.CorporationView{Id: 9, PolicyAddress: e.other.String()}, e.other, "did:web:other.example", "", deposit)
+	other, err := a.VsKeeper.RegisterForCorporation(ctx, vstypes.CorporationView{Id: 9, PolicyAddress: e.other.String()}, e.other, "did:web:other.example", "", fee)
 	require.NoError(t, err)
 	holder := tdtypes.Participation{VsId: other, SchemaId: 11, Role: tdtypes.AccreditationRole_HOLDER}
 	require.NoError(t, a.TrustdepositKeeper.ParticipationTrustDeposit.Set(ctx, holder.Key(), tdtypes.ParticipationTrustDeposit{
@@ -252,7 +252,7 @@ func TestVSAccountGenesisRoundTrip_App(t *testing.T) {
 	require.NoError(t, a.XrKeeper.ExchangeRates.Set(ctx, 1, xrtypes.ExchangeRateRecord{
 		BaseAssetType: cstypes.PricingAssetType_FIAT, BaseAsset: "USD",
 		QuoteAssetType: cstypes.PricingAssetType_COIN, QuoteAsset: "uvna",
-		Rate: 3, ValidityDuration: 3600, Updated: e.now.Unix(), Expires: e.now.Add(time.Hour).Unix(), State: true,
+		Rate: 3, AnchorRate: 3, ValidityDuration: 3600, Updated: e.now.Unix(), Expires: e.now.Add(time.Hour).Unix(), State: true,
 	}))
 	e.completeCorporation(t, ctx)
 	ms := vskeeper.NewMsgServerImpl(a.VsKeeper)

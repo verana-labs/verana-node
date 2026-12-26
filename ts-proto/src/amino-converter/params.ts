@@ -2,6 +2,8 @@ import type { AminoConverter } from "@cosmjs/stargate";
 import { MsgUpdateParams as AcMsgUpdateParams } from "../codec/verana/ac/v1/tx";
 import { MsgUpdateParams as CoMsgUpdateParams } from "../codec/verana/co/v1/tx";
 import { MsgUpdateParams as CsMsgUpdateParams } from "../codec/verana/cs/v1/tx";
+import { MsgUpdateParams as DeMsgUpdateParams } from "../codec/verana/de/v1/tx";
+import { MsgUpdateParams as DiMsgUpdateParams } from "../codec/verana/di/v1/tx";
 import { MsgUpdateParams as DsMsgUpdateParams } from "../codec/verana/ds/v1/tx";
 import { MsgUpdateParams as EcMsgUpdateParams } from "../codec/verana/ec/v1/tx";
 import { MsgUpdateParams as GfMsgUpdateParams } from "../codec/verana/gf/v1/tx";
@@ -67,7 +69,9 @@ export const AcMsgUpdateParamsAminoConverter = updateParams("ac", AcMsgUpdatePar
   ["accreditation_max_entries_per_participation", "accreditationMaxEntriesPerParticipation", "u32"],
 ]);
 
-export const CoMsgUpdateParamsAminoConverter = updateParams("co", CoMsgUpdateParams, []);
+export const CoMsgUpdateParamsAminoConverter = updateParams("co", CoMsgUpdateParams, [
+  ["corporation_creation_fee", "corporationCreationFee", "u64"],
+]);
 
 export const CsMsgUpdateParamsAminoConverter = updateParams("cs", CsMsgUpdateParams, [
   ["credential_schema_schema_max_size", "credentialSchemaSchemaMaxSize", "u64"],
@@ -77,6 +81,15 @@ export const CsMsgUpdateParamsAminoConverter = updateParams("cs", CsMsgUpdatePar
   ["credential_schema_verifier_accreditation_validity_period_max_days", "credentialSchemaVerifierAccreditationValidityPeriodMaxDays", "u32"],
   ["credential_schema_holder_accreditation_validity_period_max_days", "credentialSchemaHolderAccreditationValidityPeriodMaxDays", "u32"],
   ["credential_schema_presentation_validity_period_max_days", "credentialSchemaPresentationValidityPeriodMaxDays", "u32"],
+  ["credential_schema_creation_fee", "credentialSchemaCreationFee", "u64"],
+]);
+
+export const DeMsgUpdateParamsAminoConverter = updateParams("de", DeMsgUpdateParams, [
+  ["vs_account_fee_period", "vsAccountFeePeriod", "dur"],
+]);
+
+export const DiMsgUpdateParamsAminoConverter = updateParams("di", DiMsgUpdateParams, [
+  ["digest_creation_fee", "digestCreationFee", "u64"],
 ]);
 
 export const DsMsgUpdateParamsAminoConverter = updateParams("ds", DsMsgUpdateParams, [
@@ -91,10 +104,13 @@ export const DsMsgUpdateParamsAminoConverter = updateParams("ds", DsMsgUpdatePar
   ["bonding_enabled", "bondingEnabled", "bool"],
 ]);
 
-export const EcMsgUpdateParamsAminoConverter = updateParams("ec", EcMsgUpdateParams, []);
+export const EcMsgUpdateParamsAminoConverter = updateParams("ec", EcMsgUpdateParams, [
+  ["ecosystem_creation_fee", "ecosystemCreationFee", "u64"],
+]);
 
 export const GfMsgUpdateParamsAminoConverter = updateParams("gf", GfMsgUpdateParams, [
   ["gf_acceptance_grace_min", "gfAcceptanceGraceMin", "dur"],
+  ["gf_document_creation_fee", "gfDocumentCreationFee", "u64"],
 ]);
 
 export const TdMsgUpdateParamsAminoConverter = updateParams("td", TdMsgUpdateParams, [
@@ -110,10 +126,8 @@ export const TdMsgUpdateParamsAminoConverter = updateParams("td", TdMsgUpdatePar
 ]);
 
 export const VsMsgUpdateParamsAminoConverter = updateParams("vs", VsMsgUpdateParams, [
-  ["vs_registration_deposit", "vsRegistrationDeposit", "u64"],
-  ["ecosystem_creation_deposit", "ecosystemCreationDeposit", "u64"],
+  ["vs_creation_fee", "vsCreationFee", "u64"],
   ["vid_rotation_max_transition", "vidRotationMaxTransition", "dur"],
-  ["vs_account_fee_period", "vsAccountFeePeriod", "dur"],
 ]);
 
 export const XrMsgUpdateParamsAminoConverter = updateParams("xr", XrMsgUpdateParams, [

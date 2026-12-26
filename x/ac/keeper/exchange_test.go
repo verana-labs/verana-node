@@ -21,6 +21,7 @@ import (
 	gftypes "github.com/verana-labs/verana-node/x/gf/types"
 	tdtypes "github.com/verana-labs/verana-node/x/td/types"
 	vstypes "github.com/verana-labs/verana-node/x/vs/types"
+	xrtypes "github.com/verana-labs/verana-node/x/xr/types"
 )
 
 const exchangeID = "0b4e2a3c-5d6f-4a1b-9c8d-7e6f5a4b3c2d"
@@ -465,6 +466,102 @@ func TestRecordCredentialIssuance_Refused(t *testing.T) {
 			require.Empty(t, lastEvent(f.ctx, types.EventTypeCredentialIssuance))
 		})
 	}
+}
+
+func TestRecordCredentialIssuance_MaxTrustFees(t *testing.T) {
+	tests := []struct {
+		name  string
+		set   bool
+		limit uint64
+		err   error
+	}{
+		{"not given", false, 0, nil},
+		{"below the fees", true, 99, types.ErrMaxTrustFees},
+		{"equal to the fees", true, 100, nil},
+		{"above the fees", true, 101, nil},
+		{"zero is a limit", true, 0, types.ErrMaxTrustFees},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			f, ms, ids := exchangeWorld(t)
+			msg := issuanceMsg(ids.issuer)
+			msg.MaxTrustFeesSet, msg.MaxTrustFees = tc.set, tc.limit
+			_, err := ms.RecordCredentialIssuance(f.ctx, msg)
+			if tc.err != nil {
+				require.ErrorIs(t, err, tc.err)
+				require.Empty(t, f.ob.debits)
+				require.Empty(t, f.minted())
+				require.Empty(t, f.ob.vsSpent)
+				return
+			}
+			require.NoError(t, err)
+			require.Len(t, f.ob.debits, 1)
+		})
+	}
+}
+
+// With nothing to pay, a limit of 0 holds.
+func TestRecordCredentialIssuance_MaxTrustFeesWithoutFees(t *testing.T) {
+	f, ms, ids := exchangeWorld(t)
+	f.update(t, ids.root, func(r *types.AccreditationRecord) { r.IssuanceFees = 0 })
+	msg := issuanceMsg(ids.issuer)
+	msg.MaxTrustFeesSet = true
+	_, err := ms.RecordCredentialIssuance(f.ctx, msg)
+	require.NoError(t, err)
+}
+
+// The fees are compared in the pricing asset before any conversion, after the
+// discount, each share rounded down: two fees of 5 at a discount of 0.5 are 2 each.
+func TestRecordCredentialPresentation_MaxTrustFees(t *testing.T) {
+	tests := []struct {
+		name  string
+		limit uint64
+		err   error
+	}{
+		{"above the sum", 5, nil},
+		{"equal to the sum of the rounded shares", 4, nil},
+		{"below the sum of the rounded shares", 3, types.ErrMaxTrustFees},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			f, ms, ids := exchangeWorld(t)
+			f.update(t, ids.root, func(r *types.AccreditationRecord) { r.VerificationFees = 5 })
+			f.update(t, ids.grantor, func(r *types.AccreditationRecord) { r.VerificationFees = 5 })
+			f.update(t, ids.issuer, func(r *types.AccreditationRecord) { r.VerificationFees = 0 })
+			f.update(t, ids.verifier, func(r *types.AccreditationRecord) { r.VerificationFeeDiscount = rate(t, "0.5") })
+			msg := presentationMsg(ids)
+			msg.MaxTrustFeesSet, msg.MaxTrustFees = true, tc.limit
+			_, err := ms.RecordCredentialPresentation(f.ctx, msg)
+			if tc.err != nil {
+				require.ErrorIs(t, err, tc.err)
+				require.Empty(t, f.ob.debits)
+				return
+			}
+			require.NoError(t, err)
+			require.Len(t, f.ob.debits, 1)
+		})
+	}
+}
+
+// The limit is compared in the pricing asset before any conversion: the rate
+// does not move the sum, and a limit exceeded is reported before a rate failure.
+func TestRecordCredentialIssuance_MaxTrustFeesBeforeTheConversion(t *testing.T) {
+	f, ms, ids := exchangeWorld(t)
+	f.schema(func(cs *cstypes.CredentialSchema) {
+		cs.PricingAssetType, cs.PricingAsset = cstypes.PricingAssetType_FIAT, "USD"
+	})
+	msg := issuanceMsg(ids.issuer)
+	msg.MaxTrustFeesSet, msg.MaxTrustFees = true, 100
+	_, err := ms.RecordCredentialIssuance(f.ctx, msg)
+	require.NoError(t, err)
+
+	f.ob.priceErr = xrtypes.ErrExchangeRateExpired
+	msg.MaxTrustFees = 99
+	_, err = ms.RecordCredentialIssuance(f.ctx, msg)
+	require.ErrorIs(t, err, types.ErrMaxTrustFees)
+	msg.MaxTrustFees = 100
+	_, err = ms.RecordCredentialIssuance(f.ctx, msg)
+	require.ErrorIs(t, err, xrtypes.ErrExchangeRateExpired)
 }
 
 func TestRecordCredentialPresentation(t *testing.T) {

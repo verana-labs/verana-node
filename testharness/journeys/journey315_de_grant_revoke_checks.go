@@ -25,7 +25,7 @@ func init() {
 // paths: every basic check, the execution and its events, and MOD-DE-QRY-1 and MOD-DE-QRY-3.
 func RunDeGrantRevokeChecksJourney(ctx context.Context, client cosmosclient.Client) error {
 	var c lib.Checks
-	if err := lib.EnsureRegistrationDeposit(client, ctx); err != nil {
+	if err := lib.EnsureCreationFees(client, ctx); err != nil {
 		return err
 	}
 	deQ := detypes.NewQueryClient(client.Context())
@@ -108,11 +108,13 @@ func RunDeGrantRevokeChecksJourney(ctx context.Context, client cosmosclient.Clie
 		{"an invalid feegrant_spend_limit", &detypes.MsgGrantDelegateAuthorization{FeegrantSpendLimit: zero},
 			func(err error) bool { return lib.ErrIs(err, detypes.ErrInvalidSpendLimit, "feegrant_spend_limit") }},
 		{"a negative authz_spend_limit_period", &detypes.MsgGrantDelegateAuthorization{AuthzSpendLimit: limit, AuthzSpendLimitPeriod: &negative, Expiration: &expiration},
-			func(err error) bool { return lib.ErrHas(err, "authz_spend_limit_period must be a positive duration") }},
+			func(err error) bool {
+				return lib.ErrHas(err, "authz_spend_limit_period must be a positive whole number of seconds")
+			}},
 		{"a negative feegrant_spend_limit_period", &detypes.MsgGrantDelegateAuthorization{AuthzSpendLimit: limit, AuthzSpendLimitPeriod: &hour,
 			FeegrantSpendLimit: limit, FeegrantSpendLimitPeriod: &negative, Expiration: &expiration},
 			func(err error) bool {
-				return lib.ErrHas(err, "feegrant_spend_limit_period must be a positive duration")
+				return lib.ErrHas(err, "feegrant_spend_limit_period must be a positive whole number of seconds")
 			}},
 		{"an authz_spend_limit_period without expiration", &detypes.MsgGrantDelegateAuthorization{AuthzSpendLimit: limit, AuthzSpendLimitPeriod: &hour},
 			func(err error) bool { return lib.ErrHas(err, "expiration must be set with a spend limit period") }},
@@ -210,7 +212,7 @@ func RunDeGrantRevokeChecksJourney(ctx context.Context, client cosmosclient.Clie
 	}
 	_, err = lib.Send(client, ctx, a1, &vstypes.MsgRegisterVerifiableService{Corporation: co.Policy, Signer: a1Addr, Vid: lib.GenerateUniqueDID(client, ctx)})
 	a, _ = lib.DeAuthorization(client, ctx, co.ID, a1Addr)
-	c.Check("delegate spends a registration deposit", err == nil && a != nil && a.RemainingSpend.Equal(limit.Sub(lib.Uvna(deposit)...)), err, a)
+	c.Check("delegate spends a registration fee", err == nil && a != nil && a.RemainingSpend.Equal(limit.Sub(lib.Uvna(deposit)...)), err, a)
 	period := 2 * time.Hour
 	_, err = grant(co.Policy, &detypes.MsgGrantDelegateAuthorization{Grantee: a1Addr, MsgTypes: []detypes.MsgType{detypes.MsgType_MSG_TYPE_STORE_DIGEST},
 		AuthzSpendLimit: limit, AuthzSpendLimitPeriod: &period, Expiration: &expiration})

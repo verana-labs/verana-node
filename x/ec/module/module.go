@@ -157,6 +157,7 @@ type ModuleInputs struct {
 	CorporationKeeper types.CorporationKeeper
 	GFKeeper          gfkeeper.Keeper
 	VsKeeper          types.VerifiableServiceKeeper
+	XrKeeper          types.ExchangeRateKeeper
 }
 
 type ModuleOutputs struct {
@@ -181,6 +182,7 @@ func ProvideModule(in ModuleInputs) ModuleOutputs {
 		in.CorporationKeeper,
 		in.GFKeeper,
 		in.VsKeeper,
+		in.XrKeeper,
 	)
 	// Cycle break per #305: now that the MOD-ES keeper exists, wire it into
 	// MOD-GF. The inner *ecoKeeperRef in gfkeeper.Keeper is shared by all

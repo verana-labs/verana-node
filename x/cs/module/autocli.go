@@ -18,27 +18,6 @@ func (am AppModule) AutoCLIOptions() *autocliv1.ModuleOptions {
 					Short:     "Shows the parameters of the module",
 				},
 				{
-					RpcMethod: "ListCredentialSchemas",
-					Use:       "list-schemas",
-					Short:     "List credential schemas with optional filters",
-					Long: `List credential schemas with optional filters.
-Example:
-$ veranad query cs list-schemas
-$ veranad query cs list-schemas --ecosystem_id 1 --only_active --response_max_size 100`,
-					FlagOptions: map[string]*autocliv1.FlagOptions{
-						"ecosystem_id": {
-							Name:         "ecosystem_id",
-							Usage:        "Filter by ecosystem ID",
-							DefaultValue: "0",
-						},
-						"response_max_size": {
-							Name:         "response_max_size",
-							Usage:        "Maximum number of results (1-1024, default 64)",
-							DefaultValue: "64",
-						},
-					},
-				},
-				{
 					RpcMethod: "GetCredentialSchema",
 					Use:       "get-schema [id]",
 					Short:     "Get a credential schema by ID",
@@ -84,7 +63,7 @@ $ veranad query cs render-json-schema 1`,
 
 Parameters:
 - ecosystem-id: Ecosystem ID
-- json-schema: JSON schema (its $id is set to vpr:verana:<chain id>:cs:<id>)
+- json-schema: JSON schema (its $id is set to vpr:verana:<vpr id>:cs:<id>)
 - issuer-mode: 1=OPEN, 2=ECOSYSTEM_ONBOARDING_PROCESS, 3=GRANTOR_ONBOARDING_PROCESS
 - verifier-mode: as issuer-mode, or 4=CREDENTIAL (requires --verifier-credential-schema-ids)
 - holder-onboarding-mode: 1=ISSUER_ONBOARDING_PROCESS, 2=NO_ONBOARDING_PROCESS

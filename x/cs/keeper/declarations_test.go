@@ -367,14 +367,14 @@ func TestCreateCredentialSchema_HugeExponents(t *testing.T) {
 	for i := 1; len(strings.Join(items, ",")) < 8000; i++ {
 		items = append(items, fmt.Sprintf("%de-999999", i))
 	}
-	numbers := `{"$schema":"http://json-schema.org/draft-04/schema#","title":"T","description":"d","type":"object","properties":{"a":{"enum":[` + strings.Join(items, ",") + `]}}}`
+	numbers := `{"$schema":"https://json-schema.org/draft/2020-12/schema","title":"T","description":"d","type":"object","properties":{"a":{"enum":[` + strings.Join(items, ",") + `]}}}`
 
 	enum := `{"enum":["1e-999999","2e-999999","3e-999999","4e-999999","5e-999999","6e-999999","7e-999999","8e-999999","9e-999999","10e-999999",0,1,2,3,4,5,6,7,8,9]}`
 	var props []string
 	for i := 0; len(strings.Join(props, ",")) < 7900; i++ {
 		props = append(props, fmt.Sprintf(`"p%d":%s`, i, enum))
 	}
-	strs := `{"$schema":"http://json-schema.org/draft-07/schema#","title":"T","description":"d","type":"object","properties":{` + strings.Join(props, ",") + `}}`
+	strs := `{"$schema":"https://json-schema.org/draft/2020-12/schema","title":"T","description":"d","type":"object","properties":{` + strings.Join(props, ",") + `}}`
 	require.LessOrEqual(t, len(strs), int(types.DefaultParams().CredentialSchemaSchemaMaxSize))
 
 	for _, tc := range []struct {
@@ -392,8 +392,8 @@ func TestCreateCredentialSchema_HugeExponents(t *testing.T) {
 	}
 }
 
-// Draft-07 patterns of counted repeats fill 8 KiB at the cost of any other schema:
-// format "regex" parses each pattern without compiling it.
+// Patterns of counted repeats fill 8 KiB at the cost of any other schema:
+// each pattern is read in one pass, without compiling it.
 func TestCreateCredentialSchema_CountedRepeats(t *testing.T) {
 	f, _ := newDeclFixture(t)
 	var branches []string
@@ -411,7 +411,7 @@ func TestCreateCredentialSchema_CountedRepeats(t *testing.T) {
 		for i := 0; i < tc.n; i++ {
 			defs = append(defs, fmt.Sprintf(`"d%d":{"pattern":%q}`, i, tc.pattern))
 		}
-		schema := `{"$schema":"http://json-schema.org/draft-07/schema#","title":"T","description":"d","type":"object","properties":{"a":{"type":"string"}},"definitions":{` + strings.Join(defs, ",") + `}}`
+		schema := `{"$schema":"https://json-schema.org/draft/2020-12/schema","title":"T","description":"d","type":"object","properties":{"a":{"type":"string"}},"$defs":{` + strings.Join(defs, ",") + `}}`
 		require.LessOrEqual(t, len(schema), int(types.DefaultParams().CredentialSchemaSchemaMaxSize))
 
 		var before, after runtime.MemStats

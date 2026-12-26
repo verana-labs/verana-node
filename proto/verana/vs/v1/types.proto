@@ -17,7 +17,8 @@ message VerifiableService {
   uint64 id = 1;
   // corporation_id is the owner corporation, set at registration and never changed.
   uint64 corporation_id = 2;
-  // vid is the current identifier string, unique among current values.
+  // vid is the current identifier string, a DID, unique among the vid and
+  // reserved_vid of every entry.
   string vid = 3;
   // vs_account is the account the service signs with; empty when none is set.
   string vs_account = 4 [(cosmos_proto.scalar) = "cosmos.AddressString"];
@@ -35,6 +36,9 @@ message VerifiableService {
     (gogoproto.stdtime) = true,
     (amino.dont_omitempty) = true
   ];
+  // reserved_vid is the identifier the entry holds in reserve, held but not
+  // used; empty when the entry reserves none.
+  string reserved_vid = 9;
 }
 
 // VsAccountBudget is the running operation budget of the vs_account of entry vs_id.

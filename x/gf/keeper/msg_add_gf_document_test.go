@@ -33,6 +33,14 @@ func (m mockDelegation) CheckDelegateAuthorization(_ context.Context, _ uint64, 
 	return m.err
 }
 
+func (m mockDelegation) ConsumeDelegateSpend(context.Context, uint64, string, detypes.MsgType, time.Time, sdk.Coins) error {
+	return m.err
+}
+
+func (m mockDelegation) ResolveDebitAccount(context.Context, uint64, detypes.MsgType, sdk.Coins) (sdk.AccAddress, error) {
+	return nil, m.err
+}
+
 func (m mockDelegation) HasDelegateAuthorization(_ context.Context, _ uint64, _ sdk.AccAddress) (bool, error) {
 	return m.err == nil, nil
 }
@@ -50,6 +58,26 @@ type recordingDelegation struct {
 	accepted    uint32
 	acceptedBy  string
 	acceptedFor uint64
+
+	// payer is the funding account ResolveDebitAccount returns, debitErr its error.
+	payer        sdk.AccAddress
+	debitErr     error
+	debitMsgType detypes.MsgType
+	debitTotals  sdk.Coins
+	debitCorpID  uint64
+	spendCalls   int
+	spent        sdk.Coins
+}
+
+func (m *recordingDelegation) ConsumeDelegateSpend(_ context.Context, _ uint64, _ string, _ detypes.MsgType, _ time.Time, amount sdk.Coins) error {
+	m.spendCalls++
+	m.spent = amount
+	return nil
+}
+
+func (m *recordingDelegation) ResolveDebitAccount(_ context.Context, corporationID uint64, msgType detypes.MsgType, totals sdk.Coins) (sdk.AccAddress, error) {
+	m.debitCorpID, m.debitMsgType, m.debitTotals = corporationID, msgType, totals
+	return m.payer, m.debitErr
 }
 
 func (m *recordingDelegation) CheckDelegateAuthorization(_ context.Context, corporationID uint64, _ string, msgType detypes.MsgType, _ time.Time) error {

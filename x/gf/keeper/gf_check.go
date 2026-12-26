@@ -85,6 +85,18 @@ func (k Keeper) getNetworkGovernance(ctx context.Context) (types.NetworkGovernan
 	return ng, err
 }
 
+// VprID returns the identifier of this VPR.
+func (k Keeper) VprID(ctx context.Context) (string, error) {
+	ng, err := k.getNetworkGovernance(ctx)
+	if err != nil {
+		return "", err
+	}
+	if ng.VprId == "" {
+		return "", errorsmod.Wrap(types.ErrInvalidVprID, "vpr_id is not set")
+	}
+	return ng.VprId, nil
+}
+
 // networkVersionInForce returns the last listed network version whose
 // active_since is set, and the network governance row it read.
 func (k Keeper) networkVersionInForce(ctx context.Context) (types.GovernanceFrameworkVersion, types.NetworkGovernance, error) {

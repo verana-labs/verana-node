@@ -30,7 +30,7 @@ func init() {
 // The next boundary pays one epoch's budgets.
 func RunDsRateDisabledJourney(ctx context.Context, client cosmosclient.Client) error {
 	var c lib.Checks
-	if err := lib.EnsureRegistrationDeposit(client, ctx); err != nil {
+	if err := lib.EnsureCreationFees(client, ctx); err != nil {
 		return err
 	}
 	council := lib.CouncilAuthority()
@@ -139,7 +139,7 @@ func RunDsRateDisabledJourney(ctx context.Context, client cosmosclient.Client) e
 	_, err = lib.NativePrice(client, ctx, cstypes.PricingAssetType_FIAT, fiat, math.NewInt(100))
 	c.Check("Get Price into the native denom refused", lib.ErrIs(err, xrtypes.ErrExchangeRateNotActive), err)
 	_, err = z.RegisterService(client, ctx, &vstypes.MsgRegisterVerifiableService{})
-	c.Check("a fiat-priced registration deposit halts", lib.ErrIs(err, xrtypes.ErrExchangeRateNotActive), err)
+	c.Check("a fiat-priced registration fee halts", lib.ErrIs(err, xrtypes.ErrExchangeRateNotActive), err)
 	_, err = y.Send(client, ctx, &tdtypes.MsgRepaySlash{Corporation: y.Policy, Signer: y.DelegateAddr})
 	c.Check("Repay Slash halts without a valid rate", lib.ErrIs(err, xrtypes.ErrExchangeRateNotActive), err)
 	gas := uint64(200_000)

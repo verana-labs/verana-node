@@ -84,7 +84,7 @@ func TestMsgTypeSets(t *testing.T) {
 	require.Equal(t, msgTypeRange(1, 32, 17, 31, 32), setValues(types.DelegateAuthorizationMsgTypes))
 	require.Equal(t, msgTypeRange(1, 32), setValues(types.FeeGrantMsgTypes))
 	require.Equal(t, msgTypes(12, 17, 20, 24, 25, 32), setValues(types.VerifiableServiceMsgTypes))
-	require.Equal(t, msgTypes(2, 10, 11, 17, 21, 26, 32), setValues(types.SponsorshipMsgTypes))
+	require.Equal(t, msgTypes(2, 5, 7, 10, 11, 17, 21, 24, 26, 27, 32), setValues(types.SponsorshipMsgTypes))
 }
 
 func TestMsgTypeURL(t *testing.T) {

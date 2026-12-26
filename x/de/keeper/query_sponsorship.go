@@ -24,6 +24,7 @@ func (q queryServer) GetSponsorship(ctx context.Context, req *types.QueryGetSpon
 	if err != nil {
 		return nil, status.Error(codes.Internal, err.Error())
 	}
+	resetDueCycle(&s, sdk.UnwrapSDKContext(ctx).BlockTime())
 	return &types.QueryGetSponsorshipResponse{Sponsorship: s}, nil
 }
 
@@ -48,6 +49,7 @@ func (q queryServer) ListSponsorships(ctx context.Context, req *types.QueryListS
 			return true, err
 		}
 		active := err == nil && sponsored.SponsorCorporationId == s.SponsorCorporationId && sponsorshipLive(&s, now)
+		resetDueCycle(&s, now)
 		out = append(out, types.ListedSponsorship{Sponsorship: s, Active: active})
 		return len(out) >= int(limit), nil
 	})

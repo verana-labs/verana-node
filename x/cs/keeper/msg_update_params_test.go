@@ -143,3 +143,18 @@ func TestMsgUpdateParams_EmitsMsg(t *testing.T) {
 	require.Contains(t, attrs["msg"], `"credential_schema_presentation_validity_period_max_days":30`)
 	require.Len(t, attrs, 2)
 }
+
+func TestMsgUpdateParams_CreationFee(t *testing.T) {
+	k, ms, _, ctx := setupMsgServer(t)
+	wctx := sdk.UnwrapSDKContext(ctx)
+	require.NoError(t, k.SetParams(wctx, types.DefaultParams()))
+
+	fee := types.DefaultParams()
+	fee.CredentialSchemaCreationFee = 250
+	_, err := ms.UpdateParams(wctx, &types.MsgUpdateParams{Signer: k.GetAuthority(), Params: fee, Keys: []string{"credential_schema_creation_fee"}})
+	require.NoError(t, err)
+	require.Equal(t, fee, k.GetParams(wctx))
+
+	_, err = ms.UpdateParams(wctx, &types.MsgUpdateParams{Signer: k.GetAuthority(), Params: fee, Keys: []string{"gf_document_creation_fee"}})
+	require.ErrorIs(t, err, types.ErrInvalidParams)
+}

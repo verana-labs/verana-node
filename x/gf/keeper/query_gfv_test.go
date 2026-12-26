@@ -2,6 +2,7 @@ package keeper_test
 
 import (
 	"errors"
+	"strings"
 	"testing"
 	"time"
 
@@ -161,4 +162,17 @@ func TestQueryGetGovernanceFrameworkVersion(t *testing.T) {
 		require.Len(t, respFR.Version.Documents, 1)
 		require.Equal(t, "fr", respFR.Version.Documents[0].Language)
 	})
+}
+
+func TestQueryGetGovernanceFrameworkVersion_PreferredLanguageBoundedBy17(t *testing.T) {
+	corp := &mockCorporation{view: types.CorporationView{Id: 1, PolicyAddress: testCorp, Language: "en"}, found: true}
+	k, ctx := keepertest.GfKeeperWithDelegation(t, mockDelegation{}, &mockEcosystem{}, corp)
+	_, err := keeper.NewMsgServerImpl(k).AddGovernanceFrameworkDocument(ctx, validMsg(testCorp, testDelegate, 0, 1))
+	require.NoError(t, err)
+	qs := keeper.NewQueryServerImpl(k)
+
+	_, err = qs.GetGovernanceFrameworkVersion(ctx, &types.QueryGetGovernanceFrameworkVersionRequest{Id: 1, PreferredLanguage: strings.Repeat("a", 18)})
+	require.Equal(t, codes.InvalidArgument, status.Code(err))
+	_, err = qs.GetGovernanceFrameworkVersion(ctx, &types.QueryGetGovernanceFrameworkVersionRequest{Id: 1, PreferredLanguage: strings.Repeat("a", 17)})
+	require.NoError(t, err)
 }

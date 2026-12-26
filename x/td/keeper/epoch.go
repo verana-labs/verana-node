@@ -38,6 +38,20 @@ func (k Keeper) ProcessEpochBoundaries(ctx sdk.Context) error {
 	return nil
 }
 
+// EpochAt returns the number of the epoch t falls in; a time before the epoch origin falls in epoch 0.
+func (k Keeper) EpochAt(ctx context.Context, t time.Time) (uint64, error) {
+	origin, err := k.EpochOrigin.Get(ctx)
+	if err != nil {
+		return 0, err
+	}
+	length := k.GetParams(ctx).EpochLength
+	elapsed := t.Sub(time.Unix(origin, 0))
+	if elapsed < 0 || length <= 0 {
+		return 0, nil
+	}
+	return uint64(elapsed / length), nil
+}
+
 // closeEpoch performs the boundary steps of the Trust Unit Index for epoch.
 func (k Keeper) closeEpoch(ctx sdk.Context, epoch uint64) error {
 	payoutErr := ""

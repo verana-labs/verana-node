@@ -25,7 +25,7 @@ func init() {
 func RunQryVerifiableServicesJourney(ctx context.Context, client cosmosclient.Client) error {
 	var c lib.Checks
 	vsQ := vstypes.NewQueryClient(client.Context())
-	co, err := lib.NewCorporation(client, ctx, lib.Unique("qvs"), detypes.MsgType_MSG_TYPE_REGISTER_VERIFIABLE_SERVICE)
+	co, err := lib.NewCorporation(client, ctx, lib.Unique("qvs"), detypes.MsgType_MSG_TYPE_REGISTER_VERIFIABLE_SERVICE, detypes.MsgType_MSG_TYPE_UPDATE_VERIFIABLE_SERVICE)
 	if err != nil {
 		return err
 	}
@@ -146,9 +146,14 @@ func RunQryVerifiableServicesJourney(ctx context.Context, client cosmosclient.Cl
 	_, err = vsQ.GetVerifiableService(ctx, &vstypes.QueryGetVerifiableServiceRequest{Vid: "did:example:none"})
 	c.Check("Get an unknown vid: gRPC NotFound", qryCode(err) == codes.NotFound, err)
 
-	// A former vid is not resolvable [MOD-VS-QRY-1-3].
+	// A reserved vid and a former vid are not resolvable [MOD-VS-QRY-1-3].
 	old := get("id", id(ids[2])).Str("verifiable_service.vid")
 	rotated := lib.GenerateUniqueDID(client, ctx)
+	_, err = co.Send(client, ctx, &vstypes.MsgUpdateVerifiableService{Corporation: co.Policy, Signer: co.DelegateAddr, VsId: ids[2], ReservedVid: rotated,
+		VsAccount: account, VsAccountMsgTypes: digest})
+	c.Check("the entry reserves a vid", err == nil && get("id", id(ids[2])).Str("verifiable_service.reserved_vid") == rotated, err)
+	r = get("vid", rotated)
+	c.Check("Get by the reserved vid: 404 NotFound", r.Refused(404, int(codes.NotFound)), r)
 	transition := time.Minute
 	_, err = co.Propose(client, ctx, &vstypes.MsgRotateVerifiableIdentifier{Signer: co.Policy, VsId: ids[2], Vid: rotated, Transition: &transition})
 	c.Check("the corporation rotates a vid", err == nil, err)

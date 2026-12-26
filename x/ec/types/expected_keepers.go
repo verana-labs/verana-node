@@ -18,7 +18,7 @@ type AccountKeeper interface {
 	GetAccount(context.Context, sdk.AccAddress) sdk.AccountI
 }
 
-// BankKeeper pays the creation deposit into the distribution pool.
+// BankKeeper pays the creation fees into the distribution pool.
 type BankKeeper interface {
 	SendCoinsFromAccountToModule(ctx context.Context, senderAddr sdk.AccAddress, recipientModule string, amt sdk.Coins) error
 }
@@ -31,10 +31,14 @@ type DelegationKeeper interface {
 	ResolveDebitAccount(ctx context.Context, corporationID uint64, msgType detypes.MsgType, totals sdk.Coins) (sdk.AccAddress, error)
 }
 
-// VerifiableServiceKeeper provides the ecosystem's identifier entry and the deposit parameters of x/vs.
+// ExchangeRateKeeper prices a creation fee [MOD-XR-QRY-3].
+type ExchangeRateKeeper interface {
+	CreationFee(ctx context.Context, fiat uint64) (math.Int, error)
+}
+
+// VerifiableServiceKeeper provides the ecosystem's identifier entry and the rotation window of x/vs.
 type VerifiableServiceKeeper interface {
 	GetVerifiableServiceCorporationID(ctx context.Context, vsID uint64) (uint64, error)
-	EcosystemCreationDeposit(ctx context.Context) (math.Int, error)
 	VidRotationMaxTransition(ctx context.Context) (time.Duration, error)
 }
 
@@ -61,5 +65,7 @@ type CorporationKeeper interface {
 // interface.
 type GFKeeper interface {
 	CreateInitialGFVersionForEcosystem(ctx context.Context, ecosystemID uint64, language, docURL, docDigestSRI string) (gfvID, gfdID uint64, err error)
+	// DocumentCreationFee is the native value of gf_document_creation_fee at the rate of the block.
+	DocumentCreationFee(ctx context.Context) (math.Int, error)
 	ListVersionsByEcosystem(ctx context.Context, ecosystemID uint64, language string, activeVersion uint32, activeOnly bool, preferredLang string) ([]gftypes.GovernanceFrameworkVersionWithDocs, error)
 }

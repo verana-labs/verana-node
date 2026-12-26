@@ -616,6 +616,15 @@
           "type": "string",
           "format": "date-time",
           "description": "credential_valid_until is set under REVOCABLE_DIGEST only. Whole seconds: a value with a fraction of a second is refused."
+        },
+        "max_trust_fees_set": {
+          "type": "boolean",
+          "description": "max_trust_fees_set says whether max_trust_fees is given; when false max_trust_fees must be 0 and no limit applies."
+        },
+        "max_trust_fees": {
+          "type": "string",
+          "format": "uint64",
+          "description": "max_trust_fees is the most accepted as the sum of the discounted trust fees, in the schema's pricing asset."
         }
       },
       "description": "MsgRecordCredentialIssuance records the issuance of one credential and routes its fees."
@@ -668,6 +677,15 @@
           "type": "string",
           "format": "byte",
           "description": "presentation_digest is the raw digest, 48 (sha384) or 64 (sha512) bytes."
+        },
+        "max_trust_fees_set": {
+          "type": "boolean",
+          "description": "max_trust_fees_set says whether max_trust_fees is given; when false max_trust_fees must be 0 and no limit applies."
+        },
+        "max_trust_fees": {
+          "type": "string",
+          "format": "uint64",
+          "description": "max_trust_fees is the most accepted as the sum of the discounted trust fees, in the schema's pricing asset."
         }
       },
       "description": "MsgRecordCredentialPresentation records the presentation of one credential to a verifier and routes its fees."

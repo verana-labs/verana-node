@@ -106,10 +106,10 @@ func TestValidateGenesis_RunsInitChain(t *testing.T) {
 	later := now.AddDate(1, 0, 0).Format(time.RFC3339)
 	setJSON(t, genFile, []any{map[string]any{
 		"id": "1", "base_asset_type": "FIAT", "base_asset": "USD", "quote_asset_type": "COIN", "quote_asset": "uvna",
-		"rate": "1000000", "rate_scale": 0, "validity_duration": "86400s", "expires": later, "state": true, "updated": now.Format(time.RFC3339),
+		"rate": "1000000", "rate_scale": 0, "anchor_rate": "1000000", "anchor_epoch": "0", "validity_duration": "86400s", "expires": later, "state": true, "updated": now.Format(time.RFC3339),
 	}}, "xr", "exchange_rates")
 	setJSON(t, genFile, "1", "xr", "next_exchange_rate_id")
-	setJSON(t, genFile, []any{map[string]any{"xr_id": "1", "feeder": feeder, "expiration": later, "max_deviation_bps": 1000}}, "xr", "exchange_rate_authorizations")
+	setJSON(t, genFile, []any{map[string]any{"xr_id": "1", "feeder": feeder, "expiration": later, "min_interval": "60s", "max_deviation_bps": 1000}}, "xr", "exchange_rate_authorizations")
 	_, err = execute(t, "genesis", "validate", "--home", home)
 	require.ErrorContains(t, err, "is not vna_total_supply")
 
@@ -133,6 +133,9 @@ func TestValidateGenesis_RunsInitChain(t *testing.T) {
 	_, err = execute(t, "genesis", "validate", "--home", home)
 	require.ErrorContains(t, err, "whose initial_height is above 1")
 	editGenesis(t, genFile, func(g *genutiltypes.AppGenesis) { g.InitialHeight = 2 })
+	_, err = execute(t, "genesis", "validate", "--home", home)
+	require.ErrorContains(t, err, "an exported genesis carries vpr_id")
+	setJSON(t, genFile, "validate-test", "gf", "network_governance", "vpr_id")
 	out, err = execute(t, "genesis", "validate", "--home", home)
 	require.NoError(t, err)
 	require.Contains(t, out, "Validated as an exported genesis: it carries network_gas_price_native")

@@ -23,7 +23,7 @@ func RunCsJSONSchemaJourney(ctx context.Context, client cosmosclient.Client) err
 	if err != nil {
 		return err
 	}
-	chain, err := lib.EcChainID(client, ctx)
+	vpr, err := lib.EcVprID(client, ctx)
 	if err != nil {
 		return err
 	}
@@ -58,7 +58,7 @@ func RunCsJSONSchemaJourney(ctx context.Context, client cosmosclient.Client) err
 	refused("non-string description refused", doc(func(d map[string]any) { d["description"] = 7 }), "description must be a non-empty string")
 	refused("schema without properties refused", doc(func(d map[string]any) { delete(d, "properties") }), "non-empty properties")
 	refused("schema with empty properties refused", doc(func(d map[string]any) { d["properties"] = map[string]any{} }), "non-empty properties")
-	refused("unknown $schema draft refused", doc(func(d map[string]any) { d["$schema"] = "https://example.com/my-schema" }), "not a supported JSON Schema draft")
+	refused("unknown $schema draft refused", doc(func(d map[string]any) { d["$schema"] = "https://example.com/my-schema" }), fmt.Sprintf("$schema must be %q", cstypes.SchemaDraft))
 	refused("property type that is not a type name refused", doc(func(d map[string]any) {
 		d["properties"] = map[string]any{"age": map[string]any{"type": 5}}
 	}), "not a valid JSON Schema")
@@ -68,17 +68,17 @@ func RunCsJSONSchemaJourney(ctx context.Context, client cosmosclient.Client) err
 	valid := doc(nil)
 	refused("duplicate key refused", strings.Replace(valid, `{"$schema"`, `{"title":"dup","$schema"`, 1), "duplicate key")
 
-	// Every supported draft is accepted.
+	// Draft 2020-12 is the only draft accepted.
 	for _, draft := range []string{
 		"http://json-schema.org/draft-04/schema#",
 		"http://json-schema.org/draft-06/schema#",
 		"http://json-schema.org/draft-07/schema#",
 		"https://json-schema.org/draft/2019-09/schema",
-		"https://json-schema.org/draft/2020-12/schema",
 	} {
-		_, err := send(doc(func(d map[string]any) { d["$schema"] = draft }))
-		c.Check("schema of draft "+draft+" accepted", err == nil, err)
+		refused("schema of draft "+draft+" refused", doc(func(d map[string]any) { d["$schema"] = draft }), fmt.Sprintf("$schema must be %q", cstypes.SchemaDraft))
 	}
+	_, err = send(doc(func(d map[string]any) { d["$schema"] = cstypes.SchemaDraft }))
+	c.Check("schema of draft 2020-12 accepted", err == nil, err)
 
 	// A deep but valid schema is a valid JSON Schema.
 	deep := map[string]any{"type": "string"}
@@ -108,7 +108,7 @@ func RunCsJSONSchemaJourney(ctx context.Context, client cosmosclient.Client) err
 	c.Check(fmt.Sprintf("schema of exactly %d bytes accepted", max), len(s) == max && err == nil, len(s), err)
 	if err == nil {
 		got := c.EcGetSchema(client, ctx, id)
-		c.Check("the schema at the limit is stored whole, canonical", got.JsonSchema == lib.EcCanonical(atMax, chain, id), len(got.JsonSchema))
+		c.Check("the schema at the limit is stored whole, canonical", got.JsonSchema == lib.EcCanonical(atMax, vpr, id), len(got.JsonSchema))
 	}
 	_, s = sized(max + 1)
 	_, err = send(s)

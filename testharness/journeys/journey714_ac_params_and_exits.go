@@ -157,14 +157,14 @@ func RunAcParamsAndExitsJourney(ctx context.Context, client cosmosclient.Client)
 		return err
 	}
 	minGrace := gp.Params.GfAcceptanceGraceMin
-	if err := lib.CouncilAct(client, ctx, "gf_acceptance_grace_min 5s", &gftypes.MsgUpdateParams{Signer: council, Params: gftypes.NewParams(5 * time.Second), Keys: []string{"gf_acceptance_grace_min"}}); err != nil {
+	if err := lib.CouncilAct(client, ctx, "gf_acceptance_grace_min 5s", &gftypes.MsgUpdateParams{Signer: council, Params: gftypes.NewParams(5*time.Second, 0), Keys: []string{"gf_acceptance_grace_min"}}); err != nil {
 		return err
 	}
 	defer func() {
 		var cancel context.CancelFunc
 		ctx, cancel = lib.CleanupContext(ctx)
 		defer cancel()
-		if rerr := lib.CouncilAct(client, ctx, "restore gf_acceptance_grace_min", &gftypes.MsgUpdateParams{Signer: council, Params: gftypes.NewParams(minGrace), Keys: []string{"gf_acceptance_grace_min"}}); rerr != nil && err == nil {
+		if rerr := lib.CouncilAct(client, ctx, "restore gf_acceptance_grace_min", &gftypes.MsgUpdateParams{Signer: council, Params: gftypes.NewParams(minGrace, 0), Keys: []string{"gf_acceptance_grace_min"}}); rerr != nil && err == nil {
 			err = rerr
 		}
 	}()

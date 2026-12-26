@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"time"
 
+	"cosmossdk.io/math"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	"github.com/ignite/cli/v28/ignite/pkg/cosmosaccount"
 	"github.com/ignite/cli/v28/ignite/pkg/cosmosclient"
@@ -26,9 +27,25 @@ func GfSend(client cosmosclient.Client, ctx context.Context, account cosmosaccou
 	return TxEvents(resp.TxResponse), b.Block.Time, nil
 }
 
+// gfCouncilFunds is what the council account holds after EnsureCouncilFunds, in uvna.
+const gfCouncilFunds = 10_000_000
+
+// EnsureCouncilFunds tops the council account up to gfCouncilFunds, which pays the creation fee of a network
+// governance framework document.
+func EnsureCouncilFunds(client cosmosclient.Client, ctx context.Context) error {
+	have, err := BalanceOf(client, ctx, CouncilAuthority(), "uvna")
+	if err != nil || have.GTE(math.NewInt(gfCouncilFunds)) {
+		return err
+	}
+	return SendFunds(client, ctx, COOLUSER_ADDRESS, CouncilAuthority(), Uvna(math.NewInt(gfCouncilFunds).Sub(have)))
+}
+
 // GfCouncilExec has the council pass one proposal of msgs and execute it; it returns the events and block
 // time of the execution, and the logs of a failed execution as the error.
 func GfCouncilExec(client cosmosclient.Client, ctx context.Context, title string, msgs ...sdk.Msg) (Events, time.Time, error) {
+	if err := EnsureCouncilFunds(client, ctx); err != nil {
+		return nil, time.Time{}, err
+	}
 	id, evs, height, err := CouncilDecide(client, ctx, title, msgs...)
 	if err != nil {
 		return evs, time.Time{}, err
@@ -50,13 +67,16 @@ func GfParams(client cosmosclient.Client, ctx context.Context) (*gftypes.QueryPa
 
 // GfSetGraceMin has the council set gf_acceptance_grace_min.
 func GfSetGraceMin(client cosmosclient.Client, ctx context.Context, grace time.Duration) error {
-	_, _, err := GfCouncilExec(client, ctx, "set gf_acceptance_grace_min", &gftypes.MsgUpdateParams{Signer: CouncilAuthority(), Params: gftypes.NewParams(grace), Keys: []string{"gf_acceptance_grace_min"}})
+	_, _, err := GfCouncilExec(client, ctx, "set gf_acceptance_grace_min", &gftypes.MsgUpdateParams{Signer: CouncilAuthority(), Params: gftypes.NewParams(grace, 0), Keys: []string{"gf_acceptance_grace_min"}})
 	return err
 }
 
 // GfReopenNetworkGrace has the council activate a new network framework version with a long grace, so that every
 // corporation acts again whatever version it accepted.
 func GfReopenNetworkGrace(client cosmosclient.Client, ctx context.Context, grace time.Duration) error {
+	if err := EnsureCouncilFunds(client, ctx); err != nil {
+		return err
+	}
 	p, err := GfParams(client, ctx)
 	if err != nil {
 		return err

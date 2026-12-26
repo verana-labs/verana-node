@@ -21,5 +21,6 @@ func (q querier) Params(goCtx context.Context, _ *types.QueryParamsRequest) (*ty
 		NetworkGovernanceFrameworkVersions: ng.NetworkGovernanceFrameworkVersions,
 		NgfAcceptanceDeadline:              ng.NgfAcceptanceDeadline,
 		NgfVersion:                         ngf.Version,
+		VprId:                              ng.VprId,
 	}, nil
 }

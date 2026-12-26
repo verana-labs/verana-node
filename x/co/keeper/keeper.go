@@ -31,6 +31,8 @@ type Keeper struct {
 	groupKeeper      types.GroupKeeper
 	gfKeeper         types.GFKeeper
 	vsKeeper         types.VerifiableServiceKeeper
+	xrKeeper         types.ExchangeRateKeeper
+	bankKeeper       types.BankKeeper
 }
 
 func NewKeeper(
@@ -42,6 +44,8 @@ func NewKeeper(
 	groupKeeper types.GroupKeeper,
 	gfKeeper types.GFKeeper,
 	vsKeeper types.VerifiableServiceKeeper,
+	xrKeeper types.ExchangeRateKeeper,
+	bankKeeper types.BankKeeper,
 ) Keeper {
 	if _, err := sdk.AccAddressFromBech32(authority); err != nil {
 		panic(fmt.Sprintf("invalid authority address: %s", authority))
@@ -62,6 +66,8 @@ func NewKeeper(
 		groupKeeper:      groupKeeper,
 		gfKeeper:         gfKeeper,
 		vsKeeper:         vsKeeper,
+		xrKeeper:         xrKeeper,
+		bankKeeper:       bankKeeper,
 	}
 
 	schema, err := sb.Build()

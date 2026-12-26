@@ -22,7 +22,7 @@ import (
 
 // Create and Update Ecosystem through the wired keepers: the service entry in
 // x/vs, AUTHZ-CHECK-1 and FUND-CHECK-1 in x/de, the genesis rate in x/xr and
-// the creation deposit paid into the distribution pool.
+// the creation fee paid into the distribution pool.
 func TestCreateEcosystem_App(t *testing.T) {
 	e := newFeeGranterEnv(t)
 	a := e.app
@@ -33,10 +33,9 @@ func TestCreateEcosystem_App(t *testing.T) {
 		Rate: 3, ValidityDuration: 3600, Updated: e.now.Unix(), Expires: e.now.Add(time.Hour).Unix(), State: true,
 	}
 	require.NoError(t, a.XrKeeper.ExchangeRates.Set(ctx, 1, rate))
-	params, err := a.VsKeeper.Params.Get(ctx)
-	require.NoError(t, err)
-	params.EcosystemCreationDeposit = 10
-	require.NoError(t, a.VsKeeper.Params.Set(ctx, params))
+	params := a.EcosystemKeeper.GetParams(ctx)
+	params.EcosystemCreationFee = 10
+	require.NoError(t, a.EcosystemKeeper.SetParams(ctx, params))
 	corp := e.corp.String()
 	vsMs := vskeeper.NewMsgServerImpl(a.VsKeeper)
 	first, err := vsMs.RegisterVerifiableService(ctx, &vstypes.MsgRegisterVerifiableService{Corporation: corp, Signer: corp, Vid: "did:web:eco.example"})
@@ -101,7 +100,7 @@ func TestCreateEcosystem_App(t *testing.T) {
 	require.Equal(t, second.Id, ec.VsId)
 	require.Equal(t, corpBefore-60, balance(e.corp))
 
-	// An expired genesis rate refuses the creation.
+	// An expired genesis rate refuses a fee greater than 0.
 	rate.Expires = ctx.BlockTime().Unix()
 	require.NoError(t, a.XrKeeper.ExchangeRates.Set(ctx, 1, rate))
 	create.Signer = corp
@@ -109,9 +108,10 @@ func TestCreateEcosystem_App(t *testing.T) {
 	require.ErrorIs(t, err, xrtypes.ErrExchangeRateExpired)
 	require.Equal(t, poolBefore+60, balance(pool))
 
-	// So does a zero deposit, the default.
-	params.EcosystemCreationDeposit = 0
-	require.NoError(t, a.VsKeeper.Params.Set(ctx, params))
+	// A fee of 0, the default, needs no usable rate and debits nothing.
+	params.EcosystemCreationFee = 0
+	require.NoError(t, a.EcosystemKeeper.SetParams(ctx, params))
 	_, err = ms.CreateEcosystem(ctx, create)
-	require.ErrorIs(t, err, xrtypes.ErrExchangeRateExpired)
+	require.NoError(t, err)
+	require.Equal(t, poolBefore+60, balance(pool))
 }

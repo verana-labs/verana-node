@@ -213,7 +213,7 @@
   {
     "name": "ac/MsgRecordCredentialIssuance",
     "type_url": "/verana.ac.v1.MsgRecordCredentialIssuance",
-    "proto": "ChJ2ZXJhbmExY29ycG9yYXRpb24SDXZlcmFuYTFzaWduZXIaBGV4LTEgAygFMAI4BkIwAAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8gISIjJCUmJygpKissLS4vSgYIwM/63wY=",
+    "proto": "ChJ2ZXJhbmExY29ycG9yYXRpb24SDXZlcmFuYTFzaWduZXIaBGV4LTEgAygFMAI4BkIwAAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8gISIjJCUmJygpKissLS4vSgYIwM/63wZQAVgJ",
     "amino": {
       "type": "verana/x/ac/MsgRecordIssuance",
       "value": {
@@ -223,6 +223,8 @@
         "exchange_id": "ex-1",
         "issuer_accreditation_id": "5",
         "issuer_vs_id": "2",
+        "max_trust_fees": "9",
+        "max_trust_fees_set": true,
         "schema_id": "3",
         "signer": "verana1signer",
         "vua_issuer_accreditation_id": "6"
@@ -232,7 +234,7 @@
   {
     "name": "ac/MsgRecordCredentialPresentation",
     "type_url": "/verana.ac.v1.MsgRecordCredentialPresentation",
-    "proto": "ChJ2ZXJhbmExY29ycG9yYXRpb24SDXZlcmFuYTFzaWduZXIaBGV4LTIgAygHMAQ4BUACSAZSMAABAgMEBQYHCAkKCwwNDg8QERITFBUWFxgZGhscHR4fICEiIyQlJicoKSorLC0uLw==",
+    "proto": "ChJ2ZXJhbmExY29ycG9yYXRpb24SDXZlcmFuYTFzaWduZXIaBGV4LTIgAygHMAQ4BUACSAZSMAABAgMEBQYHCAkKCwwNDg8QERITFBUWFxgZGhscHR4fICEiIyQlJicoKSorLC0uL1gBYAQ=",
     "amino": {
       "type": "verana/x/ac/MsgRecordPresentation",
       "value": {
@@ -240,6 +242,29 @@
         "exchange_id": "ex-2",
         "issuer_accreditation_id": "5",
         "issuer_vs_id": "2",
+        "max_trust_fees": "4",
+        "max_trust_fees_set": true,
+        "presentation_digest": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8gISIjJCUmJygpKissLS4v",
+        "schema_id": "3",
+        "signer": "verana1signer",
+        "verifier_accreditation_id": "7",
+        "verifier_vs_id": "4",
+        "vua_issuer_accreditation_id": "6"
+      }
+    }
+  },
+  {
+    "name": "ac/MsgRecordCredentialPresentation/limit-zero",
+    "type_url": "/verana.ac.v1.MsgRecordCredentialPresentation",
+    "proto": "ChJ2ZXJhbmExY29ycG9yYXRpb24SDXZlcmFuYTFzaWduZXIaBGV4LTIgAygHMAQ4BUACSAZSMAABAgMEBQYHCAkKCwwNDg8QERITFBUWFxgZGhscHR4fICEiIyQlJicoKSorLC0uL1gB",
+    "amino": {
+      "type": "verana/x/ac/MsgRecordPresentation",
+      "value": {
+        "corporation": "verana1corporation",
+        "exchange_id": "ex-2",
+        "issuer_accreditation_id": "5",
+        "issuer_vs_id": "2",
+        "max_trust_fees_set": true,
         "presentation_digest": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8gISIjJCUmJygpKissLS4v",
         "schema_id": "3",
         "signer": "verana1signer",
@@ -252,14 +277,16 @@
   {
     "name": "co/MsgUpdateParams",
     "type_url": "/verana.co.v1.MsgUpdateParams",
-    "proto": "Cg52ZXJhbmExY291bmNpbBIAGhd2c19yZWdpc3RyYXRpb25fZGVwb3NpdA==",
+    "proto": "Cg52ZXJhbmExY291bmNpbBIDCIgnGhhjb3Jwb3JhdGlvbl9jcmVhdGlvbl9mZWU=",
     "amino": {
       "type": "verana/x/co/MsgUpdateParams",
       "value": {
         "keys": [
-          "vs_registration_deposit"
+          "corporation_creation_fee"
         ],
-        "params": {},
+        "params": {
+          "corporation_creation_fee": "5000"
+        },
         "signer": "verana1council"
       }
     }
@@ -356,15 +383,17 @@
   {
     "name": "cs/MsgUpdateParams",
     "type_url": "/verana.cs.v1.MsgUpdateParams",
-    "proto": "Cg52ZXJhbmExY291bmNpbBIVCIBAEMIcGMIcIMIcKMIcMMIcOO0CGiFjcmVkZW50aWFsX3NjaGVtYV9zY2hlbWFfbWF4X3NpemUaN2NyZWRlbnRpYWxfc2NoZW1hX3ByZXNlbnRhdGlvbl92YWxpZGl0eV9wZXJpb2RfbWF4X2RheXM=",
+    "proto": "Cg52ZXJhbmExY291bmNpbBIYCIBAEMIcGMIcIMIcKMIcMMIcOO0CQLgXGiFjcmVkZW50aWFsX3NjaGVtYV9zY2hlbWFfbWF4X3NpemUaN2NyZWRlbnRpYWxfc2NoZW1hX3ByZXNlbnRhdGlvbl92YWxpZGl0eV9wZXJpb2RfbWF4X2RheXMaHmNyZWRlbnRpYWxfc2NoZW1hX2NyZWF0aW9uX2ZlZQ==",
     "amino": {
       "type": "verana/x/cs/MsgUpdateParams",
       "value": {
         "keys": [
           "credential_schema_schema_max_size",
-          "credential_schema_presentation_validity_period_max_days"
+          "credential_schema_presentation_validity_period_max_days",
+          "credential_schema_creation_fee"
         ],
         "params": {
+          "credential_schema_creation_fee": "3000",
           "credential_schema_holder_accreditation_validity_period_max_days": 3650,
           "credential_schema_issuer_accreditation_validity_period_max_days": 3650,
           "credential_schema_issuer_grantor_accreditation_validity_period_max_days": 3650,
@@ -498,6 +527,23 @@
     }
   },
   {
+    "name": "de/MsgUpdateParams",
+    "type_url": "/verana.de.v1.MsgUpdateParams",
+    "proto": "Cg52ZXJhbmExY291bmNpbBIHCgUIgJqeARoVdnNfYWNjb3VudF9mZWVfcGVyaW9k",
+    "amino": {
+      "type": "verana/x/de/MsgUpdateParams",
+      "value": {
+        "keys": [
+          "vs_account_fee_period"
+        ],
+        "params": {
+          "vs_account_fee_period": "2592000000000000"
+        },
+        "signer": "verana1council"
+      }
+    }
+  },
+  {
     "name": "de/MsgGrantDelegateAuthorization",
     "type_url": "/verana.de.v1.MsgGrantDelegateAuthorization",
     "proto": "ChJ2ZXJhbmExY29ycG9yYXRpb24SDXZlcmFuYTFzaWduZXIaDnZlcmFuYTFncmFudGVlIgICGCoGCIDZ29kGMgsKBHV2bmESAzEwMDoDCJAcSgoKBHV2bmESAjUwUgMIoDg=",
@@ -599,6 +645,23 @@
     }
   },
   {
+    "name": "di/MsgUpdateParams",
+    "type_url": "/verana.di.v1.MsgUpdateParams",
+    "proto": "Cg52ZXJhbmExY291bmNpbBIDCKwCGhNkaWdlc3RfY3JlYXRpb25fZmVl",
+    "amino": {
+      "type": "verana/x/di/MsgUpdateParams",
+      "value": {
+        "keys": [
+          "digest_creation_fee"
+        ],
+        "params": {
+          "digest_creation_fee": "300"
+        },
+        "signer": "verana1council"
+      }
+    }
+  },
+  {
     "name": "di/MsgStoreDigest",
     "type_url": "/verana.di.v1.MsgStoreDigest",
     "proto": "ChJ2ZXJhbmExY29ycG9yYXRpb24SDXZlcmFuYTFzaWduZXIaMAABAgMEBQYHCAkKCwwNDg8QERITFBUWFxgZGhscHR4fICEiIyQlJicoKSorLC0uLyAHKgYIpevcygY=",
@@ -657,14 +720,16 @@
   {
     "name": "ec/MsgUpdateParams",
     "type_url": "/verana.ec.v1.MsgUpdateParams",
-    "proto": "Cg52ZXJhbmExY291bmNpbBIAGhplY29zeXN0ZW1fY3JlYXRpb25fZGVwb3NpdA==",
+    "proto": "Cg52ZXJhbmExY291bmNpbBIDCNAPGhZlY29zeXN0ZW1fY3JlYXRpb25fZmVl",
     "amino": {
       "type": "verana/x/ec/MsgUpdateParams",
       "value": {
         "keys": [
-          "ecosystem_creation_deposit"
+          "ecosystem_creation_fee"
         ],
-        "params": {},
+        "params": {
+          "ecosystem_creation_fee": "2000"
+        },
         "signer": "verana1council"
       }
     }
@@ -717,15 +782,17 @@
   {
     "name": "gf/MsgUpdateParams",
     "type_url": "/verana.gf.v1.MsgUpdateParams",
-    "proto": "Cg52ZXJhbmExY291bmNpbBIHCgUIgJqeARoXZ2ZfYWNjZXB0YW5jZV9ncmFjZV9taW4=",
+    "proto": "Cg52ZXJhbmExY291bmNpbBIKCgUIgJqeARCQAxoXZ2ZfYWNjZXB0YW5jZV9ncmFjZV9taW4aGGdmX2RvY3VtZW50X2NyZWF0aW9uX2ZlZQ==",
     "amino": {
       "type": "verana/x/gf/MsgUpdateParams",
       "value": {
         "keys": [
-          "gf_acceptance_grace_min"
+          "gf_acceptance_grace_min",
+          "gf_document_creation_fee"
         ],
         "params": {
-          "gf_acceptance_grace_min": "2592000000000000"
+          "gf_acceptance_grace_min": "2592000000000000",
+          "gf_document_creation_fee": "400"
         },
         "signer": "verana1council"
       }
@@ -994,19 +1061,17 @@
   {
     "name": "vs/MsgUpdateParams",
     "type_url": "/verana.vs.v1.MsgUpdateParams",
-    "proto": "Cg52ZXJhbmExY291bmNpbBITCOgHENAPGgQIgPUkIgUIgJqeARoXdnNfcmVnaXN0cmF0aW9uX2RlcG9zaXQaFXZzX2FjY291bnRfZmVlX3BlcmlvZA==",
+    "proto": "Cg52ZXJhbmExY291bmNpbBIJCOgHGgQIgPUkGg92c19jcmVhdGlvbl9mZWUaG3ZpZF9yb3RhdGlvbl9tYXhfdHJhbnNpdGlvbg==",
     "amino": {
       "type": "verana/x/vs/MsgUpdateParams",
       "value": {
         "keys": [
-          "vs_registration_deposit",
-          "vs_account_fee_period"
+          "vs_creation_fee",
+          "vid_rotation_max_transition"
         ],
         "params": {
-          "ecosystem_creation_deposit": "2000",
           "vid_rotation_max_transition": "604800000000000",
-          "vs_account_fee_period": "2592000000000000",
-          "vs_registration_deposit": "1000"
+          "vs_creation_fee": "1000"
         },
         "signer": "verana1council"
       }
@@ -1046,11 +1111,12 @@
   {
     "name": "vs/MsgUpdateVerifiableService",
     "type_url": "/verana.vs.v1.MsgUpdateVerifiableService",
-    "proto": "ChJ2ZXJhbmExY29ycG9yYXRpb24SDXZlcmFuYTFzaWduZXIYAiIRdmVyYW5hMXZzYWNjb3VudDIqAhgRMgoKBHV2bmESAjgwOgoKBHV2bmESAjMwQgMIoDg=",
+    "proto": "ChJ2ZXJhbmExY29ycG9yYXRpb24SDXZlcmFuYTFzaWduZXIYAiIRdmVyYW5hMXZzYWNjb3VudDIqAhgRMgoKBHV2bmESAjgwOgoKBHV2bmESAjMwQgMIoDhKGGRpZDp3ZWI6cmVzZXJ2ZWQuZXhhbXBsZQ==",
     "amino": {
       "type": "verana/x/vs/MsgUpdateVerifiableService",
       "value": {
         "corporation": "verana1corporation",
+        "reserved_vid": "did:web:reserved.example",
         "signer": "verana1signer",
         "vs_account": "verana1vsaccount2",
         "vs_account_fee_spend_limit": [
@@ -1070,6 +1136,20 @@
             "denom": "uvna"
           }
         ],
+        "vs_id": "2"
+      }
+    }
+  },
+  {
+    "name": "vs/MsgUpdateVerifiableService/release-reserved",
+    "type_url": "/verana.vs.v1.MsgUpdateVerifiableService",
+    "proto": "ChJ2ZXJhbmExY29ycG9yYXRpb24SDXZlcmFuYTFzaWduZXIYAlAB",
+    "amino": {
+      "type": "verana/x/vs/MsgUpdateVerifiableService",
+      "value": {
+        "corporation": "verana1corporation",
+        "release_reserved_vid": true,
+        "signer": "verana1signer",
         "vs_id": "2"
       }
     }
@@ -1139,12 +1219,28 @@
   {
     "name": "xr/MsgUpdateExchangeRate",
     "type_url": "/verana.xr.v1.MsgUpdateExchangeRate",
-    "proto": "Cg12ZXJhbmExZmVlZGVyEAEYwAw=",
+    "proto": "Cg12ZXJhbmExZmVlZGVyEAEYwAwgBigB",
     "amino": {
       "type": "verana/x/xr/MsgUpdateExchangeRate",
       "value": {
         "id": "1",
         "rate": "1600",
+        "rate_scale": 6,
+        "rate_scale_set": true,
+        "signer": "verana1feeder"
+      }
+    }
+  },
+  {
+    "name": "xr/MsgUpdateExchangeRate/scale-0",
+    "type_url": "/verana.xr.v1.MsgUpdateExchangeRate",
+    "proto": "Cg12ZXJhbmExZmVlZGVyEAEYwAwoAQ==",
+    "amino": {
+      "type": "verana/x/xr/MsgUpdateExchangeRate",
+      "value": {
+        "id": "1",
+        "rate": "1600",
+        "rate_scale_set": true,
         "signer": "verana1feeder"
       }
     }
@@ -1152,13 +1248,42 @@
   {
     "name": "xr/MsgUpdateExchangeRate/above-2^53",
     "type_url": "/verana.xr.v1.MsgUpdateExchangeRate",
-    "proto": "Cg12ZXJhbmExZmVlZGVyEAEYgYCAgICAgBA=",
+    "proto": "Cg12ZXJhbmExZmVlZGVyEAEYgYCAgICAgBAgBigB",
     "amino": {
       "type": "verana/x/xr/MsgUpdateExchangeRate",
       "value": {
         "id": "1",
         "rate": "9007199254740993",
+        "rate_scale": 6,
+        "rate_scale_set": true,
         "signer": "verana1feeder"
+      }
+    }
+  },
+  {
+    "name": "xr/MsgRescaleExchangeRate",
+    "type_url": "/verana.xr.v1.MsgRescaleExchangeRate",
+    "proto": "Cg52ZXJhbmExY291bmNpbBABGAkgAQ==",
+    "amino": {
+      "type": "verana/x/xr/MsgRescaleExchangeRate",
+      "value": {
+        "id": "1",
+        "rate_scale": 9,
+        "rate_scale_set": true,
+        "signer": "verana1council"
+      }
+    }
+  },
+  {
+    "name": "xr/MsgRescaleExchangeRate/scale-0",
+    "type_url": "/verana.xr.v1.MsgRescaleExchangeRate",
+    "proto": "Cg52ZXJhbmExY291bmNpbBABIAE=",
+    "amino": {
+      "type": "verana/x/xr/MsgRescaleExchangeRate",
+      "value": {
+        "id": "1",
+        "rate_scale_set": true,
+        "signer": "verana1council"
       }
     }
   },
@@ -1232,6 +1357,56 @@
     }
   },
   {
+    "name": "co/MsgUpdateParams/empty",
+    "type_url": "/verana.co.v1.MsgUpdateParams",
+    "proto": "Cg52ZXJhbmExY291bmNpbBIA",
+    "amino": {
+      "type": "verana/x/co/MsgUpdateParams",
+      "value": {
+        "params": {},
+        "signer": "verana1council"
+      }
+    }
+  },
+  {
+    "name": "de/MsgUpdateParams/empty",
+    "type_url": "/verana.de.v1.MsgUpdateParams",
+    "proto": "Cg52ZXJhbmExY291bmNpbBIA",
+    "amino": {
+      "type": "verana/x/de/MsgUpdateParams",
+      "value": {
+        "params": {
+          "vs_account_fee_period": "0"
+        },
+        "signer": "verana1council"
+      }
+    }
+  },
+  {
+    "name": "di/MsgUpdateParams/empty",
+    "type_url": "/verana.di.v1.MsgUpdateParams",
+    "proto": "Cg52ZXJhbmExY291bmNpbBIA",
+    "amino": {
+      "type": "verana/x/di/MsgUpdateParams",
+      "value": {
+        "params": {},
+        "signer": "verana1council"
+      }
+    }
+  },
+  {
+    "name": "ec/MsgUpdateParams/empty",
+    "type_url": "/verana.ec.v1.MsgUpdateParams",
+    "proto": "Cg52ZXJhbmExY291bmNpbBIA",
+    "amino": {
+      "type": "verana/x/ec/MsgUpdateParams",
+      "value": {
+        "params": {},
+        "signer": "verana1council"
+      }
+    }
+  },
+  {
     "name": "ds/MsgUpdateParams/empty",
     "type_url": "/verana.ds.v1.MsgUpdateParams",
     "proto": "Cg52ZXJhbmExY291bmNpbBIA",
@@ -1292,8 +1467,7 @@
       "type": "verana/x/vs/MsgUpdateParams",
       "value": {
         "params": {
-          "vid_rotation_max_transition": "0",
-          "vs_account_fee_period": "0"
+          "vid_rotation_max_transition": "0"
         },
         "signer": "verana1council"
       }
@@ -1897,6 +2071,19 @@
     }
   },
   {
+    "name": "empty /verana.de.v1.MsgUpdateParams",
+    "type_url": "/verana.de.v1.MsgUpdateParams",
+    "proto": "",
+    "amino": {
+      "type": "verana/x/de/MsgUpdateParams",
+      "value": {
+        "params": {
+          "vs_account_fee_period": "0"
+        }
+      }
+    }
+  },
+  {
     "name": "empty /verana.di.v1.MsgRevokeDigest",
     "type_url": "/verana.di.v1.MsgRevokeDigest",
     "proto": "",
@@ -1912,6 +2099,17 @@
     "amino": {
       "type": "verana/x/di/MsgStoreDigest",
       "value": {}
+    }
+  },
+  {
+    "name": "empty /verana.di.v1.MsgUpdateParams",
+    "type_url": "/verana.di.v1.MsgUpdateParams",
+    "proto": "",
+    "amino": {
+      "type": "verana/x/di/MsgUpdateParams",
+      "value": {
+        "params": {}
+      }
     }
   },
   {
@@ -2124,8 +2322,7 @@
       "type": "verana/x/vs/MsgUpdateParams",
       "value": {
         "params": {
-          "vid_rotation_max_transition": "0",
-          "vs_account_fee_period": "0"
+          "vid_rotation_max_transition": "0"
         }
       }
     }
@@ -2156,6 +2353,15 @@
     "proto": "",
     "amino": {
       "type": "verana/x/xr/MsgGrantXrAuthz",
+      "value": {}
+    }
+  },
+  {
+    "name": "empty /verana.xr.v1.MsgRescaleExchangeRate",
+    "type_url": "/verana.xr.v1.MsgRescaleExchangeRate",
+    "proto": "",
+    "amino": {
+      "type": "verana/x/xr/MsgRescaleExchangeRate",
       "value": {}
     }
   },

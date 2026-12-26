@@ -15,7 +15,7 @@ var (
 	ErrInvalidDigestSRI            = sdkerrors.Register(ModuleName, 1109, "invalid digest_sri")
 	ErrInvalidSubject              = sdkerrors.Register(ModuleName, 1110, "invalid subject id")
 	ErrInvalidTimestamp            = sdkerrors.Register(ModuleName, 1111, "invalid ecosystem timestamp")
-	ErrNoParams                    = sdkerrors.Register(ModuleName, 1112, "the module owns no parameter")
+	ErrInvalidParams               = sdkerrors.Register(ModuleName, 1112, "invalid parameters")
 	ErrVerifiableServiceNotOwned   = sdkerrors.Register(ModuleName, 1113, "verifiable service is not owned by the corporation")
 	ErrInvalidTransition           = sdkerrors.Register(ModuleName, 1114, "invalid transition")
 )

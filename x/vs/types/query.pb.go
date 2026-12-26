@@ -387,7 +387,7 @@ const _ = grpc.SupportPackageIsVersion4
 type QueryClient interface {
 	// [MOD-VS-QRY-3] List Module Parameters.
 	Params(ctx context.Context, in *QueryParamsRequest, opts ...grpc.CallOption) (*QueryParamsResponse, error)
-	// GetVerifiableService returns the entry with the given id or current vid [MOD-VS-QRY-1].
+	// GetVerifiableService returns the entry with the given id or current vid, not a reserved one [MOD-VS-QRY-1].
 	GetVerifiableService(ctx context.Context, in *QueryGetVerifiableServiceRequest, opts ...grpc.CallOption) (*QueryGetVerifiableServiceResponse, error)
 	// ListVerifiableServices lists the entries of a VS account, ordered by id [MOD-VS-QRY-2].
 	ListVerifiableServices(ctx context.Context, in *QueryListVerifiableServicesRequest, opts ...grpc.CallOption) (*QueryListVerifiableServicesResponse, error)
@@ -432,7 +432,7 @@ func (c *queryClient) ListVerifiableServices(ctx context.Context, in *QueryListV
 type QueryServer interface {
 	// [MOD-VS-QRY-3] List Module Parameters.
 	Params(context.Context, *QueryParamsRequest) (*QueryParamsResponse, error)
-	// GetVerifiableService returns the entry with the given id or current vid [MOD-VS-QRY-1].
+	// GetVerifiableService returns the entry with the given id or current vid, not a reserved one [MOD-VS-QRY-1].
 	GetVerifiableService(context.Context, *QueryGetVerifiableServiceRequest) (*QueryGetVerifiableServiceResponse, error)
 	// ListVerifiableServices lists the entries of a VS account, ordered by id [MOD-VS-QRY-2].
 	ListVerifiableServices(context.Context, *QueryListVerifiableServicesRequest) (*QueryListVerifiableServicesResponse, error)

@@ -10,6 +10,7 @@ import (
 // DefaultGenesis returns the default genesis state
 func DefaultGenesis() *GenesisState {
 	return &GenesisState{
+		Params:                 DefaultParams(),
 		DelegateAuthorizations: []DelegateAuthorization{},
 		FeeGrants:              []FeeGrant{},
 		Sponsorships:           []Sponsorship{},
@@ -19,6 +20,10 @@ func DefaultGenesis() *GenesisState {
 // Validate performs basic genesis state validation returning an error upon any
 // failure.
 func (gs GenesisState) Validate() error {
+	if err := gs.Params.Validate(); err != nil {
+		return err
+	}
+
 	// DelegateAuthorization: (corporation_id, delegate) key unique.
 	daKeys := make(map[string]bool)
 	for i, da := range gs.DelegateAuthorizations {

@@ -40,11 +40,16 @@ func (gs GenesisState) Validate() error {
 		if vs.Id >= gs.NextVerifiableServiceId {
 			return fmt.Errorf("verifiable service id %d is not below next_verifiable_service_id %d", vs.Id, gs.NextVerifiableServiceId)
 		}
-		h := sha256.Sum256([]byte(vs.Vid))
-		if vids[h] {
-			return fmt.Errorf("duplicate vid %q", vs.Vid)
+		for _, vid := range []string{vs.Vid, vs.ReservedVid} {
+			if vid == "" {
+				continue
+			}
+			h := sha256.Sum256([]byte(vid))
+			if vids[h] {
+				return fmt.Errorf("%q is held by more than one entry", vid)
+			}
+			vids[h] = true
 		}
-		vids[h] = true
 		if vs.VsAccount != "" {
 			key := string(sdk.MustAccAddressFromBech32(vs.VsAccount))
 			if owner, ok := owners[key]; ok && owner != vs.CorporationId {
@@ -92,6 +97,14 @@ func (vs *VerifiableService) validate() error {
 	}
 	if err := ValidateVid(vs.Vid); err != nil {
 		return err
+	}
+	if vs.ReservedVid != "" {
+		if err := ValidateVid(vs.ReservedVid); err != nil {
+			return err
+		}
+		if vs.ReservedVid == vs.Vid {
+			return fmt.Errorf("%w: reserved_vid must differ from vid", ErrInvalidVerifiableService)
+		}
 	}
 	if vs.Created.IsZero() || vs.Created.Nanosecond() != 0 {
 		return fmt.Errorf("%w: created is required, in whole seconds", ErrInvalidVerifiableService)

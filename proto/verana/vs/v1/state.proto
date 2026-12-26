@@ -20,6 +20,8 @@ message VerifiableServiceRecord {
     (gogoproto.castrepeated) = "github.com/cosmos/cosmos-sdk/types.Coins"
   ];
   int64 created = 7;
+  // reserved_vid is empty when the entry reserves none.
+  string reserved_vid = 8;
 }
 
 // VsAccountBudgetRecord is the stored VsAccountBudget, keyed by vs_id;

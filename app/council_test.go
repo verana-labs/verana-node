@@ -43,6 +43,7 @@ import (
 	poakeeper "github.com/verana-labs/verana-node/x/poa/keeper"
 	poatypes "github.com/verana-labs/verana-node/x/poa/types"
 	tdtypes "github.com/verana-labs/verana-node/x/td/types"
+	vstypes "github.com/verana-labs/verana-node/x/vs/types"
 )
 
 func newTestApp(t *testing.T) *app.App {
@@ -104,6 +105,8 @@ func councilGenesis(t *testing.T, a *app.App, n int) (map[string]json.RawMessage
 	require.NoError(t, app.SetGenesisCouncil(a.AppCodec(), gs, spec, time.Unix(0, 0).UTC()))
 	app.SetGenesisTotalSupply(a.AppCodec(), gs)
 	app.SetGenesisExchangeRate(a.AppCodec(), gs, time.Unix(0, 0).UTC())
+	// named, as an export carries it
+	mutate(t, a, gs, gftypes.ModuleName, func(g *gftypes.GenesisState) { g.NetworkGovernance.VprId = "council-test" })
 	return gs, corps
 }
 
@@ -332,6 +335,32 @@ func TestInitChain_RejectsDelegatedCouncilAuthority(t *testing.T) {
 	require.ErrorContains(t, initChain(t, a, gs), "disables "+sdk.MsgTypeURL(&group.MsgVote{}))
 }
 
+func TestInitChain_RejectsCorporationAuthzGrant(t *testing.T) {
+	exp := time.Unix(3600, 0).UTC()
+	for name, auth := range map[string]authz.Authorization{
+		"bank send":   authz.NewGenericAuthorization(sdk.MsgTypeURL(&banktypes.MsgSend{})),
+		"vpr message": authz.NewGenericAuthorization(sdk.MsgTypeURL(&poatypes.MsgAddValidator{})),
+		"send":        banktypes.NewSendAuthorization(sdk.NewCoins(sdk.NewInt64Coin(sdk.DefaultBondDenom, 1)), nil),
+	} {
+		a := newTestApp(t)
+		gs, corps := councilGenesis(t, a, 3)
+		any, err := codectypes.NewAnyWithValue(auth)
+		require.NoError(t, err)
+		grant := func(granter sdk.AccAddress) func(*authz.GenesisState) {
+			return func(g *authz.GenesisState) {
+				g.Authorization = append(g.Authorization, authz.GrantAuthorization{Granter: granter.String(), Grantee: corps[0].member().String(), Authorization: any, Expiration: &exp})
+			}
+		}
+		mutate(t, a, gs, authz.ModuleName, grant(corps[1].policy))
+		require.ErrorContains(t, initChain(t, a, gs), "corporation "+corps[1].policy.String()+" grants", name)
+
+		a = newTestApp(t)
+		gs, corps = councilGenesis(t, a, 3)
+		mutate(t, a, gs, authz.ModuleName, grant(corps[1].member()))
+		require.NoError(t, initChain(t, a, gs), name)
+	}
+}
+
 func TestInitChain_RejectsValidatorOutsideCouncil(t *testing.T) {
 	a := newTestApp(t)
 	gs, corps := councilGenesis(t, a, 4)
@@ -340,12 +369,14 @@ func TestInitChain_RejectsValidatorOutsideCouncil(t *testing.T) {
 }
 
 func TestInitChain_RejectsOpenICAHost(t *testing.T) {
-	a := newTestApp(t)
-	gs, _ := councilGenesis(t, a, 3)
-	mutate(t, a, gs, icatypes.ModuleName, func(ica *icagenesistypes.GenesisState) {
-		ica.HostGenesisState.Params.AllowMessages = []string{"*"}
-	})
-	require.ErrorContains(t, initChain(t, a, gs), "ica host allow_messages")
+	for _, allow := range []string{"*", sdk.MsgTypeURL(&cotypes.MsgCreateCorporation{}), sdk.MsgTypeURL(&poatypes.MsgAddValidator{})} {
+		a := newTestApp(t)
+		gs, _ := councilGenesis(t, a, 3)
+		mutate(t, a, gs, icatypes.ModuleName, func(ica *icagenesistypes.GenesisState) {
+			ica.HostGenesisState.Params.AllowMessages = []string{allow}
+		})
+		require.ErrorContains(t, initChain(t, a, gs), "ica host allow_messages", allow)
+	}
 }
 
 func TestInitChain_RejectsForeignPolicyAdmin(t *testing.T) {
@@ -468,7 +499,7 @@ func TestInitChain_SeatIgnoresNetworkFrameworkAcceptance(t *testing.T) {
 			Id: gfdID, GfvId: gfvID, Created: at, Language: "en", Url: gftypes.DefaultNGFDocURL, DigestSri: gftypes.DefaultNGFDocDigestSRI,
 		})
 		g.GfvCounter, g.GfdCounter = gfvID, gfdID
-		g.NetworkGovernance = gftypes.NetworkGovernance{NetworkGovernanceFrameworkVersions: []uint64{1, gfvID}, NgfAcceptanceDeadline: &at}
+		g.NetworkGovernance = gftypes.NetworkGovernance{NetworkGovernanceFrameworkVersions: []uint64{1, gfvID}, NgfAcceptanceDeadline: &at, VprId: "council-test"}
 	})
 	mutateCouncil(t, a, gs, func(cg *group.GenesisState) {
 		prebake(t, cg, group.PROPOSAL_STATUS_SUBMITTED, &group.MsgUpdateGroupMembers{
@@ -942,7 +973,7 @@ func TestProposal_ICAHostStaysFenced(t *testing.T) {
 	host := func(allow ...string) *icahosttypes.MsgUpdateParams {
 		return &icahosttypes.MsgUpdateParams{Signer: app.CouncilAuthority, Params: icahosttypes.Params{HostEnabled: true, AllowMessages: allow}}
 	}
-	for _, allow := range []string{"*", sdk.MsgTypeURL(&stakingtypes.MsgCreateValidator{})} {
+	for _, allow := range []string{"*", sdk.MsgTypeURL(&stakingtypes.MsgCreateValidator{}), sdk.MsgTypeURL(&cotypes.MsgCreateCorporation{}), sdk.MsgTypeURL(&vstypes.MsgRotateVerifiableIdentifier{})} {
 		submit := &group.MsgSubmitProposal{GroupPolicyAddress: app.CouncilAuthority, Proposers: []string{corps[0].policy.String()}, Title: "t", Summary: "s"}
 		require.NoError(t, submit.SetMsgs([]sdk.Msg{host(allow)}))
 		res := c.block(t, c.asCorp(t, corps[0], submit))
@@ -1081,16 +1112,22 @@ func TestProposal_SeatDropInTheTxThatSeatsItsValidator(t *testing.T) {
 	seatAndCheck(t, c, corps[2])
 }
 
-// The council's own authz exec dispatches its messages through the fenced router too.
-func TestProposal_CouncilAuthzExecOfSeatThenDropFails(t *testing.T) {
+// The council's authz exec is fenced like its direct messages, and carries no VPR message.
+func TestProposal_CouncilAuthzExecIsFenced(t *testing.T) {
 	c, corps := fourSeatChain(t)
-	exec := authz.NewMsgExec(sdk.MustAccAddressFromBech32(app.CouncilAuthority), []sdk.Msg{addValidatorMsg(t, corps[2]), dropSeat(corps[2])})
-	_, ok := lastProposal(t, c.councilVote(t, corps, []int{0, 1, 3}, &exec))
-	require.False(t, ok)
-	member, validating := seatState(t, c, corps[2])
-	require.True(t, member)
-	require.False(t, validating)
-	requireExportImports(t, c)
+	council := sdk.MustAccAddressFromBech32(app.CouncilAuthority)
+	_, ok := lastProposal(t, c.councilVote(t, corps, []int{0, 1, 3}, addValidatorMsg(t, corps[2])))
+	require.True(t, ok)
+	c.block(t)
+
+	exec := authz.NewMsgExec(council, []sdk.Msg{dropSeat(corps[2])})
+	res := c.block(t, c.asCorp(t, corps[0], councilProposal(t, corps[0], &exec)))
+	requireRefused(t, res.TxResults[0], poatypes.ErrCouncilIntegrity)
+	seatAndCheck(t, c, corps[2])
+
+	carried := authz.NewMsgExec(council, []sdk.Msg{addValidatorMsg(t, corps[3])})
+	res = c.block(t, c.asCorp(t, corps[0], councilProposal(t, corps[0], &carried)))
+	requireRefused(t, res.TxResults[0], poatypes.ErrVPRMsgThroughAuthz)
 }
 
 func TestProposal_SeatAndDropInOneProposalFailInEitherOrder(t *testing.T) {
@@ -1134,14 +1171,10 @@ func TestProposal_FencedRouterKeepsOrdinaryExecutions(t *testing.T) {
 	require.NoError(t, err)
 	dp := &group.MsgUpdateGroupPolicyDecisionPolicy{Admin: corps[1].policy.String(), GroupPolicyAddress: corps[1].policy.String()}
 	require.NoError(t, dp.SetDecisionPolicy(group.NewThresholdDecisionPolicy("1", 2*time.Hour, 0)))
-	exp := c.now.Add(24 * time.Hour)
-	grant, err := authz.NewMsgGrant(corps[1].policy, corps[1].member(), authz.NewGenericAuthorization(sdk.MsgTypeURL(&group.MsgVote{})), &exp)
-	require.NoError(t, err)
 	for _, m := range []sdk.Msg{
 		banktypes.NewMsgSend(corps[1].policy, corps[2].policy, sdk.NewCoins(sdk.NewInt64Coin(sdk.DefaultBondDenom, 1))),
 		&group.MsgUpdateGroupMembers{Admin: corps[1].policy.String(), GroupId: info.Info.GroupId, MemberUpdates: []group.MemberRequest{{Address: sdk.AccAddress(secp256k1.GenPrivKey().PubKey().Address()).String(), Weight: "1"}}},
 		dp,
-		grant,
 	} {
 		res := c.block(t, c.asCorp(t, corps[1], m))
 		require.Zero(t, res.TxResults[0].Code, res.TxResults[0].Log)
@@ -1207,7 +1240,7 @@ func TestProposal_SeatActsOnTheCouncilOnlyThroughItsOwnProposal(t *testing.T) {
 		grants = append(grants, g)
 	}
 	res := c.block(t, c.asCorp(t, corps[1], grants...))
-	require.Zero(t, res.TxResults[0].Code, res.TxResults[0].Log)
+	requireRefused(t, res.TxResults[0], poatypes.ErrCorporationIntegrity)
 
 	send := banktypes.NewMsgSend(sdk.MustAccAddressFromBech32(app.CouncilAuthority), corps[0].policy, sdk.NewCoins(sdk.NewInt64Coin(sdk.DefaultBondDenom, 1)))
 	res = c.block(t, c.asCorp(t, corps[0], councilProposal(t, corps[0], send)))
@@ -1237,7 +1270,7 @@ func TestProposal_SeatWithdrawsOnlyThroughItsOwnProposal(t *testing.T) {
 	g, err := authz.NewMsgGrant(corps[1].policy, key, authz.NewGenericAuthorization(sdk.MsgTypeURL(&group.MsgWithdrawProposal{})), &exp)
 	require.NoError(t, err)
 	res := c.block(t, c.asCorp(t, corps[1], g))
-	require.Zero(t, res.TxResults[0].Code, res.TxResults[0].Log)
+	requireRefused(t, res.TxResults[0], poatypes.ErrCorporationIntegrity)
 
 	send := banktypes.NewMsgSend(sdk.MustAccAddressFromBech32(app.CouncilAuthority), corps[0].policy, sdk.NewCoins(sdk.NewInt64Coin(sdk.DefaultBondDenom, 1)))
 	res = c.block(t, c.asCorp(t, corps[1], councilProposal(t, corps[1], send)))
@@ -1261,7 +1294,7 @@ func TestProposal_SeatWithdrawsOnlyThroughItsOwnProposal(t *testing.T) {
 	require.Equal(t, group.PROPOSAL_STATUS_WITHDRAWN, status())
 }
 
-// A key holding a corporation's grant of MsgExec cannot run the corporation's group admin messages.
+// A key cannot run the corporation's group admin messages through x/authz; the corporation grants it no MsgExec.
 func TestProposal_CorporationGroupAdminOnlyThroughItsOwnProposal(t *testing.T) {
 	c, corps := seatedChain(t)
 	co := corps[1]
@@ -1284,10 +1317,7 @@ func TestProposal_CorporationGroupAdminOnlyThroughItsOwnProposal(t *testing.T) {
 	exp := c.now.Add(time.Hour)
 	grant, err := authz.NewMsgGrant(co.policy, kAddr, authz.NewGenericAuthorization(sdk.MsgTypeURL(&authz.MsgExec{})), &exp)
 	require.NoError(t, err)
-	res = c.block(t, c.asCorp(t, co, grant))
-	require.Zero(t, res.TxResults[0].Code, res.TxResults[0].Log)
-	_, ok := lastProposal(t, res.TxResults[0])
-	require.True(t, ok)
+	requireRefused(t, c.block(t, c.asCorp(t, co, grant)).TxResults[0], poatypes.ErrCorporationIntegrity)
 
 	upd := &group.MsgUpdateGroupMembers{Admin: co.policy.String(), GroupId: info.Info.GroupId, MemberUpdates: []group.MemberRequest{
 		{Address: kAddr.String(), Weight: "1"}, {Address: co.member().String(), Weight: "0"},
@@ -1301,7 +1331,7 @@ func TestProposal_CorporationGroupAdminOnlyThroughItsOwnProposal(t *testing.T) {
 
 	res = c.block(t, c.asCorp(t, co, upd))
 	require.Zero(t, res.TxResults[0].Code, res.TxResults[0].Log)
-	_, ok = lastProposal(t, res.TxResults[0])
+	_, ok := lastProposal(t, res.TxResults[0])
 	require.True(t, ok)
 	require.Equal(t, []string{kAddr.String()}, members())
 }

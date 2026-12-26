@@ -83,7 +83,7 @@ func (am AppModule) AutoCLIOptions() *autocliv1.ModuleOptions {
 					RpcMethod: "ValidateOnboarding",
 					Use:       "validate-onboarding [corporation] [id] [issuance-fee-discount] [verification-fee-discount]",
 					Short:     "Validate a pending onboarding process",
-					Long:      "[MOD-AC-MSG-3] corporation is the validator's. The signer (--from) is a delegate, the VS account of the validator entry, or the policy_address on the group-proposal path. The discounts are decimals in [0, 1], such as 0.5; 0 for none. A renewal repeats the fees and discounts of the entry. --onboarding-summary-digest is an SRI string in the schema's digest algorithm (sha384-<base64>).",
+					Long:      "[MOD-AC-MSG-3] corporation is the validator's. The signer (--from) is a delegate, the VS account of the validator entry, or the policy_address on the group-proposal path. The discounts are decimals in [0, 1], such as 0.5; 0 for none. A renewal repeats the fees and discounts of the entry, and is refused once the window of the entry has ended: withdraw it. --onboarding-summary-digest is an SRI string in the schema's digest algorithm (sha384-<base64>).",
 					PositionalArgs: []*autocliv1.PositionalArgDescriptor{
 						{ProtoField: "corporation"},
 						{ProtoField: "id"},
@@ -120,7 +120,7 @@ func (am AppModule) AutoCLIOptions() *autocliv1.ModuleOptions {
 					RpcMethod:      "SetAccreditationEffectiveUntil",
 					Use:            "set-effective-until [corporation] [id] [effective-until]",
 					Short:          "Set the end of an accreditation's window",
-					Long:           "[MOD-AC-MSG-8] effective-until takes whole seconds.",
+					Long:           "[MOD-AC-MSG-8] effective-until takes whole seconds and must be later than now; the window of an entry that has ended is not reopened.",
 					PositionalArgs: []*autocliv1.PositionalArgDescriptor{{ProtoField: "corporation"}, {ProtoField: "id"}, {ProtoField: "effective_until"}},
 				},
 				{
@@ -147,7 +147,7 @@ func (am AppModule) AutoCLIOptions() *autocliv1.ModuleOptions {
 					RpcMethod: "SlashParticipationTrustDeposit",
 					Use:       "slash-participation-trust-deposit [corporation] [vs-id] [schema-id] [role] [percent]",
 					Short:     "Slash a participation's trust units",
-					Long:      "Slash the given fraction, a decimal in (0, 1] such as 0.5, of the trust units of participation (vs-id, schema-id, role); with --exclude the ecosystem controller also excludes it. role is issuer, verifier, issuer-grantor, verifier-grantor, holder or ecosystem.",
+					Long:      "Slash the given fraction, a decimal in (0, 1] such as 0.5, of the trust units of participation (vs-id, schema-id, role); with --exclude the ecosystem controller also excludes it. The controller revokes every validated entry of the participation; a validator ancestor only the entries of its own branch. role is issuer, verifier, issuer-grantor, verifier-grantor, holder or ecosystem.",
 					PositionalArgs: []*autocliv1.PositionalArgDescriptor{
 						{ProtoField: "corporation"}, {ProtoField: "vs_id"}, {ProtoField: "schema_id"}, {ProtoField: "role"}, {ProtoField: "percent"},
 					},
@@ -167,7 +167,7 @@ func (am AppModule) AutoCLIOptions() *autocliv1.ModuleOptions {
 					RpcMethod: "RecordCredentialIssuance",
 					Use:       "record-issuance [corporation] [exchange-id] [schema-id]",
 					Short:     "Record the issuance of a credential and pay its issuance fees",
-					Long:      "[MOD-AC-MSG-10] Signed by the VS account of the issuer's service entry. Exactly one of --issuer-accreditation-id and --issuer-vs-id; --credential-digest (base64 or hex) unless the schema anchors no digest; --credential-valid-until, in whole seconds, under REVOCABLE_DIGEST only.",
+					Long:      "[MOD-AC-MSG-10] Signed by the VS account of the issuer's service entry. Exactly one of --issuer-accreditation-id and --issuer-vs-id; --credential-digest (base64 or hex) unless the schema anchors no digest; --credential-valid-until, in whole seconds, under REVOCABLE_DIGEST only; --max-trust-fees-set with --max-trust-fees to refuse an exchange whose trust fees exceed it.",
 					PositionalArgs: []*autocliv1.PositionalArgDescriptor{
 						{ProtoField: "corporation"},
 						{ProtoField: "exchange_id"},
@@ -179,13 +179,15 @@ func (am AppModule) AutoCLIOptions() *autocliv1.ModuleOptions {
 						"vua_issuer_accreditation_id": {Usage: "with a verifiable user agent as holder, the ISSUER entry of its vendor"},
 						"credential_digest":           {Usage: "the credential digest, base64, hex or a file; unless the schema anchors no digest"},
 						"credential_valid_until":      {Usage: "the expiry of the credential under REVOCABLE_DIGEST, RFC 3339 in whole seconds"},
+						"max_trust_fees_set":          {Usage: "set to apply --max-trust-fees, which may be 0"},
+						"max_trust_fees":              {Usage: "the most accepted as the sum of the discounted trust fees, in the schema's pricing asset; needs --max-trust-fees-set"},
 					},
 				},
 				{
 					RpcMethod: "RecordCredentialPresentation",
 					Use:       "record-presentation [corporation] [exchange-id] [schema-id]",
 					Short:     "Record the presentation of a credential to a verifier and pay its verification fees",
-					Long:      "[MOD-AC-MSG-16] Signed by the VS account of the verifier's service entry. Exactly one of --verifier-accreditation-id and --verifier-vs-id, and one of --issuer-accreditation-id and --issuer-vs-id; --presentation-digest (base64 or hex) is required when the schema's presentation_validity_period is positive.",
+					Long:      "[MOD-AC-MSG-16] Signed by the VS account of the verifier's service entry. Exactly one of --verifier-accreditation-id and --verifier-vs-id, and one of --issuer-accreditation-id and --issuer-vs-id; --presentation-digest (base64 or hex) is required when the schema's presentation_validity_period is positive; --max-trust-fees-set with --max-trust-fees to refuse an exchange whose trust fees exceed it.",
 					PositionalArgs: []*autocliv1.PositionalArgDescriptor{
 						{ProtoField: "corporation"},
 						{ProtoField: "exchange_id"},
@@ -198,6 +200,8 @@ func (am AppModule) AutoCLIOptions() *autocliv1.ModuleOptions {
 						"issuer_vs_id":                {Usage: "the issuer's service entry, when it holds no active ISSUER entry"},
 						"vua_issuer_accreditation_id": {Usage: "with a verifiable user agent as holder, the ISSUER entry of its vendor"},
 						"presentation_digest":         {Usage: "the presentation digest, base64, hex or a file"},
+						"max_trust_fees_set":          {Usage: "set to apply --max-trust-fees, which may be 0"},
+						"max_trust_fees":              {Usage: "the most accepted as the sum of the discounted trust fees, in the schema's pricing asset; needs --max-trust-fees-set"},
 					},
 				},
 				{

@@ -36,8 +36,16 @@ func (ms msgServer) GrantExchangeRateAuthorization(ctx context.Context, msg *typ
 	if msg.Expiration.Unix() <= sdkCtx.BlockTime().Unix() {
 		return nil, types.ErrInvalidExpiration
 	}
-	if msg.MaxDeviationBps == 0 && ms.isGenesisPair(ctx, &xr) {
-		return nil, errorsmod.Wrap(types.ErrInvalidMaxDeviation, "max_deviation_bps is mandatory on the genesis exchange rate")
+	if ms.isGenesisPair(ctx, &xr) {
+		if msg.MaxDeviationBps == 0 {
+			return nil, errorsmod.Wrap(types.ErrInvalidMaxDeviation, "max_deviation_bps is mandatory on the genesis exchange rate")
+		}
+		if msg.MinInterval == nil {
+			return nil, errorsmod.Wrap(types.ErrInvalidMinInterval, "min_interval is mandatory on the genesis exchange rate")
+		}
+	}
+	if msg.MaxDeviationBps > 0 && !types.RateMovesByOneUnit(xr.Rate, msg.MaxDeviationBps) {
+		return nil, errorsmod.Wrapf(types.ErrInvalidMaxDeviation, "rate %d x max_deviation_bps %d is below 10000: rescale the exchange rate first", xr.Rate, msg.MaxDeviationBps)
 	}
 
 	authz := types.ExchangeRateAuthorizationRecord{

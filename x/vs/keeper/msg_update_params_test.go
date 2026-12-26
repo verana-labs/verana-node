@@ -16,8 +16,8 @@ func TestMsgUpdateParams(t *testing.T) {
 	ms := keeper.NewMsgServerImpl(f.keeper)
 	authority := f.authority(t)
 
-	valid := types.NewParams(500, 10000, 30*24*time.Hour, 12*time.Hour)
-	all := []string{"vs_registration_deposit", "ecosystem_creation_deposit", "vid_rotation_max_transition", "vs_account_fee_period"}
+	valid := types.NewParams(500, 30*24*time.Hour)
+	all := []string{"vs_creation_fee", "vid_rotation_max_transition"}
 	testCases := []struct {
 		name   string
 		input  *types.MsgUpdateParams
@@ -40,12 +40,17 @@ func TestMsgUpdateParams(t *testing.T) {
 		},
 		{
 			name:   "unknown key",
-			input:  &types.MsgUpdateParams{Signer: authority, Params: valid, Keys: []string{"vs_registration_deposit", "trust_deposit_rate"}},
+			input:  &types.MsgUpdateParams{Signer: authority, Params: valid, Keys: []string{"vs_creation_fee", "trust_deposit_rate"}},
 			expErr: types.ErrInvalidParams,
 		},
 		{
-			name:   "vs_account_fee_period zero",
-			input:  &types.MsgUpdateParams{Signer: authority, Params: types.NewParams(0, 0, time.Hour, 0), Keys: []string{"vs_account_fee_period"}},
+			name:   "key of another module",
+			input:  &types.MsgUpdateParams{Signer: authority, Params: valid, Keys: []string{"vs_account_fee_period"}},
+			expErr: types.ErrInvalidParams,
+		},
+		{
+			name:   "vid_rotation_max_transition zero",
+			input:  &types.MsgUpdateParams{Signer: authority, Params: types.NewParams(0, 0), Keys: []string{"vid_rotation_max_transition"}},
 			expErr: types.ErrInvalidParams,
 		},
 		{
@@ -79,19 +84,19 @@ func TestMsgUpdateParams_TwoUpdatesFromOneSnapshot(t *testing.T) {
 
 	snapshot, err := f.keeper.Params.Get(f.ctx)
 	require.NoError(t, err)
-	deposit := snapshot
-	deposit.VsRegistrationDeposit = 500
-	period := snapshot
-	period.VsAccountFeePeriod = 12 * time.Hour
+	fee := snapshot
+	fee.VsCreationFee = 500
+	window := snapshot
+	window.VidRotationMaxTransition = 12 * time.Hour
 
-	_, err = ms.UpdateParams(f.ctx, &types.MsgUpdateParams{Signer: authority, Params: deposit, Keys: []string{"vs_registration_deposit"}})
+	_, err = ms.UpdateParams(f.ctx, &types.MsgUpdateParams{Signer: authority, Params: fee, Keys: []string{"vs_creation_fee"}})
 	require.NoError(t, err)
-	_, err = ms.UpdateParams(f.ctx, &types.MsgUpdateParams{Signer: authority, Params: period, Keys: []string{"vs_account_fee_period"}})
+	_, err = ms.UpdateParams(f.ctx, &types.MsgUpdateParams{Signer: authority, Params: window, Keys: []string{"vid_rotation_max_transition"}})
 	require.NoError(t, err)
 
 	want := snapshot
-	want.VsRegistrationDeposit = 500
-	want.VsAccountFeePeriod = 12 * time.Hour
+	want.VsCreationFee = 500
+	want.VidRotationMaxTransition = 12 * time.Hour
 	got, err := f.keeper.Params.Get(f.ctx)
 	require.NoError(t, err)
 	require.Equal(t, want, got)
@@ -101,7 +106,7 @@ func TestMsgUpdateParams_EmitsMsg(t *testing.T) {
 	f := initFixture(t)
 	ms := keeper.NewMsgServerImpl(f.keeper)
 	authority := f.authority(t)
-	msg := &types.MsgUpdateParams{Signer: authority, Params: types.NewParams(500, 10000, time.Hour, 2*time.Hour), Keys: []string{"vs_registration_deposit"}}
+	msg := &types.MsgUpdateParams{Signer: authority, Params: types.NewParams(500, time.Hour), Keys: []string{"vs_creation_fee"}}
 
 	// A direct call carries no msg; a council proposal does.
 	_, err := ms.UpdateParams(f.ctx, msg)
@@ -117,18 +122,6 @@ func TestMsgUpdateParams_EmitsMsg(t *testing.T) {
 	attrs, ok = f.event(types.EventTypeUpdateModuleParameters)
 	require.True(t, ok)
 	require.Equal(t, types.ModuleName, attrs["module"])
-	require.Contains(t, attrs["msg"], `"vs_registration_deposit":"500"`)
+	require.Contains(t, attrs["msg"], `"vs_creation_fee":"500"`)
 	require.Contains(t, attrs["msg"], authority)
-}
-
-func TestVsAccountFeePeriod(t *testing.T) {
-	f := initFixture(t)
-	period, err := f.keeper.VsAccountFeePeriod(f.ctx)
-	require.NoError(t, err)
-	require.Equal(t, types.DefaultVsAccountFeePeriod, period)
-
-	require.NoError(t, f.keeper.Params.Set(f.ctx, types.NewParams(0, 0, time.Hour, 6*time.Hour)))
-	period, err = f.keeper.VsAccountFeePeriod(f.ctx)
-	require.NoError(t, err)
-	require.Equal(t, 6*time.Hour, period)
 }

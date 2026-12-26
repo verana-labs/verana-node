@@ -23,6 +23,8 @@ export interface ExchangeRateRecord {
   updated: Long;
   expires: Long;
   state: boolean;
+  anchorRate: Long;
+  anchorEpoch: Long;
 }
 
 /** ExchangeRateAuthorizationRecord is the stored ExchangeRateAuthorization, keyed by (xr_id, feeder). */
@@ -44,6 +46,8 @@ function createBaseExchangeRateRecord(): ExchangeRateRecord {
     updated: Long.ZERO,
     expires: Long.ZERO,
     state: false,
+    anchorRate: Long.UZERO,
+    anchorEpoch: Long.UZERO,
   };
 }
 
@@ -78,6 +82,12 @@ export const ExchangeRateRecord = {
     }
     if (message.state !== false) {
       writer.uint32(80).bool(message.state);
+    }
+    if (!message.anchorRate.equals(Long.UZERO)) {
+      writer.uint32(88).uint64(message.anchorRate);
+    }
+    if (!message.anchorEpoch.equals(Long.UZERO)) {
+      writer.uint32(96).uint64(message.anchorEpoch);
     }
     return writer;
   },
@@ -159,6 +169,20 @@ export const ExchangeRateRecord = {
 
           message.state = reader.bool();
           continue;
+        case 11:
+          if (tag !== 88) {
+            break;
+          }
+
+          message.anchorRate = reader.uint64() as Long;
+          continue;
+        case 12:
+          if (tag !== 96) {
+            break;
+          }
+
+          message.anchorEpoch = reader.uint64() as Long;
+          continue;
       }
       if ((tag & 7) === 4 || tag === 0) {
         break;
@@ -180,6 +204,8 @@ export const ExchangeRateRecord = {
       updated: isSet(object.updated) ? Long.fromValue(object.updated) : Long.ZERO,
       expires: isSet(object.expires) ? Long.fromValue(object.expires) : Long.ZERO,
       state: isSet(object.state) ? globalThis.Boolean(object.state) : false,
+      anchorRate: isSet(object.anchorRate) ? Long.fromValue(object.anchorRate) : Long.UZERO,
+      anchorEpoch: isSet(object.anchorEpoch) ? Long.fromValue(object.anchorEpoch) : Long.UZERO,
     };
   },
 
@@ -215,6 +241,12 @@ export const ExchangeRateRecord = {
     if (message.state !== false) {
       obj.state = message.state;
     }
+    if (!message.anchorRate.equals(Long.UZERO)) {
+      obj.anchorRate = (message.anchorRate || Long.UZERO).toString();
+    }
+    if (!message.anchorEpoch.equals(Long.UZERO)) {
+      obj.anchorEpoch = (message.anchorEpoch || Long.UZERO).toString();
+    }
     return obj;
   },
 
@@ -237,6 +269,12 @@ export const ExchangeRateRecord = {
       ? Long.fromValue(object.expires)
       : Long.ZERO;
     message.state = object.state ?? false;
+    message.anchorRate = (object.anchorRate !== undefined && object.anchorRate !== null)
+      ? Long.fromValue(object.anchorRate)
+      : Long.UZERO;
+    message.anchorEpoch = (object.anchorEpoch !== undefined && object.anchorEpoch !== null)
+      ? Long.fromValue(object.anchorEpoch)
+      : Long.UZERO;
     return message;
   },
 };

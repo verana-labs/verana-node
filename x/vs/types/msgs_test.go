@@ -95,3 +95,34 @@ func TestVsAccountConfig_SortsLimits(t *testing.T) {
 	require.Equal(t, inFlagOrder(), r.VsAccountSpendLimit)
 	require.Equal(t, inFlagOrder(), u.VsAccountFeeSpendLimit)
 }
+
+func TestMsgUpdateVerifiableService_ValidateBasicReservedVid(t *testing.T) {
+	acc := sdk.AccAddress(make([]byte, 20)).String()
+	testCases := []struct {
+		name string
+		mut  func(*types.MsgUpdateVerifiableService)
+		err  *errorsmod.Error
+	}{
+		{"neither", func(*types.MsgUpdateVerifiableService) {}, nil},
+		{"reserve", func(m *types.MsgUpdateVerifiableService) { m.ReservedVid = "did:web:a.example" }, nil},
+		{"release", func(m *types.MsgUpdateVerifiableService) { m.ReleaseReservedVid = true }, nil},
+		{"both", func(m *types.MsgUpdateVerifiableService) {
+			m.ReservedVid, m.ReleaseReservedVid = "did:web:a.example", true
+		}, types.ErrInvalidRequest},
+		{"not a DID", func(m *types.MsgUpdateVerifiableService) { m.ReservedVid = "https://example.com" }, types.ErrInvalidVid},
+		{"a DID URL", func(m *types.MsgUpdateVerifiableService) { m.ReservedVid = "did:web:a.example#k" }, types.ErrInvalidVid},
+		{"upper-case scheme", func(m *types.MsgUpdateVerifiableService) { m.ReservedVid = "DID:web:a.example" }, types.ErrInvalidVid},
+	}
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			m := &types.MsgUpdateVerifiableService{Corporation: acc, Signer: acc, VsId: 1}
+			tc.mut(m)
+			err := m.ValidateBasic()
+			if tc.err == nil {
+				require.NoError(t, err)
+				return
+			}
+			require.ErrorIs(t, err, tc.err)
+		})
+	}
+}

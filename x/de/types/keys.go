@@ -11,6 +11,9 @@ const (
 )
 
 var (
+	// ParamsKey is the prefix of the module parameters.
+	ParamsKey = collections.NewPrefix("p_de")
+
 	// DelegateAuthorizationKey is the prefix for DelegateAuthorization storage,
 	// keyed by (corporation_id, delegate).
 	DelegateAuthorizationKey = collections.NewPrefix("da_de")

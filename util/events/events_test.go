@@ -102,6 +102,11 @@ func TestOptionalValuesWhenSet(t *testing.T) {
 	}, attrs(e))
 }
 
+func TestOptIDOmitsZero(t *testing.T) {
+	e := events.New("co", "update_corporation").OptID("former_vs_id", 0).OptID("vs_id", 7).Event()
+	require.Equal(t, [][2]string{{"module", "co"}, {"vs_id", "7"}}, attrs(e))
+}
+
 func TestZeroValuesAreKept(t *testing.T) {
 	e := events.New("td", "slash_trust_deposit").
 		Uint("tu_amount", 0).

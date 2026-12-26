@@ -125,7 +125,6 @@ func RunAcOnboardingExpiryJourney(ctx context.Context, client cosmosclient.Clien
 			ev["onboarding_exp"] == validatedAt.Add(day).Format(time.RFC3339), err, acc, ev)
 	}
 	c.Check("renew two of them before they expire", renew(x[0]) == nil && renew(x[1]) == nil)
-	exp0 := *get(x[0]).OnboardingExp
 
 	// A never-expiring entry blocks a successor until its validator sets its end.
 	y, err := start(vs[0], foreverRoot)
@@ -171,28 +170,22 @@ func RunAcOnboardingExpiryJourney(ctx context.Context, client cosmosclient.Clien
 	d, _ = lib.AcDeposit(client, ctx, vs[2], e.SchemaID, acIssuer)
 	c.Check("the new entry shares the participation's deposit", d != nil && len(d.AccreditationIds) == 1 && d.AccreditationIds[0] == again, d)
 
-	// Withdrawing a renewal whose window ended deletes the entry; validating one writes a new window.
+	// A renewal whose window ended is no longer validated, whatever window is offered: its applicant withdraws it, which deletes the entry.
 	evs, err := a.Send(client, ctx, &actypes.MsgWithdrawOnboardingRequest{Corporation: a.Policy, Signer: a.DelegateAddr, Id: x[1]})
 	c.Check("withdrawing a renewal past its window deletes the entry", err == nil && evs.First(actypes.EventTypeWithdrawOnboardingRequest)[actypes.AttributeKeyOutcome] == actypes.OutcomeDeleted &&
 		get(x[1]) == nil, err, evs.First(actypes.EventTypeWithdrawOnboardingRequest))
 	_, err = validate(x[0], at(end))
-	c.Check("a renewal must extend the window", lib.ErrIs(err, actypes.ErrInvalidWindow, "must be later than"), err)
+	c.Check("a renewal validated after its window ended refused", lib.ErrIs(err, actypes.ErrInvalidWindow, "withdraw the request"), err)
 	now, err = lib.BlockTime(client, ctx)
 	if err != nil {
 		return err
 	}
-	end2 := now.Truncate(time.Second).Add(25 * time.Second)
-	height, _ = client.LatestBlockHeight(ctx)
-	evs, err = validate(x[0], at(end2))
-	acc = get(x[0])
-	c.Check("a renewal validated after its window ended takes a new window", err == nil && acc != nil && acc.OnboardingState == actypes.OnboardingState_VALIDATED &&
-		acc.EffectiveUntil.Equal(end2) && acc.OnboardingExp.Equal(exp0.Add(day)) && acc.EffectiveFrom.Before(end), err, acc)
+	_, err = validate(x[0], at(now.Truncate(time.Second).Add(25*time.Second)))
+	c.Check("a later window does not reopen it", lib.ErrIs(err, actypes.ErrInvalidWindow, "withdraw the request") && get(x[0]).OnboardingState == actypes.OnboardingState_PENDING, err)
+	evs, err = a.Send(client, ctx, &actypes.MsgWithdrawOnboardingRequest{Corporation: a.Policy, Signer: a.DelegateAddr, Id: x[0]})
+	c.Check("its applicant withdraws it, which deletes the entry", err == nil && evs.First(actypes.EventTypeWithdrawOnboardingRequest)[actypes.AttributeKeyOutcome] == actypes.OutcomeDeleted &&
+		get(x[0]) == nil, err, evs.First(actypes.EventTypeWithdrawOnboardingRequest))
 	_, err = validate(y2, nil)
 	c.Check("the successor validated once the entry ended", err == nil && get(y2) != nil && get(y2).OnboardingState == actypes.OnboardingState_VALIDATED, err)
-	if err := lib.WaitForBlockTime(client, ctx, end2.Add(2*time.Second)); err != nil {
-		return err
-	}
-	expired, err = acExpired(client, ctx, height)
-	c.Check("the renewed entry swept at its new end", err == nil && get(x[0]) == nil && expired[x[0]]["effective_until"] == end2.Format(time.RFC3339), err, expired)
 	return c.Err()
 }

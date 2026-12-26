@@ -22,6 +22,7 @@ func validGenesis() *types.GenesisState {
 		QuoteAsset:       "uvna",
 		Rate:             1_000_000,
 		RateScale:        0,
+		AnchorRate:       1_000_000,
 		ValidityDuration: 24 * time.Hour,
 		Updated:          time.Unix(1_700_000_000, 0).UTC(),
 		Expires:          time.Unix(1_700_086_400, 0).UTC(),
@@ -60,6 +61,11 @@ func TestGenesisState_Validate(t *testing.T) {
 			gs.ExchangeRates[0].QuoteAssetType = cstypes.PricingAssetType_FIAT
 			gs.ExchangeRates[0].QuoteAsset = "USD"
 		}, false},
+		{"zero anchor_rate", func(gs *types.GenesisState) { gs.ExchangeRates[0].AnchorRate = 0 }, false},
+		{"rate below 10000 after updates", func(gs *types.GenesisState) {
+			gs.ExchangeRates[0].Rate = 9_000
+			gs.ExchangeRates[0].AnchorEpoch = 3
+		}, true},
 		{"zero rate", func(gs *types.GenesisState) { gs.ExchangeRates[0].Rate = 0 }, false},
 		{"rate_scale above 18", func(gs *types.GenesisState) { gs.ExchangeRates[0].RateScale = 19 }, false},
 		{"validity below one minute", func(gs *types.GenesisState) { gs.ExchangeRates[0].ValidityDuration = 59 * time.Second }, false},

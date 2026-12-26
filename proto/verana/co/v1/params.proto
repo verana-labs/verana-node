@@ -6,11 +6,11 @@ import "gogoproto/gogo.proto";
 
 option go_package = "github.com/verana-labs/verana-node/x/co/types";
 
-// Params defines the parameters for the x/co module.
-// The module has no parameters at this time; the message is kept for forward
-// compatibility so that parameters the council adds later can land without proto
-// migrations.
+// Params holds the Corporation group of GlobalVariables.
 message Params {
   option (amino.name) = "verana/x/co/Params";
   option (gogoproto.equal) = true;
+
+  // creation fee of a Corporation entry, in minor units of the main fiat currency
+  uint64 corporation_creation_fee = 1;
 }
