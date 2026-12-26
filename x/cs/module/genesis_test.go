@@ -170,8 +170,8 @@ func TestExportedGenesisValidates_CanonicalJSONSchema(t *testing.T) {
 	}{
 		{doc("https://json-schema.org/draft/2020-12/schema", `{"type":"number","multipleOf":1e-330}`), false},
 		{doc("https://json-schema.org/draft/2020-12/schema", `{"const":1.00000000000000000001}`), false},
-		{doc("https://json-schema.org/draft/2020-12/schema", `{"type":"number","multipleOf":1e-300,"maximum":1.00000000000000000001}`), false},
-		{doc("https://json-schema.org/draft/2020-12/schema", `{"type":"number","multipleOf":1e-300,"maximum":1.50}`), true},
+		{doc("https://json-schema.org/draft/2020-12/schema", `{"type":"number","minimum":1e-300,"maximum":1.00000000000000000001}`), false},
+		{doc("https://json-schema.org/draft/2020-12/schema", `{"type":"number","minimum":1e-300,"maximum":1.50}`), true},
 	}
 	errs := make([]error, len(cases))
 	for i, tc := range cases {

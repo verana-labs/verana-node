@@ -175,7 +175,10 @@ func ValidateJSONSchema(schemaJSON string) error {
 	if err != nil {
 		return err
 	}
-	return validateAgainstMetaSchema(canonical)
+	if err := validateAgainstMetaSchema(canonical); err != nil {
+		return err
+	}
+	return checkSchemaRules(schemaDoc)
 }
 
 // checkSelfContained walks the document, whatever the keyword a member is under: below the root no object has a
