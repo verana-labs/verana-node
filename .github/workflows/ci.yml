@@ -168,7 +168,8 @@ jobs:
           # Wait for chain to be ready (check RPC endpoint)
           echo "Waiting for blockchain to be ready..."
           for i in {1..120}; do
-            if curl -s http://localhost:26657/status > /dev/null 2>&1; then
+            h=$(curl -s http://localhost:26657/status | jq -r '.result.sync_info.latest_block_height // 0' 2>/dev/null || true)
+            if [ "${h:-0}" -ge 1 ] 2>/dev/null; then
               echo "Blockchain is ready!"
               # Show last few lines of log for debugging
               echo "--- Last 20 lines of chain setup log ---"
