@@ -47,7 +47,7 @@ var cappedMsgs = []sdk.Msg{
 	&vstypes.MsgUpdateParams{}, &vstypes.MsgRegisterVerifiableService{}, &vstypes.MsgUpdateVerifiableService{}, &vstypes.MsgRotateVerifiableIdentifier{},
 	&xrtypes.MsgUpdateParams{}, &xrtypes.MsgCreateExchangeRate{}, &xrtypes.MsgUpdateExchangeRate{}, &xrtypes.MsgRescaleExchangeRate{}, &xrtypes.MsgSetExchangeRateState{},
 	&xrtypes.MsgGrantExchangeRateAuthorization{}, &xrtypes.MsgRevokeExchangeRateAuthorization{},
-	&group.MsgSubmitProposal{}, &group.MsgVote{}, &group.MsgExec{}, &group.MsgWithdrawProposal{}, &group.MsgUpdateGroupMembers{},
+	&group.MsgSubmitProposal{}, &group.MsgVote{}, &group.MsgExec{}, &group.MsgWithdrawProposal{}, &group.MsgLeaveGroup{}, &group.MsgUpdateGroupMembers{},
 }
 
 // tdParamsCopy returns p with its own max_gas_per_msg_type.

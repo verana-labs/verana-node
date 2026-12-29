@@ -58,6 +58,10 @@ func (m *MsgUpdateVerifiableService) ValidateBasic() error {
 	if err := validateAddress("vs_account", m.VsAccount, true); err != nil {
 		return err
 	}
+	if m.ClearVsAccount && (m.VsAccount != "" || len(m.VsAccountMsgTypes) > 0 || len(m.VsAccountSpendLimit) > 0 ||
+		len(m.VsAccountFeeSpendLimit) > 0 || m.VsAccountPeriod != nil) {
+		return errorsmod.Wrap(ErrInvalidRequest, "clear_vs_account is not given with vs_account or vs_account_* fields")
+	}
 	if m.ReleaseReservedVid && m.ReservedVid != "" {
 		return errorsmod.Wrap(ErrInvalidRequest, "release_reserved_vid is not given with reserved_vid")
 	}

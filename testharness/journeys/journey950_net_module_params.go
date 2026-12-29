@@ -173,6 +173,8 @@ func RunNetModuleParamsJourney(ctx context.Context, client cosmosclient.Client) 
 		changed.ac.AccreditationMaxEntriesPerParticipation = 10
 	}
 	changed.vs.VidRotationMaxTransition += time.Hour
+	changed.vs.VsMaxPublishedCredentials++
+	changed.vs.VsMaxDocumentSize++
 	changed.xr.TwapWindow += time.Minute
 	changed.ds.VnaHolderMaxYieldRate = orig.ds.VnaHolderMaxYieldRate.Add(math.LegacyMustNewDecFromStr("0.01"))
 	changed.ds.UnbondingPeriod += time.Hour
@@ -186,7 +188,7 @@ func RunNetModuleParamsJourney(ctx context.Context, client cosmosclient.Client) 
 		&cstypes.MsgUpdateParams{Signer: council, Params: cstypes.Params{CredentialSchemaCreationFee: changed.cs.CredentialSchemaCreationFee, CredentialSchemaSchemaMaxSize: changed.cs.CredentialSchemaSchemaMaxSize},
 			Keys: []string{"credential_schema_creation_fee", "credential_schema_schema_max_size"}},
 		&actypes.MsgUpdateParams{Signer: council, Params: changed.ac, Keys: lib.AcParamKeys},
-		&vstypes.MsgUpdateParams{Signer: council, Params: vstypes.Params{VsCreationFee: changed.vs.VsCreationFee, VidRotationMaxTransition: changed.vs.VidRotationMaxTransition},
+		&vstypes.MsgUpdateParams{Signer: council, Params: changed.vs,
 			Keys: lib.VsParamKeys},
 		&xrtypes.MsgUpdateParams{Signer: council, Params: changed.xr, Keys: lib.XrParamKeys},
 		&dstypes.MsgUpdateParams{Signer: council, Params: dstypes.Params{ValidatorNodeBudget: zero, ValidatorTargetUptime: zero, ValidatorMinUptime: zero,

@@ -103,7 +103,8 @@ message MsgUpdateVerifiableService {
   // on the group-proposal path.
   string signer = 2 [(cosmos_proto.scalar) = "cosmos.AddressString"];
   uint64 vs_id = 3;
-  // vs_account is the new VS account; empty clears it.
+  // vs_account is the new VS account, or the current one when only the
+  // configuration changes; empty leaves it as it is.
   string vs_account = 4 [(cosmos_proto.scalar) = "cosmos.AddressString"];
   // vs_account_msg_types is the VS account configuration trigger: the message
   // types vs_account may execute for corporation on this entry.
@@ -127,6 +128,9 @@ message MsgUpdateVerifiableService {
   string reserved_vid = 9;
   // release_reserved_vid clears the reserved identifier; not given with reserved_vid.
   bool release_reserved_vid = 10;
+  // clear_vs_account clears the VS account, its configuration and budget; not
+  // given with vs_account nor a vs_account_* field.
+  bool clear_vs_account = 11;
 }
 
 // MsgUpdateVerifiableServiceResponse defines the response for MsgUpdateVerifiableService.

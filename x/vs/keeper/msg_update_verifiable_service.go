@@ -41,11 +41,16 @@ func (ms msgServer) UpdateVerifiableService(goCtx context.Context, msg *types.Ms
 		}
 	}
 
-	accountChanged := !bytes.Equal(r.VsAccount, account)
+	// [MOD-VS-MSG-2-3] a message that names nothing of the VS account leaves it as it is.
 	cfg := msg.VsAccountConfig()
-	unchanged, err := ms.sameConfig(ctx, msg.VsId, &r, &cfg)
-	if err != nil {
-		return nil, err
+	accountChanged, configChanged := false, false
+	if msg.ClearVsAccount || len(account) > 0 {
+		accountChanged = !bytes.Equal(r.VsAccount, account)
+		unchanged, err := ms.sameConfig(ctx, msg.VsId, &r, &cfg)
+		if err != nil {
+			return nil, err
+		}
+		configChanged = !unchanged
 	}
 
 	// [MOD-VS-MSG-2-2-1] a reserved identifier new to the entry is checked and
@@ -68,10 +73,10 @@ func (ms msgServer) UpdateVerifiableService(goCtx context.Context, msg *types.Ms
 		}
 	}
 
-	if !accountChanged && unchanged && !reservationChanged {
+	if !accountChanged && !configChanged && !reservationChanged {
 		return &types.MsgUpdateVerifiableServiceResponse{}, nil
 	}
-	if accountChanged || !unchanged {
+	if accountChanged || configChanged {
 		if err := ms.updateAccount(ctx, co.Id, msg.VsId, &r, account, &cfg, accountChanged); err != nil {
 			return nil, err
 		}
@@ -94,7 +99,7 @@ func (ms msgServer) UpdateVerifiableService(goCtx context.Context, msg *types.Ms
 
 	ev := events.New(types.ModuleName, types.EventTypeUpdateVerifiableService).
 		Uint(types.AttributeKeyVsID, msg.VsId).
-		Addr(types.AttributeKeyVsAccount, account)
+		Addr(types.AttributeKeyVsAccount, r.VsAccount)
 	if reservationChanged {
 		ev.Str(types.AttributeKeyFormerReservedVid, former).Str(types.AttributeKeyReservedVid, r.ReservedVid)
 	}

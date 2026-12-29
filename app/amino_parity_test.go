@@ -215,7 +215,7 @@ func aminoParitySamples() []struct {
 		{"td/MsgRepaySlash", &tdv1.MsgRepaySlash{Corporation: apCorp, Signer: apSigner, VsId: 2, SchemaId: 3, Role: tdv1.AccreditationRole_ISSUER}},
 		{"td/MsgSetCorporationExclusion", &tdv1.MsgSetCorporationExclusion{Signer: apCouncil, CorporationId: 4, Excluded: true}},
 
-		{"vs/MsgUpdateParams", &vsv1.MsgUpdateParams{Signer: apCouncil, Params: &vsv1.Params{VsCreationFee: 1000, VidRotationMaxTransition: apDur(7 * day)}, Keys: []string{"vs_creation_fee", "vid_rotation_max_transition"}}},
+		{"vs/MsgUpdateParams", &vsv1.MsgUpdateParams{Signer: apCouncil, Params: &vsv1.Params{VsCreationFee: 1000, VidRotationMaxTransition: apDur(7 * day), VsMaxPublishedCredentials: 8, VsMaxDocumentSize: 2048}, Keys: []string{"vs_creation_fee", "vid_rotation_max_transition", "vs_max_published_credentials", "vs_max_document_size"}}},
 		{"vs/MsgRegisterVerifiableService", &vsv1.MsgRegisterVerifiableService{
 			Corporation: apCorp, Signer: apSigner, Vid: "did:web:vs.example", VsAccount: "verana1vsaccount", VsAccountMsgTypes: sponsored,
 			VsAccountSpendLimit: apCoins("uvna", "70"), VsAccountFeeSpendLimit: apCoins("uvna", "40"), VsAccountPeriod: apDur(time.Hour),
@@ -226,7 +226,7 @@ func aminoParitySamples() []struct {
 			ReservedVid: "did:web:reserved.example",
 		}},
 		{"vs/MsgUpdateVerifiableService/release-reserved", &vsv1.MsgUpdateVerifiableService{Corporation: apCorp, Signer: apSigner, VsId: 2, ReleaseReservedVid: true}},
-		{"vs/MsgUpdateVerifiableService/clear-account", &vsv1.MsgUpdateVerifiableService{Corporation: apCorp, Signer: apSigner, VsId: 2}},
+		{"vs/MsgUpdateVerifiableService/clear-account", &vsv1.MsgUpdateVerifiableService{Corporation: apCorp, Signer: apSigner, VsId: 2, ClearVsAccount: true}},
 		{"vs/MsgRotateVerifiableIdentifier", &vsv1.MsgRotateVerifiableIdentifier{Signer: apCorp, VsId: 2, Vid: "did:web:new.example", Transition: apDur(time.Hour)}},
 
 		{"xr/MsgUpdateParams", &xrv1.MsgUpdateParams{Signer: apCouncil, Params: &xrv1.Params{TwapWindow: apDur(10 * time.Minute)}, Keys: []string{"twap_window"}}},

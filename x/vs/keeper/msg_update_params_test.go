@@ -16,8 +16,8 @@ func TestMsgUpdateParams(t *testing.T) {
 	ms := keeper.NewMsgServerImpl(f.keeper)
 	authority := f.authority(t)
 
-	valid := types.NewParams(500, 30*24*time.Hour)
-	all := []string{"vs_creation_fee", "vid_rotation_max_transition"}
+	valid := types.NewParams(500, 30*24*time.Hour, 8, 2048)
+	all := []string{"vs_creation_fee", "vid_rotation_max_transition", "vs_max_published_credentials", "vs_max_document_size"}
 	testCases := []struct {
 		name   string
 		input  *types.MsgUpdateParams
@@ -50,7 +50,7 @@ func TestMsgUpdateParams(t *testing.T) {
 		},
 		{
 			name:   "vid_rotation_max_transition zero",
-			input:  &types.MsgUpdateParams{Signer: authority, Params: types.NewParams(0, 0), Keys: []string{"vid_rotation_max_transition"}},
+			input:  &types.MsgUpdateParams{Signer: authority, Params: types.NewParams(0, 0, 0, 0), Keys: []string{"vid_rotation_max_transition"}},
 			expErr: types.ErrInvalidParams,
 		},
 		{
@@ -106,7 +106,7 @@ func TestMsgUpdateParams_EmitsMsg(t *testing.T) {
 	f := initFixture(t)
 	ms := keeper.NewMsgServerImpl(f.keeper)
 	authority := f.authority(t)
-	msg := &types.MsgUpdateParams{Signer: authority, Params: types.NewParams(500, time.Hour), Keys: []string{"vs_creation_fee"}}
+	msg := &types.MsgUpdateParams{Signer: authority, Params: types.NewParams(500, time.Hour, 8, 2048), Keys: []string{"vs_creation_fee"}}
 
 	// A direct call carries no msg; a council proposal does.
 	_, err := ms.UpdateParams(f.ctx, msg)

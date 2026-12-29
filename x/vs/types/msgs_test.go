@@ -126,3 +126,29 @@ func TestMsgUpdateVerifiableService_ValidateBasicReservedVid(t *testing.T) {
 		})
 	}
 }
+
+func TestMsgUpdateVerifiableService_ValidateBasicClearVsAccount(t *testing.T) {
+	acc := sdk.AccAddress(make([]byte, 20)).String()
+	coins := sdk.NewCoins(sdk.NewInt64Coin("uvna", 2))
+	hour := time.Hour
+	for name, mut := range map[string]func(*types.MsgUpdateVerifiableService){
+		"alone":      func(*types.MsgUpdateVerifiableService) {},
+		"vs_account": func(m *types.MsgUpdateVerifiableService) { m.VsAccount = acc },
+		"msg_types": func(m *types.MsgUpdateVerifiableService) {
+			m.VsAccountMsgTypes = []detypes.MsgType{detypes.MsgType_MSG_TYPE_STORE_DIGEST}
+		},
+		"spend_limit":     func(m *types.MsgUpdateVerifiableService) { m.VsAccountSpendLimit = coins },
+		"fee_spend_limit": func(m *types.MsgUpdateVerifiableService) { m.VsAccountFeeSpendLimit = coins },
+		"period":          func(m *types.MsgUpdateVerifiableService) { m.VsAccountPeriod = &hour },
+	} {
+		t.Run(name, func(t *testing.T) {
+			m := &types.MsgUpdateVerifiableService{Corporation: acc, Signer: acc, VsId: 1, ClearVsAccount: true}
+			mut(m)
+			if name == "alone" {
+				require.NoError(t, m.ValidateBasic())
+				return
+			}
+			require.ErrorContains(t, m.ValidateBasic(), "clear_vs_account is not given with")
+		})
+	}
+}

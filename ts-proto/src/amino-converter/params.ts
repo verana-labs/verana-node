@@ -128,6 +128,8 @@ export const TdMsgUpdateParamsAminoConverter = updateParams("td", TdMsgUpdatePar
 export const VsMsgUpdateParamsAminoConverter = updateParams("vs", VsMsgUpdateParams, [
   ["vs_creation_fee", "vsCreationFee", "u64"],
   ["vid_rotation_max_transition", "vidRotationMaxTransition", "dur"],
+  ["vs_max_published_credentials", "vsMaxPublishedCredentials", "u64"],
+  ["vs_max_document_size", "vsMaxDocumentSize", "u64"],
 ]);
 
 export const XrMsgUpdateParamsAminoConverter = updateParams("xr", XrMsgUpdateParams, [

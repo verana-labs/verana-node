@@ -27,131 +27,143 @@ var (
 // deprecatedKeywords are kept by the draft 2020-12 meta-schema as deprecated, with no meaning.
 var deprecatedKeywords = []string{"$recursiveAnchor", "$recursiveRef", "definitions", "dependencies"}
 
+// path is a place in the document, a JSON Pointer built only when it is read; the root is nil.
+type path struct {
+	up   *path
+	step string
+}
+
+func (p *path) String() string {
+	var steps []string
+	for ; p != nil; p = p.up {
+		steps = append(steps, p.step)
+	}
+	if len(steps) == 0 {
+		return ""
+	}
+	slices.Reverse(steps)
+	return "/" + strings.Join(steps, "/")
+}
+
 type schemaRef struct {
-	at    string
+	at    *path
 	value string
 }
 
 // checkSchemaRules refuses a schema that [TR-3] says validates no credential, beyond the draft, the $id and $schema
 // below the root and the references outside the document, which ValidateJSONSchema checks first.
 func checkSchemaRules(doc map[string]any) error {
-	w := documentWalk{anchors: map[string]string{}}
-	if err := w.walk(doc, ""); err != nil {
+	w := documentWalk{anchors: map[string]*path{}}
+	if err := w.walk(doc, nil); err != nil {
 		return err
 	}
 
-	subschemas := map[string]any{}
-	collectSubschemas(doc, "", subschemas)
-	pointers := slices.Sorted(maps.Keys(subschemas))
-	targets := map[string]string{}
-	for _, ptr := range pointers {
-		m, ok := subschemas[ptr].(map[string]any)
+	root := collectSubschemas(doc, nil)
+	subschemas := root.appendAll(nil)
+	targets := map[string]*subschema{}
+	for _, s := range subschemas {
+		m, ok := s.value.(map[string]any)
 		if !ok {
 			continue
 		}
 		for _, k := range deprecatedKeywords {
 			if _, ok := m[k]; ok {
-				return fmt.Errorf("%s/%s: deprecated in draft 2020-12", ptr, k)
+				return fmt.Errorf("%s/%s: deprecated in draft 2020-12", s.at, k)
 			}
 		}
 		for _, k := range []string{"$anchor", "$dynamicAnchor"} {
 			if name, ok := m[k].(string); ok {
-				targets[name] = ptr
+				targets[name] = s
 			}
 		}
 	}
 
-	resolve := func(ref string) (string, bool) {
+	resolve := func(ref string) *subschema {
 		frag, err := url.PathUnescape(ref[1:])
 		if err != nil {
-			return "", false
+			return nil
 		}
 		if frag == "" || strings.HasPrefix(frag, "/") {
 			if !validPointer(frag) {
-				return "", false
+				return nil
 			}
-			_, ok := subschemas[frag]
-			return frag, ok
+			return root.lookup(frag)
 		}
-		ptr, ok := targets[frag]
-		return ptr, ok
+		return targets[frag]
 	}
 	for _, r := range w.refs {
-		if _, ok := resolve(r.value); !ok {
+		if resolve(r.value) == nil {
 			return fmt.Errorf("%s: points to nothing in the schema", r.at)
 		}
 	}
 
-	edges := map[string][]string{}
-	for _, ptr := range pointers {
-		m, ok := subschemas[ptr].(map[string]any)
+	for _, s := range subschemas {
+		m, ok := s.value.(map[string]any)
 		if !ok {
 			continue
 		}
-		var out []string
+		var out []*subschema
 		for _, k := range []string{"$dynamicRef", "$ref"} {
-			if s, ok := m[k].(string); ok {
-				target, _ := resolve(s)
-				out = append(out, target)
+			if ref, ok := m[k].(string); ok {
+				out = append(out, resolve(ref))
 			}
 		}
 		for _, k := range sameValueArrayKeywords {
 			if a, ok := m[k].([]any); ok {
 				for i := range a {
-					out = append(out, ptr+"/"+k+"/"+strconv.Itoa(i))
+					out = append(out, s.children[k+"/"+strconv.Itoa(i)])
 				}
 			}
 		}
 		for _, k := range sameValueMapKeywords {
 			if o, ok := m[k].(map[string]any); ok {
 				for _, name := range slices.Sorted(maps.Keys(o)) {
-					out = append(out, ptr+"/"+k+"/"+escapePointer(name))
+					out = append(out, s.children[k+"/"+escapePointer(name)])
 				}
 			}
 		}
 		for _, k := range sameValueOneKeywords {
 			if _, ok := m[k]; ok {
-				out = append(out, ptr+"/"+k)
+				out = append(out, s.children[k])
 			}
 		}
-		edges[ptr] = slices.DeleteFunc(out, func(p string) bool { _, ok := subschemas[p]; return !ok })
+		s.edges = slices.DeleteFunc(out, func(t *subschema) bool { return t == nil })
 	}
-	return findLoop(pointers, edges)
+	return findLoop(subschemas)
 }
 
 // findLoop searches the subschemas for one that reaches itself, depth first and without recursion.
-func findLoop(pointers []string, edges map[string][]string) error {
+func findLoop(subschemas []*subschema) error {
 	const (
 		unseen = iota
 		open
 		done
 	)
-	state := map[string]int{}
 	type frame struct {
-		ptr  string
+		s    *subschema
 		next int
 	}
-	for _, start := range pointers {
-		if state[start] != unseen {
+	for _, start := range subschemas {
+		if start.state != unseen {
 			continue
 		}
-		state[start] = open
-		stack := []frame{{ptr: start}}
+		start.state = open
+		stack := []frame{{s: start}}
 		for len(stack) > 0 {
 			top := &stack[len(stack)-1]
-			if top.next == len(edges[top.ptr]) {
-				state[top.ptr] = done
+			if top.next == len(top.s.edges) {
+				top.s.state = done
 				stack = stack[:len(stack)-1]
 				continue
 			}
-			next := edges[top.ptr][top.next]
+			next := top.s.edges[top.next]
 			top.next++
-			switch state[next] {
+			switch next.state {
 			case open:
-				return fmt.Errorf("#%s: loop of references", next)
+				return fmt.Errorf("#%s: loop of references", next.at)
 			case unseen:
-				state[next] = open
-				stack = append(stack, frame{ptr: next})
+				next.state = open
+				stack = append(stack, frame{s: next})
 			}
 		}
 	}
@@ -160,21 +172,21 @@ func findLoop(pointers []string, edges map[string][]string) error {
 
 // documentWalk reads every object of the document, at any depth and under any member name, data included.
 type documentWalk struct {
-	anchors map[string]string
+	anchors map[string]*path
 	refs    []schemaRef
 }
 
-func (w *documentWalk) walk(v any, ptr string) error {
+func (w *documentWalk) walk(v any, ptr *path) error {
 	switch t := v.(type) {
 	case []any:
 		for i, e := range t {
-			if err := w.walk(e, ptr+"/"+strconv.Itoa(i)); err != nil {
+			if err := w.walk(e, &path{ptr, strconv.Itoa(i)}); err != nil {
 				return err
 			}
 		}
 	case map[string]any:
 		for _, k := range slices.Sorted(maps.Keys(t)) {
-			at := ptr + "/" + escapePointer(k)
+			at := &path{ptr, escapePointer(k)}
 			switch val := t[k].(type) {
 			case string:
 				switch k {
@@ -211,37 +223,78 @@ func (w *documentWalk) walk(v any, ptr string) error {
 	return nil
 }
 
-// collectSubschemas indexes the subschemas of draft 2020-12 by JSON Pointer: none inside a data value or under a
-// member the draft does not define.
-func collectSubschemas(v any, ptr string, out map[string]any) {
-	out[ptr] = v
+// subschema is a subschema of draft 2020-12; a child is under its keyword, or its keyword and index or name.
+type subschema struct {
+	at       *path
+	value    any
+	children map[string]*subschema
+	edges    []*subschema
+	state    int
+}
+
+// collectSubschemas builds the tree of subschemas: none inside a data value or under a member the draft does not define.
+func collectSubschemas(v any, at *path) *subschema {
+	n := &subschema{at: at, value: v}
 	m, ok := v.(map[string]any)
 	if !ok {
-		return
+		return n
+	}
+	n.children = map[string]*subschema{}
+	add := func(step string, s any) {
+		if isSchema(s) {
+			n.children[step] = collectSubschemas(s, &path{at, step})
+		}
 	}
 	for _, k := range oneSubschemaKeywords {
-		if s, ok := m[k]; ok && isSchema(s) {
-			collectSubschemas(s, ptr+"/"+k, out)
+		if s, ok := m[k]; ok {
+			add(k, s)
 		}
 	}
 	for _, k := range arraySubschemaKeywords {
 		if a, ok := m[k].([]any); ok {
 			for i, s := range a {
-				if isSchema(s) {
-					collectSubschemas(s, ptr+"/"+k+"/"+strconv.Itoa(i), out)
-				}
+				add(k+"/"+strconv.Itoa(i), s)
 			}
 		}
 	}
 	for _, k := range mapSubschemaKeywords {
 		if o, ok := m[k].(map[string]any); ok {
 			for name, s := range o {
-				if isSchema(s) {
-					collectSubschemas(s, ptr+"/"+escapePointer(k)+"/"+escapePointer(name), out)
-				}
+				add(k+"/"+escapePointer(name), s)
 			}
 		}
 	}
+	return n
+}
+
+// appendAll appends s and the subschemas below it, in one order so that the first error is always the same.
+func (s *subschema) appendAll(out []*subschema) []*subschema {
+	out = append(out, s)
+	for _, step := range slices.Sorted(maps.Keys(s.children)) {
+		out = s.children[step].appendAll(out)
+	}
+	return out
+}
+
+// lookup returns the subschema at a JSON Pointer, or nil.
+func (s *subschema) lookup(ptr string) *subschema {
+	next := func(from int) int {
+		if i := strings.IndexByte(ptr[from:], '/'); i >= 0 {
+			return from + i
+		}
+		return len(ptr)
+	}
+	for s != nil && ptr != "" {
+		end := next(1)
+		if k := ptr[1:end]; slices.Contains(arraySubschemaKeywords, k) || slices.Contains(mapSubschemaKeywords, k) {
+			if end == len(ptr) {
+				return nil
+			}
+			end = next(end + 1)
+		}
+		s, ptr = s.children[ptr[1:end]], ptr[end:]
+	}
+	return s
 }
 
 func isSchema(v any) bool {

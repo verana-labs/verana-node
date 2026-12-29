@@ -1061,17 +1061,21 @@
   {
     "name": "vs/MsgUpdateParams",
     "type_url": "/verana.vs.v1.MsgUpdateParams",
-    "proto": "Cg52ZXJhbmExY291bmNpbBIJCOgHGgQIgPUkGg92c19jcmVhdGlvbl9mZWUaG3ZpZF9yb3RhdGlvbl9tYXhfdHJhbnNpdGlvbg==",
+    "proto": "Cg52ZXJhbmExY291bmNpbBIOCOgHGgQIgPUkKAgwgBAaD3ZzX2NyZWF0aW9uX2ZlZRobdmlkX3JvdGF0aW9uX21heF90cmFuc2l0aW9uGhx2c19tYXhfcHVibGlzaGVkX2NyZWRlbnRpYWxzGhR2c19tYXhfZG9jdW1lbnRfc2l6ZQ==",
     "amino": {
       "type": "verana/x/vs/MsgUpdateParams",
       "value": {
         "keys": [
           "vs_creation_fee",
-          "vid_rotation_max_transition"
+          "vid_rotation_max_transition",
+          "vs_max_published_credentials",
+          "vs_max_document_size"
         ],
         "params": {
           "vid_rotation_max_transition": "604800000000000",
-          "vs_creation_fee": "1000"
+          "vs_creation_fee": "1000",
+          "vs_max_document_size": "2048",
+          "vs_max_published_credentials": "8"
         },
         "signer": "verana1council"
       }
@@ -1157,10 +1161,11 @@
   {
     "name": "vs/MsgUpdateVerifiableService/clear-account",
     "type_url": "/verana.vs.v1.MsgUpdateVerifiableService",
-    "proto": "ChJ2ZXJhbmExY29ycG9yYXRpb24SDXZlcmFuYTFzaWduZXIYAg==",
+    "proto": "ChJ2ZXJhbmExY29ycG9yYXRpb24SDXZlcmFuYTFzaWduZXIYAlgB",
     "amino": {
       "type": "verana/x/vs/MsgUpdateVerifiableService",
       "value": {
+        "clear_vs_account": true,
         "corporation": "verana1corporation",
         "signer": "verana1signer",
         "vs_id": "2"

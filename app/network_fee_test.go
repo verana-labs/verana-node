@@ -125,7 +125,7 @@ func TestDefaultMaxGasPerMsgTypeListsEveryVPRMessage(t *testing.T) {
 	for url := range listed {
 		require.True(t, registered[url], "%s is not a registered message", url)
 	}
-	for _, url := range []string{"MsgSubmitProposal", "MsgVote", "MsgExec", "MsgWithdrawProposal", "MsgUpdateGroupMembers"} {
+	for _, url := range []string{"MsgSubmitProposal", "MsgVote", "MsgExec", "MsgWithdrawProposal", "MsgLeaveGroup", "MsgUpdateGroupMembers"} {
 		require.True(t, listed["/cosmos.group.v1."+url], url)
 	}
 	require.NoError(t, tdtypes.DefaultParams().Validate())

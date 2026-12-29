@@ -42,9 +42,18 @@ func TestUpdateVerifiableService(t *testing.T) {
 	require.Equal(t, second.String(), attrs["vs_account"])
 	require.Contains(t, attrs, "msg")
 
+	// A message that names nothing: accepted, nothing changes.
 	f.resetEvents()
-	_, err = ms.UpdateVerifiableService(f.ctx, &types.MsgUpdateVerifiableService{Corporation: corp, Signer: corp, VsId: id})
+	f.update(t, &types.MsgUpdateVerifiableService{Corporation: corp, Signer: corp, VsId: id})
+	vs, err = f.keeper.GetVerifiableService(f.ctx, id)
 	require.NoError(t, err)
+	require.Equal(t, second.String(), vs.VsAccount)
+	f.requireIndexed(t, second, id, true)
+	_, ok = f.event(types.EventTypeUpdateVerifiableService)
+	require.False(t, ok)
+
+	f.resetEvents()
+	f.update(t, &types.MsgUpdateVerifiableService{Corporation: corp, Signer: corp, VsId: id, ClearVsAccount: true})
 	vs, err = f.keeper.GetVerifiableService(f.ctx, id)
 	require.NoError(t, err)
 	require.Empty(t, vs.VsAccount)
@@ -55,8 +64,7 @@ func TestUpdateVerifiableService(t *testing.T) {
 
 	// Nothing to change: no write, no event.
 	f.resetEvents()
-	_, err = ms.UpdateVerifiableService(f.ctx, &types.MsgUpdateVerifiableService{Corporation: corp, Signer: corp, VsId: id})
-	require.NoError(t, err)
+	f.update(t, &types.MsgUpdateVerifiableService{Corporation: corp, Signer: corp, VsId: id, ClearVsAccount: true})
 	_, ok = f.event(types.EventTypeUpdateVerifiableService)
 	require.False(t, ok)
 }
@@ -66,21 +74,8 @@ func TestUpdateVerifiableService_ClearsConfiguration(t *testing.T) {
 	ms := keeper.NewMsgServerImpl(f.keeper)
 	corp := f.corporation(7, 1)
 	account := addr(3, false)
+	gs := f.configured(t, account)
 	period := time.Hour
-	gs := types.DefaultGenesis()
-	gs.VerifiableServices = []types.VerifiableService{{
-		Id: 1, CorporationId: 7, Vid: vid1, VsAccount: account.String(),
-		MsgTypes:      []detypes.MsgType{detypes.MsgType_MSG_TYPE_STORE_DIGEST},
-		Period:        &period,
-		FeeSpendLimit: sdk.NewCoins(sdk.NewInt64Coin("uvna", 5)),
-		Created:       f.ctx.BlockTime(),
-	}}
-	end := f.ctx.BlockTime().Add(period)
-	limit := sdk.NewCoins(sdk.NewInt64Coin("uvna", 10))
-	gs.VsAccountBudgets = []types.VsAccountBudget{{VsId: 1, SpendLimit: limit, RemainingSpend: limit, Expiration: &end}}
-	gs.NextVerifiableServiceId = 2
-	f.de.allowances[delegateKey{7, account.String()}] = gs.VerifiableServices[0].FeeSpendLimit
-	require.NoError(t, f.keeper.InitGenesis(f.ctx, *gs))
 
 	_, err := ms.UpdateVerifiableService(f.ctx, &types.MsgUpdateVerifiableService{
 		Corporation: corp, Signer: corp, VsId: 1, VsAccount: account.String(),
@@ -98,6 +93,64 @@ func TestUpdateVerifiableService_ClearsConfiguration(t *testing.T) {
 		MsgTypes: gs.VerifiableServices[0].MsgTypes, Period: &period, FeeSpendLimit: gs.VerifiableServices[0].FeeSpendLimit,
 	}, f.de.revokes[0])
 	require.Empty(t, f.de.sets)
+}
+
+func TestUpdateVerifiableService_LeavesVsAccount(t *testing.T) {
+	f := initFixture(t)
+	corp := f.corporation(7, 1)
+	account := addr(3, false)
+	f.configured(t, account)
+	entry, err := f.keeper.GetVerifiableService(f.ctx, 1)
+	require.NoError(t, err)
+	budget, _, err := f.keeper.GetVsAccountBudget(f.ctx, 1)
+	require.NoError(t, err)
+
+	for _, tc := range []struct {
+		name string
+		msg  *types.MsgUpdateVerifiableService
+	}{
+		{"reserve", &types.MsgUpdateVerifiableService{Corporation: corp, Signer: corp, VsId: 1, ReservedVid: "did:web:next.example"}},
+		{"release", &types.MsgUpdateVerifiableService{Corporation: corp, Signer: corp, VsId: 1, ReleaseReservedVid: true}},
+	} {
+		f.resetEvents()
+		f.update(t, tc.msg)
+		got, err := f.keeper.GetVerifiableService(f.ctx, 1)
+		require.NoError(t, err)
+		got.ReservedVid = ""
+		require.Equal(t, entry, got, tc.name)
+		after, _, err := f.keeper.GetVsAccountBudget(f.ctx, 1)
+		require.NoError(t, err)
+		require.Equal(t, budget, after, tc.name)
+		require.Empty(t, f.de.revokes, tc.name)
+		require.Empty(t, f.de.sets, tc.name)
+		require.Equal(t, entry.FeeSpendLimit, f.de.allowances[delegateKey{7, account.String()}], tc.name)
+		f.requireIndexed(t, account, 1, true)
+		attrs, ok := f.event(types.EventTypeUpdateVerifiableService)
+		require.True(t, ok)
+		require.Equal(t, account.String(), attrs["vs_account"], tc.name)
+	}
+}
+
+func TestUpdateVerifiableService_ClearVsAccount(t *testing.T) {
+	f := initFixture(t)
+	corp := f.corporation(7, 1)
+	account := addr(3, false)
+	gs := f.configured(t, account)
+
+	f.update(t, &types.MsgUpdateVerifiableService{Corporation: corp, Signer: corp, VsId: 1, ClearVsAccount: true})
+	vs, err := f.keeper.GetVerifiableService(f.ctx, 1)
+	require.NoError(t, err)
+	require.Empty(t, vs.VsAccount)
+	require.Empty(t, vs.MsgTypes)
+	require.Nil(t, vs.Period)
+	require.Empty(t, vs.FeeSpendLimit)
+	require.Len(t, f.de.revokes, 1)
+	require.Equal(t, gs.VerifiableServices[0].MsgTypes, f.de.revokes[0].MsgTypes)
+	require.Empty(t, f.de.sets)
+	f.requireIndexed(t, account, 1, false)
+	attrs, ok := f.event(types.EventTypeUpdateVerifiableService)
+	require.True(t, ok)
+	require.NotContains(t, attrs, "vs_account")
 }
 
 func TestUpdateVerifiableService_Configuration(t *testing.T) {
@@ -227,6 +280,27 @@ func (f *fixture) update(t *testing.T, msg *types.MsgUpdateVerifiableService) {
 	t.Helper()
 	_, err := keeper.NewMsgServerImpl(f.keeper).UpdateVerifiableService(f.ctx, msg)
 	require.NoError(t, err)
+}
+
+// configured imports entry 1 of corporation 7 with a VS account configuration, its budget and fee allowance.
+func (f *fixture) configured(t *testing.T, account sdk.AccAddress) types.GenesisState {
+	t.Helper()
+	period := time.Hour
+	gs := types.DefaultGenesis()
+	gs.VerifiableServices = []types.VerifiableService{{
+		Id: 1, CorporationId: 7, Vid: vid1, VsAccount: account.String(),
+		MsgTypes:      []detypes.MsgType{detypes.MsgType_MSG_TYPE_STORE_DIGEST},
+		Period:        &period,
+		FeeSpendLimit: sdk.NewCoins(sdk.NewInt64Coin("uvna", 5)),
+		Created:       f.ctx.BlockTime(),
+	}}
+	end := f.ctx.BlockTime().Add(period)
+	limit := sdk.NewCoins(sdk.NewInt64Coin("uvna", 10))
+	gs.VsAccountBudgets = []types.VsAccountBudget{{VsId: 1, SpendLimit: limit, RemainingSpend: limit, Expiration: &end}}
+	gs.NextVerifiableServiceId = 2
+	f.de.allowances[delegateKey{7, account.String()}] = gs.VerifiableServices[0].FeeSpendLimit
+	require.NoError(t, f.keeper.InitGenesis(f.ctx, *gs))
+	return *gs
 }
 
 // reserve sets the reserved identifier of entry id through the group path of corp.

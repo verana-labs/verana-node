@@ -54,4 +54,4 @@ ecosystem and schema messages.
 - An expired (rather than disabled) genesis exchange rate in Create Ecosystem: expiry needs the rate left unfed past its validity, which stops every deposit on the chain.
 - GF-CHECK-1 and GF-CHECK-2 gating these messages (a corporation or delegate that has not accepted the version in force), and AUTHZ-CHECK-1 expiry and period: generic checks covered by the governance framework and delegation journeys.
 - BAR-CHECK: not applicable, see above.
-- A `pattern` that is not a regular expression is accepted: JSON Schema says the value SHOULD be a regular expression, so no journey asserts either way.
+- The document rules of MOD-CS-MSG-1-2-1 (regular expressions of [TR-3], `multipleOf`, anchors, references, loops, deprecated members): no journey sends a schema that breaks one; unit tests cover them.

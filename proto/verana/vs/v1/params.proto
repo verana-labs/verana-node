@@ -20,4 +20,8 @@ message Params {
     (gogoproto.nullable) = false,
     (gogoproto.stdduration) = true
   ];
+  // credentials trust resolution reads beyond the essential ones; not enforced
+  uint64 vs_max_published_credentials = 5;
+  // largest response body in bytes trust resolution accepts; not enforced
+  uint64 vs_max_document_size = 6;
 }

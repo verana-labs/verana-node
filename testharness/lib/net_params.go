@@ -38,7 +38,7 @@ var (
 	AcParamKeys = []string{"accreditation_max_entries_per_participation"}
 	DeParamKeys = []string{"vs_account_fee_period"}
 	DiParamKeys = []string{"digest_creation_fee"}
-	VsParamKeys = []string{"vs_creation_fee", "vid_rotation_max_transition"}
+	VsParamKeys = []string{"vs_creation_fee", "vid_rotation_max_transition", "vs_max_published_credentials", "vs_max_document_size"}
 	XrParamKeys = []string{"twap_window"}
 	DsParamKeys = []string{"validator_node_budget", "validator_target_uptime", "validator_min_uptime", "council_budget", "foundation_budget",
 		"foundation_account", "vna_holder_max_yield_rate", "unbonding_period", "bonding_enabled"}

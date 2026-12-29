@@ -540,7 +540,7 @@ func TestNetworkFee_LargestSchemaFitsDefaultCaps(t *testing.T) {
 			vs := w.vsOf(ctx, c.Id, "group")
 			require.NoError(t, a.EcosystemKeeper.Ecosystem.Set(ctx, 6, ectypes.EcosystemRecord{VsId: vs, Created: w.past, Language: "en", ActiveVersion: 1}))
 			var urls []string
-			for _, m := range []sdk.Msg{&group.MsgSubmitProposal{}, &group.MsgVote{}, &group.MsgExec{}, &group.MsgWithdrawProposal{}} {
+			for _, m := range []sdk.Msg{&group.MsgSubmitProposal{}, &group.MsgVote{}, &group.MsgExec{}, &group.MsgWithdrawProposal{}, &group.MsgLeaveGroup{}} {
 				urls = append(urls, sdk.MsgTypeURL(m))
 			}
 			al, err := feegrant.NewAllowedMsgAllowance(&feegrant.PeriodicAllowance{Period: capPeriod, PeriodSpendLimit: uvnaCoins(1e10),
@@ -573,6 +573,59 @@ func TestNetworkFee_LargestSchemaFitsDefaultCaps(t *testing.T) {
 				return
 			}
 			require.Contains(t, eventValue(res, "cosmos.group.v1.EventExec", "result"), "PROPOSAL_EXECUTOR_RESULT_SUCCESS")
+		})
+	}
+}
+
+// A member leaves its corporation's group at the default cap with the corporation paying, from its own balance or
+// its sponsor's, while a council seat is not left that way.
+func TestNetworkFee_LeaveGroupFitsDefaultCap(t *testing.T) {
+	for _, sponsored := range []bool{false, true} {
+		t.Run(fmt.Sprintf("sponsored %t", sponsored), func(t *testing.T) {
+			w, ctx := newCapWorld(t, 0)
+			e, a := w.e, w.a
+			policy := poatypes.GroupPolicyAddress(2)
+			info, err := a.GroupKeeper.GroupPolicyInfo(ctx, &group.QueryGroupPolicyInfoRequest{Address: policy.String()})
+			require.NoError(t, err)
+			op := e.opAddr().String()
+			_, err = a.GroupKeeper.UpdateGroupMembers(ctx, &group.MsgUpdateGroupMembers{Admin: policy.String(), GroupId: info.Info.GroupId,
+				MemberUpdates: []group.MemberRequest{{Address: keyAddr(secp256k1.GenPrivKey()), Weight: "1"}}})
+			require.NoError(t, err)
+			var urls []string
+			for _, m := range []sdk.Msg{&group.MsgSubmitProposal{}, &group.MsgVote{}, &group.MsgExec{}, &group.MsgWithdrawProposal{}, &group.MsgLeaveGroup{}} {
+				urls = append(urls, sdk.MsgTypeURL(m))
+			}
+			al, err := feegrant.NewAllowedMsgAllowance(&feegrant.PeriodicAllowance{Period: capPeriod, PeriodSpendLimit: uvnaCoins(1e10),
+				PeriodCanSpend: uvnaCoins(1e10), PeriodReset: e.now.Add(capPeriod)}, urls)
+			require.NoError(t, err)
+			require.NoError(t, a.FeeGrantKeeper.GrantAllowance(ctx, policy, e.opAddr(), al))
+			payer := policy
+			if sponsored {
+				payer = sponsorFees(t, e, ctx, 78, policy, detypes.Sponsorship{})
+			} else {
+				require.NoError(t, a.BankKeeper.SendCoins(ctx, e.corp, policy, uvnaCoins(1e10)))
+			}
+			e.finalize(t)
+
+			council := &group.MsgSubmitProposal{GroupPolicyAddress: policy.String(), Proposers: []string{op}, Title: "t", Summary: "s", Exec: group.Exec_EXEC_TRY}
+			require.NoError(t, council.SetMsgs([]sdk.Msg{&group.MsgLeaveGroup{Address: policy.String(), GroupId: 1}}))
+			limit := a.TrustdepositKeeper.GasCap(e.app.NewContext(true), []sdk.Msg{council})
+			refused := e.finalize(t, e.signedTxWith(t, e.op, policy, limit, uvnaCoins(int64((limit+3)/4)), council))[0]
+			require.Equal(t, poatypes.ErrCouncilIntegrity.ABCICode(), refused.Code, refused.Log)
+			require.Equal(t, poatypes.ModuleName, refused.Codespace)
+
+			leave := &group.MsgLeaveGroup{Address: op, GroupId: info.Info.GroupId}
+			limit = a.TrustdepositKeeper.GasCap(e.app.NewContext(true), []sdk.Msg{leave})
+			balance := e.uvna(payer)
+			check, err := a.CheckTx(&abci.RequestCheckTx{Tx: e.signedTxWith(t, e.op, policy, limit, uvnaCoins(int64((limit+3)/4)), leave), Type: abci.CheckTxType_New})
+			require.NoError(t, err)
+			require.Zero(t, check.Code, check.Log)
+			w.atCap(e.op, policy, leave)
+			require.Equal(t, balance-int64((limit+3)/4), e.uvna(payer))
+			members, err := a.GroupKeeper.GroupMembers(e.app.NewContext(true), &group.QueryGroupMembersRequest{GroupId: info.Info.GroupId})
+			require.NoError(t, err)
+			require.Len(t, members.Members, 1)
+			require.NotEqual(t, op, members.Members[0].Member.Address)
 		})
 	}
 }

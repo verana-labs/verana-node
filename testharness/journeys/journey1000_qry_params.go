@@ -88,8 +88,8 @@ func RunQryParamsJourney(ctx context.Context, client cosmosclient.Client) error 
 			func(ctx context.Context) (gogoproto.Message, error) {
 				return tdtypes.NewQueryClient(cctx).Params(ctx, &tdtypes.QueryParamsRequest{})
 			}},
-		{"vs", []string{"vid_rotation_max_transition", "vs_creation_fee"},
-			map[string]string{"params.vs_creation_fee": "u64", "params.vid_rotation_max_transition": "dur"},
+		{"vs", []string{"vid_rotation_max_transition", "vs_creation_fee", "vs_max_document_size", "vs_max_published_credentials"},
+			map[string]string{"params.vs_creation_fee": "u64", "params.vid_rotation_max_transition": "dur", "params.vs_max_published_credentials": "u64", "params.vs_max_document_size": "u64"},
 			func(ctx context.Context) (gogoproto.Message, error) {
 				return vstypes.NewQueryClient(cctx).Params(ctx, &vstypes.QueryParamsRequest{})
 			}},

@@ -15,11 +15,22 @@ export const protobufPackage = "verana.vs.v1";
 export interface Params {
   /** creation fee of a VerifiableService entry, in minor units of the main fiat currency */
   vsCreationFee: Long;
-  vidRotationMaxTransition?: Duration | undefined;
+  vidRotationMaxTransition?:
+    | Duration
+    | undefined;
+  /** credentials trust resolution reads beyond the essential ones; not enforced */
+  vsMaxPublishedCredentials: Long;
+  /** largest response body in bytes trust resolution accepts; not enforced */
+  vsMaxDocumentSize: Long;
 }
 
 function createBaseParams(): Params {
-  return { vsCreationFee: Long.UZERO, vidRotationMaxTransition: undefined };
+  return {
+    vsCreationFee: Long.UZERO,
+    vidRotationMaxTransition: undefined,
+    vsMaxPublishedCredentials: Long.UZERO,
+    vsMaxDocumentSize: Long.UZERO,
+  };
 }
 
 export const Params = {
@@ -29,6 +40,12 @@ export const Params = {
     }
     if (message.vidRotationMaxTransition !== undefined) {
       Duration.encode(message.vidRotationMaxTransition, writer.uint32(26).fork()).ldelim();
+    }
+    if (!message.vsMaxPublishedCredentials.equals(Long.UZERO)) {
+      writer.uint32(40).uint64(message.vsMaxPublishedCredentials);
+    }
+    if (!message.vsMaxDocumentSize.equals(Long.UZERO)) {
+      writer.uint32(48).uint64(message.vsMaxDocumentSize);
     }
     return writer;
   },
@@ -54,6 +71,20 @@ export const Params = {
 
           message.vidRotationMaxTransition = Duration.decode(reader, reader.uint32());
           continue;
+        case 5:
+          if (tag !== 40) {
+            break;
+          }
+
+          message.vsMaxPublishedCredentials = reader.uint64() as Long;
+          continue;
+        case 6:
+          if (tag !== 48) {
+            break;
+          }
+
+          message.vsMaxDocumentSize = reader.uint64() as Long;
+          continue;
       }
       if ((tag & 7) === 4 || tag === 0) {
         break;
@@ -69,6 +100,10 @@ export const Params = {
       vidRotationMaxTransition: isSet(object.vidRotationMaxTransition)
         ? Duration.fromJSON(object.vidRotationMaxTransition)
         : undefined,
+      vsMaxPublishedCredentials: isSet(object.vsMaxPublishedCredentials)
+        ? Long.fromValue(object.vsMaxPublishedCredentials)
+        : Long.UZERO,
+      vsMaxDocumentSize: isSet(object.vsMaxDocumentSize) ? Long.fromValue(object.vsMaxDocumentSize) : Long.UZERO,
     };
   },
 
@@ -79,6 +114,12 @@ export const Params = {
     }
     if (message.vidRotationMaxTransition !== undefined) {
       obj.vidRotationMaxTransition = Duration.toJSON(message.vidRotationMaxTransition);
+    }
+    if (!message.vsMaxPublishedCredentials.equals(Long.UZERO)) {
+      obj.vsMaxPublishedCredentials = (message.vsMaxPublishedCredentials || Long.UZERO).toString();
+    }
+    if (!message.vsMaxDocumentSize.equals(Long.UZERO)) {
+      obj.vsMaxDocumentSize = (message.vsMaxDocumentSize || Long.UZERO).toString();
     }
     return obj;
   },
@@ -95,6 +136,13 @@ export const Params = {
       (object.vidRotationMaxTransition !== undefined && object.vidRotationMaxTransition !== null)
         ? Duration.fromPartial(object.vidRotationMaxTransition)
         : undefined;
+    message.vsMaxPublishedCredentials =
+      (object.vsMaxPublishedCredentials !== undefined && object.vsMaxPublishedCredentials !== null)
+        ? Long.fromValue(object.vsMaxPublishedCredentials)
+        : Long.UZERO;
+    message.vsMaxDocumentSize = (object.vsMaxDocumentSize !== undefined && object.vsMaxDocumentSize !== null)
+      ? Long.fromValue(object.vsMaxDocumentSize)
+      : Long.UZERO;
     return message;
   },
 };

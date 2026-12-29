@@ -61,18 +61,9 @@ func RunVsRotateJourney(ctx context.Context, client cosmosclient.Client) error {
 		_, err := lib.Send(client, ctx, v, &ditypes.MsgStoreDigest{Corporation: co.Policy, Signer: vAddr, Digest: d, VsId: e1})
 		return d, err
 	}
-	// reserve has the delegate reserve vid for entry id, repeating the VS account configuration the update would clear.
+	// reserve has the delegate reserve vid for entry id.
 	reserve := func(id uint64, vid string) error {
-		e := lib.VsService(client, ctx, id)
-		if e == nil {
-			return fmt.Errorf("entry %d not found", id)
-		}
-		m := &vstypes.MsgUpdateVerifiableService{Corporation: co.Policy, Signer: co.DelegateAddr, VsId: id, ReservedVid: vid, VsAccount: e.VerifiableService.VsAccount,
-			VsAccountMsgTypes: e.VerifiableService.MsgTypes, VsAccountPeriod: e.VerifiableService.Period, VsAccountFeeSpendLimit: e.VerifiableService.FeeSpendLimit}
-		if e.Budget != nil {
-			m.VsAccountSpendLimit = e.Budget.SpendLimit
-		}
-		_, err := co.Send(client, ctx, m)
+		_, err := co.Send(client, ctx, &vstypes.MsgUpdateVerifiableService{Corporation: co.Policy, Signer: co.DelegateAddr, VsId: id, ReservedVid: vid})
 		return err
 	}
 	rotateRaw := func(id uint64, vid string, transition *time.Duration) (lib.Event, error) {

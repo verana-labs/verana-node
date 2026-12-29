@@ -55,6 +55,8 @@ func TestGenesisState_Validate(t *testing.T) {
     }
   }
 }`
+	validJsonSchema, err := types.CanonicalizeJCS(validJsonSchema)
+	require.NoError(t, err)
 
 	now := time.Unix(1_700_000_000, 0).UTC()
 	valid := func(id uint64) types.CredentialSchema {

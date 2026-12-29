@@ -2,6 +2,7 @@ package types_test
 
 import (
 	"fmt"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -176,6 +177,42 @@ func TestValidateJSONSchema_References(t *testing.T) {
 	}
 }
 
+// A JSON Pointer is read token by token: a keyword, then an index or a member name where the keyword holds several.
+func TestValidateJSONSchema_PointerTokens(t *testing.T) {
+	defs := `,"allOf":[true],"not":false,"$defs":{"":true,"00":true,"+1":true,"a~1":true,"b":{"prefixItems":[true],"items":{"not":{}}}}`
+	for _, ref := range []string{
+		"#/allOf/0", "#/not", "#/$defs/", "#/$defs/00", "#/$defs/+1", "#/$defs/a~01", "#/$defs/b/prefixItems/0",
+		"#/$defs/b/items/not", "#%2F$defs%2Fb", "#/%24defs/b",
+	} {
+		require.NoError(t, types.ValidateJSONSchema(schemaDoc(draft2020, `{"$ref":"`+ref+`"}`, defs)), ref)
+	}
+	for _, ref := range []string{
+		"#/", "#//", "#/allOf", "#/allOf/", "#/allOf/00", "#/allOf/+0", "#/allOf/-0", "#/allOf/ 0", "#/allOf/0/",
+		"#/not/0", "#/$defs/0", "#/$defs/1", "#/$defs/a~1", "#/$defs//x", "#/$defs/b/prefixItems/00",
+		"#/$defs/b/items/0", "#/$defs/b/items/not/not", "#/$defs~1b",
+	} {
+		require.ErrorContains(t, types.ValidateJSONSchema(schemaDoc(draft2020, `{"$ref":"`+ref+`"}`, defs)), "/properties/a/$ref: points to nothing", ref)
+	}
+}
+
+// Of several faults the first is reported, always the same: a subschema before those below it, its members in order.
+func TestValidateJSONSchema_FirstFault(t *testing.T) {
+	for schema, want := range map[string]string{
+		schemaDoc(draft2020, `{"type":"string"}`, `,"$defs":{"a":{"items":{"definitions":{}}},"a!":{"definitions":{}}}`):                           "/$defs/a/items/definitions: deprecated",
+		schemaDoc(draft2020, `{"type":"string"}`, `,"$defs":{"a":{"definitions":{}},"a!":{"definitions":{}}}`):                                     "/$defs/a/definitions: deprecated",
+		schemaDoc(draft2020, `{"type":"string"}`, `,"$defs":{"a":{"items":{"$ref":"#/$defs/a/items"}},"a!":{"$ref":"#/$defs/a!"}}`):                "#/$defs/a/items: loop of references",
+		schemaDoc(draft2020, `{"type":"string"}`, `,"$defs":{"a":{"not":{"$ref":"#/$defs/a!"}},"a!":{"$ref":"#/$defs/a/not"}}`):                    "#/$defs/a/not: loop of references",
+		schemaDoc(draft2020, `{"type":"string"}`, `,"$defs":{"a":{"$ref":"#/$defs/a!"},"a!":{"$ref":"#/$defs/a"}}`):                                "#/$defs/a: loop of references",
+		schemaDoc(draft2020, `{"type":"string"}`, `,"$defs":{"a":{"pattern":"(?=a)"},"b":{"pattern":"(?=b)"}}`):                                    "/$defs/a/pattern",
+		schemaDoc(draft2020, `{"type":"string"}`, `,"patternProperties":{"(?=a)":true,"(?=b)":true}`):                                              "/patternProperties/(?=a)",
+		schemaDoc(draft2020, `{"type":"string"}`, `,"dependentSchemas":{"a":{"$ref":"#/dependentSchemas/a"},"b":{"$ref":"#/dependentSchemas/b"}}`): "#/dependentSchemas/a: loop of references",
+	} {
+		for range 20 { // a map is walked in another order each time
+			require.ErrorContains(t, types.ValidateJSONSchema(schema), want, schema)
+		}
+	}
+}
+
 // No subschema reaches itself through $ref, $dynamicRef and the keywords that apply a subschema to the same value;
 // a recursion through a property, an item or a property name is no loop.
 func TestValidateJSONSchema_Loops(t *testing.T) {
@@ -187,6 +224,7 @@ func TestValidateJSONSchema_Loops(t *testing.T) {
 		schemaDoc(draft2020, `{"type":"string"}`, `,"$defs":{"b":{"not":{"$ref":"#b"},"$anchor":"b"}}`):                          "loop of references",
 		schemaDoc(draft2020, `{"type":"string"}`, `,"$defs":{"b":{"if":true,"then":{"$dynamicRef":"#b"},"$dynamicAnchor":"b"}}`): "loop of references",
 		schemaDoc(draft2020, `{"type":"string"}`, `,"$defs":{"b":{"dependentSchemas":{"x":{"$ref":"#/$defs/b"}}}}`):              "loop of references",
+		schemaDoc(draft2020, `{"type":"string"}`, `,"dependentSchemas":{"a/b":{"$ref":"#"}}`):                                    "loop of references",
 		schemaDoc(draft2020, `{"type":"string"}`, `,"$defs":{"b":{"anyOf":[true,{"oneOf":[{"else":{"$ref":"#/$defs/b"}}]}]}}`):   "loop of references",
 	} {
 		require.ErrorContains(t, types.ValidateJSONSchema(schema), want, schema)
@@ -224,5 +262,26 @@ func TestValidateJSONSchema_DeprecatedMembers(t *testing.T) {
 		schemaDoc(draft2020, `{"type":"object","required":["definitions"],"dependentRequired":{"dependencies":["a"]}}`, ""),
 	} {
 		require.NoError(t, types.ValidateJSONSchema(schema), schema)
+	}
+}
+
+// The check of a long name above many values allocates in proportion to the size, whether it accepts or refuses.
+func TestValidateJSONSchema_LinearAllocations(t *testing.T) {
+	allocated := func(size int, keyword, value string) uint64 {
+		values := strings.TrimSuffix(strings.Repeat(value+",", size/2/(len(value)+1)), ",")
+		schema := schemaDoc(draft2020, `{"type":"string"}`, `,"$defs":{"`+strings.Repeat("n", size/2)+`":{"`+keyword+`":[`+values+`]}}`)
+		var before, after runtime.MemStats
+		runtime.ReadMemStats(&before)
+		_ = types.ValidateJSONSchema(schema)
+		runtime.ReadMemStats(&after)
+		return after.TotalAlloc - before.TotalAlloc
+	}
+	require.NoError(t, types.ValidateJSONSchema(patternDoc("a"))) // compiles the meta-schema
+	for _, tc := range []struct{ keyword, value string }{
+		{"allOf", `true`},     // subschemas
+		{"const", `{"a":""}`}, // data
+		{"allOf", `5`},        // refused by the meta-schema
+	} {
+		require.Less(t, allocated(64<<10, tc.keyword, tc.value), 6*allocated(16<<10, tc.keyword, tc.value), "%v", tc)
 	}
 }

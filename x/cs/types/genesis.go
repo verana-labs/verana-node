@@ -69,7 +69,10 @@ func (cs *CredentialSchema) validate() error {
 		return fmt.Errorf("created must be set to a whole second")
 	}
 	if err := ValidateJSONSchema(cs.JsonSchema); err != nil {
-		return fmt.Errorf("invalid JSON schema: %w", err)
+		return ErrInvalidJSONSchema.Wrap(err.Error())
+	}
+	if canonical, err := CanonicalizeJCS(cs.JsonSchema); err != nil || canonical != cs.JsonSchema {
+		return ErrInvalidJSONSchema.Wrap("json_schema is not in canonical (RFC 8785) form")
 	}
 	if err := validateOnboardingModes(cs.IssuerOnboardingMode, cs.VerifierOnboardingMode, cs.HolderOnboardingMode); err != nil {
 		return err

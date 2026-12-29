@@ -245,13 +245,13 @@ func RunVsUpdateJourney(ctx context.Context, client cosmosclient.Client) error {
 	err = store(y, yAddr, e1)
 	c.Check("a VS account without message types acts for nothing (AUTHZ-CHECK-3 step 3)", lib.ErrIs(err, detypes.ErrVSAccountNotAuthorized, "authorizes no message type"), err)
 	c.Check("the entry stays listed under its VS account", list(yAddr) == fmt.Sprint(e1), list(yAddr))
-	evs, err = update(&vstypes.MsgUpdateVerifiableService{VsId: e1})
+	evs, err = update(&vstypes.MsgUpdateVerifiableService{VsId: e1, ClearVsAccount: true})
 	c.Check("clear the VS account: no configuration left to revoke", err == nil && entry(e1).VerifiableService.VsAccount == "" &&
 		len(evs.Of(detypes.EventTypeRevokeVSAccountAuthorization)) == 0, err, evs)
 	c.Check("index entry removed", list(yAddr) == "", list(yAddr))
 
 	// Group-proposal path: clearing the last entry of an account revokes its allowance; the account is free again.
-	evs, err = co.Propose(client, ctx, &vstypes.MsgUpdateVerifiableService{Corporation: co.Policy, Signer: co.Policy, VsId: e2})
+	evs, err = co.Propose(client, ctx, &vstypes.MsgUpdateVerifiableService{Corporation: co.Policy, Signer: co.Policy, VsId: e2, ClearVsAccount: true})
 	upd, rev = evs.First(vstypes.EventTypeUpdateVerifiableService), evs.First(detypes.EventTypeRevokeVSAccountAuthorization)
 	c.Check("clear through a group proposal, event carries the message", err == nil && strings.Contains(upd["msg"], strconv.FormatUint(e2, 10)) &&
 		rev["fee_allowance_total"] == "0" && allowance(xAddr) == nil && list(xAddr) == "", err, upd, rev)

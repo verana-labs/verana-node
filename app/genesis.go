@@ -43,20 +43,22 @@ type GenesisState map[string]json.RawMessage
 // BlockMaxGas is the consensus block gas limit of a first genesis, the limit v0.10.7 set on the v4 networks.
 const BlockMaxGas int64 = 100_000_000
 
-// creationFees are the parameters every genesis state names [GLO]: the creation fee of each module that charges one.
-var creationFees = []struct{ module, key string }{
+// requiredNumbers are the number parameters every genesis state names [GLO]: 0 is a value of most of them.
+var requiredNumbers = []struct{ module, key string }{
 	{cotypes.ModuleName, "corporation_creation_fee"},
 	{ectypes.ModuleName, "ecosystem_creation_fee"},
 	{cstypes.ModuleName, "credential_schema_creation_fee"},
 	{gftypes.ModuleName, "gf_document_creation_fee"},
 	{ditypes.ModuleName, "digest_creation_fee"},
 	{vstypes.ModuleName, "vs_creation_fee"},
+	{vstypes.ModuleName, "vs_max_published_credentials"},
+	{vstypes.ModuleName, "vs_max_document_size"},
 }
 
-// checkCreationFees refuses a genesis state in which a creation fee is absent or is not a number from 0 up. The check
+// checkRequiredNumbers refuses a genesis state in which one of them is absent or is not a number from 0 up. The check
 // reads the raw JSON, because an absent field would otherwise decode as 0.
-func checkCreationFees(state GenesisState) error {
-	for _, f := range creationFees {
+func checkRequiredNumbers(state GenesisState) error {
+	for _, f := range requiredNumbers {
 		var gs struct {
 			Params map[string]json.RawMessage `json:"params"`
 		}
@@ -88,15 +90,15 @@ func namesVprID(appState []byte) (bool, error) {
 	return state[gftypes.ModuleName].NetworkGovernance.VprID != "", nil
 }
 
-// prepareGenesis runs before every module's genesis: it refuses a genesis state without every creation fee, an export
-// without the time of its last block or with a genesis time before it, and drops the x/feegrant allowances that expire
-// by the genesis time, which x/feegrant cannot import.
+// prepareGenesis runs before every module's genesis: it refuses a genesis state without every required number, an export
+// without the time of its last block or a genesis time before it, and drops the x/feegrant allowances that expire by the
+// genesis time, which x/feegrant cannot import.
 func (app *App) prepareGenesis(ctx sdk.Context, req *abci.RequestInitChain) error {
 	var state GenesisState
 	if err := json.Unmarshal(req.AppStateBytes, &state); err != nil {
 		return err
 	}
-	if err := checkCreationFees(state); err != nil {
+	if err := checkRequiredNumbers(state); err != nil {
 		return err
 	}
 	now := ctx.BlockTime()
@@ -337,6 +339,9 @@ func (app *App) assertFirstGenesis(ctx sdk.Context) error {
 func (app *App) assertGenesisCorporation(ctx sdk.Context, co cotypes.Corporation) error {
 	if co.ActiveVersion != 1 || co.AcceptedNgfVersion != 1 {
 		return fmt.Errorf("corporation %d must have active_version 1 and accepted_ngf_version 1", co.Id)
+	}
+	if co.VsId == 0 {
+		return fmt.Errorf("corporation %d must have a vs_id", co.Id)
 	}
 	id, err := app.GfKeeper.GFVersionByCorporation.Get(ctx, collections.Join(co.Id, uint32(1)))
 	if errors.Is(err, collections.ErrNotFound) {

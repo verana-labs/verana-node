@@ -150,11 +150,12 @@ func setGenesisParam(t *testing.T, gs map[string]json.RawMessage, module, key, v
 	require.NoError(t, err)
 }
 
-func TestInitChain_RequiresEveryCreationFee(t *testing.T) {
-	fees := map[string]string{
-		cotypes.ModuleName: "corporation_creation_fee", ectypes.ModuleName: "ecosystem_creation_fee",
-		cstypes.ModuleName: "credential_schema_creation_fee", gftypes.ModuleName: "gf_document_creation_fee",
-		ditypes.ModuleName: "digest_creation_fee", vstypes.ModuleName: "vs_creation_fee",
+func TestInitChain_RequiresEveryNumberParam(t *testing.T) {
+	required := []struct{ module, key string }{
+		{cotypes.ModuleName, "corporation_creation_fee"}, {ectypes.ModuleName, "ecosystem_creation_fee"},
+		{cstypes.ModuleName, "credential_schema_creation_fee"}, {gftypes.ModuleName, "gf_document_creation_fee"},
+		{ditypes.ModuleName, "digest_creation_fee"}, {vstypes.ModuleName, "vs_creation_fee"},
+		{vstypes.ModuleName, "vs_max_published_credentials"}, {vstypes.ModuleName, "vs_max_document_size"},
 	}
 	prepare := func(t *testing.T) (*app.App, map[string]json.RawMessage) {
 		a := newTestApp(t)
@@ -162,7 +163,8 @@ func TestInitChain_RequiresEveryCreationFee(t *testing.T) {
 		app.SetGenesisExchangeRate(a.AppCodec(), gs, genesisTime)
 		return a, gs
 	}
-	for module, key := range fees {
+	for _, f := range required {
+		module, key := f.module, f.key
 		t.Run(key+" absent", func(t *testing.T) {
 			a, gs := prepare(t)
 			setGenesisParam(t, gs, module, key, "")
@@ -174,7 +176,11 @@ func TestInitChain_RequiresEveryCreationFee(t *testing.T) {
 			require.ErrorContains(t, initChainAsIs(t, a, gs), "params."+key+" must be a number greater than or equal to 0")
 		})
 		t.Run(key+" zero and set", func(t *testing.T) {
-			for _, v := range []string{`"0"`, `"250"`} {
+			values := []string{`"0"`, `"250"`}
+			if key == "vs_max_document_size" {
+				values = values[1:] // must be greater than 0
+			}
+			for _, v := range values {
 				a, gs := prepare(t)
 				setGenesisParam(t, gs, module, key, v)
 				require.NoError(t, initChainAsIs(t, a, gs), v)
@@ -232,15 +238,24 @@ func TestInitChain_RequiresCompleteCorporations(t *testing.T) {
 	}
 }
 
-// A corporation may name no entry of its own (vs_id 0), at genesis as in a message.
+// [GCO] A genesis corporation names its service; an exported one may name none.
 func TestInitChain_CorporationWithoutVsID(t *testing.T) {
-	a := newTestApp(t)
-	gs, _ := councilGenesis(t, a, 3)
-	mutate(t, a, gs, cotypes.ModuleName, func(g *cotypes.GenesisState) { g.Corporations[1].VsId = 0 })
-	require.NoError(t, initChain(t, a, gs))
-	co, err := a.CoKeeper.GetCorporation(a.NewContext(false), 2)
-	require.NoError(t, err)
-	require.Zero(t, co.VsId)
+	price := math.LegacyMustNewDecFromStr("0.25")
+	for _, export := range []bool{false, true} {
+		a := newTestApp(t)
+		gs, _ := councilGenesis(t, a, 3)
+		mutate(t, a, gs, cotypes.ModuleName, func(g *cotypes.GenesisState) { g.Corporations[1].VsId = 0 })
+		if !export {
+			require.ErrorContains(t, initChain(t, a, gs), "corporation 2 must have a vs_id")
+			continue
+		}
+		mutate(t, a, gs, gftypes.ModuleName, func(g *gftypes.GenesisState) { g.NetworkGovernance.VprId = "council-test" })
+		mutate(t, a, gs, tdtypes.ModuleName, func(g *tdtypes.GenesisState) { g.NetworkGasPriceNative, g.LastBlockTime = &price, &genesisTime })
+		require.NoError(t, initExport(t, a, gs))
+		co, err := a.CoKeeper.GetCorporation(a.NewContext(false), 2)
+		require.NoError(t, err)
+		require.Zero(t, co.VsId)
+	}
 }
 
 // A corporation administers its group in either spelling of its policy address.
@@ -398,7 +413,7 @@ func TestInitChain_VprID(t *testing.T) {
 			mutate(t, a, gs, gftypes.ModuleName, setVprID(tc.vprID))
 			var err error
 			if tc.export {
-				mutate(t, a, gs, tdtypes.ModuleName, func(g *tdtypes.GenesisState) { g.NetworkGasPriceNative = &price })
+				mutate(t, a, gs, tdtypes.ModuleName, func(g *tdtypes.GenesisState) { g.NetworkGasPriceNative, g.LastBlockTime = &price, &genesisTime })
 				err = initExport(t, a, gs)
 			} else {
 				err = initChain(t, a, gs)
@@ -825,16 +840,27 @@ func TestExportImport_RefusesForeignCorporationAdmin(t *testing.T) {
 			}
 		},
 	} {
-		t.Run(name, func(t *testing.T) {
-			var gs map[string]json.RawMessage
-			require.NoError(t, json.Unmarshal(exported.AppState, &gs))
-			mutateCouncil(t, c.app, gs, edit)
-			bz, err := json.Marshal(gs)
-			require.NoError(t, err)
-			edited := exported
-			edited.AppState = bz
-			require.ErrorContains(t, importExport(t, edited), "must administer its own group and group policy")
-		})
+		for _, withoutService := range []bool{false, true} {
+			t.Run(fmt.Sprintf("%s, without vs_id %v", name, withoutService), func(t *testing.T) {
+				var gs map[string]json.RawMessage
+				require.NoError(t, json.Unmarshal(exported.AppState, &gs))
+				mutateCouncil(t, c.app, gs, edit)
+				if withoutService {
+					mutate(t, c.app, gs, cotypes.ModuleName, func(g *cotypes.GenesisState) {
+						for i := range g.Corporations {
+							if g.Corporations[i].PolicyAddress == victim {
+								g.Corporations[i].VsId = 0
+							}
+						}
+					})
+				}
+				bz, err := json.Marshal(gs)
+				require.NoError(t, err)
+				edited := exported
+				edited.AppState = bz
+				require.ErrorContains(t, importExport(t, edited), "must administer its own group and group policy")
+			})
+		}
 	}
 }
 

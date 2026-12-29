@@ -114,7 +114,8 @@ func (msg *MsgCreateCredentialSchema) ValidateBasic() error {
 const SchemaDraft = "https://json-schema.org/draft/2020-12/schema"
 
 const (
-	// MaxJSONSchemaDepth bounds the nesting of json_schema, so that its validation work grows linearly with its size.
+	// MaxJSONSchemaDepth bounds the nesting of json_schema, so that the checks grow linearly with its size. Its JCS form
+	// grows with the square of the members of one object: about 1 s at 128 kB, all the gas of a block.
 	MaxJSONSchemaDepth = 64
 	// JSONSchemaGasPerByte is charged per byte of json_schema before it is parsed, for the worst case of checking it.
 	JSONSchemaGasPerByte = uint64(750)
@@ -194,12 +195,12 @@ func checkSelfContained(v any, path []string) error {
 	case map[string]any:
 		for _, k := range slices.Sorted(maps.Keys(t)) {
 			if s, ok := t[k].(string); ok {
-				at := "/" + strings.Join(append(path, k), "/")
+				at := func() string { return "/" + strings.Join(append(path, k), "/") }
 				switch {
 				case (k == "$id" || k == "$schema") && len(path) > 0:
-					return fmt.Errorf("%s: only the root of the schema may have a string %s", at, k)
+					return fmt.Errorf("%s: only the root of the schema may have a string %s", at(), k)
 				case (k == "$ref" || k == "$dynamicRef" || k == "$recursiveRef") && !strings.HasPrefix(s, "#"):
-					return fmt.Errorf("%s: %s must start with #, a schema resolves no reference outside itself", at, k)
+					return fmt.Errorf("%s: %s must start with #, a schema resolves no reference outside itself", at(), k)
 				}
 			}
 			if err := checkSelfContained(t[k], append(path, k)); err != nil {
@@ -410,22 +411,35 @@ func firstFailure(err error) string {
 	if !ok {
 		return err.Error()
 	}
-	var failures []string
+	var failures []*jsonschema.ValidationError
 	var walk func(*jsonschema.ValidationError)
 	walk = func(e *jsonschema.ValidationError) {
 		if len(e.Causes) == 0 {
-			failures = append(failures, e.Error())
+			failures = append(failures, e)
 		}
 		for _, c := range e.Causes {
 			walk(c)
 		}
 	}
 	walk(verr)
-	slices.Sort(failures)
+	first := slices.MinFunc(failures, compareFailures).Error()
 	if len(failures) == 1 {
-		return failures[0]
+		return first
 	}
-	return fmt.Sprintf("%s (first of %d failures)", failures[0], len(failures))
+	return fmt.Sprintf("%s (first of %d failures)", first, len(failures))
+}
+
+// compareFailures orders by location, then by text. It builds the text of no location, as each repeats every name above it.
+func compareFailures(a, b *jsonschema.ValidationError) int {
+	if c := slices.Compare(a.InstanceLocation, b.InstanceLocation); c != 0 {
+		return c
+	}
+	text := func(e *jsonschema.ValidationError) string {
+		bare := *e
+		bare.InstanceLocation = nil
+		return bare.Error()
+	}
+	return strings.Compare(text(a), text(b))
 }
 
 // CanonicalizeJCS serializes a JSON string using the JSON Canonicalization Scheme (JCS)

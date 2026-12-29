@@ -22,7 +22,7 @@ func TestGenesis(t *testing.T) {
 	cycleEnd := time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC)
 	account := addr(3, false).String()
 	gs := types.GenesisState{
-		Params: types.NewParams(1, time.Hour),
+		Params: types.NewParams(1, time.Hour, 2, 3),
 		VerifiableServices: []types.VerifiableService{
 			{Id: 2, CorporationId: 7, Vid: vid1, VsAccount: account, Created: created,
 				MsgTypes:      []detypes.MsgType{detypes.MsgType_MSG_TYPE_STORE_DIGEST},

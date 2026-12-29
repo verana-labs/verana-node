@@ -449,6 +449,7 @@ func TestCreateCredentialSchema_RequiresAValidJSONSchema(t *testing.T) {
 	for _, js := range []string{
 		`{"$schema":"https://json-schema.org/draft/2020-12/schema","title":"T","description":"d","type":"object","properties":{"a":{"type":42,"minLength":"x"}},"required":"a"}`,
 		`{"$schema":"not-a-uri","title":"T","description":"d","type":"object","properties":{"a":{"type":"string"}}}`,
+		`{"$schema":"https://json-schema.org/draft/2020-12/schema","title":"T","description":"d","type":"object","properties":{"a":{"type":"string","pattern":"(?=a)"}}}`,
 	} {
 		_, err := f.create(t, func(m *types.MsgCreateCredentialSchema) { m.JsonSchema = js })
 		require.ErrorIs(t, err, types.ErrInvalidJSONSchema)

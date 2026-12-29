@@ -102,7 +102,7 @@ func RunVsParamsJourney(ctx context.Context, client cosmosclient.Client) error {
 	noTransition, noFeePeriod := orig, origDe
 	noTransition.VidRotationMaxTransition = 0
 	noFeePeriod.VsAccountFeePeriod = 0
-	next := vstypes.Params{VsCreationFee: 0, VidRotationMaxTransition: time.Hour}
+	next := vstypes.Params{VsCreationFee: 0, VidRotationMaxTransition: time.Hour, VsMaxPublishedCredentials: 0, VsMaxDocumentSize: 2048}
 	nextDe := detypes.Params{VsAccountFeePeriod: 30 * time.Second}
 	results, err := lib.VsCouncilDecide(client, ctx, "vs params",
 		[]sdk.Msg{&vstypes.MsgUpdateParams{Signer: council, Params: noTransition, Keys: []string{"vid_rotation_max_transition"}}},

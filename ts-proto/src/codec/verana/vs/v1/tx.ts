@@ -87,7 +87,10 @@ export interface MsgUpdateVerifiableService {
    */
   signer: string;
   vsId: Long;
-  /** vs_account is the new VS account; empty clears it. */
+  /**
+   * vs_account is the new VS account, or the current one when only the
+   * configuration changes; empty leaves it as it is.
+   */
   vsAccount: string;
   /**
    * vs_account_msg_types is the VS account configuration trigger: the message
@@ -113,6 +116,11 @@ export interface MsgUpdateVerifiableService {
   reservedVid: string;
   /** release_reserved_vid clears the reserved identifier; not given with reserved_vid. */
   releaseReservedVid: boolean;
+  /**
+   * clear_vs_account clears the VS account, its configuration and budget; not
+   * given with vs_account nor a vs_account_* field.
+   */
+  clearVsAccount: boolean;
 }
 
 /** MsgUpdateVerifiableServiceResponse defines the response for MsgUpdateVerifiableService. */
@@ -542,6 +550,7 @@ function createBaseMsgUpdateVerifiableService(): MsgUpdateVerifiableService {
     vsAccountPeriod: undefined,
     reservedVid: "",
     releaseReservedVid: false,
+    clearVsAccount: false,
   };
 }
 
@@ -578,6 +587,9 @@ export const MsgUpdateVerifiableService = {
     }
     if (message.releaseReservedVid !== false) {
       writer.uint32(80).bool(message.releaseReservedVid);
+    }
+    if (message.clearVsAccount !== false) {
+      writer.uint32(88).bool(message.clearVsAccount);
     }
     return writer;
   },
@@ -669,6 +681,13 @@ export const MsgUpdateVerifiableService = {
 
           message.releaseReservedVid = reader.bool();
           continue;
+        case 11:
+          if (tag !== 88) {
+            break;
+          }
+
+          message.clearVsAccount = reader.bool();
+          continue;
       }
       if ((tag & 7) === 4 || tag === 0) {
         break;
@@ -696,6 +715,7 @@ export const MsgUpdateVerifiableService = {
       vsAccountPeriod: isSet(object.vsAccountPeriod) ? Duration.fromJSON(object.vsAccountPeriod) : undefined,
       reservedVid: isSet(object.reservedVid) ? globalThis.String(object.reservedVid) : "",
       releaseReservedVid: isSet(object.releaseReservedVid) ? globalThis.Boolean(object.releaseReservedVid) : false,
+      clearVsAccount: isSet(object.clearVsAccount) ? globalThis.Boolean(object.clearVsAccount) : false,
     };
   },
 
@@ -731,6 +751,9 @@ export const MsgUpdateVerifiableService = {
     if (message.releaseReservedVid !== false) {
       obj.releaseReservedVid = message.releaseReservedVid;
     }
+    if (message.clearVsAccount !== false) {
+      obj.clearVsAccount = message.clearVsAccount;
+    }
     return obj;
   },
 
@@ -751,6 +774,7 @@ export const MsgUpdateVerifiableService = {
       : undefined;
     message.reservedVid = object.reservedVid ?? "";
     message.releaseReservedVid = object.releaseReservedVid ?? false;
+    message.clearVsAccount = object.clearVsAccount ?? false;
     return message;
   },
 };

@@ -37,20 +37,7 @@ import (
 	vstypes "github.com/verana-labs/verana-node/x/vs/types"
 )
 
-const genesisJSONSchema = `{
-  "$id": "vpr:verana:council-test:cs:ID",
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "ExampleCredential",
-  "description": "ExampleCredential using JsonSchema",
-  "type": "object",
-  "properties": {
-    "credentialSubject": {
-      "type": "object",
-      "properties": {"id": {"type": "string", "format": "uri"}},
-      "required": ["id"]
-    }
-  }
-}`
+const genesisJSONSchema = `{"$id":"vpr:verana:council-test:cs:ID","$schema":"https://json-schema.org/draft/2020-12/schema","description":"ExampleCredential using JsonSchema","properties":{"credentialSubject":{"properties":{"id":{"format":"uri","type":"string"}},"required":["id"],"type":"object"}},"title":"ExampleCredential","type":"object"}`
 
 func genesisSchema(id uint64, roots ...uint64) cstypes.CredentialSchema {
 	created := genesisTime.Add(time.Second)
@@ -420,5 +407,5 @@ func TestExportImport_ModuleEntities(t *testing.T) {
 	got, err := renamed.CredentialschemaKeeper.CredentialSchema.Get(rctx, 1)
 	require.NoError(t, err)
 	require.Equal(t, stored.JsonSchema, got.JsonSchema)
-	require.Contains(t, got.JsonSchema, `"$id": "vpr:verana:council-test:cs:1"`)
+	require.Contains(t, got.JsonSchema, `"$id":"vpr:verana:council-test:cs:1"`)
 }

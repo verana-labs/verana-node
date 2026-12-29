@@ -361,7 +361,7 @@
         },
         "vs_account": {
           "type": "string",
-          "description": "vs_account is the new VS account; empty clears it."
+          "description": "vs_account is the new VS account, or the current one when only the\nconfiguration changes; empty leaves it as it is."
         },
         "vs_account_msg_types": {
           "type": "array",
@@ -397,6 +397,10 @@
         "release_reserved_vid": {
           "type": "boolean",
           "description": "release_reserved_vid clears the reserved identifier; not given with reserved_vid."
+        },
+        "clear_vs_account": {
+          "type": "boolean",
+          "description": "clear_vs_account clears the VS account, its configuration and budget; not\ngiven with vs_account nor a vs_account_* field."
         }
       },
       "description": "MsgUpdateVerifiableService sets, replaces or clears the VS account of an\nentry of corporation, and the identifier it reserves. On the group-proposal\npath `signer` equals `corporation`."
@@ -415,6 +419,16 @@
         },
         "vid_rotation_max_transition": {
           "type": "string"
+        },
+        "vs_max_published_credentials": {
+          "type": "string",
+          "format": "uint64",
+          "title": "credentials trust resolution reads beyond the essential ones; not enforced"
+        },
+        "vs_max_document_size": {
+          "type": "string",
+          "format": "uint64",
+          "title": "largest response body in bytes trust resolution accepts; not enforced"
         }
       },
       "description": "Params holds the Verifiable Service group of GlobalVariables."

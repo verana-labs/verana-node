@@ -44,6 +44,7 @@ export const MsgUpdateVerifiableServiceAminoConverter: AminoConverter = {
     vs_account_period: durationToAmino(m.vsAccountPeriod),
     reserved_vid: m.reservedVid || undefined,
     release_reserved_vid: m.releaseReservedVid || undefined,
+    clear_vs_account: m.clearVsAccount || undefined,
   }),
   fromAmino: (a: any) =>
     MsgUpdateVerifiableService.fromPartial({
@@ -57,6 +58,7 @@ export const MsgUpdateVerifiableServiceAminoConverter: AminoConverter = {
       vsAccountPeriod: aminoToDuration(a.vs_account_period),
       reservedVid: a.reserved_vid ?? "",
       releaseReservedVid: a.release_reserved_vid ?? false,
+      clearVsAccount: a.clear_vs_account ?? false,
     }),
 };
 

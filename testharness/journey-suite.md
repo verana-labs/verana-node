@@ -113,5 +113,5 @@ App and keeper tests of the node cover these:
 - The council's `MsgUpdateParams` of `ac`, `co`, `cs`, `de`, `di`, `ec`, `td` and `xr` (`app/group_path_test.go`
   and each module's `msg_update_params_test.go`), including a new `tu_decay_rate`, which td stores as the pending
   rate (`app/params_proposal_test.go`). Built-in journeys send only those of `gf`, `vs` and `ds`.
-- The group messages `MsgUpdateGroupMembers` and `MsgWithdrawProposal` (`app/council_test.go`,
+- The group messages `MsgLeaveGroup`, `MsgUpdateGroupMembers` and `MsgWithdrawProposal` (`app/council_test.go`,
   `app/exchange_fee_test.go`).
