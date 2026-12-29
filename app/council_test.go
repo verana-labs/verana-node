@@ -443,6 +443,67 @@ func TestInitChain_PrebakedFencedProposalFailsAtExecution(t *testing.T) {
 	require.Contains(t, res.TxResults[0].Log+fmt.Sprint(res.TxResults[0].Events), "not allowed under proof of authority")
 }
 
+func TestInitChain_PrebakedProposalsAreFencedByTheGroupRouter(t *testing.T) {
+	council := func(msg sdk.Msg) func([]corp) (string, sdk.Msg) {
+		return func([]corp) (string, sdk.Msg) { return app.CouncilAuthority, msg }
+	}
+	short := stakingtypes.DefaultParams()
+	short.UnbondingTime = time.Second
+	window := &group.MsgUpdateGroupPolicyDecisionPolicy{Admin: app.CouncilAuthority, GroupPolicyAddress: app.CouncilAuthority}
+	require.NoError(t, window.SetDecisionPolicy(&group.PercentageDecisionPolicy{
+		Percentage: poatypes.CouncilPercentage, Windows: &group.DecisionPolicyWindows{VotingPeriod: time.Second},
+	}))
+	for _, tc := range []struct {
+		name  string
+		build func(corps []corp) (policy string, msg sdk.Msg)
+		err   string
+	}{
+		{"unbonding_time below the evidence window", council(&stakingtypes.MsgUpdateParams{Authority: app.CouncilAuthority, Params: short}), "below the evidence max_age_duration"},
+		{"slash fraction", council(&slashingtypes.MsgUpdateParams{Authority: app.CouncilAuthority, Params: slashingtypes.DefaultParams()}), "slash_fraction_downtime must be 0"},
+		{"council voting period", council(window), "council voting period 1s outside"},
+		{"corporation admin", func(corps []corp) (string, sdk.Msg) {
+			return corps[1].policy.String(), &group.MsgUpdateGroupAdmin{Admin: corps[1].policy.String(), GroupId: 3, NewAdmin: corps[2].member().String()}
+		}, "must stay its policy"},
+		{"corporation policy admin", func(corps []corp) (string, sdk.Msg) {
+			policy := corps[1].policy.String()
+			return policy, &group.MsgUpdateGroupPolicyAdmin{Admin: policy, GroupPolicyAddress: policy, NewAdmin: corps[2].member().String()}
+		}, "must stay its policy"},
+		{"council vote through authz", func(corps []corp) (string, sdk.Msg) {
+			vote, err := codectypes.NewAnyWithValue(&group.MsgVote{ProposalId: 2, Voter: corps[2].policy.String(), Option: group.VOTE_OPTION_YES})
+			require.NoError(t, err)
+			return corps[1].policy.String(), &authz.MsgExec{Grantee: corps[1].policy.String(), Msgs: []*codectypes.Any{vote}}
+		}, "must be executed through a proposal of"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			a := newTestApp(t)
+			gs, corps := councilGenesis(t, a, 3)
+			policy, msg := tc.build(corps)
+			mutateCouncil(t, a, gs, func(cg *group.GenesisState) {
+				prebake(t, cg, group.PROPOSAL_STATUS_ACCEPTED, msg)
+				// proposal 2 is what the wrapped vote names
+				voted := *cg.Proposals[0]
+				voted.Id, voted.Messages = 2, nil
+				cg.Proposals[0].GroupPolicyAddress = policy
+				cg.Proposals = append(cg.Proposals, &voted)
+				cg.ProposalSeq = 2
+			})
+			require.NoError(t, initChain(t, a, gs))
+			c := &liveChain{app: a, now: time.Unix(0, 0).UTC()}
+			c.block(t)
+			res := c.block(t, c.signed(t, corps[0].key, &group.MsgExec{ProposalId: 1, Executor: corps[0].member().String()})).TxResults[0]
+			require.Zero(t, res.Code, res.Log)
+			var result, logs string
+			for _, ev := range res.Events {
+				if ev.Type == "cosmos.group.v1.EventExec" {
+					result, logs = attr(ev, "result"), attr(ev, "logs")
+				}
+			}
+			require.Equal(t, group.PROPOSAL_EXECUTOR_RESULT_FAILURE.String(), result)
+			require.Contains(t, logs, tc.err)
+		})
+	}
+}
+
 func TestInitChain_KeepsHistoricalProposals(t *testing.T) {
 	a := newTestApp(t)
 	gs, _ := councilGenesis(t, a, 3)
@@ -460,7 +521,7 @@ func TestInitChain_SeatIgnoresNetworkFrameworkAcceptance(t *testing.T) {
 	at := time.Unix(0, 0).UTC()
 	// an exported genesis, whose network framework may have moved on
 	price := math.LegacyMustNewDecFromStr("0.25")
-	mutate(t, a, gs, tdtypes.ModuleName, func(g *tdtypes.GenesisState) { g.NetworkGasPriceNative = &price })
+	mutate(t, a, gs, tdtypes.ModuleName, func(g *tdtypes.GenesisState) { g.NetworkGasPriceNative, g.LastBlockTime = &price, &at })
 	mutate(t, a, gs, gftypes.ModuleName, func(g *gftypes.GenesisState) {
 		gfvID, gfdID := g.GfvCounter+1, g.GfdCounter+1
 		g.Versions = append(g.Versions, gftypes.GovernanceFrameworkVersion{Id: gfvID, Created: at, Version: 2, ActiveSince: &at})

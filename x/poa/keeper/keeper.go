@@ -22,6 +22,7 @@ type Keeper struct {
 	cdc          codec.Codec
 	addressCodec address.Codec
 	staking      types.StakingKeeper
+	slashing     types.SlashingKeeper
 	consensus    types.ConsensusKeeper
 	corporations types.CorporationKeeper
 	groups       types.GroupKeeper
@@ -31,13 +32,13 @@ type Keeper struct {
 	Holds  collections.Map[sdk.ValAddress, types.ValidatorHold]
 }
 
-func NewKeeper(storeService corestore.KVStoreService, authority string, cdc codec.Codec, addressCodec address.Codec, sk types.StakingKeeper, consensus types.ConsensusKeeper, ck types.CorporationKeeper, gk types.GroupKeeper, router types.MessageRouter) Keeper {
+func NewKeeper(storeService corestore.KVStoreService, authority string, cdc codec.Codec, addressCodec address.Codec, sk types.StakingKeeper, slk types.SlashingKeeper, consensus types.ConsensusKeeper, ck types.CorporationKeeper, gk types.GroupKeeper, router types.MessageRouter) Keeper {
 	if _, err := addressCodec.StringToBytes(authority); err != nil {
 		panic(fmt.Sprintf("invalid poa authority %q: %v", authority, err))
 	}
 	sb := collections.NewSchemaBuilder(storeService)
 	k := Keeper{
-		authority: authority, cdc: cdc, addressCodec: addressCodec, staking: sk, consensus: consensus, corporations: ck, groups: gk, router: router,
+		authority: authority, cdc: cdc, addressCodec: addressCodec, staking: sk, slashing: slk, consensus: consensus, corporations: ck, groups: gk, router: router,
 		Holds: collections.NewMap(sb, types.HoldsKey, "holds", sdk.ValAddressKey, codec.CollValue[types.ValidatorHold](cdc)),
 	}
 	schema, err := sb.Build()

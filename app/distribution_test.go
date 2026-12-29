@@ -29,7 +29,7 @@ import (
 )
 
 // DIST-1 with the real keepers: the genesis validator signs every block of epoch 0, a validator seated in block 10
-// misses two of the blocks its uptime is measured over, then council, foundation and the burn of the rest.
+// misses the first three blocks of its seat and two more, then council, foundation and the burn of the rest.
 func TestEpochBoundary_PaysOutThePool(t *testing.T) {
 	a := newTestApp(t)
 	gs, corps := councilGenesis(t, a, 3)
@@ -101,29 +101,29 @@ func TestEpochBoundary_PaysOutThePool(t *testing.T) {
 	balance := func(addr sdk.AccAddress) math.Int {
 		return a.BankKeeper.GetBalance(ctx, addr, tdtypes.BondDenom).Amount
 	}
-	// 100 × 10^6 in full; 50 of 58 blocks at 45/47 = (0.957446... − 0.90) / 0.09 of it, its first 3 blocks out of the uptime
+	// 100 × 10^6 in full; 45 of its 50 member blocks is the minimum uptime, which pays nothing
 	require.Equal(t, math.NewInt(100_000_000), balance(corps[0].policy))
-	require.Equal(t, math.NewInt(55_025_678), balance(corps[1].policy))
+	require.Equal(t, "0", balance(corps[1].policy).String())
 	require.Equal(t, math.NewInt(30_000_000), balance(sdk.MustAccAddressFromBech32(app.CouncilAuthority)))
 	require.Equal(t, math.NewInt(20_000_000), balance(foundation))
 	require.True(t, balance(pool).IsZero())
-	burned := math.NewInt(500_000_000 - 100_000_000 - 55_025_678 - 30_000_000 - 20_000_000)
+	burned := math.NewInt(500_000_000 - 100_000_000 - 30_000_000 - 20_000_000)
 	require.Equal(t, supply.Sub(burned), a.BankKeeper.GetSupply(ctx, tdtypes.BondDenom).Amount)
 
-	pays := map[string][4]string{}
+	pays := map[string][3]string{}
 	var closed []string
 	for _, ev := range res.Events {
 		switch {
 		case ev.Type == dstypes.EventTypePayValidator:
-			pays[attr(ev, dstypes.AttributeKeyValidator)] = [4]string{attr(ev, dstypes.AttributeKeySignedBlocks), attr(ev, dstypes.AttributeKeyMemberBlocks),
-				attr(ev, dstypes.AttributeKeySeatDelayBlocks), attr(ev, dstypes.AttributeKeyValidatorPayout)}
+			pays[attr(ev, dstypes.AttributeKeyValidator)] = [3]string{attr(ev, dstypes.AttributeKeySignedBlocks), attr(ev, dstypes.AttributeKeyMemberBlocks),
+				attr(ev, dstypes.AttributeKeyValidatorPayout)}
 		case ev.Type == dstypes.EventTypeCloseEpoch && attr(ev, sdk.AttributeKeyModule) == dstypes.ModuleName:
 			closed = append(closed, attr(ev, dstypes.AttributeKeyEpochBlocks), attr(ev, dstypes.AttributeKeyBurned))
 		}
 	}
-	require.Equal(t, map[string][4]string{
-		corps[0].policy.String(): {"58", "58", "0", "100000000"},
-		corps[1].policy.String(): {"45", "50", "3", "55025678"},
+	require.Equal(t, map[string][3]string{
+		corps[0].policy.String(): {"58", "58", "100000000"},
+		corps[1].policy.String(): {"45", "50", "0"},
 	}, pays)
 	require.Equal(t, []string{"58", burned.String()}, closed)
 }

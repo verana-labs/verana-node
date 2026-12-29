@@ -1,6 +1,7 @@
 package app
 
 import (
+	"errors"
 	"fmt"
 	"math"
 	"math/rand"
@@ -10,11 +11,14 @@ import (
 
 	sdkmath "cosmossdk.io/math"
 	abci "github.com/cometbft/cometbft/abci/types"
+	cmtproto "github.com/cometbft/cometbft/proto/tendermint/types"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	sdkerrors "github.com/cosmos/cosmos-sdk/types/errors"
 	authtypes "github.com/cosmos/cosmos-sdk/x/auth/types"
 	banktypes "github.com/cosmos/cosmos-sdk/x/bank/types"
 	"github.com/cosmos/cosmos-sdk/x/feegrant"
+	poolkeeper "github.com/cosmos/cosmos-sdk/x/protocolpool/keeper"
+	pooltypes "github.com/cosmos/cosmos-sdk/x/protocolpool/types"
 	upgradetypes "github.com/cosmos/cosmos-sdk/x/upgrade/types"
 	"github.com/stretchr/testify/require"
 
@@ -118,14 +122,160 @@ func TestPrepareProposal_StopsAtTheTimeBudget(t *testing.T) {
 	require.Equal(t, [][]byte{first}, e.prepareProposal(t, proposalMaxTxBytes, first, second))
 }
 
-// At an upgrade height the replay would run before the migrations: the default selection applies.
-func TestPrepareProposal_DefaultSelectionAtUpgradeHeight(t *testing.T) {
+// At an upgrade height the replay would run before the migrations and no fee can be checked: the block is empty.
+func TestPrepareProposal_EmptyAtUpgradeHeight(t *testing.T) {
 	e := newFeeGranterEnv(t)
 	require.NoError(t, e.app.UpgradeKeeper.ScheduleUpgrade(e.nextBlockCtx(), upgradetypes.Plan{Name: "next", Height: e.height + 2}))
 	e.finalize(t)
 
 	drain, giant := e.drainPair(t)
-	require.Equal(t, [][]byte{drain, giant}, e.prepareProposal(t, proposalMaxTxBytes, drain, giant))
+	require.Empty(t, e.prepareProposal(t, proposalMaxTxBytes, drain, giant))
+}
+
+// A panic in the selection gives an empty block, never the unchecked candidates.
+func TestPrepareProposal_EmptyOnPanic(t *testing.T) {
+	e := newFeeGranterEnv(t)
+	drain, giant := e.drainPair(t)
+	proposalClock = func() time.Time { panic("clock") }
+	t.Cleanup(func() { proposalClock = time.Now })
+	require.Empty(t, e.prepareProposal(t, proposalMaxTxBytes, drain, giant))
+}
+
+// A failing BeginBlock leaves nothing to replay on: the proposer offers an empty block and only that is accepted.
+func TestProposal_EmptyWhenBeginBlockFails(t *testing.T) {
+	for name, breakPool := range map[string]func(sdk.Context, *App) error{
+		"panics": func(ctx sdk.Context, a *App) error {
+			params, err := a.ProtocolPoolKeeper.Params.Get(ctx)
+			params.DistributionFrequency = 0
+			return errors.Join(err, a.ProtocolPoolKeeper.Params.Set(ctx, params))
+		},
+		"returns an error": func(ctx sdk.Context, a *App) error { return a.ProtocolPoolKeeper.Params.Remove(ctx) },
+	} {
+		t.Run(name, func(t *testing.T) {
+			e := newFeeGranterEnv(t)
+			drain, giant := e.drainPair(t)
+			ctx := e.app.NewUncachedContext(false, cmtproto.Header{ChainID: feeGranterChainID, Height: e.height, Time: e.now})
+			require.NoError(t, breakPool(ctx, e.app))
+
+			require.Empty(t, e.prepareProposal(t, proposalMaxTxBytes, drain, giant))
+			require.False(t, e.processProposal(t, drain))
+			// the handler alone: the optimistic execution an acceptance starts would fail as FinalizeBlock does
+			res, err := e.app.newProcessProposalHandler()(ctx, &abci.RequestProcessProposal{Height: e.height + 1, Time: e.now})
+			require.NoError(t, err)
+			require.Equal(t, abci.ResponseProcessProposal_ACCEPT, res.Status)
+		})
+	}
+}
+
+// NET-FEE-2: the replay runs on the state BeginBlock leaves, so a credit it makes counts before the fees.
+func TestProposal_ReplayRunsBeginBlock(t *testing.T) {
+	e := newFeeGranterEnv(t)
+	payer := e.opAddr()
+	const before, credit = 3 * envFee, 10 * envFee
+	ctx := e.nextBlockCtx()
+	require.NoError(t, e.app.ProtocolPoolKeeper.Params.Set(ctx,
+		pooltypes.Params{EnabledDistributionDenoms: []string{"uvna"}, DistributionFrequency: 1}))
+	_, err := poolkeeper.NewMsgServerImpl(e.app.ProtocolPoolKeeper).CreateContinuousFund(ctx, &pooltypes.MsgCreateContinuousFund{
+		Authority: CouncilAuthority, Recipient: payer.String(), Percentage: sdkmath.LegacyOneDec(),
+	})
+	require.NoError(t, err)
+	require.NoError(t, e.app.BankKeeper.SendCoins(ctx, payer, e.other, uvnaCoins(e.uvna(payer)-before)))
+	e.finalize(t)
+	escrow := authtypes.NewModuleAddress(pooltypes.ProtocolPoolEscrowAccount)
+	res := e.finalize(t, e.signedTxWith(t, e.exec, nil, envGas, uvnaCoins(envFee),
+		&banktypes.MsgSend{FromAddress: e.execAddr().String(), ToAddress: escrow.String(), Amount: uvnaCoins(credit)}))
+	require.Zero(t, res[0].Code, res[0].Log)
+
+	// the first transaction needs the credit and leaves less than a fee
+	first := e.signedTxAt(t, e.op, nil, 0, envGas, uvnaCoins(envFee),
+		&banktypes.MsgSend{FromAddress: payer.String(), ToAddress: e.other.String(), Amount: uvnaCoins(before + credit - envFee - 1)})
+	second := e.signedTxAt(t, e.op, nil, 1, envGas, uvnaCoins(envFee),
+		&banktypes.MsgSend{FromAddress: payer.String(), ToAddress: e.other.String(), Amount: uvnaCoins(1)})
+	require.Equal(t, [][]byte{first}, e.prepareProposal(t, proposalMaxTxBytes, first, second))
+	require.False(t, e.processProposal(t, first, second))
+	require.True(t, e.processProposal(t, first))
+	res = e.finalize(t, first)
+	require.Zero(t, res[0].Code, res[0].Log)
+}
+
+// A normal block and an epoch-boundary block are both proposed and accepted.
+func TestProposal_EpochBoundaryBlock(t *testing.T) {
+	e := newFeeGranterEnv(t)
+	closed := func() uint64 {
+		epoch, err := e.app.TrustdepositKeeper.LastClosedEpoch.Get(e.app.NewContext(true))
+		if err != nil {
+			return 0
+		}
+		return epoch + 1
+	}
+	send := &banktypes.MsgSend{FromAddress: e.opAddr().String(), ToAddress: e.other.String(), Amount: uvnaCoins(1)}
+	for _, after := range []time.Duration{time.Second, 400 * 24 * time.Hour} {
+		e.now = e.now.Add(after)
+		was := closed()
+		tx := e.signedTxWith(t, e.op, nil, envGas, uvnaCoins(envFee), send)
+		built := e.prepareProposal(t, proposalMaxTxBytes, tx)
+		require.Equal(t, [][]byte{tx}, built)
+		require.True(t, e.processProposal(t, built...))
+		res := e.finalize(t, built...)
+		require.Zero(t, res[0].Code, res[0].Log)
+		require.Equal(t, after > time.Hour, closed() > was, "boundary after %s", after)
+	}
+}
+
+// With a missed vote and an equivocation in the request, the block after a replay has the app hash of a node that
+// never ran the proposal handlers.
+func TestProposal_ReplayLeavesNoTrace(t *testing.T) {
+	e, gen := newFeeGranterGenesis(t)
+	other, _ := newFeeGranterGenesis(t)
+	control := *e
+	control.app = other.app
+	for _, env := range []*feeGranterEnv{e, &control} {
+		require.NoError(t, env.initChain(gen))
+		env.finalize(t)
+		env.seed(t)
+	}
+
+	validators, err := e.app.StakingKeeper.GetAllValidators(e.app.NewContext(true))
+	require.NoError(t, err)
+	require.Len(t, validators, 1)
+	consAddr, err := validators[0].GetConsAddr()
+	require.NoError(t, err)
+	val := abci.Validator{Address: consAddr, Power: 1}
+	evidence := []abci.Misbehavior{{
+		Type: abci.MisbehaviorType_DUPLICATE_VOTE, Validator: val, Height: e.height, Time: e.now, TotalVotingPower: 1,
+	}}
+	const absent = cmtproto.BlockIDFlagAbsent
+	send := e.signedTx(t, e.exec, nil, &banktypes.MsgSend{FromAddress: e.execAddr().String(), ToAddress: e.other.String(), Amount: uvnaCoins(1)})
+
+	height, hash := e.height+1, []byte("replay-leaves-no-trace")
+	built, err := e.app.PrepareProposal(&abci.RequestPrepareProposal{
+		Height: height, Time: e.now, Txs: [][]byte{send}, MaxTxBytes: proposalMaxTxBytes, Misbehavior: evidence,
+		LocalLastCommit: abci.ExtendedCommitInfo{Votes: []abci.ExtendedVoteInfo{{Validator: val, BlockIdFlag: absent}}},
+	})
+	require.NoError(t, err)
+	require.Equal(t, [][]byte{send}, built.Txs)
+	commit := abci.CommitInfo{Votes: []abci.VoteInfo{{Validator: val, BlockIdFlag: absent}}}
+	accepted, err := e.app.ProcessProposal(&abci.RequestProcessProposal{
+		Height: height, Time: e.now, Txs: built.Txs, Hash: hash, Misbehavior: evidence, ProposedLastCommit: commit,
+	})
+	require.NoError(t, err)
+	require.Equal(t, abci.ResponseProcessProposal_ACCEPT, accepted.Status)
+
+	var hashes [][]byte
+	for _, env := range []*feeGranterEnv{e, &control} {
+		res, err := env.app.FinalizeBlock(&abci.RequestFinalizeBlock{
+			Height: height, Time: env.now, Txs: built.Txs, Hash: hash, Misbehavior: evidence, DecidedLastCommit: commit,
+		})
+		require.NoError(t, err)
+		require.Zero(t, res.TxResults[0].Code, res.TxResults[0].Log)
+		_, err = env.app.Commit()
+		require.NoError(t, err)
+		jailed, err := env.app.StakingKeeper.GetAllValidators(env.app.NewContext(true))
+		require.NoError(t, err)
+		require.True(t, jailed[0].Jailed, "the evidence took effect")
+		hashes = append(hashes, res.AppHash)
+	}
+	require.Equal(t, hashes[1], hashes[0])
 }
 
 var proposalHashes atomic.Uint64
@@ -231,9 +381,8 @@ func TestProcessProposal_SponsorFallbackAfterEarlierDraw(t *testing.T) {
 	require.True(t, e.processProposal(t, first))
 }
 
-// At an upgrade height the replay would run before the migrations: the block is accepted as it stands, as the
-// proposer's default selection is.
-func TestProcessProposal_AcceptsAtUpgradeHeight(t *testing.T) {
+// At an upgrade height no fee can be checked: only an empty block is accepted.
+func TestProcessProposal_OnlyEmptyAtUpgradeHeight(t *testing.T) {
 	e := newFeeGranterEnv(t)
 	drain, giant := e.drainPair(t)
 	require.False(t, e.processProposal(t, drain, giant))
@@ -241,7 +390,9 @@ func TestProcessProposal_AcceptsAtUpgradeHeight(t *testing.T) {
 	require.NoError(t, e.app.UpgradeKeeper.ScheduleUpgrade(e.nextBlockCtx(), upgradetypes.Plan{Name: "next", Height: e.height + 2}))
 	e.finalize(t)
 	drain, giant = e.drainPair(t)
-	require.True(t, e.processProposal(t, drain, giant))
+	require.False(t, e.processProposal(t, drain, giant))
+	require.False(t, e.processProposal(t, drain))
+	require.True(t, e.processProposal(t))
 }
 
 // Whatever transactions the proposer is offered, the block it builds is accepted, and the block with an unpaid
@@ -292,35 +443,6 @@ func TestProcessProposal_AcceptsWhatPrepareProposalBuilds(t *testing.T) {
 		for i, res := range e.finalize(t, built...) {
 			require.NotEqual(t, sdkerrors.ErrInsufficientFee.ABCICode(), res.Code, "round %d tx %d: %s", round, i, res.Log)
 			require.NotEqual(t, sdkerrors.ErrWrongSequence.ABCICode(), res.Code, "round %d tx %d: %s", round, i, res.Log)
-		}
-	}
-}
-
-// The replay of a proposal runs no PreBlocker and no BeginBlocker, so none of them may debit an account that
-// pays fees: a module account holds what they move.
-func TestBlockStartersDebitNoAccount(t *testing.T) {
-	e := newFeeGranterEnv(t)
-	balances := func(ctx sdk.Context) map[string]sdkmath.Int {
-		out := map[string]sdkmath.Int{}
-		e.app.BankKeeper.IterateAllBalances(ctx, func(addr sdk.AccAddress, coin sdk.Coin) bool {
-			if _, module := e.app.AccountKeeper.GetAccount(ctx, addr).(sdk.ModuleAccountI); !module {
-				out[addr.String()+"/"+coin.Denom] = coin.Amount
-			}
-			return false
-		})
-		return out
-	}
-	require.NotEmpty(t, balances(e.nextBlockCtx()))
-	for _, after := range []time.Duration{time.Second, 24 * time.Hour, 400 * 24 * time.Hour} {
-		ctx, _ := e.nextBlockCtx().WithBlockTime(e.now.Add(after)).CacheContext()
-		before := balances(ctx)
-		_, err := e.app.PreBlocker(ctx, &abci.RequestFinalizeBlock{Height: e.height + 1, Time: e.now.Add(after)})
-		require.NoError(t, err)
-		_, err = e.app.BeginBlocker(ctx)
-		require.NoError(t, err)
-		for key, was := range before {
-			now, ok := balances(ctx)[key]
-			require.True(t, ok && !now.LT(was), "%s went from %s to %s", key, was, now)
 		}
 	}
 }

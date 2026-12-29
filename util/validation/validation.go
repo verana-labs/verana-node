@@ -155,8 +155,7 @@ func IsValidDocURL(s string) bool {
 	case strings.HasPrefix(s, "ipfs:"):
 		return true
 	case strings.HasPrefix(s, "https:"):
-		u, err := url.Parse(s)
-		return err == nil && u.Hostname() != ""
+		return uriHost(s) != ""
 	}
 	return false
 }

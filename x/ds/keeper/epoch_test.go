@@ -5,7 +5,6 @@ import (
 	"errors"
 	"testing"
 
-	"cosmossdk.io/collections"
 	"cosmossdk.io/math"
 	abci "github.com/cometbft/cometbft/abci/types"
 	cmtproto "github.com/cometbft/cometbft/proto/tendermint/types"
@@ -53,20 +52,20 @@ func TestCountBlock(t *testing.T) {
 	require.NoError(t, f.keeper.CountBlock(lastCommit(vote(seatedCons, cmtproto.BlockIDFlagCommit))))
 
 	for _, tc := range []struct {
-		val                   sdk.ValAddress
-		signed, member, delay uint64
+		val            sdk.ValAddress
+		signed, member uint64
 	}{
-		{signer, 4, 4, 0},
-		{absent, 0, 4, 0},
-		{nilVoter, 4, 4, 0},
-		{unknown, 0, 4, 0},
-		{jailed, 0, 4, 0},
-		{unbonded, 0, 4, 0},
-		{seated, 1, 4, 3},
+		{signer, 4, 4},
+		{absent, 0, 4},
+		{nilVoter, 4, 4},
+		{unknown, 0, 4},
+		{jailed, 0, 4},
+		{unbonded, 0, 4},
+		{seated, 1, 4},
 	} {
 		got, err := f.keeper.ValidatorBlocks.Get(f.ctx, tc.val)
 		require.NoError(t, err)
-		require.Equal(t, types.ValidatorBlocks{SignedBlocks: tc.signed, MemberBlocks: tc.member, SeatDelayBlocks: tc.delay}, got)
+		require.Equal(t, types.ValidatorBlocks{SignedBlocks: tc.signed, MemberBlocks: tc.member}, got)
 	}
 	has, err := f.keeper.ValidatorBlocks.Has(f.ctx, removed)
 	require.NoError(t, err)
@@ -110,46 +109,55 @@ func TestCountBlock_JailedAndUnjailed(t *testing.T) {
 	require.Equal(t, types.ValidatorBlocks{SignedBlocks: 7, MemberBlocks: 7}, got)
 }
 
-// Only the first blocks of a seat are left out of the uptime; a seat that ends
-// is forgotten, and a new seat of the same operator has its own delay.
-func TestCountBlock_SeatDelay(t *testing.T) {
-	f := initFixture(t)
-	_, signerCons := f.addValidator(t, "signer", 10)
-	seated, _ := f.addValidator(t, "seated", 10)
-	count := func(height int64) {
-		require.NoError(t, f.keeper.CountBlock(f.ctx.WithBlockHeight(height).WithVoteInfos([]abci.VoteInfo{vote(signerCons, cmtproto.BlockIDFlagCommit)})))
-	}
-	seatHeight := func() (uint64, bool) {
-		h, err := f.keeper.SeatHeight.Get(f.ctx, seated)
-		if errors.Is(err, collections.ErrNotFound) {
-			return 0, false
-		}
-		require.NoError(t, err)
-		return h, true
-	}
+// The blocks a new seat misses before it reaches the last commit lower its
+// ratio, and the memberships of one epoch add up.
+func TestCountBlock_JoinedMidEpoch(t *testing.T) {
+	const epochBlocks = 400
+	for _, tc := range []struct {
+		name                   string
+		stints                 []int // member blocks of each membership
+		signed, member, payout string
+	}{
+		{"short membership", []int{50}, "47", "50", "111"},
+		{"long membership", []int{300}, "297", "300", "1500"},
+		{"removed and added again", []int{150, 150}, "294", "300", "1333"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			f := initFixture(t)
+			setBudgets(t, f, nil)
+			_, signerCons := f.addValidator(t, "signer", 10)
+			joined, joinedCons := f.addValidator(t, "joined", 0)
+			height := int64(1)
+			count := func(votes ...abci.VoteInfo) {
+				height++
+				votes = append(votes, vote(signerCons, cmtproto.BlockIDFlagCommit))
+				require.NoError(t, f.keeper.CountBlock(f.ctx.WithBlockHeight(height).WithVoteInfos(votes)))
+			}
+			for _, blocks := range tc.stints {
+				f.staking.validators[1].Tokens = math.NewInt(10)
+				for i := range blocks {
+					// the last commit lists a new seat from its fourth block
+					if i < 3 {
+						count()
+					} else {
+						count(vote(joinedCons, cmtproto.BlockIDFlagCommit))
+					}
+				}
+				f.staking.validators[1].Tokens = math.ZeroInt()
+				count()
+			}
+			for height <= epochBlocks {
+				count()
+			}
+			f.fundPool(10_000)
 
-	// seated at 10 and still out of the last commit at 13
-	for h := int64(10); h <= 13; h++ {
-		count(h)
+			require.NoError(t, f.keeper.PayoutEpoch(f.ctx, 1))
+			pay := payValidatorAttrs(t, f.ctx)[sdk.AccAddress(joined).String()]
+			require.Equal(t, tc.signed, pay[types.AttributeKeySignedBlocks])
+			require.Equal(t, tc.member, pay[types.AttributeKeyMemberBlocks])
+			require.Equal(t, tc.payout, pay[types.AttributeKeyValidatorPayout])
+		})
 	}
-	h, ok := seatHeight()
-	require.True(t, ok)
-	require.Equal(t, uint64(10), h)
-	// removed at 14, seated again at 15
-	f.staking.validators[1].Tokens = math.ZeroInt()
-	count(14)
-	_, ok = seatHeight()
-	require.False(t, ok)
-	f.staking.validators[1].Tokens = math.NewInt(10)
-	count(15)
-	count(16)
-	h, ok = seatHeight()
-	require.True(t, ok)
-	require.Equal(t, uint64(15), h)
-
-	got, err := f.keeper.ValidatorBlocks.Get(f.ctx, seated)
-	require.NoError(t, err)
-	require.Equal(t, types.ValidatorBlocks{MemberBlocks: 6, SeatDelayBlocks: 5}, got)
 }
 
 // budgets in minor units; the mock rate converts 1 minor unit to 2 uvna.
@@ -293,35 +301,9 @@ func TestPayoutEpoch(t *testing.T) {
 			types.AttributeKeyValidator:       sdk.AccAddress(tc.val).String(),
 			types.AttributeKeySignedBlocks:    tc.signed,
 			types.AttributeKeyMemberBlocks:    tc.member,
-			types.AttributeKeySeatDelayBlocks: "0",
 			types.AttributeKeyValidatorPayout: tc.payout,
 		}, pays[sdk.AccAddress(tc.val).String()])
 	}
-}
-
-// The budget is pro-rated to the member blocks of a seat, and the uptime is
-// measured over those the last commit could carry.
-func TestPayoutEpoch_SeatDelay(t *testing.T) {
-	f := initFixture(t)
-	setBudgets(t, f, nil)
-	seated, _ := f.addValidator(t, "seated", 10)
-	unjailed, _ := f.addValidator(t, "unjailed", 10)
-	late, _ := f.addValidator(t, "late", 10)
-	setBlocks(t, f, 100, map[string]types.ValidatorBlocks{
-		seated.String():   {SignedBlocks: 47, MemberBlocks: 50, SeatDelayBlocks: 3},
-		unjailed.String(): {SignedBlocks: 95, MemberBlocks: 100},
-		late.String():     {MemberBlocks: 2, SeatDelayBlocks: 2},
-	})
-	f.fundPool(10_000)
-
-	require.NoError(t, f.keeper.PayoutEpoch(f.ctx, 1))
-	requireAmount(t, 1000, f.balance(sdk.AccAddress(seated)))
-	requireAmount(t, 1111, f.balance(sdk.AccAddress(unjailed)))
-	requireAmount(t, 0, f.balance(sdk.AccAddress(late)))
-	pays := payValidatorAttrs(t, f.ctx)
-	require.Equal(t, "3", pays[sdk.AccAddress(seated).String()][types.AttributeKeySeatDelayBlocks])
-	require.Equal(t, "50", pays[sdk.AccAddress(seated).String()][types.AttributeKeyMemberBlocks])
-	require.Equal(t, "0", pays[sdk.AccAddress(late).String()][types.AttributeKeyValidatorPayout])
 }
 
 func TestPayoutEpoch_UptimeFactor(t *testing.T) {

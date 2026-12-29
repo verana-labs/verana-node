@@ -32,8 +32,8 @@ type boundary struct {
 }
 
 type validatorPayout struct {
-	operator                      string
-	signed, member, delay, payout math.Int
+	operator               string
+	signed, member, payout math.Int
 }
 
 // findBoundary scans the blocks after from for the boundary block of epoch.
@@ -90,17 +90,15 @@ func validatorPayoutOf(attrs map[string]string) validatorPayout {
 		return n
 	}
 	return validatorPayout{operator: attrs[dstypes.AttributeKeyValidator], signed: num(dstypes.AttributeKeySignedBlocks),
-		member: num(dstypes.AttributeKeyMemberBlocks), delay: num(dstypes.AttributeKeySeatDelayBlocks), payout: num(dstypes.AttributeKeyValidatorPayout)}
+		member: num(dstypes.AttributeKeyMemberBlocks), payout: num(dstypes.AttributeKeyValidatorPayout)}
 }
 
-// expectedValidatorPayout is the node budget pro-rated to the blocks of membership and docked by uptime (DIST-1),
-// measured over the member blocks a last commit could carry.
+// expectedValidatorPayout is the node budget pro-rated to the blocks of membership and docked by uptime (DIST-1).
 func expectedValidatorPayout(budget math.Int, v validatorPayout, epochBlocks int64, p dstypes.Params) math.Int {
-	measured := v.member.Sub(v.delay)
-	if !measured.IsPositive() {
+	if !v.member.IsPositive() {
 		return math.ZeroInt()
 	}
-	ratio := math.LegacyNewDecFromInt(v.signed).QuoTruncate(math.LegacyNewDecFromInt(measured))
+	ratio := math.LegacyNewDecFromInt(v.signed).QuoTruncate(math.LegacyNewDecFromInt(v.member))
 	factor := math.LegacyOneDec()
 	switch {
 	case ratio.LT(p.ValidatorMinUptime):

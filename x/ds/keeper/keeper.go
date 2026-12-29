@@ -31,7 +31,6 @@ type Keeper struct {
 	ValidatorBlocks collections.Map[sdk.ValAddress, types.ValidatorBlocks]
 	EpochBlocks     collections.Item[uint64]
 	UnmeasuredBlock collections.Item[bool]
-	SeatHeight      collections.Map[sdk.ValAddress, uint64]
 }
 
 func NewKeeper(
@@ -64,7 +63,6 @@ func NewKeeper(
 		ValidatorBlocks: collections.NewMap(sb, types.ValidatorBlocksKey, "validator_blocks", sdk.ValAddressKey, codec.CollValue[types.ValidatorBlocks](cdc)),
 		EpochBlocks:     collections.NewItem(sb, types.EpochBlocksKey, "epoch_blocks", collections.Uint64Value),
 		UnmeasuredBlock: collections.NewItem(sb, types.UnmeasuredBlockKey, "unmeasured_block", collections.BoolValue),
-		SeatHeight:      collections.NewMap(sb, types.SeatHeightKey, "seat_height", sdk.ValAddressKey, collections.Uint64Value),
 	}
 
 	schema, err := sb.Build()

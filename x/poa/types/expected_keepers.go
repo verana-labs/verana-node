@@ -28,6 +28,10 @@ type StakingKeeper interface {
 	GetValidatorByUnbondingID(ctx context.Context, id uint64) (stakingtypes.Validator, error)
 }
 
+type SlashingKeeper interface {
+	IsTombstoned(ctx context.Context, consAddr sdk.ConsAddress) bool
+}
+
 // ConsensusKeeper reads the stored consensus params, which CometBFT applies from the next block.
 type ConsensusKeeper interface {
 	Params(ctx context.Context, req *consensustypes.QueryParamsRequest) (*consensustypes.QueryParamsResponse, error)

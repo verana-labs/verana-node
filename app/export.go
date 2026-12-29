@@ -2,6 +2,7 @@ package app
 
 import (
 	"encoding/json"
+	"errors"
 	"time"
 
 	errorsmod "cosmossdk.io/errors"
@@ -10,6 +11,7 @@ import (
 	storetypes "github.com/cosmos/cosmos-sdk/store/v2/types"
 	sdkerrors "github.com/cosmos/cosmos-sdk/types/errors"
 	"github.com/cosmos/cosmos-sdk/x/staking"
+	stakingtypes "github.com/cosmos/cosmos-sdk/x/staking/types"
 )
 
 // ExportAppStateAndValidators exports the state of the application for a genesis
@@ -50,6 +52,7 @@ func (app *App) ExportAppStateAndValidators(forZeroHeight bool, _, modulesToExpo
 }
 
 // lastBlockTime returns the time of the last committed block, zero before the first one.
+// A rollback or a snapshot restore leaves the commit info without it: the staking historical info may still have it.
 func (app *App) lastBlockTime() (time.Time, error) {
 	height := app.LastBlockHeight()
 	if height == 0 {
@@ -65,5 +68,13 @@ func (app *App) lastBlockTime() (time.Time, error) {
 	if err != nil {
 		return time.Time{}, err
 	}
-	return info.Timestamp, nil
+	if !info.Timestamp.IsZero() {
+		return info.Timestamp, nil
+	}
+	ctx := app.NewContextLegacy(true, cmtproto.Header{Height: height})
+	historical, err := app.StakingKeeper.GetHistoricalInfo(ctx, height)
+	if errors.Is(err, stakingtypes.ErrNoHistoricalInfo) {
+		return time.Time{}, errorsmod.Wrapf(sdkerrors.ErrNotFound, "no time is kept for block %d: run one block first, then export", height)
+	}
+	return historical.Header.Time, err
 }

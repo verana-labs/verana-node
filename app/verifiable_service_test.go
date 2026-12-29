@@ -18,6 +18,7 @@ import (
 	"github.com/cosmos/cosmos-sdk/x/feegrant"
 	feegrantkeeper "github.com/cosmos/cosmos-sdk/x/feegrant/keeper"
 	"github.com/stretchr/testify/require"
+	"github.com/verana-labs/cosmos-group"
 
 	"cosmossdk.io/math"
 
@@ -246,8 +247,19 @@ func TestVSAccountAuthorization_App(t *testing.T) {
 // chain unchanged: a configured account with a spent budget, and one whose
 // x/feegrant allowance the corporation revoked itself.
 func TestVSAccountGenesisRoundTrip_App(t *testing.T) {
-	e := newFeeGranterEnv(t)
+	e, gen := newFeeGranterGenesis(t)
 	a := e.app
+	// the group and policy of corporation 4, which the export must carry
+	gg := group.NewGenesisState()
+	a.AppCodec().MustUnmarshalJSON(gen[group.ModuleName], gg)
+	require.NoError(t, addGroup(gg, gg.GroupSeq+1, e.corp.String(), "", []string{e.opAddr().String()},
+		&group.ThresholdDecisionPolicy{Threshold: "1", Windows: &group.DecisionPolicyWindows{VotingPeriod: time.Hour}}, e.now))
+	gg.GroupSeq++
+	gg.GroupPolicySeq++
+	gen[group.ModuleName] = a.AppCodec().MustMarshalJSON(gg)
+	require.NoError(t, e.initChain(gen))
+	e.finalize(t)
+	e.seed(t)
 	ctx := e.nextBlockCtx()
 	require.NoError(t, a.XrKeeper.ExchangeRates.Set(ctx, 1, xrtypes.ExchangeRateRecord{
 		BaseAssetType: cstypes.PricingAssetType_FIAT, BaseAsset: "USD",

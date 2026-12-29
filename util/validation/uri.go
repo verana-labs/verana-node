@@ -79,6 +79,24 @@ func isAuthority(a string) bool {
 	return true
 }
 
+// uriHost returns the host of a URI accepted by IsURI, "" when it has none.
+func uriHost(s string) string {
+	_, rest, _ := strings.Cut(s, ":")
+	a, ok := strings.CutPrefix(rest, "//")
+	if !ok {
+		return ""
+	}
+	if i := strings.IndexAny(a, "/?#"); i >= 0 {
+		a = a[:i]
+	}
+	a = a[strings.LastIndexByte(a, '@')+1:]
+	if strings.HasPrefix(a, "[") {
+		return a[:strings.IndexByte(a, ']')+1]
+	}
+	host, _, _ := strings.Cut(a, ":")
+	return host
+}
+
 // isIPLiteral checks the inside of "[...]": an IPv6address or an IPvFuture.
 func isIPLiteral(s string) bool {
 	if s != "" && (s[0] == 'v' || s[0] == 'V') {

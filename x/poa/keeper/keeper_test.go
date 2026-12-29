@@ -120,6 +120,12 @@ func (m *mockStaking) GetValidatorByUnbondingID(_ context.Context, id uint64) (s
 	return v, nil
 }
 
+type mockSlashing struct{ tombstoned map[string]bool }
+
+func (s *mockSlashing) IsTombstoned(_ context.Context, addr sdk.ConsAddress) bool {
+	return s.tombstoned[addr.String()]
+}
+
 type mockConsensus struct{ params cmtproto.ConsensusParams }
 
 func (c *mockConsensus) Params(context.Context, *consensustypes.QueryParamsRequest) (*consensustypes.QueryParamsResponse, error) {
@@ -215,7 +221,7 @@ func newFixture(t *testing.T) *fixture {
 		member:    member,
 		pubkey:    anyPk,
 	}
-	f.k = keeper.NewKeeper(runtime.NewKVStoreService(key), authority, codec.NewProtoCodec(codectypes.NewInterfaceRegistry()), addresscodec.NewBech32Codec("verana"), f.staking, f.consensus, f.corps, f.groups, f.router)
+	f.k = keeper.NewKeeper(runtime.NewKVStoreService(key), authority, codec.NewProtoCodec(codectypes.NewInterfaceRegistry()), addresscodec.NewBech32Codec("verana"), f.staking, &mockSlashing{}, f.consensus, f.corps, f.groups, f.router)
 	f.msg = keeper.NewMsgServerImpl(f.k)
 	return f
 }

@@ -69,6 +69,14 @@ func (k Keeper) addValidator(ctx sdk.Context, msg *types.MsgAddValidator) error 
 	if !ok {
 		return errorsmod.Wrap(sdkerrors.ErrInvalidType, "pubkey must be a cryptotypes.PubKey")
 	}
+	// x/evidence ignores a tombstoned key, so its next double sign would go unpunished
+	if k.slashing.IsTombstoned(ctx, sdk.ConsAddress(pubKey.Address())) {
+		advice := "the consensus key is tombstoned, use a new key"
+		if kept {
+			advice += ", accepted once the record is deleted"
+		}
+		return errorsmod.Wrap(sdkerrors.ErrInvalidPubKey, advice)
+	}
 	valStr, err := k.staking.ValidatorAddressCodec().BytesToString(valAddr)
 	if err != nil {
 		return err
@@ -124,7 +132,11 @@ func (k Keeper) rebond(ctx sdk.Context, kept stakingtypes.Validator, pubKey cryp
 		if kept.IsUnbonding() {
 			unbonding += " at " + kept.UnbondingTime.UTC().Format(time.RFC3339)
 		}
-		return errorsmod.Wrapf(types.ErrValidatorRecordKept, "%s: re-seat it with its own consensus key, or with a new key once its record is deleted, after both %s and its evidence hold is released", kept.OperatorAddress, unbonding)
+		advice := "with its own consensus key, or with a new key"
+		if k.slashing.IsTombstoned(ctx, sdk.ConsAddress(keptKey.Address())) {
+			advice = "with a new key"
+		}
+		return errorsmod.Wrapf(types.ErrValidatorRecordKept, "%s: re-seat it %s once its record is deleted, after both %s and its evidence hold is released", kept.OperatorAddress, advice, unbonding)
 	}
 	accStr, err := k.addressCodec.BytesToString(accAddr)
 	if err != nil {
@@ -143,6 +155,9 @@ func (k Keeper) rebond(ctx sdk.Context, kept stakingtypes.Validator, pubKey cryp
 			return errorsmod.Wrapf(sdkerrors.ErrUnknownRequest, "no handler for %s", sdk.MsgTypeURL(m))
 		}
 		res, err := handler(ctx, m)
+		if errors.Is(err, slashingtypes.ErrValidatorJailed) {
+			return errorsmod.Wrapf(err, "%s: wait for the jail to end", kept.OperatorAddress)
+		}
 		if err != nil {
 			return err
 		}

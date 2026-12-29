@@ -10,6 +10,4 @@ message ValidatorBlocks {
   uint64 signed_blocks = 1;
   // blocks of its council seat, jailed or not; the budget is pro-rated to them
   uint64 member_blocks = 2;
-  // member blocks before a new seat reaches the last commit, left out of its uptime
-  uint64 seat_delay_blocks = 3;
 }

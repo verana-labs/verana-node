@@ -133,6 +133,7 @@ func TestValidateGenesis_RunsInitChain(t *testing.T) {
 	_, err = execute(t, "genesis", "validate", "--home", home)
 	require.ErrorContains(t, err, "whose initial_height is above 1")
 	editGenesis(t, genFile, func(g *genutiltypes.AppGenesis) { g.InitialHeight = 2 })
+	setJSON(t, genFile, genesis.GenesisTime.UTC().Format(time.RFC3339Nano), "td", "last_block_time")
 	out, err = execute(t, "genesis", "validate", "--home", home)
 	require.NoError(t, err)
 	require.Contains(t, out, "Validated as an exported genesis: it carries network_gas_price_native")

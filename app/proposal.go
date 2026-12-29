@@ -23,15 +23,15 @@ var proposalClock = time.Now
 
 // newPrepareProposalHandler executes the candidate transactions in order on a branch of the block
 // state, as FinalizeBlock would, and leaves out those whose ante handler fails, which FinalizeBlock
-// would include with no fee deducted. It keeps the default limits and falls back to the default
-// handler on any error or panic, and at an upgrade height.
+// would include with no fee deducted. It keeps the default limits. On any error or panic it proposes an
+// empty block, since unchecked candidates could be unpaid.
 func (app *App) newPrepareProposalHandler() sdk.PrepareProposalHandler {
-	fallback := baseapp.NewDefaultProposalHandler(app.Mempool(), app.BaseApp).PrepareProposalHandler()
 	return func(ctx sdk.Context, req *abci.RequestPrepareProposal) (*abci.ResponsePrepareProposal, error) {
 		txs, err := app.selectPayingTxs(ctx, req)
 		if err != nil {
-			ctx.Logger().Error("prepare proposal: default selection", "height", req.Height, "err", err)
-			return fallback(ctx, req)
+			// an error here would make BaseApp propose req.Txs
+			ctx.Logger().Error("prepare proposal: empty block", "height", req.Height, "err", err)
+			return &abci.ResponsePrepareProposal{}, nil
 		}
 		return &abci.ResponsePrepareProposal{Txs: txs}, nil
 	}
@@ -39,8 +39,8 @@ func (app *App) newPrepareProposalHandler() sdk.PrepareProposalHandler {
 
 // newProcessProposalHandler runs the transactions of a proposal in order on a branch of the block
 // state, as FinalizeBlock would, and rejects the proposal when one does not pay its fee, does not
-// decode, or when the gas limits of the block add up past the block gas. At an upgrade height it
-// accepts, as the proposer's default selection does there.
+// decode, or when the gas limits of the block add up past the block gas. An empty proposal is always
+// accepted, and at an upgrade height no other.
 func (app *App) newProcessProposalHandler() sdk.ProcessProposalHandler {
 	accept := &abci.ResponseProcessProposal{Status: abci.ResponseProcessProposal_ACCEPT}
 	reject := &abci.ResponseProcessProposal{Status: abci.ResponseProcessProposal_REJECT}
@@ -51,12 +51,20 @@ func (app *App) newProcessProposalHandler() sdk.ProcessProposalHandler {
 				res = reject
 			}
 		}()
-		if app.upgradeDue(ctx, req.Height) {
+		if len(req.Txs) == 0 {
 			return accept, nil
+		}
+		if app.upgradeDue(ctx, req.Height) {
+			ctx.Logger().Info("process proposal: rejected", "height", req.Height, "err", "transactions at an upgrade height")
+			return reject, nil
 		}
 
 		maxGas := blockMaxGas(ctx)
-		blockCtx := proposalBlockCtx(ctx)
+		blockCtx, err := app.proposalBlockCtx(ctx)
+		if err != nil {
+			ctx.Logger().Error("process proposal: rejected", "height", req.Height, "err", err)
+			return reject, nil
+		}
 		var totalGas uint64
 		for i, bz := range req.Txs {
 			tx, err := app.TxDecode(bz)
@@ -94,10 +102,15 @@ func blockMaxGas(ctx sdk.Context) uint64 {
 	return 0
 }
 
-// proposalBlockCtx is the branch of the block state that the transactions of a proposal run on.
-func proposalBlockCtx(ctx sdk.Context) sdk.Context {
+// proposalBlockCtx is the branch of the block state that the transactions of a proposal run on, after
+// BeginBlock. PreBlock is left out: it moves no balance, and an upgrade block holds no transaction.
+func (app *App) proposalBlockCtx(ctx sdk.Context) (sdk.Context, error) {
 	blockCtx, _ := ctx.CacheContext()
-	return blockCtx.WithExecMode(sdk.ExecModeFinalize).WithLogger(log.NewNopLogger())
+	blockCtx = blockCtx.WithExecMode(sdk.ExecModeFinalize).WithLogger(log.NewNopLogger())
+	if _, err := app.BeginBlocker(blockCtx); err != nil {
+		return sdk.Context{}, fmt.Errorf("begin block: %w", err)
+	}
+	return blockCtx, nil
 }
 
 func txGas(tx sdk.Tx) uint64 {
@@ -116,13 +129,16 @@ func (app *App) selectPayingTxs(ctx sdk.Context, req *abci.RequestPrepareProposa
 		}
 	}()
 	if app.upgradeDue(ctx, req.Height) {
-		return nil, fmt.Errorf("upgrade due at height %d", req.Height)
+		return nil, nil
 	}
 
+	start := proposalClock()
 	maxBytes := uint64(req.MaxTxBytes)
 	maxGas := blockMaxGas(ctx)
-	blockCtx := proposalBlockCtx(ctx)
-	start := proposalClock()
+	blockCtx, err := app.proposalBlockCtx(ctx)
+	if err != nil {
+		return nil, err
+	}
 
 	var (
 		selected             [][]byte

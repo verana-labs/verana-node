@@ -17,15 +17,9 @@ import (
 	tdtypes "github.com/verana-labs/verana-node/x/td/types"
 )
 
-// seatDelay is the number of blocks a new seat takes to reach the last commit:
-// CometBFT applies a validator set update two blocks after the block that makes
-// it, and the next block's last commit lists the validator.
-const seatDelay = 3
-
 // CountBlock adds the block to the open epoch: a member block for every seated
 // validator, jailed or out of the active set included, and a signed block when
-// the last commit carries its signature. The member blocks of a new seat before
-// it can reach the last commit are left out of its uptime.
+// the last commit carries its signature.
 func (k Keeper) CountBlock(ctx context.Context) error {
 	sdkCtx := sdk.UnwrapSDKContext(ctx)
 	votes := sdkCtx.VoteInfos()
@@ -44,8 +38,6 @@ func (k Keeper) CountBlock(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	height := uint64(sdkCtx.BlockHeight())
-	seated := make(map[string]bool, len(validators))
 	for _, v := range validators {
 		// x/poa seats a validator while it holds tokens: a removal or a slash to zero ends the seat
 		if !v.Tokens.IsPositive() {
@@ -59,32 +51,17 @@ func (k Keeper) CountBlock(ctx context.Context) error {
 		if err != nil {
 			return err
 		}
-		seated[string(op)] = true
-		seat, err := k.SeatHeight.Get(ctx, op)
-		if errors.Is(err, collections.ErrNotFound) {
-			seat, err = height, k.SeatHeight.Set(ctx, op, height)
-		}
-		if err != nil {
-			return err
-		}
 		b, err := k.ValidatorBlocks.Get(ctx, op)
 		if err != nil && !errors.Is(err, collections.ErrNotFound) {
 			return err
 		}
 		b.MemberBlocks++
-		signed, listed := lastCommit[string(cons)]
-		switch {
-		case signed:
+		if lastCommit[string(cons)] {
 			b.SignedBlocks++
-		case !listed && v.IsBonded() && height-seat < seatDelay:
-			b.SeatDelayBlocks++
 		}
 		if err := k.ValidatorBlocks.Set(ctx, op, b); err != nil {
 			return err
 		}
-	}
-	if err := k.endSeats(ctx, seated); err != nil {
-		return err
 	}
 
 	n, err := k.epochBlocks(ctx)
@@ -92,27 +69,6 @@ func (k Keeper) CountBlock(ctx context.Context) error {
 		return err
 	}
 	return k.EpochBlocks.Set(ctx, n+1)
-}
-
-// endSeats forgets the seats that ended, so that a later seat of the same
-// operator has its own delay.
-func (k Keeper) endSeats(ctx context.Context, seated map[string]bool) error {
-	var ended []sdk.ValAddress
-	err := k.SeatHeight.Walk(ctx, nil, func(op sdk.ValAddress, _ uint64) (bool, error) {
-		if !seated[string(op)] {
-			ended = append(ended, op)
-		}
-		return false, nil
-	})
-	if err != nil {
-		return err
-	}
-	for _, op := range ended {
-		if err := k.SeatHeight.Remove(ctx, op); err != nil {
-			return err
-		}
-	}
-	return nil
 }
 
 // PayoutEpoch performs steps (1) and (2) of the boundary of epoch: it resets
@@ -202,7 +158,6 @@ func (k Keeper) PayoutEpoch(ctx context.Context, epoch uint64) error {
 			Addr(types.AttributeKeyValidator, sdk.AccAddress(addr)).
 			Uint(types.AttributeKeySignedBlocks, blocks[i].SignedBlocks).
 			Uint(types.AttributeKeyMemberBlocks, blocks[i].MemberBlocks).
-			Uint(types.AttributeKeySeatDelayBlocks, blocks[i].SeatDelayBlocks).
 			Int(types.AttributeKeyValidatorPayout, paid).
 			Str(types.AttributeKeyPayoutError, payErr).
 			Emit(sdkCtx)
@@ -240,12 +195,10 @@ func (k Keeper) PayoutEpoch(ctx context.Context, epoch uint64) error {
 // validatorPayout is the budget pro-rated to the validator's share of the
 // epoch, docked by its signed-block ratio.
 func validatorPayout(budget math.Int, b types.ValidatorBlocks, epochBlocks uint64, p types.Params) math.Int {
-	// a seat that never reached the last commit has no uptime to measure
-	if b.SeatDelayBlocks >= b.MemberBlocks {
+	if b.MemberBlocks == 0 {
 		return math.ZeroInt()
 	}
-	measured := b.MemberBlocks - b.SeatDelayBlocks
-	ratio := math.LegacyNewDecFromInt(math.NewIntFromUint64(b.SignedBlocks)).QuoTruncate(math.LegacyNewDecFromInt(math.NewIntFromUint64(measured)))
+	ratio := math.LegacyNewDecFromInt(math.NewIntFromUint64(b.SignedBlocks)).QuoTruncate(math.LegacyNewDecFromInt(math.NewIntFromUint64(b.MemberBlocks)))
 	var factor math.LegacyDec
 	switch {
 	case ratio.GTE(p.ValidatorTargetUptime):

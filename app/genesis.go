@@ -38,8 +38,8 @@ type GenesisState map[string]json.RawMessage
 // BlockMaxGas is the consensus block gas limit of a first genesis, the limit v0.10.7 set on the v4 networks.
 const BlockMaxGas int64 = 100_000_000
 
-// prepareGenesis runs before every module's genesis: it refuses a genesis time before the last block of an export, and
-// drops the x/feegrant allowances that expire by the genesis time, which x/feegrant cannot import.
+// prepareGenesis runs before every module's genesis: it refuses an export without the time of its last block or with a
+// genesis time before it, and drops the x/feegrant allowances that expire by the genesis time, which x/feegrant cannot import.
 func (app *App) prepareGenesis(ctx sdk.Context, req *abci.RequestInitChain) error {
 	var state GenesisState
 	if err := json.Unmarshal(req.AppStateBytes, &state); err != nil {
@@ -50,6 +50,10 @@ func (app *App) prepareGenesis(ctx sdk.Context, req *abci.RequestInitChain) erro
 		var td tdtypes.GenesisState
 		if err := app.appCodec.UnmarshalJSON(bz, &td); err != nil {
 			return err
+		}
+		// an export below height 2 is left to finishGenesis, which refuses the height
+		if td.NetworkGasPriceNative != nil && req.InitialHeight > 1 && (td.LastBlockTime == nil || td.LastBlockTime.IsZero()) {
+			return errorsmod.Wrap(sdkerrors.ErrInvalidRequest, "an exported genesis carries last_block_time, the time of the last block of the exported state")
 		}
 		if td.LastBlockTime != nil && now.Before(*td.LastBlockTime) {
 			return errorsmod.Wrapf(sdkerrors.ErrInvalidRequest, "genesis_time %s is before last_block_time %s, the time of the last block of the exported state",
@@ -142,8 +146,8 @@ func (app *App) createModuleAccounts(ctx sdk.Context) error {
 	return nil
 }
 
-// assertGenesisReferences checks what any genesis resolves: corporations' own vs_id, ecosystems' vs_id, the NGF in force
-// and no acceptance of a later version.
+// assertGenesisReferences checks what any genesis resolves: corporations' own vs_id and admin, ecosystems' vs_id, the NGF
+// in force and no acceptance of a later version.
 func (app *App) assertGenesisReferences(ctx sdk.Context) error {
 	if err := app.CoKeeper.WalkCorporations(ctx, func(co cotypes.Corporation) (bool, error) {
 		owner, err := app.VsKeeper.GetVerifiableServiceCorporationID(ctx, co.VsId)
@@ -152,6 +156,9 @@ func (app *App) assertGenesisReferences(ctx sdk.Context) error {
 		}
 		if owner != co.Id {
 			return true, fmt.Errorf("corporation %d: vs_id %d is owned by corporation %d", co.Id, co.VsId, owner)
+		}
+		if err := app.assertCorporationAdmin(ctx, co); err != nil {
+			return true, err
 		}
 		return false, nil
 	}); err != nil {
@@ -268,17 +275,6 @@ func (app *App) assertGenesisCorporation(ctx sdk.Context, co cotypes.Corporation
 	if co.ActiveVersion != 1 || co.AcceptedNgfVersion != 1 {
 		return fmt.Errorf("corporation %d must have active_version 1 and accepted_ngf_version 1", co.Id)
 	}
-	policy, err := app.GroupKeeper.GroupPolicyInfo(ctx, &group.QueryGroupPolicyInfoRequest{Address: co.PolicyAddress})
-	if err != nil {
-		return fmt.Errorf("corporation %d has no group policy: %w", co.Id, err)
-	}
-	info, err := app.GroupKeeper.GroupInfo(ctx, &group.QueryGroupInfoRequest{GroupId: policy.Info.GroupId})
-	if err != nil {
-		return err
-	}
-	if !app.isPolicy(policy.Info.Admin, co.PolicyAddress) || !app.isPolicy(info.Info.Admin, co.PolicyAddress) {
-		return fmt.Errorf("corporation %d must administer its own group and group policy", co.Id)
-	}
 	id, err := app.GfKeeper.GFVersionByCorporation.Get(ctx, collections.Join(co.Id, uint32(1)))
 	if errors.Is(err, collections.ErrNotFound) {
 		return fmt.Errorf("corporation %d has no governance framework version 1", co.Id)
@@ -292,6 +288,22 @@ func (app *App) assertGenesisCorporation(ctx sdk.Context, co cotypes.Corporation
 	}
 	if err := app.assertGenesisVersion(ctx, gfv); err != nil {
 		return fmt.Errorf("governance framework of corporation %d %w", co.Id, err)
+	}
+	return nil
+}
+
+// assertCorporationAdmin checks that the policy address administers its own group and group policy.
+func (app *App) assertCorporationAdmin(ctx sdk.Context, co cotypes.Corporation) error {
+	policy, err := app.GroupKeeper.GroupPolicyInfo(ctx, &group.QueryGroupPolicyInfoRequest{Address: co.PolicyAddress})
+	if err != nil {
+		return fmt.Errorf("corporation %d has no group policy: %w", co.Id, err)
+	}
+	info, err := app.GroupKeeper.GroupInfo(ctx, &group.QueryGroupInfoRequest{GroupId: policy.Info.GroupId})
+	if err != nil {
+		return err
+	}
+	if !app.isPolicy(policy.Info.Admin, co.PolicyAddress) || !app.isPolicy(info.Info.Admin, co.PolicyAddress) {
+		return fmt.Errorf("corporation %d must administer its own group and group policy", co.Id)
 	}
 	return nil
 }

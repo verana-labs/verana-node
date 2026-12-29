@@ -77,10 +77,12 @@ New: `ac.MsgSetParticipationExclusion`, `co.MsgSetSponsor`, `de.MsgGrantSponsors
 
 A corporation's group admin messages, and a seat's council votes, proposals and withdrawals, run only inside the corporation's own proposal. Sent through x/authz, they are refused with `poa` code 16.
 
+The messages of a council proposal are checked in order, and `unbonding_time` must not be below the evidence `max_age_duration` after any of them. To lower both, put the consensus message (`cosmos.consensus.v1.MsgUpdateParams`) first. To raise both, put the staking message (`cosmos.staking.v1beta1.MsgUpdateParams`) first.
+
 ### Field changes in messages that keep their name
 
 - The signing account is `signer` in every VPR module. It replaces `authority` (every `MsgUpdateParams`, the council messages of `xr`) and `operator` (the delegable messages of `co`, `ec`, `cs`, `gf`, `td`, `pp`, `di` and `de` in v0.10). In `xr`, the v0.10 `operator` was the feeder, never delegable: it signed Update Exchange Rate and was the grantee of the authorization messages. It is now `signer` and `feeder`. A delegable message also names the `corporation` it acts for. On the group-proposal path, `signer` is the corporation's policy address. The `poa` messages `MsgAddValidator` and `MsgRemoveValidator` keep `authority`.
-- Every `MsgUpdateParams` takes `keys`, the names of the parameters to update (their field names in `params`). Only those are written; the other fields of `params` are ignored. An empty list, an unknown or repeated name, and the immutable `td` parameters are refused.
+- Every `MsgUpdateParams` takes `keys`, the names of the parameters to update (their field names in `params`). Only those are written; the other fields of `params` are ignored. An empty list, an unknown or repeated name, and the immutable `td` parameters are refused. Set every field that `keys` names: an unset one is written as zero or `false` where that value is valid, with no error. This applies to `vs_registration_deposit`, `ecosystem_creation_deposit`, the `ds` budgets, `vna_holder_max_yield_rate`, uptime values and `bonding_enabled`, and the `td` rates `trust_deposit_rate`, `vua_reward_rate` and `tu_decay_rate`. A map such as `max_gas_per_msg_type` is one parameter: the value sent replaces the whole map.
 - DIDs are gone from the entities and messages: `Corporation.did` and `Ecosystem.did` are replaced by `vs_id`, a `VerifiableService` entry whose `vid` is the identifier. `MsgUpdateCorporation` and `MsgUpdateEcosystem` take `vs_id`.
 - `Ecosystem.corporation_id` and every `modified` field are removed.
 - `cs`: `*_validation_validity_period` becomes `*_accreditation_validity_period`, in the schema, `MsgUpdateCredentialSchema` and the parameters. The list query drops the onboarding-mode and `modified_after` filters.
@@ -123,7 +125,7 @@ Import converters, the registry and `createVeranaAminoTypes` from the package in
 | `uint64` | decimal string | decimal string | number | decimal string |
 | Accreditation times (`effective_from`, `effective_until`, `credential_valid_until`), digest `expires` | RFC 3339 UTC | RFC 3339 | RFC 3339 | RFC 3339 |
 | Digest bytes (`di`, `credential_digest`, `presentation_digest`) | base64 | base64 | hex or base64 | base64 |
-| `doc_digest_sri` | one or more `<alg>-<base64>` separated by spaces, `alg` being `sha256`, `sha384` or `sha512` | same | same | same |
+| `doc_digest_sri` | exactly one `<alg>-<base64>` with padding, `alg` being `sha384` or `sha512` | same | same | same |
 | `onboarding_summary_digest` | `<alg>-<base64>`, `alg` being the schema's `digest_algorithm` | same | same | same |
 | Durations | nanosecond integer string | `"3600s"` | Go duration (`1h`) | `"3600s"` |
 | Enums | number | name | kebab-case name without the type prefix (`issuer-grantor`, `create-ecosystem`) | name |
@@ -137,9 +139,12 @@ These times and durations take whole seconds, and a fraction of a second is refu
 - the accreditation times and digest `expires` (di code 1104);
 - `vs_account_period` (Create Corporation, Register and Update Verifiable Service);
 - `transition` (Rotate Verifiable Identifier, Update Ecosystem);
+- `authz_spend_limit_period` and `feegrant_spend_limit_period` (Grant Delegate Authorization), and `period` (Grant Sponsorship);
+- gf `acceptance_grace` (Increase Active Governance Framework Version, gf code 1117);
 - cs `presentation_validity_period`;
 - xr `validity_duration` and `min_interval`;
-- vs `vid_rotation_max_transition` (a parameter proposal).
+- the parameters ds `unbonding_period`, gf `gf_acceptance_grace_min`, vs `vid_rotation_max_transition` and `vs_account_fee_period`, and xr `twap_window` (in parameter proposals and genesis);
+- in genesis, also td `epoch_length` and the `period` of delegate authorizations, fee allowances, sponsorships and verifiable services.
 
 Grant Exchange Rate Authorization's `expiration` is not refused: it is truncated to the second.
 
@@ -163,6 +168,7 @@ The events of the VPR modules follow the convention of the per-method catalogue 
 - The event type is the spec method name in snake_case, and every event carries `module`.
 - Attribute names are the spec's field names, and block time is `now`.
 - A message run through a proposal (corporation group or council) also carries `msg`, the proto JSON of the message.
+- In `update_module_parameters` (`update_accreditation_module_parameters` in `ac`), read from `msg.params` only the fields named in `msg.keys`: the others are not the stored values.
 - Values use their API form, an absent value is omitted, and a no-op emits nothing.
 
 Event types by module:
@@ -182,7 +188,7 @@ Event types by module:
 | xr | `create_exchange_rate`, `update_exchange_rate`, `set_exchange_rate_state`, `grant_exchange_rate_authorization`, `revoke_exchange_rate_authorization`, `update_module_parameters` |
 | poa | `add_validator`, `remove_validator`, `hold_validator_record`, `release_validator_record` |
 
-`hold_validator_record` (`validator`, `last_height`) and `release_validator_record` (also `last_time`) mark the kept staking record of a removed validator. The validator can be re-seated at once with its own consensus key. A new key is accepted only once the record is deleted, after both its unbonding completes and its hold is released.
+`hold_validator_record` (`validator`, `last_height`) and `release_validator_record` (also `last_time`) mark the kept staking record of a removed validator. Their `validator` is the operator's account address, as in `add_validator`; `/poa/v1/holds` and the `poa` genesis section give the valoper address of the same bytes. The validator can be re-seated at once with its own consensus key, or once the jail ends when it was jailed for downtime. While the first bond is still unbonding, this takes a second bond from the operator's balance. A new key is accepted only once the record is deleted, after both its unbonding completes and its hold is released. `MsgAddValidator` refuses a tombstoned consensus key, so that operator needs a new one.
 
 `co` and `ec` own no parameters: their `MsgUpdateParams` is always refused, so it emits no event.
 

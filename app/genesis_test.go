@@ -20,6 +20,7 @@ import (
 	banktypes "github.com/cosmos/cosmos-sdk/x/bank/types"
 	"github.com/cosmos/cosmos-sdk/x/feegrant"
 	protocolpooltypes "github.com/cosmos/cosmos-sdk/x/protocolpool/types"
+	stakingtypes "github.com/cosmos/cosmos-sdk/x/staking/types"
 	"github.com/stretchr/testify/require"
 	"github.com/verana-labs/cosmos-group"
 
@@ -321,7 +322,7 @@ func TestInitChain_SupplyIsTheTotalSupply(t *testing.T) {
 			mutate(t, a, gs, tdtypes.ModuleName, func(g *tdtypes.GenesisState) {
 				g.Params.VnaTotalSupply = uint64(int64(g.Params.VnaTotalSupply) + tc.delta)
 				if tc.exported {
-					g.NetworkGasPriceNative = &price
+					g.NetworkGasPriceNative, g.LastBlockTime = &price, &genesisTime
 				}
 			})
 			start := initChain
@@ -352,7 +353,7 @@ func TestInitChain_ExportStartsAboveHeight1(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			a := newTestApp(t)
 			gs, _ := councilGenesis(t, a, 3)
-			mutate(t, a, gs, tdtypes.ModuleName, func(g *tdtypes.GenesisState) { g.NetworkGasPriceNative = &price })
+			mutate(t, a, gs, tdtypes.ModuleName, func(g *tdtypes.GenesisState) { g.NetworkGasPriceNative, g.LastBlockTime = &price, &genesisTime })
 			app.SetGenesisExchangeRate(a.AppCodec(), gs, genesisTime)
 			err := initChainRequest(t, a, gs, abci.RequestInitChain{InitialHeight: tc.height})
 			if tc.err == "" {
@@ -374,7 +375,7 @@ func TestInitChain_ExportedAcceptedNetworkFrameworkVersion(t *testing.T) {
 		a := newTestApp(t)
 		gs, _ := councilGenesis(t, a, 3)
 		price := math.LegacyMustNewDecFromStr("0.25")
-		mutate(t, a, gs, tdtypes.ModuleName, func(g *tdtypes.GenesisState) { g.NetworkGasPriceNative = &price })
+		mutate(t, a, gs, tdtypes.ModuleName, func(g *tdtypes.GenesisState) { g.NetworkGasPriceNative, g.LastBlockTime = &price, &genesisTime })
 		mutate(t, a, gs, cotypes.ModuleName, func(g *cotypes.GenesisState) { g.Corporations[1].AcceptedNgfVersion = tc.accepted })
 		err := initExport(t, a, gs)
 		if tc.err == "" {
@@ -456,7 +457,7 @@ func TestInitChain_ExportKeepsTheGenesisRateEntry(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			a := newTestApp(t)
 			gs, _ := councilGenesis(t, a, 3)
-			mutate(t, a, gs, tdtypes.ModuleName, func(g *tdtypes.GenesisState) { g.NetworkGasPriceNative = &price })
+			mutate(t, a, gs, tdtypes.ModuleName, func(g *tdtypes.GenesisState) { g.NetworkGasPriceNative, g.LastBlockTime = &price, &genesisTime })
 			app.SetGenesisExchangeRate(a.AppCodec(), gs, genesisTime)
 			mutate(t, a, gs, xrtypes.ModuleName, tc.mutate)
 			err := initChainRequest(t, a, gs, abci.RequestInitChain{InitialHeight: 2})
@@ -562,6 +563,103 @@ func TestExportImport_GenesisTimeFromLastBlock(t *testing.T) {
 				require.ErrorIs(t, err, sdkerrors.ErrInvalidRequest)
 				require.ErrorContains(t, err, tc.err)
 			}
+		})
+	}
+}
+
+// A first genesis may start above height 1: it has no last block to name.
+func TestInitChain_FirstGenesisAboveHeightOne(t *testing.T) {
+	a := newTestApp(t)
+	gs, _ := councilGenesis(t, a, 3)
+	app.SetGenesisExchangeRate(a.AppCodec(), gs, time.Unix(0, 0).UTC())
+	require.NoError(t, initChainRequest(t, a, gs, abci.RequestInitChain{InitialHeight: 5}))
+}
+
+// [TUG] An export without the time of its last block is invalid.
+func TestExportImport_RefusesMissingLastBlockTime(t *testing.T) {
+	c, _ := seatedChain(t)
+	exported, err := c.app.ExportAppStateAndValidators(false, nil, nil)
+	require.NoError(t, err)
+	for name, at := range map[string]*time.Time{"absent": nil, "zero": {}} {
+		t.Run(name, func(t *testing.T) {
+			b := newTestApp(t)
+			var gs map[string]json.RawMessage
+			require.NoError(t, json.Unmarshal(exported.AppState, &gs))
+			mutate(t, b, gs, tdtypes.ModuleName, func(g *tdtypes.GenesisState) { g.LastBlockTime = at })
+			bz, err := json.Marshal(gs)
+			require.NoError(t, err)
+			_, err = b.InitChain(&abci.RequestInitChain{
+				ChainId: "council-test", AppStateBytes: bz, InitialHeight: exported.Height,
+				ConsensusParams: &exported.ConsensusParams, Time: genesisTime,
+			})
+			require.ErrorIs(t, err, sdkerrors.ErrInvalidRequest)
+			require.ErrorContains(t, err, "an exported genesis carries last_block_time")
+		})
+	}
+}
+
+// A rolled back store keeps no commit time, so the export reads it from the staking historical info.
+func TestExport_LastBlockTimeAfterRollback(t *testing.T) {
+	for _, tc := range []struct {
+		name    string
+		entries uint32
+		err     string
+	}{{"from historical info", 10, ""}, {"no historical info", 0, "run one block first"}} {
+		t.Run(tc.name, func(t *testing.T) {
+			a := newTestApp(t)
+			gs, _ := councilGenesis(t, a, 3)
+			mutate(t, a, gs, stakingtypes.ModuleName, func(g *stakingtypes.GenesisState) { g.Params.HistoricalEntries = tc.entries })
+			require.NoError(t, initChain(t, a, gs))
+			c := &liveChain{app: a, now: genesisTime}
+			c.block(t)
+			c.block(t)
+			want := c.now
+			c.block(t)
+			require.NoError(t, a.CommitMultiStore().RollbackToVersion(c.height-1))
+
+			exported, err := a.ExportAppStateAndValidators(false, nil, nil)
+			if tc.err != "" {
+				require.ErrorContains(t, err, tc.err)
+				return
+			}
+			require.NoError(t, err)
+			require.Equal(t, want, exportTime(t, a, exported))
+			require.NoError(t, importExport(t, exported))
+		})
+	}
+}
+
+// [MOD-CO] A corporation's group and policy stay administered by its policy address on every genesis.
+func TestExportImport_RefusesForeignCorporationAdmin(t *testing.T) {
+	c, corps := seatedChain(t)
+	victim, foreign := corps[1].policy.String(), corps[2].member().String()
+	exported, err := c.app.ExportAppStateAndValidators(false, nil, nil)
+	require.NoError(t, err)
+	for name, edit := range map[string]func(*group.GenesisState){
+		"group admin": func(cg *group.GenesisState) {
+			for _, g := range cg.Groups {
+				if g.Admin == victim {
+					g.Admin = foreign
+				}
+			}
+		},
+		"policy admin": func(cg *group.GenesisState) {
+			for _, p := range cg.GroupPolicies {
+				if p.Address == victim {
+					p.Admin = foreign
+				}
+			}
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			var gs map[string]json.RawMessage
+			require.NoError(t, json.Unmarshal(exported.AppState, &gs))
+			mutateCouncil(t, c.app, gs, edit)
+			bz, err := json.Marshal(gs)
+			require.NoError(t, err)
+			edited := exported
+			edited.AppState = bz
+			require.ErrorContains(t, importExport(t, edited), "must administer its own group and group policy")
 		})
 	}
 }

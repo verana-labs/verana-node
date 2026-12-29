@@ -1,6 +1,7 @@
 package app_test
 
 import (
+	"fmt"
 	"testing"
 	"time"
 
@@ -11,7 +12,9 @@ import (
 	cryptotypes "github.com/cosmos/cosmos-sdk/crypto/types"
 	simtestutil "github.com/cosmos/cosmos-sdk/testutil/sims"
 	sdk "github.com/cosmos/cosmos-sdk/types"
+	sdkerrors "github.com/cosmos/cosmos-sdk/types/errors"
 	banktypes "github.com/cosmos/cosmos-sdk/x/bank/types"
+	slashingtypes "github.com/cosmos/cosmos-sdk/x/slashing/types"
 	stakingtypes "github.com/cosmos/cosmos-sdk/x/staking/types"
 	"github.com/stretchr/testify/require"
 
@@ -174,6 +177,86 @@ func TestAddValidator_RefusesNewKeyWhileRecordKept(t *testing.T) {
 	ctx := c.app.NewUncachedContext(false, cmtproto.Header{Height: c.height + 1, Time: c.now.Add(time.Second)})
 	_, err := poakeeper.NewMsgServerImpl(c.app.PoaKeeper).AddValidator(ctx, seatWithKey(t, corps[1], ed25519.GenPrivKey()))
 	require.ErrorContains(t, err, "record is still kept")
+}
+
+// refusedSeat runs AddValidator on a state that is thrown away and returns its error.
+func (c *liveChain) refusedSeat(t *testing.T, seat corp, cons cryptotypes.PrivKey, setup ...func(sdk.Context)) error {
+	t.Helper()
+	ctx, _ := c.app.NewUncachedContext(false, cmtproto.Header{Height: c.height + 1, Time: c.now.Add(time.Second)}).CacheContext()
+	for _, f := range setup {
+		f(ctx)
+	}
+	_, err := poakeeper.NewMsgServerImpl(c.app.PoaKeeper).AddValidator(ctx, seatWithKey(t, seat, cons))
+	return err
+}
+
+// secondBond funds the operator for a bond while the first one is still unbonding.
+func (c *liveChain) secondBond(t *testing.T, seat corp) {
+	t.Helper()
+	res := c.block(t, c.signed(t, seat.key, banktypes.NewMsgSend(seat.member(), seat.policy, sdk.NewCoins(sdk.NewCoin(sdk.DefaultBondDenom, sdk.DefaultPowerReduction)))))
+	require.Zero(t, res.TxResults[0].Code, res.TxResults[0].Log)
+}
+
+func TestAddValidator_RefusesTombstonedKeyWhileRecordKept(t *testing.T) {
+	c, corps, cons := removalChain(t)
+	c.selfRemove(t, corps[1])
+	_, err := c.finalize(t, time.Second, nil, []abci.Misbehavior{doubleSign(cons, c.height, c.now)})
+	require.NoError(t, err)
+	c.secondBond(t, corps[1])
+
+	err = c.refusedSeat(t, corps[1], cons)
+	require.ErrorIs(t, err, sdkerrors.ErrInvalidPubKey)
+	require.ErrorContains(t, err, "the consensus key is tombstoned, use a new key, accepted once the record is deleted")
+
+	err = c.refusedSeat(t, corps[1], ed25519.GenPrivKey())
+	require.ErrorIs(t, err, poatypes.ErrValidatorRecordKept)
+	require.ErrorContains(t, err, "re-seat it with a new key once its record is deleted")
+	require.NotContains(t, err.Error(), "its own consensus key")
+}
+
+func TestAddValidator_JailedRecordWaitsForTheJail(t *testing.T) {
+	c, corps, cons := removalChain(t)
+	c.selfRemove(t, corps[1])
+	c.secondBond(t, corps[1])
+
+	// a removed record is jailed; a downtime period makes that jail run on
+	err := c.refusedSeat(t, corps[1], cons, func(ctx sdk.Context) {
+		require.NoError(t, c.app.SlashingKeeper.JailUntil(ctx, sdk.ConsAddress(cons.PubKey().Address()), c.now.Add(time.Hour)))
+	})
+	require.ErrorIs(t, err, slashingtypes.ErrValidatorJailed)
+	require.ErrorContains(t, err, "wait for the jail to end")
+	require.NotContains(t, err.Error(), "tombstoned")
+
+	err = c.refusedSeat(t, corps[1], ed25519.GenPrivKey())
+	require.ErrorContains(t, err, "re-seat it with its own consensus key, or with a new key once its record is deleted")
+}
+
+func TestAddValidator_RefusesTombstonedKeyAfterRecordDeleted(t *testing.T) {
+	c, corps, cons := removalChain(t)
+	c.selfRemove(t, corps[1])
+	_, err := c.finalize(t, time.Second, nil, []abci.Misbehavior{doubleSign(cons, c.height, c.now)})
+	require.NoError(t, err)
+	v, err := c.validator(t, corps[1])
+	require.NoError(t, err)
+	_, err = c.finalize(t, v.UnbondingTime.Sub(c.now)+evidenceMaxAge, nil, nil)
+	require.NoError(t, err)
+	for i := 0; i <= evidenceMaxAgeBlocks; i++ {
+		_, err = c.finalize(t, time.Second, nil, nil)
+		require.NoError(t, err)
+	}
+	_, err = c.validator(t, corps[1])
+	require.ErrorIs(t, err, stakingtypes.ErrNoValidatorFound)
+
+	res := c.councilVote(t, corps, []int{0, 1}, seatWithKey(t, corps[1], cons))
+	_, ok := lastProposal(t, res)
+	require.False(t, ok)
+	require.Contains(t, res.Log+fmt.Sprint(res.Events), "the consensus key is tombstoned, use a new key")
+	require.NotContains(t, res.Log+fmt.Sprint(res.Events), "once the record is deleted")
+	_, err = c.validator(t, corps[1])
+	require.ErrorIs(t, err, stakingtypes.ErrNoValidatorFound)
+
+	_, ok = lastProposal(t, c.councilVote(t, corps, []int{0, 1}, seatWithKey(t, corps[1], ed25519.GenPrivKey())))
+	require.True(t, ok)
 }
 
 // The hold ends with the evidence window; a new key still waits for the end of the record's unbonding.

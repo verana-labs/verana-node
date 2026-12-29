@@ -15,12 +15,12 @@ import (
 	authzmodule "github.com/cosmos/cosmos-sdk/x/authz/module"
 )
 
-// MaxExpiredGrantsPerBlock bounds the x/authz grant queue entries pruned per block, as x/feegrant
-// bounds its expired allowances.
+// MaxExpiredGrantsPerBlock bounds the x/authz grants pruned per block; the queue entry that reaches
+// it is pruned whole, and an entry whose grants were revoked counts as one.
 const MaxExpiredGrantsPerBlock = 200
 
-// cappedAuthzModule is the x/authz module whose BeginBlock prunes at most MaxExpiredGrantsPerBlock
-// queue entries; the rest wait for the next blocks. An expired grant is refused on use meanwhile.
+// cappedAuthzModule is the x/authz module whose BeginBlock stops pruning at MaxExpiredGrantsPerBlock
+// grants; the rest wait for the next blocks. An expired grant is refused on use meanwhile.
 type cappedAuthzModule struct {
 	authzmodule.AppModule
 	storeService corestore.KVStoreService
@@ -51,8 +51,8 @@ func (app *App) capAuthzPruning() error {
 
 var timeBytesLen = len(sdk.FormatTimeBytes(time.Time{}))
 
-// pruneExpiredGrants is the x/authz keeper's DequeueAndDeleteExpiredGrants stopped after limit
-// queue entries, on the same keys.
+// pruneExpiredGrants is the x/authz keeper's DequeueAndDeleteExpiredGrants stopped once limit grants
+// are deleted, on the same keys. A queue entry is never split: its key goes with its grants.
 func pruneExpiredGrants(ctx context.Context, storeService corestore.KVStoreService, cdc codec.BinaryCodec, limit int) error {
 	store := storeService.OpenKVStore(ctx)
 	end := storetypes.InclusiveEndBytes(authzkeeper.GrantQueueTimePrefix(sdk.UnwrapSDKContext(ctx).BlockTime()))
@@ -77,7 +77,7 @@ func pruneExpiredGrants(ctx context.Context, storeService corestore.KVStoreServi
 				return err
 			}
 		}
-		n++
+		n += max(len(item.MsgTypeUrls), 1)
 	}
 	return nil
 }
