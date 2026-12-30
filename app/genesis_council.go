@@ -105,6 +105,9 @@ func SetGenesisCouncil(cdc codec.Codec, appState map[string]json.RawMessage, c G
 	if err := poatypes.CheckCouncilDecisionPolicy(council); err != nil {
 		return err
 	}
+	if err := poatypes.CheckCouncilWindows(council.Windows); err != nil {
+		return err
+	}
 	if err := addGroup(gg, 1, CouncilAuthority, c.Metadata, policies, council, now); err != nil {
 		return err
 	}

@@ -55,6 +55,11 @@ func (app *App) assertGenesisCouncil(ctx sdk.Context, exported bool) error {
 	if err := poatypes.CheckCouncilDecisionPolicy(decision); err != nil {
 		return err
 	}
+	if !exported {
+		if err := poatypes.CheckCouncilWindows(decision.(*group.PercentageDecisionPolicy).Windows); err != nil {
+			return err
+		}
+	}
 	if err := app.assertCouncilNotDelegated(ctx); err != nil {
 		return err
 	}

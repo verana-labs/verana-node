@@ -84,7 +84,7 @@ func newFeeGranterGenesis(t *testing.T) (*feeGranterEnv, map[string]json.RawMess
 	bankGen := banktypes.DefaultGenesisState()
 	bankGen.Balances = bals
 	gen[banktypes.ModuleName] = a.AppCodec().MustMarshalJSON(bankGen)
-	spec := GenesisCouncil{Percentage: poatypes.CouncilPercentage, VotingPeriod: time.Hour, NetworkFramework: &GenesisDocument{
+	spec := GenesisCouncil{Percentage: poatypes.CouncilPercentage, VotingPeriod: time.Hour, MinExecutionPeriod: poatypes.MinCouncilMinExecutionPeriod, NetworkFramework: &GenesisDocument{
 		Language: "en", URL: "https://example.org/network-governance-framework.pdf", DigestSRI: "sha384-C0cSNAEpjLIwSGDvgzOPYZe5sHk8xzdYYOt8qFiZnw7GITb5Pr3hclfqq4YVTkLm",
 	}}
 	for i := 0; i < poatypes.MinCouncilCorporations; i++ {

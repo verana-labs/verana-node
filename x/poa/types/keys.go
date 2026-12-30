@@ -14,7 +14,7 @@ const (
 	MinCouncilCorporations = 3
 )
 
-// Bounds of a council decision policy update.
+// Bounds of the council windows at a first genesis and on a decision policy update.
 const (
 	MinCouncilVotingPeriod       = 30 * time.Second
 	MaxCouncilVotingPeriod       = 30 * 24 * time.Hour

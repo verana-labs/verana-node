@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"math/rand"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -77,7 +78,7 @@ func councilGenesis(t *testing.T, a *app.App, n int) (map[string]json.RawMessage
 	var accs []authtypes.GenesisAccount
 	var bals []banktypes.Balance
 	spec := app.GenesisCouncil{
-		Percentage: poatypes.CouncilPercentage, VotingPeriod: time.Hour, Metadata: "test council", MaxValidators: 25,
+		Percentage: poatypes.CouncilPercentage, VotingPeriod: time.Hour, MinExecutionPeriod: poatypes.MinCouncilMinExecutionPeriod, Metadata: "test council", MaxValidators: 25,
 		NetworkFramework: &app.GenesisDocument{Language: "en", URL: testNGFDocURL, DigestSRI: testNGFDocDigestSRI},
 	}
 	corps := make([]corp, n)
@@ -294,6 +295,57 @@ func TestInitChain_RejectsCouncilPolicyBelowTwoThirds(t *testing.T) {
 	}
 }
 
+func councilWindows(t *testing.T, a *app.App, gs map[string]json.RawMessage, voting, minExec time.Duration) {
+	t.Helper()
+	mutateCouncil(t, a, gs, func(cg *group.GenesisState) {
+		i := slices.IndexFunc(cg.GroupPolicies, func(p *group.GroupPolicyInfo) bool { return p.Address == app.CouncilAuthority })
+		require.NoError(t, cg.GroupPolicies[i].SetDecisionPolicy(&group.PercentageDecisionPolicy{
+			Percentage: poatypes.CouncilPercentage, Windows: &group.DecisionPolicyWindows{VotingPeriod: voting, MinExecutionPeriod: minExec},
+		}))
+	})
+}
+
+// The bounds hold at a first genesis; an exported one keeps the windows its chain ran with.
+func TestInitChain_CouncilWindowBounds(t *testing.T) {
+	minExec := poatypes.MinCouncilMinExecutionPeriod
+	for name, tc := range map[string]struct {
+		voting, minExec time.Duration
+		err             string
+	}{
+		"voting too short":        {time.Second, minExec, "council voting period 1s outside"},
+		"voting too long":         {poatypes.MaxCouncilVotingPeriod + time.Second, minExec, "outside"},
+		"execution too early":     {time.Hour, 0, "council min execution period 0s below"},
+		"no time left to execute": {time.Hour, 365 * 24 * time.Hour, "leaves less than"},
+		"shortest":                {poatypes.MinCouncilVotingPeriod, minExec, ""},
+		"longest":                 {poatypes.MaxCouncilVotingPeriod, poatypes.MaxCouncilVotingPeriod + poatypes.GroupMaxExecutionPeriod - poatypes.MinCouncilExecutionWindow, ""},
+	} {
+		t.Run(name, func(t *testing.T) {
+			a := newTestApp(t)
+			gs, _ := councilGenesis(t, a, 3)
+			councilWindows(t, a, gs, tc.voting, tc.minExec)
+			err := initChain(t, a, gs)
+			if tc.err == "" {
+				require.NoError(t, err)
+				return
+			}
+			require.ErrorIs(t, err, poatypes.ErrCouncilIntegrity)
+			require.ErrorContains(t, err, tc.err)
+		})
+	}
+}
+
+func TestImportExport_KeepsCouncilWindowsOutsideTheBounds(t *testing.T) {
+	c, _ := seatedChain(t)
+	exported, err := c.app.ExportAppStateAndValidators(false, nil, nil)
+	require.NoError(t, err)
+	var gs map[string]json.RawMessage
+	require.NoError(t, json.Unmarshal(exported.AppState, &gs))
+	councilWindows(t, c.app, gs, time.Second, 0)
+	exported.AppState, err = json.Marshal(gs)
+	require.NoError(t, err)
+	require.NoError(t, importExport(t, exported))
+}
+
 func TestInitChain_RejectsDelegatedCouncilAuthority(t *testing.T) {
 	a := newTestApp(t)
 	gs, corps := councilGenesis(t, a, 3)
@@ -467,6 +519,7 @@ func TestInitChain_PrebakedFencedProposalFailsAtExecution(t *testing.T) {
 	require.NoError(t, initChain(t, a, gs))
 	c := &liveChain{app: a, now: time.Unix(0, 0).UTC()}
 	c.block(t)
+	c.now = c.now.Add(poatypes.MinCouncilMinExecutionPeriod)
 	res := c.block(t, c.signed(t, corps[0].key, &group.MsgExec{ProposalId: 1, Executor: corps[0].member().String()}))
 	require.Zero(t, res.TxResults[0].Code, res.TxResults[0].Log)
 	_, ok := lastProposal(t, res.TxResults[0])
@@ -521,6 +574,7 @@ func TestInitChain_PrebakedProposalsAreFencedByTheGroupRouter(t *testing.T) {
 			require.NoError(t, initChain(t, a, gs))
 			c := &liveChain{app: a, now: time.Unix(0, 0).UTC()}
 			c.block(t)
+			c.now = c.now.Add(poatypes.MinCouncilMinExecutionPeriod)
 			res := c.block(t, c.signed(t, corps[0].key, &group.MsgExec{ProposalId: 1, Executor: corps[0].member().String()})).TxResults[0]
 			require.Zero(t, res.Code, res.Log)
 			var result, logs string
@@ -910,6 +964,7 @@ func (c *liveChain) councilVote(t *testing.T, corps []corp, voters []int, msgs .
 		_, ok := lastProposal(t, r)
 		require.True(t, ok)
 	}
+	c.now = c.now.Add(poatypes.MinCouncilMinExecutionPeriod)
 	res = c.block(t, c.signed(t, corps[0].key, &group.MsgExec{ProposalId: id, Executor: corps[0].member().String()}))
 	require.Zero(t, res.TxResults[0].Code, res.TxResults[0].Log)
 	return res.TxResults[0]
@@ -1063,6 +1118,7 @@ func (c *liveChain) voteAndExec(t *testing.T, corps []corp, voters []int, id uin
 		votes = append(votes, c.asCorp(t, corps[i], &group.MsgVote{ProposalId: id, Voter: corps[i].policy.String(), Option: group.VOTE_OPTION_YES}))
 	}
 	c.block(t, votes...)
+	c.now = c.now.Add(poatypes.MinCouncilMinExecutionPeriod)
 	res := c.block(t, c.signed(t, corps[0].key, &group.MsgExec{ProposalId: id, Executor: corps[0].member().String()}))
 	require.Zero(t, res.TxResults[0].Code, res.TxResults[0].Log)
 	_, ok := lastProposal(t, res.TxResults[0])
@@ -1161,6 +1217,7 @@ func TestProposal_SeatDropInTheTxThatSeatsItsValidator(t *testing.T) {
 
 	corpSubmit := &group.MsgSubmitProposal{GroupPolicyAddress: corps[0].policy.String(), Proposers: []string{corps[0].member().String()}, Title: "t", Summary: "s", Exec: group.Exec_EXEC_TRY}
 	require.NoError(t, corpSubmit.SetMsgs([]sdk.Msg{councilProposal(t, corps[0], dropSeat(corps[2]))}))
+	c.now = c.now.Add(poatypes.MinCouncilMinExecutionPeriod)
 	res = c.block(t, c.signed(t, corps[0].key, &group.MsgExec{ProposalId: addID, Executor: corps[0].member().String()}, corpSubmit))
 	require.Zero(t, res.TxResults[0].Code, res.TxResults[0].Log)
 	results := map[string]int{}
@@ -1507,7 +1564,7 @@ func TestExport_ImportsACouncilBelowTheFirstGenesisFloor(t *testing.T) {
 func TestSetGenesisCouncil_RejectsTwoCorporations(t *testing.T) {
 	a := newTestApp(t)
 	gs := a.DefaultGenesis()
-	spec := app.GenesisCouncil{Percentage: poatypes.CouncilPercentage, VotingPeriod: time.Hour, Corporations: []app.GenesisCorporation{
+	spec := app.GenesisCouncil{Percentage: poatypes.CouncilPercentage, VotingPeriod: time.Hour, MinExecutionPeriod: poatypes.MinCouncilMinExecutionPeriod, Corporations: []app.GenesisCorporation{
 		{Vid: "did:example:a", Language: "en", Members: []string{sdk.AccAddress(secp256k1.GenPrivKey().PubKey().Address()).String()}, DocURL: gftypes.DefaultNGFDocURL, DocDigestSRI: gftypes.DefaultNGFDocDigestSRI},
 		{Vid: "did:example:b", Language: "en", Members: []string{sdk.AccAddress(secp256k1.GenPrivKey().PubKey().Address()).String()}, DocURL: gftypes.DefaultNGFDocURL, DocDigestSRI: gftypes.DefaultNGFDocDigestSRI},
 	}}
@@ -1549,7 +1606,7 @@ func TestSetGenesisCouncil_CorporationFrameworks(t *testing.T) {
 	require.EqualValues(t, 4, gf.GfvCounter)
 	require.EqualValues(t, 4, gf.GfdCounter)
 
-	spec := app.GenesisCouncil{Percentage: poatypes.CouncilPercentage, VotingPeriod: time.Hour}
+	spec := app.GenesisCouncil{Percentage: poatypes.CouncilPercentage, VotingPeriod: time.Hour, MinExecutionPeriod: poatypes.MinCouncilMinExecutionPeriod}
 	for i := 0; i < 3; i++ {
 		spec.Corporations = append(spec.Corporations, app.GenesisCorporation{
 			Vid: fmt.Sprintf("did:example:corp%d", i), Language: "en", Members: []string{sdk.AccAddress(secp256k1.GenPrivKey().PubKey().Address()).String()},
@@ -1562,7 +1619,7 @@ func TestSetGenesisCouncil_CorporationFrameworks(t *testing.T) {
 
 func TestSetGenesisCouncil_RejectsPercentageBelowTwoThirds(t *testing.T) {
 	a := newTestApp(t)
-	spec := app.GenesisCouncil{Percentage: "0.5", VotingPeriod: time.Hour}
+	spec := app.GenesisCouncil{Percentage: "0.5", VotingPeriod: time.Hour, MinExecutionPeriod: poatypes.MinCouncilMinExecutionPeriod}
 	for i := 0; i < 3; i++ {
 		spec.Corporations = append(spec.Corporations, app.GenesisCorporation{
 			Vid: fmt.Sprintf("did:example:corp%d", i), Language: "en", Members: []string{sdk.AccAddress(secp256k1.GenPrivKey().PubKey().Address()).String()},
@@ -1571,10 +1628,21 @@ func TestSetGenesisCouncil_RejectsPercentageBelowTwoThirds(t *testing.T) {
 	require.ErrorIs(t, app.SetGenesisCouncil(a.AppCodec(), a.DefaultGenesis(), spec, time.Unix(0, 0).UTC()), poatypes.ErrCouncilIntegrity)
 }
 
+func TestSetGenesisCouncil_RejectsWindowsOutOfBounds(t *testing.T) {
+	a := newTestApp(t)
+	for _, windows := range [][2]time.Duration{{0, 10 * time.Second}, {time.Hour, 0}, {time.Hour, 365 * 24 * time.Hour}} {
+		spec := app.GenesisCouncil{Percentage: poatypes.CouncilPercentage, VotingPeriod: windows[0], MinExecutionPeriod: windows[1]}
+		for i := 0; i < 3; i++ {
+			spec.Corporations = append(spec.Corporations, app.GenesisCorporation{Vid: fmt.Sprintf("did:example:corp%d", i)})
+		}
+		require.ErrorIs(t, app.SetGenesisCouncil(a.AppCodec(), a.DefaultGenesis(), spec, time.Unix(0, 0).UTC()), poatypes.ErrCouncilIntegrity, "%v", windows)
+	}
+}
+
 func TestSetGenesisCouncil_ChecksValidatorSet(t *testing.T) {
 	a := newTestApp(t)
 	spec := func(validators ...cryptotypes.PubKey) app.GenesisCouncil {
-		c := app.GenesisCouncil{Percentage: poatypes.CouncilPercentage, VotingPeriod: time.Hour, MaxValidators: 2}
+		c := app.GenesisCouncil{Percentage: poatypes.CouncilPercentage, VotingPeriod: time.Hour, MinExecutionPeriod: poatypes.MinCouncilMinExecutionPeriod, MaxValidators: 2}
 		for i := 0; i < 3; i++ {
 			gc := app.GenesisCorporation{Vid: fmt.Sprintf("did:example:corp%d", i), Language: "en", Members: []string{sdk.AccAddress(secp256k1.GenPrivKey().PubKey().Address()).String()},
 				DocURL: gftypes.DefaultNGFDocURL, DocDigestSRI: gftypes.DefaultNGFDocDigestSRI}
@@ -1598,7 +1666,7 @@ func TestSetGenesisCouncil_ChecksValidatorSet(t *testing.T) {
 func TestCheckGenesisEvidence_UnbondingCoversEvidence(t *testing.T) {
 	a := newTestApp(t)
 	gs := a.DefaultGenesis()
-	c := app.GenesisCouncil{Percentage: poatypes.CouncilPercentage, VotingPeriod: time.Hour, MaxValidators: 25, UnbondingTime: time.Minute}
+	c := app.GenesisCouncil{Percentage: poatypes.CouncilPercentage, VotingPeriod: time.Hour, MinExecutionPeriod: poatypes.MinCouncilMinExecutionPeriod, MaxValidators: 25, UnbondingTime: time.Minute}
 	for i := 0; i < 3; i++ {
 		gc := app.GenesisCorporation{Vid: fmt.Sprintf("did:example:corp%d", i), Language: "en", Members: []string{sdk.AccAddress(secp256k1.GenPrivKey().PubKey().Address()).String()},
 			DocURL: gftypes.DefaultNGFDocURL, DocDigestSRI: gftypes.DefaultNGFDocDigestSRI}
@@ -1627,7 +1695,7 @@ func TestSetGenesisCouncil_FundsCorporationsWithSupply(t *testing.T) {
 		}
 		b.Supply = total
 	})
-	spec := app.GenesisCouncil{Percentage: poatypes.CouncilPercentage, VotingPeriod: time.Hour}
+	spec := app.GenesisCouncil{Percentage: poatypes.CouncilPercentage, VotingPeriod: time.Hour, MinExecutionPeriod: poatypes.MinCouncilMinExecutionPeriod}
 	fresh := a.DefaultGenesis()
 	fresh[banktypes.ModuleName] = gs[banktypes.ModuleName]
 	extra := sdk.NewCoins(sdk.NewInt64Coin(sdk.DefaultBondDenom, 7))

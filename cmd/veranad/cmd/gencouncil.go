@@ -82,6 +82,8 @@ a Corporation entry, the VerifiableService entry of its vid, and version 1 of it
 the genesis time, with the document doc_url in its language. Threshold defaults to 1, voting_period to the council's, min_execution_period to 0.
 A corporation with a validator operates it from its policy address, bonded from the genesis supply; no gentx is used.
 The council is a self-administered 2/3 group of the corporations' policy addresses; slashing fractions are set to 0.
+Its voting period is between 30s and 720h, its min execution period is at least 10s, and at least 168h must remain to
+execute an accepted proposal.
 A genesis without a block gas limit gets consensus block max_gas 100000000.
 The staking unbonding_time must be at least the consensus evidence max_age_duration, and max_age_num_blocks at least
 ` + fmt.Sprint(poatypes.MinEvidenceMaxAgeNumBlocks) + `: evidence against a removed validator must expire before its record does.`,
