@@ -166,14 +166,14 @@ func TestDistributionPool_AcceptsTheNativeDenomOnly(t *testing.T) {
 	require.NoError(t, err)
 }
 
-// A continuous fund to the pool that would stream another denom is dropped, and its share goes to the community pool.
-func TestDistributionPool_DropsAContinuousFundOfAnotherDenom(t *testing.T) {
+// A continuous fund to the pool that would stream another denom is removed, and its share goes to the community pool.
+func TestDistributionPool_RemovesAContinuousFundOfAnotherDenom(t *testing.T) {
 	c, _ := seatedChain(t)
 	ctx := c.app.NewUncachedContext(false, cmtproto.Header{Height: c.height + 1, Time: c.now})
 	pp := c.app.ProtocolPoolKeeper
 	params, err := pp.Params.Get(ctx)
 	require.NoError(t, err)
-	params.EnabledDistributionDenoms = []string{tdtypes.BondDenom, "uusdc"}
+	params.EnabledDistributionDenoms = []string{"uusdc", tdtypes.BondDenom}
 	params.DistributionFrequency = 1
 	require.NoError(t, pp.Params.Set(ctx, params))
 	pool := authtypes.NewModuleAddress(dstypes.ModuleName)

@@ -6,7 +6,10 @@ import (
 
 	"cosmossdk.io/math"
 	abci "github.com/cometbft/cometbft/abci/types"
+	codectypes "github.com/cosmos/cosmos-sdk/codec/types"
+	sdk "github.com/cosmos/cosmos-sdk/types"
 	"github.com/stretchr/testify/require"
+	"google.golang.org/protobuf/encoding/protowire"
 
 	"github.com/verana-labs/verana-node/app"
 	cstypes "github.com/verana-labs/verana-node/x/cs/types"
@@ -61,6 +64,35 @@ func TestProposal_TdUpdateParamsFromOneSnapshot(t *testing.T) {
 	want.NetworkGasPrice = gas.NetworkGasPrice
 	want.TrustDepositRate = rate.TrustDepositRate
 	require.Equal(t, want, td.GetParams(c.app.NewContext(true)))
+}
+
+// A client may leave an unset decimal out of the message or write it as an empty string: both arrive as zero.
+func TestProposal_UnsetDecimalIsZero(t *testing.T) {
+	for name, params := range map[string][]byte{
+		"no params": nil,
+		"absent":    {},
+		"empty":     protowire.AppendString(protowire.AppendTag(nil, 1, protowire.BytesType), ""),
+	} {
+		t.Run(name, func(t *testing.T) {
+			c, corps := seatedChain(t)
+			td := c.app.TrustdepositKeeper
+			require.True(t, td.GetParams(c.app.NewContext(true)).TrustDepositRate.IsPositive())
+
+			msg := protowire.AppendString(protowire.AppendTag(nil, 1, protowire.BytesType), app.CouncilAuthority)
+			if params != nil {
+				msg = protowire.AppendBytes(protowire.AppendTag(msg, 2, protowire.BytesType), params)
+			}
+			msg = protowire.AppendString(protowire.AppendTag(msg, 4, protowire.BytesType), "trust_deposit_rate")
+			proposal := councilProposal(t, corps[0])
+			proposal.Messages = []*codectypes.Any{{TypeUrl: sdk.MsgTypeURL(&tdtypes.MsgUpdateParams{}), Value: msg}}
+			res := c.block(t, c.asCorp(t, corps[0], proposal))
+			require.Zero(t, res.TxResults[0].Code, res.TxResults[0].Log)
+			id, ok := lastProposal(t, res.TxResults[0])
+			require.True(t, ok)
+			require.True(t, c.voteAndExec(t, corps, []int{0, 1}, id))
+			require.Equal(t, math.LegacyZeroDec(), td.GetParams(c.app.NewContext(true)).TrustDepositRate)
+		})
+	}
 }
 
 func TestUpdateParams_SignerRefusedBeforeRanges(t *testing.T) {

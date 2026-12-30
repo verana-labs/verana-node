@@ -6,7 +6,6 @@ import (
 
 	"cosmossdk.io/collections"
 	"cosmossdk.io/math"
-	cmtproto "github.com/cometbft/cometbft/proto/tendermint/types"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	consensustypes "github.com/cosmos/cosmos-sdk/x/consensus/types"
 	stakingtypes "github.com/cosmos/cosmos-sdk/x/staking/types"
@@ -96,14 +95,11 @@ func (k Keeper) EndBlocker(ctx context.Context) error {
 	sdkCtx := sdk.UnwrapSDKContext(ctx)
 	height, now := sdkCtx.BlockHeight(), sdkCtx.BlockTime()
 	// stored params are the ones CometBFT checks evidence against from the next block
-	var evidence *cmtproto.EvidenceParams
 	res, err := k.consensus.Params(ctx, &consensustypes.QueryParamsRequest{})
-	switch {
-	case err == nil:
-		evidence = res.Params.Evidence
-	case !errors.Is(err, collections.ErrNotFound):
+	if err != nil {
 		return err
 	}
+	evidence := res.Params.Evidence
 	var stamp, free []sdk.ValAddress
 	err = k.Holds.Walk(ctx, nil, func(valAddr sdk.ValAddress, h types.ValidatorHold) (bool, error) {
 		switch {

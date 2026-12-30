@@ -4,11 +4,14 @@ import (
 	"testing"
 	"time"
 
+	"cosmossdk.io/collections"
 	"cosmossdk.io/math"
 	cmtproto "github.com/cometbft/cometbft/proto/tendermint/types"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	stakingtypes "github.com/cosmos/cosmos-sdk/x/staking/types"
 	"github.com/stretchr/testify/require"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 
 	"github.com/verana-labs/verana-node/x/poa/types"
 )
@@ -164,6 +167,27 @@ func TestEndBlocker_KeepsHoldWithoutEvidenceParams(t *testing.T) {
 	held, err := f.k.Holds.Has(f.ctx, valAddr)
 	require.NoError(t, err)
 	require.True(t, held)
+}
+
+func TestEndBlocker_JudgesByStoredParams(t *testing.T) {
+	f := newFixture(t)
+	f.consensus.params.Evidence = &cmtproto.EvidenceParams{MaxAgeNumBlocks: 100, MaxAgeDuration: 30 * time.Minute, MaxBytes: 1000}
+	t0 := time.Unix(1000, 0).UTC()
+	valAddr := holdAt(t, f, t0)
+
+	// the params of the block context are those from before this block's transactions
+	old := cmtproto.ConsensusParams{Evidence: &cmtproto.EvidenceParams{MaxAgeNumBlocks: 5, MaxAgeDuration: time.Minute}}
+	require.NoError(t, f.k.EndBlocker(f.at(17, t0.Add(time.Hour)).WithConsensusParams(old)))
+	held, err := f.k.Holds.Has(f.ctx, valAddr)
+	require.NoError(t, err)
+	require.True(t, held)
+}
+
+func TestEndBlocker_FailsWhenParamsCannotBeRead(t *testing.T) {
+	f := newFixture(t)
+	f.consensus.err = status.Error(codes.Internal, collections.ErrNotFound.Error())
+
+	require.ErrorIs(t, f.k.EndBlocker(f.at(11, time.Unix(1000, 0))), f.consensus.err)
 }
 
 func holdEvents(f *fixture, eventType string) []map[string]string {

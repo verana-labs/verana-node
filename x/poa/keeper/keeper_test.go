@@ -126,9 +126,15 @@ func (s *mockSlashing) IsTombstoned(_ context.Context, addr sdk.ConsAddress) boo
 	return s.tombstoned[addr.String()]
 }
 
-type mockConsensus struct{ params cmtproto.ConsensusParams }
+type mockConsensus struct {
+	params cmtproto.ConsensusParams
+	err    error
+}
 
 func (c *mockConsensus) Params(context.Context, *consensustypes.QueryParamsRequest) (*consensustypes.QueryParamsResponse, error) {
+	if c.err != nil {
+		return nil, c.err
+	}
 	return &consensustypes.QueryParamsResponse{Params: &c.params}, nil
 }
 
