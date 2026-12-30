@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Adds the genesis exchange rate entry (XRG) to a genesis file: 1 USD cent = 1000000 uvna, fed by FEEDER.
 
+The anchor is the rate at epoch 0, and the feeder sets min_interval and max_deviation_bps.
+
 Usage: add_genesis_exchange_rate.py <genesis.json> <feeder address>
 """
 import json
@@ -19,6 +21,8 @@ xr['exchange_rates'] = [{
     "quote_asset": "uvna",
     "rate": "1000000",
     "rate_scale": 0,
+    "anchor_rate": "1000000",
+    "anchor_epoch": "0",
     "validity_duration": "31536000s",
     "expires": "2100-01-01T00:00:00Z",
     "state": True,
@@ -29,6 +33,7 @@ xr['exchange_rate_authorizations'] = [{
     "xr_id": "1",
     "feeder": feeder,
     "expiration": "2100-01-01T00:00:00Z",
+    "min_interval": "60s",
     "max_deviation_bps": 1000,
 }]
 

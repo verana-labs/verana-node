@@ -30,11 +30,15 @@ func init() {
 func RunVsUpdateJourney(ctx context.Context, client cosmosclient.Client) error {
 	var c lib.Checks
 	vsQ := vstypes.NewQueryClient(client.Context())
-	params, err := vsQ.Params(ctx, &vstypes.QueryParamsRequest{})
+	params, err := detypes.NewQueryClient(client.Context()).Params(ctx, &detypes.QueryParamsRequest{})
 	if err != nil {
 		return err
 	}
 	feePeriod := params.Params.VsAccountFeePeriod
+	nf, err := lib.QueryNativeFees(client, ctx)
+	if err != nil {
+		return err
+	}
 	types := []detypes.MsgType{detypes.MsgType_MSG_TYPE_REGISTER_VERIFIABLE_SERVICE, detypes.MsgType_MSG_TYPE_UPDATE_VERIFIABLE_SERVICE}
 	co, err := lib.NewCorporation(client, ctx, "vu_c", types...)
 	if err != nil {
@@ -131,6 +135,11 @@ func RunVsUpdateJourney(ctx context.Context, client cosmosclient.Client) error {
 	c.Check("allowance covers every message type", slices.Contains(allowed, sdk.MsgTypeURL(&ditypes.MsgStoreDigest{})) &&
 		slices.Contains(allowed, "/verana.ac.v1.MsgRecordCredentialIssuance") && slices.Contains(allowed, "/verana.vs.v1.MsgRegisterVerifiableService"), allowed)
 	c.Check("VS account acts for the entry", store(x, xAddr, e1) == nil)
+	// The digest creation fee it caused counts as spent from the budget.
+	spent := l1
+	if nf.Digest.IsPositive() {
+		spent = l1.Sub(lib.Uvna(nf.Digest)...)
+	}
 
 	// A second entry of the same VS account adds its contribution to the one allowance.
 	e2, err := co.RegisterService(client, ctx, &vstypes.MsgRegisterVerifiableService{VsAccount: xAddr, VsAccountMsgTypes: digest, VsAccountFeeSpendLimit: f2})
@@ -160,7 +169,7 @@ func RunVsUpdateJourney(ctx context.Context, client cosmosclient.Client) error {
 	want := f1b.Add(f2...)
 	c.Check("contribution change of mixed signs across denoms", err == nil && set["fee_allowance_total"] == want.String() && set["spend_limit"] == "", err, set)
 	c.Check("allowance = new contribution + the other entry's", limitOf(xAddr).Equal(want), limitOf(xAddr), " != ", want)
-	c.Check("budget untouched by a fee change", entry(e1).Budget != nil && entry(e1).Budget.Expiration.Equal(*budget.Expiration) && entry(e1).Budget.RemainingSpend.Equal(l1), entry(e1).Budget)
+	c.Check("budget untouched by a fee change", entry(e1).Budget != nil && entry(e1).Budget.Expiration.Equal(*budget.Expiration) && entry(e1).Budget.RemainingSpend.Equal(spent), entry(e1).Budget)
 
 	// A new period moves the cycle end; a new spend limit restarts the budget; no spend limit deletes it.
 	evs, err = update(&vstypes.MsgUpdateVerifiableService{VsId: e1, VsAccount: xAddr, VsAccountMsgTypes: digest,
@@ -168,7 +177,7 @@ func RunVsUpdateJourney(ctx context.Context, client cosmosclient.Client) error {
 	now = lib.VsEventTime(evs.First(vstypes.EventTypeUpdateVerifiableService), vstypes.AttributeKeyNow)
 	got = entry(e1)
 	c.Check("period change: expiration = now + new period, remaining kept", err == nil && got.Budget != nil && got.Budget.Expiration.Equal(now.Add(twoHours)) &&
-		got.Budget.RemainingSpend.Equal(l1) && *got.VerifiableService.Period == twoHours, err, got.Budget)
+		got.Budget.RemainingSpend.Equal(spent) && *got.VerifiableService.Period == twoHours, err, got.Budget)
 	c.Check("period change leaves the allowance", len(evs.Of(detypes.EventTypeGrantFeeAllowance)) == 0, evs)
 	evs, err = update(&vstypes.MsgUpdateVerifiableService{VsId: e1, VsAccount: xAddr, VsAccountMsgTypes: digest,
 		VsAccountSpendLimit: l2, VsAccountPeriod: &twoHours, VsAccountFeeSpendLimit: f1b})
@@ -236,13 +245,13 @@ func RunVsUpdateJourney(ctx context.Context, client cosmosclient.Client) error {
 	err = store(y, yAddr, e1)
 	c.Check("a VS account without message types acts for nothing (AUTHZ-CHECK-3 step 3)", lib.ErrIs(err, detypes.ErrVSAccountNotAuthorized, "authorizes no message type"), err)
 	c.Check("the entry stays listed under its VS account", list(yAddr) == fmt.Sprint(e1), list(yAddr))
-	evs, err = update(&vstypes.MsgUpdateVerifiableService{VsId: e1})
+	evs, err = update(&vstypes.MsgUpdateVerifiableService{VsId: e1, ClearVsAccount: true})
 	c.Check("clear the VS account: no configuration left to revoke", err == nil && entry(e1).VerifiableService.VsAccount == "" &&
 		len(evs.Of(detypes.EventTypeRevokeVSAccountAuthorization)) == 0, err, evs)
 	c.Check("index entry removed", list(yAddr) == "", list(yAddr))
 
 	// Group-proposal path: clearing the last entry of an account revokes its allowance; the account is free again.
-	evs, err = co.Propose(client, ctx, &vstypes.MsgUpdateVerifiableService{Corporation: co.Policy, Signer: co.Policy, VsId: e2})
+	evs, err = co.Propose(client, ctx, &vstypes.MsgUpdateVerifiableService{Corporation: co.Policy, Signer: co.Policy, VsId: e2, ClearVsAccount: true})
 	upd, rev = evs.First(vstypes.EventTypeUpdateVerifiableService), evs.First(detypes.EventTypeRevokeVSAccountAuthorization)
 	c.Check("clear through a group proposal, event carries the message", err == nil && strings.Contains(upd["msg"], strconv.FormatUint(e2, 10)) &&
 		rev["fee_allowance_total"] == "0" && allowance(xAddr) == nil && list(xAddr) == "", err, upd, rev)

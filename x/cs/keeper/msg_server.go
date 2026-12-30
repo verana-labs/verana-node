@@ -5,11 +5,14 @@ import (
 	"time"
 
 	errorsmod "cosmossdk.io/errors"
+	"cosmossdk.io/math"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 
 	"github.com/verana-labs/verana-node/util/events"
 	"github.com/verana-labs/verana-node/x/cs/types"
 	detypes "github.com/verana-labs/verana-node/x/de/types"
+	dstypes "github.com/verana-labs/verana-node/x/ds/types"
+	tdtypes "github.com/verana-labs/verana-node/x/td/types"
 )
 
 type msgServer struct {
@@ -36,6 +39,27 @@ func (ms msgServer) authorize(ctx sdk.Context, corporation, signer string, msgTy
 		return 0, false, errorsmod.Wrap(err, "authorization check failed")
 	}
 	return co.Id, false, nil
+}
+
+// payCreationFee debits fee from the funding account of corporation coID
+// [FUND-CHECK-1], counts it in the spend of a delegate signer and transfers it
+// to the distribution pool. It returns the account that paid, nil when fee is 0.
+func (ms msgServer) payCreationFee(ctx sdk.Context, coID uint64, group bool, signer string, fee math.Int) (sdk.AccAddress, error) {
+	if fee.IsZero() {
+		return nil, nil
+	}
+	const msgType = detypes.MsgType_MSG_TYPE_CREATE_CREDENTIAL_SCHEMA
+	totals := sdk.NewCoins(sdk.NewCoin(tdtypes.BondDenom, fee))
+	payer, err := ms.delegationKeeper.ResolveDebitAccount(ctx, coID, msgType, totals)
+	if err != nil {
+		return nil, err
+	}
+	if !group {
+		if err := ms.delegationKeeper.ConsumeDelegateSpend(ctx, coID, signer, msgType, ctx.BlockTime(), totals); err != nil {
+			return nil, err
+		}
+	}
+	return payer, ms.bankKeeper.SendCoinsFromAccountToModule(ctx, payer, dstypes.ModuleName, totals)
 }
 
 func (ms msgServer) emit(ctx sdk.Context, ev *events.Event, group bool, msg sdk.Msg) error {
@@ -85,12 +109,26 @@ func (ms msgServer) CreateCredentialSchema(goCtx context.Context, msg *types.Msg
 		return nil, err
 	}
 
+	// [MOD-CS-MSG-1-2-2] FUND-CHECK-1 for the native value of credential_schema_creation_fee.
+	fee, err := ms.xrKeeper.CreationFee(ctx, params.CredentialSchemaCreationFee)
+	if err != nil {
+		return nil, err
+	}
+
 	// [MOD-CS-MSG-1-3] Execution
+	payer, err := ms.payCreationFee(ctx, corporationID, group, msg.Signer, fee)
+	if err != nil {
+		return nil, err
+	}
 	id, err := ms.GetNextID(ctx, "cs")
 	if err != nil {
 		return nil, errorsmod.Wrap(err, "failed to generate schema ID")
 	}
-	jsonSchema, err := types.CanonicalizeWithID(msg.JsonSchema, ctx.ChainID(), id)
+	vprID, err := ms.vprKeeper.VprID(ctx)
+	if err != nil {
+		return nil, err
+	}
+	jsonSchema, err := types.CanonicalizeWithID(msg.JsonSchema, vprID, id)
 	if err != nil {
 		return nil, errorsmod.Wrap(err, "failed to canonicalize JSON schema")
 	}
@@ -129,6 +167,8 @@ func (ms msgServer) CreateCredentialSchema(goCtx context.Context, msg *types.Msg
 
 	ev := events.New(types.ModuleName, types.EventTypeCreateCredentialSchema).
 		Uint(events.AttrSchemaID, id).
+		Int(types.AttributeKeyCreationFee, fee).
+		Addr(types.AttributeKeyFundingAccount, payer).
 		Time(events.AttrNow, now).
 		Str(types.AttributeKeyJSONSchema, jsonSchema)
 	if defaulted {

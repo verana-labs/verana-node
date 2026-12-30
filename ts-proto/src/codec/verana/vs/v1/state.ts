@@ -24,6 +24,8 @@ export interface VerifiableServiceRecord {
   period: number;
   feeSpendLimit: Coin[];
   created: Long;
+  /** reserved_vid is empty when the entry reserves none. */
+  reservedVid: string;
 }
 
 /**
@@ -45,6 +47,7 @@ function createBaseVerifiableServiceRecord(): VerifiableServiceRecord {
     period: 0,
     feeSpendLimit: [],
     created: Long.ZERO,
+    reservedVid: "",
   };
 }
 
@@ -72,6 +75,9 @@ export const VerifiableServiceRecord = {
     }
     if (!message.created.equals(Long.ZERO)) {
       writer.uint32(56).int64(message.created);
+    }
+    if (message.reservedVid !== "") {
+      writer.uint32(66).string(message.reservedVid);
     }
     return writer;
   },
@@ -142,6 +148,13 @@ export const VerifiableServiceRecord = {
 
           message.created = reader.int64() as Long;
           continue;
+        case 8:
+          if (tag !== 66) {
+            break;
+          }
+
+          message.reservedVid = reader.string();
+          continue;
       }
       if ((tag & 7) === 4 || tag === 0) {
         break;
@@ -162,6 +175,7 @@ export const VerifiableServiceRecord = {
         ? object.feeSpendLimit.map((e: any) => Coin.fromJSON(e))
         : [],
       created: isSet(object.created) ? Long.fromValue(object.created) : Long.ZERO,
+      reservedVid: isSet(object.reservedVid) ? globalThis.String(object.reservedVid) : "",
     };
   },
 
@@ -188,6 +202,9 @@ export const VerifiableServiceRecord = {
     if (!message.created.equals(Long.ZERO)) {
       obj.created = (message.created || Long.ZERO).toString();
     }
+    if (message.reservedVid !== "") {
+      obj.reservedVid = message.reservedVid;
+    }
     return obj;
   },
 
@@ -207,6 +224,7 @@ export const VerifiableServiceRecord = {
     message.created = (object.created !== undefined && object.created !== null)
       ? Long.fromValue(object.created)
       : Long.ZERO;
+    message.reservedVid = object.reservedVid ?? "";
     return message;
   },
 };

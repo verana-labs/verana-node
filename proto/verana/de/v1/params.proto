@@ -1,0 +1,19 @@
+syntax = "proto3";
+package verana.de.v1;
+
+import "amino/amino.proto";
+import "gogoproto/gogo.proto";
+import "google/protobuf/duration.proto";
+
+option go_package = "github.com/verana-labs/verana-node/x/de/types";
+
+// Params holds the Delegation group of GlobalVariables.
+message Params {
+  option (amino.name) = "verana/x/de/Params";
+  option (gogoproto.equal) = true;
+
+  google.protobuf.Duration vs_account_fee_period = 1 [
+    (gogoproto.nullable) = false,
+    (gogoproto.stdduration) = true
+  ];
+}

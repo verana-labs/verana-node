@@ -21,4 +21,5 @@ var (
 	ErrMissingDocument         = errors.Register(ModuleName, 1115, "governance framework version has no document")
 	ErrIDCounterExhausted      = errors.Register(ModuleName, 1116, "id counter is exhausted")
 	ErrInvalidAcceptanceGrace  = errors.Register(ModuleName, 1117, "invalid acceptance_grace")
+	ErrInvalidVprID            = errors.Register(ModuleName, 1118, "invalid vpr_id")
 )

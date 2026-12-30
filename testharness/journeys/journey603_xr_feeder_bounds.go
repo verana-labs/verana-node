@@ -69,7 +69,7 @@ func RunXrFeederBoundsJourney(ctx context.Context, client cosmosclient.Client) e
 		if account == lateAddr {
 			acc = late
 		}
-		return lib.Send(client, ctx, acc, &xrtypes.MsgUpdateExchangeRate{Signer: account, Id: id, Rate: value})
+		return lib.Send(client, ctx, acc, &xrtypes.MsgUpdateExchangeRate{Signer: account, Id: id, Rate: value, RateScale: 7, RateScaleSet: true})
 	}
 	hour := lib.ChainNow(client, ctx).Add(time.Hour)
 	past := lib.ChainNow(client, ctx).Add(-time.Hour)
@@ -114,7 +114,7 @@ func RunXrFeederBoundsJourney(ctx context.Context, client cosmosclient.Client) e
 	}
 	_, err = update(feederAddr, 1_000_000)
 	c.Check("update refused on a disabled rate", lib.ErrIs(err, xrtypes.ErrExchangeRateNotActive), err)
-	_, err = lib.Send(client, ctx, feeder, &xrtypes.MsgUpdateExchangeRate{Signer: feederAddr, Id: 1 << 40, Rate: 1_000_000})
+	_, err = lib.Send(client, ctx, feeder, &xrtypes.MsgUpdateExchangeRate{Signer: feederAddr, Id: 1 << 40, Rate: 1_000_000, RateScale: 7, RateScaleSet: true})
 	c.Check("update refused on an unknown rate", lib.ErrIs(err, xrtypes.ErrExchangeRateNotFound), err)
 
 	// Enabled, with a feeder bounded by 10% and a second feeder whose authorization ends shortly.
@@ -154,10 +154,22 @@ func RunXrFeederBoundsJourney(ctx context.Context, client cosmosclient.Client) e
 	if err := lib.WaitForBlockTime(client, ctx, after.Updated.Add(interval).Add(time.Second)); err != nil {
 		return err
 	}
-	_, err = update(feederAddr, 990_000)
-	c.Check("update accepted once min_interval elapsed, at the lower bound of the deviation", err == nil && rate().ExchangeRate.Rate == 990_000, err)
+	// The band is multiplicative around the rate at the start of the epoch: the lowest rate is anchor × 10000 / (10000 + bps), rounded up.
+	gp, err := lib.NetworkGasPrice(client, ctx)
+	if err != nil {
+		return err
+	}
+	anchor := rate().ExchangeRate.Rate
+	if x := rate().ExchangeRate; x.AnchorEpoch == gp.Epoch {
+		anchor = x.AnchorRate
+	}
+	lowest := (anchor*10000 + 10999) / 11000
+	_, err = update(feederAddr, lowest-1)
+	c.Check("a change just below the lower bound of the deviation refused", lib.ErrIs(err, xrtypes.ErrRateDeviationExceeded), err, anchor)
+	_, err = update(feederAddr, lowest)
+	c.Check("update accepted once min_interval elapsed, at the lower bound of the deviation", err == nil && rate().ExchangeRate.Rate == lowest, err, anchor, lowest)
 	_, err = update(feederAddr, 1_000_000)
-	c.Check("an update within min_interval of the previous one refused", lib.ErrIs(err, xrtypes.ErrUpdateTooSoon) && rate().ExchangeRate.Rate == 990_000, err)
+	c.Check("an update within min_interval of the previous one refused", lib.ErrIs(err, xrtypes.ErrUpdateTooSoon) && rate().ExchangeRate.Rate == lowest, err)
 
 	// The second feeder's authorization ends.
 	if err := lib.WaitForBlockTime(client, ctx, soon.Add(time.Second)); err != nil {

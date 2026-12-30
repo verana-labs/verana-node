@@ -97,6 +97,29 @@
         ]
       }
     },
+    "/de/v1/params": {
+      "get": {
+        "summary": "[MOD-DE-QRY-7] Params returns the module parameters.",
+        "operationId": "Query_Params",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/verana.de.v1.QueryParamsResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/google.rpc.Status"
+            }
+          }
+        },
+        "tags": [
+          "Query"
+        ]
+      }
+    },
     "/de/v1/sponsorship/get": {
       "get": {
         "summary": "[MOD-DE-QRY-5] GetSponsorship returns the Sponsorship of a sponsor and a\nsponsored corporation.",
@@ -324,6 +347,15 @@
       "default": "MSG_TYPE_UNSPECIFIED",
       "description": "MsgType enumerates the delegable messages of the VPR. Numbers are stable and\nonly ever appended to."
     },
+    "verana.de.v1.Params": {
+      "type": "object",
+      "properties": {
+        "vs_account_fee_period": {
+          "type": "string"
+        }
+      },
+      "description": "Params holds the Delegation group of GlobalVariables."
+    },
     "verana.de.v1.QueryGetDelegateAuthorizationResponse": {
       "type": "object",
       "properties": {
@@ -367,6 +399,15 @@
         }
       },
       "description": "QueryListSponsorshipsResponse is the response type for the\nQuery/ListSponsorships RPC method."
+    },
+    "verana.de.v1.QueryParamsResponse": {
+      "type": "object",
+      "properties": {
+        "params": {
+          "$ref": "#/definitions/verana.de.v1.Params"
+        }
+      },
+      "description": "QueryParamsResponse is the response type for the Query/Params RPC method."
     },
     "verana.de.v1.Sponsorship": {
       "type": "object",

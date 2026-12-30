@@ -40,7 +40,7 @@ type MsgUpdateParams struct {
 	// signer is the council account.
 	Signer string `protobuf:"bytes,1,opt,name=signer,proto3" json:"signer,omitempty"`
 	Params Params `protobuf:"bytes,2,opt,name=params,proto3" json:"params"`
-	// keys names the parameters to update; the module owns none, so any key aborts.
+	// keys names the parameters to update, by their field name in params.
 	Keys []string `protobuf:"bytes,3,rep,name=keys,proto3" json:"keys,omitempty"`
 }
 

@@ -146,7 +146,9 @@ type ModuleInputs struct {
 	Config       *modulev1.Module
 	Logger       log.Logger
 
-	DelegationKeeper types.DelegationKeeper
+	DelegationKeeper   types.DelegationKeeper
+	ExchangeRateKeeper types.ExchangeRateKeeper
+	BankKeeper         types.BankKeeper
 }
 
 type ModuleOutputs struct {
@@ -167,6 +169,8 @@ func ProvideModule(in ModuleInputs) ModuleOutputs {
 		in.Logger,
 		authority.String(),
 		in.DelegationKeeper,
+		in.ExchangeRateKeeper,
+		in.BankKeeper,
 	)
 	m := NewAppModule(in.Cdc, k)
 	return ModuleOutputs{GfKeeper: k, Module: m}

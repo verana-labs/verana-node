@@ -108,6 +108,14 @@ func (k Keeper) InitGenesis(ctx sdk.Context, gs types.GenesisState) error {
 	if err := k.Counter.Set(ctx, "gfd", maxGFD); err != nil {
 		return err
 	}
+	// the first genesis leaves vpr_id empty: it is the chain id without its -<n> ending; an export carries it
+	if gs.NetworkGovernance.VprId == "" {
+		vprID, err := types.VprIDFromChainID(ctx.ChainID())
+		if err != nil {
+			return err
+		}
+		gs.NetworkGovernance.VprId = vprID
+	}
 	if err := k.NetworkGovernance.Set(ctx, gs.NetworkGovernance); err != nil {
 		return err
 	}

@@ -23,6 +23,8 @@ type Keeper struct {
 
 	Schema collections.Schema
 
+	Params collections.Item[types.Params]
+
 	// DelegateAuthorizations is keyed by (corporation_id, delegate); use
 	// getDelegateAuthorization and setDelegateAuthorization, which keep the key
 	// fields out of the stored value.
@@ -49,8 +51,8 @@ type Keeper struct {
 
 	bankKeeper types.BankKeeper
 
-	// vsRef serves vs_account_fee_period, the VsAccountBudget rows and the
-	// VS account index; wired via SetVerifiableServiceKeeper.
+	// vsRef serves the VsAccountBudget rows and the VS account index; wired
+	// via SetVerifiableServiceKeeper.
 	vsRef *vsKeeperRef
 }
 
@@ -81,6 +83,8 @@ func NewKeeper(
 		bankKeeper:    bankKeeper,
 		vsRef:         &vsKeeperRef{K: StubVerifiableServiceKeeper{}},
 
+		Params: collections.NewItem(sb, types.ParamsKey, "params", codec.CollValue[types.Params](cdc)),
+
 		DelegateAuthorizations: collections.NewMap(sb, types.DelegateAuthorizationKey, "delegate_authorization",
 			collections.PairKeyCodec(collections.Uint64Key, sdk.AccAddressKey), codec.CollValue[types.DelegateAuthorization](cdc)),
 
@@ -103,6 +107,13 @@ func NewKeeper(
 // GetAuthority returns the module's authority.
 func (k Keeper) GetAuthority() []byte {
 	return k.authority
+}
+
+// councilAccount is the council account as the address codec spells it;
+// NewKeeper checked that it encodes.
+func (k Keeper) councilAccount() string {
+	s, _ := k.addressCodec.BytesToString(k.authority)
+	return s
 }
 
 // SetCorporationKeeper wires the real MOD-CO keeper after both keepers exist.

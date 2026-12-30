@@ -1,7 +1,6 @@
 package credentialschema_test
 
 import (
-	"fmt"
 	"strings"
 	"testing"
 	"time"
@@ -15,9 +14,9 @@ import (
 	"github.com/verana-labs/verana-node/x/cs/types"
 )
 
-const genesisJSONSchema = `{"$id":"vpr:verana:test:cs:1","$schema":"https://json-schema.org/draft/2020-12/schema","description":"test","properties":{"name":{"type":"string"}},"title":"Test","type":"object"}`
+const genesisJSONSchema = `{"$id":"vpr:verana:vna-test:cs:1","$schema":"https://json-schema.org/draft/2020-12/schema","description":"test","properties":{"name":{"type":"string"}},"title":"Test","type":"object"}`
 
-// canonicalSchema is genesisJSONSchema as InitGenesis stores it for id on chain "test".
+// canonicalSchema is genesisJSONSchema with the $id of id.
 func canonicalSchema(id string) string {
 	return strings.Replace(genesisJSONSchema, "cs:1", "cs:"+id, 1)
 }
@@ -78,7 +77,6 @@ func TestGenesisImportExport(t *testing.T) {
 	require.NoError(t, genesisState.Validate())
 
 	k, _, ctx := keepertest.CredentialschemaKeeper(t)
-	ctx = ctx.WithChainID("test")
 	credentialschema.InitGenesis(ctx, k, genesisState)
 
 	got, err := k.GetCredentialSchemaById(ctx, 5)
@@ -171,9 +169,10 @@ func TestExportedGenesisValidates_CanonicalJSONSchema(t *testing.T) {
 		accepted bool
 	}{
 		{doc("https://json-schema.org/draft/2020-12/schema", `{"type":"number","multipleOf":1e-330}`), false},
-		{doc("http://json-schema.org/draft-04/schema#", `{"enum":[1,1.00000000000000000001]}`), false},
-		{doc("https://json-schema.org/draft/2020-12/schema", `{"type":"number","multipleOf":1e-300,"maximum":1.00000000000000000001}`), false},
-		{doc("https://json-schema.org/draft/2020-12/schema", `{"type":"number","multipleOf":1e-300,"maximum":1.50}`), true},
+		{doc("https://json-schema.org/draft/2020-12/schema", `{"const":1.00000000000000000001}`), false},
+		{doc("https://json-schema.org/draft/2020-12/schema", `{"type":"number","minimum":1e-300,"maximum":1.00000000000000000001}`), false},
+		{doc("https://json-schema.org/draft/2020-12/schema", `{"type":"number","minimum":1e-300,"maximum":1.50}`), true},
+		{doc("https://json-schema.org/draft/2020-12/schema", "{ \"const\" : {\"\U0001F600\":\"<a&b>\u2028\\u0001\\/\",\"\ufb33\":-0.0,\"n\":[1E30,0.000001,1e-7,100.0]} }"), true},
 	}
 	errs := make([]error, len(cases))
 	for i, tc := range cases {
@@ -229,7 +228,13 @@ func TestInitGenesis_RefusesInvalidState(t *testing.T) {
 			gs.CredentialSchemas[0].HolderOnboardingMode = types.HolderOnboardingMode_HOLDER_ONBOARDING_MODE_NO_ONBOARDING_PROCESS
 		},
 		"unparseable json_schema": func(gs *types.GenesisState) { gs.CredentialSchemas[0].JsonSchema = "{" },
-		"created not set":         func(gs *types.GenesisState) { gs.CredentialSchemas[0].Created = time.Time{} },
+		"json_schema with a lookahead pattern": func(gs *types.GenesisState) {
+			gs.CredentialSchemas[0].JsonSchema = strings.Replace(genesisJSONSchema, `"type":"string"`, `"pattern":"(?=a)","type":"string"`, 1)
+		},
+		"json_schema not in JCS form": func(gs *types.GenesisState) {
+			gs.CredentialSchemas[0].JsonSchema = strings.Replace(genesisJSONSchema, ",", ", ", 1)
+		},
+		"created not set": func(gs *types.GenesisState) { gs.CredentialSchemas[0].Created = time.Time{} },
 		"missing verifier schema": func(gs *types.GenesisState) {
 			gs.CredentialSchemas[0].VerifierOnboardingMode = types.VerifierOnboardingMode_VERIFIER_ONBOARDING_MODE_CREDENTIAL
 			gs.CredentialSchemas[0].VerifierCredentialSchemaIds = []uint64{99}
@@ -244,6 +249,9 @@ func TestInitGenesis_RefusesInvalidState(t *testing.T) {
 			mut(&gs)
 			err := gs.Validate()
 			require.Error(t, err)
+			if gs.CredentialSchemas[0].JsonSchema != genesisJSONSchema {
+				require.ErrorIs(t, err, types.ErrInvalidJSONSchema)
+			}
 			k, _, ctx := keepertest.CredentialschemaKeeper(t)
 			require.PanicsWithValue(t, "invalid genesis: "+err.Error(), func() { credentialschema.InitGenesis(ctx, k, gs) })
 			_, err = k.CredentialSchema.Get(ctx, 1)
@@ -252,26 +260,58 @@ func TestInitGenesis_RefusesInvalidState(t *testing.T) {
 	}
 }
 
-// A genesis schema is stored as Create stores it: JCS, with the $id of this chain and id.
-func TestInitGenesis_StoresTheCanonicalSchema(t *testing.T) {
+// InitGenesis refuses a schema whose $id is not the one of its id in this VPR.
+func TestInitGenesis_RefusesAnotherSchemaID(t *testing.T) {
+	tests := map[string]func(*types.GenesisState){
+		"$id of another vpr_id": func(gs *types.GenesisState) {
+			gs.CredentialSchemas[0].JsonSchema = strings.Replace(genesisJSONSchema, "vna-test", "other", 1)
+		},
+		"$id of another schema": func(gs *types.GenesisState) {
+			gs.CredentialSchemas[0].JsonSchema = strings.Replace(genesisJSONSchema, "cs:1", "cs:2", 1)
+		},
+		"$id of the former chain-id form": func(gs *types.GenesisState) {
+			gs.CredentialSchemas[0].JsonSchema = strings.Replace(genesisJSONSchema, "vna-test", "vna-test-1", 1)
+		},
+		"no $id": func(gs *types.GenesisState) {
+			gs.CredentialSchemas[0].JsonSchema = strings.Replace(genesisJSONSchema, `"$id":"vpr:verana:vna-test:cs:1",`, "", 1)
+		},
+		"$id that is not a string": func(gs *types.GenesisState) {
+			gs.CredentialSchemas[0].JsonSchema = strings.Replace(genesisJSONSchema, `"vpr:verana:vna-test:cs:1"`, "1", 1)
+		},
+	}
+	for name, mut := range tests {
+		t.Run(name, func(t *testing.T) {
+			gs := types.GenesisState{Params: types.DefaultParams(), CredentialSchemas: []types.CredentialSchema{validGenesisSchema()}, SchemaCounter: 1}
+			mut(&gs)
+			require.NoError(t, gs.Validate())
+			k, _, ctx := keepertest.CredentialschemaKeeper(t)
+			require.Panics(t, func() { credentialschema.InitGenesis(ctx, k, gs) })
+			_, err := k.CredentialSchema.Get(ctx, 1)
+			require.Error(t, err)
+		})
+	}
+}
+
+// A genesis schema is stored byte for byte when its $id is the one of its id in this VPR; the chain id plays no part.
+func TestInitGenesis_StoresTheSchemaUnchanged(t *testing.T) {
 	gs := types.GenesisState{Params: types.DefaultParams(), SchemaCounter: 5}
 	for _, id := range []uint64{2, 5} {
 		cs := validGenesisSchema()
 		cs.Id = id
 		gs.CredentialSchemas = append(gs.CredentialSchemas, cs)
 	}
-	gs.CredentialSchemas[0].JsonSchema = "{\n  \"$id\": \"vpr:verana:other:cs:2\",\n  \"type\": \"object\",\n  \"title\": \"Test\",\n  \"description\": \"test\",\n" +
-		"  \"$schema\": \"https://json-schema.org/draft/2020-12/schema\",\n  \"properties\": {\"name\": {\"type\": \"string\"}}\n}"
+	gs.CredentialSchemas[0].JsonSchema = canonicalSchema("2")
 	gs.CredentialSchemas[1].JsonSchema = canonicalSchema("5")
+	want := []string{gs.CredentialSchemas[0].JsonSchema, gs.CredentialSchemas[1].JsonSchema}
 	require.NoError(t, gs.Validate())
 
 	k, _, ctx := keepertest.CredentialschemaKeeper(t)
-	ctx = ctx.WithChainID("test")
+	ctx = ctx.WithChainID("another-chain-id-7")
 	credentialschema.InitGenesis(ctx, k, gs)
-	for _, id := range []uint64{2, 5} {
+	for i, id := range []uint64{2, 5} {
 		got, err := k.GetCredentialSchemaById(ctx, id)
 		require.NoError(t, err)
-		require.Equal(t, canonicalSchema(fmt.Sprint(id)), got.JsonSchema)
+		require.Equal(t, want[i], got.JsonSchema)
 	}
 }
 

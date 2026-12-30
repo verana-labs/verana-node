@@ -229,3 +229,63 @@ func TestConsumeDelegateSpend_NoLimit(t *testing.T) {
 	require.NoError(t, err)
 	require.NoError(t, f.keeper.ConsumeDelegateSpend(ctx, testCorpID, grantee, mtEcosystem, now, sdk.NewCoins(sdk.NewInt64Coin("uvna", 999))))
 }
+
+// The queries return the entry as the first check after the cycle would leave it, and write nothing.
+func TestDelegateAuthzQueriesRenewedBalance(t *testing.T) {
+	f, ms, ctx := setupMsgServer(t)
+	qs := keeper.NewQueryServerImpl(f.keeper)
+	corporation := acc("corp________________")
+	grantee := acc("grantee_____________")
+	period, now := time.Hour, ctx.BlockTime()
+	exp := now.Add(time.Hour)
+	spend := sdk.NewCoins(sdk.NewInt64Coin("uvna", 100))
+	_, err := ms.GrantDelegateAuthorization(ctx, &types.MsgGrantDelegateAuthorization{
+		Corporation: corporation, Signer: corporation, Grantee: grantee, MsgTypes: []types.MsgType{mtEcosystem},
+		AuthzSpendLimit: spend, AuthzSpendLimitPeriod: &period, Expiration: &exp,
+	})
+	require.NoError(t, err)
+	require.NoError(t, f.keeper.ConsumeDelegateSpend(ctx, testCorpID, grantee, mtEcosystem, now, sdk.NewCoins(sdk.NewInt64Coin("uvna", 70))))
+
+	at := func(d time.Duration) sdk.Context { return ctx.WithBlockTime(now.Add(d)) }
+	key := &types.QueryGetDelegateAuthorizationRequest{CorporationId: testCorpID, Delegate: grantee}
+	list := &types.QueryListDelegateAuthorizationsRequest{CorporationId: testCorpID}
+	stored, err := qs.GetDelegateAuthorization(ctx, key)
+	require.NoError(t, err)
+
+	// inside the cycle: as stored
+	got, err := qs.GetDelegateAuthorization(at(30*time.Minute), key)
+	require.NoError(t, err)
+	require.Equal(t, sdk.NewCoins(sdk.NewInt64Coin("uvna", 30)), got.DelegateAuthorization.RemainingSpend)
+	require.Equal(t, stored, got)
+
+	// past the end: the full limit and the end of the cycle the check would open
+	late := at(90 * time.Minute)
+	got, err = qs.GetDelegateAuthorization(late, key)
+	require.NoError(t, err)
+	require.Equal(t, spend, got.DelegateAuthorization.RemainingSpend)
+	require.Equal(t, late.BlockTime().Add(period), *got.DelegateAuthorization.Expiration)
+	listed, err := qs.ListDelegateAuthorizations(late, list)
+	require.NoError(t, err)
+	require.Len(t, listed.DelegateAuthorizations, 1)
+	require.Equal(t, got.DelegateAuthorization, listed.DelegateAuthorizations[0])
+
+	// nothing was written
+	again, err := qs.GetDelegateAuthorization(ctx, key)
+	require.NoError(t, err)
+	require.Equal(t, stored, again)
+}
+
+// An authorization without a period that expired is returned as stored.
+func TestDelegateAuthzQueriesExpiredWithoutPeriod(t *testing.T) {
+	f, ms, ctx := setupMsgServer(t)
+	qs := keeper.NewQueryServerImpl(f.keeper)
+	corporation, grantee := acc("corp________________"), acc("grantee_____________")
+	exp := ctx.BlockTime().Add(time.Hour)
+	_, err := ms.GrantDelegateAuthorization(ctx, &types.MsgGrantDelegateAuthorization{
+		Corporation: corporation, Signer: corporation, Grantee: grantee, MsgTypes: []types.MsgType{mtEcosystem}, Expiration: &exp,
+	})
+	require.NoError(t, err)
+	got, err := qs.GetDelegateAuthorization(ctx.WithBlockTime(exp.Add(time.Hour)), &types.QueryGetDelegateAuthorizationRequest{CorporationId: testCorpID, Delegate: grantee})
+	require.NoError(t, err)
+	require.Equal(t, exp, *got.DelegateAuthorization.Expiration)
+}

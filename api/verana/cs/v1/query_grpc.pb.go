@@ -19,10 +19,9 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	Query_Params_FullMethodName                = "/verana.cs.v1.Query/Params"
-	Query_ListCredentialSchemas_FullMethodName = "/verana.cs.v1.Query/ListCredentialSchemas"
-	Query_GetCredentialSchema_FullMethodName   = "/verana.cs.v1.Query/GetCredentialSchema"
-	Query_RenderJsonSchema_FullMethodName      = "/verana.cs.v1.Query/RenderJsonSchema"
+	Query_Params_FullMethodName              = "/verana.cs.v1.Query/Params"
+	Query_GetCredentialSchema_FullMethodName = "/verana.cs.v1.Query/GetCredentialSchema"
+	Query_RenderJsonSchema_FullMethodName    = "/verana.cs.v1.Query/RenderJsonSchema"
 )
 
 // QueryClient is the client API for Query service.
@@ -33,8 +32,6 @@ const (
 type QueryClient interface {
 	// Parameters queries the parameters of the module.
 	Params(ctx context.Context, in *QueryParamsRequest, opts ...grpc.CallOption) (*QueryParamsResponse, error)
-	// ListCredentialSchemas queries a list of CredentialSchema items.
-	ListCredentialSchemas(ctx context.Context, in *QueryListCredentialSchemasRequest, opts ...grpc.CallOption) (*QueryListCredentialSchemasResponse, error)
 	// GetCredentialSchema returns a credential schema by ID
 	GetCredentialSchema(ctx context.Context, in *QueryGetCredentialSchemaRequest, opts ...grpc.CallOption) (*QueryGetCredentialSchemaResponse, error)
 	// RenderJsonSchema returns the JSON schema definition
@@ -53,16 +50,6 @@ func (c *queryClient) Params(ctx context.Context, in *QueryParamsRequest, opts .
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(QueryParamsResponse)
 	err := c.cc.Invoke(ctx, Query_Params_FullMethodName, in, out, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
-func (c *queryClient) ListCredentialSchemas(ctx context.Context, in *QueryListCredentialSchemasRequest, opts ...grpc.CallOption) (*QueryListCredentialSchemasResponse, error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(QueryListCredentialSchemasResponse)
-	err := c.cc.Invoke(ctx, Query_ListCredentialSchemas_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -97,8 +84,6 @@ func (c *queryClient) RenderJsonSchema(ctx context.Context, in *QueryRenderJsonS
 type QueryServer interface {
 	// Parameters queries the parameters of the module.
 	Params(context.Context, *QueryParamsRequest) (*QueryParamsResponse, error)
-	// ListCredentialSchemas queries a list of CredentialSchema items.
-	ListCredentialSchemas(context.Context, *QueryListCredentialSchemasRequest) (*QueryListCredentialSchemasResponse, error)
 	// GetCredentialSchema returns a credential schema by ID
 	GetCredentialSchema(context.Context, *QueryGetCredentialSchemaRequest) (*QueryGetCredentialSchemaResponse, error)
 	// RenderJsonSchema returns the JSON schema definition
@@ -115,9 +100,6 @@ type UnimplementedQueryServer struct{}
 
 func (UnimplementedQueryServer) Params(context.Context, *QueryParamsRequest) (*QueryParamsResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method Params not implemented")
-}
-func (UnimplementedQueryServer) ListCredentialSchemas(context.Context, *QueryListCredentialSchemasRequest) (*QueryListCredentialSchemasResponse, error) {
-	return nil, status.Errorf(codes.Unimplemented, "method ListCredentialSchemas not implemented")
 }
 func (UnimplementedQueryServer) GetCredentialSchema(context.Context, *QueryGetCredentialSchemaRequest) (*QueryGetCredentialSchemaResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method GetCredentialSchema not implemented")
@@ -160,24 +142,6 @@ func _Query_Params_Handler(srv interface{}, ctx context.Context, dec func(interf
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(QueryServer).Params(ctx, req.(*QueryParamsRequest))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
-func _Query_ListCredentialSchemas_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(QueryListCredentialSchemasRequest)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(QueryServer).ListCredentialSchemas(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: Query_ListCredentialSchemas_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(QueryServer).ListCredentialSchemas(ctx, req.(*QueryListCredentialSchemasRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -228,10 +192,6 @@ var Query_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "Params",
 			Handler:    _Query_Params_Handler,
-		},
-		{
-			MethodName: "ListCredentialSchemas",
-			Handler:    _Query_ListCredentialSchemas_Handler,
 		},
 		{
 			MethodName: "GetCredentialSchema",

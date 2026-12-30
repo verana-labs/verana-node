@@ -43,9 +43,6 @@ func (gs GenesisState) Validate() error {
 		}
 		addrs[string(addr)] = struct{}{}
 
-		if co.VsId == 0 {
-			return ErrInvalidVsID.Wrapf("corporation %d: vs_id is required", co.Id)
-		}
 		if !IsValidBCP47(co.Language) {
 			return ErrInvalidLanguage.Wrap(co.Language)
 		}

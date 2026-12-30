@@ -25,7 +25,7 @@ func TestExchangeRateEvents_CarryMsgThroughAProposal(t *testing.T) {
 	feeder := testAccount("feeder")
 
 	create := &types.MsgCreateExchangeRate{Signer: council, BaseAssetType: cstypes.PricingAssetType_COIN, BaseAsset: "uverana",
-		QuoteAssetType: cstypes.PricingAssetType_FIAT, QuoteAsset: "EUR", Rate: 100, RateScale: 2, ValidityDuration: time.Hour}
+		QuoteAssetType: cstypes.PricingAssetType_FIAT, QuoteAsset: "EUR", Rate: 10_000, RateScale: 4, ValidityDuration: time.Hour}
 	res, err := ms.CreateExchangeRate(proposal, create)
 	require.NoError(t, err)
 	keepertest.RequireEventMsg(t, proposal, types.EventTypeCreateExchangeRate, create)
@@ -41,13 +41,18 @@ func TestExchangeRateEvents_CarryMsgThroughAProposal(t *testing.T) {
 	require.NoError(t, err)
 	keepertest.RequireEventMsg(t, proposal, types.EventTypeGrantExchangeRateAuthorization, grant)
 
-	_, err = ms.UpdateExchangeRate(f.ctx, &types.MsgUpdateExchangeRate{Signer: feeder, Id: res.Id, Rate: 101})
+	_, err = ms.UpdateExchangeRate(f.ctx, updateMsg(feeder, res.Id, 10_100))
 	require.NoError(t, err)
 	keepertest.RequireEventMsg(t, f.ctx, types.EventTypeUpdateExchangeRate, nil)
-	update := &types.MsgUpdateExchangeRate{Signer: feeder, Id: res.Id, Rate: 102}
+	update := updateMsg(feeder, res.Id, 10_200)
 	_, err = ms.UpdateExchangeRate(proposal, update)
 	require.NoError(t, err)
 	keepertest.RequireEventMsg(t, proposal, types.EventTypeUpdateExchangeRate, update)
+
+	rescale := &types.MsgRescaleExchangeRate{Signer: council, Id: res.Id, RateScale: 6, RateScaleSet: true}
+	_, err = ms.RescaleExchangeRate(proposal, rescale)
+	require.NoError(t, err)
+	keepertest.RequireEventMsg(t, proposal, types.EventTypeRescaleExchangeRate, rescale)
 
 	revoke := &types.MsgRevokeExchangeRateAuthorization{Signer: council, XrId: res.Id, Feeder: feeder}
 	_, err = ms.RevokeExchangeRateAuthorization(proposal, revoke)

@@ -19,7 +19,9 @@ import (
 	"github.com/verana-labs/verana-node/x/co/keeper"
 	"github.com/verana-labs/verana-node/x/co/types"
 	detypes "github.com/verana-labs/verana-node/x/de/types"
+	dstypes "github.com/verana-labs/verana-node/x/ds/types"
 	vstypes "github.com/verana-labs/verana-node/x/vs/types"
+	xrtypes "github.com/verana-labs/verana-node/x/xr/types"
 )
 
 func anyDecisionPolicy(t *testing.T) *cdctypes.Any {
@@ -71,7 +73,7 @@ func TestCreateCorporation_Happy(t *testing.T) {
 	grp := &mockGroup{policy: tkPolicy}
 	gf := &mockGF{}
 	vs := keepertest.NewVerifiableServiceFake()
-	vs.Deposit = math.NewInt(5_000_000)
+	vs.Fee = math.NewInt(5_000_000)
 	k, ctx := keepertest.CoKeeperWithVS(t, &mockDelegation{}, grp, gf, vs)
 	ctx = ctx.WithBlockTime(time.Date(2026, 3, 1, 12, 0, 0, 0, time.UTC))
 	ms := keeper.NewMsgServerImpl(k)
@@ -114,7 +116,7 @@ func TestCreateCorporation_Happy(t *testing.T) {
 	require.Equal(t, map[string]string{
 		"module": types.ModuleName, "corporation_id": "1", "policy_address": tkPolicy,
 		"accepted_ngf_version": "1", "vs_id": "1", "vid": msg.Vid, "gfv_id": "10", "gfd_id": "20",
-		"deposit": "5000000", "now": "2026-03-01T12:00:00Z",
+		"creation_fee": "5000000", "funding_account": tkSigner, "now": "2026-03-01T12:00:00Z",
 	}, eventAttrs(ctx, types.EventTypeCreateCorporation))
 }
 
@@ -222,11 +224,11 @@ func TestCreateCorporation_VsAccountConfig(t *testing.T) {
 	require.Equal(t, msg.VsAccountConfig(), vs.Configs[1])
 }
 
-// A registration refused by MOD-VS (used vid, foreign VS account, unpaid deposit, stale rate) aborts the creation.
+// A registration refused by MOD-VS (used vid, foreign VS account, unusable rate) aborts the creation.
 func TestCreateCorporation_RegistrationRefused(t *testing.T) {
 	for name, refuse := range map[string]func(*keepertest.VerifiableServiceFake){
 		"identifier": func(vs *keepertest.VerifiableServiceFake) { vs.CheckErr = vstypes.ErrInvalidVsAccount },
-		"deposit":    func(vs *keepertest.VerifiableServiceFake) { vs.DepositErr = sdkerrors.ErrInsufficientFunds },
+		"fee":        func(vs *keepertest.VerifiableServiceFake) { vs.FeeErr = sdkerrors.ErrInsufficientFunds },
 	} {
 		t.Run(name, func(t *testing.T) {
 			vs := keepertest.NewVerifiableServiceFake()
@@ -242,10 +244,10 @@ func TestCreateCorporation_RegistrationRefused(t *testing.T) {
 	}
 }
 
-// The basic checks run in the spec's order, ngf_version last, then the deposit of the fee checks.
+// The basic checks run in the spec's order, ngf_version last, then the creation fees of the fee checks.
 func TestCreateCorporation_CheckOrder(t *testing.T) {
 	vs := keepertest.NewVerifiableServiceFake()
-	vs.CheckErr, vs.DepositErr = vstypes.ErrVidTaken, sdkerrors.ErrInsufficientFunds
+	vs.CheckErr, vs.FeeErr = vstypes.ErrVidTaken, sdkerrors.ErrInsufficientFunds
 	k, ctx := keepertest.CoKeeperWithVS(t, &mockDelegation{}, &mockGroup{policy: tkPolicy}, &mockGF{ngfVersion: 2}, vs)
 	ms := keeper.NewMsgServerImpl(k)
 	_, err := ms.CreateCorporation(ctx, validCreateMsg(t))
@@ -254,7 +256,7 @@ func TestCreateCorporation_CheckOrder(t *testing.T) {
 	vs.CheckErr = nil
 	_, err = ms.CreateCorporation(ctx, validCreateMsg(t))
 	require.ErrorIs(t, err, types.ErrNgfVersionNotInForce)
-	require.Zero(t, vs.DepositChecks)
+	require.Zero(t, vs.Fees)
 
 	msg := validCreateMsg(t)
 	msg.NgfVersion = 2
@@ -298,4 +300,153 @@ func TestCreateCorporation_GFSeedFailureBubblesUp(t *testing.T) {
 	k, ctx := keepertest.CoKeeper(t, &mockDelegation{}, &mockGroup{policy: tkPolicy}, gf)
 	_, err := keeper.NewMsgServerImpl(k).CreateCorporation(ctx, validCreateMsg(t))
 	require.ErrorContains(t, err, "gf boom")
+}
+
+var tkSignerAddr = sdk.MustAccAddressFromBech32(tkSigner)
+
+// The signer pays corporation_creation_fee and gf_document_creation_fee to the
+// pool when the corporation is created, and vs_creation_fee for the identifier.
+func TestCreateCorporation_FeesPaidBySigner(t *testing.T) {
+	vs := keepertest.NewVerifiableServiceFake()
+	vs.Fee = math.NewInt(3)
+	gf := &mockGF{docFee: math.NewInt(7)}
+	rate, bank := keepertest.NewRateFake(), keepertest.NewBankFake()
+	rate.Rate = 2
+	bank.Fund(tkSignerAddr, 90)
+	k, ctx := keepertest.CoKeeperWithFees(t, &mockDelegation{}, &mockGroup{policy: tkPolicy}, gf, vs, rate, bank)
+	require.NoError(t, k.SetParams(ctx, types.NewParams(40)))
+
+	_, err := keeper.NewMsgServerImpl(k).CreateCorporation(ctx, validCreateMsg(t))
+	require.NoError(t, err)
+
+	// corporation_creation_fee (40 x 2) and the document fee (7) to the pool, the identifier fee through x/vs
+	require.Equal(t, []uint64{40}, rate.Priced)
+	require.Equal(t, []keepertest.BankSend{{From: tkSignerAddr, Module: dstypes.ModuleName, Amount: sdk.NewCoins(sdk.NewInt64Coin("uvna", 87))}}, bank.Sends)
+	require.Equal(t, math.NewInt(3), vs.Paid[1])
+	require.Equal(t, tkSignerAddr, vs.Payers[1])
+	attrs := eventAttrs(ctx, types.EventTypeCreateCorporation)
+	require.Equal(t, "90", attrs["creation_fee"])
+	require.Equal(t, tkSigner, attrs["funding_account"])
+}
+
+// The signer must be able to spend the sum of the fees, which is checked before the group exists.
+func TestCreateCorporation_SignerMustCoverTheFees(t *testing.T) {
+	vs := keepertest.NewVerifiableServiceFake()
+	vs.Fee = math.NewInt(3)
+	rate, bank := keepertest.NewRateFake(), keepertest.NewBankFake()
+	bank.Fund(tkSignerAddr, 49)
+	grp := &mockGroup{policy: tkPolicy}
+	k, ctx := keepertest.CoKeeperWithFees(t, &mockDelegation{}, grp, &mockGF{docFee: math.NewInt(7)}, vs, rate, bank)
+	require.NoError(t, k.SetParams(ctx, types.NewParams(40)))
+
+	_, err := keeper.NewMsgServerImpl(k).CreateCorporation(ctx, validCreateMsg(t))
+	require.ErrorIs(t, err, sdkerrors.ErrInsufficientFunds)
+	require.Zero(t, grp.callsCnt)
+	require.Empty(t, bank.Sends)
+
+	bank.Fund(tkSignerAddr, 50)
+	_, err = keeper.NewMsgServerImpl(k).CreateCorporation(ctx, validCreateMsg(t))
+	require.NoError(t, err)
+}
+
+// A fee of 0 reads no rate; any other fee needs a usable one.
+func TestCreateCorporation_RateOnlyWhenAFeeIsDue(t *testing.T) {
+	for name, tc := range map[string]struct {
+		coFee   uint64
+		docFee  math.Int
+		wantErr bool
+	}{
+		"no fee":          {docFee: math.ZeroInt()},
+		"corporation fee": {coFee: 1, docFee: math.ZeroInt(), wantErr: true},
+		"document fee":    {docFee: math.ZeroInt(), wantErr: true},
+	} {
+		t.Run(name, func(t *testing.T) {
+			rate, bank := keepertest.NewRateFake(), keepertest.NewBankFake()
+			rate.Err = xrtypes.ErrExchangeRateExpired
+			gf := &mockGF{docFee: tc.docFee}
+			if name == "document fee" {
+				gf.docFeeErr = xrtypes.ErrExchangeRateExpired
+			}
+			grp := &mockGroup{policy: tkPolicy}
+			k, ctx := keepertest.CoKeeperWithFees(t, &mockDelegation{}, grp, gf, keepertest.NewVerifiableServiceFake(), rate, bank)
+			require.NoError(t, k.SetParams(ctx, types.NewParams(tc.coFee)))
+			_, err := keeper.NewMsgServerImpl(k).CreateCorporation(ctx, validCreateMsg(t))
+			if tc.wantErr {
+				require.ErrorIs(t, err, xrtypes.ErrExchangeRateExpired)
+				require.Zero(t, grp.callsCnt)
+				return
+			}
+			require.NoError(t, err)
+			require.Empty(t, bank.Sends)
+		})
+	}
+}
+
+// Without a vid nothing is registered or priced: the sum leaves out vs_creation_fee.
+func TestCreateCorporation_WithoutVid(t *testing.T) {
+	vs := keepertest.NewVerifiableServiceFake()
+	vs.Fee, vs.FeeErr = math.NewInt(3), errors.New("vs fee must not be priced")
+	gf := &mockGF{docFee: math.NewInt(7)}
+	rate, bank := keepertest.NewRateFake(), keepertest.NewBankFake()
+	rate.Rate = 2
+	bank.Fund(tkSignerAddr, 86)
+	grp := &mockGroup{policy: tkPolicy}
+	k, ctx := keepertest.CoKeeperWithFees(t, &mockDelegation{}, grp, gf, vs, rate, bank)
+	ctx = ctx.WithBlockTime(time.Date(2026, 3, 1, 12, 0, 0, 0, time.UTC))
+	require.NoError(t, k.SetParams(ctx, types.NewParams(40)))
+	ms := keeper.NewMsgServerImpl(k)
+	msg := validCreateMsg(t)
+	msg.Vid = ""
+
+	// 40 x 2 + 7 = 87: the sum is checked before the group exists.
+	_, err := ms.CreateCorporation(ctx, msg)
+	require.ErrorIs(t, err, sdkerrors.ErrInsufficientFunds)
+	require.Zero(t, grp.callsCnt)
+
+	bank.Fund(tkSignerAddr, 87)
+	resp, err := ms.CreateCorporation(ctx, msg)
+	require.NoError(t, err)
+	require.Zero(t, resp.VsId)
+	require.Zero(t, vs.Checks)
+	require.Zero(t, vs.Fees)
+	require.Empty(t, vs.Owners)
+	require.Equal(t, []keepertest.BankSend{{From: tkSignerAddr, Module: dstypes.ModuleName, Amount: sdk.NewCoins(sdk.NewInt64Coin("uvna", 87))}}, bank.Sends)
+
+	co, err := k.GetCorporation(ctx, resp.CorporationId)
+	require.NoError(t, err)
+	require.Zero(t, co.VsId)
+	require.Equal(t, map[string]string{
+		"module": types.ModuleName, "corporation_id": "1", "policy_address": tkPolicy, "accepted_ngf_version": "1",
+		"gfv_id": "10", "gfd_id": "20", "creation_fee": "87", "funding_account": tkSigner, "now": "2026-03-01T12:00:00Z",
+	}, eventAttrs(ctx, types.EventTypeCreateCorporation))
+}
+
+// A corporation without a vid names an entry afterwards; the event of that update has no former entry.
+func TestCreateCorporation_WithoutVidThenUpdate(t *testing.T) {
+	vs := keepertest.NewVerifiableServiceFake()
+	k, ctx := keepertest.CoKeeperWithVS(t, &mockDelegation{}, &mockGroup{policy: tkPolicy}, &mockGF{}, vs)
+	ms := keeper.NewMsgServerImpl(k)
+	msg := validCreateMsg(t)
+	msg.Vid = ""
+	_, err := ms.CreateCorporation(ctx, msg)
+	require.NoError(t, err)
+
+	// the entry is registered later, like Register Verifiable Service does
+	_, err = vs.RegisterForCorporation(ctx, vstypes.CorporationView{Id: 1, PolicyAddress: tkPolicy}, tkSignerAddr, "did:example:1", "", math.ZeroInt())
+	require.NoError(t, err)
+	_, err = vs.RegisterForCorporation(ctx, vstypes.CorporationView{Id: 1, PolicyAddress: tkPolicy}, tkSignerAddr, "did:example:2", "", math.ZeroInt())
+	require.NoError(t, err)
+
+	ctx = ctx.WithEventManager(sdk.NewEventManager())
+	_, err = ms.UpdateCorporation(ctx, &types.MsgUpdateCorporation{Corporation: tkPolicy, Signer: tkOp, VsId: 1})
+	require.NoError(t, err)
+	require.Equal(t, map[string]string{"module": types.ModuleName, "corporation_id": "1", "vs_id": "1"}, eventAttrs(ctx, types.EventTypeUpdateCorporation))
+	co, err := k.GetCorporation(ctx, 1)
+	require.NoError(t, err)
+	require.Equal(t, uint64(1), co.VsId)
+
+	ctx = ctx.WithEventManager(sdk.NewEventManager())
+	_, err = ms.UpdateCorporation(ctx, &types.MsgUpdateCorporation{Corporation: tkPolicy, Signer: tkOp, VsId: 2})
+	require.NoError(t, err)
+	require.Equal(t, "1", eventAttrs(ctx, types.EventTypeUpdateCorporation)["former_vs_id"])
 }

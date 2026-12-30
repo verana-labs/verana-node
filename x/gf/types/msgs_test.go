@@ -28,7 +28,7 @@ func TestMsgUpdateParams_ValidateBasic(t *testing.T) {
 		require.NoError(t, m.ValidateBasic())
 	})
 	t.Run("ranges are left to the handler, after the signer", func(t *testing.T) {
-		m := &types.MsgUpdateParams{Signer: tAuth, Params: types.NewParams(0)}
+		m := &types.MsgUpdateParams{Signer: tAuth, Params: types.NewParams(0, 0)}
 		require.NoError(t, m.ValidateBasic())
 	})
 }

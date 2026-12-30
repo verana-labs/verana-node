@@ -251,6 +251,9 @@ func (ms msgServer) ValidateOnboarding(goCtx context.Context, msg *types.MsgVali
 		return nil, errorsmod.Wrapf(types.ErrOnboardingState, "accreditation %d is %s", msg.Id, a.OnboardingState)
 	}
 	renewal := a.EffectiveFrom != 0
+	if renewal && a.EffectiveUntil != 0 && a.EffectiveUntil <= now.Unix() {
+		return nil, errorsmod.Wrapf(types.ErrInvalidWindow, "the window of accreditation %d has ended; withdraw the request", msg.Id)
+	}
 	if renewal && (msg.ValidationFees != a.ValidationFees || msg.IssuanceFees != a.IssuanceFees || msg.VerificationFees != a.VerificationFees) {
 		return nil, errorsmod.Wrap(types.ErrInvalidOnboarding, "a renewal keeps the fees of the entry")
 	}

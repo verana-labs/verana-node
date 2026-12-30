@@ -20,6 +20,13 @@ import (
 // RunDigestsJourney covers Store and Revoke Digest under a service entry, and the expiry of digests.
 func RunDigestsJourney(ctx context.Context, client cosmosclient.Client) error {
 	var c lib.Checks
+	if err := lib.EnsureCreationFees(client, ctx); err != nil {
+		return err
+	}
+	fees, err := lib.QueryNativeFees(client, ctx)
+	if err != nil {
+		return err
+	}
 	msgTypes := []detypes.MsgType{detypes.MsgType_MSG_TYPE_STORE_DIGEST, detypes.MsgType_MSG_TYPE_REVOKE_DIGEST}
 	owner, err := lib.NewCorporation(client, ctx, "di_owner", msgTypes...)
 	if err != nil {
@@ -46,13 +53,18 @@ func RunDigestsJourney(ctx context.Context, client cosmosclient.Client) error {
 
 	d1 := lib.Digest(lib.Unique("di-1"))
 	expires := lib.ChainNow(client, ctx).Add(time.Hour).Truncate(time.Second)
+	before := c.Balance(client, ctx, owner.Policy)
 	evs, err := store(owner, d1, owner.VsID, &expires)
 	c.Check("delegate stores a digest under its service", err == nil && evs.First(ditypes.EventTypeStoreDigest).Uint("vs_id") == owner.VsID, err)
+	stored := evs.First(ditypes.EventTypeStoreDigest)
+	c.Check("the corporation paid digest_creation_fee to the pool", before.Sub(c.Balance(client, ctx, owner.Policy)).Equal(fees.Digest) &&
+		stored[ditypes.AttributeKeyCreationFee] == fees.Digest.String() && (fees.Digest.IsZero() || stored[ditypes.AttributeKeyFundingAccount] == owner.Policy), stored)
 	d, err := get(d1)
 	c.Check("digest recorded with its service, no schema, its expiry", err == nil && bytes.Equal(d.Digest, d1) && d.VsId == owner.VsID && d.SchemaId == 0 &&
 		d.Expires != nil && !d.Expires.Before(expires) && d.Revoked == nil, err, d)
+	before = c.Balance(client, ctx, owner.Policy)
 	evs, err = store(owner, d1, owner.VsID, nil)
-	c.Check("storing it again is a no-op", err == nil && len(evs.Of(ditypes.EventTypeStoreDigest)) == 0, err)
+	c.Check("storing it again is a no-op that pays nothing", err == nil && len(evs.Of(ditypes.EventTypeStoreDigest)) == 0 && c.Balance(client, ctx, owner.Policy).Equal(before), err)
 	_, err = store(other, lib.Digest(lib.Unique("di-x")), owner.VsID, nil)
 	c.Check("storing under another corporation's service refused", lib.ErrHas(err, "not owned by the corporation"), err)
 	past := lib.ChainNow(client, ctx).Add(-time.Hour).Truncate(time.Second)

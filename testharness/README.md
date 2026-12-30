@@ -123,20 +123,23 @@ it:
 | Need | Met when | Journeys |
 |---|---|---|
 | `council` | the keyring votes for enough council seats to pass a council proposal (`lib.HasCouncil()`) | 9, 26, 36, 37, 44, 45, 46, 61, 65, 66, 210, 314, 315, 316, 318, 320, 401, 402, 403, 601, 602, 603, 702, 714, 715, 741, 746, 802, 901, 902, 903, 904, 950, 960, 1010 |
-| `registration-deposit` | `vs_registration_deposit` is positive, or `council` is met to set it | 4, 5, 6, 11, 14, 15, 17, 30, 31, 313 |
+| `creation-fees` | every creation fee is positive, or `council` is met to set them | 1, 3, 4, 5, 6, 11, 14, 15, 16, 17, 30, 31, 202, 313, 501 |
 | `short-epoch` | `epoch_length` ≤ `SHORT_EPOCH_MAX` | 901, 902, 903, 904 |
 | `local` | `NETWORK=local` | 26 and 44 (activate network framework versions every corporation must then accept), 37, 66 and 903 (disable the genesis exchange rate), 702 and 741 (price in the genesis coin `uusdc` of the local `cooluser`, which 741 also feeds as that rate's feeder), 901 (sets the distribution parameters), 960 (adds and removes validators) |
 
-So on devnet or testnet without council keys, the 35 `council` journeys skip, and the 10
-`registration-deposit` journeys too while `vs_registration_deposit` is 0. Journeys only add to a network:
+So on devnet or testnet without council keys, the 35 `council` journeys skip, and the 15
+`creation-fees` journeys too while a creation fee is 0. Journeys only add to a network:
 they create their own corporations, services and ecosystems under fresh names and never assume an empty
 chain. A council key lets the `council` journeys that are not `local` act on the network: they change
 module parameters and restore them (also when they fail), slash and exclude their own corporations, and
 create or reuse exchange rates (401 slashes its own corporation, 601 creates or reuses the EUR/uvna rate,
 USD when EUR is the main currency, and moves it within `max_deviation_bps`; 602, 603 and 1010 each create
 a rate between two fiat currencies that no rate pairs yet, since rates cannot be deleted). When
-`vs_registration_deposit` is 0, the first journey that needs it positive has the council set it to 5
-(`lib.EnsureRegistrationDeposit`), and the runner restores 0 at the end of the run. Run them on a shared
+a creation fee (`corporation_creation_fee`, `ecosystem_creation_fee`, `credential_schema_creation_fee`,
+`gf_document_creation_fee`, `digest_creation_fee`, `vs_creation_fee`) is 0, the first journey that needs it
+positive has the council give every one that is 0 a value (3, 4, 2, 1, 1 and 5 minor units of the main fiat
+currency) in one proposal (`lib.EnsureCreationFees`), and the runner restores the former values at the end of
+the run. Run them on a shared
 network only when its other users can see parameters change for a few minutes.
 
 ## Running
@@ -181,23 +184,23 @@ of the node from the spec that the journeys record.
 
 ```text
 ID    AREA  NEEDS                      REUSES  JOURNEY
-1     co    -                          -       Create Corporation (Corp A) and bootstrap delegate authorization
+1     co    creation-fees              -       Create Corporation (Corp A) and bootstrap delegate authorization
 2     co    -                          1       Update Corporation and corporation queries
-3     gf    -                          1       Corporation governance framework: add documents, increase version, queries
-4     co    registration-deposit       -       Create Corporation with a VS account, sponsorship and Set Sponsor
-5     co    registration-deposit       -       Create Corporation: entry, group, framework, identifier, deposit and event
-6     co    registration-deposit       -       Create Corporation: every basic and fee check refuses
+3     gf    creation-fees              1       Corporation governance framework: add documents, increase version, queries
+4     co    creation-fees              -       Create Corporation with a VS account, sponsorship and Set Sponsor
+5     co    creation-fees              -       Create Corporation: entry, group, framework, identifier, creation fees and event
+6     co    creation-fees              -       Create Corporation: every basic and fee check refuses
 7     co    -                          -       Update Corporation: delegate and proposal paths, no-op, ownership and authorization
 8     co    -                          -       Get Corporation and co Params: versions, active only, preferred language
-9     co    council                    -       co Update Module Parameters: council only, no parameter to set
+9     co    council                    -       co Update Module Parameters: council only, the creation fee and its effect
 10    co    -                          -       Set Sponsor: live sponsorship only, expiry, period, switch and clear
-11    co    registration-deposit       -       Grant Sponsorship: checks, allowance slot, raise-only terms, remaining spend, fee allowance
+11    co    creation-fees              -       Grant Sponsorship: checks, allowance slot, raise-only terms, remaining spend, fee allowance
 12    co    -                          -       Revoke Sponsorship: delegate and proposal paths, election, allowance, refusals
 13    co    -                          -       Get and List Sponsorships: keys, limits, derived active flag
-14    co    registration-deposit       -       Funding account: the active sponsor pays, or the corporation, or nobody
-15    co    registration-deposit       -       Sponsorship cycles and expiry: reset at first use, absolute end
-16    co    -                          -       Sponsored network fees: both allowances consumed, fallbacks, stricter cap wins
-17    co    registration-deposit       -       Sponsored corporation holding nothing: fee and deposit paid by its sponsor
+14    co    creation-fees              -       Funding account: the active sponsor pays, or the corporation, or nobody
+15    co    creation-fees              -       Sponsorship cycles and expiry: reset at first use, absolute end
+16    co    creation-fees              -       Sponsored network fees: both allowances consumed, fallbacks, stricter cap wins
+17    co    creation-fees              -       Sponsored corporation holding nothing: fee and registration fee paid by its sponsor
 20    ec    -                          1       Create Ecosystem (ec-alpha) and ecosystem queries
 21    ec    -                          1,20    Ecosystem governance framework: add documents
 22    ec    -                          1,20    Ecosystem governance framework: increase the active version
@@ -205,13 +208,13 @@ ID    AREA  NEEDS                      REUSES  JOURNEY
 24    ec    -                          1,20    Archive and unarchive an ecosystem
 25    ec    -                          1,20    Ecosystem and governance framework queries
 26    gf    council,local              -       Governance framework acceptance by corporations and delegates
-30    vs    registration-deposit       -       Verifiable services and VS account authorization
-31    vs    registration-deposit       -       Register Verifiable Service: paths, deposit, funding and refusals
+30    vs    creation-fees              -       Verifiable services and VS account authorization
+31    vs    creation-fees              -       Register Verifiable Service: paths, creation fee, funding and refusals
 32    vs    -                          -       Update Verifiable Service: set, adjust, move and clear the VS account configuration
 33    vs    -                          -       VS account budget: spend within the cycle, refusal beyond it, reset; fee allowance
 34    vs    -                          -       Rotate Verifiable Identifier: transition windows, VID reuse and refusals
 35    vs    -                          -       VS queries: Params, Get Verifiable Service, List Verifiable Services
-36    vs    council                    -       vs Update Module Parameters: council only, validation and effect of each parameter
+36    vs    council                    -       vs Update Module Parameters and the vs_account_fee_period of de: council only, validation and effect
 37    vs    council,local              -       Register Verifiable Service refused while the genesis exchange rate is disabled
 40    gf    -                          -       Governance framework documents: drafts of a corporation and an ecosystem
 41    gf    -                          -       Governance framework activation: corporation and ecosystem versions, acceptance deadlines
@@ -221,37 +224,37 @@ ID    AREA  NEEDS                      REUSES  JOURNEY
 45    gf    council                    -       Governance framework parameters: List and Update Module Parameters
 46    gf    council                    -       Acceptance grace expiry: exits of GF-CHECK-3, VS accounts and the group path under GF-CHECK-2
 60    ec    -                          -       Create Ecosystem: preconditions, state, events, shared identifier, group path
-61    ec    council                    -       Create Ecosystem: creation deposit, delegate spend, funding account and sponsor
+61    ec    council                    -       Create Ecosystem: creation fees, delegate spend, funding account and sponsor
 62    ec    -                          -       Update Ecosystem: service entry move, transition window, no-op, ownership
 63    ec    -                          -       Archive Ecosystem: toggle, preconditions, and an archived ecosystem refusing nothing
 64    ec    -                          -       Get Ecosystem: nested versions, active_gf_only, preferred_language selection, params
-65    ec    council                    -       Ecosystem Update Module Parameters: council only, and aborted since the module owns no parameter
+65    ec    council                    -       Ecosystem Update Module Parameters: council only, the creation fee and its effect
 66    ec    council,local              -       Create Ecosystem refused while the genesis exchange rate is disabled
 101   ec    -                          -       Ecosystem delegate authorization setup: corporation and funds
 102   ec    -                          101     Ecosystem operations with delegate authorization (refused, then allowed)
 110   de    -                          -       AUTHZ-CHECK-5: delegable message from an unregistered corporation
 201   cs    -                          -       Credential schema delegate authorization setup: corporation and funds
-202   cs    -                          201     Credential schema operations with delegate authorization (refused, then allowed)
+202   cs    creation-fees              201     Credential schema operations with delegate authorization (refused, then allowed)
 203   cs    -                          -       Create Credential Schema: authorization, ownership, stored entry, canonical schema, events, group path
 204   cs    -                          -       Create Credential Schema: JSON Schema validity, drafts, required fields and the size limit
 205   cs    -                          -       Create Credential Schema: subject kind, presentation mode, format and anchoring rules
 206   cs    -                          -       Create Credential Schema: onboarding modes, verifier schemas, pricing, digest algorithm, validity periods
 207   cs    -                          -       Update Credential Schema: mutable attributes, event history, immutables, preconditions
 208   cs    -                          -       Archive Credential Schema: toggle, preconditions, and what an archived schema refuses
-209   cs    -                          -       Credential schema queries: List filters and bounds, Get, Render JSON Schema (REST content type), Params
+209   cs    -                          -       Credential schema queries: Get, Render JSON Schema (REST content type), Params, no List
 210   cs    council                    -       Credential Schema Update Module Parameters: council only, positive values, enforced on later messages
-313   de    registration-deposit       -       Delegate authorizations: spend limit, fee allowance, revoke
+313   de    creation-fees              -       Delegate authorizations: spend limit, fee allowance, revoke
 314   de    council                    -       Every delegable message type through a delegate: authorization, funding account, refusals
 315   de    council                    -       Grant and Revoke Delegate Authorization: basic checks, execution, events and queries
 316   de    council                    -       AUTHZ-CHECK-1: expiration, spend limit cycles, spend per denom, CGF acceptance
 317   de    -                          -       Fee allowances of delegate authorizations: shape, payment, limits, periods, expiry, slot ownership
-318   de    council                    -       Execution paths: group proposals, another corporation's group, x/authz MsgExec
+318   de    council                    -       Execution paths: group proposals, another corporation's group, x/authz refused
 319   de    -                          -       AUTHZ-CHECK-3 and AUTHZ-CHECK-4: VS account authorization and fee grant
 320   de    council                    -       FUND-CHECK through a delegate: sponsor, fallback, no funding account, credits and refunds
 401   td    council                    -       Network slash, repayment and exclusion of a trust deposit
 402   td    council                    -       Trust deposit parameters and the network gas price query
 403   td    council                    -       Corporation exclusion, full slash and repayment through a proposal
-501   di    -                          -       Store and Revoke Digest, digest expiry
+501   di    creation-fees              -       Store and Revoke Digest, digest expiry
 502   ex    -                          -       Store Digest: delegate, VS account and group paths, fee-granted VS account, sizes, idempotence
 503   ex    -                          -       Revoke Digest: owner, ancestor and controller paths, authority set, anchoring of issued digests
 601   xr    council                    -       Exchange rates: council, feeder, Get Price
@@ -292,13 +295,15 @@ ID    AREA  NEEDS                      REUSES  JOURNEY
 1001  qry   -                          -       Queries: Get Corporation
 1002  qry   -                          -       Queries: Get Ecosystem
 1003  qry   -                          -       Queries: Get Governance Framework Version, Get Ecosystem Acceptance
-1004  qry   -                          -       Queries: List and Get Credential Schemas, Render JSON Schema
+1004  qry   -                          -       Queries: Get Credential Schema, Render JSON Schema, no List
 1005  qry   -                          -       Queries: List and Get Accreditations, Find Beneficiaries
 1006  qry   -                          -       Queries: delegate authorizations and sponsorships
 1007  qry   -                          -       Queries: Get Digest
 1008  qry   -                          -       Queries: Get Trust Deposit, Get Participation Trust Deposit, Get Ecosystem Bar
 1009  qry   -                          -       Queries: Get and List Verifiable Services
 1010  qry   council                    -       Queries: Get Exchange Rate, Get Price
+
+118 journeys
 ```
 
 ## Adding a journey
@@ -331,7 +336,7 @@ ID    AREA  NEEDS                      REUSES  JOURNEY
    | network, council | 950–969 |
    | queries | 1000–1099 |
 
-3. Declare its `Needs`: `council`, `registration-deposit`, `short-epoch`, `local`, or none when it runs
+3. Declare its `Needs`: `council`, `creation-fees`, `short-epoch`, `local`, or none when it runs
    anywhere.
 4. Make it network-agnostic: build its own fixtures with the lib (`lib.NewCorporation`,
    `lib.NewEcosystem`, `lib.NewParticipant`, `lib.Account` with `lib.Unique` names), fund through the

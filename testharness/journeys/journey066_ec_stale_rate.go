@@ -22,6 +22,9 @@ func init() {
 // genesis exchange rate, so Create Ecosystem aborts until the council enables it again.
 func RunEcStaleRateJourney(ctx context.Context, client cosmosclient.Client) (err error) {
 	var c lib.Checks
+	if err := lib.EnsureCreationFees(client, ctx); err != nil {
+		return err
+	}
 	own, err := lib.NewCorporation(client, ctx, "ec66_own", detypes.MsgType_MSG_TYPE_CREATE_ECOSYSTEM)
 	if err != nil {
 		return err
@@ -54,7 +57,7 @@ func RunEcStaleRateJourney(ctx context.Context, client cosmosclient.Client) (err
 	}()
 	msg := &ectypes.MsgCreateEcosystem{Corporation: own.Policy, Signer: own.DelegateAddr, VsId: own.VsID, Language: "en", DocUrl: lib.FixtureDocURL, DocDigestSri: lib.FixtureDocSRI}
 	_, err = own.Send(client, ctx, msg)
-	c.Check("Create Ecosystem refused while the genesis rate is disabled", lib.ErrHas(err, "genesis exchange rate"), err)
+	c.Check("Create Ecosystem refused while the genesis rate is disabled", lib.ErrIs(err, xrtypes.ErrExchangeRateNotActive, "creation fee"), err)
 	if err := lib.CouncilAct(client, ctx, "enable the genesis rate", &xrtypes.MsgSetExchangeRateState{Signer: council, Id: xrg, State: true}); err != nil {
 		return err
 	}

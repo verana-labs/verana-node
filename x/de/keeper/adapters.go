@@ -84,10 +84,6 @@ type vsKeeperRef struct {
 // StubVerifiableServiceKeeper is the pre-wiring default: every call fails.
 type StubVerifiableServiceKeeper struct{}
 
-func (StubVerifiableServiceKeeper) VsAccountFeePeriod(context.Context) (time.Duration, error) {
-	return 0, fmt.Errorf("verifiable service keeper not wired: vs_account_fee_period unknown")
-}
-
 func (StubVerifiableServiceKeeper) GetVsAccountBudget(_ context.Context, vsID uint64) (types.VsAccountBudget, bool, error) {
 	return types.VsAccountBudget{}, false, fmt.Errorf("verifiable service keeper not wired: cannot read the budget of entry %d", vsID)
 }

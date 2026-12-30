@@ -320,7 +320,7 @@ func New(
 	app.XrKeeper.SetTrustDepositKeeper(app.TrustdepositKeeper)
 	// Wire MOD-TD into the distribution module (main_fiat_currency); x/td calls its epoch payout.
 	app.DsKeeper.SetTrustDepositKeeper(app.TrustdepositKeeper)
-	// MOD-VS prices the registration deposit in main_fiat_currency and refuses a barred corporation.
+	// MOD-VS prices vs_creation_fee in main_fiat_currency and refuses a barred corporation.
 	app.VsKeeper.SetTrustDepositKeeper(app.TrustdepositKeeper)
 	// MOD-TD resolves the corporation of a participation through its service entry.
 	app.TrustdepositKeeper.SetVerifiableServiceKeeper(app.VsKeeper)
@@ -382,6 +382,10 @@ func New(
 		if err := app.UpgradeKeeper.SetModuleVersionMap(ctx, app.ModuleManager.GetVersionMap()); err != nil {
 			return nil, err
 		}
+		namedVprID, err := namesVprID(req.AppStateBytes)
+		if err != nil {
+			return nil, err
+		}
 		if err := app.prepareGenesis(ctx, req); err != nil {
 			return nil, err
 		}
@@ -389,7 +393,7 @@ func New(
 		if err != nil {
 			return nil, err
 		}
-		if err := app.finishGenesis(ctx); err != nil {
+		if err := app.finishGenesis(ctx, namedVprID); err != nil {
 			return nil, err
 		}
 		return res, nil

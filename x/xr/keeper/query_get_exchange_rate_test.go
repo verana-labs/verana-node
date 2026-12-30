@@ -31,8 +31,9 @@ func TestGetExchangeRate_ById(t *testing.T) {
 		BaseAsset:        "uverana",
 		QuoteAssetType:   cstypes.PricingAssetType_FIAT,
 		QuoteAsset:       "USD",
-		Rate:             100,
-		RateScale:        2,
+		Rate:             10_000,
+		RateScale:        4,
+		AnchorRate:       10_000,
 		ValidityDuration: 10 * time.Minute,
 		Updated:          testNow,
 		Expires:          testNow.Add(10 * time.Minute),
@@ -123,7 +124,7 @@ func TestGetExchangeRate_IncludesAuthorizations(t *testing.T) {
 	other := createRate(t, f, genesisPairMsg(t, f), true)
 	feeder := testAccount("feeder")
 	grantAuthz(t, f, id, feeder, time.Minute, 500)
-	grantAuthz(t, f, other, testAccount("other_feeder"), 0, 500)
+	grantAuthz(t, f, other, testAccount("other_feeder"), time.Minute, 500)
 
 	resp, err := keeper.NewQueryServerImpl(f.keeper).GetExchangeRate(f.ctx, &types.QueryGetExchangeRateRequest{Id: id})
 	require.NoError(t, err)

@@ -331,6 +331,10 @@ message MsgRecordCredentialIssuance {
   bytes credential_digest = 8;
   // credential_valid_until is set under REVOCABLE_DIGEST only. Whole seconds: a value with a fraction of a second is refused.
   google.protobuf.Timestamp credential_valid_until = 9 [(gogoproto.stdtime) = true];
+  // max_trust_fees_set says whether max_trust_fees is given; when false max_trust_fees must be 0 and no limit applies.
+  bool max_trust_fees_set = 10;
+  // max_trust_fees is the most accepted as the sum of the discounted trust fees, in the schema's pricing asset.
+  uint64 max_trust_fees = 11;
 }
 
 message MsgRecordCredentialIssuanceResponse {}
@@ -356,6 +360,10 @@ message MsgRecordCredentialPresentation {
   uint64 vua_issuer_accreditation_id = 9;
   // presentation_digest is the raw digest, 48 (sha384) or 64 (sha512) bytes.
   bytes presentation_digest = 10;
+  // max_trust_fees_set says whether max_trust_fees is given; when false max_trust_fees must be 0 and no limit applies.
+  bool max_trust_fees_set = 11;
+  // max_trust_fees is the most accepted as the sum of the discounted trust fees, in the schema's pricing asset.
+  uint64 max_trust_fees = 12;
 }
 
 message MsgRecordCredentialPresentationResponse {}

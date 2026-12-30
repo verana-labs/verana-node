@@ -31,4 +31,6 @@ var (
 	ErrNoFundingAccount            = errors.Register(ModuleName, 1127, "neither the active sponsor nor the corporation can pay")
 	ErrInvalidVSAccountConfig      = errors.Register(ModuleName, 1128, "invalid VS account configuration")
 	ErrGranteeIsSigner             = errors.Register(ModuleName, 1129, "grantee must not be the signer")
+	ErrInvalidParams               = errors.Register(ModuleName, 1130, "invalid parameters")
+	ErrFeeMsgNotForCorporation     = errors.Register(ModuleName, 1131, "a corporation pays transaction fees only for messages that act for it")
 )

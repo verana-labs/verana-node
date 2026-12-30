@@ -17,6 +17,8 @@ message ExchangeRateRecord {
   int64 updated = 8;
   int64 expires = 9;
   bool state = 10;
+  uint64 anchor_rate = 11;
+  uint64 anchor_epoch = 12;
 }
 
 // ExchangeRateAuthorizationRecord is the stored ExchangeRateAuthorization, keyed by (xr_id, feeder).

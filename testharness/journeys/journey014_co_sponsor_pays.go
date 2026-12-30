@@ -15,16 +15,16 @@ import (
 )
 
 func init() {
-	Register(Journey{ID: 14, Area: "co", Name: "Funding account: the active sponsor pays, or the corporation, or nobody", Run: RunCoSponsorPaysJourney, Needs: []string{"registration-deposit"}})
+	Register(Journey{ID: 14, Area: "co", Name: "Funding account: the active sponsor pays, or the corporation, or nobody", Run: RunCoSponsorPaysJourney, Needs: []string{lib.PlatformNeedFees}})
 }
 
-// RunCoSponsorPaysJourney covers the debit rule [FUND-CHECK-1] on the registration deposit of Register
+// RunCoSponsorPaysJourney covers the debit rule [FUND-CHECK-1] on the registration fee of Register
 // Verifiable Service: the active sponsor pays when the message type, its remaining spend and its balance cover
 // the total, else the corporation pays and sponsor_could_not_pay is emitted, else the message aborts; a
 // sponsor's own sponsor is never consulted, and a delegate's spend limit still applies.
 func RunCoSponsorPaysJourney(ctx context.Context, client cosmosclient.Client) error {
 	var c lib.Checks
-	if err := lib.EnsureRegistrationDeposit(client, ctx); err != nil {
+	if err := lib.EnsureCreationFees(client, ctx); err != nil {
 		return err
 	}
 	deposit, err := lib.NativeRegistrationDeposit(client, ctx)
@@ -63,7 +63,7 @@ func RunCoSponsorPaysJourney(ctx context.Context, client cosmosclient.Client) er
 		}
 		_, evs, err := lib.CoSend(client, ctx, x.Delegate, &vstypes.MsgRegisterVerifiableService{Corporation: x.Policy, Signer: x.DelegateAddr, Vid: lib.GenerateUniqueDID(client, ctx)})
 		ev := evs.First("register_verifiable_service")
-		ok := err == nil && ev["funding_account"] == payer.Policy && ev["deposit"] == deposit.String() &&
+		ok := err == nil && ev["funding_account"] == payer.Policy && ev[vstypes.AttributeKeyCreationFee] == deposit.String() &&
 			lib.CoTransferred(evs, payer.Policy, pool, lib.Uvna(deposit)) && before[0].Sub(c.Balance(client, ctx, payer.Policy)).Equal(deposit)
 		for i := 1; i < len(accts); i++ {
 			ok = ok && c.Balance(client, ctx, accts[i].Policy).Equal(before[i])

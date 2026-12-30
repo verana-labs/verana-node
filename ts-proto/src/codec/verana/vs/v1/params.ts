@@ -11,38 +11,41 @@ import { Duration } from "../../../google/protobuf/duration";
 
 export const protobufPackage = "verana.vs.v1";
 
-/** Params holds the Verifiable Service and Delegation groups of GlobalVariables. */
+/** Params holds the Verifiable Service group of GlobalVariables. */
 export interface Params {
-  /** in minor units of the main fiat currency */
-  vsRegistrationDeposit: Long;
-  /** in minor units of the main fiat currency */
-  ecosystemCreationDeposit: Long;
-  vidRotationMaxTransition?: Duration | undefined;
-  vsAccountFeePeriod?: Duration | undefined;
+  /** creation fee of a VerifiableService entry, in minor units of the main fiat currency */
+  vsCreationFee: Long;
+  vidRotationMaxTransition?:
+    | Duration
+    | undefined;
+  /** credentials trust resolution reads beyond the essential ones; not enforced */
+  vsMaxPublishedCredentials: Long;
+  /** largest response body in bytes trust resolution accepts; not enforced */
+  vsMaxDocumentSize: Long;
 }
 
 function createBaseParams(): Params {
   return {
-    vsRegistrationDeposit: Long.UZERO,
-    ecosystemCreationDeposit: Long.UZERO,
+    vsCreationFee: Long.UZERO,
     vidRotationMaxTransition: undefined,
-    vsAccountFeePeriod: undefined,
+    vsMaxPublishedCredentials: Long.UZERO,
+    vsMaxDocumentSize: Long.UZERO,
   };
 }
 
 export const Params = {
   encode(message: Params, writer: _m0.Writer = _m0.Writer.create()): _m0.Writer {
-    if (!message.vsRegistrationDeposit.equals(Long.UZERO)) {
-      writer.uint32(8).uint64(message.vsRegistrationDeposit);
-    }
-    if (!message.ecosystemCreationDeposit.equals(Long.UZERO)) {
-      writer.uint32(16).uint64(message.ecosystemCreationDeposit);
+    if (!message.vsCreationFee.equals(Long.UZERO)) {
+      writer.uint32(8).uint64(message.vsCreationFee);
     }
     if (message.vidRotationMaxTransition !== undefined) {
       Duration.encode(message.vidRotationMaxTransition, writer.uint32(26).fork()).ldelim();
     }
-    if (message.vsAccountFeePeriod !== undefined) {
-      Duration.encode(message.vsAccountFeePeriod, writer.uint32(34).fork()).ldelim();
+    if (!message.vsMaxPublishedCredentials.equals(Long.UZERO)) {
+      writer.uint32(40).uint64(message.vsMaxPublishedCredentials);
+    }
+    if (!message.vsMaxDocumentSize.equals(Long.UZERO)) {
+      writer.uint32(48).uint64(message.vsMaxDocumentSize);
     }
     return writer;
   },
@@ -59,14 +62,7 @@ export const Params = {
             break;
           }
 
-          message.vsRegistrationDeposit = reader.uint64() as Long;
-          continue;
-        case 2:
-          if (tag !== 16) {
-            break;
-          }
-
-          message.ecosystemCreationDeposit = reader.uint64() as Long;
+          message.vsCreationFee = reader.uint64() as Long;
           continue;
         case 3:
           if (tag !== 26) {
@@ -75,12 +71,19 @@ export const Params = {
 
           message.vidRotationMaxTransition = Duration.decode(reader, reader.uint32());
           continue;
-        case 4:
-          if (tag !== 34) {
+        case 5:
+          if (tag !== 40) {
             break;
           }
 
-          message.vsAccountFeePeriod = Duration.decode(reader, reader.uint32());
+          message.vsMaxPublishedCredentials = reader.uint64() as Long;
+          continue;
+        case 6:
+          if (tag !== 48) {
+            break;
+          }
+
+          message.vsMaxDocumentSize = reader.uint64() as Long;
           continue;
       }
       if ((tag & 7) === 4 || tag === 0) {
@@ -93,32 +96,30 @@ export const Params = {
 
   fromJSON(object: any): Params {
     return {
-      vsRegistrationDeposit: isSet(object.vsRegistrationDeposit)
-        ? Long.fromValue(object.vsRegistrationDeposit)
-        : Long.UZERO,
-      ecosystemCreationDeposit: isSet(object.ecosystemCreationDeposit)
-        ? Long.fromValue(object.ecosystemCreationDeposit)
-        : Long.UZERO,
+      vsCreationFee: isSet(object.vsCreationFee) ? Long.fromValue(object.vsCreationFee) : Long.UZERO,
       vidRotationMaxTransition: isSet(object.vidRotationMaxTransition)
         ? Duration.fromJSON(object.vidRotationMaxTransition)
         : undefined,
-      vsAccountFeePeriod: isSet(object.vsAccountFeePeriod) ? Duration.fromJSON(object.vsAccountFeePeriod) : undefined,
+      vsMaxPublishedCredentials: isSet(object.vsMaxPublishedCredentials)
+        ? Long.fromValue(object.vsMaxPublishedCredentials)
+        : Long.UZERO,
+      vsMaxDocumentSize: isSet(object.vsMaxDocumentSize) ? Long.fromValue(object.vsMaxDocumentSize) : Long.UZERO,
     };
   },
 
   toJSON(message: Params): unknown {
     const obj: any = {};
-    if (!message.vsRegistrationDeposit.equals(Long.UZERO)) {
-      obj.vsRegistrationDeposit = (message.vsRegistrationDeposit || Long.UZERO).toString();
-    }
-    if (!message.ecosystemCreationDeposit.equals(Long.UZERO)) {
-      obj.ecosystemCreationDeposit = (message.ecosystemCreationDeposit || Long.UZERO).toString();
+    if (!message.vsCreationFee.equals(Long.UZERO)) {
+      obj.vsCreationFee = (message.vsCreationFee || Long.UZERO).toString();
     }
     if (message.vidRotationMaxTransition !== undefined) {
       obj.vidRotationMaxTransition = Duration.toJSON(message.vidRotationMaxTransition);
     }
-    if (message.vsAccountFeePeriod !== undefined) {
-      obj.vsAccountFeePeriod = Duration.toJSON(message.vsAccountFeePeriod);
+    if (!message.vsMaxPublishedCredentials.equals(Long.UZERO)) {
+      obj.vsMaxPublishedCredentials = (message.vsMaxPublishedCredentials || Long.UZERO).toString();
+    }
+    if (!message.vsMaxDocumentSize.equals(Long.UZERO)) {
+      obj.vsMaxDocumentSize = (message.vsMaxDocumentSize || Long.UZERO).toString();
     }
     return obj;
   },
@@ -128,21 +129,20 @@ export const Params = {
   },
   fromPartial<I extends Exact<DeepPartial<Params>, I>>(object: I): Params {
     const message = createBaseParams();
-    message.vsRegistrationDeposit =
-      (object.vsRegistrationDeposit !== undefined && object.vsRegistrationDeposit !== null)
-        ? Long.fromValue(object.vsRegistrationDeposit)
-        : Long.UZERO;
-    message.ecosystemCreationDeposit =
-      (object.ecosystemCreationDeposit !== undefined && object.ecosystemCreationDeposit !== null)
-        ? Long.fromValue(object.ecosystemCreationDeposit)
-        : Long.UZERO;
+    message.vsCreationFee = (object.vsCreationFee !== undefined && object.vsCreationFee !== null)
+      ? Long.fromValue(object.vsCreationFee)
+      : Long.UZERO;
     message.vidRotationMaxTransition =
       (object.vidRotationMaxTransition !== undefined && object.vidRotationMaxTransition !== null)
         ? Duration.fromPartial(object.vidRotationMaxTransition)
         : undefined;
-    message.vsAccountFeePeriod = (object.vsAccountFeePeriod !== undefined && object.vsAccountFeePeriod !== null)
-      ? Duration.fromPartial(object.vsAccountFeePeriod)
-      : undefined;
+    message.vsMaxPublishedCredentials =
+      (object.vsMaxPublishedCredentials !== undefined && object.vsMaxPublishedCredentials !== null)
+        ? Long.fromValue(object.vsMaxPublishedCredentials)
+        : Long.UZERO;
+    message.vsMaxDocumentSize = (object.vsMaxDocumentSize !== undefined && object.vsMaxDocumentSize !== null)
+      ? Long.fromValue(object.vsMaxDocumentSize)
+      : Long.UZERO;
     return message;
   },
 };

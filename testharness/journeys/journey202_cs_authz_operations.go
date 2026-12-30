@@ -2,8 +2,10 @@ package journeys
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"strconv"
+	"strings"
 
 	"github.com/ignite/cli/v28/ignite/pkg/cosmosclient"
 
@@ -18,6 +20,13 @@ import (
 // Depends on Journey 201 (setup) having been run first.
 func RunCredentialSchemaAuthzOperationsJourney(ctx context.Context, client cosmosclient.Client) error {
 	fmt.Println("Starting Journey 202: CS Operations with Delegate Authorization (fail-then-pass)")
+	if err := lib.EnsureCreationFees(client, ctx); err != nil {
+		return err
+	}
+	fees, err := lib.QueryNativeFees(client, ctx)
+	if err != nil {
+		return err
+	}
 
 	// Load results from Journey 201
 	setup := lib.LoadJourneyResult("journey201")
@@ -38,7 +47,7 @@ func RunCredentialSchemaAuthzOperationsJourney(ctx context.Context, client cosmo
 
 	// Grant TR create authorization to the delegate
 	fmt.Println("\n--- Prerequisite 1: Grant delegate auth for CreateEcosystem ---")
-	err := lib.GrantDelegateAuthorizationViaGroup(
+	err = lib.GrantDelegateAuthorizationViaGroup(
 		client, ctx, adminAccount, member1Account,
 		policyAddr, delegateAddr, delegateAddr,
 		[]detypes.MsgType{detypes.MsgType_MSG_TYPE_CREATE_ECOSYSTEM, detypes.MsgType_MSG_TYPE_REGISTER_VERIFIABLE_SERVICE},
@@ -103,6 +112,10 @@ func RunCredentialSchemaAuthzOperationsJourney(ctx context.Context, client cosmo
 
 	// 1c: Try WITH authorization (expect success)
 	fmt.Println("\n--- Step 1c: Delegate creates credential schema with auth (expect success) ---")
+	policyBefore, err := lib.BalanceOf(client, ctx, policyAddr, "uvna")
+	if err != nil {
+		return err
+	}
 	csIDStr, err := lib.CreateCredentialSchemaWithAuthority(
 		client, ctx, delegateAccount, policyAddr,
 		trID, schemaData,
@@ -115,11 +128,62 @@ func RunCredentialSchemaAuthzOperationsJourney(ctx context.Context, client cosmo
 	csID, _ := strconv.ParseUint(csIDStr, 10, 64)
 	fmt.Printf("✅ Step 1c: Credential Schema created with ID: %d\n", csID)
 
+	// The corporation pays credential_schema_creation_fee; its delegate pays the transaction fee.
+	policyAfter, err := lib.BalanceOf(client, ctx, policyAddr, "uvna")
+	if err != nil {
+		return err
+	}
+	if !policyBefore.Sub(policyAfter).Equal(fees.CredentialSchema) {
+		return fmt.Errorf("step 1c: expected the corporation to pay %s, paid %s", fees.CredentialSchema, policyBefore.Sub(policyAfter))
+	}
+	fmt.Printf("✅ Step 1c: the corporation paid the creation fee %s uvna\n", fees.CredentialSchema)
+
 	// Verify CS creation
 	verified = lib.VerifyCredentialSchema(client, ctx, csID, trID)
 	if !verified {
 		return fmt.Errorf("step 1c verification failed: credential schema not found or TR mismatch")
 	}
+
+	// The $id is built from vpr_id, whatever the schema submitted.
+	vprID, err := lib.QueryVprID(client, ctx)
+	if err != nil {
+		return fmt.Errorf("step 1d vpr_id query failed: %w", err)
+	}
+	created, err := lib.QueryCredentialSchema(client, ctx, csID)
+	if err != nil {
+		return fmt.Errorf("step 1d query failed: %w", err)
+	}
+	wantID := fmt.Sprintf("vpr:verana:%s:cs:%d", vprID, csID)
+	var stored map[string]any
+	if err := json.Unmarshal([]byte(created.Schema.JsonSchema), &stored); err != nil {
+		return fmt.Errorf("step 1d stored schema: %w", err)
+	}
+	if stored["$id"] != wantID {
+		return fmt.Errorf("step 1d: $id is %v, want %s", stored["$id"], wantID)
+	}
+	fmt.Printf("✅ Step 1d: $id is %s\n", wantID)
+
+	// Schemas that are not one resource of draft 2020-12 are refused; a property named $id is allowed.
+	const head = `{"$schema":"https://json-schema.org/draft/2020-12/schema","title":"T","description":"d","type":"object","properties":`
+	for _, tc := range []struct{ name, schema, want string }{
+		{"draft 2019-09", `{"$schema":"https://json-schema.org/draft/2019-09/schema","title":"T","description":"d","type":"object","properties":{"a":{"type":"string"}}}`, "$schema must be"},
+		{"nested $id", head + `{"a":{"type":"string","$id":"https://x.example/a"}}}`, "/properties/a/$id"},
+		{"external $ref", head + `{"a":{"$ref":"https://x.example/a.json"}}}`, "/properties/a/$ref"},
+	} {
+		_, err = lib.CreateCredentialSchemaWithAuthority(client, ctx, delegateAccount, policyAddr, trID, tc.schema,
+			cschema.IssuerOnboardingMode_ISSUER_ONBOARDING_MODE_GRANTOR_ONBOARDING_PROCESS, cschema.VerifierOnboardingMode_VERIFIER_ONBOARDING_MODE_OPEN)
+		if err == nil || !strings.Contains(err.Error(), tc.want) {
+			return fmt.Errorf("step 1e: %s: expected a refusal containing %q, got %v", tc.name, tc.want, err)
+		}
+		fmt.Printf("✅ Step 1e: %s refused\n", tc.name)
+	}
+	propertyID, err := lib.CreateCredentialSchemaWithAuthority(client, ctx, delegateAccount, policyAddr, trID,
+		head+`{"$id":{"type":"string"},"$ref":{"type":"string"}}}`,
+		cschema.IssuerOnboardingMode_ISSUER_ONBOARDING_MODE_GRANTOR_ONBOARDING_PROCESS, cschema.VerifierOnboardingMode_VERIFIER_ONBOARDING_MODE_OPEN)
+	if err != nil {
+		return fmt.Errorf("step 1f: properties named $id and $ref: %w", err)
+	}
+	fmt.Printf("✅ Step 1f: properties named $id and $ref accepted (schema %s)\n", propertyID)
 
 	// =========================================================================
 	// TEST 2: UpdateCredentialSchema

@@ -40,18 +40,18 @@ type deStep struct {
 	done   func(evs lib.Events) error
 }
 
-// deSetEcosystemDeposit has the council set ecosystem_creation_deposit and returns its former value.
-func deSetEcosystemDeposit(ctx context.Context, client cosmosclient.Client, v uint64) (uint64, error) {
-	p, err := vstypes.NewQueryClient(client.Context()).Params(ctx, &vstypes.QueryParamsRequest{})
+// deSetEcosystemFee has the council set ecosystem_creation_fee and returns its former value.
+func deSetEcosystemFee(ctx context.Context, client cosmosclient.Client, v uint64) (uint64, error) {
+	p, err := ectypes.NewQueryClient(client.Context()).Params(ctx, &ectypes.QueryParamsRequest{})
 	if err != nil {
 		return 0, err
 	}
-	former := p.Params.EcosystemCreationDeposit
+	former := p.Params.EcosystemCreationFee
 	if former == v {
 		return former, nil
 	}
-	p.Params.EcosystemCreationDeposit = v
-	return former, lib.CouncilAct(client, ctx, "set ecosystem_creation_deposit", &vstypes.MsgUpdateParams{Signer: lib.CouncilAuthority(), Params: p.Params, Keys: []string{"ecosystem_creation_deposit"}})
+	p.Params.EcosystemCreationFee = v
+	return former, lib.CouncilAct(client, ctx, "set ecosystem_creation_fee", &ectypes.MsgUpdateParams{Signer: lib.CouncilAuthority(), Params: p.Params, Keys: []string{"ecosystem_creation_fee"}})
 }
 
 // RunDeEveryMsgTypeJourney sends every delegable message type through a delegate: one not authorized for
@@ -60,10 +60,10 @@ func deSetEcosystemDeposit(ctx context.Context, client cosmosclient.Client, v ui
 // The not delegable, VS-account-only and governance-signed messages are refused through the delegate.
 func RunDeEveryMsgTypeJourney(ctx context.Context, client cosmosclient.Client) (err error) {
 	var c lib.Checks
-	if err := lib.EnsureRegistrationDeposit(client, ctx); err != nil {
+	if err := lib.EnsureCreationFees(client, ctx); err != nil {
 		return err
 	}
-	former, err := deSetEcosystemDeposit(ctx, client, 3)
+	former, err := deSetEcosystemFee(ctx, client, 3)
 	if err != nil {
 		return err
 	}
@@ -71,7 +71,7 @@ func RunDeEveryMsgTypeJourney(ctx context.Context, client cosmosclient.Client) (
 		var cancel context.CancelFunc
 		ctx, cancel = lib.CleanupContext(ctx)
 		defer cancel()
-		if _, restore := deSetEcosystemDeposit(ctx, client, former); restore != nil && err == nil {
+		if _, restore := deSetEcosystemFee(ctx, client, former); restore != nil && err == nil {
 			err = restore
 		}
 	}()
@@ -133,18 +133,11 @@ func RunDeEveryMsgTypeJourney(ctx context.Context, client cosmosclient.Client) (
 		return err
 	}
 
-	regDeposit, err := lib.NativeRegistrationDeposit(client, ctx)
+	nf, err := lib.QueryNativeFees(client, ctx)
 	if err != nil {
 		return err
 	}
-	currency, err := lib.MainFiatCurrency(client, ctx)
-	if err != nil {
-		return err
-	}
-	ecoDeposit, err := lib.NativePrice(client, ctx, cstypes.PricingAssetType_FIAT, currency, math.NewInt(3))
-	if err != nil {
-		return err
-	}
+	regDeposit, ecoDeposit := nf.Service, nf.Ecosystem.Add(nf.GfDocument)
 	tdParams, err := lib.GetTrustDepositParams(client, ctx)
 	if err != nil {
 		return err
@@ -200,7 +193,8 @@ func RunDeEveryMsgTypeJourney(ctx context.Context, client cosmosclient.Client) (
 		{mt: detypes.MsgType_MSG_TYPE_STORE_DIGEST,
 			msg: func(s string) sdk.Msg {
 				return &ditypes.MsgStoreDigest{Corporation: x.Policy, Signer: s, Digest: digest, VsId: x.VsID}
-			}},
+			},
+			want: fixed(nf.Digest), funder: [2]string{ditypes.EventTypeStoreDigest, ditypes.AttributeKeyFundingAccount}},
 		{mt: detypes.MsgType_MSG_TYPE_REVOKE_DIGEST,
 			msg: func(s string) sdk.Msg {
 				return &ditypes.MsgRevokeDigest{Corporation: x.Policy, Signer: s, Digest: digest}
@@ -234,7 +228,8 @@ func RunDeEveryMsgTypeJourney(ctx context.Context, client cosmosclient.Client) (
 			msg: func(s string) sdk.Msg {
 				return &gftypes.MsgAddGovernanceFrameworkDocument{Corporation: x.Policy, Signer: s, EcosystemId: e1, DocLanguage: "en",
 					DocUrl: lib.FixtureDocURL + "?v=2", DocDigestSri: lib.FixtureDocSRI, Version: 2}
-			}},
+			},
+			want: fixed(nf.GfDocument), funder: [2]string{gftypes.EventTypeAddGovernanceFrameworkDocument, gftypes.AttributeKeyFundingAccount}},
 		{mt: detypes.MsgType_MSG_TYPE_INCREASE_ACTIVE_GOVERNANCE_FRAMEWORK_VERSION,
 			msg: func(s string) sdk.Msg {
 				return &gftypes.MsgIncreaseActiveGovernanceFrameworkVersion{Corporation: x.Policy, Signer: s, EcosystemId: e1, AcceptanceGrace: grace}
@@ -265,7 +260,8 @@ func RunDeEveryMsgTypeJourney(ctx context.Context, client cosmosclient.Client) (
 					CredentialAnchoring:                        uint32(cstypes.CredentialAnchoring_CREDENTIAL_ANCHORING_DIGEST),
 				}
 			},
-			done: func(evs lib.Events) error { return id(evs, "create_credential_schema", "schema_id", &s1) }},
+			want: fixed(nf.CredentialSchema), funder: [2]string{cstypes.EventTypeCreateCredentialSchema, cstypes.AttributeKeyFundingAccount},
+			done: func(evs lib.Events) error { return id(evs, cstypes.EventTypeCreateCredentialSchema, "schema_id", &s1) }},
 		{mt: detypes.MsgType_MSG_TYPE_CREATE_ROOT_ACCREDITATION,
 			msg: func(s string) sdk.Msg {
 				return &actypes.MsgCreateRootAccreditation{Corporation: x.Policy, Signer: s, SchemaId: s1, VsId: x.VsID, ValidationFees: fees.Uint64()}
@@ -493,6 +489,22 @@ func deGovernanceMsgs(ctx context.Context, client cosmosclient.Client, signer st
 	if err != nil {
 		return nil, err
 	}
+	co, err := cotypes.NewQueryClient(cc).Params(ctx, &cotypes.QueryParamsRequest{})
+	if err != nil {
+		return nil, err
+	}
+	ec, err := ectypes.NewQueryClient(cc).Params(ctx, &ectypes.QueryParamsRequest{})
+	if err != nil {
+		return nil, err
+	}
+	de, err := detypes.NewQueryClient(cc).Params(ctx, &detypes.QueryParamsRequest{})
+	if err != nil {
+		return nil, err
+	}
+	di, err := ditypes.NewQueryClient(cc).Params(ctx, &ditypes.QueryParamsRequest{})
+	if err != nil {
+		return nil, err
+	}
 	cs, err := cstypes.NewQueryClient(cc).Params(ctx, &cstypes.QueryParamsRequest{})
 	if err != nil {
 		return nil, err
@@ -520,10 +532,12 @@ func deGovernanceMsgs(ctx context.Context, client cosmosclient.Client, signer st
 	tenth := math.LegacyMustNewDecFromStr("0.1")
 	return []deNamedMsg{
 		{"ac UpdateParams", &actypes.MsgUpdateParams{Signer: signer, Params: ac.Params, Keys: lib.AcParamKeys}},
-		{"co UpdateParams", &cotypes.MsgUpdateParams{Signer: signer, Params: cotypes.DefaultParams()}},
+		{"co UpdateParams", &cotypes.MsgUpdateParams{Signer: signer, Params: co.Params, Keys: []string{"corporation_creation_fee"}}},
 		{"cs UpdateParams", &cstypes.MsgUpdateParams{Signer: signer, Params: cs.Params, Keys: lib.CsParamKeys}},
 		{"ds UpdateParams", &dstypes.MsgUpdateParams{Signer: signer, Params: dstypes.DefaultParams(), Keys: lib.DsParamKeys}},
-		{"ec UpdateParams", &ectypes.MsgUpdateParams{Signer: signer, Params: ectypes.DefaultParams()}},
+		{"ec UpdateParams", &ectypes.MsgUpdateParams{Signer: signer, Params: ec.Params, Keys: []string{"ecosystem_creation_fee"}}},
+		{"de UpdateParams", &detypes.MsgUpdateParams{Signer: signer, Params: de.Params, Keys: []string{"vs_account_fee_period"}}},
+		{"di UpdateParams", &ditypes.MsgUpdateParams{Signer: signer, Params: di.Params, Keys: []string{"digest_creation_fee"}}},
 		{"gf UpdateParams", &gftypes.MsgUpdateParams{Signer: signer, Params: gf.Params, Keys: lib.GfParamKeys}},
 		{"td UpdateParams", &tdtypes.MsgUpdateParams{Signer: signer, Params: td.Params, Keys: []string{"trust_deposit_rate"}}},
 		{"vs UpdateParams", &vstypes.MsgUpdateParams{Signer: signer, Params: vs.Params, Keys: lib.VsParamKeys}},
@@ -531,8 +545,9 @@ func deGovernanceMsgs(ctx context.Context, client cosmosclient.Client, signer st
 		{"td SlashTrustDeposit", &tdtypes.MsgSlashTrustDeposit{Signer: signer, CorporationId: corpID, Percent: tenth}},
 		{"td SetCorporationExclusion", &tdtypes.MsgSetCorporationExclusion{Signer: signer, CorporationId: corpID, Excluded: true}},
 		{"xr CreateExchangeRate", &xrtypes.MsgCreateExchangeRate{Signer: signer, BaseAssetType: cstypes.PricingAssetType_COIN, BaseAsset: "uatom",
-			QuoteAssetType: cstypes.PricingAssetType_COIN, QuoteAsset: "uvna", Rate: 1, ValidityDuration: time.Hour}},
+			QuoteAssetType: cstypes.PricingAssetType_COIN, QuoteAsset: "uvna", Rate: 1_000_000, RateScale: 6, ValidityDuration: time.Hour}},
 		{"xr SetExchangeRateState", &xrtypes.MsgSetExchangeRateState{Signer: signer, Id: 1, State: true}},
+		{"xr RescaleExchangeRate", &xrtypes.MsgRescaleExchangeRate{Signer: signer, Id: 1, RateScale: 2, RateScaleSet: true}},
 		{"xr GrantExchangeRateAuthorization", &xrtypes.MsgGrantExchangeRateAuthorization{Signer: signer, XrId: 1, Feeder: signer,
 			Expiration: lib.DeTime(lib.ChainNow(client, ctx).Add(time.Hour))}},
 		{"xr RevokeExchangeRateAuthorization", &xrtypes.MsgRevokeExchangeRateAuthorization{Signer: signer, XrId: 1, Feeder: signer}},

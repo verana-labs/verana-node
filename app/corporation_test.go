@@ -42,7 +42,7 @@ func TestCorporationLifecycle_App(t *testing.T) {
 	}))
 	params, err := a.VsKeeper.Params.Get(ctx)
 	require.NoError(t, err)
-	params.VsRegistrationDeposit = 10
+	params.VsCreationFee = 10
 	require.NoError(t, a.VsKeeper.Params.Set(ctx, params))
 	// the environment writes corporation 4 directly
 	require.NoError(t, a.CoKeeper.Counter.Set(ctx, "co", 4))
@@ -61,7 +61,7 @@ func TestCorporationLifecycle_App(t *testing.T) {
 	_, err = cms.CreateCorporation(ctx, create)
 	require.ErrorIs(t, err, cotypes.ErrNgfVersionNotInForce)
 
-	// The signer pays the registration deposit of the corporation's own entry.
+	// The signer pays the creation fee of the corporation's own entry.
 	create.NgfVersion = ngf
 	signerBefore, poolBefore := balance(e.other), balance(pool)
 	resp, err := cms.CreateCorporation(ctx, create)

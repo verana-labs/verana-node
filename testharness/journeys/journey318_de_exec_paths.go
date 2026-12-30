@@ -2,12 +2,10 @@ package journeys
 
 import (
 	"context"
-	"fmt"
 	"time"
 
 	codectypes "github.com/cosmos/cosmos-sdk/codec/types"
 	sdk "github.com/cosmos/cosmos-sdk/types"
-	sdkerrors "github.com/cosmos/cosmos-sdk/types/errors"
 	"github.com/cosmos/cosmos-sdk/x/authz"
 	"github.com/ignite/cli/v28/ignite/pkg/cosmosclient"
 
@@ -15,11 +13,12 @@ import (
 	detypes "github.com/verana-labs/verana-node/x/de/types"
 	ditypes "github.com/verana-labs/verana-node/x/di/types"
 	gftypes "github.com/verana-labs/verana-node/x/gf/types"
+	poatypes "github.com/verana-labs/verana-node/x/poa/types"
 	vstypes "github.com/verana-labs/verana-node/x/vs/types"
 )
 
 func init() {
-	Register(Journey{ID: 318, Area: "de", Name: "Execution paths: group proposals, another corporation's group, x/authz MsgExec", Run: RunDeExecPathsJourney, Needs: []string{"council"}})
+	Register(Journey{ID: 318, Area: "de", Name: "Execution paths: group proposals, another corporation's group, x/authz refused", Run: RunDeExecPathsJourney, Needs: []string{"council"}})
 }
 
 // deExec wraps msgs in an x/authz MsgExec of grantee.
@@ -46,11 +45,11 @@ func deAuthzGrant(granter, grantee string, msg sdk.Msg, exp time.Time) (*authz.M
 
 // RunDeExecPathsJourney covers the paths a delegable message reaches its method by: the corporation's own
 // proposal (AUTHZ-CHECK-5 only), another corporation's proposal (its policy is then a delegate, AUTHZ-CHECK-1
-// and GF-CHECK-2 apply), and x/authz MsgExec: a delegate wrapping its own message, a grantee without grant, a
-// grant of the corporation's policy (delegable and not delegable messages) and a grant of a delegate.
+// and GF-CHECK-2 apply), and x/authz: a MsgExec carries no VPR message, a corporation grants no authorization
+// and a delegate's own grant carries nothing either.
 func RunDeExecPathsJourney(ctx context.Context, client cosmosclient.Client) error {
 	var c lib.Checks
-	if err := lib.EnsureRegistrationDeposit(client, ctx); err != nil {
+	if err := lib.EnsureCreationFees(client, ctx); err != nil {
 		return err
 	}
 	co, err := lib.NewCorporation(client, ctx, "de318_c", detypes.MsgType_MSG_TYPE_STORE_DIGEST)
@@ -105,30 +104,28 @@ func RunDeExecPathsJourney(ctx context.Context, client cosmosclient.Client) erro
 	c.Check("the other corporation acts for it through its proposal; the event carries the message", err == nil && stored(m) &&
 		evs.First(ditypes.EventTypeStoreDigest)["msg"] != "", err)
 
-	// x/authz: a delegate wrapping its own message is checked as if it signed it.
+	// x/authz: no VPR message is carried by an x/authz exec, whoever wraps it and whatever it names.
 	m = store(co.DelegateAddr)
 	exec, err := deExec(co.DelegateAddr, m)
 	if err != nil {
 		return err
 	}
 	_, err = lib.Send(client, ctx, co.Delegate, exec)
-	c.Check("a delegate's MsgExec of its own message accepted", err == nil && stored(m), err)
+	c.Check("a delegate's MsgExec of its own message refused", lib.ErrIs(err, poatypes.ErrVPRMsgThroughAuthz) && !stored(m), err)
 	exec, err = deExec(co.DelegateAddr, &vstypes.MsgRegisterVerifiableService{Corporation: co.Policy, Signer: co.DelegateAddr, Vid: lib.GenerateUniqueDID(client, ctx)})
 	if err != nil {
 		return err
 	}
 	_, err = lib.Send(client, ctx, co.Delegate, exec)
-	c.Check("a delegate's MsgExec of a type it is not authorized for refused", lib.ErrIs(err, detypes.ErrAuthzMsgTypeNotFound), err)
-
-	// x/authz: nobody executes as the corporation without a grant of its policy.
+	c.Check("a delegate's MsgExec of a type it is not authorized for refused the same way", lib.ErrIs(err, poatypes.ErrVPRMsgThroughAuthz), err)
 	exec, err = deExec(wAddr, store(co.Policy))
 	if err != nil {
 		return err
 	}
 	_, err = lib.Send(client, ctx, w, exec)
-	c.Check("a MsgExec as the corporation without an x/authz grant refused", lib.ErrHas(err, "authorization not found"), err)
+	c.Check("a MsgExec as the corporation refused", lib.ErrIs(err, poatypes.ErrVPRMsgThroughAuthz), err)
 
-	// x/authz grants of the corporation's policy: a not delegable message stays proposal-only.
+	// x/authz grants: a corporation grants none, a delegate's own account may.
 	sponsor := &detypes.MsgGrantSponsorship{Signer: co.Policy, SponsoredCorporationId: other.ID}
 	g1, err := deAuthzGrant(co.Policy, wAddr, store(co.Policy), lib.ChainNow(client, ctx).Add(time.Hour))
 	if err != nil {
@@ -138,23 +135,10 @@ func RunDeExecPathsJourney(ctx context.Context, client cosmosclient.Client) erro
 	if err != nil {
 		return err
 	}
-	_, err = co.Propose(client, ctx, g1, g2)
-	c.Check("the corporation grants x/authz authorizations of its policy", err == nil, err)
-	exec, err = deExec(wAddr, sponsor)
-	if err != nil {
-		return err
+	for name, g := range map[string]*authz.MsgGrant{"a delegable message": g1, "a not delegable message": g2} {
+		_, err = co.Propose(client, ctx, g)
+		c.Check("the corporation cannot grant an x/authz authorization of "+name, lib.ErrIs(err, poatypes.ErrCorporationIntegrity, "grants no authorization"), err)
 	}
-	_, err = lib.Send(client, ctx, w, exec)
-	c.Check("a not delegable message refused through an x/authz grant of the policy", lib.ErrIs(err, sdkerrors.ErrUnauthorized, "must be executed through a proposal of "+co.Policy), err)
-	m = store(co.Policy)
-	exec, err = deExec(wAddr, m)
-	if err != nil {
-		return err
-	}
-	_, err = lib.Send(client, ctx, w, exec)
-	fmt.Printf("ℹ️  a delegable message executed through an x/authz grant of the policy, with no delegate authorization: accepted=%v (%v)\n", err == nil && stored(m), err)
-
-	// x/authz grant of a delegate: another key executes as the delegate.
 	g3, err := deAuthzGrant(co.DelegateAddr, w2Addr, store(co.DelegateAddr), lib.ChainNow(client, ctx).Add(time.Hour))
 	if err != nil {
 		return err
@@ -167,6 +151,6 @@ func RunDeExecPathsJourney(ctx context.Context, client cosmosclient.Client) erro
 		return err
 	}
 	_, err = lib.Send(client, ctx, w2, exec)
-	fmt.Printf("ℹ️  a message signed as a delegate executed by its x/authz grantee: accepted=%v (%v)\n", err == nil && stored(m), err)
+	c.Check("a message signed as a delegate cannot be executed by its x/authz grantee", lib.ErrIs(err, poatypes.ErrVPRMsgThroughAuthz) && !stored(m), err)
 	return c.Err()
 }

@@ -10,6 +10,7 @@ import (
 	"github.com/ignite/cli/v28/ignite/pkg/cosmosclient"
 
 	"github.com/verana-labs/verana-node/testharness/lib"
+	cotypes "github.com/verana-labs/verana-node/x/co/types"
 	detypes "github.com/verana-labs/verana-node/x/de/types"
 	ditypes "github.com/verana-labs/verana-node/x/di/types"
 	gftypes "github.com/verana-labs/verana-node/x/gf/types"
@@ -24,7 +25,7 @@ func init() {
 // cycle of a spend limit with a period, the consumed amount per denom, and GF-CHECK-2 within an activation grace.
 func RunDeAuthzCheck1Journey(ctx context.Context, client cosmosclient.Client) error {
 	var c lib.Checks
-	if err := lib.EnsureRegistrationDeposit(client, ctx); err != nil {
+	if err := lib.EnsureCreationFees(client, ctx); err != nil {
 		return err
 	}
 	co, err := lib.NewCorporation(client, ctx, "de316_c", detypes.MsgType_MSG_TYPE_ADD_GOVERNANCE_FRAMEWORK_DOCUMENT,
@@ -36,12 +37,13 @@ func RunDeAuthzCheck1Journey(ctx context.Context, client cosmosclient.Client) er
 	if err != nil {
 		return err
 	}
-	types := []detypes.MsgType{detypes.MsgType_MSG_TYPE_REGISTER_VERIFIABLE_SERVICE, detypes.MsgType_MSG_TYPE_STORE_DIGEST}
+	types := []detypes.MsgType{detypes.MsgType_MSG_TYPE_REGISTER_VERIFIABLE_SERVICE, detypes.MsgType_MSG_TYPE_UPDATE_CORPORATION}
 	register := func(acc cosmosaccount.Account, addr string) (lib.Events, error) {
 		return lib.Send(client, ctx, acc, &vstypes.MsgRegisterVerifiableService{Corporation: co.Policy, Signer: addr, Vid: lib.GenerateUniqueDID(client, ctx)})
 	}
-	store := func(acc cosmosaccount.Account, addr string) error {
-		_, err := lib.Send(client, ctx, acc, &ditypes.MsgStoreDigest{Corporation: co.Policy, Signer: addr, Digest: lib.Digest(lib.Unique("de316")), VsId: co.VsID})
+	// act is a message that debits nothing: Update Corporation naming the entry the corporation already has.
+	act := func(acc cosmosaccount.Account, addr string) error {
+		_, err := lib.Send(client, ctx, acc, &cotypes.MsgUpdateCorporation{Corporation: co.Policy, Signer: addr, VsId: co.VsID})
 		return err
 	}
 	regrant := func(addr string, m *detypes.MsgGrantDelegateAuthorization) error {
@@ -73,11 +75,11 @@ func RunDeAuthzCheck1Journey(ctx context.Context, client cosmosclient.Client) er
 	window := lib.DeSpan(client, ctx, 20*time.Second)
 	end := t0.Add(window).UTC().Truncate(time.Second)
 	c.Check("grant with an expiration ahead", regrant(d1Addr, &detypes.MsgGrantDelegateAuthorization{Expiration: &end}) == nil)
-	c.Check("delegate acts before the expiration", store(d1, d1Addr) == nil)
+	c.Check("delegate acts before the expiration", act(d1, d1Addr) == nil)
 	if err := lib.WaitForBlockTime(client, ctx, end.Add(time.Second)); err != nil {
 		return err
 	}
-	err = store(d1, d1Addr)
+	err = act(d1, d1Addr)
 	c.Check("delegate refused once the expiration is reached", lib.ErrIs(err, detypes.ErrAuthzExpired), err)
 	a := authz(d1Addr)
 	c.Check("the expired authorization stays until revoked", a.Expiration != nil && a.Expiration.Equal(end), a)
@@ -100,12 +102,13 @@ func RunDeAuthzCheck1Journey(ctx context.Context, client cosmosclient.Client) er
 	c.Check("first deposit consumes the cycle", err == nil && a.RemainingSpend.IsZero() && a.SpendLimit.Equal(lib.Uvna(deposit)), err, a)
 	_, err = register(d2, d2Addr)
 	c.Check("a second deposit in the cycle refused", lib.ErrIs(err, detypes.ErrAuthzSpendLimitExceeded), err)
-	c.Check("a message that consumes nothing passes with no remaining spend", store(d2, d2Addr) == nil)
+	c.Check("a message that consumes nothing passes with no remaining spend", act(d2, d2Addr) == nil)
 	if err := lib.WaitForBlockTime(client, ctx, cycleEnd.Add(5*time.Second)); err != nil {
 		return err
 	}
 	a = authz(d2Addr)
-	c.Check("past the boundary the stored cycle is unchanged until used", a.Expiration != nil && a.Expiration.Equal(cycleEnd) && a.RemainingSpend.IsZero(), a)
+	c.Check("past the boundary a read shows the cycle the next use would open: the full limit, a later end", a.Expiration != nil && a.Expiration.After(cycleEnd) &&
+		a.RemainingSpend.Equal(a.SpendLimit), a)
 	evs, err := register(d2, d2Addr)
 	now, perr := time.Parse(time.RFC3339, evs.First(vstypes.EventTypeRegisterVerifiableService)["now"])
 	a = authz(d2Addr)
@@ -135,7 +138,7 @@ func RunDeAuthzCheck1Journey(ctx context.Context, client cosmosclient.Client) er
 		return err
 	}
 	c.Check("grant a delegate that has not accepted the framework", regrant(d4Addr, &detypes.MsgGrantDelegateAuthorization{}) == nil)
-	err = store(d4, d4Addr)
+	err = act(d4, d4Addr)
 	c.Check("delegate refused before its acceptance", lib.ErrIs(err, gftypes.ErrGFNotAccepted, "must accept version 1"), err)
 	gfp, err := gftypes.NewQueryClient(client.Context()).Params(ctx, &gftypes.QueryParamsRequest{})
 	if err != nil {
@@ -150,15 +153,15 @@ func RunDeAuthzCheck1Journey(ctx context.Context, client cosmosclient.Client) er
 	corp, qerr := lib.QueryCorporation(client, ctx, co.ID)
 	c.Check("corporation activates version 2 of its framework with a grace", err == nil && qerr == nil && corp.Corporation.ActiveVersion == 2 &&
 		corp.Corporation.AcceptanceDeadline != nil, err, qerr)
-	c.Check("a delegate that accepted version 1 acts within the grace", store(d2, d2Addr) == nil && authz(d2Addr).AcceptedCgfVersion == 1)
-	err = store(d4, d4Addr)
+	c.Check("a delegate that accepted version 1 acts within the grace", act(d2, d2Addr) == nil && authz(d2Addr).AcceptedCgfVersion == 1)
+	err = act(d4, d4Addr)
 	c.Check("a delegate that never accepted is refused within the grace", lib.ErrIs(err, gftypes.ErrGFNotAccepted, "must accept version 2"), err)
 	_, err = lib.Send(client, ctx, d4, &gftypes.MsgAcceptCorporationGovernanceFramework{Signer: d4Addr, CorporationId: co.ID, Version: 1})
 	c.Check("accepting the former version refused", lib.ErrHas(err, "version must be 2"), err)
 	_, err = lib.Send(client, ctx, d4, &gftypes.MsgAcceptCorporationGovernanceFramework{Signer: d4Addr, CorporationId: co.ID, Version: 2})
-	c.Check("delegate accepts version 2 and acts", err == nil && authz(d4Addr).AcceptedCgfVersion == 2 && store(d4, d4Addr) == nil, err)
+	c.Check("delegate accepts version 2 and acts", err == nil && authz(d4Addr).AcceptedCgfVersion == 2 && act(d4, d4Addr) == nil, err)
 	c.Check("a re-grant within the grace keeps the former acceptance", regrant(d2Addr, &detypes.MsgGrantDelegateAuthorization{}) == nil &&
-		authz(d2Addr).AcceptedCgfVersion == 1 && store(d2, d2Addr) == nil)
+		authz(d2Addr).AcceptedCgfVersion == 1 && act(d2, d2Addr) == nil)
 	_, err = co.Propose(client, ctx, &ditypes.MsgStoreDigest{Corporation: co.Policy, Signer: co.Policy, Digest: lib.Digest(lib.Unique("de316-group")), VsId: co.VsID})
 	c.Check("the corporation's own proposal needs no acceptance", err == nil, err)
 	return c.Err()

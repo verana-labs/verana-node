@@ -23,9 +23,10 @@ type BankKeeper interface {
 	SendCoinsFromAccountToModule(ctx context.Context, senderAddr sdk.AccAddress, recipientModule string, amt sdk.Coins) error
 }
 
-// FeeSponsorKeeper returns the sponsor paying the fees granted by granter, or nil.
+// FeeSponsorKeeper resolves the corporation whose policy_address is the fee granter and its fee-paying sponsor, or nil.
 type FeeSponsorKeeper interface {
-	FeeSponsor(ctx context.Context, granter sdk.AccAddress) (sdk.AccAddress, error)
+	FeeCorporation(ctx context.Context, granter sdk.AccAddress) (detypes.CorporationView, bool, error)
+	FeeSponsor(ctx context.Context, co detypes.CorporationView) (sdk.AccAddress, error)
 }
 
 // TxFeeChecker returns the fee to deduct. In simulation it does the same reads and returns the same fee,
@@ -40,14 +41,15 @@ type DeductFeeDecorator struct {
 	bk       BankKeeper
 	fk       ante.FeegrantKeeper
 	sponsors FeeSponsorKeeper
+	groups   GroupKeeper
 	checkFee TxFeeChecker
 }
 
-func NewDeductFeeDecorator(ak AccountKeeper, bk BankKeeper, fk ante.FeegrantKeeper, sponsors FeeSponsorKeeper, tfc TxFeeChecker) DeductFeeDecorator {
+func NewDeductFeeDecorator(ak AccountKeeper, bk BankKeeper, fk ante.FeegrantKeeper, sponsors FeeSponsorKeeper, groups GroupKeeper, tfc TxFeeChecker) DeductFeeDecorator {
 	if tfc == nil {
 		panic("the deduct fee decorator needs a fee checker")
 	}
-	return DeductFeeDecorator{ak: ak, bk: bk, fk: fk, sponsors: sponsors, checkFee: tfc}
+	return DeductFeeDecorator{ak: ak, bk: bk, fk: fk, sponsors: sponsors, groups: groups, checkFee: tfc}
 }
 
 func (d DeductFeeDecorator) AnteHandle(ctx sdk.Context, tx sdk.Tx, simulate bool, next sdk.AnteHandler) (sdk.Context, error) {
@@ -84,12 +86,25 @@ func (d DeductFeeDecorator) deductFee(ctx sdk.Context, feeTx sdk.FeeTx, fee sdk.
 	if granter.Empty() {
 		return payer, d.debit(ctx, payer, fee, simulate)
 	}
+	co, isCorporation, err := d.sponsors.FeeCorporation(ctx, granter)
+	if err != nil {
+		return nil, err
+	}
+	// Before any allowance is used.
+	if isCorporation {
+		if err := d.checkOwnMessages(ctx, granter, co, feeTx.GetMsgs()); err != nil {
+			return nil, err
+		}
+	}
 	if !granter.Equals(payer) {
 		if err := d.fk.UseGrantedFees(ctx, granter, payer, fee, feeTx.GetMsgs()); err != nil {
 			return nil, errorsmod.Wrapf(err, "%s does not allow to pay fees for %s", granter, payer)
 		}
 	}
-	sponsor, err := d.sponsors.FeeSponsor(ctx, granter)
+	if !isCorporation {
+		return granter, d.debit(ctx, granter, fee, simulate)
+	}
+	sponsor, err := d.sponsors.FeeSponsor(ctx, co)
 	if err != nil {
 		return nil, err
 	}

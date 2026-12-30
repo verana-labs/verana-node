@@ -70,7 +70,7 @@ func RunCredentialSchemaAuthzSetupJourney(ctx context.Context, client cosmosclie
 
 	memberAddresses := []string{adminAddr, member1Addr, member2Addr}
 	corporationDID := fmt.Sprintf("did:example:cs-corp-%d", time.Now().UnixNano())
-	_, policyAddr, err := lib.CreateCorporation(
+	_, policyAddr, _, err := lib.CreateCorporation(
 		client, ctx, adminAccount, memberAddresses,
 		"2",             // threshold
 		300*time.Second, // voting period

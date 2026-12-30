@@ -38,6 +38,8 @@ func TestNewKeeper_PanicsOnInvalidAuthority(t *testing.T) {
 			&mockGroup{},
 			&mockGF{},
 			keepertest.NewVerifiableServiceFake(),
+			keepertest.NewRateFake(),
+			keepertest.NewBankFake(),
 		)
 	}, "NewKeeper must panic when authority is not bech32")
 }

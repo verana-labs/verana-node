@@ -19,12 +19,12 @@ func init() {
 		Needs: []string{"council", "local"}})
 }
 
-// RunVsGenesisRateJourney covers the fee check of Register Verifiable Service: the deposit is never priced
+// RunVsGenesisRateJourney covers the fee check of Register Verifiable Service: no creation fee is priced
 // with a disabled genesis exchange rate, while messages that price nothing keep working. It disables the
 // genesis rate for about a minute, so it runs on a disposable chain only.
 func RunVsGenesisRateJourney(ctx context.Context, client cosmosclient.Client) error {
 	var c lib.Checks
-	if err := lib.EnsureRegistrationDeposit(client, ctx); err != nil {
+	if err := lib.EnsureCreationFees(client, ctx); err != nil {
 		return err
 	}
 	co, err := lib.NewCorporation(client, ctx, "vx_c", detypes.MsgType_MSG_TYPE_REGISTER_VERIFIABLE_SERVICE, detypes.MsgType_MSG_TYPE_UPDATE_VERIFIABLE_SERVICE)
@@ -92,7 +92,7 @@ func RunVsGenesisRateJourney(ctx context.Context, client cosmosclient.Client) er
 	r, err := rate()
 	c.Check("council disabled the genesis exchange rate", err == nil && !r.State, err, r)
 	err = register()
-	c.Check("registration refused: no deposit is priced with a disabled genesis rate", lib.ErrHas(err, "genesis exchange rate"), err)
+	c.Check("registration refused: no creation fee is priced with a disabled genesis rate", lib.ErrIs(err, xrtypes.ErrExchangeRateNotActive, "creation fee"), err)
 	_, err = co.Send(client, ctx, &vstypes.MsgUpdateVerifiableService{Corporation: co.Policy, Signer: co.DelegateAddr, VsId: e1, VsAccount: xAddr,
 		VsAccountMsgTypes: []detypes.MsgType{detypes.MsgType_MSG_TYPE_STORE_DIGEST}})
 	c.Check("Update Verifiable Service, which prices nothing, still accepted", err == nil, err)

@@ -6,6 +6,8 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"strconv"
+	"strings"
 	"time"
 
 	"cosmossdk.io/collections"
@@ -15,14 +17,18 @@ import (
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	sdkerrors "github.com/cosmos/cosmos-sdk/types/errors"
 	authtypes "github.com/cosmos/cosmos-sdk/x/auth/types"
+	"github.com/cosmos/cosmos-sdk/x/authz"
 	"github.com/cosmos/cosmos-sdk/x/feegrant"
 	"github.com/verana-labs/cosmos-group"
 
 	cotypes "github.com/verana-labs/verana-node/x/co/types"
+	cstypes "github.com/verana-labs/verana-node/x/cs/types"
+	ditypes "github.com/verana-labs/verana-node/x/di/types"
 	dstypes "github.com/verana-labs/verana-node/x/ds/types"
 	ectypes "github.com/verana-labs/verana-node/x/ec/types"
 	gftypes "github.com/verana-labs/verana-node/x/gf/types"
 	tdtypes "github.com/verana-labs/verana-node/x/td/types"
+	vstypes "github.com/verana-labs/verana-node/x/vs/types"
 	xrtypes "github.com/verana-labs/verana-node/x/xr/types"
 )
 
@@ -38,11 +44,62 @@ type GenesisState map[string]json.RawMessage
 // BlockMaxGas is the consensus block gas limit of a first genesis, the limit v0.10.7 set on the v4 networks.
 const BlockMaxGas int64 = 100_000_000
 
-// prepareGenesis runs before every module's genesis: it refuses an export without the time of its last block or with a
-// genesis time before it, and drops the x/feegrant allowances that expire by the genesis time, which x/feegrant cannot import.
+// requiredNumbers are the number parameters every genesis state names [GLO]: 0 is a value of most of them.
+var requiredNumbers = []struct{ module, key string }{
+	{cotypes.ModuleName, "corporation_creation_fee"},
+	{ectypes.ModuleName, "ecosystem_creation_fee"},
+	{cstypes.ModuleName, "credential_schema_creation_fee"},
+	{gftypes.ModuleName, "gf_document_creation_fee"},
+	{ditypes.ModuleName, "digest_creation_fee"},
+	{vstypes.ModuleName, "vs_creation_fee"},
+	{vstypes.ModuleName, "vs_max_published_credentials"},
+	{vstypes.ModuleName, "vs_max_document_size"},
+}
+
+// checkRequiredNumbers refuses a genesis state in which one of them is absent or is not a number from 0 up. The check
+// reads the raw JSON, because an absent field would otherwise decode as 0.
+func checkRequiredNumbers(state GenesisState) error {
+	for _, f := range requiredNumbers {
+		var gs struct {
+			Params map[string]json.RawMessage `json:"params"`
+		}
+		if err := json.Unmarshal(state[f.module], &gs); err != nil {
+			return errorsmod.Wrapf(sdkerrors.ErrInvalidRequest, "genesis state of %s: %s must be present: %v", f.module, f.key, err)
+		}
+		raw, ok := gs.Params[f.key]
+		if !ok || string(raw) == "null" {
+			return errorsmod.Wrapf(sdkerrors.ErrInvalidRequest, "genesis state of %s: params.%s must be present", f.module, f.key)
+		}
+		if _, err := strconv.ParseUint(strings.Trim(string(raw), `"`), 10, 64); err != nil {
+			return errorsmod.Wrapf(sdkerrors.ErrInvalidRequest, "genesis state of %s: params.%s must be a number greater than or equal to 0, got %s", f.module, f.key, raw)
+		}
+	}
+	return nil
+}
+
+// namesVprID reports whether the genesis state names vpr_id: the first genesis may leave it to be derived from its chain
+// id, an export carries it whatever chain id it takes.
+func namesVprID(appState []byte) (bool, error) {
+	var state map[string]struct {
+		NetworkGovernance struct {
+			VprID string `json:"vpr_id"`
+		} `json:"network_governance"`
+	}
+	if err := json.Unmarshal(appState, &state); err != nil {
+		return false, err
+	}
+	return state[gftypes.ModuleName].NetworkGovernance.VprID != "", nil
+}
+
+// prepareGenesis runs before every module's genesis: it refuses a genesis state without every required number, an export
+// without the time of its last block or a genesis time before it, and drops the x/feegrant allowances and x/authz grants
+// that expire by the genesis time, which their modules cannot import.
 func (app *App) prepareGenesis(ctx sdk.Context, req *abci.RequestInitChain) error {
 	var state GenesisState
 	if err := json.Unmarshal(req.AppStateBytes, &state); err != nil {
+		return err
+	}
+	if err := checkRequiredNumbers(state); err != nil {
 		return err
 	}
 	now := ctx.BlockTime()
@@ -60,44 +117,85 @@ func (app *App) prepareGenesis(ctx sdk.Context, req *abci.RequestInitChain) erro
 				now.Format(time.RFC3339Nano), td.LastBlockTime.Format(time.RFC3339Nano))
 		}
 	}
+	allowances, err := app.dropExpiredAllowances(state, now)
+	if err != nil {
+		return err
+	}
+	grants, err := app.dropExpiredGrants(state, now)
+	if err != nil {
+		return err
+	}
+	if allowances+grants == 0 {
+		return nil
+	}
+	app.Logger().Info("dropped fee allowances and authz grants that expire at or before the genesis time", "allowances", allowances, "grants", grants)
+	req.AppStateBytes, err = json.Marshal(state)
+	return err
+}
+
+// dropExpiredAllowances drops the x/feegrant allowances that expire by now and returns their number.
+func (app *App) dropExpiredAllowances(state GenesisState, now time.Time) (int, error) {
 	bz, ok := state[feegrant.ModuleName]
 	if !ok {
-		return nil
+		return 0, nil
 	}
 	var fg feegrant.GenesisState
 	if err := app.appCodec.UnmarshalJSON(bz, &fg); err != nil {
-		return err
+		return 0, err
 	}
 	kept := make([]feegrant.Grant, 0, len(fg.Allowances))
 	for _, g := range fg.Allowances {
 		allowance, err := g.GetGrant()
 		if err != nil {
-			return err
+			return 0, err
 		}
 		exp, err := allowance.ExpiresAt()
 		if err != nil {
-			return err
+			return 0, err
 		}
 		if exp == nil || exp.After(now) {
 			kept = append(kept, g)
 		}
 	}
-	if len(kept) == len(fg.Allowances) {
-		return nil
+	dropped := len(fg.Allowances) - len(kept)
+	if dropped == 0 {
+		return 0, nil
 	}
-	app.Logger().Info("dropped fee allowances that expire at or before the genesis time", "count", len(fg.Allowances)-len(kept))
 	fg.Allowances = kept
 	var err error
-	if state[feegrant.ModuleName], err = app.appCodec.MarshalJSON(&fg); err != nil {
-		return err
+	state[feegrant.ModuleName], err = app.appCodec.MarshalJSON(&fg)
+	return dropped, err
+}
+
+// dropExpiredGrants drops the x/authz grants that expire by now and returns their number.
+func (app *App) dropExpiredGrants(state GenesisState, now time.Time) (int, error) {
+	bz, ok := state[authz.ModuleName]
+	if !ok {
+		return 0, nil
 	}
-	req.AppStateBytes, err = json.Marshal(state)
-	return err
+	var az authz.GenesisState
+	if err := app.appCodec.UnmarshalJSON(bz, &az); err != nil {
+		return 0, err
+	}
+	kept := make([]authz.GrantAuthorization, 0, len(az.Authorization))
+	for _, g := range az.Authorization {
+		if g.Expiration == nil || g.Expiration.After(now) {
+			kept = append(kept, g)
+		}
+	}
+	dropped := len(az.Authorization) - len(kept)
+	if dropped == 0 {
+		return 0, nil
+	}
+	az.Authorization = kept
+	var err error
+	state[authz.ModuleName], err = app.appCodec.MarshalJSON(&az)
+	return dropped, err
 }
 
 // finishGenesis runs after every module's genesis. A genesis that carries network_gas_price_native is an export [TUG],
 // which starts above height 1.
-func (app *App) finishGenesis(ctx sdk.Context) error {
+func (app *App) finishGenesis(ctx sdk.Context, namedVprID bool) error {
 	if err := app.createModuleAccounts(ctx); err != nil {
 		return err
 	}
@@ -111,7 +209,7 @@ func (app *App) finishGenesis(ctx sdk.Context) error {
 	if err := app.TrustdepositKeeper.InitNetworkGasPriceNative(ctx); err != nil {
 		return err
 	}
-	if err := app.assertGenesisCouncil(ctx); err != nil {
+	if err := app.assertGenesisCouncil(ctx, exported); err != nil {
 		return err
 	}
 	if err := app.assertGenesisReferences(ctx); err != nil {
@@ -124,6 +222,9 @@ func (app *App) finishGenesis(ctx sdk.Context) error {
 		return err
 	}
 	if exported {
+		if !namedVprID {
+			return errorsmod.Wrap(gftypes.ErrInvalidVprID, "an exported genesis carries vpr_id")
+		}
 		return app.assertExportedGenesis(ctx)
 	}
 	return app.assertFirstGenesis(ctx)
@@ -146,19 +247,22 @@ func (app *App) createModuleAccounts(ctx sdk.Context) error {
 	return nil
 }
 
-// assertGenesisReferences checks what any genesis resolves: corporations' own vs_id and admin, ecosystems' vs_id, the NGF
-// in force and no acceptance of a later version.
+// assertGenesisReferences checks what any genesis resolves: corporations' own vs_id (when set) and admin, ecosystems'
+// vs_id, the NGF in force and no acceptance of a later version.
 func (app *App) assertGenesisReferences(ctx sdk.Context) error {
 	if err := app.CoKeeper.WalkCorporations(ctx, func(co cotypes.Corporation) (bool, error) {
+		if err := app.assertCorporationAdmin(ctx, co); err != nil {
+			return true, err
+		}
+		if co.VsId == 0 {
+			return false, nil
+		}
 		owner, err := app.VsKeeper.GetVerifiableServiceCorporationID(ctx, co.VsId)
 		if err != nil {
 			return true, fmt.Errorf("corporation %d: vs_id %d: %w", co.Id, co.VsId, err)
 		}
 		if owner != co.Id {
 			return true, fmt.Errorf("corporation %d: vs_id %d is owned by corporation %d", co.Id, co.VsId, owner)
-		}
-		if err := app.assertCorporationAdmin(ctx, co); err != nil {
-			return true, err
 		}
 		return false, nil
 	}); err != nil {
@@ -216,18 +320,21 @@ func (app *App) assertFirstGenesis(ctx sdk.Context) error {
 	if err != nil {
 		return err
 	}
+	vprID, err := app.GfKeeper.VprID(ctx)
+	if err != nil {
+		return err
+	}
+	if want, err := gftypes.VprIDFromChainID(ctx.ChainID()); err != nil || vprID != want {
+		return errorsmod.Wrapf(gftypes.ErrInvalidVprID, "the vpr_id of a first genesis is its chain id without the -<n> ending, %q, got %q", want, vprID)
+	}
 	if pending || closed || origin != ctx.BlockTime().Unix() || !peg.Equal(td.GetParams(ctx).TuPegValueGenesis) {
 		return errors.New("a first genesis starts the index: tu_peg_value is tu_peg_value_genesis, no tu_decay_rate is pending, no epoch is closed and epoch_origin is the genesis time")
 	}
 	if supply, total := app.nativeSupply(ctx); !supply.Equal(total) {
 		return fmt.Errorf("%s supply %s is not vna_total_supply %s", tdtypes.BondDenom, supply, total)
 	}
-	fed, err := app.XrKeeper.HasGenesisFeeder(ctx)
-	if err != nil {
+	if err := app.XrKeeper.CheckFirstGenesis(ctx); err != nil {
 		return err
-	}
-	if !fed {
-		return errors.New("the genesis exchange rate entry has no feeder authorized beyond the genesis time")
 	}
 	updated, err := app.XrKeeper.GenesisRateUpdated(ctx)
 	if err != nil {
@@ -274,6 +381,9 @@ func (app *App) assertFirstGenesis(ctx sdk.Context) error {
 func (app *App) assertGenesisCorporation(ctx sdk.Context, co cotypes.Corporation) error {
 	if co.ActiveVersion != 1 || co.AcceptedNgfVersion != 1 {
 		return fmt.Errorf("corporation %d must have active_version 1 and accepted_ngf_version 1", co.Id)
+	}
+	if co.VsId == 0 {
+		return fmt.Errorf("corporation %d must have a vs_id", co.Id)
 	}
 	id, err := app.GfKeeper.GFVersionByCorporation.Get(ctx, collections.Join(co.Id, uint32(1)))
 	if errors.Is(err, collections.ErrNotFound) {

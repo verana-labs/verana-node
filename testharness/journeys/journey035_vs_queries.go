@@ -27,7 +27,7 @@ func RunVsQueriesJourney(ctx context.Context, client cosmosclient.Client) error 
 	vsQ := vstypes.NewQueryClient(client.Context())
 
 	p, err := vsQ.Params(ctx, &vstypes.QueryParamsRequest{})
-	c.Check("module parameters listed", err == nil && p.Params.VidRotationMaxTransition > 0 && p.Params.VsAccountFeePeriod > 0, err, p)
+	c.Check("module parameters listed", err == nil && p.Params.VidRotationMaxTransition > 0, err, p)
 
 	co, err := lib.NewCorporation(client, ctx, "vq_c", detypes.MsgType_MSG_TYPE_REGISTER_VERIFIABLE_SERVICE, detypes.MsgType_MSG_TYPE_UPDATE_VERIFIABLE_SERVICE)
 	if err != nil {
@@ -139,7 +139,7 @@ func RunVsQueriesJourney(ctx context.Context, client cosmosclient.Client) error 
 	got, errX := list(xAddr, 1024)
 	c.Check("a moved entry is listed under its new account only", err == nil && errY == nil && errX == nil && len(moved) == 1 && moved[0].Id == last.id &&
 		ordered(got, 64), err, errY, errX, len(got))
-	_, err = co.Send(client, ctx, &vstypes.MsgUpdateVerifiableService{Corporation: co.Policy, Signer: co.DelegateAddr, VsId: b.id})
+	_, err = co.Send(client, ctx, &vstypes.MsgUpdateVerifiableService{Corporation: co.Policy, Signer: co.DelegateAddr, VsId: b.id, ClearVsAccount: true})
 	got, errX = list(xAddr, 2)
 	c.Check("an entry whose VS account is cleared is no longer listed", err == nil && errX == nil && len(got) == 2 && got[0].Id == a.id && got[1].Id == regs[2].id,
 		err, errX, got)

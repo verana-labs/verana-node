@@ -29,6 +29,10 @@ func init() {
 func RunVsAccountBudgetJourney(ctx context.Context, client cosmosclient.Client) error {
 	var c lib.Checks
 	fee := math.NewInt(1_000_000)
+	nf, err := lib.QueryNativeFees(client, ctx)
+	if err != nil {
+		return err
+	}
 	e, err := lib.NewEcosystem(client, ctx, "vb_e", nil, &actypes.MsgCreateRootAccreditation{IssuanceFees: fee.Uint64()})
 	if err != nil {
 		return err
@@ -44,6 +48,9 @@ func RunVsAccountBudgetJourney(ctx context.Context, client cosmosclient.Client) 
 	bound := math.LegacyNewDecFromInt(fee).Mul(tdParams.TrustDepositRate).TruncateInt()
 	debit := fee.Add(bound)
 	times := func(n int64) sdk.Coins { return lib.Uvna(debit.MulRaw(n)) }
+	// The first budget holds two issuances and the digest creation fee of one Store Digest.
+	twoAndDigest := lib.Uvna(debit.MulRaw(2).Add(nf.Digest))
+	oneAndDigest := lib.Uvna(debit.Add(nf.Digest))
 	issuanceType := []detypes.MsgType{detypes.MsgType_MSG_TYPE_RECORD_CREDENTIAL_ISSUANCE}
 	balance := func(addr string) math.Int { return c.Balance(client, ctx, addr) }
 	budget := func(id uint64) *vstypes.VsAccountBudget {
@@ -86,23 +93,23 @@ func RunVsAccountBudgetJourney(ctx context.Context, client cosmosclient.Client) 
 	if err != nil {
 		return err
 	}
-	aID, t0, err := registerEntry(&vstypes.MsgRegisterVerifiableService{VsAccount: aAddr, VsAccountPeriod: &period, VsAccountSpendLimit: times(2),
+	aID, t0, err := registerEntry(&vstypes.MsgRegisterVerifiableService{VsAccount: aAddr, VsAccountPeriod: &period, VsAccountSpendLimit: twoAndDigest,
 		VsAccountMsgTypes: append(issuanceType, detypes.MsgType_MSG_TYPE_STORE_DIGEST)})
 	if err != nil {
 		return err
 	}
 	b := budget(aID)
 	cycleEnd := t0.Add(period)
-	c.Check("budget starts at the spend limit, its cycle ending now + period", b != nil && b.RemainingSpend.Equal(times(2)) && b.Expiration != nil && b.Expiration.Equal(cycleEnd), b)
+	c.Check("budget starts at the spend limit, its cycle ending now + period", b != nil && b.RemainingSpend.Equal(twoAndDigest) && b.Expiration != nil && b.Expiration.Equal(cycleEnd), b)
 	payerBefore, rootBefore := balance(i.Policy), balance(e.Policy)
 	_, err = issue(a, aAddr, aID)
 	c.Check("VS account records an issuance within its budget", err == nil, err)
-	c.Check("budget debited the consumed amount: the fee and the payer's deposit", remaining(aID).Equal(times(1)), remaining(aID))
+	c.Check("budget debited the consumed amount: the fee and the payer's deposit", remaining(aID).Equal(oneAndDigest), remaining(aID))
 	c.Check("corporation debited the same amount, the root credited the fee net of its deposit",
 		payerBefore.Sub(balance(i.Policy)).Equal(debit) && balance(e.Policy).Sub(rootBefore).Equal(fee.Sub(bound)),
 		payerBefore.Sub(balance(i.Policy)), " ", balance(e.Policy).Sub(rootBefore))
 	_, err = lib.Send(client, ctx, a, &ditypes.MsgStoreDigest{Corporation: i.Policy, Signer: aAddr, Digest: lib.Digest(lib.Unique("vb-store")), VsId: aID})
-	c.Check("a message that debits nothing consumes no budget", err == nil && remaining(aID).Equal(times(1)), err, remaining(aID))
+	c.Check("a message that debits only its creation fee consumes exactly that fee", err == nil && remaining(aID).Equal(times(1)), err, remaining(aID))
 	_, err = issue(a, aAddr, aID)
 	c.Check("second issuance spends the rest of the cycle's budget", err == nil && remaining(aID).IsZero(), err, remaining(aID))
 	payerBefore = balance(i.Policy)
@@ -193,12 +200,12 @@ func RunVsAccountBudgetJourney(ctx context.Context, client cosmosclient.Client) 
 		corpBefore.Sub(balance(i.Policy)), " ", balance(wAddr).Sub(wBefore))
 	resp, err = lib.BroadcastWithFee(client, ctx, w, granted, store(dID))
 	c.Check("corporation-paid fee for an entry with a contribution", err == nil && resp != nil && resp.Code == 0, lib.VsOutcome(resp, err))
-	c.Check("corporation paid the required fee, the VS account nothing", corpBefore.Sub(balance(i.Policy)).Equal(capFee.MulRaw(2)) && balance(wAddr).Equal(wBefore),
+	c.Check("corporation paid the required fee and the digest creation fee, the VS account nothing", corpBefore.Sub(balance(i.Policy)).Equal(capFee.MulRaw(2).Add(nf.Digest)) && balance(wAddr).Equal(wBefore),
 		corpBefore.Sub(balance(i.Policy)))
 	resp, err = lib.BroadcastWithFee(client, ctx, w, granted, store(dID))
 	c.Check("fee beyond the period's allowance refused at admission", err == nil && lib.CodeIs(resp, feegrant.ErrFeeLimitExceeded), lib.VsOutcome(resp, err))
 	_, err = lib.Send(client, ctx, w, store(dID))
-	c.Check("the VS account can still pay its own fee", err == nil && corpBefore.Sub(balance(i.Policy)).Equal(capFee.MulRaw(2)), err)
+	c.Check("the VS account can still pay its own fee, the corporation the digest creation fee", err == nil && corpBefore.Sub(balance(i.Policy)).Equal(capFee.MulRaw(2).Add(nf.Digest.MulRaw(2))), err)
 	_, err = update(&vstypes.MsgUpdateVerifiableService{VsId: eID, VsAccount: wAddr, VsAccountMsgTypes: digestType, VsAccountFeeSpendLimit: lib.Uvna(capFee)})
 	fa, _, errFa := lib.VsFeeAllowance(client, ctx, i.Policy, wAddr)
 	c.Check("a new contribution re-grants the allowance with a fresh period budget (accepted slack)", err == nil && errFa == nil &&
@@ -216,19 +223,18 @@ func RunVsAccountBudgetJourney(ctx context.Context, client cosmosclient.Client) 
 	if err != nil {
 		return err
 	}
-	// MOD-VS-QRY-1-3 returns the stored entry, which only AUTHZ-CHECK-3 step 5 advances at the next operation.
+	// MOD-VS-QRY-1-3 returns the budget as the next operation would leave it: reset, ending one period after the query's block.
 	r, err := vstypes.NewQueryClient(client.Context()).GetVerifiableService(lib.VsAtHeight(ctx, h), &vstypes.QueryGetVerifiableServiceRequest{Id: aID})
 	if c.Check("after the cycle the query returns the budget", err == nil && r.Budget != nil, err, r) {
-		c.Known("after the cycle the query returns the stored budget, spent and expiring at the cycle end, until the next operation",
-			r.Budget.RemainingSpend.IsZero() && r.Budget.Expiration != nil && r.Budget.Expiration.Equal(cycleEnd),
-			fmt.Sprintf("the node resets it at query time (remaining %s, expiring %s at query time %s), which the spec does not state",
-				r.Budget.RemainingSpend, r.Budget.Expiration, at))
+		c.Check("after the cycle the query returns it reset, ending one period after the block of the query",
+			r.Budget.RemainingSpend.Equal(twoAndDigest) && r.Budget.Expiration != nil && r.Budget.Expiration.Equal(at.Add(period).Truncate(time.Second)),
+			r.Budget, " at ", at)
 	}
 	evs, err = issue(a, aAddr, aID)
 	now = lib.VsEventTime(evs.First(actypes.EventTypeCredentialIssuance), "now")
 	b = budget(aID)
 	c.Check("issuance in the new cycle", err == nil, err)
-	c.Check("new cycle: balance reset then debited, expiration = now + period", b != nil && b.RemainingSpend.Equal(times(1)) &&
+	c.Check("new cycle: balance reset then debited, expiration = now + period", b != nil && b.RemainingSpend.Equal(oneAndDigest) &&
 		b.Expiration != nil && b.Expiration.Equal(now.Add(period)), b, " now ", now)
 	_, err = issue(bAcct, bAddr, bID)
 	c.Check("a total budget does not reset", lib.ErrIs(err, detypes.ErrAuthzSpendLimitExceeded), err)

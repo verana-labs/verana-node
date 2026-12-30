@@ -18,7 +18,7 @@ func init() {
 }
 
 // RunCsCreateJourney covers MOD-CS-MSG-1: AUTHZ-CHECK, the ecosystem ownership check, and the entry its
-// execution persists, with the JSON Schema stored canonical (JCS) under the $id vpr:verana:<chain id>:cs:<id>.
+// execution persists, with the JSON Schema stored canonical (JCS) under the $id vpr:verana:<vpr id>:cs:<id>.
 func RunCsCreateJourney(ctx context.Context, client cosmosclient.Client) error {
 	var c lib.Checks
 	own, eco, err := lib.EcController(client, ctx, "cs203_own")
@@ -37,7 +37,7 @@ func RunCsCreateJourney(ctx context.Context, client cosmosclient.Client) error {
 	if err != nil {
 		return err
 	}
-	chain, err := lib.EcChainID(client, ctx)
+	vpr, err := lib.EcVprID(client, ctx)
 	if err != nil {
 		return err
 	}
@@ -85,19 +85,24 @@ func RunCsCreateJourney(ctx context.Context, client cosmosclient.Client) error {
 	m.PricingAssetType = uint32(cstypes.PricingAssetType_FIAT)
 	m.PricingAsset = "EUR"
 	m.DigestAlgorithm = "sha512"
+	nf, err := lib.QueryNativeFees(client, ctx)
+	if err != nil {
+		return err
+	}
 	before := c.Balance(client, ctx, own.Policy)
 	id, evs, err := lib.EcSendSchema(client, ctx, own, m)
 	if !c.Check("authorized delegate creates a schema", err == nil && id > 0, err) {
 		return c.Err()
 	}
-	c.Check("schema creation moves no funds of the corporation", c.Balance(client, ctx, own.Policy).Equal(before))
-	canonical := lib.EcCanonical(doc, chain, id)
+	c.Check("schema creation costs the corporation exactly credential_schema_creation_fee", before.Sub(c.Balance(client, ctx, own.Policy)).Equal(nf.CredentialSchema) &&
+		evs.First(cstypes.EventTypeCreateCredentialSchema)[cstypes.AttributeKeyCreationFee] == nf.CredentialSchema.String(), before, " ", nf.CredentialSchema)
+	canonical := lib.EcCanonical(doc, vpr, id)
 	ev := evs.First(cstypes.EventTypeCreateCredentialSchema)
 	c.Check("create_credential_schema carries module, schema_id, now and the stored json_schema", ev["module"] == cstypes.ModuleName && ev.Uint("schema_id") == id &&
 		ev["now"] != "" && ev["json_schema"] == canonical && ev["credential_anchoring"] == "" && ev["msg"] == "", ev)
 	s := c.EcGetSchema(client, ctx, id)
 	now, _ := time.Parse(time.RFC3339, ev["now"])
-	c.Check("stored $id is vpr:verana:<chain id>:cs:<id> and the schema is JCS-canonical", s.JsonSchema == canonical, s.JsonSchema, " != ", canonical)
+	c.Check("stored $id is vpr:verana:<vpr id>:cs:<id> and the schema is JCS-canonical", s.JsonSchema == canonical, s.JsonSchema, " != ", canonical)
 	c.Check("entry: ecosystem, created now, not archived, no root accreditation", s.Id == id && s.EcosystemId == eco && s.Created.Truncate(time.Second).Equal(now) &&
 		!s.Archived && len(s.RootAccreditationIds) == 0, s.Id, s.EcosystemId, s.Created, s.Archived)
 	c.Check("entry: the five validity periods", s.IssuerGrantorAccreditationValidityPeriod == 10 && s.VerifierGrantorAccreditationValidityPeriod == 20 &&

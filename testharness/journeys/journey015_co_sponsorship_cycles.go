@@ -13,7 +13,7 @@ import (
 )
 
 func init() {
-	Register(Journey{ID: 15, Area: "co", Name: "Sponsorship cycles and expiry: reset at first use, absolute end", Run: RunCoSponsorshipCyclesJourney, Needs: []string{"registration-deposit"}})
+	Register(Journey{ID: 15, Area: "co", Name: "Sponsorship cycles and expiry: reset at first use, absolute end", Run: RunCoSponsorshipCyclesJourney, Needs: []string{lib.PlatformNeedFees}})
 }
 
 // RunCoSponsorshipCyclesJourney covers the time rules of a sponsorship [FUND-CHECK]: a periodic sponsorship
@@ -21,7 +21,7 @@ func init() {
 // sponsorship with an expiration and no period stops paying once expired, the election staying in place.
 func RunCoSponsorshipCyclesJourney(ctx context.Context, client cosmosclient.Client) error {
 	var c lib.Checks
-	if err := lib.EnsureRegistrationDeposit(client, ctx); err != nil {
+	if err := lib.EnsureCreationFees(client, ctx); err != nil {
 		return err
 	}
 	deposit, err := lib.NativeRegistrationDeposit(client, ctx)
@@ -91,7 +91,8 @@ func RunCoSponsorshipCyclesJourney(ctx context.Context, client cosmosclient.Clie
 		return err
 	}
 	sp := get(a)
-	c.Check("cycle ended: stored cycle unchanged until its next use", sp.Expiration != nil && sp.Expiration.Equal(end) && sp.RemainingSpend.AmountOf("uvna").IsZero(), sp)
+	c.Check("cycle ended: a read shows the cycle its next use would open, the full limit and a later end", sp.Expiration != nil && sp.Expiration.After(end) &&
+		sp.RemainingSpend.Equal(sp.SpendLimit), sp)
 	payer, used, _ := pays(a)
 	sp = get(a)
 	c.Check("first use after the cycle end resets it: S pays again", payer == s.Policy && sp.RemainingSpend.AmountOf("uvna").IsZero(), payer, sp)

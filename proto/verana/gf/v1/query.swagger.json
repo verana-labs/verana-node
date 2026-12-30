@@ -237,6 +237,11 @@
       "properties": {
         "gf_acceptance_grace_min": {
           "type": "string"
+        },
+        "gf_document_creation_fee": {
+          "type": "string",
+          "format": "uint64",
+          "title": "creation fee of a GovernanceFrameworkDocument entry, in minor units of the main fiat currency"
         }
       },
       "description": "Params defines the parameters for the x/gf module."
@@ -284,6 +289,10 @@
           "type": "integer",
           "format": "int64",
           "description": "ngf_version is the version of the network framework in force."
+        },
+        "vpr_id": {
+          "type": "string",
+          "description": "vpr_id is the identifier of this VPR."
         }
       }
     }

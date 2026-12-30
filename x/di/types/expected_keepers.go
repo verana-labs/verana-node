@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"cosmossdk.io/core/address"
+	"cosmossdk.io/math"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 
 	cstypes "github.com/verana-labs/verana-node/x/cs/types"
@@ -19,12 +20,25 @@ type AuthKeeper interface {
 	GetAccount(context.Context, sdk.AccAddress) sdk.AccountI // only used for simulation
 }
 
-// DelegationKeeper runs AUTHZ-CHECK-1, AUTHZ-CHECK-3 and AUTHZ-CHECK-4; AUTHZ-CHECK-2
-// is the corporation's x/feegrant allowance.
+// DelegationKeeper runs AUTHZ-CHECK-1, AUTHZ-CHECK-3, AUTHZ-CHECK-4 and FUND-CHECK-1;
+// AUTHZ-CHECK-2 is the corporation's x/feegrant allowance.
 type DelegationKeeper interface {
 	CheckDelegateAuthorization(ctx context.Context, corporationID uint64, delegate string, msgType detypes.MsgType, now time.Time) error
+	ConsumeDelegateSpend(ctx context.Context, corporationID uint64, delegate string, msgType detypes.MsgType, now time.Time, amount sdk.Coins) error
+	ConsumeVSAccountSpend(ctx context.Context, vsID uint64, amount sdk.Coins) error
+	ResolveDebitAccount(ctx context.Context, corporationID uint64, msgType detypes.MsgType, totals sdk.Coins) (sdk.AccAddress, error)
 	CheckVSAccountAuthorization(ctx context.Context, corporationID uint64, signer string, perm *detypes.AccreditationView, vs *detypes.VerifiableServiceView, msgType detypes.MsgType) error
 	CheckVSAccountFeeGrant(ctx context.Context, corporation string, vs *detypes.VerifiableServiceView) error
+}
+
+// ExchangeRateKeeper prices a creation fee [MOD-XR-QRY-3].
+type ExchangeRateKeeper interface {
+	CreationFee(ctx context.Context, fiat uint64) (math.Int, error)
+}
+
+// BankKeeper moves the creation fee to the distribution pool.
+type BankKeeper interface {
+	SendCoinsFromAccountToModule(ctx context.Context, senderAddr sdk.AccAddress, recipientModule string, amt sdk.Coins) error
 }
 
 // CorporationView is the corporation AUTHZ-CHECK-5 resolved.

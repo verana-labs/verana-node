@@ -7,6 +7,7 @@ import (
 	"cosmossdk.io/math"
 	"github.com/cosmos/cosmos-sdk/client/tx"
 	sdk "github.com/cosmos/cosmos-sdk/types"
+	"github.com/cosmos/cosmos-sdk/types/tx/signing"
 	authtypes "github.com/cosmos/cosmos-sdk/x/auth/types"
 	"github.com/ignite/cli/v28/ignite/pkg/cosmosaccount"
 	"github.com/ignite/cli/v28/ignite/pkg/cosmosclient"
@@ -39,11 +40,12 @@ func GasCap(gp *tdtypes.QueryGetNetworkGasPriceResponse, msgs ...sdk.Msg) uint64
 	return limit
 }
 
-// TxFee is the gas limit, declared fee and fee granter of a transaction.
+// TxFee is the gas limit, declared fee and fee granter of a transaction; Amino signs it in amino-json.
 type TxFee struct {
 	Gas     uint64
 	Fee     sdk.Coins
 	Granter string
+	Amino   bool
 }
 
 // BroadcastWithFee signs msgs with an explicit fee; a transaction refused at admission returns its check response.
@@ -72,6 +74,9 @@ func broadcastWithFee(client cosmosclient.Client, ctx context.Context, account c
 		return nil, err
 	}
 	txf := client.TxFactory.WithAccountNumber(num).WithSequence(seq).WithGas(fee.Gas).WithFees(fee.Fee.String())
+	if fee.Amino {
+		txf = txf.WithSignMode(signing.SignMode_SIGN_MODE_LEGACY_AMINO_JSON)
+	}
 	builder, err := txf.BuildUnsignedTx(msgs...)
 	if err != nil {
 		return nil, err

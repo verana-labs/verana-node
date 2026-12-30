@@ -25,7 +25,7 @@ func init() {
 // balance is paid in order, validators first, then the council, and nothing is left to the foundation or burned.
 func RunDsPoolShortJourney(ctx context.Context, client cosmosclient.Client) error {
 	var c lib.Checks
-	if err := lib.EnsureRegistrationDeposit(client, ctx); err != nil {
+	if err := lib.EnsureCreationFees(client, ctx); err != nil {
 		return err
 	}
 	council := lib.CouncilAuthority()
@@ -76,7 +76,7 @@ func RunDsPoolShortJourney(ctx context.Context, client cosmosclient.Client) erro
 	if !c.Check("the council sets a council budget above the pool", res.OK(), res.Logs) {
 		return c.Err()
 	}
-	// a registration deposit lets the pool cover the validators' budget
+	// a registration fee lets the pool cover the validators' budget
 	if _, err := feeder.RegisterService(client, ctx, &vstypes.MsgRegisterVerifiableService{}); err != nil {
 		return err
 	}

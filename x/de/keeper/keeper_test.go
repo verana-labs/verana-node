@@ -21,7 +21,6 @@ import (
 	"github.com/verana-labs/verana-node/x/de/keeper"
 	module "github.com/verana-labs/verana-node/x/de/module"
 	"github.com/verana-labs/verana-node/x/de/types"
-	vstypes "github.com/verana-labs/verana-node/x/vs/types"
 )
 
 // mockCorpKeeper backs AUTHZ-CHECK-5 in MOD-DE tests. It resolves any signing
@@ -207,7 +206,7 @@ func initFixture(t *testing.T) *fixture {
 	k.SetGovernanceFrameworkKeeper(gf)
 	k.SetNetworkFeeKeeper(stubNetworkFee(testMaxGasURLs))
 	budgets := map[uint64]types.VsAccountBudget{}
-	vs := &mockVsKeeper{period: vstypes.DefaultVsAccountFeePeriod, budgets: budgets, accounts: map[string]uint64{}}
+	vs := &mockVsKeeper{budgets: budgets, accounts: map[string]uint64{}}
 	k.SetVerifiableServiceKeeper(vs)
 
 	return &fixture{
@@ -224,13 +223,8 @@ func initFixture(t *testing.T) *fixture {
 }
 
 type mockVsKeeper struct {
-	period   time.Duration
 	budgets  map[uint64]types.VsAccountBudget
 	accounts map[string]uint64
-}
-
-func (m *mockVsKeeper) VsAccountFeePeriod(context.Context) (time.Duration, error) {
-	return m.period, nil
 }
 
 func (m *mockVsKeeper) GetVsAccountBudget(_ context.Context, vsID uint64) (types.VsAccountBudget, bool, error) {

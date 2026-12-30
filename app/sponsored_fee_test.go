@@ -11,7 +11,6 @@ import (
 	storetypes "github.com/cosmos/cosmos-sdk/store/v2/types"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	sdkerrors "github.com/cosmos/cosmos-sdk/types/errors"
-	banktypes "github.com/cosmos/cosmos-sdk/x/bank/types"
 	"github.com/cosmos/cosmos-sdk/x/feegrant"
 	ibctransfertypes "github.com/cosmos/ibc-go/v11/modules/apps/transfer/types"
 	"github.com/stretchr/testify/require"
@@ -42,7 +41,7 @@ func TestSponsoredFees(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			e := newFeeGranterEnv(t)
+			e := newCorpMsgEnv(t)
 			a := e.app
 			ctx := e.nextBlockCtx()
 			require.NoError(t, a.BankKeeper.SendCoins(ctx, e.other, sponsor, sdk.NewCoins(sdk.NewInt64Coin("uvna", tc.sponsorBal))))
@@ -63,8 +62,7 @@ func TestSponsoredFees(t *testing.T) {
 			if tc.payer == "sponsor" {
 				payer, other = sponsor, e.corp
 			}
-			send := &banktypes.MsgSend{FromAddress: e.execAddr().String(), ToAddress: e.other.String(), Amount: sdk.NewCoins(sdk.NewInt64Coin("uvna", 1))}
-			bz := e.signedTx(t, e.exec, e.corp, send)
+			bz := e.signedTx(t, e.exec, e.corp, e.send())
 			payerBefore, otherBefore := e.uvna(payer), e.uvna(other)
 			allowanceBefore, err := a.FeeGrantKeeper.GetAllowance(e.app.NewContext(true), sponsor, e.corp)
 			require.NoError(t, err)
@@ -171,12 +169,10 @@ func paidFee(t *testing.T, events []abci.Event) (int64, string) {
 	return 0, ""
 }
 
-func (e *feeGranterEnv) send() *banktypes.MsgSend {
-	return &banktypes.MsgSend{FromAddress: e.execAddr().String(), ToAddress: e.other.String(), Amount: sdk.NewCoins(sdk.NewInt64Coin("uvna", 1))}
-}
+func (e *feeGranterEnv) send() sdk.Msg { return e.corpMsg(e.execAddr()) }
 
 func TestSponsoredFees_OutsideSponsorFilter(t *testing.T) {
-	e := newFeeGranterEnv(t)
+	e := newCorpMsgEnv(t)
 	filtered, err := feegrant.NewAllowedMsgAllowance(&feegrant.BasicAllowance{}, []string{"/verana.ec.v1.MsgCreateEcosystem"})
 	require.NoError(t, err)
 	sponsor := e.withSponsor(t, detypes.Sponsorship{CoversFees: true}, filtered, vna(5000))
@@ -193,7 +189,7 @@ func TestSponsoredFees_OutsideSponsorFilter(t *testing.T) {
 
 // The sponsor pays the fee of a transaction once, whatever its number of messages.
 func TestSponsoredFees_ManyMessages(t *testing.T) {
-	e := newFeeGranterEnv(t)
+	e := newCorpMsgEnv(t)
 	sponsor := e.withSponsor(t, detypes.Sponsorship{CoversFees: true}, &feegrant.BasicAllowance{SpendLimit: vna(1_000_000)}, vna(1_000_000))
 	sponsor0, corp0 := e.committedUvna(sponsor), e.committedUvna(e.corp)
 
@@ -207,7 +203,7 @@ func TestSponsoredFees_ManyMessages(t *testing.T) {
 }
 
 func TestSponsoredFees_PeriodicSponsorship(t *testing.T) {
-	e := newFeeGranterEnv(t)
+	e := newCorpMsgEnv(t)
 	period, exp := time.Hour, e.now.Add(time.Hour)
 	limit := vna(1_000_000)
 	allowance := &feegrant.PeriodicAllowance{Period: period, PeriodSpendLimit: limit, PeriodCanSpend: limit, PeriodReset: exp}
@@ -227,7 +223,7 @@ func TestSponsoredFees_PeriodicSponsorship(t *testing.T) {
 // A sponsor that cannot pay and a corporation without funds: the transaction is
 // rejected at admission and at delivery, and nothing is charged.
 func TestSponsoredFees_NobodyCanPay(t *testing.T) {
-	e := newFeeGranterEnv(t)
+	e := newCorpMsgEnv(t)
 	sponsor := e.withSponsor(t, detypes.Sponsorship{CoversFees: true}, &feegrant.BasicAllowance{}, vna(1))
 	ctx := e.nextBlockCtx()
 	a := e.app
@@ -249,7 +245,7 @@ func TestSponsoredFees_NobodyCanPay(t *testing.T) {
 
 // Simulation and CheckTx take the sponsored path without changing the committed state.
 func TestSponsoredFees_SimulateAndCheckTx(t *testing.T) {
-	e := newFeeGranterEnv(t)
+	e := newCorpMsgEnv(t)
 	sponsor := e.withSponsor(t, detypes.Sponsorship{CoversFees: true}, &feegrant.BasicAllowance{}, vna(1_000_000))
 	sponsor0, corp0 := e.committedUvna(sponsor), e.committedUvna(e.corp)
 	bz := e.signedTx(t, e.exec, e.corp, e.send())
@@ -271,7 +267,7 @@ func TestSponsoredFees_SimulateAndCheckTx(t *testing.T) {
 
 // A sponsorship revoked after CheckTx: delivery falls back to the corporation.
 func TestSponsoredFees_RevokedBetweenCheckAndDeliver(t *testing.T) {
-	e := newFeeGranterEnv(t)
+	e := newCorpMsgEnv(t)
 	sponsor := e.withSponsor(t, detypes.Sponsorship{CoversFees: true}, &feegrant.BasicAllowance{}, vna(1_000_000))
 	sponsor0 := e.committedUvna(sponsor)
 	bz := e.signedTx(t, e.exec, e.corp, e.send())
@@ -300,7 +296,7 @@ func TestSponsoredFees_RevokedBetweenCheckAndDeliver(t *testing.T) {
 // dust denoms sent to the sponsor and to the corporation do not raise the gas.
 func TestSponsoredFees_GasIndependentOfDenomCount(t *testing.T) {
 	measure := func(dust int) (txGas, sponsorGas, ownGas uint64) {
-		e := newFeeGranterEnv(t)
+		e := newCorpMsgEnv(t)
 		sponsor := e.withSponsor(t, detypes.Sponsorship{CoversFees: true}, &feegrant.BasicAllowance{}, vna(1_000_000))
 		a := e.app
 		ctx := e.nextBlockCtx()

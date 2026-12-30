@@ -38,6 +38,11 @@ func (ms msgServer) CreateExchangeRate(ctx context.Context, msg *types.MsgCreate
 		return nil, err
 	}
 
+	epoch, err := ms.td.k.EpochAt(ctx, sdk.UnwrapSDKContext(ctx).BlockTime())
+	if err != nil {
+		return nil, errorsmod.Wrap(err, "failed to read the epoch")
+	}
+
 	id, err := ms.GetNextID(ctx, types.CounterKeyExchangeRate)
 	if err != nil {
 		return nil, errorsmod.Wrap(err, "failed to generate exchange rate ID")
@@ -53,6 +58,8 @@ func (ms msgServer) CreateExchangeRate(ctx context.Context, msg *types.MsgCreate
 		QuoteAsset:       msg.QuoteAsset,
 		Rate:             msg.Rate,
 		RateScale:        msg.RateScale,
+		AnchorRate:       msg.Rate,
+		AnchorEpoch:      epoch,
 		ValidityDuration: validity,
 		Updated:          now,
 		Expires:          now + int64(validity),
@@ -64,6 +71,7 @@ func (ms msgServer) CreateExchangeRate(ctx context.Context, msg *types.MsgCreate
 
 	ev := events.New(types.ModuleName, types.EventTypeCreateExchangeRate).
 		Uint(types.AttributeKeyXrID, id).
+		Uint(types.AttributeKeyAnchorEpoch, xr.AnchorEpoch).
 		Time(types.AttributeKeyUpdated, time.Unix(xr.Updated, 0)).
 		Time(types.AttributeKeyExpires, time.Unix(xr.Expires, 0))
 	if err := ev.Msg(sdkCtx, false, ms.cdc, msg); err != nil {

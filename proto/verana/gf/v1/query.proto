@@ -42,6 +42,8 @@ message QueryParamsResponse {
   google.protobuf.Timestamp ngf_acceptance_deadline = 4 [(gogoproto.stdtime) = true];
   // ngf_version is the version of the network framework in force.
   uint32 ngf_version = 5;
+  // vpr_id is the identifier of this VPR.
+  string vpr_id = 6;
 }
 
 message QueryGetGovernanceFrameworkVersionRequest {

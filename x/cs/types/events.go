@@ -16,4 +16,6 @@ const (
 	AttributeKeyHolderAccreditationValidityPeriod          = "holder_accreditation_validity_period"
 	AttributeKeyPresentationValidityPeriod                 = "presentation_validity_period"
 	AttributeKeyVerifierCredentialSchemaIDs                = "verifier_credential_schema_ids"
+	AttributeKeyCreationFee                                = "creation_fee"
+	AttributeKeyFundingAccount                             = "funding_account"
 )

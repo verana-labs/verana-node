@@ -27,12 +27,12 @@ them.
   nothing else is needed for the runner to count their deviations.
 - **Dependencies.** A journey whose source journey ran in the same invocation and did not pass is
   skipped rather than failed.
-- **Rate moves.** Journeys price deposits and fees through Get Price before the transactions that pay them,
-  and set up exact amounts (one unit short of a deposit) at that price. When a journey fails and the
+- **Rate moves.** Journeys price creation fees, deposits and fees through Get Price before the transactions that
+  pay them, and set up exact amounts (one unit short of the creation fees) at that price. When a journey fails and the
   `updated` time of the genesis exchange rate changed during it (a feeder on a shared network), the runner
   runs it once more and the report says so; on a local chain nothing moves that rate.
-- **End of the run.** The runner has the council restore `vs_registration_deposit` when
-  `lib.EnsureRegistrationDeposit` raised it during the run (`lib.RestoreRegistrationDeposit`), then deletes
+- **End of the run.** The runner has the council restore the creation fees that
+  `lib.EnsureCreationFees` raised during the run (`lib.RestoreCreationFees`), then deletes
   the keys the run created (`lib.PlatformPruneKeys`, see below).
 - **Reports.** After each journey the runner rewrites the JSON report and the Markdown summary, so an
   interrupted run leaves its results. The exit code is 1 when a journey failed, 2 on a usage or

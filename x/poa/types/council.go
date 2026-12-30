@@ -2,6 +2,7 @@ package types
 
 import (
 	"encoding/binary"
+	"strings"
 	"time"
 
 	errorsmod "cosmossdk.io/errors"
@@ -106,20 +107,14 @@ func CheckSlashFractions(params slashingtypes.Params) error {
 	return nil
 }
 
-// groupAdminMsgs are the x/group messages signed by a group or group policy admin.
-var groupAdminMsgs = map[string]bool{
-	sdk.MsgTypeURL(&group.MsgUpdateGroupMembers{}):              true,
-	sdk.MsgTypeURL(&group.MsgUpdateGroupAdmin{}):                true,
-	sdk.MsgTypeURL(&group.MsgUpdateGroupMetadata{}):             true,
-	sdk.MsgTypeURL(&group.MsgCreateGroupPolicy{}):               true,
-	sdk.MsgTypeURL(&group.MsgUpdateGroupPolicyAdmin{}):          true,
-	sdk.MsgTypeURL(&group.MsgUpdateGroupPolicyDecisionPolicy{}): true,
-	sdk.MsgTypeURL(&group.MsgUpdateGroupPolicyMetadata{}):       true,
-}
+// VPRMsgPrefix starts the type URL of every VPR message.
+const VPRMsgPrefix = "/verana."
 
-func IsGroupAdminMsg(typeURL string) bool { return groupAdminMsgs[typeURL] }
+// IsVPRMsg reports whether typeURL names a VPR message.
+func IsVPRMsg(typeURL string) bool { return strings.HasPrefix(typeURL, VPRMsgPrefix) }
 
 // icaHostFenced lists what an interchain account must not run: ICA packets bypass the ante.
+// Every VPR message is fenced as well: its signer must sign the transaction, and an ICA packet has none.
 var icaHostFenced = map[string]bool{
 	sdk.MsgTypeURL(&authz.MsgExec{}):                             true,
 	sdk.MsgTypeURL(&group.MsgSubmitProposal{}):                   true,
@@ -136,7 +131,7 @@ func CheckICAHostParams(params icahosttypes.Params) error {
 		return nil
 	}
 	for _, m := range params.AllowMessages {
-		if m == icahosttypes.AllowAllHostMsgs || icaHostFenced[m] {
+		if m == icahosttypes.AllowAllHostMsgs || icaHostFenced[m] || IsVPRMsg(m) {
 			return errorsmod.Wrapf(ErrICAHostAllowList, "allow_messages must not include %q", m)
 		}
 	}

@@ -74,7 +74,14 @@ export interface NetworkGovernance {
    */
   networkGovernanceFrameworkVersions: Long[];
   /** ngf_acceptance_deadline ends the grace period of the last activation. */
-  ngfAcceptanceDeadline?: Date | undefined;
+  ngfAcceptanceDeadline?:
+    | Date
+    | undefined;
+  /**
+   * vpr_id is the identifier of this VPR, set at the first genesis and never
+   * changed; credential schema identifiers are built from it.
+   */
+  vprId: string;
 }
 
 function createBaseGovernanceFrameworkVersion(): GovernanceFrameworkVersion {
@@ -632,7 +639,7 @@ export const EcosystemAcceptance = {
 };
 
 function createBaseNetworkGovernance(): NetworkGovernance {
-  return { networkGovernanceFrameworkVersions: [], ngfAcceptanceDeadline: undefined };
+  return { networkGovernanceFrameworkVersions: [], ngfAcceptanceDeadline: undefined, vprId: "" };
 }
 
 export const NetworkGovernance = {
@@ -644,6 +651,9 @@ export const NetworkGovernance = {
     writer.ldelim();
     if (message.ngfAcceptanceDeadline !== undefined) {
       Timestamp.encode(toTimestamp(message.ngfAcceptanceDeadline), writer.uint32(18).fork()).ldelim();
+    }
+    if (message.vprId !== "") {
+      writer.uint32(26).string(message.vprId);
     }
     return writer;
   },
@@ -679,6 +689,13 @@ export const NetworkGovernance = {
 
           message.ngfAcceptanceDeadline = fromTimestamp(Timestamp.decode(reader, reader.uint32()));
           continue;
+        case 3:
+          if (tag !== 26) {
+            break;
+          }
+
+          message.vprId = reader.string();
+          continue;
       }
       if ((tag & 7) === 4 || tag === 0) {
         break;
@@ -696,6 +713,7 @@ export const NetworkGovernance = {
       ngfAcceptanceDeadline: isSet(object.ngfAcceptanceDeadline)
         ? fromJsonTimestamp(object.ngfAcceptanceDeadline)
         : undefined,
+      vprId: isSet(object.vprId) ? globalThis.String(object.vprId) : "",
     };
   },
 
@@ -709,6 +727,9 @@ export const NetworkGovernance = {
     if (message.ngfAcceptanceDeadline !== undefined) {
       obj.ngfAcceptanceDeadline = message.ngfAcceptanceDeadline.toISOString();
     }
+    if (message.vprId !== "") {
+      obj.vprId = message.vprId;
+    }
     return obj;
   },
 
@@ -720,6 +741,7 @@ export const NetworkGovernance = {
     message.networkGovernanceFrameworkVersions =
       object.networkGovernanceFrameworkVersions?.map((e) => Long.fromValue(e)) || [];
     message.ngfAcceptanceDeadline = object.ngfAcceptanceDeadline ?? undefined;
+    message.vprId = object.vprId ?? "";
     return message;
   },
 };

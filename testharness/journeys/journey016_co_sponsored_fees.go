@@ -17,7 +17,7 @@ import (
 )
 
 func init() {
-	Register(Journey{ID: 16, Area: "co", Name: "Sponsored network fees: both allowances consumed, fallbacks, stricter cap wins", Run: RunCoSponsoredFeesJourney})
+	Register(Journey{ID: 16, Area: "co", Name: "Sponsored network fees: both allowances consumed, fallbacks, stricter cap wins", Run: RunCoSponsoredFeesJourney, Needs: []string{lib.PlatformNeedFees}})
 }
 
 // RunCoSponsoredFeesJourney covers the sponsored-fees rule of the Delegation Module with covers_fees
@@ -26,10 +26,18 @@ func init() {
 // corporation's own allowance is exhausted the transaction is refused, whoever could pay.
 func RunCoSponsoredFeesJourney(ctx context.Context, client cosmosclient.Client) error {
 	var c lib.Checks
+	if err := lib.EnsureCreationFees(client, ctx); err != nil {
+		return err
+	}
 	gp, err := lib.NetworkGasPrice(client, ctx)
 	if err != nil {
 		return err
 	}
+	nf, err := lib.QueryNativeFees(client, ctx)
+	if err != nil {
+		return err
+	}
+	digestFee := nf.Digest
 	s, err := lib.NewCorporation(client, ctx, "co16_s")
 	if err != nil {
 		return err
@@ -50,7 +58,9 @@ func RunCoSponsoredFeesJourney(ctx context.Context, client cosmosclient.Client) 
 		[]detypes.MsgType{detypes.MsgType_MSG_TYPE_STORE_DIGEST}, lib.Uvna(capFee.MulRaw(5)), &expiration); err != nil {
 		return err
 	}
-	if err := s.Sponsor(client, ctx, a, &detypes.MsgGrantSponsorship{CoversFees: true, FeeSpendLimit: lib.Uvna(capFee.MulRaw(2))}); err != nil {
+	// The sponsorship covers the network fees and no operation of Store Digest: A pays its digest creation fee.
+	types := []detypes.MsgType{detypes.MsgType_MSG_TYPE_REGISTER_VERIFIABLE_SERVICE}
+	if err := s.Sponsor(client, ctx, a, &detypes.MsgGrantSponsorship{MsgTypes: types, CoversFees: true, FeeSpendLimit: lib.Uvna(capFee.MulRaw(2))}); err != nil {
 		return err
 	}
 	// left returns the spend limit left on the allowance of granter to grantee, nil when there is none.
@@ -79,7 +89,8 @@ func RunCoSponsoredFeesJourney(ctx context.Context, client cosmosclient.Client) 
 	b1 := balances()
 	_, payer := lib.CoFeePaid(lib.TxEvents(resp))
 	c.Check("sponsored transaction executes", err == nil && resp.Code == 0, err, resp)
-	c.Check("S pays exactly the required fee; A and the delegate pay nothing", payer == s.Policy && b0.s.Sub(b1.s).Equal(capFee) && b0.a.Equal(b1.a) && b0.d.Equal(b1.d),
+	c.Check("S pays exactly the required fee; A pays the digest creation fee only and the delegate nothing", payer == s.Policy && b0.s.Sub(b1.s).Equal(capFee) &&
+		b0.a.Sub(b1.a).Equal(digestFee) && b0.d.Equal(b1.d),
 		payer, b0, b1)
 	c.Check("A's allowance to its delegate drawn", left(a.Policy, a.DelegateAddr).Equal(fee.MulInt(math.NewInt(4))), left(a.Policy, a.DelegateAddr))
 	c.Check("S's allowance to A drawn", left(s.Policy, a.Policy).Equal(fee), left(s.Policy, a.Policy))
@@ -92,10 +103,10 @@ func RunCoSponsoredFeesJourney(ctx context.Context, client cosmosclient.Client) 
 	resp, err = send()
 	b1 = balances()
 	_, payer = lib.CoFeePaid(lib.TxEvents(resp))
-	c.Check("fee_spend_limit spent: A pays the fee, S nothing", err == nil && resp.Code == 0 && payer == a.Policy && b0.a.Sub(b1.a).Equal(capFee) && b0.s.Equal(b1.s), err, payer, b0, b1)
+	c.Check("fee_spend_limit spent: A pays the fee, S nothing", err == nil && resp.Code == 0 && payer == a.Policy && b0.a.Sub(b1.a).Equal(capFee.Add(digestFee)) && b0.s.Equal(b1.s), err, payer, b0, b1)
 
 	// S raises its fee limit but cannot pay: A pays, S's allowance is not charged.
-	if _, err := s.Propose(client, ctx, &detypes.MsgGrantSponsorship{Signer: s.Policy, SponsoredCorporationId: a.ID, CoversFees: true, FeeSpendLimit: fee.MulInt(math.NewInt(3))}); err != nil {
+	if _, err := s.Propose(client, ctx, &detypes.MsgGrantSponsorship{Signer: s.Policy, SponsoredCorporationId: a.ID, MsgTypes: types, CoversFees: true, FeeSpendLimit: fee.MulInt(math.NewInt(3))}); err != nil {
 		return err
 	}
 	c.Check("raise grants a fresh allowance of the new limit", left(s.Policy, a.Policy).Equal(fee.MulInt(math.NewInt(3))), left(s.Policy, a.Policy))
@@ -106,7 +117,7 @@ func RunCoSponsoredFeesJourney(ctx context.Context, client cosmosclient.Client) 
 	resp, err = send()
 	b1 = balances()
 	_, payer = lib.CoFeePaid(lib.TxEvents(resp))
-	c.Check("S short of the fee by 1: A pays, S keeps its balance", err == nil && resp.Code == 0 && payer == a.Policy && b0.a.Sub(b1.a).Equal(capFee) &&
+	c.Check("S short of the fee by 1: A pays, S keeps its balance", err == nil && resp.Code == 0 && payer == a.Policy && b0.a.Sub(b1.a).Equal(capFee.Add(digestFee)) &&
 		b1.s.Equal(capFee.SubRaw(1)), err, payer, b0, b1)
 	c.Check("a sponsor that cannot pay is not charged against its fee_spend_limit", left(s.Policy, a.Policy).Equal(fee.MulInt(math.NewInt(3))), left(s.Policy, a.Policy))
 
@@ -131,7 +142,7 @@ func RunCoSponsoredFeesJourney(ctx context.Context, client cosmosclient.Client) 
 	if err != nil {
 		return err
 	}
-	if _, err := s.Propose(client, ctx, &detypes.MsgGrantSponsorship{Signer: s.Policy, SponsoredCorporationId: a.ID, CoversFees: true}); err != nil {
+	if _, err := s.Propose(client, ctx, &detypes.MsgGrantSponsorship{Signer: s.Policy, SponsoredCorporationId: a.ID, MsgTypes: types, CoversFees: true}); err != nil {
 		return err
 	}
 	if _, err := a.Propose(client, ctx, &feegrant.MsgGrantAllowance{Granter: a.Policy, Grantee: adminAddr, Allowance: coAny(&feegrant.BasicAllowance{})}); err != nil {

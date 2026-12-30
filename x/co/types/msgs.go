@@ -30,7 +30,7 @@ func (m MsgCreateCorporation) UnpackInterfaces(unpacker cdctypes.AnyUnpacker) er
 	return unpacker.UnpackAny(m.DecisionPolicy, &decisionPolicy)
 }
 
-// ValidateBasic on MsgUpdateParams: signer must be a valid bech32 address.
+// ValidateBasic on MsgUpdateParams: signer must be a valid bech32 address; the handler checks the values.
 func (m *MsgUpdateParams) ValidateBasic() error {
 	if m.Signer == "" {
 		return errors.Wrap(sdkerrors.ErrInvalidAddress, "signer is required")
@@ -38,7 +38,7 @@ func (m *MsgUpdateParams) ValidateBasic() error {
 	if _, err := sdk.AccAddressFromBech32(m.Signer); err != nil {
 		return errors.Wrapf(sdkerrors.ErrInvalidAddress, "signer: %s", err)
 	}
-	return m.Params.Validate()
+	return nil
 }
 
 // ValidateBasic on MsgCreateCorporation — MOD-CO-MSG-1.
@@ -72,8 +72,13 @@ func (m *MsgCreateCorporation) ValidateBasic() error {
 	if _, ok := allowedDecisionPolicyTypes[m.DecisionPolicy.TypeUrl]; !ok {
 		return errors.Wrapf(ErrInvalidDecisionPolicy, "unsupported decision_policy type %q", m.DecisionPolicy.TypeUrl)
 	}
-	if err := vstypes.ValidateVid(m.Vid); err != nil {
-		return err
+	if m.Vid != "" {
+		if err := vstypes.ValidateVid(m.Vid); err != nil {
+			return err
+		}
+	} else if m.VsAccount != "" || len(m.VsAccountMsgTypes) > 0 || len(m.VsAccountSpendLimit) > 0 ||
+		len(m.VsAccountFeeSpendLimit) > 0 || m.VsAccountPeriod != nil {
+		return errors.Wrap(vstypes.ErrInvalidRequest, "vs_account and the vs_account_* parameters require vid")
 	}
 	if m.VsAccount != "" {
 		if _, err := sdk.AccAddressFromBech32(m.VsAccount); err != nil {

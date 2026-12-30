@@ -5,6 +5,8 @@ const (
 	EventTypeUpdateCorporation = "update_corporation"
 	EventTypeSetSponsor        = "set_sponsor"
 
+	EventTypeUpdateModuleParameters = "update_module_parameters"
+
 	AttributeKeyPolicyAddress      = "policy_address"
 	AttributeKeyAcceptedNgfVersion = "accepted_ngf_version"
 	AttributeKeyVid                = "vid"
@@ -12,5 +14,6 @@ const (
 	AttributeKeyFormerVsID         = "former_vs_id"
 	AttributeKeyGFVersionID        = "gfv_id"
 	AttributeKeyGFDocID            = "gfd_id"
-	AttributeKeyDeposit            = "deposit"
+	AttributeKeyCreationFee        = "creation_fee"
+	AttributeKeyFundingAccount     = "funding_account"
 )

@@ -34,7 +34,8 @@ message Corporation {
   // acceptance_deadline ends the grace period of the last activation of the
   // corporation's governance framework.
   google.protobuf.Timestamp acceptance_deadline = 10 [(gogoproto.stdtime) = true];
-  // vs_id is the VerifiableService entry of the corporation's own identifier.
+  // vs_id is the VerifiableService entry of the corporation's own identifier;
+  // 0 while it has none.
   uint64 vs_id = 11;
 }
 
@@ -62,5 +63,6 @@ message CorporationWithGF {
   uint64 sponsor_corporation_id = 9;
   uint32 accepted_ngf_version = 10;
   google.protobuf.Timestamp acceptance_deadline = 11 [(gogoproto.stdtime) = true];
+  // vs_id is the entry of the corporation's own identifier; 0 while it has none.
   uint64 vs_id = 12;
 }
