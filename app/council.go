@@ -33,7 +33,7 @@ func (app *App) setAnteHandler() error {
 	return nil
 }
 
-func (app *App) assertGenesisCouncil(ctx sdk.Context) error {
+func (app *App) assertGenesisCouncil(ctx sdk.Context, exported bool) error {
 	policy, err := app.GroupKeeper.GroupPolicyInfo(ctx, &group.QueryGroupPolicyInfoRequest{Address: CouncilAuthority})
 	if err != nil {
 		return fmt.Errorf("genesis has no council group policy at %s: %w", CouncilAuthority, err)
@@ -65,8 +65,12 @@ func (app *App) assertGenesisCouncil(ctx sdk.Context) error {
 	if err != nil {
 		return err
 	}
-	if len(members.Members) < poatypes.MinCouncilCorporations {
-		return fmt.Errorf("council needs at least %d member corporations, got %d", poatypes.MinCouncilCorporations, len(members.Members))
+	floor := poatypes.MinCouncilCorporations
+	if exported {
+		floor = 1 // as in a running chain, where only the last seat stays
+	}
+	if len(members.Members) < floor {
+		return fmt.Errorf("council needs at least %d member corporations, got %d", floor, len(members.Members))
 	}
 	for _, m := range members.Members {
 		if m.Member.Weight != "1" {

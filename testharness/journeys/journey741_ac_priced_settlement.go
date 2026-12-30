@@ -45,7 +45,7 @@ func exOtherCoin(ctx context.Context, client cosmosclient.Client) (string, error
 	xrQ := xrtypes.NewQueryClient(client.Context())
 	if _, err := xrQ.GetExchangeRate(ctx, pair); err != nil {
 		if err := lib.CouncilAct(client, ctx, "price "+denom, &xrtypes.MsgCreateExchangeRate{Signer: lib.CouncilAuthority(), BaseAssetType: pair.BaseAssetType, BaseAsset: denom,
-			QuoteAssetType: pair.QuoteAssetType, QuoteAsset: pair.QuoteAsset, Rate: 2, ValidityDuration: 24 * time.Hour}); err != nil {
+			QuoteAssetType: pair.QuoteAssetType, QuoteAsset: pair.QuoteAsset, Rate: 20_000, RateScale: 4, ValidityDuration: 24 * time.Hour}); err != nil {
 			return "", err
 		}
 	}

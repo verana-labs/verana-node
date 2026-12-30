@@ -17,6 +17,7 @@ import (
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	sdkerrors "github.com/cosmos/cosmos-sdk/types/errors"
 	authtypes "github.com/cosmos/cosmos-sdk/x/auth/types"
+	"github.com/cosmos/cosmos-sdk/x/authz"
 	"github.com/cosmos/cosmos-sdk/x/feegrant"
 	"github.com/verana-labs/cosmos-group"
 
@@ -91,8 +92,8 @@ func namesVprID(appState []byte) (bool, error) {
 }
 
 // prepareGenesis runs before every module's genesis: it refuses a genesis state without every required number, an export
-// without the time of its last block or a genesis time before it, and drops the x/feegrant allowances that expire by the
-// genesis time, which x/feegrant cannot import.
+// without the time of its last block or a genesis time before it, and drops the x/feegrant allowances and x/authz grants
+// that expire by the genesis time, which their modules cannot import.
 func (app *App) prepareGenesis(ctx sdk.Context, req *abci.RequestInitChain) error {
 	var state GenesisState
 	if err := json.Unmarshal(req.AppStateBytes, &state); err != nil {
@@ -116,39 +117,80 @@ func (app *App) prepareGenesis(ctx sdk.Context, req *abci.RequestInitChain) erro
 				now.Format(time.RFC3339Nano), td.LastBlockTime.Format(time.RFC3339Nano))
 		}
 	}
+	allowances, err := app.dropExpiredAllowances(state, now)
+	if err != nil {
+		return err
+	}
+	grants, err := app.dropExpiredGrants(state, now)
+	if err != nil {
+		return err
+	}
+	if allowances+grants == 0 {
+		return nil
+	}
+	app.Logger().Info("dropped fee allowances and authz grants that expire at or before the genesis time", "allowances", allowances, "grants", grants)
+	req.AppStateBytes, err = json.Marshal(state)
+	return err
+}
+
+// dropExpiredAllowances drops the x/feegrant allowances that expire by now and returns their number.
+func (app *App) dropExpiredAllowances(state GenesisState, now time.Time) (int, error) {
 	bz, ok := state[feegrant.ModuleName]
 	if !ok {
-		return nil
+		return 0, nil
 	}
 	var fg feegrant.GenesisState
 	if err := app.appCodec.UnmarshalJSON(bz, &fg); err != nil {
-		return err
+		return 0, err
 	}
 	kept := make([]feegrant.Grant, 0, len(fg.Allowances))
 	for _, g := range fg.Allowances {
 		allowance, err := g.GetGrant()
 		if err != nil {
-			return err
+			return 0, err
 		}
 		exp, err := allowance.ExpiresAt()
 		if err != nil {
-			return err
+			return 0, err
 		}
 		if exp == nil || exp.After(now) {
 			kept = append(kept, g)
 		}
 	}
-	if len(kept) == len(fg.Allowances) {
-		return nil
+	dropped := len(fg.Allowances) - len(kept)
+	if dropped == 0 {
+		return 0, nil
 	}
-	app.Logger().Info("dropped fee allowances that expire at or before the genesis time", "count", len(fg.Allowances)-len(kept))
 	fg.Allowances = kept
 	var err error
-	if state[feegrant.ModuleName], err = app.appCodec.MarshalJSON(&fg); err != nil {
-		return err
+	state[feegrant.ModuleName], err = app.appCodec.MarshalJSON(&fg)
+	return dropped, err
+}
+
+// dropExpiredGrants drops the x/authz grants that expire by now and returns their number.
+func (app *App) dropExpiredGrants(state GenesisState, now time.Time) (int, error) {
+	bz, ok := state[authz.ModuleName]
+	if !ok {
+		return 0, nil
 	}
-	req.AppStateBytes, err = json.Marshal(state)
-	return err
+	var az authz.GenesisState
+	if err := app.appCodec.UnmarshalJSON(bz, &az); err != nil {
+		return 0, err
+	}
+	kept := make([]authz.GrantAuthorization, 0, len(az.Authorization))
+	for _, g := range az.Authorization {
+		if g.Expiration == nil || g.Expiration.After(now) {
+			kept = append(kept, g)
+		}
+	}
+	dropped := len(az.Authorization) - len(kept)
+	if dropped == 0 {
+		return 0, nil
+	}
+	az.Authorization = kept
+	var err error
+	state[authz.ModuleName], err = app.appCodec.MarshalJSON(&az)
+	return dropped, err
 }
 
 // finishGenesis runs after every module's genesis. A genesis that carries network_gas_price_native is an export [TUG],
@@ -167,7 +209,7 @@ func (app *App) finishGenesis(ctx sdk.Context, namedVprID bool) error {
 	if err := app.TrustdepositKeeper.InitNetworkGasPriceNative(ctx); err != nil {
 		return err
 	}
-	if err := app.assertGenesisCouncil(ctx); err != nil {
+	if err := app.assertGenesisCouncil(ctx, exported); err != nil {
 		return err
 	}
 	if err := app.assertGenesisReferences(ctx); err != nil {

@@ -17,6 +17,7 @@ import (
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	sdkerrors "github.com/cosmos/cosmos-sdk/types/errors"
 	authtypes "github.com/cosmos/cosmos-sdk/x/auth/types"
+	"github.com/cosmos/cosmos-sdk/x/authz"
 	banktypes "github.com/cosmos/cosmos-sdk/x/bank/types"
 	"github.com/cosmos/cosmos-sdk/x/feegrant"
 	protocolpooltypes "github.com/cosmos/cosmos-sdk/x/protocolpool/types"
@@ -948,6 +949,49 @@ func TestExportImport_DropsExpiredFeeAllowances(t *testing.T) {
 			has, err = b.DeKeeper.Sponsorships.Has(ctx, collections.Join(sponsorID, sponsoredID))
 			require.NoError(t, err)
 			require.True(t, has)
+		})
+	}
+}
+
+// An export restarted at or after the expiration of an x/authz grant drops the grant, as the next block would have done,
+// and keeps a later one.
+func TestExportImport_DropsExpiredAuthzGrants(t *testing.T) {
+	for _, tc := range []struct {
+		name  string
+		delay time.Duration
+	}{{"at the expiration", 0}, {"after the expiration", time.Hour}} {
+		t.Run(tc.name, func(t *testing.T) {
+			c, corps := seatedChain(t)
+			granter, soon, late := corps[0].member(), corps[1].member(), corps[2].member()
+			url := sdk.MsgTypeURL(&banktypes.MsgSend{})
+			exp, far := c.now.Add(time.Minute), c.now.Add(48*time.Hour)
+			msgs := make([]sdk.Msg, 0, 2)
+			for _, g := range []struct {
+				grantee    sdk.AccAddress
+				expiration time.Time
+			}{{soon, exp}, {late, far}} {
+				m, err := authz.NewMsgGrant(granter, g.grantee, authz.NewGenericAuthorization(url), &g.expiration)
+				require.NoError(t, err)
+				msgs = append(msgs, m)
+			}
+			res := c.block(t, c.signed(t, corps[0].key, msgs...))
+			require.Zero(t, res.TxResults[0].Code, res.TxResults[0].Log)
+
+			exported, err := c.app.ExportAppStateAndValidators(false, nil, nil)
+			require.NoError(t, err)
+			b := newTestApp(t)
+			_, err = b.InitChain(&abci.RequestInitChain{
+				ChainId: "council-test", AppStateBytes: exported.AppState, InitialHeight: exported.Height,
+				ConsensusParams: &exported.ConsensusParams, Time: exp.Add(tc.delay),
+			})
+			require.NoError(t, err)
+			(&liveChain{app: b, height: exported.Height - 1, now: exp.Add(tc.delay)}).block(t)
+
+			ctx := b.NewContext(true)
+			dropped, _ := b.AuthzKeeper.GetAuthorization(ctx, soon, granter, url)
+			require.Nil(t, dropped)
+			kept, _ := b.AuthzKeeper.GetAuthorization(ctx, late, granter, url)
+			require.NotNil(t, kept)
 		})
 	}
 }

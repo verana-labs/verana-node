@@ -10,7 +10,7 @@ const (
 	ModuleName = "poa"
 	// CouncilPercentage equals ceil(2n/3) for every seat count below 5000.
 	CouncilPercentage = "0.6666"
-	// MinCouncilCorporations is the genesis council size floor.
+	// MinCouncilCorporations is the council size floor of a first genesis.
 	MinCouncilCorporations = 3
 )
 

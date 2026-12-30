@@ -37,7 +37,7 @@ var defaultMaxGas = map[string]uint64{
 	"/cosmos.group.v1.MsgVote":                                  twice(647_431 + jsonSchemaGas), // EXEC_TRY
 	"/cosmos.group.v1.MsgWithdrawProposal":                      twice(551_554),
 	"/verana.ac.v1.MsgCreateRootAccreditation":                  twice(280_264),
-	"/verana.ac.v1.MsgRecordCredentialIssuance":                 twice(571_241),
+	"/verana.ac.v1.MsgRecordCredentialIssuance":                 twice(569_555),
 	"/verana.ac.v1.MsgRecordCredentialPresentation":             twice(694_624),
 	"/verana.ac.v1.MsgRenewOnboarding":                          twice(358_891),
 	"/verana.ac.v1.MsgRevokeAccreditation":                      twice(307_677),

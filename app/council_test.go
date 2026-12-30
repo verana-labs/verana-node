@@ -1479,6 +1479,31 @@ func TestExport_ImportsAfterCircuitRevocation(t *testing.T) {
 	require.NoError(t, importExport(t, exported))
 }
 
+// The council can shrink below the floor of a first genesis, and its export imports; an export without a council does not.
+func TestExport_ImportsACouncilBelowTheFirstGenesisFloor(t *testing.T) {
+	c, corps := seatedChain(t)
+	for i := len(corps) - 1; i > 0; i-- {
+		voters := make([]int, i+1)
+		for v := range voters {
+			voters[v] = v
+		}
+		_, ok := lastProposal(t, c.councilVote(t, corps, voters, dropSeat(corps[i])))
+		require.True(t, ok)
+		members, err := c.app.PoaKeeper.CouncilMembers(c.app.NewContext(true))
+		require.NoError(t, err)
+		require.Len(t, members, i)
+		requireExportImports(t, c)
+	}
+	exported, err := c.app.ExportAppStateAndValidators(false, nil, nil)
+	require.NoError(t, err)
+	var gs map[string]json.RawMessage
+	require.NoError(t, json.Unmarshal(exported.AppState, &gs))
+	dropFromCouncil(t, c.app, gs, corps[0].policy.String())
+	exported.AppState, err = json.Marshal(gs)
+	require.NoError(t, err)
+	require.ErrorContains(t, importExport(t, exported), "council needs at least 1 member")
+}
+
 func TestSetGenesisCouncil_RejectsTwoCorporations(t *testing.T) {
 	a := newTestApp(t)
 	gs := a.DefaultGenesis()

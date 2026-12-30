@@ -22,6 +22,9 @@ func init() {
 // genesis exchange rate, so Create Ecosystem aborts until the council enables it again.
 func RunEcStaleRateJourney(ctx context.Context, client cosmosclient.Client) (err error) {
 	var c lib.Checks
+	if err := lib.EnsureCreationFees(client, ctx); err != nil {
+		return err
+	}
 	own, err := lib.NewCorporation(client, ctx, "ec66_own", detypes.MsgType_MSG_TYPE_CREATE_ECOSYSTEM)
 	if err != nil {
 		return err
