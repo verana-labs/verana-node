@@ -17,7 +17,7 @@ func TestGenesisState_Validate(t *testing.T) {
 	require.NoError(t, types.DefaultGenesis().Validate())
 
 	gs := types.DefaultGenesis()
-	gs.Params.VsAccountFeePeriod = 0
+	gs.Params.VidRotationMaxTransition = 0
 	require.Error(t, gs.Validate())
 
 	created := time.Unix(1, 0).UTC()
@@ -28,6 +28,11 @@ func TestGenesisState_Validate(t *testing.T) {
 	tooLong := (math.MaxUint32 + 1) * time.Second
 	entry := func(id, corp uint64, vid, account string) types.VerifiableService {
 		return types.VerifiableService{Id: id, CorporationId: corp, Vid: vid, VsAccount: account, Created: created}
+	}
+	reserved := func(id uint64, vid, reservedVid string) types.VerifiableService {
+		vs := entry(id, id, vid, "")
+		vs.ReservedVid = reservedVid
+		return vs
 	}
 	configured := func(mut func(*types.VerifiableService)) types.VerifiableService {
 		vs := entry(1, 1, "did:x:a", acc1)
@@ -46,6 +51,12 @@ func TestGenesisState_Validate(t *testing.T) {
 		{"valid configuration", []types.VerifiableService{configured(func(vs *types.VerifiableService) {
 			vs.FeeSpendLimit = sdk.NewCoins(sdk.NewInt64Coin("uvna", 1))
 		})}, 2, true},
+		{"valid reserved vid", []types.VerifiableService{reserved(1, "did:x:a", "did:x:r"), entry(2, 2, "did:x:b", "")}, 3, true},
+		{"reserved vid is the vid", []types.VerifiableService{reserved(1, "did:x:a", "did:x:a")}, 2, false},
+		{"reserved vid is the vid of another entry", []types.VerifiableService{reserved(1, "did:x:a", "did:x:b"), entry(2, 2, "did:x:b", "")}, 3, false},
+		{"reserved vid is the reserved vid of another entry", []types.VerifiableService{reserved(1, "did:x:a", "did:x:r"), reserved(2, "did:x:b", "did:x:r")}, 3, false},
+		{"vid is the reserved vid of another entry", []types.VerifiableService{entry(1, 1, "did:x:r", ""), reserved(2, "did:x:b", "did:x:r")}, 3, false},
+		{"reserved vid is not a DID", []types.VerifiableService{reserved(1, "did:x:a", "https://example.com/r")}, 2, false},
 		{"id zero", []types.VerifiableService{entry(0, 1, "did:x:a", "")}, 2, false},
 		{"corporation zero", []types.VerifiableService{entry(1, 0, "did:x:a", "")}, 2, false},
 		{"duplicate id", []types.VerifiableService{entry(1, 1, "did:x:a", ""), entry(1, 1, "did:x:b", "")}, 2, false},

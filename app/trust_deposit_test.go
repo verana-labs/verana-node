@@ -32,7 +32,7 @@ func tdChain(t *testing.T) (*liveChain, []corp) {
 		x.ExchangeRates = []xrtypes.ExchangeRate{{
 			Id: 1, BaseAssetType: cstypes.PricingAssetType_FIAT, BaseAsset: tdtypes.DefaultMainFiatCurrency,
 			QuoteAssetType: cstypes.PricingAssetType_COIN, QuoteAsset: tdtypes.BondDenom,
-			Rate: 1_000_000, ValidityDuration: 365 * 24 * time.Hour, Expires: genesis.AddDate(10, 0, 0), State: true, Updated: genesis,
+			Rate: 1_000_000, AnchorRate: 1_000_000, ValidityDuration: 365 * 24 * time.Hour, Expires: genesis.AddDate(10, 0, 0), State: true, Updated: genesis,
 		}}
 		x.NextExchangeRateId = 1
 	})

@@ -22,17 +22,6 @@ export interface QueryParamsResponse {
   params?: Params | undefined;
 }
 
-export interface QueryListCredentialSchemasRequest {
-  responseMaxSize: number;
-  onlyActive: boolean;
-  /** ecosystem_id filters by ecosystem when set. */
-  ecosystemId: Long;
-}
-
-export interface QueryListCredentialSchemasResponse {
-  schemas: CredentialSchema[];
-}
-
 export interface QueryGetCredentialSchemaRequest {
   id: Long;
 }
@@ -147,166 +136,6 @@ export const QueryParamsResponse = {
     message.params = (object.params !== undefined && object.params !== null)
       ? Params.fromPartial(object.params)
       : undefined;
-    return message;
-  },
-};
-
-function createBaseQueryListCredentialSchemasRequest(): QueryListCredentialSchemasRequest {
-  return { responseMaxSize: 0, onlyActive: false, ecosystemId: Long.UZERO };
-}
-
-export const QueryListCredentialSchemasRequest = {
-  encode(message: QueryListCredentialSchemasRequest, writer: _m0.Writer = _m0.Writer.create()): _m0.Writer {
-    if (message.responseMaxSize !== 0) {
-      writer.uint32(24).uint32(message.responseMaxSize);
-    }
-    if (message.onlyActive !== false) {
-      writer.uint32(32).bool(message.onlyActive);
-    }
-    if (!message.ecosystemId.equals(Long.UZERO)) {
-      writer.uint32(64).uint64(message.ecosystemId);
-    }
-    return writer;
-  },
-
-  decode(input: _m0.Reader | Uint8Array, length?: number): QueryListCredentialSchemasRequest {
-    const reader = input instanceof _m0.Reader ? input : _m0.Reader.create(input);
-    let end = length === undefined ? reader.len : reader.pos + length;
-    const message = createBaseQueryListCredentialSchemasRequest();
-    while (reader.pos < end) {
-      const tag = reader.uint32();
-      switch (tag >>> 3) {
-        case 3:
-          if (tag !== 24) {
-            break;
-          }
-
-          message.responseMaxSize = reader.uint32();
-          continue;
-        case 4:
-          if (tag !== 32) {
-            break;
-          }
-
-          message.onlyActive = reader.bool();
-          continue;
-        case 8:
-          if (tag !== 64) {
-            break;
-          }
-
-          message.ecosystemId = reader.uint64() as Long;
-          continue;
-      }
-      if ((tag & 7) === 4 || tag === 0) {
-        break;
-      }
-      reader.skipType(tag & 7);
-    }
-    return message;
-  },
-
-  fromJSON(object: any): QueryListCredentialSchemasRequest {
-    return {
-      responseMaxSize: isSet(object.responseMaxSize) ? globalThis.Number(object.responseMaxSize) : 0,
-      onlyActive: isSet(object.onlyActive) ? globalThis.Boolean(object.onlyActive) : false,
-      ecosystemId: isSet(object.ecosystemId) ? Long.fromValue(object.ecosystemId) : Long.UZERO,
-    };
-  },
-
-  toJSON(message: QueryListCredentialSchemasRequest): unknown {
-    const obj: any = {};
-    if (message.responseMaxSize !== 0) {
-      obj.responseMaxSize = Math.round(message.responseMaxSize);
-    }
-    if (message.onlyActive !== false) {
-      obj.onlyActive = message.onlyActive;
-    }
-    if (!message.ecosystemId.equals(Long.UZERO)) {
-      obj.ecosystemId = (message.ecosystemId || Long.UZERO).toString();
-    }
-    return obj;
-  },
-
-  create<I extends Exact<DeepPartial<QueryListCredentialSchemasRequest>, I>>(
-    base?: I,
-  ): QueryListCredentialSchemasRequest {
-    return QueryListCredentialSchemasRequest.fromPartial(base ?? ({} as any));
-  },
-  fromPartial<I extends Exact<DeepPartial<QueryListCredentialSchemasRequest>, I>>(
-    object: I,
-  ): QueryListCredentialSchemasRequest {
-    const message = createBaseQueryListCredentialSchemasRequest();
-    message.responseMaxSize = object.responseMaxSize ?? 0;
-    message.onlyActive = object.onlyActive ?? false;
-    message.ecosystemId = (object.ecosystemId !== undefined && object.ecosystemId !== null)
-      ? Long.fromValue(object.ecosystemId)
-      : Long.UZERO;
-    return message;
-  },
-};
-
-function createBaseQueryListCredentialSchemasResponse(): QueryListCredentialSchemasResponse {
-  return { schemas: [] };
-}
-
-export const QueryListCredentialSchemasResponse = {
-  encode(message: QueryListCredentialSchemasResponse, writer: _m0.Writer = _m0.Writer.create()): _m0.Writer {
-    for (const v of message.schemas) {
-      CredentialSchema.encode(v!, writer.uint32(10).fork()).ldelim();
-    }
-    return writer;
-  },
-
-  decode(input: _m0.Reader | Uint8Array, length?: number): QueryListCredentialSchemasResponse {
-    const reader = input instanceof _m0.Reader ? input : _m0.Reader.create(input);
-    let end = length === undefined ? reader.len : reader.pos + length;
-    const message = createBaseQueryListCredentialSchemasResponse();
-    while (reader.pos < end) {
-      const tag = reader.uint32();
-      switch (tag >>> 3) {
-        case 1:
-          if (tag !== 10) {
-            break;
-          }
-
-          message.schemas.push(CredentialSchema.decode(reader, reader.uint32()));
-          continue;
-      }
-      if ((tag & 7) === 4 || tag === 0) {
-        break;
-      }
-      reader.skipType(tag & 7);
-    }
-    return message;
-  },
-
-  fromJSON(object: any): QueryListCredentialSchemasResponse {
-    return {
-      schemas: globalThis.Array.isArray(object?.schemas)
-        ? object.schemas.map((e: any) => CredentialSchema.fromJSON(e))
-        : [],
-    };
-  },
-
-  toJSON(message: QueryListCredentialSchemasResponse): unknown {
-    const obj: any = {};
-    if (message.schemas?.length) {
-      obj.schemas = message.schemas.map((e) => CredentialSchema.toJSON(e));
-    }
-    return obj;
-  },
-
-  create<I extends Exact<DeepPartial<QueryListCredentialSchemasResponse>, I>>(
-    base?: I,
-  ): QueryListCredentialSchemasResponse {
-    return QueryListCredentialSchemasResponse.fromPartial(base ?? ({} as any));
-  },
-  fromPartial<I extends Exact<DeepPartial<QueryListCredentialSchemasResponse>, I>>(
-    object: I,
-  ): QueryListCredentialSchemasResponse {
-    const message = createBaseQueryListCredentialSchemasResponse();
-    message.schemas = object.schemas?.map((e) => CredentialSchema.fromPartial(e)) || [];
     return message;
   },
 };
@@ -553,8 +382,6 @@ export const QueryRenderJsonSchemaResponse = {
 export interface Query {
   /** Parameters queries the parameters of the module. */
   Params(request: QueryParamsRequest): Promise<QueryParamsResponse>;
-  /** ListCredentialSchemas queries a list of CredentialSchema items. */
-  ListCredentialSchemas(request: QueryListCredentialSchemasRequest): Promise<QueryListCredentialSchemasResponse>;
   /** GetCredentialSchema returns a credential schema by ID */
   GetCredentialSchema(request: QueryGetCredentialSchemaRequest): Promise<QueryGetCredentialSchemaResponse>;
   /** RenderJsonSchema returns the JSON schema definition */
@@ -569,7 +396,6 @@ export class QueryClientImpl implements Query {
     this.service = opts?.service || QueryServiceName;
     this.rpc = rpc;
     this.Params = this.Params.bind(this);
-    this.ListCredentialSchemas = this.ListCredentialSchemas.bind(this);
     this.GetCredentialSchema = this.GetCredentialSchema.bind(this);
     this.RenderJsonSchema = this.RenderJsonSchema.bind(this);
   }
@@ -577,12 +403,6 @@ export class QueryClientImpl implements Query {
     const data = QueryParamsRequest.encode(request).finish();
     const promise = this.rpc.request(this.service, "Params", data);
     return promise.then((data) => QueryParamsResponse.decode(_m0.Reader.create(data)));
-  }
-
-  ListCredentialSchemas(request: QueryListCredentialSchemasRequest): Promise<QueryListCredentialSchemasResponse> {
-    const data = QueryListCredentialSchemasRequest.encode(request).finish();
-    const promise = this.rpc.request(this.service, "ListCredentialSchemas", data);
-    return promise.then((data) => QueryListCredentialSchemasResponse.decode(_m0.Reader.create(data)));
   }
 
   GetCredentialSchema(request: QueryGetCredentialSchemaRequest): Promise<QueryGetCredentialSchemaResponse> {

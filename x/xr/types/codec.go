@@ -17,6 +17,7 @@ func RegisterLegacyAminoCodec(cdc *codec.LegacyAmino) {
 	legacy.RegisterAminoMsg(cdc, &MsgSetExchangeRateState{}, "verana/x/xr/MsgSetExchangeRateState")
 	legacy.RegisterAminoMsg(cdc, &MsgGrantExchangeRateAuthorization{}, "verana/x/xr/MsgGrantXrAuthz")
 	legacy.RegisterAminoMsg(cdc, &MsgRevokeExchangeRateAuthorization{}, "verana/x/xr/MsgRevokeXrAuthz")
+	legacy.RegisterAminoMsg(cdc, &MsgRescaleExchangeRate{}, "verana/x/xr/MsgRescaleExchangeRate")
 }
 
 func RegisterInterfaces(registrar codectypes.InterfaceRegistry) {
@@ -27,6 +28,7 @@ func RegisterInterfaces(registrar codectypes.InterfaceRegistry) {
 		&MsgSetExchangeRateState{},
 		&MsgGrantExchangeRateAuthorization{},
 		&MsgRevokeExchangeRateAuthorization{},
+		&MsgRescaleExchangeRate{},
 	)
 	msgservice.RegisterMsgServiceDesc(registrar, &_Msg_serviceDesc)
 }

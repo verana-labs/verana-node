@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"math"
 	"slices"
 
 	errorsmod "cosmossdk.io/errors"
@@ -30,6 +31,9 @@ type (
 		ecosystemKeeper  types.EcosystemKeeper
 		coKeeper         types.CorporationKeeper
 		delegationKeeper types.DelegationKeeper
+		xrKeeper         types.ExchangeRateKeeper
+		bankKeeper       types.BankKeeper
+		vprKeeper        types.VprKeeper
 
 		Schema           collections.Schema
 		CredentialSchema collections.Map[uint64, types.CredentialSchemaRecord]
@@ -45,6 +49,9 @@ func NewKeeper(
 	ecosystemKeeper types.EcosystemKeeper,
 	coKeeper types.CorporationKeeper,
 	delegationKeeper types.DelegationKeeper,
+	xrKeeper types.ExchangeRateKeeper,
+	bankKeeper types.BankKeeper,
+	vprKeeper types.VprKeeper,
 ) Keeper {
 	if _, err := sdk.AccAddressFromBech32(authority); err != nil {
 		panic(fmt.Sprintf("invalid authority address: %s", authority))
@@ -60,6 +67,9 @@ func NewKeeper(
 		ecosystemKeeper:  ecosystemKeeper,
 		coKeeper:         coKeeper,
 		delegationKeeper: delegationKeeper,
+		xrKeeper:         xrKeeper,
+		bankKeeper:       bankKeeper,
+		vprKeeper:        vprKeeper,
 
 		// Initialize collections
 		CredentialSchema: collections.NewMap(
@@ -118,6 +128,19 @@ func (k Keeper) SetCredentialSchema(ctx context.Context, cs types.CredentialSche
 	return k.CredentialSchema.Set(ctx, cs.Id, r)
 }
 
+// ImportCredentialSchema stores cs as exported: its json_schema is kept byte for byte and must carry the $id of its id
+// in this VPR.
+func (k Keeper) ImportCredentialSchema(ctx context.Context, cs types.CredentialSchema) error {
+	vprID, err := k.vprKeeper.VprID(ctx)
+	if err != nil {
+		return err
+	}
+	if err := types.CheckSchemaID(cs.JsonSchema, vprID, cs.Id); err != nil {
+		return errorsmod.Wrap(types.ErrInvalidJSONSchema, err.Error())
+	}
+	return k.SetCredentialSchema(ctx, cs)
+}
+
 // AddRootAccreditation appends accreditationID to the root_accreditation_ids of
 // schemaID; x/ac bounds the list per MOD-AC-MSG-7-2-4.
 func (k Keeper) AddRootAccreditation(ctx context.Context, schemaID, accreditationID uint64) error {
@@ -153,6 +176,10 @@ func (k Keeper) GetNextID(ctx sdk.Context, entityType string) (uint64, error) {
 			return 0, errorsmod.Wrap(err, "failed to read counter")
 		}
 		currentID = 0
+	}
+	// the counter stays below MaxUint64, which genesis refuses
+	if currentID >= math.MaxUint64-1 {
+		return 0, errorsmod.Wrapf(types.ErrIDCounterExhausted, "%s id counter", entityType)
 	}
 
 	nextID := currentID + 1

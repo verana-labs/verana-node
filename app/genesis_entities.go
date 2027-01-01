@@ -206,7 +206,11 @@ func (app *App) assertGenesisSponsorships(ctx sdk.Context) error {
 	}); err != nil {
 		return err
 	}
-	return app.DeKeeper.FeeGrants.Walk(ctx, nil, func(key collections.Pair[uint64, string], _ detypes.FeeGrant) (bool, error) {
+	now := ctx.BlockTime()
+	return app.DeKeeper.FeeGrants.Walk(ctx, nil, func(key collections.Pair[uint64, string], fg detypes.FeeGrant) (bool, error) {
+		if fg.EndedByExpiry(now) {
+			return false, nil
+		}
 		grantee, err := app.AccountKeeper.AddressCodec().StringToBytes(key.K2())
 		if err != nil {
 			return true, err

@@ -14,6 +14,7 @@ import {
   ExchangeRate,
   MsgCreateExchangeRate,
   MsgGrantExchangeRateAuthorization,
+  MsgRescaleExchangeRate,
   MsgRevokeExchangeRateAuthorization,
   MsgSetExchangeRateState,
   MsgUpdateExchangeRate,
@@ -274,6 +275,28 @@ assert.equal(String(xrUpdateConverter.fromAmino(xrUpdateConverter.toAmino(update
 assert.throws(() => xrUpdateConverter.fromAmino({ signer: "s", id: "1", rate: "18446744073709551617" }));
 assert.throws(() => xrUpdateConverter.fromAmino({ signer: "s", id: "1", rate: "-2048" }));
 
+// rate_scale 0 is a value: the flag carries it, and an unset message signs without either field
+const xrScaleZero = xrUpdateConverter.toAmino(MsgUpdateExchangeRate.fromPartial({ id: 1, rate: 10000, rateScaleSet: true }));
+assert.equal(xrScaleZero.rate_scale_set, true);
+assert.equal(xrScaleZero.rate_scale, undefined);
+assert.equal(xrUpdateConverter.fromAmino(xrScaleZero).rateScaleSet, true);
+const xrScaleSix = xrUpdateConverter.fromAmino(xrUpdateConverter.toAmino(MsgUpdateExchangeRate.fromPartial({ id: 1, rate: 10000, rateScale: 6, rateScaleSet: true })));
+assert.equal(xrScaleSix.rateScale, 6);
+assert.equal(xrScaleSix.rateScaleSet, true);
+assert.equal(xrUpdateConverter.toAmino(MsgUpdateExchangeRate.fromPartial({ id: 1, rate: 10000 })).rate_scale_set, undefined);
+
+const xrRescaleConverter = amino.register[veranaTypeUrls.MsgRescaleExchangeRate];
+const xrRescaleRoundTrip = xrRescaleConverter.fromAmino(xrRescaleConverter.toAmino(MsgRescaleExchangeRate.fromPartial({
+  signer: "verana1authority0000000000000000000000000000000",
+  id: 12,
+  rateScale: 9,
+  rateScaleSet: true,
+})));
+assert.equal(String(xrRescaleRoundTrip.id), "12");
+assert.equal(xrRescaleRoundTrip.rateScale, 9);
+assert.equal(xrRescaleRoundTrip.rateScaleSet, true);
+assert.equal(xrRescaleConverter.fromAmino(xrRescaleConverter.toAmino(MsgRescaleExchangeRate.fromPartial({ id: 12, rateScaleSet: true }))).rateScaleSet, true);
+
 const xrSetStateConverter = amino.register[veranaTypeUrls.MsgSetExchangeRateState];
 const xrSetStateMsg = MsgSetExchangeRateState.fromPartial({
   signer: "verana1authority0000000000000000000000000000000",
@@ -372,6 +395,16 @@ assert.equal(
 );
 const issuanceConverter = amino.register[veranaTypeUrls.MsgRecordCredentialIssuance];
 sameMessage(veranaTypeUrls.MsgRecordCredentialIssuance, issuanceConverter.fromAmino(issuanceConverter.toAmino(issuanceMsg)), issuanceMsg);
+const limitedIssuanceMsg = {
+  corporation: "verana1corporation", signer: "verana1signer", exchangeId: "0b4e2a3c-5d6f-4a1b-9c8d-7e6f5a4b3c2d",
+  schemaId: 5, issuerAccreditationId: 0, issuerVsId: 2, vuaIssuerAccreditationId: 0,
+  credentialDigest: new Uint8Array(), maxTrustFeesSet: true, maxTrustFees: 7,
+};
+assert.equal(
+  aminoJSON(veranaTypeUrls.MsgRecordCredentialIssuance, limitedIssuanceMsg),
+  '{"type":"verana/x/ac/MsgRecordIssuance","value":{"corporation":"verana1corporation","exchange_id":"0b4e2a3c-5d6f-4a1b-9c8d-7e6f5a4b3c2d","issuer_vs_id":"2","max_trust_fees":"7","max_trust_fees_set":true,"schema_id":"5","signer":"verana1signer"}}',
+);
+sameMessage(veranaTypeUrls.MsgRecordCredentialIssuance, issuanceConverter.fromAmino(issuanceConverter.toAmino(limitedIssuanceMsg)), limitedIssuanceMsg);
 const presentationMsg = {
   corporation: "verana1corporation", signer: "verana1signer", exchangeId: "0b4e2a3c-5d6f-4a1b-9c8d-7e6f5a4b3c2d",
   schemaId: 5, verifierAccreditationId: 0, verifierVsId: 3, issuerAccreditationId: 2, issuerVsId: 0,
@@ -383,5 +416,17 @@ assert.equal(
 );
 const presentationConverter = amino.register[veranaTypeUrls.MsgRecordCredentialPresentation];
 sameMessage(veranaTypeUrls.MsgRecordCredentialPresentation, presentationConverter.fromAmino(presentationConverter.toAmino(presentationMsg)), presentationMsg);
+
+// A limit of 0 is signed as the flag alone.
+const zeroLimitMsg = {
+  corporation: "verana1corporation", signer: "verana1signer", exchangeId: "0b4e2a3c-5d6f-4a1b-9c8d-7e6f5a4b3c2d",
+  schemaId: 5, verifierAccreditationId: 0, verifierVsId: 3, issuerAccreditationId: 0, issuerVsId: 2,
+  vuaIssuerAccreditationId: 0, presentationDigest: new Uint8Array(), maxTrustFeesSet: true, maxTrustFees: 0,
+};
+assert.equal(
+  aminoJSON(veranaTypeUrls.MsgRecordCredentialPresentation, zeroLimitMsg),
+  '{"type":"verana/x/ac/MsgRecordPresentation","value":{"corporation":"verana1corporation","exchange_id":"0b4e2a3c-5d6f-4a1b-9c8d-7e6f5a4b3c2d","issuer_vs_id":"2","max_trust_fees_set":true,"schema_id":"5","signer":"verana1signer","verifier_vs_id":"3"}}',
+);
+sameMessage(veranaTypeUrls.MsgRecordCredentialPresentation, presentationConverter.fromAmino(presentationConverter.toAmino(zeroLimitMsg)), zeroLimitMsg);
 
 console.log("signing surface check passed");

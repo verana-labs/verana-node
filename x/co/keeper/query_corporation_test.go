@@ -1,10 +1,13 @@
 package keeper_test
 
 import (
+	"strings"
 	"testing"
 	"time"
 
 	"github.com/stretchr/testify/require"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 
 	keepertest "github.com/verana-labs/verana-node/testutil/keeper"
 	"github.com/verana-labs/verana-node/x/co/keeper"
@@ -66,4 +69,16 @@ func TestQueryGetCorporation_BadInputs(t *testing.T) {
 	require.Error(t, err)
 	_, err = qs.GetCorporation(ctx, &types.QueryGetCorporationRequest{CorporationId: 999})
 	require.Error(t, err) // not found
+}
+
+func TestQueryGetCorporation_PreferredLanguageBoundedBy17(t *testing.T) {
+	k, ctx := keepertest.CoKeeper(t, &mockDelegation{}, &mockGroup{policy: tkPolicy}, &mockGF{})
+	_, err := keeper.NewMsgServerImpl(k).CreateCorporation(ctx, validCreateMsg(t))
+	require.NoError(t, err)
+	qs := keeper.NewQueryServerImpl(k)
+
+	_, err = qs.GetCorporation(ctx, &types.QueryGetCorporationRequest{CorporationId: 1, PreferredLanguage: strings.Repeat("a", 18)})
+	require.Equal(t, codes.InvalidArgument, status.Code(err))
+	_, err = qs.GetCorporation(ctx, &types.QueryGetCorporationRequest{CorporationId: 1, PreferredLanguage: strings.Repeat("a", 17)})
+	require.NoError(t, err)
 }

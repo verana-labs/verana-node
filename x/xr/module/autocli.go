@@ -54,11 +54,13 @@ func (am AppModule) AutoCLIOptions() *autocliv1.ModuleOptions {
 				},
 				{
 					RpcMethod: "UpdateExchangeRate",
-					Use:       "update-exchange-rate [id] [rate]",
-					Short:     "Update an existing exchange rate (signed by an authorized feeder)",
+					Use:       "update-exchange-rate [id] [rate] [rate-scale] [rate-scale-set]",
+					Short:     "Update an existing exchange rate (signed by an authorized feeder); rate-scale must equal the scale of the entry, and rate-scale-set must be true",
 					PositionalArgs: []*autocliv1.PositionalArgDescriptor{
 						{ProtoField: "id"},
 						{ProtoField: "rate"},
+						{ProtoField: "rate_scale"},
+						{ProtoField: "rate_scale_set"},
 					},
 				},
 				{
@@ -71,6 +73,10 @@ func (am AppModule) AutoCLIOptions() *autocliv1.ModuleOptions {
 				},
 				{
 					RpcMethod: "RevokeExchangeRateAuthorization",
+					Skip:      true, // skipped because authority gated
+				},
+				{
+					RpcMethod: "RescaleExchangeRate",
 					Skip:      true, // skipped because authority gated
 				},
 				// this line is used by ignite scaffolding # autocli/tx

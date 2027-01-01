@@ -32,8 +32,10 @@ func TestCountBlock(t *testing.T) {
 	seated, seatedCons := f.addValidator(t, "seated", 10)
 	removed, removedCons := f.addValidator(t, "removed", 0)
 
+	height := int64(1)
 	lastCommit := func(extra ...abci.VoteInfo) sdk.Context {
-		return f.ctx.WithVoteInfos(append([]abci.VoteInfo{
+		height++
+		return f.ctx.WithBlockHeight(height).WithVoteInfos(append([]abci.VoteInfo{
 			vote(signerCons, cmtproto.BlockIDFlagCommit),
 			vote(absentCons, cmtproto.BlockIDFlagAbsent),
 			vote(nilCons, cmtproto.BlockIDFlagNil),
@@ -42,7 +44,7 @@ func TestCountBlock(t *testing.T) {
 		}, extra...))
 	}
 	// the first block of a chain has no last commit
-	require.NoError(t, f.keeper.CountBlock(f.ctx))
+	require.NoError(t, f.keeper.CountBlock(f.ctx.WithBlockHeight(height)))
 	// seated is bonded but reaches the last commit only in the fourth block
 	require.NoError(t, f.keeper.CountBlock(lastCommit()))
 	require.NoError(t, f.keeper.CountBlock(lastCommit()))
@@ -59,7 +61,7 @@ func TestCountBlock(t *testing.T) {
 		{unknown, 0, 4},
 		{jailed, 0, 4},
 		{unbonded, 0, 4},
-		{seated, 1, 1},
+		{seated, 1, 4},
 	} {
 		got, err := f.keeper.ValidatorBlocks.Get(f.ctx, tc.val)
 		require.NoError(t, err)
@@ -74,6 +76,88 @@ func TestCountBlock(t *testing.T) {
 	unmeasured, err := f.keeper.UnmeasuredBlock.Get(f.ctx)
 	require.NoError(t, err)
 	require.True(t, unmeasured)
+}
+
+// A jailed validator stays a member: the blocks it is out of the active set
+// and the blocks before it is back in the last commit count as unsigned.
+func TestCountBlock_JailedAndUnjailed(t *testing.T) {
+	f := initFixture(t)
+	val, cons := f.addValidator(t, "val", 10)
+	other, otherCons := f.addValidator(t, "other", 10)
+	count := func(height int64, votes ...abci.VoteInfo) {
+		votes = append(votes, vote(otherCons, cmtproto.BlockIDFlagCommit))
+		require.NoError(t, f.keeper.CountBlock(f.ctx.WithBlockHeight(height).WithVoteInfos(votes)))
+	}
+
+	count(2, vote(cons, cmtproto.BlockIDFlagCommit))
+	// jailed, then out of the active set
+	f.staking.validators[0].Jailed, f.staking.validators[0].Status = true, stakingtypes.Unbonding
+	count(3)
+	count(4)
+	// unjailed: bonded again, in the last commit three blocks later
+	f.staking.validators[0].Jailed, f.staking.validators[0].Status = false, stakingtypes.Bonded
+	count(5)
+	count(6)
+	count(7)
+	count(8, vote(cons, cmtproto.BlockIDFlagAbsent))
+
+	got, err := f.keeper.ValidatorBlocks.Get(f.ctx, val)
+	require.NoError(t, err)
+	require.Equal(t, types.ValidatorBlocks{SignedBlocks: 1, MemberBlocks: 7}, got)
+	got, err = f.keeper.ValidatorBlocks.Get(f.ctx, other)
+	require.NoError(t, err)
+	require.Equal(t, types.ValidatorBlocks{SignedBlocks: 7, MemberBlocks: 7}, got)
+}
+
+// The blocks a new seat misses before it reaches the last commit lower its
+// ratio, and the memberships of one epoch add up.
+func TestCountBlock_JoinedMidEpoch(t *testing.T) {
+	const epochBlocks = 400
+	for _, tc := range []struct {
+		name                   string
+		stints                 []int // member blocks of each membership
+		signed, member, payout string
+	}{
+		{"short membership", []int{50}, "47", "50", "111"},
+		{"long membership", []int{300}, "297", "300", "1500"},
+		{"removed and added again", []int{150, 150}, "294", "300", "1333"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			f := initFixture(t)
+			setBudgets(t, f, nil)
+			_, signerCons := f.addValidator(t, "signer", 10)
+			joined, joinedCons := f.addValidator(t, "joined", 0)
+			height := int64(1)
+			count := func(votes ...abci.VoteInfo) {
+				height++
+				votes = append(votes, vote(signerCons, cmtproto.BlockIDFlagCommit))
+				require.NoError(t, f.keeper.CountBlock(f.ctx.WithBlockHeight(height).WithVoteInfos(votes)))
+			}
+			for _, blocks := range tc.stints {
+				f.staking.validators[1].Tokens = math.NewInt(10)
+				for i := range blocks {
+					// the last commit lists a new seat from its fourth block
+					if i < 3 {
+						count()
+					} else {
+						count(vote(joinedCons, cmtproto.BlockIDFlagCommit))
+					}
+				}
+				f.staking.validators[1].Tokens = math.ZeroInt()
+				count()
+			}
+			for height <= epochBlocks {
+				count()
+			}
+			f.fundPool(10_000)
+
+			require.NoError(t, f.keeper.PayoutEpoch(f.ctx, 1))
+			pay := payValidatorAttrs(t, f.ctx)[sdk.AccAddress(joined).String()]
+			require.Equal(t, tc.signed, pay[types.AttributeKeySignedBlocks])
+			require.Equal(t, tc.member, pay[types.AttributeKeyMemberBlocks])
+			require.Equal(t, tc.payout, pay[types.AttributeKeyValidatorPayout])
+		})
+	}
 }
 
 // budgets in minor units; the mock rate converts 1 minor unit to 2 uvna.

@@ -134,6 +134,53 @@ func TestIncreaseActiveGovernanceFrameworkVersion(t *testing.T) {
 		require.ErrorIs(t, err, types.ErrMissingDefaultLang)
 	})
 
+	t.Run("MOD-GF-MSG-2-2-1: the default-language doc matches in another case", func(t *testing.T) {
+		corp := &mockCorporation{
+			view:  types.CorporationView{Id: 1, PolicyAddress: testCorp, Language: "en-us", ActiveVersion: 0},
+			found: true,
+		}
+		k, ctx := keepertest.GfKeeperWithDelegation(t, mockDelegation{}, &mockEcosystem{}, corp)
+		ms := keeper.NewMsgServerImpl(k)
+
+		add := validMsg(testCorp, testDelegate, 0, 1)
+		add.DocLanguage = "EN-US"
+		_, err := ms.AddGovernanceFrameworkDocument(ctx, add)
+		require.NoError(t, err)
+
+		_, err = ms.IncreaseActiveGovernanceFrameworkVersion(ctx, &types.MsgIncreaseActiveGovernanceFrameworkVersion{
+			AcceptanceGrace: types.DefaultGfAcceptanceGraceMin,
+			Corporation:     testCorp,
+			Signer:          testDelegate,
+		})
+		require.NoError(t, err)
+	})
+
+	t.Run("MOD-GF-MSG-2-3: active_since is a whole second", func(t *testing.T) {
+		corp := &mockCorporation{
+			view:  types.CorporationView{Id: 1, PolicyAddress: testCorp, Language: "en", ActiveVersion: 0},
+			found: true,
+		}
+		k, ctx := keepertest.GfKeeperWithDelegation(t, mockDelegation{}, &mockEcosystem{}, corp)
+		ms := keeper.NewMsgServerImpl(k)
+		ctx = ctx.WithBlockTime(time.Date(2026, 5, 20, 12, 0, 0, 604667968, time.UTC))
+		want := time.Date(2026, 5, 20, 12, 0, 0, 0, time.UTC)
+
+		_, err := ms.AddGovernanceFrameworkDocument(ctx, validMsg(testCorp, testDelegate, 0, 1))
+		require.NoError(t, err)
+		_, err = ms.IncreaseActiveGovernanceFrameworkVersion(ctx, &types.MsgIncreaseActiveGovernanceFrameworkVersion{
+			AcceptanceGrace: types.DefaultGfAcceptanceGraceMin,
+			Corporation:     testCorp,
+			Signer:          testDelegate,
+		})
+		require.NoError(t, err)
+
+		gfv, err := k.GFVersion.Get(ctx, 1)
+		require.NoError(t, err)
+		require.NotNil(t, gfv.ActiveSince)
+		require.Equal(t, want, gfv.ActiveSince.UTC())
+		require.Equal(t, want.Add(types.DefaultGfAcceptanceGraceMin), corp.deadline)
+	})
+
 	t.Run("MOD-GF-MSG-2-1: ValidateBasic rejects missing corporation", func(t *testing.T) {
 		k, ctx := keepertest.GfKeeperWithDelegation(t, mockDelegation{}, &mockEcosystem{}, &mockCorporation{})
 		ms := keeper.NewMsgServerImpl(k)

@@ -1,6 +1,9 @@
 package types
 
-import "fmt"
+import (
+	"fmt"
+	"math"
+)
 
 // this line is used by starport scaffolding # genesis/types/import
 
@@ -44,6 +47,9 @@ func (gs GenesisState) Validate() error {
 			}
 		}
 	}
+	if gs.SchemaCounter == math.MaxUint64 {
+		return ErrIDCounterExhausted.Wrap("schema_counter must be below the maximum uint64")
+	}
 	if gs.SchemaCounter < maxSchemaID {
 		return fmt.Errorf("schema_counter %d is less than the highest schema id %d", gs.SchemaCounter, maxSchemaID)
 	}
@@ -63,7 +69,10 @@ func (cs *CredentialSchema) validate() error {
 		return fmt.Errorf("created must be set to a whole second")
 	}
 	if err := ValidateJSONSchema(cs.JsonSchema); err != nil {
-		return fmt.Errorf("invalid JSON schema: %w", err)
+		return ErrInvalidJSONSchema.Wrap(err.Error())
+	}
+	if canonical, err := CanonicalizeJCS(cs.JsonSchema); err != nil || canonical != cs.JsonSchema {
+		return ErrInvalidJSONSchema.Wrap("json_schema is not in canonical (RFC 8785) form")
 	}
 	if err := validateOnboardingModes(cs.IssuerOnboardingMode, cs.VerifierOnboardingMode, cs.HolderOnboardingMode); err != nil {
 		return err

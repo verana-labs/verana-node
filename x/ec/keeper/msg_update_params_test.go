@@ -32,13 +32,41 @@ func TestMsgUpdateParams(t *testing.T) {
 			expErrMsg: "invalid signer",
 		},
 		{
-			name: "aborts for the authority: the module owns no parameter",
+			name: "no keys",
 			input: &types.MsgUpdateParams{
 				Signer: k.GetAuthority(),
 				Params: params,
 			},
 			expErr:    true,
-			expErrMsg: types.ErrNoParams.Error(),
+			expErrMsg: "keys must name at least one parameter",
+		},
+		{
+			name: "key of another module",
+			input: &types.MsgUpdateParams{
+				Signer: k.GetAuthority(),
+				Params: params,
+				Keys:   []string{"corporation_creation_fee"},
+			},
+			expErr:    true,
+			expErrMsg: "unknown parameter",
+		},
+		{
+			name: "key named twice",
+			input: &types.MsgUpdateParams{
+				Signer: k.GetAuthority(),
+				Params: params,
+				Keys:   []string{"ecosystem_creation_fee", "ecosystem_creation_fee"},
+			},
+			expErr:    true,
+			expErrMsg: "named twice",
+		},
+		{
+			name: "all good",
+			input: &types.MsgUpdateParams{
+				Signer: k.GetAuthority(),
+				Params: types.NewParams(70),
+				Keys:   []string{"ecosystem_creation_fee"},
+			},
 		},
 	}
 

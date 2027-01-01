@@ -11,7 +11,7 @@ var (
 	ErrInvalidSigner             = errors.Register(ModuleName, 1100, "expected council account as only signer for proposal message")
 	ErrInvalidParams             = errors.Register(ModuleName, 1101, "invalid parameters")
 	ErrInvalidVid                = errors.Register(ModuleName, 1102, "invalid vid")
-	ErrVidTaken                  = errors.Register(ModuleName, 1103, "vid is the current vid of another entry")
+	ErrVidTaken                  = errors.Register(ModuleName, 1103, "vid is held by an entry as its vid or reserved_vid")
 	ErrVerifiableServiceNotFound = errors.Register(ModuleName, 1104, "verifiable service not found")
 	ErrNotOwner                  = errors.Register(ModuleName, 1105, "verifiable service is owned by another corporation")
 	ErrInvalidVsAccount          = errors.Register(ModuleName, 1106, "invalid vs_account")

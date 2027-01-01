@@ -1,6 +1,8 @@
 package types
 
 import (
+	"math"
+
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	sdkerrors "github.com/cosmos/cosmos-sdk/types/errors"
 )
@@ -41,9 +43,6 @@ func (gs GenesisState) Validate() error {
 		}
 		addrs[string(addr)] = struct{}{}
 
-		if co.VsId == 0 {
-			return ErrInvalidVsID.Wrapf("corporation %d: vs_id is required", co.Id)
-		}
 		if !IsValidBCP47(co.Language) {
 			return ErrInvalidLanguage.Wrap(co.Language)
 		}
@@ -72,6 +71,9 @@ func (gs GenesisState) Validate() error {
 		}
 	}
 
+	if gs.CorporationCounter == math.MaxUint64 {
+		return ErrIDCounterExhausted.Wrap("corporation_counter must be below the maximum uint64")
+	}
 	if gs.CorporationCounter < maxID {
 		return ErrInvalidCounter.Wrapf("corporation_counter %d is less than the highest corporation id %d", gs.CorporationCounter, maxID)
 	}

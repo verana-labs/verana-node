@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"cosmossdk.io/math"
+	cmtproto "github.com/cometbft/cometbft/proto/tendermint/types"
 	"github.com/cosmos/cosmos-sdk/codec"
 	codectypes "github.com/cosmos/cosmos-sdk/codec/types"
 	cryptotypes "github.com/cosmos/cosmos-sdk/crypto/types"
@@ -102,6 +103,9 @@ func SetGenesisCouncil(cdc codec.Codec, appState map[string]json.RawMessage, c G
 		Windows:    &group.DecisionPolicyWindows{VotingPeriod: c.VotingPeriod, MinExecutionPeriod: c.MinExecutionPeriod},
 	}
 	if err := poatypes.CheckCouncilDecisionPolicy(council); err != nil {
+		return err
+	}
+	if err := poatypes.CheckCouncilWindows(council.Windows); err != nil {
 		return err
 	}
 	if err := addGroup(gg, 1, CouncilAuthority, c.Metadata, policies, council, now); err != nil {
@@ -270,6 +274,15 @@ func SetGenesisCouncil(cdc codec.Codec, appState map[string]json.RawMessage, c G
 		appState[module] = bz
 	}
 	return nil
+}
+
+// CheckGenesisEvidence checks the consensus evidence params against the staking unbonding_time of appState.
+func CheckGenesisEvidence(cdc codec.JSONCodec, appState map[string]json.RawMessage, evidence *cmtproto.EvidenceParams) error {
+	staking := stakingtypes.DefaultGenesisState()
+	if err := readState(cdc, appState, stakingtypes.ModuleName, staking); err != nil {
+		return err
+	}
+	return poatypes.CheckEvidenceWindow(staking.Params.UnbondingTime, evidence)
 }
 
 // credit adds coins to a genesis balance and, when the supply is set, to the supply.

@@ -50,6 +50,30 @@ func TestGenesis_FoundationAccountBlocked(t *testing.T) {
 	require.ErrorIs(t, f.keeper.InitGenesis(f.ctx, *gs), types.ErrInvalidParams)
 }
 
+func TestGenesis_FoundationAccountModuleAccount(t *testing.T) {
+	for _, tc := range []struct {
+		name   string
+		expErr bool
+	}{
+		{types.ModuleName, true},
+		{"interchainaccounts", true},
+		{"protocolpool_escrow", true},
+		{"protocolpool", false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			f := initFixture(t)
+			gs := types.DefaultGenesis()
+			gs.Params.FoundationAccount = moduleAccount(tc.name)
+			err := f.keeper.InitGenesis(f.ctx, *gs)
+			if tc.expErr {
+				require.ErrorIs(t, err, types.ErrInvalidParams)
+				return
+			}
+			require.NoError(t, err)
+		})
+	}
+}
+
 func TestGenesis_RefusesInvalidCounters(t *testing.T) {
 	f := initFixture(t)
 	gs := types.DefaultGenesis()

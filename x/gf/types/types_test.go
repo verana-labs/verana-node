@@ -36,7 +36,7 @@ func TestIsValidBCP47(t *testing.T) {
 	}
 }
 
-func TestIsValidURL(t *testing.T) {
+func TestIsValidDocURL(t *testing.T) {
 	cases := []struct {
 		name string
 		in   string
@@ -46,14 +46,16 @@ func TestIsValidURL(t *testing.T) {
 		{"scheme missing", "example.com/path", false},
 		{"host missing", "https://", false},
 		{"https full", "https://example.com/path", true},
-		{"http full", "http://example.com", true},
+		{"http refused", "http://example.com", false},
+		{"ipfs", "ipfs://bafybeigdyrzt5sfp7udm7hu76uh7y26nf3efuylqabf3oclgtqy55fbzdi", true},
+		{"fragment", "https://example.com/a#b", false},
 		{"with port", "https://example.com:8080/path", true},
 		{"with query", "https://example.com/path?q=1", true},
 		{"malformed", "ht!tp://bad url", false},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			require.Equal(t, c.want, types.IsValidURL(c.in), "input: %q", c.in)
+			require.Equal(t, c.want, types.IsValidDocURL(c.in), "input: %q", c.in)
 		})
 	}
 }

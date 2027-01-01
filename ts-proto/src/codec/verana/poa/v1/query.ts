@@ -7,6 +7,7 @@
 /* eslint-disable */
 import Long from "long";
 import _m0 from "protobufjs/minimal";
+import { GenesisValidatorHold } from "./genesis";
 
 export const protobufPackage = "verana.poa.v1";
 
@@ -19,6 +20,13 @@ export interface QueryCouncilResponse {
   members: string[];
   membersWithoutValidator: string[];
   validatorsWithoutSeat: string[];
+}
+
+export interface QueryHoldsRequest {
+}
+
+export interface QueryHoldsResponse {
+  holds: GenesisValidatorHold[];
 }
 
 function createBaseQueryCouncilRequest(): QueryCouncilRequest {
@@ -189,10 +197,116 @@ export const QueryCouncilResponse = {
   },
 };
 
+function createBaseQueryHoldsRequest(): QueryHoldsRequest {
+  return {};
+}
+
+export const QueryHoldsRequest = {
+  encode(_: QueryHoldsRequest, writer: _m0.Writer = _m0.Writer.create()): _m0.Writer {
+    return writer;
+  },
+
+  decode(input: _m0.Reader | Uint8Array, length?: number): QueryHoldsRequest {
+    const reader = input instanceof _m0.Reader ? input : _m0.Reader.create(input);
+    let end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseQueryHoldsRequest();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skipType(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(_: any): QueryHoldsRequest {
+    return {};
+  },
+
+  toJSON(_: QueryHoldsRequest): unknown {
+    const obj: any = {};
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<QueryHoldsRequest>, I>>(base?: I): QueryHoldsRequest {
+    return QueryHoldsRequest.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<QueryHoldsRequest>, I>>(_: I): QueryHoldsRequest {
+    const message = createBaseQueryHoldsRequest();
+    return message;
+  },
+};
+
+function createBaseQueryHoldsResponse(): QueryHoldsResponse {
+  return { holds: [] };
+}
+
+export const QueryHoldsResponse = {
+  encode(message: QueryHoldsResponse, writer: _m0.Writer = _m0.Writer.create()): _m0.Writer {
+    for (const v of message.holds) {
+      GenesisValidatorHold.encode(v!, writer.uint32(10).fork()).ldelim();
+    }
+    return writer;
+  },
+
+  decode(input: _m0.Reader | Uint8Array, length?: number): QueryHoldsResponse {
+    const reader = input instanceof _m0.Reader ? input : _m0.Reader.create(input);
+    let end = length === undefined ? reader.len : reader.pos + length;
+    const message = createBaseQueryHoldsResponse();
+    while (reader.pos < end) {
+      const tag = reader.uint32();
+      switch (tag >>> 3) {
+        case 1:
+          if (tag !== 10) {
+            break;
+          }
+
+          message.holds.push(GenesisValidatorHold.decode(reader, reader.uint32()));
+          continue;
+      }
+      if ((tag & 7) === 4 || tag === 0) {
+        break;
+      }
+      reader.skipType(tag & 7);
+    }
+    return message;
+  },
+
+  fromJSON(object: any): QueryHoldsResponse {
+    return {
+      holds: globalThis.Array.isArray(object?.holds)
+        ? object.holds.map((e: any) => GenesisValidatorHold.fromJSON(e))
+        : [],
+    };
+  },
+
+  toJSON(message: QueryHoldsResponse): unknown {
+    const obj: any = {};
+    if (message.holds?.length) {
+      obj.holds = message.holds.map((e) => GenesisValidatorHold.toJSON(e));
+    }
+    return obj;
+  },
+
+  create<I extends Exact<DeepPartial<QueryHoldsResponse>, I>>(base?: I): QueryHoldsResponse {
+    return QueryHoldsResponse.fromPartial(base ?? ({} as any));
+  },
+  fromPartial<I extends Exact<DeepPartial<QueryHoldsResponse>, I>>(object: I): QueryHoldsResponse {
+    const message = createBaseQueryHoldsResponse();
+    message.holds = object.holds?.map((e) => GenesisValidatorHold.fromPartial(e)) || [];
+    return message;
+  },
+};
+
 /** Query defines the poa Query service. */
 export interface Query {
   /** Council returns the council authority, its members, and members without a bonded validator. */
   Council(request: QueryCouncilRequest): Promise<QueryCouncilResponse>;
+  /** Holds returns the removed validators whose staking record is kept while evidence against them is admissible. */
+  Holds(request: QueryHoldsRequest): Promise<QueryHoldsResponse>;
 }
 
 export const QueryServiceName = "verana.poa.v1.Query";
@@ -203,11 +317,18 @@ export class QueryClientImpl implements Query {
     this.service = opts?.service || QueryServiceName;
     this.rpc = rpc;
     this.Council = this.Council.bind(this);
+    this.Holds = this.Holds.bind(this);
   }
   Council(request: QueryCouncilRequest): Promise<QueryCouncilResponse> {
     const data = QueryCouncilRequest.encode(request).finish();
     const promise = this.rpc.request(this.service, "Council", data);
     return promise.then((data) => QueryCouncilResponse.decode(_m0.Reader.create(data)));
+  }
+
+  Holds(request: QueryHoldsRequest): Promise<QueryHoldsResponse> {
+    const data = QueryHoldsRequest.encode(request).finish();
+    const promise = this.rpc.request(this.service, "Holds", data);
+    return promise.then((data) => QueryHoldsResponse.decode(_m0.Reader.create(data)));
   }
 }
 

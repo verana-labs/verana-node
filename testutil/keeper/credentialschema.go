@@ -106,6 +106,12 @@ func CredentialschemaKeeper(t testing.TB) (keeper.Keeper, *MockEcosystemKeeper, 
 
 // CredentialschemaKeeperWithMocks also returns the corporation and delegation mocks.
 func CredentialschemaKeeperWithMocks(t testing.TB) (keeper.Keeper, *MockEcosystemKeeper, *MockCorporationKeeper, *MockDelegationKeeper, sdk.Context) {
+	k, ecosystemKeeper, coKeeper, delegationKeeper, _, _, ctx := CredentialschemaKeeperWithFees(t)
+	return k, ecosystemKeeper, coKeeper, delegationKeeper, ctx
+}
+
+// CredentialschemaKeeperWithFees also returns the pricing and bank fakes.
+func CredentialschemaKeeperWithFees(t testing.TB) (keeper.Keeper, *MockEcosystemKeeper, *MockCorporationKeeper, *MockDelegationKeeper, *RateFake, *BankFake, sdk.Context) {
 	storeKey := storetypes.NewKVStoreKey(types.StoreKey)
 
 	db := dbm.NewMemDB()
@@ -121,6 +127,7 @@ func CredentialschemaKeeperWithMocks(t testing.TB) (keeper.Keeper, *MockEcosyste
 	ecosystemKeeper := NewMockEcosystemKeeper()
 	coKeeper := NewMockCorporationKeeper(ecosystemKeeper)
 	mockDelegationKeeper := &MockDelegationKeeper{}
+	rate, bank := NewRateFake(), NewBankFake()
 	k := keeper.NewKeeper(
 		cdc,
 		runtime.NewKVStoreService(storeKey),
@@ -129,6 +136,9 @@ func CredentialschemaKeeperWithMocks(t testing.TB) (keeper.Keeper, *MockEcosyste
 		ecosystemKeeper,
 		coKeeper,
 		mockDelegationKeeper,
+		rate,
+		bank,
+		VprFake{},
 	)
 
 	ctx := sdk.NewContext(stateStore, cmtproto.Header{}, false, log.NewNopLogger())
@@ -138,5 +148,13 @@ func CredentialschemaKeeperWithMocks(t testing.TB) (keeper.Keeper, *MockEcosyste
 		panic(err)
 	}
 
-	return k, ecosystemKeeper, coKeeper, mockDelegationKeeper, ctx
+	return k, ecosystemKeeper, coKeeper, mockDelegationKeeper, rate, bank, ctx
 }
+
+// TestVprID is the vpr_id the VprFake returns.
+const TestVprID = "vna-test"
+
+// VprFake returns TestVprID.
+type VprFake struct{}
+
+func (VprFake) VprID(context.Context) (string, error) { return TestVprID, nil }

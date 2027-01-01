@@ -82,15 +82,10 @@
           },
           {
             "name": "state",
+            "description": "state, if set, keeps only an entry in that state.",
             "in": "query",
             "required": false,
-            "type": "string",
-            "enum": [
-              "STATE_FILTER_UNSPECIFIED",
-              "STATE_FILTER_ACTIVE",
-              "STATE_FILTER_INACTIVE"
-            ],
-            "default": "STATE_FILTER_UNSPECIFIED"
+            "type": "boolean"
           },
           {
             "name": "expires",
@@ -279,6 +274,16 @@
         "updated": {
           "type": "string",
           "format": "date-time"
+        },
+        "anchor_rate": {
+          "type": "string",
+          "format": "uint64",
+          "description": "anchor_rate is the rate at the start of the epoch anchor_epoch, at the same rate_scale; the circuit breaker bounds the updates of that epoch against it."
+        },
+        "anchor_epoch": {
+          "type": "string",
+          "format": "uint64",
+          "description": "anchor_epoch is the epoch at whose start the rate was anchor_rate."
         }
       },
       "description": "ExchangeRate is an exchange rate entry."
@@ -351,16 +356,6 @@
         }
       },
       "description": "QueryParamsResponse is response type for the Query/Params RPC method."
-    },
-    "verana.xr.v1.StateFilter": {
-      "type": "string",
-      "enum": [
-        "STATE_FILTER_UNSPECIFIED",
-        "STATE_FILTER_ACTIVE",
-        "STATE_FILTER_INACTIVE"
-      ],
-      "default": "STATE_FILTER_UNSPECIFIED",
-      "description": "StateFilter is an optional state: 0=unset, 1=enabled, 2=disabled."
     }
   }
 }

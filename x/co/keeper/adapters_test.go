@@ -19,6 +19,7 @@ import (
 	"github.com/stretchr/testify/require"
 	groupkeeper "github.com/verana-labs/cosmos-group/keeper"
 
+	keepertest "github.com/verana-labs/verana-node/testutil/keeper"
 	cotypes "github.com/verana-labs/verana-node/x/co/types"
 
 	"github.com/verana-labs/verana-node/x/co/keeper"
@@ -32,6 +33,14 @@ type adapterStubDel struct{}
 
 func (adapterStubDel) CheckDelegateAuthorization(_ context.Context, _ uint64, _ string, _ detypes.MsgType, _ time.Time) error {
 	return nil
+}
+
+func (adapterStubDel) ConsumeDelegateSpend(_ context.Context, _ uint64, _ string, _ detypes.MsgType, _ time.Time, _ sdk.Coins) error {
+	return nil
+}
+
+func (adapterStubDel) ResolveDebitAccount(_ context.Context, _ uint64, _ detypes.MsgType, _ sdk.Coins) (sdk.AccAddress, error) {
+	return nil, nil
 }
 
 func (adapterStubDel) HasDelegateAuthorization(_ context.Context, _ uint64, _ sdk.AccAddress) (bool, error) {
@@ -67,6 +76,8 @@ func newGFKeeperForAdapter(t *testing.T) (gfkeeper.Keeper, sdk.Context) {
 		log.NewNopLogger(),
 		authority,
 		adapterStubDel{},
+		keepertest.NewRateFake(),
+		keepertest.NewBankFake(),
 	)
 	gfk.SetEcosystemKeeper(adapterStubEco{})
 	ctx := sdk.NewContext(stateStore, cmtproto.Header{}, false, log.NewNopLogger())
@@ -88,7 +99,7 @@ func TestGFKeeperAdapter_PassThrough(t *testing.T) {
 	a := keeper.NewGFKeeperAdapter(gfk)
 
 	// Seed an initial GF version for corporation_id=42.
-	gfvID, _, err := a.CreateInitialGFVersionForCorporation(ctx, 42, "en", "https://x.example/c.pdf", "sha256-aGVsbG8=")
+	gfvID, _, err := a.CreateInitialGFVersionForCorporation(ctx, 42, "en", "https://x.example/c.pdf", "sha384-OLBgp1GsljhM2TJ+sbHjaiH9txEUvgdDTAzHv2P24donTt6/529l+9Ua0vFImLlb")
 	require.NoError(t, err)
 
 	versions, err := a.ListVersionsByCorporation(ctx, 42, "en", 1, false, "")

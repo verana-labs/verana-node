@@ -17,7 +17,7 @@ service Query {
     option (google.api.http).get = "/vs/v1/params";
   }
 
-  // GetVerifiableService returns the entry with the given id or current vid [MOD-VS-QRY-1].
+  // GetVerifiableService returns the entry with the given id or current vid, not a reserved one [MOD-VS-QRY-1].
   rpc GetVerifiableService(QueryGetVerifiableServiceRequest) returns (QueryGetVerifiableServiceResponse) {
     option (google.api.http).get = "/vs/v1/get";
   }

@@ -19,6 +19,7 @@ type Keeper struct {
 	// authority is the council account.
 	authority []byte
 
+	account types.AccountKeeper
 	bank    types.BankKeeper
 	staking types.StakingKeeper
 	xr      types.ExchangeRateKeeper
@@ -37,6 +38,7 @@ func NewKeeper(
 	cdc codec.Codec,
 	addressCodec address.Codec,
 	authority []byte,
+	account types.AccountKeeper,
 	bank types.BankKeeper,
 	staking types.StakingKeeper,
 	xr types.ExchangeRateKeeper,
@@ -51,6 +53,7 @@ func NewKeeper(
 		cdc:          cdc,
 		addressCodec: addressCodec,
 		authority:    authority,
+		account:      account,
 		bank:         bank,
 		staking:      staking,
 		xr:           xr,

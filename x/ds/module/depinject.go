@@ -8,6 +8,7 @@ import (
 	"cosmossdk.io/depinject/appconfig"
 	"github.com/cosmos/cosmos-sdk/codec"
 	authtypes "github.com/cosmos/cosmos-sdk/x/auth/types"
+	banktypes "github.com/cosmos/cosmos-sdk/x/bank/types"
 
 	"github.com/verana-labs/verana-node/x/ds/keeper"
 	"github.com/verana-labs/verana-node/x/ds/types"
@@ -33,6 +34,7 @@ type ModuleInputs struct {
 	Cdc          codec.Codec
 	AddressCodec address.Codec
 
+	AccountKeeper      types.AccountKeeper
 	BankKeeper         types.BankKeeper
 	StakingKeeper      types.StakingKeeper
 	ExchangeRateKeeper types.ExchangeRateKeeper
@@ -43,6 +45,8 @@ type ModuleOutputs struct {
 
 	DsKeeper keeper.Keeper
 	Module   appmodule.AppModule
+	// x/bank applies it to every send
+	SendRestriction banktypes.SendRestrictionFn
 }
 
 func ProvideModule(in ModuleInputs) ModuleOutputs {
@@ -50,8 +54,8 @@ func ProvideModule(in ModuleInputs) ModuleOutputs {
 		panic("x/ds requires an explicit authority")
 	}
 	authority := authtypes.NewModuleAddressOrBech32Address(in.Config.Authority)
-	k := keeper.NewKeeper(in.StoreService, in.Cdc, in.AddressCodec, authority, in.BankKeeper, in.StakingKeeper, in.ExchangeRateKeeper)
+	k := keeper.NewKeeper(in.StoreService, in.Cdc, in.AddressCodec, authority, in.AccountKeeper, in.BankKeeper, in.StakingKeeper, in.ExchangeRateKeeper)
 	m := NewAppModule(in.Cdc, k)
 
-	return ModuleOutputs{DsKeeper: k, Module: m}
+	return ModuleOutputs{DsKeeper: k, Module: m, SendRestriction: keeper.PoolSendRestriction}
 }

@@ -14,6 +14,7 @@ import (
 	detypes "github.com/verana-labs/verana-node/x/de/types"
 	"github.com/verana-labs/verana-node/x/di/types"
 	vstypes "github.com/verana-labs/verana-node/x/vs/types"
+	xrtypes "github.com/verana-labs/verana-node/x/xr/types"
 )
 
 func storeMsg(signer string, d []byte, vsID uint64, expires *time.Time) *types.MsgStoreDigest {
@@ -174,4 +175,125 @@ func TestStoreCredentialDigest(t *testing.T) {
 	require.ErrorIs(t, f.keeper.StoreCredentialDigest(f.ctx, digest(3), 10, 7, exp.Add(time.Millisecond)), types.ErrInvalidExpires)
 	require.ErrorIs(t, f.keeper.StoreCredentialDigest(f.ctx, digest(3), 10, 7, time.Date(10000, 1, 1, 0, 0, 0, 0, time.UTC)), types.ErrInvalidExpires)
 	require.Equal(t, 1, queueLen(t, f))
+}
+
+// feeFixture is a fixture whose digest_creation_fee is 10 minor fiat units, priced at 3 native units each.
+func feeFixture(t *testing.T) *fixture {
+	t.Helper()
+	f := initFixture(t)
+	f.xr.Rate = 3
+	f.bank.Fund(f.de.payer, 1000)
+	require.NoError(t, f.keeper.SetParams(f.ctx, types.Params{DigestCreationFee: 10}))
+	return f
+}
+
+func TestStoreDigest_CreationFee(t *testing.T) {
+	fee := sdk.NewCoins(sdk.NewInt64Coin("uvna", 30))
+	spendOf := func(f *fixture) []debit { return f.de.debits }
+
+	t.Run("group path pays from the funding account and counts no spend", func(t *testing.T) {
+		f := feeFixture(t)
+		_, err := f.ms.StoreDigest(f.ctx, storeMsg(corpA, digest(1), 10, nil))
+		require.NoError(t, err)
+		require.Equal(t, []debit{{1, detypes.MsgType_MSG_TYPE_STORE_DIGEST, fee}}, spendOf(f))
+		require.Equal(t, fee, f.bank.Sent("ds"))
+		require.Equal(t, f.de.payer, f.bank.Sends[0].From)
+		require.Empty(t, f.de.delegateSpent)
+		require.Empty(t, f.de.vsSpent)
+		ev := lastEvent(f.ctx, types.EventTypeStoreDigest)
+		require.Equal(t, "30", ev[types.AttributeKeyCreationFee])
+		require.Equal(t, f.de.payer.String(), ev[types.AttributeKeyFundingAccount])
+	})
+
+	t.Run("delegate path counts the fee in the delegate spend", func(t *testing.T) {
+		f := feeFixture(t)
+		f.allow(1, delegate, detypes.MsgType_MSG_TYPE_STORE_DIGEST)
+		_, err := f.ms.StoreDigest(f.ctx, storeMsg(delegate, digest(1), 10, nil))
+		require.NoError(t, err)
+		require.Equal(t, []sdk.Coins{fee}, f.de.delegateSpent)
+		require.Empty(t, f.de.vsSpent)
+		require.Equal(t, fee, f.bank.Sent("ds"))
+	})
+
+	t.Run("VS account path counts the fee in the budget of the entry", func(t *testing.T) {
+		f := feeFixture(t)
+		_, err := f.ms.StoreDigest(f.ctx, storeMsg(vsAccount, digest(1), 10, nil))
+		require.NoError(t, err)
+		require.Equal(t, map[uint64]sdk.Coins{10: fee}, f.de.vsSpent)
+		require.Empty(t, f.de.delegateSpent)
+		require.Equal(t, fee, f.bank.Sent("ds"))
+	})
+
+	t.Run("an entry that exists pays nothing and reads no rate", func(t *testing.T) {
+		f := feeFixture(t)
+		_, err := f.ms.StoreDigest(f.ctx, storeMsg(corpA, digest(1), 10, nil))
+		require.NoError(t, err)
+		f.xr.Priced, f.xr.Err = nil, xrtypes.ErrExchangeRateExpired
+		f.de.debits, f.bank.Sends = nil, nil
+		f.ctx = f.ctx.WithEventManager(sdk.NewEventManager())
+
+		_, err = f.ms.StoreDigest(f.ctx, &types.MsgStoreDigest{Corporation: corpC, Signer: corpC, Digest: digest(1), VsId: 30})
+		require.NoError(t, err)
+		require.Empty(t, f.xr.Priced)
+		require.Empty(t, f.de.debits)
+		require.Empty(t, f.bank.Sends)
+		require.Nil(t, lastEvent(f.ctx, types.EventTypeStoreDigest))
+	})
+
+	t.Run("a due entry that is not swept yet counts as absent", func(t *testing.T) {
+		f := feeFixture(t)
+		exp := f.now.Add(time.Hour)
+		_, err := f.ms.StoreDigest(f.ctx, storeMsg(corpA, digest(1), 10, &exp))
+		require.NoError(t, err)
+		f.ctx = f.ctx.WithBlockTime(exp).WithEventManager(sdk.NewEventManager())
+		_, err = f.ms.StoreDigest(f.ctx, storeMsg(corpA, digest(1), 10, nil))
+		require.NoError(t, err)
+		require.Len(t, f.bank.Sends, 2)
+	})
+
+	t.Run("a fee of 0 reads no rate and debits nothing", func(t *testing.T) {
+		f := feeFixture(t)
+		require.NoError(t, f.keeper.SetParams(f.ctx, types.DefaultParams()))
+		f.xr.Err = xrtypes.ErrExchangeRateExpired
+		_, err := f.ms.StoreDigest(f.ctx, storeMsg(corpA, digest(1), 10, nil))
+		require.NoError(t, err)
+		require.Empty(t, f.de.debits)
+		require.Empty(t, f.bank.Sends)
+		ev := lastEvent(f.ctx, types.EventTypeStoreDigest)
+		require.Equal(t, "0", ev[types.AttributeKeyCreationFee])
+		require.NotContains(t, ev, types.AttributeKeyFundingAccount)
+	})
+
+	refused := map[string]struct {
+		setup func(*fixture)
+		err   error
+	}{
+		"a fee greater than 0 needs a usable rate": {func(f *fixture) { f.xr.Err = xrtypes.ErrExchangeRateExpired }, xrtypes.ErrExchangeRateExpired},
+		"no funding account can pay":               {func(f *fixture) { f.de.debitErr = detypes.ErrNoFundingAccount }, detypes.ErrNoFundingAccount},
+	}
+	for name, tc := range refused {
+		t.Run(name, func(t *testing.T) {
+			f := feeFixture(t)
+			tc.setup(f)
+			_, err := f.ms.StoreDigest(f.ctx, storeMsg(corpA, digest(1), 10, nil))
+			require.ErrorIs(t, err, tc.err)
+			require.Empty(t, f.bank.Sends)
+			has, err := f.keeper.Digests.Has(f.ctx, digest(1))
+			require.NoError(t, err)
+			require.False(t, has, "a refused store writes nothing")
+		})
+	}
+}
+
+// A digest stored for an issuance, by the module call, pays no creation fee.
+func TestStoreCredentialDigest_PaysNoFee(t *testing.T) {
+	f := feeFixture(t)
+	f.xr.Err = xrtypes.ErrExchangeRateExpired
+	require.NoError(t, f.keeper.StoreCredentialDigest(f.ctx, digest(1), 10, 7, f.now.Add(time.Hour)))
+	require.Empty(t, f.xr.Priced)
+	require.Empty(t, f.de.debits)
+	require.Empty(t, f.bank.Sends)
+	has, err := f.keeper.Digests.Has(f.ctx, digest(1))
+	require.NoError(t, err)
+	require.True(t, has)
 }

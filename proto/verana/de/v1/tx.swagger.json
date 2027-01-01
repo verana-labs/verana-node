@@ -151,6 +151,40 @@
           "Msg"
         ]
       }
+    },
+    "/verana.de.v1.Msg/UpdateParams": {
+      "post": {
+        "summary": "[MOD-DE-MSG-12] Update Module Parameters, executed through a council proposal.",
+        "operationId": "Msg_UpdateParams",
+        "responses": {
+          "200": {
+            "description": "A successful response.",
+            "schema": {
+              "$ref": "#/definitions/verana.de.v1.MsgUpdateParamsResponse"
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "schema": {
+              "$ref": "#/definitions/google.rpc.Status"
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "body",
+            "description": "[MOD-DE-MSG-12] MsgUpdateParams updates the Delegation parameters.",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/verana.de.v1.MsgUpdateParams"
+            }
+          }
+        ],
+        "tags": [
+          "Msg"
+        ]
+      }
     }
   },
   "definitions": {
@@ -391,6 +425,40 @@
       ],
       "default": "MSG_TYPE_UNSPECIFIED",
       "description": "MsgType enumerates the delegable messages of the VPR. Numbers are stable and\nonly ever appended to."
+    },
+    "verana.de.v1.MsgUpdateParams": {
+      "type": "object",
+      "properties": {
+        "signer": {
+          "type": "string",
+          "description": "signer is the council account."
+        },
+        "params": {
+          "$ref": "#/definitions/verana.de.v1.Params",
+          "description": "params carries the values of the parameters named in keys; its other\nfields are ignored."
+        },
+        "keys": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "keys names the parameters to update, by their field name in params."
+        }
+      },
+      "description": "[MOD-DE-MSG-12] MsgUpdateParams updates the Delegation parameters."
+    },
+    "verana.de.v1.MsgUpdateParamsResponse": {
+      "type": "object",
+      "description": "MsgUpdateParamsResponse defines the response structure for executing a\nMsgUpdateParams message."
+    },
+    "verana.de.v1.Params": {
+      "type": "object",
+      "properties": {
+        "vs_account_fee_period": {
+          "type": "string"
+        }
+      },
+      "description": "Params holds the Delegation group of GlobalVariables."
     }
   }
 }

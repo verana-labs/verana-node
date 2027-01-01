@@ -2,6 +2,7 @@ package keeper
 
 import (
 	"context"
+	"time"
 
 	errorsmod "cosmossdk.io/errors"
 	sdk "github.com/cosmos/cosmos-sdk/types"
@@ -52,15 +53,15 @@ func (k msgServer) SlashParticipationTrustDeposit(goCtx context.Context, msg *ty
 	if err != nil {
 		return nil, err
 	}
+	var branch []uint64
 	if co.Id != controller {
 		if msg.Exclude {
 			return nil, errorsmod.Wrapf(types.ErrNotEcosystemController, "only the controller of ecosystem %d excludes", cs.EcosystemId)
 		}
-		ok, err := k.validatorAncestorOf(ctx, &d, cs.EcosystemId, co.Id)
-		if err != nil {
+		if branch, err = k.validatorAncestorOf(ctx, &d, cs.EcosystemId, co.Id); err != nil {
 			return nil, err
 		}
-		if !ok {
+		if len(branch) == 0 {
 			return nil, errorsmod.Wrapf(types.ErrNotAuthorized,
 				"corporation %d is neither an active validator ancestor of participation %s nor the controller of ecosystem %d", co.Id, p.String(), cs.EcosystemId)
 		}
@@ -91,14 +92,13 @@ func (k msgServer) SlashParticipationTrustDeposit(goCtx context.Context, msg *ty
 	}
 	ev.Emit(ctx)
 
-	for _, id := range d.AccreditationIds {
-		r, err := k.GetStoredAccreditation(ctx, id)
-		if err != nil {
+	revoke := branch
+	if co.Id == controller {
+		if revoke, err = k.validatedEntries(ctx, &d, now); err != nil {
 			return nil, err
 		}
-		if r.EffectiveFrom == 0 || r.Due(now) {
-			continue
-		}
+	}
+	for _, id := range revoke {
 		ev, err := k.revokeAccreditation(ctx, id, now)
 		if err != nil {
 			return nil, err
@@ -108,32 +108,56 @@ func (k msgServer) SlashParticipationTrustDeposit(goCtx context.Context, msg *ty
 	return &types.MsgSlashParticipationTrustDepositResponse{}, nil
 }
 
-// validatorAncestorOf is Option #1 of [MOD-AC-MSG-12-2-2]: corporationID, not
-// barred in the ecosystem, holds an active validator ancestor of a validated
-// entry of the participation. A barred ancestor gets the bar error.
-func (k Keeper) validatorAncestorOf(ctx sdk.Context, d *tdtypes.ParticipationTrustDeposit, ecosystemID, corporationID uint64) (bool, error) {
-	now := ctx.BlockTime()
+// validatedEntries returns the validated entries of d that are not awaiting the expiry sweep.
+func (k Keeper) validatedEntries(ctx sdk.Context, d *tdtypes.ParticipationTrustDeposit, now time.Time) ([]uint64, error) {
+	var ids []uint64
 	for _, id := range d.AccreditationIds {
 		r, err := k.GetStoredAccreditation(ctx, id)
 		if err != nil {
-			return false, err
+			return nil, err
 		}
-		if r.EffectiveFrom == 0 || r.ValidatorAccreditationId == 0 || r.Due(now) {
+		if r.EffectiveFrom != 0 && !r.Due(now) {
+			ids = append(ids, id)
+		}
+	}
+	return ids, nil
+}
+
+// validatorAncestorOf is Option #1 of [MOD-AC-MSG-12-2-2]: it returns the
+// validated entries of the participation whose walk reaches an active entry of
+// corporationID, none when corporationID is no validator ancestor. A
+// corporation barred in the ecosystem gets the bar error.
+func (k Keeper) validatorAncestorOf(ctx sdk.Context, d *tdtypes.ParticipationTrustDeposit, ecosystemID, corporationID uint64) ([]uint64, error) {
+	now := ctx.BlockTime()
+	entries, err := k.validatedEntries(ctx, d, now)
+	if err != nil {
+		return nil, err
+	}
+	var branch []uint64
+	for _, id := range entries {
+		r, err := k.GetStoredAccreditation(ctx, id)
+		if err != nil {
+			return nil, err
+		}
+		if r.ValidatorAccreditationId == 0 {
 			continue
 		}
 		ok, err := k.activeAncestor(ctx, id, &r, now, func(_ uint64, _ *types.AccreditationRecord, owner uint64) (bool, error) {
 			return owner == corporationID, nil
 		})
 		if err != nil {
-			return false, err
+			return nil, err
 		}
 		if ok {
-			err := k.td.CheckEcosystemBar(ctx, ecosystemID, corporationID)
-			if errorsmod.IsOf(err, tdtypes.ErrEcosystemBarred) {
-				err = errorsmod.Wrap(err, "a barred validator ancestor does not slash")
-			}
-			return err == nil, err
+			branch = append(branch, id)
 		}
 	}
-	return false, nil
+	if len(branch) == 0 {
+		return nil, nil
+	}
+	err = k.td.CheckEcosystemBar(ctx, ecosystemID, corporationID)
+	if errorsmod.IsOf(err, tdtypes.ErrEcosystemBarred) {
+		err = errorsmod.Wrap(err, "a barred validator ancestor does not slash")
+	}
+	return branch, err
 }

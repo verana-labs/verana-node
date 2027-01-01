@@ -51,7 +51,7 @@ func (ms msgServer) IncreaseActiveGovernanceFrameworkVersion(goCtx context.Conte
 	}
 
 	// A document for subject.language MUST exist on this version.
-	hasDefaultLang, err := ms.GFDocumentByGFVLang.Has(ctx, collections.Join(gfv.Id, sub.language))
+	hasDefaultLang, err := ms.GFDocumentByGFVLang.Has(ctx, collections.Join(gfv.Id, types.LanguageKey(sub.language)))
 	if err != nil {
 		return nil, fmt.Errorf("lookup gfd: %w", err)
 	}
@@ -62,7 +62,7 @@ func (ms msgServer) IncreaseActiveGovernanceFrameworkVersion(goCtx context.Conte
 		return nil, err
 	}
 
-	now := ctx.BlockTime()
+	now := ctx.BlockTime().Truncate(time.Second)
 	deadline := now.Add(msg.AcceptanceGrace)
 	gfv.ActiveSince = &now
 	if err := ms.GFVersion.Set(ctx, gfv.Id, gfv); err != nil {
@@ -121,7 +121,7 @@ func (ms msgServer) increaseActiveNetworkVersion(ctx sdk.Context, msg *types.Msg
 		return nil, err
 	}
 
-	now := ctx.BlockTime()
+	now := ctx.BlockTime().Truncate(time.Second)
 	deadline := now.Add(msg.AcceptanceGrace)
 	gfv.ActiveSince = &now
 	if err := ms.GFVersion.Set(ctx, gfv.Id, gfv); err != nil {

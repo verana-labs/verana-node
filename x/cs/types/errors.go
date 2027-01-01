@@ -17,4 +17,5 @@ var (
 	ErrEcosystemNotControlled   = sdkerrors.Register(ModuleName, 1107, "corporation does not control the ecosystem")
 	ErrArchiveState             = sdkerrors.Register(ModuleName, 1108, "credential schema already in the target archive state")
 	ErrRootAccreditations       = sdkerrors.Register(ModuleName, 1109, "root accreditation list out of step")
+	ErrIDCounterExhausted       = sdkerrors.Register(ModuleName, 1110, "id counter is exhausted")
 )

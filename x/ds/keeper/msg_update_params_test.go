@@ -26,6 +26,9 @@ func TestMsgUpdateParams(t *testing.T) {
 		edit(&p)
 		return p
 	}
+	update := func(p types.Params, keys ...string) *types.MsgUpdateParams {
+		return &types.MsgUpdateParams{Signer: authority, Params: p, Keys: keys}
+	}
 	testCases := []struct {
 		name   string
 		input  *types.MsgUpdateParams
@@ -33,44 +36,81 @@ func TestMsgUpdateParams(t *testing.T) {
 	}{
 		{
 			name:   "invalid signer",
-			input:  &types.MsgUpdateParams{Signer: "invalid", Params: types.DefaultParams()},
+			input:  &types.MsgUpdateParams{Signer: "invalid", Params: types.DefaultParams(), Keys: []string{"council_budget"}},
 			expErr: types.ErrInvalidSigner,
 		},
 		{
-			name:   "empty params",
-			input:  &types.MsgUpdateParams{Signer: authority, Params: types.Params{}},
+			name:   "no keys",
+			input:  update(types.DefaultParams()),
+			expErr: types.ErrInvalidParams,
+		},
+		{
+			name:   "unknown key",
+			input:  update(types.DefaultParams(), "council_budget", "council_account"),
+			expErr: types.ErrInvalidParams,
+		},
+		{
+			name:   "empty value",
+			input:  update(types.Params{}, "council_budget"),
 			expErr: types.ErrInvalidParams,
 		},
 		{
 			name: "resulting min uptime above target",
-			input: &types.MsgUpdateParams{Signer: authority, Params: withEdit(func(p *types.Params) {
+			input: update(withEdit(func(p *types.Params) {
 				p.ValidatorMinUptime = math.LegacyMustNewDecFromStr("0.995")
-			})},
+			}), "validator_min_uptime"),
 			expErr: types.ErrInvalidParams,
 		},
 		{
 			name: "foundation account blocked",
-			input: &types.MsgUpdateParams{Signer: authority, Params: withEdit(func(p *types.Params) {
+			input: update(withEdit(func(p *types.Params) {
 				p.FoundationAccount = blocked
-			})},
+			}), "foundation_account"),
+			expErr: types.ErrInvalidParams,
+		},
+		{
+			name: "foundation account the distribution pool",
+			input: update(withEdit(func(p *types.Params) {
+				p.FoundationAccount = moduleAccount(types.ModuleName)
+			}), "foundation_account"),
+			expErr: types.ErrInvalidParams,
+		},
+		{
+			name: "foundation account a module account",
+			input: update(withEdit(func(p *types.Params) {
+				p.FoundationAccount = moduleAccount("transfer")
+			}), "foundation_account"),
+			expErr: types.ErrInvalidParams,
+		},
+		{
+			name: "foundation account the community pool escrow",
+			input: update(withEdit(func(p *types.Params) {
+				p.FoundationAccount = moduleAccount("protocolpool_escrow")
+			}), "foundation_account"),
 			expErr: types.ErrInvalidParams,
 		},
 		{
 			name: "foundation_budget raised with the placeholder account",
-			input: &types.MsgUpdateParams{Signer: authority, Params: withEdit(func(p *types.Params) {
+			input: update(withEdit(func(p *types.Params) {
 				p.FoundationBudget = math.LegacyMustNewDecFromStr("200000")
-			})},
+			}), "foundation_budget"),
 			expErr: types.ErrInvalidParams,
 		},
 		{
+			name: "foundation account the community pool",
+			input: update(withEdit(func(p *types.Params) {
+				p.FoundationAccount = moduleAccount("protocolpool")
+			}), "foundation_account"),
+		},
+		{
 			name: "all good",
-			input: &types.MsgUpdateParams{Signer: authority, Params: withEdit(func(p *types.Params) {
+			input: update(withEdit(func(p *types.Params) {
 				p.ValidatorNodeBudget = math.LegacyMustNewDecFromStr("5000")
 				p.CouncilBudget = math.LegacyMustNewDecFromStr("100000")
 				p.FoundationBudget = math.LegacyMustNewDecFromStr("200000")
 				p.FoundationAccount = authority
 				p.UnbondingPeriod = 14 * 24 * time.Hour
-			})},
+			}), "validator_node_budget", "council_budget", "foundation_budget", "foundation_account", "unbonding_period"),
 		},
 	}
 
@@ -92,6 +132,35 @@ func TestMsgUpdateParams(t *testing.T) {
 	}
 }
 
+func moduleAccount(name string) string {
+	return sdk.AccAddress(authtypes.NewModuleAddress(name)).String()
+}
+
+func TestMsgUpdateParams_TwoUpdatesFromOneSnapshot(t *testing.T) {
+	f := initFixture(t)
+	ms := keeper.NewMsgServerImpl(f.keeper)
+	authority := f.authority(t)
+
+	snapshot, err := f.keeper.Params.Get(f.ctx)
+	require.NoError(t, err)
+	node := snapshot
+	node.ValidatorNodeBudget = math.LegacyMustNewDecFromStr("5000")
+	council := snapshot
+	council.CouncilBudget = math.LegacyMustNewDecFromStr("100000")
+
+	_, err = ms.UpdateParams(f.ctx, &types.MsgUpdateParams{Signer: authority, Params: node, Keys: []string{"validator_node_budget"}})
+	require.NoError(t, err)
+	_, err = ms.UpdateParams(f.ctx, &types.MsgUpdateParams{Signer: authority, Params: council, Keys: []string{"council_budget"}})
+	require.NoError(t, err)
+
+	want := snapshot
+	want.ValidatorNodeBudget = node.ValidatorNodeBudget
+	want.CouncilBudget = council.CouncilBudget
+	got, err := f.keeper.Params.Get(f.ctx)
+	require.NoError(t, err)
+	require.Equal(t, want, got)
+}
+
 func TestMsgUpdateParams_Event(t *testing.T) {
 	f := initFixture(t)
 	ms := keeper.NewMsgServerImpl(f.keeper)
@@ -100,7 +169,7 @@ func TestMsgUpdateParams_Event(t *testing.T) {
 
 	p := types.DefaultParams()
 	p.BondingEnabled = true
-	_, err := ms.UpdateParams(ctx, &types.MsgUpdateParams{Signer: authority, Params: p})
+	_, err := ms.UpdateParams(ctx, &types.MsgUpdateParams{Signer: authority, Params: p, Keys: []string{"bonding_enabled"}})
 	require.NoError(t, err)
 
 	attrs := map[string]string{}

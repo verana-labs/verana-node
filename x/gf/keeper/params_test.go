@@ -40,6 +40,8 @@ func newFreshKeeperWithoutParams(t testing.TB) (gfkeeper.Keeper, sdk.Context) {
 		log.NewNopLogger(),
 		authority.String(),
 		mockDelegation{},
+		keepertest.NewRateFake(),
+		keepertest.NewBankFake(),
 	)
 	k.SetEcosystemKeeper(&mockEcosystem{})
 	k.SetCorporationKeeper(&mockCorporation{})

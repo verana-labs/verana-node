@@ -27,6 +27,8 @@ import (
 	cschema "github.com/verana-labs/verana-node/x/cs/types"
 )
 
+// The local genesis account. SendFunds from COOLUSER_ADDRESS draws on the faucet (PlatformFaucet);
+// on a keyring without cooluser, NewClient names the faucet, or a signer it funds, cooluser.
 const (
 	COOLUSER_ADDRESS = "verana16mzeyu9l6kua2cdg9x0jk5g6e7h0kk8q6uadu4"
 	COOLUSER_NAME    = "cooluser"
@@ -194,8 +196,7 @@ func ExecGroupProposal(
 		return fmt.Errorf("failed to broadcast ExecGroupProposal: %w", err)
 	}
 
-	fmt.Print("ExecGroupProposal:\n\n")
-	fmt.Println(txResp)
+	fmt.Printf("ExecGroupProposal: tx %s code %d\n", txResp.TxResponse.TxHash, txResp.TxResponse.Code)
 
 	if txResp.TxResponse.Code != 0 {
 		return fmt.Errorf("ExecGroupProposal failed with code %d: %s",
@@ -364,8 +365,7 @@ func CreateEcosystemWithAuthority(
 		return "", fmt.Errorf("failed to broadcast CreateEcosystem: %w", err)
 	}
 
-	fmt.Print("CreateEcosystemWithAuthority:\n\n")
-	fmt.Println(txResp)
+	fmt.Printf("CreateEcosystemWithAuthority: tx %s code %d\n", txResp.TxResponse.TxHash, txResp.TxResponse.Code)
 
 	if txResp.TxResponse.Code != 0 {
 		return "", fmt.Errorf("CreateEcosystem failed with code %d: %s",
@@ -426,8 +426,7 @@ func AddGFDWithAuthority(
 		return fmt.Errorf("failed to broadcast AddGFD: %w", err)
 	}
 
-	fmt.Print("AddGFDWithAuthority:\n\n")
-	fmt.Println(txResp)
+	fmt.Printf("AddGFDWithAuthority: tx %s code %d\n", txResp.TxResponse.TxHash, txResp.TxResponse.Code)
 
 	if txResp.TxResponse.Code != 0 {
 		return fmt.Errorf("AddGFD failed with code %d: %s",
@@ -462,8 +461,7 @@ func IncreaseActiveGFVersionWithAuthority(
 		return fmt.Errorf("failed to broadcast IncreaseActiveGFVersion: %w", err)
 	}
 
-	fmt.Print("IncreaseActiveGFVersionWithAuthority:\n\n")
-	fmt.Println(txResp)
+	fmt.Printf("IncreaseActiveGFVersionWithAuthority: tx %s code %d\n", txResp.TxResponse.TxHash, txResp.TxResponse.Code)
 
 	if txResp.TxResponse.Code != 0 {
 		return fmt.Errorf("IncreaseActiveGFVersion failed with code %d: %s",
@@ -503,8 +501,7 @@ func UpdateEcosystemWithAuthority(
 		return fmt.Errorf("failed to broadcast UpdateEcosystem: %w", err)
 	}
 
-	fmt.Print("UpdateEcosystemWithAuthority:\n\n")
-	fmt.Println(txResp)
+	fmt.Printf("UpdateEcosystemWithAuthority: tx %s code %d\n", txResp.TxResponse.TxHash, txResp.TxResponse.Code)
 
 	if txResp.TxResponse.Code != 0 {
 		return fmt.Errorf("UpdateEcosystem failed with code %d: %s",
@@ -540,8 +537,7 @@ func ArchiveEcosystemWithAuthority(
 		return fmt.Errorf("failed to broadcast ArchiveEcosystem: %w", err)
 	}
 
-	fmt.Print("ArchiveEcosystemWithAuthority:\n\n")
-	fmt.Println(txResp)
+	fmt.Printf("ArchiveEcosystemWithAuthority: tx %s code %d\n", txResp.TxResponse.TxHash, txResp.TxResponse.Code)
 
 	if txResp.TxResponse.Code != 0 {
 		return fmt.Errorf("ArchiveEcosystem failed with code %d: %s",
@@ -576,8 +572,7 @@ func UpdateCorporationWithAuthority(
 		return fmt.Errorf("failed to broadcast UpdateCorporation: %w", err)
 	}
 
-	fmt.Print("UpdateCorporationWithAuthority:\n\n")
-	fmt.Println(txResp)
+	fmt.Printf("UpdateCorporationWithAuthority: tx %s code %d\n", txResp.TxResponse.TxHash, txResp.TxResponse.Code)
 
 	if txResp.TxResponse.Code != 0 {
 		return fmt.Errorf("UpdateCorporation failed with code %d: %s",
@@ -627,8 +622,7 @@ func CreateCredentialSchemaWithAuthority(
 		return "", fmt.Errorf("failed to broadcast CreateCredentialSchema: %w", err)
 	}
 
-	fmt.Print("CreateCredentialSchemaWithAuthority:\n\n")
-	fmt.Println(txResp)
+	fmt.Printf("CreateCredentialSchemaWithAuthority: tx %s code %d\n", txResp.TxResponse.TxHash, txResp.TxResponse.Code)
 
 	if txResp.TxResponse.Code != 0 {
 		return "", fmt.Errorf("CreateCredentialSchema failed with code %d: %s",
@@ -691,8 +685,7 @@ func UpdateCredentialSchemaWithAuthority(
 		return fmt.Errorf("failed to broadcast UpdateCredentialSchema: %w", err)
 	}
 
-	fmt.Print("UpdateCredentialSchemaWithAuthority:\n\n")
-	fmt.Println(txResp)
+	fmt.Printf("UpdateCredentialSchemaWithAuthority: tx %s code %d\n", txResp.TxResponse.TxHash, txResp.TxResponse.Code)
 
 	if txResp.TxResponse.Code != 0 {
 		return fmt.Errorf("UpdateCredentialSchema failed with code %d: %s",
@@ -728,8 +721,7 @@ func ArchiveCredentialSchemaWithAuthority(
 		return fmt.Errorf("failed to broadcast ArchiveCredentialSchema: %w", err)
 	}
 
-	fmt.Print("ArchiveCredentialSchemaWithAuthority:\n\n")
-	fmt.Println(txResp)
+	fmt.Printf("ArchiveCredentialSchemaWithAuthority: tx %s code %d\n", txResp.TxResponse.TxHash, txResp.TxResponse.Code)
 
 	if txResp.TxResponse.Code != 0 {
 		return fmt.Errorf("ArchiveCredentialSchema failed with code %d: %s",

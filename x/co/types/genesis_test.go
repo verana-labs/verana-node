@@ -1,6 +1,7 @@
 package types_test
 
 import (
+	"math"
 	"strings"
 	"testing"
 	"time"
@@ -46,6 +47,10 @@ func TestGenesis_Validate(t *testing.T) {
 	good.Corporations[1].AcceptanceDeadline = &deadline
 	require.NoError(t, good.Validate())
 
+	// A corporation with no entry of its own has vs_id 0.
+	good.Corporations[0].VsId = 0
+	require.NoError(t, good.Validate())
+
 	one := func(mut func(*types.Corporation)) []types.Corporation {
 		c := validCorp(1, addrA)
 		mut(&c)
@@ -62,8 +67,8 @@ func TestGenesis_Validate(t *testing.T) {
 		"dup addr":                     {[]types.Corporation{validCorp(1, addrA), validCorp(2, addrA)}, 2, types.ErrPolicyAddressAlreadyBound},
 		"dup addr in another spelling": {[]types.Corporation{validCorp(1, addrA), validCorp(2, strings.ToUpper(addrA))}, 2, types.ErrPolicyAddressAlreadyBound},
 		"bad addr":                     {one(func(c *types.Corporation) { c.PolicyAddress = "cosmos1a" }), 1, nil},
-		"no vs_id":                     {one(func(c *types.Corporation) { c.VsId = 0 }), 1, types.ErrInvalidVsID},
 		"bad lang":                     {one(func(c *types.Corporation) { c.Language = "!!" }), 1, types.ErrInvalidLanguage},
+		"underscore lang":              {one(func(c *types.Corporation) { c.Language = "en_US" }), 1, types.ErrInvalidLanguage},
 		"zero created":                 {one(func(c *types.Corporation) { c.Created = time.Time{} }), 1, types.ErrInvalidTimestamp},
 		"sub-second created":           {one(func(c *types.Corporation) { c.Created = time.Unix(1, 5) }), 1, types.ErrInvalidTimestamp},
 		"sub-second deadline":          {one(func(c *types.Corporation) { c.AcceptanceDeadline = &subSecond }), 1, types.ErrInvalidTimestamp},
@@ -72,6 +77,7 @@ func TestGenesis_Validate(t *testing.T) {
 		"sponsor of itself":            {one(func(c *types.Corporation) { c.SponsorCorporationId = 1 }), 1, types.ErrInvalidSponsor},
 		"unknown sponsor":              {one(func(c *types.Corporation) { c.SponsorCorporationId = 2 }), 1, types.ErrInvalidSponsor},
 		"counter below the highest id": {[]types.Corporation{validCorp(1, addrA), validCorp(2, addrB)}, 1, types.ErrInvalidCounter},
+		"exhausted counter":            {nil, math.MaxUint64, types.ErrIDCounterExhausted},
 	}
 	for name, tc := range cases {
 		t.Run(name, func(t *testing.T) {

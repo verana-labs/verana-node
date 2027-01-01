@@ -16,4 +16,6 @@ message Params {
     (gogoproto.nullable) = false,
     (gogoproto.stdduration) = true
   ];
+  // creation fee of a GovernanceFrameworkDocument entry, in minor units of the main fiat currency
+  uint64 gf_document_creation_fee = 2;
 }

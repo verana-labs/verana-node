@@ -52,6 +52,7 @@ type exchange struct {
 	vua           *vuaIssuer
 	msgType       detypes.MsgType
 	depositRate   math.LegacyDec
+	maxTrustFees  *math.Int
 }
 
 // share is what one beneficiary receives ([MOD-AC-MSG-17-4] step 1).
@@ -59,6 +60,14 @@ type share struct {
 	e         *entry
 	toAccount sdk.Coins
 	deposit   math.Int
+}
+
+// fee is the issuance fee of the entry, or its verification fee.
+func (e entry) fee(verification bool) uint64 {
+	if verification {
+		return e.r.VerificationFees
+	}
+	return e.r.IssuanceFees
 }
 
 // referencedEntry loads entry id, which must be a role entry of schemaID.
@@ -272,8 +281,9 @@ func (k Keeper) findBeneficiaries(ctx context.Context, cs *cstypes.CredentialSch
 }
 
 // settleExchange is [MOD-AC-MSG-17-3] and [MOD-AC-MSG-17-4], rounded per
-// share. The amounts debited from the payer's funding account are deducted
-// from the budget of its VS account ([AUTHZ-CHECK-3] step 6).
+// share, the payer's deposit once on their sum. The amounts debited from the
+// payer's funding account are deducted from the budget of its VS account
+// ([AUTHZ-CHECK-3] step 6).
 func (k Keeper) settleExchange(ctx sdk.Context, x *exchange) error {
 	set, err := k.findBeneficiaries(ctx, x.cs, x.verification, x.issuer, x.verifier, ctx.BlockTime())
 	if err != nil {
@@ -288,15 +298,21 @@ func (k Keeper) settleExchange(ctx sdk.Context, x *exchange) error {
 	}
 	rate := x.depositRate
 	floor := func(v math.Int, r math.LegacyDec) math.Int { return math.LegacyNewDecFromInt(v).Mul(r).TruncateInt() }
+	if x.maxTrustFees != nil {
+		sum := math.ZeroInt()
+		for i := range set {
+			sum = sum.Add(floor(math.NewIntFromUint64(set[i].fee(x.verification)), math.LegacyOneDec().Sub(discount)))
+		}
+		if sum.GT(*x.maxTrustFees) {
+			return errorsmod.Wrapf(types.ErrMaxTrustFees, "the trust fees are %s, more than the accepted %s", sum, x.maxTrustFees)
+		}
+	}
 
 	shares := make([]share, 0, len(set))
 	payerDeposit, vuaReward := math.ZeroInt(), math.ZeroInt()
 	var totals sdk.Coins
 	for i := range set {
-		fee := set[i].r.IssuanceFees
-		if x.verification {
-			fee = set[i].r.VerificationFees
-		}
+		fee := set[i].fee(x.verification)
 		if fee == 0 {
 			continue
 		}
@@ -341,9 +357,6 @@ func (k Keeper) settleExchange(ctx sdk.Context, x *exchange) error {
 			return err
 		}
 	}
-	if err := k.mintFrom(ctx, x.payer, funder, payerDeposit); err != nil {
-		return err
-	}
 	if payVua {
 		vuaDeposit := floor(vuaReward, rate)
 		if err := k.credit(ctx, funder, &x.vua.r, nativeCoins(vuaReward.Sub(vuaDeposit))); err != nil {
@@ -352,6 +365,9 @@ func (k Keeper) settleExchange(ctx sdk.Context, x *exchange) error {
 		if err := k.mintFrom(ctx, x.vua.r.Participation(), funder, vuaDeposit); err != nil {
 			return err
 		}
+	}
+	if err := k.mintFrom(ctx, x.payer, funder, payerDeposit); err != nil {
+		return err
 	}
 	return k.de.ConsumeVSAccountSpend(ctx, x.payer.VsId, totals)
 }

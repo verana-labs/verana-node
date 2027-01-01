@@ -3,9 +3,11 @@ package keeper
 import (
 	"errors"
 	"fmt"
+	"math"
 
 	"cosmossdk.io/collections"
 	"cosmossdk.io/core/store"
+	cerrors "cosmossdk.io/errors"
 	"cosmossdk.io/log/v2"
 	"github.com/cosmos/cosmos-sdk/codec"
 	sdk "github.com/cosmos/cosmos-sdk/types"
@@ -52,6 +54,8 @@ type Keeper struct {
 	EcosystemAcceptances collections.Map[collections.Pair[uint64, uint64], types.EcosystemAcceptance]
 
 	delegationKeeper types.DelegationKeeper
+	xrKeeper         types.ExchangeRateKeeper
+	bankKeeper       types.BankKeeper
 	ecoRef           *ecoKeeperRef
 	corpRef          *corpKeeperRef
 }
@@ -62,6 +66,8 @@ func NewKeeper(
 	logger log.Logger,
 	authority string,
 	delegationKeeper types.DelegationKeeper,
+	xrKeeper types.ExchangeRateKeeper,
+	bankKeeper types.BankKeeper,
 ) Keeper {
 	if _, err := sdk.AccAddressFromBech32(authority); err != nil {
 		panic(fmt.Sprintf("invalid authority address: %s", authority))
@@ -84,6 +90,8 @@ func NewKeeper(
 		EcosystemAcceptances:   collections.NewMap(sb, types.EcosystemAcceptanceKey, "ecosystem_acceptance", collections.PairKeyCodec(collections.Uint64Key, collections.Uint64Key), codec.CollValue[types.EcosystemAcceptance](cdc)),
 
 		delegationKeeper: delegationKeeper,
+		xrKeeper:         xrKeeper,
+		bankKeeper:       bankKeeper,
 		ecoRef:           &ecoKeeperRef{K: StubEcosystemKeeper{}},
 		corpRef:          &corpKeeperRef{K: StubCorporationKeeper{}},
 	}
@@ -133,6 +141,10 @@ func (k Keeper) GetNextID(ctx sdk.Context, entityType string) (uint64, error) {
 			return 0, fmt.Errorf("failed to read counter: %w", err)
 		}
 		current = 0
+	}
+	// the counter stays below MaxUint64, which genesis refuses
+	if current >= math.MaxUint64-1 {
+		return 0, cerrors.Wrapf(types.ErrIDCounterExhausted, "%s id counter", entityType)
 	}
 	next := current + 1
 	if err := k.Counter.Set(ctx, entityType, next); err != nil {

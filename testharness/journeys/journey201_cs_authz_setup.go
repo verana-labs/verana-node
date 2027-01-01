@@ -50,19 +50,15 @@ func RunCredentialSchemaAuthzSetupJourney(ctx context.Context, client cosmosclie
 	if err := lib.SendFunds(client, ctx, lib.COOLUSER_ADDRESS, adminAddr, lib.Uvna(fundAmount)); err != nil {
 		return err
 	}
-	waitForTx("cs_admin funding")
 	if err := lib.SendFunds(client, ctx, lib.COOLUSER_ADDRESS, member1Addr, lib.Uvna(fundAmount)); err != nil {
 		return err
 	}
-	waitForTx("cs_member1 funding")
 	if err := lib.SendFunds(client, ctx, lib.COOLUSER_ADDRESS, member2Addr, lib.Uvna(fundAmount)); err != nil {
 		return err
 	}
-	waitForTx("cs_member2 funding")
 	if err := lib.SendFunds(client, ctx, lib.COOLUSER_ADDRESS, delegateAddr, lib.Uvna(fundAmount)); err != nil {
 		return err
 	}
-	waitForTx("cs_delegate funding")
 	fmt.Println("✅ Step 1: Funded all CS accounts with 50 VNA each")
 
 	// =========================================================================
@@ -74,21 +70,20 @@ func RunCredentialSchemaAuthzSetupJourney(ctx context.Context, client cosmosclie
 
 	memberAddresses := []string{adminAddr, member1Addr, member2Addr}
 	corporationDID := fmt.Sprintf("did:example:cs-corp-%d", time.Now().UnixNano())
-	_, policyAddr, err := lib.CreateCorporation(
+	_, policyAddr, _, err := lib.CreateCorporation(
 		client, ctx, adminAccount, memberAddresses,
 		"2",             // threshold
 		300*time.Second, // voting period
 		corporationDID,
 		"en",
 		"https://example.com/cs-corporation-cgf.pdf",
-		"sha384-MzNNbQTWCSUSi0bbz7dbua+RcENv7C6FvlmYJ1Y+I727HsPOHdzwELMYO9Mz68M26",
+		"sha384-MzNNbQTWCSUSi0bbz7dbua+RcENv7C6FvlmYJ1Y+I727HsPOHdzwELMYO9Mz68M2",
 	)
 	if err != nil {
 		return fmt.Errorf("step 2 failed: %w", err)
 	}
 	groupID := uint64(0) // testharness-internal placeholder; downstream journeys treat as opaque string
 	fmt.Printf("✅ Step 2: Registered Corporation with policy address %s\n", policyAddr)
-	waitForTx("CS corporation creation")
 
 	// =========================================================================
 	// Step 3: Fund the group policy address
@@ -99,7 +94,6 @@ func RunCredentialSchemaAuthzSetupJourney(ctx context.Context, client cosmosclie
 		return err
 	}
 	fmt.Printf("✅ Step 3: Funded CS group policy address %s with 50 VNA\n", policyAddr)
-	waitForTx("CS policy funding")
 
 	// =========================================================================
 	// Save results for Journey 202

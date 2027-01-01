@@ -70,6 +70,19 @@ func debitSpend(remaining, amount sdk.Coins) (sdk.Coins, error) {
 	return remaining.Sub(amount...), nil
 }
 
+// resetDelegateCycle starts a new cycle when the current one has ended [AUTHZ-CHECK-1].
+func resetDelegateCycle(da *types.DelegateAuthorization, now time.Time) bool {
+	if da.Expiration == nil || da.Period == nil || *da.Period <= 0 || da.Expiration.After(now) {
+		return false
+	}
+	if len(da.SpendLimit) > 0 {
+		da.RemainingSpend = da.SpendLimit
+	}
+	next := now.Add(*da.Period)
+	da.Expiration = &next
+	return true
+}
+
 // checkDelegateAuthorizationCore performs the period-renewal / expiration +
 // msg_type checks and GF-CHECK-2, and returns the loaded DelegateAuthorization.
 func (k Keeper) checkDelegateAuthorizationCore(
@@ -93,20 +106,12 @@ func (k Keeper) checkDelegateAuthorizationCore(
 	}
 
 	// 2. Expiration / period auto-renewal (AUTHZ-CHECK-1 step 2).
-	if da.Expiration != nil {
-		if da.Period != nil && *da.Period > 0 && !da.Expiration.After(now) {
-			// Period elapsed: reset the spend balance and roll expiration forward.
-			if len(da.SpendLimit) > 0 {
-				da.RemainingSpend = da.SpendLimit
-			}
-			newExp := now.Add(*da.Period)
-			da.Expiration = &newExp
-			if err := k.setDelegateAuthorization(ctx, da); err != nil {
-				return types.DelegateAuthorization{}, errorsmod.Wrap(err, "failed to persist authz renewal")
-			}
-		} else if !da.Expiration.After(now) {
-			return types.DelegateAuthorization{}, types.ErrAuthzExpired
+	if resetDelegateCycle(&da, now) {
+		if err := k.setDelegateAuthorization(ctx, da); err != nil {
+			return types.DelegateAuthorization{}, errorsmod.Wrap(err, "failed to persist authz renewal")
 		}
+	} else if da.Expiration != nil && !da.Expiration.After(now) {
+		return types.DelegateAuthorization{}, types.ErrAuthzExpired
 	}
 
 	// 3. Check that the requested msg type is authorized.

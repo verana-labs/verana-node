@@ -154,7 +154,14 @@
     },
     "verana.ec.v1.Params": {
       "type": "object",
-      "description": "Params defines the parameters for the module."
+      "properties": {
+        "ecosystem_creation_fee": {
+          "type": "string",
+          "format": "uint64",
+          "title": "creation fee of an Ecosystem entry, in minor units of the main fiat currency"
+        }
+      },
+      "description": "Params holds the Ecosystem group of GlobalVariables."
     },
     "verana.ec.v1.QueryGetEcosystemResponse": {
       "type": "object",

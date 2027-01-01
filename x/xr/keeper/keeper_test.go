@@ -40,9 +40,24 @@ func (mockBankKeeper) SpendableCoins(context.Context, sdk.AccAddress) sdk.Coins 
 }
 func (mockBankKeeper) HasSupply(_ context.Context, denom string) bool { return denom != "unknown" }
 
+// epochLength is the length of the epochs of the mock, counted from testNow.
+const epochLength = 24 * time.Hour
+
 type mockTrustDepositKeeper struct{}
 
 func (mockTrustDepositKeeper) MainFiatCurrency(context.Context) string { return "USD" }
+
+func (mockTrustDepositKeeper) EpochAt(_ context.Context, t time.Time) (uint64, error) {
+	if t.Before(testNow) {
+		return 0, nil
+	}
+	return uint64(t.Sub(testNow) / epochLength), nil
+}
+
+// updateMsg updates the entries of createMsg, which use rate_scale 4.
+func updateMsg(signer string, id, rate uint64) *types.MsgUpdateExchangeRate {
+	return &types.MsgUpdateExchangeRate{Signer: signer, Id: id, Rate: rate, RateScale: 4, RateScaleSet: true}
+}
 
 const ibcAtom = "ibc/27394FB092D2ECCD56123C74F36E4C1F926001CEADA9CA97EA622B25F41E5EB2"
 
@@ -115,8 +130,8 @@ func createMsg(t *testing.T, f *fixture) *types.MsgCreateExchangeRate {
 		BaseAsset:        "uverana",
 		QuoteAssetType:   cstypes.PricingAssetType_FIAT,
 		QuoteAsset:       "USD",
-		Rate:             100,
-		RateScale:        2,
+		Rate:             10_000,
+		RateScale:        4,
 		ValidityDuration: 10 * time.Minute,
 	}
 }
@@ -209,28 +224,40 @@ func TestGenesisRate(t *testing.T) {
 	require.Equal(t, uint32(0), scale)
 }
 
-func TestHasGenesisFeeder(t *testing.T) {
+func TestCheckFirstGenesis(t *testing.T) {
 	f := initFixture(t)
-	_, err := f.keeper.HasGenesisFeeder(f.ctx)
-	require.ErrorIs(t, err, types.ErrExchangeRateNotFound)
+	require.ErrorIs(t, f.keeper.CheckFirstGenesis(f.ctx), types.ErrExchangeRateNotFound)
 
 	other := createRate(t, f, createMsg(t, f), true)
-	grantAuthz(t, f, other, testAccount("other feeder"), 0, 0)
+	grantAuthz(t, f, other, testAccount("other feeder"), time.Minute, 100)
 	id := createRate(t, f, genesisPairMsg(t, f), true)
-	found, err := f.keeper.HasGenesisFeeder(f.ctx)
-	require.NoError(t, err)
-	require.False(t, found)
+	require.ErrorContains(t, f.keeper.CheckFirstGenesis(f.ctx), "no feeder")
 
-	grantAuthz(t, f, id, testAccount("feeder"), 0, 100)
-	found, err = f.keeper.HasGenesisFeeder(f.ctx)
-	require.NoError(t, err)
-	require.True(t, found)
+	grantAuthz(t, f, id, testAccount("feeder"), time.Minute, 100)
+	require.NoError(t, f.keeper.CheckFirstGenesis(f.ctx))
 
 	// the authorization ends one hour after it was granted
 	f.at(testNow.Add(time.Hour))
-	found, err = f.keeper.HasGenesisFeeder(f.ctx)
-	require.NoError(t, err)
-	require.False(t, found)
+	require.ErrorContains(t, f.keeper.CheckFirstGenesis(f.ctx), "no feeder")
+}
+
+func TestCheckFirstGenesis_Anchor(t *testing.T) {
+	for name, mutate := range map[string]func(*types.ExchangeRateRecord){
+		"anchor_rate differs":   func(r *types.ExchangeRateRecord) { r.AnchorRate = r.Rate - 1 },
+		"anchor_epoch is not 0": func(r *types.ExchangeRateRecord) { r.AnchorEpoch = 1 },
+	} {
+		t.Run(name, func(t *testing.T) {
+			f := initFixture(t)
+			id := createRate(t, f, genesisPairMsg(t, f), true)
+			grantAuthz(t, f, id, testAccount("feeder"), time.Minute, 100)
+			require.NoError(t, f.keeper.CheckFirstGenesis(f.ctx))
+			xr, err := f.keeper.ExchangeRates.Get(f.ctx, id)
+			require.NoError(t, err)
+			mutate(&xr)
+			require.NoError(t, f.keeper.ExchangeRates.Set(f.ctx, id, xr))
+			require.ErrorContains(t, f.keeper.CheckFirstGenesis(f.ctx), "not its rate")
+		})
+	}
 }
 
 func TestGenesisRateUpdated(t *testing.T) {

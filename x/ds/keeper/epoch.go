@@ -17,11 +17,12 @@ import (
 	tdtypes "github.com/verana-labs/verana-node/x/td/types"
 )
 
-// CountBlock adds the block to the open epoch: a member block for every
-// seated validator in the block's last commit or out of the active set, jailed
-// ones included, and a signed block when the last commit carries its signature.
+// CountBlock adds the block to the open epoch: a member block for every seated
+// validator, jailed or out of the active set included, and a signed block when
+// the last commit carries its signature.
 func (k Keeper) CountBlock(ctx context.Context) error {
-	votes := sdk.UnwrapSDKContext(ctx).VoteInfos()
+	sdkCtx := sdk.UnwrapSDKContext(ctx)
+	votes := sdkCtx.VoteInfos()
 	// the first block of a chain has no last commit to measure, but the epoch has a block
 	if len(votes) == 0 {
 		return k.UnmeasuredBlock.Set(ctx, true)
@@ -50,17 +51,12 @@ func (k Keeper) CountBlock(ctx context.Context) error {
 		if err != nil {
 			return err
 		}
-		// a bonded validator reaches the last commit three blocks after its bonding and is measured from there
-		signed, listed := lastCommit[string(cons)]
-		if !listed && v.IsBonded() {
-			continue
-		}
 		b, err := k.ValidatorBlocks.Get(ctx, op)
 		if err != nil && !errors.Is(err, collections.ErrNotFound) {
 			return err
 		}
 		b.MemberBlocks++
-		if signed {
+		if lastCommit[string(cons)] {
 			b.SignedBlocks++
 		}
 		if err := k.ValidatorBlocks.Set(ctx, op, b); err != nil {
@@ -199,6 +195,9 @@ func (k Keeper) PayoutEpoch(ctx context.Context, epoch uint64) error {
 // validatorPayout is the budget pro-rated to the validator's share of the
 // epoch, docked by its signed-block ratio.
 func validatorPayout(budget math.Int, b types.ValidatorBlocks, epochBlocks uint64, p types.Params) math.Int {
+	if b.MemberBlocks == 0 {
+		return math.ZeroInt()
+	}
 	ratio := math.LegacyNewDecFromInt(math.NewIntFromUint64(b.SignedBlocks)).QuoTruncate(math.LegacyNewDecFromInt(math.NewIntFromUint64(b.MemberBlocks)))
 	var factor math.LegacyDec
 	switch {

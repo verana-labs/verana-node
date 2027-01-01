@@ -58,7 +58,7 @@ func TestMsgGrantDelegateAuthorization_ValidateBasicLimits(t *testing.T) {
 	limit := sdk.NewCoins(sdk.NewInt64Coin("uvna", 10))
 	zero := sdk.Coins{sdk.NewInt64Coin("uvna", 0)}
 	exp := time.Now().Add(time.Hour)
-	day, none := 24*time.Hour, time.Duration(0)
+	day, none, half := 24*time.Hour, time.Duration(0), 1500*time.Millisecond
 	for _, tc := range []struct {
 		name string
 		edit func(*types.MsgGrantDelegateAuthorization)
@@ -77,6 +77,9 @@ func TestMsgGrantDelegateAuthorization_ValidateBasicLimits(t *testing.T) {
 			m.AuthzSpendLimit, m.AuthzSpendLimitPeriod = limit, &day
 		}, sdkerrors.ErrInvalidRequest},
 		{"authz period alone without expiration", func(m *types.MsgGrantDelegateAuthorization) { m.AuthzSpendLimitPeriod = &day }, sdkerrors.ErrInvalidRequest},
+		{"authz period sub-second", func(m *types.MsgGrantDelegateAuthorization) {
+			m.AuthzSpendLimit, m.AuthzSpendLimitPeriod, m.Expiration = limit, &half, &exp
+		}, sdkerrors.ErrInvalidRequest},
 		{"feegrant limit", func(m *types.MsgGrantDelegateAuthorization) { m.FeegrantSpendLimit = limit }, nil},
 		{"feegrant limit zero", func(m *types.MsgGrantDelegateAuthorization) { m.FeegrantSpendLimit = zero }, types.ErrInvalidSpendLimit},
 		{"feegrant cycle", func(m *types.MsgGrantDelegateAuthorization) {
@@ -86,6 +89,10 @@ func TestMsgGrantDelegateAuthorization_ValidateBasicLimits(t *testing.T) {
 		{"feegrant period zero", func(m *types.MsgGrantDelegateAuthorization) {
 			m.AuthzSpendLimit, m.AuthzSpendLimitPeriod, m.Expiration = limit, &day, &exp
 			m.FeegrantSpendLimit, m.FeegrantSpendLimitPeriod = limit, &none
+		}, sdkerrors.ErrInvalidRequest},
+		{"feegrant period sub-second", func(m *types.MsgGrantDelegateAuthorization) {
+			m.AuthzSpendLimit, m.AuthzSpendLimitPeriod, m.Expiration = limit, &day, &exp
+			m.FeegrantSpendLimit, m.FeegrantSpendLimitPeriod = limit, &half
 		}, sdkerrors.ErrInvalidRequest},
 		{"feegrant period without expiration", func(m *types.MsgGrantDelegateAuthorization) {
 			m.FeegrantSpendLimit, m.FeegrantSpendLimitPeriod = limit, &day
@@ -121,7 +128,7 @@ func TestMsgGrantDelegateAuthorization_ValidateBasicLimits(t *testing.T) {
 // [MOD-DE-MSG-10-2] the stateless checks of Grant Sponsorship.
 func TestMsgGrantSponsorship_ValidateBasic(t *testing.T) {
 	signer := sdk.AccAddress([]byte("corp_policy_________")).String()
-	exp, period, zero := time.Unix(100, 0), time.Hour, time.Duration(0)
+	exp, period, zero, half := time.Unix(100, 0), time.Hour, time.Duration(0), 1500*time.Millisecond
 	uvna := sdk.NewCoins(sdk.NewInt64Coin("uvna", 1))
 	invalid := sdk.Coins{sdk.Coin{Denom: "uvna", Amount: sdkmath.ZeroInt()}}
 	for _, tc := range []struct {
@@ -134,11 +141,12 @@ func TestMsgGrantSponsorship_ValidateBasic(t *testing.T) {
 		{"invalid signer", func(m *types.MsgGrantSponsorship) { m.Signer = "not-an-address" }, sdkerrors.ErrInvalidAddress},
 		{"no sponsored corporation", func(m *types.MsgGrantSponsorship) { m.SponsoredCorporationId = 0 }, types.ErrInvalidSponsorship},
 		{"msg type outside the sponsorship list", func(m *types.MsgGrantSponsorship) {
-			m.MsgTypes = []types.MsgType{types.MsgType_MSG_TYPE_CREATE_CREDENTIAL_SCHEMA}
+			m.MsgTypes = []types.MsgType{types.MsgType_MSG_TYPE_ARCHIVE_CREDENTIAL_SCHEMA}
 		}, types.ErrInvalidMsgType},
 		{"invalid spend limit", func(m *types.MsgGrantSponsorship) { m.SpendLimit = invalid }, types.ErrInvalidSpendLimit},
 		{"invalid fee spend limit", func(m *types.MsgGrantSponsorship) { m.FeeSpendLimit = invalid }, types.ErrInvalidSpendLimit},
 		{"zero period", func(m *types.MsgGrantSponsorship) { m.SpendLimit, m.Period, m.Expiration = uvna, &zero, &exp }, types.ErrInvalidSponsorship},
+		{"sub-second period", func(m *types.MsgGrantSponsorship) { m.SpendLimit, m.Period, m.Expiration = uvna, &half, &exp }, types.ErrInvalidSponsorship},
 		{"period without spend limit", func(m *types.MsgGrantSponsorship) { m.Period, m.Expiration = &period, &exp }, types.ErrInvalidSponsorship},
 		{"period without expiration", func(m *types.MsgGrantSponsorship) { m.Period, m.SpendLimit = &period, uvna }, types.ErrInvalidSponsorship},
 	} {

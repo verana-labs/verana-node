@@ -69,7 +69,7 @@ async function main() {
       ecosystemId: activeEC.ecosystemId,
       docLanguage: "en",
       docUrl: "https://example.com/governance-framework-v2.pdf",
-      docDigestSri: "sha384-TsProtoTestDocHash1234567890123456789012345678901234567890123456789012345678",
+      docDigestSri: "sha384-TsProtoTestDocHash1234567890123456789012345678901234567890123456",
       version: 2,
     }),
   };

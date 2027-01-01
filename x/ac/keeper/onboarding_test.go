@@ -956,28 +956,57 @@ func TestValidateOnboarding_OddDeposit(t *testing.T) {
 	}
 }
 
-// A pending renewal whose window ended is still validated: it extends from its
-// onboarding expiration and keeps its effective_from.
+// A renewal validated after its window ended is refused, so the window never
+// covers a period in which the entry was not effective; its applicant withdraws
+// the request, which refunds the escrow and deletes the entry.
 func TestValidateOnboarding_RenewalAfterTheWindowEnded(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		at   time.Duration
+	}{
+		{"the window has ended", 2 * time.Hour},
+		{"at the end of the window", time.Hour},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			f, ms, rootID := onboardingWorld(t)
+			r := validated(2, obSchema, tdtypes.AccreditationRole_ISSUER, unixAt(time.Hour))
+			r.ValidatorAccreditationId, r.OnboardingExp = rootID, unixAt(time.Hour)
+			id := f.add(t, r)
+			_, err := ms.RenewOnboarding(f.ctx, &types.MsgRenewOnboarding{Corporation: applicantCorp.String(), Signer: applicantCorp.String(), Id: id})
+			require.NoError(t, err)
+			escrow := f.ob.balance(escrowAddr)
+			require.False(t, escrow.IsZero())
+			before := f.ob.balance(applicantCorp)
+
+			f.ctx = f.ctx.WithBlockTime(testNow.Add(tc.at))
+			_, err = ms.ValidateOnboarding(f.ctx, validateMsg(id))
+			require.ErrorIs(t, err, types.ErrInvalidWindow)
+			require.ErrorContains(t, err, "withdraw the request")
+			got, err := f.keeper.GetStoredAccreditation(f.ctx, id)
+			require.NoError(t, err)
+			require.Equal(t, types.OnboardingState_PENDING, got.OnboardingState)
+
+			_, err = ms.WithdrawOnboardingRequest(f.ctx, &types.MsgWithdrawOnboardingRequest{Corporation: applicantCorp.String(), Signer: applicantCorp.String(), Id: id})
+			require.NoError(t, err)
+			_, err = f.keeper.GetStoredAccreditation(f.ctx, id)
+			require.ErrorIs(t, err, types.ErrAccreditationNotFound)
+			require.True(t, f.ob.balance(escrowAddr).IsZero())
+			require.Equal(t, before.Add(escrow...), f.ob.balance(applicantCorp))
+		})
+	}
+}
+
+// A renewal of an entry without an end is validated at any time.
+func TestValidateOnboarding_RenewalWithoutAnEnd(t *testing.T) {
 	f, ms, rootID := onboardingWorld(t)
-	r := validated(2, obSchema, tdtypes.AccreditationRole_ISSUER, unixAt(time.Hour))
-	r.ValidatorAccreditationId, r.OnboardingExp = rootID, unixAt(time.Hour)
+	r := validated(2, obSchema, tdtypes.AccreditationRole_ISSUER, 0)
+	r.ValidatorAccreditationId = rootID
 	id := f.add(t, r)
 	_, err := ms.RenewOnboarding(f.ctx, &types.MsgRenewOnboarding{Corporation: applicantCorp.String(), Signer: applicantCorp.String(), Id: id})
 	require.NoError(t, err)
-	f.ctx = f.ctx.WithBlockTime(testNow.Add(2 * time.Hour))
+	f.ctx = f.ctx.WithBlockTime(testNow.Add(24 * time.Hour))
 	_, err = ms.ValidateOnboarding(f.ctx, validateMsg(id))
 	require.NoError(t, err)
-
-	got, err := f.keeper.GetStoredAccreditation(f.ctx, id)
-	require.NoError(t, err)
-	exp := unixAt(time.Hour) + 365*24*3600
-	require.Equal(t, types.OnboardingState_VALIDATED, got.OnboardingState)
-	require.Equal(t, [3]int64{r.EffectiveFrom, exp, exp}, [3]int64{got.EffectiveFrom, got.EffectiveUntil, got.OnboardingExp})
-	require.Equal(t, [][2]uint64{{uint64(exp), id}}, f.queue(t))
-	active, err := f.keeper.IsActive(f.ctx, &got, f.ctx.BlockTime())
-	require.NoError(t, err)
-	require.True(t, active)
 }
 
 // An exchange rate that is not usable at Start refuses it before any escrow.

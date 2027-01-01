@@ -16,20 +16,20 @@ import (
 )
 
 var (
-	md_Params                             protoreflect.MessageDescriptor
-	fd_Params_vs_registration_deposit     protoreflect.FieldDescriptor
-	fd_Params_ecosystem_creation_deposit  protoreflect.FieldDescriptor
-	fd_Params_vid_rotation_max_transition protoreflect.FieldDescriptor
-	fd_Params_vs_account_fee_period       protoreflect.FieldDescriptor
+	md_Params                              protoreflect.MessageDescriptor
+	fd_Params_vs_creation_fee              protoreflect.FieldDescriptor
+	fd_Params_vid_rotation_max_transition  protoreflect.FieldDescriptor
+	fd_Params_vs_max_published_credentials protoreflect.FieldDescriptor
+	fd_Params_vs_max_document_size         protoreflect.FieldDescriptor
 )
 
 func init() {
 	file_verana_vs_v1_params_proto_init()
 	md_Params = File_verana_vs_v1_params_proto.Messages().ByName("Params")
-	fd_Params_vs_registration_deposit = md_Params.Fields().ByName("vs_registration_deposit")
-	fd_Params_ecosystem_creation_deposit = md_Params.Fields().ByName("ecosystem_creation_deposit")
+	fd_Params_vs_creation_fee = md_Params.Fields().ByName("vs_creation_fee")
 	fd_Params_vid_rotation_max_transition = md_Params.Fields().ByName("vid_rotation_max_transition")
-	fd_Params_vs_account_fee_period = md_Params.Fields().ByName("vs_account_fee_period")
+	fd_Params_vs_max_published_credentials = md_Params.Fields().ByName("vs_max_published_credentials")
+	fd_Params_vs_max_document_size = md_Params.Fields().ByName("vs_max_document_size")
 }
 
 var _ protoreflect.Message = (*fastReflection_Params)(nil)
@@ -97,15 +97,9 @@ func (x *fastReflection_Params) Interface() protoreflect.ProtoMessage {
 // While iterating, mutating operations may only be performed
 // on the current field descriptor.
 func (x *fastReflection_Params) Range(f func(protoreflect.FieldDescriptor, protoreflect.Value) bool) {
-	if x.VsRegistrationDeposit != uint64(0) {
-		value := protoreflect.ValueOfUint64(x.VsRegistrationDeposit)
-		if !f(fd_Params_vs_registration_deposit, value) {
-			return
-		}
-	}
-	if x.EcosystemCreationDeposit != uint64(0) {
-		value := protoreflect.ValueOfUint64(x.EcosystemCreationDeposit)
-		if !f(fd_Params_ecosystem_creation_deposit, value) {
+	if x.VsCreationFee != uint64(0) {
+		value := protoreflect.ValueOfUint64(x.VsCreationFee)
+		if !f(fd_Params_vs_creation_fee, value) {
 			return
 		}
 	}
@@ -115,9 +109,15 @@ func (x *fastReflection_Params) Range(f func(protoreflect.FieldDescriptor, proto
 			return
 		}
 	}
-	if x.VsAccountFeePeriod != nil {
-		value := protoreflect.ValueOfMessage(x.VsAccountFeePeriod.ProtoReflect())
-		if !f(fd_Params_vs_account_fee_period, value) {
+	if x.VsMaxPublishedCredentials != uint64(0) {
+		value := protoreflect.ValueOfUint64(x.VsMaxPublishedCredentials)
+		if !f(fd_Params_vs_max_published_credentials, value) {
+			return
+		}
+	}
+	if x.VsMaxDocumentSize != uint64(0) {
+		value := protoreflect.ValueOfUint64(x.VsMaxDocumentSize)
+		if !f(fd_Params_vs_max_document_size, value) {
 			return
 		}
 	}
@@ -136,14 +136,14 @@ func (x *fastReflection_Params) Range(f func(protoreflect.FieldDescriptor, proto
 // a repeated field is populated if it is non-empty.
 func (x *fastReflection_Params) Has(fd protoreflect.FieldDescriptor) bool {
 	switch fd.FullName() {
-	case "verana.vs.v1.Params.vs_registration_deposit":
-		return x.VsRegistrationDeposit != uint64(0)
-	case "verana.vs.v1.Params.ecosystem_creation_deposit":
-		return x.EcosystemCreationDeposit != uint64(0)
+	case "verana.vs.v1.Params.vs_creation_fee":
+		return x.VsCreationFee != uint64(0)
 	case "verana.vs.v1.Params.vid_rotation_max_transition":
 		return x.VidRotationMaxTransition != nil
-	case "verana.vs.v1.Params.vs_account_fee_period":
-		return x.VsAccountFeePeriod != nil
+	case "verana.vs.v1.Params.vs_max_published_credentials":
+		return x.VsMaxPublishedCredentials != uint64(0)
+	case "verana.vs.v1.Params.vs_max_document_size":
+		return x.VsMaxDocumentSize != uint64(0)
 	default:
 		if fd.IsExtension() {
 			panic(fmt.Errorf("proto3 declared messages do not support extensions: verana.vs.v1.Params"))
@@ -160,14 +160,14 @@ func (x *fastReflection_Params) Has(fd protoreflect.FieldDescriptor) bool {
 // Clear is a mutating operation and unsafe for concurrent use.
 func (x *fastReflection_Params) Clear(fd protoreflect.FieldDescriptor) {
 	switch fd.FullName() {
-	case "verana.vs.v1.Params.vs_registration_deposit":
-		x.VsRegistrationDeposit = uint64(0)
-	case "verana.vs.v1.Params.ecosystem_creation_deposit":
-		x.EcosystemCreationDeposit = uint64(0)
+	case "verana.vs.v1.Params.vs_creation_fee":
+		x.VsCreationFee = uint64(0)
 	case "verana.vs.v1.Params.vid_rotation_max_transition":
 		x.VidRotationMaxTransition = nil
-	case "verana.vs.v1.Params.vs_account_fee_period":
-		x.VsAccountFeePeriod = nil
+	case "verana.vs.v1.Params.vs_max_published_credentials":
+		x.VsMaxPublishedCredentials = uint64(0)
+	case "verana.vs.v1.Params.vs_max_document_size":
+		x.VsMaxDocumentSize = uint64(0)
 	default:
 		if fd.IsExtension() {
 			panic(fmt.Errorf("proto3 declared messages do not support extensions: verana.vs.v1.Params"))
@@ -184,18 +184,18 @@ func (x *fastReflection_Params) Clear(fd protoreflect.FieldDescriptor) {
 // of the value; to obtain a mutable reference, use Mutable.
 func (x *fastReflection_Params) Get(descriptor protoreflect.FieldDescriptor) protoreflect.Value {
 	switch descriptor.FullName() {
-	case "verana.vs.v1.Params.vs_registration_deposit":
-		value := x.VsRegistrationDeposit
-		return protoreflect.ValueOfUint64(value)
-	case "verana.vs.v1.Params.ecosystem_creation_deposit":
-		value := x.EcosystemCreationDeposit
+	case "verana.vs.v1.Params.vs_creation_fee":
+		value := x.VsCreationFee
 		return protoreflect.ValueOfUint64(value)
 	case "verana.vs.v1.Params.vid_rotation_max_transition":
 		value := x.VidRotationMaxTransition
 		return protoreflect.ValueOfMessage(value.ProtoReflect())
-	case "verana.vs.v1.Params.vs_account_fee_period":
-		value := x.VsAccountFeePeriod
-		return protoreflect.ValueOfMessage(value.ProtoReflect())
+	case "verana.vs.v1.Params.vs_max_published_credentials":
+		value := x.VsMaxPublishedCredentials
+		return protoreflect.ValueOfUint64(value)
+	case "verana.vs.v1.Params.vs_max_document_size":
+		value := x.VsMaxDocumentSize
+		return protoreflect.ValueOfUint64(value)
 	default:
 		if descriptor.IsExtension() {
 			panic(fmt.Errorf("proto3 declared messages do not support extensions: verana.vs.v1.Params"))
@@ -216,14 +216,14 @@ func (x *fastReflection_Params) Get(descriptor protoreflect.FieldDescriptor) pro
 // Set is a mutating operation and unsafe for concurrent use.
 func (x *fastReflection_Params) Set(fd protoreflect.FieldDescriptor, value protoreflect.Value) {
 	switch fd.FullName() {
-	case "verana.vs.v1.Params.vs_registration_deposit":
-		x.VsRegistrationDeposit = value.Uint()
-	case "verana.vs.v1.Params.ecosystem_creation_deposit":
-		x.EcosystemCreationDeposit = value.Uint()
+	case "verana.vs.v1.Params.vs_creation_fee":
+		x.VsCreationFee = value.Uint()
 	case "verana.vs.v1.Params.vid_rotation_max_transition":
 		x.VidRotationMaxTransition = value.Message().Interface().(*durationpb.Duration)
-	case "verana.vs.v1.Params.vs_account_fee_period":
-		x.VsAccountFeePeriod = value.Message().Interface().(*durationpb.Duration)
+	case "verana.vs.v1.Params.vs_max_published_credentials":
+		x.VsMaxPublishedCredentials = value.Uint()
+	case "verana.vs.v1.Params.vs_max_document_size":
+		x.VsMaxDocumentSize = value.Uint()
 	default:
 		if fd.IsExtension() {
 			panic(fmt.Errorf("proto3 declared messages do not support extensions: verana.vs.v1.Params"))
@@ -249,15 +249,12 @@ func (x *fastReflection_Params) Mutable(fd protoreflect.FieldDescriptor) protore
 			x.VidRotationMaxTransition = new(durationpb.Duration)
 		}
 		return protoreflect.ValueOfMessage(x.VidRotationMaxTransition.ProtoReflect())
-	case "verana.vs.v1.Params.vs_account_fee_period":
-		if x.VsAccountFeePeriod == nil {
-			x.VsAccountFeePeriod = new(durationpb.Duration)
-		}
-		return protoreflect.ValueOfMessage(x.VsAccountFeePeriod.ProtoReflect())
-	case "verana.vs.v1.Params.vs_registration_deposit":
-		panic(fmt.Errorf("field vs_registration_deposit of message verana.vs.v1.Params is not mutable"))
-	case "verana.vs.v1.Params.ecosystem_creation_deposit":
-		panic(fmt.Errorf("field ecosystem_creation_deposit of message verana.vs.v1.Params is not mutable"))
+	case "verana.vs.v1.Params.vs_creation_fee":
+		panic(fmt.Errorf("field vs_creation_fee of message verana.vs.v1.Params is not mutable"))
+	case "verana.vs.v1.Params.vs_max_published_credentials":
+		panic(fmt.Errorf("field vs_max_published_credentials of message verana.vs.v1.Params is not mutable"))
+	case "verana.vs.v1.Params.vs_max_document_size":
+		panic(fmt.Errorf("field vs_max_document_size of message verana.vs.v1.Params is not mutable"))
 	default:
 		if fd.IsExtension() {
 			panic(fmt.Errorf("proto3 declared messages do not support extensions: verana.vs.v1.Params"))
@@ -271,16 +268,15 @@ func (x *fastReflection_Params) Mutable(fd protoreflect.FieldDescriptor) protore
 // For lists, maps, and messages, this returns a new, empty, mutable value.
 func (x *fastReflection_Params) NewField(fd protoreflect.FieldDescriptor) protoreflect.Value {
 	switch fd.FullName() {
-	case "verana.vs.v1.Params.vs_registration_deposit":
-		return protoreflect.ValueOfUint64(uint64(0))
-	case "verana.vs.v1.Params.ecosystem_creation_deposit":
+	case "verana.vs.v1.Params.vs_creation_fee":
 		return protoreflect.ValueOfUint64(uint64(0))
 	case "verana.vs.v1.Params.vid_rotation_max_transition":
 		m := new(durationpb.Duration)
 		return protoreflect.ValueOfMessage(m.ProtoReflect())
-	case "verana.vs.v1.Params.vs_account_fee_period":
-		m := new(durationpb.Duration)
-		return protoreflect.ValueOfMessage(m.ProtoReflect())
+	case "verana.vs.v1.Params.vs_max_published_credentials":
+		return protoreflect.ValueOfUint64(uint64(0))
+	case "verana.vs.v1.Params.vs_max_document_size":
+		return protoreflect.ValueOfUint64(uint64(0))
 	default:
 		if fd.IsExtension() {
 			panic(fmt.Errorf("proto3 declared messages do not support extensions: verana.vs.v1.Params"))
@@ -350,19 +346,18 @@ func (x *fastReflection_Params) ProtoMethods() *protoiface.Methods {
 		var n int
 		var l int
 		_ = l
-		if x.VsRegistrationDeposit != 0 {
-			n += 1 + runtime.Sov(uint64(x.VsRegistrationDeposit))
-		}
-		if x.EcosystemCreationDeposit != 0 {
-			n += 1 + runtime.Sov(uint64(x.EcosystemCreationDeposit))
+		if x.VsCreationFee != 0 {
+			n += 1 + runtime.Sov(uint64(x.VsCreationFee))
 		}
 		if x.VidRotationMaxTransition != nil {
 			l = options.Size(x.VidRotationMaxTransition)
 			n += 1 + l + runtime.Sov(uint64(l))
 		}
-		if x.VsAccountFeePeriod != nil {
-			l = options.Size(x.VsAccountFeePeriod)
-			n += 1 + l + runtime.Sov(uint64(l))
+		if x.VsMaxPublishedCredentials != 0 {
+			n += 1 + runtime.Sov(uint64(x.VsMaxPublishedCredentials))
+		}
+		if x.VsMaxDocumentSize != 0 {
+			n += 1 + runtime.Sov(uint64(x.VsMaxDocumentSize))
 		}
 		if x.unknownFields != nil {
 			n += len(x.unknownFields)
@@ -393,19 +388,15 @@ func (x *fastReflection_Params) ProtoMethods() *protoiface.Methods {
 			i -= len(x.unknownFields)
 			copy(dAtA[i:], x.unknownFields)
 		}
-		if x.VsAccountFeePeriod != nil {
-			encoded, err := options.Marshal(x.VsAccountFeePeriod)
-			if err != nil {
-				return protoiface.MarshalOutput{
-					NoUnkeyedLiterals: input.NoUnkeyedLiterals,
-					Buf:               input.Buf,
-				}, err
-			}
-			i -= len(encoded)
-			copy(dAtA[i:], encoded)
-			i = runtime.EncodeVarint(dAtA, i, uint64(len(encoded)))
+		if x.VsMaxDocumentSize != 0 {
+			i = runtime.EncodeVarint(dAtA, i, uint64(x.VsMaxDocumentSize))
 			i--
-			dAtA[i] = 0x22
+			dAtA[i] = 0x30
+		}
+		if x.VsMaxPublishedCredentials != 0 {
+			i = runtime.EncodeVarint(dAtA, i, uint64(x.VsMaxPublishedCredentials))
+			i--
+			dAtA[i] = 0x28
 		}
 		if x.VidRotationMaxTransition != nil {
 			encoded, err := options.Marshal(x.VidRotationMaxTransition)
@@ -421,13 +412,8 @@ func (x *fastReflection_Params) ProtoMethods() *protoiface.Methods {
 			i--
 			dAtA[i] = 0x1a
 		}
-		if x.EcosystemCreationDeposit != 0 {
-			i = runtime.EncodeVarint(dAtA, i, uint64(x.EcosystemCreationDeposit))
-			i--
-			dAtA[i] = 0x10
-		}
-		if x.VsRegistrationDeposit != 0 {
-			i = runtime.EncodeVarint(dAtA, i, uint64(x.VsRegistrationDeposit))
+		if x.VsCreationFee != 0 {
+			i = runtime.EncodeVarint(dAtA, i, uint64(x.VsCreationFee))
 			i--
 			dAtA[i] = 0x8
 		}
@@ -482,9 +468,9 @@ func (x *fastReflection_Params) ProtoMethods() *protoiface.Methods {
 			switch fieldNum {
 			case 1:
 				if wireType != 0 {
-					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, fmt.Errorf("proto: wrong wireType = %d for field VsRegistrationDeposit", wireType)
+					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, fmt.Errorf("proto: wrong wireType = %d for field VsCreationFee", wireType)
 				}
-				x.VsRegistrationDeposit = 0
+				x.VsCreationFee = 0
 				for shift := uint(0); ; shift += 7 {
 					if shift >= 64 {
 						return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, runtime.ErrIntOverflow
@@ -494,26 +480,7 @@ func (x *fastReflection_Params) ProtoMethods() *protoiface.Methods {
 					}
 					b := dAtA[iNdEx]
 					iNdEx++
-					x.VsRegistrationDeposit |= uint64(b&0x7F) << shift
-					if b < 0x80 {
-						break
-					}
-				}
-			case 2:
-				if wireType != 0 {
-					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, fmt.Errorf("proto: wrong wireType = %d for field EcosystemCreationDeposit", wireType)
-				}
-				x.EcosystemCreationDeposit = 0
-				for shift := uint(0); ; shift += 7 {
-					if shift >= 64 {
-						return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, runtime.ErrIntOverflow
-					}
-					if iNdEx >= l {
-						return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, io.ErrUnexpectedEOF
-					}
-					b := dAtA[iNdEx]
-					iNdEx++
-					x.EcosystemCreationDeposit |= uint64(b&0x7F) << shift
+					x.VsCreationFee |= uint64(b&0x7F) << shift
 					if b < 0x80 {
 						break
 					}
@@ -554,11 +521,11 @@ func (x *fastReflection_Params) ProtoMethods() *protoiface.Methods {
 					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, err
 				}
 				iNdEx = postIndex
-			case 4:
-				if wireType != 2 {
-					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, fmt.Errorf("proto: wrong wireType = %d for field VsAccountFeePeriod", wireType)
+			case 5:
+				if wireType != 0 {
+					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, fmt.Errorf("proto: wrong wireType = %d for field VsMaxPublishedCredentials", wireType)
 				}
-				var msglen int
+				x.VsMaxPublishedCredentials = 0
 				for shift := uint(0); ; shift += 7 {
 					if shift >= 64 {
 						return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, runtime.ErrIntOverflow
@@ -568,28 +535,30 @@ func (x *fastReflection_Params) ProtoMethods() *protoiface.Methods {
 					}
 					b := dAtA[iNdEx]
 					iNdEx++
-					msglen |= int(b&0x7F) << shift
+					x.VsMaxPublishedCredentials |= uint64(b&0x7F) << shift
 					if b < 0x80 {
 						break
 					}
 				}
-				if msglen < 0 {
-					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, runtime.ErrInvalidLength
+			case 6:
+				if wireType != 0 {
+					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, fmt.Errorf("proto: wrong wireType = %d for field VsMaxDocumentSize", wireType)
 				}
-				postIndex := iNdEx + msglen
-				if postIndex < 0 {
-					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, runtime.ErrInvalidLength
+				x.VsMaxDocumentSize = 0
+				for shift := uint(0); ; shift += 7 {
+					if shift >= 64 {
+						return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, runtime.ErrIntOverflow
+					}
+					if iNdEx >= l {
+						return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, io.ErrUnexpectedEOF
+					}
+					b := dAtA[iNdEx]
+					iNdEx++
+					x.VsMaxDocumentSize |= uint64(b&0x7F) << shift
+					if b < 0x80 {
+						break
+					}
 				}
-				if postIndex > l {
-					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, io.ErrUnexpectedEOF
-				}
-				if x.VsAccountFeePeriod == nil {
-					x.VsAccountFeePeriod = &durationpb.Duration{}
-				}
-				if err := options.Unmarshal(dAtA[iNdEx:postIndex], x.VsAccountFeePeriod); err != nil {
-					return protoiface.UnmarshalOutput{NoUnkeyedLiterals: input.NoUnkeyedLiterals, Flags: input.Flags}, err
-				}
-				iNdEx = postIndex
 			default:
 				iNdEx = preIndex
 				skippy, err := runtime.Skip(dAtA[iNdEx:])
@@ -638,18 +607,19 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
-// Params holds the Verifiable Service and Delegation groups of GlobalVariables.
+// Params holds the Verifiable Service group of GlobalVariables.
 type Params struct {
 	state         protoimpl.MessageState
 	sizeCache     protoimpl.SizeCache
 	unknownFields protoimpl.UnknownFields
 
-	// in minor units of the main fiat currency
-	VsRegistrationDeposit uint64 `protobuf:"varint,1,opt,name=vs_registration_deposit,json=vsRegistrationDeposit,proto3" json:"vs_registration_deposit,omitempty"`
-	// in minor units of the main fiat currency
-	EcosystemCreationDeposit uint64               `protobuf:"varint,2,opt,name=ecosystem_creation_deposit,json=ecosystemCreationDeposit,proto3" json:"ecosystem_creation_deposit,omitempty"`
+	// creation fee of a VerifiableService entry, in minor units of the main fiat currency
+	VsCreationFee            uint64               `protobuf:"varint,1,opt,name=vs_creation_fee,json=vsCreationFee,proto3" json:"vs_creation_fee,omitempty"`
 	VidRotationMaxTransition *durationpb.Duration `protobuf:"bytes,3,opt,name=vid_rotation_max_transition,json=vidRotationMaxTransition,proto3" json:"vid_rotation_max_transition,omitempty"`
-	VsAccountFeePeriod       *durationpb.Duration `protobuf:"bytes,4,opt,name=vs_account_fee_period,json=vsAccountFeePeriod,proto3" json:"vs_account_fee_period,omitempty"`
+	// credentials trust resolution reads beyond the essential ones; not enforced
+	VsMaxPublishedCredentials uint64 `protobuf:"varint,5,opt,name=vs_max_published_credentials,json=vsMaxPublishedCredentials,proto3" json:"vs_max_published_credentials,omitempty"`
+	// largest response body in bytes trust resolution accepts; not enforced
+	VsMaxDocumentSize uint64 `protobuf:"varint,6,opt,name=vs_max_document_size,json=vsMaxDocumentSize,proto3" json:"vs_max_document_size,omitempty"`
 }
 
 func (x *Params) Reset() {
@@ -672,16 +642,9 @@ func (*Params) Descriptor() ([]byte, []int) {
 	return file_verana_vs_v1_params_proto_rawDescGZIP(), []int{0}
 }
 
-func (x *Params) GetVsRegistrationDeposit() uint64 {
+func (x *Params) GetVsCreationFee() uint64 {
 	if x != nil {
-		return x.VsRegistrationDeposit
-	}
-	return 0
-}
-
-func (x *Params) GetEcosystemCreationDeposit() uint64 {
-	if x != nil {
-		return x.EcosystemCreationDeposit
+		return x.VsCreationFee
 	}
 	return 0
 }
@@ -693,11 +656,18 @@ func (x *Params) GetVidRotationMaxTransition() *durationpb.Duration {
 	return nil
 }
 
-func (x *Params) GetVsAccountFeePeriod() *durationpb.Duration {
+func (x *Params) GetVsMaxPublishedCredentials() uint64 {
 	if x != nil {
-		return x.VsAccountFeePeriod
+		return x.VsMaxPublishedCredentials
 	}
-	return nil
+	return 0
+}
+
+func (x *Params) GetVsMaxDocumentSize() uint64 {
+	if x != nil {
+		return x.VsMaxDocumentSize
+	}
+	return 0
 }
 
 var File_verana_vs_v1_params_proto protoreflect.FileDescriptor
@@ -710,40 +680,37 @@ var file_verana_vs_v1_params_proto_rawDesc = []byte{
 	0x67, 0x6f, 0x70, 0x72, 0x6f, 0x74, 0x6f, 0x2f, 0x67, 0x6f, 0x67, 0x6f, 0x2e, 0x70, 0x72, 0x6f,
 	0x74, 0x6f, 0x1a, 0x1e, 0x67, 0x6f, 0x6f, 0x67, 0x6c, 0x65, 0x2f, 0x70, 0x72, 0x6f, 0x74, 0x6f,
 	0x62, 0x75, 0x66, 0x2f, 0x64, 0x75, 0x72, 0x61, 0x74, 0x69, 0x6f, 0x6e, 0x2e, 0x70, 0x72, 0x6f,
-	0x74, 0x6f, 0x22, 0xd7, 0x02, 0x0a, 0x06, 0x50, 0x61, 0x72, 0x61, 0x6d, 0x73, 0x12, 0x36, 0x0a,
-	0x17, 0x76, 0x73, 0x5f, 0x72, 0x65, 0x67, 0x69, 0x73, 0x74, 0x72, 0x61, 0x74, 0x69, 0x6f, 0x6e,
-	0x5f, 0x64, 0x65, 0x70, 0x6f, 0x73, 0x69, 0x74, 0x18, 0x01, 0x20, 0x01, 0x28, 0x04, 0x52, 0x15,
-	0x76, 0x73, 0x52, 0x65, 0x67, 0x69, 0x73, 0x74, 0x72, 0x61, 0x74, 0x69, 0x6f, 0x6e, 0x44, 0x65,
-	0x70, 0x6f, 0x73, 0x69, 0x74, 0x12, 0x3c, 0x0a, 0x1a, 0x65, 0x63, 0x6f, 0x73, 0x79, 0x73, 0x74,
-	0x65, 0x6d, 0x5f, 0x63, 0x72, 0x65, 0x61, 0x74, 0x69, 0x6f, 0x6e, 0x5f, 0x64, 0x65, 0x70, 0x6f,
-	0x73, 0x69, 0x74, 0x18, 0x02, 0x20, 0x01, 0x28, 0x04, 0x52, 0x18, 0x65, 0x63, 0x6f, 0x73, 0x79,
-	0x73, 0x74, 0x65, 0x6d, 0x43, 0x72, 0x65, 0x61, 0x74, 0x69, 0x6f, 0x6e, 0x44, 0x65, 0x70, 0x6f,
-	0x73, 0x69, 0x74, 0x12, 0x62, 0x0a, 0x1b, 0x76, 0x69, 0x64, 0x5f, 0x72, 0x6f, 0x74, 0x61, 0x74,
-	0x69, 0x6f, 0x6e, 0x5f, 0x6d, 0x61, 0x78, 0x5f, 0x74, 0x72, 0x61, 0x6e, 0x73, 0x69, 0x74, 0x69,
-	0x6f, 0x6e, 0x18, 0x03, 0x20, 0x01, 0x28, 0x0b, 0x32, 0x19, 0x2e, 0x67, 0x6f, 0x6f, 0x67, 0x6c,
-	0x65, 0x2e, 0x70, 0x72, 0x6f, 0x74, 0x6f, 0x62, 0x75, 0x66, 0x2e, 0x44, 0x75, 0x72, 0x61, 0x74,
-	0x69, 0x6f, 0x6e, 0x42, 0x08, 0xc8, 0xde, 0x1f, 0x00, 0x98, 0xdf, 0x1f, 0x01, 0x52, 0x18, 0x76,
-	0x69, 0x64, 0x52, 0x6f, 0x74, 0x61, 0x74, 0x69, 0x6f, 0x6e, 0x4d, 0x61, 0x78, 0x54, 0x72, 0x61,
-	0x6e, 0x73, 0x69, 0x74, 0x69, 0x6f, 0x6e, 0x12, 0x56, 0x0a, 0x15, 0x76, 0x73, 0x5f, 0x61, 0x63,
-	0x63, 0x6f, 0x75, 0x6e, 0x74, 0x5f, 0x66, 0x65, 0x65, 0x5f, 0x70, 0x65, 0x72, 0x69, 0x6f, 0x64,
-	0x18, 0x04, 0x20, 0x01, 0x28, 0x0b, 0x32, 0x19, 0x2e, 0x67, 0x6f, 0x6f, 0x67, 0x6c, 0x65, 0x2e,
-	0x70, 0x72, 0x6f, 0x74, 0x6f, 0x62, 0x75, 0x66, 0x2e, 0x44, 0x75, 0x72, 0x61, 0x74, 0x69, 0x6f,
-	0x6e, 0x42, 0x08, 0xc8, 0xde, 0x1f, 0x00, 0x98, 0xdf, 0x1f, 0x01, 0x52, 0x12, 0x76, 0x73, 0x41,
-	0x63, 0x63, 0x6f, 0x75, 0x6e, 0x74, 0x46, 0x65, 0x65, 0x50, 0x65, 0x72, 0x69, 0x6f, 0x64, 0x3a,
-	0x1b, 0xe8, 0xa0, 0x1f, 0x01, 0x8a, 0xe7, 0xb0, 0x2a, 0x12, 0x76, 0x65, 0x72, 0x61, 0x6e, 0x61,
-	0x2f, 0x78, 0x2f, 0x76, 0x73, 0x2f, 0x50, 0x61, 0x72, 0x61, 0x6d, 0x73, 0x42, 0xab, 0x01, 0x0a,
-	0x10, 0x63, 0x6f, 0x6d, 0x2e, 0x76, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x2e, 0x76, 0x73, 0x2e, 0x76,
-	0x31, 0x42, 0x0b, 0x50, 0x61, 0x72, 0x61, 0x6d, 0x73, 0x50, 0x72, 0x6f, 0x74, 0x6f, 0x50, 0x01,
-	0x5a, 0x38, 0x67, 0x69, 0x74, 0x68, 0x75, 0x62, 0x2e, 0x63, 0x6f, 0x6d, 0x2f, 0x76, 0x65, 0x72,
-	0x61, 0x6e, 0x61, 0x2d, 0x6c, 0x61, 0x62, 0x73, 0x2f, 0x76, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x2d,
-	0x6e, 0x6f, 0x64, 0x65, 0x2f, 0x61, 0x70, 0x69, 0x2f, 0x76, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x2f,
-	0x76, 0x73, 0x2f, 0x76, 0x31, 0x3b, 0x76, 0x73, 0x76, 0x31, 0xa2, 0x02, 0x03, 0x56, 0x56, 0x58,
-	0xaa, 0x02, 0x0c, 0x56, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x2e, 0x56, 0x73, 0x2e, 0x56, 0x31, 0xca,
-	0x02, 0x0c, 0x56, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x5c, 0x56, 0x73, 0x5c, 0x56, 0x31, 0xe2, 0x02,
-	0x18, 0x56, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x5c, 0x56, 0x73, 0x5c, 0x56, 0x31, 0x5c, 0x47, 0x50,
-	0x42, 0x4d, 0x65, 0x74, 0x61, 0x64, 0x61, 0x74, 0x61, 0xea, 0x02, 0x0e, 0x56, 0x65, 0x72, 0x61,
-	0x6e, 0x61, 0x3a, 0x3a, 0x56, 0x73, 0x3a, 0x3a, 0x56, 0x31, 0x62, 0x06, 0x70, 0x72, 0x6f, 0x74,
-	0x6f, 0x33,
+	0x74, 0x6f, 0x22, 0xaf, 0x02, 0x0a, 0x06, 0x50, 0x61, 0x72, 0x61, 0x6d, 0x73, 0x12, 0x26, 0x0a,
+	0x0f, 0x76, 0x73, 0x5f, 0x63, 0x72, 0x65, 0x61, 0x74, 0x69, 0x6f, 0x6e, 0x5f, 0x66, 0x65, 0x65,
+	0x18, 0x01, 0x20, 0x01, 0x28, 0x04, 0x52, 0x0d, 0x76, 0x73, 0x43, 0x72, 0x65, 0x61, 0x74, 0x69,
+	0x6f, 0x6e, 0x46, 0x65, 0x65, 0x12, 0x62, 0x0a, 0x1b, 0x76, 0x69, 0x64, 0x5f, 0x72, 0x6f, 0x74,
+	0x61, 0x74, 0x69, 0x6f, 0x6e, 0x5f, 0x6d, 0x61, 0x78, 0x5f, 0x74, 0x72, 0x61, 0x6e, 0x73, 0x69,
+	0x74, 0x69, 0x6f, 0x6e, 0x18, 0x03, 0x20, 0x01, 0x28, 0x0b, 0x32, 0x19, 0x2e, 0x67, 0x6f, 0x6f,
+	0x67, 0x6c, 0x65, 0x2e, 0x70, 0x72, 0x6f, 0x74, 0x6f, 0x62, 0x75, 0x66, 0x2e, 0x44, 0x75, 0x72,
+	0x61, 0x74, 0x69, 0x6f, 0x6e, 0x42, 0x08, 0xc8, 0xde, 0x1f, 0x00, 0x98, 0xdf, 0x1f, 0x01, 0x52,
+	0x18, 0x76, 0x69, 0x64, 0x52, 0x6f, 0x74, 0x61, 0x74, 0x69, 0x6f, 0x6e, 0x4d, 0x61, 0x78, 0x54,
+	0x72, 0x61, 0x6e, 0x73, 0x69, 0x74, 0x69, 0x6f, 0x6e, 0x12, 0x3f, 0x0a, 0x1c, 0x76, 0x73, 0x5f,
+	0x6d, 0x61, 0x78, 0x5f, 0x70, 0x75, 0x62, 0x6c, 0x69, 0x73, 0x68, 0x65, 0x64, 0x5f, 0x63, 0x72,
+	0x65, 0x64, 0x65, 0x6e, 0x74, 0x69, 0x61, 0x6c, 0x73, 0x18, 0x05, 0x20, 0x01, 0x28, 0x04, 0x52,
+	0x19, 0x76, 0x73, 0x4d, 0x61, 0x78, 0x50, 0x75, 0x62, 0x6c, 0x69, 0x73, 0x68, 0x65, 0x64, 0x43,
+	0x72, 0x65, 0x64, 0x65, 0x6e, 0x74, 0x69, 0x61, 0x6c, 0x73, 0x12, 0x2f, 0x0a, 0x14, 0x76, 0x73,
+	0x5f, 0x6d, 0x61, 0x78, 0x5f, 0x64, 0x6f, 0x63, 0x75, 0x6d, 0x65, 0x6e, 0x74, 0x5f, 0x73, 0x69,
+	0x7a, 0x65, 0x18, 0x06, 0x20, 0x01, 0x28, 0x04, 0x52, 0x11, 0x76, 0x73, 0x4d, 0x61, 0x78, 0x44,
+	0x6f, 0x63, 0x75, 0x6d, 0x65, 0x6e, 0x74, 0x53, 0x69, 0x7a, 0x65, 0x3a, 0x1b, 0xe8, 0xa0, 0x1f,
+	0x01, 0x8a, 0xe7, 0xb0, 0x2a, 0x12, 0x76, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x2f, 0x78, 0x2f, 0x76,
+	0x73, 0x2f, 0x50, 0x61, 0x72, 0x61, 0x6d, 0x73, 0x4a, 0x04, 0x08, 0x02, 0x10, 0x03, 0x4a, 0x04,
+	0x08, 0x04, 0x10, 0x05, 0x42, 0xab, 0x01, 0x0a, 0x10, 0x63, 0x6f, 0x6d, 0x2e, 0x76, 0x65, 0x72,
+	0x61, 0x6e, 0x61, 0x2e, 0x76, 0x73, 0x2e, 0x76, 0x31, 0x42, 0x0b, 0x50, 0x61, 0x72, 0x61, 0x6d,
+	0x73, 0x50, 0x72, 0x6f, 0x74, 0x6f, 0x50, 0x01, 0x5a, 0x38, 0x67, 0x69, 0x74, 0x68, 0x75, 0x62,
+	0x2e, 0x63, 0x6f, 0x6d, 0x2f, 0x76, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x2d, 0x6c, 0x61, 0x62, 0x73,
+	0x2f, 0x76, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x2d, 0x6e, 0x6f, 0x64, 0x65, 0x2f, 0x61, 0x70, 0x69,
+	0x2f, 0x76, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x2f, 0x76, 0x73, 0x2f, 0x76, 0x31, 0x3b, 0x76, 0x73,
+	0x76, 0x31, 0xa2, 0x02, 0x03, 0x56, 0x56, 0x58, 0xaa, 0x02, 0x0c, 0x56, 0x65, 0x72, 0x61, 0x6e,
+	0x61, 0x2e, 0x56, 0x73, 0x2e, 0x56, 0x31, 0xca, 0x02, 0x0c, 0x56, 0x65, 0x72, 0x61, 0x6e, 0x61,
+	0x5c, 0x56, 0x73, 0x5c, 0x56, 0x31, 0xe2, 0x02, 0x18, 0x56, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x5c,
+	0x56, 0x73, 0x5c, 0x56, 0x31, 0x5c, 0x47, 0x50, 0x42, 0x4d, 0x65, 0x74, 0x61, 0x64, 0x61, 0x74,
+	0x61, 0xea, 0x02, 0x0e, 0x56, 0x65, 0x72, 0x61, 0x6e, 0x61, 0x3a, 0x3a, 0x56, 0x73, 0x3a, 0x3a,
+	0x56, 0x31, 0x62, 0x06, 0x70, 0x72, 0x6f, 0x74, 0x6f, 0x33,
 }
 
 var (
@@ -765,12 +732,11 @@ var file_verana_vs_v1_params_proto_goTypes = []interface{}{
 }
 var file_verana_vs_v1_params_proto_depIdxs = []int32{
 	1, // 0: verana.vs.v1.Params.vid_rotation_max_transition:type_name -> google.protobuf.Duration
-	1, // 1: verana.vs.v1.Params.vs_account_fee_period:type_name -> google.protobuf.Duration
-	2, // [2:2] is the sub-list for method output_type
-	2, // [2:2] is the sub-list for method input_type
-	2, // [2:2] is the sub-list for extension type_name
-	2, // [2:2] is the sub-list for extension extendee
-	0, // [0:2] is the sub-list for field type_name
+	1, // [1:1] is the sub-list for method output_type
+	1, // [1:1] is the sub-list for method input_type
+	1, // [1:1] is the sub-list for extension type_name
+	1, // [1:1] is the sub-list for extension extendee
+	0, // [0:1] is the sub-list for field type_name
 }
 
 func init() { file_verana_vs_v1_params_proto_init() }

@@ -7,12 +7,14 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/verana-labs/verana-node/testutil/paramcheck"
 	"github.com/verana-labs/verana-node/x/cs/types"
 )
 
 func TestParams_DefaultsMatchGLO(t *testing.T) {
 	p := types.DefaultParams()
 	require.Equal(t, uint64(8192), p.CredentialSchemaSchemaMaxSize)
+	require.Equal(t, uint64(0), p.CredentialSchemaCreationFee)
 	for _, v := range []uint32{
 		p.CredentialSchemaIssuerGrantorAccreditationValidityPeriodMaxDays,
 		p.CredentialSchemaVerifierGrantorAccreditationValidityPeriodMaxDays,
@@ -78,4 +80,17 @@ func TestValidatePresentationValidityPeriodMax(t *testing.T) {
 	// a maximum past the time.Duration range must not overflow
 	p.CredentialSchemaPresentationValidityPeriodMaxDays = math.MaxUint32
 	require.NoError(t, p.ValidatePresentationValidityPeriodMax(time.Duration(math.MaxUint32)*time.Second))
+}
+
+func TestParams_UpdateSetsEveryField(t *testing.T) {
+	cur := types.DefaultParams()
+	paramcheck.RequireSetters(t, cur, types.NewParams(1, 2, 3, 4, 5, 6, 7, 8), cur.Update)
+}
+
+func TestParams_RefusesForeignKeys(t *testing.T) {
+	cur := types.DefaultParams()
+	for _, key := range []string{"gf_document_creation_fee", "corporation_creation_fee", "credential_schema_creation_deposit"} {
+		_, err := cur.Update(types.NewParams(1, 2, 3, 4, 5, 6, 7, 8), []string{key})
+		require.ErrorIs(t, err, types.ErrInvalidParams, key)
+	}
 }

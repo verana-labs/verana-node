@@ -18,7 +18,7 @@ var (
 	ParamsKey = collections.NewPrefix("p_vs")
 
 	VerifiableServiceKey = collections.NewPrefix(1)
-	// VerifiableServiceByVidKey indexes sha256(vid) to vs_id.
+	// VerifiableServiceByVidKey indexes sha256 of a vid or a reserved_vid to vs_id.
 	VerifiableServiceByVidKey = collections.NewPrefix(2)
 	// VerifiableServiceByVsAccountKey indexes (vs_account, vs_id).
 	VerifiableServiceByVsAccountKey = collections.NewPrefix(3)

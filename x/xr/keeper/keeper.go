@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"cosmossdk.io/collections"
+	"cosmossdk.io/collections/indexes"
 	"cosmossdk.io/core/address"
 	corestore "cosmossdk.io/core/store"
 	errorsmod "cosmossdk.io/errors"
@@ -35,10 +36,42 @@ type Keeper struct {
 
 	Schema        collections.Schema
 	Params        collections.Item[types.Params]
-	ExchangeRates collections.Map[uint64, types.ExchangeRateRecord]
+	ExchangeRates *collections.IndexedMap[uint64, types.ExchangeRateRecord, ExchangeRateIndexes]
 	Counter       collections.Map[string, uint64]
 	// ExchangeRateAuthorizations is keyed by (xr_id, feeder).
 	ExchangeRateAuthorizations collections.Map[collections.Pair[uint64, sdk.AccAddress], types.ExchangeRateAuthorizationRecord]
+}
+
+// PairKey identifies an asset pair: base type, base, quote type, quote.
+type PairKey = collections.Quad[int32, string, int32, string]
+
+// ExchangeRateIndexes holds the lookup of an exchange rate by its asset pair.
+type ExchangeRateIndexes struct {
+	Pair *indexes.Unique[PairKey, uint64, types.ExchangeRateRecord]
+}
+
+// IndexesList returns the indexes the map keeps in step with its entries.
+func (i ExchangeRateIndexes) IndexesList() []collections.Index[uint64, types.ExchangeRateRecord] {
+	return []collections.Index[uint64, types.ExchangeRateRecord]{i.Pair}
+}
+
+func newExchangeRateIndexes(sb *collections.SchemaBuilder) ExchangeRateIndexes {
+	return ExchangeRateIndexes{
+		Pair: indexes.NewUnique(
+			sb,
+			types.ExchangeRatePairKey,
+			"exchange_rate_by_pair",
+			collections.QuadKeyCodec(collections.Int32Key, collections.StringKey, collections.Int32Key, collections.StringKey),
+			collections.Uint64Key,
+			func(_ uint64, r types.ExchangeRateRecord) (PairKey, error) {
+				return pairKey(r.BaseAssetType, r.BaseAsset, r.QuoteAssetType, r.QuoteAsset), nil
+			},
+		),
+	}
+}
+
+func pairKey(baseType cstypes.PricingAssetType, base string, quoteType cstypes.PricingAssetType, quote string) PairKey {
+	return collections.Join4(int32(baseType), base, int32(quoteType), quote)
 }
 
 type trustDepositRef struct {
@@ -53,6 +86,8 @@ type transferRef struct {
 type unwired string
 
 func (u unwired) MainFiatCurrency(context.Context) string { panic(string(u)) }
+
+func (u unwired) EpochAt(context.Context, time.Time) (uint64, error) { panic(string(u)) }
 
 func (u unwired) GetDenomFromIBCDenom(sdk.Context, string) (ibctransfertypes.Denom, error) {
 	panic(string(u))
@@ -81,12 +116,13 @@ func NewKeeper(
 		transfer:     &transferRef{k: unwired("x/xr: SetTransferKeeper was not called")},
 
 		Params: collections.NewItem(sb, types.ParamsKey, "params", codec.CollValue[types.Params](cdc)),
-		ExchangeRates: collections.NewMap(
+		ExchangeRates: collections.NewIndexedMap(
 			sb,
 			types.ExchangeRateKey,
 			"exchange_rate",
 			collections.Uint64Key,
 			codec.CollValue[types.ExchangeRateRecord](cdc),
+			newExchangeRateIndexes(sb),
 		),
 		Counter: collections.NewMap(
 			sb,
@@ -153,26 +189,17 @@ func (k Keeper) GetNextID(ctx context.Context, entityType string) (uint64, error
 	return nextID, nil
 }
 
-// findExchangeRate scans the entries, a few by design, for the pair.
+// findExchangeRate looks the pair up in the pair index.
 func (k Keeper) findExchangeRate(ctx context.Context, baseType cstypes.PricingAssetType, base string, quoteType cstypes.PricingAssetType, quote string) (uint64, types.ExchangeRateRecord, error) {
-	var (
-		id  uint64
-		rec types.ExchangeRateRecord
-	)
-	err := k.ExchangeRates.Walk(ctx, nil, func(key uint64, r types.ExchangeRateRecord) (bool, error) {
-		if r.BaseAssetType == baseType && r.BaseAsset == base && r.QuoteAssetType == quoteType && r.QuoteAsset == quote {
-			id, rec = key, r
-			return true, nil
-		}
-		return false, nil
-	})
+	id, err := k.ExchangeRates.Indexes.Pair.MatchExact(ctx, pairKey(baseType, base, quoteType, quote))
+	if errors.Is(err, collections.ErrNotFound) {
+		return 0, types.ExchangeRateRecord{}, errorsmod.Wrapf(types.ErrExchangeRateNotFound, "%s %s to %s %s", baseType, base, quoteType, quote)
+	}
 	if err != nil {
-		return 0, rec, err
+		return 0, types.ExchangeRateRecord{}, err
 	}
-	if id == 0 {
-		return 0, rec, errorsmod.Wrapf(types.ErrExchangeRateNotFound, "%s %s to %s %s", baseType, base, quoteType, quote)
-	}
-	return id, rec, nil
+	rec, err := k.ExchangeRates.Get(ctx, id)
+	return id, rec, err
 }
 
 // isGenesisPair reports whether r prices the main fiat currency in the native denom.
@@ -210,20 +237,30 @@ func (k Keeper) LastGenesisRate(ctx context.Context) (uint64, uint32, error) {
 	return r.Rate, r.RateScale, err
 }
 
-// HasGenesisFeeder reports whether a feeder is authorized on the genesis exchange rate entry at the block time.
-func (k Keeper) HasGenesisFeeder(ctx context.Context) (bool, error) {
-	id, _, err := k.genesisEntry(ctx)
+// CheckFirstGenesis checks the genesis exchange rate entry and its feeder as the first genesis of a chain holds them [XRG]:
+// the anchor is the rate at epoch 0 and one feeder past the genesis time sets min_interval and a max_deviation_bps the rate can move by.
+func (k Keeper) CheckFirstGenesis(ctx context.Context) error {
+	id, r, err := k.genesisEntry(ctx)
 	if err != nil {
-		return false, err
+		return err
+	}
+	if r.AnchorRate != r.Rate || r.AnchorEpoch != 0 {
+		return errorsmod.Wrapf(types.ErrInvalidRequest, "the genesis exchange rate entry of a first genesis has anchor_rate %d and anchor_epoch %d, not its rate %d and epoch 0", r.AnchorRate, r.AnchorEpoch, r.Rate)
 	}
 	now := sdk.UnwrapSDKContext(ctx).BlockTime().Unix()
 	found := false
 	err = k.ExchangeRateAuthorizations.Walk(ctx, collections.NewPrefixedPairRange[uint64, sdk.AccAddress](id),
 		func(_ collections.Pair[uint64, sdk.AccAddress], a types.ExchangeRateAuthorizationRecord) (bool, error) {
-			found = now < a.Expiration
+			found = now < a.Expiration && a.MinInterval > 0 && a.MaxDeviationBps > 0 && types.RateMovesByOneUnit(r.Rate, a.MaxDeviationBps)
 			return found, nil
 		})
-	return found, err
+	if err != nil {
+		return err
+	}
+	if !found {
+		return errorsmod.Wrap(types.ErrInvalidRequest, "the genesis exchange rate entry has no feeder past the genesis time with min_interval and a max_deviation_bps that lets its rate move by one unit")
+	}
+	return nil
 }
 
 // GenesisRateUpdated returns the time the genesis exchange rate was last updated.

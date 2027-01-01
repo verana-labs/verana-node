@@ -21,6 +21,7 @@ import (
 // Checks records a journey's expectations and fails it when any does not hold.
 type Checks struct {
 	failed []string
+	known  []string
 }
 
 // Check records the expectation name; detail explains a failure.
@@ -164,6 +165,28 @@ func BlockTime(client cosmosclient.Client, ctx context.Context) (time.Time, erro
 		return time.Time{}, err
 	}
 	return b.Block.Time, nil
+}
+
+// ChainNow is the time of the latest block, the host's time when the node cannot tell: chain timestamps
+// follow the chain's clock, not the host's.
+func ChainNow(client cosmosclient.Client, ctx context.Context) time.Time {
+	now, err := BlockTime(client, ctx)
+	if err != nil {
+		return time.Now().UTC()
+	}
+	return now.UTC()
+}
+
+// BlockTimeIn is the time of the latest block plus d, d widened to the time a dozen blocks take: windows set on
+// chain timestamps follow the chain's clock and pace, not the host's.
+func BlockTimeIn(client cosmosclient.Client, ctx context.Context, d time.Duration) time.Time {
+	return ChainNow(client, ctx).Add(DeSpan(client, ctx, d))
+}
+
+// CleanupContext is ctx without its cancellation, for at most five minutes: a deferred restore still runs after
+// the runner cancelled a journey that ran past its timeout.
+func CleanupContext(ctx context.Context) (context.Context, context.CancelFunc) {
+	return context.WithTimeout(context.WithoutCancel(ctx), 5*time.Minute)
 }
 
 // WaitForBlockTime waits until a block at or after t is committed.

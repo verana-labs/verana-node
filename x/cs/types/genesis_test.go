@@ -55,6 +55,8 @@ func TestGenesisState_Validate(t *testing.T) {
     }
   }
 }`
+	validJsonSchema, err := types.CanonicalizeJCS(validJsonSchema)
+	require.NoError(t, err)
 
 	now := time.Unix(1_700_000_000, 0).UTC()
 	valid := func(id uint64) types.CredentialSchema {
@@ -116,6 +118,7 @@ func TestGenesisState_Validate(t *testing.T) {
 		}), valid: true},
 		{name: "duplicate schema ID", genState: genesis(valid(1), valid(1)), valid: false, err: "duplicate"},
 		{name: "counter below the highest id", genState: &types.GenesisState{Params: types.DefaultParams(), CredentialSchemas: []types.CredentialSchema{valid(4)}, SchemaCounter: 3}, valid: false, err: "schema_counter"},
+		{name: "exhausted counter", genState: &types.GenesisState{Params: types.DefaultParams(), SchemaCounter: math.MaxUint64}, valid: false, err: "id counter is exhausted"},
 		{name: "invalid params", genState: &types.GenesisState{Params: types.Params{}}, valid: false, err: "invalid params"},
 		{name: "ecosystem 0", genState: with(func(cs *types.CredentialSchema) { cs.EcosystemId = 0 }), valid: false, err: "ecosystem_id"},
 		{name: "created not a whole second", genState: with(func(cs *types.CredentialSchema) { cs.Created = now.Add(time.Millisecond) }), valid: false, err: "whole second"},
@@ -189,12 +192,21 @@ func TestGenesisState_Validate(t *testing.T) {
 		{name: "not a valid JSON Schema", genState: with(func(cs *types.CredentialSchema) {
 			cs.JsonSchema = `{"$schema":"https://json-schema.org/draft/2020-12/schema","title":"T","description":"d","type":"object","properties":{"a":{"type":42}},"required":"a"}`
 		}), valid: false, err: "not a valid JSON Schema"},
+		{name: "unpaired surrogate in the JSON schema", genState: with(func(cs *types.CredentialSchema) {
+			cs.JsonSchema = `{"$schema":"https://json-schema.org/draft/2020-12/schema","title":"T","description":"d","type":"object","properties":{"a":{"const":"\ud800"}}}`
+		}), valid: false, err: "unpaired surrogate"},
 		{name: "unsupported $schema", genState: with(func(cs *types.CredentialSchema) {
 			cs.JsonSchema = `{"$schema":"https://example.com/meta","title":"T","description":"d","type":"object","properties":{"a":{"type":"string"}}}`
 		}), valid: false, err: "$schema"},
 		{name: "draft-07 JSON Schema", genState: with(func(cs *types.CredentialSchema) {
-			cs.JsonSchema = `{"$schema":"http://json-schema.org/draft-07/schema#","title":"T","description":"d","type":"object","properties":{"a":{"$ref":"https://example.com/a.json"}}}`
-		}), valid: true},
+			cs.JsonSchema = `{"$schema":"http://json-schema.org/draft-07/schema#","title":"T","description":"d","type":"object","properties":{"a":{"type":"string"}}}`
+		}), valid: false, err: "$schema must be"},
+		{name: "external $ref", genState: with(func(cs *types.CredentialSchema) {
+			cs.JsonSchema = `{"$schema":"https://json-schema.org/draft/2020-12/schema","title":"T","description":"d","type":"object","properties":{"a":{"$ref":"https://example.com/a.json"}}}`
+		}), valid: false, err: "/properties/a/$ref"},
+		{name: "nested $id", genState: with(func(cs *types.CredentialSchema) {
+			cs.JsonSchema = `{"$schema":"https://json-schema.org/draft/2020-12/schema","title":"T","description":"d","type":"object","properties":{"a":{"$id":"x"}}}`
+		}), valid: false, err: "/properties/a/$id"},
 		{name: "former TU pricing", genState: with(func(cs *types.CredentialSchema) { cs.PricingAssetType = 1 }), valid: false, err: "COIN or FIAT"},
 		{name: "FIAT not ISO-4217", genState: with(func(cs *types.CredentialSchema) {
 			cs.PricingAssetType = types.PricingAssetType_FIAT

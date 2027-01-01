@@ -88,8 +88,8 @@ async function main() {
       signer: account.address,
       vsId,
       language: "en",
-      docUrl: "http://ts-proto-test-ecosystem.com/doc-v1",
-      docDigestSri: "sha384-MzNNbQTWCSUSi0bbz7dbua+RcENv7C6FvlmYJ1Y+I727HsPOHdzwELMYO9Mz68M26",
+      docUrl: "https://ts-proto-test-ecosystem.com/doc-v1",
+      docDigestSri: "sha384-MzNNbQTWCSUSi0bbz7dbua+RcENv7C6FvlmYJ1Y+I727HsPOHdzwELMYO9Mz68M2",
     }),
   };
 

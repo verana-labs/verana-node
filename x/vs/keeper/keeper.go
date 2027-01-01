@@ -1,9 +1,7 @@
 package keeper
 
 import (
-	"context"
 	"fmt"
-	"time"
 
 	"cosmossdk.io/collections"
 	"cosmossdk.io/core/address"
@@ -40,7 +38,7 @@ type Keeper struct {
 	Schema             collections.Schema
 	Params             collections.Item[types.Params]
 	VerifiableServices collections.Map[uint64, types.VerifiableServiceRecord]
-	// ByVid maps sha256(vid) to the entry whose current vid it is.
+	// ByVid maps sha256 of a vid or a reserved_vid to the entry that holds it.
 	ByVid       collections.Map[[]byte, uint64]
 	ByVsAccount collections.KeySet[collections.Pair[sdk.AccAddress, uint64]]
 	NextID      collections.Sequence
@@ -114,13 +112,4 @@ func (k Keeper) SetTrustDepositKeeper(td types.TrustDepositKeeper) {
 func (k Keeper) councilAccount() string {
 	s, _ := k.addressCodec.BytesToString(k.authority)
 	return s
-}
-
-// VsAccountFeePeriod returns GlobalVariables.vs_account_fee_period.
-func (k Keeper) VsAccountFeePeriod(ctx context.Context) (time.Duration, error) {
-	params, err := k.Params.Get(ctx)
-	if err != nil {
-		return 0, err
-	}
-	return params.VsAccountFeePeriod, nil
 }

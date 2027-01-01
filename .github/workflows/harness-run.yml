@@ -1,0 +1,112 @@
+name: Test harness run
+
+# Runs testharness journeys on a local chain started from the veranad binary that the calling
+# workflow built and uploaded as the veranad-linux-amd64 artifact.
+on:
+  workflow_call:
+    inputs:
+      journeys:
+        description: journey ids, space separated; empty runs every journey
+        type: string
+        default: ""
+      areas:
+        description: areas to run, comma separated, when journeys is empty; empty runs every journey
+        type: string
+        default: ""
+      epoch_length:
+        description: epoch length of the local chain
+        type: string
+        default: 120s
+      run_timeout_minutes:
+        description: limit of the run step, below the job's, so that the report is still collected
+        type: number
+        default: 60
+      job_timeout_minutes:
+        description: limit of the job, the image build and the report included
+        type: number
+        default: 90
+      report_name:
+        description: name of the uploaded report artifact
+        type: string
+        default: harness-report
+
+permissions:
+  contents: read
+
+jobs:
+  harness:
+    runs-on: ubuntu-latest
+    timeout-minutes: ${{ inputs.job_timeout_minutes }}
+    env:
+      CONTAINER: harness-ci
+    steps:
+      - name: Checkout this repository
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+
+      - name: Set up Go environment
+        uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6.5.0
+        with:
+          go-version-file: go.mod
+
+      - name: Download veranad binary artifact
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: veranad-linux-amd64
+          path: binaries
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@bb05f3f5519dd87d3ba754cc423b652a5edd6d2c # v4.2.0
+
+      # Reuse the veranad binary of the build-veranad job instead of compiling it in the image.
+      - name: Build canonical image locally
+        uses: docker/build-push-action@53b7df96c91f9c12dcc8a07bcb9ccacbed38856a # v7.3.0
+        with:
+          context: .
+          file: docker/veranad.Dockerfile
+          load: true
+          tags: verana-node:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+          build-args: |
+            USE_PREBUILT=true
+            PREBUILT_BINARY=binaries/veranad-linux-amd64
+
+      - name: Run the journeys on a local chain
+        timeout-minutes: ${{ inputs.run_timeout_minutes }}
+        env:
+          VERANA_IMAGE: verana-node:ci
+          EPOCH_LENGTH: ${{ inputs.epoch_length }}
+          JOURNEYS: ${{ inputs.journeys }}
+          AREAS: ${{ inputs.areas }}
+          REPORT_DIR: ${{ github.workspace }}/report
+          KEEP_CHAIN: "1"
+        run: |
+          args=(all)
+          if [ -n "$JOURNEYS" ]; then
+            read -r -a args <<< "$JOURNEYS"
+          elif [ -n "$AREAS" ]; then
+            args+=(--area "$AREAS")
+          fi
+          testharness/scripts/local-chain.sh test "${args[@]}"
+
+      - name: Collect the report from the container
+        if: always()
+        run: |
+          # the harness rewrites the report after every journey, so a cancelled run leaves a partial one
+          mkdir -p report
+          docker cp "$CONTAINER:/work/report/." report/ || true
+          docker exec "$CONTAINER" tail -n 2000 /root/setup.log > report/node-tail.log 2>/dev/null || true
+          docker rm -f "$CONTAINER" >/dev/null 2>&1 || true
+
+      - name: Publish the summary
+        if: always()
+        run: |
+          if [ -f report/summary.md ]; then cat report/summary.md >> "$GITHUB_STEP_SUMMARY"; fi
+
+      - name: Upload the report
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: ${{ inputs.report_name }}
+          path: report/
+          if-no-files-found: warn

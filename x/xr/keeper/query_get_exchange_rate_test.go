@@ -31,8 +31,9 @@ func TestGetExchangeRate_ById(t *testing.T) {
 		BaseAsset:        "uverana",
 		QuoteAssetType:   cstypes.PricingAssetType_FIAT,
 		QuoteAsset:       "USD",
-		Rate:             100,
-		RateScale:        2,
+		Rate:             10_000,
+		RateScale:        4,
+		AnchorRate:       10_000,
 		ValidityDuration: 10 * time.Minute,
 		Updated:          testNow,
 		Expires:          testNow.Add(10 * time.Minute),
@@ -86,23 +87,20 @@ func TestGetExchangeRate_StateFilter(t *testing.T) {
 	disabled := createRate(t, f, createMsg(t, f), false)
 	enabled := createRate(t, f, genesisPairMsg(t, f), true)
 
-	for id, state := range map[uint64]types.StateFilter{
-		disabled: types.StateFilter_STATE_FILTER_ACTIVE,
-		enabled:  types.StateFilter_STATE_FILTER_INACTIVE,
-	} {
-		_, err := qs.GetExchangeRate(f.ctx, &types.QueryGetExchangeRateRequest{Id: id, State: state})
+	for id, state := range map[uint64]bool{disabled: true, enabled: false} {
+		_, err := qs.GetExchangeRate(f.ctx, &types.QueryGetExchangeRateRequest{Id: id, State: &state})
 		requireNotFound(t, err)
 	}
-	for id, state := range map[uint64]types.StateFilter{
-		disabled: types.StateFilter_STATE_FILTER_INACTIVE,
-		enabled:  types.StateFilter_STATE_FILTER_ACTIVE,
-	} {
-		resp, err := qs.GetExchangeRate(f.ctx, &types.QueryGetExchangeRateRequest{Id: id, State: state})
+	for id, state := range map[uint64]bool{disabled: false, enabled: true} {
+		resp, err := qs.GetExchangeRate(f.ctx, &types.QueryGetExchangeRateRequest{Id: id, State: &state})
 		require.NoError(t, err)
 		require.Equal(t, id, resp.ExchangeRate.Id)
 	}
-	_, err := qs.GetExchangeRate(f.ctx, &types.QueryGetExchangeRateRequest{Id: enabled, State: types.StateFilter(3)})
-	require.Equal(t, codes.InvalidArgument, status.Code(err))
+	for _, id := range []uint64{disabled, enabled} {
+		resp, err := qs.GetExchangeRate(f.ctx, &types.QueryGetExchangeRateRequest{Id: id})
+		require.NoError(t, err)
+		require.Equal(t, id, resp.ExchangeRate.Id)
+	}
 }
 
 func TestGetExchangeRate_ExpiresFilter(t *testing.T) {
@@ -126,7 +124,7 @@ func TestGetExchangeRate_IncludesAuthorizations(t *testing.T) {
 	other := createRate(t, f, genesisPairMsg(t, f), true)
 	feeder := testAccount("feeder")
 	grantAuthz(t, f, id, feeder, time.Minute, 500)
-	grantAuthz(t, f, other, testAccount("other_feeder"), 0, 500)
+	grantAuthz(t, f, other, testAccount("other_feeder"), time.Minute, 500)
 
 	resp, err := keeper.NewQueryServerImpl(f.keeper).GetExchangeRate(f.ctx, &types.QueryGetExchangeRateRequest{Id: id})
 	require.NoError(t, err)

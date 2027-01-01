@@ -21,6 +21,7 @@ func (am AppModule) AutoCLIOptions() *autocliv1.ModuleOptions {
 				},
 				{RpcMethod: "GetSponsorship", Skip: true},
 				{RpcMethod: "ListSponsorships", Skip: true},
+				{RpcMethod: "Params", Use: "params", Short: "Get the current module parameters"},
 				// this line is used by ignite scaffolding # autocli/query
 			},
 		},
@@ -28,6 +29,7 @@ func (am AppModule) AutoCLIOptions() *autocliv1.ModuleOptions {
 			Service:              types.Msg_serviceDesc.ServiceName,
 			EnhanceCustomCommand: true, // only required if you want to use the custom command
 			RpcCommandOptions: []*autocliv1.RpcCommandOptions{
+				{RpcMethod: "UpdateParams", Skip: true}, // governance-only
 				{
 					RpcMethod: "GrantDelegateAuthorization",
 					Use:       "grant-delegate-authz [grantee]",

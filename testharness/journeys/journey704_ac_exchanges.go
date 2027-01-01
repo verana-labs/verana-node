@@ -93,7 +93,7 @@ func RunExchangesJourney(ctx context.Context, client cosmosclient.Client) error 
 		return &actypes.MsgRecordCredentialIssuance{Corporation: i.Policy, Signer: acctAddr, ExchangeId: lib.ExchangeID(), SchemaId: schema,
 			IssuerAccreditationId: issuerEntry, IssuerVsId: issuerVS, CredentialDigest: digest, CredentialValidUntil: until}
 	}
-	until := time.Now().UTC().Add(48 * time.Hour).Truncate(time.Second)
+	until := lib.ChainNow(client, ctx).Add(48 * time.Hour).Truncate(time.Second)
 
 	// Native issuance by the service entry: the root is paid, the digest anchored.
 	d1 := lib.Digest(lib.Unique("xc-1"))
@@ -124,6 +124,39 @@ func RunExchangesJourney(ctx context.Context, client cosmosclient.Client) error 
 	c.Check("issuance by the service refused while it holds an active entry", lib.ErrHas(err, "holds active accreditation"), err)
 	evs, err = record(issuance(native, issuer, 0, lib.Digest(lib.Unique("xc-3")), &until))
 	c.Check("issuance by the entry", err == nil && evs.First(actypes.EventTypeCredentialIssuance).Uint("issuer_accreditation_id") == issuer, err)
+
+	// max_trust_fees caps the discounted trust fees before any charge: 0 is a real limit.
+	limited := func(limit uint64, set bool) (lib.Events, error) {
+		m := issuance(native, issuer, 0, lib.Digest(lib.Unique("xc-limit")), &until)
+		m.MaxTrustFeesSet, m.MaxTrustFees = set, limit
+		return record(m)
+	}
+	payerBefore = balance(i.Policy)
+	_, err = limited(fee.Uint64()-1, true)
+	c.Check("trust fees above max_trust_fees refused", lib.ErrHas(err, "exceed max_trust_fees"), err)
+	_, err = limited(0, true)
+	c.Check("a max_trust_fees of 0 is a limit", lib.ErrHas(err, "exceed max_trust_fees"), err)
+	c.Check("nothing charged by a refused exchange", balance(i.Policy).Equal(payerBefore), balance(i.Policy), payerBefore)
+	_, err = limited(fee.Uint64(), true)
+	c.Check("trust fees equal to max_trust_fees accepted", err == nil, err)
+	_, err = limited(fee.Uint64()+1, true)
+	c.Check("trust fees below max_trust_fees accepted", err == nil, err)
+
+	// The limit is part of the amino-json signed bytes.
+	price, err := lib.NetworkGasPrice(client, ctx)
+	if err != nil {
+		return err
+	}
+	signed := func(limit uint64) (*sdk.TxResponse, error) {
+		m := issuance(native, issuer, 0, lib.Digest(lib.Unique("xc-amino")), &until)
+		m.MaxTrustFeesSet, m.MaxTrustFees = true, limit
+		const gas = 1_200_000
+		return lib.BroadcastWithFee(client, ctx, acct, lib.TxFee{Gas: gas, Fee: lib.Uvna(lib.RequiredFee(price.NetworkGasPriceNative, gas)), Amino: true}, m)
+	}
+	over, err := signed(fee.Uint64() - 1)
+	c.Check("amino-json signed exchange above its max_trust_fees refused", err == nil && lib.CodeIs(over, actypes.ErrMaxTrustFees), err, over)
+	at, err := signed(fee.Uint64())
+	c.Check("amino-json signed exchange at its max_trust_fees accepted", err == nil && at.Code == 0, err, at)
 
 	_, err = i.Send(client, ctx, &actypes.MsgRecordCredentialIssuance{Corporation: i.Policy, Signer: i.DelegateAddr, ExchangeId: lib.ExchangeID(), SchemaId: native,
 		IssuerAccreditationId: issuer, CredentialDigest: lib.Digest(lib.Unique("xc-4")), CredentialValidUntil: &until})
@@ -229,10 +262,19 @@ func RunExchangesJourney(ctx context.Context, client cosmosclient.Client) error 
 	if err := s.Sponsor(client, ctx, i, &detypes.MsgGrantSponsorship{SpendLimit: lib.Uvna(math.NewInt(50_000_000))}); err != nil {
 		return err
 	}
-	sponsorBefore, payerBefore := balance(s.Policy), balance(i.Policy)
+	remaining := func() sdk.Coins {
+		r, err := detypes.NewQueryClient(client.Context()).GetSponsorship(ctx, &detypes.QueryGetSponsorshipRequest{SponsorCorporationId: s.ID, SponsoredCorporationId: i.ID})
+		if err != nil {
+			return nil
+		}
+		return r.Sponsorship.RemainingSpend
+	}
+	sponsorBefore, payerBefore, remainingBefore := balance(s.Policy), balance(i.Policy), remaining()
 	_, err = record(issuance(native, issuer, 0, lib.Digest(lib.Unique("xc-sponsored")), &until))
 	c.Check("sponsored issuance", err == nil, err)
 	c.Check("sponsor paid the fee and the deposit", sponsorBefore.Sub(balance(s.Policy)).Equal(debit), sponsorBefore.Sub(balance(s.Policy)))
+	used, neg := remainingBefore.SafeSub(remaining()...)
+	c.Check("the sponsorship's remaining spend decremented once by what was paid", !neg && used.Equal(lib.Uvna(debit)), used)
 	c.Check("sponsored corporation paid nothing", payerBefore.Equal(balance(i.Policy)), payerBefore.Sub(balance(i.Policy)))
 
 	// A fee due to the sponsored corporation's entry is credited to its sponsor.

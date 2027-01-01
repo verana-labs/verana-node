@@ -130,6 +130,18 @@ func TestAcceptEcosystemGovernanceFramework(t *testing.T) {
 		require.NotContains(t, attrs, "msg")
 	})
 
+	t.Run("records the acceptance time in whole seconds", func(t *testing.T) {
+		k, ctx := networkKeeper(t, mockDelegation{}, eco(9), corp)
+		at := genesisTime.Add(time.Hour + 604667968*time.Nanosecond)
+		_, err := keeper.NewMsgServerImpl(k).AcceptGovernanceFrameworkVersion(ctx.WithBlockTime(at), acceptMsg(testDelegate, 7, false, 3))
+		require.NoError(t, err)
+
+		stored, err := k.EcosystemAcceptances.Get(ctx, collections.Join(uint64(7), uint64(1)))
+		require.NoError(t, err)
+		require.Equal(t, at.Truncate(time.Second), stored.Accepted)
+		require.NoError(t, k.ExportGenesis(ctx).Validate())
+	})
+
 	t.Run("GF-CHECK-1 applies on both paths", func(t *testing.T) {
 		c := &mockCorporation{view: corp.view, found: true, gfCheck1Err: types.ErrGFNotAccepted}
 		k, ctx := networkKeeper(t, mockDelegation{}, eco(9), c)

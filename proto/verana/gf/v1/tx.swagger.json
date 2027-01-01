@@ -352,7 +352,14 @@
         },
         "params": {
           "$ref": "#/definitions/verana.gf.v1.Params",
-          "description": "params defines the module parameters to update.\nNOTE: All parameters must be supplied."
+          "description": "params carries the values of the parameters named in keys; its other\nfields are ignored."
+        },
+        "keys": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "keys names the parameters to update, by their field name in params."
         }
       },
       "description": "MsgUpdateParams is the Msg/UpdateParams request type."
@@ -365,6 +372,11 @@
       "properties": {
         "gf_acceptance_grace_min": {
           "type": "string"
+        },
+        "gf_document_creation_fee": {
+          "type": "string",
+          "format": "uint64",
+          "title": "creation fee of a GovernanceFrameworkDocument entry, in minor units of the main fiat currency"
         }
       },
       "description": "Params defines the parameters for the x/gf module."

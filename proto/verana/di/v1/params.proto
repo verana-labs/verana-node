@@ -1,0 +1,16 @@
+syntax = "proto3";
+package verana.di.v1;
+
+import "amino/amino.proto";
+import "gogoproto/gogo.proto";
+
+option go_package = "github.com/verana-labs/verana-node/x/di/types";
+
+// Params holds the Digests group of GlobalVariables.
+message Params {
+  option (amino.name) = "verana/x/di/Params";
+  option (gogoproto.equal) = true;
+
+  // creation fee of a Digest stored directly, in minor units of the main fiat currency
+  uint64 digest_creation_fee = 1;
+}

@@ -35,4 +35,7 @@ message GenesisState {
   // network_gas_price_native is the gas price of the current epoch in native denom base units;
   // null at the first genesis, where it is computed from network_gas_price and the genesis exchange rate.
   string network_gas_price_native = 9 [(gogoproto.customtype) = "cosmossdk.io/math.LegacyDec"];
+  // last_block_time is the time of the last block of an exported state, null at the first genesis;
+  // the genesis time must not be earlier.
+  google.protobuf.Timestamp last_block_time = 10 [(gogoproto.stdtime) = true];
 }

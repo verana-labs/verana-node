@@ -71,7 +71,7 @@
         "parameters": [
           {
             "name": "body",
-            "description": "MsgRotateVerifiableIdentifier replaces the identifier string of an entry.\nNot delegable: signer is the owner's policy_address, executed through a\ngroup proposal.",
+            "description": "MsgRotateVerifiableIdentifier swaps the identifier string of an entry with its\nreserved identifier.\nNot delegable: signer is the owner's policy_address, executed through a\ngroup proposal.",
             "in": "body",
             "required": true,
             "schema": {
@@ -139,7 +139,7 @@
         "parameters": [
           {
             "name": "body",
-            "description": "MsgUpdateVerifiableService sets, replaces or clears the VS account of an\nentry of corporation. On the group-proposal path `signer` equals `corporation`.",
+            "description": "MsgUpdateVerifiableService sets, replaces or clears the VS account of an\nentry of corporation, and the identifier it reserves. On the group-proposal\npath `signer` equals `corporation`.",
             "in": "body",
             "required": true,
             "schema": {
@@ -306,14 +306,14 @@
         },
         "vid": {
           "type": "string",
-          "description": "vid is the new identifier string."
+          "description": "vid is the new identifier string: the reserved_vid of the entry."
         },
         "transition": {
           "type": "string",
           "description": "transition is the window during which the former string stays acceptable;\ndefaults to vid_rotation_max_transition, 0 ends it at once."
         }
       },
-      "description": "MsgRotateVerifiableIdentifier replaces the identifier string of an entry.\nNot delegable: signer is the owner's policy_address, executed through a\ngroup proposal."
+      "description": "MsgRotateVerifiableIdentifier swaps the identifier string of an entry with its\nreserved identifier.\nNot delegable: signer is the owner's policy_address, executed through a\ngroup proposal."
     },
     "verana.vs.v1.MsgRotateVerifiableIdentifierResponse": {
       "type": "object",
@@ -328,7 +328,14 @@
         },
         "params": {
           "$ref": "#/definitions/verana.vs.v1.Params",
-          "description": "NOTE: All parameters must be supplied."
+          "description": "params carries the values of the parameters named in keys; its other\nfields are ignored."
+        },
+        "keys": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "keys names the parameters to update, by their field name in params."
         }
       },
       "description": "MsgUpdateParams is the Msg/UpdateParams request type."
@@ -354,7 +361,7 @@
         },
         "vs_account": {
           "type": "string",
-          "description": "vs_account is the new VS account; empty clears it."
+          "description": "vs_account is the new VS account, or the current one when only the\nconfiguration changes; empty leaves it as it is."
         },
         "vs_account_msg_types": {
           "type": "array",
@@ -382,9 +389,21 @@
         "vs_account_period": {
           "type": "string",
           "description": "vs_account_period is the cycle of the operation budget."
+        },
+        "reserved_vid": {
+          "type": "string",
+          "description": "reserved_vid is the identifier to hold in reserve: one that differs from\nthe current reserved identifier replaces it and pays vs_creation_fee;\nempty leaves it as it is."
+        },
+        "release_reserved_vid": {
+          "type": "boolean",
+          "description": "release_reserved_vid clears the reserved identifier; not given with reserved_vid."
+        },
+        "clear_vs_account": {
+          "type": "boolean",
+          "description": "clear_vs_account clears the VS account, its configuration and budget; not\ngiven with vs_account nor a vs_account_* field."
         }
       },
-      "description": "MsgUpdateVerifiableService sets, replaces or clears the VS account of an\nentry of corporation. On the group-proposal path `signer` equals `corporation`."
+      "description": "MsgUpdateVerifiableService sets, replaces or clears the VS account of an\nentry of corporation, and the identifier it reserves. On the group-proposal\npath `signer` equals `corporation`."
     },
     "verana.vs.v1.MsgUpdateVerifiableServiceResponse": {
       "type": "object",
@@ -393,24 +412,26 @@
     "verana.vs.v1.Params": {
       "type": "object",
       "properties": {
-        "vs_registration_deposit": {
+        "vs_creation_fee": {
           "type": "string",
           "format": "uint64",
-          "title": "in minor units of the main fiat currency"
-        },
-        "ecosystem_creation_deposit": {
-          "type": "string",
-          "format": "uint64",
-          "title": "in minor units of the main fiat currency"
+          "title": "creation fee of a VerifiableService entry, in minor units of the main fiat currency"
         },
         "vid_rotation_max_transition": {
           "type": "string"
         },
-        "vs_account_fee_period": {
-          "type": "string"
+        "vs_max_published_credentials": {
+          "type": "string",
+          "format": "uint64",
+          "title": "credentials trust resolution reads beyond the essential ones; not enforced"
+        },
+        "vs_max_document_size": {
+          "type": "string",
+          "format": "uint64",
+          "title": "largest response body in bytes trust resolution accepts; not enforced"
         }
       },
-      "description": "Params holds the Verifiable Service and Delegation groups of GlobalVariables."
+      "description": "Params holds the Verifiable Service group of GlobalVariables."
     }
   }
 }

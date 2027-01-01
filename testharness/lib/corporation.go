@@ -3,7 +3,6 @@ package lib
 import (
 	"context"
 	"fmt"
-	"strconv"
 	"strings"
 	"time"
 
@@ -27,10 +26,10 @@ import (
 
 const (
 	FixtureDocURL = "https://example.com/governance-framework.pdf"
-	FixtureDocSRI = "sha384-MzNNbQTWCSUSi0bbz7dbua+RcENv7C6FvlmYJ1Y+I727HsPOHdzwELMYO9Mz68M26"
+	FixtureDocSRI = "sha384-MzNNbQTWCSUSi0bbz7dbua+RcENv7C6FvlmYJ1Y+I727HsPOHdzwELMYO9Mz68M2"
 )
 
-// funds is the uvna the harness gives an account or a policy address: deposits registration deposits
+// funds is the uvna the harness gives an account or a policy address: deposits registration fees
 // and gas units of fees at the block prices, and at least floor.
 func funds(client cosmosclient.Client, ctx context.Context, floor int64, deposits int64, gas uint64) (math.Int, error) {
 	deposit, err := NativeRegistrationDeposit(client, ctx)
@@ -54,8 +53,11 @@ func Uvna(amount math.Int) sdk.Coins {
 	return sdk.NewCoins(sdk.NewCoin("uvna", amount))
 }
 
-// SendFunds sends amount from the keyring account at from to to.
+// SendFunds sends amount from the keyring account at from to to; from COOLUSER_ADDRESS, the faucet pays.
 func SendFunds(client cosmosclient.Client, ctx context.Context, from, to string, amount sdk.Coins) error {
+	if from == COOLUSER_ADDRESS {
+		return PlatformFund(client, ctx, to, amount)
+	}
 	sender, err := client.Account(from)
 	if err != nil {
 		return err
@@ -64,11 +66,11 @@ func SendFunds(client cosmosclient.Client, ctx context.Context, from, to string,
 	return err
 }
 
-// Account returns the keyring account name, created and funded when new.
+// Account returns the keyring account name, created when new and funded from the faucet.
 func Account(client cosmosclient.Client, ctx context.Context, name string) (cosmosaccount.Account, string, error) {
 	acc, err := client.Account(name)
 	if err != nil {
-		if acc, _, err = client.AccountRegistry.Create(name); err != nil {
+		if acc, _, err = NewKey(client, name); err != nil {
 			return acc, "", err
 		}
 	}
@@ -85,7 +87,7 @@ func Account(client cosmosclient.Client, ctx context.Context, name string) (cosm
 		return acc, addr, err
 	}
 	if balance.LT(amount) {
-		err = SendFunds(client, ctx, COOLUSER_ADDRESS, addr, Uvna(amount))
+		err = PlatformFund(client, ctx, addr, Uvna(amount))
 	}
 	return acc, addr, err
 }
@@ -99,29 +101,20 @@ func Send(client cosmosclient.Client, ctx context.Context, account cosmosaccount
 	return TxEvents(resp.TxResponse), nil
 }
 
-// CreateCorporation atomically creates a group + group policy AND registers
-// the resulting policy_address as a MOD-CO Corporation. The resulting
-// policy_address is what MOD-ES AUTHZ-CHECK-5 accepts as a valid signing
-// `corporation` for downstream Msgs (MsgCreateEcosystem etc.).
-//
-// Returns (corporation_id, policy_address). corporation_id is the uint64 id
-// assigned to the new Corporation row (used for `ec.corporation_id` queries).
-func CreateCorporation(
+// CreateCorporationMsg builds a MsgCreateCorporation of a threshold group of weight-1 members, under the
+// network governance framework version in force; an empty vid registers no entry.
+func CreateCorporationMsg(
 	client cosmosclient.Client,
 	ctx context.Context,
-	signer cosmosaccount.Account,
+	signerAddr string,
 	memberAddresses []string,
 	threshold string,
 	votingPeriod time.Duration,
 	vid, language, docURL, docDigestSRI string,
-) (uint64, string, error) {
-	signerAddr, err := signer.Address(addressPrefix)
-	if err != nil {
-		return 0, "", fmt.Errorf("failed to get signer address: %w", err)
-	}
+) (*cotypes.MsgCreateCorporation, error) {
 	gfParams, err := gftypes.NewQueryClient(client.Context()).Params(ctx, &gftypes.QueryParamsRequest{})
 	if err != nil {
-		return 0, "", fmt.Errorf("query gf params: %w", err)
+		return nil, fmt.Errorf("query gf params: %w", err)
 	}
 
 	members := make([]cotypes.Member, len(memberAddresses))
@@ -139,10 +132,10 @@ func CreateCorporation(
 	}
 	decisionPolicyAny, err := codectypes.NewAnyWithValue(decisionPolicy)
 	if err != nil {
-		return 0, "", fmt.Errorf("failed to wrap decision policy: %w", err)
+		return nil, fmt.Errorf("failed to wrap decision policy: %w", err)
 	}
 
-	msg := &cotypes.MsgCreateCorporation{
+	return &cotypes.MsgCreateCorporation{
 		Signer:              signerAddr,
 		Members:             members,
 		GroupMetadata:       "testharness corporation",
@@ -153,14 +146,40 @@ func CreateCorporation(
 		DocUrl:              docURL,
 		DocDigestSri:        docDigestSRI,
 		NgfVersion:          gfParams.NgfVersion,
+	}, nil
+}
+
+// CreateCorporation atomically creates a group + group policy AND registers
+// the resulting policy_address as a MOD-CO Corporation. The resulting
+// policy_address is what MOD-ES AUTHZ-CHECK-5 accepts as a valid signing
+// `corporation` for downstream Msgs (MsgCreateEcosystem etc.).
+//
+// Returns (corporation_id, policy_address). corporation_id is the uint64 id
+// assigned to the new Corporation row (used for `ec.corporation_id` queries).
+func CreateCorporation(
+	client cosmosclient.Client,
+	ctx context.Context,
+	signer cosmosaccount.Account,
+	memberAddresses []string,
+	threshold string,
+	votingPeriod time.Duration,
+	vid, language, docURL, docDigestSRI string,
+) (uint64, string, Event, error) {
+	signerAddr, err := signer.Address(addressPrefix)
+	if err != nil {
+		return 0, "", nil, fmt.Errorf("failed to get signer address: %w", err)
+	}
+	msg, err := CreateCorporationMsg(client, ctx, signerAddr, memberAddresses, threshold, votingPeriod, vid, language, docURL, docDigestSRI)
+	if err != nil {
+		return 0, "", nil, err
 	}
 
 	txResp, err := client.BroadcastTx(ctx, signer, msg)
 	if err != nil {
-		return 0, "", fmt.Errorf("failed to broadcast CreateCorporation: %w", err)
+		return 0, "", nil, fmt.Errorf("failed to broadcast CreateCorporation: %w", err)
 	}
 	if txResp.TxResponse.Code != 0 {
-		return 0, "", fmt.Errorf("CreateCorporation failed with code %d: %s",
+		return 0, "", nil, fmt.Errorf("CreateCorporation failed with code %d: %s",
 			txResp.TxResponse.Code, txResp.TxResponse.RawLog)
 	}
 
@@ -168,32 +187,20 @@ func CreateCorporation(
 	var txResponse sdk.TxResponse
 	txResponseBytes, err := client.Context().Codec.MarshalJSON(txResp.TxResponse)
 	if err != nil {
-		return 0, "", fmt.Errorf("marshal tx response: %w", err)
+		return 0, "", nil, fmt.Errorf("marshal tx response: %w", err)
 	}
 	if err := client.Context().Codec.UnmarshalJSON(txResponseBytes, &txResponse); err != nil {
-		return 0, "", fmt.Errorf("unmarshal tx response: %w", err)
+		return 0, "", nil, fmt.Errorf("unmarshal tx response: %w", err)
 	}
 
-	var corpID uint64
-	var policyAddr string
-	for _, event := range txResponse.Events {
-		if event.Type == cotypes.EventTypeCreateCorporation {
-			for _, attr := range event.Attributes {
-				switch attr.Key {
-				case events.AttrCorporationID:
-					corpID, _ = strconv.ParseUint(strings.Trim(attr.Value, "\""), 10, 64)
-				case cotypes.AttributeKeyPolicyAddress:
-					policyAddr = strings.Trim(attr.Value, "\"")
-				}
-			}
-		}
-	}
+	created := TxEvents(&txResponse).First(cotypes.EventTypeCreateCorporation)
+	corpID, policyAddr := created.Uint(events.AttrCorporationID), created[cotypes.AttributeKeyPolicyAddress]
 	if corpID == 0 || policyAddr == "" {
-		return 0, "", fmt.Errorf("failed to extract corporation_id or policy_address from events")
+		return 0, "", nil, fmt.Errorf("failed to extract corporation_id or policy_address from events")
 	}
 
 	fmt.Printf("✅ Created Corporation id=%d, policy=%s\n", corpID, policyAddr)
-	return corpID, policyAddr, nil
+	return corpID, policyAddr, created, nil
 }
 
 // propose executes msgs through a proposal of the group policy at policy: admin submits and votes
@@ -254,7 +261,7 @@ func NewCorporation(client cosmosclient.Client, ctx context.Context, name string
 	if err != nil {
 		return nil, err
 	}
-	id, policy, err := CreateCorporation(client, ctx, admin, []string{adminAddr, memberAddr}, "2", 5*time.Minute,
+	id, policy, _, err := CreateCorporation(client, ctx, admin, []string{adminAddr, memberAddr}, "2", 5*time.Minute,
 		GenerateUniqueDID(client, ctx), "en", FixtureDocURL, FixtureDocSRI)
 	if err != nil {
 		return nil, err
@@ -263,7 +270,7 @@ func NewCorporation(client cosmosclient.Client, ctx context.Context, name string
 	if err != nil {
 		return nil, err
 	}
-	if err := SendFunds(client, ctx, COOLUSER_ADDRESS, policy, Uvna(amount)); err != nil {
+	if err := PlatformFund(client, ctx, policy, Uvna(amount)); err != nil {
 		return nil, err
 	}
 	co, err := QueryCorporation(client, ctx, id)

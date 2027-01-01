@@ -37,7 +37,11 @@ export interface Member {
 export interface MsgUpdateParams {
   /** signer is the council account. */
   signer: string;
-  params?: Params | undefined;
+  params?:
+    | Params
+    | undefined;
+  /** keys names the parameters to update, by their field name in params. */
+  keys: string[];
 }
 
 export interface MsgUpdateParamsResponse {
@@ -71,7 +75,11 @@ export interface MsgCreateCorporation {
   docUrl: string;
   /** doc_digest_sri is the digest_sri of the v1 CGF document. */
   docDigestSri: string;
-  /** vid is the identifier registered as the Corporation's VerifiableService entry. */
+  /**
+   * vid is the identifier registered as the Corporation's VerifiableService
+   * entry; empty registers none, and then vs_account and every vs_account_*
+   * field must be empty.
+   */
   vid: string;
   /** vs_account is the account the service signs with; empty for none. */
   vsAccount: string;
@@ -99,6 +107,7 @@ export interface MsgCreateCorporation {
 export interface MsgCreateCorporationResponse {
   corporationId: Long;
   policyAddress: string;
+  /** vs_id is the registered entry; 0 when no vid was given. */
   vsId: Long;
 }
 
@@ -224,7 +233,7 @@ export const Member = {
 };
 
 function createBaseMsgUpdateParams(): MsgUpdateParams {
-  return { signer: "", params: undefined };
+  return { signer: "", params: undefined, keys: [] };
 }
 
 export const MsgUpdateParams = {
@@ -234,6 +243,9 @@ export const MsgUpdateParams = {
     }
     if (message.params !== undefined) {
       Params.encode(message.params, writer.uint32(18).fork()).ldelim();
+    }
+    for (const v of message.keys) {
+      writer.uint32(26).string(v!);
     }
     return writer;
   },
@@ -259,6 +271,13 @@ export const MsgUpdateParams = {
 
           message.params = Params.decode(reader, reader.uint32());
           continue;
+        case 3:
+          if (tag !== 26) {
+            break;
+          }
+
+          message.keys.push(reader.string());
+          continue;
       }
       if ((tag & 7) === 4 || tag === 0) {
         break;
@@ -272,6 +291,7 @@ export const MsgUpdateParams = {
     return {
       signer: isSet(object.signer) ? globalThis.String(object.signer) : "",
       params: isSet(object.params) ? Params.fromJSON(object.params) : undefined,
+      keys: globalThis.Array.isArray(object?.keys) ? object.keys.map((e: any) => globalThis.String(e)) : [],
     };
   },
 
@@ -282,6 +302,9 @@ export const MsgUpdateParams = {
     }
     if (message.params !== undefined) {
       obj.params = Params.toJSON(message.params);
+    }
+    if (message.keys?.length) {
+      obj.keys = message.keys;
     }
     return obj;
   },
@@ -295,6 +318,7 @@ export const MsgUpdateParams = {
     message.params = (object.params !== undefined && object.params !== null)
       ? Params.fromPartial(object.params)
       : undefined;
+    message.keys = object.keys?.map((e) => e) || [];
     return message;
   },
 };

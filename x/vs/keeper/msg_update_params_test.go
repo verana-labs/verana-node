@@ -16,7 +16,8 @@ func TestMsgUpdateParams(t *testing.T) {
 	ms := keeper.NewMsgServerImpl(f.keeper)
 	authority := f.authority(t)
 
-	valid := types.NewParams(500, 10000, 30*24*time.Hour, 12*time.Hour)
+	valid := types.NewParams(500, 30*24*time.Hour, 8, 2048)
+	all := []string{"vs_creation_fee", "vid_rotation_max_transition", "vs_max_published_credentials", "vs_max_document_size"}
 	testCases := []struct {
 		name   string
 		input  *types.MsgUpdateParams
@@ -24,22 +25,37 @@ func TestMsgUpdateParams(t *testing.T) {
 	}{
 		{
 			name:   "invalid signer",
-			input:  &types.MsgUpdateParams{Signer: "invalid", Params: valid},
+			input:  &types.MsgUpdateParams{Signer: "invalid", Params: valid, Keys: all},
 			expErr: types.ErrInvalidSigner,
 		},
 		{
 			name:   "empty params",
-			input:  &types.MsgUpdateParams{Signer: authority, Params: types.Params{}},
+			input:  &types.MsgUpdateParams{Signer: authority, Params: types.Params{}, Keys: all},
 			expErr: types.ErrInvalidParams,
 		},
 		{
-			name:   "vs_account_fee_period zero",
-			input:  &types.MsgUpdateParams{Signer: authority, Params: types.NewParams(0, 0, time.Hour, 0)},
+			name:   "no keys",
+			input:  &types.MsgUpdateParams{Signer: authority, Params: valid},
+			expErr: types.ErrInvalidParams,
+		},
+		{
+			name:   "unknown key",
+			input:  &types.MsgUpdateParams{Signer: authority, Params: valid, Keys: []string{"vs_creation_fee", "trust_deposit_rate"}},
+			expErr: types.ErrInvalidParams,
+		},
+		{
+			name:   "key of another module",
+			input:  &types.MsgUpdateParams{Signer: authority, Params: valid, Keys: []string{"vs_account_fee_period"}},
+			expErr: types.ErrInvalidParams,
+		},
+		{
+			name:   "vid_rotation_max_transition zero",
+			input:  &types.MsgUpdateParams{Signer: authority, Params: types.NewParams(0, 0, 0, 0), Keys: []string{"vid_rotation_max_transition"}},
 			expErr: types.ErrInvalidParams,
 		},
 		{
 			name:  "all good",
-			input: &types.MsgUpdateParams{Signer: authority, Params: valid},
+			input: &types.MsgUpdateParams{Signer: authority, Params: valid, Keys: all},
 		},
 	}
 
@@ -61,11 +77,36 @@ func TestMsgUpdateParams(t *testing.T) {
 	}
 }
 
+func TestMsgUpdateParams_TwoUpdatesFromOneSnapshot(t *testing.T) {
+	f := initFixture(t)
+	ms := keeper.NewMsgServerImpl(f.keeper)
+	authority := f.authority(t)
+
+	snapshot, err := f.keeper.Params.Get(f.ctx)
+	require.NoError(t, err)
+	fee := snapshot
+	fee.VsCreationFee = 500
+	window := snapshot
+	window.VidRotationMaxTransition = 12 * time.Hour
+
+	_, err = ms.UpdateParams(f.ctx, &types.MsgUpdateParams{Signer: authority, Params: fee, Keys: []string{"vs_creation_fee"}})
+	require.NoError(t, err)
+	_, err = ms.UpdateParams(f.ctx, &types.MsgUpdateParams{Signer: authority, Params: window, Keys: []string{"vid_rotation_max_transition"}})
+	require.NoError(t, err)
+
+	want := snapshot
+	want.VsCreationFee = 500
+	want.VidRotationMaxTransition = 12 * time.Hour
+	got, err := f.keeper.Params.Get(f.ctx)
+	require.NoError(t, err)
+	require.Equal(t, want, got)
+}
+
 func TestMsgUpdateParams_EmitsMsg(t *testing.T) {
 	f := initFixture(t)
 	ms := keeper.NewMsgServerImpl(f.keeper)
 	authority := f.authority(t)
-	msg := &types.MsgUpdateParams{Signer: authority, Params: types.NewParams(500, 10000, time.Hour, 2*time.Hour)}
+	msg := &types.MsgUpdateParams{Signer: authority, Params: types.NewParams(500, time.Hour, 8, 2048), Keys: []string{"vs_creation_fee"}}
 
 	// A direct call carries no msg; a council proposal does.
 	_, err := ms.UpdateParams(f.ctx, msg)
@@ -81,18 +122,6 @@ func TestMsgUpdateParams_EmitsMsg(t *testing.T) {
 	attrs, ok = f.event(types.EventTypeUpdateModuleParameters)
 	require.True(t, ok)
 	require.Equal(t, types.ModuleName, attrs["module"])
-	require.Contains(t, attrs["msg"], `"vs_registration_deposit":"500"`)
+	require.Contains(t, attrs["msg"], `"vs_creation_fee":"500"`)
 	require.Contains(t, attrs["msg"], authority)
-}
-
-func TestVsAccountFeePeriod(t *testing.T) {
-	f := initFixture(t)
-	period, err := f.keeper.VsAccountFeePeriod(f.ctx)
-	require.NoError(t, err)
-	require.Equal(t, types.DefaultVsAccountFeePeriod, period)
-
-	require.NoError(t, f.keeper.Params.Set(f.ctx, types.NewParams(0, 0, time.Hour, 6*time.Hour)))
-	period, err = f.keeper.VsAccountFeePeriod(f.ctx)
-	require.NoError(t, err)
-	require.Equal(t, 6*time.Hour, period)
 }

@@ -2,12 +2,15 @@ package keeper_test
 
 import (
 	"sort"
+	"strings"
 	"testing"
 	"time"
 
+	sdk "github.com/cosmos/cosmos-sdk/types"
 	"github.com/stretchr/testify/require"
 
 	keepertest "github.com/verana-labs/verana-node/testutil/keeper"
+	"github.com/verana-labs/verana-node/x/gf/keeper"
 	"github.com/verana-labs/verana-node/x/gf/types"
 )
 
@@ -82,7 +85,7 @@ func TestKeeperGenesis_Default(t *testing.T) {
 	require.Equal(t, []types.GovernanceFrameworkVersion{{Id: 1, Created: genesis, Version: 1, ActiveSince: &genesis}}, exported.Versions)
 	require.Len(t, exported.Documents, 1)
 	require.Equal(t, genesis, exported.Documents[0].Created)
-	require.Equal(t, types.NetworkGovernance{NetworkGovernanceFrameworkVersions: []uint64{1}}, exported.NetworkGovernance)
+	require.Equal(t, types.NetworkGovernance{NetworkGovernanceFrameworkVersions: []uint64{1}, VprId: "vna-test"}, exported.NetworkGovernance)
 	require.NoError(t, exported.Validate())
 
 	v, err := k.NetworkGFVersionInForce(ctx)
@@ -135,6 +138,83 @@ func TestKeeperGenesis_CorporationVersion1TakesGenesisTime(t *testing.T) {
 	require.Nil(t, v2.ActiveSince)
 }
 
+func TestKeeperGenesis_TimestampsAreWholeSeconds(t *testing.T) {
+	k, ctx := keepertest.GfKeeperWithDelegation(t, mockDelegation{}, &mockEcosystem{}, &mockCorporation{})
+	ctx = ctx.WithBlockTime(time.Date(2026, 1, 1, 0, 0, 0, 604667968, time.UTC))
+	want := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
+	gs := types.DefaultGenesis()
+	gs.Versions = append(gs.Versions, types.GovernanceFrameworkVersion{Id: 2, CorporationId: 7, Version: 1})
+	gs.Documents = append(gs.Documents, types.GovernanceFrameworkDocument{Id: 2, GfvId: 2, Language: "en", Url: "https://example.org/cgf.pdf", DigestSri: types.DefaultNGFDocDigestSRI})
+	gs.GfvCounter, gs.GfdCounter = 2, 2
+
+	require.NoError(t, k.InitGenesis(ctx, *gs))
+	for _, id := range []uint64{1, 2} {
+		v, err := k.GFVersion.Get(ctx, id)
+		require.NoError(t, err)
+		require.Equal(t, want, v.Created)
+		require.Equal(t, &want, v.ActiveSince)
+		d, err := k.GFDocument.Get(ctx, id)
+		require.NoError(t, err)
+		require.Equal(t, want, d.Created)
+	}
+	require.NoError(t, k.ExportGenesis(ctx).Validate())
+}
+
+func TestKeeperGenesis_TimestampsMayBeTheGenesisTime(t *testing.T) {
+	genesis := time.Date(2026, 1, 1, 0, 0, 0, 604667968, time.UTC)
+	want := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
+	withTimes := func(at time.Time) *types.GenesisState {
+		gs := types.DefaultGenesis()
+		gs.Versions[0].Created, gs.Versions[0].ActiveSince, gs.Documents[0].Created = at, &at, at
+		gs.Versions = append(gs.Versions, types.GovernanceFrameworkVersion{Id: 2, CorporationId: 7, Version: 1, Created: at, ActiveSince: &at})
+		gs.Documents = append(gs.Documents, types.GovernanceFrameworkDocument{Id: 2, GfvId: 2, Created: at, Language: "en", Url: "https://example.org/cgf.pdf", DigestSri: types.DefaultNGFDocDigestSRI})
+		gs.GfvCounter, gs.GfdCounter = 2, 2
+		return gs
+	}
+
+	k, ctx := keepertest.GfKeeperWithDelegation(t, mockDelegation{}, &mockEcosystem{}, &mockCorporation{})
+	ctx = ctx.WithBlockTime(genesis)
+	require.NoError(t, k.InitGenesis(ctx, *withTimes(genesis)))
+	for _, id := range []uint64{1, 2} {
+		v, err := k.GFVersion.Get(ctx, id)
+		require.NoError(t, err)
+		require.Equal(t, want, v.Created)
+		require.Equal(t, &want, v.ActiveSince)
+		d, err := k.GFDocument.Get(ctx, id)
+		require.NoError(t, err)
+		require.Equal(t, want, d.Created)
+	}
+	require.NoError(t, k.ExportGenesis(ctx).Validate())
+
+	k, ctx = keepertest.GfKeeperWithDelegation(t, mockDelegation{}, &mockEcosystem{}, &mockCorporation{})
+	ctx = ctx.WithBlockTime(genesis)
+	require.ErrorIs(t, k.InitGenesis(ctx, *withTimes(genesis.Add(-time.Millisecond))), types.ErrInvalidVersion)
+}
+
+func TestKeeperGenesis_DocumentLanguageInAnotherCase(t *testing.T) {
+	corp := &mockCorporation{
+		view:  types.CorporationView{Id: 7, PolicyAddress: testCorp, Language: "en", ActiveVersion: 1},
+		found: true,
+	}
+	k, ctx := keepertest.GfKeeperWithDelegation(t, mockDelegation{}, &mockEcosystem{}, corp)
+	gs := types.DefaultGenesis()
+	gs.Versions = append(gs.Versions,
+		types.GovernanceFrameworkVersion{Id: 2, CorporationId: 7, Version: 1},
+		types.GovernanceFrameworkVersion{Id: 3, CorporationId: 7, Version: 2})
+	gs.Documents = append(gs.Documents,
+		types.GovernanceFrameworkDocument{Id: 2, GfvId: 2, Language: "en", Url: "https://example.org/cgf.pdf", DigestSri: types.DefaultNGFDocDigestSRI},
+		types.GovernanceFrameworkDocument{Id: 3, GfvId: 3, Language: "EN", Url: "https://example.org/cgf2.pdf", DigestSri: types.DefaultNGFDocDigestSRI})
+	gs.GfvCounter, gs.GfdCounter = 3, 3
+	require.NoError(t, k.InitGenesis(ctx, *gs))
+
+	_, err := keeper.NewMsgServerImpl(k).IncreaseActiveGovernanceFrameworkVersion(ctx, &types.MsgIncreaseActiveGovernanceFrameworkVersion{
+		AcceptanceGrace: types.DefaultGfAcceptanceGraceMin,
+		Corporation:     testCorp,
+		Signer:          testDelegate,
+	})
+	require.NoError(t, err)
+}
+
 func TestKeeperGenesis_NetworkAndAcceptancesRoundTrip(t *testing.T) {
 	k, ctx := keepertest.GfKeeperWithDelegation(t, mockDelegation{}, &mockEcosystem{}, &mockCorporation{})
 	at := time.Date(2026, 2, 1, 0, 0, 0, 0, time.UTC)
@@ -149,8 +229,61 @@ func TestKeeperGenesis_NetworkAndAcceptancesRoundTrip(t *testing.T) {
 	exported := k.ExportGenesis(ctx)
 	require.Equal(t, gs.Versions, exported.Versions)
 	require.Equal(t, gs.Documents, exported.Documents)
+	require.Equal(t, "vna-test", exported.NetworkGovernance.VprId)
+	gs.NetworkGovernance.VprId = "vna-test"
 	require.Equal(t, gs.NetworkGovernance, exported.NetworkGovernance)
 	require.Equal(t, gs.EcosystemAcceptances, exported.EcosystemAcceptances)
+}
+
+// The first genesis leaves vpr_id empty and takes the chain id without its -<n> ending; an export carries it whatever
+// chain id the new genesis has.
+func TestKeeperGenesis_VprID(t *testing.T) {
+	start := func(t *testing.T, chainID, vprID string) (keeper.Keeper, sdk.Context, error) {
+		k, ctx := keepertest.GfKeeperWithDelegation(t, mockDelegation{}, &mockEcosystem{}, &mockCorporation{})
+		ctx = ctx.WithChainID(chainID).WithBlockTime(time.Date(2026, 2, 1, 0, 0, 0, 0, time.UTC))
+		gs := types.DefaultGenesis()
+		gs.NetworkGovernance.VprId = vprID
+		return k, ctx, k.InitGenesis(ctx, *gs)
+	}
+
+	t.Run("derived at the first genesis", func(t *testing.T) {
+		for chainID, want := range map[string]string{"vna-mainnet-1": "vna-mainnet", "vna-mainnet": "vna-mainnet", "vna-01": "vna-01", "x-0": "x-0", "a-12": "a"} {
+			k, ctx, err := start(t, chainID, "")
+			require.NoError(t, err, chainID)
+			got, err := k.VprID(ctx)
+			require.NoError(t, err)
+			require.Equal(t, want, got, chainID)
+		}
+	})
+
+	t.Run("a chain id that gives no vpr_id is refused", func(t *testing.T) {
+		for _, chainID := range []string{"Verana-1", "vna_main-1", "1vna-1", "-1", "", strings.Repeat("a", 33) + "-1"} {
+			_, _, err := start(t, chainID, "")
+			require.ErrorIs(t, err, types.ErrInvalidVprID, chainID)
+		}
+	})
+
+	t.Run("an export keeps it under another chain id", func(t *testing.T) {
+		k, ctx, err := start(t, "vna-mainnet-1", "")
+		require.NoError(t, err)
+		exported := k.ExportGenesis(ctx)
+		require.Equal(t, "vna-mainnet", exported.NetworkGovernance.VprId)
+
+		k2, ctx2 := keepertest.GfKeeperWithDelegation(t, mockDelegation{}, &mockEcosystem{}, &mockCorporation{})
+		ctx2 = ctx2.WithChainID("renamed-chain-7").WithBlockTime(ctx.BlockTime())
+		require.NoError(t, k2.InitGenesis(ctx2, *exported))
+		got, err := k2.VprID(ctx2)
+		require.NoError(t, err)
+		require.Equal(t, "vna-mainnet", got)
+		require.Equal(t, "vna-mainnet", k2.ExportGenesis(ctx2).NetworkGovernance.VprId)
+	})
+
+	t.Run("an invalid vpr_id is refused", func(t *testing.T) {
+		for _, id := range []string{"Vna", "1vna", "vna_x", strings.Repeat("a", 33)} {
+			_, _, err := start(t, "vna-mainnet-1", id)
+			require.ErrorIs(t, err, types.ErrInvalidVprID, id)
+		}
+	})
 }
 
 // InitChain does not run ValidateGenesis, so InitGenesis refuses what Validate refuses.

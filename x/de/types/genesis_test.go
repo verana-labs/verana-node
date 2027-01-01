@@ -14,7 +14,7 @@ import (
 func TestGenesisState_Validate(t *testing.T) {
 	addr := sdk.AccAddress([]byte("delegate____________")).String()
 	withDA := func(mts ...types.MsgType) *types.GenesisState {
-		return &types.GenesisState{DelegateAuthorizations: []types.DelegateAuthorization{
+		return &types.GenesisState{Params: types.DefaultParams(), DelegateAuthorizations: []types.DelegateAuthorization{
 			{CorporationId: 1, Delegate: addr, MsgTypes: mts},
 		}}
 	}
@@ -22,20 +22,20 @@ func TestGenesisState_Validate(t *testing.T) {
 		for i := range das {
 			das[i].MsgTypes = []types.MsgType{types.MsgType_MSG_TYPE_STORE_DIGEST}
 		}
-		return &types.GenesisState{DelegateAuthorizations: das}
+		return &types.GenesisState{Params: types.DefaultParams(), DelegateAuthorizations: das}
 	}
 	limit := sdk.NewCoins(sdk.NewInt64Coin("uvna", 10))
 	withFG := func(mts ...types.MsgType) *types.GenesisState {
-		return &types.GenesisState{FeeGrants: []types.FeeGrant{
+		return &types.GenesisState{Params: types.DefaultParams(), FeeGrants: []types.FeeGrant{
 			{GrantorCorporationId: 1, Grantee: addr, MsgTypes: mts},
 		}}
 	}
 	digest := []types.MsgType{types.MsgType_MSG_TYPE_STORE_DIGEST}
-	period, zero, exp := time.Hour, time.Duration(0), time.Unix(100, 0)
+	period, zero, half, exp := time.Hour, time.Duration(0), 1500*time.Millisecond, time.Unix(100, 0)
 	uvna := func(n int64) sdk.Coins { return sdk.NewCoins(sdk.NewInt64Coin("uvna", n)) }
 	unsorted := sdk.Coins{sdk.NewInt64Coin("uvna", 1), sdk.NewInt64Coin("uatom", 1)}
 	withSp := func(s ...types.Sponsorship) *types.GenesisState {
-		return &types.GenesisState{Sponsorships: s}
+		return &types.GenesisState{Params: types.DefaultParams(), Sponsorships: s}
 	}
 	tests := []struct {
 		desc     string
@@ -49,7 +49,7 @@ func TestGenesisState_Validate(t *testing.T) {
 		},
 		{
 			desc:     "empty genesis state",
-			genState: &types.GenesisState{},
+			genState: types.DefaultGenesis(),
 			valid:    true,
 		},
 		{desc: "delegate authorization delegable value", genState: withDA(types.MsgType_MSG_TYPE_STORE_DIGEST), valid: true},
@@ -89,9 +89,15 @@ func TestGenesisState_Validate(t *testing.T) {
 		{desc: "delegate authorization zero period", genState: withDAs(types.DelegateAuthorization{
 			CorporationId: 1, Delegate: addr, SpendLimit: limit, RemainingSpend: limit, Expiration: &exp, Period: new(time.Duration),
 		}), valid: false},
+		{desc: "delegate authorization sub-second period", genState: withDAs(types.DelegateAuthorization{
+			CorporationId: 1, Delegate: addr, SpendLimit: limit, RemainingSpend: limit, Expiration: &exp, Period: &half,
+		}), valid: false},
 		{desc: "fee grant corporation framework value", genState: withFG(types.MsgType_MSG_TYPE_ACCEPT_CORPORATION_GOVERNANCE_FRAMEWORK), valid: true},
 		{desc: "fee grant unspecified value", genState: withFG(types.MsgType_MSG_TYPE_UNSPECIFIED), valid: false},
-		{desc: "fee grant duplicate key", genState: &types.GenesisState{FeeGrants: []types.FeeGrant{
+		{desc: "fee grant sub-second period", genState: &types.GenesisState{Params: types.DefaultParams(), FeeGrants: []types.FeeGrant{{
+			GrantorCorporationId: 1, Grantee: addr, MsgTypes: digest, SpendLimit: limit, RemainingSpend: limit, Expiration: &exp, Period: &half,
+		}}}, valid: false},
+		{desc: "fee grant duplicate key", genState: &types.GenesisState{Params: types.DefaultParams(), FeeGrants: []types.FeeGrant{
 			{GrantorCorporationId: 1, Grantee: addr, MsgTypes: digest},
 			{GrantorCorporationId: 1, Grantee: strings.ToUpper(addr), MsgTypes: digest},
 		}}, valid: false},
@@ -103,7 +109,7 @@ func TestGenesisState_Validate(t *testing.T) {
 			types.Sponsorship{SponsorCorporationId: 1, SponsoredCorporationId: 2},
 		), valid: false},
 		{desc: "sponsorship value outside its list", genState: withSp(types.Sponsorship{
-			SponsorCorporationId: 1, SponsoredCorporationId: 2, MsgTypes: []types.MsgType{types.MsgType_MSG_TYPE_STORE_DIGEST},
+			SponsorCorporationId: 1, SponsoredCorporationId: 2, MsgTypes: []types.MsgType{types.MsgType_MSG_TYPE_REVOKE_DIGEST},
 		}), valid: false},
 		{desc: "sponsorship value without a message", genState: withSp(types.Sponsorship{
 			SponsorCorporationId: 1, SponsoredCorporationId: 2, MsgTypes: []types.MsgType{types.MsgType_MSG_TYPE_REGISTER_VERIFIABLE_SERVICE},
@@ -119,6 +125,9 @@ func TestGenesisState_Validate(t *testing.T) {
 		}), valid: false},
 		{desc: "zero period", genState: withSp(types.Sponsorship{
 			SponsorCorporationId: 1, SponsoredCorporationId: 2, Period: &zero, Expiration: &exp, SpendLimit: uvna(5),
+		}), valid: false},
+		{desc: "sub-second period", genState: withSp(types.Sponsorship{
+			SponsorCorporationId: 1, SponsoredCorporationId: 2, Period: &half, Expiration: &exp, SpendLimit: uvna(5),
 		}), valid: false},
 		{desc: "invalid spend limit", genState: withSp(types.Sponsorship{SponsorCorporationId: 1, SponsoredCorporationId: 2, SpendLimit: unsorted}), valid: false},
 		{desc: "invalid remaining spend", genState: withSp(types.Sponsorship{

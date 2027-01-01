@@ -20,6 +20,7 @@ const _ = grpc.SupportPackageIsVersion9
 
 const (
 	Query_Council_FullMethodName = "/verana.poa.v1.Query/Council"
+	Query_Holds_FullMethodName   = "/verana.poa.v1.Query/Holds"
 )
 
 // QueryClient is the client API for Query service.
@@ -30,6 +31,8 @@ const (
 type QueryClient interface {
 	// Council returns the council authority, its members, and members without a bonded validator.
 	Council(ctx context.Context, in *QueryCouncilRequest, opts ...grpc.CallOption) (*QueryCouncilResponse, error)
+	// Holds returns the removed validators whose staking record is kept while evidence against them is admissible.
+	Holds(ctx context.Context, in *QueryHoldsRequest, opts ...grpc.CallOption) (*QueryHoldsResponse, error)
 }
 
 type queryClient struct {
@@ -50,6 +53,16 @@ func (c *queryClient) Council(ctx context.Context, in *QueryCouncilRequest, opts
 	return out, nil
 }
 
+func (c *queryClient) Holds(ctx context.Context, in *QueryHoldsRequest, opts ...grpc.CallOption) (*QueryHoldsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(QueryHoldsResponse)
+	err := c.cc.Invoke(ctx, Query_Holds_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // QueryServer is the server API for Query service.
 // All implementations must embed UnimplementedQueryServer
 // for forward compatibility.
@@ -58,6 +71,8 @@ func (c *queryClient) Council(ctx context.Context, in *QueryCouncilRequest, opts
 type QueryServer interface {
 	// Council returns the council authority, its members, and members without a bonded validator.
 	Council(context.Context, *QueryCouncilRequest) (*QueryCouncilResponse, error)
+	// Holds returns the removed validators whose staking record is kept while evidence against them is admissible.
+	Holds(context.Context, *QueryHoldsRequest) (*QueryHoldsResponse, error)
 	mustEmbedUnimplementedQueryServer()
 }
 
@@ -70,6 +85,9 @@ type UnimplementedQueryServer struct{}
 
 func (UnimplementedQueryServer) Council(context.Context, *QueryCouncilRequest) (*QueryCouncilResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method Council not implemented")
+}
+func (UnimplementedQueryServer) Holds(context.Context, *QueryHoldsRequest) (*QueryHoldsResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method Holds not implemented")
 }
 func (UnimplementedQueryServer) mustEmbedUnimplementedQueryServer() {}
 func (UnimplementedQueryServer) testEmbeddedByValue()               {}
@@ -110,6 +128,24 @@ func _Query_Council_Handler(srv interface{}, ctx context.Context, dec func(inter
 	return interceptor(ctx, in, info, handler)
 }
 
+func _Query_Holds_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(QueryHoldsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(QueryServer).Holds(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Query_Holds_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(QueryServer).Holds(ctx, req.(*QueryHoldsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // Query_ServiceDesc is the grpc.ServiceDesc for Query service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -120,6 +156,10 @@ var Query_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "Council",
 			Handler:    _Query_Council_Handler,
+		},
+		{
+			MethodName: "Holds",
+			Handler:    _Query_Holds_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

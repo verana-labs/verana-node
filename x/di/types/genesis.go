@@ -7,11 +7,14 @@ import (
 
 // DefaultGenesis returns the default genesis state
 func DefaultGenesis() *GenesisState {
-	return &GenesisState{Digests: []Digest{}}
+	return &GenesisState{Params: DefaultParams(), Digests: []Digest{}}
 }
 
 // Validate checks every entry and that no digest appears twice.
 func (gs GenesisState) Validate() error {
+	if err := gs.Params.Validate(); err != nil {
+		return err
+	}
 	seen := make(map[string]struct{}, len(gs.Digests))
 	for i := range gs.Digests {
 		d := &gs.Digests[i]

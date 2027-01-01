@@ -16,6 +16,11 @@ func (am AppModule) AutoCLIOptions() *autocliv1.ModuleOptions {
 					Use:       "council",
 					Short:     "Show the council authority, its members, and members without a bonded validator",
 				},
+				{
+					RpcMethod: "Holds",
+					Use:       "holds",
+					Short:     "List the removed validators whose staking record is kept while evidence against them is admissible",
+				},
 			},
 		},
 		Tx: &autocliv1.ServiceCommandDescriptor{

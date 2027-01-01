@@ -22,7 +22,10 @@ export interface VerifiableService {
   id: Long;
   /** corporation_id is the owner corporation, set at registration and never changed. */
   corporationId: Long;
-  /** vid is the current identifier string, unique among current values. */
+  /**
+   * vid is the current identifier string, a DID, unique among the vid and
+   * reserved_vid of every entry.
+   */
   vid: string;
   /** vs_account is the account the service signs with; empty when none is set. */
   vsAccount: string;
@@ -34,7 +37,14 @@ export interface VerifiableService {
     | undefined;
   /** fee_spend_limit is the entry's contribution to the fee allowance of vs_account. */
   feeSpendLimit: Coin[];
-  created?: Date | undefined;
+  created?:
+    | Date
+    | undefined;
+  /**
+   * reserved_vid is the identifier the entry holds in reserve, held but not
+   * used; empty when the entry reserves none.
+   */
+  reservedVid: string;
 }
 
 /** VsAccountBudget is the running operation budget of the vs_account of entry vs_id. */
@@ -56,6 +66,7 @@ function createBaseVerifiableService(): VerifiableService {
     period: undefined,
     feeSpendLimit: [],
     created: undefined,
+    reservedVid: "",
   };
 }
 
@@ -86,6 +97,9 @@ export const VerifiableService = {
     }
     if (message.created !== undefined) {
       Timestamp.encode(toTimestamp(message.created), writer.uint32(66).fork()).ldelim();
+    }
+    if (message.reservedVid !== "") {
+      writer.uint32(74).string(message.reservedVid);
     }
     return writer;
   },
@@ -163,6 +177,13 @@ export const VerifiableService = {
 
           message.created = fromTimestamp(Timestamp.decode(reader, reader.uint32()));
           continue;
+        case 9:
+          if (tag !== 74) {
+            break;
+          }
+
+          message.reservedVid = reader.string();
+          continue;
       }
       if ((tag & 7) === 4 || tag === 0) {
         break;
@@ -184,6 +205,7 @@ export const VerifiableService = {
         ? object.feeSpendLimit.map((e: any) => Coin.fromJSON(e))
         : [],
       created: isSet(object.created) ? fromJsonTimestamp(object.created) : undefined,
+      reservedVid: isSet(object.reservedVid) ? globalThis.String(object.reservedVid) : "",
     };
   },
 
@@ -213,6 +235,9 @@ export const VerifiableService = {
     if (message.created !== undefined) {
       obj.created = message.created.toISOString();
     }
+    if (message.reservedVid !== "") {
+      obj.reservedVid = message.reservedVid;
+    }
     return obj;
   },
 
@@ -233,6 +258,7 @@ export const VerifiableService = {
       : undefined;
     message.feeSpendLimit = object.feeSpendLimit?.map((e) => Coin.fromPartial(e)) || [];
     message.created = object.created ?? undefined;
+    message.reservedVid = object.reservedVid ?? "";
     return message;
   },
 };

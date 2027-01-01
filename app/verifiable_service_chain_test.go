@@ -6,13 +6,13 @@ import (
 	"time"
 
 	sdk "github.com/cosmos/cosmos-sdk/types"
-	sdkerrors "github.com/cosmos/cosmos-sdk/types/errors"
 	"github.com/cosmos/cosmos-sdk/x/authz"
 	"github.com/stretchr/testify/require"
 
 	"github.com/verana-labs/verana-node/app"
 	cstypes "github.com/verana-labs/verana-node/x/cs/types"
 	detypes "github.com/verana-labs/verana-node/x/de/types"
+	poatypes "github.com/verana-labs/verana-node/x/poa/types"
 	vstypes "github.com/verana-labs/verana-node/x/vs/types"
 	xrtypes "github.com/verana-labs/verana-node/x/xr/types"
 )
@@ -77,7 +77,7 @@ func vsChain(t *testing.T) (*liveChain, []corp) {
 		s.ExchangeRates = []xrtypes.ExchangeRate{{
 			Id: 1, BaseAssetType: cstypes.PricingAssetType_FIAT, BaseAsset: "USD",
 			QuoteAssetType: cstypes.PricingAssetType_COIN, QuoteAsset: "uvna",
-			Rate: 1, ValidityDuration: time.Hour, Expires: genesis.Add(time.Hour), State: true, Updated: genesis,
+			Rate: 10_000, RateScale: 4, AnchorRate: 10_000, ValidityDuration: time.Hour, Expires: genesis.Add(time.Hour), State: true, Updated: genesis,
 		}}
 		s.NextExchangeRateId = 1
 	})
@@ -107,7 +107,7 @@ func TestGroupPath_VerifiableServiceMessages(t *testing.T) {
 		event string
 	}{
 		{&vstypes.MsgRegisterVerifiableService{Corporation: policy, Signer: policy, Vid: "did:web:group.example"}, vstypes.EventTypeRegisterVerifiableService},
-		{&vstypes.MsgUpdateVerifiableService{Corporation: policy, Signer: policy, VsId: id, VsAccount: account}, vstypes.EventTypeUpdateVerifiableService},
+		{&vstypes.MsgUpdateVerifiableService{Corporation: policy, Signer: policy, VsId: id, VsAccount: account, ReservedVid: "did:web:rotated.example"}, vstypes.EventTypeUpdateVerifiableService},
 		{&vstypes.MsgRotateVerifiableIdentifier{Signer: policy, VsId: id, Vid: "did:web:rotated.example"}, vstypes.EventTypeRotateVerifiableIdentifier},
 	} {
 		res := c.block(t, c.asCorp(t, co, tc.msg)).TxResults[0]
@@ -119,25 +119,25 @@ func TestGroupPath_VerifiableServiceMessages(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, uint64(2), vs.CorporationId)
 	require.Equal(t, "did:web:rotated.example", vs.Vid)
+	require.Equal(t, "did:web:group.example", vs.ReservedVid)
 	require.Equal(t, account, vs.VsAccount)
 }
 
-// Rotate is not delegable: a key holding the corporation's x/authz grant cannot run it.
+// Rotate runs only through a proposal of the corporation: a key cannot carry it through x/authz.
 func TestGroupPath_RotateOnlyThroughOwnProposal(t *testing.T) {
 	c, corps := vsChain(t)
 	co, key := corps[1], corps[0]
 	policy := co.policy.String()
 	requireExecuted(t, c.block(t, c.asCorp(t, co, &vstypes.MsgRegisterVerifiableService{Corporation: policy, Signer: policy, Vid: "did:web:own.example"})).TxResults[0])
-	rotate := &vstypes.MsgRotateVerifiableIdentifier{Signer: policy, VsId: lastVsID(t, c), Vid: "did:web:by-key.example"}
+	id := lastVsID(t, c)
+	requireExecuted(t, c.block(t, c.asCorp(t, co, &vstypes.MsgUpdateVerifiableService{Corporation: policy, Signer: policy, VsId: id, ReservedVid: "did:web:by-key.example"})).TxResults[0])
+	rotate := &vstypes.MsgRotateVerifiableIdentifier{Signer: policy, VsId: id, Vid: "did:web:by-key.example"}
 
 	grant, err := authz.NewMsgGrant(co.policy, key.member(), authz.NewGenericAuthorization(sdk.MsgTypeURL(rotate)), nil)
 	require.NoError(t, err)
-	requireExecuted(t, c.block(t, c.asCorp(t, co, grant)).TxResults[0])
+	requireRefused(t, c.block(t, c.asCorp(t, co, grant)).TxResults[0], poatypes.ErrCorporationIntegrity)
 	exec := authz.NewMsgExec(key.member(), []sdk.Msg{rotate})
-	res := c.block(t, c.signed(t, key.key, &exec)).TxResults[0]
-	require.Equal(t, sdkerrors.ErrUnauthorized.Codespace(), res.Codespace, res.Log)
-	require.Equal(t, sdkerrors.ErrUnauthorized.ABCICode(), res.Code, res.Log)
-	require.Contains(t, res.Log, "must be executed through a proposal of "+policy)
+	requireRefused(t, c.block(t, c.signed(t, key.key, &exec)).TxResults[0], poatypes.ErrVPRMsgThroughAuthz)
 	vs, err := c.app.VsKeeper.GetVerifiableService(c.app.NewContext(true), rotate.VsId)
 	require.NoError(t, err)
 	require.Equal(t, "did:web:own.example", vs.Vid)

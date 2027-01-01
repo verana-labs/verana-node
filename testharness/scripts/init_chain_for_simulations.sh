@@ -3,7 +3,7 @@
 # 
 # This script initializes a fresh Verana blockchain chain for simulations and client tests.
 # It sets up:
-# - A council of 3 corporations (one per key: cooluser, council_member1, council_member2), 30s ballot, no min execution delay
+# - A council of 3 corporations (one per key: cooluser, council_member1, council_member2), 30s ballot, 10s min execution
 # - All necessary configuration for running simulations
 
 set -e
@@ -81,7 +81,8 @@ echo "$SEED_PHRASE_COUNCIL_MEMBER2" | $BINARY keys add council_member2 --recover
 $BINARY add-genesis-account council_member1 1000000000000uvna --keyring-backend test
 $BINARY add-genesis-account council_member2 1000000000000uvna --keyring-backend test
 
-# Seat the council: one corporation per key, cooluser's runs this node; short windows for simulations
+# Seat the council: one corporation per key, cooluser's runs this node; short windows for simulations.
+# A 60 s unbonding time suits throwaway local chains only, and the evidence window must not outlast it.
 log "Seating the council of corporations in genesis..."
 COUNCIL_FILE="$HOME_DIR/config/council.json"
 PUBKEY=$($BINARY comet show-validator)
@@ -96,8 +97,10 @@ python3 "$(dirname "$0")/../../scripts/add_genesis_exchange_rate.py" "$GENESIS_J
 
 $BINARY genesis add-council "$COUNCIL_FILE" \
     --voting-period 30s \
-    --min-execution-period 0s \
+    --min-execution-period 10s \
     --unbonding-time 60s \
+    --evidence-max-age-duration 60s \
+    --evidence-max-age-num-blocks 10 \
     --keyring-backend test
 
 if [ $? -ne 0 ]; then
@@ -144,7 +147,7 @@ log "=========================================="
 log "Simulation Configuration Summary"
 log "=========================================="
 log "Council: corporations of cooluser, council_member1, council_member2 (2 of 3 to pass)"
-log "Ballot: 30s, min execution: 0s"
+log "Ballot: 30s, min execution: 10s"
 log ""
 log "The chain starts below; then run the TS client tests: cd ts-proto/test && npm run test:co-ec-gf"
 log "=========================================="

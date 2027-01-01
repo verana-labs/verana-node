@@ -12,7 +12,7 @@ We use these TypeScript client tests as an **early warning system** to catch pro
 
 1. **Go Test Harness** (Comprehensive Logic Testing)
    - Tests all blockchain logic and business rules
-   - Validates end-to-end workflows (10 delegate-authorization journeys)
+   - Validates end-to-end workflows (the v5 journeys of every module)
    - Ensures the blockchain behaves correctly
    - Located in: `testharness/` directory
 

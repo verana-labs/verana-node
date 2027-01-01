@@ -5,9 +5,14 @@ import (
 	"time"
 
 	errorsmod "cosmossdk.io/errors"
+
+	"github.com/verana-labs/verana-node/util/paramkeys"
 )
 
 const (
+	// placeholder; the governance framework defines the fee
+	DefaultCredentialSchemaCreationFee = uint64(0)
+
 	DefaultCredentialSchemaSchemaMaxSize                                     = uint64(8192)
 	DefaultCredentialSchemaIssuerGrantorAccreditationValidityPeriodMaxDays   = uint32(3650)
 	DefaultCredentialSchemaVerifierGrantorAccreditationValidityPeriodMaxDays = uint32(3650)
@@ -22,6 +27,7 @@ const (
 
 // NewParams creates a new Params instance.
 func NewParams(
+	creationFee uint64,
 	schemaMaxSize uint64,
 	issuerGrantorMaxDays uint32,
 	verifierGrantorMaxDays uint32,
@@ -31,6 +37,7 @@ func NewParams(
 	presentationMaxDays uint32,
 ) Params {
 	return Params{
+		CredentialSchemaCreationFee:                                       creationFee,
 		CredentialSchemaSchemaMaxSize:                                     schemaMaxSize,
 		CredentialSchemaIssuerGrantorAccreditationValidityPeriodMaxDays:   issuerGrantorMaxDays,
 		CredentialSchemaVerifierGrantorAccreditationValidityPeriodMaxDays: verifierGrantorMaxDays,
@@ -44,6 +51,7 @@ func NewParams(
 // DefaultParams returns the GLO defaults.
 func DefaultParams() Params {
 	return NewParams(
+		DefaultCredentialSchemaCreationFee,
 		DefaultCredentialSchemaSchemaMaxSize,
 		DefaultCredentialSchemaIssuerGrantorAccreditationValidityPeriodMaxDays,
 		DefaultCredentialSchemaVerifierGrantorAccreditationValidityPeriodMaxDays,
@@ -54,7 +62,7 @@ func DefaultParams() Params {
 	)
 }
 
-// Validate checks [MOD-CS-MSG-4-2-1] (every value > 0) and that the presentation maximum fits the record.
+// Validate checks [MOD-CS-MSG-4-2-1] (every maximum > 0; the creation fee is unsigned, so never below 0) and that the presentation maximum fits the record.
 func (p Params) Validate() error {
 	if p.CredentialSchemaSchemaMaxSize == 0 {
 		return errorsmod.Wrap(ErrInvalidParams, "credential_schema_schema_max_size must be positive")
@@ -105,4 +113,34 @@ func (p Params) ValidatePresentationValidityPeriodMax(d time.Duration) error {
 		return errorsmod.Wrapf(ErrInvalidValidityPeriod, "presentation_validity_period exceeds %d days", p.CredentialSchemaPresentationValidityPeriodMaxDays)
 	}
 	return nil
+}
+
+var updatable = map[string]paramkeys.Setter[Params]{
+	"credential_schema_creation_fee": func(d *Params, s Params) { d.CredentialSchemaCreationFee = s.CredentialSchemaCreationFee },
+	"credential_schema_schema_max_size": func(d *Params, s Params) {
+		d.CredentialSchemaSchemaMaxSize = s.CredentialSchemaSchemaMaxSize
+	},
+	"credential_schema_issuer_grantor_accreditation_validity_period_max_days": func(d *Params, s Params) {
+		d.CredentialSchemaIssuerGrantorAccreditationValidityPeriodMaxDays = s.CredentialSchemaIssuerGrantorAccreditationValidityPeriodMaxDays
+	},
+	"credential_schema_verifier_grantor_accreditation_validity_period_max_days": func(d *Params, s Params) {
+		d.CredentialSchemaVerifierGrantorAccreditationValidityPeriodMaxDays = s.CredentialSchemaVerifierGrantorAccreditationValidityPeriodMaxDays
+	},
+	"credential_schema_issuer_accreditation_validity_period_max_days": func(d *Params, s Params) {
+		d.CredentialSchemaIssuerAccreditationValidityPeriodMaxDays = s.CredentialSchemaIssuerAccreditationValidityPeriodMaxDays
+	},
+	"credential_schema_verifier_accreditation_validity_period_max_days": func(d *Params, s Params) {
+		d.CredentialSchemaVerifierAccreditationValidityPeriodMaxDays = s.CredentialSchemaVerifierAccreditationValidityPeriodMaxDays
+	},
+	"credential_schema_holder_accreditation_validity_period_max_days": func(d *Params, s Params) {
+		d.CredentialSchemaHolderAccreditationValidityPeriodMaxDays = s.CredentialSchemaHolderAccreditationValidityPeriodMaxDays
+	},
+	"credential_schema_presentation_validity_period_max_days": func(d *Params, s Params) {
+		d.CredentialSchemaPresentationValidityPeriodMaxDays = s.CredentialSchemaPresentationValidityPeriodMaxDays
+	},
+}
+
+// Update returns p with the parameters of u named in keys [MOD-CS-MSG-4-3].
+func (p Params) Update(u Params, keys []string) (Params, error) {
+	return paramkeys.Apply(p, u, keys, updatable, ErrInvalidParams)
 }

@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"math"
 
 	"cosmossdk.io/collections"
 	"cosmossdk.io/core/store"
@@ -30,6 +31,8 @@ type Keeper struct {
 	groupKeeper      types.GroupKeeper
 	gfKeeper         types.GFKeeper
 	vsKeeper         types.VerifiableServiceKeeper
+	xrKeeper         types.ExchangeRateKeeper
+	bankKeeper       types.BankKeeper
 }
 
 func NewKeeper(
@@ -41,6 +44,8 @@ func NewKeeper(
 	groupKeeper types.GroupKeeper,
 	gfKeeper types.GFKeeper,
 	vsKeeper types.VerifiableServiceKeeper,
+	xrKeeper types.ExchangeRateKeeper,
+	bankKeeper types.BankKeeper,
 ) Keeper {
 	if _, err := sdk.AccAddressFromBech32(authority); err != nil {
 		panic(fmt.Sprintf("invalid authority address: %s", authority))
@@ -61,6 +66,8 @@ func NewKeeper(
 		groupKeeper:      groupKeeper,
 		gfKeeper:         gfKeeper,
 		vsKeeper:         vsKeeper,
+		xrKeeper:         xrKeeper,
+		bankKeeper:       bankKeeper,
 	}
 
 	schema, err := sb.Build()
@@ -84,6 +91,10 @@ func (k Keeper) GetNextID(ctx sdk.Context, entityType string) (uint64, error) {
 			return 0, fmt.Errorf("failed to read counter: %w", err)
 		}
 		current = 0
+	}
+	// the counter stays below MaxUint64, which genesis refuses
+	if current >= math.MaxUint64-1 {
+		return 0, types.ErrIDCounterExhausted.Wrapf("%s id counter", entityType)
 	}
 	next := current + 1
 	if err := k.Counter.Set(ctx, entityType, next); err != nil {

@@ -1,6 +1,8 @@
 package types
 
 import (
+	"time"
+
 	"cosmossdk.io/errors"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	sdkerrors "github.com/cosmos/cosmos-sdk/types/errors"
@@ -50,13 +52,16 @@ func (m *MsgAddGovernanceFrameworkDocument) ValidateBasic() error {
 	if m.DocLanguage == "" {
 		return errors.Wrap(ErrInvalidLanguage, "doc_language is required")
 	}
+	if len(m.DocLanguage) > validation.MaxLanguageTagLength {
+		return errors.Wrapf(ErrInvalidLanguage, "doc_language exceeds %d characters", validation.MaxLanguageTagLength)
+	}
 	if !IsValidBCP47(m.DocLanguage) {
 		return errors.Wrap(ErrInvalidLanguage, m.DocLanguage)
 	}
 	if m.DocUrl == "" {
 		return errors.Wrap(ErrInvalidURL, "doc_url is required")
 	}
-	if !IsValidURL(m.DocUrl) {
+	if !IsValidDocURL(m.DocUrl) {
 		return errors.Wrap(ErrInvalidURL, m.DocUrl)
 	}
 	if m.DocDigestSri == "" {
@@ -78,6 +83,9 @@ func (m *MsgIncreaseActiveGovernanceFrameworkVersion) ValidateBasic() error {
 	}
 	if m.AcceptanceGrace <= 0 {
 		return errors.Wrap(ErrAcceptanceGraceTooShort, "acceptance_grace is required")
+	}
+	if m.AcceptanceGrace%time.Second != 0 {
+		return errors.Wrap(ErrInvalidAcceptanceGrace, "acceptance_grace must be a whole number of seconds")
 	}
 	return nil
 }

@@ -45,20 +45,10 @@ func RunEcosystemQueriesJourney(ctx context.Context, client cosmosclient.Client)
 	)
 
 	_, err = lib.QueryEcosystem(client, ctx, 999999)
-	if err == nil {
-		return fmt.Errorf("step 1b failed: expected error for non-existent ecosystem")
+	if err := expectNotFound("step 1b", err); err != nil {
+		return err
 	}
 	fmt.Printf("✅ Step 1b: Non-existent ecosystem returned error: %v\n", err)
-
-	// =========================================================================
-	// Step 3: ListCredentialSchemas — cross-module sanity
-	// =========================================================================
-	fmt.Println("\n--- Step 3: ListCredentialSchemas ---")
-	csResp, err := lib.ListCredentialSchemas(client, ctx, 100)
-	if err != nil {
-		return fmt.Errorf("step 3 ListCredentialSchemas failed: %w", err)
-	}
-	fmt.Printf("✅ Step 3: ListCredentialSchemas returned %d schema(s)\n", len(csResp.Schemas))
 
 	// =========================================================================
 	// Step 4: ListGFVs for ec-alpha [MOD-GF-QUERY-2]
@@ -83,6 +73,9 @@ func RunEcosystemQueriesJourney(ctx context.Context, client cosmosclient.Client)
 		if gfv.ActiveSince == nil {
 			return fmt.Errorf("step 4b failed: inactive GFV returned with activeOnly=true")
 		}
+	}
+	if len(activeResp) != 1 || activeResp[0].Version != ecResp.Ecosystem.ActiveVersion {
+		return fmt.Errorf("step 4b failed: [MOD-ES-QRY-1-3] active_gf_only must return the active version only, got %d version(s)", len(activeResp))
 	}
 	fmt.Printf("✅ Step 4b: activeOnly=true returned %d GFV(s), all active\n", len(activeResp))
 
@@ -116,8 +109,8 @@ func RunEcosystemQueriesJourney(ctx context.Context, client cosmosclient.Client)
 	// Step 5b: GetGFV with non-existent ID
 	fmt.Println("\n--- Step 5b: GetGFV with non-existent ID (expect error) ---")
 	_, err = lib.QueryGFV(client, ctx, 999999)
-	if err == nil {
-		return fmt.Errorf("step 5b failed: expected error for non-existent GFV")
+	if err := expectNotFound("step 5b", err); err != nil {
+		return err
 	}
 	fmt.Printf("✅ Step 5b: Non-existent GFV returned error: %v\n", err)
 

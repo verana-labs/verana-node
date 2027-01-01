@@ -8,9 +8,10 @@ import (
 
 var _ sdk.Msg = &MsgUpdateParams{}
 
+// ValidateBasic checks the signer only: the handler checks the values.
 func (m *MsgUpdateParams) ValidateBasic() error {
 	if _, err := sdk.AccAddressFromBech32(m.Signer); err != nil {
 		return errors.Wrapf(sdkerrors.ErrInvalidAddress, "signer: %s", err)
 	}
-	return m.Params.Validate()
+	return nil
 }

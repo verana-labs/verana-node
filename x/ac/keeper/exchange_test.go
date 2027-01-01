@@ -21,6 +21,7 @@ import (
 	gftypes "github.com/verana-labs/verana-node/x/gf/types"
 	tdtypes "github.com/verana-labs/verana-node/x/td/types"
 	vstypes "github.com/verana-labs/verana-node/x/vs/types"
+	xrtypes "github.com/verana-labs/verana-node/x/xr/types"
 )
 
 const exchangeID = "0b4e2a3c-5d6f-4a1b-9c8d-7e6f5a4b3c2d"
@@ -188,8 +189,8 @@ func TestRecordCredentialIssuance_Pricing(t *testing.T) {
 			require.Equal(t, coins(tc.toRoot), f.ob.balance(validatorCorp).Sub(root...))
 			require.Equal(t, []string{
 				mintOf(part(1, obSchema, tdtypes.AccreditationRole_ECOSYSTEM), tc.mints[0], applicantCorp),
-				mintOf(part(2, obSchema, tdtypes.AccreditationRole_ISSUER), tc.mints[1], applicantCorp),
 				mintOf(part(1, obSchema+1, tdtypes.AccreditationRole_ISSUER), tc.mints[2], applicantCorp),
+				mintOf(part(2, obSchema, tdtypes.AccreditationRole_ISSUER), tc.mints[1], applicantCorp),
 			}, f.minted())
 			require.Equal(t, id(ids.vua), lastEvent(f.ctx, types.EventTypeCredentialIssuance)["vua_issuer_accreditation_id"])
 		})
@@ -217,7 +218,7 @@ func TestRecordCredentialIssuance_VuaRewardRoundsItsDeposit(t *testing.T) {
 	// A reward of 7: 1 deposit-bound, 6 to the vendor, beside the root's 80.
 	require.Equal(t, coins("127uvna"), f.ob.debits[0].totals)
 	require.Equal(t, coins("86uvna"), f.ob.balance(validatorCorp).Sub(root...))
-	require.Equal(t, mintOf(part(1, obSchema+1, tdtypes.AccreditationRole_ISSUER), 1, applicantCorp), f.minted()[2])
+	require.Equal(t, mintOf(part(1, obSchema+1, tdtypes.AccreditationRole_ISSUER), 1, applicantCorp), f.minted()[1])
 }
 
 func TestRecordCredentialIssuance_VuaRate(t *testing.T) {
@@ -467,6 +468,102 @@ func TestRecordCredentialIssuance_Refused(t *testing.T) {
 	}
 }
 
+func TestRecordCredentialIssuance_MaxTrustFees(t *testing.T) {
+	tests := []struct {
+		name  string
+		set   bool
+		limit uint64
+		err   error
+	}{
+		{"not given", false, 0, nil},
+		{"below the fees", true, 99, types.ErrMaxTrustFees},
+		{"equal to the fees", true, 100, nil},
+		{"above the fees", true, 101, nil},
+		{"zero is a limit", true, 0, types.ErrMaxTrustFees},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			f, ms, ids := exchangeWorld(t)
+			msg := issuanceMsg(ids.issuer)
+			msg.MaxTrustFeesSet, msg.MaxTrustFees = tc.set, tc.limit
+			_, err := ms.RecordCredentialIssuance(f.ctx, msg)
+			if tc.err != nil {
+				require.ErrorIs(t, err, tc.err)
+				require.Empty(t, f.ob.debits)
+				require.Empty(t, f.minted())
+				require.Empty(t, f.ob.vsSpent)
+				return
+			}
+			require.NoError(t, err)
+			require.Len(t, f.ob.debits, 1)
+		})
+	}
+}
+
+// With nothing to pay, a limit of 0 holds.
+func TestRecordCredentialIssuance_MaxTrustFeesWithoutFees(t *testing.T) {
+	f, ms, ids := exchangeWorld(t)
+	f.update(t, ids.root, func(r *types.AccreditationRecord) { r.IssuanceFees = 0 })
+	msg := issuanceMsg(ids.issuer)
+	msg.MaxTrustFeesSet = true
+	_, err := ms.RecordCredentialIssuance(f.ctx, msg)
+	require.NoError(t, err)
+}
+
+// The fees are compared in the pricing asset before any conversion, after the
+// discount, each share rounded down: two fees of 5 at a discount of 0.5 are 2 each.
+func TestRecordCredentialPresentation_MaxTrustFees(t *testing.T) {
+	tests := []struct {
+		name  string
+		limit uint64
+		err   error
+	}{
+		{"above the sum", 5, nil},
+		{"equal to the sum of the rounded shares", 4, nil},
+		{"below the sum of the rounded shares", 3, types.ErrMaxTrustFees},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			f, ms, ids := exchangeWorld(t)
+			f.update(t, ids.root, func(r *types.AccreditationRecord) { r.VerificationFees = 5 })
+			f.update(t, ids.grantor, func(r *types.AccreditationRecord) { r.VerificationFees = 5 })
+			f.update(t, ids.issuer, func(r *types.AccreditationRecord) { r.VerificationFees = 0 })
+			f.update(t, ids.verifier, func(r *types.AccreditationRecord) { r.VerificationFeeDiscount = rate(t, "0.5") })
+			msg := presentationMsg(ids)
+			msg.MaxTrustFeesSet, msg.MaxTrustFees = true, tc.limit
+			_, err := ms.RecordCredentialPresentation(f.ctx, msg)
+			if tc.err != nil {
+				require.ErrorIs(t, err, tc.err)
+				require.Empty(t, f.ob.debits)
+				return
+			}
+			require.NoError(t, err)
+			require.Len(t, f.ob.debits, 1)
+		})
+	}
+}
+
+// The limit is compared in the pricing asset before any conversion: the rate
+// does not move the sum, and a limit exceeded is reported before a rate failure.
+func TestRecordCredentialIssuance_MaxTrustFeesBeforeTheConversion(t *testing.T) {
+	f, ms, ids := exchangeWorld(t)
+	f.schema(func(cs *cstypes.CredentialSchema) {
+		cs.PricingAssetType, cs.PricingAsset = cstypes.PricingAssetType_FIAT, "USD"
+	})
+	msg := issuanceMsg(ids.issuer)
+	msg.MaxTrustFeesSet, msg.MaxTrustFees = true, 100
+	_, err := ms.RecordCredentialIssuance(f.ctx, msg)
+	require.NoError(t, err)
+
+	f.ob.priceErr = xrtypes.ErrExchangeRateExpired
+	msg.MaxTrustFees = 99
+	_, err = ms.RecordCredentialIssuance(f.ctx, msg)
+	require.ErrorIs(t, err, types.ErrMaxTrustFees)
+	msg.MaxTrustFees = 100
+	_, err = ms.RecordCredentialIssuance(f.ctx, msg)
+	require.ErrorIs(t, err, xrtypes.ErrExchangeRateExpired)
+}
+
 func TestRecordCredentialPresentation(t *testing.T) {
 	f, ms, ids := exchangeWorld(t)
 	root, issuer, payer := f.ob.balance(validatorCorp), f.ob.balance(applicantCorp), f.ob.balance(thirdCorp)
@@ -485,8 +582,8 @@ func TestRecordCredentialPresentation(t *testing.T) {
 		mintOf(part(1, obSchema, tdtypes.AccreditationRole_ECOSYSTEM), 10, thirdCorp),
 		mintOf(part(2, obSchema, tdtypes.AccreditationRole_ISSUER), 8, thirdCorp),
 		mintOf(part(1, obSchema, tdtypes.AccreditationRole_VERIFIER_GRANTOR), 6, thirdCorp),
-		mintOf(part(3, obSchema, tdtypes.AccreditationRole_VERIFIER), 24, thirdCorp),
 		mintOf(part(1, obSchema+1, tdtypes.AccreditationRole_ISSUER), 1, thirdCorp),
+		mintOf(part(3, obSchema, tdtypes.AccreditationRole_VERIFIER), 24, thirdCorp),
 	}, f.minted())
 	require.Equal(t, coins("149uvna"), f.ob.vsSpent[3])
 	require.Equal(t, map[string]string{
@@ -514,10 +611,10 @@ func TestRecordCredentialPresentation_OddAmounts(t *testing.T) {
 		mints                    []int64
 	}{
 		// 53, 28 and 23 after the 0.3 discount; 5 reward, 1 of it deposit-bound.
-		{"native", cstypes.PricingAssetType_COIN, "uvna", "128uvna", "66uvna", "23uvna", []int64{10, 5, 4, 19, 1}},
+		{"native", cstypes.PricingAssetType_COIN, "uvna", "128uvna", "66uvna", "23uvna", []int64{10, 5, 4, 1, 19}},
 		// The discounted shares priced at 159, 84 and 69uvna; 43, 23 and 19uatom paid.
-		{"another coin", cstypes.PricingAssetType_COIN, "uatom", "85uatom,140uvna", "62uatom,16uvna", "23uatom", []int64{31, 16, 13, 60, 4}},
-		{"fiat", cstypes.PricingAssetType_FIAT, "USD", "243uvna", "28uvna", "", []int64{53, 28, 23, 104, 7}},
+		{"another coin", cstypes.PricingAssetType_COIN, "uatom", "85uatom,140uvna", "62uatom,16uvna", "23uatom", []int64{31, 16, 13, 4, 60}},
+		{"fiat", cstypes.PricingAssetType_FIAT, "USD", "243uvna", "28uvna", "", []int64{53, 28, 23, 7, 104}},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -542,8 +639,8 @@ func TestRecordCredentialPresentation_OddAmounts(t *testing.T) {
 				mintOf(part(1, obSchema, tdtypes.AccreditationRole_ECOSYSTEM), tc.mints[0], thirdCorp),
 				mintOf(part(2, obSchema, tdtypes.AccreditationRole_ISSUER), tc.mints[1], thirdCorp),
 				mintOf(part(1, obSchema, tdtypes.AccreditationRole_VERIFIER_GRANTOR), tc.mints[2], thirdCorp),
-				mintOf(part(3, obSchema, tdtypes.AccreditationRole_VERIFIER), tc.mints[3], thirdCorp),
-				mintOf(part(1, obSchema+1, tdtypes.AccreditationRole_ISSUER), tc.mints[4], thirdCorp),
+				mintOf(part(1, obSchema+1, tdtypes.AccreditationRole_ISSUER), tc.mints[3], thirdCorp),
+				mintOf(part(3, obSchema, tdtypes.AccreditationRole_VERIFIER), tc.mints[4], thirdCorp),
 			}, f.minted())
 		})
 	}

@@ -95,6 +95,9 @@ func validatorPayoutOf(attrs map[string]string) validatorPayout {
 
 // expectedValidatorPayout is the node budget pro-rated to the blocks of membership and docked by uptime (DIST-1).
 func expectedValidatorPayout(budget math.Int, v validatorPayout, epochBlocks int64, p dstypes.Params) math.Int {
+	if !v.member.IsPositive() {
+		return math.ZeroInt()
+	}
 	ratio := math.LegacyNewDecFromInt(v.signed).QuoTruncate(math.LegacyNewDecFromInt(v.member))
 	factor := math.LegacyOneDec()
 	switch {
@@ -111,7 +114,7 @@ func expectedValidatorPayout(budget math.Int, v validatorPayout, epochBlocks int
 // unit index declines by tu_decay_rate.
 func RunDsEpochPayoutJourney(ctx context.Context, client cosmosclient.Client) error {
 	var c lib.Checks
-	if err := lib.EnsureRegistrationDeposit(client, ctx); err != nil {
+	if err := lib.EnsureCreationFees(client, ctx); err != nil {
 		return err
 	}
 	start, err := client.LatestBlockHeight(ctx)
@@ -134,7 +137,7 @@ func RunDsEpochPayoutJourney(ctx context.Context, client cosmosclient.Client) er
 	params.ValidatorNodeBudget, params.CouncilBudget, params.FoundationBudget = math.LegacyNewDec(1), math.LegacyNewDec(2), math.LegacyNewDec(3)
 	params.FoundationAccount = foundation
 	council := lib.CouncilAuthority()
-	if err := lib.CouncilAct(client, ctx, "set the distribution budgets", &dstypes.MsgUpdateParams{Signer: council, Params: params}); err != nil {
+	if err := lib.CouncilAct(client, ctx, "set the distribution budgets", &dstypes.MsgUpdateParams{Signer: council, Params: params, Keys: lib.DsParamKeys}); err != nil {
 		return err
 	}
 	currency, err := lib.MainFiatCurrency(client, ctx)
@@ -149,14 +152,14 @@ func RunDsEpochPayoutJourney(ctx context.Context, client cosmosclient.Client) er
 	}
 	deposit, err := lib.NativeRegistrationDeposit(client, ctx)
 	if err != nil || !deposit.IsPositive() {
-		return fmt.Errorf("registration deposit %s: %v", deposit, err)
+		return fmt.Errorf("registration fee %s: %v", deposit, err)
 	}
 	feeder, err := lib.NewCorporation(client, ctx, "ds_feeder", detypes.MsgType_MSG_TYPE_REGISTER_VERIFIABLE_SERVICE)
 	if err != nil {
 		return err
 	}
 
-	// Start at the beginning of an epoch, then fund the pool within that epoch with registration deposits.
+	// Start at the beginning of an epoch, then fund the pool within that epoch with registration fees.
 	pool := sdk.MustBech32ifyAddressBytes(lib.GetAddressPrefix(), authtypes.NewModuleAddress(dstypes.ModuleName))
 	total := budgets[0].Add(budgets[1]).Add(budgets[2])
 	for attempt := 0; ; attempt++ {
@@ -238,6 +241,8 @@ func RunDsEpochPayoutJourney(ctx context.Context, client cosmosclient.Client) er
 	c.Check("council account credited", delta(council).Equal(councilPaid), delta(council))
 	c.Check("foundation account credited", delta(foundation).Equal(foundationPaid), delta(foundation))
 	c.Check("residual burned, pool emptied", burned.IsPositive() && after.IsZero(), burned, " pool ", after)
+	c.Check("no payment nor the burn failed", b.ds[dstypes.AttributeKeyCouncilPayoutError] == "" && b.ds[dstypes.AttributeKeyFoundationPayoutError] == "" &&
+		b.ds[dstypes.AttributeKeyBurnError] == "" && b.td[tdtypes.AttributeKeyPayoutError] == "", b.ds, b.td)
 	block, err := client.RPC.Block(ctx, &height)
 	if err != nil {
 		return err

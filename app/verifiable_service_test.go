@@ -18,6 +18,7 @@ import (
 	"github.com/cosmos/cosmos-sdk/x/feegrant"
 	feegrantkeeper "github.com/cosmos/cosmos-sdk/x/feegrant/keeper"
 	"github.com/stretchr/testify/require"
+	"github.com/verana-labs/cosmos-group"
 
 	"cosmossdk.io/math"
 
@@ -46,7 +47,7 @@ func TestRegisterVerifiableService_App(t *testing.T) {
 	}))
 	params, err := a.VsKeeper.Params.Get(ctx)
 	require.NoError(t, err)
-	params.VsRegistrationDeposit = 10
+	params.VsCreationFee = 10
 	require.NoError(t, a.VsKeeper.Params.Set(ctx, params))
 	ms := vskeeper.NewMsgServerImpl(a.VsKeeper)
 	pool := authtypes.NewModuleAddress(dstypes.ModuleName)
@@ -140,9 +141,9 @@ func TestTrustDepositThroughVerifiableService_App(t *testing.T) {
 
 	// An entry of another corporation is not repaid for it.
 	require.NoError(t, a.VsKeeper.CheckCorporationRegistration(ctx, "did:web:other.example", ""))
-	deposit, err := a.VsKeeper.CheckCorporationRegistrationDeposit(ctx, e.other)
+	fee, err := a.VsKeeper.RegistrationFee(ctx)
 	require.NoError(t, err)
-	other, err := a.VsKeeper.RegisterForCorporation(ctx, vstypes.CorporationView{Id: 9, PolicyAddress: e.other.String()}, e.other, "did:web:other.example", "", deposit)
+	other, err := a.VsKeeper.RegisterForCorporation(ctx, vstypes.CorporationView{Id: 9, PolicyAddress: e.other.String()}, e.other, "did:web:other.example", "", fee)
 	require.NoError(t, err)
 	holder := tdtypes.Participation{VsId: other, SchemaId: 11, Role: tdtypes.AccreditationRole_HOLDER}
 	require.NoError(t, a.TrustdepositKeeper.ParticipationTrustDeposit.Set(ctx, holder.Key(), tdtypes.ParticipationTrustDeposit{
@@ -246,13 +247,24 @@ func TestVSAccountAuthorization_App(t *testing.T) {
 // chain unchanged: a configured account with a spent budget, and one whose
 // x/feegrant allowance the corporation revoked itself.
 func TestVSAccountGenesisRoundTrip_App(t *testing.T) {
-	e := newFeeGranterEnv(t)
+	e, gen := newFeeGranterGenesis(t)
 	a := e.app
+	// the group and policy of corporation 4, which the export must carry
+	gg := group.NewGenesisState()
+	a.AppCodec().MustUnmarshalJSON(gen[group.ModuleName], gg)
+	require.NoError(t, addGroup(gg, gg.GroupSeq+1, e.corp.String(), "", []string{e.opAddr().String()},
+		&group.ThresholdDecisionPolicy{Threshold: "1", Windows: &group.DecisionPolicyWindows{VotingPeriod: time.Hour}}, e.now))
+	gg.GroupSeq++
+	gg.GroupPolicySeq++
+	gen[group.ModuleName] = a.AppCodec().MustMarshalJSON(gg)
+	require.NoError(t, e.initChain(gen))
+	e.finalize(t)
+	e.seed(t)
 	ctx := e.nextBlockCtx()
 	require.NoError(t, a.XrKeeper.ExchangeRates.Set(ctx, 1, xrtypes.ExchangeRateRecord{
 		BaseAssetType: cstypes.PricingAssetType_FIAT, BaseAsset: "USD",
 		QuoteAssetType: cstypes.PricingAssetType_COIN, QuoteAsset: "uvna",
-		Rate: 3, ValidityDuration: 3600, Updated: e.now.Unix(), Expires: e.now.Add(time.Hour).Unix(), State: true,
+		Rate: 3, AnchorRate: 3, ValidityDuration: 3600, Updated: e.now.Unix(), Expires: e.now.Add(time.Hour).Unix(), State: true,
 	}))
 	e.completeCorporation(t, ctx)
 	ms := vskeeper.NewMsgServerImpl(a.VsKeeper)

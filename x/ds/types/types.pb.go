@@ -27,7 +27,7 @@ const _ = proto.GoGoProtoPackageIsVersion3 // please upgrade the proto package
 type ValidatorBlocks struct {
 	// blocks whose last commit carries its signature
 	SignedBlocks uint64 `protobuf:"varint,1,opt,name=signed_blocks,json=signedBlocks,proto3" json:"signed_blocks,omitempty"`
-	// blocks it is measured over: listed in the last commit, or out of the active set
+	// blocks of its council seat, jailed or not; the budget is pro-rated to them
 	MemberBlocks uint64 `protobuf:"varint,2,opt,name=member_blocks,json=memberBlocks,proto3" json:"member_blocks,omitempty"`
 }
 

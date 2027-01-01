@@ -7,6 +7,7 @@ import (
 	"cosmossdk.io/math"
 	"github.com/cosmos/cosmos-sdk/client/tx"
 	sdk "github.com/cosmos/cosmos-sdk/types"
+	"github.com/cosmos/cosmos-sdk/types/tx/signing"
 	authtypes "github.com/cosmos/cosmos-sdk/x/auth/types"
 	"github.com/ignite/cli/v28/ignite/pkg/cosmosaccount"
 	"github.com/ignite/cli/v28/ignite/pkg/cosmosclient"
@@ -39,15 +40,29 @@ func GasCap(gp *tdtypes.QueryGetNetworkGasPriceResponse, msgs ...sdk.Msg) uint64
 	return limit
 }
 
-// TxFee is the gas limit, declared fee and fee granter of a transaction.
+// TxFee is the gas limit, declared fee and fee granter of a transaction; Amino signs it in amino-json.
 type TxFee struct {
 	Gas     uint64
 	Fee     sdk.Coins
 	Granter string
+	Amino   bool
 }
 
 // BroadcastWithFee signs msgs with an explicit fee; a transaction refused at admission returns its check response.
 func BroadcastWithFee(client cosmosclient.Client, ctx context.Context, account cosmosaccount.Account, fee TxFee, msgs ...sdk.Msg) (*sdk.TxResponse, error) {
+	res, err := broadcastWithFee(client, ctx, account, fee, msgs...)
+	if err != nil || res.Code != 0 {
+		return res, err
+	}
+	result, err := client.WaitForTx(ctx, res.TxHash)
+	if err != nil {
+		return nil, fmt.Errorf("wait for %s: %w", res.TxHash, err)
+	}
+	return sdk.NewResponseResultTx(result, nil, ""), nil
+}
+
+// broadcastWithFee signs msgs with an explicit fee and returns the check response, without waiting for the block.
+func broadcastWithFee(client cosmosclient.Client, ctx context.Context, account cosmosaccount.Account, fee TxFee, msgs ...sdk.Msg) (*sdk.TxResponse, error) {
 	sdk.GetConfig().SetBech32PrefixForAccount(addressPrefix, addressPrefix+"pub")
 	from, err := account.Record.GetAddress()
 	if err != nil {
@@ -59,6 +74,9 @@ func BroadcastWithFee(client cosmosclient.Client, ctx context.Context, account c
 		return nil, err
 	}
 	txf := client.TxFactory.WithAccountNumber(num).WithSequence(seq).WithGas(fee.Gas).WithFees(fee.Fee.String())
+	if fee.Amino {
+		txf = txf.WithSignMode(signing.SignMode_SIGN_MODE_LEGACY_AMINO_JSON)
+	}
 	builder, err := txf.BuildUnsignedTx(msgs...)
 	if err != nil {
 		return nil, err
@@ -77,15 +95,7 @@ func BroadcastWithFee(client cosmosclient.Client, ctx context.Context, account c
 	if err != nil {
 		return nil, err
 	}
-	res, err := cctx.BroadcastTx(bz)
-	if err != nil || res.Code != 0 {
-		return res, err
-	}
-	result, err := client.WaitForTx(ctx, res.TxHash)
-	if err != nil {
-		return nil, fmt.Errorf("wait for %s: %w", res.TxHash, err)
-	}
-	return sdk.NewResponseResultTx(result, nil, ""), nil
+	return cctx.BroadcastTx(bz)
 }
 
 // MainFiatCurrency returns main_fiat_currency.
