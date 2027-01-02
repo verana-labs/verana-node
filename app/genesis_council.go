@@ -6,12 +6,14 @@ import (
 	"strconv"
 	"time"
 
+	errorsmod "cosmossdk.io/errors"
 	"cosmossdk.io/math"
 	cmtproto "github.com/cometbft/cometbft/proto/tendermint/types"
 	"github.com/cosmos/cosmos-sdk/codec"
 	codectypes "github.com/cosmos/cosmos-sdk/codec/types"
 	cryptotypes "github.com/cosmos/cosmos-sdk/crypto/types"
 	sdk "github.com/cosmos/cosmos-sdk/types"
+	sdkerrors "github.com/cosmos/cosmos-sdk/types/errors"
 	authtypes "github.com/cosmos/cosmos-sdk/x/auth/types"
 	banktypes "github.com/cosmos/cosmos-sdk/x/bank/types"
 	slashingtypes "github.com/cosmos/cosmos-sdk/x/slashing/types"
@@ -120,10 +122,14 @@ func SetGenesisCouncil(cdc codec.Codec, appState map[string]json.RawMessage, c G
 		if voting == 0 {
 			voting = c.VotingPeriod
 		}
-		if err := addGroup(gg, uint64(i+2), policies[i], co.Vid, co.Members, &group.ThresholdDecisionPolicy{
+		policy := &group.ThresholdDecisionPolicy{
 			Threshold: threshold,
 			Windows:   &group.DecisionPolicyWindows{VotingPeriod: voting, MinExecutionPeriod: co.MinExecutionPeriod},
-		}, now); err != nil {
+		}
+		if err := checkCorporationWindows(policy); err != nil {
+			return fmt.Errorf("corporation %s: %w", co.Vid, err)
+		}
+		if err := addGroup(gg, uint64(i+2), policies[i], co.Vid, co.Members, policy, now); err != nil {
 			return fmt.Errorf("corporation %s: %w", co.Vid, err)
 		}
 	}
@@ -303,6 +309,19 @@ func credit(bank *banktypes.GenesisState, addr string, coins sdk.Coins) {
 	if !bank.Supply.Empty() {
 		bank.Supply = bank.Supply.Add(coins...)
 	}
+}
+
+// checkCorporationWindows refuses windows that x/group refuses in messages but imports from a genesis, such as a
+// negative voting period: with them a corporation can pass no proposal, not even one that corrects them.
+func checkCorporationWindows(policy group.DecisionPolicy) error {
+	voting, minExec := policy.GetVotingPeriod(), policy.GetMinExecutionPeriod()
+	if voting <= 0 {
+		return errorsmod.Wrapf(sdkerrors.ErrInvalidRequest, "voting period %s is not positive", voting)
+	}
+	if minExec > voting+poatypes.GroupMaxExecutionPeriod {
+		return errorsmod.Wrapf(sdkerrors.ErrInvalidRequest, "min execution period %s leaves no time to execute", minExec)
+	}
+	return nil
 }
 
 func addGroup(gg *group.GenesisState, id uint64, policy, metadata string, members []string, decision group.DecisionPolicy, now time.Time) error {

@@ -377,13 +377,24 @@ func (app *App) assertFirstGenesis(ctx sdk.Context) error {
 	})
 }
 
-// assertGenesisCorporation checks that a genesis corporation is complete [GCO, NGG].
+// assertGenesisCorporation checks that a genesis corporation is complete and can pass proposals [GCO, NGG].
 func (app *App) assertGenesisCorporation(ctx sdk.Context, co cotypes.Corporation) error {
 	if co.ActiveVersion != 1 || co.AcceptedNgfVersion != 1 {
 		return fmt.Errorf("corporation %d must have active_version 1 and accepted_ngf_version 1", co.Id)
 	}
 	if co.VsId == 0 {
 		return fmt.Errorf("corporation %d must have a vs_id", co.Id)
+	}
+	policy, err := app.GroupKeeper.GroupPolicyInfo(ctx, &group.QueryGroupPolicyInfoRequest{Address: co.PolicyAddress})
+	if err != nil {
+		return err
+	}
+	decision, err := policy.Info.GetDecisionPolicy()
+	if err != nil {
+		return err
+	}
+	if err := checkCorporationWindows(decision); err != nil {
+		return fmt.Errorf("corporation %d: %w", co.Id, err)
 	}
 	id, err := app.GfKeeper.GFVersionByCorporation.Get(ctx, collections.Join(co.Id, uint32(1)))
 	if errors.Is(err, collections.ErrNotFound) {
