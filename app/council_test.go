@@ -23,6 +23,7 @@ import (
 	servertypes "github.com/cosmos/cosmos-sdk/server/types"
 	simtestutil "github.com/cosmos/cosmos-sdk/testutil/sims"
 	sdk "github.com/cosmos/cosmos-sdk/types"
+	sdkerrors "github.com/cosmos/cosmos-sdk/types/errors"
 	authtypes "github.com/cosmos/cosmos-sdk/x/auth/types"
 	"github.com/cosmos/cosmos-sdk/x/authz"
 	banktypes "github.com/cosmos/cosmos-sdk/x/bank/types"
@@ -329,6 +330,40 @@ func TestInitChain_CouncilWindowBounds(t *testing.T) {
 				return
 			}
 			require.ErrorIs(t, err, poatypes.ErrCouncilIntegrity)
+			require.ErrorContains(t, err, tc.err)
+		})
+	}
+}
+
+// A corporation administers its own policy, so one that can never pass a proposal stays locked.
+func TestInitChain_CorporationWindows(t *testing.T) {
+	longest := time.Hour + poatypes.GroupMaxExecutionPeriod
+	windows := func(voting, minExec time.Duration) *group.DecisionPolicyWindows {
+		return &group.DecisionPolicyWindows{VotingPeriod: voting, MinExecutionPeriod: minExec}
+	}
+	for name, tc := range map[string]struct {
+		policy group.DecisionPolicy
+		err    string
+	}{
+		"negative voting period":               {&group.ThresholdDecisionPolicy{Threshold: "1", Windows: windows(-time.Hour, 0)}, "corporation 2: voting period -1h0m0s is not positive"},
+		"negative voting period of percentage": {&group.PercentageDecisionPolicy{Percentage: "1", Windows: windows(-1, 0)}, "corporation 2: voting period -1ns is not positive"},
+		"no time left to execute":              {&group.ThresholdDecisionPolicy{Threshold: "1", Windows: windows(time.Hour, longest+1)}, "corporation 2: min execution period 337h0m0.000000001s leaves no time to execute"},
+		"shortest":                             {&group.ThresholdDecisionPolicy{Threshold: "1", Windows: windows(1, 0)}, ""},
+		"longest execution":                    {&group.ThresholdDecisionPolicy{Threshold: "1", Windows: windows(time.Hour, longest)}, ""},
+	} {
+		t.Run(name, func(t *testing.T) {
+			a := newTestApp(t)
+			gs, corps := councilGenesis(t, a, 3)
+			mutateCouncil(t, a, gs, func(cg *group.GenesisState) {
+				i := slices.IndexFunc(cg.GroupPolicies, func(p *group.GroupPolicyInfo) bool { return p.Address == corps[1].policy.String() })
+				require.NoError(t, cg.GroupPolicies[i].SetDecisionPolicy(tc.policy))
+			})
+			err := initChain(t, a, gs)
+			if tc.err == "" {
+				require.NoError(t, err)
+				return
+			}
+			require.ErrorIs(t, err, sdkerrors.ErrInvalidRequest)
 			require.ErrorContains(t, err, tc.err)
 		})
 	}
@@ -1636,6 +1671,23 @@ func TestSetGenesisCouncil_RejectsWindowsOutOfBounds(t *testing.T) {
 			spec.Corporations = append(spec.Corporations, app.GenesisCorporation{Vid: fmt.Sprintf("did:example:corp%d", i)})
 		}
 		require.ErrorIs(t, app.SetGenesisCouncil(a.AppCodec(), a.DefaultGenesis(), spec, time.Unix(0, 0).UTC()), poatypes.ErrCouncilIntegrity, "%v", windows)
+	}
+}
+
+func TestSetGenesisCouncil_RejectsLockedCorporation(t *testing.T) {
+	a := newTestApp(t)
+	for _, windows := range [][2]time.Duration{{-time.Hour, 0}, {0, 15 * 24 * time.Hour}} {
+		spec := app.GenesisCouncil{Percentage: poatypes.CouncilPercentage, VotingPeriod: time.Hour, MinExecutionPeriod: poatypes.MinCouncilMinExecutionPeriod}
+		for i := 0; i < 3; i++ {
+			spec.Corporations = append(spec.Corporations, app.GenesisCorporation{
+				Vid: fmt.Sprintf("did:example:corp%d", i), Language: "en", Members: []string{sdk.AccAddress(secp256k1.GenPrivKey().PubKey().Address()).String()},
+				DocURL: gftypes.DefaultNGFDocURL, DocDigestSRI: gftypes.DefaultNGFDocDigestSRI,
+			})
+		}
+		spec.Corporations[1].VotingPeriod, spec.Corporations[1].MinExecutionPeriod = windows[0], windows[1]
+		err := app.SetGenesisCouncil(a.AppCodec(), a.DefaultGenesis(), spec, time.Unix(0, 0).UTC())
+		require.ErrorIs(t, err, sdkerrors.ErrInvalidRequest, "%v", windows)
+		require.ErrorContains(t, err, "corporation did:example:corp1")
 	}
 }
 
